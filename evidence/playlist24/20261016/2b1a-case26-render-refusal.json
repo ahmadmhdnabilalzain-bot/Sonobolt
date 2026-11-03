@@ -1,0 +1,329 @@
+{
+  "run": 38852400615,
+  "head": "2b1a253b488ad53d72b1d5e26c53efa12f77583f",
+  "retention": {
+    "artifact_id": 12025263661,
+    "group": "metadata",
+    "run": 38852400615,
+    "attempt": 1,
+    "head": "2b1a253b488ad53d72b1d5e26c53efa12f77583f",
+    "bytes": 111400,
+    "sha256": "a7b068078a6b403e53d496e7847bf8bf05a9a7bd81ea334dc4815f4e34a0a391",
+    "official_digest_match": true,
+    "all_member_CRC_passed": true,
+    "safe_paths_and_no_symlinks": true,
+    "member_count": 37,
+    "elapsed_seconds": 2.797,
+    "media_artifact_requested": false
+  },
+  "unique_passed_tests": 69,
+  "original_guards": [
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-0f47636405c44834b271af7c04c50742/result.json",
+      "identity": {
+        "bytes": 19139,
+        "sha256": "b5a37e0cb981f7d70d62f93945e46e8d62a82db623e1106de569c5e2be19a1c5"
+      },
+      "status": "complete",
+      "returncode": 0,
+      "elapsed_seconds": 0.20599474800000195,
+      "peak_RSS_MiB": 6.90625,
+      "final_inventory_stream_proof_present": true
+    },
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-4d9566aabee64fe7b03edebfc2afe1bd/result.json",
+      "identity": {
+        "bytes": 19129,
+        "sha256": "79d12deb181eddf5bd772f82e59b7adfbf565f9e92796dba5e94840635a86f48"
+      },
+      "status": "complete",
+      "returncode": 0,
+      "elapsed_seconds": 0.20544499700000074,
+      "peak_RSS_MiB": 6.05078125,
+      "final_inventory_stream_proof_present": true
+    },
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-5d36304289d44e7b9831559fe5b891f4/result.json",
+      "identity": {
+        "bytes": 19165,
+        "sha256": "c89658433a3a441d78f8d30d9e9b7342285ca7d99bf96b2ece8ce021ef75848d"
+      },
+      "status": "complete",
+      "returncode": 0,
+      "elapsed_seconds": 3.052225743000001,
+      "peak_RSS_MiB": 212.5625,
+      "final_inventory_stream_proof_present": true
+    },
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-f9a4bf16edbd4697896772a0ac2d5c14/result.json",
+      "identity": {
+        "bytes": 19201,
+        "sha256": "85c7d0691ec8373ab7a9b143a44493e93556b01b82eb99795069f1d442ddbbd6"
+      },
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 40.52584043000002,
+      "peak_RSS_MiB": 920.37890625,
+      "final_inventory_stream_proof_present": false
+    }
+  ],
+  "all_launch_source124_Git_and_successful_guard_final_streams_verified": true,
+  "failed_guard_final_proofs_not_assumed": true,
+  "native_admission": {
+    "schema": "playlist24-private-artifact-admission-v1",
+    "run": 38772293354,
+    "head": "4fbadbc578d4dd3dac94c277a1604d7602d1de66",
+    "artifact_id": 11994365596,
+    "artifact_bytes": 1788794083,
+    "archive_sha256": "98c5c7e17f96e8bb10b0f846f1984c3d9d2faf8b1815c12e5294f5bebd9bbbc9",
+    "all_members_CRC_verified": true,
+    "members": 817,
+    "symlinks_and_path_escapes_refused": true,
+    "original_acquisition_artifact_preserved_on_GitHub": true,
+    "audio_processing_performed": false,
+    "transport": {
+      "status": "complete",
+      "phase": "existing_CRC_and_path_admission",
+      "downloaded_bytes": 1788794083,
+      "range_bytes": [
+        447198520,
+        447198521,
+        447198521,
+        447198521
+      ],
+      "range_requests": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected_bytes": 1788794083,
+      "elapsed_seconds": 247.33,
+      "deadline_seconds": 900
+    }
+  },
+  "decision": "VERIFIED_ACTUAL26_RENDER_REFUSAL_ACTIVE_VOCAL_CUT_REQUIRES_REPAIR",
+  "render_result_identity": {
+    "bytes": 2592,
+    "sha256": "2742069e14859cc1adceb6a9e3dbaab1c7828304c9bd851049350e115b85979c"
+  },
+  "consumer_preflight_passed": true,
+  "all_seven_common_and_five_decoded_file_identities_and_cleanup_verified": true,
+  "selection": {
+    "alignment_identity": {
+      "bytes": 789538,
+      "sha256": "07de0f7e597ea71d0f51db89ceb9b469b55d55c801c72c9ab6c8e4d1f6f516c6"
+    },
+    "cut_beyond_selected_context_frames": 3528,
+    "entry_frame": 10959732,
+    "excluded_later_context_evidence": [
+      {
+        "match_kind": "full_line",
+        "matched_extent_frames": [
+          10956204,
+          11050578
+        ],
+        "normalized_tokens_sha256": "8c080da3b82f16fa03f32646b339669e5cf09eb44f4b1c410b93bbdbf015761c",
+        "proof": {
+          "accepted_token_range": [
+            194,
+            196
+          ],
+          "analysis_id": "full",
+          "offset_frames": 0,
+          "raw_report_identity": {
+            "bytes": 148995,
+            "sha256": "646f0c97c3e4fe2e4c0dc15b0d9ec713bffa79c40b9b05827910664e3402d09d"
+          },
+          "reference_line_range": [
+            33,
+            33
+          ],
+          "source_identity": {
+            "bytes": 116981874,
+            "sha256": "a21e327b33d6d1c731234fea608fa611bdb14274574d62837c22609ac92eec95"
+          }
+        },
+        "reference_line_range": [
+          33,
+          33
+        ],
+        "reference_token_ranges": null,
+        "section_index": 8,
+        "start_word_interval_frames": [
+          10956204,
+          11007360
+        ]
+      }
+    ],
+    "last_matched_word_end_frame": 10904166,
+    "matched_context_evidence": [
+      {
+        "match_kind": "full_line",
+        "matched_extent_frames": [
+          10483452,
+          10539018
+        ],
+        "normalized_tokens_sha256": "8c080da3b82f16fa03f32646b339669e5cf09eb44f4b1c410b93bbdbf015761c",
+        "proof": {
+          "accepted_token_range": [
+            188,
+            190
+          ],
+          "analysis_id": "full",
+          "offset_frames": 0,
+          "raw_report_identity": {
+            "bytes": 148995,
+            "sha256": "646f0c97c3e4fe2e4c0dc15b0d9ec713bffa79c40b9b05827910664e3402d09d"
+          },
+          "reference_line_range": [
+            33,
+            33
+          ],
+          "source_identity": {
+            "bytes": 116981874,
+            "sha256": "a21e327b33d6d1c731234fea608fa611bdb14274574d62837c22609ac92eec95"
+          }
+        },
+        "reference_line_range": [
+          33,
+          33
+        ],
+        "reference_token_ranges": null,
+        "section_index": 8,
+        "start_word_interval_frames": [
+          10483452,
+          10511676
+        ]
+      },
+      {
+        "match_kind": "full_line",
+        "matched_extent_frames": [
+          10763928,
+          10904166
+        ],
+        "normalized_tokens_sha256": "7b84d8caba1dc0dbcbf4c631732961aaaf1dd84536c671e8045aee5aea617cde",
+        "proof": {
+          "accepted_token_range": [
+            191,
+            194
+          ],
+          "analysis_id": "full",
+          "offset_frames": 0,
+          "raw_report_identity": {
+            "bytes": 148995,
+            "sha256": "646f0c97c3e4fe2e4c0dc15b0d9ec713bffa79c40b9b05827910664e3402d09d"
+          },
+          "reference_line_range": [
+            35,
+            35
+          ],
+          "source_identity": {
+            "bytes": 116981874,
+            "sha256": "a21e327b33d6d1c731234fea608fa611bdb14274574d62837c22609ac92eec95"
+          }
+        },
+        "reference_line_range": [
+          35,
+          35
+        ],
+        "reference_token_ranges": null,
+        "section_index": 8,
+        "start_word_interval_frames": [
+          10763928,
+          10803618
+        ]
+      }
+    ],
+    "matched_context_hit_count": 2,
+    "musical_acceptance": false,
+    "next_selected_contexts": [
+      {
+        "section_id": "chorus_4",
+        "section_index": 9,
+        "start_word_interval_frames": [
+          10956204,
+          11007360
+        ]
+      },
+      {
+        "section_id": "outro_1",
+        "section_index": 10,
+        "start_word_interval_frames": [
+          11293128,
+          11311650
+        ]
+      }
+    ],
+    "omitted_source_range_frames": [
+      10959732,
+      14622720
+    ],
+    "original_unique_neighbor_bounds_frames": [
+      9954252,
+      14622720
+    ],
+    "physical_pickup_overlap_unverified": true,
+    "physical_vocal_tail_verified": false,
+    "policy": "after_third_chorus_candidate_v1",
+    "previous_bar_frame": 10875942,
+    "professional_audio_review_passed": false,
+    "section_end_verified": false,
+    "selected_context_window_frames": [
+      10483452,
+      10956204
+    ],
+    "selected_section_id": "chorus_3",
+    "unchanged_source_prefix_end_frame": 10917837
+  },
+  "donor": {
+    "bar_offsets_frames": [
+      0,
+      85554,
+      171108,
+      256662,
+      343098,
+      429534,
+      515970,
+      603288,
+      689724
+    ],
+    "drum_rms": 0.1468831173382166,
+    "eight_bar_other_spectrum_repeat_cosine": 0.9354370371710363,
+    "eight_bar_rhythm_repeat_cosine_minimum": 0.9366713073311677,
+    "other_rms": 5.959082632190596e-06,
+    "repeat": 1,
+    "score": 0.0247773458612955,
+    "score_kind": "heuristic_lower_accompaniment_and_drum_level_variation",
+    "source_end_frame": 9419760,
+    "source_start_frame": 8730036,
+    "status": "estimated",
+    "vocal_absence_established": false
+  },
+  "geometry_inference": {
+    "mandatory_geometry_predicate_false": true,
+    "guard": "labelled_outro.geometry abs(cutbar/median(donorwidths)-1)<=.03",
+    "cut_bar_frames": 83790,
+    "donor_median_frames": 86436.0,
+    "relative_deviation": 0.030612244897959218,
+    "not_original_leaf_reason": "Wrapper retained only phase render and ValueError; exact leaf exception unavailable. This is a source/metadata inference."
+  },
+  "physical_vocal_boundary": {
+    "method": "actual_saved_vocal_stem_100ms_sides_and_10ms_boundary",
+    "sample_rate_hz": 44100,
+    "cut_frame": 10959732,
+    "before_100ms_RMS_dbfs": -18.26316759865278,
+    "after_100ms_RMS_dbfs": -18.44669320592162,
+    "boundary_10ms_sample_peak_dbfs": -7.6444248155914485,
+    "section_end_verified": false,
+    "semantic_vocal_end_verified": false
+  },
+  "exports_created": false,
+  "no_reference_or_master_records": true,
+  "limitations": [
+    "The cut is80ms beyond estimated nextsectionstart and has approximately\u221218dBFS vocalRMS; cannot claim word-safe or completechorusend.",
+    "No waveform/native/media downloaded locally and no DSP/application execution.",
+    "A joint donor/cut geometry constraint may repair incompatibility without loosening3%, but all physical/gain/reference gates still require actual verification."
+  ],
+  "musical_acceptance": false
+}

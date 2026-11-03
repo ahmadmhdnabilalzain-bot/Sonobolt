@@ -1,0 +1,3924 @@
+{
+  "schema": "playlist24_published_structure_coverage_v1",
+  "scope": "Thirty exact playlist orders; published reference label facts and main-entry candidates only, no new selection framework",
+  "descriptors": {
+    "remaining23_index": {
+      "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/REFERENCE-INDEX.json",
+      "bytes": 54721,
+      "sha256": "187a3610fba8488b03e12c6805b906149ba51a60bb5c402ad05135df64afa5ea"
+    },
+    "next6_partials_index": {
+      "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/REFERENCE-INDEX.json",
+      "bytes": 17648,
+      "sha256": "c73ab5bb99459d9e1a6b43fc52daabdd09b6f7aef999ca252774a44fd7b0c65f"
+    },
+    "case17_descriptor": {
+      "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-7days-partials/REFERENCE-DESCRIPTOR.json",
+      "bytes": 250003,
+      "sha256": "eb2131c7978558ac568e897ce2b6c0a569f4ecf97633f296a8e518c5bbd9cda7"
+    }
+  },
+  "summary": {
+    "tracks": 30,
+    "source_labelled": 27,
+    "entry_and_at_least_three_chorus_labels": [
+      1,
+      4,
+      5,
+      6,
+      9,
+      11,
+      12,
+      13,
+      14,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      28,
+      29
+    ],
+    "exactly_three_chorus_groups": [
+      1,
+      4,
+      5,
+      11,
+      12,
+      14,
+      17,
+      18,
+      19,
+      21,
+      24,
+      28,
+      29
+    ],
+    "more_than_three_chorus_groups": [
+      6,
+      9,
+      13,
+      20,
+      22,
+      23,
+      25,
+      26
+    ],
+    "labelled_but_no_third_chorus": [
+      2,
+      3,
+      15,
+      16,
+      27,
+      30
+    ],
+    "no_source_section_labels": [
+      7,
+      8,
+      10
+    ],
+    "first_nonintro_chorus": [
+      9,
+      13,
+      18,
+      20,
+      28,
+      29
+    ],
+    "first_nonintro_prechorus": [
+      22
+    ],
+    "reference_has_intro_candidate": [
+      2,
+      4,
+      13,
+      14,
+      16,
+      17,
+      18,
+      22,
+      23,
+      24,
+      25
+    ],
+    "named_variant_caution": [
+      1,
+      18
+    ],
+    "Arabic_diacritic_readiness_note": "Exact marks preserved.3has18markedsource lines,19has5;7/15each1. Alternate markless variants require actual mismatch evidence and separate source-bound metadata; no global canonicalizer change."
+  },
+  "tracks": [
+    {
+      "order": 1,
+      "artist": "Khaled",
+      "title": "Aïcha",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/01-REFERENCE-DESCRIPTOR.json",
+        "bytes": 130178,
+        "sha256": "5e9a2eb73c7a937824e85fdb230feba292bf37521f0d02902c8300b53f35b54b",
+        "source_url": "https://www.shazam.com/song/1444130117/aicha-mixed-version?tab=lyrics",
+        "reference_id": "playlist24_order1_shazam_rendered_43lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 5,
+        "chorus": 3,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 8
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 16
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 17,
+          "last_line": 20
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 21,
+          "last_line": 22
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 23,
+          "last_line": 29
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 30,
+          "last_line": 33
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 34,
+          "last_line": 38
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 39,
+          "last_line": 43
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 34,
+        "first_line_token_count": 4,
+        "last_line": 38,
+        "last_line_token_count": 4,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": true,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Named reference variant differs or is more specific than uploaded title; actual lexical/edition confirmation required."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "artist": "Naarly/Daytona/LEWS/FIRSTCLASS/TIMID.",
+      "title": "Addicted (feat. TIMID.)",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/02-REFERENCE-DESCRIPTOR.json",
+        "bytes": 121289,
+        "sha256": "2094ff2a911b9c68be6e1697554ead2855a8e5bfdff173cc4541005f52715a61",
+        "source_url": "https://www.shazam.com/song/1823629493/addicted-feat-timid",
+        "reference_id": "playlist24_order2_shazam_rendered_62lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 2,
+        "refrain": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 5,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 15
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 16,
+          "last_line": 31
+        },
+        {
+          "section_id": "refrain_1",
+          "label": "refrain",
+          "occurrence": 1,
+          "first_line": 32,
+          "last_line": 35
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 36,
+          "last_line": 39
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 40,
+          "last_line": 46
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 47,
+          "last_line": 62
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 5
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 5,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 2,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 3,
+      "artist": "Adam",
+      "title": "Kaza Shakhsiyeh",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/03-REFERENCE-DESCRIPTOR.json",
+        "bytes": 34518,
+        "sha256": "43d050fc98a88495159dd993a9fc9358d011fe5ff0ebf3f151c467702f3f0bae",
+        "source_url": "https://www.shazam.com/en-gb/song/1860306924/kaza-shakhsiyeh?tab=lyrics",
+        "reference_id": "playlist24_order3_shazam_rendered_27lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 2
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 7
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 8,
+          "last_line": 11
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 12,
+          "last_line": 15
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 16,
+          "last_line": 19
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 20,
+          "last_line": 23
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 24,
+          "last_line": 27
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 4
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 4
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 18,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure.",
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer.",
+        "Source swaps PreChorus/Chorus labels across repeated full text; retain inconsistency."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 2,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 4,
+      "artist": "HUGEL/Topic/Arash/Daecolm",
+      "title": "I Adore You (feat. Daecolm)",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/04-REFERENCE-DESCRIPTOR.json",
+        "bytes": 227041,
+        "sha256": "77a9902d738e918ee86550082083276667b09d290bd757307a8198fe53b7f372",
+        "source_url": "https://www.shazam.com/song/1756335935/i-adore-you-feat-daecolm/",
+        "reference_id": "playlist24_order4_shazam_rendered_71lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 3,
+        "postchorus": 2,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 1
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 2,
+          "last_line": 9
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 10,
+          "last_line": 14
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 15,
+          "last_line": 19
+        },
+        {
+          "section_id": "postchorus_1",
+          "label": "postchorus",
+          "occurrence": 1,
+          "first_line": 20,
+          "last_line": 31
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 32,
+          "last_line": 35
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 36,
+          "last_line": 40
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 41,
+          "last_line": 50
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 51,
+          "last_line": 54
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 55,
+          "last_line": 59
+        },
+        {
+          "section_id": "postchorus_2",
+          "label": "postchorus",
+          "occurrence": 2,
+          "first_line": 60,
+          "last_line": 71
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 3
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 2,
+        "opening_line_token_count": 4
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 55,
+        "first_line_token_count": 10,
+        "last_line": 59,
+        "last_line_token_count": 8,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "postchorus_2",
+          "label": "postchorus"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "artist": "Adele",
+      "title": "Set Fire to the Rain",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/05-REFERENCE-DESCRIPTOR.json",
+        "bytes": 153436,
+        "sha256": "846bdb26dcab04cb622ee3092a16ad6a1aff310ae1386969d50fa63f3aefd8a2",
+        "source_url": "https://www.shazam.com/song/1544491988/set-fire-to-the-rain",
+        "reference_id": "playlist24_order5_shazam_rendered_59lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 3,
+        "bridge": 1,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 14
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 15,
+          "last_line": 19
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 20,
+          "last_line": 23
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 24,
+          "last_line": 29
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 30,
+          "last_line": 39
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 40,
+          "last_line": 43
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 44,
+          "last_line": 53
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 54,
+          "last_line": 59
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 44,
+        "first_line_token_count": 6,
+        "last_line": 53,
+        "last_line_token_count": 3,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "artist": "Adele",
+      "title": "Rolling in the Deep",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/06-REFERENCE-DESCRIPTOR.json",
+        "bytes": 327668,
+        "sha256": "eb6af343a554db0e49ca49b2520089d86ab96ebbf303c06e87ea8bfd72570e58",
+        "source_url": "https://www.shazam.com/song/1544491233/rolling-in-the-deep",
+        "reference_id": "playlist24_order6_shazam_rendered_50lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 3,
+        "prechorus": 2,
+        "chorus": 5,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 16
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 17,
+          "last_line": 21
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 22,
+          "last_line": 25
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 26,
+          "last_line": 29
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 30,
+          "last_line": 33
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 34,
+          "last_line": 37
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 38,
+          "last_line": 41
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 42,
+          "last_line": 45
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus",
+          "occurrence": 5,
+          "first_line": 46,
+          "last_line": 50
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 8
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 8
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 30,
+        "first_line_token_count": 5,
+        "last_line": 33,
+        "last_line_token_count": 7,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 5,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "verse_3",
+          "label": "verse"
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus"
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "artist": "Rachid Taha",
+      "title": "Ya Rayah",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/07-REFERENCE-DESCRIPTOR.json",
+        "bytes": 89614,
+        "sha256": "4f35e94e6b512314c91dec7e7decee0a4375d6169463d13ba4eb0b6383c9140a",
+        "source_url": "https://www.shazam.com/tr-tr/song/1444077406/ya-rayah",
+        "reference_id": "playlist24_order7_shazam_rendered_32lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {},
+      "source_sequence": [],
+      "first_published_section": null,
+      "published_intro_ids": [],
+      "first_non_intro": null,
+      "first_verse_id": null,
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 1,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No source section labels available; labelled boundary selection unsupported.",
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 8,
+      "artist": "Cheb Mami",
+      "title": "Haoulou",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/08-REFERENCE-DESCRIPTOR.json",
+        "bytes": 27135,
+        "sha256": "38cd96488b7a5efa5105b2bb0b3bde9085b889e90871d16d6447f83743847787",
+        "source_url": "https://kalimat.anghami.com/lyrics/977084",
+        "reference_id": "playlist24_order8_anghami_rendered_19lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {},
+      "source_sequence": [],
+      "first_published_section": null,
+      "published_intro_ids": [],
+      "first_non_intro": null,
+      "first_verse_id": null,
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No source section labels available; labelled boundary selection unsupported.",
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 9,
+      "artist": "GIMS",
+      "title": "J'me tire",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/09-REFERENCE-DESCRIPTOR.json",
+        "bytes": 290723,
+        "sha256": "5a03d0360ac0f24382307b0fd28cd1987d0092fc662f14b7e824bf36a61843f4",
+        "source_url": "https://www.shazam.com/song/749310621/jme-tire",
+        "reference_id": "playlist24_order9_shazam_rendered_55lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "chorus": 4,
+        "prechorus": 2,
+        "verse": 1,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 13,
+          "last_line": 20
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 21,
+          "last_line": 27
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 28,
+          "last_line": 31
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 32,
+          "last_line": 39
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 40,
+          "last_line": 47
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 48,
+          "last_line": 55
+        }
+      ],
+      "first_published_section": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "first_line_token_count": 12
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "opening_line_token_count": 12
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 32,
+        "first_line_token_count": 12,
+        "last_line": 39,
+        "last_line_token_count": 9,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 4,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        }
+      ]
+    },
+    {
+      "order": 10,
+      "artist": "Alabina/Los Niños De Sara",
+      "title": "Alabina - Original 1996",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/10-REFERENCE-DESCRIPTOR.json",
+        "bytes": 3286,
+        "sha256": "5060165eafa5b6ec5956a7550693e4432afb650cc82159ee71cafaedf48dbbd8",
+        "source_url": "https://play.anghami.com/song/2812376",
+        "reference_id": "playlist24_order10_anghami_rendered_0lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {},
+      "source_sequence": [],
+      "first_published_section": null,
+      "published_intro_ids": [],
+      "first_non_intro": null,
+      "first_verse_id": null,
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No source section labels available; labelled boundary selection unsupported."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 11,
+      "artist": "Stromae",
+      "title": "Papaoutai",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/11-REFERENCE-DESCRIPTOR.json",
+        "bytes": 231194,
+        "sha256": "6f3f1b686f32641c423dd4fbbb8d4300de95ca297e728c3e43feddcd742f2668",
+        "source_url": "https://www.shazam.com/en-us/song/1440856007/papaoutai",
+        "reference_id": "playlist24_order11_shazam_rendered_76lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 2,
+        "bridge": 2,
+        "chorus": 3
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 9
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 10,
+          "last_line": 17
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 18,
+          "last_line": 26
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 27,
+          "last_line": 42
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 43,
+          "last_line": 51
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 52,
+          "last_line": 67
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 68,
+          "last_line": 76
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 68,
+        "first_line_token_count": 7,
+        "last_line": 76,
+        "last_line_token_count": 3,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 12,
+      "artist": "Indila",
+      "title": "Dernière danse",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/12-REFERENCE-DESCRIPTOR.json",
+        "bytes": 140232,
+        "sha256": "eac0fb684fc3ee5a5edbb760bad04a607cef2784d79085f34b007d152a210bb9",
+        "source_url": "https://www.shazam.com/song/1442332216/dernic3a8re-danse",
+        "reference_id": "playlist24_order12_shazam_rendered_41lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 3,
+        "chorus": 3
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 9
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 10,
+          "last_line": 17
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 18,
+          "last_line": 21
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 22,
+          "last_line": 29
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 30,
+          "last_line": 33
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 34,
+          "last_line": 41
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 4
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 4
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 34,
+        "first_line_token_count": 8,
+        "last_line": 41,
+        "last_line_token_count": 10,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 13,
+      "artist": "Sean Paul",
+      "title": "She Doesn't Mind",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/13-REFERENCE-DESCRIPTOR.json",
+        "bytes": 364229,
+        "sha256": "fdb86d59407ce9264389d673f71e056a6a976ae34ff337e0b8eb05a52d89c563",
+        "source_url": "https://www.shazam.com/song/559565487/she-doesnt-mind",
+        "reference_id": "playlist24_order13_shazam_rendered_68lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "chorus": 4,
+        "verse": 2,
+        "prechorus": 2,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 2
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 3,
+          "last_line": 7
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 8,
+          "last_line": 15
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 16,
+          "last_line": 19
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 20,
+          "last_line": 28
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 29,
+          "last_line": 36
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 37,
+          "last_line": 40
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 41,
+          "last_line": 49
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 50,
+          "last_line": 59
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 60,
+          "last_line": 68
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 9
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 3,
+        "opening_line_token_count": 11
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 41,
+        "first_line_token_count": 11,
+        "last_line": 49,
+        "last_line_token_count": 5,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 4,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "artist": "GIMS/Niska",
+      "title": "Sapés comme jamais (feat. Niska) - Pilule bleue",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/14-REFERENCE-DESCRIPTOR.json",
+        "bytes": 220299,
+        "sha256": "dec3dd401beda85976aff43e285d5883c00000d2c4d61d4164806d8e71c7df0f",
+        "source_url": "https://www.shazam.com/song/1041473132/sapc3a9s-comme-jamais-feat-niska-pilule-bleue",
+        "reference_id": "playlist24_order14_shazam_rendered_81lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 4,
+        "prechorus": 2,
+        "chorus": 3,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 5,
+          "last_line": 12
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 13,
+          "last_line": 20
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 21,
+          "last_line": 25
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 26,
+          "last_line": 33
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 34,
+          "last_line": 49
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 50,
+          "last_line": 54
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 55,
+          "last_line": 62
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 63,
+          "last_line": 70
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 71,
+          "last_line": 73
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 74,
+          "last_line": 81
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 8
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 5,
+        "opening_line_token_count": 8
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 74,
+        "first_line_token_count": 4,
+        "last_line": 81,
+        "last_line_token_count": 5,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 15,
+      "artist": "Babylone",
+      "title": "Zina",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/15-REFERENCE-DESCRIPTOR.json",
+        "bytes": 85454,
+        "sha256": "91d392fe85a4d1cbcd94c7f91bdddada009054435e42029e7ac832bae6cd5613",
+        "source_url": "https://www.shazam.com/song/1312970351/zina",
+        "reference_id": "playlist24_order15_shazam_rendered_35lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 5
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 10
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 11,
+          "last_line": 14
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 15,
+          "last_line": 22
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 23,
+          "last_line": 23
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 24,
+          "last_line": 35
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 1,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure.",
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer.",
+        "No Chorus label in source; repeated Verse/Bridge text must retain its published role."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 16,
+      "artist": "Nelly Furtado",
+      "title": "Say It Right",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/16-REFERENCE-DESCRIPTOR.json",
+        "bytes": 175302,
+        "sha256": "e434f2f64bb4148f11e257d1a9f5d14f44714e53f6a311f999c36853d137e9f5",
+        "source_url": "https://www.shazam.com/song/1680569276/say-it-right",
+        "reference_id": "playlist24_order16_shazam_rendered_41lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 5,
+        "chorus": 2,
+        "bridge": 1,
+        "outro": 2
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 5,
+          "last_line": 8
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 16
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 17,
+          "last_line": 20
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 21,
+          "last_line": 24
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 25,
+          "last_line": 28
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 29,
+          "last_line": 29
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 30,
+          "last_line": 33
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 34,
+          "last_line": 39
+        },
+        {
+          "section_id": "outro_2",
+          "label": "outro",
+          "occurrence": 2,
+          "first_line": 40,
+          "last_line": 41
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 1
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 5,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 2,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 17,
+      "artist": "Craig David",
+      "title": "7 Days",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-7days-partials/REFERENCE-DESCRIPTOR.json",
+        "bytes": 250003,
+        "sha256": "eb2131c7978558ac568e897ce2b6c0a569f4ecf97633f296a8e518c5bbd9cda7",
+        "source_url": "https://www.shazam.com/song/1207938311/7-days",
+        "reference_id": "shazam_1207938311_rendered_76lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 3,
+        "bridge": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 5
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 6,
+          "last_line": 14
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 15,
+          "last_line": 24
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 25,
+          "last_line": 32
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 33,
+          "last_line": 43
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 44,
+          "last_line": 52
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 53,
+          "last_line": 60
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 61,
+          "last_line": 68
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 69,
+          "last_line": 76
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 3
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 6,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 69,
+        "first_line_token_count": 1,
+        "last_line": 76,
+        "last_line_token_count": 15,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct."
+      ],
+      "actual_lexical_matches_observed": true,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 18,
+      "artist": "Santana/The Product G&B",
+      "title": "Maria Maria (feat. The Product G&B)",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/18-REFERENCE-DESCRIPTOR.json",
+        "bytes": 173124,
+        "sha256": "69f192619ffee4c486d14c6e2ff02ef9f8d7fdf6c38059c51f3d320d5cc6619c",
+        "source_url": "https://www.shazam.com/song/422304333/maria-maria-radio-mix-feat-the-product-gandb",
+        "reference_id": "playlist24_order18_shazam_rendered_74lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "chorus": 3,
+        "verse": 4,
+        "bridge": 1,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 5
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 6,
+          "last_line": 13
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 14,
+          "last_line": 21
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 22,
+          "last_line": 27
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 28,
+          "last_line": 35
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 36,
+          "last_line": 43
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 44,
+          "last_line": 55
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 56,
+          "last_line": 60
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 61,
+          "last_line": 67
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 68,
+          "last_line": 74
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 8
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 6,
+        "opening_line_token_count": 3
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "intro_1",
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 61,
+        "first_line_token_count": 8,
+        "last_line": 67,
+        "last_line_token_count": 4,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": true,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Named reference variant differs or is more specific than uploaded title; actual lexical/edition confirmation required."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 19,
+      "artist": "Abu/Youssra",
+      "title": "3 Daqat",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/19-REFERENCE-DESCRIPTOR.json",
+        "bytes": 78499,
+        "sha256": "7c0d769d91375479e6c812771f938b0829e2d6df2e5aafdceacb8bb14760b3f5",
+        "source_url": "https://www.shazam.com/song/1727697351/3-daqat-feat-yousra",
+        "reference_id": "playlist24_order19_shazam_rendered_37lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 4,
+        "chorus": 3,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 5,
+          "last_line": 8
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 14
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 15,
+          "last_line": 18
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 19,
+          "last_line": 24
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 25,
+          "last_line": 28
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 29,
+          "last_line": 34
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 35,
+          "last_line": 37
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 7
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 29,
+        "first_line_token_count": 3,
+        "last_line": 34,
+        "last_line_token_count": 5,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 5,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "artist": "Balti",
+      "title": "Allo",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/20-REFERENCE-DESCRIPTOR.json",
+        "bytes": 82743,
+        "sha256": "ed1503c9056c5ebbd598db555923831df463e217156aa1ff536cdc4096b2c97a",
+        "source_url": "https://www.shazam.com/song/1736605037/allo?tab=lyrics",
+        "reference_id": "playlist24_order20_shazam_rendered_46lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "chorus": 5,
+        "verse": 4
+      },
+      "source_sequence": [
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 6
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 7,
+          "last_line": 12
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 16
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 17,
+          "last_line": 20
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 21,
+          "last_line": 26
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 27,
+          "last_line": 30
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 31,
+          "last_line": 34
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 35,
+          "last_line": 40
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus",
+          "occurrence": 5,
+          "first_line": 41,
+          "last_line": 46
+        }
+      ],
+      "first_published_section": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 21,
+        "first_line_token_count": 6,
+        "last_line": 26,
+        "last_line_token_count": 4,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Arabic canonical combining marks preserved; if actual ASR lacks marks, report baseline mismatch and use only a separately source-bound alternate variant after evidence. Do not change global canonicalizer.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 5,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "verse_3",
+          "label": "verse"
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus"
+        }
+      ]
+    },
+    {
+      "order": 21,
+      "artist": "Ayra Starr",
+      "title": "Rush",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/21-REFERENCE-DESCRIPTOR.json",
+        "bytes": 162811,
+        "sha256": "bf4c40f8ee82792871da76ba79185bdf4a90c191aba695c4d96e2ae6a02a6ca1",
+        "source_url": "https://www.shazam.com/song/1675381085/rush",
+        "reference_id": "playlist24_order21_shazam_rendered_65lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 3,
+        "prechorus": 2,
+        "chorus": 3
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 15
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 16,
+          "last_line": 25
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 26,
+          "last_line": 31
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 32,
+          "last_line": 37
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 38,
+          "last_line": 44
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 45,
+          "last_line": 54
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 55,
+          "last_line": 65
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 7
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 55,
+        "first_line_token_count": 4,
+        "last_line": 65,
+        "last_line_token_count": 4,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 22,
+      "artist": "Pitbull/AFROJACK/Ne-Yo/Nayer",
+      "title": "Give Me Everything (feat. Nayer)",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/22-REFERENCE-DESCRIPTOR.json",
+        "bytes": 284314,
+        "sha256": "5b65e6f8be3ac644fbe98c4ef99192422962a5de01ad87d98803636c06c3a350",
+        "source_url": "https://www.shazam.com/song/443232565/give-me-everything-feat-ne-yo-afrojack-and-nayer",
+        "reference_id": "playlist24_order22_shazam_rendered_83lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "prechorus": 8,
+        "chorus": 5,
+        "verse": 4,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 5,
+          "last_line": 8
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 9,
+          "last_line": 14
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 15,
+          "last_line": 18
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 19,
+          "last_line": 22
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 23,
+          "last_line": 26
+        },
+        {
+          "section_id": "prechorus_3",
+          "label": "prechorus",
+          "occurrence": 3,
+          "first_line": 27,
+          "last_line": 30
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 31,
+          "last_line": 34
+        },
+        {
+          "section_id": "prechorus_4",
+          "label": "prechorus",
+          "occurrence": 4,
+          "first_line": 35,
+          "last_line": 38
+        },
+        {
+          "section_id": "prechorus_5",
+          "label": "prechorus",
+          "occurrence": 5,
+          "first_line": 39,
+          "last_line": 44
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 45,
+          "last_line": 48
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 49,
+          "last_line": 52
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 53,
+          "last_line": 56
+        },
+        {
+          "section_id": "prechorus_6",
+          "label": "prechorus",
+          "occurrence": 6,
+          "first_line": 57,
+          "last_line": 60
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 61,
+          "last_line": 64
+        },
+        {
+          "section_id": "prechorus_7",
+          "label": "prechorus",
+          "occurrence": 7,
+          "first_line": 65,
+          "last_line": 68
+        },
+        {
+          "section_id": "prechorus_8",
+          "label": "prechorus",
+          "occurrence": 8,
+          "first_line": 69,
+          "last_line": 74
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus",
+          "occurrence": 5,
+          "first_line": 75,
+          "last_line": 78
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 79,
+          "last_line": 83
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 11
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "prechorus_1",
+        "label": "prechorus",
+        "first_line": 5,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "prechorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 45,
+        "first_line_token_count": 4,
+        "last_line": 48,
+        "last_line_token_count": 4,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "First non-Intro section is prechorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 5,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "verse_3",
+          "label": "verse"
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse"
+        },
+        {
+          "section_id": "prechorus_6",
+          "label": "prechorus"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "prechorus_7",
+          "label": "prechorus"
+        },
+        {
+          "section_id": "prechorus_8",
+          "label": "prechorus"
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 23,
+      "artist": "Madonna",
+      "title": "La Isla Bonita",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/23-REFERENCE-DESCRIPTOR.json",
+        "bytes": 131329,
+        "sha256": "6d64d087fb79d3f7a4a4fd3ee57dbd5c9b881a7c55edfa5bbf39161974c3ab54",
+        "source_url": "https://www.shazam.com/song/1673100855/la-isla-bonita",
+        "reference_id": "playlist24_order23_shazam_rendered_50lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 3,
+        "chorus": 4,
+        "bridge": 1,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 1
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 2,
+          "last_line": 5
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 6,
+          "last_line": 13
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 14,
+          "last_line": 17
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 18,
+          "last_line": 25
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 26,
+          "last_line": 29
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 30,
+          "last_line": 31
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 32,
+          "last_line": 39
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 40,
+          "last_line": 47
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 48,
+          "last_line": 50
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 4
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 2,
+        "opening_line_token_count": 7
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 32,
+        "first_line_token_count": 4,
+        "last_line": 39,
+        "last_line_token_count": 3,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 4,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 24,
+      "artist": "RAYE/070 Shake",
+      "title": "Escapism.",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/24-REFERENCE-DESCRIPTOR.json",
+        "bytes": 372251,
+        "sha256": "671c85241b888f089fcb0c607e4e2b6d1675ea8d72363979171c84eaf23a2638",
+        "source_url": "https://www.shazam.com/song/1647624356/escapism",
+        "reference_id": "playlist24_order24_shazam_rendered_85lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 3,
+        "prechorus": 2,
+        "chorus": 3,
+        "bridge": 1,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 5,
+          "last_line": 12
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 21
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 22,
+          "last_line": 28
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 29,
+          "last_line": 40
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 41,
+          "last_line": 49
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 50,
+          "last_line": 56
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 57,
+          "last_line": 67
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 68,
+          "last_line": 74
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 75,
+          "last_line": 77
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 78,
+          "last_line": 85
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 8
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 5,
+        "opening_line_token_count": 8
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 68,
+        "first_line_token_count": 12,
+        "last_line": 74,
+        "last_line_token_count": 5,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 25,
+      "artist": "Michael Jackson",
+      "title": "They Don't Care About Us",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/25-REFERENCE-DESCRIPTOR.json",
+        "bytes": 289047,
+        "sha256": "64cb9274b2598773ac3579f0e71b9bf305a1ec9eac9fbfeec9ba6a47290dd616",
+        "source_url": "https://www.shazam.com/en-us/song/655264197/they-dont-care-about-us",
+        "reference_id": "playlist24_order25_shazam_rendered_77lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "intro": 1,
+        "verse": 5,
+        "chorus": 5,
+        "refrain": 2,
+        "bridge": 2
+      },
+      "source_sequence": [
+        {
+          "section_id": "intro_1",
+          "label": "intro",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 3
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 4,
+          "last_line": 11
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 12,
+          "last_line": 13
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 14,
+          "last_line": 21
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 22,
+          "last_line": 23
+        },
+        {
+          "section_id": "refrain_1",
+          "label": "refrain",
+          "occurrence": 1,
+          "first_line": 24,
+          "last_line": 30
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 31,
+          "last_line": 38
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 39,
+          "last_line": 40
+        },
+        {
+          "section_id": "refrain_2",
+          "label": "refrain",
+          "occurrence": 2,
+          "first_line": 41,
+          "last_line": 46
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 47,
+          "last_line": 50
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 51,
+          "last_line": 58
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 59,
+          "last_line": 60
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 61,
+          "last_line": 63
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 64,
+          "last_line": 71
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus",
+          "occurrence": 5,
+          "first_line": 72,
+          "last_line": 77
+        }
+      ],
+      "first_published_section": {
+        "section_id": "intro_1",
+        "label": "intro",
+        "first_line": 1,
+        "first_line_token_count": 23
+      },
+      "published_intro_ids": [
+        "intro_1"
+      ],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 4,
+        "opening_line_token_count": 2
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "intro_1",
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 39,
+        "first_line_token_count": 14,
+        "last_line": 40,
+        "last_line_token_count": 14,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Published Intro is a candidate role; its header alone cannot exclude it as dialogue or prove singing. Keep Intro and next labelled main candidate distinct.",
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 5,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "refrain_2",
+          "label": "refrain"
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse"
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge"
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse"
+        },
+        {
+          "section_id": "chorus_5",
+          "label": "chorus"
+        }
+      ]
+    },
+    {
+      "order": 26,
+      "artist": "Metallica",
+      "title": "Enter Sandman - Remastered 2021",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/26-REFERENCE-DESCRIPTOR.json",
+        "bytes": 106140,
+        "sha256": "fe44bf43d7d98d5731630ab8a5d6f34c49bd1a536111b9088f7df955f7f506dc",
+        "source_url": "https://www.shazam.com/song/1571983951/enter-sandman",
+        "reference_id": "playlist24_order26_shazam_rendered_45lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 2,
+        "prechorus": 2,
+        "chorus": 4,
+        "bridge": 2,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 6
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 7,
+          "last_line": 8
+        },
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 13,
+          "last_line": 18
+        },
+        {
+          "section_id": "prechorus_2",
+          "label": "prechorus",
+          "occurrence": 2,
+          "first_line": 19,
+          "last_line": 20
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 21,
+          "last_line": 24
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 25,
+          "last_line": 28
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 29,
+          "last_line": 32
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 33,
+          "last_line": 35
+        },
+        {
+          "section_id": "chorus_4",
+          "label": "chorus",
+          "occurrence": 4,
+          "first_line": 36,
+          "last_line": 39
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 40,
+          "last_line": 45
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 5
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 5
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 33,
+        "first_line_token_count": 2,
+        "last_line": 35,
+        "last_line_token_count": 3,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "Source has more than three Chorus groups. Third source group is not the final Chorus; no automatic merging or renumbering is justified."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 4,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": [
+        {
+          "section_id": "chorus_4",
+          "label": "chorus"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 27,
+      "artist": "Metallica",
+      "title": "Nothing Else Matters - Remastered 2021",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/27-REFERENCE-DESCRIPTOR.json",
+        "bytes": 96324,
+        "sha256": "888c722585941cb351060954f7f33936537fee22ada09ad5ab37a6feaf60580d",
+        "source_url": "https://www.shazam.com/song/579373086/nothing-else-matters",
+        "reference_id": "playlist24_order27_shazam_rendered_39lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 6,
+        "bridge": 3,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 4
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 5,
+          "last_line": 8
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 9,
+          "last_line": 12
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 13,
+          "last_line": 15
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 16,
+          "last_line": 19
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 20,
+          "last_line": 22
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 23,
+          "last_line": 26
+        },
+        {
+          "section_id": "verse_6",
+          "label": "verse",
+          "occurrence": 6,
+          "first_line": 27,
+          "last_line": 30
+        },
+        {
+          "section_id": "bridge_3",
+          "label": "bridge",
+          "occurrence": 3,
+          "first_line": 31,
+          "last_line": 35
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 36,
+          "last_line": 39
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 6
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 6
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure.",
+        "No Chorus label in source; repeated Verse/Bridge text must retain its published role."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    },
+    {
+      "order": 28,
+      "artist": "Bad Bunny",
+      "title": "Tití Me Preguntó",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/28-REFERENCE-DESCRIPTOR.json",
+        "bytes": 236911,
+        "sha256": "82d492ea453e31fceb8a59049975d2cc3fc94411a01c41ca9b43022c7b5b6052",
+        "source_url": "https://www.shazam.com/song/1622045635/tit%C3%AD-me-pregunt%C3%B3/",
+        "reference_id": "playlist24_order28_shazam_rendered_84lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "chorus": 3,
+        "verse": 7,
+        "bridge": 3,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 7
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 8,
+          "last_line": 15
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 16,
+          "last_line": 23
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 24,
+          "last_line": 31
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 32,
+          "last_line": 38
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 39,
+          "last_line": 42
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 43,
+          "last_line": 43
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 44,
+          "last_line": 51
+        },
+        {
+          "section_id": "bridge_3",
+          "label": "bridge",
+          "occurrence": 3,
+          "first_line": 52,
+          "last_line": 55
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 56,
+          "last_line": 61
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 62,
+          "last_line": 65
+        },
+        {
+          "section_id": "verse_6",
+          "label": "verse",
+          "occurrence": 6,
+          "first_line": 66,
+          "last_line": 70
+        },
+        {
+          "section_id": "verse_7",
+          "label": "verse",
+          "occurrence": 7,
+          "first_line": 71,
+          "last_line": 77
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 78,
+          "last_line": 84
+        }
+      ],
+      "first_published_section": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "first_line_token_count": 8
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "opening_line_token_count": 8
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 32,
+        "first_line_token_count": 8,
+        "last_line": 38,
+        "last_line_token_count": 6,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "bridge_1",
+          "label": "bridge"
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge"
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse"
+        },
+        {
+          "section_id": "bridge_3",
+          "label": "bridge"
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse"
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse"
+        },
+        {
+          "section_id": "verse_6",
+          "label": "verse"
+        },
+        {
+          "section_id": "verse_7",
+          "label": "verse"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 29,
+      "artist": "Bad Bunny",
+      "title": "NUEVAYoL",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-remaining/29-REFERENCE-DESCRIPTOR.json",
+        "bytes": 186723,
+        "sha256": "30cc296bf19130a68116ddd0e42cad39e1abd752815ba2ce1fe2f8a7d4b4a1d1",
+        "source_url": "https://www.shazam.com/song/1814297332/nuevayol",
+        "reference_id": "playlist24_order29_shazam_rendered_74lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "chorus": 3,
+        "verse": 3,
+        "bridge": 2,
+        "prechorus": 1,
+        "outro": 1
+      },
+      "source_sequence": [
+        {
+          "section_id": "chorus_1",
+          "label": "chorus",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 6
+        },
+        {
+          "section_id": "chorus_2",
+          "label": "chorus",
+          "occurrence": 2,
+          "first_line": 7,
+          "last_line": 14
+        },
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 15,
+          "last_line": 22
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 23,
+          "last_line": 29
+        },
+        {
+          "section_id": "bridge_1",
+          "label": "bridge",
+          "occurrence": 1,
+          "first_line": 30,
+          "last_line": 32
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 33,
+          "last_line": 44
+        },
+        {
+          "section_id": "prechorus_1",
+          "label": "prechorus",
+          "occurrence": 1,
+          "first_line": 45,
+          "last_line": 47
+        },
+        {
+          "section_id": "chorus_3",
+          "label": "chorus",
+          "occurrence": 3,
+          "first_line": 48,
+          "last_line": 53
+        },
+        {
+          "section_id": "bridge_2",
+          "label": "bridge",
+          "occurrence": 2,
+          "first_line": 54,
+          "last_line": 57
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro",
+          "occurrence": 1,
+          "first_line": 58,
+          "last_line": 74
+        }
+      ],
+      "first_published_section": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "first_line_token_count": 1
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "chorus_1",
+        "label": "chorus",
+        "first_line": 1,
+        "opening_line_token_count": 1
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": "chorus_1",
+      "first_prechorus_id": "prechorus_1",
+      "reference_entry_candidates": [
+        "chorus_1"
+      ],
+      "first_verse_is_first_non_intro": false,
+      "has_third_chorus_label": true,
+      "third_chorus": {
+        "section_id": "chorus_3",
+        "first_line": 48,
+        "first_line_token_count": 4,
+        "last_line": 53,
+        "last_line_token_count": 5,
+        "terminal_short_line_context_required": false
+      },
+      "source_supports_entry_and_third_chorus": true,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "First non-Intro section is chorus; unconditional Verse1 entry would skip earlier published lyric material.",
+        "Published Verse/PreChorus/Bridge material follows Chorus3; cutting after this group omits later labelled lyric material, not merely a technical outro."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 3,
+      "third_is_last_published_chorus": true,
+      "source_groups_after_third": [
+        {
+          "section_id": "bridge_2",
+          "label": "bridge"
+        },
+        {
+          "section_id": "outro_1",
+          "label": "outro"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "artist": "Armin van Buuren",
+      "title": "Blah Blah Blah",
+      "reference": {
+        "path": "C:/Users/Opera/Projects/DJAI/.runtime/lyrics-specialist-playlist24-next-partials/30-REFERENCE-DESCRIPTOR.json",
+        "bytes": 154797,
+        "sha256": "bc41e5bc1ac5047bfd68371199262e3e16561a2760a60890ede42c64737a19d6",
+        "source_url": "https://www.shazam.com/song/1478926053/blah-blah-blah",
+        "reference_id": "playlist24_order30_shazam_rendered_40lines_partial_ngrams_3to5"
+      },
+      "source_label_counts": {
+        "verse": 8
+      },
+      "source_sequence": [
+        {
+          "section_id": "verse_1",
+          "label": "verse",
+          "occurrence": 1,
+          "first_line": 1,
+          "last_line": 5
+        },
+        {
+          "section_id": "verse_2",
+          "label": "verse",
+          "occurrence": 2,
+          "first_line": 6,
+          "last_line": 10
+        },
+        {
+          "section_id": "verse_3",
+          "label": "verse",
+          "occurrence": 3,
+          "first_line": 11,
+          "last_line": 15
+        },
+        {
+          "section_id": "verse_4",
+          "label": "verse",
+          "occurrence": 4,
+          "first_line": 16,
+          "last_line": 20
+        },
+        {
+          "section_id": "verse_5",
+          "label": "verse",
+          "occurrence": 5,
+          "first_line": 21,
+          "last_line": 25
+        },
+        {
+          "section_id": "verse_6",
+          "label": "verse",
+          "occurrence": 6,
+          "first_line": 26,
+          "last_line": 30
+        },
+        {
+          "section_id": "verse_7",
+          "label": "verse",
+          "occurrence": 7,
+          "first_line": 31,
+          "last_line": 35
+        },
+        {
+          "section_id": "verse_8",
+          "label": "verse",
+          "occurrence": 8,
+          "first_line": 36,
+          "last_line": 40
+        }
+      ],
+      "first_published_section": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "first_line_token_count": 10
+      },
+      "published_intro_ids": [],
+      "first_non_intro": {
+        "section_id": "verse_1",
+        "label": "verse",
+        "first_line": 1,
+        "opening_line_token_count": 10
+      },
+      "first_verse_id": "verse_1",
+      "first_chorus_id": null,
+      "first_prechorus_id": null,
+      "reference_entry_candidates": [
+        "verse_1"
+      ],
+      "first_verse_is_first_non_intro": true,
+      "has_third_chorus_label": false,
+      "third_chorus": null,
+      "source_supports_entry_and_third_chorus": false,
+      "reference_marked_lyric_line_count": 0,
+      "source_variant_caution": false,
+      "actual_other_tracks_ASR_audited_here": false,
+      "warnings": [
+        "No third published Chorus heading; do not invent Chorus3 or treat lack of this reference label as ASR failure.",
+        "No Chorus label in source; repeated Verse/Bridge text must retain its published role."
+      ],
+      "actual_lexical_matches_observed": false,
+      "published_chorus_count": 0,
+      "third_is_last_published_chorus": false,
+      "source_groups_after_third": []
+    }
+  ],
+  "limits": [
+    "At-least-three-Chorus metadata is not actual lexical matching, meter verification or readiness to render all tracks.",
+    "Third published Chorus may precede later Verses/Bridge or additional Choruses; preserve source order and do not silently reinterpret after-third as after-last.",
+    "Published Intro can contain useful main-vocal material. Header alone does not authorize excluding it as dialogue.",
+    "First non-Intro Chorus or PreChorus is a main-entry candidate; unconditional Verse1 selection can skip earlier labelled lyrics.",
+    "All candidate times must come from each track's own actual-ASR word clock and source/grid identities; no catalogue timestamps are transferred.",
+    "Seven/8unlabelled lyrics and10unavailable breakdown are missing label evidence, not instrumental proof or ASR failure.",
+    "No full external lyrics persisted; no local target processing, new models, provider accounts, canonicalizer edits or renderer changes."
+  ]
+}

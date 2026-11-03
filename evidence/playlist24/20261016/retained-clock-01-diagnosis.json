@@ -1,0 +1,327 @@
+{
+  "schema": "retained-ending-one-case-diagnosis-v1",
+  "status": "measured_clock_reuse_supported_runtime_unverified",
+  "case_order": 1,
+  "historical_render_context": {
+    "run_id": 38826009227,
+    "head_sha": "e3e6b833ffa2c7542909546a4420332650ef299a"
+  },
+  "inspected_current_head": "49835b90e6444dff860c486ca44b2edaa2b2dfd5",
+  "input_identities": {
+    "result": {
+      "bytes": 2608,
+      "sha256": "5cb29576d80328bde8e9586516ef4307cf72016d991d0cd00876e9221405cdc8"
+    },
+    "binding": {
+      "bytes": 8380,
+      "sha256": "21eafe2698612942e4805742fc0a65b032d55ca84b0107ea9ed0294cb7019192"
+    },
+    "normalization": {
+      "bytes": 10499,
+      "sha256": "3ae9af2320dd4d6c035cd736f725f21e9795cf9d7c6e0c407ad0c7f6946d1618"
+    },
+    "intro_final0": {
+      "bytes": 185952,
+      "sha256": "95f0d98c5e305cf08883684011ea72ff98d6765d5b20630805ca488b1f28b9c8"
+    },
+    "outro_small0": {
+      "bytes": 146093,
+      "sha256": "d3f581e7021180cdb75a87eb74fceb317909392f55fddd253cbf9b6ac9b7fae7"
+    },
+    "tail": {
+      "bytes": 14401,
+      "sha256": "b90890e97adea010df947c0127bfed4fbbe2997a529ef261a3c33d556f62d9ac"
+    },
+    "endpoint": {
+      "bytes": 1239851,
+      "sha256": "c22052351c6c5bcf207a90597ee19fba13e40219764f507ffe51053029d6c047"
+    },
+    "donor": {
+      "bytes": 585,
+      "sha256": "f23525bbb458a85399ae06e97e9ef79b4b2c982cc17294ca02f827445596395d"
+    },
+    "cue": {
+      "bytes": 970,
+      "sha256": "b957580025912f4094e2694d128d4377308c571994eb78be2cf8115c126fcf6d"
+    },
+    "grid": {
+      "bytes": 136449,
+      "sha256": "05faf7923033dc68fd326267715a4a683caede7d9fc008bdc39417147e726fee"
+    },
+    "outro_grid": {
+      "bytes": 96787,
+      "sha256": "4943b77bd343ed55a1667d194e0f76d2f01c4b4ea5e7c0aa0c70c1f0098273e9"
+    }
+  },
+  "source": {
+    "original": {
+      "bytes": 6376165,
+      "sha256": "aaca1e30ea94d982d88cb2797090f06269c18fe244100a5c5b8a4b255b268a4b"
+    },
+    "common_source": {
+      "bytes": 92553330,
+      "sha256": "42b9e839f7cb51ac316bd175e6121be6a7d94cf245cff55515dea67d02ddf328"
+    },
+    "common_vocal": {
+      "bytes": 92553330,
+      "sha256": "7083d946937155eacc2ecaae285f132d45022fd3c1b1fdd307aa36be5ef2096b"
+    },
+    "frames": 11569152,
+    "rate_hz": 44100,
+    "N_seven_file_and_endpoint_PCM_bindings_checked": true
+  },
+  "actual_failure": {
+    "retained": {
+      "status": "retained_beatthis_render_refused",
+      "phase": "unchanged_renderer",
+      "exception_type": "ValueError",
+      "renderer_failure": {
+        "location": {
+          "file": "development/playlist24-engine/ending_pulse.py",
+          "function": "select_with_ending_pulse",
+          "is_origin": true,
+          "line": 143
+        },
+        "reason_code": null
+      }
+    },
+    "source_derived_reason": "ending_pulse_four_regular_observed_bars_required",
+    "reason_message_was_retained": false,
+    "basis": "Exact originline143 is unchanged between historical andcurrent helper, and actual native widths/indexspacings violate that exact predicate.",
+    "per_case_outer_guard_result_present_under_scoped_case_folder": false,
+    "no_new_guard_pass_claimed": true
+  },
+  "source_pins": {
+    "development/playlist24-engine/ending_pulse.py": {
+      "bytes": 11153,
+      "sha256": "6b633fd88aa0501141d8b5e7e42cb446e869abac5f96a44f728eb5e69f0c585a",
+      "unchanged_since_actual_historical_head": true
+    },
+    "development/playlist24-engine/tail_transition.py": {
+      "bytes": 15669,
+      "sha256": "8f04555761e9e435c9e8cdd361fc553abd397e2cc1a4d2247c00e71c93a50733",
+      "unchanged_since_actual_historical_head": true
+    }
+  },
+  "existing_small0_path": {
+    "donor_bar_median_frames": 124362.0,
+    "donor_bar_median_seconds": 2.82,
+    "bed_frames": 996660,
+    "bed_seconds": 22.6,
+    "first_V2_terminal_decline_frame": 10872414,
+    "first_V2_terminal_decline_seconds": 246.54,
+    "two_candidate_roles": [
+      {
+        "role": "bed_entry",
+        "previous_frame": 10825668,
+        "entry_frame": 10872414,
+        "width_frames": 46746,
+        "relative_width_difference": 0.624113475177305,
+        "limit": 0.03
+      },
+      {
+        "role": "transition_start",
+        "previous_frame": 10872414,
+        "entry_frame": 10935036,
+        "width_frames": 62622,
+        "relative_width_difference": 0.4964539007092199,
+        "limit": 0.03
+      }
+    ],
+    "ending_pulse_last_complete_candidate_frames": [
+      11183760,
+      11246382
+    ],
+    "last_four_frame_widths": [
+      15876,
+      46746,
+      61740,
+      62622
+    ],
+    "last_four_beat_index_spacings": [
+      1,
+      3,
+      4,
+      4
+    ],
+    "interpretation": "Small0 tail events collapse to irregular short intervals; both earliest-event roles and last-complete fallback correctly refuse against existing donor geometry. Do not relax3% or invent anchors."
+  },
+  "available_final0_reuse": {
+    "file": "RHYTHM.json",
+    "identity": {
+      "bytes": 185952,
+      "sha256": "95f0d98c5e305cf08883684011ea72ff98d6765d5b20630805ca488b1f28b9c8"
+    },
+    "historical_profile": "final0",
+    "historical_checkpoint": {
+      "bytes": 81058141,
+      "sha256": "8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331"
+    },
+    "same_original_common_source_and_zero_clock": true,
+    "last_five_observed_downbeats_frames": [
+      10825668,
+      10950030,
+      11074392,
+      11198754,
+      11323116
+    ],
+    "last_four_widths_frames": [
+      124362,
+      124362,
+      124362,
+      124362
+    ],
+    "last_four_beat_index_spacings": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "projected_or_invented_anchors": false
+  },
+  "conservative_retained_energy_evidence": {
+    "method": "For a fully contained100ms bin use frames*RMS^2. For a partial edge overlap n of N frames, bound energy by max(0,E-(N-n)*peak^2) .. min(E,n*peak^2). Sum bounds and divide by desired interval width before square root. This uses only retained statistics, not audio or target code.",
+    "bins_and_peaks_are_reported_floating_point_statistics_not_new_exact_PCM_measurement": true,
+    "comparison_rows": [
+      {
+        "event_frame": 10078614,
+        "event_seconds": 228.54,
+        "future_RMS_bounds": [
+          0.05558742755453995,
+          0.05771786596473807
+        ],
+        "threshold_RMS_bounds": [
+          0.03881705292846132,
+          0.04019336801993802
+        ],
+        "certain_pass_given_reported_bins": false,
+        "certain_fail_given_reported_bins": true
+      },
+      {
+        "event_frame": 10202976,
+        "event_seconds": 231.36,
+        "future_RMS_bounds": [
+          0.054644321487793655,
+          0.05735723006496349
+        ],
+        "threshold_RMS_bounds": [
+          0.038933150102563076,
+          0.04015363961345399
+        ],
+        "certain_pass_given_reported_bins": false,
+        "certain_fail_given_reported_bins": true
+      },
+      {
+        "event_frame": 10328220,
+        "event_seconds": 234.2,
+        "future_RMS_bounds": [
+          0.054644321487793655,
+          0.05735723006496349
+        ],
+        "threshold_RMS_bounds": [
+          0.03862298886653714,
+          0.04070353374438352
+        ],
+        "certain_pass_given_reported_bins": false,
+        "certain_fail_given_reported_bins": true
+      },
+      {
+        "event_frame": 10452582,
+        "event_seconds": 237.02,
+        "future_RMS_bounds": [
+          0.04523458235202048,
+          0.04653683762441806
+        ],
+        "threshold_RMS_bounds": [
+          0.03828424608929827,
+          0.04057558343829068
+        ],
+        "certain_pass_given_reported_bins": false,
+        "certain_fail_given_reported_bins": true
+      },
+      {
+        "event_frame": 10576944,
+        "event_seconds": 239.84,
+        "future_RMS_bounds": [
+          0.03856095043329896,
+          0.039515140131673364
+        ],
+        "threshold_RMS_bounds": [
+          0.03551097729108693,
+          0.03697459625203224
+        ],
+        "certain_pass_given_reported_bins": false,
+        "certain_fail_given_reported_bins": true
+      },
+      {
+        "event_frame": 10701306,
+        "event_seconds": 242.66,
+        "future_RMS_bounds": [
+          0.023488470799819455,
+          0.02519052510759073
+        ],
+        "threshold_RMS_bounds": [
+          0.029755266774074203,
+          0.030561305144512003
+        ],
+        "certain_pass_given_reported_bins": true,
+        "certain_fail_given_reported_bins": false
+      }
+    ],
+    "first_supported_V2_event": {
+      "event_frame": 10701306,
+      "event_seconds": 242.66,
+      "future_RMS_bounds": [
+        0.023488470799819455,
+        0.02519052510759073
+      ],
+      "threshold_RMS_bounds": [
+        0.029755266774074203,
+        0.030561305144512003
+      ],
+      "certain_pass_given_reported_bins": true,
+      "certain_fail_given_reported_bins": false
+    },
+    "preferred_bed_entry_frames": [
+      10576944,
+      10701306
+    ],
+    "preferred_bed_entry_seconds": [
+      239.84,
+      242.66
+    ],
+    "original_tail_after_entry_seconds": 19.67904761904762,
+    "original_tail_fits_bed": true,
+    "bar_geometry_fits_unchanged3percent": true,
+    "interpretation": "Conservative interval bounds support existing V2 firstdecline at242.66 and geometry239.84\u2192242.66 using final0 observed events. Runtime still must recompute exact source/vocal tail statistics and independently test assembly/reference/levels."
+  },
+  "recommended_smallest_action": {
+    "change": "Explicitly use ALREADY retained source-bound FINAL0 RHYTHM.json as BOTH intro rhythm and outro_rhythm in one case01 current-source replay. Preserve original SMALL0 OUTRO-RHYTHM.json unchanged as historical refused evidence.",
+    "job_rhythm": {
+      "path": "<admitted historical case01>/RHYTHM.json",
+      "sha256": "95f0d98c5e305cf08883684011ea72ff98d6765d5b20630805ca488b1f28b9c8"
+    },
+    "job_outro_rhythm": {
+      "path": "<same admitted historical case01>/RHYTHM.json",
+      "sha256": "95f0d98c5e305cf08883684011ea72ff98d6765d5b20630805ca488b1f28b9c8",
+      "grid_policy": "local_observed"
+    },
+    "R_policies": {
+      "review_policy": "reference_engineering",
+      "tail_policy": "terminal_endpoint",
+      "grid_policy": "local_observed"
+    },
+    "no_new_model_algorithm_threshold_or_synthetic_anchor": true,
+    "no_fixed_candidate_time_in_implementation": true,
+    "scope": "Configuration-only reuse of an independently stored measured alternative. New exact TAIL/ENDPOINT/ref/master/export evidence required. Not an unchanged rerun and not a claim that the next render passes."
+  },
+  "limitations": [
+    "No local target imports/tests/DSP/audio/emission/model/network/job execution. Only scoped case01 retained JSON, current/historical Git source and scalar arithmetic.",
+    "No new source or workflow authored. No change to05 files/proposals.",
+    "A valid clock/energy candidate does not establish vocal-tail/section-end truth, musical phase, dry-floor reference acceptance, wholefile peak compliance or listening quality.",
+    "Historical fullEOF ending policy remains separate from latest semantic after-third-chorus requirement."
+  ],
+  "renderer_activation": false,
+  "musical_acceptance": false,
+  "professional_audio_review_passed": false
+}

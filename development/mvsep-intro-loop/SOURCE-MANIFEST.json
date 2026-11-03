@@ -1,0 +1,60 @@
+{
+  "canonical_changed_paths": [
+    "src/djai/intro_audio.py",
+    "src/djai/quality.py"
+  ],
+  "canonical_source_changed": true,
+  "canonical_source_parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "files": {
+    ".github/workflows/mvsep-intro-loop.yml": {
+      "bytes": 12701,
+      "sha256": "4f0537c05a94a15bbfee5471727ee92f6d9b0dc05717fd7bf8496b593112d00a"
+    },
+    "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json": {
+      "bytes": 51806,
+      "sha256": "eb2b601a0f375667ebf1e67df40bd2e5a9b762ba8881903cebf0075efbb63ae7"
+    },
+    "development/discovery-current-ci-candidate/prepare_epoch.py": {
+      "bytes": 12935,
+      "sha256": "80191142332403c041e680ab254434c80913316612be76acf7605f505c2d3adc"
+    },
+    "development/mvsep-intro-loop/README.md": {
+      "bytes": 7458,
+      "sha256": "616384fb0674fe6260705a5decd6827dc0db3ff6dd1683dd3062574a4433256b"
+    },
+    "development/mvsep-intro-loop/SOURCE.json": {
+      "bytes": 4137,
+      "sha256": "65003bc510db033c3673ff2cb58ac60c426488a093062108866c78a074c78c78"
+    },
+    "development/mvsep-intro-loop/runner.py": {
+      "bytes": 17113,
+      "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
+    },
+    "development/mvsep-intro-loop/test_runner.py": {
+      "bytes": 11035,
+      "sha256": "58f33e3bc72b67904f11ad522db8972a3ee3f98a6cc96cdbc12a75d1056afbe9"
+    },
+    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
+      "bytes": 137522,
+      "sha256": "c05642f1a3d76593458e32eb58810d40b5a99dbe004365fe2441999d51a72993"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 606236,
+      "sha256": "fe0bb630d4a64a61c47c15d59cf153876b752f6b5a551dff9d74508078898ec3"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
+    },
+    "third_party/CC0-TRANSITION-ASSETS.md": {
+      "bytes": 2168,
+      "sha256": "93fbdae2fce7fa168f4833186c684036f32885568ddf3298366359addf3c245a"
+    }
+  },
+  "parent": "d41268d7cff6a4c28e883c4b1054692b96359309",
+  "schema": "reviewed-saved-stem-peak-normalization-v3"
+}

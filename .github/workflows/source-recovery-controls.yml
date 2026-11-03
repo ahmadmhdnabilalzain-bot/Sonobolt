@@ -1,0 +1,76 @@
+name: Verify inert source recovery on Ubicloud and Windows
+on:
+  push:
+    branches: [codex/playlist24-outro-window-20261016]
+    paths: [development/github-recovery/VALIDATION-MANIFEST.json]
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  recovery_controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubicloud-standard-4
+            label: ubicloud
+          - os: windows-2022
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact reviewed source and inert application boundary
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA'];parent='b5d1422b6526829e88e734a844505842ea674425'
+          name='development/github-recovery/VALIDATION-MANIFEST.json'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(raw)
+          for scope in ('src','tests','development/playlist24-engine','development/waveform-diagnostic'):
+              assert git('rev-parse',parent+':'+scope)==git('rev-parse',head+':'+scope)
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Install only pinned test reporter and guard observer
+        run: python -m pip install pytest==8.4.2 psutil==7.2.2
+      - name: Fifteen source recovery controls using only temporary synthetic files
+        env:
+          PYTHONPATH: development/github-recovery
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/github-recovery/test_recovery.py
+          --junitxml=verification/recovery-controls.xml
+      - name: Require fifteen actual passes with no skips
+        shell: python
+        run: |
+          import hashlib,json,pathlib,xml.etree.ElementTree as E
+          p=pathlib.Path('verification/recovery-controls.xml');root=E.parse(p).getroot();cases=list(root.iter('testcase'));suites=list(root.iter('testsuite'))
+          assert len(cases)==15 and len({(c.attrib.get('classname'),c.attrib['name']) for c in cases})==15
+          assert sum(int(s.attrib['tests']) for s in suites)==15
+          assert all(int(s.attrib.get(k,'0'))==0 for s in suites for k in ('errors','failures','skipped'))
+          assert all(not any(c.find(k) is not None for k in ('error','failure','skipped')) for c in cases)
+          pathlib.Path('verification/recovery-controls.json').write_text(json.dumps({'controls':15,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'synthetic_source_only':True,'media_or_app_execution':False},indent=2)+'\n')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: source-recovery-controls-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            verification/
+            .runtime/verification/

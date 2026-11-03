@@ -1,0 +1,210 @@
+{
+  "baseline_head": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
+  "fake_stems_allowed": false,
+  "limitations": [
+    "No target test or DSP was executed during this source preparation.",
+    "Fresh cloud controls and an actual one-song reference-policy pilot remain required.",
+    "Thirty-song outputs and musical acceptance are not established.",
+    "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified.",
+    "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required.",
+    "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged.",
+    "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification.",
+    "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation.",
+    "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open.",
+    "Read-only handoff probes require exact historical bed and full-WAV reconstruction, phase-matched dry cycles and saved-MP3 clock evidence; measurements never erase advisory failures or establish musical acceptance.",
+    "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution.",
+    "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks.",
+    "Optional generated_outro_copy_gain_v1 scales only a separately referenced full-EOF generated bed. The default source body remains unchanged before one final uniform master. The five explicit gain trials and112 controls are pending fresh cloud verification; no gain chooser, labelled-outro support, level/taste acceptance or full30 success is implied.",
+    "Automatic genuine short-opening prefix construction reuses existing bounded measured final-bar fades/lifts, with no50ms fallback or source-body processing. Fresh saved short-path WAV continuity is required; independent WAV/MP3 actual verification and second-track transfer remain pending. No expert hearing, universal-track or merge claim follows.",
+    "The measured-prefix helper now offers an explicit default-false short-opening fade refinement; only eligible short openings opt in. Original nine choices retain priority. Up to five extra unlifted in-bar fades require actual unchanged M/S and finite-peak measurements. Source/body/grid/reference policies remain unchanged. Fresh135 controls, actual14 exports and canonical Linux/Windows CI are required; no listening or merge clearance is inferred.",
+    "An earlier activity estimate can be preserved as an original vocal pickup only inside the immediately preceding fully observed qualified four-beat bar. The qualified cue, grid and thresholds remain fixed and the unchanged earlier-activity guard must pass again from the preserved onset. This does not label Verse1, prove word onset, admit distant earlier vocals, repair ambiguous meters or certify musical quality. Fresh155 controls and real16 body/pickup/reference/EOF/peak evidence remain required.",
+    "The adjacent pickup path requires the producer schema invented_or_projected_anchors to be an exact integer zero count. Boolean or floating zero are refused; the earlier Boolean-false check erroneously refused genuine grids. All remaining phase/source/activity conditions are unchanged. Fresh160 controls and actual16 verification remain required.",
+    "Eligible full-EOF reference-engineering preparations can select a separate generated-outro copy gain from the finite 0 to 6 dB lattice in 0.5 dB steps using actual full raw join measurements and unchanged source/reference checks. A passing raw intro is required; unresolved intro, labelled and explicit gain routes retain their existing semantics. The chosen path requires both saved formats to pass both local M/S join policies and the peak ceiling after one uniform final master. Measured continuity is not perceptual loudness equality, musical acceptance or an expert listener."
+  ],
+  "network_acquisition_in_adapter": false,
+  "professional_qualified": false,
+  "reused_files": {
+    "development/lyric-section-agent/forced_vocal_alignment.py": {
+      "bytes": 18752,
+      "sha256": "e04485602022d65ad8e4a2e0a62766c8388a498b0a964a4c3ee69dce75e58755"
+    },
+    "development/lyric-section-agent/labelled_match.py": {
+      "bytes": 15715,
+      "sha256": "732e3023cc14aef71b92f052d047c7b34d2a5083012849897f1ad135b0d57153"
+    },
+    "development/lyric-section-agent/replay_recovered_reference.py": {
+      "bytes": 12294,
+      "sha256": "1fa4e6fec9403da35638ea929855badb3c03ea3287a9d4e8f9d88cfb3cb5378f"
+    },
+    "development/mvsep-intro-loop/runner.py": {
+      "bytes": 17113,
+      "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
+    },
+    "development/mvsep-outro-loop/runner.py": {
+      "bytes": 23709,
+      "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
+    },
+    "development/playlist24-batch/intake.py": {
+      "bytes": 18286,
+      "sha256": "be7f04f33acda9251250733dd48e5f1731fa3d5e44757326c5f8c588aedbcbfd"
+    },
+    "development/playlist24-engine/DEMIXED-SOURCE.json": {
+      "bytes": 4545,
+      "sha256": "8fd28723bc98fbb0e029f91341af41fc269de3c74c3524f27240f5a5a331dd9b"
+    },
+    "development/playlist24-engine/admit_artifact.py": {
+      "bytes": 11945,
+      "sha256": "0f641929c759cf0ab27db71a89c2e042d3b34edd1262f2788871a5c5533c3887"
+    },
+    "development/playlist24-engine/admit_handoff_artifact.py": {
+      "bytes": 5021,
+      "sha256": "b903179328706bd1fad4b26e68d0e9d5ba96a8ae03f2f4db2853d7e3215c1f1e"
+    },
+    "development/playlist24-engine/admit_local_grid_artifact.py": {
+      "bytes": 4480,
+      "sha256": "324f53e83b390cdfbfb941e7a528db838c3fa25ecd28eb0fde9b5a9d5e4691ab"
+    },
+    "development/playlist24-engine/admit_selected_native.py": {
+      "bytes": 14673,
+      "sha256": "e263e58898131d0f1cc997d647bba9683f20217ba248ea37295e28fab3619334"
+    },
+    "development/playlist24-engine/batch_render.py": {
+      "bytes": 18756,
+      "sha256": "2760c25842b147fd9f15a7f6a453c060310aede494b95de3630a0ae7ed05354b"
+    },
+    "development/playlist24-engine/check_cut_window.py": {
+      "bytes": 3923,
+      "sha256": "fca0e25cbfb539f99f05610d54cb016d09dd3441f5da14a96f907a82724e569c"
+    },
+    "development/playlist24-engine/diagnose_dbn.py": {
+      "bytes": 22190,
+      "sha256": "c82a0b1030604235326b7642346ce13fba183930e9ee8488ea399e9887984c24"
+    },
+    "development/playlist24-engine/diagnose_demixed.py": {
+      "bytes": 30956,
+      "sha256": "5c9a84e99b3b27c9d0cea73fbc96c0e3cba2f0d32ca7e246fb6e9b86da355a24"
+    },
+    "development/playlist24-engine/ending_pulse.py": {
+      "bytes": 11153,
+      "sha256": "6b633fd88aa0501141d8b5e7e42cb446e869abac5f96a44f728eb5e69f0c585a"
+    },
+    "development/playlist24-engine/forced_vocal_pilot.py": {
+      "bytes": 6951,
+      "sha256": "7b1d8f6c84857a2b91e7b418a3ff3cd458ef5c14a7a2eceabd74e58692f39268"
+    },
+    "development/playlist24-engine/generic_metric.py": {
+      "bytes": 7531,
+      "sha256": "6a37cbb12994bd5ac905cdf27340d50d867ada578d24e0633557fbf21600f49d"
+    },
+    "development/playlist24-engine/generic_render.py": {
+      "bytes": 9757,
+      "sha256": "e8797ab5778ac8c788f335d5de6c8041ab247b0f512f2df1c6293722ee593f8a"
+    },
+    "development/playlist24-engine/grid_attack_probe.py": {
+      "bytes": 12800,
+      "sha256": "2f7f81d3dc21d043cdedb4a4b13ffafa4523de47a61e0c9b905610429acb90f6"
+    },
+    "development/playlist24-engine/labelled_entry.py": {
+      "bytes": 12572,
+      "sha256": "1096f4fd49ce5007d2717e80945457621ff8ac0e0c2b514092fc0ec364037c19"
+    },
+    "development/playlist24-engine/labelled_outro.py": {
+      "bytes": 11582,
+      "sha256": "b65cf7bff2c8b1a7c52c4e51dc016eab89063016ce2b40f5fb9eaf9e3e63b48d"
+    },
+    "development/playlist24-engine/labelled_rescan.py": {
+      "bytes": 14203,
+      "sha256": "3f443ae2db6bb89b137de42f783c4a8b0e62e3b5c6fb178bd232a5e9719e8ff6"
+    },
+    "development/playlist24-engine/launch.py": {
+      "bytes": 16511,
+      "sha256": "59aee110a7f9a3ff202b845b1b3ad1aeb0879e27cda2206e1aa07e23bae22af4"
+    },
+    "development/playlist24-engine/local_grid.py": {
+      "bytes": 6332,
+      "sha256": "67073eaa559f58a6e521e0a107507f907329748f76d81a9aae1cb14a71409cc1"
+    },
+    "development/playlist24-engine/normalize.py": {
+      "bytes": 12029,
+      "sha256": "e592f1b2d94653540d208a491ad3fde5fce26a2823d2cec6a372f665e6f56e8d"
+    },
+    "development/playlist24-engine/probe_handoff.py": {
+      "bytes": 23738,
+      "sha256": "61b312b0c6491bd954ec65c75e07f0e3ddf6935aae2cae115d85ea1391663674"
+    },
+    "development/playlist24-engine/probe_saved_grid.py": {
+      "bytes": 5087,
+      "sha256": "9d40d71a21dd1568456b5595c1733f8f124ac8f2bdc462cd407322c341c92ebf"
+    },
+    "development/playlist24-engine/propose_cut.py": {
+      "bytes": 3604,
+      "sha256": "474ff77c9eda7db10d816a8255b6778e3d364fa9b8e56704e413a5f7dbe14c9d"
+    },
+    "development/playlist24-engine/reference_handoff.py": {
+      "bytes": 14876,
+      "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 69238,
+      "sha256": "91613a9642fb1e3a6b8f7e9b8c6549dbdf904d708ba429b5ebb3b6fe9cae68c3"
+    },
+    "development/playlist24-engine/tail_endpoint_probe.py": {
+      "bytes": 10781,
+      "sha256": "75336f5ed6b355f6168c8cf69d221850371f899eafbeeee1f1e8a4c0bb372d84"
+    },
+    "development/playlist24-engine/tail_transition.py": {
+      "bytes": 15669,
+      "sha256": "8f04555761e9e435c9e8cdd361fc553abd397e2cc1a4d2247c00e71c93a50733"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/DilatedTransformer.py": {
+      "bytes": 6190,
+      "sha256": "6aa1a1fcb2cd2ffa485ec49d1b1f87cd0bfce600e99f77b27852d1f18351a087"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/DilatedTransformerLayer.py": {
+      "bytes": 7782,
+      "sha256": "0b01df2119b9da060808f2f75bb08390b7ef8613e33a75ac9e90d331c594722c"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/LICENSE": {
+      "bytes": 1069,
+      "sha256": "00d28f59df6ede4917be18e57a60cef4ad97a844401037b01961f94cace98cfe"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/NOTICE.md": {
+      "bytes": 920,
+      "sha256": "4872901c1bace1c4b6af7b2e1d649c7f115ea10c074373ef09b75ebdf39bd0ec"
+    },
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 110519,
+      "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
+    },
+    "src/djai/intro_rhythm_worker.py": {
+      "bytes": 17393,
+      "sha256": "84b17308f8c1eab78b472942ab32678d93c4bcdf2dcb18f243b3a3cd847d90f6"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 30319,
+      "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
+    },
+    "src/djai/models.py": {
+      "bytes": 8418,
+      "sha256": "8822dd1c298c470a52dbb185c9ebf64b7a31b22892c8a487912b83aee1ab306f"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
+    }
+  },
+  "schema": "playlist24-saved-stem-adapter-source-v1",
+  "target_execution": "Ubicloud_only"
+}

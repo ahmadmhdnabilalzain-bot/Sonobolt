@@ -1,0 +1,27 @@
+{
+  "files": {
+    ".github/workflows/playlist24-entry-evidence.yml": {
+      "bytes": 9316,
+      "sha256": "bc1fec4b8a278cf831f33cf0c1d6ec9100961e903daa14a2b84ca31ab0226af1"
+    },
+    "development/playlist24-engine/entry_lyrics.py": {
+      "bytes": 14031,
+      "sha256": "4acf828e4cdbacbc11ab818861e78cb7f08a0ef0121e13681542db79366e926c"
+    },
+    "development/playlist24-engine/test_entry_lyrics.py": {
+      "bytes": 16414,
+      "sha256": "5a4d45680a069322b96567fa3fb2001f62d4b797bc2874f86cdba7835b8a9920"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 679173,
+      "sha256": "d85f76f54ea491a9562265e6e8dbc029885b76e0522bf083f4ff9cd0f2fb1a79"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 14213,
+      "sha256": "51367c0b54dab443f8bdbdec6b1f08779a836e0d10e5e160c543feb3d82fea7d"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "88a803c13fd6f6e1d48d5f87050fa2357b6c5c21"
+}

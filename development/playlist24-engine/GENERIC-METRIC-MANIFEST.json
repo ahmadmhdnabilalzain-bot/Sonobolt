@@ -1,0 +1,39 @@
+{
+  "files": {
+    ".github/workflows/playlist24-generic-metric.yml": {
+      "bytes": 10190,
+      "sha256": "e60388015d6ed87d7d9bca3ace2005d0de9a9f21926c4934d024b671efcf16df"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 7906,
+      "sha256": "9636a3231df194b770cc713a7968a84041aa71f1deee69d918ecf1d4b701c8d4"
+    },
+    "development/playlist24-engine/generic_metric.py": {
+      "bytes": 7531,
+      "sha256": "6a37cbb12994bd5ac905cdf27340d50d867ada578d24e0633557fbf21600f49d"
+    },
+    "development/playlist24-engine/labelled_entry.py": {
+      "bytes": 11952,
+      "sha256": "c6495e3d0f090de610ac8ebf2ed4bb1618d0abbdeffc74725ffabdd0ee015687"
+    },
+    "development/playlist24-engine/test_generic_metric.py": {
+      "bytes": 4323,
+      "sha256": "d7e624610aa9fbf4a1d6482aae94b179ad0943b03aff2976e0d592ddd16d48fb"
+    },
+    "development/playlist24-engine/test_labelled_entry.py": {
+      "bytes": 12734,
+      "sha256": "38206fdedd34b332bd00daacf5207b1c3592754c859b8d5906a04e214f75e5e7"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 689196,
+      "sha256": "e08b3c295642e40ca0dbb356d73a85aff1d9e831920c8d62e69ea131fde58af3"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 17899,
+      "sha256": "8d1d99f769b0d691f62716f1aca1dd541afcaaef8dd40037562ab084a14c4b66"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "1ae56fafd6f48b40f86f4d80e564c55e14fc493f"
+}

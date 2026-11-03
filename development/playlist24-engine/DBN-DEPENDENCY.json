@@ -1,0 +1,67 @@
+{
+  "code_license": "BSD-2-Clause",
+  "commit": "bffead9be61857fd44b2e0d3a2510d9d94c8f2d2",
+  "constraints": "Use the existing reviewed CPU environment; no unbounded dependency upgrades. The commit and six actual installed file identities must match before audio processing. Transitive versions are recorded, not claimed locked by this manifest.",
+  "existing_canonical_numeric_versions": {
+    "beat-this": "1.1.0",
+    "llvmlite": "0.50.0",
+    "numba": "0.68.0",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "torch": "2.8.0",
+    "torchaudio": "2.8.0"
+  },
+  "installation_mode": "--no-deps after existing reviewed project CPU environment; do not install structure extra",
+  "installation_not_performed_locally": true,
+  "license_identity": {
+    "bytes": 2354,
+    "sha256": "4eac23726289b6a20602be93e570016dd06e4353bc59a4a00207cf8da4ff2839"
+  },
+  "license_identity_basis": "received primary source bytes; not publisher signature",
+  "license_url": "https://raw.githubusercontent.com/openmirlab/madmom-infer/bffead9be61857fd44b2e0d3a2510d9d94c8f2d2/LICENSE",
+  "madmom_pretrained_weights_permitted": false,
+  "neural_or_RNN_weights_acquired": false,
+  "package": "madmom-infer",
+  "pinned_critical_source_files": {
+    "beat_this/inference.py": {
+      "bytes": 12781,
+      "sha256": "ccccff4665399b931ebf181b73d264a6ad64fc1fe8acb4d3b950df825c47ce2d"
+    },
+    "beat_this/model/postprocessor.py": {
+      "bytes": 8406,
+      "sha256": "431d6aeef41a8e9e9e63ee2577e895a5e214e0dbbcd2d505458cdfec02a611ee"
+    },
+    "madmom_infer/features/beats_hmm.py": {
+      "bytes": 34219,
+      "sha256": "86dc1a5fdc0565c6e90f6d6df858208a6fe86003f22740fdb93437c89751c954"
+    },
+    "madmom_infer/features/downbeats.py": {
+      "bytes": 44178,
+      "sha256": "7df0825c51cb20c701dfa223f411e0c6ee14fa3c8bd7e4c8460092c207cfe647"
+    },
+    "madmom_infer/ml/_numba_hmm.py": {
+      "bytes": 2940,
+      "sha256": "581c1217a8c14ae9f5864f348e4efdba2003e666c2947e92e31dfc6866540a5a"
+    },
+    "madmom_infer/ml/hmm.py": {
+      "bytes": 25078,
+      "sha256": "1ecd83f16b54d35dc401eee353a745f8281c43e98b1f0d9c032476aa38dd12b9"
+    }
+  },
+  "repository": "https://github.com/openmirlab/madmom-infer.git",
+  "runtime_existing_dependency": "beat-this==1.1.0",
+  "runtime_extra": "numba",
+  "schema": "playlist24-code-only-decoder-dependency-v1",
+  "setup_requirement": "madmom-infer @ git+https://github.com/openmirlab/madmom-infer.git@bffead9be61857fd44b2e0d3a2510d9d94c8f2d2",
+  "transitive_packages_recorded_at_runtime": [
+    "numpy",
+    "scipy",
+    "numba",
+    "llvmlite",
+    "torch",
+    "torchaudio",
+    "soxr"
+  ],
+  "upstream_beat_this_commit": "ad7974846029835307ba19a3d5cefbf40b243041",
+  "version": "0.3.0"
+}

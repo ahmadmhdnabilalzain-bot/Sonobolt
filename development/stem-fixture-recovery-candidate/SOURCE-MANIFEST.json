@@ -1,0 +1,32 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/stem-fixture-recovery.yml": {
+      "bytes": 9776,
+      "sha256": "1fd82cb946c508c308495ec66de63b56d70b8ed27f49b79ce5ca47cf6a607287"
+    },
+    "development/stem-fixture-recovery-candidate/README.md": {
+      "bytes": 1766,
+      "sha256": "ec3955495d0117bfa9a468150ba4bf6eb78703c8f04ccbd9222af6a2651f8f5a"
+    },
+    "development/stem-variety-candidate/README.md": {
+      "bytes": 7808,
+      "sha256": "8c4ef675d62932cd3f32f234371141a03d85fbf84df4eff3e461fa53415f362f"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-candidate/test_fixture.py": {
+      "bytes": 12889,
+      "sha256": "113d9edb871418d2203a980ffc9977f618d43989d003715374b362fc2e2116f9"
+    }
+  },
+  "parent": "f815cd2ab9caad39714c1fc13ffd6befdeebee56",
+  "schema": "recorded-source-recovery-source-manifest-v1",
+  "scope": "Four unmeasured source/length recovery cases; all measured failures and quality criteria retained"
+}

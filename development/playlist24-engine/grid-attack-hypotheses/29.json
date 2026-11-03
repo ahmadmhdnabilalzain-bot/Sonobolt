@@ -1,0 +1,98 @@
+{
+  "schema": "saved_metric_attack_hypotheses_v1",
+  "metric_identity": {
+    "bytes": 41080,
+    "sha256": "c3748807d26273f678080f5c24c0955b9f21ef7aab9a3e0c051d786b50107581"
+  },
+  "normalization_identity": {
+    "bytes": 10485,
+    "sha256": "56aca67fa045e512bbee633fa69f0e10a5f3906473ae602a106bc0917d19fe57"
+  },
+  "original_source_identity": {
+    "bytes": 5598532,
+    "sha256": "d6e68fe3c920c4f283317aa92cf0ab8020c90acf06002826f88eac62b4cfb236"
+  },
+  "source_identity": {
+    "bytes": 78839922,
+    "sha256": "13fc6b874334126507cfdbcc53c5b58f4a85d100555c3ce0e9858d1b475a41b6"
+  },
+  "drums_identity": {
+    "bytes": 78839922,
+    "sha256": "837d38898bf235e3b6699be451ad01a80faebca90a0fd208b0a8d4244cd1b148"
+  },
+  "sample_rate_hz": 44100,
+  "source_frames": 9854976,
+  "window_frames": [
+    1278900,
+    1874250
+  ],
+  "hypotheses": [
+    {
+      "id": "minimal_observed_quarter_subset",
+      "decoder": "minimal",
+      "beat_indices": [
+        40,
+        42,
+        44,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "downbeat_indices": [
+        15,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "id": "DBN_saved_four_state_path",
+      "decoder": "dbn",
+      "beat_indices": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71
+      ],
+      "downbeat_indices": [
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    }
+  ],
+  "research_metadata": {
+    "order": 29,
+    "status": "explicit_competing_hypotheses_not_selected_phase",
+    "description": "Every selected pulse/downbeat is an exact index into saved officialdecoder arrays. Minimal firstbar discards3interleaved raw events only as a hypothesis; probe retains and measures them. No projected event or automatic selection.",
+    "original_metric_path_suffix": "generic-metric/29/metric/METRIC-ANALYSIS.json",
+    "following_full_4bar_support_not_yet_measured": true
+  }
+}

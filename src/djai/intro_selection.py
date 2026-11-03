@@ -198,6 +198,184 @@ def lexical_word_projection(words):
                                        'Unknown annotations remain words and can make the cue unsupported.']}}
 
 
+def _bound_acoustic_voice_v2(evidence, activity, transcription, projection, rate, frames):
+    """Earliest positive sustained voice hypothesis; no lexical prerequisite."""
+    voice = activity['intervals'][0]
+    first = evidence.get('earliest_positive_voice_witness')
+    if (voice['end_frame']-voice['start_frame'] < int(np.ceil(.15*rate))
+            or not isinstance(first, dict) or first.get('interval') != voice
+            or first.get('sample_rate_hz') != rate or first.get('frames') != frames
+            or first.get('coverage_start_frame') != 0
+            or first.get('coverage_end_frame') != transcription['coverage_end_frame']
+            or first.get('threshold') != .51 or first.get('comparison') != 'strictly_greater'
+            or first.get('short_positive_events_retained') is not True):
+        raise ValueError('Earliest raw positive voice must itself be sustained; earlier short or unknown activity cannot be skipped.')
+    lexical = projection['words']
+    if any(word['end_frame'] <= voice['start_frame'] for word in lexical):
+        raise ValueError('Earlier lexical evidence remains unexplained before the acoustic anchor.')
+    overlapping = [word for word in lexical if word['start_frame'] < voice['end_frame']
+                   and voice['start_frame'] < word['end_frame']]
+    span = [min([voice['start_frame'], *(word['start_frame'] for word in overlapping)]),
+            max([voice['end_frame'], *(word['end_frame'] for word in overlapping)])]
+    return {'schema': 'acoustic-voice-anchor-v2', 'status': 'estimated', 'onset_frame': voice['start_frame'],
+            'evidence_kind': 'acoustic_voice_anchor_v2', 'onset_basis': 'earliest_raw_positive_sustained_voice',
+            'vocal_anchor_policy': 'acoustic_phrase_start_v2', 'method': evidence['method'],
+            'vocals_sha256': evidence['vocals_sha256'], 'corroborating_voice_interval': voice,
+            'earliest_positive_voice_witness': first, 'sustained_voice_intervals': activity['intervals'],
+            'protected_source_span_frames': span,
+            'protected_span_basis': 'earliest_voice_interval_union_overlapping_original_lexical_estimates',
+            'original_transcription': transcription, 'excluded_non_lyrical_annotations': projection['excluded'],
+            'caption_projection_policy': projection['policy'], 'word_onset_tolerance_applied': False,
+            'lexical_prerequisite_applied': False, 'lexical_onset_agreement_established': False,
+            'lead_phrase_established': False,
+            'earlier_voice_completeness': {'later_phrase_cannot_replace_earlier_voice': True,
+                'earlier_voice_classified_as_adlib_or_instrumental': False,
+                'quiet_or_undetected_voice_absence_established': False},
+            'limitations': ['Dedicated voice scores are uncalibrated estimates, not first-phonation or lead-vocal truth.',
+                'All earlier short/raw positive events remain refusal conditions, never silently removed.',
+                'A brief earliest sustained event can be a sample or effect; this policy does not skip it for a later lead.',
+                'Wordless or uncertain-language singing needs no ASR word count; original words remain unchanged.',
+                'Clean-stem quality and source-domain detector accuracy require independent validation.']}
+
+
+def _same_sustained_record(left, right):
+    """JSON record equality that distinguishes integer frames from booleans/floats."""
+    import json
+    return json.dumps(left, sort_keys=True, allow_nan=False, ensure_ascii=False) == json.dumps(right, sort_keys=True, allow_nan=False, ensure_ascii=False)
+
+
+def sustained_phrase_groups(events, rate, frames, coverage_end):
+    """Fixed arrangement hypothesis on all raw positives, never an FX classifier."""
+    if (type(rate) is not int or not 8000 <= rate <= 192000
+            or type(frames) is not int or frames <= 0 or type(coverage_end) is not int
+            or not 0 < coverage_end <= frames or not isinstance(events, list)
+            or not 1 <= len(events) <= 100000):
+        raise ValueError('Complete bounded native raw voice events are required.')
+    groups, previous = [], -1
+    for index, event in enumerate(events):
+        if (not isinstance(event, dict) or set(event) != {'start_frame', 'end_frame'}
+                or any(type(event.get(k)) is not int for k in ('start_frame', 'end_frame'))
+                or not 0 <= event['start_frame'] < event['end_frame'] <= coverage_end
+                or event['start_frame'] <= previous):
+            raise ValueError('Raw positive events must be distinct ordered native intervals.')
+        if not groups or event['start_frame']-previous > rate:
+            groups.append({'event_indices': [], 'start_frame': event['start_frame'],
+                           'end_frame': event['end_frame'], 'voiced_frames': 0})
+        group = groups[-1]
+        group['event_indices'].append(index)
+        group['end_frame'] = event['end_frame']
+        group['voiced_frames'] += event['end_frame']-event['start_frame']
+        previous = event['end_frame']
+    for group in groups:
+        stop = group['start_frame']+8*rate
+        total, qualified = 0, None
+        for index in group['event_indices']:
+            event = events[index]
+            length = max(0, min(stop, event['end_frame'])-event['start_frame'])
+            if qualified is None and total+length >= 3*rate:
+                qualified = event['start_frame']+3*rate-total
+            total += length
+        group.update(qualifying_prefix_voiced_frames=total,
+                     qualification_context_end_frame=qualified,
+                     qualifies=qualified is not None, classification='unknown_voice')
+    selected = next((index for index, group in enumerate(groups) if group['qualifies']), None)
+    if selected is None:
+        raise ValueError('No group supplies three voiced seconds within its first eight seconds.')
+    group = groups[selected]
+    if group['end_frame'] == coverage_end and coverage_end < frames:
+        raise ValueError('Selected voice group is truncated by analyzed coverage.')
+    if any(prefix['voiced_frames'] >= 3*rate for prefix in groups[:selected]):
+        raise ValueError('An earlier nonqualifying group is not a short isolated prefix.')
+    gap = None if selected == 0 else group['start_frame']-groups[selected-1]['end_frame']
+    if gap is not None and gap < 5*rate:
+        raise ValueError('Earlier short voice is not isolated by the declared five-second gap.')
+    return {'schema': 'sustained-voice-grouping-v1', 'all_positive_intervals': events,
+            'groups': groups, 'selected_group_index': selected,
+            'omitted_prefix_group_indices': list(range(selected)),
+            'isolation_gap_frames': gap, 'first_positive_event': events[0],
+            'selected_onset_frame': group['start_frame'],
+            'policy': {'minimum_voiced_frames': 3*rate, 'maximum_rest_frames': rate,
+                       'qualifying_prefix_frames': 8*rate, 'minimum_isolation_gap_frames': 5*rate},
+            'earlier_groups_classified_as_effects': False, 'lead_phrase_established': False}
+
+
+def sustained_phrase_record(context, transcription):
+    """Recompute membership and lexical associations; no caller grouping authority."""
+    if (not isinstance(context, dict) or context.get('schema') != 'validated-raw-voice-context-v1'
+            or context.get('time_origin_seconds') != 0
+            or context.get('coverage_start_frame') != 0
+            or context.get('threshold') != .51 or context.get('comparison') != 'strictly_greater'
+            or context.get('short_positive_events_retained') is not True
+            or not isinstance(context.get('voice_report_path'), str)
+            or not isinstance(context.get('model'), dict)):
+        raise ValueError('Validated original report context is required for sustained voice.')
+    for key in ('source_sha256', 'voice_report_sha256'):
+        value = context.get(key)
+        if not isinstance(value, str) or len(value) != 64 or any(c not in '0123456789abcdef' for c in value):
+            raise ValueError('Sustained context lacks its original source/report hash.')
+    rate, frames, end = context.get('sample_rate_hz'), context.get('frames'), context.get('coverage_end_frame')
+    grouping = sustained_phrase_groups(context.get('all_positive_intervals'), rate, frames, end)
+    if not _same_sustained_record(context.get('grouping'), grouping):
+        raise ValueError('Sustained group membership differs from all original raw voice events.')
+    if (not isinstance(transcription, dict) or not isinstance(transcription.get('method'), str)
+            or not transcription['method'].strip() or transcription.get('coverage_start_frame') != 0
+            or transcription.get('coverage_end_frame') != end
+            or not isinstance(transcription.get('words'), list) or len(transcription['words']) > 10000):
+        raise ValueError('Original unchanged transcription and coverage are required.')
+    last = -1
+    for word in transcription['words']:
+        if (not isinstance(word, dict) or any(type(word.get(k)) is not int for k in ('start_frame', 'end_frame'))
+                or not 0 <= word['start_frame'] < word['end_frame'] <= end or word['start_frame'] < last
+                or not isinstance(word.get('text'), str) or not word['text'].strip() or len(word['text']) > 8192
+                or type(word.get('score')) not in (int, float) or not np.isfinite(word['score'])
+                or not 0 <= word['score'] <= 1):
+            raise ValueError('Original word rows must retain ordered finite native spans and scores.')
+        last = word['start_frame']
+    projection = lexical_word_projection(transcription['words'])
+    selected = grouping['selected_group_index']; group = grouping['groups'][selected]
+    span = [group['start_frame'], group['end_frame']]
+    associations = []
+    for index, word in enumerate(projection['words']):
+        hits = [i for i, event in enumerate(grouping['all_positive_intervals'])
+                if event['start_frame'] < word['end_frame'] and word['start_frame'] < event['end_frame']]
+        if not hits:
+            raise ValueError('Lexical evidence outside all raw voice events remains an unresolved conflict.')
+        members = [i for i, row in enumerate(grouping['groups']) if any(x in row['event_indices'] for x in hits)]
+        associations.append({'lexical_word_index': index, 'raw_event_indices': hits, 'group_indices': members,
+                             'retained_omitted_prefix_evidence': any(i < selected for i in members)})
+        if selected in members:
+            span = [min(span[0], word['start_frame']), max(span[1], word['end_frame'])]
+    return {'schema': 'first-sustained-phrase-anchor-v1', 'status': 'estimated',
+            'evidence_kind': 'first_sustained_voice_phrase', 'vocal_anchor_policy': 'first_sustained_phrase_v1',
+            'onset_frame': group['start_frame'], 'onset_basis': 'first_event_of_earliest_qualifying_raw_voice_group',
+            'raw_voice_context': context, 'voice_grouping': grouping,
+            'original_transcription': transcription, 'lexical_group_associations': associations,
+            'excluded_non_lyrical_annotations': projection['excluded'], 'caption_projection_policy': projection['policy'],
+            'protected_source_span_frames': span,
+            'protected_span_basis': 'selected_full_raw_group_union_overlapping_original_lexical_spans',
+            'lexical_prerequisite_applied': False, 'lead_phrase_established': False,
+            'first_phonation_qualified': False, 'earlier_voice_classified_as_effects': False,
+            'limitations': ['Fixed duration/rest/isolation rules are arrangement hypotheses, not lead or FX classification.',
+                'An earlier genuine short lyric can satisfy the same omitted-prefix pattern; all original events and words remain audited.',
+                'Quiet undetected singing and the accuracy of either model remain unqualified.']}
+
+
+def _bound_sustained_phrase(evidence, path, frames, rate):
+    if (not isinstance(evidence, dict) or evidence.get('status') != 'estimated'
+            or evidence.get('evidence_kind') != 'corroborated_vocal_phrase'
+            or evidence.get('frames') != frames or evidence.get('sample_rate_hz') != rate
+            or evidence.get('time_origin_seconds') != 0 or type(evidence.get('time_origin_seconds')) is bool
+            or evidence.get('vocals_sha256') != file_hash(path)
+            or not isinstance(evidence.get('method'), str) or not evidence['method'].strip()):
+        raise ValueError('Sustained phrase evidence must bind the unchanged source/stem clock.')
+    context = evidence.get('raw_voice_context')
+    if (not isinstance(context, dict) or context.get('source_sha256') != evidence.get('source_sha256')
+            or context.get('frames') != frames or context.get('sample_rate_hz') != rate):
+        raise ValueError('Sustained raw report context belongs to another source clock.')
+    result = sustained_phrase_record(context, evidence.get('transcription'))
+    return dict(result, method=evidence['method'], vocals_sha256=evidence['vocals_sha256'])
+
+
 def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
                         vocal_anchor_policy='corroborated_word_timestamp'):
     """Cross-check estimated words against an independent sustained voice timeline.
@@ -207,9 +385,12 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
     earlier quiet singing was absent. The pipeline must additionally validate
     both underlying reports against the unchanged original/canonical source.
     """
-    if vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1'):
+    if vocal_anchor_policy == 'first_sustained_phrase_v1':
+        return _bound_sustained_phrase(evidence, path, frames, rate)
+    if vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'):
         raise ValueError('Unknown vocal anchor policy.')
     acoustic = vocal_anchor_policy == 'acoustic_phrase_start_v1'
+    acoustic_v2 = vocal_anchor_policy == 'acoustic_phrase_start_v2'
     if not isinstance(evidence, dict) or evidence.get('evidence_kind') != 'corroborated_vocal_phrase':
         raise ValueError('A source-bound corroborated vocal phrase with independent voice and word timing is required.')
     activity = _bound_voice_activity(evidence, path, frames, rate)
@@ -222,7 +403,7 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
             or not 0 < transcription['coverage_end_frame'] <= frames):
         raise ValueError('Word evidence must cover the unchanged source opening on its native frame clock.')
     words = transcription.get('words')
-    if not isinstance(words, list) or not 1 <= len(words) <= 10000:
+    if not isinstance(words, list) or not (0 if acoustic_v2 else 1) <= len(words) <= 10000:
         raise ValueError('Positive bounded original-script word evidence is required; activity alone is insufficient.')
     previous_start, previous_end = -1, -1
     overlapping_spans = []
@@ -247,6 +428,8 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
     if not sustained:
         raise ValueError('No independent sustained voice interval corroborates the first word.')
     projection = lexical_word_projection(words)
+    if acoustic_v2:
+        return _bound_acoustic_voice_v2(evidence, activity, transcription, projection, rate, frames)
     lexical = projection['words']
     if len(lexical) < 3:
         raise ValueError('At least three contiguous lexical word estimates are required to support a first vocal phrase.')
@@ -433,6 +616,23 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
                       requires_outgoing_vocals_ended_before_pickup=pickup > 0 or word_preroll > 0,
                       method='supported bar around the independent acoustic anchor; original lexical-span uncertainty is retained in pre-roll')
         result['limitations'].append('Conservative word-span pre-roll can precede the measured acoustic onset and is not proof of voice there.')
+    if activity['evidence_kind'] == 'first_sustained_voice_phrase':
+        span = activity['protected_source_span_frames']; preroll = max(0, start-span[0])
+        if preroll and span[0] < previous:
+            raise ValueError('Sustained phrase protected span precedes its observed pickup bar.')
+        result.update(vocal_anchor_policy=vocal_anchor_policy,
+            protected_span_preroll_frames=preroll, protected_vocal_source_span_frames=span,
+            requires_outgoing_vocals_ended_before_pickup=pickup > 0 or preroll > 0,
+            method='Observed bar around first qualifying voice group; isolated prefix remains unknown and audited.')
+    if activity['evidence_kind'] == 'acoustic_voice_anchor_v2':
+        span = activity['protected_source_span_frames']
+        preroll = max(0, start-span[0])
+        if preroll and span[0] < previous:
+            raise ValueError('V2 protected span begins before the observed preceding bar.')
+        result.update(vocal_anchor_policy=vocal_anchor_policy,
+            protected_span_preroll_frames=preroll, protected_vocal_source_span_frames=span,
+            requires_outgoing_vocals_ended_before_pickup=pickup > 0 or preroll > 0,
+            method='Supported bar around earliest raw-positive sustained voice; no lexical prerequisite.')
     return result
 
 
@@ -453,10 +653,13 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                 or not np.isfinite(minimum_vocal_word_score)
                 or not 0 < minimum_vocal_word_score <= 1):
             raise ValueError('A finite positive bounded first-word engineering score minimum is required.')
-        if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1')
+        if cue_policy == 'first_sustained_phrase':
+            if vocal_anchor_policy != 'first_sustained_phrase_v1':
+                raise ValueError('Sustained phrase cue requires its own explicit anchor policy.')
+        elif (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
                 or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
             raise ValueError('Vocal anchor policy must be supported and acoustic opt-in requires first_vocal.')
-        if cue_policy not in ('opening', 'first_vocal'):
+        if cue_policy != 'first_sustained_phrase' and cue_policy not in ('opening', 'first_vocal'):
             raise ValueError('Cue policy must be opening or first_vocal.')
         if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'):
             raise ValueError('Vocal pickup policy must preserve_bounded_pickup or containing_bar.')
@@ -494,7 +697,8 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                                                    paths['vocals'], vocal_evidence, vocal_pickup_policy,
                                                    minimum_vocal_word_score, vocal_anchor_policy=vocal_anchor_policy))
             cue = cue_selection['source_frame']
-            word_preroll = cue_selection.get('word_span_preroll_frames', 0)
+            word_preroll = max(cue_selection.get('word_span_preroll_frames', 0),
+                               cue_selection.get('protected_span_preroll_frames', 0))
             if word_preroll:
                 # Existing pickup-head ramp is 128 frames. Retain the entire
                 # estimated word span beyond that ramp, never truncate it.

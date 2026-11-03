@@ -32,12 +32,14 @@ def _pcm_hash(value):
     return hashlib.sha256(np.asarray(value, dtype='<f4').tobytes(order='C')).hexdigest()
 
 
-def apply_uniform_output_gain(pcm, gain):
-    """One linked constant attenuation; preserve timing and original input bytes."""
+def apply_uniform_output_gain(pcm, gain, *, allow_boost=False):
+    """One linked constant gain; boost requires an explicit opt-in."""
+    if type(allow_boost) is not bool:
+        raise ValueError('allow_boost must be an explicit boolean.')
     pcm = _pcm(pcm, 'uniform output source')
-    if (type(gain) not in (int, float) or not np.isfinite(gain) or not 0 < gain <= 1
+    if (type(gain) not in (int, float) or not np.isfinite(gain) or gain <= 0 or (gain > 1 and not allow_boost)
             or pcm.dtype != np.float32):
-        raise ValueError('Uniform output gain requires FLOAT32 PCM and a finite nonboosting gain.')
+        raise ValueError('Uniform output gain requires FLOAT32 PCM and a finite permitted constant gain.')
     if gain == 1:
         return pcm.copy()
     transformed = (pcm.astype(np.float64) * gain).astype(np.float32)

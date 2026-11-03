@@ -1,0 +1,707 @@
+{
+  "decision": "ACTUAL_CASE14_ALL13_AUTOMATIC_GAIN_CANDIDATES_REFUSED_BEFORE_MASTER_MOMENTARY_STEP_REMAINS_OUTSIDE_POLICY",
+  "run": {
+    "conclusion": "failure",
+    "event": "push",
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "0ff2895b3a13465d657d4fc6429bb267c855b61e",
+    "id": 38914442842,
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "retention": {
+    "artifact_id": 12051573522,
+    "group": "metadata",
+    "run": 38914442842,
+    "attempt": 1,
+    "head": "0ff2895b3a13465d657d4fc6429bb267c855b61e",
+    "bytes": 414111,
+    "sha256": "e33c44e6fdbe31866517d54db0d6f0cd931c353e5ffc302f13d31ef81191f887",
+    "official_digest_match": true,
+    "all_member_CRC_passed": true,
+    "safe_paths_and_no_symlinks": true,
+    "member_count": 49,
+    "elapsed_seconds": 5.657,
+    "media_artifact_requested": false
+  },
+  "official_artifacts": {
+    "artifacts": [
+      {
+        "digest": "sha256:e33c44e6fdbe31866517d54db0d6f0cd931c353e5ffc302f13d31ef81191f887",
+        "expired": false,
+        "id": 12051573522,
+        "name": "playlist24-retained-clock-metadata-14-38914442842-1",
+        "size_in_bytes": 414111,
+        "workflow_run": {
+          "head_branch": "codex/playlist24-outro-window-20261016",
+          "head_repository_id": 1408814680,
+          "head_sha": "0ff2895b3a13465d657d4fc6429bb267c855b61e",
+          "id": 38914442842,
+          "repository_id": 1408814680
+        }
+      }
+    ]
+  },
+  "audio_downloaded": false,
+  "tests": {
+    "junit_identity": {
+      "bytes": 30757,
+      "sha256": "76d6b4032c471d329435e37b95c34c673f8a863b1ce98f84f6ac09b42fe99928"
+    },
+    "unique_passed": 180,
+    "automatic_controls": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "real_FFmpeg_synthetic_control_passed": true
+  },
+  "source_binding": {
+    "reviewed5_diagnosticpayloads_bound_to_head": true,
+    "SOURCE45_reused_pins_bound_to_head": true,
+    "all6_guard_launch_inventories124_bound_to_head": true,
+    "R_tests_nativehelper_unchanged_from_f1d": true,
+    "sourceCI": "Separate root-owned38914446227; not inferredfromrenderfailure."
+  },
+  "six_original_guards": [
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-77b0438033754d2da8d26f7d8566342f/result.json",
+      "identity": {
+        "bytes": 21150,
+        "sha256": "970f0aed1f2d38b79487fe254996456d8614c0fd2ff7a12ea26cb13109fa7626"
+      },
+      "phase": "restore_normalize",
+      "status": "complete",
+      "returncode": 0,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": true,
+      "final_inventory_unchanged": true,
+      "producer_stream_hashes_available": true,
+      "retained_stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsed_seconds": 28.018665296999984,
+      "peak_process_tree_rss_mib": 294.1328125,
+      "minimum_sampled_available_memory_mib": 14906.76953125
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-87c08483732945fe9ed846e81f78a43d/result.json",
+      "identity": {
+        "bytes": 30659,
+        "sha256": "71b07899fc63ff28175530832f5c984f19ea80a20faedd2bcc6f138a5920768e"
+      },
+      "phase": "preflight",
+      "status": "complete",
+      "returncode": 0,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": true,
+      "final_inventory_unchanged": true,
+      "producer_stream_hashes_available": true,
+      "retained_stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsed_seconds": 0.4115146999999979,
+      "peak_process_tree_rss_mib": 40.30859375,
+      "minimum_sampled_available_memory_mib": 15194.6171875
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-cfa2ac6801274f64a35f54380e85aaa2/result.json",
+      "identity": {
+        "bytes": 19966,
+        "sha256": "8b7f7320f75478db3ee2fb6c771eb7ec044fc111a19c83fba0ff2cd4c52abbf3"
+      },
+      "phase": "native_admission",
+      "status": "complete",
+      "returncode": 0,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": true,
+      "final_inventory_unchanged": true,
+      "producer_stream_hashes_available": true,
+      "retained_stdout_identity": {
+        "bytes": 127,
+        "sha256": "8af23a7c251306d73c3e3d34a95bc8a59ddb0580cd34309fda3ddf742cc578f8"
+      },
+      "retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsed_seconds": 121.78872727700002,
+      "peak_process_tree_rss_mib": 33.71484375,
+      "minimum_sampled_available_memory_mib": 15175.875
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-cfad907edc844e47801d949630f98871/result.json",
+      "identity": {
+        "bytes": 21379,
+        "sha256": "b21201ceed42cca745100e8b8966c30af2a5ef0a0259de8b67ad2b9af2287a0b"
+      },
+      "phase": "render",
+      "status": "failed",
+      "returncode": 2,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": false,
+      "final_inventory_unchanged": null,
+      "producer_stream_hashes_available": false,
+      "retained_stdout_identity": {
+        "bytes": 264,
+        "sha256": "cba1949bebdf86c933d1ba5661a0f705b8a6f62b69153f7a3453caa77eae421c"
+      },
+      "retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsed_seconds": 108.75240033699998,
+      "peak_process_tree_rss_mib": 1412.9609375,
+      "minimum_sampled_available_memory_mib": 13830.375
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-d70978ed47344ba39effaea05d0ed84e/result.json",
+      "identity": {
+        "bytes": 40848,
+        "sha256": "3d261131dd8bd48d83b7d93deaba9d4a91342c24394bc2f514e59ceca1a851bf"
+      },
+      "phase": "finish_cascade",
+      "status": "failed",
+      "returncode": 1,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": false,
+      "final_inventory_unchanged": null,
+      "producer_stream_hashes_available": false,
+      "retained_stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_stderr_identity": {
+        "bytes": 91,
+        "sha256": "c73defc38e768ba1b97675adf773b65581eaa95988de18c9172e626b24d8c9a7"
+      },
+      "elapsed_seconds": 1.8207440859999906,
+      "peak_process_tree_rss_mib": 42.63671875,
+      "minimum_sampled_available_memory_mib": 15172.36328125
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-e3e78f15651e41a6be56d5a299e3e9f2/result.json",
+      "identity": {
+        "bytes": 19657,
+        "sha256": "f5fab64937428c4cc655a53c373554992ad8dd404034f6b6a3c5443ee7ac8a2f"
+      },
+      "phase": "controls",
+      "status": "complete",
+      "returncode": 0,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "launch_source_count": 124,
+      "final_inventory_available": true,
+      "final_inventory_unchanged": true,
+      "producer_stream_hashes_available": true,
+      "retained_stdout_identity": {
+        "bytes": 373,
+        "sha256": "97aa24fb30fe6e9ce60566eb0351b0a2470aa4b418868544024a12f4669e47a4"
+      },
+      "retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsed_seconds": 71.017927048,
+      "peak_process_tree_rss_mib": 427.390625,
+      "minimum_sampled_available_memory_mib": 14517.890625
+    }
+  ],
+  "native_admission": {
+    "report_identity": {
+      "bytes": 5806,
+      "sha256": "9166543852c8c947cb735a727b6e6d935e06132c4bd69c73f09a26c9757778ef"
+    },
+    "status": "selected_native_content_verified",
+    "artifact_id": 11994365596,
+    "producer_run": 38772293354,
+    "producer_head": "4fbadbc578d4dd3dac94c277a1604d7602d1de66",
+    "selected_member_count": 23,
+    "selected_original_identity": {
+      "bytes": 5015138,
+      "sha256": "e8e78170fde888bb5632132f26701e13cab8b56cf57f174eb38fbd4c84cd36cb"
+    },
+    "selected_files_CRC_and_SHA_verified": true,
+    "central_directory_paths_and_declared_bounds_checked": true,
+    "selected_local_header_extents_verified": true,
+    "full_archive_SHA_computed": false,
+    "all_members_CRC_verified": false,
+    "transported_bytes": 50338438,
+    "range_requests": 164,
+    "elapsed_seconds": 121.521,
+    "provider_requests": 0,
+    "prior_refusal_not_reproduced": true,
+    "no_failure_diagnostic_on_success": true,
+    "prior_refusal_cause_remains_unknown": true
+  },
+  "restoration_and_inputs": {
+    "normalization_identity": {
+      "bytes": 10482,
+      "sha256": "cf88dc227a86ffed18f5d777a1535125b3d6e6fb41841ba55df492524f20cfde"
+    },
+    "original_source": {
+      "bytes": 5015138,
+      "sha256": "e8e78170fde888bb5632132f26701e13cab8b56cf57f174eb38fbd4c84cd36cb"
+    },
+    "seven_roles_equal_retained_native_common_file_PCM_bindings": true,
+    "source_frames": 9053185,
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "callerjob_identity": {
+      "bytes": 1441,
+      "sha256": "c1b8f20ed105f474edee89b96de5a14a26d4dde3eca48569e90827d512afdd4b"
+    },
+    "no_manual_gain_or_labels": true,
+    "cue_donor_equal_prior": true,
+    "both_small0_grids_unchanged": true,
+    "endpoint4roles_fullPCM_native_input_EOF_bindings_verified": true
+  },
+  "actual_render_failure": {
+    "report_identity": {
+      "bytes": 296,
+      "sha256": "d9d6f645de1d220392ae0e43fd17709c9a7e6dc6c9662058cb09a11ae091c5c1"
+    },
+    "owned_failure": {
+      "exception_type": "ValueError",
+      "location": {
+        "file": "development/playlist24-engine/runner.py",
+        "function": "render_saved",
+        "is_origin": true,
+        "line": 949
+      },
+      "musical_acceptance": false,
+      "reason_code": "automatic_outro_no_passing_tested_gain",
+      "status": "failed"
+    },
+    "render_guard_exit": 2,
+    "before_any_final_master": true,
+    "selection_report_identity": {
+      "bytes": 9516,
+      "sha256": "c6fc22fb774eddcacbd91961b1d29da00efd2819cbe3d0dc3771fda20c318eb2"
+    },
+    "policy": "automatic_generated_outro_minimum_tested_gain_v1",
+    "status": "failed_no_passing_tested_gain",
+    "selected_gain_db": null,
+    "minimum_passing_tested_gain": false,
+    "baseline_intro": {
+      "cue_seconds": 15.98,
+      "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+      "momentary_delta_lu": 2.099999999999998,
+      "short_term_delta_lu": -2.6999999999999993,
+      "status": "passed_engineering_policy"
+    },
+    "outro_output_frame": 9523836,
+    "outro_seconds": 215.96,
+    "raw_frames": 10228554,
+    "zero_raw_PCM_matches_original45ed_baseline": true,
+    "gain_grid_db": [
+      0.0,
+      0.5,
+      1.0,
+      1.5,
+      2.0,
+      2.5,
+      3.0,
+      3.5,
+      4.0,
+      4.5,
+      5.0,
+      5.5,
+      6.0
+    ],
+    "attempts": [
+      {
+        "gain_db": 0.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.199999999999999,
+          "short_term_delta_lu": -1.5,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "808a3d2055bb3ddcb0876f57ea1ac7e3bacbdb43e9b5f5f4a2d9fd68aabff3db",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "2471e416f3241f47817f0cee59f50b4b45baf9eb10767d9b3fba02d9483104e4"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 0.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.200000000000001,
+          "short_term_delta_lu": -1.0999999999999996,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "0f9a4c17c3622951e84ef77e2d420ff429d732b4aba9420fbba026ec1ac7682a",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "08ff496fe8df7df775025ab95e69a51ce7c303ad94e394f55f8b74f1f357d112"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 1.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.200000000000001,
+          "short_term_delta_lu": -0.7999999999999989,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "998cc71aacb4f8d7ed3057b552b06636bb109bc04d68309acb5200ff4cef6fcb",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "68fe9ff4cf95d5a4ac7f7255ce235309fbbf0ad2b6fb39318924a9a8dd74e794"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 1.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1,
+          "short_term_delta_lu": -0.5,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "91f27737d6fff5237f7f9ff12c32b4ed4900e1942f095cc5cdcb3aae7503d637",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "6f52bd6e92ac8f226c5515dd4989a5a790696bd9748e54b475ceb740240b7723"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 2.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1,
+          "short_term_delta_lu": -0.09999999999999964,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "3c6022ad059cc84c27b31f26577163826d0a1776e43b49439c1aa341ebe24044",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "920fba6eb110523f8f344e45e1c5aeb2102e325e44e00b16fafc31786b175799"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 2.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1,
+          "short_term_delta_lu": 0.20000000000000107,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "7129fbe2d52ae3ac83527142124e38c09264949953ca1cc5e720030e62884b2d",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "10f77cb27a3374ef2003966085bec00801b3f1ecbc42f08ffea24d32c66deaca"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 3.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1,
+          "short_term_delta_lu": 0.40000000000000036,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "01fdf4bca64eb27e50a98b28d4734d14b1c0d1951c38beaba5d9f6e484b516f8",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "bb3c28cd00d08fe75a3b4e732e6088e13959585f242f0600eb5301379d266689"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 3.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1000000000000005,
+          "short_term_delta_lu": 0.7000000000000011,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "93011f72af96fa1b52f84b45b01db074f1b0e61c50846b84ce2a6f9ba28ac120",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "7f0c1acc5c3e8aa4dee29ca1a1713e3e99f73678ffd748bca211771988b1136e"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 4.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1000000000000005,
+          "short_term_delta_lu": 1.0,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "937502e66279a0d8848014f97a73907a3f946afbe8cd075c4106cd7d241d74d8",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "0529d94e13f6834b184b97d6575770851c883038582df4f7287742f11ea09307"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 4.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1000000000000005,
+          "short_term_delta_lu": 1.2000000000000002,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "a2cc1bf80564514781b7c76995f80f96303c100022906d1f7f321949d626a4a6",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "d9a4b3c5a991672516018fb691eae1564dc23186ccb027e651acaeb0f7972a4e"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 5.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1000000000000005,
+          "short_term_delta_lu": 1.4999999999999991,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "acf6eaa67ff52e89ea999fc17149cab7fd94991dc39049fa673ce97c83a182d6",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "334d6fe43f42e3f44af32e2ede8c6be8e1c91a05b9937bfd3d5d5bd182949420"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 5.5,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.1000000000000005,
+          "short_term_delta_lu": 1.7000000000000002,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "0ca7085b8125ad9c488bbcbdcb0355caeb9ad53924c34580425e2c56031633fd",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "1e244f122afa758478ae3bc06f2a0d96cdb5557cd4f89d919753ac532a260b3b"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      },
+      {
+        "gain_db": 6.0,
+        "measurement": {
+          "cue_seconds": 215.96,
+          "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+          "momentary_delta_lu": -5.0,
+          "short_term_delta_lu": 1.8999999999999995,
+          "status": "failed"
+        },
+        "raw_PCM_sha256": "1511045fb509ae8559240b81d343525837e9ed2d814a267a2d4e97080825914d",
+        "raw_file_identity": {
+          "bytes": 81828520,
+          "sha256": "1fb952e9b490423278e195cfa55e08d432103cfa5ded4b3cf204e15d510703b2"
+        },
+        "raw_frames": 10228554,
+        "reference_status": "passed_reference_engineering_contract"
+      }
+    ],
+    "numeric_summary": {
+      "momentary_min_LU": -5.200000000000001,
+      "momentary_max_LU": -5.0,
+      "short_term_first_LU": -1.5,
+      "short_term_last_LU": 1.8999999999999995,
+      "all13_fail_momentary_3LU": true,
+      "all13_report_reference_accepted": true
+    },
+    "reference_limit": "Fullpertrialreference verdicts notseparatelypersisted; actualRacceptedstatus andmandatorysource-reviewed referencepredicate establish whatran. No selectedfinalreference/savedoutput exists.",
+    "interpretation": "Generatedbedgain0..6dB didnotfindjointM/Scompliance. S changes3.4LU but M changesonly~.2LU. Scalarfactsalone donotestablishperceptualcause orauthorizehighergain/phase/cue/thresholdchanges."
+  },
+  "telemetry": {
+    "summary_identity": {
+      "bytes": 578,
+      "sha256": "a91a5b27b5c8336ace98501151669281b50eeb94af5d2ac393be89d865b02aa0"
+    },
+    "summary": {
+      "schema": "unchanged_real_intro_meter_telemetry_v1",
+      "original_meter_restored": true,
+      "source_identity": {
+        "bytes": 110519,
+        "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
+      },
+      "calls": {
+        "calls": 25,
+        "returned": 25,
+        "raised": 0
+      },
+      "log_identity": {
+        "bytes": 10948,
+        "sha256": "62a05d132333c44934724c33e9ed7c792b1bf78d7f4e897653a7e4535e0cec8a"
+      },
+      "return_values_modified": false,
+      "audio_modified_by_telemetry": false,
+      "meter_clock_is_not_original_source_clock": true,
+      "musical_acceptance": false
+    },
+    "last13measurements_match_trial_numericrecords": true,
+    "meter_raw_clock_is_not_originalcue": true
+  },
+  "finish_cascade": {
+    "report_identity": {
+      "bytes": 2422,
+      "sha256": "7a611f8e8d78afedfed2786b0aa1fff5b446abc02fa0cbac8b47ecd11c7fe26f"
+    },
+    "status": "retained_clock_replay_refused",
+    "exception_type": "AssertionError",
+    "cause": "Alwaysfinishrequiresrender/viewersuccess; renderrefusedbeforemaster.",
+    "cleanup_count": 12
+  },
+  "cleanup_records": [
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/source.wav",
+      "sha256": "5b76bcca4b5e4ad9c8dfcc4095fef7a6179925898d59760c72c60aa5682b3980"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/vocals.wav",
+      "sha256": "c55c666f130a38c1951d65dff0de1fd89a41413ee70ab340f43aa94f887cbaff"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/bass.wav",
+      "sha256": "43871d73b69115195b67d655486d4c1d4325456f38c3fca1b9b7cb1b79d6b8b6"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/drums.wav",
+      "sha256": "28b1bdc488f50ab95ae89920e079b187c620310df030c9e3f7b11662f5be0edf"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/guitar.wav",
+      "sha256": "39d83180a28b0b249ca8c89389819b493fb33f5edff599467fb8d8a5ccd26d6c"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/piano.wav",
+      "sha256": "6a48e7ffef34846a441d692c666118629c4a90cb28030c71deee743b89e6da3d"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "analysis/common/other.wav",
+      "sha256": "cd71a63dcb70a217a570328106dcc92d1d58bcc87955c92ef3e8b7bfd725e92f"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "render/source-decoded.wav",
+      "sha256": "5b76bcca4b5e4ad9c8dfcc4095fef7a6179925898d59760c72c60aa5682b3980"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "render/drums-decoded.wav",
+      "sha256": "28b1bdc488f50ab95ae89920e079b187c620310df030c9e3f7b11662f5be0edf"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "render/bass-decoded.wav",
+      "sha256": "43871d73b69115195b67d655486d4c1d4325456f38c3fca1b9b7cb1b79d6b8b6"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "render/other-decoded.wav",
+      "sha256": "cd71a63dcb70a217a570328106dcc92d1d58bcc87955c92ef3e8b7bfd725e92f"
+    },
+    {
+      "bytes": 72425594,
+      "relative_path": "render/vocals-decoded.wav",
+      "sha256": "c55c666f130a38c1951d65dff0de1fd89a41413ee70ab340f43aa94f887cbaff"
+    }
+  ],
+  "not_produced": [
+    "Selectedgain/acceptedactualcase14automaticresult",
+    "Finalmaster/currentmastervsbaselinegaincomparison",
+    "CurrentWAVMP3exports/truepeak/4savedjoins",
+    "Currentviewer/savedbody/vocalEOFoutputproof",
+    "SelectedfinalREFERENCE-HANDOFFverdict"
+  ],
+  "limits": [
+    "Metadataonlycompactretainedonce; noaudio/model/native/privatepacketdownloads locally, applicationimports/tests/DSP orlistening.",
+    "Earliernativefailurecause remainsunknown; sameunchangedadmission passedthisrun, notproof oftransportrepair.",
+    "4completeguardfinalinventories/streamhashes verified;2failedguardfinalfields absent,notinvented.",
+    "180synthetic/softwarecontrols passed; actualrecording13gainsearch legitimatelyrefused beforemaster. No waiver,silentfallback orautomaticrerun.",
+    "Old45edengineeringexports remainhistoricalevidence; no newtrack/full30/word/phase/taste/afterCh3/mergeacceptance."
+  ],
+  "musical_acceptance": false,
+  "after_third_chorus_candidate": false,
+  "merge_clearance": false
+}

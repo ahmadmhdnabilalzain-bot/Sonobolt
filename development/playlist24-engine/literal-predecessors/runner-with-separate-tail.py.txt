@@ -1,0 +1,725 @@
+"""General saved-stem playlist pilot: measured hypotheses, never listening proof.
+
+Acquisition is a separate caller responsibility. Only already saved source, four
+real native-clock stems, a source-bound rhythm report and a licensed sweep enter
+this adapter. No API key, URL, provider submission or model download is accepted.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+import shutil
+import subprocess
+
+import numpy as np
+import soundfile as sf
+
+RATE = 44100
+ROLES = ('source', 'drums', 'bass', 'other', 'vocals')
+OWNED_REASON_CODES = frozenset({
+    'decoded_native_clock_changed', 'distinct_real_source_and_stem_paths_required',
+    'donor_geometry_mismatch', 'downbeat_indices_invalid', 'downbeat_not_observed_on_beat',
+    'five_real_local_input_roles_required', 'input_changed_during_render',
+    'input_file_identity_mismatch', 'intro_and_outro_edit_regions_overlap',
+    'invalid_native_stereo_PCM', 'local_path_and_sha256_only', 'no_active_drum_donor',
+    'no_four_bar_sustained_vocal_cue', 'no_stable_active_four_or_eight_bar_donor',
+    'no_supported_sustained_vocal_activity', 'original_body_not_preserved_under_single_global_gain',
+    'pre_master_reference_handoff_not_accepted', 'reused_source_identity_changed',
+    'rhythm_events_invalid', 'rhythm_file_identity_mismatch', 'rhythm_native_event_collision',
+    'rhythm_source_binding_invalid', 'rhythm_unavailable',
+    'saved_handoff_exceeds_existing_3LU_policy', 'saved_true_peak_ceiling_failed',
+    'source_and_stem_native_geometry_mismatch_no_crop_or_pad', 'source_duration_outside_pilot_bound',
+    'ending_pulse_runtime_PCM_binding_invalid', 'ending_pulse_runtime_input_changed',
+    'ending_pulse_runtime_frame_clock_invalid', 'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
+    'unsupported_native_rate_or_channels_no_resampling', 'unsupported_or_inconsistent_observed_meter',
+    'vocal_pickup_does_not_fit_final_intro_bar', 'unsupported_explicit_grid_policy',
+    'earlier_sustained_voice_precedes_supported_local_cue', 'terminal_endpoint_policy_not_verified',
+})
+DIAGNOSTIC_SOURCE_PATHS = (
+    'development/playlist24-engine/runner.py',
+    'development/playlist24-engine/reference_handoff.py',
+    'development/playlist24-engine/tail_transition.py',
+    'development/mvsep-intro-loop/runner.py', 'development/mvsep-outro-loop/runner.py',
+    'src/djai/intro_audio.py', 'src/djai/intro_preparation.py', 'src/djai/quality.py',
+    'src/djai/jobs.py', 'src/djai/intro_rhythm_worker.py', 'src/djai/models.py',
+    'src/djai/audio.py', 'src/djai/cache.py',
+    'development/playlist24-engine/ending_pulse.py',
+    'development/playlist24-engine/tail_endpoint_probe.py',
+)
+
+
+def failure_details(error):
+    """Project one trusted source location; never copy messages or frame locals."""
+    own=Path(__file__).resolve()
+    repo=own.parents[2]
+    trusted={(repo/relative).resolve():relative for relative in DIAGNOSTIC_SOURCE_PATHS}
+    # Tests/importlib may name this source differently. The public label remains
+    # fixed to its repository role, never its actual local path.
+    trusted[own]='development/playlist24-engine/runner.py'
+    tb=error.__traceback__;last=None;location=None;traversed=0
+    while tb is not None and traversed<128:
+        last=tb;code=tb.tb_frame.f_code
+        try:
+            relative=trusted.get(Path(code.co_filename).resolve())
+        except (OSError,ValueError):
+            relative=None
+        name=code.co_name
+        if relative and type(tb.tb_lineno) is int and tb.tb_lineno>0 and len(name)<=80 and (name.isidentifier() or name=='<module>'):
+            location={'file':relative,'function':name,'line':tb.tb_lineno,'is_origin':tb.tb_next is None}
+        tb=tb.tb_next;traversed+=1
+    reason=None
+    if (tb is None and last is not None and type(error) is ValueError
+            and len(error.args)==1 and type(error.args[0]) is str
+            and error.args[0] in OWNED_REASON_CODES):
+        try:
+            if Path(last.tb_frame.f_code.co_filename).resolve()==own:
+                reason=error.args[0]
+        except (OSError,ValueError):
+            pass
+    return {'reason_code':reason,'location':location}
+
+
+def identity(path):
+    path = Path(path)
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    return {'bytes': path.stat().st_size, 'sha256': digest}
+
+
+def save_json(path, data):
+    with Path(path).open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(data, stream, indent=2, sort_keys=True, allow_nan=False)
+        stream.write('\n')
+
+
+def validate_pcm(value):
+    if (not isinstance(value, np.ndarray) or value.dtype != np.float32
+            or value.ndim != 2 or value.shape[1] != 2 or not len(value)
+            or not np.isfinite(value).all() or np.max(np.abs(value)) > 1e6):
+        raise ValueError('invalid_native_stereo_PCM')
+    return value
+
+
+def grid_from_rhythm(report, source_sha256, frames, rate=RATE, *, grid_policy='global'):
+    """Retain observed meter; do not manufacture a uniform BPM clock."""
+    if (type(frames) is not int or frames < 2 or type(rate) is not int
+            or not 8000 <= rate <= 192000 or not isinstance(report, dict)
+            or report.get('status') != 'complete'
+            or report.get('source_sha256') != source_sha256):
+        raise ValueError('rhythm_source_binding_invalid')
+    rhythm = report.get('analysis', {}).get('rhythm', {})
+    if rhythm.get('status') != 'estimated':
+        raise ValueError('rhythm_unavailable')
+    events = []
+    for name in ('beats_seconds', 'downbeats_seconds'):
+        values = rhythm.get(name)
+        if (not isinstance(values, list) or not 2 <= len(values) <= 100000
+                or any(type(x) not in (int, float) or not math.isfinite(x)
+                       or not 0 <= x <= frames/rate for x in values)
+                or any(b <= a for a, b in zip(values, values[1:]))):
+            raise ValueError('rhythm_events_invalid')
+        native = [round(x*rate) for x in values]
+        if any(b <= a for a, b in zip(native, native[1:])):
+            raise ValueError('rhythm_native_event_collision')
+        events.append(native)
+    beats, downbeats = events
+    indices = []
+    for event in downbeats:
+        nearest = int(np.argmin(np.abs(np.asarray(beats, dtype=np.int64)-event)))
+        # Upstream publishes downbeats projected onto beats. Reject a new snap.
+        if abs(beats[nearest]-event) > 1:
+            raise ValueError('downbeat_not_observed_on_beat')
+        indices.append(nearest)
+    if any(b <= a for a, b in zip(indices, indices[1:])):
+        raise ValueError('downbeat_indices_invalid')
+    if grid_policy=='local_observed':
+        return load_local_grid().build_local_grid(beats,downbeats,indices,rate=rate,
+            source_sha256=source_sha256,method=rhythm.get('method'))
+    if grid_policy!='global':
+        raise ValueError('unsupported_explicit_grid_policy')
+    spacings = [b-a for a,b in zip(indices,indices[1:])]
+    meter = max(set(spacings),key=spacings.count)
+    if len(indices) < 9 or meter not in (3,4,6) or spacings.count(meter)/len(spacings)<.9:
+        raise ValueError('unsupported_or_inconsistent_observed_meter')
+    return {'status': 'estimated', 'sample_rate_hz': rate, 'time_origin_seconds': 0,
+        'beats_per_bar': meter, 'beat_frames': beats, 'downbeat_indices': indices,
+        'downbeat_frames': [beats[x] for x in indices],
+        'source_sha256': source_sha256, 'method': rhythm.get('method'),
+        'meter_authority': 'observed_beat_spacing_model_hypothesis_not_time_signature',
+        'professional_qualified': False}
+
+
+def _rms(value):
+    return float(np.sqrt(np.mean(np.square(value, dtype=np.float64)))) if len(value) else 0.
+
+
+def vocal_guard_refusal_diagnostic(active, grid, *, hop, rate, frames,
+        strongest, threshold, candidate_count, proposed, earlier):
+    """Project existing decisions and exact activity mask; no new audio judgment."""
+    runs=[];start=None
+    for index,value in enumerate(active):
+        if bool(value) and start is None:
+            start=index
+        elif not bool(value) and start is not None:
+            runs.append([start,index]);start=None
+    if start is not None:
+        runs.append([start,len(active)])
+    return {'schema':'playlist24-vocal-guard-refusal-diagnostics-v1',
+        'status':'refused_earlier_sustained_activity',
+        'refusal_reason':'earlier_sustained_voice_precedes_supported_local_cue',
+        'source_sha256':grid['source_sha256'],'sample_rate_hz':rate,
+        'source_frames':frames,'activity_hop_frames':hop,
+        'activity_window_count':len(active),
+        'active_window_count':sum(end-start for start,end in runs),
+        'active_window_runs':runs,
+        'run_unit':'zero_based_half_open_activity_window_indices',
+        'last_activity_window_frames':frames-(len(active)-1)*hop,
+        'threshold_rms':threshold,'strongest_99th_percentile_window_rms':strongest,
+        'candidate_count':candidate_count,'proposed_cue':dict(proposed),
+        'earlier_voice_guard':dict(earlier),
+        'guard_unchanged':True,'word_onset_verified':False,
+        'musical_acceptance':False,
+        'limitations':['Threshold activity is not verified singing, words or stem purity.',
+            'The earlier audit groups are actual beat windows, not asserted bars.',
+            'A short effect plus later singing can conservatively trigger this refusal.']}
+
+
+def select_vocal_cue(vocals, grid, rate=RATE, *, diagnostic_sink=None):
+    """Require a four-bar activity run, allowing syllabic/breath gaps.
+
+    This is a separated-stem activity estimate, not ASR, word verification or
+    proof of absent leakage. A single short vocal tag is deliberately insufficient.
+    """
+    validate_pcm(vocals)
+    anchors = grid['downbeat_frames']
+    hop = max(1, round(.05*rate))
+    energies = np.asarray([_rms(vocals[i:i+hop]) for i in range(0,len(vocals),hop)])
+    strongest = float(np.quantile(energies, .99))
+    threshold = max(10**(-45/20), strongest*10**(-24/20))
+    if strongest < threshold:
+        raise ValueError('no_supported_sustained_vocal_activity')
+    active = energies >= threshold
+    candidates = []
+    meter=grid['beats_per_bar']
+    for index in range(len(anchors)-4):
+        if (grid.get('grid_policy')=='local_observed'
+                and index not in grid['qualifying_local_four_bar_start_indices']):
+            continue
+        if grid['downbeat_indices'][index:index+5] != list(range(
+                grid['downbeat_indices'][index], grid['downbeat_indices'][index]+4*meter+1,meter)):
+            continue
+        fractions = []
+        for a,b in zip(anchors[index:index+4], anchors[index+1:index+5]):
+            segment = active[a//hop:max(a//hop+1, math.ceil(b/hop))]
+            fractions.append(float(np.mean(segment)))
+        start, end = anchors[index], anchors[index+4]
+        segment = active[start//hop:math.ceil(end/hop)]
+        active_seconds = float(np.sum(segment))*hop/rate
+        if (sum(x >= .25 for x in fractions) < 3 or np.mean(segment) < .35
+                or active_seconds < 3.):
+            continue
+        # Backtrack within this first observed bar to the earliest active 50ms
+        # cell. The selected source cue remains an observed bar, with at most
+        # one complete preceding-bar pickup preserved in the intro.
+        hits = np.flatnonzero(active[start//hop:math.ceil(anchors[index+1]/hop)])
+        if not len(hits):
+            continue
+        onset = max(start, (start//hop+int(hits[0]))*hop)
+        beat_width = float(np.median(np.diff(grid['beat_frames'])))
+        if onset-start <= beat_width*.5:
+            cue_index = index
+        else:
+            cue_index = index+1
+        cue = anchors[cue_index]
+        previous = anchors[cue_index-1] if cue_index else None
+        if cue < 0 or (previous is not None and onset < previous):
+            continue
+        candidates.append({'cue_source_frame':cue, 'onset_frame':onset,
+            'previous_bar_frame':previous, 'four_bar_activity_fractions':fractions,
+            'active_seconds_in_four_bars':active_seconds,
+            'threshold_rms':threshold, 'strongest_99th_percentile_window_rms':strongest,
+            'status':'estimated', 'word_onset_verified':False,
+            'method':'50ms separated-vocals RMS, relative24dB/absolute45dB floor, sustained4bar occupancy',
+            'pickup_frames':max(0,cue-onset), 'one_bar_pickup_available':previous is not None})
+    if not candidates:
+        raise ValueError('no_four_bar_sustained_vocal_cue')
+    selected=candidates[0]
+    if grid.get('grid_policy')=='local_observed':
+        guard=load_local_grid().earlier_sustained_voice(active,grid,hop=hop,rate=rate,
+            selected_onset_frame=selected['onset_frame'])
+        if guard['status']!='no_earlier_sustained_activity_found':
+            if diagnostic_sink is not None:
+                diagnostic_sink(vocal_guard_refusal_diagnostic(active,grid,
+                    hop=hop,rate=rate,frames=len(vocals),strongest=strongest,
+                    threshold=threshold,candidate_count=len(candidates),
+                    proposed=selected,earlier=guard))
+            raise ValueError('earlier_sustained_voice_precedes_supported_local_cue')
+        selected['earlier_voice_guard']=guard
+    return selected
+
+
+def _fingerprint(value, bins=64):
+    """A phase-independent short energy contour; ranking, not listening score."""
+    parts = np.array_split(value, bins)
+    vector = np.asarray([_rms(part) for part in parts])
+    norm = float(np.linalg.norm(vector))
+    return vector/norm if norm > 1e-12 else vector
+
+
+def _spectral_fingerprint(value):
+    """Compare accompaniment pitch/timbre distributions as a bounded heuristic."""
+    signal=np.mean(value,axis=1,dtype=np.float64)
+    width=4096
+    if len(signal)<width:
+        signal=np.pad(signal,(0,width-len(signal)))
+    positions=np.linspace(0,len(signal)-width,min(64,max(1,len(signal)//width))).astype(int)
+    window=np.hanning(width)
+    spectrum=np.mean([np.abs(np.fft.rfft(signal[pos:pos+width]*window))
+                      for pos in positions],axis=0)
+    norm=float(np.linalg.norm(spectrum))
+    return spectrum/norm if norm>1e-12 else spectrum
+
+
+def select_donor(drums, other, grid, rate=RATE):
+    validate_pcm(drums); validate_pcm(other)
+    if drums.shape != other.shape:
+        raise ValueError('donor_geometry_mismatch')
+    anchors = grid['downbeat_frames']
+    energies = [_rms(drums[a:b]) for a,b in zip(anchors,anchors[1:])]
+    reference = max(energies, default=0.)
+    if reference < 1e-6:
+        raise ValueError('no_active_drum_donor')
+    candidates = {8:[],4:[]}
+    meter=grid['beats_per_bar']
+    for count in (8,4):
+        for index in range(len(anchors)-count):
+            indices = grid['downbeat_indices'][index:index+count+1]
+            if indices != list(range(indices[0],indices[0]+count*meter+1,meter)):
+                continue
+            bounds = anchors[index:index+count+1]
+            offsets = [x-bounds[0] for x in bounds]
+            widths = np.diff(offsets)
+            if np.max(np.abs(widths/np.median(widths)-1)) > .03:
+                continue
+            rms_bars = energies[index:index+count]
+            if min(rms_bars) < reference*.2 or max(rms_bars)/max(min(rms_bars),1e-12)>2.:
+                continue
+            fingerprints = [_fingerprint(drums[a:b]) for a,b in zip(bounds,bounds[1:])]
+            # An eight-bar donor must repeat its first four-bar rhythm in its
+            # second half; otherwise the coherent four-bar option is used twice.
+            repeat_similarity = (min(float(np.dot(fingerprints[i],fingerprints[i+4]))
+                                     for i in range(4)) if count == 8 else None)
+            if count == 8 and repeat_similarity < .85:
+                continue
+            start,end = bounds[0],bounds[-1]
+            drum_rms,other_rms = _rms(drums[start:end]),_rms(other[start:end])
+            other_similarity=None
+            if count==8:
+                first,second=other[start:bounds[4]],other[bounds[4]:end]
+                first_rms,second_rms=_rms(first),_rms(second)
+                other_similarity=float(np.dot(_spectral_fingerprint(first),_spectral_fingerprint(second)))
+                # Strongly changing melody is precisely what makes an intro
+                # difficult to blend. Prefer one4bar phrase repeated rather than
+                # accept different melodic halves on an identical drum pattern.
+                if (max(first_rms,second_rms)>drum_rms*.01 and
+                        (other_similarity<.95 or max(first_rms,second_rms)>
+                         1.5*max(min(first_rms,second_rms),1e-12))):
+                    continue
+            score = other_rms/max(drum_rms,1e-12)+float(np.std(rms_bars)/np.mean(rms_bars))
+            candidates[count].append({'source_start_frame':start,'source_end_frame':end,
+                'bar_offsets_frames':offsets,'repeat':1 if count==8 else 2,
+                'score':score,'score_kind':'heuristic_lower_accompaniment_and_drum_level_variation',
+                'eight_bar_rhythm_repeat_cosine_minimum':repeat_similarity,
+                'eight_bar_other_spectrum_repeat_cosine':other_similarity,
+                'drum_rms':drum_rms,'other_rms':other_rms,
+                'status':'estimated','vocal_absence_established':False})
+    chosen = candidates[8] or candidates[4]
+    if not chosen:
+        raise ValueError('no_stable_active_four_or_eight_bar_donor')
+    return min(chosen,key=lambda row:(row['score'],row['source_start_frame']))
+
+
+def load_adapter(repo, name):
+    path = Path(repo)/'development'/name/'runner.py'
+    spec = importlib.util.spec_from_file_location(name.replace('-','_'),path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def verify_reused_source(repo):
+    spec=json.loads(Path(__file__).with_name('SOURCE.json').read_text(encoding='utf-8'))
+    for relative,expected in spec['reused_files'].items():
+        if identity(Path(repo)/relative)!=expected:
+            raise ValueError('reused_source_identity_changed')
+    return spec
+
+
+def load_local_grid():
+    path=Path(__file__).with_name('local_grid.py')
+    spec=importlib.util.spec_from_file_location('playlist24_local_grid',path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
+def load_reference(repo):
+    path=Path(repo)/'development/playlist24-engine/reference_handoff.py'
+    spec=importlib.util.spec_from_file_location('playlist24_reference_handoff',path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_tail_transition(repo):
+    path=Path(repo)/'development/playlist24-engine/tail_transition.py'
+    spec=importlib.util.spec_from_file_location('playlist24_tail_transition',path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_ending_component(repo,name):
+    if name not in ('ending_pulse','tail_endpoint_probe'):
+        raise ValueError('unsupported_explicit_tail_policy')
+    path=Path(repo)/'development/playlist24-engine'/(name+'.py')
+    spec=importlib.util.spec_from_file_location('playlist24_'+name,path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
+def runtime_endpoint(repo,paths,identities,arrays,pcm_hash):
+    """Measure current owned inputs; independently join streamed and decoded PCM."""
+    roles=('source','drums','other','vocals')
+    frames=len(arrays['source']);start=max(0,frames-60*RATE)
+    if any(len(arrays[role])!=frames for role in roles):
+        raise ValueError('ending_pulse_runtime_frame_clock_invalid')
+    expected={role:pcm_hash(arrays[role]) for role in roles}
+    probe=load_ending_component(repo,'tail_endpoint_probe')
+    measured={role:probe.measure(paths[role],frames,start) for role in roles}
+    if any(row['full_original_PCM_sha256']!=expected[role] or row['decoded_frames']!=frames
+            or row['window_start_frame']!=start or row['window_end_frame']!=frames
+            for role,row in measured.items()):
+        raise ValueError('ending_pulse_runtime_PCM_binding_invalid')
+    if any(identity(paths[role])!=identities[role] for role in roles):
+        raise ValueError('ending_pulse_runtime_input_changed')
+    return {'schema':'playlist24-native-tail-endpoint-measurements-v1',
+        'status':'endpoint_measurements_complete','rate':RATE,'channels':2,
+        'full_original_frames':frames,'window_start_frame':start,'window_end_frame':frames,
+        'nominal_hop_frames':RATE//10,'maximum_bins_per_role':600,
+        'input_identities':{role:identities[role] for role in roles},'roles':measured,
+        'full_vocal_PCM_binding_verified':True,'whole_source_EOF_preserved_and_measured':True,
+        'PCM_hashes_joined_to_current_decoded_arrays':True,'audio_exports':0,'model_calls':0,
+        'provider_requests':0,'selection_or_trim_applied':False,'musical_acceptance':False},expected
+
+
+def decode(path, destination):
+    probe = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
+        '-select_streams','a:0','-show_entries','stream=sample_rate,channels',
+        '-of','json',str(path)],capture_output=True,timeout=30,check=True)
+    streams = json.loads(probe.stdout)['streams']
+    if len(streams)!=1 or (int(streams[0]['sample_rate']),streams[0]['channels'])!=(RATE,2):
+        raise ValueError('unsupported_native_rate_or_channels_no_resampling')
+    subprocess.run(['ffmpeg','-nostdin','-hide_banner','-v','error','-xerror',
+        '-protocol_whitelist','file,pipe','-i',str(path),'-map','0:a:0','-vn',
+        '-map_metadata','-1','-c:a','pcm_f32le','-n',str(destination)],
+        capture_output=True,timeout=180,check=True)
+    value,rate = sf.read(destination,dtype='float32',always_2d=True)
+    if rate!=RATE:
+        raise ValueError('decoded_native_clock_changed')
+    return validate_pcm(value)
+
+
+def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', grid_policy='global'):
+    """Prepare an intro+outro candidate from five local files; no provider calls."""
+    from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
+    from djai.intro_preparation import match_intro_levels, audit_intro_handoff
+    from djai.quality import master_peak_copy, loudness
+    if review_policy not in ('legacy','reference_engineering'):
+        raise ValueError('unsupported_explicit_review_policy')
+    if grid_policy not in ('global','local_observed'):
+        raise ValueError('unsupported_explicit_grid_policy')
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'):
+        raise ValueError('unsupported_explicit_tail_policy')
+    root = Path(root)
+    root.mkdir(parents=True,exist_ok=False)
+    repo = Path(__file__).resolve().parents[2]
+    verify_reused_source(repo)
+    intro = load_adapter(repo,'mvsep-intro-loop')
+    outro = load_adapter(repo,'mvsep-outro-loop')
+    rows = job.get('inputs')
+    if not isinstance(rows,dict) or set(rows)!=set(ROLES):
+        raise ValueError('five_real_local_input_roles_required')
+    paths,identities,arrays = {},{},{}
+    for role,row in rows.items():
+        if not isinstance(row,dict) or set(row)!={'path','sha256'}:
+            raise ValueError('local_path_and_sha256_only')
+        path = Path(row['path']).resolve(strict=True)
+        if not path.is_file() or identity(path)['sha256']!=row['sha256']:
+            raise ValueError('input_file_identity_mismatch')
+        paths[role]=path
+        identities[role]=identity(path)
+    if len(set(paths.values()))!=5:
+        raise ValueError('distinct_real_source_and_stem_paths_required')
+    for role,path in paths.items():
+        arrays[role]=decode(path,root/(role+'-decoded.wav'))
+    source,drums,other,vocals = (arrays[x] for x in ('source','drums','other','vocals'))
+    if any(value.shape!=source.shape for value in arrays.values()):
+        raise ValueError('source_and_stem_native_geometry_mismatch_no_crop_or_pad')
+    if not 20*RATE<=len(source)<=1200*RATE:
+        raise ValueError('source_duration_outside_pilot_bound')
+    rhythm_row=job.get('rhythm')
+    if rhythm_row:
+        rhythm_path=Path(rhythm_row['path']).resolve(strict=True)
+        rhythm_identity_at_read=identity(rhythm_path)
+        if rhythm_identity_at_read['sha256']!=rhythm_row['sha256']:
+            raise ValueError('rhythm_file_identity_mismatch')
+        report=json.loads(rhythm_path.read_text(encoding='utf-8'))
+    else:
+        from djai.jobs import run_worker
+        report=run_worker(paths['source'],root/'rhythm',module='djai.intro_rhythm_worker',
+            result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
+            timeout_seconds=600,memory_mib=3072)
+    grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
+        grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
+    save_json(root/'GRID.json',grid)
+    # Optional separate, complete source-bound clock for the ending only.
+    # Intro cue/donor remain exclusively on the original grid above.
+    tail_grid=grid
+    outro_clock=None
+    if 'outro_rhythm' in job:
+        row=job['outro_rhythm']
+        if (not isinstance(row,dict) or set(row)!={'path','sha256','grid_policy'}
+                or row['grid_policy']!='local_observed'):
+            raise ValueError('unsupported_explicit_grid_policy')
+        outro_rhythm_path=Path(row['path']).resolve(strict=True)
+        outro_rhythm_identity=identity(outro_rhythm_path)
+        if outro_rhythm_identity['sha256']!=row['sha256']:
+            raise ValueError('rhythm_file_identity_mismatch')
+        outro_report=json.loads(outro_rhythm_path.read_text(encoding='utf-8'))
+        if (type(outro_report.get('source_frames')) is not int or outro_report['source_frames']!=len(source)
+                or type(outro_report.get('sample_rate_hz')) is not int or outro_report['sample_rate_hz']!=RATE
+                or type(outro_report.get('candidate_analysis')) is not dict
+                or outro_report['candidate_analysis'].get('musical_acceptance') is not False
+                or outro_report['candidate_analysis'].get('professional_qualified') is not False
+                or outro_report['candidate_analysis'].get('events_composited_or_projected') is not False):
+            raise ValueError('rhythm_source_binding_invalid')
+        native_grid=outro_report.get('native_grid')
+        if (not isinstance(native_grid,dict) or type(native_grid.get('sample_rate_hz')) is not int
+                or native_grid['sample_rate_hz']!=RATE or type(native_grid.get('beats_per_bar')) is not int):
+            raise ValueError('rhythm_source_binding_invalid')
+        for name in ('beat_frames','downbeat_frames','downbeat_indices'):
+            values=native_grid.get(name)
+            bound=len(native_grid['beat_frames']) if name=='downbeat_indices' else len(source)
+            if (not isinstance(values,list) or len(values)<2
+                    or any(type(x) is not int or not 0<=x<bound for x in values)
+                    or any(b<=a for a,b in zip(values,values[1:]))):
+                raise ValueError('rhythm_source_binding_invalid')
+        if len(native_grid['downbeat_frames'])!=len(native_grid['downbeat_indices']):
+            raise ValueError('rhythm_source_binding_invalid')
+        tail_grid=grid_from_rhythm(outro_report,identities['source']['sha256'],len(source),grid_policy='local_observed')
+        if (tail_grid!=outro_report.get('native_grid') or tail_grid['beats_per_bar']!=grid['beats_per_bar']):
+            raise ValueError('unsupported_or_inconsistent_observed_meter')
+        intro_rhythm_identity=rhythm_identity_at_read if rhythm_row else None
+        if rhythm_row and identity(rhythm_path)!=intro_rhythm_identity:
+            raise ValueError('rhythm_file_identity_mismatch')
+        outro_clock={'policy':'separate_source_bound_local_outro_clock_v1','policy_version':1,
+            'rhythm_identity':outro_rhythm_identity,'grid_identity':None,
+            'intro_rhythm_identity':intro_rhythm_identity,
+            'provenance':outro_report.get('candidate_analysis'),
+            'intro_grid_unchanged':True,'events_composited_or_projected':False,
+            'musical_acceptance':False,'professional_qualified':False}
+        save_json(root/'OUTRO-GRID.json',tail_grid)
+        outro_clock['grid_identity']=identity(root/'OUTRO-GRID.json')
+    if grid_policy=='local_observed':
+        def retain_cue_refusal(diagnostic):
+            save_json(root/'CUE-REFUSAL-DIAGNOSTICS.json',dict(diagnostic,
+                input_identities={role:identities[role] for role in ('source','vocals')},
+                grid_publication_identity=identity(root/'GRID.json')))
+        cue=select_vocal_cue(vocals,grid,diagnostic_sink=retain_cue_refusal)
+    else:
+        cue=select_vocal_cue(vocals,grid)
+    save_json(root/'CUE.json',cue)
+    donor=select_donor(drums,other,grid)
+    save_json(root/'DONOR.json',donor)
+    start,end=donor['source_start_frame'],donor['source_end_frame']
+    base,construction=intro.pair_intro(drums[start:end],other[start:end],RATE,donor['bar_offsets_frames'])
+    final_bar=construction['final_bar_start_frame']
+    sweep_row=job.get('sweep')
+    if sweep_row:
+        sweep_path=Path(sweep_row['path']).resolve(strict=True)
+        if identity(sweep_path)['sha256']!=sweep_row['sha256']:
+            raise ValueError('sweep_identity_mismatch')
+        sweep,sweep_rate=sf.read(sweep_path,dtype='float32',always_2d=True)
+        effect,effect_info=intro.fit_whoosh(sweep,sweep_rate,len(base),final_bar)
+    else:
+        effect,effect_info=source_drum_sweep(drums[start:end],RATE,len(base),final_bar)
+    cue_frame=cue['cue_source_frame']
+    base,effect,levels=match_intro_levels(base,effect,source[cue_frame:cue_frame+len(base)],RATE,
+        defer_output_headroom=True)
+    protected=max(round(.1*RATE),cue['pickup_frames'])
+    if protected>len(base)-final_bar:
+        raise ValueError('vocal_pickup_does_not_fit_final_intro_bar')
+    if cue_frame>=len(base)-final_bar:
+        raw_intro,junction=intro.join_pair(base,effect,source,other,cue_frame,final_bar,protected)
+    else:
+        # A song may open immediately with singing. There is no preceding
+        # complete source bar to invent; retain only its actual saved pickup.
+        from djai.intro_audio import assemble_prefix
+        prefix,junction=assemble_prefix(base,effect,source[:cue_frame],final_bar,
+            base_fade_frames=min(round(.05*RATE),len(base)-final_bar))
+        raw_intro=np.concatenate((prefix,source[cue_frame:]))
+        junction.update(source_cue_frame=cue_frame,source_pickup_available_frames=cue_frame,
+            original_body_PCM_identity_before_global_gain=True,
+            method='actual_short_opening_pickup_no_fabricated_source_preroll')
+    tail=outro.analyze_tail(source,drums,other,vocals,RATE,
+        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
+    save_json(root/'TAIL-MEASUREMENTS.json',tail)
+    offsets=donor['bar_offsets_frames']
+    if donor['repeat']==2:
+        offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
+    if tail_policy=='legacy':
+        selection=outro.select_tail_entry(tail,len(base))
+    elif tail_policy in ('ending_pulse','terminal_endpoint'):
+        endpoint,hashes=runtime_endpoint(repo,paths,identities,arrays,outro.pcm_hash)
+        save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
+        endpoint_kwargs=({'terminal_event_fallback':True} if tail_policy=='terminal_endpoint' else {})
+        selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
+            endpoint_report=endpoint,grid=tail_grid,bed_bar_offsets_frames=offsets,
+            maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
+            expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
+            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],**endpoint_kwargs)
+        if tail_policy=='terminal_endpoint' and (selection.get('policy')!='ending_pulse_terminal_endpoint_v2'
+                or type(selection.get('policy_version')) is not int or selection['policy_version']!=2):
+            raise ValueError('terminal_endpoint_policy_not_verified')
+    else:
+        module=load_tail_transition(repo)
+        selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
+        selection=selector(tail,len(base),
+            bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
+            expected_source_frames=len(source),expected_rate=RATE,
+            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
+    tail_width=selection['entry_frame']-selection['previous_bar_frame']
+    tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
+        source_drum_sweep(drums[start:end],RATE,tail_width,0))
+    # Same actual selected bed, no original fullmix vocal pickup in this copy.
+    remaining=selection['entry_frame']+len(base)-len(source)
+    raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
+        entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+        end_fade_frames=min(round(.1*RATE),remaining))
+    reference_handoff=None
+    if review_policy=='reference_engineering':
+        reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
+            entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+            observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+            end_fade_frames=min(round(.1*RATE),remaining))
+        if isinstance(reference_handoff,dict):
+            reference_handoff['incoming_grid']={key:tail_grid[key] for key in
+                ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
+            save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+        if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
+                or reference_handoff.get('status')!='passed_reference_engineering_contract'
+                or reference_handoff.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
+                or type(reference_handoff.get('policy_version')) is not int
+                or reference_handoff['policy_version']!=1
+                or reference_handoff.get('musical_acceptance') is not False
+                or reference_handoff.get('professional_qualified') is not False):
+            raise ValueError('pre_master_reference_handoff_not_accepted')
+    if selection['previous_bar_frame']<=cue_frame:
+        raise ValueError('intro_and_outro_edit_regions_overlap')
+    raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
+    sf.write(root/'unmastered.wav',raw,RATE,subtype='FLOAT')
+    mastering=master_peak_copy(root/'unmastered.wav',root/'master',ceiling_dbfs=-3.,
+        export_mp3=True,normalize_peak=True)
+    export=root/'export'; export.mkdir()
+    for key,name in (('wav_path','full.wav'),('mp3_path','full.mp3')):
+        shutil.copyfile(mastering[key],export/name)
+    saved,saved_rate=sf.read(export/'full.wav',dtype='float32',always_2d=True)
+    gain=mastering['applied_gain_linear']
+    body_end=selection['previous_bar_frame']
+    expected=apply_uniform_output_gain(source[cue_frame:body_end],gain,allow_boost=True)
+    actual=saved[len(base):len(base)+body_end-cue_frame]
+    if saved_rate!=RATE or not np.array_equal(actual,expected):
+        raise ValueError('original_body_not_preserved_under_single_global_gain')
+    for role,path in paths.items():
+        if identity(path)!=identities[role]:
+            raise ValueError('input_changed_during_render')
+    if outro_clock is not None:
+        if (identity(outro_rhythm_path)!=outro_rhythm_identity
+                or (rhythm_row and identity(rhythm_path)!=intro_rhythm_identity)):
+            raise ValueError('rhythm_file_identity_mismatch')
+    verify_reused_source(repo)
+    outro_output_frame=len(base)+selection['entry_frame']-cue_frame
+    handoffs={name:audit_intro_handoff(export/'full.wav',frame)
+        for name,frame in (('intro',len(base)),('outro',outro_output_frame))}
+    if review_policy=='legacy' and any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
+        raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
+    exports={}
+    for name in ('full.wav','full.mp3'):
+        path=export/name
+        meter=loudness(path,sf.info(path).duration)
+        if (type(meter.get('true_peak_dbfs')) not in (int,float)
+                or not math.isfinite(meter['true_peak_dbfs']) or meter['true_peak_dbfs']>-3.):
+            raise ValueError('saved_true_peak_ceiling_failed')
+        exports[name]={**identity(path),'meter':meter}
+    result={'schema':'playlist-saved-stems-intro-outro-v1','status':'rendered_engineering_candidate',
+        'review_policy':review_policy,'reference_handoff':reference_handoff,
+        'tail_policy':tail_policy,
+        'handoff_measurement_role':('legacy_required_3LU_gate' if review_policy=='legacy' else
+            'advisory_raw_M_S_statuses_reference_construction_required_before_master'),
+        'inputs':identities,'source_frames':len(source),'sample_rate_hz':RATE,
+        'output_frames':len(saved),'cue':cue,'donor':donor,'construction':construction,
+        'effect':effect_info,'levels':levels,'junction':junction,'outro_selection':selection,
+        'outro_join':tail_join,'outro_effect':tail_effect_info,'mastering':mastering,
+        'handoffs':handoffs,'exports':exports,'original_body_verified_frames':len(expected),
+        'single_uniform_gain_no_compression':True,'musical_acceptance':False,
+        'professional_audio_review_passed':False,'vocal_absence_established':False,
+        'limitations':['Rhythm and sustained-vocal cue are estimates, not calibrated music truth.',
+            'Saved MVSEP stems may contain leakage; this adapter cannot certify absence.',
+            'Technical gates and donor heuristics do not establish professional listening quality.',
+            'Only native44100Hz stereo and consistent observed3,4or6beats/bar are admitted.',
+            'Observed6beats/bar does not assert6/8; meter labels require independent verification.']}
+    if grid_policy=='local_observed':
+        result['limitations'].append('Local policy qualifies selected observed runs only; whole-track meter consistency and independent musical phase are not established.')
+        result['grid_policy']=grid_policy
+        result['grid_selection']=grid['local_observed_evidence']
+        result['grid_publication_identity']=identity(root/'GRID.json')
+    if outro_clock is not None:
+        result['outro_clock']=outro_clock
+    save_json(export/'RESULT.json',result)
+    return result
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--job',type=Path,required=True)
+    parser.add_argument('--work-root',type=Path,required=True)
+    parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'),default='legacy')
+    parser.add_argument('--grid-policy',choices=('global','local_observed'),default='global')
+    args=parser.parse_args()
+    try:
+        grid_kwargs=({'grid_policy':args.grid_policy} if args.grid_policy!='global' else {})
+        render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,
+            review_policy=args.review_policy,tail_policy=args.tail_policy,**grid_kwargs)
+        print(json.dumps({'status':'rendered_engineering_candidate'}))
+        return 0
+    except Exception as error:
+        # No exception text, arguments, locals or arbitrary filesystem paths
+        # enter a receipt. Reasons additionally require a local literal origin.
+        failure={'status':'failed','exception_type':type(error).__name__,
+            **failure_details(error),'musical_acceptance':False}
+        if args.work_root.is_dir() and not (args.work_root/'FAILED.json').exists():
+            save_json(args.work_root/'FAILED.json',failure)
+        print(json.dumps(failure))
+        return 2
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

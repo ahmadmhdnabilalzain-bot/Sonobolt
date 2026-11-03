@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "actual_run": 38811677602,
+      "all_CRC_verified": true,
+      "archive_identity": {
+        "bytes": 78088,
+        "sha256": "5196bedaacd3ae227e990abbaf90969b1598685aa246c90bf5436d4c1292443b"
+      },
+      "artifact_id": 12007954591,
+      "failure_guard_result": {
+        "elapsed_seconds": 1.009316142000003,
+        "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+        "returncode": 1,
+        "status": "failed"
+      },
+      "first_failure": "source_epoch fixture declared CLI41489 bytes but exact current Git/source CLI43040 bytes",
+      "head": "b82cc23a53e0a2be34b273566f24c10c887f0301",
+      "metadata_only": true,
+      "qualification_or_audio_pass_inherited": false,
+      "scope": "library_sixteen"
+    },
+    {
+      "actual_run": 38811677602,
+      "all_CRC_verified": true,
+      "archive_identity": {
+        "bytes": 74976,
+        "sha256": "ae1aa71c6961eb10b3aff6149f476555b8cdb169d8e0234340b799b88ef3efae"
+      },
+      "artifact_id": 12008637488,
+      "failure_guard_result": {
+        "elapsed_seconds": 0.401551215000012,
+        "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+        "returncode": 1,
+        "status": "failed"
+      },
+      "first_failure": "source_epoch fixture declared CLI41489 bytes but exact current Git/source CLI43040 bytes",
+      "head": "b82cc23a53e0a2be34b273566f24c10c887f0301",
+      "metadata_only": true,
+      "qualification_or_audio_pass_inherited": false,
+      "scope": "library_twenty"
+    },
+    {
+      "actual_run": 38811677602,
+      "all_CRC_verified": true,
+      "archive_identity": {
+        "bytes": 75875,
+        "sha256": "38c51ed3d81aa949faf0c2f2af6e986c71d44e2175ec6fdcdf90f1ac249f6896"
+      },
+      "artifact_id": 12008309427,
+      "failure_guard_result": {
+        "elapsed_seconds": 0.6044439169999976,
+        "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+        "returncode": 1,
+        "status": "failed"
+      },
+      "first_failure": "source_epoch fixture declared CLI41489 bytes but exact current Git/source CLI43040 bytes",
+      "head": "b82cc23a53e0a2be34b273566f24c10c887f0301",
+      "metadata_only": true,
+      "qualification_or_audio_pass_inherited": false,
+      "scope": "process_six"
+    },
+    {
+      "actual_run": 38811677602,
+      "all_CRC_verified": true,
+      "archive_identity": {
+        "bytes": 74996,
+        "sha256": "e8a504b311044fdc6d3cc97fb1a0948c3610e2599d56e9991505961a70f57790"
+      },
+      "artifact_id": 12008563825,
+      "failure_guard_result": {
+        "elapsed_seconds": 0.6082857109999935,
+        "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+        "returncode": 1,
+        "status": "failed"
+      },
+      "first_failure": "source_epoch fixture declared CLI41489 bytes but exact current Git/source CLI43040 bytes",
+      "head": "b82cc23a53e0a2be34b273566f24c10c887f0301",
+      "metadata_only": true,
+      "qualification_or_audio_pass_inherited": false,
+      "scope": "process_twenty"
+    }
+  ],
+  "schema": "adjacent124135-observed-admission-failures-v1",
+  "source_policies_weakened": false
+}

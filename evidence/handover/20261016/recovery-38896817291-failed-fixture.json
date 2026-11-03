@@ -1,0 +1,196 @@
+{
+  "status": "EXACT_BOTH_PLATFORM_METADATA_DIAGNOSIS",
+  "run_id": 38896817291,
+  "head_sha": "b5d1422b6526829e88e734a844505842ea674425",
+  "audits": [
+    {
+      "platform": "ubicloud",
+      "artifact_id": 12043813910,
+      "archive_bytes": 1539,
+      "archive_sha256": "e518030aa2400577c5bcd8ce3982d20f31632d37d1b3ce0e910f77cb747d447e",
+      "suite_counts": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "1",
+        "skipped": "0",
+        "tests": "15",
+        "time": "3.594",
+        "timestamp": "2026-10-16T11:54:19.205919+00:00",
+        "hostname": "vmdpw9mj"
+      },
+      "cases": [
+        {
+          "name": "test_case_and_file_directory_collision_refused_before_extraction",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_complete_deduplicated_portable_recovery_and_exact_five_commit_bundle",
+          "status": "failed",
+          "failure_message": "AssertionError: synthetic Git setup failed: 128"
+        },
+        {
+          "name": "test_different_review_path_cannot_waive_same_hash",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_duplicate_zip_member_refused",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_exact_soft_fixture_exception_is_content_and_path_bound",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_existing_output_and_link_ancestor_refused",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_hard_rule_cannot_be_waived_by_fixture_review",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_json_capture_argv_is_never_executed",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_media_path_and_symlink_source_are_not_capture_candidates",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_pending_sha_blocks_all_path_aliases_and_complete_git_history",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_pinned_input_mutation_rejected_before_output",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_source_mutation_during_packaging_prevents_final_asset",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_tampered_blob_rejected_even_when_archive_hash_is_recomputed",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_unlisted_new_blob_or_changed_ref_blocks_history",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_unsafe_logical_paths_refused",
+          "status": "passed",
+          "failure_message": null
+        }
+      ]
+    },
+    {
+      "platform": "windows",
+      "artifact_id": 12043339908,
+      "archive_bytes": 1591,
+      "archive_sha256": "f9d0d0ba91daae489e0d180493d3f9c4240e79dd6d66773b330e4c344bdf0cc6",
+      "suite_counts": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "1",
+        "skipped": "0",
+        "tests": "15",
+        "time": "44.454",
+        "timestamp": "2026-10-16T11:54:14.093336+00:00",
+        "hostname": "runnervmgnbhw"
+      },
+      "cases": [
+        {
+          "name": "test_case_and_file_directory_collision_refused_before_extraction",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_complete_deduplicated_portable_recovery_and_exact_five_commit_bundle",
+          "status": "failed",
+          "failure_message": "AssertionError: synthetic Git setup failed: 128"
+        },
+        {
+          "name": "test_different_review_path_cannot_waive_same_hash",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_duplicate_zip_member_refused",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_exact_soft_fixture_exception_is_content_and_path_bound",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_existing_output_and_link_ancestor_refused",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_hard_rule_cannot_be_waived_by_fixture_review",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_json_capture_argv_is_never_executed",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_media_path_and_symlink_source_are_not_capture_candidates",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_pending_sha_blocks_all_path_aliases_and_complete_git_history",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_pinned_input_mutation_rejected_before_output",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_source_mutation_during_packaging_prevents_final_asset",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_tampered_blob_rejected_even_when_archive_hash_is_recomputed",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_unlisted_new_blob_or_changed_ref_blocks_history",
+          "status": "passed",
+          "failure_message": null
+        },
+        {
+          "name": "test_unsafe_logical_paths_refused",
+          "status": "passed",
+          "failure_message": null
+        }
+      ]
+    }
+  ],
+  "cause": "Synthetic recovered working repository initialized with HEAD published; Git rejects fetching into its checked-out branch. Production archive/extract/bundle operations had already completed.",
+  "minimal_change": "Initialize synthetic recovered repository bare; keep exact base fetch, Git bundle verify and five original commit/ref assertions. No production source/guard change.",
+  "local_target_execution": false
+}

@@ -1,0 +1,85 @@
+{
+  "decision": "ACCEPT_SOURCE_FOR_GUARDED_CLOUD_VALIDATION_WITH_EXPLICIT_ONE_FUNCTION_CANONICAL_CHANGE",
+  "files": {
+    "src/djai/intro_preparation.py": {
+      "bytes": 110519,
+      "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 56242,
+      "sha256": "09db916848d69d7fba9f8ce6e4c6f1507f3a7a5e7ccb107c7b4b366e603f7702"
+    },
+    "development/playlist24-engine/test_short_opening_handoff.py": {
+      "bytes": 16302,
+      "sha256": "12bab72e5f33dd61d07e970ee08cd95ca4aab89f633da358922c965d68522d2c"
+    }
+  },
+  "proposal_identity": {
+    "bytes": 5285,
+    "sha256": "582493726cd68f658c6ec286deb657fb100a295b55d4ab01c287007c980b0cf2"
+  },
+  "parent": "d608fcfadf3fdfc0014370c3bd10e21c154930c6",
+  "trigger_actual_receipt": {
+    "path": ".runtime/second-short-opening-actual-independent/ACTUAL-REVIEW.json",
+    "bytes": 14292,
+    "sha256": "55f5b82fbab66ea0ea40f965356512db1aca911a84bdeb7582e9d759a4c93aff"
+  },
+  "canonical_scope": {
+    "changed_file": "src/djai/intro_preparation.py",
+    "only_changed_top_level_AST": "prepare_prefix_with_level_review",
+    "all_other_module_nodes_includingimports_assignments_classes_order_AST_identical": true,
+    "default_newflag": false,
+    "strict_bool": true,
+    "canonical_tests_mutated": false
+  },
+  "source_review": [
+    "Originalcandidateorderandallassembly/meter/finitepeak/deferredheadroom/3LU/passselection/exceptionbehavior retained. NewstrictboolvalidatedbeforePCM; omittedorFalse neverappendchoices.",
+    "Trueaddsmax5deduplicatedintegerframeunliftedfades at7/8,6/8,5/8,4/8,3/8actualfinalbarwidth afteroriginalnine. No interpolatedpass ormeterwaiver; eachnewchoiceactuallyrenderedandsavedmetered.",
+    "TheonlyRcallsiteenablementisgenuineshortbranch. Originalcue/onset/source/preroll/headfade/finalbar/8introframes/FX/sharedbed/outro/bodygain/ref/sourceclock unchanged. Longjoin_pairbranch untouched.",
+    "Existingfirstpassingchoicewinsbeforeextensions; original04fullbar candidate thereforekeepspriority, butfreshactualneededforcurrentnewbuildclaims.",
+    "Rresultcandidate_method nowtruthfullystates bounded_production_prefix_review_with_in_bar_refinement; nofalseunchangedhelperclaim.",
+    "AllRmodulebodyASTnodesexcept render_saved identical; allcanonicalmodulebodyASTnodesexcepttargetfunc identical. No extraimports/classes/assignments/helperfunctions."
+  ],
+  "controls": {
+    "old_expanded": 10,
+    "new_cases": 4,
+    "aggregate": 135,
+    "existing_changed_test_only": [
+      "test_default_renderer_uses_measured_short_prefix_and_preserves_body_and_geometry"
+    ],
+    "new_test_functions": [
+      "test_real_meter_refined_fades_resolve_original_abrupt_fixture_without_body_edit",
+      "test_refinement_flag_requires_strict_boolean_before_any_pcm_or_meter",
+      "test_refinement_is_bounded_unlifted_and_does_not_accept_bad_meters_or_headroom",
+      "test_refinement_preserves_default_false_and_original_first_passing_choice"
+    ],
+    "meaningful_oracles": [
+      "Realoldabruptfixturemustrefuseoriginal9; refinedmode mustproduceactualFFmpegfreshsaved<=3LUorprintnumericcandidatefailure; sourcebodyF32inputs/prefixidentity unchanged.",
+      "Defaultomitted/False/Truefirstpassingprefixandfulljunction equality; noextra callsafteroriginalpass.",
+      "Nonboolflags includingnp.bool_ rejectedbeforeassembly/meter.",
+      "Allfailedmeter trials exact9or14 dedup/order andunliftedextra ranges; None/NaN/Inf/excesspeak rejectedunderdefaultheadroom; allinputsunchanged.",
+      "Existingnofallback/6badsavednumeric/longbranch/one-master connectedRtests preserved."
+    ],
+    "positive_fixture_limit": "Refinedabruptsyntheticexpectedpass isnotexecutedlocallyanddoesnotguaranteegenuine14canpass; cloudtestandactual14WAVMP3mustconfirm."
+  },
+  "static_checks": {
+    "three_AST_and_hashes": true,
+    "modulebody_partition_verified": true,
+    "no_localtarget_imports_tests_DSP_media_network_or_Gitmutation": true
+  },
+  "integration_requirements": [
+    "FinalSOURCE mapmustupdatecanonicalIPandR exacthashes; originalsourceguard inventories honestlychangeonecanonicalfile.",
+    "Canonicalsourceepoch/discovery/pYIN whole-tree metadata mayrequireexplicitreviewedsuccessor; do notrelaxpredicates toacceptnewhash.",
+    "FinalWFmustexpect135 andatmost14attempts/truthfulcandidate_method whilekeepingfreshWAVMP3/body/EOF/peaks/cleanup gates.",
+    "Actualrefinedcase14andnewbuildsourceCI mandatory; prior04actualremainsindependentauditedhistoricalproof."
+  ],
+  "limits": [
+    "Newcanonicalfunctionoptin isintentionalreviewedchange; defaultsemantics ofexistingcallers preserved, no blanketcanonicalunchangedclaim.",
+    "EngineeringM/Scontinuitydoesnotestablishdrumcharacter/naturalness/wordphase/listening/professionalquality.",
+    "No16adjacentpickupintegration, afterChorus3/full30/mergeacceptance inthisscope.",
+    "No handover/prep/preservation/cleanup work before15UTC."
+  ],
+  "actual_refinement_verified": false,
+  "musical_acceptance": false,
+  "merge_clearance": false
+}

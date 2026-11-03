@@ -1,0 +1,310 @@
+{
+  "decision": "ACTUAL_FAILED_PREMEDIA_153_PASS_2_NEW_SELECTOR_CONTROL_FAILURES_WITH_PRODUCER_CONSUMER_ZERO_COUNT_TYPE_MISMATCH",
+  "run": {
+    "conclusion": "failure",
+    "event": "push",
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "491ed93de720a6b1b105815105f2f6c4f1f01428",
+    "id": 38908074914,
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "retention": {
+    "artifact_id": 12049580002,
+    "group": "metadata",
+    "run": 38908074914,
+    "attempt": 1,
+    "head": "491ed93de720a6b1b105815105f2f6c4f1f01428",
+    "bytes": 31723,
+    "sha256": "774dce63704cd28b45dbb43b3dd631877ab46a2ac75395ce872fb909f06d4efd",
+    "official_digest_match": true,
+    "all_member_CRC_passed": true,
+    "safe_paths_and_no_symlinks": true,
+    "member_count": 8,
+    "elapsed_seconds": 1.516,
+    "media_artifact_requested": false
+  },
+  "official_artifacts": {
+    "artifacts": [
+      {
+        "digest": "sha256:774dce63704cd28b45dbb43b3dd631877ab46a2ac75395ce872fb909f06d4efd",
+        "expired": false,
+        "id": 12049580002,
+        "name": "playlist24-retained-clock-metadata-16-38908074914-1",
+        "size_in_bytes": 31723,
+        "workflow_run": {
+          "head_branch": "codex/playlist24-outro-window-20261016",
+          "head_repository_id": 1408814680,
+          "head_sha": "491ed93de720a6b1b105815105f2f6c4f1f01428",
+          "id": 38908074914,
+          "repository_id": 1408814680
+        }
+      }
+    ]
+  },
+  "audio_downloaded": false,
+  "media_or_model_admission_reached": false,
+  "source_binding": {
+    "exact10_reviewed_payloads_bound_to_published_head": true,
+    "two_original_guard_launch_inventories124_identical_and_bound_to_head": true,
+    "canonical_src_tests_unchanged_from_parent45ed_declared_and_source_preflight_passed": true,
+    "source_CI_result": "Separate root-owned check, not inferred from this failing audio workflow."
+  },
+  "tests": {
+    "junit_identity": {
+      "bytes": 37527,
+      "sha256": "0fe0e5687a42ed78bcb14101dc3e73b5e9c67adb0a6daecd8022cf6b8e8087b3"
+    },
+    "unique_cases": 155,
+    "passed": 153,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "failures": [
+      {
+        "name": "test_public_selector_preserves_adjacent_activity_and_rechecks_same_guard",
+        "test_location": "test_adjacent_pickup.py:39",
+        "projection": "Positive public selector raises ValueError earlier_sustained_voice_precedes_supported_local_cue at runner.py:315 before second guard call."
+      },
+      {
+        "name": "test_second_guard_refusal_is_not_reclassified_or_silenced",
+        "test_location": "test_adjacent_pickup.py:122",
+        "projection": "Expected guard calls[64000,62400], actual[64000]; preservation predicate refuses before rerunning earlier guard."
+      }
+    ],
+    "all_prior135_controls_passed": true,
+    "new20_controls": {
+      "passed": 18,
+      "failed": 2
+    }
+  },
+  "observed_failure_cause": {
+    "kind": "runtime_producer_consumer_schema_type_mismatch",
+    "producer_file": "development/playlist24-engine/local_grid.py",
+    "producer_identity": {
+      "bytes": 6332,
+      "sha256": "67073eaa559f58a6e521e0a107507f907329748f76d81a9aae1cb14a71409cc1"
+    },
+    "producer_function": "build_local_grid",
+    "producer_values": "Both top-level and evidence invented_or_projected_anchors are integer count0.",
+    "consumer_file": "development/playlist24-engine/runner.py",
+    "consumer_identity": {
+      "bytes": 59650,
+      "sha256": "d8daa13114e710090d231ed9f93b9c45c9704e6f664d0249d7f1d10671a2e218"
+    },
+    "consumer_function": "select_vocal_cue",
+    "consumer_condition": "grid.get('invented_or_projected_anchors') is False",
+    "reason": "Python integer0 is not the boolean singleton False, so genuine producer grids cannot enter this new pickup preservation branch. Exact existing source producer/consumer AST inspected without local execution.",
+    "narrow_repair_direction": "Accept the actual strict producer schema type(count)is int and count==0; reject bool,float,nonzero,missing values; preserve every other phase/source/qualification/earlier guard criterion. Author owns correction and independent successor peer remains required.",
+    "review_limit_admitted": "Prior source review missed integer-count0 versus False identity mismatch. Cloud connected positive and second-guard tests exposed it; no actual pickup preservation has yet been demonstrated."
+  },
+  "original_guards": [
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-5775900372934a35ae2dcc08dce041db/result.json",
+      "identity": {
+        "bytes": 19477,
+        "sha256": "9de4a4e7416364ad2eb41c6d2dbbe465706c1c80911b68f152d5062206a0b5f7"
+      },
+      "phase": "controls",
+      "status": "failed",
+      "returncode": 1,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "elapsed_seconds": 16.012835164000002,
+      "peak_process_tree_rss_mib": 385.32421875,
+      "minimum_sampled_available_memory_mib": 14625.5859375,
+      "source_at_launch_count": 124,
+      "producer_final_inventory_available": false,
+      "producer_stdout_stderr_hashes_available": false,
+      "independently_retained_stdout_identity": {
+        "bytes": 11999,
+        "sha256": "49c1e4701f0c233cddb627a9b16db79dfac1a4443d8369eefb2174a8a163f128"
+      },
+      "independently_retained_stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-d1bb020bdf404eb9beeb8fc0bac0c933/result.json",
+      "identity": {
+        "bytes": 35178,
+        "sha256": "8f251f5fcc5445789e2bd876ef0958c0eac2474eac121003f2aeec985b6bd7cb"
+      },
+      "phase": "finish_cascade",
+      "status": "failed",
+      "returncode": 1,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "elapsed_seconds": 0.20242259699999465,
+      "peak_process_tree_rss_mib": 6.7109375,
+      "minimum_sampled_available_memory_mib": 14826.40625,
+      "source_at_launch_count": 124,
+      "producer_final_inventory_available": false,
+      "producer_stdout_stderr_hashes_available": false,
+      "independently_retained_stdout_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "independently_retained_stderr_identity": {
+        "bytes": 91,
+        "sha256": "4b87602442fc30b9f8b25428bf0abc3c66633fb73e12181a841863dba7c27179"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Set up runner",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "conclusion": "success"
+    },
+    {
+      "name": "Exact reviewed source and original source authority",
+      "conclusion": "success"
+    },
+    {
+      "name": "Pinned metadata and render runtime without new models",
+      "conclusion": "success"
+    },
+    {
+      "name": "Existing entry full-EOF reference admission and readback controls",
+      "conclusion": "failure"
+    },
+    {
+      "name": "Require all155 collected controls (existing135 plus20 adjacent pickup controls) with no skips before admission",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Admit the exact historical case16 cue refusal and seven-role restoration metadata",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Validate the historical cue refusal and unchanged small0 clocks before native admission",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Admit only selected case original and stems against independent saved metadata",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Restore seven roles and preserve both existing small0 stage clock inputs",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Compute the selected case cue donor and ending with the existing core CLI",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Build the source-bound offline waveform on the fresh saved export",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Verify fresh body EOF reference master and exports then clean owned PCM",
+      "conclusion": "failure"
+    },
+    {
+      "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete runner",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "finish_cascade": {
+    "result_identity": {
+      "bytes": 346,
+      "sha256": "7c9dfb97f167ad0206ea49b53e83677a575d96dae96cdf7ef446c273d56a754b"
+    },
+    "status": "retained_clock_replay_refused",
+    "exception_type": "AssertionError",
+    "cause": "Always-run finish requires successful render/viewer but both were skipped after controls failure.",
+    "cleanup_removed_count": 0
+  },
+  "not_produced": [
+    "Metadata input admission/preflight",
+    "Selected native admission",
+    "Fresh N7/restoration/current vocal arrays",
+    "Current cue/donor/endpoint/tail/reference",
+    "Rendered WAV/MP3 and M/S/truepeak measurements",
+    "Viewer/current export/readback or success cleanup proof"
+  ],
+  "raw_member_identities": {
+    "_temp/CLOCK-REPLAY-RESULT.json": {
+      "bytes": 346,
+      "sha256": "7c9dfb97f167ad0206ea49b53e83677a575d96dae96cdf7ef446c273d56a754b"
+    },
+    "djai-engine/djai-engine/verification/clock-replay-tests.xml": {
+      "bytes": 37527,
+      "sha256": "0fe0e5687a42ed78bcb14101dc3e73b5e9c67adb0a6daecd8022cf6b8e8087b3"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-5775900372934a35ae2dcc08dce041db/result.json": {
+      "bytes": 19477,
+      "sha256": "9de4a4e7416364ad2eb41c6d2dbbe465706c1c80911b68f152d5062206a0b5f7"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-5775900372934a35ae2dcc08dce041db/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-5775900372934a35ae2dcc08dce041db/stdout.txt": {
+      "bytes": 11999,
+      "sha256": "49c1e4701f0c233cddb627a9b16db79dfac1a4443d8369eefb2174a8a163f128"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-d1bb020bdf404eb9beeb8fc0bac0c933/result.json": {
+      "bytes": 35178,
+      "sha256": "8f251f5fcc5445789e2bd876ef0958c0eac2474eac121003f2aeec985b6bd7cb"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-d1bb020bdf404eb9beeb8fc0bac0c933/stderr.txt": {
+      "bytes": 91,
+      "sha256": "4b87602442fc30b9f8b25428bf0abc3c66633fb73e12181a841863dba7c27179"
+    },
+    "djai-engine/djai-engine/.runtime/verification/guarded-d1bb020bdf404eb9beeb8fc0bac0c933/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "limits": [
+    "Metadata-only exactcompact retained once; no audio/model/native/private lyric downloads or local target/DSP execution.",
+    "Original failed guards omit final-inventory and producer stream-hash fields; independently retained byte hashes do not replace those absent producer checks.",
+    "No automatic rerun, cue/tail/peak/quality acceptance or inferred successful case16 output.",
+    "Root/author received exact failure projection before full receipt."
+  ],
+  "musical_acceptance": false,
+  "after_third_chorus_candidate": false,
+  "merge_clearance": false
+}

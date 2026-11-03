@@ -316,9 +316,9 @@
       "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
     },
     {
-      "bytes": 71883,
+      "bytes": 72731,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+      "sha256": "c6ad81d2c2b3a89486b777595de0d637c3e57cdac22b79ccf73ca8bdd2c32943"
     },
     {
       "bytes": 3124,
@@ -803,7 +803,7 @@
     {
       "bytes": 4594,
       "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
-      "sha256": "abaa9d8e68e4c4dff88fa834aaed28114453d80d90ca1304cee400bf6c5a877c"
+      "sha256": "a9705987fc1291749eaae8ab3b9557b2031697f86e7a259f8b014ef292e1c47a"
     },
     {
       "bytes": 2412,
@@ -813,7 +813,7 @@
     {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+      "sha256": "5a9dcf41a9f06475ad1237bb1e7ab4ddeaf26e54e213ee67a68c40485d6f9a9e"
     },
     {
       "bytes": 4545,
@@ -823,12 +823,12 @@
     {
       "bytes": 24473,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
-      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+      "sha256": "ec4c90986c35d49a1ba17e67697951719cd2180701bf0264560b7bb64b10245c"
     },
     {
-      "bytes": 99647,
+      "bytes": 100495,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+      "sha256": "8ff66d224a45b93986bf8e043ef416692da3816db8b0ffcd763f453ed3c76cc5"
     },
     {
       "bytes": 23535,
@@ -883,7 +883,7 @@
     {
       "bytes": 11217,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
-      "sha256": "675417ca5a2192900fb36c6e1b3f21bcc54124ff6a86faaa905806713558b499"
+      "sha256": "466748a40aba75f0a88ff9f548546699c51de6af0d5f8a20504b7a8720269a2a"
     },
     {
       "bytes": 2657,
@@ -898,7 +898,7 @@
     {
       "bytes": 28952,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
-      "sha256": "81348d5a4f347d871c1fd1dbceac60f76e2e7e4aef2ed389a65dad4edda305fe"
+      "sha256": "d8261ef22d1246e61ae012c478813afb12529937a36dc299ea3ca327a12997a8"
     },
     {
       "bytes": 10359,
@@ -1058,7 +1058,7 @@
     {
       "bytes": 15333,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
-      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+      "sha256": "900b0b8007c0318cc7811995302e9d419e435949fc645702b1e9c8df8bb07604"
     },
     {
       "bytes": 4491,
@@ -1068,7 +1068,7 @@
     {
       "bytes": 2188,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
-      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+      "sha256": "b489a15bbfbea97938f2dfb6df6d507628c56aae499b0061f817ebb2386e7be3"
     },
     {
       "bytes": 2188,
@@ -1091,9 +1091,9 @@
       "sha256": "3f02d57075b5f1821fdcaae54ee698ca44d16ee7f1d95ba0b10dfc992a282053"
     },
     {
-      "bytes": 13538,
+      "bytes": 13537,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
-      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+      "sha256": "cea26cfac5a5a71c0c1fb1f6602b036cd6fd9eebcea58d9222971a6e2891775a"
     },
     {
       "bytes": 552,
@@ -1241,9 +1241,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41298,
+      "bytes": 43040,
       "path": "src/djai/cli.py",
-      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+      "sha256": "969d007ac4e3305d7c85322dce19f213f11b7814263679fe538401983f1166f0"
     },
     {
       "bytes": 13080,
@@ -1289,6 +1289,21 @@
       "bytes": 7823,
       "path": "src/djai/downbeat_constraints.py",
       "sha256": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa"
+    },
+    {
+      "bytes": 5361,
+      "path": "src/djai/drum_refinement.py",
+      "sha256": "096a864b4d40c89b083c39d9c5bc17fa7611e21ae5cf3775824cb562b610bee4"
+    },
+    {
+      "bytes": 13490,
+      "path": "src/djai/drum_refinement_model.py",
+      "sha256": "ac91b6f40e5e53597b3950ce6176a18d7b042a4f8ea8a398c0f86cb225213652"
+    },
+    {
+      "bytes": 24653,
+      "path": "src/djai/drum_refinement_worker.py",
+      "sha256": "297cf2b9062ad5011a5c72d594e35799decbf2c08ae34dde43d738f3dfacd09f"
     },
     {
       "bytes": 2327,
@@ -1366,24 +1381,24 @@
       "sha256": "df36d914f31cb3ec72aa76e3a0a0e8e69502f09792dd693b7a70e6ff744acf52"
     },
     {
-      "bytes": 18154,
+      "bytes": 18302,
       "path": "src/djai/intro_audio.py",
-      "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
     },
     {
-      "bytes": 94032,
+      "bytes": 111129,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
     },
     {
-      "bytes": 15802,
+      "bytes": 17393,
       "path": "src/djai/intro_rhythm_worker.py",
-      "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
+      "sha256": "84b17308f8c1eab78b472942ab32678d93c4bcdf2dcb18f243b3a3cd847d90f6"
     },
     {
-      "bytes": 36601,
+      "bytes": 51847,
       "path": "src/djai/intro_selection.py",
-      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+      "sha256": "23f3c64e75b28b1a6852fa6167222dde1b11852fb2411801c9c22b7d33f3b573"
     },
     {
       "bytes": 15753,
@@ -1391,9 +1406,9 @@
       "sha256": "94447d66e8fd6e1113051e09431f93029130c3202de65111e9492fdaef76bb64"
     },
     {
-      "bytes": 29571,
+      "bytes": 30319,
       "path": "src/djai/jobs.py",
-      "sha256": "06a85e8f6e8b048a431531faaa00a081267528563d40facd651ec64d80041d8c"
+      "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
     },
     {
       "bytes": 19434,
@@ -1466,9 +1481,9 @@
       "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
     },
     {
-      "bytes": 5324,
+      "bytes": 8418,
       "path": "src/djai/models.py",
-      "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+      "sha256": "8822dd1c298c470a52dbb185c9ebf64b7a31b22892c8a487912b83aee1ab306f"
     },
     {
       "bytes": 5316,
@@ -1546,9 +1561,9 @@
       "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
     },
     {
-      "bytes": 21174,
+      "bytes": 22008,
       "path": "src/djai/quality.py",
-      "sha256": "f7c78d6cce2293f7ebde7bfbaf7e20ea67309906e8a91511a689da74d65abd7d"
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
     },
     {
       "bytes": 6716,
@@ -1766,9 +1781,9 @@
       "sha256": "ecd2d71606672ec8b8017032ac49c2bcb391500be4d151fe0df1c15733f08c79"
     },
     {
-      "bytes": 24154,
+      "bytes": 26503,
       "path": "tests/test_analysis_obligation_queue.py",
-      "sha256": "d9a0f5c2009daee682f15ee865288592281249beb49cc4ec4a088be644f4b559"
+      "sha256": "e924e244af5c01dfcd1440b72dd8d764be34bbee762a0f6e9c95c144e013fd0e"
     },
     {
       "bytes": 3900,
@@ -1894,6 +1909,11 @@
       "bytes": 8376,
       "path": "tests/test_downbeat_constraints.py",
       "sha256": "a39b76b1f790444bc9734a92690a2d57e5ab819026c5c8ee274ec919ea23dbd4"
+    },
+    {
+      "bytes": 23293,
+      "path": "tests/test_drum_refinement.py",
+      "sha256": "fa4c147c558b5ba7dfd644bd0cc4321e926da3bd475c82ad7c2eb638c0eab730"
     },
     {
       "bytes": 728,
@@ -2460,6 +2480,7 @@
     "tests/test_dedicated_voice_activity.py",
     "tests/test_demo.py",
     "tests/test_downbeat_constraints.py",
+    "tests/test_drum_refinement.py",
     "tests/test_duration.py",
     "tests/test_effects.py",
     "tests/test_engine.py",
@@ -2568,9 +2589,9 @@
     "tests/test_worker_lifecycle.py"
   ],
   "predecessor_reference": {
-    "bytes": 55068,
-    "path": "development/ci-current121134-admission-successor/PREDECESSOR-MANIFEST.json",
-    "sha256": "5ab6a5b2cf65470ccc5a0d3b1691dd526f1ce6472f44b304a54f6d5eeab0d5b7"
+    "bytes": 5593,
+    "path": "development/ci-adjacent124135-controller-source-successor/PREDECESSOR-MANIFEST.json",
+    "sha256": "97f6c7fe36050073bdbae915dbed399e05af0dd0ff628ca8162873dde2162a68"
   },
   "production_activation": false,
   "production_source_members": [
@@ -2602,6 +2623,9 @@
     "src/djai/dedicated_voice_activity.py",
     "src/djai/demo.py",
     "src/djai/downbeat_constraints.py",
+    "src/djai/drum_refinement.py",
+    "src/djai/drum_refinement_model.py",
+    "src/djai/drum_refinement_worker.py",
     "src/djai/duration.py",
     "src/djai/effects.py",
     "src/djai/engine.py",
@@ -2697,7 +2721,7 @@
     "src/djai/worker_publication.py"
   ],
   "schema": "adjacent-current-source-origin-v1",
-  "scope": "Prospective whole116/126 byte authority; old source origins/freezes and actual qualifications stay literal historical evidence, with no current execution credit.",
-  "source_epoch": "current121_source134_tests",
+  "scope": "Prospective whole124-source/135-test byte authority; all original historical source origins, results, native and physical predicates remain unchanged; no current execution credit.",
+  "source_epoch": "current124_source135_tests",
   "status": "admitted_current_source_only"
 }

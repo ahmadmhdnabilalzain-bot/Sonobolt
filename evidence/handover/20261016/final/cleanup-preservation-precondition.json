@@ -1,0 +1,22 @@
+{
+  "schema": "djai-durable-cleanup-precondition-v1",
+  "status": "verified_durable_github_recovery",
+  "cloud_utility_status": "passed",
+  "duplicate_graph_verification_exit_code": 0,
+  "source_zip_sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+  "source_zip_download_readback_sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+  "release_id": 415087261,
+  "graph_sha256": "567ff1a3fe044a5573fb6dc3dcfa8ff143372b2714c6816cf5f459a9ba3dd949",
+  "verified_utc": "2026-10-16T16:37:52.054263+00:00",
+  "dependency_metadata_durable": false,
+  "actual_run": 38929189959,
+  "actual_result_identity": {
+    "bytes": 33455,
+    "sha256": "1e767c2e02de9830c7d7afbc74c4480ad57ea0ecebc69b2e59961c0843343c27"
+  },
+  "independent_review_identity": {
+    "bytes": 87247,
+    "sha256": "e0689deca0c40c3b1b74dd67e28717426d5608a9d5d6ad7d12da346fb6f73be5"
+  },
+  "no_rebuildable_subtree_deletion": true
+}

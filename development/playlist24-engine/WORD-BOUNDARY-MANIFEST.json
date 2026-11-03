@@ -1,0 +1,51 @@
+{
+  "files": {
+    ".github/workflows/playlist24-word-boundary.yml": {
+      "bytes": 10551,
+      "sha256": "f94f718a9b0d8416c7449f6fa490a8bdde2c3a7750529e8483a3b9e67398f6bc"
+    },
+    "development/lyric-section-agent/labelled_match.py": {
+      "bytes": 13601,
+      "sha256": "3474464213e0f9fcbd5bee0efa1916bc80ea086997c34daece3e08336397e9e9"
+    },
+    "development/lyric-section-agent/replay_word_boundary.py": {
+      "bytes": 6997,
+      "sha256": "85164a445119903ead056c2bd47352dd8224ea26a0adb432ef4e9561e3422dd2"
+    },
+    "development/lyric-section-agent/test_labelled_match.py": {
+      "bytes": 11393,
+      "sha256": "4284af145d442c962fbd90c37e83d738786c8317bb1e22aef06e44d1fed61e8a"
+    },
+    "development/lyric-section-agent/test_replay_word_boundary.py": {
+      "bytes": 3817,
+      "sha256": "76dc65952905d988b297dd12dff94e1bfe53f4b84c9603c6d005933e0add4006"
+    },
+    "development/lyric-section-agent/word-boundary-25-reference.json": {
+      "bytes": 289331,
+      "sha256": "276eae3f75d551518d94f9929c87492c9bd64dcad379d0c6830a435df560ffdf"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 8244,
+      "sha256": "879bc9a5a6dc897fc2578e9e712107bb38ca30ee39576ba953d5dc244bea71dd"
+    },
+    "development/playlist24-engine/generic_render.py": {
+      "bytes": 9110,
+      "sha256": "23509c26d071d1f594aac5a9929856ebe5bf04a1b74e43ec590d7424b4023918"
+    },
+    "development/playlist24-engine/test_generic_render.py": {
+      "bytes": 7026,
+      "sha256": "105960e302f786336ac57d7a619cc82b6a5de3149e03076df1f4964e87624bb5"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 693035,
+      "sha256": "2b05e916f387dd14fbbb242a1ff3ff94838281a43ed28cf8d9bbed94499c206a"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 18915,
+      "sha256": "61b4cc8a0ca2926109809b26f657f4fa9fb666e82e6f766e49307a48f396d8d6"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "dbfa97b8a47876cc9e40bf9712003d3cff56382b"
+}

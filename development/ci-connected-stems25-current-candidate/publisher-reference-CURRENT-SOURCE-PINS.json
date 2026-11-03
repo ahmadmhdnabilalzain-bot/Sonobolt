@@ -41,8 +41,8 @@
       "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
     },
     "src/djai/jobs.py": {
-      "bytes": 29571,
-      "sha256": "06a85e8f6e8b048a431531faaa00a081267528563d40facd651ec64d80041d8c"
+      "bytes": 30319,
+      "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
     },
     "src/djai/lyric_recurrence.py": {
       "bytes": 20566,

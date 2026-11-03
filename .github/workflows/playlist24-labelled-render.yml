@@ -1,0 +1,166 @@
+name: Render labelled verse entry and third-chorus outro candidate
+on:
+  push:
+    branches: [codex/labelled-outro-render-20261016]
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  render:
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact reviewed source
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='24bf29212323f677684e3c739588e03cffc96624';name='development/playlist24-engine/LABELLED-OUTRO-MANIFEST.json'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(raw)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Pinned audio runtime without model installation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+      - name: Connected entry controls and existing renderer regressions
+        env:
+          PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_labelled_entry.py
+          development/playlist24-engine/test_runner.py
+          development/lyric-section-agent/test_labelled_match.py
+          development/playlist24-engine/test_labelled_outro.py
+          development/playlist24-engine/test_labelled_outro_integration.py
+          development/playlist24-engine/test_propose_cut.py
+          --junitxml=verification/labelled-render-tests.xml
+      - name: Admit saved words and current analysis metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib,io,json,os,pathlib,stat,subprocess,zipfile
+          repo='repos/ahmadmhdnabilalzain-bot/djai-engine/'
+          pins=[('saved',12017748813,38832708685,'88a803c13fd6f6e1d48d5f87050fa2357b6c5c21','playlist24-entry-evidence-38832708685-1',756452,'eedc334e73a8448b993f0c594dea26702f620ad94e9afe884dfabc7fab6c8c50'),
+                ('core',12019011141,38835415663,'e1a7d35aa30578919c603a779753498b3321f92f','playlist24-core-analysis-38835415663-1',70416,'2ff03af8e0e0c58f639c43ffecc92897bec55b5c44241e2e7a59a554b03c2b61')]
+          receipts=[]
+          for label,artifact,run,head,name,size,digest in pins:
+              meta=json.loads(subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)],timeout=60))
+              assert meta['id']==artifact and meta['size_in_bytes']==size and meta['expired'] is False
+              assert meta['digest']=='sha256:'+digest and meta['name']==name
+              assert meta['workflow_run']['id']==run and meta['workflow_run']['head_sha']==head
+              raw=subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)+'/zip'],timeout=180)
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              root=pathlib.Path(os.environ['RUNNER_TEMP'])/label;root.mkdir(exist_ok=False)
+              with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                  rows=archive.infolist();assert archive.testzip() is None and sum(row.file_size for row in rows)<512*1024**2
+                  seen=set()
+                  for row in rows:
+                      p=pathlib.PurePosixPath(row.filename)
+                      assert p.parts and not p.is_absolute() and '..' not in p.parts and '\\' not in row.filename and ':' not in row.filename
+                      assert row.filename not in seen and not stat.S_ISLNK(row.external_attr>>16);seen.add(row.filename)
+                      if row.is_dir():continue
+                      assert p.suffix.lower() in ('.json','.xml','.txt') and row.file_size<32*1024**2
+                      dest=root.joinpath(*p.parts);dest.parent.mkdir(parents=True,exist_ok=True)
+                      with dest.open('xb') as f:f.write(archive.read(row))
+              receipts.append(dict(label=label,artifact=artifact,run=run,head=head,bytes=size,sha256=digest,members=len(rows),CRC_passed=True))
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'RENDER-ADMISSION.json').write_text(json.dumps(receipts,indent=2)+'\n')
+      - name: Replay the actual section match with disjoint support
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/lyric-section-agent/run_labelled.py
+          --saved "${{ runner.temp }}/saved" --core "${{ runner.temp }}/core"
+          --reference development/lyric-section-agent/7days-labelled-reference.json
+          --output "${{ runner.temp }}/labelled-replay/SECTION-ALIGNMENT.json"
+      - name: Require selected verse and three choruses before media
+        run: python -B development/lyric-section-agent/check_labelled_output.py "${{ runner.temp }}/labelled-replay/SECTION-ALIGNMENT.json"
+      - name: Admit the existing single-track native archive on cloud only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib,io,json,os,pathlib,stat,subprocess,zipfile
+          repo='repos/ahmadmhdnabilalzain-bot/djai-engine/';artifact=12018521549
+          digest='9609ce5a2330e38dc6463295420f76b5c3803383093c9337009e60f1569cbc21';size=83494164
+          meta=json.loads(subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)],timeout=60))
+          assert meta['id']==artifact and meta['size_in_bytes']==size and meta['expired'] is False
+          assert meta['digest']=='sha256:'+digest and meta['name']=='playlist24-case17-native-38832708685-1'
+          assert meta['workflow_run']['id']==38832708685 and meta['workflow_run']['head_sha']=='88a803c13fd6f6e1d48d5f87050fa2357b6c5c21'
+          raw=subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)+'/zip'],timeout=180)
+          assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'native';root.mkdir(exist_ok=False)
+          with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+              rows=archive.infolist();assert archive.testzip() is None and sum(row.file_size for row in rows)<512*1024**2
+              seen=set()
+              for row in rows:
+                  p=pathlib.PurePosixPath(row.filename)
+                  assert p.parts and not p.is_absolute() and '..' not in p.parts and '\\' not in row.filename and ':' not in row.filename
+                  assert row.filename not in seen and not stat.S_ISLNK(row.external_attr>>16);seen.add(row.filename)
+                  if row.is_dir():continue
+                  assert p.suffix.lower() in ('.json','.xml','.txt','.mp3','.wav','.flac') and row.file_size<256*1024**2
+                  dest=root.joinpath(*p.parts);dest.parent.mkdir(parents=True,exist_ok=True)
+                  with dest.open('xb') as f:f.write(archive.read(row))
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'NATIVE-ADMISSION.json').write_text(json.dumps(dict(artifact=artifact,
+              run=38832708685,head=meta['workflow_run']['head_sha'],bytes=size,sha256=digest,members=len(rows),CRC_passed=True))+'\n')
+      - name: Render actual saved source and stems using the matched verse
+        env:
+          PYTHONPATH: src:development/playlist24-engine
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/playlist24-engine/render_labelled.py
+          --native "${{ runner.temp }}/native"
+          --alignment "${{ runner.temp }}/labelled-replay/SECTION-ALIGNMENT.json"
+          --metric "${{ runner.temp }}/core/_temp/core-metric/METRIC-ANALYSIS.json"
+          --normalization "${{ runner.temp }}/core/_temp/core-inputs/common/NORMALIZATION-RESULT.json"
+          --root "${{ runner.temp }}/labelled-render"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-labelled-render-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/labelled-render-tests.xml
+            ${{ runner.temp }}/RENDER-ADMISSION.json
+            ${{ runner.temp }}/NATIVE-ADMISSION.json
+            ${{ runner.temp }}/labelled-replay/*.json
+            ${{ runner.temp }}/labelled-render/RENDER-RESULT.json
+            ${{ runner.temp }}/labelled-render/CUT-PROPOSAL.json
+            ${{ runner.temp }}/labelled-render/VOCAL-BOUNDARY.json
+            ${{ runner.temp }}/labelled-render/inputs/common/NORMALIZATION-RESULT.json
+            ${{ runner.temp }}/labelled-render/render/*.json
+            ${{ runner.temp }}/labelled-render/render/export/RESULT.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-labelled-render-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/labelled-render/render/export/full.wav
+            ${{ runner.temp }}/labelled-render/render/export/full.mp3
+          if-no-files-found: error
+          retention-days: 14

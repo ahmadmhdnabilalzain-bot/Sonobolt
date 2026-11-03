@@ -1,0 +1,130 @@
+{
+  "canonical_changed_paths": [
+    "src/djai/intro_audio.py",
+    "src/djai/quality.py"
+  ],
+  "canonical_src_and_permanent_tests_modified": "Two existing canonical source bodies opt-in only; permanent tests unchanged",
+  "case_clock_authority": "prior_human_accepted_case_estimates_not_new_autonomous_validation",
+  "case_final_bar_frames": 107604,
+  "case_final_bar_start_frame": 754992,
+  "case_intro_frames": 862596,
+  "channels": 2,
+  "cue_source_frame": 864360,
+  "donor_bar_offsets_frames": [
+    0,
+    107604,
+    215208,
+    323694,
+    431298
+  ],
+  "donor_source_frames": [
+    1405026,
+    1836324
+  ],
+  "input_HTTP_host": "de2.mvsep.com",
+  "input_roles": [
+    "source",
+    "drums",
+    "other"
+  ],
+  "loudness": {
+    "reused_M_and_S_handoff_maximum_delta_LU": 3.0,
+    "reused_phrase_match_tolerance_LU": 0.3,
+    "standard_or_taste_claim": false
+  },
+  "mastering": {
+    "ceiling_dbfs": -3.0,
+    "existing_core_default_remains_nonboosting": true,
+    "fresh_WAV_and_MP3_true_peak_and_sample_checks": true,
+    "limiting_or_compression": false,
+    "new_gain_cap_added": false,
+    "normalize_peak": true,
+    "peak_target_guard_db": 0.1,
+    "quiet_sources_boosted_under_explicit_opt_in": true,
+    "uniform_whole_file_gain_only": true
+  },
+  "no_models_ASR_or_cue_inference": true,
+  "original_case_ancestor": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "original_pickup_is_separate_fullmix_handoff_layer": true,
+  "original_pickup_source_frames": [
+    756756,
+    864360
+  ],
+  "outer_guard_required": {
+    "CPU": 2,
+    "memory_MiB": 3072,
+    "wall_seconds": 600
+  },
+  "output_names": [
+    "full.wav",
+    "full.mp3",
+    "intro.wav",
+    "preview.wav",
+    "RESULT.json"
+  ],
+  "parent": "cefc75faf5338144d4576b3bb1f0d3fbd8bac091",
+  "permanent_test_count": 135,
+  "private_URLs_environment": "DJAI_MVSEP_INTRO_INPUTS",
+  "private_provider_job_identifier_committed": false,
+  "prospective_cloud_tests": 17,
+  "protected_other_pickup_tail_frames": 26901,
+  "provider_inputs": "current_MVSEP_320kbps_MP3_not_lossless",
+  "reused_files": {
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 111129,
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
+    }
+  },
+  "reused_symbols": [
+    "intro_audio.restrain_accompaniment",
+    "intro_audio.assemble_prefix",
+    "intro_audio.fade_melody_preroll",
+    "intro_audio.source_drum_sweep",
+    "intro_audio.apply_uniform_output_gain",
+    "intro_preparation.match_intro_levels",
+    "intro_preparation.audit_intro_handoff",
+    "quality.master_peak_copy"
+  ],
+  "sample_rate_hz": 44100,
+  "schema": "saved-two-stem-intro-source-v1",
+  "snare_roll_catalog_only": {
+    "beatlocked_use_admitted": false,
+    "license": "CC0-1.0",
+    "source_BPM": null,
+    "source_page": "https://bigsoundbank.com/drum-roll-2-s-s2403.html"
+  },
+  "source_file_count": 124,
+  "source_frames": 7827840,
+  "source_mp3_sha256": "46669279b3270d0dc1895a932b6164f898488497f488fea57e4e8167d4ceb14e",
+  "sweep": {
+    "bits": 24,
+    "channels": 2,
+    "license": "CC0-1.0",
+    "license_url": "https://bigsoundbank.com/licenses.html",
+    "native_sample_rate_hz": 48000,
+    "publisher_declared_bytes": 299762,
+    "sha256": null,
+    "sha256_status": "first_observed_cloud_acquisition_not_yet_run",
+    "source_BPM": null,
+    "source_description": "recorded_long_rope_whoosh_not_synthesized_white_noise_riser",
+    "source_page": "https://bigsoundbank.com/whoosh-4-s1796.html",
+    "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1796.wav"
+  },
+  "vocal_absence_established": false
+}

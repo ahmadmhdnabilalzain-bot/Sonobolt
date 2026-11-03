@@ -1,0 +1,249 @@
+{
+  "schema": "official-four-target-htdemucs-ft-mdx-comparison-source-v1",
+  "parent": "b058587f12ff23a448e8bc1fc5534ea66cb12309",
+  "cases": [
+    "V03",
+    "V04"
+  ],
+  "helper_files": {
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/bsr-reusable-candidate/SOURCE.json": {
+      "bytes": 1895,
+      "sha256": "aff9c4aceb02b0215b50f347dcb196897cebc23676c50318bd4fad00050d29a9"
+    },
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-cascade-candidate/SOURCE.json": {
+      "bytes": 5583,
+      "sha256": "6f4504133984c73ef0b7c419db91ac3f5ac8adad365cbcfd04136648dc73ec90"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/kit-stem-separation-candidate/adapter.py": {
+      "bytes": 5928,
+      "sha256": "a30d3554ecf8c101682285c31f2347f1ccf8b07ea736123bbb4ddff42197c1a4"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-runner-candidate/variety_runner.py": {
+      "bytes": 9213,
+      "sha256": "a5c630e4d8d65254e933a5408630853929aaebf98c5212bd540831ec7155a0e4"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "src/djai/htdemucs_model.py": {
+      "bytes": 5423,
+      "sha256": "50f3eea971867e72df69dc916fe0705d1f6896ad1f58e2b3b85ea7c56db2167f"
+    },
+    "src/djai/htdemucs_worker.py": {
+      "bytes": 7480,
+      "sha256": "2b70b2dae5529a95f4d77ce5ec02a991cb55e0b18d16cbd44ea3822ff23f5d7b"
+    }
+  },
+  "official_source": {
+    "repository": "facebookresearch/demucs",
+    "revision": "e976d93ecc3865e5757426930257e200846a520a",
+    "checkout": ".runtime/htdemucs-ft-upstream"
+  },
+  "official_source_witnesses": {
+    "demucs/remote/htdemucs_ft.yaml": {
+      "bytes": 149,
+      "sha256": "69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346"
+    },
+    "demucs/remote/files.txt": {
+      "bytes": 682,
+      "sha256": "7258eee911e5963e6270983d7072832e90e1ed96b25bb26aadf12f9867109bf9"
+    },
+    "demucs/states.py": {
+      "bytes": 4835,
+      "sha256": "37375543dad61a7dc549caf6f165c0500d903313159c70cf893d47718194b865"
+    },
+    "demucs/htdemucs.py": {
+      "bytes": 26577,
+      "sha256": "3404ed68d35b946f9c54b54201851bb4171dd7861a498945ce53b1df1144b034"
+    },
+    "LICENSE": {
+      "bytes": 1087,
+      "sha256": "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+    }
+  },
+  "ft_assets": {
+    "drums": {
+      "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th",
+      "filename": "f7e0c4bc-ba3fe64a.th",
+      "bytes": 84141271,
+      "md5": "c8979620b8652217a87cb705c44c88c1",
+      "sha256_prefix": "ba3fe64a",
+      "expected_full_sha256": null,
+      "digest_authority": "Official S3 size/MD5 metadata and filename SHA256 prefix; full SHA frozen locally before tensor loading"
+    },
+    "bass": {
+      "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/d12395a8-e57c48e6.th",
+      "filename": "d12395a8-e57c48e6.th",
+      "bytes": 84141271,
+      "md5": "59bee71c00599cb85ba99bb4a94fac25",
+      "sha256_prefix": "e57c48e6",
+      "expected_full_sha256": null,
+      "digest_authority": "Official S3 size/MD5 metadata and filename SHA256 prefix; full SHA frozen locally before tensor loading"
+    },
+    "other": {
+      "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/92cfc3b6-ef3bcb9c.th",
+      "filename": "92cfc3b6-ef3bcb9c.th",
+      "bytes": 84141271,
+      "md5": "150429d4fc9ed702317123e516188853",
+      "sha256_prefix": "ef3bcb9c",
+      "expected_full_sha256": null,
+      "digest_authority": "Official S3 size/MD5 metadata and filename SHA256 prefix; full SHA frozen locally before tensor loading"
+    },
+    "vocals": {
+      "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/04573f0d-f3cf25b2.th",
+      "filename": "04573f0d-f3cf25b2.th",
+      "bytes": 84141271,
+      "md5": "9c93ceae5478c22d1aea685e297921db",
+      "sha256_prefix": "f3cf25b2",
+      "expected_full_sha256": null,
+      "digest_authority": "Official S3 size/MD5 metadata and filename SHA256 prefix; full SHA frozen locally before tensor loading"
+    }
+  },
+  "official_bag_weights": [
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "official_source_order": [
+    "drums",
+    "bass",
+    "other",
+    "vocals"
+  ],
+  "mdx_assets": {
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt": {
+      "bytes": 437652699,
+      "sha256": "d2a4aa53eb584d21eead358a4e66d1882ad182911be018f052b5da73be9096d0",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt",
+      "digest_origin": "Existing frozen source witness, not a new publisher checksum assertion"
+    },
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml": {
+      "bytes": 2417,
+      "sha256": "17d1649a227f841165bdb4c11a42082898192a1ea3ceab7e7e0b9293d6589dd6",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml",
+      "digest_origin": "Existing frozen source witness, not a new publisher checksum assertion"
+    }
+  },
+  "mdx_source": {
+    "repository": "openmirlab/mdxnet-infer",
+    "revision": "cb4779eedeca4f55ba498df8e234e2b5f4b90aaf"
+  },
+  "profile": {
+    "name": "FT4CHAIN900",
+    "timeout_seconds": 900,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "cpu_threads": 2
+  },
+  "model_inference_calls": {
+    "htdemucs_ft": 4,
+    "drumsep": 1,
+    "bs_roformer": 0,
+    "scnet": 0,
+    "hdemucs_high": 0
+  },
+  "model_call_unit": "One whole-source pass per selected official FT target model (multiple trained-segment windows within each pass); one MDX logical infer call",
+  "inference": {
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 2,
+    "shifts": 0,
+    "overlap": 0.25,
+    "segment": "Safe package original model.segment; unchanged trained use_train_segment=True; require0<segment<=7.8",
+    "normalization": "Whole original source streaming mono mean/unbiasedstd+1e-8; shared affine inverse to each selected output",
+    "windowing": "Unchanged canonical htdemucs_worker.stream_predictions centered-tail triangle OLA",
+    "onehot_selection": "Target drums/head0 from f7e0c4bc; bass/head1 from d12395a8; other/head2 from92cfc3b6; vocals/head3 from04573f0d",
+    "safe_load": "Exact original globals-name allowlist, official HTDemucs class alias, weights_only=True/mmap=True; exact package schema; no quantized or arbitrary globals; strict tensor state",
+    "MDX": "Original saved restored FT drums->unchanged reusable kit_forward; batch1/overlap4/native44100/frames2 stereo; no EQ/gainfit"
+  },
+  "original_five_group_criteria": {
+    "schema": "fixed-five-group-variety-screen-v1",
+    "before_first_measurement": true,
+    "positive_group_raw_snr_db_min": 10,
+    "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+    "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+    "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+    "kick_improvement_vs_current_broad_drums_db_min": 3,
+    "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+    "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+    "groups": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "fitting_EQ_per_group_normalization": false,
+    "perceptual_or_universal_acceptance": false
+  },
+  "dependencies": {
+    "numpy": "2.2.6",
+    "soundfile": "0.13.1",
+    "scipy": "1.15.3",
+    "psutil": "7.2.2",
+    "torch": "2.8.0 CPU",
+    "torchaudio": "2.8.0 CPU",
+    "dora-search": "0.1.12",
+    "omegaconf": "2.3.0",
+    "julius": "0.2.7",
+    "openunmix": "1.3.0",
+    "einops": "0.8.1"
+  },
+  "compatibility": "Official old requirements constrain torchaudio<2.1. This explicitly keeps existing2.8 and measures compatibility; no silent dependency downgrade.",
+  "rights": {
+    "code": "Official Demucs MIT; existing MDX MIT",
+    "weights": "Commercial rights UNESTABLISHED; research only",
+    "official_statement_url": "https://github.com/facebookresearch/demucs/issues/327#issuecomment-1134828611",
+    "official_statement_scope": "2022-05-23 scientific-purpose statement predates HT FT; not a later asset-specific commercial license"
+  },
+  "source_only": true,
+  "quality_acceptance_claimed": false,
+  "original_failed_results_and_predicates_unchanged": true
+}

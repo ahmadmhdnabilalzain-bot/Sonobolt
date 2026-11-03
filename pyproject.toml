@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9"]
+dev = ["pytest>=8,<9", "PyYAML==6.0.2"]
 rhythm = ["torch==2.8.0", "torchaudio==2.8.0", "beat-this==1.1.0"]
 understanding = ["torch==2.8.0", "torchaudio==2.8.0", "openai-whisper==20250625", "faster-whisper==1.2.1"]
 structure = ["all-in-one-infer==3.1.0", "madmom-infer==0.2.0", "demucs-infer==4.2.2"]
@@ -36,3 +36,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.setuptools.package-data]
+djai = ["data/drum_refinement_sw_recipes.json"]

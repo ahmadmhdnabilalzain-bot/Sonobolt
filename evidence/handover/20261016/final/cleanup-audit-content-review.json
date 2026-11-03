@@ -1,0 +1,202 @@
+{
+  "schema": "djai-independent-cleanup-audit-content-review-v1",
+  "decision": "ACCEPT_EXACT_27_FILE_SOURCE_METADATA_INPUT_FOR_ROOT_AUTHORIZED_PRIVATE_AUDIT_UPLOAD",
+  "reviewed_at_UTC": "2026-10-16T17:11:45.734454+00:00",
+  "candidate_allowlist": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\CLEANUP-AUDIT-CANDIDATE-ALLOWLIST.json",
+    "bytes": 7650,
+    "sha256": "9290f7135965cd1b08a477ae8f706f98ebaebcd9db2484a17bc3f82f684e1fbd"
+  },
+  "approved_allowlist": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\CLEANUP-AUDIT-APPROVED-ALLOWLIST.json",
+    "bytes": 7648,
+    "sha256": "8e4deb7b18b9762dda41c67de6c4dfac2b0eab46590ca1ac7673656b188409cf"
+  },
+  "final_input": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\CLEANUP-AUDIT-INPUT.json",
+    "bytes": 9035,
+    "sha256": "b322d592fffcb4025ed58a1fd8a37be549ab164ff98b81a8bb1bba1e69ee2a94"
+  },
+  "files": [
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\FINAL-CLEANUP-PLAN.json",
+      "logical_path": "cleanup/plan.json",
+      "bytes": 8380111,
+      "sha256": "463fe9f127ccbb747a0a7d2fc06fdaa53525ba39f3cf1d6a3b6f3223dd195227"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\FINAL-CLEANUP-RECEIPT.json",
+      "logical_path": "cleanup/receipt.json",
+      "bytes": 4884240,
+      "sha256": "f9123a494a0c82b82e08a1d142ee879b6f0d2d08c1697c03f89fa59c0339c0dc"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\FINAL-CLEANUP-GITHUB-GRAPH.json",
+      "logical_path": "cleanup/GitHub-graph.json",
+      "bytes": 419721,
+      "sha256": "567ff1a3fe044a5573fb6dc3dcfa8ff143372b2714c6816cf5f459a9ba3dd949"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\FINAL-CLEANUP-PRESERVATION-PRECONDITION.json",
+      "logical_path": "cleanup/preservation-precondition.json",
+      "bytes": 942,
+      "sha256": "36a9d50092e139f7e020d59696f7ff0b558e509f22da85f6bb63439aa35f03e8"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\FROZEN-DEPENDENCIES-v2.json",
+      "logical_path": "cleanup/frozen-dependencies.json",
+      "bytes": 3203,
+      "sha256": "f6970449c5812d728b1a4a2959e2f590ec627907e32558c6b215e9a505d7f7e3"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\CLEANUP-TIMESTAMP-REFUSAL.json",
+      "logical_path": "cleanup/timestamp-refusal.json",
+      "bytes": 683,
+      "sha256": "669b40e5b00d14be07d8da5490fe24936c252017ee3ce59920f63ef56bd67136"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\github-handover-storage-audit\\BUNDLE-CANDIDATES.json",
+      "logical_path": "cleanup/bundle-inventory.json",
+      "bytes": 89472,
+      "sha256": "527d441e81f54da3c0dff0de5736b0b7fd85d58625a074750734f43a12cd3fdd"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-final-independent\\FINAL-CLEANUP-PLAN-REVIEW.json",
+      "logical_path": "reviews/exact-plan.json",
+      "bytes": 4363,
+      "sha256": "b5de63419490d2822eeb1485efb793d4287eb1a3698bf633a821f0e84d1f2ea7"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-final-independent\\CLEANUP-TIMESTAMP-REPAIR-SOURCE-REVIEW.json",
+      "logical_path": "reviews/timestamp-repair.json",
+      "bytes": 1976,
+      "sha256": "5c914edf0d494142855d7a3c4bf13a3d474b6430d02e0437d93c70631f0f3239"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-final-independent\\PROTECTED-CHECKOUT-PRE-CLEANUP-SNAPSHOT.json",
+      "logical_path": "reviews/protected-checkout-before.json",
+      "bytes": 9505,
+      "sha256": "54146bf0e18b5e0a96e7733cbfc057afd059d9e6f4d1368ecfa8f91d5ada44cb"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-post-independent\\POST-CLEANUP-REVIEW.json",
+      "logical_path": "reviews/post-cleanup.json",
+      "bytes": 27176,
+      "sha256": "c66a2c9a592388cdcadb1843920f312ba2863725e220c02431fcd5f487c05add"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-local-environment-ownership-independent\\OWNERSHIP-REVIEW.json",
+      "logical_path": "reviews/retained-environment.json",
+      "bytes": 8356,
+      "sha256": "93c02c7c2f53ba3bc7ecfcca05d45b62a925ad41305eb7d4300a58eb63fab255"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-final-independent\\SOURCE-ARCHIVE-REVIEW.json",
+      "logical_path": "reviews/source-archive.json",
+      "bytes": 1922,
+      "sha256": "471980a160bd5d3b64417a7db0bfc8801721f5873a6c832637613fa818570425"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-github-publication-root\\SOURCE-ARCHIVE-IDENTITY.json",
+      "logical_path": "recovery/source-archive-identity.json",
+      "bytes": 460,
+      "sha256": "a5e20625835185521c22f3121a7f78f2985b55ee797129f3c2b1bd5317597a01"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-preservation-actual-independent\\range-38929189959\\ACTUAL-REVIEW.json",
+      "logical_path": "reviews/all32-preservation.json",
+      "bytes": 87247,
+      "sha256": "e0689deca0c40c3b1b74dd67e28717426d5608a9d5d6ad7d12da346fb6f73be5"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-preservation-actual-independent\\range-38929189959\\extracted\\PRESERVATION-RESULT.json",
+      "logical_path": "recovery/cloud-result.json",
+      "bytes": 33455,
+      "sha256": "1e767c2e02de9830c7d7afbc74c4480ad57ea0ecebc69b2e59961c0843343c27"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-preservation-actual-independent\\range-38929189959\\VERIFIED-PORTABLE-INPUT-MAP.json",
+      "logical_path": "recovery/portable-map.json",
+      "bytes": 25120,
+      "sha256": "20423de28eacc03c486768ecc712194ea089185c529967e70e67cc56e7488253"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-preservation-actual-independent\\range-38929189959\\extracted\\source-recovery-readback.json",
+      "logical_path": "recovery/source-readback.json",
+      "bytes": 1005,
+      "sha256": "6206c64aa9874f3ddcdc47f43ee405373cc42907ef31aadd3891c0508d0b0326"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-preservation-actual-independent\\range-38929189959\\extracted\\published-duplicates-readback.json",
+      "logical_path": "recovery/duplicates-readback.json",
+      "bytes": 247,
+      "sha256": "cb77dbf87fd85ef5db27d3aee07b37b765ff8b3365bca8db93c3c56fdfbd3e3a"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-source\\prepare_cleanup.py",
+      "logical_path": "utilities/prepare_cleanup.py",
+      "bytes": 12858,
+      "sha256": "10de49f49ebfc3c75138f080c23d40211e240d74c7ab45ac04ec443562f51976"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-source\\Remove-VerifiedDJAI.ps1",
+      "logical_path": "utilities/Remove-VerifiedDJAI-v1.ps1",
+      "bytes": 11525,
+      "sha256": "cb7fb43016711527ec2d4da4fada3db711603354903c80ffc566f7b7e5296e20"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-source\\Remove-VerifiedDJAI-v2.ps1",
+      "logical_path": "utilities/Remove-VerifiedDJAI-v2.ps1",
+      "bytes": 11542,
+      "sha256": "4475bad481e7ef7926fb2a22184a8a74ce84558f9d0840ec18c37570d286872b"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-audit-input-preparation\\prepare_audit_input.py",
+      "logical_path": "utilities/prepare_audit_input.py",
+      "bytes": 6197,
+      "sha256": "0ecaedd1835beae8ef6b5ae240f5c576132d37388b4fd7d7410b8ec271d1122d"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-cleanup-audit-publication-source\\publish_cleanup_audit.py",
+      "logical_path": "utilities/publish_cleanup_audit.py",
+      "bytes": 12366,
+      "sha256": "0879a424ea82fe58410c7d39d745910af5ddb76d562c532dd4f59845e1a37fb0"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\banquet-query-bass-metadata-audit\\primary\\core\\models\\e2e\\bandit\\bandit.py",
+      "logical_path": "inactive-upstream/bandit.py",
+      "bytes": 19256,
+      "sha256": "4bc60d09c567e83539ca5b51422c5ebf158971a3af3a8519c74ffea456004dcb"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\banquet-query-bass-metadata-audit\\primary\\core\\models\\ebase.py",
+      "logical_path": "inactive-upstream/ebase.py",
+      "bytes": 15378,
+      "sha256": "2affe6a215db5127cb2b2afcf7aa772636efd1461d01a8d85f8e0c37dc2b6dcd"
+    },
+    {
+      "source_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\handover-final-independent\\inactive-supplement-v3\\assembled\\third_party\\handover-recovery-research\\query-bandit-LICENSE.txt",
+      "logical_path": "inactive-upstream/LICENSE.md",
+      "bytes": 1075,
+      "sha256": "e576293554d80cdf92be8dde5da8a665d09ce2b78ef666bfd6c5b752c2b39ae8"
+    }
+  ],
+  "logical_files": 27,
+  "logical_bytes": 14069401,
+  "checks": [
+    "All24 explicit candidates independently re-read with exact size/SHA/UTF8/no NUL/no reparse and scoped content/privacy checks; same24rows in approved clone, only status and independent approval flag changed.",
+    "Cleanup plan/receipt/postcheck join exact463fe9 plan:19722deleted verified-absent rows,707402488logicalB,zero recursive targets; protected15+1 preserved by independentc66a postcheck.",
+    "All32 official Actions archive copies and exact source377c/fiveheads/5129blobs readbacks joined independently reviewed actual metadata; no audio/model data is in this input.",
+    "Executed ONLY exact6197/0eca metadata constructor under explicit root authorization; it loads pinned0879 utility validator definitions, never upload/network/application functions.",
+    "Final input retains exact24 originalrows plus exactly3fixed reviewed rawbandit/ebase/MIT rows; independent second read confirms all27exact pins and PythonAST for sourcefiles.",
+    "Privacy checks found no literal credential, private key, signed URL or embedded audio payload. Content consists of bounded source/metadata, path/hash inventories and explicit inactive MIT source copies."
+  ],
+  "limits": [
+    "This accepts the exact pinned input only; it is not a blanket flag for future or changed records.",
+    "No upload, network, deletion, app imports, target tests, model/audio or DSP operations were performed by this reviewer. Root still owns separate publisher GO.",
+    "Publisher must preserve exact fixed private draft415087261/no-overwrite/full remote SHA+CRC/member readback. Audit asset ID remains pending until actual upload verification.",
+    "Logical cleanup bytes are not measured physical reclaimed bytes; retained environment/cache ownership is explicit.",
+    "Source preservation and engineering evidence do not establish musical/full30/professional/merge acceptance."
+  ],
+  "findings": []
+}

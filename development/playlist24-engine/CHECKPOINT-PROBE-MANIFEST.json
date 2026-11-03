@@ -1,0 +1,33 @@
+{
+  "files": {
+    ".github/workflows/playlist24-checkpoint-compatibility.yml": {
+      "bytes": 4217,
+      "sha256": "68c5732e8e01662191ff04fce59cdbdcbc812b8df796ebe47aead546a6419c67"
+    },
+    "development/playlist24-engine/DEMIXED-DIAGNOSTIC.md": {
+      "bytes": 12004,
+      "sha256": "967d9144adf272c68c853d075761f4704c4fc374c3e2dafca17279a0dbabb6c2"
+    },
+    "development/playlist24-engine/DEMIXED-SOURCE.json": {
+      "bytes": 4545,
+      "sha256": "8fd28723bc98fbb0e029f91341af41fc269de3c74c3524f27240f5a5a331dd9b"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 7401,
+      "sha256": "b39ace2e91b93a0aa35a1f05521764b9a15acb3f50cc7ae9fe38a73411daa5e4"
+    },
+    "development/playlist24-engine/diagnose_demixed.py": {
+      "bytes": 30956,
+      "sha256": "5c9a84e99b3b27c9d0cea73fbc96c0e3cba2f0d32ca7e246fb6e9b86da355a24"
+    },
+    "development/playlist24-engine/test_diagnose_demixed.py": {
+      "bytes": 20054,
+      "sha256": "6381e309f6f15135bf657d5e26860643957acb4fc6ab77734bd69ae58d321e31"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 659165,
+      "sha256": "5033255b8908a874ae65cf9012e02aedfc6f9998dbf2362c1968eb54f3138ff4"
+    }
+  },
+  "parent": "00675734f62ff6a4dd5f5dd780caa1ddc054f64e"
+}

@@ -65,8 +65,8 @@ def source_epoch():
     assert set(association['setup_files'])==setup_names
     if canonical_mode=='1':
         origin=association
-        assert len(origin['production_epochs']['integrated']['members'])==121
-        assert len(origin['permanent_test_epochs']['integrated']['members'])==134
+        assert len(origin['production_epochs']['integrated']['members'])==124
+        assert len(origin['permanent_test_epochs']['integrated']['members'])==135
     else:
         # No historical subject or whole epoch is substituted in private mode.
         origin={**historical,'files':{**historical['files'],**association['setup_files']}}

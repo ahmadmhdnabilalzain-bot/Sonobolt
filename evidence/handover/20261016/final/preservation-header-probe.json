@@ -1,0 +1,24 @@
+{
+  "schema": "djai-safe-Actions-ZIP-HTTP-header-classification-v1",
+  "observations": [
+    {
+      "artifact_id": 11994365596,
+      "Accept": "application/octet-stream",
+      "HTTP_status": 415,
+      "redirect_followed": false,
+      "audio_bytes_read": 0,
+      "unsupported_Accept_classified": true
+    },
+    {
+      "artifact_id": 11994365596,
+      "Accept": "application/vnd.github+json",
+      "HTTP_status": 302,
+      "redirect_followed": false,
+      "audio_bytes_read": 0,
+      "redirect_location_not_printed_or_persisted": true
+    }
+  ],
+  "body_read_only_bounded_API_error_JSON": true,
+  "signed_URLs_tokens_and_headers_saved": false,
+  "new_release_uploads": false
+}

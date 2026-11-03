@@ -188,13 +188,18 @@ def work(job):
             raise ValueError('Unsupported intro rhythm backend.')
         if job.get('producer_module', 'djai.intro_rhythm_worker') != 'djai.intro_rhythm_worker':
             raise ValueError('Intro rhythm producer request is inconsistent.')
+        checkpoint_profile = job.get('checkpoint_profile', 'small0')
+        if checkpoint_profile not in ('small0', 'final0'):
+            raise ValueError('Unsupported beat checkpoint profile.')
+        if backend == 'allinone_opening' and 'checkpoint_profile' in job:
+            raise ValueError('Checkpoint profile is unsupported for the independent backend.')
         if backend == 'allinone_opening':
             result = _allinone_opening(job, destination)
             json.dumps(result, allow_nan=False)
             atomic_json(output, result)
             return result
         # Missing runtime admission fails before any audio decoding.
-        installed = installed_model()
+        installed = installed_model() if checkpoint_profile == 'small0' else installed_model(profile=checkpoint_profile)
         if installed is None:
             raise ValueError('An installed local beat checkpoint is required; no model is downloaded.')
         checkpoint, manifest = installed
@@ -222,12 +227,21 @@ def work(job):
                 or file_hash(checkpoint) != checkpoint_hash):
             raise ValueError('Source or installed checkpoint changed during decoding.')
         atomic_json(destination / 'worker-progress.json', {'stage': 'inference', 'kind': 'intro-rhythm'})
-        rhythm = beat_this_rhythm(signal, ANALYSIS_RATE, checkpoint, manifest)
+        if checkpoint_profile == 'small0':
+            rhythm = beat_this_rhythm(signal, ANALYSIS_RATE, checkpoint, manifest)
+        else:
+            rhythm = beat_this_rhythm(signal, ANALYSIS_RATE, checkpoint, manifest, checkpoint_profile=checkpoint_profile)
         if (file_hash(source) != identity or file_hash(checkpoint) != checkpoint_hash
                 or manifest.get('sha256') != checkpoint_hash):
             raise ValueError('Source or installed checkpoint changed during inference.')
         if not isinstance(rhythm, dict) or rhythm.get('status') not in ('estimated', 'unavailable'):
             raise ValueError('Installed rhythm estimator returned an unsupported result.')
+        if checkpoint_profile == 'final0' and (manifest.get('checkpoint_profile') != checkpoint_profile
+                or rhythm.get('checkpoint_profile') != checkpoint_profile
+                or rhythm.get('checkpoint_sha256') != checkpoint_hash
+                or rhythm.get('checkpoint_bytes') != checkpoint.stat().st_size
+                or rhythm.get('method') != 'Beat This! final0, CPU, no DBN; local checkpoint.'):
+            raise ValueError('Final0 rhythm profile and checkpoint provenance disagree.')
         result = {'status': 'complete', 'source_sha256': identity, 'source': metadata,
                   'analysis': {'rhythm': rhythm}, 'model': manifest,
                   'warnings': warnings, 'professional_qualified': False,
@@ -237,7 +251,12 @@ def work(job):
         from .audio import native_decoded_timeline
         result.update(source_timeline=native_decoded_timeline(source, expected_sha256=identity)['source_timeline'],
                       producer_module='djai.intro_rhythm_worker', backend='beat_this')
-        current = installed_model()
+        if checkpoint_profile == 'final0':
+            result.update(checkpoint_profile=checkpoint_profile, checkpoint_identity={
+                'bytes': checkpoint.stat().st_size, 'sha256': checkpoint_hash},
+                checkpoint_manifest_identity={'bytes': manifest_path.stat().st_size,
+                    'sha256': model_bindings[str(manifest_path)]})
+        current = installed_model() if checkpoint_profile == 'small0' else installed_model(profile=checkpoint_profile)
         if (current is None or Path(current[0]).resolve(strict=True) != checkpoint or current[1] != manifest
                 or any(file_hash(Path(path)) != expected for path, expected in model_bindings.items())):
             raise ValueError('Installed beat checkpoint/manifest changed during rhythm production.')

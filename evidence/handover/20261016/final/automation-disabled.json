@@ -1,0 +1,9 @@
+{
+  "automation_id": "djai-claude-handover-cutoff",
+  "status": "PAUSED",
+  "observed_utc": "2026-10-16T15:54:25.509581+00:00",
+  "tool_update_confirmed": true,
+  "local_config_readback_confirmed": true,
+  "active_cloud_job_not_cancelled": true,
+  "engine_work_not_resumed": true
+}

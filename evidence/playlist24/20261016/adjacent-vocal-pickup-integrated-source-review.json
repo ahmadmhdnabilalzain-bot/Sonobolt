@@ -1,0 +1,39 @@
+{
+  "schema": "djai-independent-source-review-v1",
+  "decision": "ACCEPT_SOURCE_FOR_GUARDED_CLOUD_VALIDATION",
+  "files": {
+    "development/playlist24-engine/runner.py": {
+      "bytes": 59650,
+      "sha256": "d8daa13114e710090d231ed9f93b9c45c9704e6f664d0249d7f1d10671a2e218"
+    },
+    "development/playlist24-engine/test_adjacent_pickup.py": {
+      "bytes": 9254,
+      "sha256": "5a5f8243216efd299a027d6d4898a3de7a9ed052b80debd1ac3690426929e583"
+    }
+  },
+  "proposal_identity": {
+    "bytes": 1276,
+    "sha256": "2df4e5c99e97defec772d5d22801871fc3950929df6e6428741c87da793e7229"
+  },
+  "reviewed_current_refined_parent_identity": {
+    "bytes": 56242,
+    "sha256": "09db916848d69d7fba9f8ce6e4c6f1507f3a7a5e7ccb107c7b4b366e603f7702"
+  },
+  "review": [
+    "All2 raw payload identities/AST verified; full selector and20 prospective software controls read.",
+    "Only select_vocal_cue changes relative to the reviewed refined runner; all other top-level AST nodes/order including render_saved remain exact. Selector AST equals incoming frozen component.",
+    "Two prior test-fixture SHA mismatches are corrected solely by report.source_sha256; inverse exactly restores predecessor test; all20 behavioral assertions/count unchanged.",
+    "Local4-only preservation requires genuine qualified previous anchor, unprojected current grid, strict integer indices exactly4apart,5strictly increasing native beat frames bound at both ends, and earlier guard onset within the adjacent observed interval.",
+    "Original cue, candidate ranking, activity thresholds and occupancy remain unchanged. Only preserved source onset/pickup frames change; exact earlier guard reruns and remaining earlier activity refuses.",
+    "Tests exercise real public selector and shared local guard with source-clock synthetic voice; direct first/second guard facts, input PCM/grid unchanged, eight invalid phase/qualification cases, seven invalid/outside onsets, distant activity, global behavior and3/6 exclusions are meaningful."
+  ],
+  "source_blockers": [],
+  "local_target_execution": false,
+  "expected_module_controls": 20,
+  "expected_aggregate_controls": 155,
+  "limits": [
+    "A preserved threshold activity estimate is not verified word onset, musical phase, vocal isolation or listening acceptance.",
+    "Actual source pickup final-bar fit, tail/reference/EOF/export behavior and current case16 rendering remain cloud pending.",
+    "Publication remains held until refined case14 actual and exact sourceCI close."
+  ]
+}

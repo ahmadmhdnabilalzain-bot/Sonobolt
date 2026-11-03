@@ -1,0 +1,294 @@
+{
+  "before_fade_arrangement_correction": {
+    "actual_success_claimed": false,
+    "kernel_gain_master_threshold_changed": false,
+    "prior_outro_momentary_delta_LU": 10.9,
+    "prior_outro_short_term_delta_LU": 6.7,
+    "prior_run": 38760176243,
+    "transition_begins_before_detected_terminal_fade": true
+  },
+  "canonical_or_previous_intro_mutation": false,
+  "canonical_source_count": 124,
+  "channels": 2,
+  "cue_source_frame": 864360,
+  "donor_bar_offsets_frames": [
+    0,
+    107604,
+    215208,
+    323694,
+    431298
+  ],
+  "donor_source_frames": [
+    1405026,
+    1836324
+  ],
+  "eight_bar_bed_offsets_frames": [
+    0,
+    107604,
+    215208,
+    323694,
+    431298,
+    538902,
+    646506,
+    754992,
+    862596
+  ],
+  "ending_fade_frames": 4410,
+  "ending_fade_may_touch_original_vocal_frames": false,
+  "entry_semantic_correction_evidence": {
+    "compact_bytes": 9654,
+    "compact_sha256": "ab5211b00ccbe6cab439f0acdbbae9e419a26926f85fa58fe6aa895905cbb487",
+    "head": "8ab8d0ed51363d7988e63c6cf3a3d990780555f1",
+    "original_refusal_preserved": true,
+    "raw_measurement_sha256": "2e0efd16ba97f2102dc17c42edab87b56822ff20188b279bee4c357fef61d327",
+    "run_id": 38754018097,
+    "scope": "metadata_and_source_semantics_only_no_new_audio_measurement"
+  },
+  "existing_handoff_maximum_M_and_S_delta_LU": 3.0,
+  "grid_origin": {
+    "full_grid_is_not_a_constant_BPM_extrapolation": true,
+    "human_accepted_tail_cue": false,
+    "identity": {
+      "bytes": 6259,
+      "sha256": "fbab3df0e7e2c52ac92c3cf38d812d172c1ef1135b122258e157aea20e034b8b"
+    },
+    "retained_member": "grid.json",
+    "source_sha256": "46669279b3270d0dc1895a932b6164f898488497f488fea57e4e8167d4ceb14e",
+    "status": "estimated"
+  },
+  "input_encoding": "current_MVSEP_MP3_lossy_not_lossless",
+  "input_roles": [
+    "source",
+    "drums",
+    "other",
+    "vocals"
+  ],
+  "intro_outro_bed_frames": 862596,
+  "mastering": {
+    "ceiling_dbfs": -3.0,
+    "fresh_WAV_MP3_peak_and_PCM_audits": true,
+    "limiting_or_compression": false,
+    "normalize_peak": true,
+    "one_call_on_complete_raw_track": true
+  },
+  "no_new_models_ASR_separation_API_or_cue_work": true,
+  "outputs": [
+    "full.wav",
+    "full.mp3",
+    "outro.wav",
+    "tail-preview.wav",
+    "RESULT.json"
+  ],
+  "parent": "434ae7ba284f4e1f121bebbf2f7fcceebde78497",
+  "permanent_test_count": 135,
+  "post_master_diagnostics": {
+    "before_existing_refusals": true,
+    "exclusive_immutable_snapshots": "analysis/ENGINEERING-MEASUREMENTS-<phase>.json",
+    "fields": [
+      "phase",
+      "mastering",
+      "prefix_gain_equivalence",
+      "body_gain_equivalence",
+      "handoffs"
+    ],
+    "mastering_fields": [
+      "status",
+      "method",
+      "normalize_peak",
+      "applied_gain_linear",
+      "applied_gain_db",
+      "true_peak_ceiling_dbfs",
+      "meter_guard_db",
+      "output_sha256",
+      "pcm_audit",
+      "input_levels",
+      "wav_levels",
+      "mp3_levels",
+      "attempts"
+    ],
+    "new_meter_or_processing_calls": false,
+    "phases": [
+      "master_saved",
+      "saved_prefix_checked",
+      "saved_body_checked",
+      "handoffs_measured"
+    ],
+    "private_paths_urls_or_exception_strings": false
+  },
+  "private_URL_environment": "DJAI_MVSEP_OUTRO_INPUTS",
+  "prospective_tests": {
+    "inherited_intro": 17,
+    "new": 26,
+    "separate_author": "outro_entry_regressions",
+    "status": "prospective_independent_controls_pending_cloud_execution",
+    "total": 43
+  },
+  "provider_job_identifiers_committed": false,
+  "required_outer_guard": {
+    "CPU": 2,
+    "memory_MiB": 3072,
+    "wall_seconds": 600
+  },
+  "reused_files": {
+    "development/mvsep-intro-loop/SOURCE.json": {
+      "bytes": 4137,
+      "sha256": "65003bc510db033c3673ff2cb58ac60c426488a093062108866c78a074c78c78"
+    },
+    "development/mvsep-intro-loop/runner.py": {
+      "bytes": 17113,
+      "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
+    },
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 111129,
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
+    }
+  },
+  "sample_rate_hz": 44100,
+  "schema": "saved-stem-outro-source-v1",
+  "source_frames": 7827840,
+  "source_mp3_sha256": "46669279b3270d0dc1895a932b6164f898488497f488fea57e4e8167d4ceb14e",
+  "source_only_unexecuted": true,
+  "sweep": {
+    "is_full_synthesized_riser": false,
+    "license": "CC0-1.0",
+    "license_url": "https://bigsoundbank.com/licenses.html",
+    "placement": "observed_bar_preceding_outro_entry_only",
+    "publisher_declared_bytes": 299762,
+    "source_BPM": null,
+    "source_page": "https://bigsoundbank.com/whoosh-4-s1796.html",
+    "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1796.wav"
+  },
+  "tail_downbeat_frames": [
+    6588540,
+    6697026,
+    6804630,
+    6913116,
+    7020720,
+    7128324,
+    7235928,
+    7344414,
+    7452900,
+    7560504,
+    7668108,
+    7776594
+  ],
+  "tail_measurements_before_selection": "analysis/TAIL-MEASUREMENTS.json_retained_even_if_AUTO_refuses",
+  "tail_observed_beat_frames": [
+    6588540,
+    6615882,
+    6642342,
+    6669684,
+    6697026,
+    6723486,
+    6750828,
+    6777288,
+    6804630,
+    6831972,
+    6858432,
+    6885774,
+    6913116,
+    6939576,
+    6966918,
+    6993378,
+    7020720,
+    7047180,
+    7074522,
+    7101864,
+    7128324,
+    7155666,
+    7182126,
+    7209468,
+    7235928,
+    7263270,
+    7290612,
+    7317954,
+    7344414,
+    7371756,
+    7398216,
+    7425558,
+    7452900,
+    7479360,
+    7506702,
+    7533162,
+    7560504,
+    7587846,
+    7614306,
+    7641648,
+    7668108,
+    7695450,
+    7723674,
+    7750134,
+    7776594,
+    7803054
+  ],
+  "tail_original_beat_indices": [
+    244,
+    248,
+    252,
+    256,
+    260,
+    264,
+    268,
+    272,
+    276,
+    280,
+    284,
+    288
+  ],
+  "tail_selection": {
+    "comparison": "all_remaining_complete_interval_RMS_and_nonempty_EOF_partial_RMS_less_than_or_equal_reference_times_10_power_minus_3_over_20",
+    "confirmation": [
+      "at_least_two_complete_intervals",
+      "one_complete_interval_plus_measured_EOF_partial_at_least_0.4_seconds"
+    ],
+    "counted_entry": "earliest_qualified_terminal_fade_onset_observed_downbeat",
+    "explicit_entry_override": "diagnostic_only_must_still_be_observed_and_fit_complete_original_tail",
+    "fade_onset_frame": "entry_frame_for_detected_terminal_fade_otherwise_null",
+    "fallback": "latest_eligible_observed_anchor_only_if_all_measured_tail_intervals_including_EOF_partial_are_energetic",
+    "following_confirmation_bars": null,
+    "forward_drop_dB": 3.0,
+    "observed_bar_vs_bed_median_width_maximum_fraction_difference": 0.03,
+    "partial_is_not_a_complete_bar": true,
+    "partial_minimum_seconds_for_one_complete_confirmation": 0.4,
+    "phrase_or_last_word_classification": false,
+    "preceding_reference": "quadratic_RMS_of_two_source_bar_RMS_values",
+    "preceding_reference_bars": 2,
+    "quiet_tail_check": "all_measured_intervals_must_each_exceed_minus_3dB_of_strongest_two_complete_interval_quadratic_RMS",
+    "rule": "earliest_terminal_persistent_fade_onset_is_entry_after_preceding_transition_bar",
+    "threshold_tuning": false,
+    "transition_start": "observed_bar_preceding_terminal_fade_onset_while_source_energy_is_retained",
+    "unsupported_earliest_fade_onset": "refuse_if_terminal_onset_entry_cannot_fit_no_later_search"
+  },
+  "terminal_partial_evidence": {
+    "empty_only_when_last_observed_anchor_equals_EOF": true,
+    "end": "actual_native_source_EOF",
+    "no_invented_bar_or_anchor": true,
+    "required_for_AUTO": true,
+    "same_role_RMS_peak_and_energy_rise_measurements": true,
+    "start": "last_observed_downbeat"
+  },
+  "vocal_preservation": {
+    "component": "saved_original_MVSEP_vocal_stem_estimate",
+    "crossfade_only": "source_minus_saved_vocals_to_end_aligned_bed_cycle",
+    "gain_before_final_wholefile_master": 1.0,
+    "no_vocal_mute_fade_timewarp_or_phrase_relabel": true,
+    "not_ground_truth_or_voice_absence": true,
+    "retained_until_original_EOF": true
+  }
+}

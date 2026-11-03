@@ -1,0 +1,34 @@
+{
+  "expected_control_cases": 112,
+  "files": {
+    ".github/workflows/playlist24-generated-outro-gain.yml": {
+      "bytes": 23534,
+      "sha256": "523f8da502d13515cfebc65068c85a18aea7c13057a4196603c715ebdef965f5"
+    },
+    "development/playlist24-engine/test_generated_outro_gain_pilot.py": {
+      "bytes": 12108,
+      "sha256": "0c78c6d1801c95d9f747a04312dedb0ce2f0fdb59f0afac0d6b157110df06063"
+    },
+    "docs/PLAYLIST24-STATUS.md": {
+      "bytes": 5155,
+      "sha256": "9bb239170499cb9c9d399f4937ca026c0a24a962bc1012924fab6cc187472b4b"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 718942,
+      "sha256": "a33b1b8d076a1a053da2104142cb1d763755bc1b7550f5fa2139124bead57601"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 27701,
+      "sha256": "e94f2d7b381bd055980a85d9a9eb719292ac092d9dd45e6f992d2d1075599eea"
+    },
+    "evidence/playlist24/20261016/generated-gain-38892525327-failed-control-review.json": {
+      "bytes": 9640,
+      "sha256": "0da0e78bea061f0580e7f3ef1e38b78bd64f81ee7d379ae411e3798bb1a6e16a"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "125d7dd44ae142577b8aac9f22db5cd706a973cd",
+  "runtime_changed": false,
+  "test_predicates_changed": false
+}

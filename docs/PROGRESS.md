@@ -6908,3 +6908,2048 @@ Music.ai access handoff is pending; no new vendor processing has been performed.
 The accepted private examples and known engineering renders do not establish
 support for every track or genre. No recording, weight or credential is stored
 in committed source.
+
+## 15 October 2026 - Stem comparison and wordless cue software evidence
+
+This note supersedes the earlier Music.ai handoff status: the user cancelled
+that option. These results use GitHub source and Ubicloud processing. The
+foundation remains the separately verified PR19 merge; the following research
+branches do not activate a replacement stem backend in the application.
+
+The original eight-case BSR variety experiment and its separately recorded
+recovery attempts now cover eight distinct constructed recipes. Their latest
+results are four passes and four failures. They are mixtures of recorded source
+samples, not eight natural songs or genres. The original failed acquisition and
+full-tail attempts remain recorded. V08 passed all 13 original five-group
+engineering checks; a separate native 30-second Rxbyn excerpt produced ten
+verified WAV exports. Neither result qualifies full-song isolation or clean
+separation across arbitrary music.
+
+[Paired drum-component run 38680178062](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38680178062),
+head `0435a6a261a0a33a0963534b112bf0fbe6128357`, passed 140 software
+controls and reproduced all seven old-baseline checks in both fixed cases.
+Both models consumed identical once-saved FT-drums PCM. The five-head model
+improved V03 kick/non-kick raw SNR to 12.76/17.83 dB and V04 to 20.06/18.29 dB.
+V04 passed all six component checks. V03 still failed its non-kick off-support
+limit (1.106% against 1%) and kick improvement requirement (1.653 dB against
+3 dB). The overall workflow correctly failed. No threshold was changed.
+These are component measurements, not a bass, natural-song, full five-group,
+commercial-weight-rights or professional-quality qualification.
+
+[Wordless V2 verification 38679058751](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38679058751),
+head `83b727598a8963592bc2c5cd41615cb103466047`, passed 16 new and
+339 existing software cases under the original guards. The normal Linux and
+Windows base checks also passed; six conditional scopes were skipped. This
+is not a fresh full nine-job qualification. V2 supports an explicit acoustic
+voice anchor without requiring recognized lyrics, preserves the existing
+routes and retains the real ASR reports. Its 150-ms persistence does not
+establish a sustained lead phrase, first phonation, any-language accuracy or
+natural-song cue correctness.
+
+The proposed first-sustained-phrase policy is a separate opt-in arrangement
+estimate with its own evidence and span receipt. Its 3-second voiced context,
+1-second rest, 8-second prefix and 5-second isolation rules do not classify
+short earlier voice as an effect. All earlier events and original lexical
+evidence remain available. At this source snapshot its 28 new tests, 16 V2
+regressions and 339 legacy cases are prospective; fresh cloud execution and a
+known-song mechanism regression are required. No new musical or merge
+qualification is claimed by this publication.
+
+
+## 15 October 2026: opt-in installed saved-stem refinement candidate
+
+Three package modules and two CLI commands connect saved native SW six-head stems to one source-pinned five-head drum model through the existing supervised worker. The wheel contains its pinned recipe resource; bass/vocals remain unchanged and residuals stay separate. The current source/test membership is explicitly 124/135. Narrow discovery and pYIN Base admissions retain their historical predecessors; the old adjacent 707 manifest remains historical and does not qualify this epoch.
+
+Status at publication: source reviewed; fresh focused controls, real wheel installation and public ORION inference/PCM equality remain pending. Existing SW bass/melody/percussion failures remain open. No default activation, clean-stem acceptance, commercial model-rights clearance or intro/cue qualification is claimed. Validation is in the installed-refinement workflow and draft PR evidence.
+
+## 15 October 2026 - saved MVSEP stems and eight-bar intro preview
+
+The user listened to the complete El Haraka MVSEP separation and judged its stems clean enough to proceed, subject to a USD0.10 maximum separation cost per full song. This is a user listening acceptance for that recording, not all genres, providers or future jobs. The inspected completed run exported320kbps MP3; do not relabel these cached stems as lossless model outputs. A WAV rendered from decoded MP3 does not recover discarded information.
+
+The accepted production output groups are vocals, melodic accompaniment and combined bass/drums/percussion. For intro construction the user separately permits DRUMS plus the specifically named OTHER stem without adding bass, guitar or piano. All layers must use the same aligned source passage: a stable eight-bar passage can be copied once, or a four-bar passage repeated exactly twice. Two independently selected loops are not interchangeable with that coherent passage.
+
+The new development preview reuses the prior human-accepted El Haraka source cue and four-bar donor clock, with a separate bounded original-source pickup in bar eight to preserve the handoff. This does not certify a general first-vocal detector. The original body remains unchanged except for one shared constant attenuation. No generic replacement kick, compressor, limiter or energy rewrite is authorized by this preview.
+
+CC0 transition assets are catalogued in third_party/CC0-TRANSITION-ASSETS.md. A nonrhythmic whoosh may be duration-fitted inside the eighth bar; no source BPM is invented. An unquantized snare-roll recording remains inactive until its rhythmic mapping is verified. Transitions must finish exactly at the eight-bar handoff, with no gap or added bar. Final saved WAV and MP3 require fresh sample and true-peak checks at or below -3 dB.
+
+MVSEP's published standard1x pricing at USD10/600credits is USD0.05/0.0667/0.0833/0.10 for exact3/4/5/6-minute inputs. At USD30/2000credits it is USD0.045/0.06/0.075/0.09. These are provider processing prices for the whole input, not a 30-second extrapolation or verified all-in app operating cost. Ensembles, paid options, duplicate submissions and retries cannot be silently excluded from the cap. No credit purchase or second separation of this song is part of the saved-stem preview. Source: https://mvsep.com/en/plans and https://mvsep.com/en/credits .
+
+The user approved this MVSEP test after reviewing its4-6October incident disclosure. That approval does not constitute production security or licensing clearance. Input/download capability URLs must remain in the private runner secret, absent from Git, command arguments, reports and raw exception text. Audio and source inputs remain private cloud artifacts.
+
+Implementation and connected preview verification are pending in this source proposal. No installed/public-route activation, universal separation quality, automatic cue qualification, budget-qualified production deployment or merge clearance is claimed here. Preserve earlier failures and avoid replaying the AudioShake experiment.
+
+## 15 October 2026 - quiet-track peak normalization clarification
+
+The user clarified that the -3 dB policy is also a normalization target for quiet finished tracks. Apply one constant linked gain to the whole generated file: raise quiet material or attenuate hot material toward the peak ceiling, without a compressor, limiter or changes to relative dynamics. Keep a small measurement/encoding guard below -3 dB and remeasure the saved WAV and MP3; lossy overshoot can require another uniform reduction. Equal peaks provide common peak headroom, not equal perceived loudness.
+
+The correction adds explicit opt-in peak normalization to the existing peak-copy helpers. Existing callers keep their attenuation-only default. The saved MVSEP intro adapter opts in and verifies every original-body WAV frame under the resulting gain, including a gain greater than one. A new quiet-input WAV/MP3 control must verify positive gain, preserved PCM equivalence and fresh output peak measurements. Canonical source membership remains124 modules and permanent test membership remains135 modules; only intro_audio.py and quality.py bodies change. The focused adapter controls increase from16 to17.
+
+The earlier cefc75 source run38745028692 passed16 controls with no failures, errors or skips under its original600-second/3072-MiB guard. It verifies the previous nonboosting contract only. No saved-stem render was dispatched before the user's clarification. The new positive-gain behavior and actual intro render still require fresh Ubicloud verification. Source remains a separate draft PR with auto-merge disabled; this clarification is not musical acceptance or merge clearance.
+
+### Queued requirements: matching outro and optional clean edits
+
+The user subsequently requested an eight-bar outro using the same instrumental loop as the intro. Put its handoff on a supported musical bar boundary before the original ending fades, or after the final energetic phrase; fit a sweep inside the preceding final bar. Preserve the completed final vocal phrase. Copy the instrumental loop rather than replaying the intro's original-song vocal pickup at the end. The outro should provide the next track's intro with a coherent blend window. This is queued after the current intro and peak-normalization verification, not claimed implemented by the current adapter.
+
+The user also requested optional clean versions for English, Spanish, French and other supported non-Arabic languages; Arabic is excluded from the initial feature scope. Detect explicit words with their exact recording times, then edit only the corresponding vocal-stem intervals while preserving accompaniment and smooth boundaries. Lyrics retrieval alone is insufficient without word-to-audio alignment. Uncertain recognition or alignment cannot be silently reported as a verified clean edit. Preserve an unmodified alternative and keep lyrics/recordings out of Git. This is a separate queued feature; no transcription service, API cost, lyrics rights, language coverage or clean-edit quality is qualified here. Finish features sequentially rather than opening all three implementations at once.
+
+## 15 October 2026 - saved-stem intro render and source-association correction
+
+The reviewed d41268d7cff6a4c28e883c4b1054692b96359309 preview completed Ubicloud run38746711191. Its17 focused controls passed with zero failures, errors or skips, including the controlled quiet-track positive-gain WAV/MP3 case. The actual El Haraka render used one aligned DRUMS+OTHER four-bar phrase twice:862596 intro frames at44100Hz (19.56 seconds), source cue864360 (19.60 seconds), and107604-frame final-bar pickup/effect. Its original-body WAV frames all match the decoded original under one gain0.7413102413 (-2.6 dB). This hot recording required attenuation; quiet boosting was verified in the separate controlled test.
+
+Full WAV and MP3 each measured -3.1 dB true peak and -16.6 LUFS. The existing handoff policy passed with momentary -0.6 LU and short-term -1.0 LU deltas. The guarded render completed in20.84 seconds with519.86 MiB peak process-tree memory, within its original600-second/3072-MiB limits. Two independent metadata reviews confirmed original guards, saved reports and published source bindings. They did not listen or independently decode the delivered audio; these are bounded engineering results, not universal musical acceptance or autonomous cue qualification. Audio artifact11978867670 retains full WAV/MP3, intro and preview privately for14 days. No new separation was submitted.
+
+The wider PR Linux run38746433629 passed1972 base tests with12 documented skips and2 deselections, then its separate pYIN integration fixture reported28 setup errors because no complete source association matched the two reviewed gain-helper changes. The correction updates only their two current rows in the active259-file association and CI epoch template, plus the template's exact hash pin. Preserve previous Git snapshots and failed evidence; do not relax epoch matching, source membership, test assertions or resource limits. Fresh full CI remains required on the corrected commit. No merge or outro/clean-edit activation is granted by the successful earlier audio render.
+
+After receiving the complete MP3 from run38746711191, the user listened and replied "its good" on15 October. This is human acceptance of this El Haraka intro, not all tracks, automatic cue detection, outro or clean-version capability. Preserve that accepted audio as the reference for the next matching-outro step. The pending CI correction must still pass before any merge is considered.
+
+## 15 October 2026 - matching outro preparation begins after accepted intro
+
+The accepted intro source287f1c955b5e90a9e471433eb7562bfa95d7a6df completed fresh source17 and saved-stem render run38749141982. Its full MP3 hash exactly reproduces the user-accepted recording16132b9b3025b470ccea10022c32a10f25430fea7e8329302e7ff7262e7e7e48. Both Linux and Windows passed on push and PR: each has1972 main Base passes with12 documented skips and2 deselections,28 pYIN passes and10 discovery passes, no failures/errors. All259 current source/test identities and original guards were verified. No merge or broad musical-readiness claim follows from those scoped results.
+
+The next separate development preview adds a matching eight-bar outro using the same DRUMS+OTHER instrumental loop as the accepted intro. It must not copy the intro's original-song vocal pickup into the outro. Use observed, original-source-bound tail downbeats and measured tail activity/energy, rather than extending a global BPM estimate beyond the recording. The existing source ends inside an estimated final bar and retained activity remains positive near EOF; these facts do not justify silently cutting the ending earlier.
+
+The proposed ending edit preserves the complete separated vocal component through its original EOF while crossfading the residual instrumental component into the loop over one preceding supported bar. If a recorded vocal tail overlaps the beginning of the eight-bar outro bed, report it explicitly; the bed is instrumental, but the complete output must not be falsely described as eight voiceless bars. This protects recorded words without claiming last-word ASR or semantic phrase detection. A confined sweep leads into the outro. Preserve the original prefix until the declared ending-edit boundary and verify the saved transform under one final whole-file peak-normalization gain.
+
+Reuse the already completed MVSEP vocals output from the same approved El Haraka job, alongside the original/drums/other files, with native alignment checks and no new separation or model installation. The existing output files are320kbps MP3, not lossless. Keep four download URLs only in the new private workflow secret, never Git or reports. Record raw-input/output identities and keep private audio artifacts separate from compact reports. Test and DSP execution remains on Ubicloud with the original resource limits.
+
+At this source proposal the automatic tail-entry policy, outro rendering, saved peak/handoff checks and listening result are pending. The main source/test trees remain identical to287f; only the new development preview, workflow and progress documentation change. Optional non-Arabic clean-version editing remains a later feature and is not implemented or qualified here.
+
+## 15 October 2026 - correct fade transition start versus counted outro entry
+
+The first outro AUTO run38754018097 at source8ab8d0ed51363d7988e63c6cf3a3d990780555f1 passed all36 controls but refused before rendering. The independently retained original measurements show the sustained fade beginning at source frame6913116. The old selector incorrectly used that fade onset as the counted outro entry, so its914724-frame remaining source tail exceeded the862596-frame bed. This was a selection geometry defect, not a resource or acquisition failure; no rendered output or musical acceptance was produced by that run.
+
+The successor makes the fade onset the beginning of the preceding transition bar and selects exactly the next observed downbeat as the counted eight-bar outro entry. It does not search later quiet anchors or loosen the sustained two-bar3dB fade criterion. For the retained case, the observed transition bar is6913116 through7020720; the complete807120-frame original tail then fits the unchanged862596-frame bed, with room for the ending fade after original EOF. An unsupported next entry still refuses. The original measurements and failed run remain evidence.
+
+Only the outro selector semantics, corresponding controls, source metadata, workflow control count if needed, and documentation change. The residual crossfade, unity saved-vocal contribution through EOF, original prefix preservation, accepted intro construction and single final whole-file constant-gain master remain unchanged. Fresh integrated Ubicloud controls, the automatic saved render, handoff/peak audits, exact-head Base checks and independent evidence review are required; this source successor alone grants no runtime, musical or merge clearance. Optional clean versions and broad unseen-track qualification remain unfinished.
+
+## 15 October 2026 - retain saved-audio gate measurements before refusal
+
+Exactf7a033247133b59b0575545e6676ba3889309399 passed37 fresh controls. AUTO run38756327891 selected the corrected observed transition6913116 to7020720 and acquired identical four source/stem inputs, then failed downstream with ValueError after writing full WAV/MP3. Its original guard recorded22.515seconds and798.23MiB, so this was not a resource failure. The two saved files do not constitute an accepted export: no RESULT or derivative exports were produced. The retained compact report lacks the specific downstream gate values, so saved-prefix gain equivalence, saved-body identity and the handoff limit cannot yet be distinguished. Handoff failure is a hypothesis only.
+
+This successor records the already computed master, prefix/body equivalence and handoff measurements before their respective refusal points, and retains that sanitized JSON on failure. It does not change audio, clocks, gains, selection, thresholds, resource limits or the general exception sanitizer. Fresh regression controls and guarded Ubicloud execution are required to identify and repair the actual issue. The failed artifact is retained as evidence, not delivered as an approved file. Canonical source/test trees remain unchanged; no general cue, musical-quality or merge clearance is claimed.
+
+## 15 October 2026 - distinguish temporary quiet sections from terminal fades
+
+Diagnostic AUTO run38758211456 at7902445cde64466bc0c594f56a15e4ef6f0c0e8d passed38 controls, the complete constant-gain master, saved-prefix equivalence and original-body equivalence. The retained intro handoff passed at-0.6LU momentary/-1.0LU short-term. The outro failed at+12.5LU momentary/+1.8LU short-term against the unchanged3LU policy. Independent review recalculated those deltas from saved meter observations. Partial full WAV/MP3 files are diagnostic evidence only; no accepted RESULT exists.
+
+The retained source energies also contradict the old fade interpretation: the156.76s decline rebounds by166.54s above its3dB threshold. Two quiet bars alone do not establish a terminal fade. This successor measures the actual EOF remainder separately from complete observed bars and requires a detected fade to remain below the same threshold through every later complete interval and the measured EOF partial interval. EOF is a recording boundary, not an invented downbeat.
+
+Confirmation is explicitly either two complete observed intervals or one complete interval plus a measured EOF partial of at least400ms. The latter is a new, separately labeled terminal-evidence policy; it is not called two complete bars. Missing, too-short or contradictory terminal evidence refuses. Selection still takes the earliest supported terminal fade and exactly the immediately following observed downbeat; inability to fit the full recorded vocal tail does not permit a later fit-driven search. Energetic fallback also considers the terminal partial.
+
+No loop gain, effect, crossfade kernel, vocal contribution, original pre-edit body, final master,3LU gate or resource limit changes here. The actual partial-tail energy, selected new cue and saved handoff remain pending fresh Ubicloud measurement and independent review. The timing repair must be verified before any further level or effect correction. No general musical-readiness or merge clearance is granted.
+
+## 15 October 2026 - blend before the terminal fade instead of after it begins
+
+Terminal AUTO38760176243 at434ae7ba284f4e1f121bebbf2f7fcceebde78497 passed42 controls and found the supported ending at source7668108, with a separately measured51246-frame EOF partial of1.162040816s and RMS0.0363493488. The old mapping began the transition at that already quiet bar and delayed the counted entry to7776594. Saved prefix/body and the complete single-gain master passed; outro handoffs failed at+10.9LU momentary/+6.7LU short-term. No RESULT was accepted.
+
+The user requires the outro before the original fades away. This narrow correction makes the qualified terminal fade onset itself the counted entry, with the immediately preceding observed bar as transition. For the measured ending that means the preceding energetic bar7560504 to7668108, rather than transitioning inside the quiet bar7668108 to7776594. The entire159732-frame original remaining tail still fits inside the unchanged862596-frame bed. The vocal contribution remains preserved through EOF.
+
+Only selector mapping and its reason metadata, corresponding regression expectations and workflow assertion change. Terminal persistence, explicit EOF evidence, earliest-supported selection and no-fit-driven-later-search remain intact. No gain, effect, loop, rendering kernel, mastering,3LU threshold or resource limit is altered. This corrects the earlier onset-to-transition-start interpretation, which had also been applied to an unqualified early temporary break. A fresh actual render must establish whether the preceding energetic transition solves the saved level discontinuity; success is not assumed. The thirty-song supplied playlist is being inventoried separately and has not yet been processed.
+
+## Playlist 24 private cloud intake preparation
+
+The user supplied 30 MP3s and authorized a temporary private draft-release
+transfer to Ubicloud, with originals preserved and no recordings in Git.
+Inventory: 30 unique files, 153308278 bytes. MVSEP_API_KEY was saved by the user.
+This source adds a GET-only, redacted account/model preflight and a separate
+local transport utility with frozen file identities, per-upload private draft
+checks, server content digests and a durable no-replay mutation ledger.
+Twenty-one independent controls await fresh Ubicloud execution. No separation
+POST, 30-track processing, musical acceptance or completed transfer is claimed
+by source publication. Free quota and native response schemas require the
+actual read-only preflight. No Premium activation or paid fallback is present.
+Canonical src and tests trees are unchanged. No merge clearance is granted.
+
+### Credential clipboard padding correction
+
+Cloud run38765628417 passed all21 controls but refused before any provider HTTP
+request because the environment key failed input validation. The probe now trims
+only surrounding clipboard whitespace before the same strict validation. It
+records credential presence and whether outer padding was removed as booleans,
+never content, length, prefix or raw errors. Internal whitespace remains invalid.
+The actual GET response and the batch are still unverified. No POST or paid
+fallback was added.
+
+### Complete private original transfer and cloud intake candidate
+
+The authorized private draft release414007390 now holds all30 originals plus
+manifest644395190. All server content digests matched, and every laptop original
+was rehashed unchanged after upload. No recordings entered Git. Actual Ubicloud
+preflight38766417761 passed21 controls and authenticated after trimming outer
+key whitespace; premium_enabled1, existing balance200, account queue0. No
+provider POST or account mutation occurred. The public algorithm list measured
+1241193 bytes, exceeding the earlier1MiB cap. The bounded cap is now2MiB; public
+model63 is orientation0/coefficient1. Unknown shapes still do not admit a job.
+
+The added intake validates the exact private manifest and all31 asset identities,
+downloads the30 originals without forwarding API authorization to storage,
+checks complete hashes then bounded ffprobe headers, and retains only a redacted
+metadata result.18 independent intake controls join21 preflight/transport
+controls. Actual cloud intake, source separation, generated files and musical
+acceptance remain pending. Source-only publication does not grant merge clearance.
+The future provider path must enforce the user's0.10USD full-song ceiling before
+each request, no new credit purchase, no Premium activation and no duplicate POST.
+
+### Draft release reader capability correction
+
+Cloud run38767947060 passed all39 controls and authenticated MVSEP account/model
+GETs. The media intake refused a GitHub metadata request before downloading any
+recording. GitHub documents that draft releases are visible only to push-capable
+identities. The workflow's ephemeral job token now has contents:write, scoped to
+this trusted intake job. Explicit token environment is limited to GET-only intake;
+the pinned checkout action also uses its default job token without persisting it.
+No source, release or asset mutation method
+was added. The repo remains private and the release remains draft. Metadata
+errors now expose only the numeric HTTP status, never response or exception text,
+so any remaining refusal can be diagnosed. A fresh39-control and actual intake
+run remains required. No successful intake, separation or musical pass is claimed.
+
+### Bounded serial full-song provider and saved-stem trial source
+
+The provider client and typed downloader have independent source reviews and
+18+10 prospective controls, joining39 existing controls for67 total. The client
+uses the already-enabled existing credit balance, model63 coefficient1 and
+unchanged whole originals, with max6credits/0.10USD per request. It saves an
+intent before its single POST and an accepted handle before further validation.
+Uncertain outcomes cannot automatically resubmit. The downloader verifies the
+returned original's exact hash before saving all six genuine stems. Native
+headers are observed, while decoded alignment and separation purity remain open.
+
+Only exact-head first-attempt manual dispatch can run the serial trial; pushes
+perform controls and read-only preflight/intake. A fresh dispatch after any prior
+manual trial refuses until its private ledger is restored and audited. Each
+provider/download command retains the existing resource guard. No purchases,
+Premium activation, source/media Git mutation, intro/outro generation or musical
+acceptance is claimed by this source. Successful acquisition would still require
+the separate generic analysis/render stage and actual engineering review.
+
+### Read-only dispatch history access and proven pre-submission recovery
+
+Actual manual run38771067092 passed67 controls and all30 cloud intake checks,
+then failed its Actions-history GET with403 because the ephemeral token lacked
+actions:read. Its provider step was skipped; no separation POST or acquisition
+ledger was created. This revision adds only Actions read permission. Any previous
+manual trial still blocks a new empty ledger unless complete GitHub job metadata
+positively shows exactly one provider step with conclusion skipped. Active,
+started, cancelled, successful, failed, missing or uncertain provider-step states
+continue to refuse and require the saved ledger. This is recovery from an
+observed pre-submission refusal, not a retry of a possibly submitted recording.
+No provider/client/downloader/driver logic, spend boundary or source audio changed.
+
+## Reusable saved-stem preparation and common sample-clock admission
+
+The staged bridge accepts real source/drums/bass/other/vocals, estimates a
+source-bound observed grid and sustained four-bar vocal cue, selects eight
+coherent donor bars or repeats four, and reuses existing D+O treatment/join/
+mastering kernels.18 independent controls cover its connected behavior and
+refusals. A separate whole-file normalizer preserves all seven acquired native
+files, produces44100Hz FLOAT copies without crop/pad/gain/tempo changes, records
+rational frame geometry, and refuses unequal final lengths.12 controls cover
+its geometry and failure boundaries. A bounded sum-six-stems cross-correlation
+is report-only, applies no shift and cannot establish perceptual alignment.
+
+This source has no acquisition/provider API. It does not establish real30-track
+grid/cue/intro quality, decoded alignment or musical acceptance. Current outro
+reuse still includes the held absolute-loudness gate and must not be called
+qualified. Source30-control execution, native real-media admission and integrated
+rendering remain required. Canonical src/tests are unchanged; no model is
+installed or audio processed by this source publication, and no merge clears.
+
+
+## Reference-based outro engineering pilot - 15 October 2026
+
+An actual diagnostic showed that the older absolute adjacent-window3LU rule
+rejects accepted repeated intro music and untouched original song sections.
+Run38771123845 retains all eight observations and their original failures.
+That historical failure is not reclassified or erased.
+
+This additive trial independently reconstructs the declared pre-master outro,
+checks preservation, clock, gaps, phase, discontinuities and a conservative
+whole-bar dry-music energy floor. The floor is a project heuristic using
+the smaller of source-minus-vocals and same-phase donor energy, not an EBU
+editing standard or proof of perceived smoothness. Supplied grids, donor
+choices and separated stems remain estimates.
+
+The trial first requires30 existing preparation/normalization controls plus
+13 independent reference controls, then reuses the existing authorized
+El Haraka source/stems with one fixed modest sweep, no new separation.
+A candidate export requires the reference construction, one final constant
+gain, complete-body preservation and fresh WAV/MP3 true peaks at or below
+-3dB. Absolute M/S observations remain advisory with original status.
+
+Source preparation alone does not prove actual execution, musical quality,
+professional judgment, all-track readiness or merge clearance.
+
+
+## Fixed sweep dependency admission - 15 October 2026
+
+Actual run38775895730 passed43 controls but stopped before reference review/master
+with AttributeError. Static source joining found rising_whoosh_fill absent from
+the inherited outro module. The correction uses the already pinned intro
+fit_whoosh function, fixed0.025 cap, plus explicit callable admission before
+acquisition and two independent dependency controls. The failed run is retained;
+no export or actual quality pass is claimed. Fresh45 controls and the same
+authorized existing-stem render are required. Canonical source/tests unchanged.
+
+
+## Full saved-stem playlist trial - 15 October 2026
+
+Actual acquisition38772293354 completed all30 native stem sets, each returned
+original independently matching its authorized source. The private artifact
+11994365596 retains all sets and the provider ledger; no fresh provider jobs
+are needed for this rendering trial. Corrected existing-source handoff pilot
+38777079875 passed45 controls and its real saved candidate checks at90561145.
+
+The new opt-in generic route, whole-file restoration/normalization, existing
+source-bound rhythm worker and serial render caller require61 controls before
+media/model work. Only fully verified candidate copies are advertised. Source
+refusals, alignment limits and false musical/professional acceptance flags stay
+explicit; source review is not an actual30 render or merge clearance. No local
+target builds, audio processing or model installation occurred in preparation.
+
+
+## Decoded-buffer cleanup and failure observability - 15 October 2026
+
+Actual38778282140 passed61 controls and runtime/admission;3candidates2/5/9
+were saved. Seven render attempts refused before reference.20cases11-30 never
+started: five generic decoded FLOAT buffers accumulated and exhausted the
+unchanged3GiB disk admission floor. Those20 are NOT tested musical failures.
+Native originals, acquisition and candidates remain preserved.
+
+The repair accounts for all15 explicit replayable buffers, records a cleanup
+plan before deletion and records free space before/after every case. It also
+exposes only closed owned error reasons and bounded trusted-source locations;
+arbitrary messages and private paths stay excluded. Compact evidence now
+retains the source-bound rhythm JSON. Three cleanup and three diagnostic
+controls add to61 for67. No audio construction, mastering or acceptance
+threshold changes; the next full30 actual run remains required. No merge
+or ready claim. Source preparation involved no local target/audio execution.
+
+Verified staging uses immutable same-filesystem hardlinks with identity checks
+and atomic rename; both export and published paths remain, with no extra
+physical WAV duplication and no copying fallback. Three existing wrapper
+controls are minimally updated for that publication mechanism.
+
+
+### Playlist24 bounded transport and transition roles — 15 October 2026
+
+Actual run38783294683 atb747d2d7 passed67 controls with zero failures/skips,
+preserved its124 canonical source inventory, and had green Linux/Windows source
+CI. Its fixed private archive download reached the900second timeout before any
+song analysis/render; zero new songs were attempted. Earlier3 candidates,
+7 render refusals and20 untested tracks from38778282140 remain the actual audio
+baseline. No new separation requests, purchase, musical qualification or merge.
+
+The next candidate keeps archive identity/CRC/path admission and adds bounded
+four-range resumable transfer/progress, with safe failure metadata. Its explicit
+outro policy maps the first qualified decline event to transition start and the
+immediate next observed anchor to the eight-bar bed entry; actual case10 retained
+metadata supplies a source-predicate witness, not a newly confirmed audio pass.
+Cases04/06 remain rejected by the new source controls. Legacy defaults, original
+voice retention, unchanged reference checks and one final constant gain remain.
+Prepared86 controls require fresh Ubicloud execution and full30 actual results;
+expert listening, universal coverage, musical acceptance and merge clearance
+remain unverified. All recordings/weights/keys remain outside Git.
+
+## Playlist24 actual full denominator and bounded tail roles (2026-10-15)
+
+## Full30 actual checkpoint and bounded V2 correction
+
+Run38787814013 at73e9122b121ad2419eb5d2483e351d96724edf77 completed all30
+analysis/render attempts. All86 controls passed. Six engineering candidates
+were saved (09/10/16/18/19/24);24 were refused. No musical acceptance or
+professional qualification is claimed. Provider submissions were zero.
+The fixed archive was admitted with its original size/SHA/CRC; transport took
+288.46seconds in the final retained transfer record. The cleanup policy allowed all30 attempts without the old
+disk admission cutoff.
+
+Thirteen first refusals came from inconsistent observed meter (01/03/07/08/
+11/12/13/17/23/25/26/27/29). Eleven came from V1 tail selection:02/05 geometry,
+04/22 full-tail fit, and06/14/15/20/21/28/30 unsupported terminal decline or
+energetic ending. These are actual trusted source locations, not musical
+judgments. All30 retained rhythm/common-source identity joins matched.
+
+The optional terminal_candidates policy is described in
+`development/playlist24-engine/TAIL-CANDIDATES.md`. For the same first measured terminal
+event it first tests event-as-bed-entry with its preceding observed interval;
+only if that construction fails does it test event-as-transition-start with
+the immediately following observed anchor. This preserves the prior successful
+02/05 entry geometry while retaining the10 rescue. It does not search later
+events, infer missing anchors, relax geometry, crop saved vocals, or change
+mastering. Legacy and V1 remain available and unchanged by default.
+
+The workflow explicitly selects V2 and requires its matching tag and exact
+integer version2. Ten additional policy/wiring controls bring the required
+count to96. This source correction requires fresh cloud controls and actual
+rendering. It does not address the13 inconsistent-grid cases or every other
+tail refusal; current batch failure remains failed until fresh evidence.
+
+## Focused genuine-drums and native-ending diagnostics (2026-10-15)
+
+# Paired rhythm and native-ending diagnostics
+
+This additive development packet diagnoses two measured failure groups from
+actual run38787814013 at73e9122b. That run attempted30 tracks, saved6 engineering
+candidates and refused24. All86 controls passed. Thirteen refusals originated
+at the observed-meter predicate; eleven originated at the tail policy. No
+track was left untested at disk admission. Its workflow remains failed.
+
+The current1750787 source has a separate actual V2 render run38792581804.
+All96 controls passed there; actual full30 outcomes remain pending. V2 repairs
+the02/05 event-role regression without changing grid, source preservation,
+reference or mastering checks. This diagnostic branch does not modify the
+renderer, launcher, normalization, grid predicate, model or source defaults.
+
+## What runs on Ubicloud
+
+- Nine endpoint cases04/06/14/15/20/21/22/28/30 restore genuine saved stems,
+  normalize the whole files without crop/pad, bind the retained GRID/TAIL/DONOR
+  reports and stream full source/drums/other/vocal PCM identities through EOF.
+  Only final60seconds of100ms RMS/peak/zero measurements are retained. No
+  selection, crop, gain change or export occurs. See TAIL-ENDPOINT-PROBE.md.
+- Four paired cases01/08/12/27 normalize once and run the same verified small0
+  model on the full mix and genuine drums. Raw reports retain their true input
+  SHA, separately from original MP3/full-mix identity. Each unchanged grid
+  predicate outcome is retained, including refusals. A completed comparison
+  can have two rejected grids; that is not an app acceptance result. See
+  DRUMS-RHYTHM-COMPARISON.md.
+
+The source and drum runs share one600second case clock. Every case additionally
+runs under the existing3072MiB/600second process-tree guard with1536MiB launch
+minimum and256MiB available floor. An after-exit guarded invocation of the
+existing explicit cleanup function handles replayable buffers if normal
+finally cleanup was interrupted. Existing cleanup plans remain create-only;
+a partially executed plan causes a retained failure rather than an unverified
+deletion replay. Native recordings, original artifact and all reports remain.
+
+The immutable acquisition artifact11994365596 is fetched once with its original
+1788794083byte size,98c5c7e17f96e8bb10b0f846f1984c3d9d2faf8b1815c12e5294f5bebd9bbbc9
+SHA and whole-archive CRC/path checks. No separation POST, API key, provider
+purchase, new machine or alternative model is involved. Credentials are scoped
+only to the artifact download step, never diagnostic workers.
+
+## Fixed evidence and checks
+
+ENDPOINT-BASELINE.json contains nine parsed triples of retained JSON, plus
+their original byte identities and source run/head. Its whole-file pin is
+279583bytes/853ce87b529506f239d1295a40b1ee05c01884a2259fa58e82ede176b617793d.
+Its native source SHA and full original vocal FLOAT32 SHA must match the new
+whole-file normalization. It contains measurements, no audio or credentials.
+
+Sixteen independent controls join the current96 baseline controls; the
+workflow requires exactly112 non-skipped passes before media or model work.
+It retains each case report, group exits, raw rhythm JSON, endpoint bins,
+normalization metadata and original guard streams even on failure. Completed
+diagnostics require all13 case guards and all13 after-exit cleanup guards to
+exit zero. A failed case is not counted as a completed measurement.
+
+These measurements will guide the next source change. They do not alter any
+acceptance threshold, infer missing anchors, choose a later fitting fade, trim
+vocals or assert absence of speech. Model agreement, energy bins and synthetic
+controls do not establish expert listening, correct musical phase or taste.
+No musical/professional acceptance or merge clearance is granted. Source
+publication, fresh cloud controls, actual observations and independent review
+remain separate evidence stages.
+
+## Explicit full-track final0 comparison (2026-10-15)
+
+# Explicit final0 full-track comparison
+
+Actual diagnostic38794182267 at8714317 completed112controls,28 original guards,
+nine endpoint probes and four paired full-mix/drum rhythm cases successfully.
+Bothsource and drums failed the unchanged observed-meter predicate in allfour
+cases01/08/12/27. Isolated drums are therefore not promoted as a grid fallback.
+Allfour original-source event lists reproduced their prior source estimates.
+
+Actual V2 batch38792581804 at1750787 completed96controls and all30 attempts,
+saving8engineering candidates02/05/09/10/16/18/19/24. Twenty-two were refused:
+13grid and9tail cases. It made zero separation-provider submissions. The02/05
+old entry geometry and10 next-anchor fallback were independently verified.
+The eight candidates remain unqualified for musical/professional acceptance.
+
+This change adds an explicitly requested final0 checkpoint profile to existing
+models and the allowlisted whole-track intro rhythm worker. Defaultsmall0
+no-argument APIs and defaultmethod remain available. Jobs and the bounded
+30second frontend worker are unchanged. The comparator accepts an explicit
+checkpoint_profile, and the workflow selects final0 only for four diagnostics.
+No default renderer, automatic fallback, grid threshold or outro policy changes.
+
+## Checkpoint identity and offline analysis
+
+The publisher documents final0 as its main default model (about78MB), compared
+with the smaller8.1MB small0: https://github.com/CPJKU/beat_this#available-models.
+The explicit profile uses a separate directory and manifest and a128MiB setup
+cap. It requires81058141bytes/SHA8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331,
+the received/read-back identity from the retained2026-10-09 acquisition. This
+is an observed historical digest, not an independently published vendor digest.
+FINAL0-OBSERVED.json records that distinction without a checkpoint binary.
+
+Only the bounded setup step downloads the fixed official checkpoint. Analysis
+requires that installed profile and verifies the actual checkpoint/manifest
+before and after inference. Unknown profiles or a final0 profile on another
+backend are refused. Raw reports retain actual inputSHA, whole native clock,
+selected profile and checkpoint/manifest provenance. No weight relabeling,
+source relabeling, source crop, event splicing or model download in analysis.
+
+The paired full mix and genuine drums share one600second case allowance, with
+each existing worker limited to min(480seconds,remaining allowance),3072MiB.
+Each case and its after-exit explicit cleanup are supervised. Installation,
+controls, four cases and four cleanup invocations yield10planned outer guards.
+Memory/time/identity failures and rejected grids remain explicit outcomes;
+there is no automatic limit increase or acceptance-policy relaxation.
+
+## Verification boundary
+
+Ten independent new controls join112existing controls; exactly122unskipped
+passes are required before model/media work. The two canonical source changes
+are named explicitly in source admission; all124 canonical Python sources and
+135permanent test files remain present, and the permanent test tree is unchanged.
+All other source changes are the opt-in development comparator, pins, workflow,
+metadata, documentation and tests. Fresh Linux/Windows sourceCI and actual
+four-case inference remain required. A larger model is a testable estimator
+option, not proof of accuracy, professional judgment or universal music support.
+
+This work uses the existing immutable saved stems and no provider key, new
+separation request or new service. Raw JSON, case exits and original guard
+streams are retained privately; recordings, intermediates, weights and private
+local manifests remain excluded. Main and required-check protection remain
+unchanged. The older121/134 integration source epoch still requires a reviewed
+closure successor before legitimate merge qualification; no merge is cleared.
+
+## Fixed-six complete-tail ending-pulse verification (2026-10-16)
+
+# Fixed-six ending pulse verification
+
+The prior actual V2 run38792581804 at1750787 attempted30 tracks and saved8
+engineering candidates. Thirteen grids and nine endings were refused. Current
+source atae6edc8 adds an explicit final0 estimator profile whose four-case
+comparison38798214420 is running separately;122controls passed there. Default
+small0 remains unchanged. This packet changes only the explicit ending policy
+and development batch selection, with canonical source/tests identical toae6.
+
+## Measured reason for this policy
+
+Actual diagnostic38794182267 at871 verified112controls,28 original guards and
+nine native endpoint measurements. Its four isolated-drums comparisons rescued
+zero grids. All nine endpoint cases bind the retained native source and whole
+vocal PCM through EOF. Six cases06/14/15/20/21/30 have four regular preceding
+observed bars within the existing3% donor tolerance and a supported final
+complete endpoint before decay. Their native100ms source-and-drum low suffixes
+last9.0/5.0/10.4/2.1/2.6/3.7seconds, beginning within that candidate's first bar.
+The old coarse complete-interval rule could not confirm these endings because
+the observed beat sequence stopped before a full low interval was measured.
+
+The new explicit ending_pulse_observed_endpoint_v1 policy first delegates to
+unchanged V2. Only its exact no-supported-decline/energetic-tail refusal can
+try the last complete observed endpoint. The endpoint is chosen BEFORE fit;
+there is no search for a convenient later anchor. Four prior regular observed
+bars,3% geometry, positive prebar reference and continuous>=400ms source AND
+drum RMS decay below the same−3dB amplitude ratio are required. The low suffix
+must begin within the first candidate bar. Complete original source/vocalEOF
+must fit the eight-bar bed; the final taper starts at or after originalEOF.
+See ENDING-PULSE.md for the exact model-hypothesis and uncertainty semantics.
+
+Current runtime measurements are mandatory. The renderer streams allfour actual
+source/drums/other/vocals files and joins their full FLOAT32 PCM digests to its
+current decoded arrays, plus native clock and file-byte identities. It records
+ENDPOINT-MEASUREMENTS.json; no retained baseline is used as runtime authority.
+The unchanged source-reference handoff, single global gain, original body/vocal
+proofs, saved peaks and per-case resource guards follow selection as before.
+
+## Exact verification scope
+
+The workflow selects ONLY06/14/15/20/21/30, with requested_tracks6,
+playlist_tracks30 and selected_orders recorded explicitly. The existing batch
+default still processes its first maximum tracks. An explicit subset must be
+sorted, unique integer orders1..30 with exactly maximum entries, while all30
+original source pins remain required. No subset report establishes full30
+acceptance. Cases04/22 remain refused by completeEOF fit;28 additionally has
+incompatible donor/end-bar duration. No projection, vocal omission, source crop
+or quiet-tail edit-error policy is included.
+
+Ten independent helper controls plus five integration controls join122existing
+controls; exactly137unskipped passes precede media/model work. The actual
+selectedsix workflow is green only after six saved engineering candidates,
+zero selected refusals and14 original zero-exit guards (controls, small0setup,
+six analyses and six renders) with unchanged124-source inventory and streams.
+The fixed acquisition artifact is reused; no new provider POST, key, purchase,
+model alternative or machine is involved. The profile stays defaultsmall0 for
+this test; the independent final0 comparison remains a separate experiment.
+
+Private compact evidence and candidate media are retained on failure as well
+as success. No recording, weight, credential or generated audio enters Git.
+Passing controls/source checks do not prove musical phase, professional taste
+or universal track coverage. Fresh cloud rendering, exact-head CI and an
+independent actual report review remain pending. No merge is cleared; main's
+stale121/134integration source epoch still needs its reviewed successor.
+
+## Fresh ending controls and reviewed source associations (2026-10-16)
+
+The first selected-six run38800074154 stopped before media/model work with136
+passing controls and one failed FLOAT32 pulse-difference assertion. The control
+now accounts only for derived arithmetic roundoff and tests rejection of absent,
+half and doubled pulse gain; production assembly and audio tolerances are
+unchanged. Existing137controls must freshly pass before the six renders.
+
+This same child also includes the bounded reviewed source-epoch successor,
+retaining literal predecessors and the exact two-source259-row delta. Canonical
+source/test trees and all admission predicates remain unchanged. The normal
+Linux and Windows source checks freshly exercise the actual pYIN and discovery
+closures, including all28 existing pYIN controls on each operating system.
+Combining these two diagnosed repairs avoids another duplicate audio run.
+
+The selectedsix renders remain06/14/15/20/21/30 on defaultsmall0, with complete
+original source/vocalEOF, existing reference handoff, uniform gain and savedpeak
+checks. Separately, actual final0 comparison38798214420 completed122controls
+and four source/drums pairs: source01/08 passed the unchanged grid gate;
+source12/27 and allfour drums inputs still refused. No final0 renderer activation,
+full30 acceptance, professional musical judgment or merge clearance follows.
+The old121/134 manual integration qualifier remains a separate unresolved gate.
+
+## Explicit final0 render trial on sixteen unresolved cases (2026-10-16)
+
+Actual comparison38798214420 at ae6edc8 completed122controls, ten original
+guards and four full source/drums pairs. An independent metadata review joined
+all124 source inventories, twenty stream hashes and eight source/native/model
+bindings. Source01/08 cleared the unchanged grid gate;12/27 and every isolated
+drums estimate still refused. This is a limited model-estimate improvement,
+without evidence of musical accuracy or completed rendering.
+
+This child of ad489b4 adds an explicit final0 option only to development launch
+and batch adapters. Defaultsmall0 call shapes and output fields are preserved.
+The option reaches the existing allowlisted supervised worker and verifies the
+actual installed checkpoint, manifest, current normalized source, saved and
+returned model report and native timeline before saving the analyzed job. The
+batch rechecks that provenance before and after rendering and binds the saved
+output source; neither a requested flag nor a mislabeled receipt is sufficient.
+Existing deadlines, memory, grid admission, cue/donor selection, reference,
+complete original vocalEOF and uniform−3dBpeak policies remain unchanged.
+
+Six independent controls join137 existing controls. The new Ubicloud workflow
+requires143 unskipped passes before any model or media work and selects exactly
+01/03/04/07/08/11/12/13/17/22/23/25/26/27/28/29 using final0. These are the13
+prior grid refusals and three remaining ending refusals, disjoint from the six
+small0 endings in run38802527073. The eight previously saved candidates are not
+rerendered here. All30 source pins remain required; requested_tracks16 and the
+selected order list are recorded, with the full playlist denominator30.
+
+The fixed acquisition artifact and already observed pinned final0 profile are
+reused. There is no new separation POST, purchase, service, silent fallback,
+projection, source crop, grid-threshold reduction or change to the original
+song dynamics. The workflow is successful only after all16 selected candidates
+and34 original guards pass; an owned refusal remains a failed overall trial,
+with reports and any completed candidate media retained for diagnosis.
+
+Canonical source/test trees and the reviewed pYIN/discovery source successor
+remain unchanged. Fresh exact-head143controls, actual16-case results, sourceCI
+and independent saved-report review are pending. This is neither full30 musical
+acceptance nor professional-audio parity, and no merge is cleared. The broader
+manual integration qualifier remains a separate required verification scope.
+
+## Bounded same-posterior decoder comparison (2026-10-16)
+
+The larger final0 comparison38798214420 still refused source12/27 under the
+unchanged grid predicate. The explicit sixteen-case render38803512366 is a
+separate current-head trial. This diagnostic acquires no new neural model and
+changes no canonical module, default, renderer or grid admission policy.
+
+The code-only pinned madmom-infer DBN dependency consumes the SAME newly saved
+final0 posterior as the existing minimal decoder. Each whole-source case12/27
+has one inference, a shared600-second/3072-MiB guard and native/source/checkpoint
+bindings. Raw float32 logits are retained and read back before decoding. Reports
+keep constrained3/4 meter, uncalibrated support, drum-attack timing and decoder
+disagreement distinct from musical accuracy. Case27's3/6 ambiguity is not
+resolved by forcing3/4. No decoded grid is activated for rendering here.
+
+Eight independent controls join143 inherited controls. The45-minute Ubicloud
+workflow requires151 unskipped passes before saved media/model work, verifies
+six installed source identities and the exact Git dependency commit, then runs
+the two diagnostics and two explicit post-exit cleanup guards. All six original
+guards must complete successfully for the diagnostic job to pass. Only named
+posterior/metadata files and normalization geometries are retained; original
+recordings, private manifests, keys and weights stay out of Git and the compact
+artifact. Fresh cloud outcomes and independent actual review remain pending.
+This is no musical acceptance, complete playlist result or merge clearance.
+
+## Evidence-led local phrase and ending selection (2026-10-16)
+
+Actual final0 render38803512366 independently verified143 controls and three
+saved candidates01/04/13, with13 refusals. Ten were rejected solely by the
+whole-track90% meter gate despite locally regular observed4/8-bar regions.
+The completed DBN diagnostic38805961902 passed151 controls and two shared-
+posterior comparisons, but its imposed regularity did not establish musical
+meter or phase; those decoded events are not adopted by this change.
+
+The new explicit local_observed policy retains ALL minimal-decoder events,
+selects only a unique supported local3/4/6-pulse interpretation, and requires
+the unchanged3% geometry over the actual cue/donor regions. An additional
+same-stem activity audit refuses a later supported cue if earlier sustained
+voice was detected in an unsupported region. No bar is projected or invented.
+The default global policy remains unchanged. Local geometric support remains
+an estimate, not independent phrase/downbeat truth or vocal-leakage absence.
+
+The new explicit terminal_endpoint version2 keeps ending_pulse version1 as
+default and independently tests the final complete ending event when both
+earliest-decline roles fail. All original EOF, fresh PCM/clock bindings,
+four-regular-ending-bar,400ms decay and geometry checks remain required.
+The selected final event is fixed before geometry/fit; this is no later-fit
+search, vocal crop, tempo rewrite or threshold relaxation.
+
+The bounded actual trial selects ten prior failures03/07/11/12/17/22/23/25/26/29
+with existing final0 weights and saved MVSEP stems. It requires fresh controls
+before any private media work, preserves original guards and source files, and
+does not re-submit stems. All ten saving is a strict experiment outcome, not
+assumed success. Cases08/27/28 retain separate unresolved timing/ending issues.
+
+Across earlier runs17 distinct tracks now have retained technical candidates;
+this is NOT one latest-head full30 pass. Six-ending level review found10/12
+failed old M/S snapshots, including15outro+14.2LU momentary. A matched groove
+reference is still needed to distinguish musical transients from an unwanted
+level change; existing body/gain/peak proof does not clear that concern. No
+musical acceptance, professional reviewer, production activation or merge
+clearance is claimed. Full30 at one generic integrated head and fresh genuine
+required integration qualification remain mandatory.
+
+## Matched saved-handoff level diagnostic (2026-10-16)
+
+The old saved-WAV M/S advisory flags remain open; peak/body/reference proofs
+cannot clear an audibly abrupt level change. A large momentary rise could
+also be the original kick/rest pattern, so flattening dynamics is not a valid
+automatic repair. The local-phrase trial at628820b is separate ongoing work.
+
+This read-only two-case diagnostic reuses exact successful ending-run38802527073
+reports/media for15 and20 and the original acquired stems. It requires exact
+normalized input identities, recorded cue/donor/level/effect reconstruction,
+matched bed PCM and whole saved-WAV equality under its recorded uniform gain.
+The saved MP3 has a separate native frame-clock check. No file is remastered.
+
+The reference contains two unchanged bed cycles, with less than100ms of explicit
+leading zero clock context to match the actual saved boundary meter phase.
+Continuous saved WAV/MP3, original source and dry-bed M/S windows and whole-bar
+RMS/integrated loudness are retained with separate vocal/effect contributions.
+Only the dry-bed reference is phase-matched. These are descriptive comparisons,
+not an independent artistic reference or pass/fail reclassification. Old
+advisory statuses are retained; original source dynamics and recordings remain
+unchanged. No audio is added to Git or returned as a new user edit.
+
+Eight focused independent controls gate fixed artifact admission and probe
+behavior before private media work. Existing strict GitHub/Azure range transfer
+is reused, with exact successful-run/head/ID/name/size/digest bindings, full ZIP
+CRC/path checks and extraction of only15/20 audio pairs. Sanitized failure
+projection never publishes arbitrary exception text or signed URLs. The actual
+two probes plus post-exit cleanup retain the existing600-second/3072-MiB guard.
+No neural checkpoint, model inference or provider request is involved.
+
+Fresh cloud outcomes and independent actual interpretation are pending. Neither
+this diagnostic nor the separate local-phrase work establishes full30 musical
+acceptance, professional hearing, customer activation or merge clearance.
+
+## Current playlist evidence and complementary timing pilot (2026-10-16)
+
+The ten-track local-phrase trial38808454280 at628820b passed158 controls and
+saved07 only. Five tracks03/11/12/17/25 were refused because an earlier sustained
+activity estimate preceded the selected locally supported cue. Those refusals
+did not retain detailed proposed/earlier activity fields, so genuine earlier
+singing versus conservative leakage/effect detection remains unverified.
+Four ending refusals22/23/26/29 concern full EOF fit or irregular/local tempo
+evidence. None authorizes losing source content, fabricating bars or overriding
+the earlier-voice guard. Across separate older revisions18 distinct tracks have
+technical candidates; this is not a single-current-head30 pass or musical acceptance.
+
+The exact saved-audio handoff probe38809168747 at47c064c passed8 controls and
+five original guards. On15 the measured14.2LU momentary outro rise also occurs
+in the unchanged phase-matched loop; whole-bar actual RMS rises only0.219dB.
+On20 the5.9LU momentary rise also occurs in that dry loop. These comparisons
+identify a limitation in treating short transient/rest differences as gain
+steps; they do not erase historical advisory flags or establish artistic taste.
+The15 intro/body RMS change is0.415dB while gated integrated loudness changes
+3.9LU and peak falls8.8dB. That distinction does not justify flattening dynamics.
+
+The next diagnostic compares a separately trained demixed Beat Transformer
+against retained final0 grids on12 and17. It reuses the existing30-song
+acquisition; there are zero new provider requests or separation charges.
+The fixed prior local-run compact is admitted by exact identity as failed-run
+diagnostic evidence, never inherited success. No prior BeatThis inference is
+rerun merely to reproduce the reference. A new cue refusal sink records the
+unchanged guard's proposed cue, earlier audit and exact50ms activity-mask runs.
+Default/global behavior, thresholds, candidate order and refusal remain intact.
+
+The predefined official fold0 checkpoint is downloaded only on Ubicloud, bound
+to its immutable publisher commit/size/Git blob and then observed SHA256. Its
+loader requires weights_only=True and strict tensor state matching. The MIT
+model source retains trained implementation quirks and notices. Streamed input
+features explicitly describe Spleeter2.3 comparator math, unpinned original
+training dependencies, MVSEP distribution mismatch, publisher activation clock
+and separate physical STFT centers.2047-frame context covers the source-derived
+beat-logit dependency radius; bitwise full-song equality is not claimed.
+
+The two bounded600-second/3072-MiB cases retain raw logits/probabilities, source
+identities, native clocks, input PCM hashes and accepted/refused cue estimates.
+Auxiliary global tempo predictions are discarded. No renderer consumes these
+hypotheses, and spacing or model probability is not bar-phase or vocal truth.
+171 inherited/focused cloud controls gate media admission and checkpoint work.
+Actual model loader compatibility, runtime/memory, cue outcomes and independent
+actual audit remain pending for this publication. No output audio is generated.
+
+The separate current-source integration refresh atb82cc23 has fresh selected
+run38811677602: current Linux base, CPU and connected timing jobs have passed,
+but four adjacent scopes have stale origin/current-count records. A bounded
+successor repairs that metadata without relaxing qualification predicates.
+Required legitimate integration qualification remains incomplete. No merge
+clearance, full30 completion, professional hearing or production activation is
+claimed by this diagnostic publication.
+
+## Bounded public-checkpoint compatibility diagnosis (2026-10-16)
+
+Demixed run38813096336 at12bcdbb passed171 controls, exact saved-stem and
+reference-grid archive admission, and fixed public checkpoint acquisition.
+Both cases12/17 then refused with ValueError in the phase covering model
+loading/windowed forward. No posterior, peak or cue result was produced.
+Both failures occurred below27seconds and499MiB; resource caps were not hit.
+That phase alone does not identify the exact rejecting operation.
+
+This recovery uses only the same public pinned checkpoint and synthetic model
+features. It transfers no recordings and performs no separation or rendering.
+Restricted weights_only=True inspection records public container/key/tensor
+shape/finiteness metadata, then calls the unchanged strict model loader and
+one actual synthetic forward. Source-owned failure codes/locations distinguish
+container compatibility from forward shape/finite behavior. There is no unsafe
+loader fallback or silent relaxation of model/input/finite contracts.
+
+The existing600-second/3072-MiB original guard bounds the single probe. Only
+metadata and guard streams are retained; weights/features are excluded. A
+successful diagnostic does not establish musical timing, cue correctness,
+professional listening, full30 completion, qualification or merge clearance.
+
+## Actual checkpoint container compatibility correction (2026-10-16)
+
+The public-only checkpoint probe38814868025 succeeded in restricted loading and
+inspection. The immutable fold0 outer object is a builtin OrderedDict with sole
+state_dict key; its inner OrderedDict contains181 tensors, all finite. The
+unchanged loader then rejected that outer object because it demanded exactdict.
+Its source-owned refusal and line location are now observed, not inferred.
+No synthetic forward was reached, and no real-song cue result exists.
+
+This narrow correction admits exactdict or exactOrderedDict at that outer
+boundary. Arbitrary mappings/subclasses remain unsupported; weights_only=True,
+finite-tensor validation, inner types, strict state matching, model source,
+checkpoint bytes, feature math and all resource bounds remain unchanged.
+A focused positive/negative loader control runs first, followed by the same
+public-only synthetic model probe. No private archive is transferred here.
+Only after that actual finite output succeeds may the two real songs be retried.
+Musical accuracy, full30 readiness and merge clearance remain unverified.
+
+## Retry of two demixed timing comparisons after the narrow loader correction
+
+The first private comparison38813096336 produced no posterior or cue result.
+Public checkpoint-only inspection38814868025 identified the exact cause:
+the valid publisher outer OrderedDict was rejected by an exactdict predicate.
+The successor5db2fa9 admits only exactdict/OrderedDict while retaining restricted
+loading, finite tensors, strict architecture matching and all other code.
+
+This retry requires actual successful public compatibility run38815547907 at
+that exact successor before admitting any private input. Root publication and
+dispatch must also wait for independent verification of its focused control,
+original guards and finite synthetic output. This is a prerequisite, not an
+assumption of success. The same171 controls run fresh before saved media.
+
+Only12/17 and the already acquired native stems/reference grids are reused.
+The model, preprocessing, raw posterior retention, cue guard,600-second/3072-MiB
+case bounds and no-render/no-default-activation contract remain unchanged.
+No new separation request or service/audio destination is introduced. The
+actual real-feature model output, first-vocal estimates and musical phase
+remain unverified until this occurrence completes and is independently audited.
+
+## Current adjacent controller count recovery (2026-10-16)
+
+The selected run38811677602 atb82cc23 passed both current base jobs, repair,
+connected and CPU jobs. Both bases executed1984 cases with1975passes and the
+original9 permitted skips; the three guarded effects ran. Four adjacent scopes
+failed stale source admission, so that run was not qualified.
+
+The identity successor ec54d92 allowed those fixtures to admit current124/135
+source, but the subsequent selected run38813292574 reached a second stale
+boundary: the subprocess controller exited before its test handshake. Its
+stderr was not retained, so the underlying exception is a source-derived
+diagnosis rather than a quoted observed traceback. At import controller.py
+calls authority.verify_origin, which still demands121source/134test members.
+The direct library reuse and emitted-controller-result checks contain the
+same current-epoch assumption. Dynamic worker inventories already count the
+actual current source and remain unchanged.
+
+This successor changes exactly five current cardinality constants in those
+three runtime modules and rebinds their necessary current metadata dependents.
+Historical source epochs, tempo121 values, fixtures, signal/PCM assertions,
+physical checks, case IDs, resource bounds and qualification rules are
+unchanged. Four-scope independent call-graph inspection identified the three
+sites before freezing this combined repair. Literal predecessor bodies and
+current changes are retained, with no inherited success or hidden relabeling.
+
+A separate recovery probe executes the original four adjacent scopes, their
+Docker continuous namespace, prepare/run/associate steps and original guards.
+It records truthful empty inputs and has distinct recovery job names. Its
+success cannot satisfy protected Verified integration: fresh original selected
+verify.yml with all nine required successes and two exclusions is still needed
+at the exact same head, followed by the real qualification workflow. The probe
+checks this narrower failure before repeating the whole selected run.
+
+The demixed audio diagnostic remains separate at12bcdbb/run38813096336; it
+passed171 controls and started its two full-source comparisons. No cue or
+musical outcome is inferred here. Full30 audio acceptance, default activation,
+professional listening and merge clearance remain unverified.
+
+## Source union of demixed diagnostics and current integration repairs
+
+This development successor joins the exact current integration repair payloads
+from7f6bd9f with the demixed diagnostic/ordered-checkpoint branch224c6d8.
+Their only changed-path intersection is this progress document; both histories
+are preserved here. Canonical source and tests are unchanged between the heads.
+The88 repair payloads are copied exactly. No model, cue, donor, tail, native
+resource, qualification or default-activation predicate is changed by the union.
+
+The current selected integration closure is explicitly scoped and does not
+contain any of the model branch's24 changed paths. This source composition is
+not fresh execution evidence. The resulting published head still requires its
+own full selected integration and legitimate input-free qualification before
+software qualification can be claimed. Neither earlier green source checks nor
+the model's synthetic loader check establish real-song or full30 acceptance.
+No merge clearance, provider request or musical acceptance is granted here.
+
+## One retained demixed local cue connected to the unchanged renderer
+
+The actual diagnostic38815972828 completed and was independently audited. Only
+case12 returned an admitted local cue;17 remains refused and is not authorized.
+This explicit bounded development workflow reuses retained inference for12,
+with no model acquisition, inference, separation request or default activation.
+The committed case authority binds actual artifact/guard/raw/native identities.
+The new adapter reproduces the local hypothesis/grid/cue then invokes unchanged
+renderer rules once. Existing single-gain, full-EOF,8-bar and -3dB checks remain.
+Fresh controls precede private artifacts. Any cue/donor/ending/render refusal
+fails the attempt and prevents audio publication. No musical/full30 or merge
+acceptance is inferred from a diagnostic, software qualification or file presence.
+The exact composed head still needs fresh full selected software qualification.
+
+## Retained-render control fixture correction before private admission
+
+The first connected pilot38818450710 stopped before either private artifact
+admission:175 controls passed and7 failed. All seven failures share one test
+double omission: its subprocess namespace lacked PIPE/DEVNULL, which the real
+committed-authority check legitimately uses. The fixture now supplies those
+standard-library constants. Production code, assertions and182-case membership
+are unchanged. The bounded source-bound12 render is retried only after all182
+controls pass. Existing refusal, source, resource and audio gates remain intact.
+No real-song output was created by the failed occurrence, and no merge or
+musical/full30 acceptance is granted by this source correction.
+
+## Separate source-bound ending clock pilot, with unchanged audio gates
+
+At60ef the exact182 controls, all9 applicable selected jobs and original
+Verified integration succeeded. The actual retained12 render reproduced its
+supported intro cue and8-bar donor, then refused the ending: the same late
+grid alternated half/1.5-bar intervals. No audio was exported. The independently
+retained earlier same-source grid has four regular ending bars around the
+200.56-second decline. Its original first-vocal cue remains refused.
+
+This optional path keeps the Demixed intro grid/cue/donor and uses the complete
+explicit source/native-bound reference grid only for the ending. It never
+splices or invents events. The original diagnostic renderer literal and all
+unchanged analysis AST identities remain binding; the changed editing renderer
+has a distinct identity. Eight independent controls join the182 inherited
+controls before one bounded actual12 render on Ubicloud, using saved stems
+with no inference or provider requests. Original ending geometry/decline,
+full source/vocal EOF, reference construction, uniform gain and minus3dB peak
+gates stay mandatory. Source review is not musical acceptance. Fresh exact-head
+CI, selected checks, legitimate integration and actual output evidence remain
+required; no full30 readiness or merge clearance is claimed.
+
+## Generic reuse of complete retained Beat This observations
+
+The separate-clock12 pilot38822030185 completed successfully at4cf, with190
+controls and no provider or inference calls. Independent audio-evidence and
+exact-head software verification remain distinct gates. The next saved-grid
+pilot reuses the source-role final0 observations for an intro and the same
+recording's small0 observations for an ending. Both original failed batch runs,
+their exact compact archives, original124-file guarded source contexts and
+seven-role normalization/PCM evidence remain explicitly identified.
+
+This is a generic authority-driven adapter alongside the Demixed adapter; it
+does not invent Demixed posteriors or claim a currently installed estimator.
+Current normalization and the unchanged renderer decide cue, donor, ending,
+full source/vocal EOF, reference, one uniform master and saved minus3dB peaks.
+Eight independent controls join190 inherited controls before one bounded08
+render using already acquired stems. No event splicing, provider submission,
+model installation, threshold waiver, full30 readiness or merge clearance.
+
+## Bounded publisher decoder diagnostic for retained early-voice refusals
+
+The earlier threshold sweep did not rescue17: every tested hypothesis retained
+the earlier-voice refusal. This diagnostic reproduces the publisher's separate
+beat and downbeat decoder configuration on the same retained probabilities.
+It preserves the exact original archive, source context, native clock and vocal
+mask evidence. No second sigmoid, offset correction, event snapping, audio,
+model download or inference occurs. Both complete outputs and two mechanical
+cue-predicate replays remain explicitly constrained, inferred and nonadmitting.
+No result can authorize rendering or change the active grid/cue policy.
+
+Eight independent controls join198 inherited controls before two separate
+600-second/3072-MiB guarded cases on Ubicloud. A successful mechanism diagnostic
+does not establish musical phase, word timing, professional review, an accepted
+audio candidate, full30 readiness or merge clearance.
+
+## Fresh complete30 baseline with retained analysis and explicit refusals
+
+The retained08 pilot passed198 controls and its original three guarded stages;
+independent actual evidence joined its source/body/EOF/reference/peak checks.
+The complete catalogue now has independently reviewed retained analysis data:
+16 final0 and14 small0 intros, with30 same-source small0 ending estimates.
+This fixed uniform rule avoids per-order algorithm patches. Original failed
+batch contexts remain distinct from their completed analysis jobs.
+
+The unchanged adapters now execute one fresh serial30-case baseline under
+individual resource guards. A previously qualified Demixed route is tried only
+where the committed fallback authority actually supplies one. Every attempt
+and refusal remains visible. Only guarded successful candidates with exact
+saved hashes, accepted references and finite minus3dB peaks enter the private
+audio artifact; an incomplete cohort still makes the workflow fail. No model,
+inference or provider request occurs.206 controls gate all media admission.
+These are engineering checks, not musical approval or a claim of30 passes.
+
+## 16 October: connect actual lyric evidence for the extended opening
+
+User corrected case17: introductory material precedes the main beat around50s.
+The old vocal-occupancy/earlier-voice veto does not distinguish a preamble from
+a verse. This bounded case17 inspection measures actual held stems and invokes
+the existing genuine sound-gated Whisper word worker. No50s cue is hardcoded.
+Catalogue lyrics are a text reference only: their shorter recording clock is
+not transferred to the uploaded file. Ordered lexical matches retain repeated
+alternatives; none supplies chorus identity or render authority by itself.
+
+The user also permits an outro after chorus3. That needs an explicit versioned
+after_third_chorus edit/reference policy; the current full-EOF renderer remains
+unchanged. Existing full-song preparation remains a separate behavior.
+The chorus3 exit sweep belongs in the second half of its final bar. The next
+downbeat starts exactly8 instrumental outro bars with no gap or extra bar;
+another sweep belongs inside outro bar8. Their sum participates in the same
+uniform-gain true-peak ceiling. These are requirements, not rendered evidence.
+
+Current30 baseline uses the previous cue/ending policy. This additive inspection
+does not make that batch lyric-driven, qualify a chorus detector, or activate
+automatic preamble removal. New models are not introduced: the existing pinned
+Turbo and sound-gate models are acquired afresh on the ephemeral Ubicloud runner.
+Fresh runtime outcomes remain pending. No API key, audio upload, new provider
+submission, limiter, compression, merge clearance or professional review claim.
+
+## 16 October: persistent user requirements and observed fixture repair
+
+The human requirements ledger is now linked from AGENTS.md. Stable IDs retain
+supersessions and distinguish a recorded requirement from implemented source,
+scoped technical verification and version-specific musical acceptance. The
+lyrics specialist, actual-edition word mapping, third-chorus half-bar/outro FX,
+advanced waveform and external rhythm references remain explicit requirements.
+
+The first case17 entry workflow38828440969 stopped before reference acquisition,
+models or song processing:87 controls passed and1 reference-fetch fixture failed.
+The guard places pytest temporary files inside the checkout, where the production
+reference-fetch path correctly refuses writes. The corrected fixture models a
+separate repository and checks both an allowed external reference and refusal
+inside that repository without a second HTTP request. Production analysis,
+reference restrictions, renderer and canonical source/tests are unchanged.
+The same88 controls and actual case17 run require a fresh successor outcome.
+Nothing is merged, and musical qualification remains open.
+
+## 16 October: independent ASR and the lyric specialist interface
+
+DJAI-046 records the required automatic attachment-to-analysis record before
+editing. The playlist route still does not consume the full public/fused record;
+this remains an implementation gap, not completed knowledge or key detection.
+
+At e8a5265, run38829091107 passed all88 controls (zero skips) but HTTP reference
+acquisition failed before models/native input/ASR. The fetch failure now records
+only safe numeric HTTP/retry information. Its outcome no longer prevents the
+independent genuine sound-gated transcription. A missing reference is explicit;
+malformed existing references still refuse, and the final alignment gate fails
+unless a reference and actual lexical matches exist. No access restriction is
+bypassed and no automatic HTTP retry is added.
+
+The reusable lyric-section agent accepts a cited current-chat research packet,
+explicit matched reference-line/ASR-word ranges and declared source/clock data.
+It retains ambiguity and word-boundary uncertainty and cannot activate edits.
+Its optional OpenRouter request builder requires an explicit model and makes
+no HTTP, key or paid-provider call. This is an interface, not verified autonomous
+research, section accuracy or an integrated renderer. User-derived ASR still
+needs actual execution; the new software controls and cloud outcomes are pending.
+
+Fresh same-head30 baseline38826009227/e3e6b833 produced16 technical candidates,
+14 refusals/30 attempted. Independent receipt9c93f9382c85707967b8eb386c1037cbb8dd8f6ffe73c6c69f1686ac1a50f41c
+joined206 controls/63 guards;12 candidates retain failed legacy loudness advisories.
+No lyrical/chorus/perceptual acceptance follows. Earlier20 across builds is not
+a current20/30 pass. No merge or universal-support claim is made.
+
+## 16 October: original-file attachment analysis connected in the audio pilot
+
+DJAI-046 now has a direct computation path in the bounded entry workflow:
+track_analysis calls the existing public engine on the unchanged original MP3,
+with explicit trained BeatThis analysis in the cloud pilot. The resulting source
+measurements, selected tempo/beats/downbeats, timing, pulse cycles, energy,
+spectrum and acoustic/harmonic candidates remain together in the original report.
+It then joins retained stem provenance, normalization, opening observations and
+available actual vocal-stem ASR without relabelling derivative source hashes.
+
+The original-file map runs under the existing 600-second/3072-MiB process-tree
+guard. The independent numeric path can still run if ASR or reference acquisition
+fails; unavailable lyrics remain explicit. The function itself is not a hard
+supervisor. No repeated separation or provider request is introduced.
+The already admitted native case is retained as a private temporary artifact so
+later targeted fixes can avoid transferring the entire 30-track archive again.
+This preserves recording bytes outside Git; it does not add a media destination.
+
+This is a connected entry-analysis pilot, not completion of every attachment
+route or a qualified editor. Key remains unavailable, functional chorus/verse
+boundaries unresolved, and editing/cue/chorus authorization false. No triad
+candidate is promoted to a key. Fresh controls and actual audio/map readback are
+required for this exact successor before claiming its execution. No merge or
+musical qualification follows from a source review or partial-map acquisition.
+
+## 16 October: actual-data word contract repair and bounded coverage rescan
+
+Run38830216937 passed96 controls and produced genuine full327.761293s vocal ASR
+with635 words. Its wrapper then incorrectly required two words to end inside
+their estimated segments; the producer permits word times inside decoded windows
+independently. The30ms/200ms counterexamples now have focused controls, with no
+timestamp alteration or weakening of source/window/finite/monotonic checks.
+
+Run38831177330 passed102 controls but tag-model acquisition failed at a TLS EOF
+before native analysis. It did not measure a new map or repeat ASR. The successor
+reuses the exact official saved-ASR metadata artifact and rechecks it against the
+fresh native/common source rather than repeating full-song transcription. Beat
+setup is independent of optional rescan-model setup. Only TLS EOF gets one normal
+verified-installer recovery; no certificate, proxy or HTTP-access bypass exists.
+
+Actual60-90s has one word despite passing vocal-gate evidence. This is an anomaly,
+not silence or proof of singing. At most one such window selects two shifted
+contexts, derived from its width/edges. Normal public gated transcription is used
+with separate clip identities and exact source-frame offsets. Original raw ASR
+stays unchanged; lifted words remain alternatives, never silently spliced into
+accepted text. Key, functional section boundaries and cue authorization remain
+unverified. Fresh exact-head controls and actual replay/map/rescan are required.
+
+## 16 October: retained map and actual rescan; reference throttle recovery
+
+Actual run38832708685 produced the original-file trained beat/downbeat map and
+two normal-gated context transcriptions. The sparse60-90s region yielded45words
+in45-75s and80words in75-105s, with source frame offsets and unchanged fullASR.
+These are estimated word alternatives, not verified cue/chorus boundaries.
+Reference acquisition failedHTTP429 withRetry-After1, so replay did not succeed;
+continue-on-error step conclusions must not be mistaken for successful outcomes.
+
+The narrow successor honors a bounded429 Retry-After and reuses the official
+compact metadata with exact run/head/bytes/hash/CRC admission. It does not repeat
+native acquisition, separation, beat inference or ASR. Reference text stays out
+of Git and artifacts. Actual lyric matches and source-bound editing consumption
+remain separate; the editor has not yet integrated this partial map. Key is
+still unavailable. Production documents did not train the model or supply a
+runtime retrieval path; current knowledge use is explicit production-rule code.
+The30-song baseline remains16technical candidates/14refusals, not musical passes.
+
+## 16 October: actual key and metric-decoder comparison pilot
+
+DJAI-046 remains open: original-file analysis has real beats/downbeats but the
+case17 map disagrees at half/double metric units. This source adds a pinned
+libKeyFinder2.2.8 adapter and compares the official BeatThis minimal and madmom
+DBN decoders from the same model logits on the whole normalized source. It does
+not force4/4, substitute chord candidates for key, or activate the renderer.
+The existing83MB private case17 subset replaces repeated1.8GB cohort transfers.
+Source/native/common identities, static-build provenance and original guard
+receipts remain separate from musical acceptance. Fresh compiled controls and
+actual key/decoder results are required; no local target execution occurred.
+
+
+## 16 October: connect labelled lyric references to actual-edition word times
+
+The existing saved actual replay has34lexical anchors and no labelled sections.
+This is the reproduced gap. The successor matches hashed reference lines and
+ordered section sequences to the full ASR and two separate source-bound clips.
+Labels come from the credible reference; timestamps come from the uploaded
+edition. No reference timestamp transfer, new ASR, new stems or new models.
+The descriptor retains line hashes/counts and section labels, not lyric text.
+
+The actual workflow must select Verse1 and three ordered chorus candidates;
+the same metadata check fails on the existing unlabelled output. DBN containing
+bars remain estimates with unverified phase. This is a necessary input to the
+editor, not an approved cue, completed intro/outro or musical-quality verdict.
+The batch remains16technical candidates/14refusals until fresh actual renders.
+
+
+## 16 October: repair the observed first-chorus lexical tie
+
+Actual run38837685549 atca54ba5 passed4controls and source/clip admissions.
+Verse1 selected75.70s, Chorus2 190.70s and Chorus3 255.66s. The finalcheck
+correctly refused because sungMonday121.48 and spokenMonday145.34 each had
+only the same exact opening-line support. Whole-line ASR substitutions hid
+the true chorus's following lyrics; no earliest-time shortcut was applied.
+
+The narrow repair adds optional hashed3-5token subphrases as later-line support.
+Only whole first-line/pair matches can propose section starts; only full matches
+can supply unique neighbor bounds. Short phrases retain tokenranges and their
+own rawASR word extents. The actual selected-section check is unchanged. Five
+controls and replay of the same saved words are pending. No new ASR/model/stem
+call, renderer activation, complete section-end or musical acceptance claim.
+
+
+## 16 October: use the labelled first verse in the actual audio renderer
+
+Actual38838212826 ata6de6bb passed5controls and the unchanged required-section
+check: Verse1 75.70s, Chorus1 121.48s, Chorus2 190.70s, Chorus3 255.66s.
+Independent metadata audit verified1360raw word-hash hits, but found overlapping
+partials counted for different reference lines. The narrow successor advances
+ordered support to the full preceding matched extent; an added control rejects
+overlap while allowing touching and genuinely later phrases. The same actual
+saved-word replay and required-label check run before any native media download.
+
+The explicit labelled_verse_entry_v1 renderer path binds the matched first
+verse and complete DBN events to the actual normalized source/vocal files and
+original source identity. It chooses the containing bar, not the old half-beat
+next-bar rule, before donor selection. The legacy path stays unchanged; this
+new estimated policy does not claim the old vocal guard passed. An independent
+source review caught the missing trusted loader name before publication; it is
+fixed with an unmocked loader regression. Cloud controls and actual render are
+pending. Current full-EOF outro remains explicit; third-chorus cut is separate.
+No finished music, musical phase, universal support or merge approval claimed.
+
+
+## 16 October: overlap regression fixture correction before media
+
+Actual38838979623 atf4be071 passed30controls and failed one new synthetic
+overlap fixture. The fixture unintentionally contained a full reference line,
+whose correctly longer extent blocked the expected touching partial. The
+implementation returned the correct nonoverlapping result for that input.
+Two unobserved fourth reference tokens now make the intended partial-only
+scenario explicit. Expected overlap/touch/later assertions and all production
+code remain unchanged. Replay, media admission and rendering were not reached;
+no audio was processed. Fresh controls and actual rendering remain required.
+
+
+## 16 October: declared third-chorus outro candidate
+
+This successor adds an explicit section-cut route while retaining the full
+original source identity and recording kept/discarded source-frame ranges.
+The proposal chooses the next saved DBN boundary after the latest matching
+word of the reference's final Chorus3 line. Partial lyric evidence remains
+partial; neither the proposal nor a level meter certifies the true section end.
+The currentcase's candidate is derived from saved evidence, not hardcoded time.
+
+The new construction reuses the exact intro bed for eight outro bars, limits
+the pre-cut sweep to the last source bar's second half, and limits the final
+sweep to the bed's eighth-bar second half. It has a separate reference policy
+for an authorized cut; it never asserts preservation through original EOF.
+The legacy full-EOF route is unchanged. Conflicting separate outro clocks
+refuse before decoding. Source/body readbacks, one uniform master and saved
+WAV/MP3 true-peak ceiling checks remain required. The workflow also measures
+the actual saved vocal stem at the proposed boundary, retaining semantic-tail
+uncertainty instead of labelling a quiet meter as a verified musical judgment.
+Four integration, six kernel and two proposal controls plus the existing
+31controls and the actual source render are pending guarded cloud execution.
+
+
+## 16 October: actual labelled-entry/outro proof and next six recordings
+
+Head99383790's actual Ubicloud run38840154436 passed43 controls and three
+guarded executions. Its source-bound labelled match selected the first verse
+and three choruses of the uploaded extended7Days recording. The containing
+bar75.20s starts the retained body after the eight-bar intro. A declared
+third-chorus candidate cuts at276.12s after the last supported final-line
+partial; original276.12s through EOF is explicitly omitted. The eight-bar
+intro bed is reused for the outro; both sweeps remain within the required
+half bars. Source-body and whole-render uniform-gain comparisons passed,
+and saved WAV/MP3 true peaks measured-3.1dBFS. The outro momentary-3.3LU
+advisory still fails the older absolute3LU threshold. Quiet vocal-stem
+measurements near the cut are not proof of the complete phrase ending.
+No human audition, professional-review parity or full30-track acceptance
+is claimed.
+
+This successor parameterizes the existing saved-stem and public transcription
+path for orders3,11,13,16,25,30, with automatic language detection and each
+recording's own hash/clock. Two Ubicloud groups run three full-song analyses
+serially, each under its own600-second3072MiB guard. Published labelled
+references are hashed descriptors, including partial phrase evidence; no
+external lyric plaintext or catalogue timestamps are committed. Models and
+the existing private native archive are reused, with zero provider separation
+requests. Missing or ambiguous alignment remains explicit. All generic
+controls and actual next-six outcomes are pending this exact-source cloud run.
+
+
+## 16 October: complete reference denominator and remaining full-song ASR
+
+All30 source-reference profiles are now preserved with exact original pins.
+Twenty-seven have published labels;21 include at least three Chorus groups.
+Seven songs have main labelled vocal material before Verse1, so Verse1-only
+entry is not a general policy. Published Intro headers remain candidates,
+not proof of speech or permission to discard them. Orders7/8 have primary
+lyrics without section headers;10 has trusted matching track metadata but
+no accessible trusted labelled breakdown. Their index entries explicitly
+request ASR-only, retaining the reference limitation rather than inventing
+labels. Six labelled sources lack a third Chorus header. Editions and source
+label inconsistencies stay recorded and require matching actual audio words.
+
+The unchanged generic adapter now has a separate four-job Ubicloud matrix
+for the remaining23 recordings. Each order still receives its own guarded
+full-song transcription and explicit case result. This complements the
+six-case run and the existing source-bound7Days evidence; it does not turn
+reference coverage into successful ASR, accepted entry/outro boundaries or
+30 successful renders. Those actual outcomes remain pending.
+
+
+## 16 October: per-recording official metric hypotheses and main-section entry
+
+The per-track producer reuses the unchanged trained small0 model and official
+minimal/DBN comparison on each genuine normalized original. Four Ubicloud
+groups cover the other29 recordings exactly once;7Days already has this
+source-bound evidence. Original/native/common clocks, normalization reports,
+model identity and raw logits remain separate and preserved. Common PCM
+scratch is cleaned per case; no separation-provider request is made.
+
+The explicit main-section entryV2 selects the earliest actual matched main
+section before grid/donor fitting, including Chorus or PreChorus openings.
+It refuses ties, conflicting order and unresolved preceding main material
+rather than silently selecting a later easier passage. The existing Verse1
+policy and its seven controls are preserved. Five additional entry controls,
+four generic-metric controls and the actual29 metric analyses await guarded
+cloud execution. Decoder constraints do not certify meter or beat phase;
+this source update does not itself establish any additional successful render.
+
+
+## 16 October: actual six-track alignment failure and bounded context recovery
+
+The six-track actual run38841561722 completed all six full-song ASR analyses
+and230 software executions covering115 distinct tests. Independent replay
+verified15268 lexical hits and source/native/common/worker bindings. Only
+order16 had its first reference main section selected; only25 had Chorus3
+selected. None had both. These results do not authorize generic rendering.
+
+The earliest30-second ASR windows contain unrelated subtitle/subscription
+text or repetitive non-lexical output on several cases. The source labels
+alone cannot supply words that were not correctly decoded. This successor
+therefore rescans bounded shifted audio contexts, following the successful
+7Days recovery route, while preserving the original full ASR unchanged.
+Context offsets are analysis probes, never song cue points. Exact FLOAT
+clip hashes/PCM roundtrips, original offsets and genuine public gated model
+calls remain linked. Auto-language is preserved rather than forcing English.
+Separate full and clip reports feed the existing labelled matcher; no lyric
+prompt, catalogue timestamps, invented words or cue activation is introduced.
+The workflow reproduces the five unresolved original main entries before
+recovery and then requires actual resolved first-main evidence. Fresh cloud
+controls, context results and that final gate are pending this source change.
+
+
+## 16 October: correct saved ASR result discovery before recovery
+
+The first context-recovery run38844630351 was cancelled while admitting the
+native archive, before rescan inference. Independent inspection found that
+the saved public transcription identity names a pipeline JSON result, while
+the helper searched only worker files named lyrics.json. These are distinct
+files and hashes; the restricted filename search would refuse every case.
+
+This repair searches JSON candidates beneath the owned transcription tree
+and requires exactly one file with the recorded public result identity.
+It does not substitute the worker report, trust historical absolute paths,
+change ASR gates or weaken source binding. A regression uses the actual
+pipeline-versus-worker layout and checks missing/ambiguous matches. Fresh
+guarded controls and the same six actual recovery cases remain required.
+
+
+## 16 October: explicit reference word boundaries connected to actual rendering
+
+The29 retained original ASR results currently have zero cases with both the
+required first-main and third-chorus selection. The held whole-batch renderer
+is not published as a known-failing product run. One concrete cause on25 is
+an entire source line split into a different number of ASR words, while all
+joined canonical characters and three later full lines match exactly.
+
+This successor accepts an explicitly researched whole-line word-boundary
+alias, preserving the actual first-word interval and raw source identities.
+It changes no letters, invents no missing opening, and requires later ordered
+canonical full-line support. The original reference remains byte unchanged;
+the new descriptor is a separate, explicitly admitted version. A metadata
+replay must reproduce the old unresolved result and demonstrate the supported
+new source-first main selection before any audio archive is downloaded.
+
+The same workflow then runs the generic renderer directly with this new
+alignment/reference, the retained official metric and seven-role normalized
+source identities. It attempts an exact eight-bar intro and third-chorus outro
+under the existing guard and construction checks. Only a successful guarded
+render uploads audio. No new ASR, separation request or model installation
+is needed for this run. Fresh cloud controls, actual output and independent
+integration review remain pending; no musical or merge acceptance is granted.
+
+
+## 16 October: targeted first-entry recovery for four chorus-ready recordings
+
+The retained full-song reports for04,05,26 and29 each select a third-chorus
+candidate but leave the first main section unresolved. This bounded workflow
+therefore reuses those exact official metadata artifacts and the corrected
+context-rescan helper. It reproduces both the missing first-main evidence
+and retained selected third chorus before any recovery, then requires both
+afterwards. It does not rerun every full-song transcript or request new stems.
+
+Two Ubicloud4 jobs process04/05 and26/29 with the unchanged maximum of five
+shifted contexts per unresolved recording, genuine public vocal gating,
+auto-language requests, source/native offsets and original execution guards.
+All original source/descriptor identities remain explicit. Recovered lyric
+evidence must still reach a guarded actual render before a prepared-song
+capability can be reported. Fresh outcomes remain pending publication.
+
+
+## 16 October: align the cut proposer and consumer on the selected chorus window
+
+The actual case25 workflow38845858794 passed57 controls and the source-bound
+old/new lyric replay. Independent shifted contexts locate the same opening
+within40ms. Its actual render refused before export: the proposer searched
+past the selected Chorus3 upper bound and chose a repeated final line ending
+249.44s, while the consumer correctly considered the selected window ending
+142.94s and found its latest matched word at124.44s. No audio was published.
+
+The proposer now intersects the selected section's supplied neighbor bound,
+the next selected section and the source end. Two new controls preserve the
+old controls while rejecting late repeated-line leakage and malformed bounds.
+Before new audio admission, a real saved-metadata replay runs the published
+baseline proposer and unchanged renderer validator, reproduces the refusal,
+then requires the corrected proposal to pass that same consumer. Actual audio
+construction still runs afterwards; no clocks, master levels or source-word
+evidence are relaxed. Fresh guarded output and independent review are pending.
+
+
+## 16 October: recovered source-reference openings and actual consumer checks
+
+Case25 cut-window workflow38847482405 completed its controls, old/new actual
+consumer check and real render, publishing audio. Independent export auditing
+is retained separately; this does not qualify universal musical judgment.
+
+The next two actual recordings have specific retained-word evidence:26 has
+an exact source-first three-token prefix and several later canonical full
+lines, while29 has an exact full-line compound split into two ASR tokens.
+Separately versioned descriptors preserve their original lyric references.
+The optional prefix requires a unique reference owner and at least two later
+ordered canonical full lines; a repeated closing phrase cannot become an
+opening. No missing first word or approximate spelling is manufactured.
+
+Case29 is excluded from the production render matrix: its13.40-second title
+call ends at14.58, with no accepted words until33.18 and independently retained
+low vocal-stem energy between17 and33 seconds. The alias remains research-only;
+later lyrics cannot qualify this isolated tag as the sustained main entry.
+
+The metadata replay joins the unchanged full transcript and separately retained
+context reports to their real source clocks, reproduces each unresolved old
+alignment, then requires a supported first main entry and unchanged selected
+third-chorus time before native audio admission. A Ubicloud job then calls
+the actual generic renderer with the corrected selected-window cut proposer.
+The actual metadata entry/outro consumers must accept the proposed bindings
+before the large native archive is downloaded. The checker preserves case25's
+explicit old-failure baseline and admits no-baseline validation for26 without
+inventing an expected failure. Case25 is also rerun on this same new
+matcher/source head as a regression.
+No new models, transcription or stem requests are needed. Fresh integrated
+outcomes remain pending; these source changes grant no musical or merge pass.
+
+
+## 16 October: preserve a sung word across a bar boundary
+
+Actual recovered-reference run38849200928 passed63 controls and reconstructed
+the observed Enter Sandman first verse, preserving the selected third chorus.
+The real metadata consumer then refused the first-word interval70.46-71.38
+because the containing saved DBN bar ends70.82. No native audio was downloaded
+and no render was attempted. This was an editor constraint failure, not a
+failed lyric crossmatch. The actual four-bar span68.88-76.60 is regular.
+
+The main-entry editor now checks that the observed word START belongs to its
+selected bar and retains the full observed word interval, including a sustained
+word ending beyond that bar. It does not move the onset, trim the word, skip
+to a later bar, change source clocks or relax local-grid qualification. The
+legacy verse-only policy keeps its existing behavior. Fresh guarded controls,
+actual binding validation and the real render on this exact head are pending.
+No professional listening, section-truth or merge clearance is implied.
+
+The opening-context planner now covers a previously untested literal0-15-second
+prefix. Orders04 and05 run only that new context; old shifted clips are not
+transcribed again. The original full transcript remains unchanged and separate.
+The real vocal gate remains mandatory. A genuinely unattempted gated-out clip
+may report no runtime compute type because Whisper was not loaded, while all
+requested configuration fields must still match. The two jobs require a
+resolved main entry and retained third chorus before actual rendering; any
+remaining uncertainty is a failure, not a manufactured vocal cue.
+
+
+## 16 October: correct an aliased test list before actual audio processing
+
+Run38850318683 at ae4af54 passed65 controls and failed one new irregular-grid
+regression. Its fixture shared the downbeat-seconds and beat-index list, so
+the test's4.5-second edit also changed an integer index to a float and caused
+an earlier refusal. The test now copies the index list before changing times.
+Runtime source and all previous controls remain unchanged; the negative still
+requires the real irregular containing grid to refuse instead of moving later.
+The dependent04/05 jobs were cancelled before media/model acquisition rather
+than proceed with that known shared-suite failure. Fresh exact-head tests,
+entry replay, actual audio processing and independent auditing remain required.
+No musical or merge acceptance follows from this source-only fixture repair.
+
+
+## 16 October: use one selected chorus context in proposer and actual consumer
+
+The corrected word-containment controls all passed66 tests on run38850774285,
+and actual lyric replay completed. The real entry consumer accepted the word
+crossing. Outro validation then exposed a separate disagreement: the proposer
+stopped at the next selected Chorus4 opening248.44, while the consumer scanned
+to the broader unique-neighbor upper331.581 and incorrectly included later
+repeated words. The consumer now validates and uses the same selected context
+window; no timestamp, grid or lyric proof is replaced. The proposed248.52 cut
+is80ms after the next section's estimated opening and remains a physical
+pickup/boundary risk to inspect in actual audio measurements, not a musical
+pass from lexical metadata alone. Fresh real rendering is required.
+
+Separately, a bounded read-only diagnostic compares the two already saved
+NUEVAYoL grid hypotheses against original/drum PCM from29-42.5 seconds. All
+events must be exact saved decoder indices. It measures multiple frequency
+bands, neighboring-offset controls and16-bin repeated bar profiles without
+requiring a kick on every quarter. The full raw arrays and rejected extras
+remain visible. It makes no phase selection and changes no editing grid.
+No new model, ASR, stem request or external audio destination is introduced.
+Fresh cloud controls, actual waveform measurements and independent auditing
+are pending; musical acceptance and merge clearance remain false.
+
+
+## 16 October: verify one recording without downloading the whole corpus archive
+
+Each current one-song job downloads the1,788,794,083-byte native archive.
+The selected-content route obtains only the chosen recording's seven original
+MP3s, raw stem manifest and every original provider ledger. It binds all seven
+content identities to independently retained normalization metadata, and the
+manifest/ledger identities to the retained recovery report before unchanged
+restore_saved_stems performs its own verification. Case29 has59,245,942bytes
+of selected MP3 content. Source and caller pins identify both metadata files.
+
+The new route verifies official artifact producer metadata, stable credential-
+free storage ranges, central-directory/path bounds, selected headers, CRCs,
+sizes and independent SHA256s. It explicitly does not claim to compute the
+whole archive SHA256 or check every archive member's CRC. The old full-download
+route remains available. The exact selected-content receipt is a separate
+schema. Actual selected transfer, genuine restoration and the unchanged
+windowed source/drum probe must pass on Ubicloud; source controls alone do not
+establish that behavior or musical quality. Fresh runtime outcomes pending.
+
+
+## 16 October: bounded acoustic alignment against known opening lyrics
+
+The labelled-reference method requires actual-recording timestamps. Case05's
+isolated vocal is already loud during the missing opening lines, but its retained
+PANN classifier scores prevented the existing head ASR attempt. Increasing gain
+does not resolve that classification decision. This separate diagnostic compares
+the first three known reference lines with a single 13.52-second vocal crop using
+one pinned English speech CTC model. It does not alter the existing voice gate or
+mislabel guided alignment as unprompted recognition.
+
+The exact private input remains outside Git in an existing private draft-release
+asset. Cloud admission checks its fixed size, digest, repository privacy and draft
+identity before restoring the selected existing stems and rechecking all seven
+normalized PCM identities. The model has a fixed upstream revision, five exact
+asset hashes and safetensors-only loading. No audio is sent to a new service.
+
+Six acoustic controls, four selected-transport controls and two connected driver
+controls precede model acquisition and the real pilot. Correct and three fixed
+wrong-text hypotheses share one inference array. Per-word emission spans,
+character scores, greedy agreement and the retained third-line ASR extent are
+reported without copying lyric text into the report. A forced path alone cannot
+verify sung text, timing truth, singing accuracy or a usable cue. The declared
+score margin remains an uncalibrated diagnostic heuristic, and all production cue,
+renderer, musical acceptance and professional-review activation flags remain false.
+
+The immediately preceding selected-native test passed on Ubicloud: nine controls,
+24 selected members, all seven reconstructed PCM identities and the unchanged real
+waveform probe. Its probe JSON was byte-identical to the earlier whole-archive
+run while transporting 55,188,435 bytes. It verified selected members only and
+did not compute the full native archive hash or check its untransferred members.
+Fresh installation, controls and actual acoustic-pilot results remain pending.
+
+
+## 16 October: choose the loop jointly with the actual outro handoff
+
+The case26 attempt passed69 controls, lyric replay and actual edit-point
+validation, then failed before assembling an output. The selected loop's median
+bar and the source final bar differed by3.0612%, outside the unchanged3% guard.
+Donor selection now filters candidates against the already-bound final-bar
+geometry before preserving its existing eight-bar/four-bar priority and score.
+The geometry tolerance is unchanged.
+
+The planned downbeat also occurs80ms after the next selected chorus's estimated
+vocal onset. The isolated vocal is active around that cut. An explicit opt-in
+release therefore searches only the original final half-bar, after the selected
+chorus's complete last matched word plus100ms and before that next onset. It
+requires at least150ms of measured quiet vocal cells under the existing activity
+threshold before placing a20ms cosine release. If support is absent, it refuses
+that edit. The original body remains untouched before the recorded bounded vocal
+edit; saved instrumental content, the same eight-bar bed and uniform gain remain.
+
+Default vocal unity remains unchanged. The report retains measured quiet-cell
+evidence, protected words, original/edited ranges and next-onset uncertainty.
+Stem subtraction and inferred word tails are not certified musical truth or
+professional listening. The actual workflow repeats all connected controls,
+saved lyric replay, independent source/stem restoration and fresh render checks
+on Ubicloud using only the selected native members. Fresh source and actual
+render verification are required before any candidate or merge clearance.
+
+
+The first acoustic pilot38854044333 passed12 controls and all input admissions,
+then refused checkpoint installation before music inference. Its initial report
+did not retain enough detail to attribute the refusal. Fixed-URL public HEAD
+metadata subsequently exposed a redirect to us.aws.cdn.hf.co with the exact
+377,607,901-byte content length; that host was missing from the closed allowlist.
+The successor admits that exact additional public host, retains all asset hashes,
+and records safe asset/stage/status diagnostics. It verifies CPU loading and a
+synthetic finite inference immediately after installation, before admitting
+private lyrics or native audio. A shared publication runs this dependency repair
+and the bounded outro correction as separate actual cloud jobs; neither changes
+production cue activation or declares professional listening acceptance.
+
+
+The four independently retained predecessor outcome summaries are committed in
+evidence/playlist24/20261016/ with their original byte hashes, including failed
+attempts. They preserve the actual run/head, scoped checks and limits in the
+GitHub source history rather than relying on a laptop-only report or the Actions
+artifact retention period. They contain no media, model, credential or lyric text.
+
+
+## 16 October: current rendered transition and recovered full-song candidates
+
+At head482a5af1, source CI38855417673 passed Linux and Windows. Actual
+Enter Sandman run38855413620 passed76 controls and produced verified WAV/MP3
+files. Its declared20ms vocal release occupies248.38-248.40 source seconds,
+after the protected selected-chorus words and before the next estimated pickup.
+The source-prefix/body edit ranges are explicit; the edited tail does not claim
+the former unedited-vocals-through-cut invariant. Both exports measure-3.1dBTP
+under one uniform-6.1dB gain. Independent review is retained in
+evidence/playlist24/20261016/outro-physical-38855413620-actual-review.json.
+This is technical construction evidence, not listening or section-end truth.
+
+The same-head acoustic pilot38855413655 passed13 controls, the exact-model
+loader smoke and the actual shared-emission target/three-decoy comparison.
+The target margin is3.848035. Activation still refuses because two one-character
+words have only20ms nonblank spans. Guided CTC spikes are not reliable word
+duration labels. The old conflicting15.0s line onset is the left edge of a
+shifted15-45s ASR crop with a low-scoring first word, not independent evidence
+of a full-recording clock error. The original refusal is retained unchanged.
+
+An audit of historical run38826009227 found16 existing full-song engineering
+exports and14 refused cases, not zero files. Their uploaded-original identities
+join the current source pins. All16 have successful original render/cleanup
+guards, eight-bar construction, reference and saved-vocal EOF records, one
+constant gain and peak reports. Only02/07/09/19 pass both old M/S advisories.
+These historical files are not fresh-head, after-third-chorus or musical
+acceptance. The exact30-row inventory and current official audio-artifact
+availability snapshot are retained alongside the two actual reviews.
+
+The next narrow workflow replays existing case05's supported full-song profile:
+saved BeatThis intro and ending clocks, measured vocal activity, genuine pickup,
+reference_engineering review, terminal_endpoint tail and local_observed grids.
+No model, ASR, separator, renderer or cue-policy code is added. This separately
+authorized full-song mode does not satisfy the after-third-chorus default.
+The historical cue9.20s preserves original8.60-9.20s pickup beneath intro bar8;
+moving it merely to contain an acoustic word peak would change that arrangement.
+Fresh controls, source/PCM readback, rendering and independent actual review
+on the successor head remain pending. No merge or professional acceptance.
+
+
+## 16 October: repair a historical compatibility-test fixture
+
+Current-source pickup replay38858161847 at49835b90 passed97 of98 unique
+controls, with no errors or skips. It stopped before metadata/native admission
+or any audio render. Its historical renderer-compatibility positive fixture
+incorrectly copied the current54225-byte renderer into a contract that pins
+the earlier41810-byte editing renderer. The unchanged compatibility helper
+correctly refused that identity; the source review had missed this fixture
+epoch assumption. The always-run finish refusal was an expected cascade.
+
+The correction supplies the exact pinned historical editing source as a
+nonexecuted text fixture for that historical-contract test. The production
+compatibility record and helper stay unchanged, as do the other seven controls
+and the existing rejection assertions. The test also requires rejection of
+the actual current renderer under that old contract. No renderer, cue, endpoint,
+mastering or audio guard is changed; the same98-control caller reruns the
+existing case05 arrangement with fresh source authority. The original failed
+actual receipt is preserved in evidence/playlist24/20261016. Fresh controls,
+real output, independent review and exact-head source CI remain required.
+
+
+## 16 October: reproduced source pickup; recover a refused ending clock
+
+At749ddfe0, CI38858855273 passed Linux and Windows. Actual case05 replay
+38858849757 passed98 unique controls and all six original guarded phases.
+Fresh selected inputs and all seven normalized file identities match retained
+evidence. The17.78s eight-bar intro retains the0.60s pickup beneath bar8 with
+cue9.20s; donor, counted construction and terminal selection match the old
+candidate. Original post-cue body and saved vocals through EOF pass reference
+and PCM checks. Final uniform gain is-8.9dB and both exports are-3.2dBTP.
+The master tried-8.8 then-8.9 as separate constant-gain encoding attempts, not
+cascaded section gains. MP3 bytes match the historical export. WAV container
+bytes differ but whole gained/source PCM hashes match. No local media fetched.
+
+The intro M/S checks pass(+1.7/+0.6LU); the outro remains failed(-2.8/-7.3LU).
+This file is a reproducible engineering reference, not complete preparation or
+listening acceptance. The new receipt preserves that distinction and all guard,
+source, cleanup and export identities. docs/PLAYLIST24-STATUS.md gives the
+fixed-cohort file counts without promoting generated files to accepted tracks.
+
+Case01's retained refusal has a specific clock defect. Its small0 outro ends
+with irregular four-interval beat spacings1/3/4/4 and bar widths that do not
+fit the donor under the existing3% rule. The already retained final0 rhythm
+on the same source has four4-beat intervals of124362frames each. A new thin
+workflow tries that unchanged observed report as both explicit stage clocks,
+preserving the old refusal and small0 report. No new model, projected event,
+algorithm or relaxed tolerance is used. The runner must freshly select the
+cue/donor/ending and pass original-body/full-EOF/reference/peak/gain/readback
+checks. No predicted cut timestamp is supplied to the renderer. Fresh actual
+results and successor source CI remain pending; no musical or merge clearance.
+
+
+## 16 October: measured waveform inspection, not music-understanding parity
+
+The exact edb5fd47 source checkpoint passed Linux/Windows CI38860405705.
+Actual case01 run38860401035 passed98 controls and six complete original
+guards. Its unchanged current renderer made an eight-bar22.60s intro, with
+14.65s activity onset,16.76s counted cue and2.11s pickup underbar8. The final
+uniform gain is+6.4dB; WAV/MP3 peaks are-3.2dBTP. Intro loudness advisories
+remain failed(-3.0/-3.9LU); outro passes(+1.1/-3.0LU). Engineering exports
+now exist for20 distinct cohort orders across source epochs, not20 accepted
+tracks or a current all30 success. The independent receipt is retained.
+
+The waveform audit confirms that canonical src/tests did not change between
+482,749 and edb. Canonical HTML has a coarse full-band overview; old custom
+Right Now had finer25ms detail and zoom. Neither establishes the required
+frequency/stem/spectrogram viewer or Rekordbox superiority. Joined analysis
+remains partial; reliable key, structure and universal ingest are unfinished.
+
+This change adds a reusable experimental diagnostic export from saved final
+PCM and source-aligned stems. It binds source/output clocks separately,
+measures multiresolution extrema/energy/frequency detail and a spectrogram,
+and presents estimated markers with their limits. It performs no new model
+inference or audio editing. A bounded cloud workflow reuses the exact saved
+case05 audio from749 rather than rendering again; audio bytes must remain
+unchanged. New controls and an offline browser check precede publication of
+the viewer artifact. Their actual results remain pending at source publication.
+This is not canonical app activation, automatic attachment analysis, manual
+grid editing, musical approval or a comparative accuracy benchmark.
+
+
+## 16 October: actual spectral viewer passed; bounded outro-copy gain trial
+
+At0dde692b, source CI38890420450 passed Linux/Windows. Actual waveform run
+38890415917 passed106 unique controls(98 existing+8 waveform) without skips,
+failures or errors, and all eight original guards completed. Seven fresh common
+roles, original/source identities, the saved body map, source/asset readbacks
+and resource records matched. Saved WAV,MP3 and renderer RESULT were exactly
+the prior749 bytes; no new audio edit occurred. Viewer generation took14.42s
+and210.3MiB; offline Chromium took4.09s and815.1MiB. Three screenshots were
+independently viewed: overview, mid-track zoom and source stems/spectrogram.
+Zoom changed4096 to1024frames/bin, audio metadata/seek worked, and no console
+error, external request or horizontal overflow was observed. Seven common
+WAVs were removed; this no-render path created no renderer scratch buffers.
+Targeted joins/transients, keyboard and out-of-map clicks were not exercised.
+This actual diagnostic upgrade does not establish canonical app integration,
+new beat/key/chorus accuracy, hearing expertise or Rekordbox superiority.
+
+The retained case05 outro still fails its M/S advisory(-2.8/-7.3LU). This
+source change introduces an explicit optional gain on a separate generated
+outro-bed copy only. The reference independently reconstructs that copy from
+the original and gain before checking the assembled output. Source body,
+saved vocals, intro bed and FX retain their previous pre-master behavior.
+Default jobs omit the option; one final constant gain and both-format-3dBTP
+checks remain. The0..12dB input bound is an engineering bound, not a standard.
+Only full-EOF/reference mode is supported; labelled-outro combinations refuse.
+
+A bounded five-trial workflow uses the same saved case05 source/stems/profile:
+baseline with no gain option, then+1.5,+3,+4.5,+6dB on the generated bed. It
+must pass the original98 plus11 gain and3 driver controls before admission.
+Each actual trial retains its own original guard, body/sample/reference/peak
+checks, all outcomes and cleanup. It records M/S advisories and final uniform
+master change against baseline, including any attenuation of the song body.
+No automatic winner or general production policy is selected. Fresh112-control
+and actual trial results remain pending; no musical or merge clearance follows
+from source review. The default after-third-chorus requirement is not closed.
+
+
+## 16 October: preserve a red gain-pilot gate; repair only its test fixture
+
+Run38892525327 at125d7dd failed before any media admission or audio trial.
+Of112 unique controls,111 passed: all98 existing controls, all11 gain-component
+controls and two driver controls. One driver negative test tried to replace its
+own synthetic RESULT through R.save_json, whose exclusive-create contract
+correctly raised FileExistsError before the negative verifier was exercised.
+The final missing-preflight error is a cleanup-step cascade, not a render result.
+The failed guards retain exact launch hashes/limits and raw streams; absent
+success-only final/stream fields are not assumed. Source-only peers missed this
+test-lifecycle defect; their earlier acceptance is not runtime acceptance.
+
+The successor changes one fixture-writing line to an explicit overwrite of that
+owned pytest temporary RESULT. Production exclusive writes, runtime renderer,
+reference, driver, all four negative predicates and112-case gate remain intact.
+The workflow only advances its reviewed parent and manifest. A fresh112-case
+cloud run and five actual trial outcomes remain required. Nothing is merged,
+and no DSP/gain/level result is claimed from this failed pre-media attempt.
+
+
+## 16 October: actual generated-outro gain comparison and case04 clock recovery
+
+Exact28595e8 source CI38893457620 passed on Linux and Windows. Actual gain
+run38893452323 passed112 unique controls and all ten complete guards, including
+five public-renderer trials. All five retain protected body/vocals through EOF,
+independent generated-bed scaling reference, one final uniform master and
+WAV/MP3 below the -3dBTP ceiling. Baseline MP3 bytes and saved FLOAT32 PCM match
+the earlier749 candidate. The WAV container differs; its cause was not measured.
+
+Outro momentary/short-term deltas for baseline,+1.5,+3,+4.5,+6dB generated-bed
+gain are respectively -2.8/-7.3,-2.5/-6.2,-2.1/-4.9,-1.7/-3.7,-1.3/-2.5LU.
+Only+6 passes the historical advisory, but it requires4.5dB additional uniform
+attenuation of the whole track, leaving the generated bed only1.5dB louder in
+absolute terms. No gain is selected automatically and no taste approval follows.
+All five remain separate candidates; this exposes a real headroom tradeoff.
+
+The next thin replay tries case04's already saved final0 clock, whose measured
+last complete bar leaves15.955873s in a16s bed. The earlier small0 clock leaves
+17.955873s and remains a refusal. No tolerance, new model, inferred cue or audio
+algorithm is introduced. R must freshly determine and verify the real edit.
+The nine-control diagnostic viewer gains support for R's genuine short-opening
+branch, retaining exact source-body-to-output PCM comparison and refusing
+spoofed method/geometry/proof. Combined121 controls precede any media admission.
+Actual case04 results and this successor's exact source CI remain pending.
+The new waveform is an export diagnostic, not canonical attachment analysis,
+improved beat/chorus truth, expert listening or Rekordbox parity. No merge.
+
+
+## 16 October: complete case04 engineering audit; preserve utility fixture failure
+
+Atd69b09a3 source CI38895378922 passed Linux/Windows. Actual04 run38895359981
+passed121 controls and all seven original guards. Fresh source/native/common
+inputs, independent reference, full saved vocal EOF, source-body PCM mapping,
+uniform+0.1dB master and both -3.2dBTP exports were independently verified.
+The16s intro uses a genuine0.88s short opening with zero measured vocal pickup.
+Intro M/S advisory FAILS(-11.4/-3.8LU); outro advisory passes(-0.3/+1.3).
+Twenty-one unique orders now have recorded engineering exports across epochs,
+not21 accepted tracks. Remaining without export:03,11,13,16,22,27,28,29,30.
+Full-EOF mode still does not prove the default after-third-chorus behavior.
+
+The separate source-recovery utility run38896817291 passed14/15 controls on
+each platform. The last synthetic destination was a working repository with
+published checked out; fetching the preserved base branch into itself failed
+with Git128. Archive/extraction/bundle construction had already succeeded.
+Correct only this fixture to a bare destination. Preserve all15 controls and
+exact five-ref assertions. Producer and consumer code remain unchanged. Keep
+the failed receipt, and retain complete guard metadata in the next workflow
+artifact. Fresh two-platform controls and actual source recovery are required.
+Source preservation does not qualify the application or grant merge clearance.
+
+
+## 16 October: automatically adapt the final intro bar to a quiet song opening
+
+The actual case04 failure is a local drop into the original first bar, not a
+quiet generated bed. Saved momentary level changes-18.8 to-30.2LUFS and
+short-term-15.4 to-19.2LUFS at the16s join. The intro and16s source passage
+both measured-15.3LUFS, so passage averaging missed the quiet0.88..2.88s source
+bar. The short-opening branch used a hardcoded50ms exit; increasing all intro
+gain would worsen the observed drop. Preserve the baseline and its failed M/S.
+
+Eligible short openings now automatically use the existing production measured
+prefix routine, which tries at most nine actual final-bar fade/lift candidates.
+There is no new job field, reference gain change or50ms fallback. The first
+seven bars, counted length, original source pickup and post-cue body remain on
+their existing clocks. No source-body EQ, compression, resampling or extra kick
+is added. The long-preroll branch and existing outro behavior are unchanged.
+The routine can refuse when no bounded candidate passes. Fresh saved WAV intro
+M/S must pass the unchanged3LU numeric policy even in reference-engineering mode.
+
+The actual workflow independently meters both final WAV and MP3, retaining
+their identities and full measurement reports. It still proves original body,
+full vocal EOF, independent reference, eight-bar construction, one final
+uniform master, both true-peak ceilings and cleanup. All121 existing controls
+plus10 focused short-opening controls must pass before media admission.
+One control uses real FFmpeg on an old50ms synthetic failure and the measured
+replacement; others exercise the public renderer and fail-closed boundaries.
+Fresh131 controls, actual04 correction and a different genuine short-opening
+track remain pending. This is an engineering continuity correction, not a
+professional listening verdict, universal-track guarantee or merge clearance.
+
+
+## Short-opening control failure and bounded diagnostic correction
+
+Run38900598547 collected131 controls:130passed,1failed, no errors or skips.
+The real-meter synthetic positive admitted none of the nine existing bounded
+fade/lift choices. The old50ms failure assertion passed; native media admission
+and the real case04 render never ran. This is not a corrected song or a new
+audio-quality observation. The original unsupported synthetic opening remains
+as a fail-closed negative with unchanged-input checks. A separate analytic
+rising opening tests a supported seam, still requiring the old50ms to fail,
+fresh unchanged3LU M/S measurements to pass, and exact saved body identity.
+Production renderer, meter, thresholds and all121 prior controls are unchanged.
+
+The guarded real render now retains each unchanged meter call as numeric
+diagnostic observations, including on refusal, without changing its verdict.
+Fresh131 controls, real case04 WAV/MP3 continuity and a second genuine short
+opening remain required. Professional listening and merge clearance remain open.
+
+
+## A second natural short-opening transfer under the same automatic renderer
+
+Case04 run38902507053 completed the131-control gate, real render, independent
+saved WAV/MP3 intro continuity checks, original-body/EOF/reference/master/peak
+checks, waveform export and owned-PCM cleanup. Exact-head source CI38902521405
+and the independent actual receipt are required before this transfer is prepared.
+The actual receipt retains measured fade observations and the original failed
+baseline; no expert-listening or all-track acceptance is inferred.
+
+Case14, Sapes comme jamais(feat.Niska), is another genuine short opening:
+the estimated source cue is0.24s, shorter than its1.98s final intro bar. Its
+historical intro M/S was-6/-3.6LU; its outro was-5.2/-1.5LU. This transfer uses
+its own original, N7 identities and existing small0 clocks, not case04 clock
+geometry. The production renderer,131 controls, measured-prefix policy and
+both-format intro checks are unchanged. The old outro failure remains an
+explicit advisory; this experiment does not certify a finished accepted track.
+Fresh case14 execution, numeric results and independent review remain pending.
+
+
+## Bounded measured fade refinement for genuine short openings
+
+Case14 run38903981571 passed131 controls and original/stem admission, then
+refused all nine prefix choices. At0dB lift, a1.98s fade measured M/S+4/-2.2LU;
+0.495s measured-4.5/-3.5LU. The old candidate set skips that interior range.
+Opposite signs identify trial durations, not a passing audio result.
+
+The canonical measured-prefix helper now has a strict boolean opt-in, false
+by default. The original nine choices retain their order. Eligible short
+openings opt in to at most five additional unlifted integer-frame fades within
+the same real final bar. Every trial uses the original PCM assembly, unchanged
+M/S3LU rule and finite-peak policy; no interpolation establishes a pass. Long
+openings and default helper calls retain their old behavior. Song body, cue,
+bar/beat clocks, source pickup, effects, reference and final master are unchanged.
+
+Only prepare_prefix_with_level_review changes in canonical source; every other
+module AST node and the canonical tests tree must remain unchanged. Both affected
+runtime-source pins are explicitly updated. Fresh135 controls, actual14 final
+WAV/MP3 continuity/body/reference/EOF/peak checks and exact-head Linux/Windows
+canonical CI are required. The original refusal and historical outro advisory
+remain visible; there is no professional listening, full30 or merge claim.
+
+Current canonical pYIN/discovery source inventories update only this module's
+identity and the discovery template's literal hash; all other258 rows and
+124/135 memberships remain unchanged. This admits fresh checks, not an old
+qualification. Separate optional/full-selection qualification maps still bind
+their old canonical epoch and are not updated or qualified by this change.
+
+
+## Preserve a measured pickup within the preceding observed four-beat bar
+
+The case16 refusal identified earlier sustained vocal activity inside the bar
+immediately preceding its qualified cue. The local cue path can now preserve
+that original audio as a pickup only when both adjacent anchors, all five beat
+frames and the complete four-beat spacing are proven by the existing grid.
+The qualified cue, thresholds, grid and candidate ranking remain unchanged.
+The original earlier-activity guard must then pass again from the preserved
+onset. Distant activity, missing/malformed phase evidence, three/six-beat spans,
+activity before the previous anchor and a second guard refusal remain refusals.
+The later intro builder must still prove that the pickup fits its actual bar.
+
+Only select_vocal_cue changes in the already refined renderer; the canonical
+helper and every other runner AST node remain unchanged. The twenty new controls
+join the135 existing controls. The real16 replay retains its own source, N7 and
+small0 stage clocks; ending geometry is regular but no old donor/ending/export
+pass is invented. Fresh public-selector readback, original pickup/body/reference,
+full vocal EOF, eight bars, one uniform gain, both peak ceilings, waveform and
+cleanup checks are required. Long-opening WAV/MP3 M/S remain measured advisories.
+This is an estimated-activity preservation rule, not lyrics/word/section truth
+or a professional listening verdict. Fresh155 controls and real16 remain pending.
+
+
+## Fix a producer-schema mismatch in the adjacent pickup predicate
+
+Case16 run38908074914 stopped before media at155 controls:153passed and2failed.
+The new selector compared invented_or_projected_anchors to BooleanFalse, while
+the unchanged real grid producer emits an integer count0. This was a runtime
+schema bug; the positive and second-guard tests correctly exposed the refusal.
+The predicate now requires typeint and value0. BooleanFalse and floating0.0
+are explicitly tested as invalid. All existing source, adjacency, phase, onset
+and repeated earlier-activity guard requirements remain unchanged. The canonical
+grid producer, canonical source/tests, cue/rhythm thresholds, body processing
+and all other renderer functions are unchanged. The earlier source review missed
+the producer-type distinction; retain the failed run rather than recasting it as
+an audio test. No song was rendered in that failure. Fresh160 controls and real
+case16 pickup/body/reference/EOF/peak/cleanup verification remain pending.
+
+
+## Preserve an observed preceding-bar vocal pickup and correct eligible outro levels
+
+Case16 run38909087052 passed160 controls and the actual saved preparation after
+the strict integer-zero grid-count repair. The qualified cue stayed at22.98s;
+the genuine preceding-bar activity began at22.70s and its0.28s pickup was
+preserved. Saved WAV and MP3 intro M/S were-2.0/-1.8LU, outro+0.1/+2.1LU;
+both peaks were-3.2dBTP. Independent source/body/vocal-EOF/reference and owned
+cleanup evidence is retained alongside exact-head source CI38909101991, which
+passed Linux and Windows. This is an engineering candidate, not listening or
+whole-playlist acceptance.
+
+The next change addresses the still-failed case14 outro(-5.2/-1.5LU) without
+changing its verified short-opening fade or the original song body dynamics.
+On eligible full-EOF reference-engineering jobs, actual complete raw output
+measurements select the first passing tested0.5dB outro-copy gain, from0to6dB.
+The original intro must already pass. Each candidate keeps the same source,
+vocal contribution, effects, geometry and independent reference policy. Invalid
+measurements and exhausted candidates refuse; legacy, labelled, explicit-gain
+and unresolved-intro behavior is retained. One final uniform peak master remains.
+The automatic path requires fresh WAV and MP3 checks at both joins. It adds no
+customer timing or gain knob. Fresh cloud controls and real case14 verification
+are required; no source-only proposal is a new audio acceptance.
+
+
+## Localize a native-admission refusal without weakening the admission
+
+Actual run38912761364 passed all180 controls, including the real FFmpeg
+synthetic full-render fixture, and the retained metadata/source-clock preflight.
+The selected-native helper then refused after17 ranges and5,127,211 bytes in
+13.063s. Its owned report erased the specific predicate; no observed evidence
+identifies a network, range, CRC, SHA or input cause. Restoration and actual
+case14 rendering were not reached. The failed receipt is retained, including
+the finish cascade and missing post-failure guard fields. This is no new song
+gain, join or listening result.
+
+The bounded diagnostic changes only the workflow caller. It invokes the same
+public admit_selected function with the same arguments and original guard,
+source pins, selected-member checks and limits. On error it records only the
+exception class and bounded traceback basename/function/line locations, with
+no exception message, URLs, arguments or local values, then refuses. It does
+not suppress the original owned refusal, alter any admission predicate or
+modify the renderer, SOURCE45, tests, canonical code or audio. The same180
+controls and complete actual saved-output gates remain mandatory. The purpose
+is a localized refusal or an independently verified normal result, not a
+presumed transport repair. Fresh cloud execution remains required.
+
+
+## Retain the case14 gain-only refusal and test the unchanged policy on case05
+
+Diagnostic run38914442842 passed180 controls, selected-native admission and
+seven-role restoration. The earlier native refusal did not reproduce, so its
+cause remains unconfirmed. Actual case14 then refused all13 tested outro-copy
+gains: M moved only-5.2to-5.0LU while S moved-1.5to+1.9LU. Every component
+reference passed, and trial0 raw PCM matched the original zero-gain baseline.
+No final master, current export or actual-song pass was produced. The owned
+refusal and complete diagnosis remain retained; exact-head Linux/Windows
+source CI38914446227 passed separately.
+
+Surrounding100ms readings recover rapidly and contain another similar dip.
+They support, but do not prove by listening, a recurring groove dip at the
+specific momentary observation. Increasing uniform generated-bed gain does
+not fix that relative pattern. No gain-range extension, dynamic flattening,
+FX edit, threshold relaxation or new musical approval is introduced.
+
+The same unchanged renderer and180 controls now transfer to case05, whose
+ordinary long-opening zero-gain baseline passed intro M/S+1.7/+0.6LU and
+failed outro-2.8/-7.3LU. An earlier explicit+6dB trial passed its WAV advisory,
+which motivates this test but does not establish automatic selection or MP3
+success. The new job has only inputs/rhythm/outro_rhythm; it injects no gain,
+cue or timing. Both saved formats must independently pass both joins, source
+body/vocal-EOF/reference/one-master/peak/viewer/readback/cleanup gates. Fresh
+execution is required. Case14 remains refused and professional listening,
+full-playlist and after-third-chorus acceptance remain unproven.

@@ -1,0 +1,161 @@
+{
+  "schema": "djai-handover-preservation-independent-actual-review-v1",
+  "decision": "FAILURE_RETAINED_WITH_PARTIAL_COPY_STATE",
+  "reviewed_UTC": "2026-10-16T15:56:54.855426+00:00",
+  "run_id": 38925130994,
+  "head": "1356a30e58e3b522dc6de8259b3ac55dbefca246",
+  "parent": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
+  "attempt": 1,
+  "conclusion": "failure",
+  "source_payload_exact_and_app_trees_unchanged": true,
+  "metadata": {
+    "run_id": 38925130994,
+    "head": "1356a30e58e3b522dc6de8259b3ac55dbefca246",
+    "conclusion": "failure",
+    "artifact_id": 12057392348,
+    "bytes": 2103,
+    "sha256": "7bc24138f2e82b715e5093c9bb9a18bbea674b339324e5bee9f9ff62d40086b3",
+    "members": [
+      {
+        "member": "published-duplicates-readback.json",
+        "bytes": 247,
+        "sha256": "cb77dbf87fd85ef5db27d3aee07b37b765ff8b3365bca8db93c3c56fdfbd3e3a",
+        "CRC32": 1539118807
+      },
+      {
+        "member": "PRESERVATION-FAILED.json",
+        "bytes": 1797,
+        "sha256": "f40182f11cde93cafca2232418572e108035fee0da559981044195b3ebe868fc",
+        "CRC32": 3277676384
+      },
+      {
+        "member": "source-recovery-readback.json",
+        "bytes": 1005,
+        "sha256": "6206c64aa9874f3ddcdc47f43ee405373cc42907ef31aadd3891c0508d0b0326",
+        "CRC32": 2618446606
+      }
+    ],
+    "all_CRC_verified": true,
+    "metadata_only": true,
+    "audio_model_or_source_archive_downloaded_locally": false
+  },
+  "source_recovery": {
+    "asset_id": 647739694,
+    "bytes": 37926369,
+    "sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+    "restore": {
+      "status": "passed_source_recovery_archive_verification",
+      "ZIP_sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+      "ZIP_bytes": 37926369,
+      "logical_files": 5620,
+      "unique_blobs": 4436,
+      "extracted": true,
+      "source_activation": false,
+      "professional_or_musical_acceptance": false
+    },
+    "five_commit_bundle_verify_exit": 0,
+    "advertised_heads": [
+      "ab81e53b4d5d0a040273fe49446f93db7829ea53 refs/heads/aux-cyanite-mp3-ab81",
+      "72b9e84de452d235fbf8708fa5a16f7b75dfcb45 refs/heads/ci-current-successor-72b9",
+      "1e11fa03bf9c4358ec228ae15f5937d7734a4634 refs/heads/intro-final-peak-current-1e11",
+      "3e0e1134d7c6b7791036852eb8518ae56558ecc1 refs/heads/natural-artifact-report-all-four-3e0e",
+      "8d82c20eb59512697a943f10eb73a8405b69b21a refs/heads/opt-in-anchor-8d82"
+    ],
+    "source_activation": false
+  },
+  "published_duplicate_readback": {
+    "files": 19583,
+    "unique_blobs": 5129,
+    "inventory_sha256": "c1ce93ad4d079fca58725d193784342ac4b9111af21036bce194d194f997a1ad",
+    "all_saved_local_SHA256_joined_to_GitHub_clone": true,
+    "git_cat_file_exit": 0,
+    "source_execution": false
+  },
+  "archive_copies": {
+    "requested": 32,
+    "verified": 0,
+    "verified_total_bytes": 0,
+    "all_individual_receipts_equal_final_report": true,
+    "official_release_assets_match_exact_ids_names_bytes_and_available_digests": true,
+    "whole_source_SHA_CRC_upload_and_remote_SHA_readback_verified_in_cloud": false,
+    "local_media_downloaded": false
+  },
+  "destination": {
+    "id": 415087261,
+    "tag": "djai-claude-handover-20261016",
+    "private_repository": true,
+    "draft": true,
+    "official_asset_count": 1,
+    "source_archive_asset_id": 647739694
+  },
+  "portable_map": "VERIFIED-PORTABLE-INPUT-MAP.json",
+  "evidence": [
+    {
+      "path": "OFFICIAL-RUN.json",
+      "bytes": 14430,
+      "sha256": "af093d8cf4cf9c2f40d2af5e688814643b477666517e26404908ce129721338f"
+    },
+    {
+      "path": "OFFICIAL-JOBS.json",
+      "bytes": 3311,
+      "sha256": "031330602297f8a9af08f35b849f5b1c0731ca080a5723a02190b4d4657e9f8b"
+    },
+    {
+      "path": "OFFICIAL-ARTIFACTS.json",
+      "bytes": 796,
+      "sha256": "62fa6328e625eee7b32634941e3e2a8877bc33815068ea7d6a8a98e91c02e8ab"
+    },
+    {
+      "path": "OFFICIAL-DESTINATION-RELEASE.json",
+      "bytes": 4038,
+      "sha256": "031055203bece5fdaf0f63cbc874bfd9cb070300bf83e3e6834b308567127f62"
+    },
+    {
+      "path": "OFFICIAL-DESTINATION-ASSETS.json",
+      "bytes": 1708,
+      "sha256": "a1ef21534a8f6ef1fb424a1e45a66fdc8a73eecf2aed00262794d50f34af0c24"
+    },
+    {
+      "path": "OFFICIAL-REPOSITORY.json",
+      "bytes": 6479,
+      "sha256": "9da577b2ed7b5df31e8b9fb2fdc6ce257b5f9ca6431f2a53e35fd43213fa761b"
+    },
+    {
+      "path": "RETENTION.json",
+      "bytes": 947,
+      "sha256": "b263adfe7d8620bcef43323fab468463e31d011fd56431683b36f9e727ffe0ef"
+    },
+    {
+      "path": "PUBLISHED-SOURCE-IDENTITY.json",
+      "bytes": 25306,
+      "sha256": "2c0679cec308a373e6df8fe2d4fb0ff74ce923eed7cb413afd81e9b2adac02ba"
+    },
+    {
+      "path": "extracted/PRESERVATION-FAILED.json",
+      "bytes": 1797,
+      "sha256": "f40182f11cde93cafca2232418572e108035fee0da559981044195b3ebe868fc"
+    },
+    {
+      "path": "extracted/source-recovery-readback.json",
+      "bytes": 1005,
+      "sha256": "6206c64aa9874f3ddcdc47f43ee405373cc42907ef31aadd3891c0508d0b0326"
+    },
+    {
+      "path": "extracted/published-duplicates-readback.json",
+      "bytes": 247,
+      "sha256": "cb77dbf87fd85ef5db27d3aee07b37b765ff8b3365bca8db93c3c56fdfbd3e3a"
+    },
+    {
+      "path": "VERIFIED-PORTABLE-INPUT-MAP.json",
+      "bytes": 683,
+      "sha256": "0e4bf189bec8eac4f8de9d96962cddec6809b548a2d66ceded6db7b01c519f8f"
+    }
+  ],
+  "individual_receipt_identities": [],
+  "limits": [
+    "Audit reads official cloud metadata and exact reviewed helper execution; audio/model/sourceZIP bytes were not downloaded locally.",
+    "Preservation does not activate runtime fallback or change original producer authority.",
+    "No new engine, all30 rendering, musical/listening approval or merge clearance is claimed.",
+    "No local deletion, cleanup mutation, publication or retry was performed by this auditor."
+  ]
+}

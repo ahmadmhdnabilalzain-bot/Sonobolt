@@ -1,0 +1,359 @@
+# DJAI user requirements and decision ledger
+
+Persistent instructions from the full conversation, including supersessions. Update this record before work affected by a new instruction. Source, tests, exported audio and listening acceptance are different evidence.
+
+## Status rules
+
+**Required** means not yet verified. **Source** means implemented code, not successful real-song behavior. **Scoped verified** needs exact head/run/independent evidence. **Listening accepted** applies only to the delivered version. Keep older decisions with their replacements; never infer100% universal coverage from a finite batch.
+
+## Product and musical understanding
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-001 | Upload ordinary songs + total duration; autonomously return a downloadable DJ mix. Support optional natural-language instructions. | Required; complete customer workflow not yet verified. |
+| DJAI-002 | Live-DJ-style overlapping decks, beat/phrase alignment, complementary EQ, gradual bass exchange and suitable effects. Fade-out/start-next automix is insufficient. | Required; user rejected earlier automix. No expert-DJ parity established. |
+| DJAI-003 | For after-second-chorus mixing, finish the chorus. Incoming intro begins in its final4–8bars; complete transition within4–8bars, never longer. | User explicitly selected final4–8bars. Chorus accuracy/connected mix not yet verified. |
+| DJAI-004 | Never overlap vocals from both songs. Incoming instrumental plays under outgoing vocal; restrain competing melodies/highs. | Required; clean separation is not universal proof of vocal absence. |
+| DJAI-005 | Nearby tempos only:90/92→91 or90/94→92 during overlap, then gradually return incoming song to native BPM. No distant-tempo forced blends. | Required; examples are intent, not a universal numerical allowance. |
+| DJAI-006 | Analyze beats/downbeats/meter, changing tempo, key/harmony, sections/choruses, energy, lyrics, vocals/acapella/instrumentals and instruments. | Partial source capabilities; complete reliable understanding not established. |
+| DJAI-007 | Broad languages, including Arabic; modern Arabic structure matters, with classical/GCC/improvisational exceptions. | Required; vocabulary availability does not establish dialect/style accuracy. |
+| DJAI-008 | Judge autonomously using detailed production/editing/mixing/mastering knowledge; do not rely on routine user correction. | Engineering gates exist; professional perceptual judgment not verified. |
+| DJAI-009 | Research stronger suitable GitHub tools/techniques. Shared links are hints, not mandatory installation. Check licensing and connected results. | Standing instruction; LMMS/Zrythm/openDAW/waveform-playlist were suggestions. |
+| DJAI-010 | Selector/Analyst/Critic feedback may reject harmonic, phrase/vocal and energy clashes. | Required direction; a Camelot/rule pass alone cannot guarantee a perfect transition. |
+
+## Intro and vocal entry
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-011 | Intro is exactly8 musical bars maximum, using actual meter/tempo; not a fixed number of seconds or always32beats. | Development source exists; unsupported grids must not be fabricated. |
+| DJAI-012 | Prefer stable actual8bars; otherwise duplicate suitable4bars twice. Both halves consistent; choose quiet, restrained melody. | Donor/renderer source exists; universal donor quality not verified. |
+| DJAI-013 | Approved bed uses genuine same-track drums + restrained other material; remove vocals and lower competing melody/mids/highs. | Required; MVSEP quality/direction listening accepted, every render still needs checks. |
+| DJAI-014 | Preserve exact same-track kick sound and rhythmic placement. No random replacement or imposed four-on-the-floor. Same-track drums may supply rolls/FX. | User rejected random tone/timing; not yet generally verified. |
+| DJAI-015 | Continuous bar8→9 handoff: no gap, late separate sweep or extra beat/bar. Protect real pickups/opening sweeps/non-counted preambles. | Native/reference source checks exist; phase/listening quality remain separate. |
+| DJAI-016 | Enter first main vocal bar after intro, preserving its pickup; avoid extra instrumental bars. Distinguish sustained singing from tags/effects/spoken preambles. No hard50s cue. | Existing guard can refuse; general first-main-vocal identification not verified. |
+| DJAI-017 | Vocal-stem level, four sustained bars around−15dB, waveform/spectrogram and ASR are evidence hints to combine with structure. | User hypotheses, not universal calibrated thresholds or proof of a verse/chorus. |
+| DJAI-018 | Crossmatch reference words against ASR from the actual uploaded edition. Retain repeated/ambiguous matches and unmatched preambles; never transfer other-edition timestamps. | Required; Whisper source exists. Case17 lyric diagnostic pending; not renderer cue authority. |
+| DJAI-019 | Current engineering design keeps genuine voice/ASR gates and unknown states, without a lyric prompt or fake voice evidence; record full-song/native/original/stem identities. | `lyrics.py`/`lyrics_worker.py` source. Not a user ban on future explicit forced alignment; crossmatching is requested. Actual case17 not yet verified here. |
+| DJAI-020 | Preserve post-intro body by default. Extra kicks/bass/energy remake is case-by-case; do not ruin identity or fill every quiet passage automatically. | Latest instruction supersedes earlier “kicks always.” Explicit requested cuts are separate. |
+| DJAI-021 | Useful coloured waveform, beat/bar grid and vocal/section layers for visual review. | Required; coarse one-band overview (~1800points/45s) is not Rekordbox/Serato/DAW parity. |
+
+## Outro, effects and gain
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-022 | Default outro follows chorus3: sweep in second half of its final bar; next observed downbeat starts exact8-bar instrumental outro using the approved intro bed. | New required mode, replacing earlier default near-song-end/fade placement. Chorus3 end not verified. |
+| DJAI-023 | Ending sweep stays inside outro bar8, second half consistent with clarification. No extra bar, gap or FX extension beyond8bars. | Required; integration not yet verified. |
+| DJAI-024 | After-chorus3 authorizes cutting later body. Preserve original SHA/EOF separately and prove retained body/vocals unchanged through explicit cut E. | New contract required. Keep song_end full-EOF mode distinct; never silently crop and reuse its old proof. |
+| DJAI-025 | Smooth melody fades and suitable sweep/snare/clap/drum roll, fitted to actual bar/BPM timing. Avoid melodic attacks/level jumps; FX cannot mask a failing dry handoff. | Construction gates exist; their pass is not perceptual acceptance. |
+| DJAI-026 | One uniform gain targets−3dB true peak, raising quiet/reducing hot tracks. No overshoot including FX/encoded exports; no requested compression/limiting or dynamics change. | Replaces attenuation-only ceiling. Development saved WAV/MP3 checks exist; equal peaks do not imply equal loudness. |
+
+## Stems, cost, evaluation and future scope
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-027 | Clean vocals, melody and rhythm. Initial five-group request later relaxed: bass/drums/snare may combine; three useful groups acceptable. | Supersession recorded; MVSEP listening accepted. Saved inputs have six genuine stems + source. |
+| DJAI-028 | Preserve snare/clap/hi-hat detail. Earlier30–500Hz suggestion is not a blanket filter for every drum; clean suitable layers according to production practice. | Clarified requirement; no universal hard cutoff. |
+| DJAI-029 | Separation≤US$0.10 per full3–6minute song; estimate4minute average, never a30s sample. | Hard provider budget; verify current route/credits/price. AudioShake rejected as expensive; Music.ai declined. |
+| DJAI-030 | Solve sequentially: clean stems, vocal cue, intro/outro, then mixing. Keep solved vocal integration; deliver music, not endless reviewer scaffolding. | Standing priority; each next task needs affected IDs and concrete acceptance evidence. |
+| DJAI-031 | Test10 per genre using freely available lawful sources; supplied30-song My Playlist #24 is current cohort. Retain every refusal/not-attempted and exact denominator/head. | Required; historical candidates are not one fresh30/30 result. No finite batch proves universal support. |
+| DJAI-032 | Demonstrate≥3 real songs consecutively, after-second-chorus switches with approved intros and smooth overlap. | Required product checkpoint; not verified end-to-end. |
+| DJAI-033 | Future clean versions silence explicit words in vocal stem, preserving accompaniment. Initial scope excludes Arabic. | Future work; reliable recognition/alignment/clean-edition verification incomplete. |
+| DJAI-034 | User accepted later Mamma Mia, corrected El Haraka de and One In A Million deliveries; other revisions were rejected/corrected. | Historical version-specific listening acceptance only; not all variants/genres/current engine. |
+
+## Execution, storage and authority
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-035 | GitHub always source of truth. Actual processing/builds on Ubicloud; GitHub-hosted Windows checks are explicit exception. Avoid OneDrive work storage. | Standing instruction; local source/metadata preparation is not published capability or cloud execution. |
+| DJAI-036 | Merge only exact-head fully green CI/integration, independently verified. No inherited/manufactured green context or automatic merge. | Exact4cf selected38823258381/qualifier38824856624 independently verified; does not qualify later heads or authorize merge. |
+| DJAI-037 | No recordings/stems/credentials in Git. Temporary private transfers do not authorize committing audio; respect destination-specific permissions. | Standing instruction; current lyric diagnostic needs no API key. |
+| DJAI-038 | After verified transfer/preservation, delete useless local copies via safe allowlist; preserve laptop originals/unrelated work and the only verified copy. | Required cleanup when evidence closes; no indiscriminate deletion. |
+| DJAI-039 | Continue authorized work; no routine approval/partial-stop questions. Coordinate parallel agents. Claim background work only with real jobs; stop for real blockers/user stop. | Standing preference; continuous-execution applies; maintain recovery state across compaction. |
+| DJAI-040 | Later approval removes routine Ubicloud spending ceilings/questions. Separation still≤US$0.10/song. Earlier one-hour/US$1 pilots are historical. | Supersession; no authorization for unrelated services, purchases or disclosure. |
+| DJAI-041 | Persist instructions/notes, be candid and correct mistakes. Distinguish source, scoped verification, listening acceptance and readiness. | Ledger created; keep maintained. No invented dates/progress/universal claims. |
+| DJAI-042 | User requested a five-day delivery target and clear capability/progress/remaining-work accounting. | Historical urgency, not an evidence-backed completion promise. Report concrete blockers/outcomes. |
+| DJAI-043 | Automatic lyric-specialist role: identify metadata, research online lyrics/section references, map against actual-edition ASR and save the analysis record for reuse. | Required; current-chat research allowed. OpenRouter model is optional later, not an installed capability or required new account. |
+| DJAI-044 | Waveform target exceeds Rekordbox: zoom/frequency detail, aligned stems, spectrogram, native grid, phrases, lyric mapping and visible uncertainty. | Required; current one-band25ms overview is insufficient. Do not equate a plot with this editing/analysis capability. |
+| DJAI-045 | Consider SuperSimpleDrum as an external rhythm/section reference; verify recording edition and clock before use. | Research hint, not trusted truth or permission to transfer timestamps blindly. No current integration verified. |
+
+## Mandatory analysis at attachment
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-046 | Automatically analyze every attached track before editing: source/edition, BPM, beat/downbeat/bar grid and meter, key estimate, stems, voice/lyrics and structure in one connected track record. Reuse existing analyses; missing or uncertain data must stay explicit and cannot be called complete. | Required. At e8a5265 public engine/automatic analysis and playlist rendering remain disconnected: playlist launch consumes rhythm/stems, not the complete fused map. Existing triad candidates are not reliable key detection. The connected entry pilot now calls the existing original-file analyzer and joins separate stem ASR/provenance; actual run38832708685 passed111controls and measured393beats/133downbeats on the original native clock; two shifted rescans returned45/80estimated words. ReferenceHTTP429 prevented lexical replay. Actual83.333-versus166.667 pulse/bar-unit disagreement remains unresolved; the editor still does not consume the full map. Key estimation and wider launch/editor integration remain required. |
+
+## Labelled lyric references are the primary section source
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-047 | Use credible labelled lyric references, including Genius when accessible, then crossmatch the words against the actual uploaded edition's ASR timestamps. Preserve Intro/Verse/Pre-Chorus/Chorus/Bridge labels and repeated occurrences. Grid and level evidence support alignment or expose conflicts; they do not replace lyric labels with new dB heuristics. | Primary current correction. Reproduced existing actual output:34lexical anchors but no section labels. Actual run38837685549 passed4controls and mapped Verse1/Chorus2/Chorus3, but refused Chorus1: sung121.48s and spoken145.34s opening matches tied. Partial3-5token reference phrases now support later-line order only; they cannot invent an unmatched section opening. Actual repair verification is pending. Shazam provides the labelled7Days reference; no other-edition timestamps are transferred. No renderer activation or musical acceptance from label matching alone. |
+| DJAI-048 | At19:00Dubai/15:00UTC on16October2026, stop engine feature work, prepare the complete Claude handover, preserve source/history/evidence in the private GitHub repository as the source of truth, remove only proven redundant local project files after fresh durable remote verification, preserve originals/credentials/unpublished work/required unbacked models, then STOP. | Operational handover instruction. Engine frozen at6d6b218; final handover records exact archive, cloud, cleanup and independent evidence. Handover does not grant merge clearance, universal track coverage or professional musical acceptance. |
+
+### Current labelled entry integration evidence
+
+DJAI-016/018/043/047: actual38838212826 maps required first verse/three choruses
+with estimated word starts. Disjoint-support correction and explicit source-bound
+Verse1-containing-DBN-bar renderer are now staged for guarded cloud validation.
+No old RMS guard pass is asserted. Full-EOF outro remains separate from required
+after-third-chorus mode (DJAI-022/024). The30-song baseline is unchanged until
+fresh integrated outputs and their refusals are verified.
+
+### Third-chorus cut construction
+
+DJAI-022/023/024: an explicit estimated Chorus3 cut route is staged separately
+from the full-EOF outro. Original file/ranges stay recorded; the exact intro
+bed supplies eight outro bars and both sweeps stay inside their half bars.
+Final-line phrase evidence proposes the saved DBN cut; actual vocal-boundary
+measurements and construction checks remain distinct from section-end truth.
+Fresh integrated cloud verification and broader30-track coverage are pending.
+
+### Labelled-reference matching across actual uploaded recordings
+
+DJAI-047 is now exercised on the actual extended7Days recording. The next
+six-case integration generalizes identity-bound full-song ASR and published
+label matching without a track17/English-only assumption. Reference labels
+and times from the uploaded edition remain distinct. Published labels can
+be missing or inconsistent; the adapter does not manufacture a third chorus
+or call unresolved candidates ready for rendering.
+
+## Claude continuation decisions (3 November 2026)
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-049 | **Lean rebuild.** Consolidate working code on one branch, close stale draft PRs, and use ordinary tests plus CI per PR. Supersedes the frozen-receipt / independent-qualification / exact-head-qualifier process in DJAI-036 and the matching AGENTS.md rules for new work. Still: private repo, no audio/stems/credentials/weights in Git (DJAI-037), no merge with failing tests. | Recorded; user selected "Lean rebuild". |
+| DJAI-050 | **First target: a three-real-song mix** (DJAI-003/004/005/011/026/032): switches in the final 4–8 bars of chorus 2, 8-bar source-stem intros, one lead vocal at a time, bass exchange, nearby tempos meeting at a midpoint. | Source implemented in `src/djai/lean/` (docs/LEAN-PIPELINE.md). First real mix rendered 3 Nov 2026: Say It Right → 3 Daqat → Sapés, 0.0 s measured vocal overlap, handover downbeats within 6 ms, −3.1 dBTP. **Listening acceptance pending.** |
+| DJAI-051 | **Compute: this cloud workspace only.** The Ubicloud account is suspended. Supersedes DJAI-035's Ubicloud-only rule while suspended; GitHub-hosted runners stay acceptable for source CI. | Recorded; user answer "Here only. Ubicloud account is suspended". |
+
+| DJAI-052 | User listened to the first 3-song mix (3 Nov 2026, 20:10): "there is no mixing at all". During the 8 bars where song A's 2nd chorus plays with song B's 8-bar intro, the **bass must move gradually from A to B through the intro bars; by bar 7 all bass comes from B; when the 8-bar intro ends, A must be completely faded out.** B's intro must be clearly audible in the overlap. Refines DJAI-002/003. | Recorded; implementation follows in `src/djai/lean/mix.py`. Previous render (intro −9→−3 dB under the chorus, bass swap bars 3–6, intro bed faded across its last bar, A cut at the downbeat) is rejected. |
+
+| DJAI-053 | Tempo workflow (3 Nov 2026, 20:14). Find the midpoint BPM of the two songs; allowed only when they are at most **10 BPM apart**. Example 130→140: song A slowly speeds up and is **exactly 135 BPM when it reaches its 2nd chorus**; song B already plays at 135 instead of 140; once the transition is fully done, B is brought back **slowly** to 140. Beats stay aligned throughout. Refines DJAI-005 (replaces its "nearby" examples and the earlier 6 % limit / 8-bar ramps). | Recorded; implemented in `mix.plan` (16-bar ramps, hold at midpoint from chorus 2 start through the overlap). |
+
+| DJAI-054 | User (3 Nov 2026, 20:56/21:02): choruses are 8 or 16 bars; for a 16-bar chorus 2 the incoming intro plays under its **second half**, and when those 8 bars are done the outgoing song is gone. After every 8-bar intro the song starts **directly with its vocals** (verse 1, or chorus 1 if it starts with the chorus). Heard a 0.5–2-bar delay/misalignment after the transition. The generated intro is always instrumental, so aligned playback against the outgoing vocal never puts two vocals together. | Recorded. Fixes: exit exactly at chorus end (sustain-extension removed); outgoing plays at full through its last line and fades only within bar 8; second-half vocal onsets treated as pickups (cue moves to next bar, pickup sung over intro bar 8); grids snapped to drum transients. |
+
+| DJAI-055 | Overlap technique (3 Nov 2026, 21:33), "the most important technique to master": instrumental intro of song B played aligned with vocal song A. **Bars 1–4:** A unchanged (bass full); B's fader fully up so its instrumental is clearly heard, with its bass knob at minimum (≈ −12 to −15 dB). **Then** the bass knobs cross gradually like a DJ mixer: B's bass rises toward centre while A's falls; by bar 7 all bass is B's; after bar 8 A is gone. User heard "I don't actually hear the second song" and "the cue point is not happening correct" in v5 → verify the intro files themselves. Supersedes the bars 1–6 bass ramp and the −4.4 dB intro ride of DJAI-052. | Recorded; implementation follows. |
+| DJAI-056 | Later techniques, only after DJAI-055 is mastered: (a) scratch-style transitions — study the technique, its waveform effect and copyright-free effect samples; (b) **energy flow** — besides BPM and key, estimate each song's energy and order/blend so the set builds up gradually instead of dropping from a hyped song to a flat one. | Future; not started. |
+
+| DJAI-057 | (3 Nov 2026, 21:56) The outgoing song's **last bar fades out with an echo**, together with a **small riser effect throughout that last bar**, to smooth the incoming song's entry. And **at any point all songs must be at the same loudness level** ("peaks the same") so no song dominates. | Recorded. Implemented as: beat-synced 1/8-note feedback echo engaged on the outgoing song for overlap bar 8 (tail ≤ 1 beat past the downbeat, high-passed), plus a synthesized noise riser (rising band-pass sweep) across bar 8 cut on the downbeat; per-song channel trims matched on the integrated loudness of the portion actually played (equal *loudness* is what the ear compares; equal sample peaks can still leave one song louder). The mix report measures each song's loudness in the output. |
+
+| DJAI-058 | (3 Nov 2026, 22:09) Risers, sweeps, echoes and any transition effect **end exactly at the bar boundary** of the transition (or major event: intro end, chorus start, outro). They occupy the last half bar or one bar before it and never extend past it; bar counting (the "one" of the next section) must stay clean. | Recorded; echo-out tail removed (repeats decay inside the last bar), riser already ends on the downbeat; intro roll/lift and chorus-3 sweep already end at their cue. |
+
+## Required update workflow
+
+1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
+2. Name affected IDs, exact source head/owned files and smallest concrete acceptance outcome. Reconcile new requests with old contracts before coding.
+3. Update source status separately from actual guarded run/head/attempt + independent receipt and listening acceptance. Otherwise state **not yet verified**.
+4. Preserve fixed batch denominator, source/edition identities, every attempt/refusal/route and export proof. Workflow success alone is not musical acceptance.
+5. Next: DJAI-016/018/019/043 actual case17 word crossmatch, then DJAI-022/023/024 third-chorus outro/reference contract. Lexical matching does not establish chorus identity or authorize cues. Track DJAI-044/045 as distinct work.
+6. Publish ledger with source changes, check documentation whitespace, and report remaining unverified IDs before handoff/closure. Apply DJAI-036 before any merge.
+
+
+### Complete reference coverage with visible missing labels
+
+DJAI-047: the complete30-order reference index preserves missing labelled
+sources as explicit ASR-only inputs. Never rename repeated Verse labels to
+Chorus without evidence, import another edition's timestamps, skip an earlier
+main vocal merely because a later Verse is easier to match, or treat a third
+published Chorus as the final Chorus. The user's after-third-chorus cut policy
+remains distinct from lyric-reference coverage and actual boundary verification.
+
+
+### Earliest main vocal and per-recording metric evidence
+
+DJAI-047: main-entry selection must support first Chorus and PreChorus rather
+than unconditionally skipping to Verse1. Selection precedes grid/donor fitting;
+unresolved preceding main material stays a refusal. All source Intro labels
+remain separate contextual candidates, not automatically proved speech.
+DJAI beat-grid requirements: the per-order source producer preserves official
+decoder hypotheses and raw logits. Four-state spacing is an inferred grid,
+never independent proof that the music has four beats per bar.
+
+
+### Source-aware recovery before accepting a lyric cue
+
+DJAI-047: labelled references must be cross-matched to actual words decoded
+from the uploaded recording. Unrelated ASR output or an unresolved first main
+section cannot become a cue just because later material matches. Bounded
+shifted-context probes preserve the original full ASR and their own native
+source offsets; they do not replace the original transcript or certify a
+musical start merely by completing transcription.
+
+
+### Reference tokenization must not manufacture or discard a real lyric onset
+
+DJAI-047: when a published full line and the uploaded recording differ only
+in word boundaries, an explicitly sourced whole-line alternative may preserve
+the observed onset. Require exact joined characters, retained raw timing and
+later ordered full-line support. Keep original and revised reference versions
+distinct, replay the original failure, and connect a resolved match to actual
+rendering before reporting progress in prepared-song capability.
+
+
+### Repair known failed evidence before repeating an entire batch
+
+DJAI-047: retain correct source-bound section evidence and target the missing
+opening context. Recovery must preserve the independently selected chorus
+and the original full transcript; completing ASR alone is not a cue pass.
+
+
+### Repeated lyrics must stay inside the selected musical occurrence
+
+DJAI-047: a later repeat of the same words cannot extend a selected chorus.
+The outro proposer and renderer must use the same source-bound section window,
+and a corrected proposal must pass the actual consumer before costly rendering.
+
+
+### Match the observed first words without requiring an entire flawless ASR line
+
+DJAI-047: an explicit exact opening prefix may locate an observed first word
+only when it belongs uniquely to that source line and at least two later
+canonical complete lines support the order. Word-boundary aliases retain exact
+whole-line letters. Reconstruct original full/context evidence and preserve
+the selected chorus before any real render; do not synthesize ASR proof.
+
+
+DJAI-047 correction: a sung word can cross a bar line. Select the bar containing
+the observed vocal-word START, preserve its complete original interval and
+audio, and record the crossing. Do not reject solely because that word ends
+in the following bar; retain the independent grid qualification and source
+evidence. A lyric section start and a sustained edit-entry decision remain
+distinct, so this correction does not admit an isolated opening tag.
+
+
+
+### Actual-recording crossmatching and bounded outro assembly evidence
+
+DJAI-018/019/043/047: the user's Genius correction remains the source of the
+section-identification method: credible published labels, then actual-recording
+word alignment. Source520dd544 adds a separate three-line acoustic diagnostic for
+an opening missed by the existing voice gate. Actual run38854044333 is pending;
+guided alignment does not become unprompted recognition or an accepted cue.
+
+DJAI-012/022/023/024/025: case26 run38852400615 passed69 controls and real lyric
+entry/cut-consumer checks, but refused assembly. Its donor and source final bar
+missed the unchanged3% compatibility limit; its cut also overlaps the following
+chorus's estimated vocal pickup. The correction under review chooses the donor
+jointly with that final bar. An explicit optional tail-release policy may remove
+only a measured later-context pickup after the selected chorus's complete last
+matched word and100ms tail allowance, with a supported quiet interval. This is
+an implementation proposal for the requested end transition, not a new user
+instruction or a universal safety claim. It must record the exact modified range
+and cannot claim the old unedited-body-through-cut invariant for that range.
+Default body/vocal unity stays unchanged. Missing quiet evidence refuses the edit.
+Actual render, source-preservation checks outside the declared transition and
+independent review remain required. No listening acceptance is claimed.
+
+DJAI-035/036/037: selected-native run38853246913 at35627fc passed9 controls,
+24 selected content checks, seven fresh normalized PCM comparisons and a real
+waveform probe identical to the old whole-archive result. The independent receipt
+is .runtime/selected-grid-actual-independent/ACTUAL-REVIEW.json. Only selected
+members were transferred/verified. The source branches remain draft and unmerged;
+new heads require their own green applicable CI and integration evidence.
+
+
+DJAI-018/019/035/047 update: acoustic pilot38854044333 passed12 controls and input
+admission but stopped at model installation before inference. The next attempt
+adds one officially observed public download host while retaining exact asset
+hashes, performs a safe CPU loader/synthetic check before audio transfer, and
+records installation diagnostics. This dependency failure is not evidence for or
+against vocal-alignment quality. Model output and a production cue remain unverified.
+
+
+DJAI-018/019/043/047 clarification: retain the user's Genius method: credible
+published section labels followed by actual-recording word crossmatching.
+Missing or clip-edge-biased ASR times do not invalidate a labelled reference.
+Preserve source labels, repeated occurrence order and uploaded-edition timing
+separately. Acoustic alignment remains a diagnostic until its own gates pass.
+
+DJAI-015/018/019 implementation clarification: the labelled-entry adapter's
+containing-word-bar convention is not universal musical authority over the
+existing pickup-capable renderer. A genuine source pickup can occupy bar8
+before the counted entry, with no gap or extra intro bar. The case05 replay
+keeps that existing RMS/grid route; it does not change labelled-entry defaults,
+waive the acoustic refusal or claim an independently verified musical downbeat.
+
+DJAI-022/024/035/036 update: the16 recovered historical full-song candidates
+are recorded with their refusals/advisories and producer identity. They are
+separate from after-third-chorus edits and current-head acceptance. The next
+one-case current-source replay reuses both saved clocks and the old successful
+terminal_endpoint profile. Source-only publication or green controls cannot
+substitute for fresh exported audio, independent verification or listening.
+
+
+DJAI-035/036 verification correction: run38858161847 stopped at97P/1F before
+audio admission. Repair the historical test's fixture epoch while preserving
+the immutable compatibility contract and rejection of changed current source.
+Do not treat that failed run as an audio judgment, remove a failing control,
+or grant current-head acceptance from the earlier source-only review. The
+same bounded existing-pickup workflow must pass fresh controls and actual
+export/readback/independent verification on its successor head.
+
+
+DJAI-015/024/025/026/035/036 update:749ddfe0 has fresh98-control and actual05
+construction evidence plus Linux/Windows source CI. Its protected pickup and
+uniform master reproduce the old candidate; the outro loudness advisory still
+fails. Do not call that file fully accepted or equate peak normalization with
+perceived loudness. Preserve original dynamics and separate any future generated
+outro level correction from the song body and final uniform master.
+
+DJAI-016/022/035/036/046 implementation trial: case01 reuses a different genuine
+saved clock as its explicit ending input, leaving the failed report unchanged.
+The existing regular-bar guard remains in force. Fresh actual reference/body/
+EOF/peak checks must establish the result; a regular retained clock alone is
+not musical phase truth or a successful edit. This is a one-case recovery proof
+before any generic clock-candidate selection, not a song-specific product rule.
+
+
+DJAI-021/044/046 progress boundary: a reusable spectral waveform diagnostic
+is proposed for the saved preparation export, using explicit source/output
+clocks, aligned measured source stems and an offline zoomable display. Source
+inspection alone is not delivery. Fresh cloud controls, complete saved-input
+readbacks and browser evidence are required. This does not resolve beat/key/
+chorus accuracy, automatic attachment analysis, canonical editing integration
+or the requested stronger-than-Rekordbox benchmark. The existing partial
+analysis must remain labelled partial. No vendor-parity claim is granted.
+
+
+DJAI-021/044/046 actual update:0dde692b/run38890415917 has106 passing controls
+and a real offline spectral waveform export with source/output clocks and
+aligned source-stem activity. Viewer/browser source and file preservation were
+independently audited. This is experimental export integration, not canonical
+attachment analysis, superior rhythm recognition or vendor parity. Scope of
+browser interaction checks is retained in the actual receipt.
+
+DJAI-025/026 implementation trial: explicit generated-outro-copy gain leaves
+the song body and saved vocals unchanged before the single uniform master.
+Independent reference reconstructs the scaled copy rather than trusting it.
+The five fixed diagnostic levels record headroom and advisories; they do not
+define a universal loudness target or compression rule. Source-only component
+review is accepted; fresh cloud controls/audio comparison remain necessary.
+The12dB cap and trial values are engineering choices, not user-specified levels
+or asserted music-production standards.
+
+
+DJAI-025/026/035/036 verification update: the first112-control gain pilot was
+111 pass/1 fixture failure before media. Correct only the synthetic test's owned
+JSON rewrite; preserve production exclusive writes, negative verification and
+all source/peak/reference guards. Failed receipt remains evidence. Fresh exact
+successor CI/controls/actual audio are required; source review is not clearance.
+
+
+DJAI-025/026/035/036: actual285 gain comparison passed112 controls and all five
+engineering renders, with original-body preservation, one uniform master and
+peak ceiling. Only the+6dB generated-bed case passed outro M/S advisory, at a
+4.5dB whole-song attenuation cost. Do not auto-select it or call it expert
+acceptance. No dynamics processing was used and the source song was not remixed.
+
+DJAI-016/022/035/036/046: case04 tries a different existing source-bound clock
+under unchanged runtime tolerances; the prior refusal remains evidence. Short
+opening viewer mapping must prove actual saved source PCM independently. This
+is a limited recovery/diagnostic trial, not a universal cue/grid or product fix.
+
+
+DJAI-015/024/025/026 automatic short-opening correction: use the existing
+bounded measured final-bar prefix choice when the recording has less than one
+intro bar before its cue. Preserve song body/identity and existing stem rhythm;
+do not boost the entire intro to repair a drop into a quiet source opening.
+No customer tuning field, invented pickup, new kick or blanket body processing.
+Require unchanged3LU actual saved WAV/MP3 seam measurements and existing peak,
+sample/reference/frame/source guards. Source review is not actual acceptance;
+verify on the failing track and another genuine short opening before promotion.

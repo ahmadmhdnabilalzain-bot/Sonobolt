@@ -1,0 +1,225 @@
+"""One connected analysis record per track (DJAI-046), cached in a work dir."""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from . import SAMPLE_RATE
+from .audio_io import load, save_wav, write_json
+from .grid import Grid, build_grid, estimate_beats
+from .lyrics import bar_tokens, transcribe
+from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+
+STEMS = ("drums", "bass", "other", "vocals")
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+MVSEP_PARTS = {"drums": ("drums",), "bass": ("bass",), "vocals": ("vocals",),
+               "other": ("other", "guitar", "piano")}
+
+
+def _lag(ref: np.ndarray, est: np.ndarray, rate: int, max_lag: int = 8192) -> int:
+    """Samples by which ``est`` is delayed relative to ``ref`` (FFT xcorr, mono)."""
+    n = min(len(ref), len(est), rate * 60)
+    a = ref[:n].mean(axis=1).astype(np.float64)
+    b = est[:n].mean(axis=1).astype(np.float64)
+    size = 1 << int(np.ceil(np.log2(2 * n)))
+    xc = np.fft.irfft(np.fft.rfft(b, size) * np.conj(np.fft.rfft(a, size)), size)
+    lags = np.concatenate((np.arange(0, max_lag + 1), np.arange(-max_lag, 0)))
+    vals = np.concatenate((xc[:max_lag + 1], xc[-max_lag:]))
+    return int(lags[np.argmax(vals)])
+
+
+def import_mvsep(src: Path, mix: np.ndarray, work: Path) -> tuple[dict[str, Path], dict]:
+    """Use provider stems (MVSEP BS-RoFormer SW 6-stem: drums, bass, guitar, piano,
+    other, vocals) as four groups, aligned to the original by cross-correlation of
+    the stem sum against the mix (MP3 encoder delay differs between files)."""
+    out = work / "stems" / "mvsep"
+    out.mkdir(parents=True, exist_ok=True)
+    raw = {f.stem: load(f) for f in sorted(src.glob("*.mp3")) if f.stem != "source"}
+    total = sum(raw.values()) if raw else None
+    if total is None or not all(k in raw for parts in MVSEP_PARTS.values() for k in parts):
+        raise FileNotFoundError(f"incomplete MVSEP stems in {src}")
+    n = min(len(x) for x in raw.values())
+    total = sum(x[:n] for x in raw.values())
+    lag = _lag(mix, total, SAMPLE_RATE)
+    paths = {}
+    aligned_sum = np.zeros_like(mix)
+    for name, parts in MVSEP_PARTS.items():
+        x = sum(raw[k][:n] for k in parts)
+        y = np.zeros_like(mix)
+        if lag >= 0:
+            seg = x[lag:lag + len(mix)]
+        else:
+            seg = np.concatenate((np.zeros((-lag, 2), np.float32), x))[:len(mix)]
+        y[:len(seg)] = seg
+        aligned_sum += y
+        p = out / f"{name}.wav"
+        save_wav(p, y)
+        paths[name] = p
+    err = mix - aligned_sum
+    info = {"provider": "MVSEP", "model": "BS-RoFormer SW 6-stem (bs6stem)", "lag_samples": lag,
+            "reconstruction_error_db": float(10 * np.log10(np.mean(err.astype(np.float64) ** 2) /
+                                                       (np.mean(mix.astype(np.float64) ** 2) + 1e-12)))}
+    write_json(out / "import.json", info)
+    return paths, info
+
+
+def separate(path: Path, work: Path) -> dict[str, Path]:
+    out = work / "stems"
+    found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav")), None) for s in STEMS}
+    if not all(found.values()):
+        subprocess.run([sys.executable, "-m", "demucs", "-n", "htdemucs", "-j", "2",
+                        "-o", str(out), str(path)], check=True)
+        found = {s: next(iter(out.glob(f"htdemucs/*/{s}.wav"))) for s in STEMS}
+    return found
+
+
+def load_stems(paths: dict[str, Path], frames: int) -> dict[str, np.ndarray]:
+    stems = {}
+    for s, p in paths.items():
+        x = load(p)
+        if len(x) < frames:
+            x = np.concatenate((x, np.zeros((frames - len(x), 2), np.float32)))
+        stems[s] = x[:frames]
+    return stems
+
+
+def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
+            language: str | None = None, force: bool = False,
+            mvsep_dir: str | Path | None = None) -> dict:
+    path, work = Path(path), Path(work)
+    work.mkdir(parents=True, exist_ok=True)
+    record_path = work / "analysis.json"
+    if record_path.exists() and not force:
+        return json.loads(record_path.read_text())
+    rate = SAMPLE_RATE
+    mix = load(path)
+    duration = len(mix) / rate
+    stem_info = {"model": "htdemucs"}
+    if mvsep_dir is not None and Path(mvsep_dir).is_dir():
+        imported = work / "stems" / "mvsep" / "import.json"
+        if imported.exists():
+            stem_paths = {k: work / "stems" / "mvsep" / f"{k}.wav" for k in MVSEP_PARTS}
+            stem_info = json.loads(imported.read_text())
+        else:
+            stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
+    else:
+        stem_paths = separate(path, work)
+    stems = load_stems(stem_paths, len(mix))
+
+    beats_path = work / "beats.json"
+    if beats_path.exists():
+        raw = json.loads(beats_path.read_text())
+    else:
+        b, d = estimate_beats(str(path))
+        raw = {"model": "beat_this final0 (no DBN)", "beats": b.tolist(), "downbeats": d.tolist()}
+        write_json(beats_path, raw)
+    grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration)
+    grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)
+
+    asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
+    if asr_path.exists():
+        asr = json.loads(asr_path.read_text())
+    else:
+        asr = transcribe(str(stem_paths["vocals"]), model_size=asr_model, language=language)
+        write_json(asr_path, asr)
+
+    harmonic = stems["vocals"] + stems["other"] + stems["bass"]
+    feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
+    tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
+    cue = first_vocal_bar(feat, tokens)
+    cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
+    chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
+    record = {
+        "source": {"path": str(path), "sha256": sha256(path), "frames": len(mix),
+                   "sample_rate": rate, "duration_s": duration},
+        "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()}},
+        "grid": grid.to_json(),
+        "grid_drum_snap": snap,
+        "lyrics": {"model": asr["model"], "language": asr["language"],
+                   "language_probability": asr["language_probability"],
+                   "words": len(asr["words"])},
+        "bars": {"mix_db": feat["mix_db"].round(2).tolist(),
+                 "vocal_db": feat["vocal_db"].round(2).tolist(),
+                 "vocal_active": feat["vocal_active"].astype(int).tolist(),
+                 "tokens": [" ".join(t) for t in tokens]},
+        "chorus": chorus,
+        "lyric_coverage": float(np.mean([bool(t) for t, a in zip(tokens, feat["vocal_active"]) if a]))
+        if feat["vocal_active"].any() else 0.0,
+        "first_vocal_bar": cue,
+        "vocal_entry": entry,
+        "limits": [
+            "Chorus occurrences are a repetition heuristic (chroma + ASR word overlap + loudness),"
+            " not labelled-lyric truth.",
+            "Grid assumes one meter; constant-tempo fit used only when residual < 25 ms.",
+            "Vocal activity is a stem-level threshold (95th percentile - 15 dB), not phonation truth.",
+        ],
+    }
+    write_json(record_path, record)
+    return record
+
+
+def refine_entry(vocals: np.ndarray, grid: Grid, cue: int, rate: int) -> tuple[int, dict]:
+    """Locate the first vocal onset (50 ms vocal-stem RMS, 12 dB above the bar's
+    floor) and apply the pickup rule: an onset in the second half of the cue bar is
+    an anacrusis, so the cue moves to the next bar and the onset plays as a pickup
+    over the end of the intro (the vocal then lands right at the handover)."""
+    bars = grid.bars
+    a, b = int(bars[cue] * rate), int(bars[cue + 1] * rate)
+    win = int(0.05 * rate)
+    seg = vocals[a:b].mean(axis=1).astype(np.float64)
+    n = len(seg) // win
+    db = 10 * np.log10(np.mean(seg[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
+    loud = np.percentile(db, 90)
+    on = np.nonzero(db > max(loud - 12, -45))[0]
+    onset_s = float(bars[cue] + (on[0] * win / rate if len(on) else 0.0))
+    frac = (onset_s - bars[cue]) / (bars[cue + 1] - bars[cue])
+    info = {"onset_s": onset_s, "onset_beat": 1 + frac * grid.beats_per_bar, "pickup": False}
+    if frac >= 0.5 and cue + 1 < len(bars) - 1:
+        cue += 1
+        info["pickup"] = True
+    info["cue_bar"] = int(cue)
+    return cue, info
+
+
+def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
+    """Shift the whole grid by the median offset between grid beats and the
+    strongest drum hits within ±80 ms (so cuts land on the actual transient)."""
+    import librosa
+
+    sr = 22050
+    d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
+    env = librosa.onset.onset_strength(y=d, sr=sr, hop_length=110)
+    times = np.arange(len(env)) * 110 / sr
+    thr = np.percentile(env, 90)
+    offs = []
+    for t in grid.beats:
+        lo, hi = np.searchsorted(times, t - 0.08), np.searchsorted(times, t + 0.08)
+        if hi - lo >= 5 and env[lo:hi].max() >= thr:
+            offs.append(times[lo + int(np.argmax(env[lo:hi]))] - t)
+    info = {"drum_hits": len(offs)}
+    if len(offs) >= 50:
+        off = float(np.median(offs))
+        spread = float(np.subtract(*np.percentile(offs, [75, 25])))
+        info.update(offset_ms=off * 1000, iqr_ms=spread * 1000)
+        if spread < 0.02 and abs(off) <= 0.05:
+            grid.beats = np.clip(grid.beats + off, 0, grid.duration)
+            info["applied"] = True
+    return grid, info
+
+
+def grid_of(record: dict) -> Grid:
+    return Grid.from_json(record["grid"])

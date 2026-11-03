@@ -1,0 +1,3128 @@
+{
+  "cases": {
+    "1": {
+      "original": {
+        "bytes": 6376165,
+        "sha256": "aaca1e30ea94d982d88cb2797090f06269c18fe244100a5c5b8a4b255b268a4b"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18926,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9653ebca876b410f95ad5fce04e2ab9f/result.json",
+              "sha256": "9db2a41591aa107be3d1b3bcd7f5446b2b0de7f76b8ef54a69c3680da0192bcd"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/01/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "9036b791d5c31e3a7d4532a3a7ed2c3fa45296fb3de52028c18e7123e7d7f697"
+            },
+            "normalization": {
+              "bytes": 10499,
+              "member": "_temp/playlist24-rendered/01/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "3ae9af2320dd4d6c035cd736f725f21e9795cf9d7c6e0c407ad0c7f6946d1618"
+            },
+            "rhythm": {
+              "bytes": 57460,
+              "member": "_temp/playlist24-rendered/01/analysis/rhythm/job-1ec8b6cebf8541a7b981e09398e73b0f/intro-rhythm.json",
+              "sha256": "b495aa0de87743fbf1ac10e8809caf929fe2562156259fcf8a44bc5a54a55b8e"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9653ebca876b410f95ad5fce04e2ab9f/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9653ebca876b410f95ad5fce04e2ab9f/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9cc4c90d845746779c4340bc87593755/result.json",
+              "sha256": "7f8f736e24e129fb051861e9ae7932abf9308dd579e2413088f48bb1567b3291"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/01/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "bbceb0859a5d53fba0030277d8c3bc3e30feee2d28c263c07d34db7849ffec6c"
+            },
+            "normalization": {
+              "bytes": 10499,
+              "member": "_temp/playlist24-rendered/01/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "3ae9af2320dd4d6c035cd736f725f21e9795cf9d7c6e0c407ad0c7f6946d1618"
+            },
+            "rhythm": {
+              "bytes": 60083,
+              "member": "_temp/playlist24-rendered/01/analysis/rhythm/job-fe2dec9d5ab9478db8aa39837a525424/intro-rhythm.json",
+              "sha256": "616b25e1ad0a5b4e74871d278912de513a5a28b0ef8c827c52c12d8d30aa34b1"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9cc4c90d845746779c4340bc87593755/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9cc4c90d845746779c4340bc87593755/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "10": {
+      "original": {
+        "bytes": 5876313,
+        "sha256": "e95800d418d7140fdafecd5b06e3cd607b0aa2faa8a332251b4541b1f90cb7b8"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/result.json",
+              "sha256": "3db463083a943d0b422f44792fac8a0381a35b77c06a7a89c416731e34cf0ba4"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/10/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "877453eba2c3e3ee1a24563a0df4a6cbf8770f51c48006d9da50132d888da1c4"
+            },
+            "normalization": {
+              "bytes": 10404,
+              "member": "_temp/playlist24-rendered/10/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "e41b2b7c5eb10a3c881ad90bff6f370581c7a869e7f839f7d0f1e8cc78f36b72"
+            },
+            "rhythm": {
+              "bytes": 60717,
+              "member": "_temp/playlist24-rendered/10/analysis/rhythm/job-9149393ac0664e1db01f28e2bd2674fc/intro-rhythm.json",
+              "sha256": "edd71b2e113391de8cb1c417db2d25a96b5dd0e663a106740b9ff183c6730f69"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/result.json",
+              "sha256": "3db463083a943d0b422f44792fac8a0381a35b77c06a7a89c416731e34cf0ba4"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/10/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "877453eba2c3e3ee1a24563a0df4a6cbf8770f51c48006d9da50132d888da1c4"
+            },
+            "normalization": {
+              "bytes": 10404,
+              "member": "_temp/playlist24-rendered/10/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "e41b2b7c5eb10a3c881ad90bff6f370581c7a869e7f839f7d0f1e8cc78f36b72"
+            },
+            "rhythm": {
+              "bytes": 60717,
+              "member": "_temp/playlist24-rendered/10/analysis/rhythm/job-9149393ac0664e1db01f28e2bd2674fc/intro-rhythm.json",
+              "sha256": "edd71b2e113391de8cb1c417db2d25a96b5dd0e663a106740b9ff183c6730f69"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8eef361aae1f48919a5878cef6e9121f/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "11": {
+      "original": {
+        "bytes": 5787057,
+        "sha256": "e9b94a7a6fc3c9586e068776b5b22abb21257bfd06c10c68f0b7397273fe33ce"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18937,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bfaa363a6f6b478da133f365df87198c/result.json",
+              "sha256": "b8a8db1bb774b0ff22d58c2e8dfc5cd6acdbe188695ca7148be55fb48c9eca62"
+            },
+            "launch": {
+              "bytes": 1956,
+              "member": "_temp/playlist24-rendered/11/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "06fbb8f1e8abe3398ec8da55d084d0b5d580a8597b07d95aec761b59ebf8c6c3"
+            },
+            "normalization": {
+              "bytes": 10496,
+              "member": "_temp/playlist24-rendered/11/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6ec4f083ee23571e65898dfe0dbada529e06041b8e7abcb9d53cd4f4a36bad59"
+            },
+            "rhythm": {
+              "bytes": 66053,
+              "member": "_temp/playlist24-rendered/11/analysis/rhythm/job-3f26c6e2ac184623ae04d90ad18db23d/intro-rhythm.json",
+              "sha256": "5831c92291323eda437a19e1f449eb87491a490a8cd36f19c20a9611e5775301"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bfaa363a6f6b478da133f365df87198c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bfaa363a6f6b478da133f365df87198c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0c00a30c8e8e4584b71c7332b0556ca6/result.json",
+              "sha256": "c9848e8e617a952010ad99e86d15806827c1d5c282bc18ef7fc107a32b00c095"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/11/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "887e286c616e7e8f8197ad9d7c4c93fa447ccc0b126a8ef0445fc26063bcf696"
+            },
+            "normalization": {
+              "bytes": 10496,
+              "member": "_temp/playlist24-rendered/11/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6ec4f083ee23571e65898dfe0dbada529e06041b8e7abcb9d53cd4f4a36bad59"
+            },
+            "rhythm": {
+              "bytes": 65053,
+              "member": "_temp/playlist24-rendered/11/analysis/rhythm/job-b0221985e55b476d91d585074c8acf65/intro-rhythm.json",
+              "sha256": "0f79b7942023d69129cfecf5e1b528898d7d6b6dc8a3b43e95cc7df7a4e5fd7b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0c00a30c8e8e4584b71c7332b0556ca6/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0c00a30c8e8e4584b71c7332b0556ca6/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "12": {
+      "original": {
+        "bytes": 3200567,
+        "sha256": "765f2d7387fe69ba6082814f5153a389ce0475d2d03f81eda22f2fb6466dc221"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-5c44acb7ca624d629fd49cc7b68a323c/result.json",
+              "sha256": "9b3dc0bd06f4b5a52c1ac5438f60386712fcce05e267db77c7e63b8381803c64"
+            },
+            "launch": {
+              "bytes": 1954,
+              "member": "_temp/playlist24-rendered/12/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "4ea010c4f385b0950b95fb35433c58637619738772771d063f79effa152c78a0"
+            },
+            "normalization": {
+              "bytes": 10475,
+              "member": "_temp/playlist24-rendered/12/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "0a55420982f6d33624bc5d8808d3bf8bc50cab5a6e964adf0d2d3f9ff0a81d3b"
+            },
+            "rhythm": {
+              "bytes": 62214,
+              "member": "_temp/playlist24-rendered/12/analysis/rhythm/job-368c68d896184df78989dc343db70d0e/intro-rhythm.json",
+              "sha256": "83c7c091adf4b5bec7b313e9ebad6962ce4e23fa097db83fa89346a589b6963b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-5c44acb7ca624d629fd49cc7b68a323c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-5c44acb7ca624d629fd49cc7b68a323c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18891,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4172020fdfb544b4bbd37d6b1ef1d7ab/result.json",
+              "sha256": "0b998e154fc05b1cf6c49f80ccdbebfb41739a6c3cf62ff303ff3f602035de0f"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/12/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "ca1307a4cf1a70da95c8cab56c3355bec3be4e4e49ae1cff6e625c457a7db3ac"
+            },
+            "normalization": {
+              "bytes": 10475,
+              "member": "_temp/playlist24-rendered/12/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "0a55420982f6d33624bc5d8808d3bf8bc50cab5a6e964adf0d2d3f9ff0a81d3b"
+            },
+            "rhythm": {
+              "bytes": 61717,
+              "member": "_temp/playlist24-rendered/12/analysis/rhythm/job-d34c8c55a29b43bb9d6a0c4714cd8c8b/intro-rhythm.json",
+              "sha256": "cee7396b973caf5ec4318567489749918fc91fdafcf27140af4d2a8c1b69ea4a"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4172020fdfb544b4bbd37d6b1ef1d7ab/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4172020fdfb544b4bbd37d6b1ef1d7ab/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "13": {
+      "original": {
+        "bytes": 3792359,
+        "sha256": "908cd74e230243ff1a9d84a4ca325b89c9e714067490f2a0687e73a1eae40ef0"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-77903d4a4f514f58b827b7e7b8f73616/result.json",
+              "sha256": "5fcb312b54738f64294ebd0713879f389156771090a8842c1c226f09efc1e58e"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/13/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "addeb19d0c73fe85505d4da0abf87e045b8d8cc1ed750c5f61211d02471c9ba6"
+            },
+            "normalization": {
+              "bytes": 10472,
+              "member": "_temp/playlist24-rendered/13/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7fc4b22f62f81c3cdf9791f161bbb85001e950fb4b3771f4a05ab24ff5475b71"
+            },
+            "rhythm": {
+              "bytes": 66756,
+              "member": "_temp/playlist24-rendered/13/analysis/rhythm/job-acfb86099ff94f889068dc84d5d87939/intro-rhythm.json",
+              "sha256": "3f964d09f90cb7bd8923a07b62c1c4fc6efbbe0fd1b0a40a79c41f5d86d89f73"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-77903d4a4f514f58b827b7e7b8f73616/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-77903d4a4f514f58b827b7e7b8f73616/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07455c26a9e24b82a42d335315f72464/result.json",
+              "sha256": "fc474b87ea71df086212b9cfc9092d4cb9f5db90d9f715882e215e893b0200eb"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/13/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "faba91f4c470e2138760bf3ea2c5acb010ffa6ebb9cf2fc443d2f50ec973dfe1"
+            },
+            "normalization": {
+              "bytes": 10472,
+              "member": "_temp/playlist24-rendered/13/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7fc4b22f62f81c3cdf9791f161bbb85001e950fb4b3771f4a05ab24ff5475b71"
+            },
+            "rhythm": {
+              "bytes": 66692,
+              "member": "_temp/playlist24-rendered/13/analysis/rhythm/job-261534d9daa24c1f8ddfd2fb7952ebab/intro-rhythm.json",
+              "sha256": "a5a96758607f141b195f4adfa7f58bf6745fe7038fc6c840c19d07ca4aec4f0b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07455c26a9e24b82a42d335315f72464/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07455c26a9e24b82a42d335315f72464/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "14": {
+      "original": {
+        "bytes": 5015138,
+        "sha256": "e8e78170fde888bb5632132f26701e13cab8b56cf57f174eb38fbd4c84cd36cb"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/result.json",
+              "sha256": "f461e4bb3e7ef3943150b8eafe826ab4548d59ad967979b2c809f594a74715c0"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/14/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "21093cc19046a53167102400cc414b58622d07e6defc3920988995f1603660d3"
+            },
+            "normalization": {
+              "bytes": 10482,
+              "member": "_temp/playlist24-rendered/14/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "cf88dc227a86ffed18f5d777a1535125b3d6e6fb41841ba55df492524f20cfde"
+            },
+            "rhythm": {
+              "bytes": 60745,
+              "member": "_temp/playlist24-rendered/14/analysis/rhythm/job-08a99b63efcc4ba89a8b6d3f4371faad/intro-rhythm.json",
+              "sha256": "a9f3db1a87038b5541b0ad48357b3530e9bb16ad4c958b138dfafc01759d1b1a"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/result.json",
+              "sha256": "f461e4bb3e7ef3943150b8eafe826ab4548d59ad967979b2c809f594a74715c0"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/14/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "21093cc19046a53167102400cc414b58622d07e6defc3920988995f1603660d3"
+            },
+            "normalization": {
+              "bytes": 10482,
+              "member": "_temp/playlist24-rendered/14/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "cf88dc227a86ffed18f5d777a1535125b3d6e6fb41841ba55df492524f20cfde"
+            },
+            "rhythm": {
+              "bytes": 60745,
+              "member": "_temp/playlist24-rendered/14/analysis/rhythm/job-08a99b63efcc4ba89a8b6d3f4371faad/intro-rhythm.json",
+              "sha256": "a9f3db1a87038b5541b0ad48357b3530e9bb16ad4c958b138dfafc01759d1b1a"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-03615886755d408f8c6e06ea31adeb11/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "15": {
+      "original": {
+        "bytes": 5986087,
+        "sha256": "2efb89a2ad14fc75bb105e90d309b9f853d0c52dab0afe68b368d770b2b82c69"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/result.json",
+              "sha256": "0993437882fcc7aae908fe5b75d220d3a7e2ed4a4fa31d2999b9f4833be4e3aa"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/15/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "abd446899781edee9b3803a0b407c862a3179bee3316906abe45b4c13c314943"
+            },
+            "normalization": {
+              "bytes": 10497,
+              "member": "_temp/playlist24-rendered/15/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7d8bb4bfad66b9fff170964d27330ec7780cfb07fbaff0b30377417f755dd379"
+            },
+            "rhythm": {
+              "bytes": 58123,
+              "member": "_temp/playlist24-rendered/15/analysis/rhythm/job-a01be82efc884099b625d3357c68861d/intro-rhythm.json",
+              "sha256": "3a65e5455b5444ea2f44fd2d1f1a1d3f2ededef6ff485b715df3f285ea3ec13d"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/result.json",
+              "sha256": "0993437882fcc7aae908fe5b75d220d3a7e2ed4a4fa31d2999b9f4833be4e3aa"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/15/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "abd446899781edee9b3803a0b407c862a3179bee3316906abe45b4c13c314943"
+            },
+            "normalization": {
+              "bytes": 10497,
+              "member": "_temp/playlist24-rendered/15/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7d8bb4bfad66b9fff170964d27330ec7780cfb07fbaff0b30377417f755dd379"
+            },
+            "rhythm": {
+              "bytes": 58123,
+              "member": "_temp/playlist24-rendered/15/analysis/rhythm/job-a01be82efc884099b625d3357c68861d/intro-rhythm.json",
+              "sha256": "3a65e5455b5444ea2f44fd2d1f1a1d3f2ededef6ff485b715df3f285ea3ec13d"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-69dbf31e5b2a4c25850137c6423e223b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "16": {
+      "original": {
+        "bytes": 4000527,
+        "sha256": "2c77520cfa5ff937999a81132a90a6b6aadef3d7b54bcd569d3c2b15f354e169"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/result.json",
+              "sha256": "3c6f00d283346cd3fcc6469fe26805f91b02791b2fd2d59adc0c2eaa26e0ec80"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/16/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "c401bf3254832d46afde95fde11e8cbd09464bc6339df9ce907dd89d8c52781b"
+            },
+            "normalization": {
+              "bytes": 10491,
+              "member": "_temp/playlist24-rendered/16/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "73ee887ab633c56727533ada53b2c2764c1bb800a2f9ee21b81deb8022c8d206"
+            },
+            "rhythm": {
+              "bytes": 64879,
+              "member": "_temp/playlist24-rendered/16/analysis/rhythm/job-b12b45d768c544eb882adf30e2f04e8e/intro-rhythm.json",
+              "sha256": "97574017d6f33c805ed42e6dd3d8160052070173b6da5db1b5cd4ec9cbe5993b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/result.json",
+              "sha256": "3c6f00d283346cd3fcc6469fe26805f91b02791b2fd2d59adc0c2eaa26e0ec80"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/16/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "c401bf3254832d46afde95fde11e8cbd09464bc6339df9ce907dd89d8c52781b"
+            },
+            "normalization": {
+              "bytes": 10491,
+              "member": "_temp/playlist24-rendered/16/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "73ee887ab633c56727533ada53b2c2764c1bb800a2f9ee21b81deb8022c8d206"
+            },
+            "rhythm": {
+              "bytes": 64879,
+              "member": "_temp/playlist24-rendered/16/analysis/rhythm/job-b12b45d768c544eb882adf30e2f04e8e/intro-rhythm.json",
+              "sha256": "97574017d6f33c805ed42e6dd3d8160052070173b6da5db1b5cd4ec9cbe5993b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f34635910ee4defb07a98ab6b42828c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "17": {
+      "original": {
+        "bytes": 7981864,
+        "sha256": "bb9b9b2d7cf2b08460a312a91476fa7834b627123910a52f1fd3720c17a2831c"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18938,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d20d9197b4b345058b4959c71fb5c1b2/result.json",
+              "sha256": "5a5b1985927ba81cc6eb93190df1b6c6c04676fca82ce232ed24c237e4ea0ccb"
+            },
+            "launch": {
+              "bytes": 1957,
+              "member": "_temp/playlist24-rendered/17/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "bfd0b8900b3171b6dd3c248105d0edb0c184cf708030e98500de8dbeae0095f3"
+            },
+            "normalization": {
+              "bytes": 10519,
+              "member": "_temp/playlist24-rendered/17/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "db0f531fb71d363fe0039f64af92b27b1882b4af665f2497905e6bf98d22481a"
+            },
+            "rhythm": {
+              "bytes": 91574,
+              "member": "_temp/playlist24-rendered/17/analysis/rhythm/job-888f6e94262246eb965d27230ffa83bb/intro-rhythm.json",
+              "sha256": "547e34e48e27c38329b2a497da6bee2ee9f6f771628059fb82e030167bb98b09"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d20d9197b4b345058b4959c71fb5c1b2/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d20d9197b4b345058b4959c71fb5c1b2/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18897,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eb521701b33942ab8e9f44af859fd79c/result.json",
+              "sha256": "d1b34ca886de8fd97a31f0280efdca84d75f47d4f5c21d2a2b805d2fdaee0cc8"
+            },
+            "launch": {
+              "bytes": 1089,
+              "member": "_temp/playlist24-rendered/17/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "0efb18ca59eb5febe09e8ac3b31cd09861997f06aebcfe4a0f7691d3957a3a23"
+            },
+            "normalization": {
+              "bytes": 10519,
+              "member": "_temp/playlist24-rendered/17/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "db0f531fb71d363fe0039f64af92b27b1882b4af665f2497905e6bf98d22481a"
+            },
+            "rhythm": {
+              "bytes": 60695,
+              "member": "_temp/playlist24-rendered/17/analysis/rhythm/job-faaaf19722ad40179105ea1c172c3519/intro-rhythm.json",
+              "sha256": "67eafb869d7c072e1872794bd94571299159ac366ef878d2d4ea1da609748086"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eb521701b33942ab8e9f44af859fd79c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eb521701b33942ab8e9f44af859fd79c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "18": {
+      "original": {
+        "bytes": 4063315,
+        "sha256": "28c81e46495a5dd746d154da5caec24d0d6adf743c1b35e7643870ad9af9bbe5"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/result.json",
+              "sha256": "19279c1f6ea0ed14071de2e2208f36d66eba6ea959d2e86870124f2852d0facd"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/18/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "59d3fa7edc818d1571302f643ac5d177817295b6c714245f148370c8bf5fa754"
+            },
+            "normalization": {
+              "bytes": 10505,
+              "member": "_temp/playlist24-rendered/18/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "70daef6e8bc8701fbe31ceffa24b6a356543cfd95d8d40ad3f0333325f577107"
+            },
+            "rhythm": {
+              "bytes": 62679,
+              "member": "_temp/playlist24-rendered/18/analysis/rhythm/job-759fe408bc2d42f280f13731ffbeaae0/intro-rhythm.json",
+              "sha256": "bda9654323b11a7c9f881c3a22e0f40aebe68cda34ab0a90a62a38d396f7d185"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/result.json",
+              "sha256": "19279c1f6ea0ed14071de2e2208f36d66eba6ea959d2e86870124f2852d0facd"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/18/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "59d3fa7edc818d1571302f643ac5d177817295b6c714245f148370c8bf5fa754"
+            },
+            "normalization": {
+              "bytes": 10505,
+              "member": "_temp/playlist24-rendered/18/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "70daef6e8bc8701fbe31ceffa24b6a356543cfd95d8d40ad3f0333325f577107"
+            },
+            "rhythm": {
+              "bytes": 62679,
+              "member": "_temp/playlist24-rendered/18/analysis/rhythm/job-759fe408bc2d42f280f13731ffbeaae0/intro-rhythm.json",
+              "sha256": "bda9654323b11a7c9f881c3a22e0f40aebe68cda34ab0a90a62a38d396f7d185"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-07c926eef7c840269384574d53ec2cfb/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "19": {
+      "original": {
+        "bytes": 5478705,
+        "sha256": "99b9a00ee245385c87a6964105a2859442d62abb502d227ce7583298ca885623"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/result.json",
+              "sha256": "c9ba4d58de3931416c9b8a7a33129037653950bfeded2c11cf2da9b4c02deb6e"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/19/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "8b1f28f92b4e1a7babda54b8236fd3743d0b22a3a001a0dd9c1a4d3634db8bfd"
+            },
+            "normalization": {
+              "bytes": 10503,
+              "member": "_temp/playlist24-rendered/19/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "a51685bdb52f972ca9dc936063a5bdf6f53b59a1055e62e7d3c7ca36cb021ae6"
+            },
+            "rhythm": {
+              "bytes": 81423,
+              "member": "_temp/playlist24-rendered/19/analysis/rhythm/job-8425e0b6fff64e0ea1b044f115346308/intro-rhythm.json",
+              "sha256": "158b5bbc8550a871c81f8e6f03281954af63fc08efcac2f17a1eecc25b5f3bf4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/result.json",
+              "sha256": "c9ba4d58de3931416c9b8a7a33129037653950bfeded2c11cf2da9b4c02deb6e"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/19/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "8b1f28f92b4e1a7babda54b8236fd3743d0b22a3a001a0dd9c1a4d3634db8bfd"
+            },
+            "normalization": {
+              "bytes": 10503,
+              "member": "_temp/playlist24-rendered/19/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "a51685bdb52f972ca9dc936063a5bdf6f53b59a1055e62e7d3c7ca36cb021ae6"
+            },
+            "rhythm": {
+              "bytes": 81423,
+              "member": "_temp/playlist24-rendered/19/analysis/rhythm/job-8425e0b6fff64e0ea1b044f115346308/intro-rhythm.json",
+              "sha256": "158b5bbc8550a871c81f8e6f03281954af63fc08efcac2f17a1eecc25b5f3bf4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-3f631ebd5c5a4f4eb8837918e0af37f9/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "2": {
+      "original": {
+        "bytes": 3334438,
+        "sha256": "091125386d010166d4f87de69075aa532fcb1aaeca49c40fad4282eb1d6f57c1"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/result.json",
+              "sha256": "71eb2a590fd47d7a93acfb78e66709a3cebaf4578a54d8a879dc5aa818506a76"
+            },
+            "launch": {
+              "bytes": 1085,
+              "member": "_temp/playlist24-rendered/02/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "fcde4cec3652be73669a79db8a4e50a43b3b265ce5df9ed1f85b5989477610e4"
+            },
+            "normalization": {
+              "bytes": 10477,
+              "member": "_temp/playlist24-rendered/02/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "d8efb365828381ddd1471c5bae9c533f472813e16ffa78ac136109f77ccbd4ea"
+            },
+            "rhythm": {
+              "bytes": 47095,
+              "member": "_temp/playlist24-rendered/02/analysis/rhythm/job-84573fce518644c0a136325a03b38ad5/intro-rhythm.json",
+              "sha256": "5436241f1bab35a4f293c40761849f543ee9a298e2aaf1aafa201928295ca1e5"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/result.json",
+              "sha256": "71eb2a590fd47d7a93acfb78e66709a3cebaf4578a54d8a879dc5aa818506a76"
+            },
+            "launch": {
+              "bytes": 1085,
+              "member": "_temp/playlist24-rendered/02/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "fcde4cec3652be73669a79db8a4e50a43b3b265ce5df9ed1f85b5989477610e4"
+            },
+            "normalization": {
+              "bytes": 10477,
+              "member": "_temp/playlist24-rendered/02/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "d8efb365828381ddd1471c5bae9c533f472813e16ffa78ac136109f77ccbd4ea"
+            },
+            "rhythm": {
+              "bytes": 47095,
+              "member": "_temp/playlist24-rendered/02/analysis/rhythm/job-84573fce518644c0a136325a03b38ad5/intro-rhythm.json",
+              "sha256": "5436241f1bab35a4f293c40761849f543ee9a298e2aaf1aafa201928295ca1e5"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3eadae1a7f649938c9ab2035640334d/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "20": {
+      "original": {
+        "bytes": 4493255,
+        "sha256": "e5e0d9b2135915df1f203040e3a59c2c62a0976a7d0666df9c0bc42a096e0ed3"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/result.json",
+              "sha256": "c0391d98866d1251693cf0720bca53a41d0d6659b9ed6f58da629c719e6412cc"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/20/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "4768fc18f687385cf1319dd3206cbc0ab27ce46845b2238e0104694df399e020"
+            },
+            "normalization": {
+              "bytes": 10503,
+              "member": "_temp/playlist24-rendered/20/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "fd44ffa09b5327063fd7f4106f2c5813ec6b02a160798dfab471bca7ea570d0c"
+            },
+            "rhythm": {
+              "bytes": 62479,
+              "member": "_temp/playlist24-rendered/20/analysis/rhythm/job-93515ee693d146a886dc11d9fbfb87d1/intro-rhythm.json",
+              "sha256": "152fe3a9fe71e00c54df3c79b032549a6a9b29e33fe74349277d9824f8a96d66"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/result.json",
+              "sha256": "c0391d98866d1251693cf0720bca53a41d0d6659b9ed6f58da629c719e6412cc"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/20/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "4768fc18f687385cf1319dd3206cbc0ab27ce46845b2238e0104694df399e020"
+            },
+            "normalization": {
+              "bytes": 10503,
+              "member": "_temp/playlist24-rendered/20/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "fd44ffa09b5327063fd7f4106f2c5813ec6b02a160798dfab471bca7ea570d0c"
+            },
+            "rhythm": {
+              "bytes": 62479,
+              "member": "_temp/playlist24-rendered/20/analysis/rhythm/job-93515ee693d146a886dc11d9fbfb87d1/intro-rhythm.json",
+              "sha256": "152fe3a9fe71e00c54df3c79b032549a6a9b29e33fe74349277d9824f8a96d66"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-05d176aa69384908b4cfa7582437b138/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "21": {
+      "original": {
+        "bytes": 3200381,
+        "sha256": "6d69e868236cac6f8baa5d99398e399c0e3a0b72202bd4bcf9d3c33752709d10"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/result.json",
+              "sha256": "9a7e7ab6f27eb7600017455b84cba1c4cad9d36b9560e5a093587063703dcbde"
+            },
+            "launch": {
+              "bytes": 1085,
+              "member": "_temp/playlist24-rendered/21/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "f7365fd03ef8b551b851d12a326995cbf727f3553933a20508c7fd0da71c083d"
+            },
+            "normalization": {
+              "bytes": 10484,
+              "member": "_temp/playlist24-rendered/21/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "54e0ff839227bde924ad2315f57f5eda900d0b83f6da5077b1ec9d6fcfd6bba3"
+            },
+            "rhythm": {
+              "bytes": 51139,
+              "member": "_temp/playlist24-rendered/21/analysis/rhythm/job-df485a05058848819d3156a19d554c77/intro-rhythm.json",
+              "sha256": "831f369cd4d9381c23de848bedc72d4c4d053632318024e3ecad9d18ed6d03d4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/result.json",
+              "sha256": "9a7e7ab6f27eb7600017455b84cba1c4cad9d36b9560e5a093587063703dcbde"
+            },
+            "launch": {
+              "bytes": 1085,
+              "member": "_temp/playlist24-rendered/21/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "f7365fd03ef8b551b851d12a326995cbf727f3553933a20508c7fd0da71c083d"
+            },
+            "normalization": {
+              "bytes": 10484,
+              "member": "_temp/playlist24-rendered/21/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "54e0ff839227bde924ad2315f57f5eda900d0b83f6da5077b1ec9d6fcfd6bba3"
+            },
+            "rhythm": {
+              "bytes": 51139,
+              "member": "_temp/playlist24-rendered/21/analysis/rhythm/job-df485a05058848819d3156a19d554c77/intro-rhythm.json",
+              "sha256": "831f369cd4d9381c23de848bedc72d4c4d053632318024e3ecad9d18ed6d03d4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ce0a776f17bb47379e5977f56908b76b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "22": {
+      "original": {
+        "bytes": 4317019,
+        "sha256": "931686d67d04e3f60b33bce1e5846f31019aa5e9647a1e6e9d1812a5e36eb37c"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18938,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ef0fe227942447b8dd00a1c2dc2b643/result.json",
+              "sha256": "f9da2c86c255a092e7df7022beacf15f7bb0ea812ee69fba2ad6d21a67db1ce1"
+            },
+            "launch": {
+              "bytes": 1956,
+              "member": "_temp/playlist24-rendered/22/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "9430b945bcb650d1fc822a767802af02a581d067a99dc3734ff989840948a8f9"
+            },
+            "normalization": {
+              "bytes": 10512,
+              "member": "_temp/playlist24-rendered/22/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "fdab65b119db6f067d09e095e1edd2228f633d11b9f9ad45aeadd3f4c45b4569"
+            },
+            "rhythm": {
+              "bytes": 74763,
+              "member": "_temp/playlist24-rendered/22/analysis/rhythm/job-ee52d2c6bd37403d93d99b971fcf90e1/intro-rhythm.json",
+              "sha256": "1248769776e4bf31d82cf62c6468b7688ed3e84a8cb7aaf8560dab6a9d4eb374"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ef0fe227942447b8dd00a1c2dc2b643/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ef0fe227942447b8dd00a1c2dc2b643/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-2984b4fb90c34c2c97df737590d5d257/result.json",
+              "sha256": "2c1321e4b99f8666b8d13d07a128e22b93611650cf382d799248140cd179bd56"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/22/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "c30fbc52f51d06399591803727790f709e941622f9ecce0484d8d47b862f610a"
+            },
+            "normalization": {
+              "bytes": 10512,
+              "member": "_temp/playlist24-rendered/22/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "fdab65b119db6f067d09e095e1edd2228f633d11b9f9ad45aeadd3f4c45b4569"
+            },
+            "rhythm": {
+              "bytes": 74229,
+              "member": "_temp/playlist24-rendered/22/analysis/rhythm/job-b098dccc5c37488bb5e2616464408001/intro-rhythm.json",
+              "sha256": "38d60184ab552b075fd2cb1dee93aa66b670f71c0921a6db9a532983188b555d"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-2984b4fb90c34c2c97df737590d5d257/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-2984b4fb90c34c2c97df737590d5d257/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "23": {
+      "original": {
+        "bytes": 4449914,
+        "sha256": "90d61d82bd876a5ae2bb386e1a7083de364a3eb53c5418471cbb5551686971d9"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bcf7d476e6844d02bee99b5b4950ff38/result.json",
+              "sha256": "c26523a025bbabec7ba890b15ef0ff9100e939c529cb7a2803c03490f4e23506"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/23/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "cd9339faa08aa6de6a988f0bd21d5c52039ff2e0fb60e82172d8dd0b8deff40d"
+            },
+            "normalization": {
+              "bytes": 10500,
+              "member": "_temp/playlist24-rendered/23/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "3e9aa6befd452e255d0dfede95c33bf2beb73c616b0ab8c5831104f6c2177272"
+            },
+            "rhythm": {
+              "bytes": 60958,
+              "member": "_temp/playlist24-rendered/23/analysis/rhythm/job-cc3cb536479549c1ae52e3483c122abe/intro-rhythm.json",
+              "sha256": "55492b246043291149d5e36b0164744a0f694a43c914bd9b5bb932366de8649e"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bcf7d476e6844d02bee99b5b4950ff38/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-bcf7d476e6844d02bee99b5b4950ff38/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18897,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-6158ac342d0b47ed9005033e1b3fceaf/result.json",
+              "sha256": "ae88ffe892c35eccfb117e2a1c93595672ba43e692bcfbb9979baee9bb1acefb"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/23/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "aefdba2b518f870cee9d7efb0684f509edf2342ac5b92ef2148a8b432966356d"
+            },
+            "normalization": {
+              "bytes": 10500,
+              "member": "_temp/playlist24-rendered/23/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "3e9aa6befd452e255d0dfede95c33bf2beb73c616b0ab8c5831104f6c2177272"
+            },
+            "rhythm": {
+              "bytes": 60543,
+              "member": "_temp/playlist24-rendered/23/analysis/rhythm/job-35fa9313c6eb4c4db6c28b98802847c7/intro-rhythm.json",
+              "sha256": "a98ee5bbe6d3c9da9a312ddd0dbb2e8c43947f916c60836b05926e1b504356d3"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-6158ac342d0b47ed9005033e1b3fceaf/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-6158ac342d0b47ed9005033e1b3fceaf/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "24": {
+      "original": {
+        "bytes": 6639561,
+        "sha256": "283d6b79227c95e92a7f290f26c264429262fd5992cfe03bb7fdd654b5009f46"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/result.json",
+              "sha256": "b6a4da68f42f138a0899b092a0bc0f483dd5154b611924d08b6fcfd154c6af0e"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/24/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "bcbf2a24a77811bc8d3522ea9532b4a23ccd069fccc54b3e8174acfe948eda6f"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/24/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "eb8dcb922741613340b6766da5937cc82406ec2b298167c7ceeb3295a0bcb340"
+            },
+            "rhythm": {
+              "bytes": 62556,
+              "member": "_temp/playlist24-rendered/24/analysis/rhythm/job-a35dc260553843d98ade7a9c9eff75b0/intro-rhythm.json",
+              "sha256": "4f8f8778288c4bde73e85d1000d1c462cc17048ae455d398519d2f8fc690c795"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18895,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/result.json",
+              "sha256": "b6a4da68f42f138a0899b092a0bc0f483dd5154b611924d08b6fcfd154c6af0e"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/24/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "bcbf2a24a77811bc8d3522ea9532b4a23ccd069fccc54b3e8174acfe948eda6f"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/24/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "eb8dcb922741613340b6766da5937cc82406ec2b298167c7ceeb3295a0bcb340"
+            },
+            "rhythm": {
+              "bytes": 62556,
+              "member": "_temp/playlist24-rendered/24/analysis/rhythm/job-a35dc260553843d98ade7a9c9eff75b0/intro-rhythm.json",
+              "sha256": "4f8f8778288c4bde73e85d1000d1c462cc17048ae455d398519d2f8fc690c795"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-66df74195c49466d9adb3a18edeef859/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "25": {
+      "original": {
+        "bytes": 4489685,
+        "sha256": "1d9b1804146352d732f181c421f393ef35648137c20d1595f403fd7212102886"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d152d607655a49f6b7eb147223f406f0/result.json",
+              "sha256": "c1a6892e1f39d47aa26ab099bccbf105a0cc415311faddc6158055de9cc5b9d6"
+            },
+            "launch": {
+              "bytes": 1956,
+              "member": "_temp/playlist24-rendered/25/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "1643ae76c9603d7482573ab56f474fd73e80bc9d6058d5f9cfe97a93a474ab12"
+            },
+            "normalization": {
+              "bytes": 10510,
+              "member": "_temp/playlist24-rendered/25/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6f2bb93a44224238b8a9b8fd083a5dc43ba968f0dd91a0ccd793a7b13e4c61b6"
+            },
+            "rhythm": {
+              "bytes": 72803,
+              "member": "_temp/playlist24-rendered/25/analysis/rhythm/job-1d5d30668de34d2f9c2319c842822877/intro-rhythm.json",
+              "sha256": "e6169be578474a1332b0c9f1926fd0bc4fe8b31e2396e33b6d758db0e98bcbbc"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d152d607655a49f6b7eb147223f406f0/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d152d607655a49f6b7eb147223f406f0/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18897,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-12831148ad394cee8d4985320aae99d3/result.json",
+              "sha256": "455f02155bdbadfdb99f606bc8fb1a7b98e93ed4baa91def2d65475264f287d2"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/25/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "753efe4fe5d949c8e9addabc543e615e7ab3df846303b3aa40527908387e24d4"
+            },
+            "normalization": {
+              "bytes": 10510,
+              "member": "_temp/playlist24-rendered/25/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6f2bb93a44224238b8a9b8fd083a5dc43ba968f0dd91a0ccd793a7b13e4c61b6"
+            },
+            "rhythm": {
+              "bytes": 66273,
+              "member": "_temp/playlist24-rendered/25/analysis/rhythm/job-6a090097876c4a0d80be5d44fac31d5b/intro-rhythm.json",
+              "sha256": "4120501bc2d80af7d4b6149b6031b996cdc210e81a27222c8bfa4d9059275f5c"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-12831148ad394cee8d4985320aae99d3/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-12831148ad394cee8d4985320aae99d3/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "26": {
+      "original": {
+        "bytes": 7985943,
+        "sha256": "b242b8f98e34edebca73e1b524a468a44b33f95235e25585ae7002f447deb385"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18932,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7bf720d605cb4402970cbd8cfa82288b/result.json",
+              "sha256": "510737379542303743d0b0d3971dcd9e014a14bc1f1cc4999d22d813b0d3da01"
+            },
+            "launch": {
+              "bytes": 1957,
+              "member": "_temp/playlist24-rendered/26/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "76da6e9bd120ae1190d92fbde293b1936df3390cb100e98b7cdd77efe5189cd9"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/26/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "c5d73911f19e511c9225e8d793e3f2caaeedf0066df0654d6a45251a9405c723"
+            },
+            "rhythm": {
+              "bytes": 91122,
+              "member": "_temp/playlist24-rendered/26/analysis/rhythm/job-98420e24a6104a9e89b691f2e21b61ae/intro-rhythm.json",
+              "sha256": "7a063781562ffd934c51e23bd14a9f0973744f4ab1cc08cc8c664ede497cf603"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7bf720d605cb4402970cbd8cfa82288b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7bf720d605cb4402970cbd8cfa82288b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18893,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eaf38d096d7c4e8580d9cf01e9212f71/result.json",
+              "sha256": "230ff1beae1d99699e8c3cee9798666b1b2b0415476ef84c28252ea15dd347c5"
+            },
+            "launch": {
+              "bytes": 1083,
+              "member": "_temp/playlist24-rendered/26/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "d24027ce231c9b94ac88a8a09eefed448f68b13be771534e791f5e4a127f88d9"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/26/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "c5d73911f19e511c9225e8d793e3f2caaeedf0066df0654d6a45251a9405c723"
+            },
+            "rhythm": {
+              "bytes": 91413,
+              "member": "_temp/playlist24-rendered/26/analysis/rhythm/job-fc7e65a202e84826b17df734b18ca112/intro-rhythm.json",
+              "sha256": "39f1cb24bf0a6c4d3c0d219d5cd2e053560a65f65ff13fce64f4177b0f8f55b7"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eaf38d096d7c4e8580d9cf01e9212f71/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-eaf38d096d7c4e8580d9cf01e9212f71/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "27": {
+      "original": {
+        "bytes": 9357072,
+        "sha256": "e050dc7fc9c1764ebe6fd57f6f5b969917bc4d6f5675497ce8a58acc84282e12"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18937,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4eeb52f42bcb41ecba1c3bb8c9796a98/result.json",
+              "sha256": "02071e02a32550c8211553a111a67df091b9067c096905de0e21da41f0846fbc"
+            },
+            "launch": {
+              "bytes": 1959,
+              "member": "_temp/playlist24-rendered/27/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "1da5d5ffaaab49fbcd33fa763f642768f4f2557c7cc4d81fadbcae98f7942c9b"
+            },
+            "normalization": {
+              "bytes": 10513,
+              "member": "_temp/playlist24-rendered/27/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "f8c822f9a00ce48870e582e5ed5bbb05460ef3c2b905d7797eafb291cc1f5788"
+            },
+            "rhythm": {
+              "bytes": 110952,
+              "member": "_temp/playlist24-rendered/27/analysis/rhythm/job-ed3231571479458fa177646071f492a9/intro-rhythm.json",
+              "sha256": "1ab530ac9cb54c3ae14e63690d2acfdad44dde7f3b17b46fa2c43b4bf9b34d96"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4eeb52f42bcb41ecba1c3bb8c9796a98/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-4eeb52f42bcb41ecba1c3bb8c9796a98/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18890,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8531b1ac50d448b6bbb7b28be878e1fe/result.json",
+              "sha256": "1ffe2fec527fb9ed50c9b324031a0d5a464d39e6ec8fc5537a7e305683c22c6e"
+            },
+            "launch": {
+              "bytes": 1089,
+              "member": "_temp/playlist24-rendered/27/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "a8d029431642b09076c0e79b0a208dd8600a926029c348ede0541a617c29d73b"
+            },
+            "normalization": {
+              "bytes": 10513,
+              "member": "_temp/playlist24-rendered/27/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "f8c822f9a00ce48870e582e5ed5bbb05460ef3c2b905d7797eafb291cc1f5788"
+            },
+            "rhythm": {
+              "bytes": 107265,
+              "member": "_temp/playlist24-rendered/27/analysis/rhythm/job-6ab4a8bddb0346caa9e0be92d63e964f/intro-rhythm.json",
+              "sha256": "1ca1d4b4ba68eb8e458b8313d3c6335717d78ea24f4844c3f52bcc2f16a05d23"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8531b1ac50d448b6bbb7b28be878e1fe/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8531b1ac50d448b6bbb7b28be878e1fe/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "28": {
+      "original": {
+        "bytes": 4802210,
+        "sha256": "1aefafce2377ef2de37c179e42a7becd58dcbbdb1afd45be10dbba4a3c366496"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-026061e0673443daa791978cd882fd7c/result.json",
+              "sha256": "6336dab56945c2fb42dfa2e9637753c8905eb2a8444a9f5bc32fc619632a8e63"
+            },
+            "launch": {
+              "bytes": 1958,
+              "member": "_temp/playlist24-rendered/28/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "d5db27c1a5942d606eca2eb7f90532713b97c22a854465a7a0adc9e8509db057"
+            },
+            "normalization": {
+              "bytes": 10508,
+              "member": "_temp/playlist24-rendered/28/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "58fcbf0ad08550d6cc6cb3d3952eaebc3e6d50a9e22f0cf9bf6cf740163e2de2"
+            },
+            "rhythm": {
+              "bytes": 63699,
+              "member": "_temp/playlist24-rendered/28/analysis/rhythm/job-017f47fb208e44a084d8d7b3590808d3/intro-rhythm.json",
+              "sha256": "69f8f8c4cc5dd3d698b7a8ab11b2d136f053b0b0960e7bafcb435d1ed57985d8"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-026061e0673443daa791978cd882fd7c/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-026061e0673443daa791978cd882fd7c/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d6c37c8eefab46dea242393b0408eb0b/result.json",
+              "sha256": "3f3c00f1edad6994f8646d39e0e75bc3190616e4eec994b37c32d4ddd901f195"
+            },
+            "launch": {
+              "bytes": 1089,
+              "member": "_temp/playlist24-rendered/28/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "f106ecb5f4779fa82b49a6f06f4b5f4e9bf122cbb7a6540037457efaa255e1a9"
+            },
+            "normalization": {
+              "bytes": 10508,
+              "member": "_temp/playlist24-rendered/28/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "58fcbf0ad08550d6cc6cb3d3952eaebc3e6d50a9e22f0cf9bf6cf740163e2de2"
+            },
+            "rhythm": {
+              "bytes": 63903,
+              "member": "_temp/playlist24-rendered/28/analysis/rhythm/job-353a0510d8d241fda07bdb7e65a3f9df/intro-rhythm.json",
+              "sha256": "e7e75612399eb414652a0b732f3edad8e5320d24d6325820376c78a2ed6fca79"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d6c37c8eefab46dea242393b0408eb0b/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d6c37c8eefab46dea242393b0408eb0b/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "29": {
+      "original": {
+        "bytes": 5598532,
+        "sha256": "d6e68fe3c920c4f283317aa92cf0ab8020c90acf06002826f88eac62b4cfb236"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18936,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ae2508d1347b40108ef494f87f47a4ef/result.json",
+              "sha256": "c5a88ae91680b5ead60949affbb4fd7556ed91bb2f10d05def222e72a9c60207"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/29/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "ad65fbc0e4f3387569d1ecd88176fc225162aa960ef6147db67f94157ad0adae"
+            },
+            "normalization": {
+              "bytes": 10485,
+              "member": "_temp/playlist24-rendered/29/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "56aca67fa045e512bbee633fa69f0e10a5f3906473ae602a106bc0917d19fe57"
+            },
+            "rhythm": {
+              "bytes": 61481,
+              "member": "_temp/playlist24-rendered/29/analysis/rhythm/job-92ec31a1eca84c528f209c50f752d145/intro-rhythm.json",
+              "sha256": "c1d955f739a3e31c42a5388a950a0868a32b1cb3dfc4f0ecb72fac48a1f98ee7"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ae2508d1347b40108ef494f87f47a4ef/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-ae2508d1347b40108ef494f87f47a4ef/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18897,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9e1158ef1ff043e7a8b378d4df1ca88a/result.json",
+              "sha256": "9547245b2d68d946f3817645f6fa4d843ab33fe25ccaca4150e2190aefdc5e65"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/29/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "ace4ef90da4aac3f77a8598c3bdc812a8c1c9f1865dde25db510720eb36fac20"
+            },
+            "normalization": {
+              "bytes": 10485,
+              "member": "_temp/playlist24-rendered/29/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "56aca67fa045e512bbee633fa69f0e10a5f3906473ae602a106bc0917d19fe57"
+            },
+            "rhythm": {
+              "bytes": 61635,
+              "member": "_temp/playlist24-rendered/29/analysis/rhythm/job-bcaa0c446f514e5584c4c667ad70c3ec/intro-rhythm.json",
+              "sha256": "e625b1fdca1cfc629aafa7a546b56e1bf491883543cf4921f9c699ba0ff0a4ae"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9e1158ef1ff043e7a8b378d4df1ca88a/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-9e1158ef1ff043e7a8b378d4df1ca88a/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "3": {
+      "original": {
+        "bytes": 4421493,
+        "sha256": "0057dc579a63e38af5254f702b97e855d1e21ec6ef3dae54824f6a243ee5489b"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18935,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d7e8b8ac8f6465684ecc3303ea0a683/result.json",
+              "sha256": "fbe22b7a1e1207b3620577fb2a66c464db5a6c6115f1302ab9c5c587bba65fa4"
+            },
+            "launch": {
+              "bytes": 1954,
+              "member": "_temp/playlist24-rendered/03/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "3e72c1f92a8addfd4813e0edd09a82365ec4e8ef98f74acc8a26bab8c250c97c"
+            },
+            "normalization": {
+              "bytes": 10482,
+              "member": "_temp/playlist24-rendered/03/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6b0601b5cb9bb9e7f4fb2c2d1d4cf37f1400dd681a1c13b8705b7259a9c586cb"
+            },
+            "rhythm": {
+              "bytes": 43745,
+              "member": "_temp/playlist24-rendered/03/analysis/rhythm/job-c240d704af1345f5849ca6cfeb9c4d68/intro-rhythm.json",
+              "sha256": "56fa061c7bad1ec2b99ca11b075a8a806af9c4e9bb8f52e40945536ea3fbccc8"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d7e8b8ac8f6465684ecc3303ea0a683/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d7e8b8ac8f6465684ecc3303ea0a683/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18889,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3122bea1a484306899183852607c985/result.json",
+              "sha256": "11de7466931c92e77e048ce6121e711b08bda2e1f3c3d6068798cd63aa0e3792"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/03/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "4325653f93b8ff96b13337d00cb5691c37e5e371c4231f56dfbd935dfee04b48"
+            },
+            "normalization": {
+              "bytes": 10482,
+              "member": "_temp/playlist24-rendered/03/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "6b0601b5cb9bb9e7f4fb2c2d1d4cf37f1400dd681a1c13b8705b7259a9c586cb"
+            },
+            "rhythm": {
+              "bytes": 42859,
+              "member": "_temp/playlist24-rendered/03/analysis/rhythm/job-bb6cebe49ee64f6db1caa0861f7fd6df/intro-rhythm.json",
+              "sha256": "ac32492f6af86c613071a1f9b853a115a47586dbdee51b4ac453ebcc0b35eb41"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3122bea1a484306899183852607c985/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d3122bea1a484306899183852607c985/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "30": {
+      "original": {
+        "bytes": 3441855,
+        "sha256": "87184f57f336287374289bb6bee725c1fc6ed61547867dbe9e4aabc0e29426fd"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/result.json",
+              "sha256": "155b8fb58317b57a5a151b83ab602f97716117bc00ccc442ca8b2a5b7b425abd"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/30/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "0b635dcd14da6a77512b7dfb6a151496082b473a0d95b8223b040b3809453a86"
+            },
+            "normalization": {
+              "bytes": 10481,
+              "member": "_temp/playlist24-rendered/30/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "4c0bd45d05bab980889e7b2ed25630db8d0715664519eb0eea46d8d2ba114fa5"
+            },
+            "rhythm": {
+              "bytes": 64030,
+              "member": "_temp/playlist24-rendered/30/analysis/rhythm/job-51cff5aa79bd4cd9a78e1a83e8ce4980/intro-rhythm.json",
+              "sha256": "dfb1ab379117d40dc1a192f5b0215c4ed158aa086a8ebc1d867a8cf5c0161a0b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18896,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/result.json",
+              "sha256": "155b8fb58317b57a5a151b83ab602f97716117bc00ccc442ca8b2a5b7b425abd"
+            },
+            "launch": {
+              "bytes": 1086,
+              "member": "_temp/playlist24-rendered/30/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "0b635dcd14da6a77512b7dfb6a151496082b473a0d95b8223b040b3809453a86"
+            },
+            "normalization": {
+              "bytes": 10481,
+              "member": "_temp/playlist24-rendered/30/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "4c0bd45d05bab980889e7b2ed25630db8d0715664519eb0eea46d8d2ba114fa5"
+            },
+            "rhythm": {
+              "bytes": 64030,
+              "member": "_temp/playlist24-rendered/30/analysis/rhythm/job-51cff5aa79bd4cd9a78e1a83e8ce4980/intro-rhythm.json",
+              "sha256": "dfb1ab379117d40dc1a192f5b0215c4ed158aa086a8ebc1d867a8cf5c0161a0b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b414050bd4a5400888d310aacfb0ae23/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "4": {
+      "original": {
+        "bytes": 5616508,
+        "sha256": "2b7c123093cf753d58e5e7c08eebbb3dcbb69c876408710c27e8568b03accc5a"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18935,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-822f04823b2e4795a23798419142fa9d/result.json",
+              "sha256": "081be70c840a8769b0c33933d9509c2231a9e959a4c7b64337a0e2661f07634a"
+            },
+            "launch": {
+              "bytes": 1956,
+              "member": "_temp/playlist24-rendered/04/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "b031794df887c6f4e84988868c035058254954d581bf4f82c1442110d7e13522"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/04/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "4e97116f7cc75840613e044738121f0902ccf9beb4020b19714c5d4804429acc"
+            },
+            "rhythm": {
+              "bytes": 63296,
+              "member": "_temp/playlist24-rendered/04/analysis/rhythm/job-1eec04c22b554268b26066f9bc2256b8/intro-rhythm.json",
+              "sha256": "7dfd0672b0435a4f6c66139c9c00cd3e11ff25cd496c76b4cf99fc5e988daf19"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-822f04823b2e4795a23798419142fa9d/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-822f04823b2e4795a23798419142fa9d/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18893,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ebfc1bb150b48f4856cbf96a0c40ce2/result.json",
+              "sha256": "4afc0ba6c3a45991ecdb091fda0f28075d3b341562b3d0082720983d3fb2d9fd"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/04/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "860c7af3d4327a910a398d9fac591723bacfeb194519df564cd88afbcd38c249"
+            },
+            "normalization": {
+              "bytes": 10495,
+              "member": "_temp/playlist24-rendered/04/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "4e97116f7cc75840613e044738121f0902ccf9beb4020b19714c5d4804429acc"
+            },
+            "rhythm": {
+              "bytes": 62373,
+              "member": "_temp/playlist24-rendered/04/analysis/rhythm/job-f8721c3fa17a4bb5905d53b0da4c2d0c/intro-rhythm.json",
+              "sha256": "377ddf410e5f93d944e4288a3a5ccea0fb313c53fbb1cf02f277961c4c35b4eb"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ebfc1bb150b48f4856cbf96a0c40ce2/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-8ebfc1bb150b48f4856cbf96a0c40ce2/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "5": {
+      "original": {
+        "bytes": 3793376,
+        "sha256": "d0a3cd7fc93187991266b6244c0b408fa0444950fd17179f43a9b196f0f7fb23"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18893,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/result.json",
+              "sha256": "ccff72e813ce4d3644ba78b0ee5738550a1f232566c749fb9b3f58bca7ad8eba"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/05/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "1eaf5ffde073b1e52c32dc7ac49fece35b2367a961d194ad8ea2b230d6a9498b"
+            },
+            "normalization": {
+              "bytes": 10486,
+              "member": "_temp/playlist24-rendered/05/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0"
+            },
+            "rhythm": {
+              "bytes": 64011,
+              "member": "_temp/playlist24-rendered/05/analysis/rhythm/job-7854ace4e06e427d8085024d36532a9b/intro-rhythm.json",
+              "sha256": "ce3617093d4e43650ac93b6b39b4202cd548a5db356058df0eef24b9804006a4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18893,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/result.json",
+              "sha256": "ccff72e813ce4d3644ba78b0ee5738550a1f232566c749fb9b3f58bca7ad8eba"
+            },
+            "launch": {
+              "bytes": 1087,
+              "member": "_temp/playlist24-rendered/05/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "1eaf5ffde073b1e52c32dc7ac49fece35b2367a961d194ad8ea2b230d6a9498b"
+            },
+            "normalization": {
+              "bytes": 10486,
+              "member": "_temp/playlist24-rendered/05/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0"
+            },
+            "rhythm": {
+              "bytes": 64011,
+              "member": "_temp/playlist24-rendered/05/analysis/rhythm/job-7854ace4e06e427d8085024d36532a9b/intro-rhythm.json",
+              "sha256": "ce3617093d4e43650ac93b6b39b4202cd548a5db356058df0eef24b9804006a4"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-1d53c85dba6d4fc8a0c23230ffc39662/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "6": {
+      "original": {
+        "bytes": 5693851,
+        "sha256": "5d31a5ddbff4e4b70b9181941715312f2ed0787b983cc25f5f152468725c1d30"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18889,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/result.json",
+              "sha256": "7844c1bbd0118a37c941e54e9e32cae598ade21c40a1a39fee358ae5e5715154"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/06/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "85b6b211233166d0a129e52c19bd601b3fe1521690afd0b4524cca9f4637f2fb"
+            },
+            "normalization": {
+              "bytes": 10499,
+              "member": "_temp/playlist24-rendered/06/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "0d84df19279f016ddfaba199536e6a4005ce43243b246e2e5fc88995f80bc92c"
+            },
+            "rhythm": {
+              "bytes": 60582,
+              "member": "_temp/playlist24-rendered/06/analysis/rhythm/job-628e56063d624f51913e64d2413f8fd7/intro-rhythm.json",
+              "sha256": "e5d3b0cf1996b44e9e8e6455cd8b66716c1a9f6fd1916d61bf5beadf9f042f13"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18889,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/result.json",
+              "sha256": "7844c1bbd0118a37c941e54e9e32cae598ade21c40a1a39fee358ae5e5715154"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/06/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "85b6b211233166d0a129e52c19bd601b3fe1521690afd0b4524cca9f4637f2fb"
+            },
+            "normalization": {
+              "bytes": 10499,
+              "member": "_temp/playlist24-rendered/06/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "0d84df19279f016ddfaba199536e6a4005ce43243b246e2e5fc88995f80bc92c"
+            },
+            "rhythm": {
+              "bytes": 60582,
+              "member": "_temp/playlist24-rendered/06/analysis/rhythm/job-628e56063d624f51913e64d2413f8fd7/intro-rhythm.json",
+              "sha256": "e5d3b0cf1996b44e9e8e6455cd8b66716c1a9f6fd1916d61bf5beadf9f042f13"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-7f4f13e0f3464c97a659631ca6c240be/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "7": {
+      "original": {
+        "bytes": 3871489,
+        "sha256": "2fa2bb67c35e150ba102928600809a4ea55cb20c6b58dd1bce9f85ebc9ed6f36"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18933,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0ccfea6bc66945108ddd48350e21b923/result.json",
+              "sha256": "5eeb95760bc00d489315289d89f48736be6c79f0db097d1d059fd3550139e69d"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/07/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "31b407cbed8200c826cd64e6bbcbac28b3c95806ebaa3ea2bd1f1c00501e7c24"
+            },
+            "normalization": {
+              "bytes": 10504,
+              "member": "_temp/playlist24-rendered/07/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7debac4b23a02ea14355e226361fa774b323cf46632ee3d6666af5232196aab2"
+            },
+            "rhythm": {
+              "bytes": 60667,
+              "member": "_temp/playlist24-rendered/07/analysis/rhythm/job-ee0d6c6f94664d13b2829bd9fc24be18/intro-rhythm.json",
+              "sha256": "b0f0d59101b75d82ae8ebd9a19587e71d04e6f05ddf9cad83d7162f43bd55b9b"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0ccfea6bc66945108ddd48350e21b923/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-0ccfea6bc66945108ddd48350e21b923/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d4fa2a6c94ba445aaf2d184d186c6762/result.json",
+              "sha256": "4f6fbf2736b28bc0668ee8a9e57e4b7b98dab6bd3bddb899ab1e4ed94c8986c4"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/07/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "e2fbe7f3945d4883440cfa13821a3aaf1e6c1b5661501cad1058addba6e29390"
+            },
+            "normalization": {
+              "bytes": 10504,
+              "member": "_temp/playlist24-rendered/07/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "7debac4b23a02ea14355e226361fa774b323cf46632ee3d6666af5232196aab2"
+            },
+            "rhythm": {
+              "bytes": 60171,
+              "member": "_temp/playlist24-rendered/07/analysis/rhythm/job-afa1d64c1bbc44df92e5cac6344098d9/intro-rhythm.json",
+              "sha256": "e67c959e7cb051f8abd85a01ff64e24852c6abfdd300be000fa56f54aaa5d02e"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d4fa2a6c94ba445aaf2d184d186c6762/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-d4fa2a6c94ba445aaf2d184d186c6762/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "8": {
+      "original": {
+        "bytes": 6189768,
+        "sha256": "0670118365a8072a5df5479eb258859e4803a454a04298309c795c3cb870c3f8"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18934,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b5b2288a86314a60863b5a4416a25b6d/result.json",
+              "sha256": "66922cd7453f98a5a548484ecb7420780c5cfa6b06377eee81f0bc0f138b68d5"
+            },
+            "launch": {
+              "bytes": 1955,
+              "member": "_temp/playlist24-rendered/08/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "f021968fa137be24d6061cee97b223728f7089feb4df65b9c519d1f3eb6bdb4b"
+            },
+            "normalization": {
+              "bytes": 10494,
+              "member": "_temp/playlist24-rendered/08/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "08108c44a710f95984b99cbf354289f39f390af45a411f72652b775308e47816"
+            },
+            "rhythm": {
+              "bytes": 69689,
+              "member": "_temp/playlist24-rendered/08/analysis/rhythm/job-7a96878f0e5548b098942427d8fb5d27/intro-rhythm.json",
+              "sha256": "1e6360c980262459a837ef50f0a9ae7f2dfd4b0f283fa5aeec871a51abd1e8f3"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b5b2288a86314a60863b5a4416a25b6d/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-b5b2288a86314a60863b5a4416a25b6d/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 1979537,
+            "artifact_id": 12006945164,
+            "artifact_name": "playlist24-final0-render-compact-38803512366-1",
+            "artifact_sha256": "ed455a27ba3cd91b574830e39fdf436bfdcb74098291282d49af6fc83a4fbf56",
+            "evidence_prefix": "final0",
+            "head_sha": "c621c9b038b20c5f0e65c990c2cfa68e69dfd348",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38803512366,
+            "run_status": "completed"
+          },
+          "profile": "final0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18894,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-cac8a40724174a5bb1158b3f4fdcd982/result.json",
+              "sha256": "59a62580e3917a24b0f6b89332a54b05e99b94e2f93dd1a97384a6bffa791fc0"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/08/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "fc60372eabedcbe2b89e16c1d301895acb2dd58427009c81ce6beddb0b334053"
+            },
+            "normalization": {
+              "bytes": 10494,
+              "member": "_temp/playlist24-rendered/08/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "08108c44a710f95984b99cbf354289f39f390af45a411f72652b775308e47816"
+            },
+            "rhythm": {
+              "bytes": 69437,
+              "member": "_temp/playlist24-rendered/08/analysis/rhythm/job-efca6bd9a9684c7391c38cd9e5bd3587/intro-rhythm.json",
+              "sha256": "c4db0f2e834921148036f847efcbb749bb41ddc0d4a0e5b105c667864d6db98c"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-cac8a40724174a5bb1158b3f4fdcd982/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-cac8a40724174a5bb1158b3f4fdcd982/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    },
+    "9": {
+      "original": {
+        "bytes": 4053831,
+        "sha256": "1e6a53b021c472a2fd5d3fd7b186c7b72a093e189c3773de7c07486800b75fcd"
+      },
+      "stages": {
+        "intro": {
+          "files": {
+            "guard": {
+              "bytes": 18890,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/result.json",
+              "sha256": "5b8463b00920282e2f8087a59d0cc226e0f1574c82a03140bfdbe2b2da55f2fe"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/09/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "eb113018a23cd766b94f829f361db9e723ad26afe5fa41bc63a0a4dc6d731d2b"
+            },
+            "normalization": {
+              "bytes": 10502,
+              "member": "_temp/playlist24-rendered/09/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "8c34dc5133ff379f23a49f5279dc86ade9c72af13574e0bdba96b74ae0e0e8c1"
+            },
+            "rhythm": {
+              "bytes": 60959,
+              "member": "_temp/playlist24-rendered/09/analysis/rhythm/job-40a26901de4c4f619765b0a402d276b1/intro-rhythm.json",
+              "sha256": "9897cc4682c09e13c069a5a24f2ef94b22de37c3b3360f00b29fea12977cd921"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        },
+        "outro": {
+          "files": {
+            "guard": {
+              "bytes": 18890,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/result.json",
+              "sha256": "5b8463b00920282e2f8087a59d0cc226e0f1574c82a03140bfdbe2b2da55f2fe"
+            },
+            "launch": {
+              "bytes": 1088,
+              "member": "_temp/playlist24-rendered/09/analysis/ANALYSIS-LAUNCH-RESULT.json",
+              "sha256": "eb113018a23cd766b94f829f361db9e723ad26afe5fa41bc63a0a4dc6d731d2b"
+            },
+            "normalization": {
+              "bytes": 10502,
+              "member": "_temp/playlist24-rendered/09/analysis/common/NORMALIZATION-RESULT.json",
+              "sha256": "8c34dc5133ff379f23a49f5279dc86ade9c72af13574e0bdba96b74ae0e0e8c1"
+            },
+            "rhythm": {
+              "bytes": 60959,
+              "member": "_temp/playlist24-rendered/09/analysis/rhythm/job-40a26901de4c4f619765b0a402d276b1/intro-rhythm.json",
+              "sha256": "9897cc4682c09e13c069a5a24f2ef94b22de37c3b3360f00b29fea12977cd921"
+            },
+            "stderr": {
+              "bytes": 0,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/stderr.txt",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout": {
+              "bytes": 55,
+              "member": "djai-engine/djai-engine/.runtime/verification/guarded-a7bdc34484ff47729c7f197232209d0e/stdout.txt",
+              "sha256": "54d8b86392ef10c5cff1425ff950509e2524f5129140df18a6a861cee0bc13a9"
+            }
+          },
+          "origin": {
+            "artifact_bytes": 2017707,
+            "artifact_id": 12001199419,
+            "artifact_name": "playlist24-render-compact-38792581804-1",
+            "artifact_sha256": "2305ab54802f54dcb38525c9ba12b3f4dde717a818b393b5b0702332c74e3a45",
+            "evidence_prefix": "small0",
+            "head_sha": "1750787ccf0f2cd3a3a2184728cb42cf11e0a8db",
+            "run_attempt": 1,
+            "run_conclusion": "failure",
+            "run_id": 38792581804,
+            "run_status": "completed"
+          },
+          "profile": "small0",
+          "source_role": "source"
+        }
+      }
+    }
+  },
+  "musical_acceptance": false,
+  "professional_audio_review_passed": false,
+  "schema": "retained_beatthis_render_authority_v1",
+  "status": "independently_reviewed_retained_analysis"
+}

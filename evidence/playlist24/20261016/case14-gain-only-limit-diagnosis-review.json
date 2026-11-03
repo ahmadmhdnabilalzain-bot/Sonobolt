@@ -1,0 +1,26 @@
+{
+  "schema": "djai-independent-metadata-diagnosis-review-v1",
+  "decision": "ACCEPT_SOURCE_BOUND_METADATA_DIAGNOSIS_WITH_STATED_LIMITS",
+  "diagnosis_identity": {
+    "bytes": 14894,
+    "sha256": "e57e21d1e685ae584e4576c5ea3de044038d3bc449dcc3b02e73bea7ef426d0f"
+  },
+  "review": [
+    "Entirefrozen diagnosis read; all declared source/metadata/actualreceipt sizes/SHA independentlymatch retained files.",
+    "All13 gain/M/S/reference-status/rawPCM rows exactlymatch actual0ff report; selectedgainnull andownedrefusal remainfailure.",
+    "All20 time/M/S rows215.0..216.9 and both boundaryobservationobjects exactlymatch PRIOR45ed savedWAV report. Diagnosis clearly separates prioruniformmasteredabsoluteLUFS from currentraw; identicalwholepre-masterPCM supports relativecontext only.",
+    "PriorcomponentRMS/floor values exactreference-report matches; aggregatecomponents do not prove exact400ms instrument/spectralcause.",
+    "Recurringgroove/rest inference is explicitlyplausible, not listened/verifiedmissingkick/gap/stemfault.0..6dBtestedfamily refusal doesnotprove allgainimpossibility orauthorizephase/envelope/gate/sourcechanges.",
+    "Disposition preservescase14refusal/noqualify/noR/gate/FX/dynamicschanges andonlyproposes separate05transfer."
+  ],
+  "source_blockers": [],
+  "local_target_or_DSP_execution": false,
+  "new_downloads": false,
+  "limits": [
+    "No actualselectedmaster/export ornewquality result.",
+    "Pertrial fullreferenceverdicts notseparatelyretained; statuses plusreviewedmandatoryRpredicate available.",
+    "No word/phase/listening/afterCh3/full30/mergeacceptance."
+  ],
+  "musical_acceptance": false,
+  "merge_clearance": false
+}

@@ -1,0 +1,154 @@
+name: Input-only peak-conditioned BSR front comparison
+on:
+  push:
+    branches: [codex/conditioned-bsr-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed head; Two fixed cases; one explicitly conditioned BSR front recipe
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: conditioned-bsr-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact new comparison source and unchanged engine
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          parent='7394bfaf4dc115061fdb682987a1f563112a7ccb'
+          head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head==os.environ['GITHUB_SHA'] and subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head==os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/conditioned-bsr-20261015'
+          here=pathlib.Path('development/conditioned-bsr-candidate')
+          manifest=json.loads((here/'SOURCE-MANIFEST.json').read_bytes())
+          assert manifest['parent']==parent
+          assert set(subprocess.check_output(['git','diff','--name-only',parent,head],text=True).splitlines())==set(manifest['files'])|{(here/'SOURCE-MANIFEST.json').as_posix()}
+          for name,row in manifest['files'].items():
+              body=pathlib.Path(name).read_bytes()
+              assert len(body)==row['bytes'] and hashlib.sha256(body).hexdigest()==row['sha256']
+              if name.endswith('.py'): ast.parse(body)
+          for scope,count in [('src',121),('tests',134)]:
+              names=[n for n in subprocess.check_output(['git','ls-tree','-r','--name-only',parent,'--',scope],text=True).splitlines() if n.endswith('.py')]
+              assert len(names)==count
+              for name in names: assert pathlib.Path(name).read_bytes()==subprocess.check_output(['git','show',parent+':'+name])
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+          pathlib.Path('verification').mkdir(exist_ok=True)
+          pathlib.Path('verification/bsr-source.json').write_text(json.dumps({'head':head,'parent':parent,'run_id':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'manifest_sha256':hashlib.sha256((here/'SOURCE-MANIFEST.json').read_bytes()).hexdigest(),'current121_and134_unchanged':True,'quality_accepted':False},indent=2)+'\n',encoding='utf8')
+      - name: Exact minimal source-control dependencies
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 PyYAML==6.0.2 psutil==7.2.2 pytest==8.4.2
+      - name: Existing reference controls and new comparison controls
+        env:
+          PYTHONPATH: development/conditioned-bsr-candidate:development/mixed-input-drum-diagnostic-candidate:development/stem-variety-runner-candidate:development/stem-variety-candidate:development/bsr-reusable-candidate:development/bsr-cascade-candidate:development/bsr-stem-comparison-candidate:development/kit-stem-separation-candidate
+        run: python -m pytest -q --import-mode=importlib -o addopts='' development/kit-stem-separation-candidate/test_adapter.py development/kit-stem-separation-candidate/test_teacher.py development/kit-stem-separation-candidate/test_direct.py development/bsr-stem-comparison-candidate/test_bsr_runner.py development/bsr-cascade-candidate/test_cascade_runner.py development/bsr-reusable-candidate/test_reusable_inference.py development/stem-variety-candidate/test_fixture.py development/stem-variety-runner-candidate/test_variety_runner.py development/mixed-input-drum-diagnostic-candidate/test_mixed_drum_runner.py development/conditioned-bsr-candidate/test_conditioned_front.py development/conditioned-bsr-candidate/test_conditioned_runner.py --junitxml=verification/bsr-software-tests.xml
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: conditioned-bsr-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/**
+          if-no-files-found: warn
+  measurement:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [V01, V03]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ZFTurbo/Music-Source-Separation-Training
+          ref: 5a3e16d1f7e6ac489bddbeb25069595527e170ce
+          path: .runtime/bsr-upstream
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: openmirlab/mdxnet-infer
+          ref: cb4779eedeca4f55ba498df8e234e2b5f4b90aaf
+          path: .runtime/mdx-upstream
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Lean author inference dependencies and actual filesystem
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m venv "$RUNNER_TEMP/bsr-venv"
+          "$RUNNER_TEMP/bsr-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/bsr-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/bsr-venv/bin/python" -m pip install librosa==0.11.0 PyYAML==6.0.2 tqdm==4.67.1 packaging==25.0 beartype==0.14.1 rotary_embedding_torch==0.3.5 einops==0.8.1 ml_collections==1.1.0 requests==2.32.3
+          "$RUNNER_TEMP/bsr-venv/bin/python" -m pip install --no-deps .runtime/mdx-upstream
+          "$RUNNER_TEMP/bsr-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/bsr-packages.txt"
+          "$RUNNER_TEMP/bsr-venv/bin/python" -c 'import os,pathlib,shutil; p=pathlib.Path(os.environ["RUNNER_TEMP"]); assert shutil.disk_usage(p).free>=8*1024**3'
+      - name: Freeze the unchanged BSR and MDX checkpoints before loading
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bsr-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/bsr-venv/bin/python" -B development/bsr-cascade-candidate/cascade_runner.py --mode assets --work-root "$RUNNER_TEMP/bsr-stems"
+      - name: Freeze the fixed additional recorded sources
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bsr-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/bsr-venv/bin/python" -B development/stem-variety-candidate/fixture.py acquire --case "${{ matrix.case }}" --output "$RUNNER_TEMP/variety-sources/source-acquisition"
+      - name: Measure the peak-conditioned BSR and original-unit MDX under one total 900-second guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bsr-venv/bin/python" -B development/bsr-cascade-candidate/run_cascade_guard.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/bsr-venv/bin/python" -B development/conditioned-bsr-candidate/conditioned_runner.py --mode measure --work-root "$RUNNER_TEMP/variety-case" --case "${{ matrix.case }}" --asset-work "$RUNNER_TEMP/bsr-stems" --acquisition-path "$RUNNER_TEMP/variety-sources/source-acquisition/ACQUISITION.json"
+      - name: Require conditioned-front measurement and all original five-group criteria
+        shell: python
+        run: |
+          import json,os,pathlib
+          result=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'variety-case/CONDITIONED-VARIETY-RESULT.json').read_bytes())
+          assert result['status']=='measured' and result['quality_acceptance_claimed'] is False
+          assert result['model_inference_calls']=={'bs_roformer':1,'hdemucs':0,'drumsep':1}
+          assert set(result['metrics'])=={'vocals','melodic','bass','kick','nonkick_percussion'}
+          assert all(r['latency_or_gain_fitted'] is False for r in result['metrics'].values())
+          assert result['assessment']['engineering_screen_pass'], result['assessment']['checks']
+      - name: Compact original measurements and every failure guard
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: conditioned-bsr-measurement-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bsr-stems/*.json
+            ${{ runner.temp }}/variety-sources/source-acquisition/*.json
+            ${{ runner.temp }}/variety-case/**/*.json
+            ${{ runner.temp }}/bsr-packages.txt
+            verification/**
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

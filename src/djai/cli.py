@@ -55,15 +55,15 @@ def main(argv: list[str] | None = None) -> int:
     intro_parser.add_argument('--export-mp3', action='store_true',
                               help='Also publish a separately peak-verified MP3 under the final peak policy')
     intro_parser.add_argument('--vocal-anchor-policy',
-                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1'],
+                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2', 'first_sustained_phrase_v1'],
                               default='corroborated_word_timestamp',
-                              help='Optional acoustic anchor inside the original first-word span; retains uncertain pre-roll and does not establish first phonation')
+                              help='V1 protects the first word; V2 selects earliest voice. first_sustained_phrase_v1 requires its separate cue policy and audits omitted prefix voice; none certifies lead or first phonation')
     intro_parser.add_argument('--vocal-pickup-policy',
                               choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
                               default='preserve_bounded_pickup',
                               help='Explicit optional half-local-beat pickup remains an experimental arrangement policy')
-    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening'], default='first_vocal',
-                              help='First vocal entry by default; opening is a diagnostic rendering policy')
+    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening', 'first_sustained_phrase'], default='first_vocal',
+                              help='First vocal by default; first_sustained_phrase is an explicit 3s/8s grouping arrangement hypothesis, not first phonation')
     intro_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
     voice_parser = commands.add_parser('voice-activity', help='Experimental dedicated voice scores; not verified instrument/voice labels')
     voice_parser.add_argument('audio', type=Path)
@@ -172,6 +172,16 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser('doctor', help='Check the local runtime without downloading anything')
     commands.add_parser('install-model', help='Explicitly download the local CPU beat model')
     commands.add_parser('install-stem-model', help='Explicitly download the broad separation model')
+    refinement_install = commands.add_parser('install-drum-refinement-model', help='Explicitly install the paired five-head drum assets; MDX package must already be installed')
+    refinement_install.add_argument('--model-root', type=Path)
+    refinement = commands.add_parser('refine-stems', help='Refine admitted saved SW-six stems into five raw groups in one bounded worker')
+    refinement.add_argument('canonical_input', type=_mix_audio_path)
+    refinement.add_argument('--raw-seal', type=Path, required=True)
+    refinement.add_argument('--raw-directory', type=Path, required=True)
+    refinement.add_argument('--model-root', type=Path)
+    refinement.add_argument('--output', type=Path, required=True)
+    refinement.add_argument('--timeout-seconds', type=float, default=600)
+    refinement.add_argument('--memory-mib', type=int, default=3072)
     commands.add_parser('install-sound-model-cnn14',help='Explicitly acquire the larger optional PANNs classifier')
     commands.add_parser('install-sound-model', help='Explicitly download the small vocal/instrument evidence model')
     commands.add_parser('install-lyric-model', help='Explicitly download multilingual Whisper base')
@@ -361,6 +371,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == 'install-stem-model':
             from .stem_model import install_stem_model
             print(json.dumps(install_stem_model(), indent=2))
+            return 0
+        if args.command == 'install-drum-refinement-model':
+            from .drum_refinement_model import install_drum_refinement_model
+            print(json.dumps(install_drum_refinement_model(args.model_root), indent=2))
+            return 0
+        if args.command == 'refine-stems':
+            from .drum_refinement import refine_stems
+            result = refine_stems(args.canonical_input, args.raw_seal, args.raw_directory, args.output,
+                                  model_root=args.model_root, timeout_seconds=args.timeout_seconds,
+                                  memory_mib=args.memory_mib)
+            print(json.dumps(result, indent=2))
             return 0
         if args.command == 'separate':
             from .separation import separate

@@ -1,0 +1,68 @@
+"""Audio decode/encode helpers (FFmpeg + soundfile)."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+from . import SAMPLE_RATE
+
+
+def load(path: str | Path, rate: int = SAMPLE_RATE) -> np.ndarray:
+    """Decode any FFmpeg-readable file to float32 stereo (frames, 2)."""
+    path = Path(path)
+    if path.suffix.lower() == ".wav":
+        data, sr = sf.read(str(path), dtype="float32", always_2d=True)
+        if sr == rate:
+            return _stereo(data)
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-acodec", "pcm_f32le",
+           "-ac", "2", "-ar", str(rate), "-"]
+    raw = subprocess.run(cmd, check=True, capture_output=True).stdout
+    return np.frombuffer(raw, dtype="<f4").reshape(-1, 2).copy()
+
+
+def _stereo(data: np.ndarray) -> np.ndarray:
+    if data.shape[1] == 1:
+        data = np.repeat(data, 2, axis=1)
+    return np.ascontiguousarray(data[:, :2], dtype=np.float32)
+
+
+def save_wav(path: str | Path, pcm: np.ndarray, rate: int = SAMPLE_RATE) -> None:
+    sf.write(str(path), pcm, rate, subtype="FLOAT")
+
+
+def encode_mp3(wav: str | Path, mp3: str | Path, bitrate: str = "320k") -> None:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-codec:a", "libmp3lame",
+                    "-b:a", bitrate, str(mp3)], check=True)
+
+
+def true_peak_dbtp(path: str | Path) -> float:
+    """EBU R128 true peak of a file via FFmpeg's ebur128 filter."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
+                          "ebur128=peak=true:framelog=quiet", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    lines = [l.strip() for l in out.splitlines()]
+    for i, line in enumerate(lines):
+        if line.startswith("True peak:"):
+            for nxt in lines[i + 1:i + 3]:
+                if nxt.startswith("Peak:"):
+                    return float(nxt.split()[1])
+    raise RuntimeError("FFmpeg did not report a true peak")
+
+
+def integrated_lufs(path: str | Path) -> float:
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
+                          "ebur128=framelog=quiet", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    for line in out.splitlines():
+        line = line.strip()
+        if line.startswith("I:"):
+            return float(line.split()[1])
+    raise RuntimeError("FFmpeg did not report integrated loudness")
+
+
+def write_json(path: str | Path, value) -> None:
+    Path(path).write_text(json.dumps(value, indent=1, ensure_ascii=False))

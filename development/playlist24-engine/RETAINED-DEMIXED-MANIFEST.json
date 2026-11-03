@@ -1,0 +1,17 @@
+{
+  "files": {
+    ".github/workflows/playlist24-retained-demixed-render.yml": {
+      "bytes": 10945,
+      "sha256": "ca10f85a98d40988531038a35369900552d694b04775493b6d24a92d1d32cd5b"
+    },
+    "development/playlist24-engine/test_retained_demixed_render.py": {
+      "bytes": 20868,
+      "sha256": "43b31a253e25cf7c5b90cfece4bef2a99bc95e90ef5b4b5bafdff6552ef326df"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 665621,
+      "sha256": "2f3364019dbca172c5d0ae61804007198d3706f27b2547416ace16d20c03eb0b"
+    }
+  },
+  "parent": "a47a8e2c7b940883e4ef49a7281641b3cde66137"
+}

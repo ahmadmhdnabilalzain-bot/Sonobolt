@@ -130,7 +130,7 @@ def sources_from_git(expected_sha):
     names = git('ls-tree', '-r', '--name-only', '-z', expected_sha, '--', 'src/djai', 'tests').decode().split('\0')
     source = sorted(n for n in names if n.startswith('src/djai/') and n.endswith('.py'))
     tests = sorted(n for n in names if n.startswith('tests/') and n.endswith('.py'))
-    require(len(source) == 121 and len(tests) == 134, 'Reviewed current121/134 source epoch differs.')
+    require(len(source) == 124 and len(tests) == 135, 'Reviewed current124/135 source epoch differs.')
     hashes = {}
     drivers = ['scripts/verify_native_mix.py', 'scripts/verify_autonomous_mix.py']
     policy = decode((HERE / 'POLICY.json').read_bytes())
@@ -246,7 +246,7 @@ def sources_from_git(expected_sha):
     template = decode(git('show', expected_sha + ':' + discovery['template_reference']['path']))
     require(template.get('schema') == 'discovery-retention-current-canonical-epoch-v1'
             and template.get('status') == 'retained_current_canonical_epoch'
-            and template.get('row_count') == len(template.get('rows', [])) == 255
+            and template.get('row_count') == len(template.get('rows', [])) == 259
             and template.get('production_source_members') == source
             and template.get('permanent_test_members') == tests,
             'Discovery complete committed canonical epoch differs.')
@@ -463,12 +463,12 @@ def automatic_discovery_checks(members, sources, policy):
     epoch = decode(epoch_raw)
     require(epoch.get('schema') == 'discovery-retention-current-canonical-epoch-v1'
             and epoch.get('status') == 'retained_current_canonical_epoch'
-            and epoch.get('row_count') == len(epoch.get('rows', [])) == 255
-            and len(set(epoch.get('production_source_members', []))) == 121
-            and len(set(epoch.get('permanent_test_members', []))) == 134,
+            and epoch.get('row_count') == len(epoch.get('rows', [])) == 259
+            and len(set(epoch.get('production_source_members', []))) == 124
+            and len(set(epoch.get('permanent_test_members', []))) == 135,
             'Complete original discovery epoch required.')
     rows = {row['path']: row for row in epoch['rows']}
-    require(len(rows) == 255 and set(rows) == set(epoch['production_source_members'] + epoch['permanent_test_members'])
+    require(len(rows) == 259 and set(rows) == set(epoch['production_source_members'] + epoch['permanent_test_members'])
             and {path: rows[path]['sha256'] for path in epoch['production_source_members']}
                 == {path: sha for path, sha in sources.items() if path.startswith('src/djai/')},
             'Discovery current source authority differs.')
@@ -663,12 +663,12 @@ def committed_adjacent_packet(expected_sha, policy, sources):
             and manifest.get('native_backend') == historical.get('native_backend'),
             'Historical originals/native predicates were reinterpreted.')
     production = sorted(path for path in sources if path.startswith('src/djai/'))
-    require(manifest.get('production_members') == production and len(production) == 121
+    require(manifest.get('production_members') == production and len(production) == 124
             and sorted(row['path'] for row in manifest.get('code_files', []) if row['path'].startswith('src/djai/')
                        and row['path'].endswith('.py')) == production,
             'Current canonical production membership differs.')
     permanent = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'tests').rglob('*.py'))
-    require(manifest.get('permanent_test_members') == permanent and len(permanent) == 134
+    require(manifest.get('permanent_test_members') == permanent and len(permanent) == 135
             and sorted(row['path'] for row in manifest.get('test_files', [])) == permanent,
             'Full current permanent test membership differs.')
     current = {}
@@ -710,7 +710,7 @@ def adjacent_checks(members, sources, policy, scope, run, manifest):
     admission_raw = unique(members, 'adjacent-' + scope + '-admission.json')
     terminal_raw = unique(members, 'adjacent-' + scope + '-terminal.json')
     admission, terminal = decode(admission_raw), decode(terminal_raw)
-    require(terminal.get('source_epoch') == 'current121_source134_tests'
+    require(terminal.get('source_epoch') == 'current124_source135_tests'
             and terminal.get('historical_manifest') == policy['historical_adjacent_publication_manifest'],
             'Terminal current/historical source epoch association differs.')
     github = {'run_id': run['id'], 'run_attempt': run['run_attempt'],
@@ -723,7 +723,7 @@ def adjacent_checks(members, sources, policy, scope, run, manifest):
             and admission.get('head_sha') == run['head_sha'] and admission.get('limits') == LIMITS
             and admission.get('expected_cases') == required['case_ids']
             and admission.get('manifest') == policy['adjacent_publication_manifest']
-            and admission.get('source_epoch') == 'current121_source134_tests'
+            and admission.get('source_epoch') == 'current124_source135_tests'
             and admission.get('historical_manifest') == policy['historical_adjacent_publication_manifest'],
             'Adjacent admission is not this exact run/attempt/SHA/scope.')
     native = manifest['native_backend']

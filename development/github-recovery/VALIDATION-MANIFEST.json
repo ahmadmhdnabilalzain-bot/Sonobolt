@@ -1,0 +1,26 @@
+{
+  "application_implementation_changed": false,
+  "expected_controls": 15,
+  "files": {
+    ".github/workflows/source-recovery-controls.yml": {
+      "bytes": 4009,
+      "sha256": "5db984a85a00b3cbc2be134dfe051d49e9b45f44dfb4a746598b5fad2b3a4372"
+    },
+    "development/github-recovery/test_recovery.py": {
+      "bytes": 14589,
+      "sha256": "d22693dd89570de8b8c7fa16896b56076fea35a90750f3ca67285ee38dc51a81"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 722216,
+      "sha256": "8606ed9ca4cd97af81093454451879f2206574be5b9894c26ad3a1db6a5ba99b"
+    },
+    "evidence/handover/20261016/recovery-38896817291-failed-fixture.json": {
+      "bytes": 6458,
+      "sha256": "2dd57710888f5b717243939c95bad69e7efa73922a69c6f987e4f0fd345a5e8e"
+    }
+  },
+  "merge_clearance": false,
+  "parent": "b5d1422b6526829e88e734a844505842ea674425",
+  "producer_consumer_changed": false,
+  "source_activation": false
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "fixed-known-rights-closed-drum-bass-source-v1",
+  "status": "SOURCE_CANDIDATE_ONLY_NO_AUDIO_QUALITY_CLAIM",
+  "case_id": "rxbyn-bad-side",
+  "recording_family_id": "jamendo:1556580",
+  "title": "Bad Side",
+  "artist": "Rxbyn",
+  "publisher_genre": "RNB",
+  "source_url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/mp3/Rxbyn_-_Bad_Side.mp3",
+  "source_bytes": 5672448,
+  "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+  "dataset_revision": "de188c963fd4539bc769b3feb83582e5a9595e36",
+  "measured_encoded_duration_seconds": 216.607347,
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "license_version": "3.0",
+  "source_admission_status": "source_and_per_track_rights_declarations_closed_not_audio_qualified",
+  "source_page_url": "https://www.jamendo.com/track/1556580/bad-side",
+  "attribution": "Bad Side by Rxbyn; https://www.jamendo.com/track/1556580/bad-side; Creative Commons Attribution3.0. DJAI experimental stem separation; modifications identified.",
+  "original_admission_receipts": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\genre-expansion\\BLIND-RIGHTS-CLOSED-SOURCE-CATALOGUE-RETURNED.json",
+      "bytes": 4843,
+      "sha256": "7d753f4b9ecc1e0c0365538ac5be48bf19bc686f01aa09f4377ecc0ee12f8a65"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\genre-expansion\\followup-20261014\\FROZEN-SOURCE-INVENTORY-41.json",
+      "bytes": 35669,
+      "sha256": "4b3a597ecf52c33f4fcf92db8f74799a312b9149b777090f03b5e9e1e8960ee7"
+    }
+  ],
+  "previous_cloud_source_path": "/tmp/djai-genre-expansion-20261014/manual-cue-three/rxbyn-bad-side/source.mp3",
+  "previous_native_probe_sha256": "1822dead177f30c80e946515efa9746e1594e1a1bb7cdc4d34c821583fe9961e",
+  "previous_encoder_delay_receipt_sha256": "586c86f6f6e91513281b4303ec9ba8a1dfcb3c0ba879ed3b4a28afdfaf31209f",
+  "fixed_excerpt": {
+    "source_native_start_seconds": 0,
+    "source_native_end_seconds": 30,
+    "preserve_native_stereo_clock": true,
+    "rate_and_frames": "Measure actual original decoded nativeclock on Ubicloud; crop0:30*rate exactly, no padding/retiming/normalization. No native rate guessed from MP3 duration."
+  },
+  "next_stage": "Root-owned Ubicloud-only known-pin acquisition/native decoding; HDemucs four-stem baseline and chosen drumsep candidate. No vocalcue, ASR, beatgrid or new provider needed.",
+  "availability_and_limits": [
+    "Source bytes/hash and explicit CC-BY3.0 are from prior frozen source admission, not reacquired by this audit.",
+    "Fresh download must match exact known bytes/hash; do not substitute a different recording or licence.",
+    "Prior cloud source path is historical; current availability unknown.",
+    "RNB is publisher metadata, not a measured clean kick/bass judgment.",
+    "All audio/model inference remains Ubicloud; this audit performed source/JSON/file-stat work only."
+  ],
+  "ground_truth_or_lyrics_included": false
+}

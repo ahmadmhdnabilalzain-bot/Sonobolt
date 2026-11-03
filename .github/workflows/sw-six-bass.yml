@@ -1,0 +1,206 @@
+name: One six-head SW bass model on four fixed reference cases
+on:
+  push:
+    branches: [codex/sw-six-bass-controls-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed source; fixed V01/V03/V04/V06, one six-head SW forward, bass-only screen
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: sw-six-bass-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact seven-file probe and unchanged app
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          parent='49ff75317c32c7d0fa45c6c48db73b9ea57805d2'
+          head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head==os.environ['GITHUB_SHA'] and subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head==os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/sw-six-bass-controls-20261015'
+          path=pathlib.Path('development/sw-six-bass/SOURCE-MANIFEST.json')
+          manifest=json.loads(path.read_bytes())
+          assert manifest['parent']==parent and len(manifest['files'])==6
+          assert set(subprocess.check_output(['git','diff','--name-only',parent,head],text=True).splitlines())==set(manifest['files'])|{path.as_posix()}
+          for name,row in manifest['files'].items():
+              body=pathlib.Path(name).read_bytes()
+              assert len(body)==row['bytes'] and hashlib.sha256(body).hexdigest()==row['sha256']
+              if name.endswith('.py'): ast.parse(body)
+          for scope,count in [('src',121),('tests',134)]:
+              names=[n for n in subprocess.check_output(['git','ls-tree','-r','--name-only',parent,'--',scope],text=True).splitlines() if n.endswith('.py')]
+              assert len(names)==count
+              assert subprocess.check_output(['git','rev-parse',parent+':'+scope])==subprocess.check_output(['git','rev-parse',head+':'+scope])
+              for name in names: assert pathlib.Path(name).read_bytes()==subprocess.check_output(['git','show',parent+':'+name])
+          closure='development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json'
+          assert pathlib.Path(closure).read_bytes()==subprocess.check_output(['git','show',parent+':'+closure])
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+          pathlib.Path('verification').mkdir(exist_ok=True)
+          pathlib.Path('verification/sw-six-bass-source.json').write_text(json.dumps({'head':head,'parent':parent,'run_id':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'manifest_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'current121_and134_unchanged':True,'parent_publication_manifest_unchanged':True,'quality_accepted':False},indent=2)+'\n',encoding='utf8')
+      - name: Pinned native-fixture and metric-control dependencies
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 PyYAML==6.0.2 psutil==7.2.2 pytest==8.4.2 librosa==0.11.0
+      - name: Original32 fixture controls plus fixed SW6 controls under original600 guard
+        env:
+          PYTHONPATH: src:development/kit-stem-separation-candidate:development/stem-variety-candidate
+        run: python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -m pytest -q --import-mode=importlib -o addopts='' development/kit-stem-separation-candidate/test_teacher.py development/stem-variety-candidate/test_fixture.py development/sw-six-bass/test_runner.py --junitxml=verification/sw-six-bass-software-tests.xml
+      - name: Require fixed passing control IDs and original guard
+        shell: python
+        run: |
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/sw-six-bass-software-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==48 and len({(c.get('classname'),c.get('name')) for c in cases})==len(cases)
+          assert not any(c.find(tag) is not None for c in cases for tag in ('failure','error','skipped'))
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'))
+          assert len(guards)==1
+          row=json.loads(guards[0].read_bytes())
+          assert row['status']=='complete' and row['returncode']==0 and row['source_inventory_unchanged'] is True
+          assert row['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+          for field,leaf in [('stdout_sha256','stdout.txt'),('stderr_sha256','stderr.txt')]:
+              assert hashlib.sha256((guards[0].parent/leaf).read_bytes()).hexdigest()==row[field]
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sw-six-bass-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/**
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+  measurement:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [V01, V03, V04, V06]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ZFTurbo/Music-Source-Separation-Training
+          ref: 5a3e16d1f7e6ac489bddbeb25069595527e170ce
+          path: .runtime/bsr-upstream
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Pinned official CPU inference dependencies and actual filesystem
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m venv "$RUNNER_TEMP/sw-six-bass-venv"
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -m pip install librosa==0.11.0 PyYAML==6.0.2 tqdm==4.67.1 packaging==25.0 beartype==0.14.1 rotary_embedding_torch==0.3.5 einops==0.8.1 ml_collections==1.1.0
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/sw-six-bass-packages.txt"
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -c 'import os,pathlib,shutil; p=pathlib.Path(os.environ["RUNNER_TEMP"]); assert shutil.disk_usage(p).free>=8*1024**3'
+      - name: Freeze one pinned SW six-head checkpoint and paired YAML under original600 guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B development/sw-six-bass/runner.py --mode assets --work-root "$RUNNER_TEMP/sw-six-bass-assets"
+      - name: Freeze only the fixed case's CC0 recorded sources under original600 guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B development/stem-variety-candidate/fixture.py acquire --case "${{ matrix.case }}" --output "$RUNNER_TEMP/sw-six-bass-sources/source-acquisition"
+      - name: One six-head SW forward under its declared900-second4096MiB guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B development/sw-six-bass/run_sw_guard.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/sw-six-bass-venv/bin/python" -B development/sw-six-bass/runner.py --mode measure --work-root "$RUNNER_TEMP/sw-six-bass-case" --asset-work "$RUNNER_TEMP/sw-six-bass-assets" --case "${{ matrix.case }}" --acquisition-path "$RUNNER_TEMP/sw-six-bass-sources/source-acquisition/ACQUISITION.json"
+      - name: Require one measured bass screen, native six-head seal and original guards
+        env:
+          CASE_ID: ${{ matrix.case }}
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib
+          case=os.environ['CASE_ID']
+          work=pathlib.Path(os.environ['RUNNER_TEMP'])/'sw-six-bass-case'
+          result=json.loads((work/'SW-SIX-BASS-RESULT.json').read_bytes())
+          calls={'sw_six_bs_roformer':1,'old_bsr':0,'htdemucs_ft':0,'hdemucs':0,'drumsep':0,'scnet':0}
+          assert result['status']=='measured' and result['case']==case and case in ('V01','V03','V04','V06') and result['fixed_denominator']==4
+          assert result['model_inference_calls']==calls and result['inference']['model_inference_calls']==calls
+          assert result['quality_acceptance_claimed'] is False and result['commercial_weight_rights_established'] is False
+          assert result['prior_FT_PCM_or_metric_reproduction_claimed'] is False and result['historical_FT_failures_retained'] is True
+          assert result['metric']['latency_or_gain_fitted'] is False
+          assert result['assessment']['full_five_group_screen_evaluated'] is False
+          assert result['assessment']['professional_or_general_music_quality_accepted'] is False
+          assert result['raw_prediction_seal_sha256']==hashlib.sha256((work/'sw-six-raw/SW-SIX-RAW-SEALED.json').read_bytes()).hexdigest()
+          raw=result['inference']
+          assert raw['head_order']==['bass','drums','other','vocals','guitar','piano'] and raw['bass_index']==0
+          assert raw['gold_or_support_sent_to_inference'] is False and raw['normalization_gain_delay_EQ_residual_or_head_selection'] is False
+          assert raw['upstream_nan_to_num_present_cannot_prove_unsanitized_internal_output'] is True
+          assert set(result['output_records'])==set(raw['head_order']) and result['output_records']==raw['output_records']
+          for name,row in result['output_records'].items():
+              assert row['frames']==1323000 and row['sample_rate_hz']==44100 and row['channels']==2
+              assert row['decoded_pcm_sha256']==raw['pre_save_returned_FLOAT32_pcm_sha256'][name]
+          fixture=result['original_fixture_identity']
+          assert fixture['input']['frames']==1323000 and fixture['input']['sample_rate_hz']==44100 and fixture['input']['channels']==2
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'))
+          assert len(guards)==3
+          profiles=[]
+          for path in guards:
+              row=json.loads(path.read_bytes())
+              assert row['status']=='complete' and row['returncode']==0 and row['source_inventory_unchanged'] is True
+              base={'available_floor_mib':256,'minimum_launch_mib':1536}
+              if row['limits'].get('profile')=='sw-six-bass-900s-4096mib-v1':
+                  assert row['limits']==dict(base,process_tree_mib=4096,deadline_seconds=900,profile='sw-six-bass-900s-4096mib-v1')
+                  profiles.append(900)
+              else:
+                  assert row['limits']==dict(base,process_tree_mib=3072,deadline_seconds=600)
+                  profiles.append(600)
+              assert len(row['source_hashes_at_launch'])==121
+              for filename,digest in row['source_hashes_at_launch'].items():
+                  assert hashlib.sha256(pathlib.Path(filename).read_bytes()).hexdigest()==digest
+              for field,leaf in [('stdout_sha256','stdout.txt'),('stderr_sha256','stderr.txt')]:
+                  assert hashlib.sha256((path.parent/leaf).read_bytes()).hexdigest()==row[field]
+          assert sorted(profiles)==[600,600,900]
+          assert result['assessment']['bass_engineering_screen_pass'] is True and all(result['assessment']['checks'].values()),result['assessment']
+      - name: Retain original scalar reports and all guard streams on success or failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sw-six-bass-measurement-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sw-six-bass-assets/*.json
+            ${{ runner.temp }}/sw-six-bass-sources/source-acquisition/*.json
+            ${{ runner.temp }}/sw-six-bass-case/**/*.json
+            ${{ runner.temp }}/sw-six-bass-packages.txt
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

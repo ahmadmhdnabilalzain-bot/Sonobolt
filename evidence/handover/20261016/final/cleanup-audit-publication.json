@@ -1,0 +1,40 @@
+{
+  "schema": "djai-private-cleanup-audit-publication-v1",
+  "status": "private_draft_source_metadata_asset_uploaded_and_full_readback_verified",
+  "repository": "ahmadmhdnabilalzain-bot/djai-engine",
+  "release_id": 415087261,
+  "tag": "djai-claude-handover-20261016",
+  "asset": {
+    "id": 648020925,
+    "name": "djai-handover-cleanup-audit.zip",
+    "size": 2066212,
+    "official_digest": "sha256:0108055b9e88574808b48df3e637d0f31bdef44b6b4e5e75edcad0a3e2b184d4"
+  },
+  "ZIP_identity": {
+    "bytes": 2066212,
+    "sha256": "0108055b9e88574808b48df3e637d0f31bdef44b6b4e5e75edcad0a3e2b184d4"
+  },
+  "input_manifest_identity": {
+    "bytes": 9035,
+    "sha256": "b322d592fffcb4025ed58a1fd8a37be549ab164ff98b81a8bb1bba1e69ee2a94"
+  },
+  "local_verification": {
+    "status": "passed_all_CRC_and_exact_member_SHA",
+    "files": 27,
+    "logical_bytes": 14069401,
+    "extracted": false,
+    "source_activation": false
+  },
+  "remote_verification": {
+    "status": "passed_all_CRC_and_exact_member_SHA",
+    "files": 27,
+    "logical_bytes": 14069401,
+    "extracted": false,
+    "source_activation": false
+  },
+  "upload_exit_or_unknown_outcome": 0,
+  "existing_asset_reused_without_overwrite": false,
+  "source_activation": false,
+  "cleanup_execution_or_application_DSP_or_tests": false,
+  "private_draft_rechecked_after_download": true
+}
