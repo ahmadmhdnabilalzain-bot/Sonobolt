@@ -150,6 +150,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-066 | (4 Nov 2026) For quietly-mastered songs that cannot reach the set loudness without their peaks forcing the whole mix down, apply a **gentle per-song peak limiter** (only the dB that stick out). User chose this over "keep them quieter" / "whole mix quieter". Partly supersedes DJAI-026's no-limiting rule for individual songs; the master stays one uniform gain with no limiting. | Implemented in `limiter.py` + `cli.render_songs`. |
 
+| DJAI-067 | (4 Nov 2026) Billing decisions: bill the **actual delivered length** (pro-rata, never above the quote); **no VAT line** on invoices for now; **hide "clean mix"** (and its +US$10/h) until clean processing exists. | Recorded; web app update in progress. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

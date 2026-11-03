@@ -21,9 +21,10 @@ numeric stems satisfy both; display titles come from the original filenames.
 Stages: upload -> stems -> analysis -> planning -> rendering. Only one job runs
 at a time (the engine needs every CPU of a small box); others wait in a queue.
 
-Orders (DJAI-064): every job carries ``preset`` ("dj" | "full"), ``clean`` (DJ only;
-stored, not processed yet), ``order`` (customer, rights acceptance, quote, song-count
-estimate) and an invoice in ``DATA_DIR/invoices/``. Finished jobs get ``expires_at``;
+Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``clean``
+(DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
+rights acceptance, quote, song-count estimate) and an invoice in ``DATA_DIR/invoices/``,
+issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;
 ``retention.py`` deletes their audio after that.
 """
 from __future__ import annotations
@@ -542,6 +543,13 @@ class JobManager:
             if job.get("status") in ("done", "failed") and job.get("expires_at") is None:
                 job["expires_at"] = retention.expires_at(job, self.settings.retention_hours)
             self._jobs[job["id"]] = job
+            # an interruption between "done"/"failed" and the invoice update is repaired here
+            if job.get("status") == "done":
+                inv = self.invoices.get(job["id"])
+                if inv and inv.get("billing") == "quoted" and inv.get("status") != "void":
+                    self._finalize_invoice(job)
+            elif job.get("status") == "failed":
+                self.invoices.void(job["id"], "the mix could not be made")
             if job.get("status") == "queued":
                 found.append(job)
         for job in sorted(found, key=lambda j: j.get("created_at", 0)):
@@ -700,6 +708,7 @@ class JobManager:
                 self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
             try:
                 self._run(job)
+                self._finalize_invoice(job)          # final before the job reports "done"
                 with self._lock:
                     job["status"] = "done"
                     job["finished_at"] = self.clock()
@@ -733,6 +742,23 @@ class JobManager:
                     self.current = None
                     if job_id in self._pending:
                         self._pending.remove(job_id)
+
+    def _finalize_invoice(self, job: dict) -> None:
+        """DJAI-067: bill the delivered mix length (capped at the quote). A billing error
+        never undoes a delivered mix; it is logged and the invoice keeps the quote."""
+        dur = ((job.get("result") or {}).get("duration_s"))
+        if dur is None:
+            return
+        try:
+            inv = self.invoices.finalize(job["id"], float(dur))
+        except Exception as exc:              # reported, never silent
+            self._log(job, f"invoice could not be finalized ({type(exc).__name__}: {exc}); it keeps the quote")
+            return
+        if inv and inv.get("billing") == "final":
+            with self._lock:
+                job["invoice"] = public_summary(inv)
+            self._log(job, f"invoice {inv['number']} finalized for {inv['delivered']['length']} delivered: "
+                           f"US${inv['total_usd']} (quoted US${inv['quoted_total_usd']}), {inv['status_note']}")
 
     def _on_output(self, job: dict, line: str) -> None:
         line = line.strip()
