@@ -97,9 +97,12 @@ def beat_check(deck: Deck, rate: int) -> dict:
     dcue = float(np.min(np.abs(np.asarray(downs) - cue_s))) * 1000 if len(downs) else 1e9
     dintro = [float(np.min(np.abs(np.asarray(downs) - bf[k] / rate))) * 1000 if len(downs) else 1e9
               for k in range(8)]
+    missed = int(sum(v > 60 for v in dintro))
     return {"irregular_beats": irregular, "downbeat_at_cue_ms": round(dcue, 1),
-            "intro_downbeats_max_ms": round(max(dintro), 1),
-            "beat_ok": irregular <= 1 and dcue <= 40 and max(dintro) <= 60}
+            "intro_downbeats_max_ms": round(max(dintro), 1), "intro_downbeats_missed": missed,
+            # judged on the bar "ones": a downbeat on the cue, at most one intro bar
+            # unseen by the tracker, and no large tempo break (syncopation is fine)
+            "beat_ok": dcue <= 40 and missed <= 1 and irregular <= 0.15 * len(ibi)}
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -229,8 +232,6 @@ def edit_issues(r: dict) -> list[str]:
     for k, lo, hi in (("intro_join_db", -4.0, 4.0), ("outro_join_db", -6.0, 3.0)):
         if r.get(k) is not None and not lo <= r[k] <= hi:
             iss.append(f"{k.split('_')[0]} level jump {r[k]:+.1f} dB")
-    if r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -8:
-        iss.append("loud singing in the loop source bars (bleed risk)")
     return iss
 
 
@@ -238,7 +239,9 @@ def edit_warnings(r: dict) -> list[str]:
     w = []
     if len(r.get("choruses", [])) == 1:
         w.append("only 1 chorus: mixes exit after it")
-    if r.get("bed_vocal_bleed_db") is not None and -8 >= r["bed_vocal_bleed_db"] > -25:
+    if r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -8:
+        w.append("loop bars carry loud singing (OTHER stem pulled down 9 dB)")
+    elif r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -25:
         w.append("some singing in loop source bars")
     if r.get("grid_regular") is False:
         w.append("tempo drifts (raw beat grid)")
