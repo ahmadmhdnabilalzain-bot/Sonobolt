@@ -143,6 +143,11 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-061 | (4 Nov 2026, 00:39) **Genre remixes**: the client attaches a song (e.g. Michael Jackson – Beat It) and requests a remix in another genre (e.g. house); the app produces a full reproduction in that genre. Research the complete method and workflow first. | Recorded; research in progress (docs to follow). |
 
+| DJAI-062 | (4 Nov 2026, 01:22) **Analysis must beat Rekordbox/Serato**: beat grid, downbeats, waveform shape/detail and related analysis to the maximum; do not assume Codex's work is the ceiling. | Recorded; audit + upgrade plan in progress. |
+| DJAI-063 | **Production engine as strong as a professional DAW back end** (FL Studio / Ableton class: sample playback, sequencing, mixing, effects), no user-facing DAW UI. Use **free, copyright-free sound packs** (e.g. Afro House claps, percussion, drum rolls, FX). Minimise paid third-party APIs for cost efficiency. | Recorded; sound-library research in progress. |
+| DJAI-064 | **Business model**: US$50 per hour of mix; the engine estimates how many songs a requested length (e.g. 3–4 h) needs. Two presets: **(1) DJ trim mix** (switch after chorus 2, current rule) and **(2) full-songs mix** (whole songs joined via the generated intros/outros; for stores such as Zara). Clients upload their own files (client responsible for rights). Mix download link valid **48 hours**, then the audio is deleted; the **invoice is kept**. For the DJ preset ask **"clean mix?"** — clean = +US$10 per hour. | Recorded; implementation planned. |
+| DJAI-065 | Later, gradually: advanced DJ techniques (wordplay, scratches, etc.) beyond the basic blend; staged, not all by Saturday. | Recorded (extends DJAI-056). |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
