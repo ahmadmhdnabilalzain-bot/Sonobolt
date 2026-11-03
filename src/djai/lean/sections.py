@@ -1,0 +1,285 @@
+"""Chorus occurrences from bar-level repetition (DJAI-006/047 heuristic).
+
+Method
+------
+Per bar we compute (a) a 48-d beat-synchronous chroma sequence of the
+harmonic stems (vocals+other+bass), (b) loudness of the full mix, (c) vocal
+stem level and (d) ASR tokens. For every pair of 8-bar windows we score
+chroma similarity along the diagonal plus lyric overlap (Dice on word
+bigrams). Choruses are taken to be the most strongly repeated *vocal* family
+with high relative loudness and repeated words — verses repeat melody but
+not words, so lyric overlap is what separates them.
+
+Limits: scores are heuristics, not probabilities. Songs whose choruses change
+key, are instrumental drops, or whose ASR fails fall back to chroma+energy
+only and are flagged ``evidence='chroma_energy'``. Boundaries are snapped to
+bars, not verified against labelled lyrics.
+"""
+from __future__ import annotations
+
+from collections import Counter
+
+import numpy as np
+
+from .grid import Grid
+
+
+def bar_features(mix: np.ndarray, harmonic: np.ndarray, vocals: np.ndarray, grid: Grid,
+                 rate: int) -> dict:
+    import librosa
+
+    hop = 512
+    mono = harmonic.mean(axis=1)
+    chroma = librosa.feature.chroma_cqt(y=mono, sr=rate, hop_length=hop)
+    times = librosa.frames_to_time(np.arange(chroma.shape[1]), sr=rate, hop_length=hop)
+    beats = grid.beats
+    bpb = grid.beats_per_bar
+    bars = grid.bars
+    nbars = len(bars) - 1
+    feats = np.zeros((nbars, 12 * bpb))
+    for k in range(nbars):
+        b0 = grid.bar_beat_index + k * bpb
+        for q in range(bpb):
+            t0 = beats[b0 + q]
+            t1 = beats[b0 + q + 1] if b0 + q + 1 < len(beats) else t0 + 60 / grid.bpm
+            sel = (times >= t0) & (times < t1)
+            if sel.any():
+                feats[k, 12 * q:12 * q + 12] = chroma[:, sel].mean(axis=1)
+    feats /= np.linalg.norm(feats, axis=1, keepdims=True) + 1e-9
+
+    def bar_db(pcm):
+        out = np.zeros(nbars)
+        for k in range(nbars):
+            a, b = int(bars[k] * rate), int(bars[k + 1] * rate)
+            seg = pcm[a:b]
+            out[k] = 10 * np.log10(np.mean(seg.astype(np.float64) ** 2) + 1e-12)
+        return out
+
+    mix_db = bar_db(mix)
+    voc_db = bar_db(vocals)
+    voc_ref = np.percentile(voc_db, 95)
+    vocal_active = (voc_db > voc_ref - 15) & (voc_db > -45)
+    return {"chroma": feats, "mix_db": mix_db, "vocal_db": voc_db,
+            "vocal_active": vocal_active, "nbars": nbars}
+
+
+def _bigrams(tokens: list[str]) -> Counter:
+    return Counter(zip(tokens, tokens[1:]))
+
+
+def _dice(a: Counter, b: Counter) -> float:
+    na, nb = sum(a.values()), sum(b.values())
+    if na < 3 or nb < 3:
+        return 0.0
+    return 2 * sum((a & b).values()) / (na + nb)
+
+
+def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -> dict:
+    C = feat["chroma"]
+    n = feat["nbars"]
+    S = C @ C.T
+    L = window
+    starts = np.arange(0, n - L + 1)
+    if len(starts) < 2 * L:
+        raise ValueError("Track too short for chorus search")
+    diag = np.full((len(starts), len(starts)), np.nan)
+    for i in starts:
+        for j in starts:
+            if j >= i + L // 2:
+                diag[i, j] = np.mean(S[i + np.arange(L), j + np.arange(L)])
+    valid = diag[~np.isnan(diag)]
+    mu, sd = np.median(valid), valid.std() + 1e-9
+    chroma_z = (diag - mu) / sd
+
+    win_tokens = None
+    have_lyrics = tokens is not None and sum(len(t) for t in tokens) >= 30
+    if have_lyrics:
+        win_tokens = [_bigrams([w for k in range(i, i + L) for w in tokens[k]]) for i in starts]
+    lyr = np.zeros_like(diag)
+    if have_lyrics:
+        for i in starts:
+            for j in starts:
+                if j >= i + L // 2:
+                    lyr[i, j] = _dice(win_tokens[i], win_tokens[j])
+    score = chroma_z + (6.0 * lyr if have_lyrics else 0.0)
+    score = np.where(np.isnan(diag), -np.inf, score)
+    sym = np.maximum(score, score.T)
+
+    mix_db = feat["mix_db"]
+    energy_z = (mix_db - np.median(mix_db)) / (mix_db.std() + 1e-9)
+    vocal = feat["vocal_active"].astype(float)
+    thr = 2.0 if have_lyrics else 1.5
+
+    best = None
+    for i in starts:
+        cand = sym[i].copy()
+        occ = [int(i)]
+        blocked = np.zeros(len(starts), bool)
+        blocked[max(0, i - L + 1):i + L] = True
+        while True:
+            c = np.where(blocked, -np.inf, cand)
+            j = int(np.argmax(c))
+            if not np.isfinite(c[j]) or c[j] < thr:
+                break
+            occ.append(j)
+            blocked[max(0, j - L + 1):j + L] = True
+        if len(occ) < 2:
+            continue
+        occ.sort()
+        win_energy = np.mean([energy_z[o:o + L].mean() for o in occ])
+        win_vocal = np.mean([vocal[o:o + L].mean() for o in occ])
+        match = np.mean([sym[a, b] for a in occ for b in occ if a < b])
+        lyric_match = (np.mean([max(lyr[a, b], lyr[b, a]) for a in occ for b in occ if a < b])
+                       if have_lyrics else 0.0)
+        strength = (len(occ) ** 0.5) * match * (1 + 0.5 * win_energy) * (0.3 + win_vocal)
+        if have_lyrics:
+            strength *= 0.4 + lyric_match
+        if best is None or strength > best["strength"]:
+            best = {"starts": occ, "strength": float(strength), "match": float(match),
+                    "energy_z": float(win_energy), "vocal_fraction": float(win_vocal),
+                    "lyric_dice": float(lyric_match)}
+    if best is None:
+        raise ValueError("No repeated vocal section found")
+
+    # extend the common length in 4-bar steps while all occurrences keep matching
+    occ = best["starts"]
+    length = L
+    while True:
+        nxt = length + 4
+        if any(o + nxt > n for o in occ):
+            break
+        ext = [np.mean(S[a + np.arange(length, nxt), b + np.arange(length, nxt)])
+               for a in occ for b in occ if a < b]
+        if np.min(ext) < mu + 1.0 * sd or any(
+                feat["vocal_active"][o + length:o + nxt].mean() < 0.5 for o in occ):
+            break
+        if any(b - a < nxt for a, b in zip(occ, occ[1:])):
+            break
+        length = nxt
+    best["length_bars"] = int(length)
+    # adjacent windows are halves of one longer chorus
+    spans: list[list[int]] = []
+    for o in occ:
+        if spans and o <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], o + length)
+        else:
+            spans.append([o, o + length])
+    best["occurrences"] = [{"start_bar": int(a), "end_bar": int(b)} for a, b in spans]
+    best["evidence"] = "chroma_lyrics_energy" if have_lyrics else "chroma_energy"
+    best["window_bars"] = L
+    return best
+
+
+def _jaccard(a: list[str], b: list[str]) -> float:
+    sa, sb = set(a), set(b)
+    if not sa or not sb:
+        return 0.0
+    return len(sa & sb) / len(sa | sb)
+
+
+def _fuzzy(a: list[str], b: list[str]) -> float:
+    """Character-level similarity of two bars' words (ASR spelling varies
+    between repeats of the same line, especially in Arabic)."""
+    from difflib import SequenceMatcher
+
+    sa, sb = " ".join(a), " ".join(b)
+    if len(sa) < 6 or len(sb) < 6:
+        return 0.0
+    return SequenceMatcher(None, sa, sb).ratio()
+
+
+def refine_boundaries(chorus: dict, feat: dict, tokens: list[list[str]] | None,
+                      phrase_anchor: int, phrase: int = 4, search: int = 4) -> dict:
+    """Trim/extend each occurrence to the bars whose words (or chroma) repeat in
+    another occurrence, then snap outward to the phrase grid anchored at the
+    first vocal bar. Original detector spans are kept in ``raw_occurrences``."""
+    occ = chorus["occurrences"]
+    n = feat["nbars"]
+    S = feat["chroma"] @ feat["chroma"].T
+    use_lyrics = chorus["evidence"] == "chroma_lyrics_energy" and tokens is not None
+    refined = []
+    for i, o in enumerate(occ):
+        others = [p for j, p in enumerate(occ) if j != i]
+        if not others:
+            refined.append(dict(o))
+            continue
+        lo, hi = max(0, o["start_bar"] - search), min(n, o["end_bar"] + search)
+        matched = []
+        for p in others:
+            lag = p["start_bar"] - o["start_bar"]
+            for k in range(lo, hi):
+                q = k + lag
+                if not (0 <= q < n):
+                    continue
+                if use_lyrics:
+                    shared_bigram = bool(set(zip(tokens[k], tokens[k][1:]))
+                                         & set(zip(tokens[q], tokens[q][1:])))
+                    ok = (_jaccard(tokens[k], tokens[q]) >= 0.34 or shared_bigram
+                          or (_fuzzy(tokens[k], tokens[q]) >= 0.6
+                              and bool(set(tokens[k]) & set(tokens[q]))))
+                else:
+                    ok = S[k, q] > np.percentile(S, 90)
+                if ok:
+                    matched.append(k)
+        if not matched:
+            refined.append(dict(o))
+            continue
+        first, last = min(matched), max(matched)
+        start = phrase_anchor + phrase * int(np.floor((first - phrase_anchor) / phrase))
+        end = phrase_anchor + phrase * int(np.ceil((last + 1 - phrase_anchor) / phrase))
+        refined.append({"start_bar": int(max(0, start)), "end_bar": int(min(n, end)),
+                        "first_matched_bar": int(first), "last_matched_bar": int(last)})
+    # keep occurrences disjoint and ordered
+    refined.sort(key=lambda r: r["start_bar"])
+    for a, b in zip(refined, refined[1:]):
+        if b["start_bar"] < a["end_bar"]:
+            b["start_bar"] = a["end_bar"]
+    out = dict(chorus)
+    out["raw_occurrences"] = occ
+    out["occurrences"] = [r for r in refined if r["end_bar"] > r["start_bar"]]
+    out["phrase_anchor_bar"] = int(phrase_anchor)
+    return out
+
+
+def sustain_exit(vocals: np.ndarray, bars: np.ndarray, exit_bar: int, rate: int,
+                 active_db: float, max_extra: int = 1) -> tuple[int, dict]:
+    """Move an exit bar later while a held vocal note crosses it.
+
+    If the vocal stem is still above ``active_db`` in the first 250 ms after the
+    exit downbeat and falls below it before the end of that following bar, the
+    sung phrase is a sustain spilling over the bar line: extend by one bar
+    (up to ``max_extra``). If the vocal keeps going through the whole next bar
+    it is a new phrase, and the exit stays.
+    """
+    win = int(0.05 * rate)
+    info = {"original_exit_bar": int(exit_bar), "extended_bars": 0}
+    for _ in range(max_extra):
+        if exit_bar + 1 >= len(bars):
+            break
+        a, b = int(bars[exit_bar] * rate), int(bars[exit_bar + 1] * rate)
+        seg = vocals[a:b].mean(axis=1).astype(np.float64)
+        n = len(seg) // win
+        db = 10 * np.log10(np.mean(seg[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
+        head = db[:5]
+        if head.max() <= active_db:
+            break
+        quiet = np.nonzero(db < active_db - 6)[0]
+        if not len(quiet) or quiet[0] * win > 0.75 * (b - a):
+            break   # singing continues: a new phrase, not a sustain
+        # the rest of the bar must stay quiet (no new line starting)
+        if db[quiet[0]:].max() > active_db:
+            break
+        exit_bar += 1
+        info["extended_bars"] += 1
+        info["sustain_end_s"] = float(bars[exit_bar - 1] + quiet[0] * win / rate)
+    info["exit_bar"] = int(exit_bar)
+    return exit_bar, info
+
+
+def first_vocal_bar(feat: dict, sustain: int = 4, need: int = 3) -> int:
+    """First bar starting a sustained vocal run (``need`` of ``sustain`` bars active)."""
+    act = feat["vocal_active"]
+    for k in range(len(act) - sustain):
+        if act[k] and act[k:k + sustain].sum() >= need:
+            return int(k)
+    raise ValueError("No sustained vocal entry found")

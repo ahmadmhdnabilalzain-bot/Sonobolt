@@ -116,6 +116,14 @@ and times from the uploaded edition remain distinct. Published labels can
 be missing or inconsistent; the adapter does not manufacture a third chorus
 or call unresolved candidates ready for rendering.
 
+## Claude continuation decisions (3 November 2026)
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-049 | **Lean rebuild.** Consolidate working code on one branch, close stale draft PRs, and use ordinary tests plus CI per PR. Supersedes the frozen-receipt / independent-qualification / exact-head-qualifier process in DJAI-036 and the matching AGENTS.md rules for new work. Still: private repo, no audio/stems/credentials/weights in Git (DJAI-037), no merge with failing tests. | Recorded; user selected "Lean rebuild". |
+| DJAI-050 | **First target: a three-real-song mix** (DJAI-003/004/005/011/026/032): switches in the final 4–8 bars of chorus 2, 8-bar source-stem intros, one lead vocal at a time, bass exchange, nearby tempos meeting at a midpoint. | Source implemented in `src/djai/lean/` (docs/LEAN-PIPELINE.md). First real mix rendered 3 Nov 2026: Say It Right → 3 Daqat → Sapés, 0.0 s measured vocal overlap, handover downbeats within 6 ms, −3.1 dBTP. **Listening acceptance pending.** |
+| DJAI-051 | **Compute: this cloud workspace only.** The Ubicloud account is suspended. Supersedes DJAI-035's Ubicloud-only rule while suspended; GitHub-hosted runners stay acceptable for source CI. | Recorded; user answer "Here only. Ubicloud account is suspended". |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
