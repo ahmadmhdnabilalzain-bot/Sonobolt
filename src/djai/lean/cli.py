@@ -142,15 +142,23 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
         else:
             deck.exit_bar = source_bar_to_prepared(tl, exit_src)
     elif outro and occ:
-        # DJAI-022: outro after chorus 3; fall back to the last detected chorus
-        which = 3 if len(occ) >= 3 else len(occ)
-        end_src, sus = sustain_exit(stems["vocals"], grid.bars, occ[which - 1]["end_bar"], rate,
-                                    _vocal_active_db(stems["vocals"], rate))
-        if end_src + 1 < len(grid.bars) and end_src > cue:
-            add_outro(deck, tl, end_src, rate)
+        # DJAI-022/054: outro right after chorus 3 (exact chorus end); if that is not
+        # usable (song ends there, or the cut falls before the cue), fall back to the
+        # latest earlier chorus
+        first = min(3, len(occ))
+        for which in range(first, 0, -1):
+            end_src = occ[which - 1]["end_bar"]
+            prepared_bar = end_src - cue + 8
+            if end_src <= cue or prepared_bar >= len(deck.bar_frames) - 1:
+                continue
+            try:
+                add_outro(deck, tl, end_src, rate)
+            except (ValueError, IndexError):
+                continue
             deck.info["exit"] = {"after_chorus": which, "source_bar": end_src,
-                                 "source_s": float(grid.bars[end_src]), "sustain": sus,
-                                 "fallback": which != 3}
+                                 "source_s": float(grid.bars[min(end_src, len(grid.bars) - 1)]),
+                                 "policy": "chorus_end_exact", "fallback": which != 3}
+            break
     deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
     if save_prepared is not None:
         save_wav(save_prepared, deck.mix, rate)
@@ -211,8 +219,8 @@ def edit_issues(r: dict) -> list[str]:
     iss = []
     if not r.get("beat_ok"):
         iss.append("beat/downbeat off at intro or cue")
-    if len(r.get("choruses", [])) < 2:
-        iss.append("fewer than 2 choruses found")
+    if len(r.get("choruses", [])) == 0:
+        iss.append("no chorus found")
     if r.get("outro_after_chorus") is None:
         iss.append("no outro")
     if r.get("vocal_after_intro_s") is not None and r["vocal_after_intro_s"] > 1.0:
@@ -227,6 +235,8 @@ def edit_issues(r: dict) -> list[str]:
 
 def edit_warnings(r: dict) -> list[str]:
     w = []
+    if len(r.get("choruses", [])) == 1:
+        w.append("only 1 chorus: mixes exit after it")
     if r.get("bed_vocal_bleed_db") is not None and -8 >= r["bed_vocal_bleed_db"] > -25:
         w.append("some singing in loop source bars")
     if r.get("grid_regular") is False:
