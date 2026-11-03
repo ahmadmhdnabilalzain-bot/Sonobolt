@@ -12,8 +12,23 @@ pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib
 # FFmpeg with librubberband must be on PATH
 
-python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK_DIR --out OUT_DIR
+# per-song DJ edits (8-bar intro + song + 8-bar outro) with an automatic QA table
+python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
+
+# fixed order mix
+python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --mvsep-root STEMS --out OUT
+
+# client flow: plan order by BPM/key/energy, optional request, render
+python -m djai.lean.cli set SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT \
+    [--shape build|descend|peak_middle|as_given] [--start ID] [--end ID] [--minutes 60]
 ```
+
+`--mvsep-root DIR` uses MVSEP BS-RoFormer SW stems from `DIR/<song stem>/`
+(drums, bass, guitar, piano, other, vocals); without it HTDemucs runs locally.
+
+Modules: `grid`, `analyze`, `lyrics`, `sections`, `intro`, `stretch`, `mix`,
+`fx` (40 synthesized transition effects, copyright-free), `setplan` (Camelot
+key, heuristic energy, BPM-feasible ordering), `cli`.
 
 Outputs: `mix.wav` (float), `mix.mp3` (320 kbps), `prepared_N_*.wav` (each
 song with its generated intro), `mix_report.json`. Per-track analysis is cached
@@ -29,10 +44,12 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |
 | Exit | End of chorus 2; moved one bar later when a held note crosses the bar line and dies inside the next bar | DJAI-003 |
 | Intro | Best 4-bar same-song donor (steady drums, bar-to-bar rhythmic repetition, low vocal bleed), repeated twice, drums + bass + restrained OTHER, final-bar roll/lift from the song's own drums (`intro_audio.make_intro`); joins the original at its first sustained vocal bar; vocal pickup carried from the vocal stem | DJAI-011..016 |
-| Overlap | Incoming intro covers the final 8 bars of the outgoing chorus 2, audible from bar 1 (−4.4 dB) and full by bar 4; 150 Hz crossover moves the bass gradually (equal power) from the outgoing to the incoming song over bars 1–6, so bar 7 onward is incoming bass only; the outgoing song fades out completely over bars 7–8; outgoing vocal faded before an incoming pickup if they would collide. `--style outro` instead puts the incoming intro under the outgoing song's 8-bar outro | DJAI-002/003/004/052 |
+| Overlap | Incoming intro (at the song's groove level) covers the second half of the outgoing 16-bar chorus 2 with its fader fully up. Bars 1–4: outgoing bass untouched, incoming bass knob at −12 dB; bars 5–6: knobs cross; bar 7: incoming bass only; the outgoing song keeps singing its last line and fades inside bar 8; outgoing vocal faded before an incoming pickup if they would collide. `--style outro` instead puts the incoming intro under the outgoing song's 8-bar outro | DJAI-002/003/004/052 |
 | Tempo | Midpoint BPM, pairs at most 10 BPM apart. Outgoing ramps slowly (16 bars) and is exactly at the midpoint when its chorus 2 starts, holding through the overlap; incoming plays the overlap at the midpoint and returns slowly (16 bars) afterwards. Changes ≤ 2 % use libsoxr resampling (pitch follows, ≤ 35 cents); larger ones use Rubber Band (pitch kept) | DJAI-005/053 |
 | Ending | Last song: after chorus 3 (when detected) an 8-bar outro from its intro bed; otherwise plays to its end | DJAI-022/023 |
-| Level | Per-song channel trim to the median integrated loudness (±6 dB), then one uniform master gain to −3 dBTP, re-checked on the MP3. No compression or limiting | DJAI-026 |
+| Effects | Outgoing last bar: 1/8-note echo-out (decays inside the bar) + a riser from the FX bank, both ending exactly on the handover downbeat; outro: half-bar sweep ending at the cut; intro: same-song drum roll/lift in its last bar | DJAI-057/058 |
+| Level | Per-song channel trim to the median loudness of the part actually played (±6 dB), checked per song in the finished mix; then one uniform master gain to −3 dBTP, re-checked on the MP3. No compression or limiting | DJAI-026/057 |
+| Set order | Key (Krumhansl on harmonic stems → Camelot), energy 0–1 (loudness, drum onset rate, BPM, brightness, chorus lift), adjacent songs ≤ 10 BPM apart; default energy build-up, client shapes and fixed first/last song; optional target duration | DJAI-056 |
 
 ## First real result — 3 November 2026
 

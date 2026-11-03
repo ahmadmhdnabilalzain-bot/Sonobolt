@@ -79,7 +79,13 @@ def test_key_transposed_g_major():
 
 # ---------------------------------------------------------------- BPM
 
-def test_bpm_feasibility_with_half_double():
+def test_half_double_off_by_default_until_mixer_supports_it():
+    assert bpm_gap(83, 166)[1] == "direct" and not bpm_feasible(83, 166)
+
+
+def test_bpm_feasibility_with_half_double(monkeypatch):
+    import djai.lean.setplan as sp
+    monkeypatch.setattr(sp, "ALLOW_HALF_DOUBLE", True)
     assert bpm_gap(120, 128) == (8, "direct") and bpm_feasible(120, 128)
     assert bpm_feasible(120, 130)                 # exactly 10 is allowed
     assert not bpm_feasible(120, 130.5)
@@ -136,7 +142,9 @@ def test_peak_middle_puts_highest_inside():
     assert plan["order"].index("s2") not in (0, 6)
 
 
-def test_refuses_jumps_over_10_bpm_and_reports_unplaced():
+def test_refuses_jumps_over_10_bpm_and_reports_unplaced(monkeypatch):
+    import djai.lean.setplan as sp
+    monkeypatch.setattr(sp, "ALLOW_HALF_DOUBLE", True)
     songs = [P("a", 100, 0.2), P("b", 104, 0.4), P("c", 109, 0.6), P("d", 140, 0.9),
              P("e", 70, 0.1)]                       # 70 = half of 140 -> compatible with d only
     plan = plan_order(songs, energy_shape="build")
@@ -166,7 +174,7 @@ def test_local_search_path_for_large_sets_is_feasible_and_deterministic():
                                                rng.integers(0, 24, 15)))]
     p1 = plan_order(songs, energy_shape="build", start="t04")
     p2 = plan_order(songs, energy_shape="build", start="t04")
-    assert p1["order"] == p2["order"] and p1["method"].startswith("greedy")
+    assert p1["order"] == p2["order"] and p1["method"].startswith("greedy+beam")
     assert p1["order"][0] == "t04" and len(p1["order"]) == 15
     assert all(t["feasible"] for t in p1["transitions"])
     e = [s["energy"] for s in sorted(songs, key=lambda s: p1["order"].index(s["id"]))][1:]

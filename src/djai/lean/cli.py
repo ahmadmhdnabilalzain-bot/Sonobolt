@@ -57,6 +57,12 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
          "intro_join_db": _db(deck.mix[bf[6]:bf[7]]) - _db(deck.mix[bf[8]:bf[9]] - deck.vocals[bf[8]:bf[9]]),
          "bed_vocal_bleed_db": _db(voc[a:b]) - p95,
          "pickup_s": tl["pickup_frames"] / rate}
+    q.update(beat_check(deck, rate))
+    entry = deck.info.get("vocal_entry") or {}
+    if entry:
+        # where the first vocal sounds relative to the end of the intro (0 = right on it)
+        q["vocal_after_intro_s"] = round(float(entry["onset_s"] - grid.bars[deck.info["cue_bar"]]), 2)
+        q["vocal_pickup"] = bool(entry.get("pickup"))
     o = deck.info.get("outro")
     if o:
         c = o["cut_frame"]
@@ -64,6 +70,35 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
         q["outro_join_db"] = _db(deck.mix[c:c + L]) - _db(
             deck.mix[c - L:c] - deck.vocals[c - L:c])
     return q
+
+
+_BEAT_MODEL = None
+
+
+def beat_check(deck: Deck, rate: int) -> dict:
+    """Fresh Beat This! pass over intro + first 8 song bars of the prepared edit:
+    beats must stay regular through the loop and the cue, and a detected downbeat
+    must sit on the cue (the intro's end)."""
+    global _BEAT_MODEL
+    from beat_this.inference import Audio2Beats
+
+    if _BEAT_MODEL is None:
+        _BEAT_MODEL = Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
+    bf = deck.bar_frames
+    end = bf[min(16, len(bf) - 1)]
+    beats, downs = _BEAT_MODEL(deck.mix[:end].mean(axis=1), rate)
+    if len(beats) < 8:
+        return {"beat_check": "too_few_beats"}
+    ibi = np.diff(beats)
+    med = float(np.median(ibi))
+    irregular = int(np.sum(np.abs(ibi - med) > 0.08 * med))
+    cue_s = bf[8] / rate
+    dcue = float(np.min(np.abs(np.asarray(downs) - cue_s))) * 1000 if len(downs) else 1e9
+    dintro = [float(np.min(np.abs(np.asarray(downs) - bf[k] / rate))) * 1000 if len(downs) else 1e9
+              for k in range(8)]
+    return {"irregular_beats": irregular, "downbeat_at_cue_ms": round(dcue, 1),
+            "intro_downbeats_max_ms": round(max(dintro), 1),
+            "beat_ok": irregular <= 1 and dcue <= 40 and max(dintro) <= 60}
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
@@ -85,6 +120,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     deck = Deck(name=path.stem, mix=pcm["mix"], vocals=pcm["vocals"], bar_frames=bars,
                 bpm=float(grid.bpm), beats_per_bar=grid.beats_per_bar,
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": cue,
+                      "vocal_entry": rec.get("vocal_entry"),
                       "donor_bar": tl["donor"]["bar"], "donor_metrics": tl["donor"]["metrics"],
                       "choruses": occ, "first_vocal_s": float(grid.bars[cue])})
     if not last:
@@ -148,8 +184,86 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
             row.update(status="refused", reason=f"{type(exc).__name__}: {exc}")
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False), flush=True)
+    for row in rows:
+        row["issues"] = edit_issues(row)
     write_json(out / "prepare_report.json", rows)
+    lines = ["| song | status | BPM | choruses | outro after | beat ok | cue downbeat ms | vocal after intro s |"
+             " intro join dB | outro join dB | loop voice dB | issues |", "|" + "---|" * 12]
+    for r in rows:
+        if r["status"] != "ok":
+            lines.append(f"| {r['song']} | REFUSED | | | | | | | | | | {r.get('reason', '')} |")
+            continue
+        lines.append("| {song} | ok | {bpm} | {n} | {oa} | {bo} | {dc} | {va} | {ij} | {oj} | {vb} | {iss} |".format(
+            song=r["song"], bpm=r.get("bpm"), n=len(r.get("choruses", [])), oa=r.get("outro_after_chorus"),
+            bo="yes" if r.get("beat_ok") else "NO", dc=r.get("downbeat_at_cue_ms"), va=r.get("vocal_after_intro_s"),
+            ij=r.get("intro_join_db"), oj=r.get("outro_join_db"), vb=r.get("bed_vocal_bleed_db"),
+            iss="; ".join(r["issues"]) or "-"))
+    (out / "prepare_report.md").write_text("\n".join(lines) + "\n")
     return rows
+
+
+def edit_issues(r: dict) -> list[str]:
+    """Automatic pass/fail rules for a prepared edit (engineering thresholds)."""
+    if r.get("status") != "ok":
+        return ["refused"]
+    iss = []
+    if not r.get("beat_ok"):
+        iss.append("beat/downbeat off at intro or cue")
+    if len(r.get("choruses", [])) < 2:
+        iss.append("fewer than 2 choruses found")
+    if r.get("outro_after_chorus") is None:
+        iss.append("no outro")
+    if r.get("vocal_after_intro_s") is not None and r["vocal_after_intro_s"] > 1.0:
+        iss.append("vocal starts >1 s after intro")
+    for k, lim in (("intro_join_db", 4.5), ("outro_join_db", 3.0)):
+        if r.get(k) is not None and abs(r[k]) > lim:
+            iss.append(f"{k.split('_')[0]} level jump {r[k]:+.1f} dB")
+    if r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -25:
+        iss.append("singing in the loop source bars (bleed risk)")
+    if r.get("grid_regular") is False:
+        iss.append("irregular tempo grid")
+    return iss
+
+
+def played_minutes(rec: dict, ov: int = 8) -> float:
+    """Approximate time a song occupies in a set: intro + cue..end of chorus 2."""
+    bars = rec["grid"]["bars"]
+    occ = rec["chorus"]["occurrences"]
+    end = occ[1]["end_bar"] if len(occ) >= 2 else (occ[0]["end_bar"] if occ else len(bars) - 1)
+    return (8 + end - rec["first_vocal_bar"] - ov) * (bars[1] - bars[0]) / 60.0
+
+
+def run_set(args) -> dict:
+    """Client flow: analyse every song, plan the order, pick songs for the target
+    duration, render with the standard transition and report."""
+    from . import setplan
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    recs, profiles = {}, []
+    for s in args.songs:
+        recs[s.stem] = analyze(s, args.work / s.stem,
+                               mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
+        prof = setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work)
+        profiles.append(prof)
+    plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end)
+    order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
+    if args.minutes:
+        chosen, total = [], 0.0
+        for sid in order:
+            chosen.append(sid)
+            total += played_minutes(recs[sid])
+            if total >= args.minutes:
+                break
+        order = chosen
+    by_stem = {s.stem: s for s in args.songs}
+    songs = [by_stem[sid] for sid in order]
+    write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
+                                            "requested": {"shape": args.shape, "start": args.start,
+                                                          "end": args.end, "minutes": args.minutes}})
+    print("order:", " -> ".join(order), flush=True)
+    margs = argparse.Namespace(songs=songs, work=args.work, out=args.out, overlap=8, style="chorus",
+                               ceiling=-3.0, mvsep_root=args.mvsep_root)
+    return render_songs(margs)
 
 
 def main(argv=None) -> None:
@@ -162,6 +276,16 @@ def main(argv=None) -> None:
     pr.add_argument("songs", nargs="+", type=Path)
     pr.add_argument("--work", type=Path, required=True)
     pr.add_argument("--out", type=Path, required=True)
+    st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
+    st.add_argument("songs", nargs="+", type=Path)
+    st.add_argument("--work", type=Path, required=True)
+    st.add_argument("--out", type=Path, required=True)
+    st.add_argument("--shape", default="build", choices=("build", "descend", "peak_middle", "as_given"),
+                    help="energy shape requested by the client (default: build up)")
+    st.add_argument("--start", default=None, help="song stem that must open the set")
+    st.add_argument("--end", default=None, help="song stem that must close the set")
+    st.add_argument("--minutes", type=float, default=None,
+                    help="target total duration; songs are taken in planned order until it is reached")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
@@ -171,7 +295,7 @@ def main(argv=None) -> None:
                    help="chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=-3.0)
-    for sp in (a, pr, m):
+    for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
     args = ap.parse_args(argv)
@@ -183,25 +307,46 @@ def main(argv=None) -> None:
                         mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
             print(s.name, json.dumps(r["chorus"]["occurrences"]))
         return
+    if args.cmd == "set":
+        run_set(args)
+        return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out)
         return
+    render_songs(args)
+
+
+def render_songs(args) -> dict:
     args.out.mkdir(parents=True, exist_ok=True)
     decks, recs = [], []
-    for i, s in enumerate(args.songs):
-        d, r = build_deck(s, args.work / s.stem, last=i == len(args.songs) - 1,
-                          save_prepared=args.out / f"prepared_{i + 1}_{s.stem}.wav",
-                          style=args.style)
-        decks.append(d)
-        recs.append(r)
-    # channel trims (DJAI-057): match every song's loudness on the part that is
-    # actually played (its prepared timeline up to its exit), ±6 dB cap
     import pyloudnorm
     meter = pyloudnorm.Meter(SAMPLE_RATE)
+    deck_dir = args.out / "decks"
+    deck_dir.mkdir(exist_ok=True)
+    big = len(args.songs) > 4
     lufs = []
-    for d in decks:
+    for i, s in enumerate(args.songs):
+        d, r = build_deck(s, args.work / s.stem, last=i == len(args.songs) - 1,
+                          save_prepared=None if big else args.out / f"prepared_{i + 1}_{s.stem}.wav",
+                          style=args.style)
+        # loudness of the part actually played (DJAI-057)
         end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
         lufs.append(float(meter.integrated_loudness(d.mix[:end])))
+        # keep only the played span (+1 bar for the release) and page it from disk
+        keep = min(len(d.mix), d.bar_frames[min(len(d.bar_frames) - 1,
+                                                (d.exit_bar or len(d.bar_frames) - 1) + 1)])
+        if d.exit_bar is None:
+            keep = len(d.mix)
+        for attr in ("mix", "vocals"):
+            f = deck_dir / f"{i + 1:02d}_{s.stem}_{attr}.npy"
+            np.save(f, np.ascontiguousarray(getattr(d, attr)[:keep], np.float32))
+            setattr(d, attr, np.load(f, mmap_mode="r"))
+        d.bar_frames = [b for b in d.bar_frames if b <= keep]
+        decks.append(d)
+        recs.append(r)
+        print(f"prepared {i + 1}/{len(args.songs)} {s.stem}", flush=True)
+    # channel trims (DJAI-057): match every song's loudness on the part that is
+    # actually played (its prepared timeline up to its exit), ±6 dB cap
     target = float(np.median(lufs))
     for d, l in zip(decks, lufs):
         d.trim_db = float(np.clip(target - l, -6.0, 6.0))
@@ -211,8 +356,8 @@ def main(argv=None) -> None:
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     write_json(args.out / "mix_report.json", rep)
-    print(json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap", "events")},
-                     indent=1))
+    print(json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
+    return rep
 
 
 if __name__ == "__main__":
