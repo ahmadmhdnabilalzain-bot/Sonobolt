@@ -148,6 +148,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-064 | **Business model**: US$50 per hour of mix; the engine estimates how many songs a requested length (e.g. 3–4 h) needs. Two presets: **(1) DJ trim mix** (switch after chorus 2, current rule) and **(2) full-songs mix** (whole songs joined via the generated intros/outros; for stores such as Zara). Clients upload their own files (client responsible for rights). Mix download link valid **48 hours**, then the audio is deleted; the **invoice is kept**. For the DJ preset ask **"clean mix?"** — clean = +US$10 per hour. | Recorded; implementation planned. |
 | DJAI-065 | Later, gradually: advanced DJ techniques (wordplay, scratches, etc.) beyond the basic blend; staged, not all by Saturday. | Recorded (extends DJAI-056). |
 
+| DJAI-066 | (4 Nov 2026) For quietly-mastered songs that cannot reach the set loudness without their peaks forcing the whole mix down, apply a **gentle per-song peak limiter** (only the dB that stick out). User chose this over "keep them quieter" / "whole mix quieter". Partly supersedes DJAI-026's no-limiting rule for individual songs; the master stays one uniform gain with no limiting. | Implemented in `limiter.py` + `cli.render_songs`. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

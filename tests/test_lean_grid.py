@@ -199,3 +199,134 @@ def test_phase_votes_round_trip_and_old_records_load():
     old = g.to_json()
     old.pop("phase_votes")
     assert Grid.from_json(old).phase_votes is None
+
+
+# --- DJAI-062: tempo-curve grid, local phase, bar confidence ------------------------
+
+from djai.lean.grid import (assign_to_beats, bar_confidence, drum_onsets, phase_segments,
+                            refine_grid, smooth_beats, tempo_change_points)
+
+
+def _err_ms(est, true):
+    j = np.clip(np.searchsorted(est, true), 1, len(est) - 1)
+    return 1000 * np.minimum(np.abs(est[j - 1] - true), np.abs(est[j] - true)).mean()
+
+
+def _live(n=400, seed=0):
+    """Drummer wandering 82-86 BPM, 6 ms timing noise, 50 fps frame quantisation."""
+    bpm = 84 + 2 * np.sin(np.linspace(0, 3 * np.pi, n))
+    true = 2.0 + np.concatenate(([0.0], np.cumsum(60 / bpm[:-1])))
+    det = np.round((true + _jitter(n, seed=seed)) * 50) / 50
+    return true, np.delete(det, [50, 51, 200])
+
+
+def test_tempo_curve_follows_a_drifting_live_tempo_better_than_detections():
+    true, det = _live()
+    g = build_grid(det, true[::4], duration=float(true[-1] + 2))
+    assert not g.regular
+    g2, info = refine_grid(g, det, true[::4])
+    assert info["applied"] and g2.method == "tempo_curve" and not g2.regular
+    assert _err_ms(g2.beats, true) < 0.6 * _err_ms(g.beats, true)
+    assert _err_ms(g2.beats, true) < 4.0
+    lo, hi = info["tempo_range_bpm"]
+    assert 81.5 < lo < 83 and 85 < hi < 86.5                  # the wander is visible
+    assert len(g2.tempo_bpm) == len(g2.beats)
+    assert _near(g2.bars[1:-1], true[::4], 0.015)              # bars on the true downbeats
+    assert abs(g2.local_bpm(float(g2.beats[10])) - g2.tempo_bpm[10]) < 1e-6
+
+
+def test_tempo_step_is_found_and_both_tempos_are_tracked():
+    a = 0.5 + np.arange(120) * (60 / 103)
+    b = a[-1] + 60 / 111 + np.arange(160) * (60 / 111)
+    true = np.concatenate((a, b))
+    det = np.round((true + _jitter(len(true), seed=7)) * 50) / 50
+    cps = tempo_change_points(det)
+    assert any(abs(c - 119) <= 2 for c in cps)
+    g = build_grid(det, true[::4], duration=float(true[-1] + 1))
+    g2, info = refine_grid(g, det, true[::4])
+    assert _err_ms(g2.beats, true) < 4.0
+    tb = np.asarray(g2.tempo_bpm)
+    assert abs(np.median(tb[10:100]) - 103) < 0.3 and abs(np.median(tb[140:270]) - 111) < 0.3
+
+
+def test_constant_tempo_keeps_the_regular_grid_and_adds_metadata():
+    true = 1.0 + np.arange(400) * 0.5
+    det = true + _jitter(400, seed=8)
+    g = build_grid(det, true[1::4], duration=202.0)
+    g2, info = refine_grid(g, det, true[1::4])
+    assert g.regular and g2.regular and not info["applied"]
+    assert np.array_equal(g2.beats, g.beats)
+    assert np.allclose(g2.tempo_bpm, 120.0)
+    assert len(g2.bar_confidence) == len(g2.bars) and np.mean(g2.bar_confidence) > 0.8
+    assert info["phase_changes"] == 0
+
+
+def test_onsets_with_a_latency_offset_refine_without_shifting_the_grid():
+    true, det = _live(seed=2)
+    onsets = true + 0.015                                      # drum detector 15 ms "late"
+    g = build_grid(det, true[::4], duration=float(true[-1] + 2))
+    g_plain, _ = refine_grid(g, det, true[::4], mode="curve")
+    g_fused, info = refine_grid(g, det, true[::4], onsets=onsets, mode="curve")
+    assert abs(info["onsets_offset_ms"] - 15) < 3
+    assert _err_ms(g_fused.beats, true) < _err_ms(g_plain.beats, true)
+    assert abs(np.median(g_fused.beats[5:-5] - true[5:-5])) < 0.004   # offset removed
+
+
+def test_smooth_beats_drops_outliers_and_fills_gaps():
+    true = np.arange(200) * 0.5
+    obs = true + _jitter(200, sd=0.004, seed=9)
+    obs[[30, 31, 32]] = np.nan                                 # missed beats
+    obs[100] += 0.12                                           # a wild detection
+    t, p, info = smooth_beats(obs)
+    assert info["outliers"] >= 1
+    assert np.abs(t - true).max() < 0.012
+    assert np.allclose(p, 0.5, atol=0.01)
+
+
+def test_phase_segments_find_an_inserted_two_beat_bar():
+    # 4/4 for 64 beats, then one 2/4 bar: downbeats move by two beats
+    down = list(range(0, 64, 4)) + list(range(66, 160, 4))
+    segs = phase_segments(np.array(down), 160, 4)
+    assert [s["phase"] for s in segs] == [0, 2]
+    assert segs[1]["start_beat"] == 66
+    # isolated wrong votes do not create segments
+    noisy = sorted(set(range(0, 160, 4)) | {41, 87})
+    assert len(phase_segments(np.array(noisy), 160, 4)) == 1
+
+
+def test_bar_confidence_is_low_where_downbeats_disagree():
+    beats = np.arange(160) * 0.5
+    g = Grid(beats=beats, bar_beat_index=0, beats_per_bar=4, bpm=120.0, regular=True,
+             drift_s=0.0, duration=81.0)
+    down = np.array(list(range(0, 80, 4)) + list(range(82, 160, 4)))   # last half on beat 3
+    segs = phase_segments(down, len(beats), 4)
+    conf = bar_confidence(g, beats.copy(), down, segs)
+    c = np.array([b["confidence"] for b in conf])
+    assert c[:19].min() > 0.9 and c[21:].max() < 0.75
+    assert {"downbeat", "coverage", "fit"} <= set(conf[0])
+
+
+def test_assign_to_beats_keeps_the_closest_detection():
+    gb = np.arange(10) * 0.5
+    out = assign_to_beats(gb, np.array([0.02, 0.04, 1.01, 3.3]))
+    assert out[0] == 0.02 and out[2] == 1.01 and np.isnan(out[1])
+    assert np.isnan(out[6]) or abs(out[6] - 3.3) > 0.1          # 3.3 is half a beat off
+
+
+def test_drum_onsets_find_kick_bursts():
+    beats = 0.5 + np.arange(30) * 0.5
+    t, s = drum_onsets(_drums(beats, np.ones(30)), RATE)
+    j = np.clip(np.searchsorted(t, beats), 1, len(t) - 1)
+    err = np.minimum(np.abs(t[j - 1] - beats), np.abs(t[j] - beats))
+    assert np.median(err) < 0.015 and len(t) >= 28
+
+
+def test_refined_grid_round_trips_and_unknown_keys_are_ignored():
+    true, det = _live(seed=3)
+    g2, _ = refine_grid(build_grid(det, true[::4], duration=float(true[-1] + 2)), det, true[::4])
+    d = g2.to_json()
+    again = Grid.from_json(d)
+    assert again.method == "tempo_curve" and again.tempo_bpm == g2.tempo_bpm
+    assert again.bar_confidence == g2.bar_confidence and again.phase_segments == g2.phase_segments
+    d["future_field"] = 1
+    assert Grid.from_json(d).beats_per_bar == g2.beats_per_bar

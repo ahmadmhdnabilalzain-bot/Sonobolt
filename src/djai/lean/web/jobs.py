@@ -20,6 +20,11 @@ numeric stems satisfy both; display titles come from the original filenames.
 
 Stages: upload -> stems -> analysis -> planning -> rendering. Only one job runs
 at a time (the engine needs every CPU of a small box); others wait in a queue.
+
+Orders (DJAI-064): every job carries ``preset`` ("dj" | "full"), ``clean`` (DJ only;
+stored, not processed yet), ``order`` (customer, rights acceptance, quote, song-count
+estimate) and an invoice in ``DATA_DIR/invoices/``. Finished jobs get ``expires_at``;
+``retention.py`` deletes their audio after that.
 """
 from __future__ import annotations
 
@@ -42,6 +47,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from . import pricing, retention
+from .invoices import InvoiceStore, public_summary
 from .request_parse import parse_request
 
 STAGES = ("upload", "stems", "analysis", "planning", "rendering")
@@ -63,8 +70,12 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 1500))
-    max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 40)))
+    # a 4 h DJ mix needs ≈110 songs (≈2.2 min each), a 4 h store set ≈70 full songs
+    max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 4000))
+    max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 150)))
+    retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 48))
+    cleanup_interval_s: float = field(default_factory=lambda: _env_float("DJAI_CLEANUP_INTERVAL_S", 600))
+    trust_proxy: bool = field(default_factory=lambda: os.environ.get("DJAI_TRUST_PROXY") == "1")
     min_files: int = 2
     max_queue: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_QUEUE", 10)))
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
@@ -232,6 +243,121 @@ class LeanEngine:
         return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
                                                    style="chorus", ceiling=-3.0, mvsep_root=None))
 
+    def render_full_songs(self, songs: list[Path], work: Path, out: Path) -> dict:
+        """"Full songs" preset: ``cli.render_songs`` with every deck built by
+        ``full_song_deck`` (whole song + generated 8-bar outro, next intro under it)."""
+        from djai.lean import cli
+        from djai.lean.mix import add_outro
+        cli.MVSEP_ROOT = None
+        orig = cli.build_deck
+
+        def deck(path, work_dir, *, last, rate=None, save_prepared=None, outro=True, style="chorus"):
+            return full_song_deck(path, work_dir, last=last, cli_mod=cli, build_deck=orig,
+                                  add_outro=add_outro, rate=rate or cli.SAMPLE_RATE)
+        with _patched(cli, build_deck=deck):
+            return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
+                                                       style="outro", ceiling=-3.0, mvsep_root=None))
+
+
+# ---------------------------------------------------------------- "Full songs" decks
+
+_PATCH_LOCK = threading.RLock()
+
+
+class _patched:
+    """Temporarily replace module attributes (the engine runs in one worker thread;
+    the lock keeps two adapters from interleaving)."""
+
+    def __init__(self, mod, **attrs):
+        self.mod, self.attrs, self.saved = mod, attrs, {}
+
+    def __enter__(self):
+        _PATCH_LOCK.acquire()
+        for k, v in self.attrs.items():
+            self.saved[k] = getattr(self.mod, k)
+            setattr(self.mod, k, v)
+        return self
+
+    def __exit__(self, *exc):
+        for k, v in self.saved.items():
+            setattr(self.mod, k, v)
+        _PATCH_LOCK.release()
+        return False
+
+
+def song_end_cut_bar(bar_frames: list[int], mix, *, first_body_bar: int = 8, silence_db: float = -20.0,
+                     min_body_bars: int = 16) -> int:
+    """Prepared bar index where a full song hands over to its generated outro: the
+    last complete bar of the song, moved back over trailing bars that are more than
+    ``-silence_db`` dB below the song's median bar level (silence / the tail of a
+    fade-out), never before ``first_body_bar + min_body_bars``."""
+    import numpy as np
+    bars = list(bar_frames)
+    lens = np.diff(bars)
+    body = lens[first_body_bar:] if len(lens) > first_body_bar else lens
+    nominal = float(np.median(body)) if len(body) else 0.0
+    k = len(bars) - 1
+    if k > 0 and nominal and lens[-1] < 0.98 * nominal:     # partial final bar (song's real ending)
+        k -= 1
+    k = min(k, len(bars) - 1)
+
+    def bar_db(i):
+        seg = np.asarray(mix[bars[i - 1]:bars[i]], dtype=np.float64)
+        return 10 * np.log10(np.mean(seg * seg) + 1e-12) if len(seg) else -120.0
+    levels = [bar_db(i) for i in range(first_body_bar + 1, k + 1)]
+    if not levels:
+        return k
+    ref = float(np.median(levels))
+    floor = first_body_bar + min_body_bars
+    while k > floor and bar_db(k) < ref + silence_db:
+        k -= 1
+    return k
+
+
+def full_song_deck(path: Path, work: Path, *, last: bool, cli_mod, build_deck, add_outro, rate: int):
+    """Deck that plays the whole song (DJAI-064 "Full songs").
+
+    * ``cli.build_deck(last=True, outro=False)`` keeps the song to its real end; the
+      analysis record is passed through with ``first_vocal_bar = 0`` so the generated
+      8-bar intro leads into the song's first bar and its own intro is heard in full.
+    * ``prepare_track`` is wrapped only to capture the timeline (intro loop) that
+      ``mix.add_outro`` needs.
+    * Not the last song: cut at the song's last complete bar (trailing silence/fade
+      tail dropped, ``song_end_cut_bar``) and append the 8-bar outro from the intro
+      loop; the next song's intro plays under that outro. The tempo meets the next
+      song's only across the outro (ramp in the 16 bars before it).
+    """
+    captured = {}
+    orig_prepare, orig_analyze = cli_mod.prepare_track, cli_mod.analyze
+
+    def prepare(*a, **kw):
+        pcm, tl = orig_prepare(*a, **kw)
+        captured["tl"] = tl
+        return pcm, tl
+
+    def analyze(*a, **kw):
+        rec = dict(orig_analyze(*a, **kw))
+        rec["first_vocal_bar_original"] = rec.get("first_vocal_bar")
+        rec["first_vocal_bar"] = 0
+        return rec
+    with _patched(cli_mod, prepare_track=prepare, analyze=analyze):
+        deck, rec = build_deck(path, work, last=True, outro=False)
+    deck.info.pop("exit", None)
+    deck.info["preset"] = "full"
+    if last:
+        deck.info["exit"] = {"policy": "full_song_to_end"}
+        return deck, rec
+    tl = captured.get("tl")
+    if tl is None:
+        raise ValueError(f"{Path(path).name}: intro timeline unavailable; cannot add an outro")
+    cut_bar = song_end_cut_bar(deck.bar_frames, deck.mix)
+    end_src = int(tl["cue_bar_source"]) + cut_bar - 8
+    add_outro(deck, tl, end_src, rate)
+    deck.info["tempo_hold_bar"] = cut_bar          # meet tempo only across the outro
+    deck.info["exit"] = {"policy": "full_song_outro", "source_bar": end_src, "prepared_cut_bar": cut_bar,
+                         "style": "outro"}
+    return deck, rec
+
 
 def _plan_order(profiles, **kw):
     from djai.lean import setplan
@@ -351,12 +477,15 @@ class JobError(Exception):
 
 
 class JobManager:
-    def __init__(self, settings: Settings | None = None, engine=None):
+    def __init__(self, settings: Settings | None = None, engine=None, clock: Callable[[], float] | None = None):
         self.settings = settings or Settings()
         self.engine = engine or LeanEngine()
+        self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
         self.cache_dir = self.data / "cache"
+        self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock())
+        self._cleanup: retention.CleanupThread | None = None
         self._jobs: dict[str, dict] = {}
         self._lock = threading.RLock()
         self._queue: "queue.Queue[str | None]" = queue.Queue()
@@ -377,8 +506,17 @@ class JobManager:
             self._router = sys.stdout
         self._thread = threading.Thread(target=self._worker, name="djai-worker", daemon=True)
         self._thread.start()
+        if self.settings.cleanup_interval_s > 0:
+            self._cleanup = retention.CleanupThread(self, self.settings.cleanup_interval_s)
+            self._cleanup.start()
+
+    def cleanup_expired(self, now: float | None = None) -> list[str]:
+        """Delete the audio of finished jobs past their expiry (also run periodically)."""
+        return retention.cleanup_expired(self, now)
 
     def stop(self, timeout: float = 5.0) -> None:
+        if self._cleanup is not None:
+            self._cleanup.stop(timeout)
         self._queue.put(None)
         if self._thread:
             self._thread.join(timeout)
@@ -399,7 +537,10 @@ class JobManager:
                 job["error"] = ("The server restarted while this mix was being made. Please press "
                                 "Create mix again; finished song analyses are cached.")
                 job["log"] = (job.get("log") or []) + [f"{time.strftime('%H:%M:%S')} interrupted by restart"]
+                job["finished_at"] = job.get("finished_at") or job.get("updated_at") or self.clock()
                 atomic_write_json(p, job)
+            if job.get("status") in ("done", "failed") and job.get("expires_at") is None:
+                job["expires_at"] = retention.expires_at(job, self.settings.retention_hours)
             self._jobs[job["id"]] = job
             if job.get("status") == "queued":
                 found.append(job)
@@ -420,8 +561,12 @@ class JobManager:
         with self._lock:
             return len(self._pending) >= self.settings.max_queue
 
-    def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str) -> dict:
-        """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}]."""
+    def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
+               preset: str = "dj", clean: bool = False, order: dict | None = None) -> dict:
+        """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
+
+        ``order``: {"customer": {name, email}, "rights": {...}, "quote": pricing.quote(...),
+        "estimate": pricing.estimate_songs(...)}; when it carries a quote an invoice is issued."""
         songs, seen = [], {}
         for f in files:
             if f["sha256"] in seen:
@@ -434,9 +579,15 @@ class JobManager:
         titles = {s["id"]: s["title"] for s in songs}
         parsed = parse_request(request_text, titles)
         dup = len(files) - len(songs)
-        now = time.time()
+        now = self.clock()
+        order = dict(order or {})
         job = {"id": job_id, "status": "queued", "stage": "upload", "created_at": now, "updated_at": now,
                "minutes_requested": minutes if minutes else parsed.get("minutes"),
+               "preset": preset, "preset_label": pricing.PRESETS[preset]["label"],
+               "clean": {"requested": bool(clean), "status": "requested" if clean else "not requested",
+                         "note": ("Clean audio processing is a later feature; this mix is rendered "
+                                  "from the songs as uploaded.") if clean else ""},
+               "order": order, "invoice": None,
                "request": parsed, "songs": songs,
                "stages": {s: {"state": "pending", "progress": 0.0, "detail": ""} for s in STAGES},
                "log": [], "result": None, "error": None}
@@ -446,6 +597,13 @@ class JobManager:
         job["log"].append(f"{time.strftime('%H:%M:%S')} {line}")
         for u in parsed["understood"]:
             job["log"].append(f"{time.strftime('%H:%M:%S')} request: {u}")
+        job["log"].append(f"{time.strftime('%H:%M:%S')} preset: {job['preset_label']}"
+                          + (", clean mix requested (processing not available yet)" if clean else ""))
+        if order.get("quote"):
+            inv = self.invoices.create(job_id, customer=order.get("customer") or {}, quote=order["quote"])
+            job["invoice"] = public_summary(inv)
+            job["log"].append(f"{time.strftime('%H:%M:%S')} invoice {inv['number']}: "
+                              f"US${inv['total_usd']}, {inv['status_note']}")
         with self._lock:
             self._jobs[job_id] = job
             self._save(job)
@@ -463,14 +621,30 @@ class JobManager:
             for s in out.get("songs", []):
                 for k in [k for k in s if k.startswith("_")]:
                     s.pop(k)
+            rights = (out.get("order") or {}).get("rights")
+            if isinstance(rights, dict):
+                rights.pop("ip_hash", None)          # stored, never served
+            now = self.clock()
+            exp = retention.expires_at(job, self.settings.retention_hours)
+            out["expires_at"] = exp
+            out["expired"] = retention.is_expired(job, now, self.settings.retention_hours)
+            out["audio_deleted"] = bool(job.get("audio_deleted_at"))
+            out["retention_hours"] = self.settings.retention_hours
+            inv = self.invoices.get(job_id)
+            if inv:
+                out["invoice"] = public_summary(inv)
             # number of jobs that run before this one (0 = next)
             out["queue_position"] = (self._pending.index(job_id) if job.get("status") == "queued"
                                      and job_id in self._pending else None)
             return out
 
+    def is_expired(self, job_id: str) -> bool:
+        job = self._jobs.get(job_id)
+        return bool(job) and retention.is_expired(job, self.clock(), self.settings.retention_hours)
+
     def mix_path(self, job_id: str) -> Path | None:
         job = self._jobs.get(job_id)
-        if not job or job.get("status") != "done":
+        if not job or job.get("status") != "done" or self.is_expired(job_id):
             return None
         p = self.job_dir(job_id) / "out" / "mix.mp3"
         return p if p.is_file() else None
@@ -479,7 +653,7 @@ class JobManager:
     def _save(self, job: dict) -> None:
         d = self.jobs_dir / job["id"]
         d.mkdir(parents=True, exist_ok=True)
-        job["updated_at"] = time.time()
+        job["updated_at"] = self.clock()
         atomic_write_json(d / "job.json", job)
 
     def _log(self, job: dict, msg: str) -> None:
@@ -519,7 +693,7 @@ class JobManager:
             with self._lock:
                 self.current = job_id
                 job["status"] = "running"
-                job["started_at"] = time.time()
+                job["started_at"] = self.clock()
                 self._save(job)
             tid = threading.get_ident()
             if self._router is not None:
@@ -528,17 +702,24 @@ class JobManager:
                 self._run(job)
                 with self._lock:
                     job["status"] = "done"
-                    job["finished_at"] = time.time()
+                    job["finished_at"] = self.clock()
+                    job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
                     self._save(job)
             except Exception as exc:          # every failure is reported, never silent
                 msg = str(exc) if isinstance(exc, (JobError, ValueError)) else f"{type(exc).__name__}: {exc}"
                 with self._lock:
                     job["status"] = "failed"
                     job["error"] = msg
-                    job["finished_at"] = time.time()
+                    job["finished_at"] = self.clock()
+                    job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
                     st = job["stages"].get(job.get("stage"), {})
                     st["state"] = "failed"
                 self._log(job, "FAILED: " + msg)
+                inv = self.invoices.void(job["id"], "the mix could not be made")
+                if inv:
+                    with self._lock:
+                        job["invoice"] = public_summary(inv)
+                        self._save(job)
                 tb = traceback.format_exc()
                 try:
                     (self.job_dir(job["id"]) / "error.txt").write_text(tb)
@@ -571,6 +752,9 @@ class JobManager:
             d.mkdir(parents=True, exist_ok=True)
         eng = self.engine
         songs = job["songs"]
+        full = job.get("preset") == "full"
+        if full and not callable(getattr(eng, "render_full_songs", None)):
+            raise JobError("The Full songs preset is not available on this server yet.")
         ok = lambda: [s for s in songs if s["status"] != "refused"]       # noqa: E731
 
         def refuse(s, why):
@@ -651,7 +835,7 @@ class JobManager:
             s["bpm"] = round(float(rec.get("grid", {}).get("bpm", 0.0)), 1) or None
             s["choruses"] = len(occ)
             s["status"] = "analysed"
-            if not occ:
+            if not occ and not full:          # Full songs play to their end: no chorus needed
                 refuse(s, "no chorus found, so there is no place to mix out of it")
                 continue
             self._stage(job, "analysis", progress=(i + 1) / len(todo))
@@ -683,7 +867,16 @@ class JobManager:
         if start and start == end:
             end = None
         minutes = job.get("minutes_requested")
-        played = {sid: float(eng.played_minutes(recs[sid])) for sid in ids}
+        if full:     # the whole song plays; its intro overlaps the previous outro
+            played = {sid: float(by_id[sid]["duration_s"]) / 60.0 for sid in ids}
+        else:
+            played = {sid: float(eng.played_minutes(recs[sid])) for sid in ids}
+        if minutes:
+            est = pricing.estimate_songs(job.get("preset", "dj"), minutes, len(ids), list(played.values()))
+            job["estimate_after_analysis"] = est
+            if not est["enough"]:
+                self._log(job, f"the usable songs cover ≈{est['covered_minutes']:.0f} of {minutes:g} min: "
+                               f"upload ≈{est['more']} more songs for the full length")
         planned = plan_set(profiles, played, shape=req.get("shape", "build"), start=start, end=end,
                            minutes=minutes)
         plan = planned["plan"]
@@ -711,7 +904,7 @@ class JobManager:
         for attempt in range(4):
             paths = [songs_dir / f"{sid}{by_id[sid]['ext']}" for sid in order]
             try:
-                report = eng.render(paths, tracks, out)
+                report = (eng.render_full_songs if full else eng.render)(paths, tracks, out)
                 break
             except ValueError as exc:
                 bad = next((sid for sid in order if re.match(rf"^\s*{sid}(\.\w+)?\b", str(exc))
@@ -731,14 +924,18 @@ class JobManager:
         prof_by = {p["id"]: p for p in profiles}
         result = build_tracklist(report, order, by_id, prof_by)
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
-                      minutes_requested=minutes, order=order,
+                      minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
+                      clean=(job.get("clean") or {}).get("status", "not requested"),
                       shape=req.get("shape"), start=start, end=end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in songs if s["status"] in ("refused", "unplaced", "not_used")],
                       master=report.get("master"))
         if minutes and result["duration_s"] < minutes * 60 * 0.85:
+            per = (sum(played[s] for s in order) / len(order)) if order else None
+            more = math.ceil((minutes - result["duration_s"] / 60) / per) if per else None
             result["note"] = (f"The mix is {result['duration']} long, shorter than the requested "
-                              f"{minutes:g} minutes: every usable song is in it. Upload more songs for a longer mix.")
+                              f"{minutes:g} minutes: every usable song is in it. Upload "
+                              + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
         if not self.settings.keep_intermediate:
             shutil.rmtree(out / "decks", ignore_errors=True)
             for pat in ("mix.wav", "prepared_*.wav", "vocal_tracks.npy", "deck_envelopes.npz"):
