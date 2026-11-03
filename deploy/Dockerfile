@@ -1,0 +1,54 @@
+# DJAI mix web app: FastAPI + the lean engine (djai.lean), CPU only.
+#
+#   docker build -f deploy/Dockerfile -t djai-web .
+#   docker run -d --name djai -p 127.0.0.1:8000:8000 -v djai-data:/data \
+#       [-e MVSEP_API_KEY=...] djai-web
+#
+# Model weights (HTDemucs, Beat This! final0, faster-whisper large-v3-turbo,
+# ~2.5 GB together) are NOT baked in: each downloads on its first use into the
+# /data volume (TORCH_HOME, HF_HOME) and is reused afterwards.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/src \
+    DJAI_DATA=/data/djai \
+    TORCH_HOME=/data/models/torch \
+    HF_HOME=/data/models/huggingface \
+    XDG_CACHE_HOME=/data/models/cache \
+    OMP_NUM_THREADS=4
+
+# Debian's FFmpeg is built with librubberband (needed for >2 % tempo changes);
+# the grep fails the build if a future base image drops it.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini \
+ && rm -rf /var/lib/apt/lists/* \
+ && ffmpeg -hide_banner -filters | grep -q rubberband
+
+# CPU-only PyTorch first (avoids pulling the multi-GB CUDA wheels)
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+
+# Engine + web dependencies (versions as tested in the development venv, Nov 2026)
+RUN pip install \
+      "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
+      "librosa==1.0.0" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.18.1" "numpy==2.5.4" \
+      "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" \
+      "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
+
+WORKDIR /app
+COPY src /app/src
+
+RUN useradd --create-home --uid 1000 djai \
+ && mkdir -p /data && chown -R djai:djai /data
+USER djai
+VOLUME ["/data"]
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"
+
+# exactly ONE uvicorn worker: the job queue lives in-process and runs one mix at a time
+ENTRYPOINT ["tini", "--"]
+CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
