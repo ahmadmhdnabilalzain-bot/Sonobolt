@@ -166,7 +166,7 @@ def test_local_search_path_for_large_sets_is_feasible_and_deterministic():
                                                rng.integers(0, 24, 15)))]
     p1 = plan_order(songs, energy_shape="build", start="t04")
     p2 = plan_order(songs, energy_shape="build", start="t04")
-    assert p1["order"] == p2["order"] and p1["method"].startswith("greedy")
+    assert p1["order"] == p2["order"] and p1["method"].startswith("greedy+beam")
     assert p1["order"][0] == "t04" and len(p1["order"]) == 15
     assert all(t["feasible"] for t in p1["transitions"])
     e = [s["energy"] for s in sorted(songs, key=lambda s: p1["order"].index(s["id"]))][1:]

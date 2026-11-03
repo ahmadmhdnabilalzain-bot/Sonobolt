@@ -512,7 +512,56 @@ def _solve_dp(pr: _Problem, start: int | None, end: int | None) -> list[int]:
     return order[::-1]
 
 
-def _solve_local(pr: _Problem, start: int | None, end: int | None) -> list[int]:
+def _beam(pr: _Problem, starts: list[int], end: int | None, width: int) -> list[int]:
+    """Beam search over partial orders, keeping the best ``width`` (deduplicated
+    by (set, last song) like the DP); ties broken by the order itself."""
+    n = pr.n
+    beam = {(1 << j, j): (pr.pos[j][0], (j,)) for j in starts}
+    for k in range(1, n):
+        nxt = {}
+        for (mask, last), (val, order) in beam.items():
+            for x in range(n):
+                if mask >> x & 1 or (end is not None and x == end and k != n - 1):
+                    continue
+                v = val + pr.edge(last, x, k) + pr.pos[x][k]
+                key = (mask | 1 << x, x)
+                if key not in nxt or (v, order) > (nxt[key][0], nxt[key][1]):
+                    nxt[key] = (v, order + (x,))
+        beam = dict(sorted(nxt.items(), key=lambda kv: (-kv[1][0], kv[1][1]))[:width])
+    return list(max(beam.values(), key=lambda vo: (vo[0], [-i for i in vo[1]]))[1])
+
+
+def _improve(pr: _Problem, o: list[int], ok) -> tuple[list[int], float]:
+    """Best-improvement 2-opt (segment reversal) + or-opt (move a block of 1-3,
+    forward or reversed) until no move improves the objective."""
+    n = len(o)
+    val = pr.objective(o)
+    while True:
+        best_c, best_v = None, val + 1e-9
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                c = o[:i] + o[i:j + 1][::-1] + o[j + 1:]
+                if ok(c) and (v := pr.objective(c)) > best_v:
+                    best_c, best_v = c, v
+        for L in (1, 2, 3):
+            for i in range(n - L + 1):
+                rest = o[:i] + o[i + L:]
+                for blk in ((o[i:i + L], o[i:i + L][::-1]) if L > 1 else (o[i:i + 1],)):
+                    for p in range(len(rest) + 1):
+                        c = rest[:p] + blk + rest[p:]
+                        if c != o and ok(c) and (v := pr.objective(c)) > best_v:
+                            best_c, best_v = c, v
+        if best_c is None:
+            return o, val
+        o, val = best_c, best_v
+
+
+def _solve_local(pr: _Problem, start: int | None, end: int | None, *,
+                 beam_width: int = 400, kicks: int = 60, seed: int = 0) -> list[int]:
+    """Greedy seeds (every allowed start) + a beam-search seed, each polished by
+    ``_improve``; then iterated local search: ``kicks`` deterministic random
+    double-bridge perturbations of the incumbent, kept when they end better.
+    Seeded RNG, so the result is reproducible; still not guaranteed optimal."""
     n = pr.n
 
     def ok(o):
@@ -530,29 +579,21 @@ def _solve_local(pr: _Problem, start: int | None, end: int | None) -> list[int]:
 
     starts = [start] if start is not None else [j for j in range(n) if j != end or n == 1]
     seeds = sorted((greedy(s) for s in starts), key=lambda o: -pr.objective(o))[:3]
+    seeds.append(_beam(pr, starts, end, width=beam_width))
     best, best_val = None, -math.inf
     for o in seeds:
-        val = pr.objective(o)
-        improved = True
-        while improved:
-            improved = False
-            cands = []
-            for i in range(n - 1):                       # 2-opt: reverse o[i..j]
-                for j in range(i + 1, n):
-                    cands.append(o[:i] + o[i:j + 1][::-1] + o[j + 1:])
-            for L in (1, 2, 3):                          # or-opt: move a block of L
-                for i in range(n - L + 1):
-                    blk, rest = o[i:i + L], o[:i] + o[i + L:]
-                    for p in range(len(rest) + 1):
-                        if p != i:
-                            cands.append(rest[:p] + blk + rest[p:])
-            for c in cands:
-                if ok(c):
-                    v = pr.objective(c)
-                    if v > val + 1e-9:
-                        o, val, improved = c, v, True
+        o, val = _improve(pr, o, ok)
         if val > best_val:
             best, best_val = o, val
+    rng = np.random.default_rng(seed)
+    lo, hi = (1 if start is not None else 0), (n - 1 if end is not None else n)
+    if hi - lo >= 4:
+        for _ in range(kicks):
+            a, b, c = sorted(rng.choice(np.arange(lo + 1, hi), size=3, replace=False).tolist())
+            o = best[:a] + best[b:c] + best[a:b] + best[c:]      # double bridge
+            o, val = _improve(pr, o, ok)
+            if val > best_val + 1e-9:
+                best, best_val = o, val
     return best
 
 
@@ -565,7 +606,7 @@ def _solve(profiles: list[dict], shape: str, start, end) -> tuple[list[int], str
     pr = _Problem(profiles, shape)
     if pr.n <= 12:
         return _solve_dp(pr, si, ei), "dp_subsets"
-    return _solve_local(pr, si, ei), "greedy+2opt/oropt"
+    return _solve_local(pr, si, ei), "greedy+beam seeds, 2-opt/or-opt, iterated (60 kicks)"
 
 
 def _split(order: list[dict]) -> list[list[dict]]:
