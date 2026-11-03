@@ -128,6 +128,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-053 | Tempo workflow (3 Nov 2026, 20:14). Find the midpoint BPM of the two songs; allowed only when they are at most **10 BPM apart**. Example 130→140: song A slowly speeds up and is **exactly 135 BPM when it reaches its 2nd chorus**; song B already plays at 135 instead of 140; once the transition is fully done, B is brought back **slowly** to 140. Beats stay aligned throughout. Refines DJAI-005 (replaces its "nearby" examples and the earlier 6 % limit / 8-bar ramps). | Recorded; implemented in `mix.plan` (16-bar ramps, hold at midpoint from chorus 2 start through the overlap). |
 
+| DJAI-054 | User (3 Nov 2026, 20:56/21:02): choruses are 8 or 16 bars; for a 16-bar chorus 2 the incoming intro plays under its **second half**, and when those 8 bars are done the outgoing song is gone. After every 8-bar intro the song starts **directly with its vocals** (verse 1, or chorus 1 if it starts with the chorus). Heard a 0.5–2-bar delay/misalignment after the transition. The generated intro is always instrumental, so aligned playback against the outgoing vocal never puts two vocals together. | Recorded. Fixes: exit exactly at chorus end (sustain-extension removed); outgoing plays at full through its last line and fades only within bar 8; second-half vocal onsets treated as pickups (cue moves to next bar, pickup sung over intro bar 8); grids snapped to drum transients. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

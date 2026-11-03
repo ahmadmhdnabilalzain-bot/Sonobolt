@@ -128,6 +128,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         raw = {"model": "beat_this final0 (no DBN)", "beats": b.tolist(), "downbeats": d.tolist()}
         write_json(beats_path, raw)
     grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration)
+    grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)
 
     asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
     if asr_path.exists():
@@ -140,12 +141,14 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
     tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
     cue = first_vocal_bar(feat, tokens)
+    cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
     chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
     record = {
         "source": {"path": str(path), "sha256": sha256(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},
         "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()}},
         "grid": grid.to_json(),
+        "grid_drum_snap": snap,
         "lyrics": {"model": asr["model"], "language": asr["language"],
                    "language_probability": asr["language_probability"],
                    "words": len(asr["words"])},
@@ -157,6 +160,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         "lyric_coverage": float(np.mean([bool(t) for t, a in zip(tokens, feat["vocal_active"]) if a]))
         if feat["vocal_active"].any() else 0.0,
         "first_vocal_bar": cue,
+        "vocal_entry": entry,
         "limits": [
             "Chorus occurrences are a repetition heuristic (chroma + ASR word overlap + loudness),"
             " not labelled-lyric truth.",
@@ -166,6 +170,55 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     }
     write_json(record_path, record)
     return record
+
+
+def refine_entry(vocals: np.ndarray, grid: Grid, cue: int, rate: int) -> tuple[int, dict]:
+    """Locate the first vocal onset (50 ms vocal-stem RMS, 12 dB above the bar's
+    floor) and apply the pickup rule: an onset in the second half of the cue bar is
+    an anacrusis, so the cue moves to the next bar and the onset plays as a pickup
+    over the end of the intro (the vocal then lands right at the handover)."""
+    bars = grid.bars
+    a, b = int(bars[cue] * rate), int(bars[cue + 1] * rate)
+    win = int(0.05 * rate)
+    seg = vocals[a:b].mean(axis=1).astype(np.float64)
+    n = len(seg) // win
+    db = 10 * np.log10(np.mean(seg[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
+    loud = np.percentile(db, 90)
+    on = np.nonzero(db > max(loud - 12, -45))[0]
+    onset_s = float(bars[cue] + (on[0] * win / rate if len(on) else 0.0))
+    frac = (onset_s - bars[cue]) / (bars[cue + 1] - bars[cue])
+    info = {"onset_s": onset_s, "onset_beat": 1 + frac * grid.beats_per_bar, "pickup": False}
+    if frac >= 0.5 and cue + 1 < len(bars) - 1:
+        cue += 1
+        info["pickup"] = True
+    info["cue_bar"] = int(cue)
+    return cue, info
+
+
+def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
+    """Shift the whole grid by the median offset between grid beats and the
+    strongest drum hits within ±80 ms (so cuts land on the actual transient)."""
+    import librosa
+
+    sr = 22050
+    d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
+    env = librosa.onset.onset_strength(y=d, sr=sr, hop_length=110)
+    times = np.arange(len(env)) * 110 / sr
+    thr = np.percentile(env, 90)
+    offs = []
+    for t in grid.beats:
+        lo, hi = np.searchsorted(times, t - 0.08), np.searchsorted(times, t + 0.08)
+        if hi - lo >= 5 and env[lo:hi].max() >= thr:
+            offs.append(times[lo + int(np.argmax(env[lo:hi]))] - t)
+    info = {"drum_hits": len(offs)}
+    if len(offs) >= 50:
+        off = float(np.median(offs))
+        spread = float(np.subtract(*np.percentile(offs, [75, 25])))
+        info.update(offset_ms=off * 1000, iqr_ms=spread * 1000)
+        if spread < 0.02 and abs(off) <= 0.05:
+            grid.beats = np.clip(grid.beats + off, 0, grid.duration)
+            info["applied"] = True
+    return grid, info
 
 
 def grid_of(record: dict) -> Grid:

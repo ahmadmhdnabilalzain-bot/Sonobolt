@@ -91,8 +91,9 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
         if not occ:
             raise ValueError(f"{path.name}: no chorus detected; cannot choose an exit")
         which = 2 if len(occ) >= 2 else 1     # fallback: exit after the only chorus found
-        exit_src, sus = sustain_exit(stems["vocals"], grid.bars, occ[which - 1]["end_bar"], rate,
-                                     _vocal_active_db(stems["vocals"], rate))
+        # DJAI-054: exit exactly at the end of the 16/8-bar chorus; no sustain bar
+        exit_src = occ[which - 1]["end_bar"]
+        sus = {"policy": "chorus_end_exact"}
         deck.info["tempo_hold_bar"] = source_bar_to_prepared(
             tl, max(cue, occ[which - 1]["start_bar"]))   # midpoint reached at chorus start
         deck.info["exit"] = {"after_chorus": which, "source_bar": exit_src,

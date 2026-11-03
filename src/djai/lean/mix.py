@@ -15,8 +15,9 @@ Timeline rules
   slowly back to its own BPM afterwards. Pairs more than 10 BPM apart are refused.
 * Bass exchange (DJAI-052): a 150 Hz zero-phase crossover; over overlap bars
   1–6 the outgoing lows fall and the incoming lows rise (equal power), so from
-  bar 7 all bass is the incoming song's. The outgoing song then fades out
-  completely by the end of the incoming intro (bar 8).
+  bar 7 all bass is the incoming song's. The outgoing song keeps its vocals and
+  mids at full through its last chorus line and fades out inside bar 8, gone
+  exactly when the incoming intro ends.
 * The last track ends with an 8-bar outro built from its intro bed after its
   3rd chorus when one is detected (DJAI-022/023), else plays to its end.
 * Each deck gets one uniform channel trim so all songs play at the same
@@ -256,7 +257,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             a, b = local[s0], local[s0 + x6]
             low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
             e = local[n]
-            f0 = local[s0 + x6]
+            # outgoing plays at full through its last chorus line and fades only
+            # inside the final overlap bar, gone exactly when the intro ends
+            f0 = local[n - 1]
             fade = np.ones(length, np.float32)
             fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
             fade[e:] = 0
