@@ -194,3 +194,16 @@ def test_plan_starts_incoming_deck_so_cue_lands_on_outgoing_exit():
 def test_plan_rejects_exit_too_close_to_entry():
     with pytest.raises(ValueError):
         plan([_deck("a", 120, 60, 50), _deck("b", 120, 12, 12), _deck("c", 120, 40)])
+
+
+def test_peak_limiter_holds_ceiling_and_keeps_quiet_parts():
+    from djai.lean.limiter import limit
+    t = np.arange(RATE * 2) / RATE
+    x = (0.1 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    x[RATE // 2:RATE // 2 + 200] = 0.9                      # a drum spike
+    mix = np.stack([x, x], axis=1)
+    m2, v2, info = limit(mix, mix * 0.5, 0.3, RATE)
+    assert np.abs(m2).max() <= 0.3 + 1e-6
+    assert np.allclose(m2[RATE + 5000:RATE + 6000], mix[RATE + 5000:RATE + 6000], rtol=2e-3, atol=1e-5)
+    assert np.allclose(v2, m2 * 0.5, atol=1e-6)
+    assert info["max_gain_reduction_db"] > 9

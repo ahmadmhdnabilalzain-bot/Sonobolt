@@ -1,0 +1,417 @@
+"""Business rules of the web app (ledger DJAI-064): pricing, presets, song-count
+estimates, rights acceptance, 48 h retention with cleanup, invoices, and the
+"Full songs" deck adapter. The audio engine is mocked (``FakeEngine`` from
+test_lean_web.py); the clock is simulated."""
+from __future__ import annotations
+
+import json
+import re
+import types
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from djai.lean.web import pricing  # noqa: E402
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.jobs import Settings, full_song_deck, song_end_cut_bar  # noqa: E402
+from test_lean_web import THREE, FakeEngine, song, wait_for  # noqa: E402
+
+H = 3600.0
+
+
+class Clock:
+    def __init__(self, t=1_800_000_000.0):          # 2027-01-15
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+class FullEngine(FakeEngine):
+    def __init__(self):
+        super().__init__()
+        self.full_rendered = []
+
+    def render_full_songs(self, songs, work, out):
+        self.full_rendered.append([p.stem for p in songs])
+        return self.render(songs, work, out)
+
+
+def make(tmp_path, engine=None, clock=None, **kw):
+    settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
+    app = create_app(settings, engine or FakeEngine(), clock=clock or Clock())
+    return TestClient(app), app
+
+
+def order(client, files=THREE, **fields):
+    data = {"preset": "dj", "hours": "1", "rights": "1", "name": "Ahmad Test", "email": "a@example.com",
+            "request": ""}
+    data.update({k: v for k, v in fields.items() if v is not None})
+    for k in [k for k, v in fields.items() if v is None]:
+        data.pop(k, None)
+    return client.post("/api/jobs", data=data,
+                       files=[("files", (n, d, "audio/mpeg")) for n, d in files])
+
+
+# ---------------------------------------------------------------- pricing
+
+def test_price_one_hour_dj_is_50():
+    q = pricing.quote("dj", 1)
+    assert q["total_usd"] == "50.00" and q["minutes"] == 60 and q["currency"] == "USD"
+    assert [line["amount_usd"] for line in q["lines"]] == ["50.00"]
+
+
+def test_price_three_and_a_half_hours_clean_dj_is_210():
+    q = pricing.quote("dj", 3.5, clean=True)
+    assert q["total_usd"] == "210.00"
+    assert [(line["code"], line["amount_usd"]) for line in q["lines"]] == [("mix_dj", "175.00"), ("clean", "35.00")]
+    assert q["lines"][0]["unit_price_usd"] == "50.00" and q["lines"][1]["unit_price_usd"] == "10.00"
+    assert q["length"] == "3 h 30 min"
+
+
+def test_price_pro_rata_to_the_minute():
+    assert pricing.quote("dj", 61 / 60)["total_usd"] == "50.83"         # 61 min × 50/60
+    assert pricing.quote("dj", 0.5)["total_usd"] == "25.00"
+    assert pricing.quote("full", 4)["total_usd"] == "200.00"
+    assert pricing.billed_minutes(3.999) == 240                         # nearest minute
+
+
+def test_full_songs_has_no_clean_option():
+    assert pricing.PRESETS["full"]["clean_allowed"] is False
+    with pytest.raises(pricing.PricingError, match="only offered for the DJ mix"):
+        pricing.quote("full", 2, clean=True)
+    with pytest.raises(pricing.PricingError):
+        pricing.quote("radio", 1)
+    with pytest.raises(pricing.PricingError):
+        pricing.quote("dj", 7)                                           # > 6 h
+
+
+def test_quote_endpoint_and_config(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        r = client.post("/api/quote", json={"preset": "dj", "hours": 3.5, "clean": True, "uploaded": 10}).json()
+        assert r["quote"]["total_usd"] == "210.00"
+        assert "upload ≈86 more songs" in r["estimate"]["message"]
+        assert client.post("/api/quote", json={"preset": "full", "hours": 2, "clean": True}).status_code == 400
+        assert client.post("/api/quote", json={"preset": "dj", "hours": "abc"}).status_code == 400
+        c = client.get("/api/config").json()
+        assert [p["id"] for p in c["presets"]] == ["dj", "full"]
+        assert c["pricing"]["mix_usd_per_hour"] == "50.00" and c["pricing"]["clean_usd_per_hour"] == "10.00"
+        assert c["retention_hours"] == 48 and "licen" in c["rights_statement"]
+
+
+def test_order_with_clean_full_songs_is_refused(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        r = order(client, preset="full", clean="1")
+        assert r.status_code == 400 and "only offered for the DJ mix" in r.json()["detail"]
+        assert order(client, preset="karaoke").status_code == 400
+        assert order(client, hours="", minutes=None).status_code == 400        # no length at all
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
+
+
+# ---------------------------------------------------------------- song-count estimates
+
+def test_estimate_dj_before_analysis_uses_2_2_minutes_per_song():
+    e = pricing.estimate_songs("dj", 180, 10)
+    assert e["needed"] == 82 and e["more"] == 72 and not e["enough"]
+    assert "upload ≈72 more songs" in e["message"] and "2.2 min" in e["message"]
+    ok = pricing.estimate_songs("dj", 60, 30)
+    assert ok["enough"] and ok["more"] == 0 and "enough" in ok["message"]
+
+
+def test_estimate_full_songs_uses_durations():
+    e = pricing.estimate_songs("full", 60, 3, [4.0, 4.0, 4.0])
+    assert e["covered_minutes"] == 12 and e["more"] == 12 and "upload ≈12 more songs" in e["message"]
+    assert pricing.estimate_songs("full", 60, 3)["per_song_minutes"] == 3.5            # no durations yet
+    assert pricing.estimate_songs("full", 10, 3, [4.0, 4.0, 4.0])["enough"]
+
+
+def test_order_reports_estimate_and_job_reports_shortfall_after_analysis(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        r = order(client, hours="1")
+        assert r.status_code == 201, r.text
+        assert "upload ≈25 more songs" in r.json()["estimate"]["message"]          # 60/2.2 → 28 needed, 3 given
+        jid = r.json()["id"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        est = j["estimate_after_analysis"]                       # FakeEngine: 3.0 played min per song
+        assert est["covered_minutes"] == 9.0 and est["more"] == 17
+        assert "Upload ≈" in j["result"]["note"] and "more songs" in j["result"]["note"]
+
+
+# ---------------------------------------------------------------- rights, customer
+
+def test_rights_checkbox_is_required_and_acceptance_is_stored(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        for bad in (None, "", "0", "false"):
+            r = order(client, rights=bad)
+            assert r.status_code == 400 and "own these songs" in r.json()["detail"]
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
+        r = order(client, rights="on")
+        assert r.status_code == 201
+        jid = r.json()["id"]
+        rights = r.json()["job"]["order"]["rights"]
+        assert rights["accepted"] is True and rights["accepted_at"] == 1_800_000_000.0
+        assert "ip_hash" not in rights                              # never served
+        stored = json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())["order"]["rights"]
+        assert re.fullmatch(r"[0-9a-f]{64}", stored["ip_hash"])
+        assert "testclient" not in json.dumps(stored)               # the raw address is not kept
+        assert stored["statement_version"] and "licen" in stored["statement"]
+
+
+def test_name_and_email_are_required(tmp_path):
+    client, _ = make(tmp_path)
+    with client:
+        assert "name" in order(client, name="  ").json()["detail"]
+        assert "email" in order(client, email="not-an-email").json()["detail"]
+        assert "email" in order(client, email=None).json()["detail"]
+
+
+# ---------------------------------------------------------------- retention
+
+def _done_job(client, clock, **fields):
+    r = order(client, **fields)
+    assert r.status_code == 201, r.text
+    jid = r.json()["id"]
+    j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+    assert j["status"] == "done", j["error"]
+    return jid, j
+
+
+def test_download_valid_48_hours_then_410(tmp_path):
+    clock = Clock()
+    client, _ = make(tmp_path, clock=clock)
+    with client:
+        jid, j = _done_job(client, clock)
+        assert j["expires_at"] == pytest.approx(clock.t + 48 * H)
+        assert j["expired"] is False and j["retention_hours"] == 48
+        url = j["result"]["download_url"]
+        clock.t += 48 * H - 60
+        assert client.get(url).status_code == 200
+        clock.t += 60
+        r = client.get(url)
+        assert r.status_code == 410
+        assert "48 hours" in r.json()["detail"] and "invoice is kept" in r.json()["detail"]
+        page = client.get(url + "?download=1", headers={"Accept": "text/html"})
+        assert page.status_code == 410 and "no longer available" in page.text and "invoice.html" in page.text
+        assert client.get(f"/api/jobs/{jid}").json()["expired"] is True
+
+
+def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
+    clock = Clock()
+    client, app = make(tmp_path, clock=clock)
+    mgr = app.state.manager
+    data = tmp_path / "data"
+    with client:
+        jid, j = _done_job(client, clock)
+        jd = data / "jobs" / jid
+        shas = [s["sha256"] for s in j["songs"]]
+        assert (jd / "out" / "mix.mp3").is_file() and (jd / "uploads").is_dir()
+        assert all((data / "cache" / s).is_dir() for s in shas)
+        clock.t += 47 * H
+        assert mgr.cleanup_expired() == []                                # not yet
+        clock.t += 1 * H
+        assert mgr.cleanup_expired() == [jid]
+        assert not (jd / "uploads").exists() and not (jd / "songs").exists() and not (jd / "work").exists()
+        assert not list(jd.rglob("*.mp3")) and not list(jd.rglob("*.wav"))
+        assert not any((data / "cache" / s).exists() for s in shas)       # canonical copies + stems
+        assert (jd / "job.json").is_file() and (jd / "out" / "set_plan.json").is_file()
+        st = client.get(f"/api/jobs/{jid}").json()
+        assert st["audio_deleted"] and st["expired"] and st["result"]["tracklist"]
+        assert any("audio deleted" in line for line in st["log"])
+        assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 410
+        inv = client.get(f"/api/jobs/{jid}/invoice")
+        assert inv.status_code == 200 and inv.json()["job_id"] == jid
+        assert client.get(f"/api/jobs/{jid}/invoice.html").status_code == 200
+        assert mgr.cleanup_expired() == []                                # idempotent
+
+
+def test_cleanup_keeps_cache_shared_with_a_newer_job(tmp_path):
+    clock = Clock()
+    client, app = make(tmp_path, clock=clock)
+    data = tmp_path / "data"
+    with client:
+        old, jo = _done_job(client, clock, files=THREE[:2])
+        clock.t += 24 * H
+        new, jn = _done_job(client, clock, files=[THREE[0], THREE[2]])
+        shared = jo["songs"][0]["sha256"]
+        only_old = jo["songs"][1]["sha256"]
+        clock.t += 25 * H
+        assert app.state.manager.cleanup_expired() == [old]
+        assert (data / "cache" / shared).is_dir()                        # the newer job still uses it
+        assert not (data / "cache" / only_old).exists()
+        assert client.get(f"/api/jobs/{new}/mix.mp3").status_code == 200
+        clock.t += 24 * H
+        assert app.state.manager.cleanup_expired() == [new]
+        assert not (data / "cache" / shared).exists()
+
+
+def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):
+    clock = Clock()
+    client, app = make(tmp_path, clock=clock)
+    with client:
+        r = order(client, files=[("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))])
+        jid = r.json()["id"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed"
+        inv = client.get(f"/api/jobs/{jid}/invoice").json()
+        assert inv["status"] == "void" and "nothing is owed" in inv["status_note"]
+        clock.t += 48 * H
+        assert app.state.manager.cleanup_expired() == [jid]
+        assert not (tmp_path / "data" / "jobs" / jid / "uploads").exists()
+        assert client.get(f"/api/jobs/{jid}/invoice").status_code == 200
+
+
+def test_restart_keeps_expiry_and_cleanup_runs_on_start(tmp_path):
+    clock = Clock()
+    client, _ = make(tmp_path, clock=clock)
+    with client:
+        jid, j = _done_job(client, clock)
+    clock.t += 49 * H
+    client2, app2 = make(tmp_path, clock=clock)
+    with client2:
+        assert client2.get(f"/api/jobs/{jid}/mix.mp3").status_code == 410
+        assert app2.state.manager.cleanup_expired() == [jid]
+
+
+# ---------------------------------------------------------------- invoices
+
+def test_invoice_content(tmp_path):
+    clock = Clock()
+    client, _ = make(tmp_path, clock=clock)
+    with client:
+        r = order(client, hours="3.5", clean="1", name="<b>Ahmad</b> & Co", email="ahmad@example.ae")
+        assert r.status_code == 201, r.text
+        jid = r.json()["id"]
+        assert r.json()["invoice"]["total_usd"] == "210.00"
+        inv = client.get(f"/api/jobs/{jid}/invoice").json()
+        assert inv["number"] == "DJAI-2027-000001"
+        assert inv["issued_at"] == clock.t and inv["issued_at_iso"] == "2027-01-15T08:00:00Z"
+        assert inv["customer"] == {"name": "<b>Ahmad</b> & Co", "email": "ahmad@example.ae"}
+        assert (inv["preset"], inv["preset_label"], inv["hours"], inv["minutes"], inv["clean"]) == \
+            ("dj", "DJ mix", 3.5, 210, True)
+        assert inv["unit_prices_usd"] == {"mix_per_hour": "50.00", "clean_per_hour": "10.00"}
+        assert sum(Decimal(line["amount_usd"]) for line in inv["lines"]) == Decimal(inv["total_usd"])
+        assert inv["total_usd"] == "210.00" and inv["currency"] == "USD" and inv["job_id"] == jid
+        assert inv["status"] == "unpaid" and inv["status_note"] == "unpaid (payment integration pending)"
+        page = client.get(f"/api/jobs/{jid}/invoice.html")
+        assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+        t = page.text
+        assert "DJAI-2027-000001" in t and "US$210.00" in t and "US$175.00" in t and "US$35.00" in t
+        assert "&lt;b&gt;Ahmad&lt;/b&gt; &amp; Co" in t and "<b>Ahmad</b>" not in t      # escaped
+        assert jid in t and "payment integration pending" in t and "clean processing is a later feature" in t
+        job = client.get(f"/api/jobs/{jid}").json()
+        assert job["clean"]["status"] == "requested" and job["invoice"]["number"] == "DJAI-2027-000001"
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        assert client.get(f"/api/jobs/{jid}").json()["result"]["clean"] == "requested"
+        # numbers are sequential
+        r2 = order(client, preset="full", hours="2")
+        assert client.get(f"/api/jobs/{r2.json()['id']}/invoice").json()["number"] == "DJAI-2027-000002"
+        assert client.get("/api/jobs/" + "0" * 32 + "/invoice").status_code == 404
+
+
+# ---------------------------------------------------------------- Full songs preset
+
+def test_full_songs_job_uses_full_renderer_and_accepts_songs_without_chorus(tmp_path):
+    eng = FullEngine()
+    client, _ = make(tmp_path, eng)
+    files = THREE + [("No Chorus.mp3", song(121, dur=240, chorus=0, tag="nc"))]
+    with client:
+        r = order(client, files=files, preset="full", hours="0.25", song_minutes="3.33,3.33,3.33,4")
+        assert r.status_code == 201, r.text
+        assert r.json()["quote"]["total_usd"] == "12.50"
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        assert eng.full_rendered and not [x for x in eng.rendered if x not in eng.full_rendered]
+        assert "No Chorus" in {t["title"] for t in j["result"]["tracklist"]}
+        assert j["result"]["preset"] == "full" and j["preset_label"] == "Full songs"
+
+
+def test_full_songs_without_adapter_fails_with_clear_message(tmp_path):
+    client, _ = make(tmp_path, FakeEngine())             # no render_full_songs
+    with client:
+        r = order(client, preset="full")
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "Full songs preset is not available" in j["error"]
+
+
+def _fake_cli(n_source_bars=60, bar=100, silent_tail=0):
+    """Stand-in for djai.lean.cli: build_deck builds a Deck the way cli.build_deck does
+    for ``last=True`` (8 intro bars + every source bar from the cue + partial end)."""
+    from djai.lean.mix import Deck
+    calls = {}
+
+    def analyze(path, work, mvsep_dir=None):
+        return {"first_vocal_bar": 12, "chorus": {"occurrences": []}, "grid": {"bpm": 120.0}}
+
+    def prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=0):
+        return {"mix": mix}, {"cue_bar_source": cue, "bed": None}
+
+    def build_deck(path, work, *, last, rate=48000, save_prepared=None, outro=True, style="chorus"):
+        calls["build"] = {"last": last, "outro": outro}
+        rec = cli.analyze(path, work)
+        cue = rec["first_vocal_bar"]
+        calls["cue"] = cue
+        _, tl = cli.prepare_track(None, None, None, cue, rate, donor_phase_bar=cue)
+        n_bars = 8 + n_source_bars - cue
+        mix = np.full((n_bars * bar + bar // 3, 2), 0.3, np.float32)        # partial last bar
+        if silent_tail:
+            mix[(n_bars - silent_tail) * bar:] = 0.0
+        bars = [i * bar for i in range(n_bars + 1)] + [len(mix)]
+        d = Deck(name=Path(path).stem, mix=mix, vocals=np.zeros_like(mix), bar_frames=bars, bpm=120.0,
+                 beats_per_bar=4, info={"choruses": []})
+        return d, rec
+
+    def add_outro(deck, tl, end_src, rate):
+        cut_bar = 8 + end_src - tl["cue_bar_source"]
+        calls["outro"] = (end_src, cut_bar)
+        b = deck.bar_frames
+        deck.bar_frames = b[:cut_bar + 1] + [b[cut_bar] + bar * k for k in range(1, 9)]
+        deck.exit_bar = cut_bar + 8
+    cli = types.SimpleNamespace(analyze=analyze, prepare_track=prepare_track, build_deck=build_deck,
+                                SAMPLE_RATE=48000)
+    return cli, add_outro, calls
+
+
+def test_full_song_deck_keeps_whole_song_and_adds_outro_at_its_end():
+    from djai.lean.mix import plan
+    cli, add_outro, calls = _fake_cli()
+    orig = (cli.analyze, cli.prepare_track)
+    d, rec = full_song_deck(Path("01.mp3"), Path("w"), last=False, cli_mod=cli, build_deck=cli.build_deck,
+                            add_outro=add_outro, rate=48000)
+    assert (cli.analyze, cli.prepare_track) == orig                     # patches restored
+    assert calls["build"] == {"last": True, "outro": False}            # whole song kept
+    assert calls["cue"] == 0 and rec["first_vocal_bar_original"] == 12  # song's own intro is played
+    end_src, cut_bar = calls["outro"]
+    assert cut_bar == 8 + 60 and end_src == 60                          # last complete source bar
+    assert d.exit_bar == cut_bar + 8 and d.info["tempo_hold_bar"] == cut_bar
+    assert d.info["exit"]["policy"] == "full_song_outro"
+    last, _ = full_song_deck(Path("02.mp3"), Path("w"), last=True, cli_mod=cli, build_deck=cli.build_deck,
+                             add_outro=add_outro, rate=48000)
+    assert last.exit_bar is None and last.info["exit"]["policy"] == "full_song_to_end"
+    last.bpm = 124.0
+    p = plan([d, last], overlap=8)                                     # the engine's planner accepts it
+    assert p["spans"][0] == (0, cut_bar + 8)
+    assert p["starts"][1] == cut_bar                                   # next intro under the outro
+    tempo = p["tempo"]
+    assert np.all(tempo[:cut_bar - 16] == 120.0)                       # song body at its own tempo
+    assert np.all(tempo[cut_bar:cut_bar + 8] == 122.0)                 # meet tempo only across the outro
+
+
+def test_song_end_cut_bar_drops_trailing_silence():
+    bar = 100
+    mix = np.full((40 * bar + 30, 2), 0.3, np.float32)
+    mix[36 * bar:] = 0.0                                                # 4 silent bars at the end
+    bars = [i * bar for i in range(41)] + [len(mix)]
+    assert song_end_cut_bar(bars, mix) == 36
+    loud = np.full((40 * bar, 2), 0.3, np.float32)
+    assert song_end_cut_bar([i * bar for i in range(41)], loud) == 40

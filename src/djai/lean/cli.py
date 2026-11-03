@@ -379,10 +379,21 @@ def render_songs(args) -> dict:
         end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
         peaks.append(20 * np.log10(float(np.abs(d.mix[:end]).max()) + 1e-9))
     for i, d in enumerate(decks):
-        others = [p + t for j, (p, t) in enumerate(zip(peaks, trims)) if j != i and trims[j] <= 0]
-        ceiling = max(others) if others else max(p + t for p, t in zip(peaks, trims))
+        # loudest other song's peak after its own (cut-only) trim, +2 dB: overlaps
+        # already sum above single-song peaks, so this costs no master gain
+        others = [p + min(t, 0.0) for j, (p, t) in enumerate(zip(peaks, trims)) if j != i]
+        ceiling = (max(others) if others else peaks[i]) + 2.0
         if trims[i] > 0 and peaks[i] + trims[i] > ceiling:
-            trims[i] = max(0.0, ceiling - peaks[i])
+            # DJAI-066: keep the full loudness trim and gently limit this song's
+            # peaks so they land at the ceiling (only the dB that stick out)
+            from .limiter import limit
+            lin = float(10 ** ((ceiling - trims[i]) / 20))
+            m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
+            for attr, arr in (("mix", m2), ("vocals", v2)):
+                f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
+                np.save(f, arr)
+                setattr(d, attr, np.load(f, mmap_mode="r"))
+            d.info["peak_limiter"] = linfo
         d.trim_db = trims[i]
         d.info["source_lufs"] = lufs[i]
         d.info["trim_db"] = d.trim_db

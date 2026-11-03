@@ -126,12 +126,45 @@
   .skipped { margin-top: 12px; font-size: 13px; color: var(--muted); }
   .skipped li { margin: 2px 0; }
   .muted { color: var(--muted); }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line-2); border-radius: 12px;
+    padding: 12px 14px; background: var(--panel-2); transition: border-color .15s, background .15s; }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt .ot { font-weight: 650; display: block; }
+  .opt .od { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; }
+  .opt:has(input:checked) { border-color: var(--accent); background: rgba(124,92,255,.10); }
+  .opt:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .yn { display: inline-grid; grid-template-columns: auto auto; gap: 8px; }
+  .yn .opt { padding: 8px 14px; }
+  .field { display: grid; gap: 4px; }
+  .field label { color: var(--muted); font-size: 13px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .txt { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 10px;
+    padding: 10px 12px; font: inherit; outline: none; }
+  .txt:focus { border-color: var(--accent); }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+  .estimate { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .estimate.short { color: var(--warn); }
+  .summary { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .summary td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .summary td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .summary tr.total td { border-bottom: 0; font-weight: 750; font-size: 17px; padding-top: 10px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(251,191,36,.4);
+    color: var(--warn); }
+  .badge.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
+  .expiry { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13.5px; margin: -4px 0 14px; }
+  .expiry b { color: var(--text); font-weight: 600; }
+  .gone { padding: 12px 14px; border-radius: 10px; background: rgba(248,113,113,.07); border: 1px solid rgba(248,113,113,.3);
+    color: #f6b4b4; font-size: 13.5px; margin-bottom: 12px; }
+  .why { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 8px; min-height: 1px; }
   footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
   @media (max-width: 560px) {
     .wrap { padding: 18px 12px 60px; }
     .stage { grid-template-columns: 22px 84px 1fr 40px; gap: 8px; }
     .tl .hide-sm { display: none; }
     .hint { display: none; }
+    .presets, .fields { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -143,7 +176,7 @@
     </div>
     <div>
       <h1>DJAI Mix</h1>
-      <p class="sub">Upload your songs, pick a length — get a beat-matched DJ mix.</p>
+      <p class="sub">Upload your songs, pick a length — get a beat-matched mix. US$50 per hour.</p>
     </div>
   </header>
 
@@ -161,16 +194,33 @@
     </section>
 
     <section class="card">
-      <h2><span class="step">2</span>Mix length</h2>
-      <div class="row">
-        <input type="range" id="range" min="5" max="180" step="5" value="30" aria-label="Minutes">
-        <label class="num"><input type="number" id="minutes" min="1" max="360" step="1" value="30" inputmode="numeric"><span>min</span></label>
+      <h2><span class="step">2</span>Style</h2>
+      <div class="presets" role="radiogroup" aria-label="Preset">
+        <label class="opt"><input type="radio" name="preset" value="dj" checked>
+          <span class="ot">DJ mix</span><span class="od">Trimmed songs — each hands over to the next after its 2nd chorus.</span></label>
+        <label class="opt"><input type="radio" name="preset" value="full">
+          <span class="ot">Full songs</span><span class="od">Every song plays in full, joined by 8-bar intros/outros. For stores and venues.</span></label>
       </div>
-      <div class="meta"><span>Songs are taken in planned order until this length is reached.</span></div>
+      <div id="cleanBox" style="margin-top:14px">
+        <div class="meta" style="margin:0 0 6px"><span>Clean mix? <span class="muted">(+US$10 per hour)</span></span></div>
+        <div class="yn" role="radiogroup" aria-label="Clean mix">
+          <label class="opt"><input type="radio" name="clean" value="0" checked><span class="ot">No</span></label>
+          <label class="opt"><input type="radio" name="clean" value="1"><span class="ot">Yes, clean</span></label>
+        </div>
+      </div>
     </section>
 
     <section class="card">
-      <h2><span class="step">3</span>Your request <span class="hint">optional</span></h2>
+      <h2><span class="step">3</span>Mix length <span class="hint" id="rate">US$50 / hour · billed per minute</span></h2>
+      <div class="row">
+        <input type="range" id="range" min="0.5" max="6" step="0.25" value="1" aria-label="Hours">
+        <label class="num"><input type="number" id="hours" min="0.25" max="6" step="0.25" value="1" inputmode="decimal"><span>hours</span></label>
+      </div>
+      <div class="estimate" id="estimate"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">4</span>Your request <span class="hint">optional</span></h2>
       <textarea id="request" maxlength="1000" placeholder="e.g. start high energy, end calm · start with Say It Right · keep my order"></textarea>
       <div class="chips" id="chips">
         <button type="button" class="chip">Build up the energy</button>
@@ -181,7 +231,22 @@
       <div class="understood" id="understood"></div>
     </section>
 
+    <section class="card">
+      <h2><span class="step">5</span>Your details <span class="hint">for the invoice</span></h2>
+      <div class="fields">
+        <div class="field"><label for="name">Name</label><input class="txt" id="name" maxlength="120" autocomplete="name"></div>
+        <div class="field"><label for="email">Email</label><input class="txt" id="email" type="email" maxlength="254" autocomplete="email"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="rights"><span id="rightsText">I confirm that I own the songs I upload or hold the licences needed to use them for this mix, including the way I will play it (for example, public playback in a store).</span></label>
+    </section>
+
+    <section class="card" id="summaryCard">
+      <h2><span class="step">6</span>Order summary <span class="hint"><span class="badge">unpaid · payment integration pending</span></span></h2>
+      <table class="summary"><tbody id="summary"><tr><td class="muted">Choose a length to see the price.</td></tr></tbody></table>
+    </section>
+
     <button class="go" id="go" type="submit" disabled>Create mix</button>
+    <div class="why" id="why"></div>
     <div class="err" id="err" role="alert"></div>
   </form>
 
@@ -200,11 +265,16 @@
 
   <section class="card hidden" id="result">
     <h2><span class="step">✓</span>Your mix <span class="hint" id="rdur"></span></h2>
+    <div class="gone hidden" id="gone"></div>
+    <div id="live">
     <audio id="player" controls preload="metadata"></audio>
+    <div class="expiry" id="expiry"></div>
+    </div>
     <div class="actions">
       <a class="btn primary" id="dl" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>
         Download MP3</a>
+      <a class="btn" id="invoice" target="_blank" rel="noopener">Invoice</a>
       <button class="btn" type="button" id="again">Make another mix</button>
     </div>
     <table class="tl">
@@ -215,7 +285,7 @@
     <div class="skipped hidden" id="skipped"></div>
   </section>
 
-  <footer>Mixes are made automatically: tempo-matched blends after each second chorus.</footer>
+  <footer>Mixes are made automatically and tempo-matched. Download links are valid for <span id="ret">48</span> hours; then the mix and your uploaded songs are deleted.</footer>
 </div>
 
 <script>
@@ -235,9 +305,26 @@
   const titleOf = (n) => n.replace(/\.[^.]+$/, "").replace(/_/g, " ").replace(/^\s*\d{1,3}\s*[.\-)_:]\s*/, "").trim() || n;
 
   fetch("/api/config").then(r => r.ok ? r.json() : null).then(c => { if (c) { cfg = c; } renderLimits(); }).catch(renderLimits);
-  function renderLimits() { $("limits").textContent = `up to ${cfg.max_files} files · ${cfg.max_file_mb} MB each`; }
+  function renderLimits() {
+    $("limits").textContent = `up to ${cfg.max_files} files · ${cfg.max_file_mb} MB each`;
+    if (cfg.rights_statement) $("rightsText").textContent = cfg.rights_statement;
+    if (cfg.retention_hours) $("ret").textContent = cfg.retention_hours;
+    if (cfg.pricing) $("rate").textContent = `US$${cfg.pricing.mix_usd_per_hour.replace(/\.00$/, "")} / hour · billed per minute`;
+  }
+  const fmtWhen = (ts) => new Date(ts * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   // ---------------------------------------------------------- files
+  const durations = new WeakMap();          // File -> minutes (browser metadata; estimate only)
+  let durQueue = Promise.resolve();
+  function readDuration(f) {
+    durQueue = durQueue.then(() => new Promise(res => {
+      const a = new Audio(), url = URL.createObjectURL(f);
+      const done = () => { URL.revokeObjectURL(url); res(); };
+      a.preload = "metadata";
+      a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) durations.set(f, a.duration / 60); done(); scheduleQuote(); };
+      a.onerror = done; setTimeout(done, 8000); a.src = url;
+    }));
+  }
   function addFiles(list) {
     const errs = [];
     for (const f of list) {
@@ -245,10 +332,10 @@
       if (f.size > cfg.max_file_mb * 1048576) { errs.push(`${f.name}: larger than ${cfg.max_file_mb} MB`); continue; }
       if (files.some(g => g.name === f.name && g.size === f.size)) continue;
       if (files.length >= cfg.max_files) { errs.push(`at most ${cfg.max_files} files`); break; }
-      files.push(f);
+      files.push(f); readDuration(f);
     }
     $("err").textContent = errs.join(" · ");
-    renderFiles(); preview();
+    renderFiles(); preview(); scheduleQuote();
   }
   function renderFiles() {
     const ul = $("files"); ul.replaceChildren();
@@ -256,13 +343,13 @@
       const li = el("li"); li.append(el("span", "n", String(i + 1)), el("span", "t", titleOf(f.name)), el("span", "s", fmtSize(f.size)));
       li.querySelector(".t").title = f.name;
       const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name);
-      x.onclick = () => { files.splice(i, 1); renderFiles(); preview(); };
+      x.onclick = () => { files.splice(i, 1); renderFiles(); preview(); scheduleQuote(); };
       li.append(x); ul.append(li);
     });
     const total = files.reduce((a, f) => a + f.size, 0);
     $("filemeta").classList.toggle("hidden", !files.length);
     $("count").textContent = `${files.length} song${files.length === 1 ? "" : "s"} · ${fmtSize(total)}`;
-    $("go").disabled = files.length < (cfg.min_files || 2) || !!jobRunning();
+    updateGo();
   }
   const drop = $("drop"), input = $("file");
   drop.onclick = () => input.click();
@@ -275,10 +362,55 @@
   window.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
   $("clear").onclick = () => { files = []; renderFiles(); preview(); };
 
-  // ---------------------------------------------------------- minutes
-  const range = $("range"), mins = $("minutes");
-  range.oninput = () => { mins.value = range.value; };
-  mins.oninput = () => { const v = +mins.value; if (v >= +range.min && v <= +range.max) range.value = v; };
+  // ---------------------------------------------------------- preset, length, quote
+  const range = $("range"), hours = $("hours");
+  const preset = () => document.querySelector('input[name="preset"]:checked').value;
+  const clean = () => preset() === "dj" && document.querySelector('input[name="clean"]:checked').value === "1";
+  range.oninput = () => { hours.value = range.value; scheduleQuote(); };
+  hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
+  document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
+    $("cleanBox").classList.toggle("hidden", preset() !== "dj"); scheduleQuote(); });
+  ["name", "email"].forEach(id => $(id).oninput = updateGo);
+  $("rights").onchange = updateGo;
+  let quoteState = null, qTimer = null, qSeq = 0;
+  function scheduleQuote() { clearTimeout(qTimer); qTimer = setTimeout(fetchQuote, 150); }
+  function songMinutes() { return files.map(f => durations.get(f)).filter(Boolean).map(m => +m.toFixed(2)); }
+  function fetchQuote() {
+    const seq = ++qSeq;
+    const body = { preset: preset(), hours: hours.value || "0", clean: clean(), uploaded: files.length,
+                   song_minutes: preset() === "full" ? songMinutes() : [] };
+    fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(r => r.json().then(b => ({ ok: r.ok, b }))).then(({ ok, b }) => {
+        if (seq !== qSeq) return;
+        quoteState = ok ? b : null; renderSummary(ok ? b : null, ok ? null : (b.detail || "Invalid length")); updateGo();
+      }).catch(() => {});
+  }
+  function renderSummary(q, error) {
+    const tb = $("summary"); tb.replaceChildren(); const est = $("estimate");
+    if (!q) { const tr = el("tr"); tr.append(el("td", "muted", error || "Choose a length to see the price.")); tb.append(tr);
+      est.textContent = ""; return; }
+    const add = (a, b, cls) => { const tr = el("tr", cls); tr.append(el("td", null, a), el("td", "r", b)); tb.append(tr); };
+    add("Style", q.quote.preset_label);
+    if (preset() === "dj") add("Clean mix", q.quote.clean ? "requested" : "no");
+    q.quote.lines.forEach(l => add(`${l.description} · US$${l.unit_price_usd}/h`, `US$${l.amount_usd}`));
+    add("Total", q.quote.total, "total");
+    $("go").textContent = `Create mix · ${q.quote.total}`;
+    if (!files.length) { est.className = "estimate"; est.textContent = `≈${q.estimate.needed} songs needed for ${q.quote.length}.`; }
+    else { est.className = "estimate" + (q.estimate.enough ? "" : " short"); est.textContent = q.estimate.message; }
+  }
+  function missing() {
+    const m = [];
+    if (files.length < (cfg.min_files || 2)) m.push("add at least 2 songs");
+    if (!quoteState) m.push("choose a valid length");
+    if (!$("name").value.trim()) m.push("enter your name");
+    if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test($("email").value.trim())) m.push("enter your email");
+    if (!$("rights").checked) m.push("confirm the rights to your songs");
+    return m;
+  }
+  function updateGo() {
+    const m = missing(); $("go").disabled = m.length > 0 || !!jobRunning();
+    $("why").textContent = m.length && !jobRunning() ? "To order: " + m.join(", ") + "." : "";
+  }
 
   // ---------------------------------------------------------- request preview
   const req = $("request");
@@ -305,10 +437,12 @@
   const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["done", "failed"].includes($("pill").textContent);
   $("form").onsubmit = (e) => {
     e.preventDefault();
-    if (files.length < (cfg.min_files || 2)) { $("err").textContent = "Add at least two songs."; return; }
+    const m = missing(); if (m.length) { $("err").textContent = "To order: " + m.join(", ") + "."; return; }
     const fd = new FormData();
     files.forEach(f => fd.append("files", f, f.name));
-    fd.append("minutes", mins.value);
+    fd.append("preset", preset()); fd.append("hours", hours.value); fd.append("clean", clean() ? "1" : "");
+    fd.append("rights", "1"); fd.append("name", $("name").value.trim()); fd.append("email", $("email").value.trim());
+    fd.append("song_minutes", songMinutes().join(","));
     fd.append("request", req.value.trim());
     $("err").textContent = ""; $("go").disabled = true;
     showProgress(); startedAt = Date.now(); uploadFrac = 0;
@@ -329,7 +463,7 @@
   };
   function failUpload(msg) {
     $("progress").classList.add("hidden"); $("err").textContent = typeof msg === "string" ? msg : JSON.stringify(msg);
-    $("go").disabled = files.length < 2; jobId = null;
+    jobId = null; updateGo();
   }
 
   // ---------------------------------------------------------- progress
@@ -378,14 +512,25 @@
     $("ptitle").textContent = job.status === "done" ? "Mix finished" : job.status === "failed" ? "The mix could not be made" : "Making your mix";
     $("jerr").textContent = job.status === "failed" ? (job.error || "Something went wrong.") : "";
     if (job.status === "done" && job.result) showResult(job);
-    $("go").disabled = files.length < 2 || job.status === "queued" || job.status === "running";
+    updateGo();
   }
   function showResult(job) {
     const r = job.result, box = $("result");
     if (box.dataset.job === job.id) return;
     box.dataset.job = job.id; box.classList.remove("hidden");
-    const player = $("player"); player.src = r.download_url;
-    $("dl").href = r.download_url + "?download=1";
+    const player = $("player");
+    const gone = job.expired || job.audio_deleted;
+    $("live").classList.toggle("hidden", gone); $("dl").classList.toggle("hidden", gone);
+    $("gone").classList.toggle("hidden", !gone);
+    if (gone) { player.removeAttribute("src");
+      $("gone").textContent = `This mix expired ${job.expires_at ? "on " + fmtWhen(job.expires_at) : ""}: download links are valid for ${job.retention_hours || 48} hours, then the mix and your uploaded songs are deleted. Your invoice is kept.`; }
+    else { player.src = r.download_url; $("dl").href = r.download_url + "?download=1"; }
+    const ex = $("expiry"); ex.replaceChildren();
+    if (job.expires_at && !gone) { const sp = el("span"); sp.append("Available until ", el("b", null, fmtWhen(job.expires_at))); ex.append(sp); }
+    ex.append(el("span", "badge ok", job.preset_label || "DJ mix"));
+    if (job.clean && job.clean.requested) ex.append(el("span", "badge", "clean: requested"));
+    if (job.invoice) { $("invoice").href = job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number} · US$${job.invoice.total_usd} · ${job.invoice.status}`; $("invoice").classList.remove("hidden"); }
+    else $("invoice").classList.add("hidden");
     $("rdur").textContent = `${r.duration} · ${r.tracklist.length} songs`;
     const tb = $("tracks"); tb.replaceChildren();
     r.tracklist.forEach((t, i) => {
@@ -418,7 +563,7 @@
   let saved = null; try { saved = localStorage.getItem("djai_job"); } catch (_) {}
   const resume = m ? m[1] : saved;
   if (resume && /^[0-9a-f]{32}$/.test(resume)) { jobId = resume; poll(); }
-  renderFiles();
+  renderFiles(); scheduleQuote();
 })();
 </script>
 </body>

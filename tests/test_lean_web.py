@@ -114,8 +114,12 @@ def wait_for(client, job_id, pred, timeout=10.0):
     raise AssertionError(f"timeout; last state {j['status']} {j['stage']} {j.get('error')}")
 
 
-def post(client, files, minutes="10", request=""):
-    return client.post("/api/jobs", data={"minutes": minutes, "request": request},
+ORDER = {"rights": "1", "name": "Test Client", "email": "client@example.com"}
+
+
+def post(client, files, minutes="10", request="", **extra):
+    """Order with the required fields (rights, name, email; see test_lean_web_business.py)."""
+    return client.post("/api/jobs", data={"minutes": minutes, "request": request, **ORDER, **extra},
                        files=[("files", (name, data, "audio/mpeg")) for name, data in files])
 
 
