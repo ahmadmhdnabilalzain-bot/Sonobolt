@@ -600,31 +600,22 @@ def bar_confidence(grid: Grid, det_on_beat: np.ndarray, down_idx: np.ndarray,
     return out
 
 
-def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
-                alt_beats: np.ndarray | None = None, onsets: np.ndarray | None = None,
-                mode: str = "auto", sigma_s: float = 0.012, tempo_walk: float = 0.003,
-                min_gain: float = 0.75, switch_cost: float = 4.0) -> tuple[Grid, dict]:
-    """Tempo-curve upgrade of a ``build_grid`` result (see the section comment).
+def _spread(d: np.ndarray, window: float = 0.07) -> float:
+    """IQR of onset-minus-beat offsets within ``window`` of their median."""
+    d = d[np.isfinite(d)]
+    if len(d) < 8:
+        return float("inf")
+    d = d[np.abs(d - np.median(d)) < window]
+    return float(np.subtract(*np.percentile(d, [75, 25]))) if len(d) >= 8 else float("inf")
 
-    ``mode``: ``"auto"`` uses the smoothed tempo curve for grids that are not
-    constant-tempo, and for constant fits only when the curve's residual is below
-    ``min_gain`` x the constant-fit residual and that residual is > 12 ms (slow
-    drift a single tempo cannot follow); ``"curve"`` always; ``"keep"`` never
-    (only adds the confidence/phase metadata). Returns (new grid, info)."""
-    from dataclasses import replace
 
-    beats = np.asarray(beats, float)
-    downbeats = np.asarray(downbeats, float)
-    gb = np.asarray(grid.beats, float)
-    det = assign_to_beats(gb, beats)
-    alt = assign_to_beats(gb, alt_beats) if alt_beats is not None and len(alt_beats) else None
-    ons = assign_to_beats(gb, onsets, tol=0.12) if onsets is not None and len(onsets) else None
-    info: dict = {"mode": mode, "input_method": grid.method or ("constant_fit" if grid.regular else "detections")}
-
-    # fuse sources per beat (median offset of each source to the main tracker removed)
+def _fuse(det: np.ndarray, sources, sigma_s: float, info: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Weighted per-beat mean of the main tracker and extra sources, each source
+    shifted by its median offset to the main tracker (latency); a source more
+    than 50 ms from the main detection on a beat is ignored there."""
     num = np.where(np.isfinite(det), det, 0.0)
     wsum = np.isfinite(det).astype(float)
-    for name, src, w in (("second_tracker", alt, 0.7), ("onsets", ons, 1.0)):
+    for name, src, w in sources:
         if src is None:
             continue
         both = np.isfinite(src) & np.isfinite(det)
@@ -636,7 +627,35 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
         num += np.where(close, (src - off) * w, 0.0)
         wsum += np.where(close, w, 0.0)
     fused = np.where(wsum > 0, num / np.maximum(wsum, 1e-9), np.nan)
-    sig = sigma_s / np.sqrt(np.maximum(wsum, 1.0))
+    return fused, sigma_s / np.sqrt(np.maximum(wsum, 1.0))
+
+
+def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
+                alt_beats: np.ndarray | None = None, onsets: np.ndarray | None = None,
+                mode: str = "auto", sigma_s: float = 0.012, tempo_walk: float = 0.003,
+                min_gain: float = 0.75, switch_cost: float = 4.0,
+                arbiter_gain: float = 0.85) -> tuple[Grid, dict]:
+    """Tempo-curve upgrade of a ``build_grid`` result (see the section comment).
+
+    ``mode``: ``"auto"`` uses the smoothed tempo curve for grids that are not
+    constant-tempo, and for constant fits only when the curve's residual is below
+    ``min_gain`` x the constant-fit residual and that residual is > 12 ms (slow
+    drift a single tempo cannot follow). When drum ``onsets`` are given they
+    decide instead (split-half check, see ``arbiter`` in info): the curve is used
+    only if it brings the onset spread below ``arbiter_gain`` x the input grid's.
+    ``"curve"`` always uses the curve; ``"keep"`` never (only adds the
+    confidence/phase metadata). Returns (new grid, info)."""
+    from dataclasses import replace
+
+    beats = np.asarray(beats, float)
+    downbeats = np.asarray(downbeats, float)
+    gb = np.asarray(grid.beats, float)
+    det = assign_to_beats(gb, beats)
+    alt = assign_to_beats(gb, alt_beats) if alt_beats is not None and len(alt_beats) else None
+    ons = assign_to_beats(gb, onsets, tol=0.12) if onsets is not None and len(onsets) else None
+    info: dict = {"mode": mode, "input_method": grid.method or ("constant_fit" if grid.regular else "detections")}
+
+    fused, sig = _fuse(det, (("second_tracker", alt, 0.7), ("onsets", ons, 1.0)), sigma_s, info)
     if np.isfinite(fused).sum() < 16:
         info["applied"] = False
         info["reason"] = "too few observed beats"
@@ -658,6 +677,24 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
     info["tempo_range_bpm"] = [round(float(lo), 2), round(float(hi), 2)]
     use_curve = mode == "curve" or (mode == "auto" and (
         not grid.regular or (rms(r_in) > 0.012 and rms(r_cv) < min_gain * rms(r_in))))
+    if mode == "auto" and ons is not None and np.isfinite(ons).sum() >= 64:
+        # drum onsets arbitrate (split half, so the judge is not in the fit): a
+        # curve fused with the onsets of even bars is compared with the input
+        # grid on the onsets of odd bars; the curve must cut the spread
+        # (IQR of onset - beat) to ``arbiter_gain`` x the input grid's
+        # split by alternating bars, not beats: a drum pattern repeats per bar,
+        # so both halves see it (beat parity fails on half-time kick/snare)
+        idx = np.arange(len(gb)) // grid.beats_per_bar
+        ons_even = np.where(idx % 2 == 0, ons, np.nan)
+        f_half, s_half = _fuse(det, (("second_tracker", alt, 0.7), ("onsets", ons_even, 1.0)),
+                               sigma_s, {})
+        t_half, _, _ = smooth_beats(f_half, sigma=s_half, tempo_walk=tempo_walk,
+                                    change_points=tempo_change_points(f_half))
+        odd = (idx % 2 == 1) & np.isfinite(ons)
+        sp_in, sp_cv = _spread(ons[odd] - gb[odd]), _spread(ons[odd] - t_half[odd])
+        info["arbiter"] = {"input_iqr_ms": round(sp_in * 1000, 2), "curve_iqr_ms": round(sp_cv * 1000, 2),
+                           "beats": int(odd.sum())}
+        use_curve = sp_cv < arbiter_gain * sp_in
     new = replace(grid)
     if use_curve:
         keep = (t_s >= 0) & (t_s < grid.duration)

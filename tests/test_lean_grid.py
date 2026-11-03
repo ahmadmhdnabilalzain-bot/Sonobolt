@@ -330,3 +330,29 @@ def test_refined_grid_round_trips_and_unknown_keys_are_ignored():
     assert again.bar_confidence == g2.bar_confidence and again.phase_segments == g2.phase_segments
     d["future_field"] = 1
     assert Grid.from_json(d).beats_per_bar == g2.beats_per_bar
+
+
+def test_drum_onsets_arbitrate_a_drifting_band_on_a_constant_fit():
+    # band drifts 100 -> 100.2 BPM: the constant fit passes as "regular" (19 ms
+    # residual, like songs 07/10) yet walks ~30 ms off the drums at the ends;
+    # the onsets (independent evidence) choose the curve
+    n = 400
+    ibi = 60 / np.linspace(100, 100.2, n)
+    true = 1.0 + np.concatenate(([0.0], np.cumsum(ibi[:-1])))
+    det = np.round((true + _jitter(n, sd=0.004, seed=11)) * 50) / 50
+    g = build_grid(det, true[::4], duration=float(true[-1] + 1))
+    assert g.regular
+    onsets = true + _jitter(n, sd=0.002, seed=12)
+    g2, info = refine_grid(g, det, true[::4], onsets=onsets)
+    assert info["applied"] and g2.method == "tempo_curve"
+    assert info["arbiter"]["curve_iqr_ms"] < 0.85 * info["arbiter"]["input_iqr_ms"]
+    assert _err_ms(g2.beats, true) < _err_ms(g.beats, true)
+
+
+def test_drum_onsets_keep_a_constant_fit_when_the_curve_does_not_help():
+    true = 1.0 + np.arange(400) * 0.5
+    det = true + _jitter(400, sd=0.012, seed=13)               # noisy tracker
+    g = build_grid(det, true[::4], duration=202.0)
+    onsets = true + _jitter(400, sd=0.002, seed=14)
+    g2, info = refine_grid(g, det, true[::4], onsets=onsets)
+    assert g.regular and not info["applied"] and g2.method == "constant_fit"
