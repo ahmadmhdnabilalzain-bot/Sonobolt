@@ -24,4 +24,4 @@ jobs:
       - name: Run lean tests
         env:
           PYTHONPATH: src
-        run: python -m pytest -q tests/test_lean.py tests/test_lean_fx.py tests/test_lean_setplan.py tests/test_lean_web.py -p no:cacheprovider
+        run: python -m pytest -q tests/test_lean.py tests/test_lean_fx.py tests/test_lean_setplan.py tests/test_lean_web.py tests/test_lean_web_business.py tests/test_lean_grid.py tests/test_lean_waveform.py tests/test_lean_phrases.py tests/test_lean_sounds.py -p no:cacheprovider
