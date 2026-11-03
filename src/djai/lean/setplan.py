@@ -167,9 +167,9 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
 # Fixed normalisation ranges (component value -> 0..1, clipped). Fixed rather than
 # set-relative so a song's score does not change with the rest of the playlist.
 ENERGY_RANGES = {
-    "loudness_lufs": (-18.0, -7.0),     # integrated loudness of the played section
-    "onset_rate": (1.5, 6.0),           # drum-stem onsets per second
-    "centroid_hz": (1200.0, 3200.0),    # RMS-weighted mean spectral centroid of the mix
+    "loudness_lufs": (-20.0, -8.0),     # integrated loudness of the played section
+    "onset_rate": (1.0, 7.0),           # drum-stem onsets per second
+    "centroid_hz": (1500.0, 2900.0),    # RMS-weighted mean spectral centroid of the mix
     "bpm": (80.0, 130.0),               # grid tempo (half-time feel not modelled)
     "chorus_lift_db": (0.0, 5.0),       # median chorus bar level minus verse bar level
 }
