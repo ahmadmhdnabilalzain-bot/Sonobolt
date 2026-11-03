@@ -54,7 +54,8 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
                                             + 1e-12), 95))
     a, b = tl["donor"]["frames"][0], tl["donor"]["frames"][-1]
     q = {"grid_regular": bool(grid.regular), "bpm": float(grid.bpm),
-         "intro_join_db": _db(deck.mix[bf[6]:bf[7]]) - _db(deck.mix[bf[8]:bf[9]] - deck.vocals[bf[8]:bf[9]]),
+         # what the listener hears: intro bars 5-7 vs the song's first 4 bars (full mix)
+         "intro_join_db": _db(deck.mix[bf[4]:bf[7]]) - _db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
          "bed_vocal_bleed_db": _db(voc[a:b]) - p95,
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
@@ -67,8 +68,8 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     if o:
         c = o["cut_frame"]
         L = bf[o["cut_prepared_bar"]] - bf[o["cut_prepared_bar"] - 1]
-        q["outro_join_db"] = _db(deck.mix[c:c + L]) - _db(
-            deck.mix[c - L:c] - deck.vocals[c - L:c])
+        # outro bed bars 1-3 vs the last 2 song bars before the cut (full mix)
+        q["outro_join_db"] = _db(deck.mix[c:c + 3 * L]) - _db(deck.mix[c - 2 * L:c])
     return q
 
 
@@ -186,18 +187,19 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
         print(json.dumps(row, ensure_ascii=False), flush=True)
     for row in rows:
         row["issues"] = edit_issues(row)
+        row["warnings"] = edit_warnings(row) if row.get("status") == "ok" else []
     write_json(out / "prepare_report.json", rows)
     lines = ["| song | status | BPM | choruses | outro after | beat ok | cue downbeat ms | vocal after intro s |"
-             " intro join dB | outro join dB | loop voice dB | issues |", "|" + "---|" * 12]
+             " intro join dB | outro join dB | loop voice dB | issues | warnings |", "|" + "---|" * 13]
     for r in rows:
         if r["status"] != "ok":
-            lines.append(f"| {r['song']} | REFUSED | | | | | | | | | | {r.get('reason', '')} |")
+            lines.append(f"| {r['song']} | REFUSED | | | | | | | | | | {r.get('reason', '')} | |")
             continue
         lines.append("| {song} | ok | {bpm} | {n} | {oa} | {bo} | {dc} | {va} | {ij} | {oj} | {vb} | {iss} |".format(
             song=r["song"], bpm=r.get("bpm"), n=len(r.get("choruses", [])), oa=r.get("outro_after_chorus"),
             bo="yes" if r.get("beat_ok") else "NO", dc=r.get("downbeat_at_cue_ms"), va=r.get("vocal_after_intro_s"),
             ij=r.get("intro_join_db"), oj=r.get("outro_join_db"), vb=r.get("bed_vocal_bleed_db"),
-            iss="; ".join(r["issues"]) or "-"))
+            iss="; ".join(r["issues"]) or "-") + " " + ("; ".join(r["warnings"]) or "-") + " |")
     (out / "prepare_report.md").write_text("\n".join(lines) + "\n")
     return rows
 
@@ -215,14 +217,21 @@ def edit_issues(r: dict) -> list[str]:
         iss.append("no outro")
     if r.get("vocal_after_intro_s") is not None and r["vocal_after_intro_s"] > 1.0:
         iss.append("vocal starts >1 s after intro")
-    for k, lim in (("intro_join_db", 4.5), ("outro_join_db", 3.0)):
-        if r.get(k) is not None and abs(r[k]) > lim:
+    for k, lo, hi in (("intro_join_db", -4.0, 4.0), ("outro_join_db", -6.0, 3.0)):
+        if r.get(k) is not None and not lo <= r[k] <= hi:
             iss.append(f"{k.split('_')[0]} level jump {r[k]:+.1f} dB")
-    if r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -25:
-        iss.append("singing in the loop source bars (bleed risk)")
-    if r.get("grid_regular") is False:
-        iss.append("irregular tempo grid")
+    if r.get("bed_vocal_bleed_db") is not None and r["bed_vocal_bleed_db"] > -8:
+        iss.append("loud singing in the loop source bars (bleed risk)")
     return iss
+
+
+def edit_warnings(r: dict) -> list[str]:
+    w = []
+    if r.get("bed_vocal_bleed_db") is not None and -8 >= r["bed_vocal_bleed_db"] > -25:
+        w.append("some singing in loop source bars")
+    if r.get("grid_regular") is False:
+        w.append("tempo drifts (raw beat grid)")
+    return w
 
 
 def played_minutes(rec: dict, ov: int = 8) -> float:
