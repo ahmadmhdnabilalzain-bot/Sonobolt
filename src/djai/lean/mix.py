@@ -13,9 +13,10 @@ Timeline rules
   BPM, reaching it exactly at the start of its 2nd chorus, and holds it through
   the overlap; the incoming song plays the overlap at the midpoint and ramps
   slowly back to its own BPM afterwards. Pairs more than 10 BPM apart are refused.
-* Bass exchange (DJAI-052): a 150 Hz zero-phase crossover; over overlap bars
-  1–6 the outgoing lows fall and the incoming lows rise (equal power), so from
-  bar 7 all bass is the incoming song's. The outgoing song keeps its vocals and
+* Bass exchange (DJAI-055): a 150 Hz zero-phase crossover acting as the mixer's
+  bass knob. Bars 1–4: outgoing bass untouched, incoming intro at full fader with
+  its bass at −12 dB. Bars 5–6: knobs cross (incoming up to 0 dB, outgoing down),
+  so from bar 7 all bass is the incoming song's. The outgoing song keeps its vocals and
   mids at full through its last chorus line and fades out inside bar 8, gone
   exactly when the incoming intro ends.
 * The last track ends with an 8-bar outro built from its intro bed after its
@@ -39,7 +40,7 @@ from .intro import source_bar_to_prepared
 from .stretch import warp
 
 CROSSOVER_HZ = 150.0
-INTRO_START_GAIN = 0.6    # incoming intro fader at the start of the overlap (-4.4 dB), full by bar 4
+BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
 
 
 @dataclass
@@ -241,20 +242,22 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         rel = np.ones(length, np.float32)       # outgoing instrument release
         vrel = np.ones(length, np.float32)      # outgoing vocal release
         local = np.concatenate(([0], np.cumsum(out_l)))
+        bar4, bar6 = local[round(4 * overlap / 8)], local[x6]
         if incoming:
-            # DJAI-052: the intro is clearly audible from the first overlap bar and at
-            # full level by bar 4 (of 8); its bass rises gradually, complete by bar 7
-            x = idx / max(1, local[min(4, overlap)])
-            ride = (INTRO_START_GAIN + (1.0 - INTRO_START_GAIN) * _smooth(x)).astype(np.float32)
-            ride[local[overlap]:] = 1.0
-            a, b = local[0], local[x6]
-            low_gain *= np.sin(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
+            # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
+            # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
+            # up to centre across bars 5-6, so from bar 7 all bass is this song's
+            beat_in = max(1, local[1] // max(1, d.beats_per_bar))
+            ride = np.ones(length, np.float32)
+            ride[:beat_in] = np.linspace(0.0, 1.0, beat_in)
+            x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
+            knob_db = BASS_KNOB_MIN_DB * (1 - _smooth(x))
+            low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
         if outgoing:
-            # DJAI-052: outgoing bass falls gradually over the same bars (gone by bar 7);
-            # the rest of the song (vocals included) fades out over the last bars so it
-            # is completely silent when the incoming intro ends
+            # DJAI-055: outgoing bass untouched for bars 1-4, knob turned down across
+            # bars 5-6 (gone from bar 7)
             s0 = n - overlap
-            a, b = local[s0], local[s0 + x6]
+            a, b = local[s0] + bar4, local[s0] + bar6
             low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
             e = local[n]
             # outgoing plays at full through its last chorus line and fades only

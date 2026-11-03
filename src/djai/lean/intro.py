@@ -37,7 +37,7 @@ def _onset_env(drums: np.ndarray, rate: int, hop: int = 441) -> np.ndarray:
 
 
 def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
-                 exclude_before_bar: int = 0) -> dict:
+                 exclude_before_bar: int = 0, cue_bar: int | None = None) -> dict:
     """Pick the best 4-bar donor phrase. Returns bar index + frame offsets."""
     bars = grid.bars
     drums, vocals = stems["drums"], stems["vocals"]
@@ -59,6 +59,24 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
                        "repetition": rep})
     if not scores:
         raise ValueError("No 4-bar donor candidate")
+    # harmonic fit: bar-by-bar chroma of the loop vs the first 4 bars after the cue,
+    # so the intro's chords lead straight into the verse the vocal enters on
+    harm = None
+    if cue_bar is not None and cue_bar + 4 < nb:
+        import librosa
+        sr = 22050
+        y = librosa.resample((stems["other"] + stems["bass"]).mean(axis=1), orig_sr=rate,
+                             target_sr=sr)
+        C = librosa.feature.chroma_cqt(y=y, sr=sr, hop_length=1024)
+        ct = np.arange(C.shape[1]) * 1024 / sr
+        bar_ch = np.stack([C[:, (ct >= bars[k]) & (ct < bars[k + 1])].mean(axis=1)
+                           if np.any((ct >= bars[k]) & (ct < bars[k + 1])) else np.zeros(12)
+                           for k in range(nb)])
+        bar_ch /= np.linalg.norm(bar_ch, axis=1, keepdims=True) + 1e-9
+        harm = bar_ch
+    for s in scores:
+        s["harmonic_fit"] = (float(np.mean([harm[s["bar"] + q] @ harm[cue_bar + q] for q in range(4)]))
+                             if harm is not None else 0.0)
     top_drum = max(s["drum_db"] for s in scores)
     # loud singing in the donor bars leaks into the OTHER/drum stems: prefer bars
     # where the voice is at least 25 dB below the song's loud vocal level
@@ -72,11 +90,20 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
         s["score"] = (2.0 * s["repetition"]
                       - 0.15 * max(0.0, top_drum - s["drum_db"])   # want strong drums
                       - 0.2 * s["drum_spread_db"]                   # steady across bars
-                      - 0.12 * max(0.0, s["vocal_rel_db"] + 25))    # little vocal bleed
+                      - 0.12 * max(0.0, s["vocal_rel_db"] + 25)     # little vocal bleed
+                      + 3.0 * s["harmonic_fit"])                   # chords lead into the cue
+    # DJAI-054/055: prefer the song's own 4 bars right before the first vocal, so the
+    # loop leads into the vocal exactly like the original (harmony, groove, fills),
+    # when those bars carry real drums and no singing
+    for s in scores:
+        s["pre_cue"] = cue_bar is not None and s["bar"] == cue_bar - 4
+        if (s["pre_cue"] and s["drum_db"] >= top_drum - 9 and s["vocal_rel_db"] <= -25
+                and s["repetition"] >= 0.5):
+            s["score"] += 1.5
     best = max(scores, key=lambda s: s["score"])
     return {"bar": best["bar"], "frames": best["frames"], "candidates": len(scores),
             "metrics": {k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "vocal_rel_db",
-                                             "repetition", "score")}}
+                                             "repetition", "harmonic_fit", "score", "pre_cue")}}
 
 
 def vocal_pickup(vocals: np.ndarray, cue_frame: int, bar_frames: int, rate: int,
@@ -107,7 +134,7 @@ def vocal_pickup(vocals: np.ndarray, cue_frame: int, bar_frames: int, rate: int,
 def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: int,
                   *, donor_phase_bar: int = 0) -> tuple[dict, dict]:
     """Return prepared PCM (intro + original from cue) and its timeline info."""
-    donor = select_donor(stems, grid, rate, phase_bar=donor_phase_bar)
+    donor = select_donor(stems, grid, rate, phase_bar=donor_phase_bar, cue_bar=cue_bar)
     a, b = donor["frames"][0], donor["frames"][-1]
     offsets = [f - a for f in donor["frames"]]
     base, effect, info = make_intro(stems["drums"][a:b], stems["bass"][a:b], stems["other"][a:b],
@@ -115,11 +142,14 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     bars = grid.bars
     cue = int(round(bars[cue_bar] * rate))
     bar_len = int(round(grid.bar_period * rate))
-    # level-match the bed to the song's own first two bars after the cue (without
-    # vocals), so the intro neither drops nor jumps into the song (DJAI-025)
-    ref_end = int(round(bars[min(cue_bar + 2, len(bars) - 1)] * rate))
-    ref = mix[cue:ref_end] - stems["vocals"][cue:ref_end]
-    bed_gain_db = float(np.clip(_rms_db(ref) - _rms_db(base), -6.0, 6.0)) if len(ref) else 0.0
+    # DJAI-055: the intro runs at the song's full groove level -- the 75th-percentile
+    # bar level of its instrumental (mix minus vocals) -- not at a soft verse opening,
+    # so it is clearly heard under the outgoing chorus in a mix
+    inst = mix - stems["vocals"]
+    bar_db = [_rms_db(inst[int(bars[k] * rate):int(bars[k + 1] * rate)])
+              for k in range(len(bars) - 1)]
+    ref_db = float(np.percentile(bar_db, 75)) if bar_db else _rms_db(base)
+    bed_gain_db = float(np.clip(ref_db - _rms_db(base), -6.0, 9.0))
     # ...but never let the generated bed peak above the original song, so the
     # single master gain stays set by the song itself, not by our loop
     song_peak = float(np.abs(mix).max())
