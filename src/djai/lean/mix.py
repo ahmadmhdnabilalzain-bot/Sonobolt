@@ -58,6 +58,11 @@ class Deck:
     info: dict = field(default_factory=dict)
 
 
+def _rdb(x) -> float:
+    x = np.asarray(x, dtype=np.float64)
+    return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
+
+
 def _smooth(x: np.ndarray) -> np.ndarray:
     x = np.clip(x, 0.0, 1.0)
     return x * x * (3 - 2 * x)
@@ -134,7 +139,7 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     def _rdb(x):
         return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
     ref = deck.mix[cut - 2 * bar_len:cut] - deck.vocals[cut - 2 * bar_len:cut]
-    out_gain_db = float(np.clip(_rdb(ref) - _rdb(bed), -6.0, 6.0))
+    out_gain_db = float(np.clip(_rdb(ref) - _rdb(bed), -15.0, 6.0))
     song_peak = float(np.abs(deck.mix[:cut]).max())
     bed_peak = float(np.abs(bed + effect).max())
     if bed_peak > 0:   # the loop may not peak above the original song
@@ -297,7 +302,23 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # up to centre across bars 5-6, so from bar 7 all bass is this song's
             beat_in = max(1, local[1] // max(1, d.beats_per_bar))
             ride = np.ones(length, np.float32)
-            ride[:beat_in] = np.linspace(0.0, 1.0, beat_in)
+            # fader ride: lift the intro to ~2 dB under the outgoing song's
+            # instrumental so it is clearly heard, easing back to unity across
+            # bar 8 so the incoming song itself enters at its own level
+            prev = decks[i - 1]
+            pf, pe = p["spans"][i - 1][0], p["counts"][i - 1]
+            pa = prev.bar_frames[pf + pe - overlap]
+            pb = prev.bar_frames[pf + pe]
+            a_inst = _rdb((prev.mix[pa:pb] - prev.vocals[pa:pb])) + prev.trim_db
+            b_bed = _rdb(m[:local[overlap - 1]] - v[:local[overlap - 1]]) + d.trim_db
+            boost_db = float(np.clip(a_inst - 2.0 - b_bed, 0.0, 9.0))
+            boost = np.ones(length, np.float32) * np.float32(10 ** (boost_db / 20))
+            r0, r1 = local[overlap - 1], local[overlap]
+            boost[r0:r1] = np.linspace(boost[0], 1.0, r1 - r0)
+            boost[r1:] = 1.0
+            ride *= boost
+            d.info["intro_fader_boost_db"] = boost_db
+            ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
             x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
             knob_db = BASS_KNOB_MIN_DB * (1 - _smooth(x))
             low_gain *= (10 ** (knob_db / 20)).astype(np.float32)

@@ -148,8 +148,13 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     inst = mix - stems["vocals"]
     bar_db = [_rms_db(inst[int(bars[k] * rate):int(bars[k + 1] * rate)])
               for k in range(len(bars) - 1)]
-    ref_db = float(np.percentile(bar_db, 75)) if bar_db else _rms_db(base)
-    bed_gain_db = float(np.clip(ref_db - _rms_db(base), -6.0, 9.0))
+    groove_db = float(np.percentile(bar_db, 75)) if bar_db else _rms_db(base)
+    # ...but never more than 4 dB above the verse it leads into, so the cue does not
+    # drop; in a mix the fader ride (mix.render) lifts the intro under the outgoing song
+    verse = inst[cue:int(round(bars[min(cue_bar + 2, len(bars) - 1)] * rate))]
+    verse_db = _rms_db(verse) if len(verse) else groove_db
+    ref_db = min(groove_db, verse_db + 4.0)
+    bed_gain_db = float(np.clip(ref_db - _rms_db(base), -15.0, 9.0))
     # ...but never let the generated bed peak above the original song, so the
     # single master gain stays set by the song itself, not by our loop
     song_peak = float(np.abs(mix).max())
@@ -159,6 +164,7 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     g = np.float32(10 ** (bed_gain_db / 20))
     base, effect = base * g, effect * g
     info["bed_gain_db"] = bed_gain_db
+    info["bed_below_groove_db"] = groove_db - ref_db
     bar_len = int(round(grid.bar_period * rate))
     voc = stems["vocals"]
     floor = float(np.percentile(10 * np.log10(np.mean(
