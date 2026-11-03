@@ -27,6 +27,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _lean(path):
+    """The lean pipeline (DJAI-049) is outside this frozen legacy inventory."""
+    rel = path.relative_to(ROOT).as_posix()
+    return rel.startswith('src/djai/lean/') or rel == 'tests/test_lean.py'
+
+
 def _stamp(path):
     s = path.lstat()
     assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and not path.is_symlink()
@@ -66,8 +72,8 @@ def subject(monkeypatch):
     # proposed label retains the already-qualified strict case branches.
     assert os.environ.get('DJAI_QUEUE_TEST_MODE', 'canonical') == 'canonical'
     mode = 'proposed'
-    source_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py'))
-    test_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
+    source_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py') if not _lean(p))
+    test_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py') if not _lean(p))
     predecessor_hold = _hold(ROOT/'tests/fixtures/queue-source-population.json')
     assert hashlib.sha256(predecessor_hold[2]).hexdigest() == '3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3'
     predecessor = json.loads(predecessor_hold[2])
@@ -138,8 +144,8 @@ def subject(monkeypatch):
     try:
         yield SimpleNamespace(module=module, mode=mode, caller=caller, monkeypatch=monkeypatch)
     finally:
-        assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py')) == source_members
-        assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py')) == test_members
+        assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py') if not _lean(p)) == source_members
+        assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py') if not _lean(p)) == test_members
         for path, stamp, original_raw in held:
             assert _stamp(path) == stamp and path.read_bytes() == original_raw
 
