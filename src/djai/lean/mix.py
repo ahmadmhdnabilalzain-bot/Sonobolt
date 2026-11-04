@@ -277,6 +277,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     vocal_tracks = []
     events = []
     env = []
+    overlaps = []          # (start, end, reference start) per handover, output frames
+    deck_tracks = []       # per-deck output-aligned mono (for the ears critics)
+    risers = []            # (pcm, end frame) placed once every deck is in
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
         n = p["counts"][i]
@@ -382,7 +385,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             from .fx import sweep_for
             rise, preset = sweep_for("mix_last_bar", e8 - b8, rate, y[b8 - (e8 - b8):b8], seed=i,
                                      beats_per_bar=d.beats_per_bar)
-            out[o0 + e8 - len(rise):o0 + e8] += rise[:max(0, len(out) - (o0 + e8 - len(rise)))]
+            # placed after all decks are summed so its level is set against the
+            # real overlap (both songs), audible but under the music (fills.place_fill)
+            risers.append((rise, o0 + e8))
             events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
                            "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
@@ -394,40 +399,55 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                     "full_db": (10 * np.log10(np.mean(y[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32)})
         vv = (v * vrel[:, None]).mean(axis=1) * trim
         vocal_tracks.append((o0, vv[:max(0, len(out) - o0)].astype(np.float32)))
+        deck_tracks.append((o0, y.mean(axis=1)[:max(0, len(out) - o0)].astype(np.float32)))
         events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                        "global_bar": g0, "first_prepared_bar": first})
         if outgoing:
+            bar_len = int(local[n] - local[n - 1])
+            overlaps.append((o0 + int(local[n - overlap]), o0 + int(local[n]) + bar_len,
+                             max(0, o0 + int(local[n - overlap]) - 2 * bar_len)))
             events.append({"deck": d.name, "event": "exit_after_chorus2",
                            "output_s": (o0 + local[n]) / rate,
                            "overlap_start_s": (o0 + local[n - overlap]) / rate})
     nz = np.nonzero(np.abs(out).max(axis=1) > 1e-6)[0]
     out = out[:nz[-1] + 1] if len(nz) else out
-    raw = out_dir / "mix_raw.wav"
-    save_wav(raw, out, rate)
-    tp = true_peak_dbtp(raw)
-    gain_db = ceiling_dbtp - tp
-    out *= np.float32(10 ** (gain_db / 20))      # in place: long sets are large
+    from .fills import place_fill
+    riser_levels = []
+    for rise, end in risers:
+        if end - len(rise) < 0 or end > len(out):
+            continue
+        r = place_fill(out, rise, end, -15.0, None, rate=rate)
+        riser_levels.append({"end_s": round(end / rate, 2), "gain_db": r.get("gain_db"),
+                             "limit": r.get("limit"), "audible": r.get("audible")})
+    rides = [overlap_ride(out, a, b, r, rate, ceiling_dbtp) for a, b, r in overlaps]
+    # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
+    # brickwall at the same ceiling (no make-up gain, no compression)
+    from .levels import master_limit
+    lim = master_limit(out, rate, ceiling_dbtp, verify=False)  # in place: long sets are large
+    gain_db = 0.0
     master = out
     wav = out_dir / "mix.wav"
     save_wav(wav, master, rate)
     mp3 = out_dir / "mix.mp3"
     encode_mp3(wav, mp3)
     mp3_tp = true_peak_dbtp(mp3)
-    if mp3_tp > ceiling_dbtp:   # encoder overshoot: lower the one gain and re-encode
-        extra = (mp3_tp - ceiling_dbtp) + 0.05
+    worst = max(mp3_tp, true_peak_dbtp(wav))
+    if worst > ceiling_dbtp:   # encoder/inter-sample overshoot: one small trim, re-encode
+        extra = (worst - ceiling_dbtp) + 0.05
         gain_db -= extra
         out *= np.float32(10 ** (-extra / 20))
         master = out
         save_wav(wav, master, rate)
         encode_mp3(wav, mp3)
         mp3_tp = true_peak_dbtp(mp3)
-    raw.unlink()
     report = {
         "duration_s": len(master) / rate, "events": events,
         "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": true_peak_dbtp(wav),
                    "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
-                   "compression": False, "limiting": False},
+                   "compression": False, "limiting": True, "limiter": lim,
+                   "overlap_rides": rides, "risers": riser_levels},
         "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
+        "bar_bounds_s": [round(float(b) / rate, 5) for b in bounds],
         "ramps": p["ramps"],
         "vocal_overlap": vocal_overlap_spans(vocal_tracks, rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
@@ -439,10 +459,59 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             seg = vv[:max(0, len(master) - o)]
             full[k, o:o + len(seg)] = seg
         np.save(out_dir / "vocal_tracks.npy", full)
+        full = np.zeros((len(deck_tracks), len(master)), np.float32)
+        for k, (o, yy) in enumerate(deck_tracks):
+            seg = yy[:max(0, len(master) - o)]
+            full[k, o:o + len(seg)] = seg
+        np.save(out_dir / "deck_tracks.npy", full)
+        del full
     np.savez(out_dir / "deck_envelopes.npz",
              **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
              starts=np.array([e["start_s"] for e in env]))
     return report
+
+
+RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo song
+
+
+RIDE_PEAK_HEADROOM_DB = 2.0   # leave at most this much for the brickwall in overlaps
+
+
+def overlap_ride(out: np.ndarray, a: int, b: int, ref_a: int, rate: int,
+                 ceiling_dbtp: float = -3.0) -> dict:
+    """Constant-energy master fader ride over one handover (DJAI-068 "play smart").
+
+    Two songs at -3 dBTP sum louder than either; a DJ rides the faders so the
+    room level stays put. Short-term RMS (400 ms) of the summed overlap is held
+    to the outgoing song's solo level (the 2 bars before the overlap) + 1 dB with a
+    slow (1/4 s smoothed) gain, so the true-peak limiter only catches transients.
+    Applied in place; returns what it did.
+    """
+    if b <= a or a - ref_a < rate // 2:
+        return {"applied": False}
+    ref = float(np.sqrt(np.mean(np.square(out[ref_a:a], dtype=np.float64)) + 1e-12))
+    win, hop = int(0.4 * rate), int(0.1 * rate)
+    seg = out[a:b]
+    starts = np.arange(0, max(1, len(seg) - win + 1), hop)
+    rms = np.array([np.sqrt(np.mean(np.square(seg[k:k + win], dtype=np.float64)) + 1e-12)
+                    for k in starts])
+    allow = ref * 10 ** (RIDE_ALLOW_DB / 20)
+    g = np.minimum(1.0, allow / rms)
+    # two beat-matched kicks sum: keep the overlap's peaks within a couple of dB
+    # of the ceiling so the brickwall only shaves, never squashes
+    pk = np.array([float(np.abs(seg[k:k + win]).max(initial=0.0)) for k in starts])
+    pk_allow = 10 ** ((ceiling_dbtp + RIDE_PEAK_HEADROOM_DB) / 20)
+    g = np.minimum(g, np.minimum(1.0, pk_allow / np.maximum(pk, 1e-9)))
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    g = minimum_filter1d(g, size=5, mode="nearest")
+    g = uniform_filter1d(g, size=5, mode="nearest")
+    g[0] = g[-1] = 1.0                            # start and end of the window at unity
+    centres = starts + win // 2
+    gf = np.interp(np.arange(len(seg)), np.concatenate(([0], centres, [len(seg) - 1])),
+                   np.concatenate(([1.0], g, [1.0]))).astype(np.float32)
+    seg *= gf[:, None]
+    return {"applied": True, "start_s": round(a / rate, 2), "end_s": round(b / rate, 2),
+            "max_cut_db": round(float(-20 * np.log10(gf.min())), 2)}
 
 
 def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.ndarray,

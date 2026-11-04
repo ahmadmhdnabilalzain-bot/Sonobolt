@@ -1,0 +1,146 @@
+"""``critique(out_dir)``: run every critic on a render and write the producer's review.
+
+Score: 10 x prod(1 - 0.35 x severity^2) over all findings -- one severe
+problem (0.9) costs ~2.8 points, a handful of cosmetic ones (0.2) cost ~0.1
+each. Verdict ``pass`` when the score is >= 8 and nothing is >= 0.5, else
+``revise`` (``reject`` below 4).
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+
+from . import beats, clashes, fxcheck, introcheck, learned, loudness, phrase, revise
+from .common import SR, Finding, MixContext, _py, attack_env, mmss
+
+CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro")
+
+
+def score_of(findings: list[dict]) -> float:
+    s = 10.0
+    for f in findings:
+        s *= 1.0 - 0.35 * float(f["severity"]) ** 2
+    return round(s, 1)
+
+
+def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
+             write: bool = True) -> dict:
+    t_start = time.time()
+    ctx = MixContext(out_dir, work_dirs)
+    env = attack_env(ctx.mono, SR)
+    findings: list[Finding] = []
+    errors = {}
+    runs = [("beats", lambda: beats.critique(ctx, env)), ("phrase", lambda: phrase.critique(ctx, env)),
+            ("clash", lambda: clashes.critique(ctx)), ("levels", lambda: loudness.critique(ctx, env)),
+            ("fx", lambda: fxcheck.critique(ctx)), ("intro", lambda: introcheck.critique(ctx))]
+    if use_learned:
+        runs.append(("learned", lambda: learned.critique(ctx)))
+    timing = {}
+    for name, fn in runs:
+        t0 = time.time()
+        try:
+            findings += fn()
+        except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
+            import traceback
+            errors[name] = f"{type(exc).__name__}: {exc}"
+            errors[name + "_trace"] = traceback.format_exc(limit=4)
+        timing[name] = round(time.time() - t0, 2)
+    fd = sorted((f.to_dict() for f in findings), key=lambda f: (-f["severity"], f.get("time_s") or 0))
+    score = score_of(fd)
+    worst = max((f["severity"] for f in fd), default=0.0)
+    verdict = "pass" if score >= 8.0 and worst < 0.5 else ("reject" if score < 4.0 else "revise")
+    tl = ctx.timeline
+    rep = {
+        "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
+        "score": score, "verdict": verdict, "worst_severity": worst,
+        "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
+        "findings": fd,
+        "seams": [_py({k: v for k, v in s.items()}) for s in tl.seams],
+        "joins": [_py({"deck": j["deck"], "kind": j["kind"], "time_s": j["time_s"],
+                       "handover": bool(j.get("handover")), "measures": j.get("measures")})
+                  for j in tl.joins],
+        "measures": _py({"master": getattr(ctx, "master_measures", None),
+                         "song_lufs": getattr(ctx, "song_lufs", None),
+                         "energy_flow": getattr(ctx, "energy_flow", None),
+                         "fx": getattr(ctx, "fx_measures", None),
+                         "intro": getattr(ctx, "intro_measures", None),
+                         "learned": getattr(ctx, "learned_scores", None)}),
+        "inputs": {"vocal_tracks": ctx.vocals is not None, "deck_tracks": ctx.deck_tracks is not None,
+                   "deck_envelopes": ctx.env is not None,
+                   "bar_bounds": "report" if ctx.report.get("bar_bounds_s") else "rebuilt from tempo + events"},
+        "notes": ctx.notes, "errors": errors, "timing_s": timing,
+        "elapsed_s": round(time.time() - t_start, 1),
+    }
+    rep["revise_plan"] = revise.plan(rep)
+    if write:
+        (ctx.out_dir / "critique.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
+        (ctx.out_dir / "critique.md").write_text(markdown(rep))
+    return rep
+
+
+def markdown(rep: dict) -> str:
+    fd = rep["findings"]
+    L = [f"# Producer review -- {Path(rep['out_dir']).name}", "",
+         f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
+         f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity {rep['worst_severity']:.2f})", ""]
+    big = [f for f in fd if f["severity"] >= 0.5]
+    if not fd:
+        L += ["Clean: nothing the ears object to. Ship it.", ""]
+    else:
+        L += ["## Verdict", "",
+              (f"{len(big)} thing(s) a listener will notice; fix those before anyone hears this."
+               if big else "Nothing a dance floor would notice; the notes below are polish."), ""]
+        L += ["## Top issues", "", "| # | When | Sev | Issue | Producer note |", "|---|---|---|---|---|"]
+        for i, f in enumerate(fd[:12], 1):
+            note = f["note"].replace("|", "/")
+            L.append(f"| {i} | {f.get('timestamp', '-')} | {f['severity']:.2f} | {f['title']} | {note} |")
+        L.append("")
+    if rep["revise_plan"]:
+        L += ["## What to change next render", ""]
+        for a in rep["revise_plan"]:
+            ch = {k: v for k, v in (a["fix"] or {}).items() if k not in ("action", "param")}
+            L.append(f"* **{a['code']}** ({a['target']}): {a['engine_param']} -> {a['change']} "
+                     f"`{json.dumps(ch, ensure_ascii=False)}`")
+        L.append("")
+    L += ["## Per transition", ""]
+    for s in rep["seams"]:
+        m = s.get("measures") or {}
+        ba = s.get("beat_alignment") or {}
+        L.append(f"* **{s['index'] + 1}. {s['out']} -> {s['in']}** at {mmss(s['handover_s'])} "
+                 f"(overlap {s['overlap_bars']} bars from {mmss(s['overlap_start_s'])}): "
+                 + ", ".join(f"{k} {v}" for k, v in m.items() if v is not None)
+                 + (f", beat phase out/in {ba.get('outgoing_phase_ms')}/{ba.get('incoming_phase_ms')} ms"
+                    if ba else ""))
+    L.append("")
+    if rep["joins"]:
+        L += ["## Cuts (beat phase vs plan grid, 2-9 kHz onsets)", ""]
+        for j in rep["joins"]:
+            m = j.get("measures") or {}
+            L.append(f"* {mmss(j['time_s'])} {j['deck']} {j['kind']}{' (handover)' if j['handover'] else ''}: "
+                     f"song {m.get('song_phase_ms')} ms, before {m.get('phase_before_ms')} ms, after "
+                     f"{m.get('phase_after_ms')} ms, entry offset {m.get('entry_offset_ms')} ms; kick accent "
+                     f"after {m.get('beat_accent_after')}")
+        L.append("")
+    ms = rep["measures"]
+    if ms.get("master"):
+        L += [f"Master: {ms['master']}", ""]
+    if ms.get("song_lufs"):
+        L += ["Song loudness in the mix (LUFS): "
+              + ", ".join(f"{k} {v:.1f}" for k, v in ms["song_lufs"].items()), ""]
+    if ms.get("energy_flow"):
+        L += ["Energy flow: " + " -> ".join(f"{e['deck']} {e['energy']:.2f}" for e in ms["energy_flow"])
+              + f" ({ms['energy_flow'][0]['source']})", ""]
+    if ms.get("fx"):
+        L += ["FX audibility (estimated from the mix, region SNR direct/phone dB):", ""]
+        L += [f"* {mmss(x['end_s'])} {x['kind']}: {x['region_snr_db']:+.1f} / {x['phone_region_snr_db']:+.1f}"
+              for x in ms["fx"]]
+        L.append("")
+    if rep["notes"] or rep["errors"]:
+        L += ["## Limits of this review", ""]
+        L += [f"* {n}" for n in rep["notes"]]
+        L += [f"* critic error ({k}): {v}" for k, v in rep["errors"].items() if not k.endswith("_trace")]
+        L.append("")
+    L += ["_Automatic review (djai.lean.ears): heuristics with stated thresholds, not a listening test._", ""]
+    return "\n".join(L)

@@ -1,0 +1,160 @@
+"""Critic 5 -- FX and fills: audible but not dominant, end on the one, no tail spill.
+
+Fills are never stored separately in the render, so the critic estimates them
+from the mix: the window just before the downbeat (last half beat for rolls,
+last beat for sweeps/risers, >= 120 ms) is compared with the *same* window one
+and two bars earlier (music repeats bar to bar; the fill does not).
+Per critical band (300 Hz - 7.7 kHz, ``fills.BARK_EDGES``):
+fill = max(window - mean(reference), 0). Then exactly the placement-time rule
+of ``fills.audibility``: region SNR (best 3 adjacent bands holding >= 5 % of
+the fill) and full-band fill-vs-music, both direct and through
+``fills.phone_speaker`` (300 Hz - 8 kHz).
+
+* inaudible: region SNR < 0 dB on either playback (0.4 -> 0.8 at -10 dB);
+  barely audible: 0..5 dB (``fills.AUDIBLE_TARGET_DB``), 0.2;
+* dominant: full-band fill > ``fills.FULLBAND_MAX_DB`` + 3 dB re the music;
+* tail spill: in the fill's region, the mix 20-150 ms after the downbeat
+  more than 6 dB above the same span one bar later.
+
+Locations: ``echo_out_and_riser`` events (riser over the outgoing last bar),
+DJ-edit join fills (``djedit.joins[].fill``), and the outro sweep.
+Limits: the reference assumes the previous bars are musically similar; when
+the two references disagree by > 4 dB in the fill region, severity is halved.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .. import fills as F
+from .common import SR, Finding, db, ramp
+
+SPILL_DB = 6.0
+
+
+def _bands(x: np.ndarray, phone: bool) -> np.ndarray:
+    if phone:
+        x = F.phone_speaker(x, SR)
+    return F._band_power(x, SR)
+
+
+def _region_power(x: np.ndarray, lo: float, hi: float) -> float:
+    if len(x) < 64:
+        return 0.0
+    from .common import band
+    return float(np.mean(np.square(band(x, SR, lo, hi), dtype=np.float64)))
+
+
+def _estimate(ctx, end: float, win: float, bar: float):
+    w = ctx.seg(end - win, end)
+    refs = [ctx.seg(end - k * bar - win, end - k * bar) for k in (1, 2)]
+    refs = [r for r in refs if len(r) == len(w)]
+    if not refs or len(w) < 256:
+        return None
+    res = {}
+    for tag, phone in (("", False), ("phone_", True)):
+        pw = _bands(w, phone)
+        pr = [_bands(r, phone) for r in refs]
+        pm = np.mean(pr, axis=0)
+        pf = np.maximum(pw - pm, 0.0)
+        if pf.sum() <= 0:
+            snr, reg = -30.0, (F.BARK_EDGES[0], F.BARK_EDGES[3])
+        else:
+            snr, reg = F._region(pf, pm)
+        res[f"{tag}region_snr_db"] = round(float(snr), 2)
+        res[f"{tag}region_hz"] = [float(reg[0]), float(reg[1])]
+        res[f"{tag}fullband_db"] = round(float(db(pf.sum()) - db(pm.sum())), 2)
+        if not tag:
+            i = list(F.BARK_EDGES).index(reg[0])
+            k = F.REGION_BANDS
+            res["ref_disagreement_db"] = (round(float(abs(db(pr[0][i:i + k].sum()) - db(pr[1][i:i + k].sum()))), 2)
+                                          if len(pr) > 1 else 0.0)
+    return res
+
+
+def _locations(ctx) -> list[dict]:
+    tl = ctx.timeline
+    locs = []
+    for e in ctx.report.get("events", []):
+        if e.get("event") == "echo_out_and_riser":
+            end = float(e["output_s"]) + float(e.get("bar_s", 0))
+            locs.append({"kind": f"riser ({e.get('riser')}) + echo-out", "end_s": end,
+                         "length_s": float(e.get("bar_s", 2.0)), "sweep": True, "deck": e["deck"],
+                         "fix_param": "fx.sweep_for level (mix_last_bar) / mix.RISER_PEAK_REL"})
+    for j in tl.joins:
+        f = j.get("fill") or {}
+        if j["kind"] == "song->outro":
+            bar = tl.bar_len(int(tl.bar_at(j["time_s"])) - 1)
+            locs.append({"kind": "outro sweep", "end_s": j["time_s"], "length_s": bar / 2, "sweep": True,
+                         "deck": j["deck"], "fix_param": "fx.sweep_for level (outro_start)"})
+            continue
+        if not f or f.get("start_frame") is None or f.get("end_frame") is None:
+            continue
+        d = tl.decks[j["deck_index"]]
+        prep_bar = 60.0 * tl.bpb / (d["bpm"] or 120.0)
+        scale = tl.bar_len(int(tl.bar_at(j["time_s"])) - 1) / prep_bar
+        from .. import SAMPLE_RATE
+        length = (f["end_frame"] - f["start_frame"]) / SAMPLE_RATE * scale
+        kind = f.get("kind") or f.get("source") or "fill"
+        locs.append({"kind": f"{kind} fill ({j['kind']})", "end_s": j["time_s"], "length_s": length,
+                     "sweep": "sweep" in str(kind) and "roll" not in str(kind), "deck": j["deck"],
+                     "fill": f, "fix_param": "fills level_db (choose_fill / place_join_fill)"})
+    return sorted(locs, key=lambda x: x["end_s"])
+
+
+def critique(ctx) -> list[Finding]:
+    tl = ctx.timeline
+    out: list[Finding] = []
+    ctx.fx_measures = []
+    for loc in _locations(ctx):
+        end = loc["end_s"]
+        bar = tl.bar_len(int(tl.bar_at(end - 1e-3)))
+        beat = bar / tl.bpb
+        win = min(loc["length_s"], beat * (1.0 if loc["sweep"] else 0.5))
+        win = max(win, F.AUDIT_MIN_S)
+        est = _estimate(ctx, end, win, bar)
+        if est is None:
+            continue
+        snr = min(est["region_snr_db"], est["phone_region_snr_db"])
+        conf = 0.5 if est.get("ref_disagreement_db", 0) > 4.0 else 1.0
+        where = {"deck": loc["deck"], "fx": loc["kind"]}
+        fix = {"param": loc["fix_param"], "deck": loc["deck"], "end_s": end}
+        m = {"kind": loc["kind"], "end_s": round(end, 3), **est}
+        ctx.fx_measures.append(m)
+        if snr < 0:
+            out.append(Finding(
+                "fx", "fx_inaudible", end - win, ramp(-snr, 0.0, 10.0, 0.4, 0.8) * conf,
+                f"{loc['kind']} is inaudible",
+                f"The {loc['kind']} before this downbeat is buried: {snr:.1f} dB against the music in "
+                f"its own band ({est['region_hz'][0]:.0f}-{est['region_hz'][1]:.0f} Hz), worse on a "
+                "phone. Raise it until it pokes through (target +5 dB in its band) but stays under "
+                "the music overall.", est, {"action": "raise_fill_level", "delta_db": float(5.0 - snr), **fix},
+                where))
+        elif snr < F.AUDIBLE_TARGET_DB:
+            out.append(Finding(
+                "fx", "fx_barely_audible", end - win, 0.2 * conf, f"{loc['kind']} is barely audible",
+                f"Only {snr:.1f} dB above the music in its band; a phone speaker will lose it.",
+                est, {"action": "raise_fill_level", "delta_db": float(F.AUDIBLE_TARGET_DB - snr), **fix}, where))
+        fb = max(est["fullband_db"], est["phone_fullband_db"])
+        if fb > F.FULLBAND_MAX_DB + 3.0:
+            out.append(Finding(
+                "fx", "fx_dominant", end - win, ramp(fb, F.FULLBAND_MAX_DB + 3.0, 6.0, 0.3, 0.7) * conf,
+                f"{loc['kind']} is too loud",
+                f"The effect is {fb:+.1f} dB against the music full-band: it dominates instead of "
+                "flavouring the join.", est,
+                {"action": "lower_fill_level", "delta_db": -float(fb - F.FULLBAND_MAX_DB), **fix}, where))
+        # ---- spill past the downbeat
+        lo, hi = est["region_hz"]
+        a = _region_power(ctx.seg(end + 0.02, end + 0.15), lo, hi)
+        r = _region_power(ctx.seg(end + bar + 0.02, end + bar + 0.15), lo, hi)
+        if a > 0 and r > 0:
+            spill = float(db(a) - db(r))
+            m["post_downbeat_excess_db"] = round(spill, 2)
+            if spill > SPILL_DB and snr >= 0:
+                out.append(Finding(
+                    "fx", "fx_tail_spill", end, ramp(spill, SPILL_DB, 15.0, 0.3, 0.7) * conf,
+                    f"{loc['kind']} spills past the one",
+                    f"In the effect's band the first 150 ms after the downbeat are {spill:.0f} dB above "
+                    "the next bar: the tail hangs over the new section instead of ending on the one.",
+                    {**est, "post_downbeat_excess_db": round(spill, 2)},
+                    {"action": "cut_fx_tail", "param": "fx end frame / tail fade", **fix}, where))
+    return out

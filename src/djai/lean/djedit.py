@@ -1,0 +1,802 @@
+"""DJ edit format (record-pool style edits) for DJ trim mixes.
+
+Every song is rebuilt from blocks cut exactly on the one (downbeat), sample-accurate:
+
+    [8-bar intro from the song's own stems]      (intro.prepare_track; cue = next block)
+    -> [one full chorus, copied]                 (chorus_copy: a clean chorus occurrence)
+    -> [original audio from verse 1's downbeat through the chorus that follows verse 1]
+                                                 (body; that chorus is the "mix chorus")
+
+and the mix goes out in the last 8 bars of the mix chorus (the next song's intro
+overlaps them; ``mix.plan``/``mix.render`` unchanged). When the song itself starts
+with its chorus (chorus before verse 1) nothing is pasted: intro -> original from
+chorus 1, and the mix chorus is the next chorus.
+
+Joins
+-----
+* Every block starts on a source grid downbeat and lands on an output downbeat
+  exactly (integer frames, no resampling); block-to-block joins use an 8 ms
+  equal-power crossfade that *ends* on the downbeat, so the new block's first
+  transient plays at full level and the old block is gone at the one.
+* Pickups: a section whose first word starts before its downbeat keeps that word
+  -- its vocal stem is carried over the end of the preceding block (at most one
+  bar; a longer lead-in moves the cut one bar earlier instead). The preceding
+  block's own vocal is ducked over 60 ms before the pickup.
+* Word tails: the last word of the copied chorus is not chopped -- its vocal stem
+  continues over the join for up to half a beat with an equal-power fade (stopped
+  before the next word of the original). A word of the *previous* line that is
+  still sounding at a block's first downbeat (e.g. "...in my head" landing on the
+  chorus one) is muted from the block start up to the vocal gap before the
+  block's own first word, because the listener did not hear that line.
+* Fills: the intro -> first block join keeps the intro's own drum roll/lift
+  (``intro_audio.make_intro``); every block-to-block join gets a fill ending on
+  the downbeat from ``fills.py`` (``choose_fill``/``make_fill``/``place_fill``)
+  when present, else a half-bar ``fx.sweep_for('intro_end')`` cue.
+
+Section data: ``tracks/NN/structure.json`` when present, else the same shape is
+derived from ``analysis.json`` (chorus occurrences, first vocal bar, vocal entry)
+plus the ASR words (see ``derive_structure``). Both are heuristic estimates.
+
+Limits: section labels, first-word times and pickups are only as good as the
+structure/ASR estimates; the musical quality of a join is not judged here.
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .grid import Grid
+
+INTRO_BARS = 8
+MIX_WINDOW_BARS = 8
+MIN_CHORUS_BARS = 8
+XFADE_S = 0.008            # equal-power crossfade at block joins, ending on the downbeat
+FADE_IN_S = 0.003          # intro -> first block (as intro.prepare_track)
+PICKUP_PREROLL_S = 0.03    # vocal carried before a pickup word's ASR start (consonant onset)
+DUCK_S = 0.06              # outgoing vocal fade before an incoming pickup
+MUTE_FADE_S = 0.015        # fade back in after a muted previous-line tail
+VOCAL_TAIL_BEATS = 0.5     # outgoing word tail carried across a join
+DOWNBEAT_TOL_S = 0.02      # a word starting within 20 ms before the one is "on" it
+STRADDLE_S = 0.06          # ...or within 60 ms after it
+VOCAL_FLOOR_MIN_DB = -60.0 # vocal-stem activity floor never below this (silent stems)
+
+
+def _py(x):
+    """JSON-safe copy (numpy scalars/arrays -> Python)."""
+    if isinstance(x, dict):
+        return {k: _py(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_py(v) for v in x]
+    if isinstance(x, np.generic):
+        return x.item()
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    return x
+
+
+def _f(bars: np.ndarray, k: int, rate: int) -> int:
+    return int(round(float(bars[k]) * rate))
+
+
+# --------------------------------------------------------------------------- #
+# words and section data
+# --------------------------------------------------------------------------- #
+
+def load_words(work_dir: str | Path, analysis: dict | None = None) -> list[dict]:
+    """ASR words of the edition (``asr_mvsep.json`` for MVSEP stems, else ``asr.json``)."""
+    work_dir = Path(work_dir)
+    prov = ((analysis or {}).get("stems") or {}).get("provider")
+    names = ("asr_mvsep.json", "asr.json") if prov == "MVSEP" else ("asr.json", "asr_mvsep.json")
+    for n in names:
+        p = work_dir / n
+        if p.exists():
+            ws = json.loads(p.read_text()).get("words", [])
+            return sorted(({"start": float(w["start"]), "end": float(max(w["end"], w["start"])),
+                            "word": str(w.get("word", ""))} for w in ws), key=lambda w: w["start"])
+    return []
+
+
+def _norm(word: str) -> str:
+    from .lyrics import normalize
+    return normalize(word)
+
+
+def _similar(a: str, b: str) -> bool:
+    a, b = _norm(a), _norm(b)
+    if not a or not b:
+        return False
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, a, b).ratio() >= 0.65
+
+
+def _matched_elsewhere(w: dict, start_s: float, others: list[float], words: list[dict],
+                       tol: float) -> bool:
+    rel = w["start"] - start_s
+    for o in others:
+        for u in words:
+            if abs((u["start"] - o) - rel) <= tol and _similar(u["word"], w["word"]):
+                return True
+    return False
+
+
+def first_word(words: list[dict], start_s: float, bar_s: float,
+               others: list[float] | None = None) -> tuple[float | None, bool]:
+    """(first word time, pickup?) of a section whose downbeat is ``start_s``.
+
+    Lead-in words (starting within one bar before the downbeat) belong to the
+    section when they repeat at the same position before the other occurrences of
+    that section (``others``: their downbeat times; chorus pickups), or, for a
+    section without other occurrences, when they start a phrase (>= 0.25 s gap
+    before) that runs into the downbeat. A word sounding at the downbeat that
+    neither repeats nor starts a phrase is the previous line's tail; the
+    section's first word is then the next one."""
+    if not words:
+        return None, False
+    gap_before = {}
+    for i, w in enumerate(words):
+        gap_before[i] = w["start"] - words[i - 1]["end"] if i else 1e9
+    pre = [i for i, w in enumerate(words) if start_s - bar_s <= w["start"] < start_s - DOWNBEAT_TOL_S]
+    if others:
+        tol = 0.25 * bar_s
+        lead = []
+        for i in reversed(pre):
+            if _matched_elsewhere(words[i], start_s, others, words, tol):
+                lead.insert(0, i)
+            else:
+                break
+        # the lead-in must run into the downbeat (no long gap between it and the one)
+        if lead and words[lead[-1]]["end"] >= start_s - 0.35 * bar_s:
+            return words[lead[0]]["start"], True
+    else:
+        # phrase running into the downbeat that started within the last bar
+        run = []
+        for i in reversed(pre):
+            run.insert(0, i)
+            if gap_before[i] >= 0.25:
+                break
+        if run and gap_before[run[0]] >= 0.25 and words[run[-1]]["end"] >= start_s - 0.35 * bar_s:
+            return words[run[0]]["start"], True
+    after = [i for i, w in enumerate(words) if w["start"] >= start_s - DOWNBEAT_TOL_S]
+    if not after:
+        return None, False
+    i = after[0]
+    w = words[i]
+    # a word on the one that only continues the previous line (no gap, does not repeat
+    # in the other occurrences) is that line's tail: the section starts with the next word
+    if (w["start"] < start_s + STRADDLE_S and gap_before[i] < 0.1 and i > 0
+            and words[i - 1]["start"] < start_s - 0.3
+            and not (others and _matched_elsewhere(w, start_s, others, words, 0.25 * bar_s))
+            and len(after) > 1):
+        return words[after[1]]["start"], False
+    return w["start"], False
+
+
+def _section(label: str, index: int, s: int, e: int, bars, fw, pickup, conf) -> dict:
+    return {"label": label, "index": index, "start_bar": int(s), "end_bar": int(e),
+            "start_s": float(bars[s]), "first_word_s": None if fw is None else float(fw),
+            "pickup": bool(pickup), "confidence": conf}
+
+
+def pick_mix_chorus(verse1: dict | None, choruses: list[dict]) -> dict | None:
+    """The chorus that follows verse 1; without a verse before chorus 1, the next chorus."""
+    if not choruses:
+        return None
+    first = choruses[0]
+    if verse1 is not None and verse1["start_bar"] < first["start_bar"]:
+        after = [c for c in choruses if c["start_bar"] > verse1["start_bar"]]
+        return after[0] if after else choruses[-1]
+    later = [c for c in choruses if c["start_bar"] > first["start_bar"]]
+    return later[0] if later else first
+
+
+def derive_structure(analysis: dict, words: list[dict]) -> dict:
+    """structure.json-shaped record from ``analysis.json`` (+ ASR words)."""
+    bars = np.asarray(analysis["grid"]["bars"], float)
+    nb = len(bars)
+    bar_s = float(np.median(np.diff(bars))) if nb > 1 else 2.0
+    occ = sorted(analysis.get("chorus", {}).get("occurrences", []), key=lambda o: o["start_bar"])
+    starts = [float(bars[o["start_bar"]]) for o in occ]
+    warnings = []
+    choruses = []
+    for i, o in enumerate(occ):
+        s, e = int(o["start_bar"]), int(min(o["end_bar"], nb - 1))
+        if e <= s:
+            continue
+        fw, pu = first_word(words, bars[s], bar_s, [t for j, t in enumerate(starts) if j != i])
+        choruses.append(_section("chorus", len(choruses) + 1, s, e, bars, fw, pu, None))
+    cue = analysis.get("first_vocal_bar")
+    entry = analysis.get("vocal_entry") or {}
+    verse1 = None
+    first_ch = choruses[0]["start_bar"] if choruses else None
+    if cue is not None and (first_ch is None or first_ch - cue >= 4):
+        nxt = [c["start_bar"] for c in choruses if c["start_bar"] > cue]
+        end = nxt[0] if nxt else nb - 1
+        fw, pu = first_word(words, bars[cue], bar_s)
+        on = entry.get("onset_s")
+        if entry.get("pickup") and on is not None and on < bars[cue]:
+            fw, pu = (on if fw is None else min(fw, on)), True
+        if fw is None:
+            fw = on
+        verse1 = _section("verse", 1, cue, end, bars, fw, pu, None)
+    elif cue is not None and first_ch is not None and cue < first_ch:
+        warnings.append(f"first vocal bar {cue} only {first_ch - cue} bar(s) before chorus 1: "
+                        "treated as the song starting with its chorus")
+    if not choruses:
+        warnings.append("no chorus occurrences in analysis.json")
+    sections = sorted([s for s in [verse1, *choruses] if s], key=lambda s: s["start_bar"])
+    return {"version": 1,
+            "source": "analysis.json (derived: chorus.occurrences, first_vocal_bar, vocal_entry, ASR words)",
+            "sections": sections, "verse1": verse1, "choruses": choruses,
+            "mix_chorus": pick_mix_chorus(verse1, choruses), "warnings": warnings}
+
+
+def normalize_structure(st: dict, analysis: dict, words: list[dict]) -> dict:
+    """Validate a structure.json record and fill missing derived fields."""
+    bars = np.asarray(analysis["grid"]["bars"], float)
+    nb = len(bars)
+    bar_s = float(np.median(np.diff(bars))) if nb > 1 else 2.0
+    warnings = list(st.get("warnings") or [])
+
+    def ok(s):
+        if not s:
+            return None
+        try:
+            a, b = int(s["start_bar"]), int(s["end_bar"])
+        except (KeyError, TypeError, ValueError):
+            warnings.append(f"section without bars dropped: {s}")
+            return None
+        if not 0 <= a < b or a >= nb - 1:
+            warnings.append(f"section {s.get('label')} {a}-{b} outside the grid dropped")
+            return None
+        s = dict(s, start_bar=a, end_bar=min(b, nb - 1))
+        s.setdefault("start_s", float(bars[a]))
+        return s
+
+    sections = [x for x in (ok(s) for s in st.get("sections") or []) if x]
+    choruses = [x for x in (ok(s) for s in st.get("choruses") or []) if x] or \
+        [s for s in sections if s.get("label") == "chorus"]
+    choruses.sort(key=lambda s: s["start_bar"])
+    verse1 = ok(st.get("verse1")) if "verse1" in st else \
+        next((s for s in sections if s.get("label") == "verse"), None)
+    starts = [float(bars[c["start_bar"]]) for c in choruses]
+    for i, c in enumerate(choruses):
+        if c.get("first_word_s") is None:
+            fw, pu = first_word(words, bars[c["start_bar"]], bar_s,
+                                [t for j, t in enumerate(starts) if j != i])
+            c["first_word_s"], c["pickup"] = fw, pu
+    if verse1 is not None and verse1.get("first_word_s") is None:
+        verse1["first_word_s"], verse1["pickup"] = first_word(words, bars[verse1["start_bar"]], bar_s)
+    mixc = ok(st.get("mix_chorus"))
+    if mixc is None:
+        mixc = pick_mix_chorus(verse1, choruses)
+    return {**st, "sections": sections, "verse1": verse1, "choruses": choruses,
+            "mix_chorus": mixc, "warnings": warnings}
+
+
+def load_structure(work_dir: str | Path, analysis: dict, words: list[dict] | None = None,
+                   mode: str = "auto") -> dict:
+    """``work_dir/structure.json`` when present (``mode='auto'``; required with
+    ``'structure'``), else (or with ``'analysis'``) derived from analysis.json."""
+    if mode not in ("auto", "structure", "analysis"):
+        raise ValueError(f"unknown sections mode {mode!r}")
+    words = load_words(work_dir, analysis) if words is None else words
+    p = Path(work_dir) / "structure.json"
+    if mode == "structure" and not p.exists():
+        raise FileNotFoundError(f"{p} missing (--sections structure)")
+    if p.exists() and mode != "analysis":
+        st = normalize_structure(json.loads(p.read_text()), analysis, words)
+        st["_loaded_from"] = str(p)
+        return st
+    return derive_structure(analysis, words)
+
+
+# --------------------------------------------------------------------------- #
+# plan
+# --------------------------------------------------------------------------- #
+
+@dataclass
+class Segment:
+    kind: str                       # intro | chorus_copy | body
+    src_start_bar: int | None       # source bars [start, end); None for the generated intro
+    src_end_bar: int | None         # body: end of the mix chorus (audio plays on as release)
+    out_start_bar: int
+    out_end_bar: int
+    label: str = ""
+    pickup_s: float = 0.0           # vocal lead-in carried before the first downbeat
+    first_word_s: float | None = None
+    tail_mute_until_s: float | None = None   # previous line's word muted after the one
+
+
+@dataclass
+class EditPlan:
+    segments: list[Segment]
+    paste: bool
+    cue_bar: int                    # source bar the intro hands over to
+    mix_chorus: dict                # {"start_bar", "end_bar"} (source)
+    copy_of: dict | None            # source chorus that was copied
+    exit_out_bar: int               # output bar where the mix-out window ends
+    window_out_bars: tuple[int, int]
+    tempo_hold_out_bar: int         # output bar of the mix chorus start
+    warnings: list[str] = field(default_factory=list)
+    structure_source: str = ""
+
+    def to_json(self) -> dict:
+        d = asdict(self)
+        d["window_out_bars"] = list(self.window_out_bars)
+        return d
+
+
+def choose_copy(choruses: list[dict], mixc: dict) -> dict:
+    """Clean chorus to paste: same length as the mix chorus (the edit keeps its
+    phrase lengths), then highest confidence, then the mix chorus itself, then the
+    earliest."""
+    L = mixc["end_bar"] - mixc["start_bar"]
+
+    def key(c):
+        conf = c.get("confidence")
+        return ((c["end_bar"] - c["start_bar"]) == L,
+                round(float(conf), 1) if conf is not None else 0.0,
+                c["start_bar"] == mixc["start_bar"], -c["start_bar"])
+    return max(choruses, key=key)
+
+
+def full_choruses(choruses: list[dict]) -> list[dict]:
+    """Choruses of at least ``MIN_CHORUS_BARS`` (shorter hook snippets, e.g. a 4-bar
+    vocal tag in the intro, neither count as 'the song starts with its chorus' nor
+    get pasted); all of them when none is that long."""
+    full = [c for c in choruses if c["end_bar"] - c["start_bar"] >= MIN_CHORUS_BARS]
+    return full or list(choruses)
+
+
+def snap_to_words(words: list[dict], t: float | None, tol: float = 0.35) -> float | None:
+    """Section first-word time snapped to this edition's nearest ASR word start
+    (structure.json may come from another aligner); unchanged when none is near."""
+    if t is None or not words:
+        return t
+    w = min(words, key=lambda w: abs(w["start"] - t))
+    return float(w["start"]) if abs(w["start"] - t) <= tol else float(t)
+
+
+def _lead_in(fw: float | None, start_s: float) -> float:
+    if fw is None or fw >= start_s - DOWNBEAT_TOL_S:
+        return 0.0
+    return float(start_s - fw + PICKUP_PREROLL_S)
+
+
+def _tail_until(words: list[dict], start_s: float, fw: float | None, bar_s: float) -> float | None:
+    """End of a previous-line word still sounding after the downbeat (None if none)."""
+    if fw is None or fw < start_s - DOWNBEAT_TOL_S:
+        return None
+    tails = [w for w in words if start_s - 2 * bar_s <= w["start"] < fw - DOWNBEAT_TOL_S
+             and w["end"] > start_s + 0.05]
+    return min(max(w["end"] for w in tails), fw) if tails else None
+
+
+def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
+              words: list[dict] | None = None) -> EditPlan:
+    """Ordered blocks with source bar ranges and the mix-out window in output bars."""
+    words = words or []
+    bars = grid.bars
+    nb = len(bars)
+    bar_s = float(grid.bar_period)
+    all_ch = sorted(structure.get("choruses") or [], key=lambda c: c["start_bar"])
+    if not all_ch:
+        raise ValueError("DJ edit needs at least one chorus (structure has none)")
+    choruses = full_choruses(all_ch)
+    warnings = list(structure.get("warnings") or [])
+    if len(choruses) < len(all_ch):
+        warnings.append("ignored short chorus snippets: " + ", ".join(
+            f"{c['start_bar']}-{c['end_bar']}" for c in all_ch if c not in choruses))
+    verse1 = structure.get("verse1")
+    mixc = structure.get("mix_chorus")
+    if mixc is None or not any(c["start_bar"] == mixc["start_bar"] for c in choruses):
+        mixc = pick_mix_chorus(verse1, choruses)
+    paste = verse1 is not None and verse1["start_bar"] < choruses[0]["start_bar"]
+    if paste and mixc["start_bar"] < verse1["start_bar"]:
+        warnings.append("mix chorus before verse 1 in structure: using the chorus after verse 1")
+        mixc = pick_mix_chorus(verse1, choruses)
+    if not paste:
+        first = choruses[0]
+        if mixc["start_bar"] <= first["start_bar"]:
+            later = [c for c in choruses if c["start_bar"] > first["start_bar"]]
+            if later:
+                mixc = later[0]
+            else:
+                warnings.append("song starts with its only chorus: the mix goes out in chorus 1")
+                mixc = first
+    mix_end = int(min(mixc["end_bar"], nb - 1))
+    if mix_end < mixc["end_bar"]:
+        warnings.append(f"mix chorus end bar {mixc['end_bar']} beyond the grid; clamped to {mix_end}")
+    blocks = []   # (kind, label, section, start_bar, end_bar)
+    copy = None
+    if paste:
+        copy = choose_copy(choruses, mixc)
+        blocks.append(("chorus_copy", f"chorus {copy.get('index', '?')} (copy)", copy,
+                       copy["start_bar"], copy["end_bar"]))
+        blocks.append(("body", "verse 1 -> mix chorus", verse1, verse1["start_bar"], mix_end))
+    else:
+        first = choruses[0]
+        blocks.append(("body", "chorus 1 -> mix chorus", first, first["start_bar"], mix_end))
+    segs = [Segment("intro", None, None, 0, INTRO_BARS, label="8-bar intro (own stems)")]
+    out = INTRO_BARS
+    for kind, label, sec, s, e in blocks:
+        start_s = float(bars[s])
+        fw = snap_to_words(words, sec.get("first_word_s"))
+        lead = _lead_in(fw, start_s)
+        if lead > bar_s:
+            # never chop the first word: a lead-in longer than a bar moves the cut back a bar
+            warnings.append(f"{label}: first word {lead:.2f} s before bar {s}; cut moved to bar {s - 1}")
+            s -= 1
+            start_s = float(bars[s])
+            lead = min(_lead_in(fw, start_s), bar_s)
+        tail = _tail_until(words, start_s, fw, bar_s)
+        seg = Segment(kind, int(s), int(e), out, out + (e - s), label=label, pickup_s=round(lead, 4),
+                      first_word_s=fw, tail_mute_until_s=tail)
+        segs.append(seg)
+        out += e - s
+    body = segs[-1]
+    exit_out = body.out_end_bar
+    hold = body.out_start_bar + (mixc["start_bar"] - body.src_start_bar)
+    if mix_end - mixc["start_bar"] < MIX_WINDOW_BARS:
+        warnings.append(f"mix chorus is {mix_end - mixc['start_bar']} bars: the 8-bar mix-out window "
+                        "starts before it")
+    return EditPlan(segments=segs, paste=paste, cue_bar=int(segs[1].src_start_bar),
+                    mix_chorus={"start_bar": int(mixc["start_bar"]), "end_bar": mix_end,
+                                "index": mixc.get("index")},
+                    copy_of=({"start_bar": int(copy["start_bar"]), "end_bar": int(copy["end_bar"]),
+                              "index": copy.get("index")} if copy else None),
+                    exit_out_bar=int(exit_out),
+                    window_out_bars=(int(exit_out - MIX_WINDOW_BARS), int(exit_out)),
+                    tempo_hold_out_bar=int(hold), warnings=warnings,
+                    structure_source=str(structure.get("_loaded_from") or structure.get("source") or ""))
+
+
+# --------------------------------------------------------------------------- #
+# render
+# --------------------------------------------------------------------------- #
+
+def _rms_db_frames(x: np.ndarray, win: int) -> np.ndarray:
+    m = x.mean(axis=1).astype(np.float64) if x.ndim == 2 else x.astype(np.float64)
+    n = len(m) // win
+    if n == 0:
+        return np.full(1, -120.0)
+    return 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
+
+
+def _vocal_floor_db(voc: np.ndarray) -> float:
+    db = _rms_db_frames(voc, 882)
+    return max(float(np.percentile(db, 95)) - 20.0, VOCAL_FLOOR_MIN_DB)
+
+
+def _quietest(voc: np.ndarray, lo: int, hi: int, rate: int) -> int:
+    """Frame of the quietest 10 ms vocal window in [lo, hi) (a gap between words)."""
+    lo, hi = max(0, lo), min(len(voc), hi)
+    win = int(0.01 * rate)
+    if hi - lo < 2 * win:
+        return hi
+    db = _rms_db_frames(voc[lo:hi], win)
+    return lo + int(np.argmin(db)) * win
+
+
+def _vocal_gain(out_m: np.ndarray, out_v: np.ndarray, a: int, g: np.ndarray) -> None:
+    """Scale the vocal component of out[a:a+len(g)] by g (instruments untouched)."""
+    b = min(len(out_m), a + len(g))
+    a0 = max(0, a)
+    g = g[a0 - a:b - a].astype(np.float32)[:, None]
+    out_m[a0:b] -= out_v[a0:b] * (1 - g)
+    out_v[a0:b] *= g
+
+
+def _fills_module():
+    try:
+        from . import fills
+        return fills
+    except ImportError:
+        return None
+
+
+def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: int, rate: int,
+                    bpm: float, seed: int, *, context: str = "chorus_to_verse",
+                    energy: float = 0.5, fallback: bool = True) -> dict:
+    """Fill ending exactly at frame ``end`` (in place): ``fills.choose_fill`` /
+    ``make_fill`` / ``place_fill`` when fills.py is present, else (``fallback``) a
+    half-bar ``fx.sweep_for('intro_end')`` cue."""
+    from .fx import sweep_for
+
+    ref = np.array(out_m[max(0, end - bar_len):end])
+    info = {"end_frame": int(end), "context": context}
+    fills = _fills_module()
+    if fills is not None:
+        try:
+            ch = fills.choose_fill(context, bpm, energy, seed)
+            f = fills.make_fill(ch.kind, 60.0 / bpm, rate, length_beats=ch.length_beats,
+                                music_ref=ref, seed=seed, style=ch.style, energy=energy)
+            placed = fills.place_fill(out_m, f, end, ch.level_db, None, rate=rate)
+            info.update(source="fills", kind=ch.kind, length_beats=ch.length_beats,
+                        level_db=ch.level_db, style=ch.style,
+                        **{k: placed[k] for k in ("start_frame", "gain_db") if isinstance(placed, dict) and k in placed})
+            return info
+        except Exception as exc:          # keep rendering; record why the bank was not used
+            info["fills_error"] = f"{type(exc).__name__}: {exc}"
+    if not fallback:
+        info["source"] = None
+        return info
+    for k in range(8):
+        pcm, preset = sweep_for("intro_end", bar_len, rate, ref, seed=seed + 101 * k, half_bar=True,
+                                beats_per_bar=beats_per_bar)
+        if preset.anchor == "end":
+            break
+    n = min(len(pcm), end)
+    out_m[end - n:end] += pcm[len(pcm) - n:]
+    info.update(source="fx.sweep_for", kind=preset.name, frames=int(n))
+    return info
+
+
+def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
+                words: list[dict] | None = None, seed: int = 0, fills: bool = True
+                ) -> tuple[dict, dict]:
+    """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
+    ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
+    plus ``edit`` (plan with output seconds) and ``joins``."""
+    from .intro import prepare_track
+
+    words = words or []
+    bars = grid.bars
+    voc = stems["vocals"]
+    bar_len = int(round(grid.bar_period * rate))
+    beat = bar_len // grid.beats_per_bar
+    segs = [s for s in ep.segments if s.kind != "intro"]
+    floor = _vocal_floor_db(voc)
+
+    def _pickup(k: int) -> tuple[int, bool]:
+        """Pickup frames for block k (0 when the vocal stem is silent there)."""
+        s = segs[k]
+        a = _f(bars, s.src_start_bar, rate)
+        P = int(min(round(s.pickup_s * rate), bar_len, a))
+        if P and float(_rms_db_frames(voc[a - P:a], int(0.02 * rate)).max()) <= floor:
+            return 0, True
+        return P, False
+
+    s0 = segs[0]
+    p0, p0_silent = _pickup(0)
+    pcm0, tl = prepare_track(mix, stems, grid, s0.src_start_bar, rate,
+                             donor_phase_bar=s0.src_start_bar, pickup_frames=p0)
+    plen = tl["prefix_frames"]
+    spans = []
+    for k, s in enumerate(segs):
+        a = _f(bars, s.src_start_bar, rate)
+        b = len(mix) if k == len(segs) - 1 else _f(bars, s.src_end_bar, rate)
+        spans.append((a, b))
+    total = plen + sum(b - a for a, b in spans)
+    out_m = np.zeros((total, 2), np.float32)
+    out_v = np.zeros((total, 2), np.float32)
+    out_m[:plen] = pcm0["mix"][:plen]
+    out_v[:plen] = pcm0["vocals"][:plen]
+    del pcm0
+    offs, o = [], plen
+    for a, b in spans:
+        out_m[o:o + b - a] = mix[a:b]
+        out_v[o:o + b - a] = voc[a:b]
+        offs.append(o)
+        o += b - a
+    fin = int(FADE_IN_S * rate)
+    r = np.linspace(0, 1, fin, dtype=np.float32)[:, None]
+    out_m[offs[0]:offs[0] + fin] *= r
+    out_v[offs[0]:offs[0] + fin] *= r
+    joins = [{"kind": f"intro->{s0.kind}", "out_frame": int(offs[0]), "src_bar": int(s0.src_start_bar),
+              "src_frame": int(spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
+              **({"pickup_dropped_silent": True} if p0_silent else {}),
+              "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}}]
+    if fills:
+        # the intro already ends in its own drum roll/lift; add the fill bank's
+        # intro_end fill on top when fills.py is present (no fx fallback here)
+        f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
+                             seed, context="intro_end", energy=0.6, fallback=False)
+        if f0.get("source"):
+            joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
+        elif f0.get("fills_error"):
+            joins[0]["fill"]["fills_error"] = f0["fills_error"]
+    # previous-line word tails at block starts: mute the vocal up to the gap before
+    # the block's own first word
+    mute_notes: dict[int, dict] = {}
+    for k, s in enumerate(segs):
+        if s.tail_mute_until_s is None:
+            continue
+        a = spans[k][0]
+        t_end = int(round(s.tail_mute_until_s * rate))
+        fw = int(round((s.first_word_s if s.first_word_s is not None else s.tail_mute_until_s) * rate))
+        cut = _quietest(voc, min(t_end, fw) - int(0.15 * rate), fw + int(0.05 * rate), rate)
+        cut = max(a + 1, min(cut, fw))
+        L = cut - a
+        nf = min(int(MUTE_FADE_S * rate), L)
+        # vocal silent from the block's one, back to full exactly at `cut`
+        g = np.concatenate((np.zeros(L - nf, np.float32), np.linspace(0, 1, nf, dtype=np.float32)))
+        _vocal_gain(out_m, out_v, offs[k], g)
+        mute_notes[k] = {"muted_tail_s": round(L / rate, 3)}
+    joins[0].update(mute_notes.get(0, {}))
+    n = int(XFADE_S * rate)
+    th = (np.arange(n) + 0.5) / n * (np.pi / 2)
+    fo = np.cos(th).astype(np.float32)[:, None]
+    fi = np.sin(th).astype(np.float32)[:, None]
+    for k in range(1, len(segs)):
+        J = offs[k]
+        a = spans[k][0]
+        prev_end = spans[k - 1][1]
+        P, silent = _pickup(k)
+        info = {"kind": f"{segs[k - 1].kind}->{segs[k].kind}", "out_frame": int(J),
+                "src_bar": int(segs[k].src_start_bar), "src_frame": int(a),
+                "prev_src_end_bar": int(segs[k - 1].src_end_bar), "pickup_frames": P,
+                **({"pickup_dropped_silent": True} if silent else {})}
+        info.update(mute_notes.get(k, {}))
+        # outgoing word tail carried across the join (only without an incoming pickup)
+        T = 0
+        if not P:
+            act = _rms_db_frames(voc[prev_end - int(0.05 * rate):prev_end], int(0.05 * rate))
+            if float(act.max()) > floor:
+                T = int(VOCAL_TAIL_BEATS * beat)
+                nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
+                if nxt:
+                    T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
+                T = T if T > n else 0
+        if P:
+            d = int(DUCK_S * rate)
+            g = np.concatenate((np.linspace(1, 0, d, dtype=np.float32), np.zeros(P, np.float32)))
+            _vocal_gain(out_m, out_v, J - P - d, g)
+        # equal-power crossfade ending on the downbeat; the outgoing vocal keeps
+        # sounding when its tail is carried, the incoming pre-roll is instrumental
+        # when its pickup vocal is overlaid separately
+        old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
+        pre_v = np.zeros_like(old_v) if P else voc[a - n:a]
+        pre_m = mix[a - n:a] - (voc[a - n:a] if P else 0)
+        if T:
+            out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
+            out_v[J - n:J] = old_v + pre_v * fi
+        else:
+            out_m[J - n:J] = old_m * fo + pre_m * fi
+            out_v[J - n:J] = old_v * fo + pre_v * fi
+        if P:
+            pk = voc[a - P:a].astype(np.float32, copy=True)
+            h = min(128, P)
+            pk[:h] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, h)))[:, None].astype(np.float32)
+            out_m[J - P:J] += pk
+            out_v[J - P:J] += pk
+        if T:
+            tail = voc[prev_end:prev_end + T].astype(np.float32, copy=True)
+            tail *= np.cos(np.linspace(0, np.pi / 2, len(tail))).astype(np.float32)[:, None]
+            out_m[J:J + len(tail)] += tail
+            out_v[J:J + len(tail)] += tail
+        info["vocal_tail_frames"] = int(T)
+        if fills:
+            info["fill"] = place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
+                                           seed + 17 * k)
+        joins.append(info)
+    # prepared timeline
+    intro_bars = list(tl["bar_frames"][:INTRO_BARS])
+    bf = list(intro_bars)
+    for k, s in enumerate(segs):
+        a, b = spans[k]
+        last = len(bars) - 1 if k == len(segs) - 1 else s.src_end_bar - 1
+        for j in range(s.src_start_bar, last + 1):
+            fr = offs[k] + _f(bars, j, rate) - a
+            if fr - offs[k] < b - a:
+                bf.append(fr)
+    # output seconds for the report
+    ej = ep.to_json()
+    for sj in ej["segments"]:
+        i0, i1 = sj["out_start_bar"], sj["out_end_bar"]
+        sj["out_start_s"] = round(bf[i0] / rate, 3) if i0 < len(bf) else None
+        sj["out_end_s"] = round(bf[i1] / rate, 3) if i1 < len(bf) else round(total / rate, 3)
+        if sj["src_start_bar"] is not None:
+            sj["src_start_s"] = round(float(bars[sj["src_start_bar"]]), 3)
+            sj["src_end_s"] = round(float(bars[min(sj["src_end_bar"], len(bars) - 1)]), 3)
+    for jn in joins:
+        jn["out_s"] = round(jn["out_frame"] / rate, 4)
+        # source-grid rounding of the cut (the join itself is an exact frame)
+        jn["src_grid_err_ms"] = round((jn["src_frame"] / rate - float(bars[jn["src_bar"]])) * 1000, 4)
+    tl = dict(tl)
+    tl.update(bar_frames=bf, cue_bar_source=int(s0.src_start_bar), edit=_py(ej), joins=_py(joins),
+              segment_out_frames=[int(x) for x in offs], segment_src_frames=[list(map(int, s)) for s in spans])
+    return {"mix": out_m, "vocals": out_v}, tl
+
+
+def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int,
+                vocals: np.ndarray | None = None) -> list[dict]:
+    """First sung word after every join, in output time and beats from the join's one.
+
+    ASR word start (``offset_beats``) and, with the source ``vocals`` stem, the
+    first vocal onset of the block's own singing (``onset_beats``: 20 ms RMS above
+    the song's p95 - 20 dB, from the carried pickup or the end of a muted tail).
+    ``beat1`` = that onset (else the ASR word) is a carried pickup or lies within
+    beat 1 of the block (offset < 1 beat); advisory, ASR/energy estimates."""
+    bars = grid.bars
+    beat_s = 60.0 / grid.bpm
+    segs = [s for s in ep.segments if s.kind != "intro"]
+    floor = _vocal_floor_db(vocals) if vocals is not None else None
+    res = []
+    for k, s in enumerate(segs):
+        S = float(bars[s.src_start_bar])
+        J = tl["segment_out_frames"][k] / rate
+        jn = tl["joins"][k] if k < len(tl.get("joins", [])) else {}
+        onset = None
+        if vocals is not None:
+            P = jn.get("pickup_frames", 0) / rate
+            a = S - P if P else S + jn.get("muted_tail_s", 0.0)
+            seg = vocals[int(a * rate):int((S + 2 * grid.bar_period) * rate)]
+            win = int(0.02 * rate)
+            db = _rms_db_frames(seg, win)
+            hit = np.nonzero(db > floor)[0]
+            onset = (a + hit[0] * win / rate) if len(hit) else None
+        lo = S - (s.pickup_s if s.pickup_s else 0.0) - 0.05
+        cand = [w for w in words if w["start"] >= lo and w["start"] < S + 2 * grid.bar_period]
+        if s.tail_mute_until_s is not None:
+            cand = [w for w in cand if w["start"] >= (s.first_word_s or S) - DOWNBEAT_TOL_S]
+        r = {"block": s.label, "join_out_s": round(J, 3), "first_word": None}
+        if onset is not None:
+            r.update(onset_out_s=round(J + onset - S, 3), onset_beats=round((onset - S) / beat_s, 2))
+        if cand:
+            w = cand[0]
+            r.update(first_word=w["word"], word_out_s=round(J + w["start"] - S, 3),
+                     offset_beats=round((w["start"] - S) / beat_s, 2))
+        ref = r.get("onset_beats", r.get("offset_beats"))
+        r["pickup_carried"] = bool(jn.get("pickup_frames"))
+        r["beat1"] = None if ref is None else bool(-grid.beats_per_bar <= ref < 1.0)
+        res.append(r)
+    return res
+
+
+def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Grid,
+                    work_dir: str | Path, *, last: bool, rate: int, outro: bool = True,
+                    sections: str = "auto"):
+    """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``)."""
+    from .mix import Deck, add_outro
+
+    words = load_words(work_dir, rec)
+    st = load_structure(work_dir, rec, words, mode=sections)
+    ep = plan_edit(st, rec, grid, words=words)
+    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name))
+    bars = list(tl["bar_frames"])
+    bar_len = int(round(grid.bar_period * rate))
+    if bars[-1] + bar_len <= len(pcm["mix"]):
+        bars.append(bars[-1] + bar_len)
+    if last and bars[-1] < len(pcm["mix"]):
+        bars.append(len(pcm["mix"]))
+    s0 = ep.segments[1]
+    checks = word_checks(ep, tl, words, grid, rate, vocals=stems["vocals"])
+    first_w = checks[0].get("word_out_s") if checks else None
+    entry = None
+    if s0.first_word_s is not None:
+        entry = {"onset_s": float(s0.first_word_s), "pickup": bool(s0.pickup_s > 0),
+                 "cue_bar": int(s0.src_start_bar), "source": "djedit first word"}
+    deck = Deck(name=name, mix=pcm["mix"], vocals=pcm["vocals"], bar_frames=bars,
+                bpm=float(grid.bpm), beats_per_bar=grid.beats_per_bar,
+                info={"pickup_frames": tl["pickup_frames"], "cue_bar": int(s0.src_start_bar),
+                      "vocal_entry": entry, "donor_bar": tl["donor"]["bar"],
+                      "donor_metrics": tl["donor"]["metrics"],
+                      "choruses": [{"start_bar": c["start_bar"], "end_bar": c["end_bar"]}
+                                   for c in st["choruses"]],
+                      "first_vocal_s": float(grid.bars[s0.src_start_bar]),
+                      "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit"})
+    deck.info["djedit"] = {"plan": tl["edit"], "joins": tl["joins"], "first_words": checks,
+                           "structure_source": ep.structure_source, "warnings": list(ep.warnings),
+                           "first_word_out_s": first_w}
+    exit_info = {"after_chorus": ep.mix_chorus.get("index"), "source_bar": ep.mix_chorus["end_bar"],
+                 "source_s": float(grid.bars[ep.mix_chorus["end_bar"]]), "style": "djedit",
+                 "prepared_bar": ep.exit_out_bar, "window_out_bars": list(ep.window_out_bars),
+                 "policy": "mix chorus end exact"}
+    if not last:
+        deck.exit_bar = ep.exit_out_bar
+        deck.info["exit"] = exit_info
+    elif outro:
+        # last song: 8-bar outro from the intro bed right after the edit's mix chorus.
+        # add_outro maps a source bar via the timeline's cue (8 + bar - cue); passing
+        # cue_bar_source = 8 makes the "source bar" the prepared bar itself.
+        try:
+            add_outro(deck, {**tl, "cue_bar_source": INTRO_BARS}, ep.exit_out_bar, rate)
+            deck.info["exit"] = {**exit_info, "outro": True}
+        except (ValueError, IndexError) as exc:
+            deck.info["djedit"]["warnings"].append(f"no outro ({exc}); plays to the end")
+    return deck, tl

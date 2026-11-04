@@ -20,6 +20,8 @@ from .sections import sustain_exit
 
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
+SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
+STYLES = ("djedit", "chorus", "outro")
 
 
 def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
@@ -108,10 +110,21 @@ def beat_check(deck: Deck, rate: int) -> dict:
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
                style: str = "chorus") -> tuple[Deck, dict]:
+    # default stays "chorus" for library callers (web full-songs preset relies on
+    # last=True/outro=False = intro + whole song); the CLI defaults to "djedit"
     rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
+    if style == "djedit":
+        # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
+        from .djedit import build_edit_deck
+        deck, tl = build_edit_deck(path.stem, rec, mix, stems, grid, work, last=last, rate=rate,
+                                   outro=outro, sections=SECTIONS)
+        deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
+        if save_prepared is not None:
+            save_wav(save_prepared, deck.mix, rate)
+        return deck, rec
     cue = rec["first_vocal_bar"]
     pcm, tl = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue)
     bars = list(tl["bar_frames"])
@@ -168,7 +181,55 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     return deck, rec
 
 
-def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
+def djedit_summary(d: Deck) -> dict:
+    """Segment plan (bars + seconds), joins and first-word checks of a DJ edit deck."""
+    e = d.info.get("djedit")
+    if not e:
+        return {}
+    pl = e["plan"]
+    segs = [{k: s.get(k) for k in ("kind", "label", "src_start_bar", "src_end_bar", "src_start_s",
+                                     "src_end_s", "out_start_bar", "out_end_bar", "out_start_s",
+                                     "out_end_s", "pickup_s", "first_word_s", "tail_mute_until_s")}
+            for s in pl["segments"]]
+    joins = [{"kind": j["kind"], "out_s": j["out_s"], "src_bar": j["src_bar"],
+              "src_grid_err_ms": j["src_grid_err_ms"], "pickup_s": round(j["pickup_frames"] / SAMPLE_RATE, 3),
+              "fill": (j.get("fill") or {}).get("kind") or (j.get("fill") or {}).get("source"),
+              **({"muted_tail_s": j["muted_tail_s"]} if "muted_tail_s" in j else {}),
+              **({"vocal_tail_s": round(j["vocal_tail_frames"] / SAMPLE_RATE, 3)}
+                 if j.get("vocal_tail_frames") else {})}
+             for j in e["joins"]]
+    bf = d.bar_frames
+    win = pl["window_out_bars"]
+    return {"paste": pl["paste"], "segments": segs, "mix_chorus": pl["mix_chorus"],
+            "copy_of": pl["copy_of"], "exit_out_bar": pl["exit_out_bar"], "window_out_bars": win,
+            "window_out_s": [round(bf[win[0]] / SAMPLE_RATE, 3), round(bf[win[1]] / SAMPLE_RATE, 3)]
+            if win[1] < len(bf) else None,
+            "joins": joins, "first_words": e["first_words"], "structure_source": e["structure_source"],
+            "warnings": e["warnings"]}
+
+
+def _plan_line(r: dict) -> str:
+    e = r.get("djedit") or {}
+    parts = []
+    for s in e.get("segments", []):
+        if s["kind"] == "intro":
+            parts.append(f"intro out {s['out_start_bar']}-{s['out_end_bar']} ({s['out_start_s']}-{s['out_end_s']} s)")
+        else:
+            pk = f", pickup {s['pickup_s']:.2f} s" if s.get("pickup_s") else ""
+            parts.append(f"{s['kind']} src bars {s['src_start_bar']}-{s['src_end_bar']} "
+                         f"({s['src_start_s']:.2f}-{s['src_end_s']:.2f} s) -> out {s['out_start_bar']}-"
+                         f"{s['out_end_bar']} ({s['out_start_s']}-{s['out_end_s']} s){pk}")
+    w = e.get("window_out_bars")
+    parts.append(f"mix-out window out bars {w[0]}-{w[1]} ({e.get('window_out_s')} s)" if w else "")
+    fw = "; ".join(f"{c['block']}: '{c.get('first_word')}' {c.get('offset_beats')} beats"
+                   for c in e.get("first_words", []))
+    return (f"* **{r['song']}** ({'paste' if e.get('paste') else 'no paste'}; sections: "
+            f"{e.get('structure_source')})\n  * " + "\n  * ".join(p for p in parts if p)
+            + (f"\n  * first words: {fw}" if fw else "")
+            + (f"\n  * warnings: {'; '.join(e['warnings'])}" if e.get("warnings") else ""))
+
+
+def prepare_all(songs: list[Path], work: Path, out: Path, style: str = "djedit") -> list[dict]:
     from .audio_io import encode_mp3, true_peak_dbtp
 
     out.mkdir(parents=True, exist_ok=True)
@@ -176,7 +237,7 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
     for s in songs:
         row = {"song": s.name}
         try:
-            d, rec = build_deck(s, work / s.stem, last=True)
+            d, rec = build_deck(s, work / s.stem, last=True, style=style)
             wav = out / f"{s.stem}_edit.wav"
             # one uniform gain to -3 dBTP per edit (no compression/limiting)
             save_wav(wav, d.mix, SAMPLE_RATE)
@@ -189,9 +250,11 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
                        choruses=[(o["start_bar"], o["end_bar"]) for o in d.info["choruses"]],
                        outro_after_chorus=d.info.get("exit", {}).get("after_chorus"),
                        outro_fallback=d.info.get("exit", {}).get("fallback"),
-                       master_gain_db=round(g, 2),
+                       master_gain_db=round(g, 2), style=style,
                        **{k: (round(v, 2) if isinstance(v, float) else v)
                           for k, v in d.info["quality"].items()})
+            if style == "djedit":
+                row["djedit"] = djedit_summary(d)
         except Exception as exc:          # every refusal stays in the denominator
             row.update(status="refused", reason=f"{type(exc).__name__}: {exc}")
         rows.append(row)
@@ -199,6 +262,8 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
     for row in rows:
         row["issues"] = edit_issues(row)
         row["warnings"] = edit_warnings(row) if row.get("status") == "ok" else []
+        if row.get("djedit"):
+            row["warnings"] += row["djedit"]["warnings"]
     write_json(out / "prepare_report.json", rows)
     lines = ["| song | status | BPM | choruses | outro after | beat ok | cue downbeat ms | vocal after intro s |"
              " intro join dB | outro join dB | loop voice dB | issues | warnings |", "|" + "---|" * 13]
@@ -211,6 +276,9 @@ def prepare_all(songs: list[Path], work: Path, out: Path) -> list[dict]:
             bo="yes" if r.get("beat_ok") else "NO", dc=r.get("downbeat_at_cue_ms"), va=r.get("vocal_after_intro_s"),
             ij=r.get("intro_join_db"), oj=r.get("outro_join_db"), vb=r.get("bed_vocal_bleed_db"),
             iss="; ".join(r["issues"]) or "-") + " " + ("; ".join(r["warnings"]) or "-") + " |")
+    plans = [_plan_line(r) for r in rows if r.get("djedit")]
+    if plans:
+        lines += ["", "## DJ edit segment plans", ""] + plans
     (out / "prepare_report.md").write_text("\n".join(lines) + "\n")
     return rows
 
@@ -248,9 +316,19 @@ def edit_warnings(r: dict) -> list[str]:
     return w
 
 
-def played_minutes(rec: dict, ov: int = 8) -> float:
-    """Approximate time a song occupies in a set: intro + cue..end of chorus 2."""
+def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
+                   work_dir: Path | None = None) -> float:
+    """Approximate time a song occupies in a set: intro + cue..end of chorus 2
+    (``style='djedit'`` with ``work_dir``: intro + chorus copy + verse 1..mix chorus)."""
     bars = rec["grid"]["bars"]
+    if style == "djedit" and work_dir is not None:
+        from .djedit import load_structure, load_words, plan_edit
+        try:
+            w = load_words(work_dir, rec)
+            ep = plan_edit(load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec), words=w)
+            return (ep.exit_out_bar - ov) * (bars[1] - bars[0]) / 60.0
+        except (ValueError, KeyError, FileNotFoundError):
+            pass
     occ = rec["chorus"]["occurrences"]
     end = occ[1]["end_bar"] if len(occ) >= 2 else (occ[0]["end_bar"] if occ else len(bars) - 1)
     return (8 + end - rec["first_vocal_bar"] - ov) * (bars[1] - bars[0]) / 60.0
@@ -274,7 +352,7 @@ def run_set(args) -> dict:
         chosen, total = [], 0.0
         for sid in order:
             chosen.append(sid)
-            total += played_minutes(recs[sid])
+            total += played_minutes(recs[sid], style=args.style, work_dir=args.work / sid)
             if total >= args.minutes:
                 break
         order = chosen
@@ -284,7 +362,7 @@ def run_set(args) -> dict:
                                             "requested": {"shape": args.shape, "start": args.start,
                                                           "end": args.end, "minutes": args.minutes}})
     print("order:", " -> ".join(order), flush=True)
-    margs = argparse.Namespace(songs=songs, work=args.work, out=args.out, overlap=8, style="chorus",
+    margs = argparse.Namespace(songs=songs, work=args.work, out=args.out, overlap=8, style=args.style,
                                ceiling=-3.0, mvsep_root=args.mvsep_root)
     return render_songs(margs)
 
@@ -295,10 +373,16 @@ def main(argv=None) -> None:
     a = sub.add_parser("analyze")
     a.add_argument("songs", nargs="+", type=Path)
     a.add_argument("--work", type=Path, required=True)
+    a.add_argument("--v2", action="store_true",
+                   help="also write analysis_v2.json + waveform_v2.json (tempo curve, voted beat 1, "
+                        "phrases, hot cues, QA); analysis.json is left unchanged (djai.lean.upgrade)")
     pr = sub.add_parser("prepare", help="DJ edit per song: 8-bar intro + song + 8-bar outro")
     pr.add_argument("songs", nargs="+", type=Path)
     pr.add_argument("--work", type=Path, required=True)
     pr.add_argument("--out", type=Path, required=True)
+    pr.add_argument("--style", choices=STYLES, default="djedit",
+                    help="djedit (default): 8-bar intro -> chorus copy -> verse 1 .. chorus + outro; "
+                         "chorus/outro: 8-bar intro + song + outro after chorus 3")
     st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
     st.add_argument("songs", nargs="+", type=Path)
     st.add_argument("--work", type=Path, required=True)
@@ -309,32 +393,47 @@ def main(argv=None) -> None:
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
                     help="target total duration; songs are taken in planned order until it is reached")
+    st.add_argument("--style", choices=STYLES, default="djedit",
+                    help="transition/edit style (see `mix --style`)")
     m = sub.add_parser("mix")
     m.add_argument("songs", nargs="+", type=Path)
     m.add_argument("--work", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
-    m.add_argument("--style", choices=("chorus", "outro"), default="chorus",
-                   help="chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
+    m.add_argument("--style", choices=STYLES, default="djedit",
+                   help="djedit (default): every song as a DJ edit (intro -> chorus copy -> verse 1 "
+                        "-> chorus), next intro under the last 8 bars of that chorus; "
+                        "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=-3.0)
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
+    for sp in (pr, m, st):
+        sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
+                        help="djedit section data: WORK/<song>/structure.json when present (auto), "
+                             "required (structure), or derived from analysis.json (analysis)")
     args = ap.parse_args(argv)
-    global MVSEP_ROOT
+    global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = args.mvsep_root
+    SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "analyze":
         for s in args.songs:
             r = analyze(s, args.work / s.stem,
                         mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
             print(s.name, json.dumps(r["chorus"]["occurrences"]))
+            if args.v2:
+                from .upgrade import upgrade_analysis
+                v2 = upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
+                print(s.name, "v2 beat-1 margin", v2["grid_v2"]["phase_vote"]["margin"],
+                      "offset vs v1", v2["bar_offset_vs_v1"].get("beats"),
+                      "qa", [f["code"] for f in v2["qa"]["flags"]])
         return
     if args.cmd == "set":
         run_set(args)
         return
     if args.cmd == "prepare":
-        prepare_all(args.songs, args.work, args.out)
+        prepare_all(args.songs, args.work, args.out, style=args.style)
         return
     render_songs(args)
 
@@ -342,19 +441,13 @@ def main(argv=None) -> None:
 def render_songs(args) -> dict:
     args.out.mkdir(parents=True, exist_ok=True)
     decks, recs = [], []
-    import pyloudnorm
-    meter = pyloudnorm.Meter(SAMPLE_RATE)
     deck_dir = args.out / "decks"
     deck_dir.mkdir(exist_ok=True)
     big = len(args.songs) > 4
-    lufs = []
     for i, s in enumerate(args.songs):
         d, r = build_deck(s, args.work / s.stem, last=i == len(args.songs) - 1,
                           save_prepared=None if big else args.out / f"prepared_{i + 1}_{s.stem}.wav",
                           style=args.style)
-        # loudness of the part actually played (DJAI-057)
-        end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
-        lufs.append(float(meter.integrated_loudness(d.mix[:end])))
         # keep only the played span (+1 bar for the release) and page it from disk
         keep = min(len(d.mix), d.bar_frames[min(len(d.bar_frames) - 1,
                                                 (d.exit_bar or len(d.bar_frames) - 1) + 1)])
@@ -368,36 +461,25 @@ def render_songs(args) -> dict:
         decks.append(d)
         recs.append(r)
         print(f"prepared {i + 1}/{len(args.songs)} {s.stem}", flush=True)
-    # channel trims (DJAI-057): match every song's loudness on the part that is
-    # actually played (its prepared timeline up to its exit), ±6 dB cap
-    target = float(np.median(lufs))
-    trims = [float(np.clip(target - l, -12.0, 12.0)) for l in lufs]
-    # a boost may not push a song's peaks above the other songs' (post-trim) peaks,
-    # otherwise one dynamic recording would force the whole mix quieter
-    peaks = []
+    # DJAI-068: peak matching. Every song is gained so its played part peaks at
+    # -3 dBTP; the master is a -3 dBTP brickwall (mix.render). LUFS is reported only.
+    from .levels import song_peak_trims
+    rows = song_peak_trims(decks, SAMPLE_RATE)
+    from .limiter import limit
+    for i, (d, r) in enumerate(zip(decks, rows)):
+        if r["lift_db"] <= 0:
+            continue
+        # lifted quiet song: peaks held at -3 dBTP (0.3 dB margin for inter-sample)
+        lin = float(10 ** ((-3.3 - d.trim_db) / 20))
+        m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
+        for attr, arr in (("mix", m2), ("vocals", v2)):
+            f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
+            np.save(f, arr)
+            setattr(d, attr, np.load(f, mmap_mode="r"))
+        d.info["peak_limiter"] = linfo
     for d in decks:
-        end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
-        peaks.append(20 * np.log10(float(np.abs(d.mix[:end]).max()) + 1e-9))
-    for i, d in enumerate(decks):
-        # loudest other song's peak after its own (cut-only) trim, +2 dB: overlaps
-        # already sum above single-song peaks, so this costs no master gain
-        others = [p + min(t, 0.0) for j, (p, t) in enumerate(zip(peaks, trims)) if j != i]
-        ceiling = (max(others) if others else peaks[i]) + 2.0
-        if trims[i] > 0 and peaks[i] + trims[i] > ceiling:
-            # DJAI-066: keep the full loudness trim and gently limit this song's
-            # peaks so they land at the ceiling (only the dB that stick out)
-            from .limiter import limit
-            lin = float(10 ** ((ceiling - trims[i]) / 20))
-            m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
-            for attr, arr in (("mix", m2), ("vocals", v2)):
-                f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
-                np.save(f, arr)
-                setattr(d, attr, np.load(f, mmap_mode="r"))
-            d.info["peak_limiter"] = linfo
-        d.trim_db = trims[i]
-        d.info["source_lufs"] = lufs[i]
-        d.info["trim_db"] = d.trim_db
-        d.info["loudness_target_lufs"] = target
+        d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
+    print("peak trims: " + ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows), flush=True)
     p = plan(decks, overlap=args.overlap)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]

@@ -47,3 +47,19 @@ Tests: 57 passing (synthetic).
 
 Note: madmom (DBN, research use — check licence before shipping) was installed
 into the dev venv for diagnostics only.
+
+## Analysis v2 (4 Nov 2026) — wired, not yet switched over
+`djai.lean.upgrade.upgrade_analysis(work_dir)` (or `cli analyze --v2`, or
+`python -m djai.lean.upgrade tracks/NN … --alt-beats diag/upgrade/bt/{dir}.json`)
+writes `analysis_v2.json` + `waveform_v2.json` next to the untouched
+`analysis.json`: v1 schema recomputed on the v2 grid, plus `grid_v2` (tempo
+curve, bar confidence, phase vote with per-16-bar sections), `bar_offset_vs_v1`
+and `bar_map_v1_to_v2`, `phrases`, `hot_cues`, `key`, `waveform`, `qa`.
+Beat 1 = weighted vote (`downbeat.py`): Beat This final0/small0 downbeats,
+kick, bass flux, OTHER-stem chord change, 8-bar-periodic stem changes. Vocal
+phrase starts and aligned LRCLIB line starts are computed but weighted 0: on
+the 29 songs where three trackers agree they matched the one on 9 and 11
+songs (chance ≈ 7) — singers start on pickups and beat 2/3.
+Result on the 30 songs: phase changes only on 03 (v1's kick override reversed,
+2 beats); suspected mid-song phase shifts on 28 (from 171 s, one beat, strong),
+26, 29, 17, 25 (weak); no song is re-barred yet (one phase per song).
