@@ -189,6 +189,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-109 | (4 Nov 2026) **The 10-song set is enough to judge the engine.** Refines DJAI-079: iterate and judge on the 10-song set; the 28-song set no longer has to be rendered each round. | Applied. Final numbers reported on the 10-song set. |
 | DJAI-110 | (4 Nov 2026) **Claude does all the work**: no one will help; Canva is a trial account, and it works. Do not send customers' songs to MVSEP: the user does not hold commercial rights to them, so stems must be solved locally. | Recorded with DJAI-100/107. |
 | DJAI-111 | (4 Nov 2026) **Name**: no Arabic roots; the round-2 names are rejected. It must be catchy and futuristic, because this will not be only for mixing songs: **the product will grow to provide all audio and production solutions.** Positioning is a full audio and production platform; supersedes the mix-only positioning in naming so far. | Round 3 search running. Brand copy and web design must fit the wider platform. |
+| DJAI-112 | (4 Nov 2026) **Stems are internal only**, never given to customers, purely for production (intros, outros, added elements). **Three clean stems are enough: drums (all kit together), vocals, melody.** Clean is mandatory. Must run locally. Refines DJAI-103/107. | Stems agent retargeted. Model licence still matters inside a paid product. |
+| DJAI-113 | (4 Nov 2026) **Tame strong melodies in overlaps**: when song 2's intro melody hits hard against song 1, especially with a key or genre mismatch, EQ the melody so strong frequencies drop and it does not sound harsh. | Agent started. |
 
 ## Required update workflow
 
