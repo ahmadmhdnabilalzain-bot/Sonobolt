@@ -103,7 +103,7 @@ def evaluate(name="structure.json", post=False, types=("lyrics_site", "chord_she
     rows = []
     for d in sorted(W.iterdir()):
         e = REF["songs"].get(d.name)
-        if not e or e["source_type"] not in types:
+        if not e or e["source_type"] not in types or not (d / name).exists():
             continue
         st = json.loads((d / name).read_text())
         det = []                       # chorus sections; the tail of a split chorus joins its head
