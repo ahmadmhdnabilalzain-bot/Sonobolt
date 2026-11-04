@@ -41,6 +41,7 @@ import numpy as np
 from . import SAMPLE_RATE
 from . import downbeat as D
 from .audio_io import load
+from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, phase_segments,
                    refine_grid, _nearest)
 
@@ -358,7 +359,8 @@ def _write_json_atomic(path: Path, value, compact: bool = False) -> None:
 
 def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None,
                      alt_beats: str | Path | dict | None = None, waveform: bool = True,
-                     png: bool = False, force: bool = False, write: bool = True) -> dict:
+                     png: bool = False, force: bool = False, write: bool = True,
+                     rebar_shifts: bool = True) -> dict:
     """Write ``analysis_v2.json`` (+ ``waveform_v2.json``) for one track work dir.
 
     ``alt_beats``: second tracker (Beat This ``small0``) as ``{"beats", "downbeats"}``
@@ -420,6 +422,16 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     down_idx = j[dd < 0.25 * per[j]]
     segs = phase_segments(down_idx, len(g.beats), g.beats_per_bar)
     g.phase_segments = segs
+    # mid-song bar-phase shifts confirmed by two cues -> variable bars (DJAI-064)
+    dsets = [down_idx]
+    if alt_d is not None and len(alt_d):
+        ja, da = _nearest(g.beats, alt_d)
+        dsets.append(ja[da < 0.25 * per[ja]])
+    shifts = confirmed_phase_shifts(vote, segs, len(g.beats), g.beats_per_bar,
+                                    down_sets=dsets) if rebar_shifts else []
+    odd_bars = []
+    if shifts:
+        g, odd_bars = rebar(g, shifts)
     conf = bar_confidence(g, det, down_idx, segs, alt_on, ons_on)
     g.bar_confidence = [c["confidence"] for c in conf]
 
@@ -467,6 +479,13 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
                    chorus_v2_s=chorus_s(chorus["occurrences"], g.bars), lyric_first_words=first_words,
                    v1_phase=_v1_phase_on(v1_grid, g))
     qa["phase_changed_vs_v1"] = offset.get("beats") not in (0, None)
+    for sh in shifts:
+        t0 = float(g.beats[min(sh["start_beat"], len(g.beats) - 1)])
+        t1 = float(g.beats[min(sh["end_beat"], len(g.beats) - 1)])
+        qa["flags"].append({"code": "rebarred", "severity": "info",
+                            "detail": f"{t0:.1f}-{t1:.1f} s re-barred to beat 1 "
+                                      f"{(sh['phase'] - vote['phase']) % g.beats_per_bar} beat(s) later "
+                                      f"(vote margin {sh['vote_margin']}); odd bars {odd_bars}"})
 
     wf_rel = None
     if waveform:
@@ -509,6 +528,9 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
             "bar_confidence": g.bar_confidence, "bar_evidence": conf,
             "phase_vote": vote, "beat_this_phase_segments": segs,
             "refine": rinfo, "second_tracker": "beat_this small0" if alt else None,
+            "rebar": {"shifts": shifts, "odd_bars": odd_bars,
+                      "rule": "phase-vote section margin >= %.2f AND Beat This downbeat segment, >= %d beats"
+                              % (SHIFT_MIN_MARGIN, SHIFT_MIN_BEATS)},
         },
         "bar_offset_vs_v1": offset,
         "bar_map_v1_to_v2": bar_map,

@@ -618,10 +618,118 @@ def _blocks(lines: list[dict], is_chorus: list[bool], cls: list[int], bars: np.n
     return blocks
 
 
+TITLE_STOP = {"i", "you", "me", "my", "the", "a", "an", "of", "to", "in", "on", "it", "is", "and", "feat",
+              "ft", "le", "la", "les", "de", "el", "y", "mi", "tu", "je", "me"}
+
+
+def title_tokens(title: str | None) -> list[str]:
+    """Content words of the song title (``lyrics_ref.clean_title``), folded."""
+    from .lyrics_ref import clean_title
+
+    toks = [t for t in tokenize(clean_title(title or "")) if t not in TITLE_STOP]
+    return list(dict.fromkeys(toks))
+
+
+def _has_title(ln: dict, tt: list[str]) -> bool:
+    if not tt:
+        return False
+    toks = set(ln.get("class_tokens") or ln.get("tokens") or [])
+    return sum(t in toks for t in tt) >= max(1, int(np.ceil(0.6 * len(tt))))
+
+
+def title_hook(lines: list[dict], cls: list[int], loud: list[float | None] | None, is_ch: list[bool],
+               title: str | None) -> tuple[list[bool] | None, dict]:
+    """DJ-edit chorus for songs without a clear chorus (DJAI-064). Two rules:
+
+    * **verse-refrain** (>= 3 stanzas ending on a title line, e.g. "... and nothing
+      else matters"; used when repetition found no chorus or its 'chorus' covers
+      >= 70 % of the sung lines): chorus = the stanza (run of lines through a title
+      line) that recurs most often (ties: louder); the other stanzas are verses.
+    * **title block** (repetition found no chorus, or its chorus has no title line
+      and a title block is at least as loud, median line level >= chorus - 1 dB):
+      chorus = the repeated line pattern (2..12 lines, >= 2 occurrences) holding a
+      title line that covers the most lines (ties: louder, then the rotation that
+      starts on a title line); the former chorus becomes ``postchorus``.
+
+    Returns (chorus mask over the lines, info) or (None, info) when the
+    repetition chorus stands (a chorus that holds the title, like 30)."""
+    tt = title_tokens(title)
+    n = len(lines)
+    info = {"title_tokens": tt, "applied": False}
+    if not tt or n < 4:
+        return None, info
+    tl_ = [_has_title(ln, tt) for ln in lines]
+
+    def lv(idx):
+        v = [loud[i] for i in idx if loud and loud[i] is not None]
+        return float(np.median(v)) if v else 0.0
+
+    ch_idx = [i for i in range(n) if is_ch[i]]
+    covers_all = bool(ch_idx) and len(ch_idx) >= 0.7 * n
+    # verse-refrain
+    stanzas, start = [], 0
+    for i in range(n):
+        if tl_[i]:
+            if i - start >= 1:
+                stanzas.append((start, i))
+            start = i + 1
+    refrain_like = sum(tl_) <= 0.35 * n and stanzas and np.mean([b - a + 1 for a, b in stanzas]) >= 3
+    if len(stanzas) >= 3 and refrain_like and (not ch_idx or covers_all):
+        groups: dict = {}
+        for a, b in stanzas:
+            groups.setdefault(tuple(cls[a:a + 2]), []).append((a, b))
+        rep = [(len(g), round(lv([i for a, b in g for i in range(a, b + 1)]), 1), k) for k, g in groups.items()
+               if len(g) >= 2]
+        if rep:
+            occ_n, level, k = max(rep)
+            mask = [False] * n
+            for a, b in groups[k]:
+                for i in range(a, b + 1):
+                    mask[i] = True
+            return mask, {**info, "applied": True, "rule": "verse_refrain", "stanzas": len(stanzas),
+                          "occurrences": occ_n, "lines": int(np.mean([b - a + 1 for a, b in groups[k]])),
+                          "level_db": level, "reason": "every stanza ends on the title line",
+                          "old_chorus_classes": []}
+    if ch_idx and any(tl_[i] for i in ch_idx):
+        return None, {**info, "note": "repetition chorus holds the title"}
+    best = None
+    for L in range(2, min(12, n // 2) + 1):
+        seen = set()
+        for i in range(n - L + 1):
+            pat = tuple(cls[i:i + L])
+            if pat in seen:
+                continue
+            seen.add(pat)
+            occ = _occurrences(cls, pat)
+            if len(occ) < 2:
+                continue
+            idx = [o + k for o in occ for k in range(L)]
+            if not any(tl_[j] for j in idx):
+                continue
+            key = (L * len(occ), round(lv(idx), 1), tl_[occ[0]], -occ[0])
+            if best is None or key > best[0]:
+                best = (key, pat, occ)
+    reason = "no repetition chorus" if not ch_idx else "chorus has no title line"
+    if best is None:
+        return None, {**info, "reason": reason, "note": "no repeated block with the title"}
+    key, pat, occ = best
+    if ch_idx and key[1] < lv(ch_idx) - 1.0:
+        return None, {**info, "reason": reason, "note": "title block quieter than the chorus"}
+    mask = [False] * n
+    for o in occ:
+        for k in range(len(pat)):
+            mask[o + k] = True
+    return mask, {**info, "applied": True, "rule": "title_block", "reason": reason, "lines": len(pat),
+                  "occurrences": len(occ), "level_db": key[1],
+                  "old_chorus_classes": sorted({cls[i] for i in ch_idx})}
+
+
 def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
                         mix_db: list[float] | None = None, analysis_chorus: list[dict] | None = None,
-                        pickup_beats: float = PICKUP_BEATS, refine=None) -> tuple[list[dict], list[str]]:
-    """Label + bar-snap lyric sections. ``refine``: optional t -> vocal onset."""
+                        pickup_beats: float = PICKUP_BEATS, refine=None,
+                        title: str | None = None, hook_info: dict | None = None) -> tuple[list[dict], list[str]]:
+    """Label + bar-snap lyric sections. ``refine``: optional t -> vocal onset;
+    ``title``: song title for the title-hook rule (``title_hook``)."""
     warnings: list[str] = []
     lines = [ln for ln in lines if ln.get("onset") is not None]
     nb = len(bars) - 1
@@ -637,6 +745,15 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
             loud.append(float(mix_db[k]) if 0 <= k < len(mix_db) else None)
     S, cinfo = chorus_lines(cls, loud)
     is_ch = [c in S for c in cls]
+    mask, hinfo = title_hook(lines, cls, loud, is_ch, title) if title else (None, {"applied": False})
+    old_ch_cls = set()
+    if mask is not None:
+        old_ch_cls = set(hinfo["old_chorus_classes"])
+        is_ch = mask
+        warnings.append(f"title hook rule ({hinfo['rule']}): chorus = {hinfo['lines']}-line block "
+                        f"x{hinfo['occurrences']} ({hinfo['reason']})")
+    if hook_info is not None:
+        hook_info.update(hinfo)
     if loud and any(is_ch) and not all(is_ch):
         lc = [x for x, f in zip(loud, is_ch) if f and x is not None]
         lv = [x for x, f in zip(loud, is_ch) if not f and x is not None]
@@ -711,6 +828,9 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
             b["label"], b["chorus"], b["post"] = "chorus", True, True
         elif (b.get("kind") == "pre" or (r >= 0.6 and next_ch)) and span_bars <= 8.5:
             b["label"] = "prechorus"
+        elif (bi == 0 and nl <= 2 and first_ch == 2 and blocks[1]["last"] - blocks[1]["first"] <= 1
+              and any(not x["chorus"] and x["last"] - x["first"] >= 2 for x in blocks[2:])):
+            b["label"] = "intro"                   # ad-lib, then a one-line lead block, then the chorus
         elif (bi == 0 and first_ch == 1 and (nl <= 2 or (
                 nl <= 8 and span_bars <= 8.5 and lines[b["first"]]["onset"] < bars[min(4, nb)] and any(
                     not x["chorus"] and x["last"] - x["first"] + 1 >= nl for x in blocks[2:])))
@@ -723,6 +843,33 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
             b["label"] = "verse"
             verse_lines = verse_lines or nl
 
+    if old_ch_cls:                       # the former repetition chorus is the hook's companion block
+        split = []
+        for b in blocks:
+            if b["chorus"]:
+                split.append(b)
+                continue
+            runs, cur = [], None             # runs of old-chorus-class lines (>= 2) vs other lines
+            for i in range(b["first"], b["last"] + 1):
+                m = cls[i] in old_ch_cls
+                if cur is None or m != cur[2]:
+                    cur = [i, i, m]
+                    runs.append(cur)
+                else:
+                    cur[1] = i
+            merged = []
+            for r in runs:                   # a 1-line run joins its neighbour
+                if merged and (r[1] - r[0] < 1 or merged[-1][1] - merged[-1][0] < 1) and not (
+                        r[2] and merged[-1][2] is False and r[1] - r[0] >= 1 and merged[-1][1] - merged[-1][0] >= 1):
+                    merged[-1] = [merged[-1][0], r[1], r[2] if r[1] - r[0] >= merged[-1][1] - merged[-1][0] else merged[-1][2]]
+                else:
+                    merged.append(list(r))
+            for k, (f, l, m) in enumerate(merged):
+                nb_ = {**b, "first": f, "last": l, "gap_before": b["gap_before"] if k == 0 else False}
+                if m:
+                    nb_["label"] = "postchorus"
+                split.append(nb_)
+        blocks = split
     # first-word time of each section; the vocal-stem onset may move it by <= 0.8 s
     for b in blocks:
         ln = lines[b["first"]]
@@ -1094,6 +1241,15 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
             if (k_fw + 1 < nb and bpb - x_fw <= CHORUS_TAIL_PICKUP and k_fw + 1 not in cand
                     and (k_fw + 1 - prev_ch["start_bar"]) in (8, 16) and (k_fw - prev_ch["start_bar"]) not in (8, 16)):
                 cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "chorus_tail_pickup")
+        if s["label"] == "chorus" and s.get("last_word_end_s") is not None:
+            # a long lead (<= CHORUS_TAIL_PICKUP beats) is still a pickup when starting a bar
+            # earlier would cut the chorus' last sung line out of its 8/16 bars
+            k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+            half = 0.5 * _beat(bars, max(0, min(k_fw, nb - 1)), bpb)
+            end_bar = bar_position(s["last_word_end_s"] - half, bars, bpb)[0]
+            if (k_fw + 1 < nb and k_fw + 1 not in cand and bpb - x_fw <= CHORUS_TAIL_PICKUP
+                    and any(k_fw + L <= end_bar < k_fw + 1 + L for L in (8, 16))):
+                cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "pickup_keeps_last_line")
         if s["label"] == "chorus":                     # lead-in: the line(s) right before, <= 2.5 bars
             f0 = s["lines"][0]
             t0 = s["first_word_s"]
@@ -1396,6 +1552,7 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     mix_db = record.get("bars", {}).get("mix_db")
     warnings: list[str] = []
     reference = None
+    hook_info: dict = {"applied": False}
     sections: list[dict] = []
     source = "fallback_analysis"
     lines: list[dict] = []
@@ -1412,7 +1569,7 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
             warnings.append(f"reference duration {ref['duration']:.0f}s vs file {dur:.0f}s (other edit?)")
         if info["coverage"] >= 0.2 or (reference["synced"] and info["matched_lines"] >= 3):
             sections, w = sections_from_lines(lines, bars, bpb, mix_db=mix_db, pickup_beats=pickup_beats,
-                                              refine=refine)
+                                              refine=refine, title=ref.get("trackName"), hook_info=hook_info)
             warnings += w
             source = "lrclib+asr"
             snap_lines = lines
@@ -1438,6 +1595,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     elif features is not None:
         sections, phrase_qa, w = phrase_snap(sections, snap_lines, bars, bpb, features)
         warnings += w
+    sections, w = vocal_gap_verses(sections, record)
+    warnings += w
     verse1, choruses, mix = pick_cues(sections)
     if verse1 is None:
         warnings.append("no verse found")
@@ -1455,7 +1614,38 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
                                "chorus_occurrences": [[o["start_bar"], o["end_bar"]] for o in old]}}
     st["cue_violations"] = check_cues(st, words, bars, bpb, pickup_beats) if words else []
     st["qa"] = structure_qa(st, phrase_qa)
+    st["qa"]["title_hook"] = hook_info
     return st
+
+
+VOCAL_VERSE_MIN_BARS = 8
+
+
+def vocal_gap_verses(sections: list[dict], record: dict) -> tuple[list[dict], list[str]]:
+    """Songs whose reference lyrics hold only the hook (e.g. 30): an ``inst`` gap
+    of >= 8 bars between two choruses that is >= 60 % vocal-active
+    (``analysis.json`` bars.vocal_active) was sung without reference lines -> a
+    ``verse`` (``snap_rule = vocal_activity``, no first word), only when the song
+    has no lyric verse at all."""
+    if any(s["label"] == "verse" for s in sections):
+        return sections, []
+    va = np.asarray(record.get("bars", {}).get("vocal_active") or [], float)
+    out, warn = [], []
+    for i, s in enumerate(sections):
+        prev_ch = any(x["label"] == "chorus" for x in sections[:i])
+        next_ch = any(x["label"] == "chorus" for x in sections[i + 1:])
+        a, b = s["start_bar"], s["end_bar"]
+        if (s["label"] == "inst" and prev_ch and next_ch and b - a >= VOCAL_VERSE_MIN_BARS and len(va) >= b
+                and va[a:b].mean() >= 0.6):
+            s = {**s, "label": "verse", "snap_rule": "vocal_activity", "confidence": 0.4,
+                 "qa": {**(s.get("qa") or {}), "note": "sung, no reference lines (vocal stem activity)"}}
+            warn.append(f"bars {a}-{b}: vocal-active gap between choruses labelled verse (no reference lines)")
+        out.append(s)
+    counters: Counter = Counter()
+    for s in out:
+        s["index"] = counters[s["label"]]
+        counters[s["label"]] += 1
+    return out, warn
 
 
 def structure_qa(st: dict, phrase_qa: dict) -> dict:

@@ -39,12 +39,27 @@ class Grid:
     tempo_bpm: list | None = None     # local tempo at every beat (smoothed curve)
     bar_confidence: list | None = None  # 0..1 for every entry of ``bars``
     phase_segments: list | None = None  # [{start_beat, end_beat, phase, votes}] local bar phase
+    # --- optional (DJAI-064): explicit beat index of every downbeat when the bar phase
+    # shifts mid-song (a bar of 3, 5 or 6 beats at the shift); None = regular bars
+    downbeat_index: list | None = None
+
+    def downbeat_beats(self) -> np.ndarray:
+        """Beat index (into ``beats``) of every bar downbeat."""
+        if self.downbeat_index:
+            return np.asarray(self.downbeat_index, np.int64)
+        return np.arange(self.bar_beat_index, len(self.beats), self.beats_per_bar)
+
+    def bar_beats(self, k: int) -> np.ndarray:
+        """Beat indices of bar k (its length may differ from ``beats_per_bar`` at a shift)."""
+        d = self.downbeat_beats()
+        j0 = int(d[k])
+        j1 = int(d[k + 1]) if k + 1 < len(d) else min(j0 + self.beats_per_bar, len(self.beats))
+        return np.arange(j0, j1)
 
     @property
     def bars(self) -> np.ndarray:
         """Downbeat times of every complete bar (seconds)."""
-        idx = np.arange(self.bar_beat_index, len(self.beats), self.beats_per_bar)
-        return self.beats[idx]
+        return self.beats[self.downbeat_beats()]
 
     def bar_start(self, k: int) -> float:
         """Start time of bar k; extrapolates for regular grids."""
@@ -569,16 +584,17 @@ def bar_confidence(grid: Grid, det_on_beat: np.ndarray, down_idx: np.ndarray,
     beats, bpb = grid.beats, grid.beats_per_bar
     downs = set(int(i) for i in np.asarray(down_idx, np.int64))
     out = []
+    dbi = grid.downbeat_beats()
     for k, t in enumerate(grid.bars):
-        j0 = grid.bar_beat_index + k * bpb
-        js = np.arange(j0, min(j0 + bpb, len(beats)))
+        j0 = int(dbi[k])
+        js = grid.bar_beats(k)
         det = det_on_beat[js]
         have = np.isfinite(det)
         ev = {"coverage": float(have.mean()) if len(js) else 0.0}
         res = (det[have] - beats[js][have]) if have.any() else np.zeros(0)
         ev["fit"] = float(1 / (1 + (np.sqrt(np.mean(res ** 2)) / 0.02) ** 2)) if len(res) else 0.0
         inbar = [j for j in js if j in downs]
-        local_ok = segs is None or _local_phase(segs, j0) == grid.bar_beat_index % bpb
+        local_ok = segs is None or _local_phase(segs, j0) == j0 % bpb
         if j0 in downs and local_ok:
             ev["downbeat"] = 1.0
         elif inbar or not local_ok:
@@ -727,3 +743,99 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
     info["mean_bar_confidence"] = round(float(np.mean(new.bar_confidence)), 3) if conf else None
     info["bars"] = conf
     return new, info
+
+
+
+# ---------------------------------------------------------------- mid-song bar-phase shifts (DJAI-064)
+SHIFT_MIN_MARGIN = 0.2      # phase-vote margin of a 16-bar section that votes another phase
+SHIFT_MIN_BEATS = 32        # a re-phased stretch must last at least 8 bars
+
+
+def confirmed_phase_shifts(vote: dict, bt_segments: list[dict], n_beats: int, bpb: int,
+                           min_margin: float = SHIFT_MIN_MARGIN, min_beats: int = SHIFT_MIN_BEATS,
+                           down_sets: list | None = None) -> list[dict]:
+    """Stretches where the bar phase really differs from the song's phase: a 16-bar
+    phase-vote section (``downbeat.decide_phase`` sections) votes phase q with
+    margin >= ``min_margin`` AND the Beat This downbeat segments
+    (``phase_segments``) have phase q over >= ``min_beats`` beats overlapping it.
+    The stretch is the Beat This segment (its start/end are where the tracker's
+    downbeats moved), its ends refined to the beat where the trackers' downbeats
+    (``down_sets``: beat indices per tracker) best switch phase. Returns
+    ``[{start_beat, end_beat, phase, vote_margin, cues}]``."""
+    p0 = int(vote["phase"]) % bpb
+    out = []
+    for seg in bt_segments or []:
+        q = int(seg["phase"]) % bpb
+        if q == p0 or seg["end_beat"] - seg["start_beat"] < min_beats:
+            continue
+        secs = [x for x in vote.get("sections", []) if int(x["phase"]) % bpb == q
+                and x["margin"] is not None and x["margin"] >= min_margin
+                and min(x["end_beat"], seg["end_beat"]) - max(x["start_beat"], seg["start_beat"]) >= min_beats]
+        if not secs:
+            continue
+        a, b = int(seg["start_beat"]), int(min(seg["end_beat"], n_beats))
+        cues = ["phase_vote_sections", "beat_this_downbeats"]
+        if down_sets:
+            a = _switch_beat(a, p0, q, down_sets, bpb, n_beats)
+            if b < n_beats:
+                b = _switch_beat(b, q, p0, down_sets, bpb, n_beats)
+            cues.append("switch beat: tracker downbeat agreement (%d trackers)" % len(down_sets))
+        if b - a >= min_beats:
+            out.append({"start_beat": a, "end_beat": b, "phase": q,
+                        "vote_margin": round(float(max(x["margin"] for x in secs)), 3), "cues": cues})
+    return out
+
+
+def _switch_beat(j_seg: int, p_before: int, p_after: int, down_sets: list, bpb: int, n: int,
+                 back: int = 24, fwd: int = 8, win: int = 16) -> int:
+    """Beat (= p_after mod bpb) where the downbeats of all trackers best switch from
+    phase p_before to p_after: (# downbeats on the expected phase) - (# off it)
+    within +-``win`` beats; ties -> nearest the segment boundary."""
+    best, best_j = None, j_seg
+    lo, hi = max(0, j_seg - back), min(n, j_seg + fwd + 1)
+    for j in range(lo, hi):
+        if j % bpb != p_after:
+            continue
+        sc = 0
+        for d in down_sets:                       # same span for every candidate: comparable scores
+            for x in d:
+                if lo - win <= x < hi + win:
+                    sc += 1 if x % bpb == (p_before if x < j else p_after) else -1
+        key = (sc, -abs(j - j_seg))
+        if best is None or key > best:
+            best, best_j = key, j
+    return int(best_j)
+
+
+def rebar(grid: Grid, shifts: list[dict]) -> tuple[Grid, list[dict]]:
+    """Variable bars: the song's phase outside ``shifts``, each shift's phase
+    inside it. At every switch the bar before it gets 5 or 6 beats (phase +1 / +2
+    beats) or 3 beats (phase -1), instead of a 1-2 beat stub. Returns the grid
+    with ``downbeat_index`` set and the switch bars ``[{bar, beats, at_s}]``."""
+    bpb = grid.beats_per_bar
+    n = len(grid.beats)
+    p0 = grid.bar_beat_index % bpb
+    pieces = []          # (start_beat, phase)
+    cur = 0
+    for sh in sorted(shifts, key=lambda x: x["start_beat"]):
+        pieces.append((cur, p0))
+        pieces.append((sh["start_beat"], sh["phase"]))
+        cur = sh["end_beat"]
+    pieces.append((cur, p0))
+    downs: list[int] = []
+    for (a, ph), (b, _) in zip(pieces, pieces[1:] + [(n, None)]):
+        if b <= a:
+            continue
+        j = a + ((ph - a) % bpb)
+        while j < b:
+            if downs and j - downs[-1] < bpb:          # switch: avoid a 1-2 beat stub bar
+                if j - downs[-1] <= 2 and len(downs) >= 2:
+                    downs.pop()                         # merge into the bar before (-> 5/6 beats)
+            downs.append(int(j))
+            j += bpb
+    downs = sorted(set(downs))
+    grid.downbeat_index = downs
+    grid.bar_beat_index = downs[0]
+    odd = [{"bar": k, "beats": int(b - a), "at_s": round(float(grid.beats[a]), 2)}
+           for k, (a, b) in enumerate(zip(downs, downs[1:])) if b - a != bpb]
+    return grid, odd

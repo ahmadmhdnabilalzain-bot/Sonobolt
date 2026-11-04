@@ -263,3 +263,52 @@ def test_long_lead_is_not_a_pickup_and_band_cannot_push_later():
     assert set(c) == {9}                                       # 2.5 beats early: not a pickup
     c = S.start_candidates(10 * BAR - 0.5 * BEAT, bars, 4, max_pickup=S.MAX_PICKUP_BEATS)
     assert set(c) == {10}                                      # beat 4: a pickup, not a late entry
+
+
+# ------------------------------------------------------------------ DJAI-064: re-barring, title hook
+def test_confirmed_shift_needs_vote_and_tracker_and_rebar_makes_a_5_beat_bar():
+    from djai.lean.grid import confirmed_phase_shifts, rebar
+
+    beats = np.arange(400) * BEAT
+    vote = {"phase": 2, "sections": [{"start_beat": 0, "end_beat": 256, "phase": 2, "margin": 0.6},
+                                     {"start_beat": 256, "end_beat": 400, "phase": 3, "margin": 0.5}]}
+    segs = [{"start_beat": 0, "end_beat": 264, "phase": 2}, {"start_beat": 264, "end_beat": 400, "phase": 3}]
+    downs = [np.r_[np.arange(2, 250, 4), np.arange(251, 400, 4)]]           # trackers switch at beat 251
+    sh = confirmed_phase_shifts(vote, segs, 400, 4, down_sets=downs)
+    assert len(sh) == 1 and sh[0]["start_beat"] == 251 and sh[0]["phase"] == 3
+    assert confirmed_phase_shifts(vote, segs[:1], 400, 4) == []              # tracker does not agree
+    weak = {**vote, "sections": [vote["sections"][0], {**vote["sections"][1], "margin": 0.1}]}
+    assert confirmed_phase_shifts(weak, segs, 400, 4) == []                  # vote too weak
+    g, odd = rebar(_grid(beats, 2), sh)
+    d = g.downbeat_beats()
+    assert list(d[:3]) == [2, 6, 10] and 251 in d and 255 in d
+    assert odd == [{"bar": int(np.where(d == 251)[0][0]) - 1, "beats": 5, "at_s": round(float(beats[246]), 2)}]
+    assert len(g.bar_beats(len(d) - 2)) == 4
+    g2 = Grid.from_json(json.loads(json.dumps(g.to_json())))                 # round trip keeps the bars
+    assert np.allclose(g2.bars, g.bars)
+
+
+def test_title_hook_rules():
+    def L(text):
+        t = text.split()
+        return {"text": text, "tokens": t, "class_tokens": t}
+    # verse-refrain: every stanza ends on the title line; the stanza that recurs is the chorus
+    st = [["so close no matter how far", "forever trusting who we are", "and nothing else matters"],
+          ["never opened myself this way", "life is ours we live it", "and nothing else matters"],
+          ["trust i seek and i find", "every day for us something new", "and nothing else matters"]]
+    seq = st[0] + st[1] + st[2] + st[1] + st[2]
+    lines = [L(x) for x in seq]
+    cls = S.line_classes(lines)
+    mask, info = S.title_hook(lines, cls, None, [True] * len(lines), "Nothing Else Matters - Remastered 2021")
+    assert info["rule"] == "verse_refrain" and info["occurrences"] == 2
+    assert not any(mask[:3])                                             # first stanza = verse 1
+    # title block: the repetition chorus has no title words -> the repeated title block wins
+    seq = ["plenty more", "hope for the night", "you can see my eyes", "i adore you baby", "cant ignore you",
+           "plenty more", "hope for the night", "verse two line", "i adore you baby", "cant ignore you"]
+    lines = [L(x) for x in seq]
+    cls = S.line_classes(lines)
+    is_ch = [x in ("plenty more", "hope for the night") for x in seq]
+    mask, info = S.title_hook(lines, cls, None, is_ch, "I Adore You (feat. Daecolm)")
+    assert info["rule"] == "title_block" and [i for i, m in enumerate(mask) if m] == [3, 4, 8, 9]
+    # a chorus that holds the title stands
+    assert S.title_hook(lines, cls, None, mask, "I Adore You")[0] is None

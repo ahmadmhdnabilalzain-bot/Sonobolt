@@ -97,3 +97,32 @@ Result on the 30 songs: phase changes only on 03 (v1's kick override reversed,
   give low lattice clarity; 27 (verse-refrain), 30 (all lines repeat), 04 (which
   repeated block is "the" chorus) are labelling questions; 28/29 tempo or phase
   shifts are flagged, not re-barred.
+
+## Mid-song phase shifts and songs without a clear chorus (DJAI-064)
+- **Re-barring:** `grid.confirmed_phase_shifts` accepts a shift only when two cues agree:
+  a 16-bar phase-vote section (`downbeat.decide_phase`) votes the other phase with
+  margin >= 0.2 AND the Beat This downbeat segments show that phase for >= 32 beats.
+  The switch beat is where the final0 + small0 downbeats best change phase
+  (`_switch_beat`). `grid.rebar` then sets `Grid.downbeat_index` (explicit
+  downbeat beats): the bar at a switch has 5/6 beats (+1/+2) or 3 (-1). Results:
+  28 from 168.2 s (one 5-beat bar at 165.6 s), 26 29.4-57.3 s (6-beat bars at 26.5 s
+  and 54.4 s), 29 120.5-150.0 s (6-beat bars at 117.4 s and 146.9 s). Not confirmed
+  (single cue): 17 (Beat This disagrees), 25 and the 26 outro (vote margin < 0.2).
+  Recorded in `grid_v2.rebar` + qa flag `rebarred`. Consumers that assume
+  `beats_per_bar` beats per bar must use `Grid.bar_beats(k)` / `downbeat_beats()`.
+- **DJ-edit chorus without a clear chorus** (`structure.title_hook`, title = LRCLIB
+  track name minus stop words):
+  * verse-refrain (>= 3 stanzas ending on a title line, title lines <= 35 % of lines,
+    and repetition found no chorus or its chorus covers >= 70 % of the lines): chorus
+    = the stanza that recurs most (ties: louder); others are verses. 27 -> verse 1
+    "So close" (23), chorus "Trust I seek ... nothing else matters" (41-49, 97-105).
+  * title block (no chorus, or the chorus has no title line and a title block is at
+    least as loud): chorus = the repeated 2-12-line pattern with a title line covering
+    the most lines; the former chorus becomes `postchorus`. 04 -> chorus "'Cause you
+    know, baby, I adore you ... We don't say bye-bye" 17-33 / 81-97 (verse 1 = 9);
+    also changes 11 (chorus = "papaoutai" block 23-39).
+  * a repetition chorus that holds the title stands (30: hook-only lyrics; the gaps
+    between choruses are instrumental, so no verse; mix chorus = 2nd chorus).
+  * mix_chorus = first full chorus after verse 1 (unchanged rule).
+- A chorus may start on a bar whose first word leads it by <= 2.5 beats when starting
+  a bar earlier would cut its last sung line out of its 8/16 bars (04: 16 -> 17).

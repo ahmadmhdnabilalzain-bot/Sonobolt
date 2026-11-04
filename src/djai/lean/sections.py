@@ -37,9 +37,10 @@ def bar_features(mix: np.ndarray, harmonic: np.ndarray, vocals: np.ndarray, grid
     bars = grid.bars
     nbars = len(bars) - 1
     feats = np.zeros((nbars, 12 * bpb))
+    dbi = grid.downbeat_beats()
     for k in range(nbars):
-        b0 = grid.bar_beat_index + k * bpb
-        for q in range(bpb):
+        b0 = int(dbi[k])                       # bars may be 3/5/6 beats at a phase shift: first bpb beats
+        for q in range(min(bpb, int(dbi[k + 1]) - b0 if k + 1 < len(dbi) else bpb)):
             t0 = beats[b0 + q]
             t1 = beats[b0 + q + 1] if b0 + q + 1 < len(beats) else t0 + 60 / grid.bpm
             sel = (times >= t0) & (times < t1)
@@ -329,7 +330,7 @@ def first_vocal_bar(feat: dict, tokens: list[list[str]] | None = None, sustain: 
 
 # ---------------------------------------------------------------- phrase-boundary evidence (DJAI-063)
 BOUNDARY_STEMS = ("mix", "drums", "bass", "other", "vocals")
-FEATURE_VERSION = 2
+FEATURE_VERSION = 3          # 3: variable bars (downbeat_index)
 
 
 def boundary_features(mix: np.ndarray, stems: dict, grid: Grid, rate: int, sr: int = 22050) -> dict:
@@ -361,9 +362,10 @@ def boundary_features(mix: np.ndarray, stems: dict, grid: Grid, rate: int, sr: i
     beats = np.asarray(grid.beats, float)
     ch = np.zeros((nb, 12 * bpb))
     mf = np.zeros((nb, mfcc.shape[0]))
+    dbi = grid.downbeat_beats()
     for k in range(nb):
-        b0 = grid.bar_beat_index + k * bpb
-        for q in range(bpb):
+        b0 = int(dbi[k])
+        for q in range(min(bpb, int(dbi[k + 1]) - b0)):
             t0 = beats[b0 + q]
             t1 = beats[b0 + q + 1] if b0 + q + 1 < len(beats) else t0 + 60 / grid.bpm
             sel = (times >= t0) & (times < t1)
@@ -386,9 +388,10 @@ def boundary_features(mix: np.ndarray, stems: dict, grid: Grid, rate: int, sr: i
             seg = np.asarray(x[a:b], np.float64)
             e[j] = np.mean(seg ** 2) if len(seg) else 0.0
         beat_db[name] = (10 * np.log10(e + 1e-12)).round(2).tolist()
-        bar_e = [e[grid.bar_beat_index + k * bpb: grid.bar_beat_index + (k + 1) * bpb].mean() for k in range(nb)]
+        bar_e = [e[int(dbi[k]):int(dbi[k + 1])].mean() for k in range(nb)]
         db[name] = (10 * np.log10(np.asarray(bar_e) + 1e-12)).round(2).tolist()
     return {"version": FEATURE_VERSION, "nbars": nb, "bar_beat_index": int(grid.bar_beat_index),
+            "downbeat_index": [int(x) for x in dbi[:nb + 1]],
             "beats_per_bar": int(bpb), "bars_first_s": round(float(bars[0]), 3),
             "bars_last_s": round(float(bars[-1]), 3),
             "chroma": ch.round(4).tolist(), "mfcc": mf.round(3).tolist(), "db": db, "beat_db": beat_db}
@@ -452,8 +455,9 @@ def boundary_strength(feat: dict, weights: dict | None = None) -> dict:
     for k, v in (feat.get("beat_db") or {}).items():
         st = _beat_step(np.asarray(v, float), bpb)
         out = np.zeros(n + 1)
+        dbi = feat.get("downbeat_index")
         for b in range(1, n + 1):
-            j = i0 + b * bpb
+            j = int(dbi[b]) if dbi and b < len(dbi) else i0 + b * bpb
             cand = [(st[j + d] if 0 <= j + d < len(st) else 0.0) * w for d, w in ((0, 1.0), (-1, 0.5), (1, 0.5))]
             out[b] = max(cand)
         comp[k] = out
