@@ -63,6 +63,8 @@ Timeline rules
 * Key rule (engineer, 4 Nov 2026): when the two decks' Camelot keys
   (``deck.info['camelot']``, from ``tracks/NN/profile.json``) are incompatible
   (``setplan.camelot_distance`` >= 2: not same, +-1 or relative major/minor), the
+  outgoing mids are thinned as below and the melody is dipped harder (below). From
+  ``KEY_HARD_DISTANCE`` (or ``key_rule`` force) the
   incoming intro plays the overlap as drums + bass (bass still under the knob
   swap) plus the OTHER's top (high-passed ``KEY_CLASH_OTHER_HP_HZ``, at
   ``KEY_CLASH_OTHER_HP_DB``: hats/percussion) with its harmonic OTHER pulled down ``KEY_CLASH_OTHER_DB``
@@ -70,6 +72,14 @@ Timeline rules
   with the body at the handover downbeat. The outgoing song's instrument mids
   (300 Hz - 3 kHz) are also cut ``KEY_CLASH_OUT_MID_DB`` over the last 2 overlap
   bars. Overrides: ``key_rule`` auto|force|off, ``clash_other_db``, ``clash_mid_db``.
+* Melody taming (DJAI-113, ``melody_dips``): the melody is the intro bed's OTHER
+  (not drums, vocals or bass). Where the key rule leaves it in the overlap, its
+  half-octave bands are measured per bar as played against the outgoing song as
+  placed; a band that is one of the melody's own peaks, sticks out over the outgoing
+  song and meets it there is dipped by a soft-edged dynamic EQ, more with more key
+  distance, moving with the bars and easing to 0 across the outgoing song's last
+  native bar, so the song ends the transition at its normal sound. Reported per join
+  in ``melody_dips``. Override: ``melody_eq`` off.
 * Per-deck overrides from the revise loop (``deck.info['overrides']``):
   ``nudge_ms`` (added to the measured lag; + = later), ``ride_db`` (intro fader
   boost delta), ``bass_min_db`` (incoming bass knob floor), ``riser_db``
@@ -123,9 +133,21 @@ SEAM_IN_S = 11.5          # song's last solo seconds, and of the incoming song's
 SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
 SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
                             # per-song limiter (limiter.py), never more than this reduction
+SEAM_RIDE_LEAVE_LU = 0.7    # a ride stops this short of level: part of the step is the song arriving
+SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of the first SEAM_IN_S, no longer
+SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
 INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
 INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
+KEY_HARD_DISTANCE = 6     # from this Camelot distance the melody leaves the overlap; closer: graded dips
+MEL_BAND_HZ = np.geomspace(150.0, 9600.0, 13)   # melody bands: half octaves over the bass crossover
+MEL_NFFT = 4096           # STFT of the dynamic EQ (hop = 1/4)
+MEL_MASK_DB = 6.0         # a band this far under the outgoing song is masked: nothing to tame
+MEL_PEAK_DB = 6.0         # full weight this far above the melody's own median band
+MEL_OUT_RANGE_DB = 30.0   # the outgoing song counts in a band within this of its strongest band
+MEL_DEADBAND_DB = 1.0     # smaller dips are left alone
+# key distance -> (dip per dB of collision, deepest dip): graded, heavy clash means more dip
+MEL_KEY_GRADE = ((0, 0.5, 4.0), (1, 0.5, 4.0), (2, 1.0, 8.0), (3, 1.25, 10.0), (5, 1.5, 12.0))
 
 
 @dataclass
@@ -394,12 +416,16 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     Measures the loudness (``_seam_lufs``) of the outgoing song's last ``SEAM_OUT_S`` before
     the overlap (``out_ref``, the mix as summed so far: what the critic and the floor
     compare) against the incoming deck's first ``SEAM_IN_S`` after the handover. A step over
-    ``SEAM_RIDE_MIN_LU`` is ridden out (capped at ``SEAM_RIDE_CUT_MAX_DB`` down and
-    ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under ``SEAM_RIDE_PEAK_DBFS``
-    through the transparent per-song limiter, at most ``SEAM_RIDE_MAX_GR_DB`` of reduction):
-    the fader moves over the 2 bars before the handover, holds through the first half of the
-    song's first section (at least those ``SEAM_IN_S``) and returns smoothly to the channel
-    trim by that section's end. Returns (gain curve over the deck span or None, report row)."""
+    ``SEAM_RIDE_MIN_LU`` is ridden to within ``SEAM_RIDE_LEAVE_LU`` (capped at
+    ``SEAM_RIDE_CUT_MAX_DB`` down and ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under
+    ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song limiter, at most
+    ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before the handover,
+    holds only as long as the ear compares levels (``SEAM_RIDE_HOLD_S``) and returns to the channel
+    trim on the first bar line ``SEAM_RIDE_BACK_BARS`` on, or on the first section's end when half a
+    bar or more away, so the song's own dynamics are back within its first phrases. Returns
+    (gain curve over the deck span or None, report row)."""
+    # ponytail: the whole step is ridden on the incoming deck, so a big one rises about 2.5 dB/s.
+    # Lifting a quiet outgoing tail instead needs a limiter: its hits already reach the peak ceiling.
     h = int(local[overlap])
     nb = len(local) - 1
     l_out = _seam_lufs(out_ref[-int(SEAM_OUT_S * rate):], rate)
@@ -415,12 +441,14 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     row["step_lu"] = round(step, 2)
     if abs(step) <= SEAM_RIDE_MIN_LU:
         return None, row
-    gain_db = float(np.clip(-step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
+    gain_db = float(np.clip(np.sign(step) * SEAM_RIDE_LEAVE_LU - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
     sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
-    hold = max(2, sec // 2, int(np.searchsorted(local, h + int(SEAM_IN_S * rate))) - overlap)
-    sec = max(sec, hold + 2)
-    e = int(local[min(nb, overlap + sec)])
-    m = int(local[min(nb, overlap + hold)])
+    m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
+    hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
+    back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))
+    if hold + 0.5 <= sec < back:
+        back = sec
+    e = int(local[min(nb, overlap + back)])
     a = int(local[max(0, overlap - 2)])
     lim = None
     if gain_db > 0:
@@ -449,7 +477,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     if lim is not None:
         g[a:e] *= lim
     row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
-               hold_bars=hold, back_at_bar_after_handover=int(sec))
+               hold_bars=round(hold, 2), back_at_bar_after_handover=back)
     return g, row
 
 
@@ -683,7 +711,75 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
             "other_db": float(ov.get("clash_other_db", KEY_CLASH_OTHER_DB)),
             "other_hp_db": float(ov.get("clash_other_hp_db", KEY_CLASH_OTHER_HP_DB)),
             "other_hp_hz": KEY_CLASH_OTHER_HP_HZ,
+            "hard": bool(apply and (mode == "force" or dist >= KEY_HARD_DISTANCE)),
             "outgoing_mid_db": float(ov.get("clash_mid_db", KEY_CLASH_OUT_MID_DB))}
+
+
+def _mel_stft(x: np.ndarray, rate: int):
+    from scipy.signal import stft
+    return stft(np.asarray(x, np.float64).T, rate, nperseg=MEL_NFFT, noverlap=MEL_NFFT * 3 // 4)
+
+
+def _mel_band_db(f: np.ndarray, Z: np.ndarray, spans: list[np.ndarray]) -> np.ndarray:
+    """Band x bar dB (stereo power): STFT ``Z`` (channels, freqs, frames), ``spans`` = frames per bar."""
+    P = np.mean(np.abs(Z) ** 2, axis=0)
+    idx = [(f >= lo) & (f < hi) for lo, hi in zip(MEL_BAND_HZ, MEL_BAND_HZ[1:])]
+    return 10 * np.log10(np.array([[P[m][:, s].sum(axis=0).mean() if s.any() else 0.0 for s in spans]
+                                   for m in idx]) + 1e-12)
+
+
+def melody_dips(mel: np.ndarray, mel_bars, outgoing: np.ndarray, out_bars, distance: int | None,
+                rate: int, gain_db=0.0, off_from: int | None = None) -> tuple[np.ndarray, dict]:
+    """What to take out of the melody: (signal to subtract from it, report row).
+
+    ``mel``: the melody, stereo, with its overlap bar frames ``mel_bars``; ``gain_db``: fader
+    and trim on it (per bar); ``outgoing``: the outgoing song as placed, ``out_bars`` its
+    frames of the same bars. Per bar and band (dB): ``M - O + MEL_MASK_DB`` (how far the
+    melody sticks out over the outgoing song, masked below 0) x weight of the band as one of
+    the melody's own peaks (over its median band) x weight of the outgoing song being there
+    (within ``MEL_OUT_RANGE_DB`` of its strongest band in the overlap), scaled and capped by
+    the key distance (``MEL_KEY_GRADE``). The dips follow the bars (bar centres, linear) and
+    ease to 0 from ``off_from`` to the last bar line; bands meet in soft triangles.
+
+    ponytail: stationary band levels per bar, no pitch or genre model.
+    """
+    from scipy.signal import istft
+    mel_bars = np.asarray(mel_bars, np.int64)
+    n = int(mel_bars[-1])
+    f, t, Zm = _mel_stft(mel[:n], rate)
+    fr = t * rate
+    M = _mel_band_db(f, Zm, [(fr >= a) & (fr < b) for a, b in zip(mel_bars, mel_bars[1:])]) + gain_db
+    fo, to, Zo = _mel_stft(outgoing[:int(out_bars[-1])], rate)
+    fro = to * rate
+    O = _mel_band_db(fo, Zo, [(fro >= a) & (fro < b) for a, b in zip(out_bars, out_bars[1:])])
+    peak = np.clip((M - np.median(M, axis=0)) / MEL_PEAK_DB, 0.0, 1.0)
+    there = np.clip((O - (O.max() - MEL_OUT_RANGE_DB)) / 10.0, 0.0, 1.0)
+    collision = np.maximum(M - O + MEL_MASK_DB, 0.0) * peak * there
+    _, scale, cap = MEL_KEY_GRADE[1] if distance is None else [g for g in MEL_KEY_GRADE if g[0] <= distance][-1]
+    dips = np.minimum(collision * scale, cap)
+    dips[dips < MEL_DEADBAND_DB] = 0.0
+    if dips.shape[1] > 2:               # a fader, not a switch
+        dips = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 1, mode="edge"), (0.25, 0.5, 0.25), "valid"), 1, dips)
+    centre = 0.5 * (mel_bars[:-1] + mel_bars[1:])
+    D = np.array([np.interp(fr, centre, d) for d in dips])
+    off_from = int(mel_bars[-2]) if off_from is None else int(off_from)
+    D *= np.clip((n - fr) / max(1, n - off_from), 0.0, 1.0)
+    centres = np.sqrt(MEL_BAND_HZ[:-1] * MEL_BAND_HZ[1:])
+    lf, c = np.log2(np.maximum(f, 1.0)), np.log2(centres)
+    tri = np.array([np.interp(lf, c, np.eye(len(c))[k], left=0.0, right=0.0) for k in range(len(c))])
+    gain = 10 ** (-(tri.T @ D) / 20)
+    _, cut = istft(Zm * (1.0 - gain), rate, nperseg=MEL_NFFT, noverlap=MEL_NFFT * 3 // 4)
+    change = 10 * np.log10(np.sum(np.abs(Zm * gain) ** 2) / max(np.sum(np.abs(Zm) ** 2), 1e-12) + 1e-12)
+    return np.asarray(cut, np.float32).T[:n], {
+        "band_hz": [int(round(x)) for x in centres], "key_distance": distance,
+        "dip_db_by_band": [round(float(x), 1) for x in dips.max(axis=1)],
+        "dip_db_by_bar": [round(float(x), 1) for x in dips.max(axis=0)],
+        "max_dip_db": round(float(dips.max()), 1), "bands_dipped": int((dips.max(axis=1) > 0).sum()),
+        "melody_level_change_db": round(float(change), 2),
+        "collision_db_by_band": [round(float(x), 1) for x in collision.max(axis=1)],
+        "melody_db_by_band": [round(float(x), 1) for x in np.median(M, axis=1)],
+        "outgoing_db_by_band": [round(float(x), 1) for x in np.median(O, axis=1)],
+        "method": "per bar: melody as played vs outgoing as placed, half-octave bands"}
 
 
 def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None, ride_lo=None):
@@ -1346,7 +1442,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     rules = [None] + [key_rule(a, b) for a, b in zip(decks, decks[1:])]
     for k, c in enumerate(cuts):
         if c:     # nothing overlaps at a tempo cut: no key-clash cuts
-            rules[k + 1] = dict(rules[k + 1], apply=False, reason="tempo cut: no overlap")
+            rules[k + 1] = dict(rules[k + 1], apply=False, hard=False, reason="tempo cut: no overlap")
     cut_rows = []          # per tempo cut: what each side did (report "tempo_cuts")
     bridge_rows = []       # per bridge: the same plus style, bars, tempo, level (report "bridges")
     # per join: the outgoing song's native bar and the knob points, in global bars (DJAI-076)
@@ -1357,6 +1453,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     cue_windows = []       # tempo-cut decks: (cue frame, bar, beats, window, deck index)
     ho_prev = None         # outgoing side of the pending join
     seam_rows = []         # post-handover fader rides (seam_ride)
+    melody_rows = []       # per blend join: the melody's band dips (melody_dips)
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
         n = p["counts"][i]
@@ -1371,28 +1468,32 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         src_b = d.bar_frames[first:end + 1 + extra]
         out_l = [int(lens[g0 + j]) if g0 + j < len(lens)
                  else int(src_b[j + 1] - src_b[j]) for j in range(n + extra)]
-        m = warp(d.mix, src_b, out_l, rate)
-        v = warp(d.vocals, src_b, out_l, rate)
+        kr, io = None, None
         if i > 0:
             kr = dict(rules[i])
             kr["other_applied"] = False
-            if kr["apply"] and d.intro_other is not None and first + overlap <= cue_bar(d):
-                # clashing keys: the intro under the outgoing song is drums + bass;
-                # its OTHER (harmony) is pulled down until the body starts on the one
-                io = np.asarray(d.intro_other, np.float32)
-                need = int(src_b[overlap]) + 4096
-                if len(io) < need:
-                    io = np.concatenate((io, np.zeros((need - len(io), 2), np.float32)))
-                ow = warp(io, [int(b) for b in src_b[:overlap + 1]], out_l[:overlap], rate)
-                L = min(len(ow), len(m))
-                m[:L] -= ow[:L] * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
-                if kr["other_hp_db"] > -60:
-                    # keep the OTHER's top (hats/shakers/percussion, little pitch) so the
-                    # incoming song is heard arriving without its clashing harmony
-                    sos_hp = butter(4, kr["other_hp_hz"], "high", fs=rate, output="sos")
-                    hp = sosfiltfilt(sos_hp, np.asarray(ow[:L], np.float64), axis=0)
-                    m[:L] += (hp * 10 ** (kr["other_hp_db"] / 20)).astype(np.float32)
-                kr["other_applied"] = True
+            if not cuts[i - 1] and d.intro_other is not None and first + overlap <= cue_bar(d):
+                io = np.asarray(d.intro_other[:src_b[overlap]], np.float32)   # the melody, native frames
+        src_mix = d.mix
+        if kr is not None and kr["hard"] and io is not None:
+            # clashing keys: the intro under the outgoing song is drums + bass; its OTHER
+            # (harmony) is pulled down until the body starts on the one. On the native
+            # frames, before the warp: Rubber Band is not linear, a stretched stem does
+            # not cancel inside the stretched mix (it would add a decorrelated copy)
+            taken = io * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
+            if kr["other_hp_db"] > -60:
+                # keep the OTHER's top (hats/shakers/percussion, little pitch) so the
+                # incoming song is heard arriving without its clashing harmony
+                sos_hp = butter(4, kr["other_hp_hz"], "high", fs=rate, output="sos")
+                taken -= (sosfiltfilt(sos_hp, np.asarray(io, np.float64), axis=0)
+                          * 10 ** (kr["other_hp_db"] / 20)).astype(np.float32)
+            src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+            src_mix[:len(taken)] -= taken
+            kr["other_applied"] = True
+            io = None
+        m = warp(src_mix, src_b, out_l, rate)
+        v = warp(d.vocals, src_b, out_l, rate)
+        if kr is not None:
             d.info["key_rule"] = kr
         o0 = int(bounds[g0])
         length = len(m)
@@ -1542,6 +1643,36 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             cut[:bt] *= np.linspace(0, 1, min(bt, len(cut)))
             mid_cut = (a_m, e_m, cut)
             d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
+        if incoming:
+            mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
+                       "applied": False}
+            melody_rows.append(mel_row)
+            if io is None:
+                mel_row["reason"] = "key rule: drums + bass intro" if kr["other_applied"] else "no melody stem"
+            elif not np.any(io):
+                mel_row["reason"] = "no melody in this intro bed"
+            elif str((d.info.get("overrides") or {}).get("melody_eq", "auto")) == "off":
+                mel_row["reason"] = "melody_eq off"
+            elif prev_tail is not None and 0 <= o0 - prev_tail[0] <= len(prev_tail[1]):
+                # as played: the intro fader and trim are on the melody; the outgoing deck's
+                # fades, knobs and mid cut are in its tail. The dip goes in on the native
+                # frames and the deck is warped again (a stretched stem would not cancel)
+                bl = np.asarray(local[:overlap + 1], np.int64)
+                ref = np.zeros((int(bl[-1]), 2), np.float32)
+                tail = prev_tail[1][o0 - prev_tail[0]:o0 - prev_tail[0] + len(ref)]
+                ref[:len(tail)] = tail
+                played_db = [20 * np.log10(max(float(np.mean(ride[a:b])), 1e-6) * float(trim))
+                             for a, b in zip(bl, bl[1:])]
+                nb = np.asarray(src_b[:overlap + 1], np.int64)
+                cut_m, row = melody_dips(io, nb, ref, bl, rules[i]["distance"], rate, np.asarray(played_db),
+                                         int(nb[overlap - u_in["out"]]))
+                mel_row.update(row, applied=bool(row["max_dip_db"] > 0))
+                d.info["melody_eq"] = mel_row
+                if mel_row["applied"]:
+                    src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+                    src_mix[:len(cut_m)] -= cut_m
+                    m = warp(src_mix, src_b, out_l, rate)
+                del cut_m, ref
         # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
         # never the whole set, in RAM; zero-phase band split with 0.5 s context)
         y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
@@ -1848,6 +1979,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         "tempo_ratio_note": "chained DJ pitch (relative steps only); per deck, 1 = native: tempo_ratio_per_deck",
         "tempo_ratio_per_deck": pitch_decks,
         "seam_ride": seam_rows,
+        "melody_dips": melody_rows,
         # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
         "beats_per_global_bar": [int(b) for b in gbeats],
         **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
