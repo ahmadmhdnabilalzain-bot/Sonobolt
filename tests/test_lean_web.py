@@ -338,8 +338,8 @@ def test_restart_reports_status_and_marks_interrupted(tmp_path):
     ghost = "f" * 32
     gd = tmp_path / "data" / "jobs" / ghost
     gd.mkdir(parents=True)
-    (gd / "job.json").write_text(json.dumps({"id": ghost, "status": "running", "stage": "analysis",
-                                             "created_at": 1, "stages": {}, "log": [], "songs": []}))
+    (gd / "job.json").write_text(json.dumps({"id": ghost, "status": "running", "stage": "analysis", "attempts": 2,
+                                             "created_at": time.time(), "stages": {}, "log": [], "songs": []}))
     client2, _ = make_client(tmp_path)
     with client2:
         j = client2.get(f"/api/jobs/{jid}").json()
@@ -438,7 +438,7 @@ def test_plan_set_as_given_moves_fixed_songs():
 
 def test_json_safe_replaces_infinities():
     out = json_safe({"a": float("-inf"), "b": [1.0, float("nan")], "c": Path("/x")})
-    assert out == {"a": None, "b": [1.0, None], "c": "/x"}
+    assert out == {"a": None, "b": [1.0, None], "c": str(Path("/x"))}
     json.dumps(out, allow_nan=False)
 
 

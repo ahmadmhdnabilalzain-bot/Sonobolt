@@ -128,6 +128,28 @@ class JsonLog:
                 f.flush()
                 os.fsync(f.fileno())
 
+    def drop_cases_before(self, limit: float) -> None:
+        """Privacy 4: drop a case's records once its last event is older than ``limit``.
+        A case is an ``id`` and the records that name it in ``removes``."""
+        def when(r: dict) -> float:          # a record without a readable time is kept
+            try:
+                return float(r["time"]) if "time" in r else datetime.strptime(
+                    r["time_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+            except (KeyError, TypeError, ValueError):
+                return float("inf")
+
+        records = self.read()
+        last: dict = {}
+        for r in records:
+            case = r.get("removes") or r.get("id")
+            last[case] = max(last.get(case, 0.0), when(r))
+        keep = [r for r in records if last[r.get("removes") or r.get("id")] >= limit]
+        if len(keep) < len(records):
+            with self._lock:
+                tmp = self.path.with_suffix(".tmp")
+                tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep), encoding="utf-8")
+                os.replace(tmp, self.path)
+
     def read(self) -> list[dict]:
         with self._lock:
             try:

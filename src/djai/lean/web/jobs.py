@@ -22,6 +22,12 @@ numeric stems satisfy both; display titles come from the original filenames.
 Stages: upload -> stems -> analysis -> planning -> rendering. Only one job runs
 at a time (the engine needs every CPU of a small box); others wait in a queue.
 
+Reliability (DJAI-120): one process owns ``DATA_DIR`` (``worker.lock``, freed by the OS when it
+dies). A job that was running when the process died resumes once at the first unfinished song
+step, then fails with a void invoice. A failed step is retried once unless the input is at
+fault (``ValueError``). If a job goes silent for ``job_stall_s`` the process exits so that its
+supervisor restarts it. ``event`` writes the operations log: JSON lines on stderr.
+
 The analysis stage runs the CLI sequence (``cli analyze``, ``upgrade --promote``,
 ``structure``). When upgrade or structure fails the song keeps what it had (v1 grid,
 ``djedit.derive_structure``) and ``result["analysis_fallbacks"]`` says so.
@@ -47,6 +53,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import logging
 import math
 import os
 import queue
@@ -62,7 +69,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import pricing, retention
+from . import pricing, retention, stems
 from .invoices import InvoiceStore, public_summary
 from .request_parse import parse_request
 
@@ -70,12 +77,25 @@ STAGES = ("upload", "stems", "analysis", "planning", "rendering")
 STAGE_LABELS = {"upload": "Upload", "stems": "Stems", "analysis": "Analysis",
                 "planning": "Planning", "rendering": "Rendering"}
 ALLOWED_EXTENSIONS = (".mp3", ".wav", ".m4a", ".flac")
+AUDIO_FORMATS = {"mp3", "wav", "flac", "m4a"}   # ffprobe's format names for ALLOWED_EXTENSIONS
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
 LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
+MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
+DISK_PER_UPLOAD_BYTE = 30                      # stems (WAV) and mix per byte of MP3, measured on real songs
+RESTARTED = ("The server restarted twice while this mix was being made, so we stopped trying. Nothing is "
+             "owed for it. Please press Create mix again.")
+WITHDRAWN = "You withdrew this order. Nothing is owed for it."
+LOG = logging.getLogger("djai.jobs")
 # All a job link serves once the audio is gone. The rest stays on disk as the order record.
 EXPIRED_VIEW = ("id", "status", "created_at", "finished_at", "expires_at", "expired", "audio_deleted",
                 "retention_hours", "invoice")
+
+
+def event(name: str, **fields) -> None:
+    """One JSON line for operators: ids, stages, times, counts and error types. Never titles, file names,
+    customer details or engine messages, which can quote lyrics."""
+    LOG.info(json.dumps({"time": round(time.time(), 3), "event": name, **fields}, default=str))
 
 
 def _env_float(name: str, default: float) -> float:
@@ -97,6 +117,12 @@ class Settings:
     trust_proxy: bool = field(default_factory=lambda: os.environ.get("DJAI_TRUST_PROXY") == "1")
     min_files: int = 2
     max_queue: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_QUEUE", 10)))
+    jobs_per_hour: int = field(default_factory=lambda: int(_env_float("DJAI_JOBS_PER_HOUR", 20)))
+    job_stall_s: float = field(default_factory=lambda: _env_float("DJAI_JOB_STALL_S", 3600))
+    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", 48))
+    min_free_gb: float = field(default_factory=lambda: _env_float("DJAI_MIN_FREE_GB", 5))
+    allowed_origins: list[str] = field(default_factory=lambda: [
+        o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
     max_minutes: float = 360.0
@@ -188,7 +214,14 @@ def json_safe(x):
 def atomic_write_json(path: Path, value) -> None:
     tmp = path.with_name(path.name + f".{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(json_safe(value), indent=1, ensure_ascii=False, allow_nan=False))
-    os.replace(tmp, path)
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:       # Windows: a reader (scanner, indexer) has the file open for a moment
+            if attempt == 39:
+                raise
+            time.sleep(0.05)
 
 
 def fmt_time(s: float | None) -> str:
@@ -201,6 +234,8 @@ def fmt_time(s: float | None) -> str:
 
 
 def _link_or_copy(src: Path, dst: Path) -> None:
+    if dst.exists():              # a resumed job
+        return
     try:
         os.link(src, dst)
     except OSError:
@@ -214,30 +249,20 @@ class LeanEngine:
 
     def probe(self, path: Path) -> float:
         import subprocess
-        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                              "-of", "default=nw=1:nk=1", str(path)],
-                             capture_output=True, text=True, timeout=60)
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
+                              "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
         try:
-            return float(out.stdout.strip())
-        except ValueError:
+            fmt = json.loads(out.stdout)["format"]
+            # ffmpeg trusts the content, not the name: a playlist behind an ID3 header must go no further
+            if not set(fmt["format_name"].split(",")) & AUDIO_FORMATS:
+                raise ValueError
+            return float(fmt["duration"])
+        except (KeyError, ValueError):
             raise ValueError("not a readable audio file") from None
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
-        from . import mvsep
-        key = mvsep.api_key()
-        if key:
-            dest = track_dir / "mvsep"
-            try:
-                mvsep.MvsepClient(key).fetch_stems(source, dest, duration_s, log=log, progress=progress)
-                return {"stems": "mvsep", "mvsep_dir": dest}
-            except mvsep.MvsepRefused as exc:
-                log(f"MVSEP not used ({exc}); separating locally with HTDemucs")
-        from djai.lean.analyze import separate
-        log("HTDemucs separation (local CPU)")
-        separate(source, track_dir)
-        progress(1.0)
-        return {"stems": "htdemucs", "mvsep_dir": None}
+        return stems.backend()(source, track_dir, duration_s, log=log, progress=progress)
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
@@ -515,7 +540,7 @@ TOP_FINDINGS = 5
 
 
 def park_lyric_text(out: Path, work: Path) -> None:
-    """Retention keeps the non-audio files of ``out/`` for good, but critic reports quote
+    """Retention keeps the non-audio files of ``out/`` for years, but critic reports quote
     lyrics: they move to ``work/critic`` (deleted with the audio), and the first words
     leave ``mix_report.json``."""
     dest = work / "critic"
@@ -628,6 +653,10 @@ class JobError(Exception):
     """A user-facing failure (message is shown on the page)."""
 
 
+class JobStopped(BaseException):
+    """``job["stop"]`` was set (withdrawn, or too old): leaves the engine's own ``except Exception``."""
+
+
 class JobManager:
     def __init__(self, settings: Settings | None = None, engine=None, clock: Callable[[], float] | None = None):
         self.settings = settings or Settings()
@@ -644,9 +673,65 @@ class JobManager:
         self._thread: threading.Thread | None = None
         self._router: _StdoutRouter | None = None
         self.current: str | None = None
+        self._beat = time.monotonic()          # last sign of life of the running job
+        self._data_lock = None
+        self._exit = os._exit
+        self.record_logs: list = []            # takedown and strike logs, for their retention timer
 
     # ---------------------------------------------------------- lifecycle
+    def _own_data_dir(self) -> None:
+        """No two workers on one job: a second process on this folder stops here. The OS frees the lock when
+        the owner dies, however it dies.
+        ponytail: one machine; per-job claims if several machines ever share a volume."""
+        f = open(self.data / "worker.lock", "a+")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(1 << 30)          # a locked byte past the end: the file itself stays readable
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            raise RuntimeError(f"another worker already owns {self.data}") from None
+        self._data_lock = f
+
+    def _own_numba_cache(self) -> None:
+        """A numba cache shared between processes crashed the engine with access violations (DJAI-120).
+        Before any heavy import; the folders of earlier processes are dead, as this one owns ``data``."""
+        base = self.data / "numba-cache"
+        mine = base / f"worker-{os.getpid()}"
+        for old in base.glob("worker-*"):
+            if old != mine:
+                shutil.rmtree(old, ignore_errors=True)
+        mine.mkdir(parents=True, exist_ok=True)
+        os.environ["NUMBA_CACHE_DIR"] = str(mine)
+
+    def alive(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def disk_ok(self, incoming_bytes: int = 0) -> bool:
+        free = shutil.disk_usage(self.data).free
+        return free - incoming_bytes * DISK_PER_UPLOAD_BYTE >= self.settings.min_free_gb * 1024 ** 3
+
+    def check_stall(self) -> None:
+        """Run by the cleanup thread. A thread cannot be killed, so the process exits and its supervisor
+        restarts it; the job then resumes or fails, and it cannot hang forever."""
+        if self.current and time.monotonic() - self._beat > self.settings.job_stall_s:
+            event("job_stalled", job=self.current, stage=self._jobs[self.current].get("stage"))
+            self._exit(70)
+
     def start(self) -> None:
+        self.data.mkdir(parents=True, exist_ok=True)
+        if not LOG.handlers:
+            handler = logging.StreamHandler()
+            handler.setFormatter(logging.Formatter("%(message)s"))
+            LOG.addHandler(handler)
+            LOG.setLevel(logging.INFO)
+        stems.backend()
+        self._own_data_dir()
+        self._own_numba_cache()
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
         self._load_existing()
         if not isinstance(sys.stdout, _StdoutRouter):
@@ -670,6 +755,9 @@ class JobManager:
         self._queue.put(None)
         if self._thread:
             self._thread.join(timeout)
+        if self._data_lock is not None:
+            self._data_lock.close()
+            self._data_lock = None
         if self._router is not None and sys.stdout is self._router and not self._router.sinks:
             sys.stdout = self._router.base
 
@@ -682,16 +770,18 @@ class JobManager:
                 continue
             if not JOB_ID_RE.fullmatch(str(job.get("id", ""))):
                 continue
+            self._jobs[job["id"]] = job
             if job.get("status") == "running":
-                job["status"] = "failed"
-                job["error"] = ("The server restarted while this mix was being made. Please press "
-                                "Create mix again.")
-                job["log"] = (job.get("log") or []) + [f"{time.strftime('%H:%M:%S')} interrupted by restart"]
-                job["finished_at"] = job.get("finished_at") or job.get("updated_at") or self.clock()
-                atomic_write_json(p, job)
+                if job.get("stop"):
+                    self._fail(job, job["stop"]["message"], job["stop"]["reason"])
+                elif int(job.get("attempts") or 1) < MAX_ATTEMPTS:
+                    job["status"] = "queued"
+                    self._log(job, "the server restarted; resuming this mix")
+                    event("job_resumed", job=job["id"], stage=job.get("stage"))
+                else:
+                    self._fail(job, RESTARTED, "the mix could not be made")
             if job.get("status") in ("done", "failed") and job.get("expires_at") is None:
                 job["expires_at"] = retention.expires_at(job, self.settings.retention_hours)
-            self._jobs[job["id"]] = job
             # an interruption between "done"/"failed" and the invoice update is repaired here
             if job.get("status") == "done":
                 inv = self.invoices.get(job["id"])
@@ -766,6 +856,7 @@ class JobManager:
             self._save(job)
             self._pending.append(job_id)
         self._queue.put(job_id)
+        event("job_queued", job=job_id, preset=preset, songs=len(songs), minutes=job["minutes_requested"])
         return self.get(job_id)
 
     # ---------------------------------------------------------- reading
@@ -812,6 +903,7 @@ class JobManager:
     def _save(self, job: dict) -> None:
         d = self.jobs_dir / job["id"]
         d.mkdir(parents=True, exist_ok=True)
+        self._beat = time.monotonic()
         job["updated_at"] = self.clock()
         atomic_write_json(d / "job.json", job)
 
@@ -824,6 +916,8 @@ class JobManager:
 
     def _stage(self, job: dict, stage: str, *, state: str | None = None, progress: float | None = None,
                detail: str | None = None) -> None:
+        if job.get("stop"):
+            raise JobStopped
         with self._lock:
             st = job["stages"][stage]
             if state:
@@ -843,61 +937,127 @@ class JobManager:
             job_id = self._queue.get()
             if job_id is None:
                 return
-            job = self._jobs.get(job_id)
-            if job is None or job.get("status") != "queued":
-                with self._lock:
-                    if job_id in self._pending:
-                        self._pending.remove(job_id)
-                continue
-            with self._lock:
-                self.current = job_id
-                job["status"] = "running"
-                job["started_at"] = self.clock()
-                self._save(job)
-            tid = threading.get_ident()
-            if self._router is not None:
-                self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
             try:
-                try:
-                    self._run(job)
-                finally:                      # a failed revise round leaves reports too
-                    self._park_lyric_text(job)
-                if (job.get("review") or {}).get("held"):
-                    with self._lock:               # not delivered; the invoice keeps the quote
-                        job["status"] = "review"
-                        job["review_requested_at"] = self.clock()
-                        self._save(job)
-                    self._log(job, "held for an internal quality review before delivery")
-                else:
-                    self._deliver(job)
-            except Exception as exc:          # every failure is reported, never silent
-                msg = str(exc) if isinstance(exc, (JobError, ValueError)) else f"{type(exc).__name__}: {exc}"
-                with self._lock:
-                    job["status"] = "failed"
-                    job["error"] = msg
-                    job["finished_at"] = self.clock()
-                    job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
-                    st = job["stages"].get(job.get("stage"), {})
-                    st["state"] = "failed"
-                self._log(job, "FAILED: " + msg)
-                inv = self.invoices.void(job["id"], "the mix could not be made")
-                if inv:
-                    with self._lock:
-                        job["invoice"] = public_summary(inv)
-                        self._save(job)
-                tb = traceback.format_exc()
-                try:
-                    (self.job_dir(job["id"]) / "error.txt").write_text(tb)
-                except OSError:
-                    pass
-            finally:
-                if self._router is not None:
-                    self._router.sinks.pop(tid, None)
-                    self._router.buf.pop(tid, None)
-                with self._lock:
-                    self.current = None
-                    if job_id in self._pending:
-                        self._pending.remove(job_id)
+                self._run_one(job_id)
+            except Exception as exc:          # even saving can fail (a full disk): the only worker must live on
+                event("worker_error", job=job_id, error=type(exc).__name__)
+
+    def _run_one(self, job_id: str) -> None:
+        job = self._jobs.get(job_id)
+        if job is None or job.get("status") != "queued":
+            with self._lock:
+                if job_id in self._pending:
+                    self._pending.remove(job_id)
+            return
+        with self._lock:
+            self.current = job_id
+            job["status"] = "running"
+            job["started_at"] = self.clock()
+            job["attempts"] = int(job.get("attempts") or 0) + 1
+            self._save(job)
+        event("job_started", job=job_id, attempt=job["attempts"])
+        tid = threading.get_ident()
+        if self._router is not None:
+            self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
+        try:
+            try:
+                self._run(job)
+            finally:                      # a failed revise round leaves reports too
+                self._park_lyric_text(job)
+            if (job.get("review") or {}).get("held"):
+                with self._lock:               # not delivered; the invoice keeps the quote
+                    job["status"] = "review"
+                    job["review_requested_at"] = self.clock()
+                    self._save(job)
+                self._log(job, "held for an internal quality review before delivery")
+            else:
+                self._deliver(job)
+        except JobStopped:
+            self._fail(job, job["stop"]["message"], job["stop"]["reason"])
+        except Exception as exc:          # every failure is reported, never silent
+            # an engine's own message can hold paths or lyrics: job.json outlives the audio
+            msg = str(exc) if isinstance(exc, JobError) else (
+                f"Something went wrong while making this mix ({type(exc).__name__}). Nothing is owed for it.")
+            self._fail(job, msg, "the mix could not be made")
+            tb = traceback.format_exc()
+            try:
+                (self.job_dir(job["id"]) / "error.txt").write_text(tb)
+            except OSError:
+                pass
+        finally:
+            if self._router is not None:
+                self._router.sinks.pop(tid, None)
+                self._router.buf.pop(tid, None)
+            with self._lock:
+                self.current = None
+                if job_id in self._pending:
+                    self._pending.remove(job_id)
+
+    def _fail(self, job: dict, msg: str, void_reason: str) -> None:
+        """The one way a job fails: clear message, the audio clock starts, the invoice is void."""
+        with self._lock:
+            job["status"] = "failed"
+            job["error"] = msg
+            job["finished_at"] = self.clock()
+            job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+            (job.get("stages") or {}).get(job.get("stage"), {})["state"] = "failed"
+            if job["id"] in self._pending:
+                self._pending.remove(job["id"])
+            inv = self.invoices.void(job["id"], void_reason)          # under the lock: no reader sees it unpaid
+            if inv:
+                job["invoice"] = public_summary(inv)
+            self._log(job, "FAILED: " + msg)
+        event("job_failed", job=job["id"], stage=job.get("stage"), void=bool(inv))
+
+    def stop_job(self, job: dict, message: str, reason: str) -> None:
+        """Fail a job now, or at its next step when the worker is on it."""
+        with self._lock:
+            if job.get("status") == "running":
+                job["stop"] = {"message": message, "reason": reason}
+                self._save(job)
+            else:
+                self._fail(job, message, reason)
+
+    def withdraw(self, job_id: str) -> dict:
+        """Terms 10.10: until delivery the customer can withdraw, and owes nothing."""
+        with self._lock:
+            job = self._jobs[job_id]
+            if job.get("status") == "done":
+                raise ValueError("This mix has been delivered, so it can no longer be withdrawn.")
+            if job.get("status") != "failed":
+                job["withdrawn_at"] = self.clock()
+                self.stop_job(job, WITHDRAWN, "withdrawn by the customer")
+            elif not job.get("withdrawn_at"):
+                raise ValueError("This mix has already stopped, and nothing is owed for it.")
+        event("job_withdrawn", job=job_id)
+        return self.get(job_id)
+
+    def set_hold(self, job_id: str, hold: bool, note: str = "") -> dict | None:
+        with self._lock:
+            job = self._jobs[job_id]
+            if hold:
+                job["legal_hold"] = {"at": self.clock(), "note": note}
+            else:
+                job.pop("legal_hold", None)
+            self._save(job)
+            return job.get("legal_hold")
+
+    def _step(self, job: dict, name: str, fn, *args, song: str | None = None):
+        """Run one step: timed in the log, and retried once unless the input is at fault (a ``ValueError``
+        gives the same answer twice). Every step only rewrites its own song's or the job's working files."""
+        for attempt in (1, 2):
+            t0 = time.monotonic()
+            done = dict(job=job["id"], step=name, song=song, attempt=attempt)
+            try:
+                out = fn(*args)
+            except Exception as exc:
+                event("step", **done, seconds=round(time.monotonic() - t0, 1), ok=False, error=type(exc).__name__)
+                if attempt == 2 or isinstance(exc, (ValueError, JobError)):
+                    raise
+                self._log(job, f"{name} failed ({type(exc).__name__}); trying once more")
+            else:
+                event("step", **done, seconds=round(time.monotonic() - t0, 1), ok=True)
+                return out
 
     def _park_lyric_text(self, job: dict) -> None:
         jd = self.job_dir(job["id"])
@@ -907,12 +1067,16 @@ class JobManager:
             self._log(job, f"could not move the critic reports ({type(exc).__name__})")
 
     def _deliver(self, job: dict) -> None:
+        if job.get("stop"):
+            raise JobStopped
         self._finalize_invoice(job)          # final before the job reports "done"
         with self._lock:
             job["status"] = "done"
             job["finished_at"] = self.clock()
             job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
             self._save(job)
+        event("job_done", job=job["id"], seconds=round(job["finished_at"] - job["created_at"], 1),
+              delivered_s=(job.get("result") or {}).get("duration_s"))
 
     # ---------------------------------------------------------- quality gate
     def _check_quality(self, job: dict, out: Path, tracks: Path) -> dict:
@@ -927,7 +1091,7 @@ class JobManager:
             err = "this engine has no critic"
         else:
             try:
-                rep = fn(out, [tracks])
+                rep = self._step(job, "critic", fn, out, [tracks])
             except Exception as exc:          # reported, never silent
                 err = f"{type(exc).__name__}: {str(exc)[:200]}"
         if rep is None:
@@ -973,19 +1137,9 @@ class JobManager:
             self._log(job, "quality review: approved for delivery")
             self._deliver(job)
         else:
-            with self._lock:
-                job["status"] = "failed"
-                job["error"] = ("We could not make a mix from these songs that meets our quality standard. "
-                                "You will not be charged for it.")
-                job["finished_at"] = self.clock()
-                job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
-                job["stages"]["rendering"]["state"] = "failed"
             self._log(job, "quality review: declined, not delivered")
-            inv = self.invoices.void(job_id, "the mix did not pass the quality review")
-            with self._lock:
-                if inv:
-                    job["invoice"] = public_summary(inv)
-                self._save(job)
+            self._fail(job, "We could not make a mix from these songs that meets our quality standard. "
+                            "You will not be charged for it.", "the mix did not pass the quality review")
         return self.get(job_id)
 
     def _finalize_invoice(self, job: dict) -> None:
@@ -1026,7 +1180,7 @@ class JobManager:
             if not callable(fn):
                 return None
             try:
-                return fn(*args)
+                return self._step(job, step, fn, *args, song=s["id"])
             except Exception as exc:          # noqa: BLE001 - must not fail the job
                 fallbacks.append({"id": s["id"], "title": s["title"], "step": step,
                                   "error": type(exc).__name__})
@@ -1046,6 +1200,9 @@ class JobManager:
         full = job.get("preset") == "full"
         if full and not callable(getattr(eng, "render_full_songs", None)):
             raise JobError("The Full songs preset is not available on this server yet.")
+        if not self.disk_ok():
+            raise JobError("The server is short of disk space, so this mix could not be made. Nothing is owed "
+                           "for it. Please try again later.")
         ok = lambda: [s for s in songs if s["status"] != "refused"]       # noqa: E731
 
         def refuse(s, why):
@@ -1059,10 +1216,12 @@ class JobManager:
         n = len(songs)
         for i, s in enumerate(songs):
             upload = jd / "uploads" / s["stored"]
+            if s["status"] == "refused":      # a resumed job keeps what it found
+                continue
             try:
-                duration = float(eng.probe(upload))
-            except Exception as exc:
-                refuse(s, f"could not read the audio ({exc})")
+                duration = float(self._step(job, "probe", eng.probe, upload, song=s["id"]))
+            except Exception as exc:          # the type only, unless it is the engine's plain verdict
+                refuse(s, f"could not read the audio ({exc if isinstance(exc, ValueError) else type(exc).__name__})")
                 continue
             s["duration_s"] = round(duration, 2)
             if duration > self.settings.max_song_minutes * 60:
@@ -1072,7 +1231,7 @@ class JobManager:
                 refuse(s, "shorter than 45 seconds")
                 continue
             _link_or_copy(upload, source(s))
-            (tracks / s["id"]).mkdir()
+            (tracks / s["id"]).mkdir(exist_ok=True)
             self._stage(job, "upload", progress=(i + 1) / n)
         self._need(ok(), "after checking the files")
         self._log(job, f"{len(ok())} song(s) ready")
@@ -1082,12 +1241,13 @@ class JobManager:
         todo = ok()
         for i, s in enumerate(todo):
             base = i / len(todo)
+            if s.get("stems"):                # a resumed job: this song's stems are finished
+                continue
             self._stage(job, "stems", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
             try:
-                r = eng.separate(source(s), tracks / s["id"], s["duration_s"],
-                                 log=lambda m: self._log(job, m),
-                                 progress=lambda f, b=base: self._stage(
-                                     job, "stems", progress=b + f / len(todo)))
+                r = self._step(job, "stems", lambda b=base: eng.separate(
+                    source(s), tracks / s["id"], s["duration_s"], log=lambda m: self._log(job, m),
+                    progress=lambda f: self._stage(job, "stems", progress=b + f / len(todo))), song=s["id"])
                 s["stems"] = r["stems"]
                 s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
             except Exception as exc:
@@ -1104,10 +1264,14 @@ class JobManager:
         todo = ok()
         for i, s in enumerate(todo):
             cdir = tracks / s["id"]
+            if s.get("analysed"):             # a resumed job: this song is finished
+                recs[s["id"]] = json.loads((cdir / "analysis.json").read_text())
+                continue
             self._stage(job, "analysis", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
             try:
-                mdir = s.pop("_mvsep_dir", None)
-                rec = eng.analyze(source(s), cdir, Path(mdir) if mdir else None)
+                mdir = s.get("_mvsep_dir")
+                rec = self._step(job, "analysis", eng.analyze, source(s), cdir, Path(mdir) if mdir else None, song=s["id"])
+                s.pop("_mvsep_dir", None)
             except Exception as exc:          # the type only: job.json outlives the audio
                 refuse(s, f"analysis failed ({type(exc).__name__})")
                 continue
@@ -1118,7 +1282,7 @@ class JobManager:
             occ = (rec.get("chorus") or {}).get("occurrences") or []
             s["bpm"] = round(float(rec.get("grid", {}).get("bpm", 0.0)), 1) or None
             s["choruses"] = len((st or {}).get("choruses") or occ)     # the DJ edit plays structure.json
-            s["status"] = "analysed"
+            s["status"], s["analysed"] = "analysed", True
             if not s["choruses"] and not full:   # Full songs play to their end: no chorus needed
                 refuse(s, "no chorus found, so there is no place to mix out of it")
                 continue
@@ -1132,7 +1296,7 @@ class JobManager:
         profiles = []
         for i, s in enumerate(ok()):
             try:
-                prof = dict(eng.profile(s["id"], jd / "work"))
+                prof = dict(self._step(job, "profile", eng.profile, s["id"], jd / "work", song=s["id"]))
             except Exception as exc:
                 refuse(s, f"key/energy profile failed ({type(exc).__name__})")
                 continue
@@ -1191,7 +1355,7 @@ class JobManager:
         for attempt in range(4):
             paths = [source(by_id[sid]) for sid in order]
             try:
-                report = (eng.render_full_songs if full else eng.render)(paths, tracks, out)
+                report = self._step(job, "render", eng.render_full_songs if full else eng.render, paths, tracks, out)
                 break
             except ValueError as exc:
                 bad = next((sid for sid in order if re.match(rf"^\s*{sid}(\.\w+)?\b", str(exc))

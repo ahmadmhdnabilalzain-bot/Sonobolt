@@ -1,6 +1,6 @@
 """Audio retention (ledger DJAI-064): the mix download is valid for
 ``Settings.retention_hours`` (48 h) after the job finishes; then a cleanup task
-deletes everything in the job's folder except:
+deletes everything in the job's folder except (for the periods below):
 
 * ``job.json`` (order, rights acceptance, tracklist), without the engine log and the
   songs' SHA-256;
@@ -15,6 +15,11 @@ outside the job's folder holds its audio. The invoice (``DATA_DIR/invoices/``) s
 
 Failed jobs follow the same clock. A mix held for review (not finished yet, its clock
 starts at delivery) is declined and deleted when nobody decides within the same period.
+A job still queued or running after ``max_job_age_hours`` fails, which starts that clock.
+
+Privacy 4: job records go 6 years after the job, invoices 7 years after their year, takedown
+and strike records 6 years after the case's last event. ``job["legal_hold"]`` (Terms 9.7) stops
+the audio deletion and the job's timers until an admin lifts it.
 
 Also here: the salted IP hash stored with the rights acceptance.
 """
@@ -24,17 +29,23 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import tempfile
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 FINISHED = ("done", "failed")
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
 KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
+YEAR_S = 365.25 * 86400
+RECORD_YEARS = 6          # job folder with attestation.json; takedown and strike records
+INVOICE_YEARS = 7         # after the end of the invoice's year
+TOO_OLD = "This mix waited too long and could not be made. Nothing is owed for it. Please press Create mix again."
 
 
 def expires_at(job: dict, retention_hours: float) -> float | None:
@@ -70,7 +81,7 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
                 _remove(p)
     for s in job.get("songs") or []:
         s.pop("sha256", None)
-    job["log"] = []              # engine output has no place in a record kept for good
+    job["log"] = []              # engine output has no place in a record kept for years
     job["audio_deleted_at"] = now
 
 
@@ -89,6 +100,22 @@ def _sweep_strays(manager) -> None:
             print(f"cleanup: could not delete {p.name} ({type(exc).__name__}); will retry", flush=True)
 
 
+def purge_old_records(manager, now: float) -> None:
+    """The timers of Privacy 4 (caller holds ``manager._lock``)."""
+    limit = now - RECORD_YEARS * YEAR_S
+    for job in list(manager._jobs.values()):
+        if float(job.get("created_at") or now) < limit and job.get("status") in FINISHED and not job.get("legal_hold"):
+            shutil.rmtree(manager.job_dir(job["id"]))
+            del manager._jobs[job["id"]]
+    for p in manager.invoices.root.glob("*.json"):
+        if p.stem not in manager._jobs and (m := re.match(r"DJAI-(\d{4})-", json.loads(p.read_text()).get("number", ""))):
+            year_end = datetime(int(m.group(1)) + 1, 1, 1, tzinfo=timezone.utc).timestamp()
+            if now >= year_end + INVOICE_YEARS * YEAR_S:
+                p.unlink()
+    for log in manager.record_logs:
+        log.drop_cases_before(limit)
+
+
 def cleanup_expired(manager, now: float | None = None) -> list[str]:
     """Delete the audio of every finished job past its expiry. Returns job ids purged.
     A job whose files could not all be deleted stays unmarked, so the next run retries."""
@@ -97,9 +124,12 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
     purged = []
     with manager._lock:
         for job in list(manager._jobs.values()):
-            if job.get("audio_deleted_at"):
+            if job.get("audio_deleted_at") or job.get("legal_hold"):
                 continue
             try:
+                if job.get("status") in ("queued", "running") and \
+                        now >= float(job.get("created_at") or now) + manager.settings.max_job_age_hours * 3600:
+                    manager.stop_job(job, TOO_OLD, "the mix could not be made")
                 if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
                     manager.resolve_review(job["id"], approve=False, note="no decision within the retention period")
                     job["expires_at"] = now
@@ -113,6 +143,10 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
             manager._save(job)
             purged.append(job["id"])
         _sweep_strays(manager)
+        try:
+            purge_old_records(manager, now)
+        except OSError as exc:
+            print(f"cleanup: old records not fully deleted ({type(exc).__name__}); will retry", flush=True)
     return purged
 
 
@@ -132,6 +166,7 @@ class CleanupThread:
     def _loop(self) -> None:
         while True:
             try:
+                self.manager.check_stall()
                 cleanup_expired(self.manager)
             except Exception as exc:          # never kill the thread; report and retry
                 print(f"cleanup failed: {type(exc).__name__}: {exc}", flush=True)

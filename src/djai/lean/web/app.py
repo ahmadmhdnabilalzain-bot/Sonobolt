@@ -6,6 +6,7 @@ Endpoints
 * ``GET  /``                      the single-page UI (static/index.html)
 * ``GET  /api/config``            upload limits, allowed extensions, MVSEP on/off, clean_available
 * ``POST /api/parse``             preview what a request text means ({text, titles})
+* ``POST /api/jobs/{id}/withdraw`` stop the order until delivery; the invoice goes void (Terms 10.10)
 * ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
                                   clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
 * ``POST /api/jobs``              multipart ``files`` (repeat), ``preset``, ``hours`` (or ``minutes``),
@@ -20,7 +21,7 @@ Endpoints
                                   delivered length (DJAI-067)
 * ``GET  /terms`` ``/privacy`` ``/copyright``   the documents in ``docs/legal`` (``DJAI_LEGAL_DIR``)
 * ``POST /copyright``             a takedown notice, recorded in ``DATA_DIR/notices.jsonl``
-* ``GET  /api/health``
+* ``GET  /health`` (also ``/api/health``)   503 when the worker is not running
 
 Status ``review``: the engine's ears rejected the mix (or could not check it), so it
 is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
@@ -30,6 +31,7 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 * ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
 * ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
 * ``GET  /api/admin/jobs/{id}/invoice.html``   the invoice with the name and email
+* ``POST /api/admin/jobs/{id}/hold``     ``{"hold": true|false, "note": ""}``: legal hold (Terms 9.7)
 * ``GET  /api/admin/notices``            takedown notices
 * ``GET  /api/admin/strikes``            strikes in force
 * ``POST /api/admin/jobs/{id}/strike``   ``{"notice": "", "note": ""}``: an upheld notice against the job's email
@@ -46,6 +48,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -53,7 +56,7 @@ from . import compliance, mvsep, pricing, retention
 from .compliance import EMAIL_RE, clean_text as _clean_text
 from .invoices import iso, render_html
 from .jobs import ALLOWED_EXTENSIONS, STAGE_LABELS, STAGES, JobManager, Settings, sanitize_filename, \
-    display_title, sniff_audio
+    display_title, event, sniff_audio
 from .request_parse import parse_request
 
 STATIC = Path(__file__).with_name("static")
@@ -72,6 +75,11 @@ TRUE = ("1", "true", "on", "yes")
 class ParseIn(BaseModel):
     text: str = ""
     titles: list[str] = []
+
+
+class HoldIn(BaseModel):
+    hold: bool
+    note: str = ""
 
 
 class ReviewIn(BaseModel):
@@ -138,7 +146,9 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     app.state.settings = settings
     notices = compliance.JsonLog(manager.data / "notices.jsonl")
     strikes = compliance.Strikes(manager.data)
+    manager.record_logs = [notices, strikes.log]
     notice_limit = compliance.RateLimit()
+    job_limit = compliance.RateLimit(per_client=settings.jobs_per_hour)
 
     def _page(content: str, status: int = 200) -> HTMLResponse:
         return HTMLResponse(content, status_code=status, headers=compliance.PAGE_HEADERS)
@@ -146,11 +156,25 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
         if request.method == "POST" and request.url.path == "/api/jobs":
-            cl = request.headers.get("content-length")
-            if cl and cl.isdigit() and int(cl) > settings.max_total_bytes + 1024 * 1024:
+            # all before the body is read: parsing it spools the whole upload to disk
+            cl = request.headers.get("content-length", "")
+            if not cl.isdigit():
+                return JSONResponse({"detail": "Upload length required."}, status_code=411)
+            if int(cl) > settings.max_total_bytes + 1024 * 1024:
                 return JSONResponse({"detail": f"Upload too large (max {settings.max_total_mb:g} MB in total)."},
                                     status_code=413)
+            if not manager.disk_ok(int(cl)):
+                event("upload_refused", reason="disk", bytes=int(cl))
+                return JSONResponse({"detail": "The server is short of disk space. Please try again later."},
+                                    status_code=507)
+            if not job_limit.allow(_client_ip(request, settings.trust_proxy), manager.clock()):
+                return JSONResponse({"detail": "Too many orders from this address. Please try again later."},
+                                    status_code=429)
         return await call_next(request)
+
+    if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
+        app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
+                           allow_headers=["Content-Type", "Range"], expose_headers=["Content-Range", "Accept-Ranges"])
 
     @app.get("/", include_in_schema=False)
     def index():
@@ -191,9 +215,12 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         return answer("Notice received", f"Your reference is {record['id']}. Keep it: this page is your "
                                          "receipt. A person will review your notice.", 201)
 
+    @app.get("/health")
     @app.get("/api/health")
     def health():
-        return {"ok": True, "running": manager.current is not None}
+        ok = manager.alive()
+        return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
+                             "disk_ok": manager.disk_ok()}, status_code=200 if ok else 503)
 
     @app.get("/api/config")
     def config():
@@ -386,6 +413,14 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         job["progress"] = round(done / len(STAGES), 4)
         return job
 
+    @app.post("/api/jobs/{job_id}/withdraw")
+    def job_withdraw(job_id: str):
+        _job_or_404(job_id)
+        try:
+            return manager.withdraw(job_id)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+
     @app.get("/api/jobs/{job_id}/mix.mp3")
     def job_mix(job_id: str, request: Request, download: int = 0):
         job = _job_or_404(job_id)
@@ -443,6 +478,12 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         _admin(request)
         return HTMLResponse(render_html(_named_invoice(job_id), settings.retention_hours),
                             headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/admin/jobs/{job_id}/hold", include_in_schema=False)
+    def admin_hold(job_id: str, body: HoldIn, request: Request):
+        _admin(request)
+        _job_or_404(job_id)
+        return {"legal_hold": manager.set_hold(job_id, body.hold, _clean_text(body.note, 500))}
 
     @app.get("/api/admin/notices", include_in_schema=False)
     def admin_notices(request: Request):
