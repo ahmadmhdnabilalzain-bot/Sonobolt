@@ -107,11 +107,22 @@ def beat_check(deck: Deck, rate: int) -> dict:
             "beat_ok": dcue <= 40 and missed <= 1 and irregular <= 0.15 * len(ibi)}
 
 
+# per-deck override keys (revise loop): which ones need the deck rebuilt
+BUILD_KEYS = ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats",
+              "fill_db", "carry_db", "carry_bars")
+MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_rule",
+            "clash_other_db", "clash_mid_db")
+
+
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
-               style: str = "chorus") -> tuple[Deck, dict]:
+               style: str = "chorus", overrides: dict | None = None) -> tuple[Deck, dict]:
+    """``overrides``: per-deck engine parameters from the revise loop
+    (``BUILD_KEYS`` shape the edit/intro, ``MIX_KEYS`` are read by
+    ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
     # default stays "chorus" for library callers (web full-songs preset relies on
     # last=True/outro=False = intro + whole song); the CLI defaults to "djedit"
+    ov = dict(overrides or {})
     rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
     grid = grid_of(rec)
     mix = load(path)
@@ -120,13 +131,18 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
         # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
         from .djedit import build_edit_deck
         deck, tl = build_edit_deck(path.stem, rec, mix, stems, grid, work, last=last, rate=rate,
-                                   outro=outro, sections=SECTIONS)
+                                   outro=outro, sections=SECTIONS,
+                                   overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
         deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
+        deck.info["overrides"] = ov
         if save_prepared is not None:
             save_wav(save_prepared, deck.mix, rate)
         return deck, rec
     cue = rec["first_vocal_bar"]
-    pcm, tl = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue)
+    intro_ov = {k: ov[k] for k in ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats")
+                if k in ov}
+    pcm, tl = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue,
+                            **({"overrides": intro_ov} if intro_ov else {}))
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
     if bars[-1] + bar_len <= len(pcm["mix"]):
@@ -136,6 +152,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     occ = rec["chorus"]["occurrences"]
     deck = Deck(name=path.stem, mix=pcm["mix"], vocals=pcm["vocals"], bar_frames=bars,
                 bpm=float(grid.bpm), beats_per_bar=grid.beats_per_bar,
+                intro_other=tl.get("bed_other_prefix"),
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": cue,
                       "vocal_entry": rec.get("vocal_entry"),
                       "donor_bar": tl["donor"]["bar"], "donor_metrics": tl["donor"]["metrics"],
@@ -176,6 +193,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                                  "policy": "chorus_end_exact", "fallback": which != 3}
             break
     deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
+    deck.info["overrides"] = ov
     if save_prepared is not None:
         save_wav(save_prepared, deck.mix, rate)
     return deck, rec
@@ -406,6 +424,10 @@ def main(argv=None) -> None:
                         "chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=-3.0)
+    m.add_argument("--revise", type=int, default=0, metavar="N",
+                   help="self-review loop: render, critique (djai.lean.ears), apply the revise plan "
+                        "to per-deck engine parameters and re-render up to N times; the best-scoring "
+                        "render is the output (revise_log.json). 2-3 is a good choice; 0 = off")
     for sp in (a, pr, m, st):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
@@ -435,19 +457,54 @@ def main(argv=None) -> None:
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
         return
+    if getattr(args, "revise", 0):
+        from .revise_loop import revise_render
+        revise_render(args)
+        return
     render_songs(args)
 
 
-def render_songs(args) -> dict:
+def _cached_deck(cache: dict | None, key, build):
+    """build() -> (deck, rec), memoised in ``cache`` by ``key``; the cached deck is
+    a pristine copy (render_songs pages its arrays to disk and trims them)."""
+    import copy
+    if cache is None:
+        return build()
+    if key not in cache:
+        d, r = build()
+        cache[key] = (copy.copy(d), copy.deepcopy(d.info), list(d.bar_frames), d.exit_bar, r)
+    d0, info, bars, exit_bar, r = cache[key]
+    d = copy.copy(d0)
+    d.info, d.bar_frames, d.exit_bar = copy.deepcopy(info), list(bars), exit_bar
+    return d, r
+
+
+def render_songs(args, overrides: dict | None = None, cache: dict | None = None) -> dict:
+    """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
+    loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
+    so decks whose build parameters did not change are not rebuilt."""
+    overrides = overrides or {}
     args.out.mkdir(parents=True, exist_ok=True)
     decks, recs = [], []
     deck_dir = args.out / "decks"
     deck_dir.mkdir(exist_ok=True)
     big = len(args.songs) > 4
     for i, s in enumerate(args.songs):
-        d, r = build_deck(s, args.work / s.stem, last=i == len(args.songs) - 1,
-                          save_prepared=None if big else args.out / f"prepared_{i + 1}_{s.stem}.wav",
-                          style=args.style)
+        ov = dict(overrides.get(s.stem) or {})
+        last = i == len(args.songs) - 1
+        kw = {"overrides": ov} if ov else {}
+        bkey = (s.stem, last, args.style, json.dumps({k: ov[k] for k in BUILD_KEYS if k in ov}, sort_keys=True))
+        d, r = _cached_deck(cache if not big else None, bkey, lambda: build_deck(
+            s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw))
+        d.info["overrides"] = ov
+        prof = args.work / s.stem / "profile.json"     # Camelot key for the mix's key rule
+        if "camelot" not in d.info and prof.exists():
+            try:
+                d.info["camelot"] = json.loads(prof.read_text()).get("camelot")
+            except (ValueError, OSError):
+                pass
+        if not big:
+            save_wav(args.out / f"prepared_{i + 1}_{s.stem}.wav", d.mix, SAMPLE_RATE)
         # keep only the played span (+1 bar for the release) and page it from disk
         keep = min(len(d.mix), d.bar_frames[min(len(d.bar_frames) - 1,
                                                 (d.exit_bar or len(d.bar_frames) - 1) + 1)])
@@ -465,6 +522,16 @@ def render_songs(args) -> dict:
     # -3 dBTP; the master is a -3 dBTP brickwall (mix.render). LUFS is reported only.
     from .levels import song_peak_trims
     rows = song_peak_trims(decks, SAMPLE_RATE)
+    for d, r in zip(decks, rows):
+        dt = float((d.info.get("overrides") or {}).get("trim_db", 0.0))
+        if dt:
+            # revise loop: channel trim nudged by the ears (a lift goes through the
+            # per-song limiter so the song's peaks stay at -3 dBTP)
+            r["trim_db"] += dt
+            r["lift_db"] = r.get("lift_db", 0.0) + max(0.0, dt)
+            d.trim_db = r["trim_db"]
+            d.info["trim_db"] = round(r["trim_db"], 2)
+            d.info["trim_override_db"] = dt
     from .limiter import limit
     for i, (d, r) in enumerate(zip(decks, rows)):
         if r["lift_db"] <= 0:
@@ -480,7 +547,8 @@ def render_songs(args) -> dict:
     for d in decks:
         d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
     print("peak trims: " + ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows), flush=True)
-    p = plan(decks, overlap=args.overlap)
+    mixov = overrides.get("_mix") or {}
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)))
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     write_json(args.out / "mix_report.json", rep)
