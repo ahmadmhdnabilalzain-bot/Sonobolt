@@ -41,7 +41,8 @@ Timeline rules
   (``deck.info['camelot']``, from ``tracks/NN/profile.json``) are incompatible
   (``setplan.camelot_distance`` >= 2: not same, +-1 or relative major/minor), the
   incoming intro plays the overlap as drums + bass (bass still under the knob
-  swap) with its harmonic OTHER stem pulled down ``KEY_CLASH_OTHER_DB``
+  swap) plus the OTHER's top (high-passed ``KEY_CLASH_OTHER_HP_HZ``, at
+  ``KEY_CLASH_OTHER_HP_DB``: hats/percussion) with its harmonic OTHER pulled down ``KEY_CLASH_OTHER_DB``
   (``deck.intro_other``, the bed's OTHER component); the song's harmony comes in
   with the body at the handover downbeat. The outgoing song's instrument mids
   (300 Hz - 3 kHz) are also cut ``KEY_CLASH_OUT_MID_DB`` over the last 2 overlap
@@ -73,6 +74,10 @@ NUDGE_MIN_MS = 2.0        # smaller lags are left alone
 FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
 KEY_CLASH_DISTANCE = 2    # Camelot steps from which two keys rub (relative major/minor = 1)
 KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (strongly reduced)
+KEY_CLASH_OTHER_HP_HZ = 2000.0   # ... but its top (hats, shakers, percussion) is kept,
+KEY_CLASH_OTHER_HP_DB = -8.0     # high-passed at 2 kHz, 8 dB down: the song is heard arriving
+INTRO_TARGET_DB = -5.0    # incoming intro as played (bars 1-4: bass knob down) vs the outgoing song
+INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
 
 
@@ -385,17 +390,19 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
     apply = mode == "force" or (mode == "auto" and dist is not None and dist >= KEY_CLASH_DISTANCE)
     return {"keys": [ka, kb], "distance": dist, "mode": mode, "apply": bool(apply),
             "other_db": float(ov.get("clash_other_db", KEY_CLASH_OTHER_DB)),
+            "other_hp_db": float(ov.get("clash_other_hp_db", KEY_CLASH_OTHER_HP_DB)),
+            "other_hp_hz": KEY_CLASH_OTHER_HP_HZ,
             "outgoing_mid_db": float(ov.get("clash_mid_db", KEY_CLASH_OUT_MID_DB))}
 
 
-def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None):
+def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None, ride_lo=None):
     """One deck's output (float32) from its warped mix/vocals and gain curves, in
     chunks: (y, 50 ms low-band dB, 50 ms full-band dB, mono vocal).
 
     Per chunk (+0.5 s context each side, so the zero-phase filters match the
     whole-array result): instruments and vocals are split at ``CROSSOVER_HZ``; the
     bass knob (``low_gain``), outgoing release (``rel``/``vrel``) and intro fader
-    (``ride``) are applied; ``mid_cut`` = (a, e, depth) subtracts a 300 Hz-3 kHz
+    (``ride``; ``ride_lo`` on the instrument bass, default ``ride``) are applied; ``mid_cut`` = (a, e, depth) subtracts a 300 Hz-3 kHz
     band of the instruments over [a, e) (key rule)."""
     from scipy.signal import sosfiltfilt
     L = len(m)
@@ -423,7 +430,7 @@ def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None):
                 hi_i[c0 - a0:c1 - a0] -= mid[c0 - a0:c1 - a0] * depth[c0 - am:c1 - am, None]
         lo_v = sosfiltfilt(sos_lo, vc, axis=0)
         hi_v = vc - lo_v
-        g_lo = (low_gain[a:b] * rel[a:b] * ride[a:b])[:, None]
+        g_lo = (low_gain[a:b] * rel[a:b] * (ride if ride_lo is None else ride_lo)[a:b])[:, None]
         g_hi = (rel[a:b] * ride[a:b])[:, None]
         g_v = vrel[a:b, None]
         lo_c = (lo_i[s] * g_lo + lo_v[s] * (low_gain[a:b, None] * g_v)) * trim
@@ -564,7 +571,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         starts.append(starts[-1] + n - overlap)
     total_bars = starts[-1] + counts[-1]
     tempo = np.zeros(total_bars)
-    ramps, ratios, nats = [], [], []
+    ramps, ratios, nats, pitches = [], [], [], []
     for i, (d, n) in enumerate(zip(decks, counts)):
         first = spans[i][0]
         incoming, outgoing = i > 0, i < len(decks) - 1
@@ -609,6 +616,13 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         if d.bar_scale:
             info["bar_scale"] = {"intro": bar_scale(d, 0), "body": bar_scale(d, cue_bar(d))}
         ramps.append(info)
+        # the DJ's pitch on this deck per bar (1 = native), constant through each overlap
+        pitch = r.copy()
+        if incoming:
+            pitch[:overlap] = meet / (bpms[i][0] * sc[:overlap])
+        if outgoing:
+            pitch[n - overlap:] = meet_out / (bpms[i][1] * sc[n - overlap:])
+        pitches.append(pitch)
         r = np.where(np.isnan(fixed), r, np.nan)
         # reported tempo: the song's recorded tempo (5-bar median: no grid jitter) x ratio
         pad = np.pad(nat, 2, mode="edge")
@@ -622,7 +636,8 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         tempo[g:g + n] = np.where(seg > 0, seg, t[:len(seg)])
     return {"starts": starts, "spans": spans, "counts": counts, "tempo": tempo,
             "overlap": overlap, "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars),
-            "joins": joins, "decks": decks, "ratio": ratios, "native_tempo": nats}
+            "joins": joins, "decks": decks, "ratio": ratios, "native_tempo": nats,
+            "pitch": pitches}
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
@@ -652,9 +667,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             else:
                 gbeats[g] = nbt
             rr = p["ratio"][i][j] if "ratio" in p else np.nan
-            if not gratio[g]:     # DJ pitch vs the recording (outgoing deck in overlaps)
-                nt = p["native_tempo"][i][j] if "native_tempo" in p else bar_bpm(d, first + j)
-                gratio[g] = rr if np.isfinite(rr) else tempo[g] / max(nt, 1e-9)
             if np.isfinite(rr):
                 # solo bar: its own recorded length / the plan ratio (1 = native copy)
                 lens[g] = src_len if rr == 1.0 else int(round(src_len / rr))
@@ -667,6 +679,22 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     for g, L in owner_native.items():
         if lens[g] == 0:
             lens[g] = L
+    # DJ pitch per global bar, chained across handovers: each deck's pitch (1 = native,
+    # constant in overlaps) scaled so the curve is continuous where the next deck takes
+    # over (the tempo is: both decks hold the meet tempo). Steps = the DJ's pitch moves.
+    pitch_decks = []
+    if "pitch" in p:
+        K = 1.0
+        for i in range(len(decks)):
+            pi = np.asarray(p["pitch"][i], float)
+            if i > 0:
+                prev_pi = np.asarray(p["pitch"][i - 1], float)
+                K *= prev_pi[-1] / pi[overlap - 1]
+            g0, n = p["starts"][i], p["counts"][i]
+            j0 = overlap if i > 0 else 0         # the overlap belongs to the outgoing deck
+            gratio[g0 + j0:g0 + n] = K * pi[j0:n]
+            pitch_decks.append({"name": decks[i].name, "global_bar": int(g0),
+                                "pitch": [round(float(x), 5) for x in pi]})
     bounds = np.concatenate(([0], np.cumsum(lens)))
     total = int(bounds[-1])
     # the render buffer is mix.wav itself (float32 WAV/RF64 on disk, memory-mapped):
@@ -710,12 +738,19 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 ow = warp(io, [int(b) for b in src_b[:overlap + 1]], out_l[:overlap], rate)
                 L = min(len(ow), len(m))
                 m[:L] -= ow[:L] * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
+                if kr["other_hp_db"] > -60:
+                    # keep the OTHER's top (hats/shakers/percussion, little pitch) so the
+                    # incoming song is heard arriving without its clashing harmony
+                    sos_hp = butter(4, kr["other_hp_hz"], "high", fs=rate, output="sos")
+                    hp = sosfiltfilt(sos_hp, np.asarray(ow[:L], np.float64), axis=0)
+                    m[:L] += (hp * 10 ** (kr["other_hp_db"] / 20)).astype(np.float32)
                 kr["other_applied"] = True
             d.info["key_rule"] = kr
         o0 = int(bounds[g0])
         length = len(m)
         idx = np.arange(length)
         ride = np.ones(length, np.float32)      # incoming intro fader (instruments only)
+        ride_lo = None                          # its bass: no boost (the knob decides)
         low_gain = np.ones(length, np.float32)
         rel = np.ones(length, np.float32)       # outgoing instrument release
         vrel = np.ones(length, np.float32)      # outgoing vocal release
@@ -727,24 +762,52 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # up to centre across bars 5-6, so from bar 7 all bass is this song's
             beat_in = max(1, local[1] // max(1, bar_beats(d, first, rate)))
             ride = np.ones(length, np.float32)
-            # fader ride: lift the intro to ~2 dB under the outgoing song's
-            # instrumental so it is clearly heard, easing back to unity across
-            # bar 8 so the incoming song itself enters at its own level
-            prev = decks[i - 1]
-            pf, pe = p["spans"][i - 1][0], p["counts"][i - 1]
-            pa = prev.bar_frames[pf + pe - overlap]
-            pb = prev.bar_frames[pf + pe]
-            a_inst = _rdb((prev.mix[pa:pb] - prev.vocals[pa:pb])) + prev.trim_db
-            b_bed = _rdb(m[:local[overlap - 1]] - v[:local[overlap - 1]]) + d.trim_db
+            # fader ride, judged on the intro as it actually plays in bars 1-4 (after
+            # the key-rule cut, bass knob at its minimum, channel trim) against the
+            # outgoing song as placed: the incoming highs are lifted to
+            # ``INTRO_TARGET_DB`` under it (the bass stays on its knob), capped at
+            # ``INTRO_BOOST_MAX_DB`` and at the outgoing song's peaks there (+2 dB); eased back
+            # to unity across bar 8 so the song itself enters at its own level
             dov = d.info.get("overrides") or {}
-            boost_db = float(np.clip(a_inst - 2.0 - b_bed + float(dov.get("ride_db", 0.0)), 0.0, 9.0))
+            kmin = 10 ** (float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) / 20)
+            trim_in = 10 ** (d.trim_db / 20)
+            seg = np.asarray(m[:bar4], np.float64).mean(axis=1) * trim_in
+            lo_s = sosfiltfilt(butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos"), seg) \
+                if len(seg) > 64 else np.zeros_like(seg)
+            hi_s = seg - lo_s
+            ref = None
+            if prev_track is not None:
+                po, py = prev_track
+                a_o = o0 - po
+                if a_o >= 0 and a_o + bar4 <= len(py):
+                    ref = np.asarray(py[a_o:a_o + bar4], np.float64)
+            boost_db, cap_db, diff0 = 0.0, INTRO_BOOST_MAX_DB, None
+            if ref is not None and len(hi_s) and np.mean(hi_s ** 2) > 1e-12:
+                p_out = float(np.mean(ref ** 2))
+                p_hi, p_lo = float(np.mean(hi_s ** 2)), float(np.mean((lo_s * kmin) ** 2))
+                diff0 = 10 * np.log10((p_hi + p_lo + 1e-12) / (p_out + 1e-12))
+                p_t = p_out * 10 ** ((INTRO_TARGET_DB + float(dov.get("ride_db", 0.0))) / 10)
+                g2 = (p_t - p_lo) / p_hi
+                boost_db = 10 * np.log10(g2) if g2 > 1.0 else 0.0
+                pk_hi = float(np.abs(hi_s).max())
+                if pk_hi > 0:
+                    # peaks may reach the outgoing song's + the brickwall headroom the
+                    # overlap ride leaves (RIDE_PEAK_HEADROOM_DB)
+                    cap_db = min(cap_db, 20 * np.log10(max(float(np.abs(ref).max()), 1e-9) / pk_hi)
+                                 + RIDE_PEAK_HEADROOM_DB)
+                boost_db = float(np.clip(boost_db, 0.0, max(0.0, cap_db)))
             boost = np.ones(length, np.float32) * np.float32(10 ** (boost_db / 20))
             r0, r1 = local[overlap - 1], local[overlap]
             boost[r0:r1] = np.linspace(boost[0], 1.0, r1 - r0)
             boost[r1:] = 1.0
+            ride_lo = ride.copy()
             ride *= boost
-            d.info["intro_fader_boost_db"] = boost_db
+            d.info["intro_fader_boost_db"] = round(boost_db, 2)
+            d.info["intro_ride"] = {"as_played_vs_outgoing_db": None if diff0 is None else round(float(diff0), 2),
+                                    "target_db": INTRO_TARGET_DB, "boost_db": round(boost_db, 2),
+                                    "cap_db": round(float(cap_db), 2), "applies_to": "highs (> 150 Hz)"}
             ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
+            ride_lo[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
             x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
             knob_db = float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) * (1 - _smooth(x))
             low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
@@ -795,7 +858,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
         # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
         # never the whole set, in RAM; zero-phase band split with 0.5 s context)
-        y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut)
+        y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
         del idx
         if incoming and prev_track is not None:
             # beat alignment: line the incoming hits up with the outgoing ones as placed
@@ -853,7 +916,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         spans.append({"index": i, "name": d.name, "offset_frames": int(o0), "frames": int(len(yy)),
                       "track": f"deck_signals/{stem}_track.npy", "vocal": f"deck_signals/{stem}_vocal.npy"})
         prev_track = (o0, yy)
-        del vv, vv_full, m, v, y, low_gain, rel, ride, vrel
+        del vv, vv_full, m, v, y, low_gain, rel, ride, vrel, ride_lo
         buf.drop()
         events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                        "global_bar": g0, "first_prepared_bar": first})
@@ -920,6 +983,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         # (1 = native copy; ramps/holds/overlaps) are tempo_ratio_per_global_bar
         "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
         "tempo_ratio_per_global_bar": [round(float(x), 5) for x in gratio],
+        "tempo_ratio_note": "chained DJ pitch (relative steps only); per deck, 1 = native: tempo_ratio_per_deck",
+        "tempo_ratio_per_deck": pitch_decks,
         # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
         "beats_per_global_bar": [int(b) for b in gbeats],
         **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
