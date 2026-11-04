@@ -93,10 +93,14 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
-from . import SAMPLE_RATE
-from .audio_io import encode_mp3, save_wav, true_peak_dbtp, write_json
-from .intro import source_bar_to_prepared
-from .stretch import warp
+from .. import SAMPLE_RATE
+from ..audio_io import encode_mp3, save_wav, true_peak_dbtp, write_json
+from ..intro import source_bar_to_prepared
+from ..stretch import warp
+from .deck import (bar_beats, bar_bpm, bar_scale, cue_bar, CUT_INTRO_BARS, CUT_SWEEP_BARS, Deck,
+    first_section_bars, INTRO_BARS, vbar)
+from .buffer import (_last_sounding, open_wav_frames, release_pages, scale_wav, SIGNALS_F32_MAX_MIN,
+    STREAM_CHUNK, stream_master_limit, _wav_header, WAV_KEEP_MAX_S, WavBuffer)
 
 CROSSOVER_HZ = 150.0
 BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
@@ -109,8 +113,6 @@ PHASE_PROM_MIN_ALL = 1.6  # ... or of the whole window when no 4-bar window pass
 PHASE_BARS = 8            # solo bars each side measured for the grid phase
 NUDGE_MIN_MS = 2.0        # smaller lags are left alone
 FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
-CUT_INTRO_BARS = 4        # tempo cut: the incoming song drops in on native intro bar 4 (its last 4-bar phrase)
-CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its last 2 native bars
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 CUT_FADE_IN_S = 0.003     # tempo cut: incoming de-click
@@ -148,57 +150,6 @@ MEL_OUT_RANGE_DB = 30.0   # the outgoing song counts in a band within this of it
 MEL_DEADBAND_DB = 1.0     # smaller dips are left alone
 # key distance -> (dip per dB of collision, deepest dip): graded, heavy clash means more dip
 MEL_KEY_GRADE = ((0, 0.5, 4.0), (1, 0.5, 4.0), (2, 1.0, 8.0), (3, 1.25, 10.0), (5, 1.5, 12.0))
-
-
-@dataclass
-class Deck:
-    name: str
-    mix: np.ndarray            # prepared PCM (intro + body [+ outro])
-    vocals: np.ndarray         # vocal-only PCM on the same timeline
-    bar_frames: list[int]      # prepared bar starts
-    bpm: float
-    beats_per_bar: int
-    exit_bar: int | None = None      # prepared bar where the deck hands over / ends
-    trim_db: float = 0.0             # channel gain trim (loudness matching), uniform per deck
-    info: dict = field(default_factory=dict)
-    intro_other: np.ndarray | None = None   # OTHER (harmonic) part of the intro bed, frames from 0
-    # half/double time (``tempo_frames``): bar k's tempo is ``bpm * bar_scale[k]`` (2 = a
-    # slow song's half bar played as one bar of the fast song); ``bar_map[j]`` = bar index
-    # of native prepared bar j. None = native bars throughout.
-    bar_scale: list[int] | None = None
-    bar_map: list[int] | None = None
-    # entry / exit tempo (native BPM) for songs whose tempo changes: the tempo at the
-    # incoming cue and over the outgoing overlap; None = measured from the bars
-    # (``entry_exit_bpm``)
-    bpm_in: float | None = None
-    bpm_out: float | None = None
-
-
-INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
-
-
-def bar_scale(d: "Deck", k: int) -> int:
-    if not d.bar_scale:
-        return 1
-    return int(d.bar_scale[min(max(k, 0), len(d.bar_scale) - 1)])
-
-
-def bar_bpm(d: "Deck", k: int) -> float:
-    """Tempo at which bar ``k`` of ``d`` is a ``beats_per_bar`` bar: the native BPM,
-    doubled on bars that are a slow song's half bars (half/double-time blend)."""
-    return d.bpm * bar_scale(d, k)
-
-
-def vbar(d: "Deck", k: int) -> int:
-    """Bar index of native prepared bar ``k`` (differs only on half/double-time decks)."""
-    if not d.bar_map:
-        return int(k)
-    return int(d.bar_map[min(max(int(k), 0), len(d.bar_map) - 1)])
-
-
-def cue_bar(d: "Deck") -> int:
-    """Bar index where the deck's song proper starts (end of its 8-bar intro)."""
-    return vbar(d, INTRO_BARS)
 
 
 def join_relation(a: float, b: float, max_gap: float = 10.0, slack: float = 0.05
@@ -381,18 +332,10 @@ def _lufs(x: np.ndarray, rate: int) -> float | None:
     return v if np.isfinite(v) and v > -70 else None
 
 
-def first_section_bars(d: "Deck") -> int:
-    """Native bars of the incoming deck's first section after its cue: up to its next
-    DJ-edit join (the chorus copy's end), else 8."""
-    segs = ((d.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
-    nxt = [int(sg["out_start_bar"]) for sg in segs if int(sg.get("out_start_bar", 0)) > INTRO_BARS]
-    return int(np.clip(min(nxt) - INTRO_BARS, 4, 16)) if nxt else 8
-
-
 def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
     """Median short-term loudness (R128 3 s, ungated): what one level sounds like. An integrated
     figure hides a song falling 6 LU in its last bars (39's: -17.3 LUFS, played at -20.2)."""
-    from .ears.common import short_term_lufs
+    from ..ears.common import short_term_lufs
     if len(x) < int(3.5 * rate):
         return _lufs(x, rate)
     v = short_term_lufs(x, rate)[1]
@@ -454,7 +397,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     if gain_db > 0:
         # songs already peak at -3 dBTP: a lift goes through the transparent per-song
         # limiter (as the channel trims do), backed off until it needs <= SEAM_RIDE_MAX_GR_DB
-        from .limiter import gain_curve
+        from ..limiter import gain_curve
         ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
         for _ in range(4):
             G = 10 ** (gain_db / 20)
@@ -500,7 +443,7 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
         gain_db = float(np.clip(l_out - l_in, -SEAM_RIDE_MAX_DB, SEAM_RIDE_PEAK_DBFS + INTRO_LIMIT_MAX_DB - peak_db))
     if body is None and abs(gain_db) < 0.05:
         return None
-    from .limiter import gain_curve
+    from ..limiter import gain_curve
     G = 10 ** (gain_db / 20)
     # the ride never makes a bar quieter than it was
     lim = np.maximum(gain_curve(np.asarray(y[:hc]) * G, 10 ** (SEAM_RIDE_PEAK_DBFS / 20), rate), min(1.0, 1.0 / G))
@@ -510,18 +453,6 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
     g[hc - r:hc] *= (10 ** (row["gain_db"] / 20) / G) ** np.linspace(0.0, 1.0, r, dtype=np.float32)
     row.update(intro_gain_db=round(gain_db, 2), intro_limiter_gr_db=round(-20 * np.log10(float(lim.min())), 2))
     return g
-
-
-def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:
-    """Beats in prepared bar ``k`` of deck ``d``, from its length at the deck's tempo:
-    re-barred songs (phase shifts) have 3/5/6-beat bars, which must be warped as
-    that many beats, not as ``beats_per_bar``. Half/double-time half bars count
-    beats of the fast frame (``bar_bpm``)."""
-    if k + 1 >= len(d.bar_frames) or d.bpm <= 0:
-        return d.beats_per_bar
-    beat = rate * 60.0 / bar_bpm(d, k)
-    nb = int(round((d.bar_frames[k + 1] - d.bar_frames[k]) / beat))
-    return int(np.clip(nb, 1, 2 * d.beats_per_bar))
 
 
 def _rdb(x) -> float:
@@ -701,7 +632,7 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
     ka, kb = outgoing.info.get("camelot"), incoming.info.get("camelot")
     dist = None
     if ka and kb:
-        from .setplan import camelot_distance
+        from ..setplan import camelot_distance
         try:
             dist = int(camelot_distance(ka, kb))
         except (ValueError, TypeError):
@@ -847,8 +778,8 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     vocals = deck.vocals[:cut].copy()
     # sweep in the second half of chorus 3's final bar, from the song's own drums
     # half-bar sweep from the FX bank ending exactly at the cut (DJAI-022/058)
-    from .fills import AUDIBLE_TARGET_DB, JOIN_FULLBAND_MAX_DB, SWEEP_LEVEL_DB, place_fill
-    from .fx import sweep_for
+    from ..fills import AUDIBLE_TARGET_DB, JOIN_FULLBAND_MAX_DB, SWEEP_LEVEL_DB, place_fill
+    from ..fx import sweep_for
     lift, preset = sweep_for("outro_start", bar_len, rate, body[cut - bar_len:cut],
                              seed=len(deck.name), half_bar=True,
                              beats_per_bar=deck.beats_per_bar)
@@ -1029,7 +960,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     # a bridge that can't be built leaves the tempo cut, with the reason on the join
     bridges: list = [None] * len(cuts)
     if any(cuts):
-        from .bridge import plan_bridges
+        from ..bridge import plan_bridges
         bridges = plan_bridges(decks, joins, cuts, bpms, rate)
     starts = [0]
     for k, n in enumerate(counts[:-1]):
@@ -1183,8 +1114,8 @@ def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
     tried on a copy of the last bars; the first audible one is placed, else the one
     with the best novelty SNR. Returns the riser report row (``added`` = the placed
     pcm, for the lift guard)."""
-    from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
-    from .fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
+    from ..fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
+    from ..fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
     end, bpb, rdb = rz["end"], rz["bpb"], rz["rdb"]
     bar_n, beat = rz["grid_bar"], rz["grid_bar"] / rz["grid_beats"]
     n = len(rz["pcm"])
@@ -1230,7 +1161,7 @@ def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
 def _novelty(out: np.ndarray, end: int, win: int, bar_n: int, rate: int) -> dict | None:
     """``ears.fxcheck``'s estimate of what a join window adds over the groove: the
     window [end - win, end) against the same window one and two bars earlier."""
-    from .fills import novelty_audibility
+    from ..fills import novelty_audibility
     if end - 2 * bar_n - win < 0 or win < 256:
         return None
     exp = [np.array(out[end - k * bar_n - win:end - k * bar_n]) for k in (1, 2)]
@@ -1252,7 +1183,7 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     take away what the riser's audibility leaned on (it was placed over the deck's own lift): its
     head, before the last half beat, then comes back up as far as the limit allows. Judged after
     the overlap ride, whose release rises under this very window."""
-    from .fills import AUDIBLE_MIN_DB
+    from ..fills import AUDIBLE_MIN_DB
     beat = max(256, bar_n // max(1, bpb))
     half = max(256, beat // 2)
     wins = (beat, half)
@@ -1678,7 +1609,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
         del idx
         if intro_limit is not None:
-            from .limiter import gain_curve
+            from ..limiter import gain_curve
             r_end, ceil = intro_limit
             gl = gain_curve(y[:r_end], float(ceil), rate)
             y[:r_end] *= gl[:, None]
@@ -1775,7 +1706,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             if bridge_bars:
                 # the bridge sits in the bars before this drop, leveled to what it hands over
                 # from (the outgoing song's last full bars) and to (this intro)
-                from .bridge import level_bridge
+                from ..bridge import level_bridge
                 pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
                 a0 = int(bounds[g0 - bridge_bars])
                 out[a0:a0 + len(pcm)] += pcm
@@ -1833,7 +1764,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
             # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
             # on the handover downbeat (DJAI-057/058), leveled under the music
-            from .transition_fx import effect_for      # DJAI-090: varied across the set
+            from ..transition_fx import effect_for      # DJAI-090: varied across the set
             rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)
             # placed after all decks are summed so its level is set against the
             # real overlap (both songs), audible but under the music (fills.place_fill)
@@ -1925,7 +1856,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         end = rz["end"]
         if end - len(rz["pcm"]) < 0 or end > len(out):
             continue
-        from .transition_fx import place_join_effect
+        from ..transition_fx import place_join_effect
         row = place_join_effect(out, rz, rate)
         riser_levels.append(row)
         if row.get("preset") != rz["preset"]:
@@ -2025,147 +1956,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         report["master"]["wav_kept"] = False
     write_json(out_dir / "mix_report.json", report)
     return report
-
-
-# --------------------------------------------------------------------- disk-backed master
-WAV_KEEP_MAX_S = 3600.0   # mix.wav is kept up to this length; longer sets keep mix.mp3 only
-STREAM_CHUNK = 1 << 20    # frames per chunk of every whole-mix pass
-SIGNALS_F32_MAX_MIN = 15  # per-deck diagnostic spans are float32 below this length, float16 above
-
-
-def _wav_header(frames: int, rate: int, rf64: bool) -> bytes:
-    """Header of a float32 stereo WAV (RF64 when the data passes 4 GB)."""
-    import struct
-    data = frames * 8
-    fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 3, 2, rate, rate * 8, 8, 32)
-    if not rf64:
-        return b"RIFF" + struct.pack("<I", 36 + data) + b"WAVE" + fmt + b"data" + struct.pack("<I", data)
-    ds64 = b"ds64" + struct.pack("<IQQQI", 28, 72 + data, data, frames, 0)
-    return b"RF64" + struct.pack("<I", 0xFFFFFFFF) + b"WAVE" + ds64 + fmt + b"data" + struct.pack("<I", 0xFFFFFFFF)
-
-
-class WavBuffer:
-    """The render buffer: a float32 stereo WAV file, memory-mapped (``data``).
-
-    The OS pages it to disk, and ``drop()`` releases this process's mapped pages
-    (``MADV_DONTNEED``; the data stays in the page cache / on disk), so the
-    resident set stays at about one deck's working arrays for any set length.
-    ``finalize(frames)`` writes the final header and truncates the file."""
-
-    def __init__(self, path: Path, frames: int, rate: int):
-        self.path, self.rate = Path(path), int(rate)
-        self.rf64 = frames * 8 > 0xFFFFFFFF - 1024
-        self.hdr = len(_wav_header(frames, rate, self.rf64))
-        with open(self.path, "wb") as f:
-            f.write(_wav_header(frames, rate, self.rf64))
-            f.truncate(self.hdr + frames * 8)          # sparse: zeros cost no disk until written
-        self.data = np.memmap(self.path, dtype="<f4", mode="r+", offset=self.hdr, shape=(frames, 2))
-
-    def drop(self) -> None:
-        import mmap
-        mm = getattr(self.data, "_mmap", None)
-        if mm is None:
-            return
-        try:
-            self.data.flush()
-            mm.madvise(mmap.MADV_DONTNEED)
-        except (AttributeError, OSError, ValueError):
-            pass
-
-    def finalize(self, frames: int) -> None:
-        self.data.flush()
-        self.data = None
-        with open(self.path, "r+b") as f:
-            f.write(_wav_header(frames, self.rate, self.rf64))
-            f.truncate(self.hdr + frames * 8)
-
-
-def release_pages(arr) -> None:
-    """Release this process's resident pages of a memory-mapped array (no-op otherwise)."""
-    import mmap
-    mm = getattr(arr, "_mmap", None)
-    if mm is not None:
-        try:
-            mm.madvise(mmap.MADV_DONTNEED)
-        except (AttributeError, OSError, ValueError):
-            pass
-
-
-def open_wav_frames(path: Path) -> np.ndarray:
-    """Read-only memory map of a float32 stereo WAV/RF64 written by ``WavBuffer``."""
-    import soundfile as sf
-    info = sf.info(str(path))
-    hdr = Path(path).stat().st_size - info.frames * 8
-    return np.memmap(path, dtype="<f4", mode="r", offset=hdr, shape=(info.frames, 2))
-
-
-def scale_wav(path: Path, gain: float) -> None:
-    """Uniform gain on a ``WavBuffer`` WAV in place, chunk by chunk."""
-    import soundfile as sf
-    info = sf.info(str(path))
-    hdr = Path(path).stat().st_size - info.frames * 8
-    mm = np.memmap(path, dtype="<f4", mode="r+", offset=hdr, shape=(info.frames, 2))
-    for a in range(0, len(mm), STREAM_CHUNK):
-        mm[a:a + STREAM_CHUNK] *= np.float32(gain)
-        if (a // STREAM_CHUNK) % 16 == 15:
-            mm.flush()
-            release_pages(mm)
-    mm.flush()
-    del mm
-
-
-def _last_sounding(out: np.ndarray, buf: "WavBuffer | None" = None, thr: float = 1e-6) -> int:
-    """Index of the last frame above ``thr`` (scanned from the end in chunks)."""
-    for b in range(len(out), 0, -STREAM_CHUNK):
-        a = max(0, b - STREAM_CHUNK)
-        nz = np.nonzero(np.abs(out[a:b]).max(axis=1) > thr)[0]
-        if len(nz):
-            return a + int(nz[-1])
-    return len(out) - 1
-
-
-def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "WavBuffer | None" = None,
-                        margin_db: float = 0.1) -> dict:
-    """``levels.master_limit(verify=False)`` in chunks, releasing mapped pages after
-    each one (same true-peak block gains, same result)."""
-    from .levels import BLOCK, _chunk_tp, _db, block_gains
-    ceiling = float(10 ** ((ceiling_dbtp - margin_db) / 20))
-    n = len(out)
-    nb = -(-n // BLOCK)
-    peaks = np.zeros(nb, np.float32)
-    ch = (STREAM_CHUNK // BLOCK) * BLOCK
-    for a in range(0, n, ch):
-        b = min(n, a + ch)
-        tp = _chunk_tp(out, a, b)
-        k = -(-len(tp) // BLOCK)
-        pad = np.zeros(k * BLOCK, np.float32)
-        pad[:len(tp)] = tp
-        peaks[a // BLOCK:a // BLOCK + k] = pad.reshape(k, BLOCK).max(axis=1)
-        if buf is not None and (a // ch) % 16 == 15:
-            buf.drop()
-    before = _db(peaks.max(initial=0.0))
-    g = block_gains(peaks, ceiling, rate)
-    worst_at = round(int(np.argmin(g)) * BLOCK / rate, 2) if len(g) else None
-    limited = float(np.mean(g < 0.999))
-    if limited > 0:
-        for a in range(0, n, ch):
-            b = min(n, a + ch)
-            x = (np.arange(a, b) + 0.5) / BLOCK - 0.5
-            gf = np.interp(x, np.arange(nb), g).astype(np.float32)
-            seg = out[a:b]
-            pk = np.abs(seg).max(axis=1)
-            over = pk * gf > ceiling
-            gf[over] = ceiling / pk[over]
-            seg *= gf[:, None]
-            if buf is not None and (a // ch) % 16 == 15:
-                buf.drop()
-    if buf is not None:
-        buf.drop()
-    est = _db(float((peaks * g).max(initial=0.0)))
-    return {"ceiling_dbtp": ceiling_dbtp, "input_true_peak_dbtp": round(before, 2),
-            "output_true_peak_dbtp_estimate": round(est, 2),
-            "max_gain_reduction_db": round(-_db(float(g.min(initial=1.0))), 2), "max_reduction_at_s": worst_at,
-            "fraction_limited": round(limited, 5)}
 
 
 RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo song
