@@ -4,11 +4,13 @@ Reference chorus: gt_chorus.json (most repeated multi-line block per song, from 
 Bars: ref start = bar of the first word (pickup <= 1.5 beats -> next bar); ref end e0 = first bar
 after the last word (2-beat spill); end ok when e0-1 <= det end <= max(e0+1, start bar of the next
 sung GT line). Section first-word error = first_word_s - nearest GT line start (signed)."""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import csv, json, sys
 from pathlib import Path
 import numpy as np
 
-W = Path("/home/claude/work"); NC = W / "newcorpus"; A = NC / "annotations"
+W = Path(WORK); NC = W / "newcorpus"; A = NC / "annotations"
 GT = json.loads((NC / "tools" / "gt_chorus.json").read_text())
 MAP = json.loads((NC / "map.json").read_text())
 

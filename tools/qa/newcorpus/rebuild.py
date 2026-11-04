@@ -1,8 +1,10 @@
 """Rebuild structure (write=False) into tracks/NN/<out>. usage: rebuild.py OUT ids|all|new|old [--asr-only]"""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import json, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-W = Path("/home/claude/work/tracks")
+W = Path(WORK) / "tracks"
 OUT = sys.argv[1]
 SEL = sys.argv[2] if len(sys.argv) > 2 else "all"
 ASR = "--asr-only" in sys.argv

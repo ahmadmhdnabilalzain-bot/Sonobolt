@@ -1,8 +1,10 @@
 """Rebuild structure for all tracks (write=False) into tracks/NN/<out>; parallel."""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import json, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-W = Path("/home/claude/work/tracks")
+W = Path(WORK) / "tracks"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "structure_exp.json"
 IDS = sys.argv[2].split(",") if len(sys.argv) > 2 else None
 
