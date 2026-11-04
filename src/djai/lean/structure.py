@@ -1488,10 +1488,12 @@ def sections_from_analysis(record: dict) -> tuple[list[dict], list[str]]:
 
 # ---------------------------------------------------------------- assembly
 def pick_cues(sections: list[dict]) -> tuple[dict | None, list[dict], dict | None]:
-    verse1 = next((s for s in sections if s["label"] == "verse"), None)
+    verse1 = next((s for s in sections if s["label"] == "verse" and not (s.get("qa") or {}).get("quiet")),
+                  None) or next((s for s in sections if s["label"] == "verse"), None)
     choruses = [s for s in sections if s["label"] == "chorus"]
     mix = None
     heads = [c for c in choruses if c.get("split_of") is None]          # not the tail of a split chorus
+    heads = [c for c in heads if not (c.get("qa") or {}).get("quiet")] or heads
     heads = [c for c in heads if c["end_bar"] - c["start_bar"] >= 8] or heads or choruses   # full choruses first
     if verse1 is not None:
         mix = next((c for c in heads if c["start_bar"] > verse1["start_bar"]), None)
@@ -1597,6 +1599,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
         warnings += w
     sections, w = vocal_gap_verses(sections, record)
     warnings += w
+    sections, w = level_check_sections(sections, record)
+    warnings += w
     verse1, choruses, mix = pick_cues(sections)
     if verse1 is None:
         warnings.append("no verse found")
@@ -1619,6 +1623,93 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
 
 
 VOCAL_VERSE_MIN_BARS = 8
+QUIET_DB = 10.0           # a bar this far below the song body (median mix level) is quiet
+SILENT_DB = 15.0          # ... this far below is near-silence (sparse stomp / a cappella / fade)
+LYRIC_LABELS = ("verse", "chorus", "prechorus", "bridge", "postchorus")
+
+
+def level_check_sections(sections: list[dict], record: dict) -> tuple[list[dict], list[str]]:
+    """Sections must start where the music is (DJAI-065). With the body level =
+    median bar mix level (``analysis.json`` bars.mix_db) between the first and the
+    last lyric section:
+
+    * opening: lyric sections before the first full-level one that are mostly
+      quiet (>= 50 % of bars ``QUIET_DB`` under the body) or open with >= 2
+      near-silent bars (``SILENT_DB`` under) are ``intro`` (a sparse stomp /
+      a cappella opening is not the song's chorus or verse 1);
+    * ending: mostly quiet lyric sections after the last full-level chorus are ``outro``;
+    * elsewhere a verse/chorus opening with >= 2 near-silent bars starts at its
+      first audible bar (the silent bars join the section before);
+    * remaining mostly quiet lyric sections get ``qa.quiet`` and are skipped as
+      verse 1 / mix chorus (``pick_cues``)."""
+    db = np.asarray(record.get("bars", {}).get("mix_db") or [], float)
+    lyr = [i for i, s in enumerate(sections) if s["label"] in LYRIC_LABELS]
+    if len(db) == 0 or not lyr:
+        return sections, []
+    a0, a1 = sections[lyr[0]]["start_bar"], min(len(db), sections[lyr[-1]]["end_bar"])
+    if a1 <= a0:
+        return sections, []
+    body = float(np.median(db[a0:a1]))
+    warn = []
+
+    def stats(s):
+        seg = db[s["start_bar"]:min(len(db), s["end_bar"])]
+        if not len(seg):
+            return 0.0, 0
+        silent = seg < body - SILENT_DB
+        lead = int(np.argmax(~silent)) if (~silent).any() else len(seg)
+        return float(np.mean(seg < body - QUIET_DB)), lead
+
+    out = [dict(s) for s in sections]
+    loud = [i for i in lyr if stats(out[i])[0] < 0.5 and stats(out[i])[1] < 2]
+    first_loud = loud[0] if loud else None
+    last_loud_ch = max((i for i in loud if out[i]["label"] == "chorus"), default=None)
+    for i in lyr:
+        s = out[i]
+        q, lead = stats(s)
+        tag = None
+        if first_loud is not None and i < first_loud and (q >= 0.5 or lead >= 2):
+            tag = "intro"
+        elif last_loud_ch is not None and i > last_loud_ch and q >= 0.5:
+            tag = "outro"
+        if tag:
+            warn.append(f"{s['label']} {s['start_bar']}-{s['end_bar']} is {q:.0%} quiet "
+                        f"(body {body:.1f} dB): relabelled {tag}")
+            out[i] = {**s, "label": tag, "qa": {**(s.get("qa") or {}), "quiet": round(q, 2),
+                                               "relabelled_from": s["label"]}}
+            continue
+        if lead >= 2 and s["label"] in ("verse", "chorus") and lead < s["end_bar"] - s["start_bar"]:
+            new0 = s["start_bar"] + lead
+            warn.append(f"{s['label']} {s['start_bar']} opens with {lead} near-silent bars: starts at {new0}")
+            if i > 0:
+                out[i - 1] = {**out[i - 1], "end_bar": new0}
+            out[i] = {**s, "start_bar": new0, "moved_from": s["start_bar"], "start_rule": "first_audible_bar"}
+        if q >= 0.5:
+            out[i] = {**out[i], "qa": {**(out[i].get("qa") or {}), "quiet": round(q, 2)}}
+    lyr2 = [i for i, x in enumerate(out) if x["label"] in LYRIC_LABELS]
+    first_ch = next((i for i in lyr2 if out[i]["label"] == "chorus"), None)
+    if (lyr2 and out[lyr2[0]]["label"] == "prechorus" and first_ch is not None and lyr2[0] < first_ch
+            and not any(out[i]["label"] == "verse" for i in lyr2 if i < first_ch)):
+        i = lyr2[0]                                 # the song's first sung block cannot be a pre-chorus
+        warn.append(f"prechorus {out[i]['start_bar']} opens the singing (no verse before chorus 1): verse")
+        out[i] = {**out[i], "label": "verse", "qa": {**(out[i].get("qa") or {}), "relabelled_from": "prechorus"}}
+    merged = []                                     # neighbouring intros / outros join
+    for s in out:
+        if merged and s["label"] in ("intro", "outro") and merged[-1]["label"] == s["label"]:
+            merged[-1] = {**merged[-1], "end_bar": s["end_bar"]}
+            continue
+        merged.append(s)
+    if merged and merged[0]["label"] != "intro" and merged[0]["start_bar"] > 0:
+        merged.insert(0, {"label": "intro", "start_bar": 0, "end_bar": merged[0]["start_bar"],
+                          "first_word_s": None, "pickup": False, "confidence": 0.9,
+                          "first_word_beat": None, "snap_rule": "start"})
+    counters: Counter = Counter()
+    bars = np.asarray(record["grid"]["bars"], float)
+    for s in merged:
+        s["index"] = counters[s["label"]]
+        counters[s["label"]] += 1
+        s["start_s"] = float(bars[min(s["start_bar"], len(bars) - 1)])
+    return merged, warn
 
 
 def vocal_gap_verses(sections: list[dict], record: dict) -> tuple[list[dict], list[str]]:
