@@ -614,3 +614,89 @@ def test_stems_are_realigned_to_the_mix():
     assert np.allclose(fixed["drums"][:-1105], parts["drums"][:-1105])
     same, rec0 = align_stems(mix, parts, sr)
     assert not rec0["applied"] and rec0["lag_frames"] == 0 and same is parts
+
+
+# ---------------------------------------------------------------- tempo cut: the intro it drops into
+
+def _noise(db, secs, seed=0, rate=44100):
+    x = np.random.default_rng(seed).standard_normal((int(secs * rate), 2)).astype(np.float32)
+    return x / np.sqrt(np.mean(x ** 2)) * 10 ** (db / 20)
+
+
+def _ride_row(gain_db=0.0):
+    return {"gain_db": gain_db}
+
+
+def test_cut_intro_ride_lifts_the_bed_to_the_outgoing_level_and_lands_on_the_body():
+    """A bed 6 LU under the outgoing song is what the floor hears after the cut, whatever
+    the body behind it does: ridden up by the step, back on the body's fader at the cue."""
+    from djai.lean.mix import _lufs, cut_intro_ride
+    sr, hc, beat = 44100, 44100 * 8, 22050
+    out = _noise(-20.0, 8.0)
+    y = np.concatenate((_noise(-26.0, 8.0, seed=1), _noise(-20.0, 4.0, seed=2)))
+    row = _ride_row()
+    g = cut_intro_ride(out, y, None, hc, beat, row, sr)
+    assert row["intro_gain_db"] == pytest.approx(6.0, abs=0.3) and row["intro_limiter_gr_db"] < 0.05
+    assert _lufs((y * g[:, None])[:hc - beat], sr) == pytest.approx(_lufs(out, sr), abs=0.5)
+    assert g[hc - 1] == pytest.approx(1.0, abs=0.01) and np.all(g[hc:] == 1.0)    # the body keeps its own level
+    # a body ride (+2 dB) stays the body's: the intro lands on it
+    body = np.full(len(y), 10 ** (2 / 20), np.float32)
+    g = cut_intro_ride(out, y, body.copy(), hc, beat, _ride_row(2.0), sr)
+    assert g[hc - 1] == pytest.approx(10 ** (2 / 20), abs=0.01) and g[hc + 100] == pytest.approx(10 ** (2 / 20))
+    assert g[hc // 2] == pytest.approx(10 ** (6 / 20), abs=0.1)
+
+
+def test_cut_intro_ride_leaves_a_level_bed_alone_and_keeps_its_peaks_in_budget():
+    from djai.lean.mix import INTRO_LIMIT_MAX_DB, SEAM_RIDE_PEAK_DBFS, cut_intro_ride
+    sr, hc, beat = 44100, 44100 * 8, 22050
+    out = _noise(-14.0, 8.0)
+    level = _noise(-14.5, 8.0, seed=1)
+    assert cut_intro_ride(out, level, None, hc, beat, _ride_row(), sr) is None
+    # hot hits: the bed cannot take the whole step, reduction stays inside the budget
+    y = _noise(-22.0, 8.0, seed=2)
+    y[::4410] = 10 ** (-6 / 20)
+    row = _ride_row()
+    g = cut_intro_ride(out, y, None, hc, beat, row, sr)
+    assert 0.0 < row["intro_gain_db"] < 8.0 and row["intro_limiter_gr_db"] <= INTRO_LIMIT_MAX_DB + 0.05
+    assert np.abs(y * g[:, None]).max() <= 10 ** (SEAM_RIDE_PEAK_DBFS / 20) + 1e-4
+    # never quieter than it was
+    assert g[:hc - beat].min() >= 1.0 - 1e-5
+
+
+def test_tempo_cut_leaves_no_silence_after_an_outgoing_deck_moved_off_the_grid(tmp_path):
+    """The blend before a cut moves its deck earlier to line up the hits, so that deck ends
+    before the plan grid's cut: the next song must start there, not on the grid."""
+    from djai.lean.mix import SAMPLE_RATE as SR
+    a = _hits_deck("a", 120, 40, 30, 20)
+    b = _hits_deck("b", 124, 50, 40, 30, lag_ms=25.0)
+    c = _hits_deck("c", 170, 30)
+    p = plan([a, b, c], overlap=8, allow_cuts=True, rate=SR)
+    assert p["cuts"] == [False, True]
+    rep = render([a, b, c], p, tmp_path, rate=SR)
+    assert b.info["beat_align"]["applied_shift_ms"] <= -20.0        # the premise: b did move earlier
+    k = round(rep["tempo_cuts"][0]["cut_s"] * SR)
+    assert k < round(rep["bar_bounds_s"][p["starts"][2]] * SR)
+    tr = np.load(tmp_path / "deck_tracks.npy")[2]
+    assert np.flatnonzero(tr)[0] <= k + 1                           # c sounds from the cut on (fade-in: frame 0 is 0)
+
+
+@pytest.mark.parametrize("bpm_a, bpm_b, beats", [(120, 124, 4), (72, 138, 4)], ids=["direct", "half_time"])
+def test_lift_guard_judges_the_finished_join_on_the_grid_bars(tmp_path, bpm_a, bpm_b, beats):
+    """The critic hears the join after the overlap ride, against the global grid's bars (a slow
+    song's native bar is 2 of them): the guard must read the same number, or it passes what the
+    critic calls dominant (+3.8 dB against a guarded -0.4 dB on the 38 -> 32 half-time join)."""
+    from djai.lean.mix import SAMPLE_RATE as SR, _novelty, open_wav_frames
+    a = _hits_deck("a", bpm_a, 40, 30, 20)
+    b = _hits_deck("b", bpm_b, 40)
+    a.mix, b.mix = 0.3 * a.mix, 0.3 * b.mix                    # master limiter idle
+    rep = render([a, b], plan([a, b], overlap=8, rate=SR), tmp_path, rate=SR)
+    assert rep["master"]["overlap_rides"][0]["max_cut_db"] > 1.0        # the ride did move
+    row = rep["master"]["join_lift_guard"][0]
+    bb = np.round(np.array(rep["bar_bounds_s"]) * SR).astype(int)
+    end = round(row["end_s"] * SR)
+    g = int(np.searchsorted(bb, end - 200)) - 1
+    bar = int(bb[g + 1] - bb[g])
+    mix = np.array(open_wav_frames(tmp_path / "mix.wav"))
+    r = [_novelty(mix, end, w, bar, SR) for w in (bar // beats, bar // (2 * beats))]
+    heard = max(max(x["fullband_db"], x["phone_fullband_db"]) for x in r if x)
+    assert heard == pytest.approx(row["after_db"], abs=1.0)

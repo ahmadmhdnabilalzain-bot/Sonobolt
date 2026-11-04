@@ -897,3 +897,365 @@ def test_chorus_copy_held_last_word_within_a_beat(tmp_path, overrun_s, flagged):
     assert bool(f) == flagged
     if flagged:
         assert f[0].evidence["missing_end"] == [CHO[-1]]
+
+
+# --------------------------------------------------------------------------- what the effect adds
+class _FrameStub:
+    """The two ways ``fxcheck._estimate`` can read the mix, rounding as ``MixContext.seg`` does."""
+
+    def __init__(self, mono):
+        self.mono = mono
+
+    def seg(self, t0, t1, mono=True):
+        return self.mono[int(max(0, t0) * 22050):int(t1 * 22050)]
+
+
+def test_fx_reference_bars_survive_one_frame_rounding():
+    """Windows one bar apart round to lengths one frame apart: both reference bars must still
+    count. The second is 6 dB over the first, so a dropped one reads as 0 dB of disagreement."""
+    from djai.lean.ears import fxcheck
+    rng = np.random.default_rng(1)
+    win, bar = 0.25, 1.87503
+    readings = []
+    for end in 10.0 + 0.00317 * np.arange(40):
+        x = 0.01 * rng.standard_normal(22050 * 12)
+        for k, g in ((1, 0.1), (2, 0.2)):
+            a = int((end - k * bar - win - 0.01) * 22050)
+            x[a:a + int((win + 0.02) * 22050)] *= g / 0.01
+        est = fxcheck._estimate(_FrameStub(x), end, win, bar)
+        assert est is not None                       # (all references dropped: the fill went unmeasured)
+        readings.append(est["ref_disagreement_db"])
+    assert min(readings) > 3.0
+
+
+def _burst(seconds, tau, seed=5, gain=1.0):
+    """Band noise (1.5-4 kHz, the fixture's fill band) decaying with ``tau``: a crash or a ring."""
+    from scipy.signal import butter, sosfilt
+    n = int(seconds * RATE)
+    x = sosfilt(butter(4, [1500, 4000], "bandpass", fs=RATE, output="sos"), np.random.default_rng(seed).standard_normal(n))
+    return gain * x / np.sqrt(np.mean(x[:4410] ** 2)) * np.exp(-np.arange(n) / RATE / tau)
+
+
+def _add_audio(out, at_bar, sig, *, deck=None):
+    """Add ``sig`` to the mix at a global bar, and to a deck's track when ``deck`` is given."""
+    x, _ = sf.read(str(out / "mix.wav"), dtype="float32", always_2d=True)
+    a = int(at_bar * BAR * RATE)
+    x[a:a + len(sig)] += sig[:, None].astype(np.float32)
+    sf.write(str(out / "mix.wav"), x, RATE, subtype="FLOAT")
+    if deck is not None:
+        d = np.load(out / "deck_tracks.npy")
+        d[deck, a:a + len(sig)] += sig.astype(np.float32)
+        np.save(out / "deck_tracks.npy", d)
+
+
+def _add_riser(out):
+    """A riser summed into the mix after the decks, one bar long, ending on the handover."""
+    n = int(BAR * RATE)
+    _add_audio(out, HANDOVER - 1, 0.06 * _burst(BAR, 1e3, seed=9) * np.linspace(0, 1, n))
+    r = json.loads((out / "mix_report.json").read_text())
+    r["events"].append({"deck": "A", "event": "echo_out_and_riser", "riser": "whoosh_air",
+                        "output_s": (HANDOVER - 1) * BAR, "bar_s": BAR})
+    (out / "mix_report.json").write_text(json.dumps(r))
+
+
+def _song_source(out, tmp, *crash):
+    """The song alone for the block after the join: its deck track, in ``stems/aligned``."""
+    src = np.load(out / "deck_tracks.npy")[1, int(JOIN * BAR * RATE):].copy()
+    for sig in crash:
+        src[:len(sig)] += sig.astype(np.float32)
+    root = tmp / "work" / "B" / "stems" / "aligned"
+    root.mkdir(parents=True)
+    sf.write(str(root / "all.wav"), src, RATE, subtype="FLOAT")
+    r = json.loads((out / "mix_report.json").read_text())
+    r["tracks"][1]["djedit"]["plan"]["segments"][2].update(
+        src_start_s=0.0, src_end_s=(N_BARS - JOIN) * BAR, src_start_bar=0, src_end_bar=N_BARS - JOIN)
+    (out / "mix_report.json").write_text(json.dumps(r))
+    return tmp / "work"
+
+
+def _spills(out, work=None):
+    from djai.lean.ears import fxcheck
+    from djai.lean.ears.common import MixContext
+    ctx = MixContext(out, [work] if work else None)
+    return [f for f in fxcheck.critique(ctx) if f.code == "fx_tail_spill"], ctx.fx_measures
+
+
+CRASH = dict(seconds=1.0, tau=0.3, seed=21, gain=0.25)
+
+
+def test_song_downbeat_under_a_riser_is_not_tail_spill(tmp_path):
+    """The song's own crash on the one: 10+ dB over the next bar, and the riser ended on time."""
+    out = build(tmp_path / "s", deck_tracks=True)
+    _add_riser(out)
+    _add_audio(out, HANDOVER, _burst(**CRASH), deck=1)
+    found, ms = _spills(out)
+    m = next(x for x in ms if "riser" in x["kind"])
+    assert m["post_downbeat_excess_db"] > 6.0 and m["spill_method"] == "mix minus decks"
+    assert abs(m["effect_added_db"]) < 0.5
+    assert not [f for f in found if "riser" in f.where["fx"]]
+
+
+def test_riser_ringing_past_the_one_is_caught(tmp_path):
+    out = build(tmp_path / "s", deck_tracks=True)
+    _add_riser(out)
+    _add_audio(out, HANDOVER, _burst(1.0, 0.3, seed=9, gain=0.1))      # in the mix, in no deck
+    found, _ = _spills(out)
+    f = next(f for f in found if "riser" in f.where["fx"])
+    assert f.evidence["method"] == "mix minus decks" and f.evidence["added_db"] > 6.0
+    assert f.severity * f.confidence >= 0.2
+
+
+def test_song_downbeat_after_a_fill_is_not_tail_spill(tmp_path):
+    """A fill is written into its deck, so the song's stems say what the song does there."""
+    out = build(tmp_path / "s", deck_tracks=True)
+    crash = _burst(**CRASH)
+    work = _song_source(out, tmp_path, crash)
+    _add_audio(out, JOIN, crash, deck=1)
+    found, ms = _spills(out, work)
+    m = next(x for x in ms if abs(x["end_s"] - JOIN * BAR) < 0.05)
+    assert m["post_downbeat_excess_db"] > 6.0 and m["spill_method"] == "deck vs the song's stems"
+    assert not found
+
+
+def test_fill_ringing_past_the_one_is_caught(tmp_path):
+    """The same ring in the deck, where the mix minus decks can't see it; the stems don't have it."""
+    out = build(tmp_path / "s", deck_tracks=True)
+    work = _song_source(out, tmp_path)
+    _add_audio(out, JOIN, _burst(1.0, 0.3, seed=21, gain=0.1), deck=1)
+    found, _ = _spills(out, work)
+    assert [f.evidence["method"] for f in found] == ["deck vs the song's stems"]
+    assert found[0].severity * found[0].confidence >= 0.2
+
+
+def test_song_source_reads_the_played_bar(tmp_path):
+    """A half-time deck's next output bar is half a native bar in the source (a bar at 4 s)."""
+    from types import SimpleNamespace
+
+    from djai.lean.ears import fxcheck
+    root = tmp_path / "S" / "stems" / "aligned"
+    root.mkdir(parents=True)
+    other = 0.001 * _burst(10.0, 1e3, seed=1)
+    other[:RATE // 4] = 0.1 * _burst(0.25, 1e3, seed=2)      # the downbeat, 40 dB over what follows
+    other[2 * RATE:2 * RATE + RATE // 4] = other[:RATE // 4]  # half a native bar later it is louder...
+    other[4 * RATE:4 * RATE + RATE // 4] = other[:RATE // 4]  # ... and one native bar later the same
+    other[2 * RATE:2 * RATE + RATE // 4] *= 0.01
+    sf.write(str(root / "other.wav"), other.astype(np.float32), RATE, subtype="FLOAT")
+    ctx = SimpleNamespace(track_dirs=lambda name: [tmp_path / "S"],
+                          timeline=SimpleNamespace(native_bar_scale=lambda k, bar: 2))
+    loc = {"deck": "S", "deck_index": 0, "segment": {"src_start_s": 0.0, "src_end_s": 40.0, "src_start_bar": 0,
+                                                     "src_end_bar": 10, "out_start_bar": 8}}
+    assert fxcheck._source_excess(ctx, loc, 1500.0, 4000.0) == pytest.approx(40.0, abs=3.0)
+
+
+def test_without_stems_a_downbeat_the_song_repeats_is_not_tail_spill(tmp_path):
+    out = build(tmp_path / "s")
+    for bar in (JOIN, JOIN + 4):
+        _add_audio(out, bar, _burst(**CRASH))
+    found, ms = _spills(out)
+    assert next(x for x in ms if abs(x["end_s"] - JOIN * BAR) < 0.05)["post_downbeat_excess_db"] > 6.0
+    assert not found
+
+
+def test_without_stems_a_ring_over_all_the_songs_downbeats_is_caught_at_lower_confidence(tmp_path):
+    out = build(tmp_path / "s")
+    _add_audio(out, JOIN, _burst(1.0, 0.3, seed=21, gain=0.25))
+    found, _ = _spills(out)
+    assert [f.evidence["method"] for f in found] == ["song's loudest other downbeat"]
+    assert found[0].confidence == 0.6
+
+
+# --------------------------------------------------------------------------- monotony
+def _cue_ctx(kinds):
+    from types import SimpleNamespace
+    names = [f"s{k}" for k in range(len(kinds))]
+    return SimpleNamespace(notes=[], report={
+        "events": [{"deck": n, "event": "enter", "output_s": 60.0 * k} for k, n in enumerate(names)],
+        "tracks": [{"name": n, "djedit": {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": kind}},
+                                                    {"kind": "chorus_copy->body", "fill": {"kind": "snare_roll"}}]}}
+                   for n, kind in zip(names, kinds)]})
+
+
+def test_monotony_counts_cue_fills():
+    from djai.lean.ears import fxcheck
+    f = fxcheck._monotony(_cue_ctx(["clap_roll+sweep", "clap_roll", "clap_roll+sweep", "clap_roll", "snare_roll"]))
+    assert {x.evidence["effect"] for x in f} == {"cue fill"}
+    run = next(x for x in f if "joins_in_a_row" in x.evidence)
+    assert run.evidence["joins_in_a_row"] == 4 and run.time_s == 60.0     # the sweep is on the same roll
+    assert any(x.evidence.get("share") == 0.8 and x.severity > 0.2 for x in f)
+
+
+def test_varied_cue_fills_are_not_monotony_and_chorus_joins_do_not_count():
+    from djai.lean.ears import fxcheck
+    ctx = _cue_ctx(["clap_roll", "snare_roll", "tom_fill", "perc_fill"])
+    assert fxcheck._monotony(ctx) == []
+    assert "4 cues, 4 effect types" in ctx.notes[0]
+
+
+# --------------------------------------------------------------------------- bridges
+BR_A, BR_BARS, BR_B, BR_EXIT, BR_ENTRY = 16, 8, 16, 120.0, 150.0
+
+
+def build_bridge_render(out, *, off_bar=None, riff_db=-2.0, kit_db=0.0, drop_db=0.0, silent_bar=None):
+    """Song A, an 8-bar drive bridge (the planner's beat frames, the module's own kit), song B.
+    ``off_bar``: that bridge bar's kit plays 8 % fast; ``drop_db``: B is that much off the bridge."""
+    from djai.lean import bridge as BR
+    bpb, spec = 4, BR.STYLES["drive"]
+    voices = {v: BR._voice(v, "house", k, None, RATE) for k, v in enumerate(sorted(set(spec["head"]) | set(spec["ramp"]) | set(spec["tail"])))}
+    gen = np.random.default_rng(3)
+    tail_len = int(round(60.0 * bpb / BR_ENTRY * RATE))
+    beats = BR._beat_frames(BR_EXIT, 1, 5, [tail_len, tail_len], BR_ENTRY, bpb, RATE)
+    a_beats = np.round(np.arange(BR_A * bpb + 1) * 60.0 / BR_EXIT * RATE).astype(int)
+    b_beats = np.round(np.arange(BR_B * bpb + 1) * 60.0 / BR_ENTRY * RATE).astype(int)
+    a_len, br_len, b_len = int(a_beats[-1]), int(beats[-1]), int(b_beats[-1])
+    t = np.arange(a_len + br_len + b_len) / RATE
+    chord = sum(np.sin(2 * np.pi * f * t) for f in (220.0, 277.2, 329.6, 440.0))[:, None] * np.ones((1, 2))
+
+    def part(bar_beats, n, sections, chord_at, r_db=-2.0):
+        x = np.zeros((n, 2))
+        for k, sec in enumerate(sections):
+            bb = bar_beats[k * bpb:(k + 1) * bpb + 1].astype(float)
+            if off_bar == k and sections is br_sections:
+                bb = bb[0] + (bb - bb[0]) / 1.08
+            BR._drums(x, sec, bb, voices, gen, bpb)
+        y = x * 10 ** (kit_db / 20) if sections is br_sections else x
+        if chord_at is not None:
+            y[chord_at:] += BR._level_to(chord[:n - chord_at], x[chord_at:], r_db)
+        return y
+    br_sections = [spec["head"]] + [spec["ramp"]] * 5 + [spec["tail"]] * 2
+    a = part(a_beats, a_len, [spec["head"]] * BR_A, 0)
+    br = part(beats, br_len, br_sections, int(beats[6 * bpb]), riff_db)
+    b = part(b_beats, b_len, [spec["head"]] * BR_B, 0) * 10 ** (drop_db / 20)
+    if silent_bar is not None:
+        br[beats[silent_bar * bpb]:beats[(silent_bar + 1) * bpb]] = 0.0
+    mix = np.concatenate((a, br, b))
+    mix *= 0.7 / np.abs(mix).max()
+    scale = 0.7 / max(np.abs(np.concatenate((a, br, b))).max(), 1e-9)
+    out.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out / "mix.wav"), mix.astype(np.float32), RATE, subtype="FLOAT")
+    tracks = np.zeros((2, len(mix)), np.float32)
+    tracks[0, :a_len] = a.mean(axis=1) * scale
+    tracks[1, a_len + br_len:] = b.mean(axis=1) * scale
+    np.save(out / "deck_tracks.npy", tracks)
+    cut, hand = a_len / RATE, (a_len + br_len) / RATE
+    plan_tempo = [round(60.0 * bpb * RATE / float(L), 3) for L in np.diff(beats[::bpb])]
+    a_tempo = [BR_EXIT] * BR_A
+    a_tempo[10] = BR_EXIT * 1.02                 # the song's own tempo change stays reported
+    bounds = np.concatenate((a_beats[::bpb], a_len + beats[::bpb][1:], a_len + br_len + b_beats[::bpb][1:])) / RATE
+    report = {
+        "duration_s": len(mix) / RATE,
+        "events": [
+            {"deck": "A", "event": "enter", "output_s": 0.0, "global_bar": 0, "first_prepared_bar": 0},
+            {"deck": "A", "event": "bridge", "output_s": cut, "to": "B"},
+            {"deck": "A", "event": "exit_after_chorus2", "output_s": hand, "overlap_start_s": cut, "transition": "bridge"},
+            {"deck": "B", "event": "enter", "output_s": hand, "global_bar": BR_A + BR_BARS, "first_prepared_bar": 4}],
+        "master": {"ceiling_dbtp": -3.0, "limiter": {"max_gain_reduction_db": 0.4, "fraction_limited": 0.01}},
+        "tempo_per_global_bar": a_tempo + plan_tempo + [BR_ENTRY] * BR_B,
+        "tempo_ratio_per_global_bar": [1.0] * (BR_A + BR_BARS + BR_B),
+        "bar_bounds_s": [float(x) for x in bounds],
+        "bridges": [{"from": "A", "to": "B", "transition": "bridge", "cut_s": cut, "handover_s": hand,
+                     "exit_bpm": BR_EXIT, "entry_bpm": BR_ENTRY, "bars": BR_BARS, "tempo": plan_tempo,
+                     "bridge": {"style": "drive", "bars": BR_BARS, "sections": {"head": 1, "ramp": 5, "tail": 2},
+                                "riff": {"outgoing": False, "low_end": False}}}],
+        "tracks": [{"name": "A", "bpm": BR_EXIT}, {"name": "B", "bpm": BR_ENTRY}],
+    }
+    (out / "mix_report.json").write_text(json.dumps(report))
+    return out
+
+
+def _bridge_codes(out):
+    from djai.lean.ears import bridgecheck
+    from djai.lean.ears.common import MixContext
+    ctx = MixContext(out)
+    return bridgecheck.critique(ctx), ctx.bridge_measures[0]
+
+
+def test_clean_bridge_is_judged_as_a_bridge(tmp_path):
+    """Its ramp is no 'song's own tempo change', its seam no overlap, its bars no dead air;
+    a real tempo change in a song is still reported."""
+    rep = critique(build_bridge_render(tmp_path / "b"), write=False)
+    assert not {k: v for k, v in rep["errors"].items() if not k.endswith("_trace")}
+    assert rep["seams"][0]["overlap_bars"] == 0 and rep["seams"][0]["bridge_bars"] == BR_BARS
+    changes = [f["evidence"]["bar"] for f in rep["findings"] if f["code"] == "song_tempo_change"]
+    assert changes and all(b <= 11 for b in changes)
+    assert not codes(rep) & {"dead_air", "level_hole", "flam", "tempo_change_in_overlap", "bridge_tempo_off",
+                             "bridge_balance", "bridge_drop_level"}
+    bars = rep["measures"]["bridge"][0]["bars"]
+    assert len(bars) == BR_BARS
+    assert all(b["measured_bpm"] is None or abs(b["off_pct"]) < 1.0 for b in bars)
+    assert sum(b["measured_bpm"] is not None for b in bars) >= BR_BARS - 1
+
+
+def test_bridge_bar_off_the_plan_is_caught(tmp_path):
+    f, m = _bridge_codes(build_bridge_render(tmp_path / "b", off_bar=3))
+    bad = [x for x in f if x.code == "bridge_tempo_off"]
+    assert bad and bad[0].evidence["worst_bar"]["bar"] == BR_A + 3
+    assert bad[0].evidence["worst_bar"]["off_pct"] == pytest.approx(8.0, abs=2.0)
+
+
+@pytest.mark.parametrize("kw,title", [({"riff_db": -14.0}, "Riff missing"), ({"kit_db": -34.0}, "Kit missing")])
+def test_bridge_balance_says_when_riff_or_kit_is_gone(tmp_path, kw, title):
+    f, _ = _bridge_codes(build_bridge_render(tmp_path / "b", **kw))
+    assert any(x.code == "bridge_balance" and title in x.title for x in f)
+
+
+@pytest.mark.parametrize("drop_db,word", [(-8.0, "deflates"), (12.0, "jumps out")])
+def test_bridge_level_across_the_drop(tmp_path, drop_db, word):
+    f, m = _bridge_codes(build_bridge_render(tmp_path / "b", drop_db=drop_db))
+    assert any(x.code == "bridge_drop_level" and word in x.title for x in f)
+    assert np.sign(m["drop_step_lu"]) == np.sign(drop_db)
+
+
+def test_silence_inside_a_bridge_is_still_dead_air(tmp_path):
+    rep = critique(build_bridge_render(tmp_path / "b", silent_bar=3), write=False)
+    assert "dead_air" in codes(rep)
+
+
+# --------------------------------------------------------------------------- DJ complaints, on the detector
+# The set28c render behind calibration.json is lost: these keep its complaints caught where
+# nothing else fires the real detector (fills inaudible, entries and "next chorus already in"
+# are above; only the synthetic defect is established, not the thresholds on real music).
+def _complaint(code):
+    return {"version": 1, "report_min": 0.2, "block_min": 0.5, "sets": {"s": {"complaints": [
+        {"id": code, "text": code, "codes": [code], "min_count": 1}]}}}
+
+
+def _caught(findings, code):
+    from djai.lean.ears.calibration import check
+    return check({"findings": [f.to_dict() for f in findings]}, "s", _complaint(code))["results"][0]["caught"]
+
+
+def test_complaint_next_song_kills_the_vibe_is_caught(tmp_path, monkeypatch):
+    from djai.lean import energy
+    from djai.lean.ears import loudness
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    for name, e in (("A", 0.8), ("B", 0.4)):
+        (tmp_path / "w" / name).mkdir(parents=True)
+        (tmp_path / "w" / name / "energy.json").write_text(json.dumps({"features": {"energy": e}}))
+    monkeypatch.setattr(energy, "score_features", lambda f: {"energy": f["energy"]})
+    assert _caught(loudness._energy_flow(MixContext(out, [tmp_path / "w"]), None), "energy_drop")
+
+
+def test_complaint_incoming_hard_to_hear_is_caught(tmp_path):
+    from djai.lean.ears import loudness
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    z = dict(np.load(out / "deck_envelopes.npz"))
+    z["deck1_full_db"] = z["deck1_full_db"] - 20.0
+    np.savez(out / "deck_envelopes.npz", **z)
+    assert _caught(loudness.critique(MixContext(out)), "incoming_buried")
+
+
+def test_complaint_next_song_already_sings_in_the_overlap_is_caught(tmp_path):
+    from djai.lean.ears import phrasestart
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    rep = json.loads((out / "mix_report.json").read_text())
+    rep["tracks"][1] = {"name": "B", "bpm": BPM, "cue_bar": 8}      # plain deck: song bar = prepared bar
+    rep["events"][1]["output_s"] = (HANDOVER + 4) * BAR             # the overlap outlasts B's 8-bar intro
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    _song_dir(tmp_path / "work", "B",
+              [{"label": "verse", "index": 0, "start_bar": 8, "end_bar": 28}],
+              [(9 * BAR, "singing far too early here"), (10 * BAR, "under the song still going"),
+               (14 * BAR, "the verse goes on from here")])
+    assert _caught(phrasestart.critique(MixContext(out, [tmp_path / "work"])), "incoming_vocal_in_overlap")

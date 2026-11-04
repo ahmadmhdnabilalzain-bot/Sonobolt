@@ -1,6 +1,6 @@
 """The ears of a producer: the engine listens to its own render and critiques it.
 
-``critique(out_dir)`` runs six critics on what ``mix.render`` wrote
+``critique(out_dir)`` runs its critics on what ``mix.render`` wrote
 (``mix.wav``/``mix.mp3``, ``mix_report.json``, ``deck_envelopes.npz``,
 ``vocal_tracks.npy``, optional ``deck_tracks.npy`` and the CLI's ``decks/``)
 and writes ``critique.json`` + ``critique.md``:
@@ -11,7 +11,8 @@ and writes ``critique.json`` + ``critique.md``:
 4. ``loudness``   -- seam/join level steps, song vs set, true peak, limiter, dead air, energy flow
 5. ``fxcheck``    -- fills/risers audible but not dominant (incl. phone speaker), no tail spill
 6. ``introcheck`` -- vocal bleed in generated intros, loop seam, level into the song
-7. ``learned``    -- optional Audiobox Aesthetics second opinion (``--learned``; CC-BY-4.0)
+7. ``bridgecheck`` -- generated bridges: planned vs measured BPM per bar, kit vs riff, level across the drop
+8. ``learned``    -- optional Audiobox Aesthetics second opinion (``--learned``; CC-BY-4.0)
 
 Each finding: time, severity 0..1, confidence 0..1 (how reliable the
 measurement is; score, verdict and revise plan use severity x confidence),

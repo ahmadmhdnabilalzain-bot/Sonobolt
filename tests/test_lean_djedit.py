@@ -441,3 +441,191 @@ def test_build_edit_deck_records_variant_and_honours_a_per_deck_budget(tmp_path)
                               overrides={"max_play_s": None})
     assert deck.info["edit_variant"] == "full" and deck.info["played_s"] == pytest.approx(150.0)
     assert deck.exit_bar == 60
+
+
+# --------------------------------------------------------------------------- word safety at joins
+
+def test_words_after_the_one_with_no_line_crossing_it_are_the_blocks_own():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 2.0, "end": c - 0.8, "word": "time"},       # line ended before the one
+             {"start": c + 0.2, "end": c + 0.8, "word": "whoa"},       # sung: never muted
+             {"start": c + 0.8, "end": c + 2.1, "word": "oh"},
+             {"start": c + 2.1, "end": c + 2.5, "word": "that"}]       # structure's late first word
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 2.1
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s is None
+    assert seg.first_word_s == pytest.approx(c + 0.2)
+
+
+def test_previous_line_tail_stops_at_the_phrase_gap_and_the_next_word_is_first():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 0.3, "end": c + 0.5, "word": "muerdeo"},    # crosses the one: previous line
+             {"start": c + 1.2, "end": c + 1.8, "word": "llegaron"},   # after a gap: the block's own
+             {"start": c + 1.8, "end": c + 2.0, "word": "los"}]        # where the structure snapped
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 1.8
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s == pytest.approx(c + 0.5)
+    assert seg.first_word_s == pytest.approx(c + 1.2)
+
+
+def test_previous_line_running_over_the_one_without_a_gap_stays_muted():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 0.4, "end": c + 0.01, "word": "too"}, {"start": c + 0.01, "end": c + 0.4, "word": "dark"},
+             {"start": c + 0.4, "end": c + 1.2, "word": "matter"}, {"start": c + 1.6, "end": c + 2.0, "word": "you"}]
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 1.6
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s == pytest.approx(c + 1.2)
+    assert seg.first_word_s == pytest.approx(c + 1.6)
+
+
+def test_a_muted_blocks_vocal_does_not_blip_in_the_join_crossfade():
+    g = _grid()
+    b8 = float(g.bars[8])
+    # the word muted at verse 1's one is already sounding in the 8 ms before it
+    spans = [(b8 - 0.5, b8 + 0.5), (b8 + 1.0, b8 + 1.5)]
+    words = [{"start": b8 - 0.5, "end": b8 + 0.5, "word": "tail"}, {"start": b8 + 1.0, "end": b8 + 1.5, "word": "own"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g, fw_verse=b8 + 1.0), spans, words=words)
+    j = tl["segment_out_frames"][1]
+    assert ep.segments[2].tail_mute_until_s == pytest.approx(b8 + 0.5)
+    assert float(np.abs(pcm["vocals"][j - int(0.02 * RATE):j]).max()) < 1e-6
+    assert float(np.abs(pcm["vocals"][j:j + int(0.45 * RATE)]).max()) < 1e-6
+
+
+def test_next_lines_pickup_left_at_the_copy_end_is_muted_not_chopped():
+    g = _grid()
+    f24 = float(g.bars[24])
+    spans = [(f24 - 3.0, f24 - 2.0), (f24 - 0.5, f24 + 1.0)]
+    words = [{"start": f24 - 3.0, "end": f24 - 2.0, "word": "last"},   # the chorus's own last word
+             {"start": f24 - 0.5, "end": f24, "word": "pido"},         # next line's pickup: no room for a tail
+             {"start": f24, "end": f24 + 1.0, "word": "que"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g), spans, words=words)
+    jn = tl["joins"][1]
+    j2 = tl["segment_out_frames"][1]
+    v = pcm["vocals"]
+    assert jn["vocal_tail_frames"] == 0 and jn["lead_out_muted_s"] > 0.4
+    assert float(np.abs(v[j2 - int(0.4 * RATE):j2]).max()) < 1e-6      # gone well before the cut
+    assert float(np.abs(v[j2 - int(2.8 * RATE):j2 - int(2.2 * RATE)]).max()) > 0.25   # own last word kept
+
+
+def test_outgoing_tail_stops_before_the_incoming_blocks_first_word():
+    g = _grid()
+    f24, b8 = float(g.bars[24]), float(g.bars[8])
+    spans = [(f24 - 1.0, f24 + 1.0), (b8 + 0.1, b8 + 1.0)]
+    words = [{"start": b8 + 0.1, "end": b8 + 1.0, "word": "own"}, {"start": f24 - 1.0, "end": f24 + 0.1, "word": "held"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g, fw_verse=b8 + 0.1), spans, words=words)
+    T = tl["joins"][1]["vocal_tail_frames"]
+    assert 0 < T <= int(0.08 * RATE)                                   # one lead at a time (DJAI-004)
+
+
+def test_vocal_sounding_across_an_unmuted_one_enters_with_a_ramp():
+    g = _grid()
+    c = float(g.bars[16])
+    g, mix, stems, ep, pcm, tl = _render(_structure(g), [(c - 1.0, c + 2.0)])     # ASR heard no word there
+    j = tl["segment_out_frames"][0]
+    v = np.abs(pcm["vocals"])
+    assert float(v[j:j + int(0.005 * RATE)].max()) < 0.05
+    assert float(v[j + int(0.1 * RATE):j + int(0.2 * RATE)].max()) > 0.25
+
+
+# --------------------------------------------------------------------------- DJAI-090 fill variety
+
+def _fill_kinds(tl):
+    return [(j.get("fill") or {}).get("kind") for j in tl["joins"]]
+
+
+def test_cue_fill_avoids_the_previous_song_and_no_join_repeats_the_one_before(tmp_path):
+    import json
+    from djai.lean.djedit import build_edit_deck
+    g, st = _zina()
+    (tmp_path / "structure.json").write_text(json.dumps(st))
+    mix, stems = _audio(g)
+    rec = {"grid": {"bars": [float(b) for b in g.bars]}}
+    ov = {"max_play_s": None}
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE, overrides=ov)
+    free = _fill_kinds(tl)
+    assert len(free) >= 2 and all(free)
+    assert all(a != b for a, b in zip(free, free[1:]))
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE,
+                            overrides={**ov, "cue_fill_avoid": free[0]})
+    avoided = _fill_kinds(tl)
+    assert avoided[0] != free[0]
+    assert all(a != b for a, b in zip(avoided, avoided[1:]))
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE,
+                            overrides={**ov, "cue_fill_avoid": free[0]})
+    assert _fill_kinds(tl) == avoided
+
+
+def test_fill_seed_comes_from_the_songs_identity_not_its_names_length(tmp_path, monkeypatch):
+    import json
+    from djai.lean import djedit
+    g, st = _zina()
+    (tmp_path / "structure.json").write_text(json.dumps(st))
+    rec = {"grid": {"bars": [float(b) for b in g.bars]}}
+
+    class Seen(Exception):
+        pass
+
+    def seed_of(name):
+        def spy(*a, seed, **kw):
+            raise Seen(seed)
+        monkeypatch.setattr(djedit, "render_edit", spy)
+        with pytest.raises(Seen) as e:
+            djedit.build_edit_deck(name, rec, None, {}, g, tmp_path, last=False, rate=RATE)
+        return e.value.args[0]
+    assert seed_of("34") != seed_of("37")
+    assert seed_of("34") == seed_of("34")
+
+
+def test_set_loop_passes_the_previous_cue_fill_and_keys_the_deck_cache_on_it(tmp_path, monkeypatch):
+    import argparse
+    from pathlib import Path
+    from djai.lean import cli, levels
+    from djai.lean.mix import Deck
+    kinds = {"34": "sweep", "37": "snare_roll", "38": "tom_fill"}
+    built = []
+
+    def build(path, work, *, last, save_prepared=None, style="chorus", overrides=None):
+        built.append((path.stem, (overrides or {}).get("cue_fill_avoid")))
+        z = np.zeros((RATE, 2), np.float32)
+        return Deck(name=path.stem, mix=z, vocals=z.copy(), bar_frames=[0, RATE], bpm=120.0, beats_per_bar=4,
+                    info={"djedit": {"joins": [{"kind": "intro->chorus_copy",
+                                                "fill": {"kind": kinds[path.stem]}}]}}), {}
+    monkeypatch.setattr(cli, "build_deck", build)
+    monkeypatch.setattr(cli, "plan", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "render", lambda *a, **k: {"duration_s": 0, "master": {}, "vocal_overlap": 0})
+    monkeypatch.setattr(levels, "song_peak_trims",
+                        lambda decks, rate: [{"name": d.name, "trim_db": 0.0, "lift_db": 0.0} for d in decks])
+    args = argparse.Namespace(songs=[Path("34.mp3"), Path("37.mp3"), Path("38.mp3")], work=tmp_path,
+                              out=tmp_path / "out", overlap=8, style="djedit")
+    cache = {}
+    cli.render_songs(args, cache=cache)
+    assert built == [("34", None), ("37", "sweep"), ("38", "snare_roll")]
+    built.clear()
+    cli.render_songs(args, cache=cache)
+    assert built == []                              # same set: nothing rebuilt
+    kinds["34"] = "clap_roll"                       # song 34 rebuilt to another cue fill: 37's fill must follow
+    cli.render_songs(args, {"34": {"fill_db": 1.0}}, cache)
+    assert built == [("34", None), ("37", "clap_roll")]
+
+
+def test_inner_join_repeats_the_kind_rather_than_place_a_fill_nobody_hears(monkeypatch):
+    from djai.lean import djedit
+    g = _grid()
+    ep = plan_edit(_structure(g), None, g)
+    mix, stems = _audio(g)
+
+    def fake(out, end, *a, avoid=None, **kw):
+        out[end - 100:end] += 1.0
+        return {"kind": "tom_fill" if avoid else "snare_roll", "audible": not avoid, "source": "fills"}
+    monkeypatch.setattr(djedit, "place_join_fill", fake)
+    pcm, tl = render_edit(mix, stems, g, ep, RATE)
+    assert [j["fill"]["kind"] for j in tl["joins"]][:2] == ["snare_roll", "snare_roll"]
+    dry, _ = render_edit(mix, stems, g, ep, RATE, fills=False)
+    J = tl["joins"][1]["out_frame"]
+    assert (pcm["mix"] - dry["mix"])[J - 50:J].mean() == pytest.approx(1.0, abs=1e-3)   # first try removed

@@ -7,7 +7,7 @@ key or energy heuristics match listeners on real recordings.
 import numpy as np
 import pytest
 
-from djai.lean.setplan import (bpm_feasible, bpm_gap, camelot_code, camelot_distance,
+from djai.lean.setplan import (bpm_feasible, bpm_gap, camelot_code, camelot_distance, pair_feasible,
                                camelot_relation, estimate_key, plan_order, transition_score)
 
 SR = 22050
@@ -208,3 +208,31 @@ def test_local_search_path_for_large_sets_is_feasible_and_deterministic():
     assert all(t["feasible"] for t in p1["transitions"])
     e = [s["energy"] for s in sorted(songs, key=lambda s: p1["order"].index(s["id"]))][1:]
     assert np.corrcoef(np.arange(len(e)), e)[0, 1] > 0.9      # broadly building
+
+
+def test_cross_meter_join_is_planned_as_the_tempo_cut_the_mix_makes():
+    # mix.tempo_frames cuts a 4/4 -> 3/4 join whatever the tempo: the planner must agree
+    four, waltz = P("f", 120, 0.5), {**P("w", 122, 0.6), "beats_per_bar": 3}
+    assert not pair_feasible(four, waltz) and not pair_feasible(waltz, four)
+    assert pair_feasible(four, P("g", 122, 0.6))
+    t = transition_score(four, waltz)
+    assert not t["feasible"] and t["score"] == -float("inf") and t["bpm_gap"] == 2
+    plan = plan_order([four, waltz], energy_shape="as_given")
+    assert plan["breaks"] == 1 and plan["transition_types"] == {"blend": 0, "tempo_cut": 1}
+    (c,) = plan["tempo_cuts"]
+    assert "meters" in c["reason"] and "beats per bar" in c["note"]
+    # a far tempo cut still explains the tempo
+    far = plan_order([P("a", 100, 0.2), P("z", 150, 0.9)], energy_shape="as_given")["tempo_cuts"][0]
+    assert "no blend within 10 BPM" in far["reason"] and "too far apart" in far["note"]
+
+
+def test_build_prefers_a_flatter_trend_over_a_calm_song_right_after_a_peak():
+    # DJAI-071: the 10-song set's energies and tempos (no keys). Three tempo islands, so 2 cuts
+    # whatever the order; 35 (0.82) must not sit straight before 40 (0.59) when 40 can lead into it
+    data = {"34": (95.0, 0.653), "37": (97.0, 0.677), "36": (100.0, 0.582), "35": (108.0, 0.816),
+            "40": (100.0, 0.585), "31": (90.0, 0.738), "39": (82.0, 0.679), "33": (128.0, 0.717),
+            "38": (70.0, 0.748), "32": (148.0, 1.0)}
+    plan = plan_order([P(i, b, e) for i, (b, e) in data.items()], energy_shape="build")
+    assert plan["breaks"] == 2
+    e = [data[i][1] for i in plan["order"]]
+    assert max(a - b for a, b in zip(e, e[1:])) <= 0.15 + 1e-9
