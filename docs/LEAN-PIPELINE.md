@@ -108,3 +108,19 @@ earlier (`fills.novelty_audibility`); incoming deck nudged by the measured
 (Camelot distance >= 2: incoming intro drums + bass only during the overlap,
 outgoing mids -4 dB in the last 2 overlap bars). Scores are the ears'
 heuristics, not listening acceptance.
+
+### Long sets and re-barred songs (4 Nov 2026)
+
+`mix.render` streams: the render buffer *is* `mix.wav` (float32 WAV, RF64 above
+4 GB) memory-mapped, with mapped pages released after every deck and every
+chunked pass (`WavBuffer`, `stream_master_limit`), and each deck mixed in
+~24 s chunks (`_deck_mix`). Per-deck diagnostics are span files
+`deck_signals/NN_<name>_{track,vocal}.npy` (mono, output-aligned from
+`offset_frames` in `deck_spans.json`; float16 above 15 min); the old
+`deck_tracks.npy`/`vocal_tracks.npy` matrices are still written below 15 min.
+Sets over 60 min keep `mix.mp3` only (`master.wav_kept: false`). Measured on
+synthetic sets (one paged deck repeated): peak RSS 1.38 GB at 22 min, 1.62 GB at
+2 h (3.38 GB before the page release in the loudness pass).
+Bars of 3/5/6 beats (re-barred phase shifts, `Grid.downbeat_index`) are warped as
+that many beats (`mix.bar_beats`, report `beats_per_global_bar`), never used in
+an intro loop, and the drum carry uses `Grid.bar_beats`.

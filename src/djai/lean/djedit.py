@@ -489,6 +489,19 @@ def _rms_db_frames(x: np.ndarray, win: int) -> np.ndarray:
     return 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
 
 
+def _bar_beat_idx(grid: Grid, k: int):
+    """Beat indices of bar ``k`` (``Grid.bar_beats`` when the grid has it: bars at a
+    re-barred phase shift can hold 3, 5 or 6 beats), else ``beats_per_bar`` from the
+    first downbeat; None outside the grid."""
+    try:
+        if hasattr(grid, "bar_beats"):
+            return np.asarray(grid.bar_beats(int(k)))
+        i0 = grid.bar_beat_index + int(k) * grid.beats_per_bar
+        return np.arange(i0, i0 + grid.beats_per_bar)
+    except (IndexError, TypeError):
+        return None
+
+
 def _rdb(x: np.ndarray) -> float:
     x = np.asarray(x, dtype=np.float64)
     return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
@@ -779,14 +792,16 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
             groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
             target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
             # beat-by-beat placement (the grid may follow a tempo curve)
-            bpb = grid.beats_per_bar
+            # beats from the grid's own downbeats: re-barred songs have 3/5/6-beat bars
+            # at phase shifts; the carry needs a groove bar and a verse bar of equal beats
             bt = np.asarray(grid.beats, float)
-            i0, i1 = grid.bar_beat_index + (e_bar - 2) * bpb, grid.bar_beat_index + s_bar * bpb
             src_beats = dst_beats = None
-            if i0 + bpb < len(bt) and i1 + bpb < len(bt):
-                src_beats = [int(round(bt[i0 + q] * rate)) for q in range(bpb + 1)]
-                t0 = int(round(bt[i1] * rate))
-                dst_beats = [int(round(bt[i1 + q] * rate)) - t0 for q in range(bpb + 1)]
+            ib0, ib1 = _bar_beat_idx(grid, e_bar - 2), _bar_beat_idx(grid, s_bar)
+            if (ib0 is not None and ib1 is not None and len(ib0) == len(ib1) >= 2
+                    and ib0[-1] + 1 < len(bt) and ib1[-1] + 1 < len(bt)):
+                src_beats = [int(round(bt[q] * rate)) for q in list(ib0) + [ib0[-1] + 1]]
+                t0 = int(round(bt[ib1[0]] * rate))
+                dst_beats = [int(round(bt[q] * rate)) - t0 for q in list(ib1) + [ib1[-1] + 1]]
             same_tempo = (src_beats is not None
                           or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
             drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])

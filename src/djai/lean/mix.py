@@ -83,6 +83,17 @@ class Deck:
     intro_other: np.ndarray | None = None   # OTHER (harmonic) part of the intro bed, frames from 0
 
 
+def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:
+    """Beats in prepared bar ``k`` of deck ``d``, from its length at the deck's tempo:
+    re-barred songs (phase shifts) have 3/5/6-beat bars, which must be warped as
+    that many beats, not as ``beats_per_bar``."""
+    if k + 1 >= len(d.bar_frames) or d.bpm <= 0:
+        return d.beats_per_bar
+    beat = rate * 60.0 / d.bpm
+    nb = int(round((d.bar_frames[k + 1] - d.bar_frames[k]) / beat))
+    return int(np.clip(nb, 1, 2 * d.beats_per_bar))
+
+
 def _rdb(x) -> float:
     x = np.asarray(x, dtype=np.float64)
     return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
@@ -190,6 +201,56 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
             "outgoing_mid_db": float(ov.get("clash_mid_db", KEY_CLASH_OUT_MID_DB))}
 
 
+def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None):
+    """One deck's output (float32) from its warped mix/vocals and gain curves, in
+    chunks: (y, 50 ms low-band dB, 50 ms full-band dB, mono vocal).
+
+    Per chunk (+0.5 s context each side, so the zero-phase filters match the
+    whole-array result): instruments and vocals are split at ``CROSSOVER_HZ``; the
+    bass knob (``low_gain``), outgoing release (``rel``/``vrel``) and intro fader
+    (``ride``) are applied; ``mid_cut`` = (a, e, depth) subtracts a 300 Hz-3 kHz
+    band of the instruments over [a, e) (key rule)."""
+    from scipy.signal import sosfiltfilt
+    L = len(m)
+    w = int(0.05 * rate)
+    C = max(w, (STREAM_CHUNK // w) * w)
+    P = int(0.5 * rate)
+    sos_lo = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
+    sos_mid = butter(2, [300.0, 3000.0], "bandpass", fs=rate, output="sos") if mid_cut else None
+    y = np.empty((L, 2), np.float32)
+    vv = np.empty(L, np.float32)
+    low_db, full_db = [], []
+    for a in range(0, L, C):
+        b = min(L, a + C)
+        a0, b0 = max(0, a - P), min(L, b + P)
+        s = slice(a - a0, b - a0)
+        vc = np.asarray(v[a0:b0], np.float64)
+        inst = np.asarray(m[a0:b0], np.float64) - vc
+        lo_i = sosfiltfilt(sos_lo, inst, axis=0)
+        hi_i = inst - lo_i
+        if mid_cut is not None:
+            am, em, depth = mid_cut
+            c0, c1 = max(a, am), min(b, em)
+            if c1 > c0:
+                mid = sosfiltfilt(sos_mid, hi_i, axis=0)
+                hi_i[c0 - a0:c1 - a0] -= mid[c0 - a0:c1 - a0] * depth[c0 - am:c1 - am, None]
+        lo_v = sosfiltfilt(sos_lo, vc, axis=0)
+        hi_v = vc - lo_v
+        g_lo = (low_gain[a:b] * rel[a:b] * ride[a:b])[:, None]
+        g_hi = (rel[a:b] * ride[a:b])[:, None]
+        g_v = vrel[a:b, None]
+        lo_c = (lo_i[s] * g_lo + lo_v[s] * (low_gain[a:b, None] * g_v)) * trim
+        yc = (lo_i[s] * g_lo + hi_i[s] * g_hi + (lo_v[s] * low_gain[a:b, None] + hi_v[s]) * g_v) * trim
+        y[a:b] = yc
+        vv[a:b] = ((vc[s] * g_v).mean(axis=1) * trim)
+        k = (b - a) // w
+        if k:
+            low_db.append(10 * np.log10(np.mean(lo_c[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12))
+            full_db.append(10 * np.log10(np.mean(yc[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12))
+    cat = (lambda x: np.concatenate(x).astype(np.float32) if x else np.zeros(0, np.float32))
+    return y, cat(low_db), cat(full_db), vv
+
+
 def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     sos = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
     low = sosfiltfilt(sos, pcm.astype(np.float64), axis=0)
@@ -243,7 +304,7 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     outro[final_bar:] *= np.cos(np.linspace(0, np.pi / 2, w))[:, None]
     # body instruments release over the last 1/8 beat before the cut so the bed's
     # first hit is not summed with the song's; the vocal tail fades over 60 ms
-    beat = bar_len // deck.beats_per_bar
+    beat = bar_len // bar_beats(deck, cut_bar - 1, rate)
     r = beat // 8
     inst_tail = body[cut - r:cut] - vocals[cut - r:cut]
     body[cut - r:cut] = vocals[cut - r:cut] + inst_tail * (
@@ -346,26 +407,43 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     # global bar lengths: native bars are copied exactly, others follow the tempo
     lens = np.zeros(len(tempo), dtype=np.int64)
     owner_native = {}
+    gbeats = np.zeros(len(tempo), dtype=np.int64)    # beats of every global bar
+    beat_warnings = []
     for i, d in enumerate(decks):
         first, _ = p["spans"][i]
         for j in range(p["counts"][i]):
             g = p["starts"][i] + j
             src_len = d.bar_frames[first + j + 1] - d.bar_frames[first + j]
+            nbt = bar_beats(d, first + j, rate)
+            if gbeats[g] and gbeats[g] != nbt:
+                beat_warnings.append({"global_bar": int(g), "deck": d.name, "beats": nbt,
+                                      "other_beats": int(gbeats[g])})
+            else:
+                gbeats[g] = nbt
             if abs(tempo[g] - d.bpm) < 1e-9:
                 owner_native.setdefault(g, src_len)
-            else:
-                lens[g] = int(round(rate * 60.0 * d.beats_per_bar / tempo[g]))
+            elif not lens[g]:
+                # a 3/5/6-beat bar (re-barred song) is warped as that many beats
+                lens[g] = int(round(rate * 60.0 * nbt / tempo[g]))
     for g, L in owner_native.items():
         if lens[g] == 0:
             lens[g] = L
     bounds = np.concatenate(([0], np.cumsum(lens)))
     total = int(bounds[-1])
-    out = np.zeros((total + int(rate * 4), 2), np.float32)
-    vocal_tracks = []
+    # the render buffer is mix.wav itself (float32 WAV/RF64 on disk, memory-mapped):
+    # RAM holds one deck's span at a time, whatever the set length (DJAI-064 3-4 h sets)
+    wav = out_dir / "mix.wav"
+    buf = WavBuffer(wav, total + int(rate * 4), rate)
+    out = buf.data
+    sig_dir = out_dir / "deck_signals"
+    sig_dir.mkdir(exist_ok=True)
+    spans = []             # per-deck output-aligned mono span files (ears, vocal overlap)
+    # long sets: half-precision diagnostics (a 4 h set's two mono tracks: 1.3 GB, not 2.5)
+    sig_dtype = np.float32 if total < rate * 60 * SIGNALS_F32_MAX_MIN else np.float16
+    prev_track = None      # previous deck's (offset, mono) for the beat alignment
     events = []
     env = []
     overlaps = []          # (start, end, reference start) per handover, output frames
-    deck_tracks = []       # per-deck output-aligned mono (for the ears critics)
     risers = []            # (pcm, end frame) placed once every deck is in
     rules = [None] + [key_rule(a, b) for a, b in zip(decks, decks[1:])]
     for i, d in enumerate(decks):
@@ -408,7 +486,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
             # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
             # up to centre across bars 5-6, so from bar 7 all bass is this song's
-            beat_in = max(1, local[1] // max(1, d.beats_per_bar))
+            beat_in = max(1, local[1] // max(1, bar_beats(d, first, rate)))
             ride = np.ones(length, np.float32)
             # fader ride: lift the intro to ~2 dB under the outgoing song's
             # instrumental so it is clearly heard, easing back to unity across
@@ -463,30 +541,25 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             f = min(length, int(0.05 * rate))
             rel[length - f:] *= np.linspace(1, 0, f)
             vrel[length - f:] *= np.linspace(1, 0, f)
-        inst = m - v
-        low_i, high_i = split_bands(inst, rate)
+        trim = np.float32(10 ** (d.trim_db / 20))
+        mid_cut = None
         if outgoing and rules[i + 1]["apply"] and rules[i + 1]["outgoing_mid_db"] < 0:
             # clashing keys: thin the outgoing harmony (instrument mids) in the last 2
             # overlap bars, eased in over one beat, so the incoming song can take over
-            from scipy.signal import sosfiltfilt as _sff
             a_m, e_m = int(local[max(0, n - 2)]), int(local[n])
-            bt = max(1, (e_m - a_m) // (2 * d.beats_per_bar))
-            pad = min(a_m, 2048)
-            mid = _sff(butter(2, [300.0, 3000.0], "bandpass", fs=rate, output="sos"),
-                       high_i[a_m - pad:e_m].astype(np.float64), axis=0)[pad:]
+            bt = max(1, (e_m - a_m) // (2 * bar_beats(d, first + n - 1, rate)))
             gm = 10 ** (rules[i + 1]["outgoing_mid_db"] / 20)
             cut = np.full(e_m - a_m, 1.0 - gm)
             cut[:bt] *= np.linspace(0, 1, min(bt, len(cut)))
-            high_i[a_m:e_m] -= (mid * cut[:, None]).astype(np.float32)
+            mid_cut = (a_m, e_m, cut)
             d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
-        low_v, high_v = split_bands(v, rate)
-        trim = np.float32(10 ** (d.trim_db / 20))
-        y = (low_i * (low_gain * rel * ride)[:, None] + high_i * (rel * ride)[:, None]) \
-            + (low_v * low_gain[:, None] + high_v) * vrel[:, None]
-        y *= trim
-        if incoming and deck_tracks:
+        # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
+        # never the whole set, in RAM; zero-phase band split with 0.5 s context)
+        y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut)
+        del idx
+        if incoming and prev_track is not None:
             # beat alignment: line the incoming hits up with the outgoing ones as placed
-            po, py = deck_tracks[-1]
+            po, py = prev_track
             a_out = o0 + local[0] - po
             span = int(local[overlap - 1])          # bars 1..N-1 (bar N fades/echoes)
             lag, gain = 0.0, 0.0
@@ -508,7 +581,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if outgoing:
             # DJAI-057: echo-out on the last bar + a small riser through it
             b8, e8 = local[n - 1], local[n]
-            beat = (e8 - b8) // d.beats_per_bar
+            bpb8 = bar_beats(d, first + n - 1, rate)
+            beat = (e8 - b8) // bpb8
             dry = y[b8:e8]
             # DJAI-058: every effect ends exactly at the transition downbeat -- the
             # echo repeats decay inside the last bar and are silent at the cue
@@ -522,23 +596,25 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # on the handover downbeat (DJAI-057/058), leveled under the music
             from .fx import sweep_for
             rise, preset = sweep_for("mix_last_bar", e8 - b8, rate, y[b8 - (e8 - b8):b8], seed=i,
-                                     beats_per_bar=d.beats_per_bar)
+                                     beats_per_bar=bpb8)
             # placed after all decks are summed so its level is set against the
             # real overlap (both songs), audible but under the music (fills.place_fill)
-            risers.append((rise, o0 + e8, e8 - b8, d.beats_per_bar,
+            risers.append((rise, o0 + e8, e8 - b8, bpb8,
                            float((d.info.get("overrides") or {}).get("riser_db", 0.0))))
             events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
                            "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
-        w = int(0.05 * rate)
-        lo = (low_i * (low_gain * rel * ride)[:, None] + low_v * (low_gain * vrel)[:, None]) * trim
-        k = len(y) // w
-        env.append({"start_s": o0 / rate,
-                    "low_db": (10 * np.log10(np.mean(lo[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32),
-                    "full_db": (10 * np.log10(np.mean(y[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32)})
-        vv = (v * vrel[:, None]).mean(axis=1) * trim
-        vocal_tracks.append((o0, vv[:max(0, len(out) - o0)].astype(np.float32)))
-        deck_tracks.append((o0, y.mean(axis=1)[:max(0, len(out) - o0)].astype(np.float32)))
+        env.append({"start_s": o0 / rate, "low_db": env_low, "full_db": env_full})
+        vv = vv_full[:max(0, len(out) - o0)]
+        yy = y.mean(axis=1)[:max(0, len(out) - o0)].astype(np.float32)
+        stem = f"{i + 1:02d}_{d.name}"
+        np.save(sig_dir / f"{stem}_track.npy", yy.astype(sig_dtype))
+        np.save(sig_dir / f"{stem}_vocal.npy", vv.astype(sig_dtype))
+        spans.append({"index": i, "name": d.name, "offset_frames": int(o0), "frames": int(len(yy)),
+                      "track": f"deck_signals/{stem}_track.npy", "vocal": f"deck_signals/{stem}_vocal.npy"})
+        prev_track = (o0, yy)
+        del vv, vv_full, m, v, y, low_gain, rel, ride, vrel
+        buf.drop()
         events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                        "global_bar": g0, "first_prepared_bar": first})
         if outgoing:
@@ -548,8 +624,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             events.append({"deck": d.name, "event": "exit_after_chorus2",
                            "output_s": (o0 + local[n]) / rate,
                            "overlap_start_s": (o0 + local[n - overlap]) / rate})
-    nz = np.nonzero(np.abs(out).max(axis=1) > 1e-6)[0]
-    out = out[:nz[-1] + 1] if len(nz) else out
+    prev_track = None
+    out = out[:_last_sounding(out, buf) + 1]
     from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
     riser_levels = []
     for rise, end, bar_n, bpb, rdb in risers:
@@ -567,56 +643,214 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         riser_levels.append({"end_s": round(end / rate, 2), "gain_db": r.get("gain_db"),
                              "limit": r.get("limit"), "audible": r.get("audible"),
                              **({"override_db": rdb} if rdb else {})})
-    rides = [overlap_ride(out, a, b, r, rate, ceiling_dbtp) for a, b, r in overlaps]
+    buf.drop()
+    rides = []
+    for a, b, r in overlaps:
+        rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
+        buf.drop()
     # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
     # brickwall at the same ceiling (no make-up gain, no compression)
-    from .levels import master_limit
-    lim = master_limit(out, rate, ceiling_dbtp, verify=False)  # in place: long sets are large
+    lim = stream_master_limit(out, rate, ceiling_dbtp, buf)
     gain_db = 0.0
     master = out
-    wav = out_dir / "mix.wav"
-    save_wav(wav, master, rate)
+    n_frames = len(out)
+    del out, master
+    buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
     mp3 = out_dir / "mix.mp3"
     encode_mp3(wav, mp3)
     mp3_tp = true_peak_dbtp(mp3)
-    worst = max(mp3_tp, true_peak_dbtp(wav))
+    wav_tp = true_peak_dbtp(wav)
+    worst = max(mp3_tp, wav_tp)
     if worst > ceiling_dbtp:   # encoder/inter-sample overshoot: one small trim, re-encode
         extra = (worst - ceiling_dbtp) + 0.05
         gain_db -= extra
-        out *= np.float32(10 ** (-extra / 20))
-        master = out
-        save_wav(wav, master, rate)
+        scale_wav(wav, float(10 ** (-extra / 20)))
         encode_mp3(wav, mp3)
         mp3_tp = true_peak_dbtp(mp3)
+        wav_tp = true_peak_dbtp(wav)
+    master = open_wav_frames(wav)
     report = {
-        "duration_s": len(master) / rate, "events": events,
-        "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": true_peak_dbtp(wav),
+        "duration_s": n_frames / rate, "events": events,
+        "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": wav_tp,
                    "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
                    "compression": False, "limiting": True, "limiter": lim,
                    "overlap_rides": rides, "risers": riser_levels},
         "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
+        # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
+        "beats_per_global_bar": [int(b) for b in gbeats],
+        **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
         "bar_bounds_s": [round(float(b) / rate, 5) for b in bounds],
         "ramps": p["ramps"],
-        "vocal_overlap": vocal_overlap_spans(vocal_tracks, rate),
+        "vocal_overlap": vocal_overlap_spans(
+            [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
+        "deck_signals": {"format": f"per-deck span files: mono {np.dtype(sig_dtype).name} .npy, "
+                                   "output-aligned from offset_frames (deck_spans.json)",
+                         "index": "deck_spans.json"},
     }
-    write_json(out_dir / "mix_report.json", report)
-    if len(master) < rate * 60 * 15:   # keep the diagnostic array only for short mixes
-        full = np.zeros((len(vocal_tracks), len(master)), np.float32)
-        for k, (o, vv) in enumerate(vocal_tracks):
-            seg = vv[:max(0, len(master) - o)]
-            full[k, o:o + len(seg)] = seg
-        np.save(out_dir / "vocal_tracks.npy", full)
-        full = np.zeros((len(deck_tracks), len(master)), np.float32)
-        for k, (o, yy) in enumerate(deck_tracks):
-            seg = yy[:max(0, len(master) - o)]
-            full[k, o:o + len(seg)] = seg
-        np.save(out_dir / "deck_tracks.npy", full)
-        del full
+    del master
+    write_json(out_dir / "deck_spans.json", {"rate": rate, "frames": n_frames,
+                                             "dtype": np.dtype(sig_dtype).name, "decks": spans})
+    if n_frames < rate * 60 * 15:   # the old full-length matrices too, for short mixes
+        for kind, fname in (("vocal", "vocal_tracks.npy"), ("track", "deck_tracks.npy")):
+            full = np.lib.format.open_memmap(out_dir / fname, mode="w+", dtype=np.float32,
+                                             shape=(len(spans), n_frames))
+            for k, sp in enumerate(spans):
+                seg = np.load(out_dir / sp[kind], mmap_mode="r")
+                o = sp["offset_frames"]
+                seg = seg[:max(0, n_frames - o)]
+                full[k, o:o + len(seg)] = seg.astype(np.float32)
+            full.flush()
+            del full
     np.savez(out_dir / "deck_envelopes.npz",
              **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
              starts=np.array([e["start_s"] for e in env]))
+    if n_frames > rate * WAV_KEEP_MAX_S:
+        # long sets deliver the MP3 only (a 4 h float WAV is 5 GB of disk)
+        wav.unlink(missing_ok=True)
+        report["master"]["wav_kept"] = False
+    write_json(out_dir / "mix_report.json", report)
     return report
+
+
+# --------------------------------------------------------------------- disk-backed master
+WAV_KEEP_MAX_S = 3600.0   # mix.wav is kept up to this length; longer sets keep mix.mp3 only
+STREAM_CHUNK = 1 << 20    # frames per chunk of every whole-mix pass
+SIGNALS_F32_MAX_MIN = 15  # per-deck diagnostic spans are float32 below this length, float16 above
+
+
+def _wav_header(frames: int, rate: int, rf64: bool) -> bytes:
+    """Header of a float32 stereo WAV (RF64 when the data passes 4 GB)."""
+    import struct
+    data = frames * 8
+    fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 3, 2, rate, rate * 8, 8, 32)
+    if not rf64:
+        return b"RIFF" + struct.pack("<I", 36 + data) + b"WAVE" + fmt + b"data" + struct.pack("<I", data)
+    ds64 = b"ds64" + struct.pack("<IQQQI", 28, 72 + data, data, frames, 0)
+    return b"RF64" + struct.pack("<I", 0xFFFFFFFF) + b"WAVE" + ds64 + fmt + b"data" + struct.pack("<I", 0xFFFFFFFF)
+
+
+class WavBuffer:
+    """The render buffer: a float32 stereo WAV file, memory-mapped (``data``).
+
+    The OS pages it to disk, and ``drop()`` releases this process's mapped pages
+    (``MADV_DONTNEED``; the data stays in the page cache / on disk), so the
+    resident set stays at about one deck's working arrays for any set length.
+    ``finalize(frames)`` writes the final header and truncates the file."""
+
+    def __init__(self, path: Path, frames: int, rate: int):
+        self.path, self.rate = Path(path), int(rate)
+        self.rf64 = frames * 8 > 0xFFFFFFFF - 1024
+        self.hdr = len(_wav_header(frames, rate, self.rf64))
+        with open(self.path, "wb") as f:
+            f.write(_wav_header(frames, rate, self.rf64))
+            f.truncate(self.hdr + frames * 8)          # sparse: zeros cost no disk until written
+        self.data = np.memmap(self.path, dtype="<f4", mode="r+", offset=self.hdr, shape=(frames, 2))
+
+    def drop(self) -> None:
+        import mmap
+        mm = getattr(self.data, "_mmap", None)
+        if mm is None:
+            return
+        try:
+            self.data.flush()
+            mm.madvise(mmap.MADV_DONTNEED)
+        except (AttributeError, OSError, ValueError):
+            pass
+
+    def finalize(self, frames: int) -> None:
+        self.data.flush()
+        self.data = None
+        with open(self.path, "r+b") as f:
+            f.write(_wav_header(frames, self.rate, self.rf64))
+            f.truncate(self.hdr + frames * 8)
+
+
+def release_pages(arr) -> None:
+    """Release this process's resident pages of a memory-mapped array (no-op otherwise)."""
+    import mmap
+    mm = getattr(arr, "_mmap", None)
+    if mm is not None:
+        try:
+            mm.madvise(mmap.MADV_DONTNEED)
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
+def open_wav_frames(path: Path) -> np.ndarray:
+    """Read-only memory map of a float32 stereo WAV/RF64 written by ``WavBuffer``."""
+    import soundfile as sf
+    info = sf.info(str(path))
+    hdr = Path(path).stat().st_size - info.frames * 8
+    return np.memmap(path, dtype="<f4", mode="r", offset=hdr, shape=(info.frames, 2))
+
+
+def scale_wav(path: Path, gain: float) -> None:
+    """Uniform gain on a ``WavBuffer`` WAV in place, chunk by chunk."""
+    import soundfile as sf
+    info = sf.info(str(path))
+    hdr = Path(path).stat().st_size - info.frames * 8
+    mm = np.memmap(path, dtype="<f4", mode="r+", offset=hdr, shape=(info.frames, 2))
+    for a in range(0, len(mm), STREAM_CHUNK):
+        mm[a:a + STREAM_CHUNK] *= np.float32(gain)
+        if (a // STREAM_CHUNK) % 16 == 15:
+            mm.flush()
+            release_pages(mm)
+    mm.flush()
+    del mm
+
+
+def _last_sounding(out: np.ndarray, buf: "WavBuffer | None" = None, thr: float = 1e-6) -> int:
+    """Index of the last frame above ``thr`` (scanned from the end in chunks)."""
+    for b in range(len(out), 0, -STREAM_CHUNK):
+        a = max(0, b - STREAM_CHUNK)
+        nz = np.nonzero(np.abs(out[a:b]).max(axis=1) > thr)[0]
+        if len(nz):
+            return a + int(nz[-1])
+    return len(out) - 1
+
+
+def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "WavBuffer | None" = None,
+                        margin_db: float = 0.1) -> dict:
+    """``levels.master_limit(verify=False)`` in chunks, releasing mapped pages after
+    each one (same true-peak block gains, same result)."""
+    from .levels import BLOCK, _chunk_tp, _db, block_gains
+    ceiling = float(10 ** ((ceiling_dbtp - margin_db) / 20))
+    n = len(out)
+    nb = -(-n // BLOCK)
+    peaks = np.zeros(nb, np.float32)
+    ch = (STREAM_CHUNK // BLOCK) * BLOCK
+    for a in range(0, n, ch):
+        b = min(n, a + ch)
+        tp = _chunk_tp(out, a, b)
+        k = -(-len(tp) // BLOCK)
+        pad = np.zeros(k * BLOCK, np.float32)
+        pad[:len(tp)] = tp
+        peaks[a // BLOCK:a // BLOCK + k] = pad.reshape(k, BLOCK).max(axis=1)
+        if buf is not None and (a // ch) % 16 == 15:
+            buf.drop()
+    before = _db(peaks.max(initial=0.0))
+    g = block_gains(peaks, ceiling, rate)
+    limited = float(np.mean(g < 0.999))
+    if limited > 0:
+        for a in range(0, n, ch):
+            b = min(n, a + ch)
+            x = (np.arange(a, b) + 0.5) / BLOCK - 0.5
+            gf = np.interp(x, np.arange(nb), g).astype(np.float32)
+            seg = out[a:b]
+            pk = np.abs(seg).max(axis=1)
+            over = pk * gf > ceiling
+            gf[over] = ceiling / pk[over]
+            seg *= gf[:, None]
+            if buf is not None and (a // ch) % 16 == 15:
+                buf.drop()
+    if buf is not None:
+        buf.drop()
+    est = _db(float((peaks * g).max(initial=0.0)))
+    return {"ceiling_dbtp": ceiling_dbtp, "input_true_peak_dbtp": round(before, 2),
+            "output_true_peak_dbtp_estimate": round(est, 2),
+            "max_gain_reduction_db": round(-_db(float(g.min(initial=1.0))), 2),
+            "fraction_limited": round(limited, 5)}
 
 
 RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo song
@@ -675,8 +909,10 @@ def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.nda
         g0 = p["starts"][i] + (ov if i > 0 else 0)
         g1 = p["starts"][i] + p["counts"][i] - (ov if i < len(decks) - 1 else 0)
         a, b = int(bounds[g0]), int(bounds[min(g1, len(bounds) - 1)])
-        seg = master[a:b]
+        seg = np.array(master[a:b], np.float32)
         res[d.name] = round(float(meter.integrated_loudness(seg)), 2) if len(seg) > rate * 3 else None
+        del seg
+        release_pages(master)
     vals = [v for v in res.values() if v is not None]
     res["spread_lu"] = round(max(vals) - min(vals), 2) if vals else None
     return res
@@ -697,7 +933,14 @@ def _active(v: np.ndarray, rate: int, floor_db: float = -40.0) -> float:
 def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:
     """Pairwise vocal overlap of adjacent decks, using only their shared span."""
     total, windows = 0.0, []
-    for (oa, va), (ob, vb) in zip(spans, spans[1:]):
+
+    def get(x):                       # an array, or a callable loading it (long sets: two at a time)
+        return np.asarray(x() if callable(x) else x, np.float32)
+    loaded = ((o, get(x)) for o, x in spans)
+    prev = next(loaded, None)
+    for nxt in loaded:
+        (oa, va), (ob, vb) = prev, nxt
+        prev = nxt
         a0, a1 = max(oa, ob), min(oa + len(va), ob + len(vb))
         if a1 <= a0:
             continue
