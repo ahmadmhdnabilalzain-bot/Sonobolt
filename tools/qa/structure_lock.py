@@ -12,13 +12,9 @@ job re-analyses a track the report says inputs changed, which is no verdict on t
 Reads only while ``structure_features.json`` is current for the grid. A stale cache would be recomputed and
 written into ``tracks/NN``, so check that first after a re-analysis. Runs 2 workers on one BLAS thread each.
 """
-import os
-
-for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
-    os.environ[_var] = "1"
-
 import hashlib
 import json
+import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -92,6 +88,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2 or argv[0] not in ("build", "check"):
         print(__doc__)
         return 2
+    for var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):      # the workers inherit this
+        os.environ[var] = "1"
     current = rebuild_all(Path(argv[1]))
     if argv[0] == "build":
         MANIFEST.write_text(json.dumps({"songs": current}, indent=1) + "\n", encoding="utf-8")
