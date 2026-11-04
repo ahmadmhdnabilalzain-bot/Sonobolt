@@ -143,7 +143,39 @@ def test_smooth_loop_seam_preroll_and_direct():
     assert np.all(base[n:] == 1.0) and np.all(base[:n - 400] == 1.0)    # nothing else touched
     b2 = np.ones((2 * n, 2), np.float32)
     info2 = smooth_loop_seam(b2, n, None, RATE)
-    assert info2["mode"] == "direct" and b2[n - 1, 0] < 0.01 and np.all(b2[n:] == 1.0)
+    assert info2["mode"] == "direct" and np.all(b2 == 1.0)              # edges already meet: no change
+
+
+def _unmatched_loop(n=44100):
+    """Two copies of a 2-channel phrase whose end does not meet its start."""
+    t = np.arange(n) / RATE
+    ph = np.stack((0.5 * np.sin(2 * np.pi * 55.3 * t + 1.0), 0.4 * np.sin(2 * np.pi * 55.3 * t + 2.0)), axis=1)
+    return np.concatenate((ph, ph)).astype(np.float32)
+
+
+def test_direct_loop_seam_meets_without_a_step_or_a_dip():
+    base = _unmatched_loop()
+    seam = len(base) // 2
+    raw = base.copy()
+    own = np.abs(np.diff(raw[:seam], axis=0)).max()
+    step = np.abs(raw[seam] - raw[seam - 1]).max()
+    assert step > 20 * own                                               # the restart is a real step
+    info = smooth_loop_seam(base, seam, None, RATE)
+    assert info["mode"] == "direct"
+    assert np.abs(base[seam] - base[seam - 1]).max() < 1e-6              # the edges meet
+    # easing the step away is no steeper than the audio plus step / window
+    assert np.abs(np.diff(base, axis=0)).max() <= (own + np.pi / 2 * step / info["frames"]) * 1.01
+    assert np.all(base[:seam] == raw[:seam])                             # the tail keeps full level
+    assert np.all(base[seam + info["frames"]:] == raw[seam + info["frames"]:])
+
+
+def test_direct_loop_seam_is_linear_so_bed_minus_other_stays_rhythm():
+    rhythm, other = _unmatched_loop(), _unmatched_loop()[::-1].copy() * 0.5
+    seam = len(rhythm) // 2
+    bed = rhythm + other
+    for x in (bed, rhythm, other):
+        smooth_loop_seam(x, seam, None, RATE)
+    assert np.abs(bed - rhythm - other).max() < 1e-5
 
 
 # --------------------------------------------------------------------- beat alignment
