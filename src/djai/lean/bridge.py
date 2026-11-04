@@ -43,7 +43,8 @@ from scipy.signal import butter, sosfilt
 from . import fills
 from .fx import sweep_for
 from .limiter import gain_curve
-from .mix import CUT_INTRO_BARS, INTRO_BARS, Deck, _lufs, vbar
+from .loudness import _lufs, short_term_lufs
+from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, Deck, vbar
 from .sounds import _hat, _kick, _resample
 from .stretch import warp
 
@@ -353,7 +354,6 @@ def level_bridge(pcm: np.ndarray, out_ref: np.ndarray, in_ref: np.ndarray, rate:
     y = y * g[:, None]
     tail_db = 0.0
     if br is not None:
-        from .ears.common import short_term_lufs
         n = sum(br.bar_lens[-2:])
         la = short_term_lufs(y[-n:], rate, win_s=n / rate)[1]
         lb = short_term_lufs(in_ref[:n], rate, win_s=n / rate)[1]

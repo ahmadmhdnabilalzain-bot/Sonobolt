@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..loudness import _lufs, short_term_lufs
 from .deck import CUT_SWEEP_BARS, Deck, bar_beats, bar_scale, cue_bar, first_section_bars
 from .state import DeckPass, RenderState
 
@@ -20,20 +21,9 @@ SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of 
 SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
 
 
-def _lufs(x: np.ndarray, rate: int) -> float | None:
-    """BS.1770 loudness of a stereo segment (None when shorter than 0.4 s or silent)."""
-    import pyloudnorm
-    x = np.asarray(x, np.float64)
-    if len(x) < int(0.4 * rate):
-        return None
-    v = float(pyloudnorm.Meter(rate).integrated_loudness(x))
-    return v if np.isfinite(v) and v > -70 else None
-
-
 def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
     """Median short-term loudness (R128 3 s, ungated): what one level sounds like. An integrated
     figure hides a song falling 6 LU in its last bars (39's: -17.3 LUFS, played at -20.2)."""
-    from ..ears.common import short_term_lufs
     if len(x) < int(3.5 * rate):
         return _lufs(x, rate)
     v = short_term_lufs(x, rate)[1]

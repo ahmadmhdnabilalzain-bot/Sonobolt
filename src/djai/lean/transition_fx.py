@@ -259,12 +259,68 @@ def effect_for(decks, cuts, join: int, bar_n: int, rate: int, music_ref, bpb: in
 
 # --- placement ------------------------------------------------------------- #
 
+FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
+RISER_TRIES = 5           # riser presets tried (the chosen one first) until one is audible
+
+
+def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
+    """Place one join riser so it lands audible but not dominant (as ``ears.fxcheck``
+    hears it, on the global grid's bars and beats: a slow song's native bar is 2 of
+    them): the chosen preset first, then the other ``mix_last_bar`` presets from
+    the brightest down (a dark whoosh over a chorus whose mids are thinning cannot
+    reach +5 dB in its band under the full-band cap: 34 -> 36 measured -5.9 dB), each
+    tried on a copy of the last bars; the first audible one is placed, else the one
+    with the best novelty SNR. Returns the riser report row (``added`` = the placed
+    pcm, for the lift guard)."""
+    from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
+    from .fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
+    end, bpb, rdb = rz["end"], rz["bpb"], rz["rdb"]
+    bar_n, beat = rz["grid_bar"], rz["grid_bar"] / rz["grid_beats"]
+    n = len(rz["pcm"])
+    meta = {"frames": n, "length_beats": n / beat, "kind": "sweep"}
+    first = PRESET_BY_NAME.get(rz["preset"])
+    fam = CONTEXT_FAMILIES["mix_last_bar"]
+    others = sorted((p for p in PRESETS if p.family in fam and p is not first),
+                    key=lambda p: (-p.bright, p.name))
+    cands = ([first] if first else []) + others[:max(0, RISER_TRIES - 1)]
+    a0 = max(0, end - 2 * bar_n - n)
+    kw = dict(rate=rate, target_db=float(np.clip(AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB + rdb, 0, 12)),
+              fullband_max_db=FULLBAND_MAX_DB + min(0.0, rdb))
+
+    def expect_of(buf, e):
+        return [np.array(buf[e - k * bar_n - n:e - k * bar_n]) for k in (1, 2) if e - k * bar_n - n >= 0] or None
+
+    def score(r):
+        nov = ((r.get("audibility") or {}).get("novelty") or {})
+        return min(nov.get("region_snr_db", -99.0), nov.get("phone_region_snr_db", -99.0))
+    best = None
+    for k, pr in enumerate(cands):
+        pcm = rz["pcm"] if k == 0 else place_fx(render_fx(pr, n, rate, rz["seed"], beats=float(bpb)),
+                                                 rz["ref"], rate)
+        scratch = np.array(out[a0:end], np.float32)
+        r = place_fill(scratch, (pcm, meta),
+                       end - a0, -15.0 + rdb, None, expect=expect_of(scratch, end - a0), **kw)
+        cand = (bool(r.get("audible")), score(r), -k, pr.name, pcm)
+        if best is None or cand[:3] > best[:3]:
+            best = cand
+        if r.get("audible"):
+            break
+    _, _, _, name, pcm = best
+    before = np.array(out[a0:end], np.float32)
+    r = place_fill(out, (pcm, meta), end,
+                   -15.0 + rdb, None, expect=expect_of(out, end), **kw)
+    added = np.array(out[a0:end], np.float32) - before
+    return {"end_s": round(end / rate, 2), "preset": name, "gain_db": r.get("gain_db"),
+            "limit": r.get("limit"), "audible": r.get("audible"), "tried": k + 1,
+            "novelty_snr_db": score(r), **({"override_db": rdb} if rdb else {}),
+            "added": (a0, added)}
+
+
 def _place_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
-    """``mix._place_riser``'s rule for the effects outside its preset families: the chosen
+    """``_place_riser``'s rule for the effects outside its preset families: the chosen
     effect, then ``FALLBACKS`` that do not repeat a neighbour, each tried on a copy of the
     last bars; the first audible one is placed, else the one with the best novelty SNR."""
     from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
-    from .mix import FX_TARGET_MARGIN_DB, RISER_TRIES
     end, bar_n, bpb, rdb, row = rz["end"], rz["bar_n"], rz["bpb"], rz["rdb"], rz["fx"]
     kw = dict(rate=rate, target_db=float(np.clip(AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB + rdb, 0, 12)),
               fullband_max_db=FULLBAND_MAX_DB + min(0.0, rdb))
@@ -306,7 +362,6 @@ def _place_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
 def place_join_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
     """Level one chosen effect under the music and record it (``row['effect']``)."""
     if rz["fx"]["type"] in RISER_PATH:
-        from .mix import _place_riser
         row = _place_riser(out, rz, rate)
     else:
         row = _place_effect(out, rz, rate)

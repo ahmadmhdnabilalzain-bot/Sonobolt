@@ -5,8 +5,8 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..intro import source_bar_to_prepared
+from ..transition_fx import FX_TARGET_MARGIN_DB
 from .deck import CUT_INTRO_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar, vbar
-from .effects import FX_TARGET_MARGIN_DB
 from .tempo import entry_exit_bpm, native_tempo, tempo_frames
 
 def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int) -> None:

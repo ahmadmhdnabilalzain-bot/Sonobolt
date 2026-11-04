@@ -88,24 +88,28 @@ Timeline rules
 from __future__ import annotations
 
 from .. import SAMPLE_RATE
+from ..loudness import (_lufs)
+from ..transition_fx import (FX_TARGET_MARGIN_DB, _place_riser, RISER_TRIES)
 from .deck import (bar_beats, bar_bpm, bar_scale, cue_bar, CUT_INTRO_BARS, CUT_SWEEP_BARS, Deck,
-    first_section_bars, INTRO_BARS, vbar)
+                   first_section_bars, INTRO_BARS, vbar)
 from .buffer import (_last_sounding, open_wav_frames, release_pages, scale_wav, SIGNALS_F32_MAX_MIN,
-    STREAM_CHUNK, stream_master_limit, _wav_header, WAV_KEEP_MAX_S, WavBuffer)
+                     STREAM_CHUNK, stream_master_limit, _wav_header, WAV_KEEP_MAX_S, WavBuffer)
 from .tempo import (double_bars, entry_exit_bpm, join_relation, native_tempo, tempo_frames)
 from .align import (deck_grid_phase, _grid_beats, grid_phase_ms, MAX_NUDGE_MS, NUDGE_MIN_MS, _onset_env,
-    onset_lag_ms, PHASE_BARS, PHASE_NUDGE_MAX_MS, PHASE_PROM_MIN, PHASE_PROM_MIN_ALL)
+                    onset_lag_ms, PHASE_BARS, PHASE_NUDGE_MAX_MS, PHASE_PROM_MIN, PHASE_PROM_MIN_ALL)
 from .keyclash import (KEY_CLASH_DISTANCE, KEY_CLASH_OTHER_DB, KEY_CLASH_OTHER_HP_DB, KEY_CLASH_OTHER_HP_HZ,
-    KEY_CLASH_OUT_MID_DB, KEY_HARD_DISTANCE, key_rule, _mel_band_db, MEL_BAND_HZ, MEL_DEADBAND_DB,
-    MEL_KEY_GRADE, MEL_MASK_DB, MEL_NFFT, MEL_OUT_RANGE_DB, MEL_PEAK_DB, _mel_stft, melody_dips)
-from .effects import (CUT_SWEEP_HZ, CUT_SWEEP_XFADE_S, DIP_OUT_S, echo_out, ECHO_SEND, FX_TARGET_MARGIN_DB,
-    hp_sweep, _lift_guard, LIFT_MAX_DB, noise_riser, _novelty, _place_riser, RISER_KEEP_DB, RISER_PEAK_REL,
-    RISER_TRIES)
-from .seams import (cut_intro_ride, INTRO_LIMIT_MAX_DB, _lufs, SEAM_IN_S, _seam_lufs, SEAM_OUT_S, seam_ride,
-    SEAM_RIDE_BACK_BARS, SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_HOLD_S, SEAM_RIDE_LEAVE_LU, SEAM_RIDE_MAX_DB,
-    SEAM_RIDE_MAX_GR_DB, SEAM_RIDE_MIN_LU, SEAM_RIDE_PEAK_DBFS, _seam_shape)
+                       KEY_CLASH_OUT_MID_DB, KEY_HARD_DISTANCE, key_rule, _mel_band_db, MEL_BAND_HZ,
+                       MEL_DEADBAND_DB, MEL_KEY_GRADE, MEL_MASK_DB, MEL_NFFT, MEL_OUT_RANGE_DB, MEL_PEAK_DB,
+                       _mel_stft, melody_dips)
+from .effects import (CUT_SWEEP_HZ, CUT_SWEEP_XFADE_S, DIP_OUT_S, echo_out, ECHO_SEND, hp_sweep, _lift_guard,
+                      LIFT_MAX_DB, noise_riser, _novelty, RISER_KEEP_DB, RISER_PEAK_REL)
+from .seams import (cut_intro_ride, INTRO_LIMIT_MAX_DB, SEAM_IN_S, _seam_lufs, SEAM_OUT_S, seam_ride,
+                    SEAM_RIDE_BACK_BARS, SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_HOLD_S, SEAM_RIDE_LEAVE_LU,
+                    SEAM_RIDE_MAX_DB, SEAM_RIDE_MAX_GR_DB, SEAM_RIDE_MIN_LU, SEAM_RIDE_PEAK_DBFS,
+                    _seam_shape)
 from .overlap import (_active, BASS_KNOB_MIN_DB, CROSSOVER_HZ, CUT_FADE_IN_S, _deck_mix, INTRO_BOOST_MAX_DB,
-    INTRO_TARGET_DB, overlap_ride, RIDE_ALLOW_DB, RIDE_PEAK_HEADROOM_DB, _smooth, split_bands)
+                      INTRO_TARGET_DB, overlap_ride, RIDE_ALLOW_DB, RIDE_PEAK_HEADROOM_DB, _smooth,
+                      split_bands)
 from .report import (_handover_row, HANDOVER_TOL_MS, song_loudness, vocal_overlap, vocal_overlap_spans)
 from .plan import (add_outro, chorus_end_native, _join_units, plan, _span)
 from .render import (render)

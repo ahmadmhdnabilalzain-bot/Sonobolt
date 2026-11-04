@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..transition_fx import effect_for, place_join_effect
 from .buffer import _last_sounding
 from .deck import bar_beats
 from .overlap import overlap_ride
@@ -10,7 +11,6 @@ from .state import RenderState
 
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
-FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
@@ -18,7 +18,6 @@ RISER_KEEP_DB = 1.0       # ... and it leaves a riser at least this over the gro
 LIFT_MAX_DB = 0.5         # join window (last beat / half beat before a handover): fill + riser + intro
                           # lift together at most this much new full-band energy over the groove
                           # (ears.fxcheck calls > FULLBAND_MAX_DB + 3 = +1 dB dominant)
-RISER_TRIES = 5           # riser presets tried (the chosen one first) until one is audible
 
 
 def echo_out(x: np.ndarray, delay: int, rate: int, feedback: float = 0.5, repeats: int = 8,
@@ -95,59 +94,6 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     w = np.linspace(0, 1, int(CUT_SWEEP_XFADE_S * rate), endpoint=False, dtype=np.float32)[:, None]
     out[:len(w)] = (1 - w) * x[:len(w)] + w * out[:len(w)]     # linear: dry and wet are coherent here
     return out
-
-
-def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
-    """Place one join riser so it lands audible but not dominant (as ``ears.fxcheck``
-    hears it, on the global grid's bars and beats: a slow song's native bar is 2 of
-    them): the chosen preset first, then the other ``mix_last_bar`` presets from
-    the brightest down (a dark whoosh over a chorus whose mids are thinning cannot
-    reach +5 dB in its band under the full-band cap: 34 -> 36 measured -5.9 dB), each
-    tried on a copy of the last bars; the first audible one is placed, else the one
-    with the best novelty SNR. Returns the riser report row (``added`` = the placed
-    pcm, for the lift guard)."""
-    from ..fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
-    from ..fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
-    end, bpb, rdb = rz["end"], rz["bpb"], rz["rdb"]
-    bar_n, beat = rz["grid_bar"], rz["grid_bar"] / rz["grid_beats"]
-    n = len(rz["pcm"])
-    meta = {"frames": n, "length_beats": n / beat, "kind": "sweep"}
-    first = PRESET_BY_NAME.get(rz["preset"])
-    fam = CONTEXT_FAMILIES["mix_last_bar"]
-    others = sorted((p for p in PRESETS if p.family in fam and p is not first),
-                    key=lambda p: (-p.bright, p.name))
-    cands = ([first] if first else []) + others[:max(0, RISER_TRIES - 1)]
-    a0 = max(0, end - 2 * bar_n - n)
-    kw = dict(rate=rate, target_db=float(np.clip(AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB + rdb, 0, 12)),
-              fullband_max_db=FULLBAND_MAX_DB + min(0.0, rdb))
-
-    def expect_of(buf, e):
-        return [np.array(buf[e - k * bar_n - n:e - k * bar_n]) for k in (1, 2) if e - k * bar_n - n >= 0] or None
-
-    def score(r):
-        nov = ((r.get("audibility") or {}).get("novelty") or {})
-        return min(nov.get("region_snr_db", -99.0), nov.get("phone_region_snr_db", -99.0))
-    best = None
-    for k, pr in enumerate(cands):
-        pcm = rz["pcm"] if k == 0 else place_fx(render_fx(pr, n, rate, rz["seed"], beats=float(bpb)),
-                                                 rz["ref"], rate)
-        scratch = np.array(out[a0:end], np.float32)
-        r = place_fill(scratch, (pcm, meta),
-                       end - a0, -15.0 + rdb, None, expect=expect_of(scratch, end - a0), **kw)
-        cand = (bool(r.get("audible")), score(r), -k, pr.name, pcm)
-        if best is None or cand[:3] > best[:3]:
-            best = cand
-        if r.get("audible"):
-            break
-    _, _, _, name, pcm = best
-    before = np.array(out[a0:end], np.float32)
-    r = place_fill(out, (pcm, meta), end,
-                   -15.0 + rdb, None, expect=expect_of(out, end), **kw)
-    added = np.array(out[a0:end], np.float32) - before
-    return {"end_s": round(end / rate, 2), "preset": name, "gain_db": r.get("gain_db"),
-            "limit": r.get("limit"), "audible": r.get("audible"), "tried": k + 1,
-            "novelty_snr_db": score(r), **({"override_db": rdb} if rdb else {}),
-            "added": (a0, added)}
 
 
 def _novelty(out: np.ndarray, end: int, win: int, bar_n: int, rate: int) -> dict | None:
@@ -296,7 +242,6 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
         end = rz["end"]
         if end - len(rz["pcm"]) < 0 or end > len(out):
             continue
-        from ..transition_fx import place_join_effect
         row = place_join_effect(out, rz, rate)
         riser_levels.append(row)
         if row.get("preset") != rz["preset"]:
@@ -350,7 +295,6 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
     # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
     # on the handover downbeat (DJAI-057/058), leveled under the music
-    from ..transition_fx import effect_for      # DJAI-090: varied across the set
     rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)
     # placed after all decks are summed so its level is set against the
     # real overlap (both songs), audible but under the music (fills.place_fill)
