@@ -27,10 +27,10 @@ from test_lean_structure_reference import _ref as _ref_id, _words as _words_ref
 SONG_FEATURES = [(0, "i"), (4, "v"), (12, "p"), (16, "c"), (24, "v2"), (32, "p"), (36, "c"), (44, "o")]
 PLAN = [(4, VERSE1), (12, PRE), (16, CHORUS), (24, VERSE2), (32, PRE), (36, CHORUS)]
 HOOK = CHORUS[:1]
-TITLE = "and nothing else matters"
-STANZA_A = ["so close no matter how far", "could not be much more from the heart", "forever trusting who we are"]
-STANZA_B = ["never opened myself this way", "life is ours we live it our way", "all these words i do not just say"]
-BLOCK_N = ["never cared for what they do", "never cared for what they know", "but i know"]
+TITLE = "and the river runs home"
+STANZA_A = ["slow clouds over the old stone mill", "quiet barges drift along the canal", "candle smoke above the window sill"]
+STANZA_B = ["morning frost along the garden wall", "lanterns swinging on the harbour rail", "every sparrow answers to the call"]
+BLOCK_N = ["never asked for what they owe", "never asked for what they know", "but i know"]
 ONE_BAR = 2.0
 ASR_PLAN = [(4, ASR_V1), (12, ASR_CHORUS), (20, ASR_V2), (28, ASR_CHORUS), (36, ASR_V3), (44, ASR_CHORUS)]
 ASR_FEATURES = [(0, "i"), (4, "v"), (12, "c"), (20, "v2"), (28, "c"), (36, "v3"), (44, "c"), (52, "o")]
@@ -55,7 +55,7 @@ def _refrain():
     text = STANZA_A + [TITLE] + STANZA_B + [TITLE] + BLOCK_N + STANZA_A + [TITLE] + BLOCK_N + STANZA_B + [TITLE] \
         + BLOCK_N + STANZA_A + [TITLE]
     lines = [{"t": (4 + 2 * k) * ONE_BAR, "text": t} for k, t in enumerate(text)]
-    ref = {**_ref_id(lines), "trackName": "Nothing Else Matters"}
+    ref = {**_ref_id(lines), "trackName": "The River Runs Home"}
     return {"record": _rec_ref(nbars=80, loud=()), "words": _words_ref(lines), "ref": ref}
 
 
@@ -151,7 +151,7 @@ LOCKED = {
     "no_lyrics": "fe82371f29c1a9a1",
     "published_labels": "26a5dd4010a73677",
     "quiet_opening": "b6d2230f61298723",
-    "refrain": "c7db43770e07b8ad",
+    "refrain": "b18d906756e8927d",
     "title_block": "6a4bc0b4fee20d25",
     "unreferenced": "deca149dfd348701",
 }
