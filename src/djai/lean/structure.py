@@ -415,21 +415,33 @@ def best_pattern(c: list[int], max_len: int = 16) -> tuple | None:
     return best
 
 
-def chorus_lines(c: list[int], loud: list[float | None] | None = None) -> tuple[set, dict]:
-    """Classes that make up the chorus. ``loud``: per-line mix level (dB) or None."""
+def chorus_lines(c: list[int], loud: list[float | None] | None = None,
+                 ntok: list[int] | None = None) -> tuple[set, dict]:
+    """Classes that make up the chorus. ``loud``: per-line mix level (dB) or None;
+    ``ntok``: tokens per line (short shouted calls that open a chorus stay in it)."""
     pat = best_pattern(c)
     if pat is None:
         return set(), {"pattern": None}
     occ0 = len(_occurrences(c, pat))
+    occ_full = _occurrences(c, pat)
+    opens_with_call = False
     for j in range(1, len(pat) - 1):     # a prefix missing before some chorus is a pre-chorus candidate
         if len(_occurrences(c, pat[j:])) > occ0:
-            pat = pat[j:]
+            # ... but a pair of short calls right before the cut ("Exit light / Enter night",
+            # <= 2 words each) opens the chorus: it starts at them, no lead lines added (DJAI-066)
+            j2 = j
+            while ntok is not None and j2 > 0 and j - j2 < 2 and all(ntok[o + j2 - 1] <= 2 for o in occ_full):
+                j2 -= 1
+            if j - j2 < 2:                # one short word is not a call pair: plain trim
+                j2 = j
+            pat = pat[j2:]
+            opens_with_call = j2 < j
             break
     if loud is not None and len(pat) >= 4:   # a quieter leading part of the pattern is a pre-chorus
         occ = _occurrences(c, pat)
         best_j, best_step = None, 3.0
-        for j in range(1, len(pat) // 2 + 1):
-            pre = [loud[o + k] for o in occ for k in range(j) if loud[o + k] is not None]
+        for j in range(2, len(pat) // 2 + 1):     # >= 2 lines: one quieter opening line (sung before
+            pre = [loud[o + k] for o in occ for k in range(j) if loud[o + k] is not None]   # the drop) stays
             post = [loud[o + k] for o in occ for k in range(j, len(pat)) if loud[o + k] is not None]
             if pre and post and np.median(post) - np.median(pre) >= best_step:
                 best_j, best_step = j, float(np.median(post) - np.median(pre))
@@ -452,6 +464,7 @@ def chorus_lines(c: list[int], loud: list[float | None] | None = None) -> tuple[
     core_loud = [loud[i] for i, v in enumerate(c) if v in S and loud and loud[i] is not None]
     ref_loud = float(np.median(core_loud)) if core_loud else None
     changed = True
+    changed = changed and not opens_with_call      # the calls already mark the chorus start
     while changed:                       # leads: every occurrence right before a chorus line
         changed = False
         for x in sorted(set(c) - S):
@@ -743,7 +756,7 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         for ln in lines:
             k = bar_position(ln["onset"], bars, bpb)[0]
             loud.append(float(mix_db[k]) if 0 <= k < len(mix_db) else None)
-    S, cinfo = chorus_lines(cls, loud)
+    S, cinfo = chorus_lines(cls, loud, [len(ln.get("class_tokens") or ln.get("tokens") or []) for ln in lines])
     is_ch = [c in S for c in cls]
     mask, hinfo = title_hook(lines, cls, loud, is_ch, title) if title else (None, {"applied": False})
     old_ch_cls = set()
@@ -878,7 +891,12 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         wide = 1.3 if b["gap_before"] else 0.8
         r = refine(ln["onset"], after=wide) if refine is not None else None
         if r is not None and abs(r - ln["onset"]) <= wide:
-            b["t0"], b["t0_source"] = float(r), f"{ln['source']}+vocal_onset"
+            kd = int(np.searchsorted(bars, ln["onset"], side="right"))      # next downbeat after the ASR onset
+            crosses = r > ln["onset"] and kd < len(bars) and ln["onset"] < bars[kd] <= r
+            if crosses:      # never move a pickup past the downbeat: the earlier word start is kept (DJAI-066)
+                b["vocal_onset_s"] = float(r)
+            else:
+                b["t0"], b["t0_source"] = float(r), f"{ln['source']}+vocal_onset"
     # phrase phase from unambiguous starts
     snaps = [snap_start(b["t0"], bars, bpb, None, pickup_beats) for b in blocks]
     conf = [s["bar"] % 4 for s, b in zip(snaps, blocks) if s["confident"] and b["label"] in ("chorus", "verse")]
