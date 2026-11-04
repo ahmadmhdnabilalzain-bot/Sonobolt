@@ -13,8 +13,9 @@ and writes ``critique.json`` + ``critique.md``:
 6. ``introcheck`` -- vocal bleed in generated intros, loop seam, level into the song
 7. ``learned``    -- optional Audiobox Aesthetics second opinion (``--learned``; CC-BY-4.0)
 
-Each finding: time, severity 0..1, evidence numbers, a producer note and a
-machine-actionable ``fix``; ``revise.plan(report)`` turns them into engine
+Each finding: time, severity 0..1, confidence 0..1 (how reliable the
+measurement is; score, verdict and revise plan use severity x confidence),
+evidence numbers, a producer note and a machine-actionable ``fix``; ``revise.plan(report)`` turns them into engine
 parameter changes for the coordinator's render -> critique -> revise loop.
 
 CLI: ``python -m djai.lean.ears OUT_DIR [--work DIR] [--learned]``.

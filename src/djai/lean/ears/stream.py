@@ -442,7 +442,7 @@ ATTACKS = {"full": (150.0, 9000.0, 0.002), "hf": (2000.0, 9000.0, 0.002), "low":
 
 
 def measure(ctx) -> Measures:
-    from .common import SR, k_weight
+    from .common import SR, k_filters, k_weight
     mono, stereo = ctx.mono, ctx.stereo_sr
     n = mono.n
     att = {k: AttackStream(SR, n, lo, hi, sm) for k, (lo, hi, sm) in ATTACKS.items()}
@@ -459,6 +459,7 @@ def measure(ctx) -> Measures:
         s0, s1, _ = slice(int(a * SR), int(b * SR)).indices(n)
         songs.append(Integrated(s0, s1, SR) if s1 - s0 > 3 * SR else None)
     feeds = [x for x in [whole, *songs] if x is not None]
+    kzi = [None] * len(k_filters(SR))          # K-weighting state carried across chunks
     for i0 in range(0, n, CHUNK):
         i1 = min(n, i0 + CHUNK)
         x, off = stereo.native_window(i0, i1)
@@ -470,7 +471,7 @@ def measure(ctx) -> Measures:
             a.feed(m64, i0)
         dead.feed(m64, i0)
         del m64
-        st.feed(k_weight(np.asarray(s32, np.float64), SR), i0)
+        st.feed(k_weight(np.asarray(s32, np.float64), SR, zi=kzi), i0)
         for f in feeds:
             f.feed(s32, i0)
     out = Measures()

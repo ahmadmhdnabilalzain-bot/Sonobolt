@@ -1,8 +1,11 @@
 """Shared pieces of the ears: findings, the rendered-mix context, timeline maths, DSP.
 
 A *finding* is one problem a critic hears: when (output seconds), how bad
-(severity 0..1), the numbers behind it (``evidence``), a plain-language
-producer note and a machine-actionable ``fix`` (see ``revise.py``).
+(severity 0..1: how bad it is *if* the measurement is right), how much the
+measurement can be trusted (``confidence`` 0..1, ``CONFIDENCE``), the numbers
+behind it (``evidence``), a plain-language producer note and a
+machine-actionable ``fix`` (see ``revise.py``). Score, verdict and the revise
+plan use ``severity x confidence`` (``effective_severity``).
 
 ``MixContext`` loads what ``mix.render`` leaves in an output directory:
 ``mix.wav`` (or ``mix.mp3``), ``mix_report.json``, ``deck_envelopes.npz``,
@@ -31,6 +34,37 @@ ENV_RATE = 1000            # attack-envelope rate (1 ms resolution)
 
 
 # --------------------------------------------------------------------------- findings
+# Measurement reliability per finding code (default; critics override it where the
+# measurement itself reports its quality). Basis: exact quantities from the render
+# (plan, report, per-deck envelopes, true peak) 1.0; separated-stem / per-deck
+# signals 0.8 (stem bleed); loudness from the finished mix 0.9 (window placement);
+# ASR word timing 0.6 (+-50 ms, label errors); mix-only estimates that subtract or
+# fold the music (fill SNR, low-mid band power, onset phase) 0.6; the kick-band
+# accent pattern (4 bars, one band of the mix) 0.4; the donor-bar bleed *risk* (not
+# measured in the bed) 0.5; the learned model (not trained on DJ mixes) 0.3.
+CONFIDENCE: dict[str, float] = {
+    "flam": 0.7, "tempo_step": 1.0, "tempo_change_in_overlap": 1.0, "beat_slip": 0.6,
+    "entry_off_the_one": 0.6, "beat_jump_at_cut": 0.6, "downbeat_displaced": 0.4,
+    "first_word_late": 0.6, "pickup_cut": 0.6, "chopped_word": 0.8, "outgoing_word_cut_for_pickup": 0.8,
+    "click_at_join": 0.9, "click": 0.8,
+    "double_bass": 1.0, "double_vocal": 0.8, "key_clash": 0.6, "lowmid_mud": 0.6,
+    "seam_level_step": 0.9, "overlap_bulge": 0.8, "overlap_dip": 0.8, "incoming_buried": 1.0,
+    "join_energy_drop": 0.6, "song_loudness": 0.9, "true_peak_over": 1.0, "true_peak_over_mp3": 1.0,
+    "limiter_squash": 1.0, "mix_too_quiet": 1.0, "low_plr": 1.0, "dead_air": 1.0, "level_hole": 0.7,
+    "energy_drop": 0.8,
+    "fx_inaudible": 0.6, "fx_barely_audible": 0.6, "fx_dominant": 0.6, "fx_tail_spill": 0.6,
+    "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
+    "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,
+}
+
+
+def prominence_confidence(*proms, lo: float = 0.4) -> float:
+    """Confidence of a beat-folded onset phase from its peak prominence (peak / mean of
+    the folded profile): PROM_MIN (2.5, the acceptance floor) -> ``lo``, 2x that -> 1."""
+    p = min(proms) if proms else 0.0
+    return float(np.clip(lo + (1.0 - lo) * (p - 2.5) / 2.5, lo, 1.0))
+
+
 @dataclass
 class Finding:
     critic: str                       # beats | phrase | clash | levels | fx | intro | learned
@@ -42,10 +76,17 @@ class Finding:
     evidence: dict = field(default_factory=dict)
     fix: dict = field(default_factory=dict)      # revise hook (see revise.py)
     where: dict = field(default_factory=dict)    # seam / deck / join identifiers
+    confidence: float | None = None              # measurement reliability 0..1 (None: CONFIDENCE[code])
+
+    def __post_init__(self):
+        if self.confidence is None:
+            self.confidence = CONFIDENCE.get(self.code, 1.0)
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d["severity"] = round(float(np.clip(self.severity, 0.0, 1.0)), 3)
+        d["confidence"] = round(float(np.clip(self.confidence, 0.0, 1.0)), 3)
+        d["effective_severity"] = round(d["severity"] * d["confidence"], 3)
         if self.time_s is not None:
             d["time_s"] = round(float(self.time_s), 3)
             d["timestamp"] = mmss(self.time_s)
@@ -196,38 +237,40 @@ def peaks_of(profile: np.ndarray, min_sep: int = 6, k: int = 2):
 _K_FILTERS: dict = {}
 
 
-def k_weight(x: np.ndarray, rate: int) -> np.ndarray:
-    """BS.1770 K-weighting (pyloudnorm's two stages)."""
+def k_filters(rate: int) -> list[tuple]:
+    """BS.1770 K-weighting as (b, a, gain) stages (pyloudnorm's high shelf + high pass)."""
     import pyloudnorm
     if rate not in _K_FILTERS:
-        _K_FILTERS[rate] = list(pyloudnorm.Meter(rate)._filters.values())
+        _K_FILTERS[rate] = [(f.b, f.a, f.passband_gain) for f in pyloudnorm.Meter(rate)._filters.values()]
+    return _K_FILTERS[rate]
+
+
+def k_weight(x: np.ndarray, rate: int, zi: list | None = None):
+    """BS.1770 K-weighting along time (axis 0; per channel for (frames, ch) input).
+
+    With ``zi`` (a list of per-stage filter states, ``None`` entries = zero state)
+    the states are updated in place, so a signal can be weighted chunk by chunk.
+
+    Until Nov 2026 this applied pyloudnorm's ``apply_filter`` to (frames, 2)
+    arrays, which filters along the *last* axis -- across the two channels of
+    each frame, not along time -- so the short-term curve was close to
+    unweighted. Fixed here; integrated loudness (pyloudnorm per channel) was
+    always right."""
+    from scipy.signal import lfilter
     y = np.asarray(x, np.float64)
-    for f in _K_FILTERS[rate]:
-        y = f.passband_gain * _lfilter_last_axis(f.b, f.a, y)       # = f.apply_filter(y)
+    for k, (b, a, g) in enumerate(k_filters(rate)):
+        if zi is None:
+            y = g * lfilter(b, a, y, axis=0)
+        else:
+            if zi[k] is None:
+                zi[k] = np.zeros((max(len(a), len(b)) - 1,) + y.shape[1:])
+            out, zi[k] = lfilter(b, a, y, axis=0, zi=zi[k])
+            y = g * out
     return y
 
 
-def _lfilter_last_axis(b, a, y: np.ndarray) -> np.ndarray:
-    """``scipy.signal.lfilter(b, a, y)`` (last axis, zero state).
-
-    NOTE: pyloudnorm's ``apply_filter`` filters along the *last* axis, so for a
-    (frames, 2) stereo array the K-weighting runs across the two channels of
-    each frame, not along time -- ``short_term_lufs`` has always measured this
-    (roughly unweighted) quantity on stereo input. Kept as is so findings stay
-    comparable; a fix is filtering along axis 0 (the streamed pass would then
-    carry the filter state across chunks). Rows of two samples are computed in
-    closed form, bit-identical to lfilter's direct form II and ~10x faster."""
-    if y.ndim == 2 and y.shape[-1] == 2 and len(a) == len(b) >= 2 and a[0] == 1.0:
-        x0, x1 = y[:, 0], y[:, 1]
-        y0 = b[0] * x0
-        y1 = (x0 * b[1] - y0 * a[1]) + b[0] * x1
-        return np.stack((y0, y1), axis=1)
-    from scipy.signal import lfilter
-    return lfilter(b, a, y)
-
-
 def short_term_lufs(x: np.ndarray, rate: int, win_s: float = 3.0, hop_s: float = 0.25):
-    """EBU R128 short-term loudness (3 s, ungated) every ``hop_s``; returns
+    """EBU R128 short-term loudness (3 s, ungated, K-weighted along time) every ``hop_s``; returns
     (centre times, LUFS). Stereo: channel sum of mean squares (G=1)."""
     x = np.asarray(x, np.float64)
     if x.ndim == 1:
