@@ -46,3 +46,46 @@ class RenderState:
     prev_end: int | None = None       # previous deck's end, output frames
     prev_tail: tuple | None = None    # previous deck's (offset, stereo tail) for the intro ride
     ho_prev: dict | None = None       # outgoing side of the pending join
+
+
+@dataclass
+class DeckPass:
+    """One deck on its way through the mixer. ``warp_deck`` fills the first block, ``deck_curves`` the second,
+    ``mix_deck_chunks`` the third."""
+    i: int
+    d: Deck
+    first: int                 # first prepared bar rendered
+    n: int                     # bars rendered
+    g0: int                    # first global bar
+    cut_in: bool               # enters on a tempo cut
+    cut_out: bool              # leaves on a tempo cut
+    bridge_bars: int           # the generated bridge in front of this deck
+    incoming: bool             # enters on a blend (beat-matched overlap)
+    outgoing: bool             # leaves on a blend
+    src_b: list[int]           # native bar frames
+    out_l: list[int]           # output length of each bar
+    kr: dict | None            # the key rule as applied to this deck's intro
+    io: np.ndarray | None      # the melody over the overlap, native frames
+    m: np.ndarray | None       # warped mix
+    v: np.ndarray | None       # warped vocals
+    o0: int                    # output frame of the deck's start (moved by the beat alignment)
+    length: int
+    local: np.ndarray          # bar lines, frames from the deck's start
+    u_in: dict | None          # join units with the previous deck
+    u_out: dict | None         # join units with the next deck
+
+    ride: np.ndarray | None = None       # incoming intro fader (instruments only)
+    ride_lo: np.ndarray | None = None    # its bass: no boost (the knob decides)
+    low_gain: np.ndarray | None = None
+    rel: np.ndarray | None = None        # outgoing instrument release
+    vrel: np.ndarray | None = None       # outgoing vocal release
+    pickup_gate: int | None = None       # output-local frame where an incoming pickup starts
+    intro_limit: tuple | None = None     # (end frame, ceiling): boosted intro peaks limited
+    knob_out: tuple | None = None        # the outgoing bass knob's (start, end) frames
+    trim: np.float32 = np.float32(1.0)
+    mid_cut: tuple | None = None         # (start, end, depth): key rule on the outgoing mids
+
+    y: np.ndarray | None = None          # the deck as mixed
+    env_low: np.ndarray | None = None
+    env_full: np.ndarray | None = None
+    vv_full: np.ndarray | None = None    # mono vocal as mixed

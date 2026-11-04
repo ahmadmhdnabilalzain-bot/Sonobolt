@@ -14,12 +14,11 @@ from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_fra
 from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar
 from .effects import CUT_SWEEP_HZ, ECHO_SEND, echo_out, hp_sweep, place_join_effects
 from .keyclash import key_rule, melody_dips
-from .overlap import (BASS_KNOB_MIN_DB, CROSSOVER_HZ, CUT_FADE_IN_S, INTRO_BOOST_MAX_DB, INTRO_TARGET_DB,
-                      RIDE_PEAK_HEADROOM_DB, _active, _deck_mix, _smooth)
+from .overlap import deck_curves, _deck_mix
 from .plan import chorus_end_native, _join_units
 from .report import build_report, _handover_row
-from .seams import INTRO_LIMIT_MAX_DB, SEAM_OUT_S, cut_intro_ride, seam_ride
-from .state import RenderState
+from .seams import SEAM_OUT_S, cut_intro_ride, seam_ride
+from .state import DeckPass, RenderState
 from .tempo import build_bar_map
 
 
@@ -118,6 +117,61 @@ def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: l
     return report
 
 
+def warp_deck(st: RenderState, i: int) -> DeckPass:
+    """Deck ``i`` warped onto its global bars, with its intro's clashing harmony out (key rule) first."""
+    d, p, decks, cuts, overlap, rate, rules, units, bridges = (st.decks[i], st.p, st.decks, st.cuts, st.overlap, st.rate,
+                                                               st.rules, st.units, st.bridges)
+    lens, bounds = st.grid.lens, st.grid.bounds
+    first, end = p["spans"][i]
+    n = p["counts"][i]
+    g0 = p["starts"][i]
+    cut_in = i > 0 and cuts[i - 1]                    # enters on a tempo cut
+    cut_out = i < len(decks) - 1 and cuts[i]          # leaves on a tempo cut
+    bridge_bars = len(bridges[i - 1].bar_lens) if cut_in and bridges[i - 1] else 0
+    # incoming/outgoing = blend joins (beat-matched overlap)
+    incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
+    # render one extra bar (if present) for the outgoing release
+    extra = 1 if (outgoing and end + 1 < len(d.bar_frames)) else 0
+    src_b = d.bar_frames[first:end + 1 + extra]
+    out_l = [int(lens[g0 + j]) if g0 + j < len(lens)
+             else int(src_b[j + 1] - src_b[j]) for j in range(n + extra)]
+    kr, io = None, None
+    if i > 0:
+        kr = dict(rules[i])
+        kr["other_applied"] = False
+        if not cuts[i - 1] and d.intro_other is not None and first + overlap <= cue_bar(d):
+            io = np.asarray(d.intro_other[:src_b[overlap]], np.float32)   # the melody, native frames
+    src_mix = d.mix
+    if kr is not None and kr["hard"] and io is not None:
+        # clashing keys: the intro under the outgoing song is drums + bass; its OTHER
+        # (harmony) is pulled down until the body starts on the one. On the native
+        # frames, before the warp: Rubber Band is not linear, a stretched stem does
+        # not cancel inside the stretched mix (it would add a decorrelated copy)
+        taken = io * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
+        if kr["other_hp_db"] > -60:
+            # keep the OTHER's top (hats/shakers/percussion, little pitch) so the
+            # incoming song is heard arriving without its clashing harmony
+            sos_hp = butter(4, kr["other_hp_hz"], "high", fs=rate, output="sos")
+            taken -= (sosfiltfilt(sos_hp, np.asarray(io, np.float64), axis=0)
+                      * 10 ** (kr["other_hp_db"] / 20)).astype(np.float32)
+        src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+        src_mix[:len(taken)] -= taken
+        kr["other_applied"] = True
+        io = None
+    m = warp(src_mix, src_b, out_l, rate)
+    v = warp(d.vocals, src_b, out_l, rate)
+    if kr is not None:
+        d.info["key_rule"] = kr
+    o0 = int(bounds[g0])
+    length = len(m)
+    local = np.concatenate(([0], np.cumsum(out_l)))
+    u_in = units[i - 1] if incoming else None       # join with the previous deck
+    u_out = units[i] if (outgoing or cut_out) else None   # join with the next deck
+    return DeckPass(i=i, d=d, first=first, n=n, g0=g0, cut_in=cut_in, cut_out=cut_out, bridge_bars=bridge_bars,
+                    incoming=incoming, outgoing=outgoing, src_b=src_b, out_l=out_l, kr=kr, io=io, m=m, v=v, o0=o0,
+                    length=length, local=local, u_in=u_in, u_out=u_out)
+
+
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
            ceiling_dbtp: float = -3.0) -> dict:
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
@@ -128,194 +182,13 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     risers, cut_rows, bridge_rows, handovers = st.risers, st.cut_rows, st.bridge_rows, st.handovers
     lift_windows, cue_windows, seam_rows, melody_rows = st.lift_windows, st.cue_windows, st.seam_rows, st.melody_rows
     for i, d in enumerate(decks):
-        first, end = p["spans"][i]
-        n = p["counts"][i]
-        g0 = p["starts"][i]
-        cut_in = i > 0 and cuts[i - 1]                    # enters on a tempo cut
-        cut_out = i < len(decks) - 1 and cuts[i]          # leaves on a tempo cut
-        bridge_bars = len(bridges[i - 1].bar_lens) if cut_in and bridges[i - 1] else 0
-        # incoming/outgoing = blend joins (beat-matched overlap)
-        incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
-        # render one extra bar (if present) for the outgoing release
-        extra = 1 if (outgoing and end + 1 < len(d.bar_frames)) else 0
-        src_b = d.bar_frames[first:end + 1 + extra]
-        out_l = [int(lens[g0 + j]) if g0 + j < len(lens)
-                 else int(src_b[j + 1] - src_b[j]) for j in range(n + extra)]
-        kr, io = None, None
-        if i > 0:
-            kr = dict(rules[i])
-            kr["other_applied"] = False
-            if not cuts[i - 1] and d.intro_other is not None and first + overlap <= cue_bar(d):
-                io = np.asarray(d.intro_other[:src_b[overlap]], np.float32)   # the melody, native frames
-        src_mix = d.mix
-        if kr is not None and kr["hard"] and io is not None:
-            # clashing keys: the intro under the outgoing song is drums + bass; its OTHER
-            # (harmony) is pulled down until the body starts on the one. On the native
-            # frames, before the warp: Rubber Band is not linear, a stretched stem does
-            # not cancel inside the stretched mix (it would add a decorrelated copy)
-            taken = io * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
-            if kr["other_hp_db"] > -60:
-                # keep the OTHER's top (hats/shakers/percussion, little pitch) so the
-                # incoming song is heard arriving without its clashing harmony
-                sos_hp = butter(4, kr["other_hp_hz"], "high", fs=rate, output="sos")
-                taken -= (sosfiltfilt(sos_hp, np.asarray(io, np.float64), axis=0)
-                          * 10 ** (kr["other_hp_db"] / 20)).astype(np.float32)
-            src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
-            src_mix[:len(taken)] -= taken
-            kr["other_applied"] = True
-            io = None
-        m = warp(src_mix, src_b, out_l, rate)
-        v = warp(d.vocals, src_b, out_l, rate)
-        if kr is not None:
-            d.info["key_rule"] = kr
-        o0 = int(bounds[g0])
-        length = len(m)
-        idx = np.arange(length)
-        ride = np.ones(length, np.float32)      # incoming intro fader (instruments only)
-        ride_lo = None                          # its bass: no boost (the knob decides)
-        low_gain = np.ones(length, np.float32)
-        rel = np.ones(length, np.float32)       # outgoing instrument release
-        vrel = np.ones(length, np.float32)      # outgoing vocal release
-        pickup_gate = None                      # output-local frame where an incoming pickup starts
-        intro_limit = None                      # (end frame, ceiling): boosted intro peaks limited
-        local = np.concatenate(([0], np.cumsum(out_l)))
-        u_in = units[i - 1] if incoming else None       # join with the previous deck
-        u_out = units[i] if (outgoing or cut_out) else None   # join with the next deck
-        if incoming:
-            bar4, bar6 = local[u_in["k4"]], local[u_in["k6"]]
-        if incoming:
-            # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
-            # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
-            # up to centre across bars 5-6, so from bar 7 all bass is this song's
-            beat_in = max(1, local[1] // max(1, bar_beats(d, first, rate)))
-            ride = np.ones(length, np.float32)
-            # fader ride, judged on the intro as it actually plays in bars 1-4 (after
-            # the key-rule cut, bass knob at its minimum, channel trim) against the
-            # outgoing song as placed: the incoming highs are lifted to
-            # ``INTRO_TARGET_DB`` under it (the bass stays on its knob), capped at
-            # ``INTRO_BOOST_MAX_DB`` and at the outgoing song's peaks there (+2 dB); eased back
-            # to unity across bar 8 so the song itself enters at its own level
-            dov = d.info.get("overrides") or {}
-            kmin = 10 ** (float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) / 20)
-            trim_in = 10 ** (d.trim_db / 20)
-            # stereo power, as the critic hears it (deck_envelopes): a mono fold-down
-            # under-reads a wide outgoing chorus against a centred drums+bass intro bed
-            # (key rule) by up to 3 dB -- the intros came out 8-9 dB under, not 5
-            seg = np.asarray(m[:bar4], np.float64) * trim_in
-            lo_s = sosfiltfilt(butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos"), seg, axis=0) \
-                if len(seg) > 64 else np.zeros_like(seg)
-            hi_s = seg - lo_s
-            ref = None
-            if st.prev_tail is not None:
-                pt0, pty = st.prev_tail
-                a_o = o0 - pt0
-                if a_o >= 0 and a_o + bar4 <= len(pty):
-                    ref = np.asarray(pty[a_o:a_o + bar4], np.float64)
-            boost_db, cap_db, diff0, ref_peak = 0.0, INTRO_BOOST_MAX_DB, None, None
-            if ref is not None and len(hi_s) and np.mean(hi_s ** 2) > 1e-12:
-                p_out = float(np.mean(ref ** 2))
-                p_hi, p_lo = float(np.mean(hi_s ** 2)), float(np.mean((lo_s * kmin) ** 2))
-                diff0 = 10 * np.log10((p_hi + p_lo + 1e-12) / (p_out + 1e-12))
-                p_t = p_out * 10 ** ((INTRO_TARGET_DB + float(dov.get("ride_db", 0.0))) / 10)
-                g2 = (p_t - p_lo) / p_hi
-                boost_db = 10 * np.log10(g2) if g2 > 1.0 else 0.0
-                pk_hi = float(np.abs(hi_s).max())
-                if pk_hi > 0:
-                    # peaks may reach the outgoing song's + the brickwall headroom the
-                    # overlap ride leaves (RIDE_PEAK_HEADROOM_DB)
-                    cap_db = min(cap_db, 20 * np.log10(max(float(np.abs(ref).max()), 1e-9) / pk_hi)
-                                 + RIDE_PEAK_HEADROOM_DB)
-                # past the peak cap the intro's transients go through the per-song
-                # limiter (at most INTRO_LIMIT_MAX_DB of reduction) instead of the level
-                # stopping short of the target
-                boost_db = float(np.clip(boost_db, 0.0, max(0.0, cap_db + INTRO_LIMIT_MAX_DB)))
-                ref_peak = float(np.abs(ref).max())
-            boost = np.ones(length, np.float32) * np.float32(10 ** (boost_db / 20))
-            # eased back across the outgoing song's last native bar (2 fast bars if slow)
-            r0, r1 = local[overlap - u_in["out"]], local[overlap]
-            boost[r0:r1] = np.linspace(boost[0], 1.0, r1 - r0)
-            boost[r1:] = 1.0
-            ride_lo = ride.copy()
-            ride *= boost
-            d.info["intro_fader_boost_db"] = round(boost_db, 2)
-            d.info["intro_ride"] = {"as_played_vs_outgoing_db": None if diff0 is None else round(float(diff0), 2),
-                                    "target_db": INTRO_TARGET_DB, "boost_db": round(boost_db, 2),
-                                    "cap_db": round(float(cap_db), 2), "applies_to": "highs (> 150 Hz)",
-                                    "measure": "stereo power, bars 1-4"}
-            intro_limit = None
-            if ref_peak is not None and boost_db > cap_db + 0.05:
-                intro_limit = (int(r1), ref_peak * 10 ** (RIDE_PEAK_HEADROOM_DB / 20))
-            ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
-            ride_lo[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
-            x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
-            knob_db = float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) * (1 - _smooth(x))
-            low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
-        if outgoing:
-            # DJAI-055: outgoing bass untouched for bars 1-4, knob turned down across
-            # bars 5-6 (gone from bar 7)
-            # bars 5-6 (snapped to the slower song's downbeats, ``_join_units``), on this
-            # deck's own overlap bars
-            s0 = n - overlap
-            a, b = local[s0 + u_out["k4"]], local[s0 + u_out["k6"]]
-            knob_out = (a, b)
-            low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
-            e = local[n]
-            # outgoing plays at full through its last chorus line and fades only
-            # inside its final NATIVE bar (one slow bar = 2 fast bars), gone exactly
-            # when the intro ends
-            f0 = local[n - u_out["out"]]
-            fade = np.ones(length, np.float32)
-            fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
-            fade[e:] = 0
-            rel *= fade
-            vrel *= fade
-            vf = int(0.06 * rate)
-            # incoming pickup collision: fade outgoing vocal just before the pickup
-            nxt = decks[i + 1]
-            pickup = nxt.info.get("pickup_frames", 0)
-            if pickup:
-                nc = cue_bar(nxt)
-                scale = (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
-                ps = e - int(round(pickup * scale))
-                # any outgoing singing over the incoming pickup is faded out before it
-                if _active(v[max(0, ps - vf):e], rate) > 0.02:
-                    f0 = max(0, ps - vf)
-                    vrel[f0:ps] = np.minimum(vrel[f0:ps], np.linspace(1, 0, ps - f0))
-                    vrel[ps:] = 0
-                    pickup_gate = ps          # the echo-out must not repeat over the pickup
-                    events.append({"deck": d.name, "event": "outgoing_vocal_faded_for_pickup",
-                                   "output_s": (o0 + ps) / rate})
-        elif cut_out:
-            # tempo cut: no bass swap (nothing overlaps); the song plays to its last native
-            # bar, which fades out under the echo-out, silent exactly at the cut
-            e = local[n]
-            f0 = local[n - u_out["out"]]
-            fade = np.ones(length, np.float32)
-            fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
-            fade[e:] = 0
-            rel *= fade
-            vrel *= fade
-        else:          # last song: short fade at the very end of the file
-            f = min(length, int(0.05 * rate))
-            rel[length - f:] *= np.linspace(1, 0, f)
-            vrel[length - f:] *= np.linspace(1, 0, f)
-        if cut_in:
-            # tempo cut: the song drops in on the one at full level (3 ms de-click only)
-            f = max(1, int(CUT_FADE_IN_S * rate))
-            rel[:f] *= np.linspace(0.0, 1.0, f, dtype=np.float32)
-            vrel[:f] *= np.linspace(0.0, 1.0, f, dtype=np.float32)
-        trim = np.float32(10 ** (d.trim_db / 20))
-        mid_cut = None
-        if outgoing and rules[i + 1]["apply"] and rules[i + 1]["outgoing_mid_db"] < 0:
-            # clashing keys: thin the outgoing harmony (instrument mids) in the last 2
-            # overlap bars, eased in over one beat, so the incoming song can take over
-            a_m, e_m = int(local[max(0, n - 2)]), int(local[n])
-            bt = max(1, (e_m - a_m) // (2 * bar_beats(d, first + n - 1, rate)))
-            gm = 10 ** (rules[i + 1]["outgoing_mid_db"] / 20)
-            cut = np.full(e_m - a_m, 1.0 - gm)
-            cut[:bt] *= np.linspace(0, 1, min(bt, len(cut)))
-            mid_cut = (a_m, e_m, cut)
-            d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
+        dk = warp_deck(st, i)
+        first, n, g0, cut_in, cut_out = dk.first, dk.n, dk.g0, dk.cut_in, dk.cut_out
+        bridge_bars, incoming, outgoing, src_b, out_l = dk.bridge_bars, dk.incoming, dk.outgoing, dk.src_b, dk.out_l
+        kr, io, m, v, o0, length, local, u_in, u_out = dk.kr, dk.io, dk.m, dk.v, dk.o0, dk.length, dk.local, dk.u_in, dk.u_out
+        deck_curves(st, dk)
+        ride, ride_lo, low_gain, rel, vrel = dk.ride, dk.ride_lo, dk.low_gain, dk.rel, dk.vrel
+        pickup_gate, intro_limit, knob_out, trim, mid_cut = dk.pickup_gate, dk.intro_limit, dk.knob_out, dk.trim, dk.mid_cut
         if incoming:
             mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
                        "applied": False}
@@ -349,7 +222,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
         # never the whole set, in RAM; zero-phase band split with 0.5 s context)
         y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
-        del idx
         if intro_limit is not None:
             from ..limiter import gain_curve
             r_end, ceil = intro_limit
