@@ -1,0 +1,34 @@
+name: Lean MVSEP stems to private release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # draft releases need a push-capable token
+
+concurrency:
+  group: lean-mvsep-stems
+
+jobs:
+  stems:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install requests
+      - name: Download private inputs
+        run: gh release download djai-private-playlist24-inputs-20261015 --pattern '[0-9][0-9]-*.mp3' --dir inputs
+      - name: Separate and release stems
+        env:
+          PYTHONPATH: src
+          MVSEP_API_KEY: ${{ secrets.MVSEP_API_KEY }}
+        run: python tools/qa/mvsep_release.py inputs djai-private-mvsep-stems-20261104
