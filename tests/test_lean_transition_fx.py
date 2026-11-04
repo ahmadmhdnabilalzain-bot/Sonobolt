@@ -233,3 +233,20 @@ def test_critic_blocks_only_when_a_long_set_never_changes():
 
 def test_critic_needs_two_joins():
     assert fxcheck._monotony(_ctx(["whoosh_air"])) == []
+
+
+def test_reversed_crash_stops_on_the_one_through_a_fade(monkeypatch):
+    """The file's lead-in, reversed, is silence after the crash's attack: the swell must not stop
+    23 ms before the bar line, and its hard stop must not click."""
+    rate, bar_n = 44100, 88200
+    n = 60000
+    swell = np.random.default_rng(0).standard_normal((n, 2)) * (np.arange(n) / n)[:, None] ** 2
+    x = np.vstack((swell, np.zeros((1000, 2))))
+    lib = SimpleNamespace(load=lambda e, r: x)
+    monkeypatch.setattr(T, "_cc0", lambda *a, **k: [SimpleNamespace(name="crash")])
+    pcm, name = T._reverse(bar_n, 4, rate, 0, lib)
+    assert name == "reverse:crash" and len(pcm) == bar_n
+    level = lambda a, b: float(np.sqrt(np.mean(np.square(pcm[a:b]))))
+    assert level(bar_n - 1500, bar_n - 500) > 0.1 * float(np.abs(pcm).max())    # still swelling at the one
+    assert np.abs(pcm[-5:]).max() < 0.02 * float(np.abs(pcm).max())             # and gone on it
+    assert level(bar_n - 50, bar_n) < 0.1 * level(bar_n - 491, bar_n - 441)         # a fade, not a stop

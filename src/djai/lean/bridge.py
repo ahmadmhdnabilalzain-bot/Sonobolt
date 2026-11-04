@@ -20,8 +20,13 @@ a ``SOURCE.json`` whose licence ``sounds.build`` would accept, no NC/ND/SA), on 
 second bridge, once. No such folder: the slot is off and the report says so.
 ``vocal_fx`` in the sound library is formant synthesis, not speech.
 
+``level_bridge`` sets the level: between the two songs, peaks at -3 dBTP, the last two bars
+no more than ``TAIL_OVER_LU`` over the bars they drop into. The report's ``level.sections``
+has the kit and riff levels per section after that (before the master brickwall).
+``ears.bridgecheck`` judges the result: tempo per bar, kit vs riff, level across the drop.
+
 Limits: the patterns are rule-based and nobody has listened to them. The bridge uses
-the incoming song's meter throughout. The critic has no bridge check of its own.
+the incoming song's meter throughout.
 """
 from __future__ import annotations
 
@@ -45,6 +50,7 @@ from .stretch import warp
 PEAK_LIN = 10 ** (-3.3 / 20)      # -3 dBTP (DJAI-068) less 0.3 dB for inter-sample peaks
 MAX_LIMIT_DB = 6.0                # the bridge's level is never bought with more limiting than this
 TOWARD_INCOMING = 0.4             # level between the songs, nearer the outgoing: no hole after its chorus
+TAIL_OVER_LU = 1.0                # the last 2 bars sit at most this over the drop: the build keeps its promise
 DRUMS_LEN_S = 0.6
 RIFF_DB = -2.0                    # riff RMS re the drums over the same bars
 SILENT_RMS = 10 ** (-50 / 20)     # a stem below this has nothing to play
@@ -85,6 +91,8 @@ class Bridge:
     tempo: list[float]            # BPM per bar, as played
     beats: list[int]              # beats per bar
     info: dict = field(default_factory=dict)
+    kit: np.ndarray | None = None     # the drums and closing fill alone, at ``pcm``'s scale
+    riff: np.ndarray | None = None    # the songs' stems alone, at ``pcm``'s scale
 
 
 def choose_style(a_bpm: float, b_bpm: float, prev: str | None = None) -> str:
@@ -270,6 +278,7 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
     for k, sec in enumerate(sections):
         _drums(x, sec, beats[k * bpb:(k + 1) * bpb + 1], voices, gen, bpb)
     drums_rms = _rms(x)
+    kit, riff = x.copy(), np.zeros_like(x)
     if spec["riser"] and ramp:
         a0, a1 = int(edges[head]), int(edges[head + ramp])
         rise, preset = sweep_for("mix_last_bar", a1 - a0, rate, x[a0:a1].astype(np.float32), seed, beats_per_bar=bpb)
@@ -278,17 +287,20 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
     if riff_in is None:
         raise BridgeError(f"{b.name}: harmonic stem too quiet or too short to carry a bridge")
     t0 = int(edges[head + ramp])
-    x[t0:] += _level_to(riff_in, x[t0:], RIFF_DB)
+    riff[t0:] = _level_to(riff_in, x[t0:], RIFF_DB)
     h1 = int(edges[head])
     riff_out = _riff(a, INTRO_BARS - head, INTRO_BARS, bar_lens[:head], rate)     # optional: its own harmony
     if riff_out is not None:
-        x[:h1] += _level_to(riff_out, x[:h1], RIFF_DB)
+        riff[:h1] = _level_to(riff_out, x[:h1], RIFF_DB)
+    x += riff
     fill_kind = spec["fill"][seed % len(spec["fill"])]
     fill, fmeta = fills.make_fill(fill_kind, 60.0 / b_bpm, rate, length_beats=2.0, seed=seed, library=lib,
                                   style=spec["genre"])
     fill = sosfilt(butter(2, fmeta["hp_hz"], "high", fs=rate, output="sos"), np.asarray(fill, np.float64), axis=0)
     if len(fill) < n:
-        x[n - len(fill):] += fill * 0.55 * min(1.0, 2.0 * drums_rms / max(_rms(fill), 1e-9))
+        fill = fill * 0.55 * min(1.0, 2.0 * drums_rms / max(_rms(fill), 1e-9))
+        x[n - len(fill):] += fill
+        kit[n - len(fill):] += fill
     mc = _shout(x, index, seed, t0, n - len(fill), rate, drums_rms)
     edge = max(2, int(EDGE_S * rate))
     x[:edge] *= np.linspace(0.0, 1.0, edge)[:, None]
@@ -296,18 +308,38 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
     pk = float(np.abs(x).max())
     if pk < 1e-6:
         raise BridgeError("the bridge rendered silent")
-    pcm = (x * PEAK_LIN / pk).astype(np.float32)
+    scale = PEAK_LIN / pk
+    pcm = (x * scale).astype(np.float32)
     tempo = [round(60.0 * bpb * rate / float(L), 3) for L in bar_lens]
     info = {"style": style, "bars": len(bar_lens), "sections": {"head": head, "ramp": ramp, "tail": tail},
             "fill": fmeta["kind"], "seed": seed, "kit": "library" if lib is not None else "synth",
             "riff": {"incoming_native_intro_bars": [drop - tail, drop], "outgoing": riff_out is not None,
                      "low_end": spec["low_end"]}, "mc": mc}
-    return Bridge(style, pcm, bar_lens, tempo, [bpb] * len(bar_lens), info)
+    return Bridge(style, pcm, bar_lens, tempo, [bpb] * len(bar_lens), info,
+                  (kit * scale).astype(np.float32), (riff * scale).astype(np.float32))
 
 
-def level_bridge(pcm: np.ndarray, out_ref: np.ndarray, in_ref: np.ndarray, rate: int) -> tuple[np.ndarray, dict]:
+def _section_levels(br: Bridge, gain: np.ndarray) -> dict:
+    """RMS dBFS of the kit and the riff per bridge section, under the fader curve ``gain``."""
+    def level(layer: np.ndarray, a: int, b: int) -> float | None:
+        v = _rms(layer[a:b] * gain[a:b, None])
+        return round(20 * float(np.log10(v)), 2) if v > 1e-6 else None
+    out, a, k = {}, 0, 0
+    for name in ("head", "ramp", "tail"):
+        bars = int(br.info["sections"][name])
+        if bars:
+            b = a + sum(br.bar_lens[k:k + bars])
+            out[name] = {"bars": bars, "kit_rms_dbfs": level(br.kit, a, b), "riff_rms_dbfs": level(br.riff, a, b)}
+            a, k = b, k + bars
+    return out
+
+
+def level_bridge(pcm: np.ndarray, out_ref: np.ndarray, in_ref: np.ndarray, rate: int,
+                 br: Bridge | None = None) -> tuple[np.ndarray, dict]:
     """Bring the bridge to the songs around it: between their loudness (``TOWARD_INCOMING``), peaks at
-    ``PEAK_LIN`` with at most ``MAX_LIMIT_DB`` of limiting (a kit's crest can leave it short of target)."""
+    ``PEAK_LIN`` with at most ``MAX_LIMIT_DB`` of limiting (a kit's crest can leave it short of target).
+    With ``br`` also: its last 2 bars come down to ``TAIL_OVER_LU`` over the first bars of ``in_ref``,
+    the fader moving over the bar before them, and the report gets ``tail_ride_db`` and ``sections``."""
     la, lb = _lufs(out_ref, rate), _lufs(in_ref, rate)
     target = la + TOWARD_INCOMING * (lb - la) if la is not None and lb is not None else la if lb is None else lb
     own = _lufs(pcm, rate)
@@ -315,15 +347,34 @@ def level_bridge(pcm: np.ndarray, out_ref: np.ndarray, in_ref: np.ndarray, rate:
     if target is not None and own is not None:
         gain = 10 ** ((target - own) / 20)
     room = PEAK_LIN / max(float(np.abs(pcm).max()), 1e-9) * 10 ** (MAX_LIMIT_DB / 20)
-    y = np.asarray(pcm, np.float32) * float(min(gain, room))
+    fader = float(min(gain, room))
+    y = np.asarray(pcm, np.float32) * fader
     g = gain_curve(y, PEAK_LIN, rate)
     y = y * g[:, None]
+    tail_db = 0.0
+    if br is not None:
+        from .ears.common import short_term_lufs
+        n = sum(br.bar_lens[-2:])
+        la = short_term_lufs(y[-n:], rate, win_s=n / rate)[1]
+        lb = short_term_lufs(in_ref[:n], rate, win_s=n / rate)[1]
+        if len(la) and len(lb) and len(in_ref) >= rate:
+            tail_db = -max(0.0, float(la[0] - lb[0]) - TAIL_OVER_LU)
+        if tail_db < -0.05:
+            G = 10 ** (tail_db / 20)
+            s, r = len(y) - n, br.bar_lens[-3]
+            ride = np.ones(len(y), np.float32)
+            ride[s - r:s] = 1 + (G - 1) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, r)))
+            ride[s:] = G
+            y = y * ride[:, None]
+            g = g * ride
     row = {"target_lufs": None if target is None else round(target, 2), "bridge_lufs": None,
            "gain_db": round(20 * float(np.log10(max(min(gain, room), 1e-9))), 2),
            "limit_db": round(-20 * float(np.log10(max(float(g.min()), 1e-9))), 2),
            "peak_dbfs": round(20 * float(np.log10(max(float(np.abs(y).max()), 1e-9))), 2)}
     v = _lufs(y, rate)
     row["bridge_lufs"] = None if v is None else round(v, 2)
+    if br is not None:
+        row.update(tail_ride_db=round(tail_db, 2), sections=_section_levels(br, g * fader))
     return y, row
 
 

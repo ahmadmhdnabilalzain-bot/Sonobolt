@@ -423,11 +423,17 @@ def full_choruses(choruses: list[dict]) -> list[dict]:
 
 def snap_to_words(words: list[dict], t: float | None, tol: float = 0.35) -> float | None:
     """Section first-word time snapped to this edition's nearest ASR word start
-    (structure.json may come from another aligner); unchanged when none is near."""
+    (structure.json may come from another aligner); unchanged when none is near.
+    A calibrated onset inside a sung word is that word (ASR starts run early): it stays,
+    unless a word start is within ``STRADDLE_S``, rather than jump to the next word and
+    drop the first one."""
     if t is None or not words:
         return t
     w = min(words, key=lambda w: abs(w["start"] - t))
-    return float(w["start"]) if abs(w["start"] - t) <= tol else float(t)
+    d = abs(w["start"] - t)
+    if d > STRADDLE_S and any(u["start"] < t < u["end"] for u in words):
+        return float(t)
+    return float(w["start"]) if d <= tol else float(t)
 
 
 def _lead_in(fw: float | None, start_s: float, words: list[dict] | None = None) -> float:

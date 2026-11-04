@@ -8976,3 +8976,19 @@ overall fidelity: HTDemucs (about 16 dB SDR) and BS-Roformer SW (20 to 23 dB)
 both pass the bench. The voice is synthetic because no CC0 singing recording was
 found. Pre-echo and musical noise are weak detectors. Scores on real songs:
 `tools/qa/stembench/README.md`.
+full-playlist and after-third-chorus acceptance remain unproven.
+
+## Producer checks, batch 1 (DJAI-116, 4 Nov 2026)
+
+`src/djai/lean/ears/reference.py` compares mix sections and seams with `reference_profile.json`, aggregate
+percentiles from inputs 01-30. That is one person's playlist, with no genre or tempo split; a finding means
+unusual for it, not wrong. Findings go to `advisory` in the critique and leave score and verdict alone: on
+new10_v2 the score stayed 9.4 with 17 advisory notes. Each reporting line is the lowest at which about 10 %
+of 40 mastered control songs are flagged (1-30 leave-one-out, 31-40 held out), so the lines were tuned on
+those songs. Result: 18 of 40 have no note and 29 of 40 have none at severity x confidence >= 0.2; the worst
+is 0.42. Injected defects on three real songs (+8 dB at 2-6 kHz, a 3.1 kHz tone, -14 dB and +9 dB under
+120 Hz, a flipped channel, flipped bass, 10 dB of clipping) were all reported. Nobody listened to these findings. Inspection of
+new10_v2 traced `no_chorus_lift` on songs 31 and 36 to the seam level match, which holds them 6.6 and 7.0 dB
+down over their first chorus. `tests/test_lean_ears.py::test_twenty_minute_mix_memory_bounded` cannot run on
+Windows (it imports `resource`); peak growth measured there with Windows counters was 217 MB against its
+350 MB limit, on a mix of low sample rate, so that test on CI is still the check.
