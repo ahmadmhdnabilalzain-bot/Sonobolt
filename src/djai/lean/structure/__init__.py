@@ -119,8 +119,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .lyrics import drop_hallucinations, normalize
-from .lyrics_ref import fetch_reference, load_section_reference, reference_lines
+from ..lyrics import drop_hallucinations, normalize
+from ..lyrics_ref import fetch_reference, load_section_reference, reference_lines
+
+# re-exports: the public (and test-used) names of the submodules
 
 VERSION = 1               # schema version (unchanged: DJAI-063 only adds fields: qa, start_rule, ...)
 METHOD = "lyrics+phrase_lattice"   # DJAI-063: phrase-consistent starts; "lyrics" without audio features
@@ -719,7 +721,7 @@ TITLE_STOP = {"i", "you", "me", "my", "the", "a", "an", "of", "to", "in", "on", 
 
 def title_tokens(title: str | None) -> list[str]:
     """Content words of the song title (``lyrics_ref.clean_title``), folded."""
-    from .lyrics_ref import clean_title
+    from ..lyrics_ref import clean_title
 
     toks = [t for t in tokenize(clean_title(title or "")) if t not in TITLE_STOP]
     return list(dict.fromkeys(toks))
@@ -1519,8 +1521,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
     occurrences consistently (bar self-similarity), and re-deriving section
     ends (choruses 8/16 bars when the lyrics allow). Returns (sections, qa,
     warnings); every section gets a ``qa`` dict."""
-    from .phrases import phrase_lattice
-    from .sections import bar_similarity, boundary_strength
+    from ..phrases import phrase_lattice
+    from ..sections import bar_similarity, boundary_strength
 
     warnings: list[str] = []
     nb = len(bars) - 1
@@ -1827,7 +1829,7 @@ def asr_tokens(words: list[dict], env: tuple | None = None) -> tuple[list[dict],
     """Folded tokens of the cleaned Whisper words (``lyrics.clean_asr_words``) with
     line-start cues (capitalised word - not "I" -, sentence end before, pause) and
     vocable runs collapsed to one token."""
-    from .lyrics import clean_asr_words
+    from ..lyrics import clean_asr_words
 
     ws, info = clean_asr_words(words, env)
     toks = []
@@ -2833,8 +2835,8 @@ def load_or_compute_features(track_dir: str | Path, record: dict | None = None, 
     """Per-bar boundary evidence (``sections.boundary_features``) on the record's
     grid, cached in ``structure_features.json`` (recomputed when the grid's bars
     changed). None when the audio/stems cannot be found."""
-    from .grid import Grid
-    from .sections import boundary_features
+    from ..grid import Grid
+    from ..sections import boundary_features
 
     track_dir = Path(track_dir)
     record = record or json.loads((track_dir / "analysis.json").read_text())
@@ -2846,16 +2848,16 @@ def load_or_compute_features(track_dir: str | Path, record: dict | None = None, 
     cache = track_dir / FEATURES_FILE
     if cache.exists():
         f = json.loads(cache.read_text())
-        from .sections import FEATURE_VERSION
+        from ..sections import FEATURE_VERSION
 
         if (f.get("version") == FEATURE_VERSION and f.get("nbars") == len(bars) - 1
                 and abs(f.get("bars_first_s", -1) - bars[0]) < 0.002
                 and abs(f.get("bars_last_s", -1) - bars[-1]) < 0.002):
             return f
     try:
-        from . import SAMPLE_RATE
-        from .audio_io import load
-        from .upgrade import _resolve, _stem_paths
+        from .. import SAMPLE_RATE
+        from ..audio_io import load
+        from ..upgrade import _resolve, _stem_paths
 
         mix = load(_resolve(record["source"]["path"], track_dir))
         stems = {}
@@ -2898,7 +2900,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.all:
         dirs += sorted(p for p in Path(a.all).iterdir() if (p / "analysis.json").exists())
     if a.import_sections:
-        from .lyrics_ref import import_section_reference
+        from ..lyrics_ref import import_section_reference
 
         roots = {d.parent for d in dirs}
         for root in roots:
@@ -2915,6 +2917,3 @@ def main(argv: list[str] | None = None) -> int:
             rc = 1
     return rc
 
-
-if __name__ == "__main__":
-    sys.exit(main())
