@@ -73,6 +73,9 @@ ALLOWED_EXTENSIONS = (".mp3", ".wav", ".m4a", ".flac")
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
 LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
+# All a job link serves once the audio is gone. The rest stays on disk as the order record.
+EXPIRED_VIEW = ("id", "status", "created_at", "finished_at", "expires_at", "expired", "audio_deleted",
+                "retention_hours", "invoice")
 
 
 def _env_float(name: str, default: float) -> float:
@@ -86,7 +89,7 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    # a 4 h DJ mix needs ≈110 songs (≈2.2 min each), a 4 h store set ≈70 full songs
+    # a 4 h DJ mix needs ≈110 songs (≈2.2 min each), a 4 h full-songs mix ≈70 songs
     max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 4000))
     max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 150)))
     retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 48))
@@ -104,6 +107,8 @@ class Settings:
     hold_rejected: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_REJECTED", "1") != "0")
     hold_unchecked: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_UNCHECKED", "1") != "0")
     admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
+    legal_dir: Path = field(default_factory=lambda: Path(
+        os.environ.get("DJAI_LEGAL_DIR") or Path(__file__).resolve().parents[4] / "docs" / "legal"))
 
     @property
     def max_file_bytes(self) -> int:
@@ -136,7 +141,7 @@ def sanitize_filename(name: str, *, max_len: int = 120) -> str:
 
 
 def display_title(filename: str) -> str:
-    """Readable title from an upload name: ``01. Artist_-_Title (Official Video).mp3``
+    """Readable title from an upload name: ``01. Artist_-_Title (HD).mp3``
     -> ``Artist - Title``."""
     stem = os.path.splitext(re.split(r"[\\/]", unicodedata.normalize("NFKC", filename or ""))[-1])[0]
     stem = "".join(c for c in stem if unicodedata.category(c)[0] != "C")
@@ -777,6 +782,7 @@ class JobManager:
             rights = (out.get("order") or {}).get("rights")
             if isinstance(rights, dict):
                 rights.pop("ip_hash", None)          # stored, never served
+            (out.get("order") or {}).pop("customer", None)          # the link is a bearer link: no name, no email
             now = self.clock()
             exp = retention.expires_at(job, self.settings.retention_hours)
             out["expires_at"] = exp
@@ -789,7 +795,7 @@ class JobManager:
             # number of jobs that run before this one (0 = next)
             out["queue_position"] = (self._pending.index(job_id) if job.get("status") == "queued"
                                      and job_id in self._pending else None)
-            return out
+            return {k: out.get(k) for k in EXPIRED_VIEW} if out["expired"] else out
 
     def is_expired(self, job_id: str) -> bool:
         job = self._jobs.get(job_id)

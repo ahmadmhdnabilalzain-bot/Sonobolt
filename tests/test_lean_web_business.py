@@ -18,7 +18,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import pricing  # noqa: E402
+from djai.lean.web import invoices, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings, full_song_deck, song_end_cut_bar  # noqa: E402
 from test_lean_web import THREE, FakeEngine, corrupt, song, wait_for  # noqa: E402
@@ -71,7 +71,7 @@ def make(tmp_path, engine=None, clock=None, **kw):
 
 
 def order(client, files=THREE, **fields):
-    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "name": "Ahmad Test", "email": "a@example.com",
+    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1", "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
     for k in [k for k, v in fields.items() if v is None]:
@@ -293,8 +293,8 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
         assert not list(jd.rglob("*.mp3")) and not list(jd.rglob("*.wav"))
         assert (jd / "job.json").is_file() and (jd / "out" / "set_plan.json").is_file()
         st = client.get(f"/api/jobs/{jid}").json()
-        assert st["audio_deleted"] and st["expired"] and st["result"]["tracklist"]
-        assert any("audio deleted" in line for line in st["log"])
+        assert st["audio_deleted"] and st["expired"] and "result" not in st and "log" not in st
+        assert any("audio deleted" in line for line in mgr._jobs[jid]["log"])
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 410
         inv = client.get(f"/api/jobs/{jid}/invoice")
         assert inv.status_code == 200 and inv.json()["job_id"] == jid
@@ -336,7 +336,8 @@ def test_restart_keeps_expiry_and_cleanup_runs_on_start(tmp_path):
 
 def test_invoice_content(tmp_path):
     clock = Clock()
-    client, _ = make(tmp_path, clock=clock)                  # FakeEngine mix: 448 s ≈ 7 min
+    client, app = make(tmp_path, clock=clock)                # FakeEngine mix: 448 s ≈ 7 min
+    mgr = app.state.manager
     with client:
         r = order(client, hours="3.5", name="<b>Ahmad</b> & Co", email="ahmad@example.ae")
         assert r.status_code == 201, r.text
@@ -345,7 +346,8 @@ def test_invoice_content(tmp_path):
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["number"] == "DJAI-2027-000001"
         assert inv["issued_at"] == clock.t and inv["issued_at_iso"] == "2027-01-15T08:00:00Z"
-        assert inv["customer"] == {"name": "<b>Ahmad</b> & Co", "email": "ahmad@example.ae"}
+        assert "customer" not in inv
+        assert mgr.invoices.get(jid)["customer"] == {"name": "<b>Ahmad</b> & Co", "email": "ahmad@example.ae"}
         assert inv["requested"] == {"hours": 3.5, "minutes": 210, "length": "3 h 30 min"}
         assert (inv["preset"], inv["preset_label"], inv["clean"]) == ("dj", "DJ mix", False)
         assert inv["unit_prices_usd"] == {"mix_per_hour": "50.00"}
@@ -366,7 +368,9 @@ def test_invoice_content(tmp_path):
         assert "DJAI-2027-000001" in t and "US$5.83" in t and "US$175.00" in t
         assert "Requested length" in t and "3 h 30 min" in t and "Delivered length" in t and "7 min" in t
         assert "VAT" not in t and "Clean mix" not in t
-        assert "&lt;b&gt;Ahmad&lt;/b&gt; &amp; Co" in t and "<b>Ahmad</b>" not in t      # escaped
+        assert "Ahmad" not in t and "ahmad@example.ae" not in t                          # a bearer link
+        named = invoices.render_html(mgr.invoices.get(jid))
+        assert "&lt;b&gt;Ahmad&lt;/b&gt; &amp; Co" in named and "<b>Ahmad</b>" not in named  # escaped
         assert jid in t and "payment integration pending" in t
         job = client.get(f"/api/jobs/{jid}").json()
         assert job["clean"]["status"] == "not requested" and job["invoice"]["number"] == "DJAI-2027-000001"
