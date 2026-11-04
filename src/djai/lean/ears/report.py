@@ -9,7 +9,9 @@ findings is kept as ``score_product``. Weighting (``effective_severity``: how ba
 handful of cosmetic ones (0.2) cost ~0.1 each, and a noisy measure (a kick-band
 accent at confidence 0.4) counts for less than half. Verdict ``pass`` when the
 score is >= 8 and no effective severity is >= 0.5, else ``revise`` (``reject``
-below 4). ``worst_severity`` is the worst effective severity.
+below 4). ``worst_severity`` is the worst effective severity. A critic that crashed heard
+nothing, so the score cannot speak for it: any crash rules out ``pass``, whatever the score,
+and ``critics_failed`` plus the top of ``critique.md`` name the critics that crashed.
 
 The producer checks (``reference.py``) start advisory: their findings go to
 ``advisory``, same format, and do not touch score, verdict or the revise plan. A code
@@ -136,10 +138,11 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     score = sub["overall"]
     worst = round(max((effective(f) for f in fd), default=0.0), 3)
     blocking = sum(1 for f in fd if effective(f) >= BLOCK)
-    verdict = "pass" if score >= 8.0 and not blocking else ("reject" if score < 4.0 else "revise")
+    failed = sorted(k for k in errors if not k.endswith("_trace"))
+    verdict = "pass" if score >= 8.0 and not blocking and not failed else ("reject" if score < 4.0 else "revise")
     rep = {
         "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
-        "score": score, "verdict": verdict, "worst_severity": worst, "blocking": blocking,
+        "score": score, "verdict": verdict, "critics_failed": failed, "worst_severity": worst, "blocking": blocking,
         "score_product": score_of(fd), "sub_scores": sub,
         "worst_raw_severity": max((f["severity"] for f in fd), default=0.0),
         "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
@@ -177,6 +180,10 @@ def markdown(rep: dict) -> str:
          f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
          f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity x confidence "
          f"{rep['worst_severity']:.2f})", ""]
+    failed = rep.get("critics_failed") or []
+    if failed:
+        L += [f"**INCOMPLETE REVIEW: {len(failed)} critic(s) crashed ({', '.join(failed)}). This mix cannot pass, "
+              "and the score only counts the critics that ran.**", ""]
     sub = rep.get("sub_scores") or {}
     if sub.get("worst"):
         L += ["Sub-scores (0-10): items mean " + str(sub.get("items_mean")) + ", whole-mix " + str(sub.get("mix"))
@@ -184,7 +191,7 @@ def markdown(rep: dict) -> str:
               + f"; {rep.get('blocking', 0)} blocking finding(s)", ""]
     big = [f for f in fd if effective(f) >= 0.5]
     if not fd:
-        L += ["Clean: nothing the ears object to. Ship it.", ""]
+        L += ["Nothing from the critics that ran." if failed else "Clean: nothing the ears object to. Ship it.", ""]
     else:
         L += ["## Verdict", "",
               (f"{len(big)} thing(s) a listener will notice; fix those before anyone hears this."

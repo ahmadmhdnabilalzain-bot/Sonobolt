@@ -291,21 +291,49 @@ def _noise_deck(name, bpm, nbars, body_db, intro_db=-20.0, exit_bar=None, hold=N
                 exit_bar=exit_bar, info=info)
 
 
-@pytest.mark.parametrize("step_db, expect", [(3.0, -3.0), (7.0, -7.0), (10.0, -8.0), (0.5, 0.0)])
-def test_seam_ride_levels_the_handover_and_returns_to_trim(tmp_path, step_db, expect):
-    a = _noise_deck("a", 120, 40, -20.0, exit_bar=32, hold=24)
-    b = _noise_deck("b", 120, 30, -20.0 + step_db, seed=1)
+def _seam_render(a, b, tmp_path):
     p = plan([a, b], overlap=8, rate=RATE)
     rep = render([a, b], p, tmp_path, rate=RATE)
+    tracks = np.load(tmp_path / "deck_tracks.npy")
+    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
+    return rep, p["starts"][1] + 8, tracks, bb
+
+
+@pytest.mark.parametrize("step_db, cut", [(3.0, -2.3), (7.0, -6.3), (10.0, -8.0), (0.5, 0.0)])
+def test_seam_ride_levels_the_handover_and_is_back_on_trim_quickly(tmp_path, step_db, cut):
+    """Ridden to within SEAM_RIDE_LEAVE_LU, and the song is on its own level five bars after
+    the handover (120 BPM), not at its first section's end."""
+    a = _noise_deck("a", 120, 40, -20.0, exit_bar=32, hold=24)
+    b = _noise_deck("b", 120, 30, -20.0 + step_db, seed=1)
+    rep, h, tracks, bb = _seam_render(a, b, tmp_path)
     row = rep["seam_ride"][0]
     assert row["step_lu"] == pytest.approx(step_db, abs=0.6)
-    assert row["gain_db"] == pytest.approx(expect, abs=0.6)
-    tr = np.load(tmp_path / "deck_tracks.npy")[1]
-    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
-    h = p["starts"][1] + 8
-    rms = lambda g0, g1: 20 * np.log10(np.sqrt(np.mean(tr[bb[g0]:bb[g1]] ** 2)))
-    late = rms(h + 9, h + 12)                                 # back on its trim after the section
-    assert rms(h, h + 3) - late == pytest.approx(expect, abs=0.6)
+    assert row["gain_db"] == pytest.approx(cut, abs=0.6)
+    rms = lambda g0, g1: 20 * np.log10(np.sqrt(np.mean(tracks[1][bb[g0]:bb[g1]] ** 2)))
+    late = rms(h + 9, h + 12)
+    assert rms(h, h + 3) - late == pytest.approx(cut, abs=0.6)
+    if cut:
+        assert row["hold_bars"] == pytest.approx(3.6, abs=0.1) and row["back_at_bar_after_handover"] == 5
+    assert rms(h + 5, h + 9) - late == pytest.approx(0.0, abs=0.3)
+
+
+def test_loud_chorus_over_a_quiet_tail_keeps_its_lift_and_a_clean_handover(tmp_path):
+    """The critic's two readings: the chorus's lift over the verse stays near the master's,
+    and the step across the handover stays under ``SEAM_LU``."""
+    from djai.lean.ears.loudness import SEAM_LU
+    from djai.lean.mix import SEAM_IN_S, SEAM_OUT_S, _seam_lufs
+    a = _noise_deck("a", 96, 40, -20.0, exit_bar=32, hold=24)
+    b = _noise_deck("b", 96, 40, -17.0, seed=1)
+    bar = b.bar_frames[1]
+    b.mix[8 * bar:16 * bar] *= 10 ** (3.0 / 20)            # 8-bar chorus, 3 dB over the verse behind it
+    b.info["djedit"] = {"plan": {"segments": [{"out_start_bar": 16}]}}
+    rep, h, tracks, bb = _seam_render(a, b, tmp_path)
+    x = tracks[0] + tracks[1]
+    k = bb[h - 8]
+    step = _seam_lufs(x[bb[h]:bb[h] + int(SEAM_IN_S * RATE)], RATE) - _seam_lufs(x[k - int(SEAM_OUT_S * RATE):k], RATE)
+    assert abs(step) < SEAM_LU
+    lift = _seam_lufs(x[bb[h]:bb[h + 8]], RATE) - _seam_lufs(x[bb[h + 8]:bb[h + 16]], RATE)
+    assert lift == pytest.approx(3.0, abs=1.2)
 
 
 def test_seam_ride_lift_stays_under_the_peak_ceiling(tmp_path):
@@ -713,7 +741,7 @@ def test_seam_ride_judges_the_bars_the_song_leaves_through(tmp_path):
     rep = render([a, b], plan([a, b], overlap=8, rate=RATE), tmp_path, rate=RATE)
     row = rep["seam_ride"][0]
     assert row["step_lu"] == pytest.approx(6.0, abs=0.6)
-    assert row["gain_db"] == pytest.approx(-6.0, abs=0.6)
+    assert row["gain_db"] == pytest.approx(-5.3, abs=0.6)
 
 
 def _groove(bar, bars, beats=4, seed=0):

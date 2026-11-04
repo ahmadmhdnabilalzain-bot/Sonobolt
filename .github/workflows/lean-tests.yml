@@ -2,11 +2,16 @@ name: Lean pipeline tests
 
 on:
   push:
-    branches: ['claude/**', main]
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+
+# One run per PR head: a new commit replaces the old run. Main runs always finish.
+concurrency:
+  group: lean-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -16,12 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
       - name: Install FFmpeg
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Install dependencies
-        run: pip install numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx ruff
+      - name: Lint lean code
+        run: ruff check src/djai/lean
       - name: Run lean tests
         env:
           PYTHONPATH: src
-        run: python -m pytest -q tests/test_lean.py tests/test_lean_fx.py tests/test_lean_setplan.py tests/test_lean_energy.py tests/test_lean_web.py tests/test_lean_web_business.py tests/test_lean_grid.py tests/test_lean_waveform.py tests/test_lean_phrases.py tests/test_lean_sounds.py tests/test_lean_fills.py tests/test_lean_djedit.py tests/test_lean_structure.py tests/test_lean_daw.py tests/test_lean_downbeat.py tests/test_lean_ears.py tests/test_lean_ears_reference.py tests/test_lean_levels.py tests/test_lean_structure_phrase.py tests/test_lean_web_quality.py tests/test_lean_revise.py tests/test_lean_halftime.py tests/test_lean_web_fullsongs.py tests/test_lean_web_structure.py tests/test_lean_structure_reference.py tests/test_lean_align.py tests/test_lean_structure_asr.py tests/test_lean_transition_fx.py tests/test_lean_bridge.py tests/test_lean_structure_rules.py tests/test_lean_web_isolation.py tests/test_lean_web_attestation.py -p no:cacheprovider -o tmp_path_retention_policy=none
+        run: python -m pytest -q tests/test_lean*.py -p no:cacheprovider -o tmp_path_retention_policy=none

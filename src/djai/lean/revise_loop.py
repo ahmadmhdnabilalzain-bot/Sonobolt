@@ -28,10 +28,13 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import logging
 import shutil
 from pathlib import Path
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 MAX_TRIM_STEP_DB = 3.0
 MAX_TRIM_DB = 6.0
@@ -248,8 +251,8 @@ def revise_render(args, *, critique=None, render=None) -> dict:
             entry["retry_alone"] = [list(_key(g)) for g in good]
             _strip(rd)
         log["rounds"].append(entry)
-        print(f"revise round {r}: score {crit['score']} {crit['verdict']}"
-              f"{' (kept)' if improved else ' (worse; reverted)'}", flush=True)
+        logger.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
+                    " (kept)" if improved else " (worse; reverted)")
         if crit["verdict"] == "pass" or r == rounds:
             break
         keep = good if not improved else []
