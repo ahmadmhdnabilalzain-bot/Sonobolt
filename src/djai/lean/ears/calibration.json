@@ -83,6 +83,42 @@
      "entry_not_first_phrase": {
       "caught": true,
       "blocking": true,
+      "matches": 20,
+      "best_effective": 0.68
+     },
+     "incoming_hard_to_hear": {
+      "caught": true,
+      "blocking": true,
+      "matches": 11,
+      "best_effective": 0.692
+     },
+     "fills_inaudible": {
+      "caught": true,
+      "blocking": true,
+      "matches": 23,
+      "best_effective": 0.64
+     }
+    },
+    "calibrated": {
+     "incoming_buried": "8 dB under (was 10), 0.3 at 8 -> 0.8 at 14 dB; 8-10 dB only when the overlap adds < 1.5 LU",
+     "fx_confidence": "0.8 when both reference bars agree (was 0.6), 0.6 when they disagree (was 0.3)"
+    },
+    "before_calibration": {
+     "vibe_drop_zina": {
+      "caught": true,
+      "blocking": true,
+      "matches": 1,
+      "best_effective": 0.64
+     },
+     "transition_too_long": {
+      "caught": true,
+      "blocking": true,
+      "matches": 12,
+      "best_effective": 0.63
+     },
+     "entry_not_first_phrase": {
+      "caught": true,
+      "blocking": true,
       "matches": 21,
       "best_effective": 0.68
      },
@@ -99,14 +135,7 @@
       "best_effective": 0.48
      }
     },
-    "before_phrase_start": {
-     "caught": 3,
-     "missed": [
-      "transition_too_long",
-      "entry_not_first_phrase"
-     ]
-    },
-    "notes": "incoming_hard_to_hear (best 0.435: -12.7 dB at 44:20; 7 more seams sit -8..-10 dB, under the 10 dB rule) and fills_inaudible (0.8 x 0.6 = 0.48) are caught but do not block a pass on their own."
+    "false_alarm_check": "djedit_v5: one new incoming_buried 19->04 (8.3 dB under, effective 0.32, does not block); struct_ab_*: no new blocking finding from this calibration"
    }
   }
  }

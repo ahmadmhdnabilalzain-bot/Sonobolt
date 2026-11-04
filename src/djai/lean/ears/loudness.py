@@ -8,7 +8,11 @@
   and dip (< -3 LU) too.
 * **Incoming audibility in the overlap** (DJAI-055 "I don't hear the second
   song"): deck envelopes, incoming vs outgoing full-band level in overlap bars
-  1-4; more than 10 dB under = buried.
+  1-4; more than 8 dB under = buried (0.3 at 8 dB -> 0.8 at 14 dB). Calibrated
+  on the DJ's set28c verdict "incoming song hard to hear" (``calibration.json``;
+  the seams he heard sit 8-13 dB under). Between 8 and 10 dB the seam loudness
+  must agree: if the overlap is >= 1.5 LU louder than the outgoing solo, the
+  incoming audibly adds to the mix and is not reported.
 * **Joins inside a song** (DJ-edit blocks): 3 s before vs after; > 3 LU drop.
 * **Per-song loudness vs the set**: integrated loudness of each song's solo
   part of the finished mix vs the median; > 1.5 LU.
@@ -42,6 +46,7 @@ GR_FRACTION = 0.25
 DEAD_DBFS = -55.0
 QUIET_LUFS = -16.0
 ENERGY_DROP = 0.15
+BURIED_DB = 8.0
 
 
 def _median_in(t, v, a, b):
@@ -106,9 +111,11 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
             if ma.sum() > 5 and mb.sum() > 5:
                 diff = float(db(np.mean(10 ** (eb[1][mb] / 10))) - db(np.mean(10 ** (ea[1][ma] / 10))))
                 s["measures"]["incoming_vs_outgoing_bars1_4_db"] = round(diff, 2)
-                if diff < -10.0:
+                adds = (o - a) if (o is not None and a is not None) else None
+                s["measures"]["overlap_minus_outgoing_lu"] = round(adds, 2) if adds is not None else None
+                if diff < -BURIED_DB and not (diff > -10.0 and adds is not None and adds >= 1.5):
                     out.append(Finding(
-                        "levels", "incoming_buried", t0, ramp(-diff, 10.0, 20.0, 0.3, 0.8),
+                        "levels", "incoming_buried", t0, ramp(-diff, BURIED_DB, 14.0, 0.3, 0.8),
                         f"Incoming intro buried in {name}",
                         f"In overlap bars 1-4 the incoming intro is {-diff:.0f} dB under the outgoing "
                         "song: the crowd doesn't hear the next song arrive. Ride its fader up.",

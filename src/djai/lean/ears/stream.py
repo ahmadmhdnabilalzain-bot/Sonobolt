@@ -29,6 +29,7 @@ Memory: chunks of ~24 s plus the per-ms envelopes (3 x 8 bytes x 1000 /s:
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -224,9 +225,10 @@ class NpyRows:
             else:
                 shape, fortran, dtype = np.lib.format.read_array_header_2_0(f)
             self.offset = f.tell()
-        if fortran or dtype.hasobject or len(shape) != 2:
-            raise ValueError(f"{path}: not a 2-D C-order numeric array")
-        self.shape, self.dtype, self.ndim = tuple(shape), dtype, 2
+        if fortran or dtype.hasobject or len(shape) not in (1, 2):
+            raise ValueError(f"{path}: not a 1-/2-D C-order numeric array")
+        shape = tuple(shape) if len(shape) == 2 else (1, int(shape[0]))      # 1-D: one row
+        self.shape, self.dtype, self.ndim = shape, dtype, 2
 
     def __len__(self) -> int:
         return self.shape[0]
@@ -249,6 +251,58 @@ class NpyRows:
         return x[::step] if step != 1 else x
 
 
+class SpanRows:
+    """(n_decks x frames) view of the renderer's per-deck span files (``deck_spans.json``:
+    each deck's mono signal from ``offset_frames``, zero elsewhere), read like ``NpyRows``."""
+
+    def __init__(self, index: Path, kind: str):
+        spec = json.loads(Path(index).read_text())
+        root = Path(index).parent
+        self.spans = []
+        for d in spec["decks"]:
+            p = root / d[kind]
+            if not p.exists():
+                raise FileNotFoundError(p)
+            self.spans.append((int(d["offset_frames"]), NpyRows(p)))
+        self.dtype = np.dtype(spec.get("dtype", "float32"))
+        self.shape, self.ndim = (len(self.spans), int(spec["frames"])), 2
+
+    def __len__(self) -> int:
+        return self.shape[0]
+
+    def row(self, k: int, a: int, b: int) -> np.ndarray:
+        n = self.shape[1]
+        a, b = max(0, min(n, int(a))), max(0, min(n, int(b)))
+        out = np.zeros(max(0, b - a), self.dtype)
+        off, r = self.spans[int(k)]
+        lo, hi = max(a, off), min(b, off + r.shape[1])
+        if hi > lo:
+            out[lo - a:hi - a] = r.row(0, lo - off, hi - off)
+        return out
+
+    def __getitem__(self, key):
+        k, sl = key
+        a, b, step = sl.indices(self.shape[1])
+        x = self.row(k, a, max(a, b))
+        return x[::step] if step != 1 else x
+
+
+def open_deck_signals(out_dir: Path, full_name: str, kind: str):
+    """The full-length matrix (``vocal_tracks.npy`` / ``deck_tracks.npy``, short mixes)
+    if present, else the per-deck span files of ``deck_spans.json`` (``kind`` "vocal" /
+    "track"), else None."""
+    m = open_npy(out_dir / full_name)
+    if m is not None:
+        return m
+    idx = out_dir / "deck_spans.json"
+    if idx.exists():
+        try:
+            return SpanRows(idx, kind)
+        except (OSError, ValueError, KeyError):
+            return None
+    return None
+
+
 def open_npy(path: Path):
     """``NpyRows`` for the deck arrays; falls back to a memory map, None if unreadable."""
     if not path.exists():
@@ -264,7 +318,7 @@ def open_npy(path: Path):
 
 
 def rows(arr, k: int, a: int, b: int) -> np.ndarray:
-    return arr.row(k, a, b) if isinstance(arr, NpyRows) else np.asarray(arr[k, a:max(a, b)])
+    return arr.row(k, a, b) if isinstance(arr, (NpyRows, SpanRows)) else np.asarray(arr[k, a:max(a, b)])
 
 
 # --------------------------------------------------------------------------- streaming sums

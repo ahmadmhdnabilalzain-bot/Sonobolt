@@ -38,8 +38,9 @@ ENV_RATE = 1000            # attack-envelope rate (1 ms resolution)
 # measurement itself reports its quality). Basis: exact quantities from the render
 # (plan, report, per-deck envelopes, true peak) 1.0; separated-stem / per-deck
 # signals 0.8 (stem bleed); loudness from the finished mix 0.9 (window placement);
-# ASR word timing 0.6 (+-50 ms, label errors); mix-only estimates that subtract or
-# fold the music (fill SNR, low-mid band power, onset phase) 0.6; the kick-band
+# ASR word timing 0.6 (+-50 ms, label errors); fill SNR by subtracting repeating bars
+# 0.8 (0.6 when the bars disagree; calibrated on set28c); mix-only estimates that
+# fold the music (low-mid band power, onset phase) 0.6; the kick-band
 # accent pattern (4 bars, one band of the mix) 0.4; the donor-bar bleed *risk* (not
 # measured in the bed) 0.5; the learned model (not trained on DJ mixes) 0.3.
 CONFIDENCE: dict[str, float] = {
@@ -52,7 +53,7 @@ CONFIDENCE: dict[str, float] = {
     "join_energy_drop": 0.6, "song_loudness": 0.9, "true_peak_over": 1.0, "true_peak_over_mp3": 1.0,
     "limiter_squash": 1.0, "mix_too_quiet": 1.0, "low_plr": 1.0, "dead_air": 1.0, "level_hole": 0.7,
     "energy_drop": 0.8,
-    "fx_inaudible": 0.6, "fx_barely_audible": 0.6, "fx_dominant": 0.6, "fx_tail_spill": 0.6,
+    "fx_inaudible": 0.8, "fx_barely_audible": 0.8, "fx_dominant": 0.8, "fx_tail_spill": 0.8,
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
     "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,
     # phrase_start: lyric alignment (set per finding from the line's match source)
@@ -559,8 +560,8 @@ class MixContext:
         if ep.exists():
             z = np.load(ep)
             self.env = {k: z[k] for k in z.files}
-        self.vocals = stream.open_npy(self.out_dir / "vocal_tracks.npy")
-        self.deck_tracks = stream.open_npy(self.out_dir / "deck_tracks.npy")
+        self.vocals = stream.open_deck_signals(self.out_dir, "vocal_tracks.npy", "vocal")
+        self.deck_tracks = stream.open_deck_signals(self.out_dir, "deck_tracks.npy", "track")
         self.work_dirs = [Path(p) for p in (work_dirs or [])]
         self.notes: list[str] = []      # what could not be measured, and why
         self._measures = None

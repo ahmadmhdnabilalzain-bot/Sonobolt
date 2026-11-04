@@ -28,8 +28,9 @@ the fill) and full-band fill-vs-music, both direct and through
 
 Locations: ``echo_out_and_riser`` events (riser over the outgoing last bar),
 DJ-edit join fills (``djedit.joins[].fill``), and the outro sweep.
-Limits: the reference assumes the previous bars are musically similar; when
-the two references disagree by > 4 dB in the fill region, severity is halved.
+Limits: the reference assumes the previous bars are musically similar.
+Confidence 0.8 when the two references agree, 0.6 when they disagree by > 4 dB
+in the fill region.
 """
 from __future__ import annotations
 
@@ -153,9 +154,10 @@ def critique(ctx) -> list[Finding]:
         if est is None:
             continue
         snr = min(est["region_snr_db"], est["phone_region_snr_db"])
-        # the fill is estimated by subtracting the bars before (CONFIDENCE 0.6); halved when
-        # the two reference bars disagree (the music is not repeating)
-        conf = 0.6 * (0.5 if est.get("ref_disagreement_db", 0) > 4.0 else 1.0)
+        # the fill is estimated by subtracting the bars before: 0.8 when both reference bars
+        # agree (the music repeats, the subtraction holds), 0.6 when they disagree by > 4 dB.
+        # Calibrated on set28c ("fills inaudible", calibration.json).
+        conf = 0.6 if est.get("ref_disagreement_db", 0) > 4.0 else 0.8
         where = {"deck": loc["deck"], "fx": loc["kind"]}
         fix = {"param": loc["fix_param"], "deck": loc["deck"], "end_s": end}
         m = {"kind": loc["kind"], "end_s": round(end, 3), **est}
