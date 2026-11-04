@@ -39,6 +39,7 @@ RUN pip install \
 
 WORKDIR /app
 COPY src /app/src
+COPY docs/legal /app/docs/legal
 
 RUN useradd --create-home --uid 1000 djai \
  && mkdir -p /data && chown -R djai:djai /data

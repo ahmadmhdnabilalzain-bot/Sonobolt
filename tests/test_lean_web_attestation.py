@@ -17,7 +17,7 @@ from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
 
 BASE = {"preset": "dj", "hours": "1", "name": "Ahmad Test", "email": "a@example.com"}
-TICKS = {"rights": "1", "age": "1"}
+TICKS = {"rights": "1", "age": "1", "terms": "1"}
 NOW = 1_800_000_000.0          # 2027-01-15T08:00:00Z
 
 
@@ -75,7 +75,8 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "customer": {"name": "Ahmad Test", "email": "a@example.com"},
             "ip_hash": retention.ip_hash("testclient", mgr.data),
             "terms_version": web_app.TERMS_VERSION,
-            "statements": {"rights": web_app.RIGHTS_STATEMENT, "age": web_app.AGE_STATEMENT},
+            "statements": {"rights": web_app.RIGHTS_STATEMENT, "age": web_app.AGE_STATEMENT,
+                           "terms": web_app.TERMS_STATEMENT},
             "files_sha256": [hashlib.sha256(d).hexdigest() for _, d in files],
         }
         assert rec["ip_hash"] not in client.get(f"/api/jobs/{jid}").text          # stored, never served
