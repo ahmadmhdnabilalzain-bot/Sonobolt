@@ -101,17 +101,14 @@ from .deck import (bar_beats, bar_bpm, bar_scale, cue_bar, CUT_INTRO_BARS, CUT_S
     first_section_bars, INTRO_BARS, vbar)
 from .buffer import (_last_sounding, open_wav_frames, release_pages, scale_wav, SIGNALS_F32_MAX_MIN,
     STREAM_CHUNK, stream_master_limit, _wav_header, WAV_KEEP_MAX_S, WavBuffer)
+from .tempo import (double_bars, entry_exit_bpm, join_relation, native_tempo, tempo_frames)
+from .align import (deck_grid_phase, _grid_beats, grid_phase_ms, MAX_NUDGE_MS, NUDGE_MIN_MS, _onset_env,
+    onset_lag_ms, PHASE_BARS, PHASE_NUDGE_MAX_MS, PHASE_PROM_MIN, PHASE_PROM_MIN_ALL)
 
 CROSSOVER_HZ = 150.0
 BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
-MAX_NUDGE_MS = 30.0       # cross-correlation fallback: incoming deck moved by at most this
-PHASE_NUDGE_MAX_MS = 100.0  # grid-phase alignment (primary): up to this
-PHASE_PROM_MIN = 2.5      # beat-folded onset peak / mean of a 4-bar window to trust its phase (ears.beats)
-PHASE_PROM_MIN_ALL = 1.6  # ... or of the whole window when no 4-bar window passes
-PHASE_BARS = 8            # solo bars each side measured for the grid phase
-NUDGE_MIN_MS = 2.0        # smaller lags are left alone
 FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
@@ -150,176 +147,6 @@ MEL_OUT_RANGE_DB = 30.0   # the outgoing song counts in a band within this of it
 MEL_DEADBAND_DB = 1.0     # smaller dips are left alone
 # key distance -> (dip per dB of collision, deepest dip): graded, heavy clash means more dip
 MEL_KEY_GRADE = ((0, 0.5, 4.0), (1, 0.5, 4.0), (2, 1.0, 8.0), (3, 1.25, 10.0), (5, 1.5, 12.0))
-
-
-def join_relation(a: float, b: float, max_gap: float = 10.0, slack: float = 0.05
-                  ) -> tuple[float, str]:
-    """Best tempo relation of a blend a -> b: (gap, mode). ``direct`` = |a - b|;
-    ``double`` = the outgoing a is the slow song, |2a - b| (a played in b's frame);
-    ``half`` = the incoming b is the slow song, |a - 2b|. Gaps are measured in the
-    fast frame (as ``setplan.bpm_gap``); a direct join within ``max_gap`` always wins."""
-    direct = abs(a - b)
-    if direct <= max_gap + slack:
-        return direct, "direct"
-    return min([(direct, "direct"), (abs(2 * a - b), "double"), (abs(a - 2 * b), "half")],
-               key=lambda o: (o[0], o[1] != "direct"))
-
-
-def double_bars(d: "Deck", intro_scale: int, body_scale: int) -> "Deck":
-    """Deck ``d`` with its intro (native bars < 8) and/or body (bars >= 8) split into
-    half bars, each played as one bar of the fast song (scale 2). The slow song's
-    downbeat therefore always starts an (odd-numbered, counted from 1) fast bar: its
-    4-bar phrase is the fast song's 8-bar phrase. Every bar splits at its midpoint
-    (beat 3 of a 4-beat bar), so each half holds as many fast beats as the native
-    bar has slow beats (``bar_beats``). Audio arrays and the ``info`` dict are shared
-    with ``d`` (render's info writes reach the caller)."""
-    from dataclasses import replace
-    bf = [int(b) for b in d.bar_frames]
-    frames, scale, bmap = [], [], []
-    for k in range(len(bf) - 1):
-        s = intro_scale if k < INTRO_BARS else body_scale
-        bmap.append(len(frames))
-        frames.append(bf[k])
-        if s == 2 and bf[k + 1] - bf[k] >= 2:
-            frames.append(bf[k] + (bf[k + 1] - bf[k] + 1) // 2)
-            scale += [2, 2]
-        else:
-            scale.append(1)
-    bmap.append(len(frames))
-    frames.append(bf[-1])
-    return replace(d, bar_frames=frames, bar_scale=scale, bar_map=bmap,
-                   exit_bar=None if d.exit_bar is None else bmap[min(d.exit_bar, len(bmap) - 1)])
-
-
-def tempo_frames(decks: list["Deck"], max_gap: float = 10.0,
-                 bpms: list[tuple[float, float]] | None = None,
-                 allow_cuts: bool = False, short_joins: dict[int, str] | None = None
-                 ) -> tuple[list["Deck"], list[dict]]:
-    """Decks re-barred for half/double-time joins, plus one record per join.
-
-    The slow side of a ``double``/``half`` join plays in the fast song's frame (its
-    beat grid doubled, as a DJ doubles a hip-hop track's grid to mix it with house).
-    Frames chain along the set: a slow song blended directly with another slow
-    song puts that one in the fast frame too, so the frame never switches inside a
-    song and ``tempo`` stays continuous (``whole_deck``). Only if that would need a
-    4x frame (a set drifting through two doublings) does each deck switch frame at
-    its cue instead (``regions``: a ``double`` join doubles the outgoing deck's body,
-    a ``half`` join the incoming deck's intro; tempo is continuous in real time but
-    reads as a 2x step in ``tempo``). Raises ValueError for a join > ``max_gap`` in
-    every relation. ``bpms``: per deck (entry, exit) native BPM; a join compares the
-    outgoing song's exit tempo with the incoming song's entry tempo (default: ``bpm``).
-
-    ``allow_cuts``: a join no relation can blend, across different meters (a 3-beat
-    bar cannot lie on a 4-beat bar without a third of stretch), or in ``short_joins``
-    (join index -> why: a deck too short to blend, see ``plan``) becomes a tempo cut
-    (``mode`` 'cut', see ``plan``) instead of a ValueError or a stretched blend; a cut
-    ends the frame chain (each side keeps its own frame)."""
-    bpms = bpms or [(d.bpm, d.bpm) for d in decks]
-    joins = []
-    for k, (a, b) in enumerate(zip(decks, decks[1:])):
-        ao, bi = bpms[k][1], bpms[k + 1][0]
-        gap, mode = join_relation(ao, bi, max_gap)
-        meter = a.beats_per_bar != b.beats_per_bar
-        short = (short_joins or {}).get(k)
-        if allow_cuts and (gap > max_gap + 0.05 or meter or short):
-            joins.append({"from": a.name, "to": b.name, "mode": "cut", "gap_bpm": round(abs(ao - bi), 2),
-                          "best_relation": mode, "best_relation_gap_bpm": round(gap, 2),
-                          "reason": short or (f"different meters ({a.beats_per_bar} vs {b.beats_per_bar} beats per bar)"
-                                              if meter and gap <= max_gap + 0.05 else
-                                              f"{abs(ao - bi):.1f} BPM apart (best relation {mode}: {gap:.1f})")})
-            continue
-        if gap > max_gap + 0.05:
-            raise ValueError(f"{a.name}→{b.name}: {abs(ao - bi):.1f} BPM apart (exit {ao:.1f} -> "
-                             f"entry {bi:.1f}; half/double: {min(abs(2 * ao - bi), abs(ao - 2 * bi)):.1f}); "
-                             f"blending allows at most {max_gap:g} BPM")
-        if mode != "direct" and meter:
-            # a 3/4 slow bar is 1.5 bars of a 4/4 fast song: no phrase-aligned mapping
-            raise ValueError(f"{a.name}→{b.name}: half/double-time blend needs the same meter "
-                             f"({a.beats_per_bar} vs {b.beats_per_bar} beats per bar)")
-        joins.append({"from": a.name, "to": b.name, "mode": mode, "gap_bpm": round(gap, 2)})
-    e = [0]
-    for j in joins:
-        e.append(e[-1] + (1 if j["mode"] == "half" else -1 if j["mode"] == "double" else 0))
-    # a tempo cut ends the frame chain: every blend-connected run is normalised on its own
-    seg0 = 0
-    for k in range(len(decks)):
-        if k == len(decks) - 1 or joins[k]["mode"] == "cut":
-            lo = min(e[seg0:k + 1])
-            e[seg0:k + 1] = [x - lo for x in e[seg0:k + 1]]
-            seg0 = k + 1
-    policy = "whole_deck" if max(e) <= 1 else "regions"
-    if policy == "whole_deck":
-        frames = [(2 ** x, 2 ** x) for x in e]
-    else:
-        frames = [(2 if i > 0 and joins[i - 1]["mode"] == "half" else 1,
-                   2 if i < len(decks) - 1 and joins[i]["mode"] == "double" else 1)
-                  for i in range(len(decks))]
-    out = []
-    for d, (si, sb) in zip(decks, frames):
-        d.info.pop("tempo_frame", None)          # stale from an earlier revise round
-        if si == sb == 1:
-            out.append(d)
-            continue
-        out.append(double_bars(d, si, sb))
-        d.info["tempo_frame"] = {"native_bpm": d.bpm, "policy": policy,
-                                 "intro_bars_per_native_bar": si, "body_bars_per_native_bar": sb,
-                                 "note": "2 = each native bar plays as 2 bars of the fast frame"}
-    for k, j in enumerate(joins):
-        fa, fb = frames[k][1], frames[k + 1][0]
-        ao, bi = bpms[k][1], bpms[k + 1][0]
-        if j["mode"] == "cut":
-            j.update({"policy": policy, "exit_entry_bpm": [round(ao, 2), round(bi, 2)],
-                      "frame_bpm": [round(ao * fa, 2), round(bi * fb, 2)], "meet_bpm": None,
-                      "slow_song": None})
-            continue
-        j.update({"policy": policy, "exit_entry_bpm": [round(ao, 2), round(bi, 2)],
-                  "frame_bpm": [round(ao * fa, 2), round(bi * fb, 2)],
-                  "meet_bpm": round((ao * fa + bi * fb) / 2, 3),
-                  "slow_song": decks[k].name if j["mode"] == "double" else
-                  decks[k + 1].name if j["mode"] == "half" else None})
-    return out, joins
-
-
-def native_tempo(d: "Deck", rate: int = SAMPLE_RATE) -> np.ndarray:
-    """Tempo of every bar of ``d`` as recorded (its own length), in that bar's frame
-    (x ``bar_scale``), counting a re-barred bar's beats against the deck's typical bar.
-    A bar within 2 frames of the length ``d.bpm`` implies reads exactly ``d.bpm`` (a
-    steady grid stays steady). If the bars do not fit ``rate`` at all (more than 25 %
-    off ``d.bpm``: synthetic decks at another rate), lengths are read relative to the
-    deck's median bar instead."""
-    bf = np.asarray(d.bar_frames, np.float64)
-    L = np.diff(bf)
-    if len(L) == 0 or d.bpm <= 0:
-        return np.full(len(L), float(d.bpm))
-    sc = np.array([bar_scale(d, k) for k in range(len(L))], np.float64)
-    nl = np.maximum(L * sc, 1.0)                     # native-bar-equivalent length
-    bpb = d.beats_per_bar
-    ref = rate * 60.0 * bpb / d.bpm                  # native bar length at d.bpm
-    typ = float(np.median(nl[:-1] if len(nl) > 2 else nl))
-    if not 0.75 < typ / ref < 1.25:
-        ref = typ
-    nb = np.clip(np.round(bpb * nl / ref), 1, 2 * bpb)
-    per_beat = nl / nb                                # native frames per beat
-    t = d.bpm * (ref / bpb) / per_beat
-    t[np.abs(per_beat * bpb - ref) <= 2.0] = d.bpm
-    return t * sc
-
-
-def entry_exit_bpm(d: "Deck", overlap: int = 8, rate: int = SAMPLE_RATE) -> tuple[float, float]:
-    """(entry, exit) native BPM of a prepared deck: median tempo of the 8 bars after
-    the intro (the song at the incoming cue) and of the last ``overlap`` bars before
-    its exit (the outgoing overlap of the mix window). ``d.bpm_in``/``bpm_out`` win
-    when set. A song that speeds up (Tití Me Preguntó: 103 -> 111 BPM) is joined at
-    the tempo actually played at each end."""
-    nat = native_tempo(d, rate) / np.array([bar_scale(d, k) for k in range(len(d.bar_frames) - 1)] or [1])
-    def med(a, b):
-        seg = nat[max(0, a):max(0, min(b, len(nat)))]
-        return float(np.median(seg)) if len(seg) else float(d.bpm)
-    c = cue_bar(d)
-    b_in = d.bpm_in if d.bpm_in is not None else med(c, vbar(d, INTRO_BARS + 8))
-    e = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
-    b_out = d.bpm_out if d.bpm_out is not None else med(e - overlap, e)
-    return b_in, b_out
 
 
 def _lufs(x: np.ndarray, rate: int) -> float | None:
@@ -539,90 +366,6 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     w = np.linspace(0, 1, int(CUT_SWEEP_XFADE_S * rate), endpoint=False, dtype=np.float32)[:, None]
     out[:len(w)] = (1 - w) * x[:len(w)] + w * out[:len(w)]     # linear: dry and wet are coherent here
     return out
-
-
-def _onset_env(x: np.ndarray, rate: int) -> np.ndarray:
-    """2-9 kHz attack envelope at 1 ms resolution (the ears' beat critic uses the same band)."""
-    from scipy.signal import resample_poly, sosfilt
-
-    x = np.asarray(x, np.float64)
-    x = x.mean(axis=1) if x.ndim == 2 else x
-    sr = 22050
-    y = resample_poly(x, 1, 2) if rate == 44100 else resample_poly(x, sr, rate)
-    y = sosfilt(butter(4, [2000.0, 9000.0], "bandpass", fs=sr, output="sos"), y)
-    hop = sr // 1000
-    n = len(y) // hop
-    p = np.mean((y[:n * hop] ** 2).reshape(n, hop), axis=1)
-    k = np.ones(3) / 3
-    e = np.log10(np.convolve(p, k, "same") + 1e-10)
-    return np.maximum(np.diff(e, prepend=e[:1]), 0.0)
-
-
-def onset_lag_ms(outgoing: np.ndarray, incoming: np.ndarray, rate: int,
-                 max_ms: float = MAX_NUDGE_MS) -> tuple[float, float]:
-    """(lag ms, + = incoming late; correlation gain over lag 0) of two
-    output-aligned signals of the same span, by cross-correlating their 2-9 kHz
-    onset envelopes within +-``max_ms``."""
-    a, b = _onset_env(outgoing, rate), _onset_env(incoming, rate)
-    n = min(len(a), len(b))
-    a, b = a[:n] - a[:n].mean(), b[:n] - b[:n].mean()
-    m = int(max_ms)
-    if n <= 2 * m + 10:
-        return 0.0, 0.0
-    cs = np.array([float(np.dot(a[m:n - m], b[m + k:n - m + k])) for k in range(-m, m + 1)])
-    k = int(np.argmax(cs))
-    den = float(np.sqrt(np.dot(a, a) * np.dot(b, b))) + 1e-12
-    return float(k - m), float((cs[k] - cs[m]) / den)
-
-
-def grid_phase_ms(x: np.ndarray, beats: np.ndarray, rate: int, half_ms: int = 80
-                  ) -> tuple[float | None, float]:
-    """(phase ms, prominence) of signal ``x``'s 2-9 kHz hits against the beat grid
-    ``beats`` (frames into ``x``): the onset envelope is folded over every beat
-    (+-``half_ms``), its peak offset is the phase (+ = hits after the grid). The
-    critic (``ears.beats``) measures a flam as the difference of two songs' phases,
-    so lining the phases up is what makes their hits land together (a 43 ms flam on
-    40 -> 37 had a 0.02 overlap cross-correlation: too weak to trust, phase is not)."""
-    e = _onset_env(x, rate)
-    step_ms = (22050 // 1000) * 1000.0 / 22050      # _onset_env hop: 22 samples at 22.05 kHz
-    idx = np.round(np.asarray(beats, np.float64) * 1000.0 / rate / step_ms).astype(np.int64)
-    h = int(round(half_ms / step_ms))
-    idx = idx[(idx >= h) & (idx < len(e) - h - 1)]
-    if len(idx) < 8:
-        return None, 0.0
-    prof = np.sum([e[b - h:b + h + 1] for b in idx], axis=0)
-    prof = np.convolve(prof, np.ones(3) / 3, "same")
-    k = int(np.argmax(prof))
-    return float(round((k - h) * step_ms, 1)), float(prof[k] / (np.mean(prof) + 1e-12))
-
-
-def deck_grid_phase(x: np.ndarray, x0: int, bounds: np.ndarray, gbeats: np.ndarray, g0: int, g1: int,
-                    rate: int) -> tuple[float | None, float, int]:
-    """Grid phase of a deck signal ``x`` (output frame ``x0`` = its index 0) over
-    global bars [g0, g1): the median of the 4-bar windows whose fold is prominent
-    (as ``ears.beats.deck_phase`` measures), else the whole span's fold if it is
-    prominent enough. Returns (phase ms | None, prominence, windows used)."""
-    e_ph = []
-    for g in range(g0, g1 - 3, 4):
-        b = _grid_beats(bounds, gbeats, g, g + 4) - x0
-        ph, pr = grid_phase_ms(x, b[(b >= 0) & (b < len(x))], rate)
-        if ph is not None and pr >= PHASE_PROM_MIN:
-            e_ph.append(ph)
-    b = _grid_beats(bounds, gbeats, g0, g1) - x0
-    ph, pr = grid_phase_ms(x, b[(b >= 0) & (b < len(x))], rate)
-    if e_ph:
-        return float(np.median(e_ph)), pr, len(e_ph)
-    return (ph if ph is not None and pr >= PHASE_PROM_MIN_ALL else None), pr, 0
-
-
-def _grid_beats(bounds: np.ndarray, gbeats: np.ndarray, g0: int, g1: int) -> np.ndarray:
-    """Output frames of every beat of global bars [g0, g1) (plan grid)."""
-    out = []
-    for g in range(max(0, g0), min(g1, len(bounds) - 1)):
-        nb = max(1, int(gbeats[g]) if g < len(gbeats) and gbeats[g] else 4)
-        a, b = float(bounds[g]), float(bounds[g + 1])
-        out += [a + k * (b - a) / nb for k in range(nb)]
-    return np.asarray(out)
 
 
 def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
