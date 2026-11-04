@@ -188,6 +188,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-102 | (4 Nov 2026) **Company**: the user already has a UAE trade licence for another app and can add this as an activity. | To confirm with the licence provider and Stripe that the added activity is enough. |
 | DJAI-103 | (4 Nov 2026) **Local stems at MVSEP quality**: asked why we cannot do what MVSEP does locally, and what computing power is the weakness. | Agent testing open BS-RoFormer weights: licence, quality against MVSEP stems, speed. |
 | DJAI-104 | (4 Nov 2026) **Retention**: asked why MVSEP copies cannot simply be deleted at 48 hours, and for the exact time frame that means no one can sue. Told: no legal time frame gives immunity; 48 hours is a business rule; a copy can infringe when made. Recommended deleting songs and stems as soon as the mix is rendered, keeping only the mix for the download window. | Waiting for the user's decision. Supersedes nothing yet (DJAI-064 stays). |
+| DJAI-105 | (4 Nov 2026) **No lawyer will be hired**: Claude does the research and verification and drafts the terms and conditions and the privacy policy. Supersedes the "lawyer" recommendations in DJAI-096/101 and `docs/legal/LEGAL-BRIEF.md`. | In progress. The user was told Claude is not a lawyer and that residual legal risk stays with him. |
 
 ## Required update workflow
 
