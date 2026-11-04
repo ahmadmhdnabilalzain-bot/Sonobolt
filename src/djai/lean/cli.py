@@ -5,6 +5,7 @@ chorus and renders WAV + MP3 with a JSON report.
 """
 from __future__ import annotations
 
+import gc
 import argparse
 import json
 from pathlib import Path
@@ -616,6 +617,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
         for attr, arr in (("mix", m2), ("vocals", v2)):
             f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
+            setattr(d, attr, None)           # Windows cannot delete a file that is still memory-mapped
+            gc.collect()
             f.unlink(missing_ok=True)        # may be a link into the revise cache: never write through it
             np.save(f, arr)
             setattr(d, attr, np.load(f, mmap_mode="r"))
