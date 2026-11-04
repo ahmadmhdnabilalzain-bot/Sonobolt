@@ -144,25 +144,52 @@ def test_peak_middle_puts_highest_inside():
     assert plan["order"].index("s2") not in (0, 6)
 
 
-def test_refuses_jumps_over_10_bpm_and_reports_unplaced(monkeypatch):
+def test_every_song_plays_with_the_fewest_tempo_cuts(monkeypatch):
+    """DJAI-064: a client's songs all play. Songs no blend can reach are joined by a
+    tempo cut, as few as the songs allow, each reported with a client note."""
     import djai.lean.setplan as sp
     monkeypatch.setattr(sp, "ALLOW_HALF_DOUBLE", True)
     songs = [P("a", 100, 0.2), P("b", 104, 0.4), P("c", 109, 0.6), P("d", 140, 0.9),
              P("e", 70, 0.1)]                       # 70 = half of 140 -> compatible with d only
     plan = plan_order(songs, energy_shape="build")
-    assert plan["order"] == ["a", "b", "c"]
-    assert all(t["feasible"] and t["bpm_gap"] <= 10 for t in plan["transitions"])
-    reasons = {u["id"]: u["reason"] for u in plan["unplaced"]}
-    assert set(reasons) == {"d", "e"} and "outside the chosen chain" in reasons["d"]
+    assert sorted(plan["order"]) == ["a", "b", "c", "d", "e"] and plan["unplaced"] == []
+    assert plan["breaks"] == 1 and plan["transition_types"] == {"blend": 3, "tempo_cut": 1}
+    (cut,) = plan["tempo_cuts"]
+    assert cut["transition"] == "tempo_cut" and cut["bpm_gap"] > 10
+    # d and e stay together (their half/double blend), the cut joins the two chains
+    o = plan["order"]
+    assert abs(o.index("d") - o.index("e")) == 1
+    kinds = [t["transition"] for t in plan["transitions"]]
+    assert kinds.count("tempo_cut") == 1
+    assert all(t["feasible"] == (t["transition"] == "blend") for t in plan["transitions"])
+    assert plan["client_notes"] and "too far apart in tempo" in plan["client_notes"][0]
     assert sorted(map(sorted, plan["segments"])) == [["a", "b", "c"], ["d", "e"]]
-    loose = plan_order(songs, energy_shape="build", require_feasible=False)
-    assert len(loose["order"]) == 5 and loose["breaks"] == 1
+    # legacy: only the longest blendable chain, the rest reported unplaced
+    legacy = plan_order(songs, energy_shape="build", require_feasible=True)
+    assert legacy["order"] == ["a", "b", "c"]
+    reasons = {u["id"]: u["reason"] for u in legacy["unplaced"]}
+    assert set(reasons) == {"d", "e"} and "outside the chosen chain" in reasons["d"]
+    assert any("not in the mix" in n for n in legacy["client_notes"])
+
+
+def test_tempo_cuts_are_minimised_not_spread():
+    # three tempo islands: 2 cuts are needed and never more, whatever the energy shape
+    songs = [P("a", 90, 0.2), P("b", 95, 0.5), P("c", 128, 0.6), P("d", 132, 0.7),
+             P("e", 155, 0.9), P("f", 150, 0.8)]
+    for shape in ("build", "descend", "peak_middle"):
+        plan = plan_order(songs, energy_shape=shape)
+        assert len(plan["order"]) == 6 and plan["breaks"] == 2, shape
+        assert len(plan["tempo_cuts"]) == 2
 
 
 def test_isolated_song_reason_and_as_given():
     songs = [P("a", 100, 0.2), P("b", 105, 0.4), P("z", 150, 0.9)]
     plan = plan_order(songs, energy_shape="build")
-    (u,) = plan["unplaced"]
+    assert plan["order"][-1] == "z" and plan["unplaced"] == []      # the peak closes, after a cut
+    (c,) = plan["tempo_cuts"]
+    assert c["to"] == "z" and "no blend within 10 BPM" in c["reason"]
+    legacy = plan_order(songs, energy_shape="build", require_feasible=True)
+    (u,) = legacy["unplaced"]
     assert u["id"] == "z" and u["reason"].startswith("no song within 10 BPM")
     given = plan_order([songs[1], songs[0]], energy_shape="as_given")
     assert given["order"] == ["b", "a"]

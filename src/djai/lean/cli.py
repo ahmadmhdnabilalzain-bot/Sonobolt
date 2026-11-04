@@ -115,6 +115,50 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
             "clash_other_db", "clash_mid_db")
 
 
+STEM_ALIGN_MAX_MS = 100.0    # stems vs mix lag searched within +-this
+STEM_ALIGN_MIN_CORR = 0.5    # sum-of-stems vs mix correlation needed to trust the lag
+
+
+def align_stems(mix: np.ndarray, stems: dict, rate: int = SAMPLE_RATE, *,
+                max_ms: float = STEM_ALIGN_MAX_MS) -> tuple[dict, dict]:
+    """Stems lined up sample-exactly with the mix they were separated from.
+
+    The stems sum back to the mix, so the waveform cross-correlation of the two
+    (30 s from a third of the way in, +-``max_ms``) gives their offset. Local
+    HTDemucs stems of the 31-40 MP3s were 25 ms (1105 samples, the MP3 encoder
+    delay) late against the decoded mix: every intro bed (made from stems) then sat
+    25 ms behind its own body and the outgoing song (the 25-30 ms flams), and the
+    vocal stem subtracted from the mix (``mix._deck_mix``) missed the vocal. Shifted
+    (zero-padded) when the lag is >= 1 ms and the correlation trustworthy.
+    Returns (stems, record)."""
+    from scipy.signal import correlate
+    n = len(mix)
+    w = min(n, 30 * rate)
+    a0 = max(0, min(n - w, n // 3))
+    x = np.asarray(mix[a0:a0 + w], np.float64).mean(axis=1)
+    y = sum(np.asarray(v[a0:a0 + w], np.float64) for v in stems.values()).mean(axis=1)
+    m = int(max_ms * rate / 1000)
+    rec = {"lag_frames": 0, "lag_ms": 0.0, "corr": None, "applied": False}
+    if w <= 4 * m or not np.any(y):
+        return stems, rec
+    c = correlate(y, x, mode="full", method="fft")          # index n-1 = zero lag; + = stems late
+    mid = len(x) - 1
+    seg = c[mid - m:mid + m + 1]
+    lag = int(np.argmax(seg)) - m
+    den = float(np.sqrt(np.dot(x, x) * np.dot(y, y))) + 1e-12
+    corr = float(seg[lag + m] / den)
+    rec.update(lag_frames=lag, lag_ms=round(1000.0 * lag / rate, 2), corr=round(corr, 3))
+    if abs(lag) < rate // 1000 or corr < STEM_ALIGN_MIN_CORR:
+        return stems, rec
+    out = {}
+    for k, v in stems.items():
+        v = np.asarray(v)
+        z = np.zeros((abs(lag),) + v.shape[1:], v.dtype)
+        out[k] = np.concatenate((v[lag:], z)) if lag > 0 else np.concatenate((z, v[:lag]))
+    rec["applied"] = True
+    return out, rec
+
+
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
                style: str = "chorus", overrides: dict | None = None) -> tuple[Deck, dict]:
@@ -128,6 +172,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
+    stems, stem_align = align_stems(mix, stems, rate)
     if style == "djedit":
         # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
         from .djedit import build_edit_deck
@@ -136,6 +181,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                                    overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
         deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
         deck.info["overrides"] = ov
+        deck.info["stem_align"] = stem_align
         if save_prepared is not None:
             save_wav(save_prepared, deck.mix, rate)
         return deck, rec
@@ -195,6 +241,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
             break
     deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
     deck.info["overrides"] = ov
+    deck.info["stem_align"] = stem_align
     if save_prepared is not None:
         save_wav(save_prepared, deck.mix, rate)
     return deck, rec
@@ -388,6 +435,8 @@ def run_set(args) -> dict:
                                                           "end": args.end, "minutes": args.minutes,
                                                           **{k: v for k, v in kw.items()}}})
     print("order:", " -> ".join(order), flush=True)
+    for note in plan_res.get("client_notes") or []:
+        print("note:", note, flush=True)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
                                ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
@@ -619,7 +668,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
     print("peak trims: " + ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows), flush=True)
     mixov = overrides.get("_mix") or {}
-    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)))
+    # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     write_json(args.out / "mix_report.json", rep)

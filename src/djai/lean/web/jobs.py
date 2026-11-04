@@ -352,6 +352,22 @@ def plan_shape(profiles: list[dict], *, shape: str, start: str | None, end: str 
     return out
 
 
+def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
+    """Plain-language client notes for the render's tempo cuts (``mix_report.tempo_cuts``):
+    songs too far apart in tempo to blend, joined by an echo-out and a clean drop."""
+    out = []
+    for c in report.get("tempo_cuts") or []:
+        a = (by_id.get(c["from"]) or {}).get("title", c["from"])
+        b = (by_id.get(c["to"]) or {}).get("title", c["to"])
+        when = f" at {fmt_time(float(c['cut_s']))}" if c.get("cut_s") is not None else ""
+        bpm = (f" ({c['exit_bpm']:.0f} -> {c['entry_bpm']:.0f} BPM)"
+               if c.get("exit_bpm") and c.get("entry_bpm") else "")
+        out.append(f"\"{a}\" and \"{b}\" are too far apart in tempo to blend{bpm}, so{when} the first "
+                   "song echoes out and the next one drops in cleanly on the beat: a tempo change, "
+                   "the way DJs switch tempo.")
+    return out
+
+
 def _even_pick(order: list[str], played: dict[str, float], minutes: float) -> list[str]:
     """Fewest songs, spread evenly over the planned order (first and last kept),
     whose played minutes reach ``minutes``: a shortened set keeps the whole energy
@@ -1136,12 +1152,22 @@ class JobManager:
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in songs if s["status"] in ("refused", "unplaced", "not_used")],
                       master=report.get("master"))
+        # DJAI-064: tell the client about every tempo cut (and any song left out), in words
+        result["transitions_summary"] = [
+            {"from": t["from"], "to": t["to"], "type": t.get("transition", "blend")}
+            for t in report.get("transitions") or []]
+        notes = tempo_cut_notes(report, by_id)
+        notes += [f"\"{s['title']}\" is not in the mix: {s.get('error') or 'it could not be used'}."
+                  for s in songs if s["status"] in ("refused", "unplaced")]
+        result["transition_notes"] = notes
         if minutes and result["duration_s"] < minutes * 60 * 0.85:
             per = (sum(played[s] for s in order) / len(order)) if order else None
             more = math.ceil((minutes - result["duration_s"] / 60) / per) if per else None
             result["note"] = (f"The mix is {result['duration']} long, shorter than the requested "
                               f"{minutes:g} minutes: every usable song is in it. Upload "
                               + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
+        if result.get("transition_notes"):
+            result["note"] = " ".join(x for x in [result.get("note")] + result["transition_notes"] if x)
         # ---- quality check (the engine's ears) before the intermediates go
         self._stage(job, "rendering", progress=0.92, detail="checking the mix")
         review = self._check_quality(job, out, tracks)
