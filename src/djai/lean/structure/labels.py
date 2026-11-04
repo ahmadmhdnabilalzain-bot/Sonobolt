@@ -62,11 +62,9 @@ def _blocks(lines: list[dict], is_chorus: list[bool], cls: list[int], bars: np.n
     return blocks
 
 
-def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: list[bool], bars: np.ndarray,
-                  nb: int, bar_period: float) -> list[dict]:
-    """Heuristic block labels from repetition (no labelled reference): hook mentions,
-    pre-/post-chorus splits, verse / pre-chorus / bridge / intro by position."""
-    blocks = _join_chorus_fragments(blocks, lines, cls, is_ch, bar_period)
+def _demote_hook_blocks(blocks: list[dict], cls: list[int], is_ch: list[bool]) -> list[dict]:
+    """Hook mentions are no choruses: single-line "chorus" blocks, and blocks singing under half of a
+    >= 4-class chorus outside the full choruses. Plain blocks split only by a demoted line re-join."""
     # single-line "chorus" blocks are hook mentions, not choruses
     single = []
     for k, b in enumerate(blocks):
@@ -96,11 +94,11 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
             merged[-1]["last"] = b["last"]
         else:
             merged.append(dict(b))
-    blocks = merged
-    count = Counter(cls)
-    rep = [count[c] >= 2 for c in cls]
+    return merged
 
-    # split repeated heads (post-chorus) / tails (pre-chorus) off mostly-unique plain blocks
+
+def _split_repeated_ends(blocks: list[dict], cls: list[int], count: Counter) -> list[dict]:
+    """Split repeated heads (post-chorus) / tails (pre-chorus) off mostly-unique plain blocks."""
     split = []
     for bi, b in enumerate(blocks):
         prev_ch = bi > 0 and blocks[bi - 1]["chorus"] and not b["gap_before"]
@@ -128,14 +126,18 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
         else:
             parts.append({**b, "first": h, "last": l, "gap_before": b["gap_before"] if h == f else False})
         split += [p for p in parts if p["first"] <= p["last"]]
-    blocks = split
+    return split
 
+
+def _assign_labels(blocks: list[dict], lines: list[dict], cls: list[int], count: Counter, bars: np.ndarray,
+                   nb: int, bar_period: float) -> None:
+    """Label every block in place: chorus, hook intro / outro, then plain blocks by position and repetition."""
+    rep = [count[c] >= 2 for c in cls]
     # classes sung right before a chorus somewhere: such material is pre-chorus, not post-chorus
     pre_cls = set()
     for bi, b in enumerate(blocks[:-1]):
         if not b["chorus"] and blocks[bi + 1]["chorus"] and not blocks[bi + 1]["gap_before"]:
             pre_cls |= {cls[i] for i in range(b["first"], b["last"] + 1)}
-    # labels
     n_ch_seen = 0
     verse_lines = None
     first_ch = next((i for i, b in enumerate(blocks) if b["chorus"]), None)
@@ -187,6 +189,16 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
             b["label"] = "verse"
             verse_lines = verse_lines or nl
 
+
+def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: list[bool], bars: np.ndarray,
+                  nb: int, bar_period: float) -> list[dict]:
+    """Heuristic block labels from repetition (no labelled reference): hook mentions,
+    pre-/post-chorus splits, verse / pre-chorus / bridge / intro by position."""
+    blocks = _join_chorus_fragments(blocks, lines, cls, is_ch, bar_period)
+    blocks = _demote_hook_blocks(blocks, cls, is_ch)
+    count = Counter(cls)
+    blocks = _split_repeated_ends(blocks, cls, count)
+    _assign_labels(blocks, lines, cls, count, bars, nb, bar_period)
     hook_in = [bi for bi, b in enumerate(blocks) if b.get("hook") and b["label"] == "intro"]
     if hook_in and sum(b["last"] - b["first"] + 1 for b in blocks[:hook_in[-1]]) <= 4:
         for b in blocks[:hook_in[-1]]:           # ad-libs before an intro hook are intro too
