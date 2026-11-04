@@ -49,6 +49,6 @@ target-version = "py311"
 select = ["E9", "F", "B006", "B012", "B017", "PLE", "LOG"]
 
 [tool.ruff.lint.per-file-ignores]
-# Being edited on the chorus-lift branch. Drop this and fix the 4 hits (2 are the known
-# prev_end false alarm, audit P9) once it merges.
+# Other branches keep editing this file. Drop this and fix its hits in their own small PR
+# (2 are the known prev_end false alarm, audit P9).
 "src/djai/lean/mix.py" = ["F401", "F821", "F841"]
