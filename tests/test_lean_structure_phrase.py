@@ -330,3 +330,19 @@ def test_near_silent_opening_is_intro_and_opening_prechorus_is_verse():
     db2 = [-25.0] * 40                                         # nothing quiet: unchanged
     out2, w2 = S.level_check_sections(secs, {"bars": {"mix_db": db2}, "grid": rec["grid"]})
     assert w2 == [] and [s["label"] for s in out2] == [s["label"] for s in secs]
+
+
+def test_chorus_opening_calls_and_single_quiet_first_line_stay_in_the_chorus():
+    """DJAI-066: 'Exit light / Enter night' (two <= 2-word calls) open the chorus even
+    when the last chorus repeats only 'Take my hand ...'; one quieter opening line
+    (sung before the drop) is not a pre-chorus."""
+    c = [0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 7, 4, 5]
+    ntok = [5, 5, 2, 2, 3, 6, 5, 2, 2, 3, 6, 5, 3, 6]
+    S1, _ = S.chorus_lines(c, None, ntok)
+    assert {2, 3, 4, 5} <= S1
+    S0, _ = S.chorus_lines(c, None)                            # without token counts: the old trim
+    assert 2 not in S0 and {4, 5} <= S0
+    c2 = [0, 1, 2, 3, 4, 5, 9, 2, 3, 4, 5, 8]
+    loud = [-20, -20, -19, -14, -14, -14, -20, -19, -14, -14, -14, -20]
+    S2, _ = S.chorus_lines(c2, loud)
+    assert 2 in S2                                            # 1 quieter line: still chorus
