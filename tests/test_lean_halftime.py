@@ -319,3 +319,95 @@ def test_seam_ride_lift_stays_under_the_peak_ceiling(tmp_path):
     bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
     h = p["starts"][1] + 8
     assert np.abs(tr[bb[h - 2]:bb[h + 8]]).max() <= 10 ** (-3.3 / 20) + 1e-4
+
+
+# ---------------------------------------------------------------- DJAI-076 handover on the chorus end
+
+def _chorus_deck(name, bpm, nbars, chorus=None, hi=0.3):
+    """Hats-only deck (no bass: the bass knob does not touch it); ``chorus`` = native
+    prepared bars (start, end) of the mix chorus, recorded as the DJ edit does."""
+    d = _tone_deck(name, bpm, nbars, hi=hi)
+    if chorus is not None:
+        d.exit_bar = chorus[1]
+        d.info["tempo_hold_bar"] = chorus[0]
+        d.info["exit"] = {"prepared_bar": chorus[1], "style": "djedit"}
+    return d
+
+
+def _check_handover(rep, tmp_path, p, out_native, in_native, chorus_bars):
+    h = rep["handovers"][0]
+    assert h["rule"] == "chorus_end" and h["ok"] and h["on_outgoing_bar_lines"]
+    assert abs(h["handover_minus_chorus_end_ms"]) <= 1.0
+    assert abs(h["body_start_minus_handover_ms"]) <= 1.0
+    assert -1.0 <= h["gone_minus_handover_ms"] <= 0.0          # nothing of it after the handover
+    assert (h["overlap_native_bars_out"], h["overlap_native_bars_in"]) == (out_native, in_native)
+    assert h["outgoing_chorus_native_bars"] == chorus_bars and h["overlap_is_outgoing_chorus_second_half"]
+    assert h["fx_out_native_bars"] == 1.0                        # fade/echo/riser: its last own bar
+    bb = np.array(rep["bar_bounds_s"])
+    g = p["starts"][1]
+    assert h["handover_s"] == pytest.approx(bb[g + 8], abs=1e-3)     # 8 fast bars after the intro starts
+    assert h["fade_echo_riser_s"][1] == pytest.approx(h["handover_s"], abs=1e-4)
+    tr = np.load(tmp_path / "deck_tracks.npy")
+    k = int(round(h["handover_s"] * RATE))
+    assert np.abs(tr[0, k:]).max() == 0.0                       # outgoing fully gone
+    return h, bb, g, tr
+
+
+def test_slow_to_fast_handover_on_the_slow_chorus_end(tmp_path):
+    # Kaza-like 72 BPM, 8-bar mix chorus (native 26..34) -> 140 BPM
+    a = _chorus_deck("slow", 72, 40, chorus=(26, 34))
+    b = _chorus_deck("fast", 140, 40)
+    p = plan([a, b], overlap=8, ramp=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    h, bb, g, tr = _check_handover(rep, tmp_path, p, out_native=4, in_native=8, chorus_bars=8)
+    # its last 4 native bars = 8 fast bars; bass knob on slow downbeats (native bars -2, -1)
+    va = p["decks"][0]
+    assert va.bar_frames[p["counts"][0] - 8] == a.bar_frames[30]
+    assert h["bass_swap_out_native_bars_before_end"] == [2.0, 1.0]
+    assert h["bass_swap_s"] == pytest.approx([bb[g + 4], bb[g + 6]], abs=1e-4)
+    # the fade/echo/riser span the slow song's whole last bar (2 fast bars)
+    assert h["fade_echo_riser_s"][0] == pytest.approx(bb[g + 6], abs=1e-4)
+    seg = lambda j0, j1: np.abs(tr[0, int(bb[j0] * RATE):int(bb[j1] * RATE)]).max()
+    # already half down on the slow beat 3 that opens the last fast bar (a 1-fast-bar
+    # fade would still be at full there)
+    assert seg(g + 7, g + 8) < 0.6 * seg(g + 4, g + 6)
+
+
+def test_fast_to_slow_handover_with_a_4_native_bar_slow_intro(tmp_path):
+    # Blah-Blah-Blah-like 140 BPM, 16-bar mix chorus (34..50) -> 72 BPM
+    a = _chorus_deck("fast", 140, 60, chorus=(34, 50))
+    b = _chorus_deck("slow", 72, 40)
+    p = plan([a, b], overlap=8, ramp=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    h, bb, g, tr = _check_handover(rep, tmp_path, p, out_native=8, in_native=4, chorus_bars=16)
+    assert h["incoming_intro_native_bars"] == 8 and h["incoming_intro_native_bars_played"] == 4
+    vb = p["decks"][1]
+    assert vb.bar_frames[p["spans"][1][0]] == b.bar_frames[4]     # intro's second half, on a slow downbeat
+    assert h["bass_swap_out_native_bars_before_end"] == [4.0, 2.0]
+    assert h["fade_echo_riser_s"][0] == pytest.approx(bb[g + 7], abs=1e-4)   # one fast bar
+    # the incoming body (native bar 8) starts exactly on the handover
+    assert h["incoming_body_start_s"] == pytest.approx(h["handover_s"], abs=1e-3)
+
+
+def test_direct_pair_handover_fields(tmp_path):
+    a = _chorus_deck("a", 124, 40, chorus=(16, 32))
+    b = _chorus_deck("b", 128, 30)
+    p = plan([a, b], overlap=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    h, bb, g, _ = _check_handover(rep, tmp_path, p, out_native=8, in_native=8, chorus_bars=16)
+    assert h["bass_swap_out_native_bars_before_end"] == [4.0, 2.0]
+    assert rep["tempo_frames"][0]["overlap_native_bars_out"] == 8
+
+
+def test_handover_off_the_chorus_end_is_refused(tmp_path):
+    a = _chorus_deck("slow", 72, 40, chorus=(26, 34))
+    a.info["exit"]["prepared_bar"] = 33          # exit bar disagrees with the chorus record
+    with pytest.raises(AssertionError, match="DJAI-076"):
+        render([a, _chorus_deck("fast", 140, 40)], plan([a, _chorus_deck("fast", 140, 40)], rate=RATE),
+               tmp_path, rate=RATE)
+
+
+def test_half_double_join_needs_an_even_overlap():
+    with pytest.raises(ValueError, match="even overlap"):
+        plan([_chorus_deck("fast", 140, 60, chorus=(34, 50)), _chorus_deck("slow", 72, 40)], overlap=7)
+    plan([_chorus_deck("a", 120, 60, chorus=(34, 50)), _chorus_deck("b", 124, 40)], overlap=7)

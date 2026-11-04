@@ -302,3 +302,142 @@ def test_early_asr_start_in_vocal_silence_is_not_a_cut_pickup():
     r = word_checks(ep, tl, words, g, RATE, vocals=stems["vocals"])[1]
     assert r["asr_start_early"] and r["offset_beats_asr"] == pytest.approx(-1.6, abs=0.01)
     assert r["offset_beats"] == pytest.approx(0.6, abs=0.06) and r["beat1"]
+
+
+# --------------------------------------------------------------------------- DJAI-075 duration budget
+
+def _zina(bpm=96.0, nb=70):
+    """Slow build-up like Zina (15): 28-bar verse 1, 8-bar instrumental lead-in, an 8-bar
+    mix chorus; full edit = 60 bars x 2.5 s = 150 s."""
+    g = _grid(nb=nb, bpm=bpm)
+    st = _structure(g, verse=(5, 33), choruses=((41, 49), (49, 57)))
+    st["sections"] = sorted(st["sections"] + [_sec("intro", 0, 0, 5, g), _sec("inst", 0, 33, 41, g)],
+                            key=lambda s: s["start_bar"])
+    return g, st
+
+
+def _blocks(ep):
+    return [(s.kind, s.src_start_bar, s.src_end_bar) for s in ep.segments[1:]]
+
+
+def test_full_plan_kept_when_it_fits_the_budget():
+    g = _grid()
+    ep = plan_edit(_structure(g), None, g)
+    assert ep.edit_variant == "full" and ep.budget_s == 120.0 and ep.skipped_bars == []
+    assert ep.played_s == pytest.approx(32 * 2.0) == ep.full_played_s
+
+
+def test_slow_build_up_trims_verse1_by_8_bar_blocks_into_its_lead_in():
+    g, st = _zina()
+    full = plan_edit(st, None, g, max_play_s=None)
+    assert full.edit_variant == "full" and full.played_s == pytest.approx(150.0)
+    ep = plan_edit(st, None, g)
+    # verse 1 from its first line for 16 bars, cut on the one to the instrumental lead-in
+    assert _blocks(ep) == [("chorus_copy", 41, 49), ("head", 5, 21), ("body", 33, 49)]
+    assert ep.edit_variant == "verse_trim" and ep.played_s == pytest.approx(120.0) and ep.played_s <= 120.0 + 0.25
+    assert ep.skipped_bars == list(range(21, 33))
+    assert ep.mix_chorus == {"start_bar": 41, "end_bar": 49, "index": 1}
+    assert ep.window_out_bars == (40, 48) and ep.exit_out_bar == 48
+    assert ep.tempo_hold_out_bar == 40
+    # entries: verse 1's first line and the instrumental's start (section starts)
+    starts = {s["start_bar"] for s in st["sections"]}
+    assert all(s.src_start_bar in starts for s in ep.segments[1:])
+    assert any("DJAI-075" in w for w in ep.warnings)
+    # a looser per-deck budget keeps more of the verse (8-bar phrases from its first line)
+    ep2 = plan_edit(st, None, g, max_play_s=140.0)
+    assert ep2.edit_variant == "verse_trim" and ep2.played_s <= 140.0
+    assert _blocks(ep2) == [("chorus_copy", 41, 49), ("head", 5, 29), ("body", 33, 49)]
+
+
+def test_skip_verse_puts_a_post_chorus_between_the_copy_and_the_mix_chorus():
+    g = _grid()
+    st = _structure(g, verse=(4, 20), choruses=((20, 28), (40, 48)))
+    st["sections"] = sorted(st["sections"] + [_sec("postchorus", 0, 28, 32, g), _sec("verse", 2, 32, 40, g)],
+                            key=lambda s: s["start_bar"])
+    # verse_trim needs 32 bars (64 s); copy + post-chorus + mix chorus is 28 bars
+    ep = plan_edit(st, None, g, max_play_s=56.0)
+    assert ep.edit_variant == "skip_verse"
+    assert _blocks(ep) == [("chorus_copy", 20, 28), ("block", 28, 32), ("body", 20, 28)]
+    assert ep.played_s == pytest.approx(56.0)
+    assert ep.window_out_bars == (20, 28)
+    # one step looser: verse 1's first 8 bars come back
+    ep = plan_edit(st, None, g, max_play_s=64.0)
+    assert ep.edit_variant == "verse_trim"
+    assert _blocks(ep) == [("chorus_copy", 20, 28), ("head", 4, 12), ("body", 20, 28)]
+
+
+def test_16_bar_mix_chorus_under_a_tight_budget_plays_intro_then_the_mix_chorus():
+    g = _grid(nb=70)
+    st = _structure(g, verse=(4, 20), choruses=((20, 36), (44, 60)))
+    # copy (16) + mix chorus (16) back to back would be 32 bars of one chorus: redundant
+    for budget in (60.0, 80.0):
+        ep = plan_edit(st, None, g, max_play_s=budget)
+        assert ep.edit_variant == "mix_chorus_only"
+        assert _blocks(ep) == [("body", 20, 36)]
+        assert not ep.paste and ep.copy_of is None and ep.cue_bar == 20
+        # the mix-out stays in the 16-bar chorus's last 8 bars
+        assert ep.window_out_bars == (16, 24) and ep.played_s == pytest.approx(48.0)
+
+
+def test_song_starting_with_its_chorus_trims_or_skips_the_verse_after_chorus_1():
+    g = _grid(nb=70)
+    st = _structure(g, verse=None, choruses=((4, 20), (40, 56)))
+    st["sections"] = sorted(st["sections"] + [_sec("inst", 0, 20, 24, g), _sec("verse", 0, 24, 40, g)],
+                            key=lambda s: s["start_bar"])
+    assert plan_edit(st, None, g).edit_variant == "full"          # 60 bars = 120 s
+    ep = plan_edit(st, None, g, max_play_s=105.0)
+    assert ep.edit_variant == "verse_trim"
+    assert _blocks(ep) == [("head", 4, 32), ("body", 40, 56)]     # verse's first 8 bars kept
+    ep = plan_edit(st, None, g, max_play_s=100.0)
+    assert ep.edit_variant == "skip_verse"
+    assert _blocks(ep) == [("head", 4, 24), ("body", 40, 56)]
+
+
+def test_energy_breaks_ties_between_equally_long_plans():
+    g, st = _zina()
+    # two 48-bar plans with a lead-in: verse 5-21 + inst 33-41, or verse 5-13 + a
+    # later verse section 25-41; loud bars 25-33 make the second one win
+    st["sections"] = sorted(st["sections"] + [_sec("verse", 1, 25, 33, g)], key=lambda s: s["start_bar"])
+    db = np.full(70, -20.0)
+    db[25:33] = -12.0
+    ep = plan_edit(st, {"bars": {"mix_db": list(db)}}, g)
+    assert ep.played_s == pytest.approx(120.0)
+    assert _blocks(ep) == [("chorus_copy", 41, 49), ("head", 5, 13), ("body", 25, 49)]
+
+
+def test_trimmed_edit_renders_sample_exact_joins_on_the_one():
+    g, st = _zina()
+    mix, stems = _audio(g)
+    ep = plan_edit(st, None, g)
+    pcm, tl = render_edit(mix, stems, g, ep, RATE, fills=False)
+    f = lambda k: int(round(g.bars[k] * RATE))
+    j1, j2, j3 = tl["segment_out_frames"]
+    assert j2 - j1 == f(49) - f(41) and j3 - j2 == f(21) - f(5)
+    bf = tl["bar_frames"]
+    assert bf[16] == j2 and bf[32] == j3
+    # after the 8 ms crossfade the body is the instrumental's downbeat, sample for sample
+    assert np.array_equal(pcm["mix"][j3:j3 + 40000], mix[f(33):f(33) + 40000])
+    n = int(0.008 * RATE)
+    assert np.array_equal(pcm["mix"][j3 - n - 2000:j3 - n], mix[f(21) - n - 2000:f(21) - n])
+    for j in range(32, 48):
+        assert bf[j] - j3 == f(33 + j - 32) - f(33)
+    assert len(pcm["mix"]) == tl["prefix_frames"] + (f(49) - f(41)) + (f(21) - f(5)) + (len(mix) - f(33))
+    assert tl["edit"]["edit_variant"] == "verse_trim" and tl["edit"]["played_s"] == pytest.approx(120.0)
+    assert bf[48] / RATE == pytest.approx(ep.played_s, abs=0.01)
+
+
+def test_build_edit_deck_records_variant_and_honours_a_per_deck_budget(tmp_path):
+    import json
+    from djai.lean.djedit import build_edit_deck
+    g, st = _zina()
+    (tmp_path / "structure.json").write_text(json.dumps(st))
+    mix, stems = _audio(g)
+    rec = {"grid": {"bars": [float(b) for b in g.bars]}}
+    deck, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE)
+    assert deck.info["edit_variant"] == "verse_trim" and deck.info["played_s"] == pytest.approx(120.0)
+    assert deck.info["djedit"]["edit_variant"] == "verse_trim" and deck.info["max_play_s"] == 120.0
+    assert deck.exit_bar == 48
+    deck, _ = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE,
+                              overrides={"max_play_s": None})
+    assert deck.info["edit_variant"] == "full" and deck.info["played_s"] == pytest.approx(150.0)
+    assert deck.exit_bar == 60
