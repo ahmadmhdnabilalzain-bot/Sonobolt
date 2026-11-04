@@ -38,9 +38,10 @@ REPORT_KEYS = ("duration_s", "transitions", "tempo_per_global_bar", "beats_per_g
 
 
 def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_bar=None, hold=None,
-          stem_intro=False) -> Deck:
+          stem_intro=False, level=1.0, camelot=None) -> Deck:
     """Kick, chord, hats and a sung line: every band, the vocal paths and the limiter.
-    ``stem_intro``: a harmonic intro stem, which lets a join into this song be a bridge."""
+    ``stem_intro``: a harmonic intro stem, which brings in melody taming on a blend and a
+    bridge on a tempo jump. ``level``: a quieter song makes the seam ride act at the handover."""
     rng = np.random.default_rng(seed)
     bar = int(round(RATE * 240 / bpm))
     beat = bar // 4
@@ -62,9 +63,9 @@ def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_
             vocals[a:z] = line[:, None]
     mix += vocals
     other = np.stack((chord, chord), axis=1)[:8 * bar].astype(np.float32) if stem_intro else None
-    d = Deck(name=name, mix=mix.astype(np.float32), vocals=vocals.astype(np.float32),
+    d = Deck(name=name, mix=(mix * level).astype(np.float32), vocals=(vocals * level).astype(np.float32),
              bar_frames=[k * bar for k in range(nbars + 1)], bpm=bpm, beats_per_bar=4, exit_bar=exit_bar,
-             intro_other=other, info={"choruses": []})
+             intro_other=other, info={"choruses": [], **({"camelot": camelot} if camelot else {})})
     if hold is not None:
         d.info["tempo_hold_bar"] = hold
     return d
@@ -143,8 +144,9 @@ def rendered(tmp_path_factory):
         mp.delenv("DJAI_SOUND_LIB", raising=False)     # synthesized kit: same result on CI
         mp.delenv("DJAI_MC_SHOUTS", raising=False)
         mp.setattr(stretch, "rubberband", no_rubberband)
-        decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12),         # blend
-                 _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12),        # tempo cut
+        decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12, camelot="8A"),     # blend
+                 _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # tempo cut
+                       stem_intro=True, level=0.7),
                  _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # bridge
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
         out = tmp_path_factory.mktemp("golden")

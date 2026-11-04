@@ -9,7 +9,7 @@ A check is done when it has a test and is calibrated on real mixes.
 ## Order of work
 
 ### 1. Reference comparison (first, because professionals calibrate this way)
-- [x] **have** Reference profiles stored as numbers only, never audio: tonal balance, loudness, dynamics, stereo, low end, per genre and tempo.
+- [x] **have** Reference profiles stored as numbers only, never audio: tonal balance, loudness, dynamics, stereo, low end. One playlist-wide profile: 40 songs do not allow a split per genre or tempo (`docs/PROGRESS.md`, 5 Nov 2026).
 - [x] **have** Compare each song section and each join against the profile; report distance per area.
 
 ### 2. Tone
@@ -53,7 +53,7 @@ A check is done when it has a test and is calibrated on real mixes.
 - [ ] **build** Effect and transition variety across the whole set (fills and joins counted today).
 
 ### 10. Feeling
-- [ ] **limit** Emotion, vibe, "does it give you something". Approximate with the optional Audiobox Aesthetics model (`ears/learned.py`, CC-BY-4.0, off by default) and the user's notes. Report honestly as an estimate.
+- [ ] **limit** Emotion, vibe, "does it give you something". The optional Audiobox Aesthetics model (`ears/learned.py`, CC-BY-4.0) was measured on real mixes: it catches gross damage but does not rank DJ transitions, so it stays off and advisory. That leaves the user's notes.
 - [ ] **build** Every listening note from the user becomes a calibration entry and, where needed, a new check.
 
 ### 11. Stems (DJAI-112, 114)
@@ -61,3 +61,6 @@ A check is done when it has a test and is calibrated on real mixes.
 
 ## Not engine checks
 Business knowledge (budgets, split sheets, sample clearance, credits, delivery specs) is out of scope for the critic.
+
+### 12. Genre (DJAI-083, 116)
+- [x] **partial** `genre.py` + `genre_rules.json`: genre family, rhythm pattern and a data table of DJ rules. 21 of 40 songs on the strict check, in sample. Advisory: nothing acts on it yet.

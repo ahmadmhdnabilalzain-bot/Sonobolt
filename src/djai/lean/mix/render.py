@@ -8,6 +8,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from .. import SAMPLE_RATE
 from ..audio_io import encode_mp3, true_peak_dbtp, write_json
+from ..manifest import run_manifest
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
 from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
@@ -104,6 +105,7 @@ def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
         # long sets deliver the MP3 only (a 4 h float WAV is 5 GB of disk)
         wav.unlink(missing_ok=True)
         report["master"]["wav_kept"] = False
+    report["manifest"] = run_manifest({"rate": rate, "ceiling_dbtp": st.ceiling_dbtp, "overlap": st.overlap})
     write_json(out_dir / "mix_report.json", report)
 
 
