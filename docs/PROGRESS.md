@@ -8953,3 +8953,152 @@ cue or timing. Both saved formats must independently pass both joins, source
 body/vocal-EOF/reference/one-master/peak/viewer/readback/cleanup gates. Fresh
 execution is required. Case14 remains refused and professional listening,
 full-playlist and after-third-chorus acceptance remain unproven.
+
+
+## Stem-quality judge: stemcheck and its ground-truth bench
+
+`python -m djai.lean.ears.stemcheck MIX DRUMS VOCALS MELODY... [--asr asr.json]`
+judges any drums, vocals and melody stems with no reference and no services:
+sum and time alignment, a coherent leak matrix read as a level, phase-free voice
+in drums checks, melody and drums cross-checks, vocal floor, chopped hits,
+pre-echo, gating and musical noise. `analyze` now stores a short verdict in
+`stems.check`; each analysed song gains roughly 10 to 40 s of CPU.
+
+Verified on `tools/qa/stembench` (4 synthetic 60 s mixes with true stems, CC0
+drums, formant-synth voice, reverb, limiter): truth passes 4/4 at 10.0; injected
+leaks read back near the injected level from -35 dB up; a vocal in the drums is
+a finding from -35 dB on 4/4 and blocks a pass at -25 dB on 4/4. On two CC songs
+their real vocal stem moved into the drums at -30 dB raised the read from -38.1
+to -28.7 and from -30.8 to -25.9.
+
+Limits: not validated by listening. It reads leakage and listed artefacts, not
+overall fidelity: HTDemucs (about 16 dB SDR) and BS-Roformer SW (20 to 23 dB)
+both pass the bench. The voice is synthetic because no CC0 singing recording was
+found. Pre-echo and musical noise are weak detectors. Scores on real songs:
+`tools/qa/stembench/README.md`.
+full-playlist and after-third-chorus acceptance remain unproven.
+
+## Producer checks, batch 1 (DJAI-116, 4 Nov 2026)
+
+`src/djai/lean/ears/reference.py` compares mix sections and seams with `reference_profile.json`, aggregate
+percentiles from inputs 01-30. That is one person's playlist, with no genre or tempo split; a finding means
+unusual for it, not wrong. Findings go to `advisory` in the critique and leave score and verdict alone: on
+new10_v2 the score stayed 9.4 with 17 advisory notes. Each reporting line is the lowest at which about 10 %
+of 40 mastered control songs are flagged (1-30 leave-one-out, 31-40 held out), so the lines were tuned on
+those songs. Result: 18 of 40 have no note and 29 of 40 have none at severity x confidence >= 0.2; the worst
+is 0.42. Injected defects on three real songs (+8 dB at 2-6 kHz, a 3.1 kHz tone, -14 dB and +9 dB under
+120 Hz, a flipped channel, flipped bass, 10 dB of clipping) were all reported. Nobody listened to these findings. Inspection of
+new10_v2 traced `no_chorus_lift` on songs 31 and 36 to the seam level match, which holds them 6.6 and 7.0 dB
+down over their first chorus. `tests/test_lean_ears.py::test_twenty_minute_mix_memory_bounded` cannot run on
+Windows (it imports `resource`); peak growth measured there with Windows counters was 217 MB against its
+350 MB limit, on a mix of low sample rate, so that test on CI is still the check.
+
+## Genre family, rhythm pattern and the learned ear (DJAI-083, 116, 127; 5 Nov 2026)
+
+### Genre: `src/djai/lean/genre.py`, `genre_rules.json`, `tests/test_lean_genre.py`
+
+Rhythm comes from drum-stem onsets folded on a 16-step bar and correlated with step templates (no
+model). Sung language comes from the Whisper result already in the analysis. Tags come from PANNs
+Cnn14 over six 10 s windows, and without torch the module still runs on rhythm, tempo and language.
+Cost per song on 4 shared threads: about 1 s for rhythm, 10 s with tags, plus about 8 s once for
+the model load.
+
+Licences, read at the source on 5 Nov 2026:
+
+- PANNs checkpoint, used: the Zenodo record 3987831 has licence field `cc-by-4.0` and access
+  `open`. Code: "The MIT License". Attribution added in `third_party/panns-cnn14/NOTICE.md`. The
+  record says nothing about rights in AudioSet's YouTube training audio.
+- CLAP (`laion/clap-htsat-unfused`), not used: the card says `license: apache-2.0`, but the upstream
+  repo says "Due to copyright reasons, we cannot release the dataset we train this model on", and it
+  warns "Please take your own risk when using this model" about its larger music and speech
+  checkpoints. That is unclear for weights trained on that data, it needs a new dependency
+  (`transformers`), and the first pass did not call for it.
+
+Accuracy on our 40 songs. "Strict" means the one family a song was given; "lenient" also accepts
+families a reasonable listener could use.
+
+| Version | Strict | Lenient |
+|---|---|---|
+| First pass, table written before seeing any output | 13/40 | 24/40 |
+| After three rounds of tuning (below), songs 1-30 | 18/30 | 26/30 |
+| After tuning, songs 31-40 | 3/10 | 6/10 |
+| After tuning, all 40 | 21/40 | 32/40 |
+| After tuning, without the tag model | 13/40 | 23/40 |
+
+Read these with care:
+
+- The tuned numbers are in-sample. The changes were: bars from the refined grid (raw downbeats gave
+  230 BPM on one song), relative tag scores, the language hint, and a per-band mean removal. I tuned
+  by reading misses on 1-30, but 31-40 were on the same screen, so they are not a clean hold-out.
+  Expect new songs nearer the first pass than 21/40 suggests.
+- The truth is weak. 1-30 is my own judgement from title and artist tags, not listening, and it is
+  kept outside Git (`work/out/gen_ear/truth.json`, private titles). One entry was settled from an
+  artist page, not the track. 31-40 is Jamendo's coarse tag, and song 37's "Reggae" has no family
+  here, so it is a strict miss by construction.
+- Strict by family, in sample: Arabic 6/8, R&B 3/3 and pop 6/12. All six Arabic hits are the songs
+  sung in Arabic, and the two Arabic songs sung in French and Spanish miss, so the language hint does
+  that work: Cnn14's "Middle Eastern music" peaks at 0.11 on those 8 songs. Its "Afrobeat" fires on
+  house and Latin percussion.
+- Weakest: reggaeton (both true songs read latin, a near-tie on one), EDM against techno.
+- Rhythm patterns check out only where the answer is known without listening: 04, 22, 30 read
+  four-on-the-floor, 29 reads dembow, 28 misses dembow. No Arabic song read as maqsoum (3 backbeat,
+  3 dembow, 1 tresillo, 1 unclear). Either they are not played that way or the template misses them,
+  and nobody listened, so **maqsoum is unproven on real music**.
+- Never exercised by a real song: techno, trap, amapiano (no such song in the set). Their templates
+  pass synthetic tests only.
+
+DJ rules: `genre_rules.json` holds phrase length, transition length, effects, bass handling, energy
+and tempo tolerance per family, with sources and a `judgement` list per family. Most values are
+judgement: guides agree on 8/16/32-bar phrases, long house and techno blends, hip-hop and R&B cuts,
+reducing incoming bass, and about 5 % tempo tolerance (not genre specific). I found no DJ source for
+afrobeats or Latin rules, and only low-authority ones for amapiano. Nothing is validated by ear and
+nothing reads the table yet.
+
+Per-genre `reference.py` profiles: not proposed. The largest family has 12 songs and most have 1 to
+5. A p5/p95 band needs at least 20 songs per family to have one value beyond each edge, so the
+sample does not allow it.
+
+### Learned ear: `src/djai/lean/ears/learned.py`, left off
+
+Licence verified: the model card says `license: cc-by-4.0`, the README says "The majority of
+audiobox-aesthetics is licensed under CC-BY 4.0", and portions from microsoft/unilm are MIT.
+Attribution is in `third_party/audiobox-aesthetics/NOTICE.md`. Run through the critic with
+`write=False`, so the render dirs were not touched: `tools/qa/learned_ear_eval.py`, then
+`learned_ear_stats.py`. Control windows: 3 per song on songs 31-40, 30 per kind.
+
+| Windows (mean) | CE | PQ |
+|---|---|---|
+| Masters | 7.27 | 8.03 |
+| Masters, clipped by +20 dB | 4.04 (AUC 1.00) | 4.51 (AUC 1.00) |
+| Masters, low-passed at 2.5 kHz | 6.89 (AUC 0.73) | 6.67 (AUC 0.92) |
+| Two songs summed, no beat match | 7.03 (AUC 0.71) | 7.57 (AUC 0.85) |
+| new10_base transitions (critic 6.5 today) | 7.42 | 7.83 |
+| new10_v1 transitions (critic 8.9) | 6.95 | 7.70 |
+| new10_v2 transitions (critic 9.3) | 6.96 | 7.71 |
+| lift_new10_final transitions (critic 9.4) | 6.94 | 7.72 |
+
+The critic's numbers are from the current critic. The stored scores in those dirs (8.1, 9.0, 9.4,
+9.4) came from older versions. Solo windows in all four mixes match the masters (AUC 0.45 to 0.55).
+
+The three known facts:
+
+1. Masters score high: yes.
+2. "Good, not perfect" on the first draft (DJAI-089): not shown. Its CE is at master level and its
+   PQ is 0.20 lower, which fits "good" and says little about "not perfect". PQ on the later renders
+   is lower still.
+3. The older render's transitions had more defects: **not reproduced, and the wrong way on CE**
+   (later minus base -0.47, bootstrap CI [-0.97, -0.01]; PQ -0.13, CI [-0.48, +0.19]). The set order
+   changed between those renders, so song pairs differ. On the two pairs they share, one is flat
+   (38 -> 32) and one drops sharply in the later render (33 -> 38: CE 7.81 to 6.04, PQ 8.48 to 7.05)
+   although the critic rates that seam 9.9. Nobody listened, so that seam could be a real miss by
+   the critic or a false alarm.
+
+It also does not follow the critic seam by seam (|Spearman| at most 0.35, n = 9, p > 0.3 in every
+mix), and it raises more findings on the best render than on the worst (5 against 3). v1, v2 and the
+lift render score within 0.02 of each other, so it does not see those edits.
+
+Verdict: it detects gross damage but has no discriminating power for DJ transition quality on this
+evidence. It stays off and advisory. One set of ten songs, nine seams per mix.
+
+CPU with 4 threads on a shared machine: 53 to 79 s per set for 19 windows on a 15-minute, 10-song
+set (2.5 to 4 s per window). Weights 397 MB in the HF cache.

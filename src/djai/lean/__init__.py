@@ -14,4 +14,24 @@ All estimates are heuristics with stated limits; nothing here certifies
 musical quality. Analyses are cached per track in a work directory.
 """
 
+import logging
+import sys
+
 SAMPLE_RATE = 44100
+
+
+class _PrintLikeHandler(logging.Handler):
+    """Log lines go wherever ``print`` would send them at that moment: ``web.jobs`` swaps
+    ``sys.stdout`` to fill each job's log. Warnings and errors go to stderr."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            stream = sys.stderr if record.levelno >= logging.WARNING else sys.stdout
+            print(self.format(record), file=stream, flush=True)
+        except Exception:     # noqa: BLE001 - logging must never break a render
+            self.handleError(record)
+
+
+_log = logging.getLogger("djai.lean")
+_log.setLevel(logging.INFO)
+_log.addHandler(_PrintLikeHandler())
