@@ -261,9 +261,9 @@ def test_bar_still_holding_the_line_before_is_no_late_entry():
     assert 10 not in ch["candidates"] and ch["start_bar"] == 11
 
 
-def test_long_line_before_the_chorus_is_no_lead_in():
+def test_long_asr_line_before_the_chorus_is_no_lead_in():
     long_line = "who will fix your selfish heart tonight"
-    lines = [_line("verse words here", 2 * BAR, dur=8.0), _line(long_line, 10 * BAR, dur=3.0),
+    lines = [_line("verse words here", 2 * BAR, dur=8.0), _line(long_line, 10 * BAR, dur=3.0, calibrated=True),
              _line("chorus words here", 12 * BAR, dur=16.0)]
     secs = [_sec("verse", 2, 0, 1, lines), _sec("chorus", 12, 2, 2, lines)]
     ch = next(s for s in _snap(secs, lines) if s["label"] == "chorus")
@@ -276,3 +276,9 @@ def test_pickup_completing_a_chorus_also_starts_verse_1():
     out = _snap([_sec("chorus", 4, 0, 0, lines), _sec("verse", 11, 1, 1, lines)], lines)
     verse = next(s for s in out if s["label"] == "verse")
     assert 12 in verse["candidates"] and verse["candidates"][12][1] == "chorus_tail_pickup"
+
+
+def test_doubled_tail_line_stays_in_the_chorus():
+    """Every chorus closes on one line sung twice: both are chorus lines."""
+    c = [0, 1, 2, 3, 4, 4, 5, 6, 1, 2, 3, 4, 4, 7, 1, 2, 3, 4, 4]
+    assert 4 in S.chorus_lines(c)[0]

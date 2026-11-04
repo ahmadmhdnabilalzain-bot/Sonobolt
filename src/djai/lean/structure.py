@@ -532,7 +532,8 @@ def chorus_lines(c: list[int], loud: list[float | None] | None = None,
         changed = False
         for x in sorted(set(c) - S):
             pos = [i for i, v in enumerate(c) if v == x]
-            if (count[x] >= 2 and all(i > 0 and c[i - 1] in S for i in pos)
+            if (sum(i > 0 and c[i - 1] in S for i in pos) >= 2      # after >= 2 chorus lines (doubled tails count once)
+                    and all(i > 0 and (c[i - 1] in S or c[i - 1] == x) for i in pos)
                     and len(info["added_tail"]) < max(2, len(pat) // 2)):
                 S.add(x)
                 info["added_tail"].append(x)
@@ -1269,7 +1270,7 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
 
 # ---------------------------------------------------------------- phrase-consistent sections (DJAI-063)
 LEADIN_MAX_BARS = 2.5     # a chorus lead-in (one short line) starts at most this far before the chorus line
-LEADIN_MAX_TOKENS = 5     # ... and is short: a longer line right before the chorus is its pre-chorus
+LEADIN_MAX_TOKENS = 5     # ... on ASR lines: longer is a pre-chorus line, not a lead-in (real lyric lines may be: 12)
 LATTICE_WEIGHT = 1.0      # score for a start on the phrase lattice
 STRENGTH_WEIGHT = 0.3     # x boundary strength (0..1.5) at the start
 LEADIN_COST = 0.35        # prior cost of starting a chorus at a lead-in line
@@ -1588,8 +1589,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
                                                     owner["lines"][1] - owner["lines"][0] >= 2))):
                     break           # never take a line from a chorus, nor empty a verse / a long block
                 end_j = tl[j].get("end") or tl[j]["onset"]
-                if t0 - end_j > 1.5 * bar_s or len(tl[j].get("tokens") or []) > LEADIN_MAX_TOKENS:
-                    break                               # a gap / a whole line: not a lead-in
+                if t0 - end_j > 1.5 * bar_s or (tl[j].get("calibrated") and len(tl[j]["tokens"]) > LEADIN_MAX_TOKENS):
+                    break                               # a gap / a whole ASR line (cut by guess): not a lead-in
                 heard = tl[j].get("source") in ("asr", None)     # else timed from LRCLIB only
                 for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb, max_pickup=MAX_PICKUP_BEATS,
                                                      strong=strong, extra_cost=extra + (0.0 if heard else 0.15),
