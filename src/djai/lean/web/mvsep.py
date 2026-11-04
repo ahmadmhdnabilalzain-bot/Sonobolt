@@ -1,4 +1,8 @@
-"""Optional MVSEP stem client for the web app (used only when MVSEP_API_KEY is set).
+"""Optional MVSEP stem client for the web app: off unless ``MVSEP_ENABLED=1`` *and*
+``MVSEP_API_KEY`` are set; a key alone does nothing. Opting in breaks the 48-hour promise:
+by MVSEP's own terms it keeps uploads 1 day and outputs up to 3 days plus 24 hours (and
+see docs/legal/LEGAL-BRIEF.md section 4 on EU/UK data). The CLI's ``--mvsep-root`` only
+reads stems from a folder and does not use this module.
 
 Endpoints and parameters are the ones the repository's serial acquisition
 client already uses (``development/playlist24-batch/provider.py``):
@@ -53,6 +57,9 @@ class MvsepRefused(Exception):
 
 
 def api_key() -> str | None:
+    """The key, only when the web path has opted in; every web use of MVSEP starts here."""
+    if os.environ.get("MVSEP_ENABLED") != "1":
+        return None
     k = os.environ.get("MVSEP_API_KEY", "").strip()
     return k or None
 
