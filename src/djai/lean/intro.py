@@ -142,8 +142,12 @@ def vocal_pickup(vocals: np.ndarray, cue_frame: int, bar_frames: int, rate: int,
 
 
 def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: int,
-                  *, donor_phase_bar: int = 0) -> tuple[dict, dict]:
-    """Return prepared PCM (intro + original from cue) and its timeline info."""
+                  *, donor_phase_bar: int = 0, pickup_frames: int | None = None) -> tuple[dict, dict]:
+    """Return prepared PCM (intro + original from cue) and its timeline info.
+
+    ``pickup_frames`` overrides the energy-based vocal pickup detection (frames of
+    vocal stem before the cue carried over the intro's last bar; DJ edits pass the
+    pickup derived from the section's first word)."""
     donor = select_donor(stems, grid, rate, phase_bar=donor_phase_bar, cue_bar=cue_bar)
     a, b = donor["frames"][0], donor["frames"][-1]
     offsets = [f - a for f in donor["frames"]]
@@ -185,7 +189,8 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     floor = float(np.percentile(10 * np.log10(np.mean(
         voc.mean(axis=1)[:len(voc) // 882 * 882].reshape(-1, 882).astype(np.float64) ** 2,
         axis=1) + 1e-12), 95)) - 20
-    pickup = vocal_pickup(voc, cue, bar_len, rate, floor)
+    pickup = (vocal_pickup(voc, cue, bar_len, rate, floor) if pickup_frames is None
+              else int(max(0, min(pickup_frames, cue))))
     preroll = voc[cue - pickup:cue] if pickup else voc[:0]
     # bed plays at full level into the cue and hands over with a short fade
     # (1/16 bar) instead of fading out across its whole final bar (DJAI-052)

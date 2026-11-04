@@ -13,12 +13,21 @@ DJ rules encoded here (user requirements, playlist #24 work):
 * **Energy** usually builds from low to high with the highest song last;
   client requests are supported through ``energy_shape`` (``build``,
   ``descend``, ``peak_middle``, ``as_given``) and fixed ``start``/``end`` songs.
+  Adjacent songs may not drop energy by more than ``max_energy_drop`` (default
+  ``MAX_ENERGY_DROP``) nor jump by more than ``max_energy_jump`` against the
+  shape's direction (mirrored for ``descend``); a violating joint costs
+  ``ENERGY_RULE_PENALTY`` + ``ENERGY_RULE_SLOPE`` x excess, so it is used only when the BPM limit
+  leaves no other chain, and it is reported in ``energy_violations``.
+* Song energy comes from ``djai.lean.energy`` (stem/mix descriptors fitted to
+  published energy values, optional online lookup when the audio estimate is
+  unsure). The older ``estimate_energy`` heuristic is kept as
+  ``energy_heuristic`` for comparison.
 
 Everything here is heuristic. The key estimate is a chroma/key-profile
 correlation (Krumhansl–Kessler by default) whose "confidence" is only the
-margin between the best and second-best key correlation; the energy score is a
-weighted sum of normalised audio descriptors, not a probability or a
-perceptual measurement.
+margin between the best and second-best key correlation; the energy scores are
+regressions/weighted sums of audio descriptors, not probabilities or
+perceptual measurements.
 """
 from __future__ import annotations
 
@@ -32,6 +41,10 @@ import numpy as np
 
 ANALYSIS_RATE = 22050          # all profile analysis runs at 22.05 kHz mono
 MAX_BPM_GAP = 10.0             # blend limit (mix.plan max_tempo_gap_bpm)
+MAX_ENERGY_DROP = 0.10         # build: next song may be at most this much less energetic (energy MAE ~0.08)
+MAX_ENERGY_JUMP = 0.25         # build: ... and at most this much more energetic
+ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x excess); BPM breaks cost 100
+ENERGY_RULE_SLOPE = 60.0       # so a 0.5 drop (calm song after a peak) costs 5 + 30
 PROFILE_VERSION = 1
 PITCHES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
@@ -309,10 +322,51 @@ def _read_section(path: Path, t0: float, t1: float) -> tuple[np.ndarray, int]:
     return np.frombuffer(raw, dtype="<f4").reshape(-1, 2).copy(), ANALYSIS_RATE
 
 
-def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool = False) -> dict:
+def _artist(path: Path) -> str | None:
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=artist",
+                              "-of", "json", str(path)], capture_output=True, text=True, timeout=30)
+        return json.loads(out.stdout).get("format", {}).get("tags", {}).get("artist")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force: bool) -> dict:
+    """Keep the old heuristic as ``energy_heuristic``; with ``energy='audio'``
+    replace ``energy`` by ``djai.lean.energy.song_energy`` (+ lookup)."""
+    prof["energy_heuristic"] = prof["energy"]
+    if energy == "heuristic":
+        prof["energy_source"], prof["energy_conf"] = "heuristic_v1", None
+        return prof
+    from . import energy as en
+    artist = None
+    if provider is not None:
+        rec = json.loads((work / "tracks" / nn / "analysis.json").read_text())
+        artist = _artist(_resolve(rec["source"]["path"], work))
+    try:
+        e = en.song_energy(nn, work, title=prof.get("title"), artist=artist, provider=provider,
+                           force=force)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        prof["energy_source"], prof["energy_conf"] = f"heuristic_v1 (audio energy failed: {exc})", None
+        return prof
+    prof.update(energy=e["energy"], energy_conf=e["confidence"], energy_source=e["source"],
+                energy_audio=e["audio_energy"])
+    if e.get("lookup") and e["lookup"].get("energy") is not None:
+        prof["energy_lookup"] = {k: e["lookup"].get(k) for k in ("energy", "url", "match")}
+    return prof
+
+
+def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool = False,
+                 energy: str = "audio", provider=None) -> dict:
     """Profile of analysed song ``nn`` (key, energy, BPM), cached as
     ``work_dir/tracks/<NN>/profile.json`` (recomputed when the source hash or
-    ``PROFILE_VERSION`` changes, or with ``force``)."""
+    ``PROFILE_VERSION`` changes, or with ``force``).
+
+    ``energy``: 'audio' (default, ``djai.lean.energy``; ``provider`` enables the
+    online lookup for low-confidence songs) or 'heuristic' (the v1 weighted sum).
+    The v1 value is always kept as ``energy_heuristic``."""
+    if energy not in ("audio", "heuristic"):
+        raise ValueError("energy must be 'audio' or 'heuristic'")
     work = Path(work_dir)
     nn = f"{int(nn):02d}"
     tdir = work / "tracks" / nn
@@ -324,7 +378,7 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
         if prof.get("version") == PROFILE_VERSION and prof.get("source_sha256") == sha:
             # cheap: re-derive the score so weight/range edits need no audio pass
             prof["energy"], prof["normalised"] = energy_score(prof["components"])
-            return prof
+            return _attach_energy(prof, nn, work, energy, provider, force)
     bars = record["grid"]["bars"]
     first, end = played_section(record)
     t0, t1 = float(bars[first]), float(bars[end])
@@ -351,7 +405,7 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
                        "Energy: weighted heuristic of loudness, drum onset rate, brightness, BPM, "
                        "chorus lift; not listener-validated."]}
     cache.write_text(json.dumps(prof, indent=1, ensure_ascii=False))
-    return prof
+    return _attach_energy(prof, nn, work, energy, provider, force)
 
 
 # ---------------------------------------------------------------- transitions
@@ -390,7 +444,30 @@ def _energy_term(step: float, direction: int) -> float:
 TRANSITION_WEIGHTS = {"bpm": 0.40, "key": 0.35, "energy": 0.25}
 
 
-def transition_score(a: dict, b: dict, direction: int = 1) -> dict:
+def energy_rule_excess(step: float, direction: int, max_drop: float | None = MAX_ENERGY_DROP,
+                       max_jump: float | None = MAX_ENERGY_JUMP) -> float:
+    """How far an energy step breaks the adjacent-song rule (0 = allowed).
+    direction +1: step must lie in [-max_drop, +max_jump]; -1: mirrored;
+    0 (as_given): no rule. ``None`` disables that side."""
+    if direction == 0:
+        return 0.0
+    x = direction * step
+    over = 0.0
+    if max_drop is not None and x < -max_drop:
+        over = -max_drop - x
+    if max_jump is not None and x > max_jump:
+        over = x - max_jump
+    return float(over)
+
+
+def energy_rule_cost(step: float, direction: int, max_drop, max_jump) -> float:
+    ex = energy_rule_excess(step, direction, max_drop, max_jump)
+    return ENERGY_RULE_PENALTY + ENERGY_RULE_SLOPE * ex if ex > 1e-9 else 0.0
+
+
+def transition_score(a: dict, b: dict, direction: int = 1, *,
+                     max_energy_drop: float | None = MAX_ENERGY_DROP,
+                     max_energy_jump: float | None = MAX_ENERGY_JUMP) -> dict:
     """Score of blending profile ``a`` into ``b`` (0..1 when feasible).
 
     bpm: 1 - gap/10 (half/double pairs -0.1, they need a half-time blend);
@@ -398,7 +475,9 @@ def transition_score(a: dict, b: dict, direction: int = 1) -> dict:
     pulled toward 0.5 when either key confidence < 0.05 (or unknown);
     energy: ``_energy_term`` for the step b - a in ``direction``.
     An infeasible pair (> 10 BPM even with half/double) has feasible=False and
-    score -inf.
+    score -inf. ``energy_rule_ok`` / ``energy_rule_excess`` report the adjacent
+    energy rule (``energy_rule_excess``); its penalty is applied by the planner,
+    not included in ``score``.
     """
     gap, mode = bpm_gap(float(a["bpm"]), float(b["bpm"]))
     feasible = gap <= MAX_BPM_GAP + 1e-9
@@ -422,24 +501,58 @@ def transition_score(a: dict, b: dict, direction: int = 1) -> dict:
             "feasible": feasible, "camelot_a": ca, "camelot_b": cb, "camelot_relation": rel,
             "camelot_distance": dist, "energy_a": a["energy"], "energy_b": b["energy"],
             "energy_step": round(step, 3),
+            "energy_rule_excess": round(ex := energy_rule_excess(step, direction, max_energy_drop,
+                                                                 max_energy_jump), 3),
+            "energy_rule_ok": ex <= 1e-9,
             "parts": {"bpm": round(s_bpm, 3), "key": round(s_key, 3), "energy": round(s_en, 3)},
             "score": score if not feasible else round(score, 4)}
 
 
 # ---------------------------------------------------------------- ordering
 
-SHAPES = ("build", "descend", "peak_middle", "as_given")
-SHAPE_WEIGHT = 2.0      # cost per unit |energy - positional target energy|
-BREAK_PENALTY = 100.0   # per infeasible joint (dominates every other term)
+SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
+SHAPE_WEIGHT = 6.0      # cost per unit |energy - positional target energy| (rising curve by rank)
+RANK_WEIGHT = 100.0     # x ((energy rank - position) / (n - 1))^2 per song: Spearman-like rising trend
+BPM_SHAPE_WEIGHT = 0.4  # cost per 10 BPM |bpm - positional target bpm| (BPM rising: secondary)
+BREAK_PENALTY = 1000.0  # per infeasible joint (dominates every other term)
+MAX_RUNNING_DROP = 0.15 # a song may sit at most this far below the running peak (rising stretch)
+MAX_WINDOW_DROP = 0.20  # ... and at most this far below the highest of the last few songs
+RUNNING_WINDOW = 4      # window length for MAX_WINDOW_DROP (incl. the current song)
+RUNNING_PENALTY = 2.0   # per song breaking either, + RUNNING_SLOPE x excess
+RUNNING_SLOPE = 40.0
+DECLINE_EPS = 0.08         # a song is "in a decline" when this much below the running peak
+DECLINE_RUN_WEIGHT = 2.0   # x sum over declining runs of (length - 1)^2: one-song dips are free,
+                           # a 6-song slide costs 50
+COOLDOWN = {"peak_end": 1, "low_end": 2}   # final songs allowed to come down after the peak
 
 
-def _targets(energies: list[float], shape: str) -> tuple[list[float], list[int]]:
+def _targets(energies: list[float], shape: str, cooldown: int | None = None
+             ) -> tuple[list[float], list[int]]:
     """Positional target energies and per-position transition direction (index k
-    = direction of the transition INTO position k)."""
+    = direction of the transition INTO position k; 0 = free joint).
+
+    build: ascending, highest last. start_high: the second most energetic song
+    opens (a hook), the joint after it is free, then ascending to the highest.
+    peak_end / low_end: ascending to the highest song, then the last
+    ``cooldown`` songs (default 1 / 2) step down. descend: mirror of build.
+    peak_middle: rise then fall. as_given: the input order, no direction."""
     e = sorted(energies)
     n = len(e)
     if shape == "build":
         return e, [1] * n
+    if shape == "start_high":
+        if n < 3:
+            return e, [1] * n
+        return [e[-2]] + e[:-2] + e[-1:], [1, 0] + [1] * (n - 2)
+    if shape in ("peak_end", "low_end"):
+        c = COOLDOWN[shape] if cooldown is None else int(cooldown)
+        c = max(0, min(c, (n - 1) // 2))
+        if c == 0:
+            return e, [1] * n
+        top = e[n - (2 * c + 1):]
+        t = e[:n - (2 * c + 1)] + top[0::2] + top[1::2][::-1]
+        peak = n - c - 1
+        return t, [1 if k <= peak else -1 for k in range(n)]
     if shape == "descend":
         return e[::-1], [-1] * n
     if shape == "peak_middle":
@@ -452,11 +565,90 @@ def _targets(energies: list[float], shape: str) -> tuple[list[float], list[int]]
     return list(energies), [0] * n
 
 
+def _rank_targets(energies: list[float], shape: str, cooldown: int | None = None) -> list[float]:
+    """Target position of each song (by index): where its energy value sits in
+    the shape's positional target curve (ties share the mean position)."""
+    t, _ = _targets(energies, shape, cooldown)
+    if shape == "as_given":
+        return list(range(len(energies)))
+    pos_of = {}
+    for k, v in enumerate(t):
+        pos_of.setdefault(v, []).append(k)
+    return [float(np.mean(pos_of[v])) for v in energies]
+
+
+def _bpm_targets(bpms: list[float], shape: str) -> list[float]:
+    """Secondary tempo arc: ascending for the rising shapes, descending for
+    'descend', rise-and-fall for 'peak_middle'."""
+    if shape == "descend":
+        return sorted(bpms, reverse=True)
+    if shape == "peak_middle":
+        return _targets(bpms, "peak_middle")[0]
+    if shape == "as_given":
+        return list(bpms)
+    return sorted(bpms)
+
+
+def running_drops(energies: list[float], dirs: list[int], window: int | None = RUNNING_WINDOW
+                  ) -> list[float]:
+    """Per position: how far the song falls below the highest of the previous
+    ``window - 1`` songs of the same rising stretch (``window`` None = since the
+    stretch began, i.e. the drop from the running peak). Mirrored (rise above the
+    running minimum) inside falling stretches; 0 at free joints."""
+    n = len(energies)
+    out = [0.0] * n
+    for k in range(1, n):
+        d = dirs[k]
+        if d == 0:
+            continue
+        s = k - 1
+        while s >= 1 and dirs[s] == d:
+            s -= 1
+        lo = s if window is None else max(s, k - window + 1)
+        prev = energies[lo:k]
+        out[k] = max(0.0, (max(prev) - energies[k]) if d > 0 else (energies[k] - min(prev)))
+    return out
+
+
+def decline_runs(energies: list[float], dirs: list[int], window: int | None = None,
+                 eps: float = DECLINE_EPS) -> list[int]:
+    """Lengths of the runs of consecutive songs that sit more than ``eps`` below
+    the running peak of their rising stretch (``window`` songs back instead when
+    given; mirrored in falling stretches): a long run is a sustained decline or
+    a long stretch under an early peak, a run of 1 a short dip."""
+    w = running_drops(energies, dirs, window)
+    runs, cur = [], 0
+    for d in w:
+        if d > eps + 1e-9:
+            cur += 1
+        elif cur:
+            runs.append(cur)
+            cur = 0
+    if cur:
+        runs.append(cur)
+    return runs
+
+
+def decline_cost(energies, dirs, weight=DECLINE_RUN_WEIGHT) -> float:
+    return weight * sum((r - 1) ** 2 for r in decline_runs(energies, dirs))
+
+
+def running_cost(energies, dirs, max_drop=MAX_RUNNING_DROP, window=RUNNING_WINDOW) -> float:
+    if max_drop is None:
+        return 0.0
+    return sum(RUNNING_PENALTY + RUNNING_SLOPE * (d - max_drop)
+               for d in running_drops(energies, dirs, window) if d > max_drop + 1e-9)
+
+
 class _Problem:
-    def __init__(self, profiles: list[dict], shape: str):
+    def __init__(self, profiles: list[dict], shape: str, cfg: dict):
         self.p = profiles
         self.n = len(profiles)
-        self.target, self.dirs = _targets([float(x["energy"]) for x in profiles], shape)
+        self.cfg = cfg
+        self.energy = [float(x["energy"]) for x in profiles]
+        self.target, self.dirs = _targets(self.energy, shape, cfg.get("cooldown"))
+        self.bpm_target = _bpm_targets([float(x["bpm"]) for x in profiles], shape)
+        self.rank_target = _rank_targets(self.energy, shape, cfg.get("cooldown"))
         self.trans = {}
         for d in set(self.dirs):
             m = [[0.0] * self.n for _ in range(self.n)]
@@ -464,17 +656,31 @@ class _Problem:
                 for j in range(self.n):
                     if i != j:
                         s = transition_score(profiles[i], profiles[j], d)["score"]
-                        m[i][j] = s if s != -math.inf else -BREAK_PENALTY
+                        step = self.energy[j] - self.energy[i]
+                        rule = energy_rule_cost(step, d, cfg["max_drop"], cfg["max_jump"])
+                        m[i][j] = (s if s != -math.inf else -BREAK_PENALTY) - rule
             self.trans[d] = m
-        self.pos = [[-SHAPE_WEIGHT * abs(float(profiles[j]["energy"]) - self.target[k])
+        scale = max(1, self.n - 1)
+        self.pos = [[-cfg["shape_weight"] * abs(self.energy[j] - self.target[k])
+                     - cfg.get("rank_weight", RANK_WEIGHT) * ((self.rank_target[j] - k) / scale) ** 2
+                     - cfg["bpm_weight"] * abs(float(profiles[j]["bpm"]) - self.bpm_target[k]) / 10.0
                      for k in range(self.n)] for j in range(self.n)]
+
+    def running(self, order: list[int]) -> float:
+        e = [self.energy[j] for j in order]
+        return (running_cost(e, self.dirs, self.cfg["run_drop"], None)
+                + running_cost(e, self.dirs, self.cfg["win_drop"], self.cfg["run_window"])
+                + decline_cost(e, self.dirs, self.cfg["decline_weight"]))
 
     def edge(self, i: int, j: int, k: int) -> float:       # transition into position k
         return self.trans[self.dirs[k]][i][j]
 
     def objective(self, order: list[int]) -> float:
+        """Positional terms + joints (edge-decomposable) - running-drop cost (not
+        decomposable: handled by the local search, not by the DP)."""
         s = sum(self.pos[j][k] for k, j in enumerate(order))
-        return s + sum(self.edge(order[k - 1], order[k], k) for k in range(1, len(order)))
+        s += sum(self.edge(order[k - 1], order[k], k) for k in range(1, len(order)))
+        return s - self.running(order)
 
 
 def _solve_dp(pr: _Problem, start: int | None, end: int | None) -> list[int]:
@@ -536,6 +742,30 @@ def _beam(pr: _Problem, starts: list[int], end: int | None, width: int) -> list[
     return list(max(beam.values(), key=lambda vo: (vo[0], [-i for i in vo[1]]))[1])
 
 
+def _block_moves(pr: _Problem, o: list[int], ok) -> tuple[list[int], float]:
+    """Move any contiguous block (any length, kept in order) elsewhere; first
+    improvement, until none improves. O(n^3) per pass: used as a final polish."""
+    n, val = len(o), pr.objective(o)
+    improved = True
+    while improved:
+        improved = False
+        for i in range(n):
+            for j in range(i + 1, n + 1):
+                blk, rest = o[i:j], o[:i] + o[j:]
+                for p in range(len(rest) + 1):
+                    if p == i:
+                        continue
+                    c = rest[:p] + blk + rest[p:]
+                    if ok(c) and (v := pr.objective(c)) > val + 1e-9:
+                        o, val, improved = c, v, True
+                        break
+                if improved:
+                    break
+            if improved:
+                break
+    return o, val
+
+
 def _improve(pr: _Problem, o: list[int], ok) -> tuple[list[int], float]:
     """Best-improvement 2-opt (segment reversal) + or-opt (move a block of 1-3,
     forward or reversed) until no move improves the objective."""
@@ -559,6 +789,42 @@ def _improve(pr: _Problem, o: list[int], ok) -> tuple[list[int], float]:
         if best_c is None:
             return o, val
         o, val = best_c, best_v
+
+
+def _anneal(pr: _Problem, o: list[int], ok, *, iters: int, seed: int = 0,
+            t0: float = 4.0, t1: float = 0.02) -> tuple[list[int], float]:
+    """Seeded simulated annealing on the full objective (block moves of any
+    length, segment reversals, swaps); returns the best order seen."""
+    import random
+    rng = random.Random(seed)
+    n = len(o)
+    cur, cur_v = list(o), pr.objective(o)
+    best, best_v = list(cur), cur_v
+    if n < 3:
+        return best, best_v
+    for it in range(iters):
+        t = t0 * (t1 / t0) ** (it / max(1, iters - 1))
+        r = rng.random()
+        i, j = sorted(rng.sample(range(n), 2))
+        if r < 0.5:                                  # move block cur[i:j+1] elsewhere
+            blk, rest = cur[i:j + 1], cur[:i] + cur[j + 1:]
+            p = rng.randrange(len(rest) + 1)
+            if rng.random() < 0.2:
+                blk = blk[::-1]
+            c = rest[:p] + blk + rest[p:]
+        elif r < 0.8:
+            c = cur[:i] + cur[i:j + 1][::-1] + cur[j + 1:]
+        else:
+            c = list(cur)
+            c[i], c[j] = c[j], c[i]
+        if c == cur or not ok(c):
+            continue
+        v = pr.objective(c)
+        if v >= cur_v or rng.random() < math.exp((v - cur_v) / t):
+            cur, cur_v = c, v
+            if v > best_v + 1e-9:
+                best, best_v = list(c), v
+    return best, best_v
 
 
 def _solve_local(pr: _Problem, start: int | None, end: int | None, *,
@@ -599,19 +865,38 @@ def _solve_local(pr: _Problem, start: int | None, end: int | None, *,
             o, val = _improve(pr, o, ok)
             if val > best_val + 1e-9:
                 best, best_val = o, val
-    return best
+    anneal = pr.cfg.get("anneal_iters", (6000 if n > 12 else 1500) * n)
+    for r in range(pr.cfg.get("anneal_restarts", 2) if anneal else 0):
+        o, val = _anneal(pr, best, ok, iters=anneal, seed=seed + 1 + r)
+        o, val = _improve(pr, o, ok)
+        if val > best_val + 1e-9:
+            best, best_val = o, val
+    while True:                                   # polish: long block moves, then 2-opt/or-opt again
+        o, val = _block_moves(pr, best, ok)
+        o, val = _improve(pr, o, ok)
+        if val <= best_val + 1e-9:
+            return best
+        best, best_val = o, val
 
 
-def _solve(profiles: list[dict], shape: str, start, end) -> tuple[list[int], str]:
+def _solve(profiles: list[dict], shape: str, start, end, cfg: dict) -> tuple[list[int], str]:
     ids = [p["id"] for p in profiles]
     si = ids.index(start) if start is not None else None
     ei = ids.index(end) if end is not None else None
     if shape == "as_given":
         return list(range(len(profiles))), "as_given"
-    pr = _Problem(profiles, shape)
+    pr = _Problem(profiles, shape, cfg)
+
+    def ok(o):
+        return (si is None or o[0] == si) and (ei is None or o[-1] == ei)
+    kicks = cfg.get("kicks", 30)
+    local = _solve_local(pr, si, ei, kicks=kicks)
     if pr.n <= 12:
-        return _solve_dp(pr, si, ei), "dp_subsets"
-    return _solve_local(pr, si, ei), "greedy+beam seeds, 2-opt/or-opt, iterated (60 kicks)"
+        dp, _ = _improve(pr, _solve_dp(pr, si, ei), ok)
+        best = max((dp, local), key=lambda o: (pr.objective(o), [-i for i in o]))
+        return best, "dp_subsets (edge terms) + local search on the full objective"
+    return local, (f"greedy+beam seeds, 2-opt/or-opt, iterated ({kicks} kicks), "
+                   "simulated annealing, block-move polish")
 
 
 def _split(order: list[dict]) -> list[list[dict]]:
@@ -640,17 +925,92 @@ def _reason(p: dict, chain: list[dict], everyone: list[dict], start, end) -> str
             f">{MAX_BPM_GAP:g} BPM jump{fixed}")
 
 
-def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
-               end: str | None = None, require_feasible: bool = True) -> dict:
-    """Order songs to maximise the summed transition score plus an energy-shape term.
+def set_metrics(ordered: list[dict], energy_shape: str = "build", *,
+                max_energy_drop: float | None = MAX_ENERGY_DROP,
+                max_energy_jump: float | None = MAX_ENERGY_JUMP, cooldown: int | None = None) -> dict:
+    """Shape/flow numbers of an ordered list of profiles (any order, e.g. a
+    rendered set): Spearman(energy, position), largest drop below the running
+    peak (whole rising stretch) and below the peak of the last
+    ``RUNNING_WINDOW`` songs, adjacent-rule violations, BPM gaps/step-downs and
+    key clashes (Camelot relation 'clash+N')."""
+    from scipy.stats import spearmanr
+    e = [float(p["energy"]) for p in ordered]
+    n = len(e)
+    shape = energy_shape if energy_shape != "as_given" else "build"
+    _, dirs = _targets(e, shape, cooldown)
+    run = running_drops(e, dirs, None)
+    win = running_drops(e, dirs, RUNNING_WINDOW)
+    bpms = [float(p["bpm"]) for p in ordered]
+    gaps = [abs(b - a) for a, b in zip(bpms, bpms[1:])]
+    rels = [camelot_relation(a["camelot"], b["camelot"]) if a.get("camelot") and b.get("camelot")
+            else "unknown" for a, b in zip(ordered, ordered[1:])]
+    steps = [b - a for a, b in zip(e, e[1:])]
+    viol = sum(energy_rule_excess(st, d, max_energy_drop, max_energy_jump) > 1e-9
+               for st, d in zip(steps, dirs[1:]))
+    rho = float(spearmanr(np.arange(n), e).statistic) if n > 2 else float("nan")
+    worst = int(np.argmax(run)) if n else 0
+    return {"n": n, "spearman_energy_position": round(rho, 3),
+            "max_running_drop": round(max(run, default=0.0), 3),
+            "max_running_drop_at": ordered[worst]["id"] if n else None,
+            f"max_drop_window{RUNNING_WINDOW}": round(max(win, default=0.0), 3),
+            "songs_below_running_peak_by_0.15": sum(d > 0.15 + 1e-9 for d in run),
+            "longest_decline_run": max(decline_runs(e, dirs), default=0),
+            "adjacent_rule_violations": int(viol),
+            "max_adjacent_drop": round(-min(steps, default=0.0), 3),
+            "bpm_max_gap": round(max(gaps, default=0.0), 2),
+            "bpm_mean_gap": round(float(np.mean(gaps)) if gaps else 0.0, 2),
+            "bpm_over_10": sum(g > MAX_BPM_GAP + 1e-9 for g in gaps),
+            "bpm_step_downs": sum(b < a - 0.5 for a, b in zip(bpms, bpms[1:])),
+            "bpm_down_total": round(sum(max(0.0, a - b) for a, b in zip(bpms, bpms[1:])), 1),
+            "key_clashes": sum(r.startswith("clash") for r in rels),
+            "key_compatible": sum(r in ("same", "adjacent", "relative") for r in rels)}
 
-    Objective = sum of ``transition_score`` (direction from the shape) minus
-    ``SHAPE_WEIGHT`` x |energy - positional target| per song, where the targets
-    are the set's own energies sorted for the shape (ascending for 'build', so
-    the highest-energy song goes last), minus ``BREAK_PENALTY`` per >10 BPM
-    joint. Exact DP over subsets for <= 12 songs; otherwise greedy seeds +
-    2-opt/or-opt local search (deterministic, not guaranteed optimal).
-    'as_given' keeps the input order and only scores it.
+
+def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
+               end: str | None = None, require_feasible: bool = True,
+               max_energy_drop: float | None = MAX_ENERGY_DROP,
+               max_energy_jump: float | None = MAX_ENERGY_JUMP,
+               max_running_drop: float | None = MAX_RUNNING_DROP,
+               max_window_drop: float | None = MAX_WINDOW_DROP,
+               running_window: int = RUNNING_WINDOW,
+               decline_run_weight: float = DECLINE_RUN_WEIGHT,
+               shape_weight: float = SHAPE_WEIGHT, rank_weight: float = RANK_WEIGHT,
+               bpm_shape_weight: float = BPM_SHAPE_WEIGHT,
+               cooldown: int | None = None, kicks: int = 30) -> dict:
+    """Order songs for an energy shape under the hard 10 BPM neighbour limit.
+
+    Priorities: (1) BPM gap <= ``MAX_BPM_GAP`` between neighbours (hard;
+    ``BREAK_PENALTY`` per violation); (2) the energy shape; (3) BPM rising
+    (secondary, BPM may step down to keep the energy rising); (4) key.
+
+    Objective (maximised) = sum of ``transition_score`` (BPM gap .40, key .35,
+    local energy step .25)
+      - ``shape_weight`` x |energy - positional target| per song: the targets
+        are the set's own energies arranged for the shape (sorted ascending for
+        'build'), i.e. a rising curve by rank; plus ``rank_weight`` x
+        ((target position of the song - its position) / (n - 1))^2, which is
+        what Spearman(energy, position) measures;
+      - ``bpm_shape_weight`` x |bpm - positional BPM target| / 10 (ascending
+        BPM for the rising shapes);
+      - adjacent rule: a joint dropping more than ``max_energy_drop`` or rising
+        more than ``max_energy_jump`` (in the shape's direction) costs
+        ``ENERGY_RULE_PENALTY`` + ``ENERGY_RULE_SLOPE`` x excess;
+      - running rules (no long declines): a song more than ``max_running_drop``
+        below the running peak of its rising stretch, or more than
+        ``max_window_drop`` below the highest of the previous
+        ``running_window - 1`` songs, costs ``RUNNING_PENALTY`` +
+        ``RUNNING_SLOPE`` x excess (each rule). The cooldown songs of
+        'peak_end'/'low_end' and the joint after the 'start_high' hook are
+        exempt; falling stretches are mirrored. Plus ``decline_run_weight`` x
+        sum of (run length - 1)^2 over runs of consecutive songs more than
+        ``DECLINE_EPS`` below the running peak (``decline_runs``): short dips
+        are cheap, sustained stretches below a peak are not.
+    ``None`` disables a rule. Fixed ``start``/``end`` songs are honoured.
+
+    Search: local search (greedy + beam seeds, 2-opt/or-opt, ``kicks`` seeded
+    double-bridge kicks) on the full objective; for <= 12 songs an exact DP on
+    the edge-decomposable terms is a further seed. Deterministic, not guaranteed
+    optimal. 'as_given' keeps the input order and only scores it.
 
     When the set cannot be chained without a >10 BPM jump: with
     ``require_feasible`` the returned ``order`` is the best feasible chain (the
@@ -658,6 +1018,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     on its own; the other chains are in ``segments`` and every song outside
     ``order`` is listed in ``unplaced`` with a reason. Without it, ``order``
     holds every song and the infeasible joints are flagged (hard cuts).
+    ``metrics`` = ``set_metrics`` of the result.
     """
     if energy_shape not in SHAPES:
         raise ValueError(f"energy_shape must be one of {SHAPES}")
@@ -673,7 +1034,11 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     if start is not None and start == end and len(profiles) > 1:
         raise ValueError("start and end must differ")
     by_id = {p["id"]: p for p in profiles}
-    idx, method = _solve(profiles, energy_shape, start, end)
+    cfg = {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
+           "win_drop": max_window_drop, "run_window": running_window,
+           "decline_weight": decline_run_weight, "shape_weight": shape_weight,
+           "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks}
+    idx, method = _solve(profiles, energy_shape, start, end, cfg)
     full = [profiles[i] for i in idx]
     segs = _split(full)
     notes = []
@@ -691,7 +1056,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                 notes.append(f"fixed {name} {fixed} could not be kept in a feasible chain")
         if energy_shape != "as_given":
             sub = [p for p in profiles if p["id"] in cids]
-            sidx, method = _solve(sub, energy_shape, s2, e2)
+            sidx, method = _solve(sub, energy_shape, s2, e2, cfg)
             chosen = [sub[i] for i in sidx]
             if len(_split(chosen)) > 1:        # fixed endpoints forced a break inside the chain
                 parts = _split(chosen)
@@ -700,26 +1065,56 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     if energy_shape == "as_given":
         dirs = [0] * len(chosen)
     else:
-        _, dirs = _targets([float(p["energy"]) for p in chosen], energy_shape)
-    transitions = [transition_score(a, b, dirs[k + 1]) for k, (a, b) in enumerate(zip(chosen, chosen[1:]))]
+        _, dirs = _targets([float(p["energy"]) for p in chosen], energy_shape, cooldown)
+    transitions = [transition_score(a, b, dirs[k + 1], max_energy_drop=max_energy_drop,
+                                    max_energy_jump=max_energy_jump)
+                   for k, (a, b) in enumerate(zip(chosen, chosen[1:]))]
+    violations = [{"from": t["from"], "to": t["to"], "energy_step": t["energy_step"],
+                   "excess": t["energy_rule_excess"]} for t in transitions if not t["energy_rule_ok"]]
+    rule_pen = sum(energy_rule_cost(t["energy_step"], d, max_energy_drop, max_energy_jump)
+                   for t, d in zip(transitions, dirs[1:]))
     unplaced = [{"id": p["id"], "title": p.get("title"), "bpm": p["bpm"],
                  "reason": _reason(p, chosen, profiles, start, end)}
                 for p in profiles if p["id"] not in order_ids] if require_feasible else []
     tsum = sum(t["score"] for t in transitions if t["feasible"])
+    energies = [float(p["energy"]) for p in chosen]
     if energy_shape == "as_given":
-        shape_pen = 0.0
+        shape_pen = run_pen = 0.0
+        run_list = []
     else:
-        tg, _ = _targets([float(p["energy"]) for p in chosen], energy_shape)
-        shape_pen = sum(SHAPE_WEIGHT * abs(float(p["energy"]) - tg[k]) for k, p in enumerate(chosen))
+        tg, _ = _targets(energies, energy_shape, cooldown)
+        bt = _bpm_targets([float(p["bpm"]) for p in chosen], energy_shape)
+        rt = _rank_targets(energies, energy_shape, cooldown)
+        shape_pen = sum(shape_weight * abs(float(p["energy"]) - tg[k])
+                        + rank_weight * ((rt[k] - k) / max(1, len(chosen) - 1)) ** 2
+                        + bpm_shape_weight * abs(float(p["bpm"]) - bt[k]) / 10.0
+                        for k, p in enumerate(chosen))
+        run_pen = (running_cost(energies, dirs, max_running_drop, None)
+                   + running_cost(energies, dirs, max_window_drop, running_window)
+                   + decline_cost(energies, dirs, decline_run_weight))
+        rd = running_drops(energies, dirs, None)
+        wd = running_drops(energies, dirs, running_window)
+        run_list = [{"id": chosen[k]["id"], "below_running_peak": round(d, 3),
+                     f"below_peak_of_last_{running_window}": round(w, 3)}
+                    for k, (d, w) in enumerate(zip(rd, wd))
+                    if (max_running_drop is not None and d > max_running_drop + 1e-9)
+                    or (max_window_drop is not None and w > max_window_drop + 1e-9)]
     breaks = sum(not t["feasible"] for t in transitions)
     return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
             "energy_shape": energy_shape, "method": method, "start": start, "end": end,
             "feasible": len(segs) == 1, "breaks": breaks,
             "transitions": transitions,
+            "max_energy_drop": max_energy_drop, "max_energy_jump": max_energy_jump,
+            "max_running_drop": max_running_drop, "max_window_drop": max_window_drop,
+            "running_window": running_window,
+            "energy_violations": violations, "energy_rule_penalty": round(rule_pen, 4),
+            "running_violations": run_list, "running_penalty": round(run_pen, 4),
+            "metrics": set_metrics(chosen, energy_shape, max_energy_drop=max_energy_drop,
+                                   max_energy_jump=max_energy_jump, cooldown=cooldown),
             "segments": [[p["id"] for p in s] for s in segs],
             "unplaced": unplaced,
             "transition_score_sum": round(tsum, 4), "shape_penalty": round(shape_pen, 4),
-            "total_score": round(tsum - shape_pen - BREAK_PENALTY * breaks, 4),
+            "total_score": round(tsum - shape_pen - rule_pen - run_pen - BREAK_PENALTY * breaks, 4),
             "notes": notes + ["Heuristic: scores rank options; they do not certify a musical result.",
                               "Half/double-time joints need the mixer to blend in the doubled "
                               "frame; mix.plan compares raw BPMs."]}
@@ -728,13 +1123,17 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
 # ---------------------------------------------------------------- CLI
 
 def profile_table(profiles: list[dict]) -> str:
-    rows = ["| id | title | bpm | key | camelot | key_conf | energy | LUFS | onsets/s | centroid Hz | lift dB |",
-            "| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    rows = ["| id | title | bpm | key | camelot | key_conf | energy | conf | source | v1 heuristic |"
+            " LUFS | onsets/s |",
+            "| --- | --- | ---: | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |"]
     for p in profiles:
         c = p["components"]
+        conf = "" if p.get("energy_conf") is None else f"{p['energy_conf']:.2f}"
         rows.append(f"| {p['id']} | {p['title']} | {p['bpm']:.1f} | {p['key']} | {p['camelot']} | "
-                    f"{p['key_conf']:.3f} | {p['energy']:.3f} | {c['loudness_lufs']} | "
-                    f"{c['onset_rate']} | {c['centroid_hz']:.0f} | {c['chorus_lift_db']} |")
+                    f"{p['key_conf']:.3f} | {p['energy']:.3f} | {conf} | "
+                    f"{p.get('energy_source', 'heuristic_v1')} | "
+                    f"{p.get('energy_heuristic', p['energy']):.3f} | {c['loudness_lufs']} | "
+                    f"{c['onset_rate']} |")
     return "\n".join(rows)
 
 
@@ -750,12 +1149,25 @@ def order_table(plan: dict, profiles: list[dict]) -> str:
             t = plan["transitions"][k - 1]
             gap = f"{t['bpm_gap']:.1f}" + ("" if t["bpm_mode"] == "direct" else f" ({t['bpm_mode']})")
             sc = "BREAK" if not t["feasible"] else f"{t['score']:.3f}"
-            tail = f"| {gap} | {t['camelot_relation']} | {t['energy_step']:+.3f} | {sc} |"
+            flag = "" if t.get("energy_rule_ok", True) else " (rule!)"
+            tail = f"| {gap} | {t['camelot_relation']} | {t['energy_step']:+.3f}{flag} | {sc} |"
         rows.append(f"| {k + 1} | {i} | {p['title']} | {p['bpm']:.1f} | {p['camelot']} | "
                     f"{p['energy']:.3f} {tail}")
     out = "\n".join(rows)
     out += f"\n\nTotal score {plan['total_score']} (transitions {plan['transition_score_sum']}, " \
-           f"shape penalty {plan['shape_penalty']}; method {plan['method']})."
+           f"shape penalty {plan['shape_penalty']}, energy-rule penalty " \
+           f"{plan.get('energy_rule_penalty', 0)}; method {plan['method']})."
+    if plan.get("metrics"):
+        m = plan["metrics"]
+        out += (f"\n\nShape: Spearman(energy, position) {m['spearman_energy_position']}, max drop "
+                f"below running peak {m['max_running_drop']} (at {m['max_running_drop_at']}), "
+                f"max drop within {RUNNING_WINDOW} songs {m[f'max_drop_window{RUNNING_WINDOW}']}; "
+                f"BPM max gap {m['bpm_max_gap']}, step-downs {m['bpm_step_downs']} "
+                f"({m['bpm_down_total']} BPM in total); key clashes {m['key_clashes']}.")
+    if plan.get("energy_violations"):
+        out += f"\n\nEnergy-rule joints (drop > {plan['max_energy_drop']} or jump > " \
+               f"{plan['max_energy_jump']}): " + ", ".join(
+                   f"{v['from']}->{v['to']} {v['energy_step']:+.3f}" for v in plan["energy_violations"])
     if len(plan["segments"]) > 1:
         out += "\n\nFeasible chains (split at >10 BPM joints): " + \
                " / ".join(" ".join(s) for s in plan["segments"])
@@ -775,20 +1187,34 @@ def main(argv=None) -> None:
     ap.add_argument("--allow-infeasible", action="store_true",
                     help="keep every song, flagging >10 BPM joints as hard cuts")
     ap.add_argument("--force", action="store_true", help="recompute cached profiles")
+    ap.add_argument("--energy", choices=("audio", "heuristic"), default="audio")
+    ap.add_argument("--lookup", choices=("none", "reccobeats"), default="none",
+                    help="online energy lookup for low-confidence songs (cached per sha256)")
+    ap.add_argument("--max-energy-drop", type=float, default=MAX_ENERGY_DROP)
+    ap.add_argument("--max-energy-jump", type=float, default=MAX_ENERGY_JUMP)
+    ap.add_argument("--max-running-drop", type=float, default=MAX_RUNNING_DROP)
+    ap.add_argument("--cooldown", type=int, help="songs after the peak for peak_end/low_end")
     ap.add_argument("--out", help="also write the tables as Markdown to this path")
     args = ap.parse_args(argv)
     work = Path(args.work)
     songs = args.songs or sorted(p.parent.name for p in (work / "tracks").glob("*/analysis.json"))
+    provider = None
+    if args.lookup == "reccobeats":
+        from .energy import ReccoBeatsProvider
+        provider = ReccoBeatsProvider()
     profiles = []
     for s in songs:
         nn = f"{int(s):02d}"
         if not (work / "tracks" / nn / "analysis.json").exists():
             print(f"skip {nn}: no analysis.json")
             continue
-        profiles.append(song_profile(nn, work, force=args.force))
+        profiles.append(song_profile(nn, work, force=args.force, energy=args.energy,
+                                     provider=provider))
     norm = lambda x: None if x is None else f"{int(x):02d}"
     plan = plan_order(profiles, energy_shape=args.shape, start=norm(args.start), end=norm(args.end),
-                      require_feasible=not args.allow_infeasible)
+                      require_feasible=not args.allow_infeasible,
+                      max_energy_drop=args.max_energy_drop, max_energy_jump=args.max_energy_jump,
+                      max_running_drop=args.max_running_drop, cooldown=args.cooldown)
     text = (f"## Song profiles ({len(profiles)} songs)\n\n{profile_table(profiles)}\n\n"
             f"## Proposed order (shape: {args.shape})\n\n{order_table(plan, profiles)}\n")
     print(text)

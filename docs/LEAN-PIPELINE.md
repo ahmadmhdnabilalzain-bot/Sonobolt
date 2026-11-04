@@ -12,7 +12,9 @@ pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy matplotlib
 # FFmpeg with librubberband must be on PATH
 
-# per-song DJ edits (8-bar intro + song + 8-bar outro) with an automatic QA table
+# per-song DJ edits with an automatic QA table; default --style djedit:
+# 8-bar intro -> chorus copy -> verse 1 .. mix chorus -> 8-bar outro
+# (--style chorus: 8-bar intro + song + outro after chorus 3; --sections auto|structure|analysis)
 python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
 
 # fixed order mix
@@ -43,6 +45,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |
 | Exit | End of chorus 2; moved one bar later when a held note crosses the bar line and dies inside the next bar | DJAI-003 |
+| DJ edit (`--style djedit`, default for prepare/mix/set) | `djedit.py`: every song rebuilt from blocks cut on source downbeats, sample-exact: 8-bar intro (cue = pasted chorus start) -> one copied chorus -> original from verse 1 through the chorus that follows it (the mix chorus; the next intro overlaps its last 8 bars). Song starting with its chorus: no paste, intro -> chorus 1, mix chorus = next chorus. Joins: 8 ms equal-power crossfade ending on the one; pickups carried from the vocal stem (<= 1 bar, else cut a bar earlier); copied chorus's last word continues <= 1/2 beat over the join; a previous line's word sounding on a block's first downbeat is muted; fill from `fills.py` (else `fx.sweep_for`) ending on each join. Sections from `structure.json`, else derived from `analysis.json` + ASR | DJ edit format (Nov 2026) |
 | Intro | Best 4-bar same-song donor (steady drums, bar-to-bar rhythmic repetition, low vocal bleed), repeated twice, drums + bass + restrained OTHER, final-bar roll/lift from the song's own drums (`intro_audio.make_intro`); joins the original at its first sustained vocal bar; vocal pickup carried from the vocal stem | DJAI-011..016 |
 | Overlap | Incoming intro (at the song's groove level) covers the second half of the outgoing 16-bar chorus 2 with its fader fully up. Bars 1–4: outgoing bass untouched, incoming bass knob at −12 dB; bars 5–6: knobs cross; bar 7: incoming bass only; the outgoing song keeps singing its last line and fades inside bar 8; outgoing vocal faded before an incoming pickup if they would collide. `--style outro` instead puts the incoming intro under the outgoing song's 8-bar outro | DJAI-002/003/004/052 |
 | Tempo | Midpoint BPM, pairs at most 10 BPM apart. Outgoing ramps slowly (16 bars) and is exactly at the midpoint when its chorus 2 starts, holding through the overlap; incoming plays the overlap at the midpoint and returns slowly (16 bars) afterwards. Changes ≤ 2 % use libsoxr resampling (pitch follows, ≤ 35 cents); larger ones use Rubber Band (pitch kept) | DJAI-005/053 |

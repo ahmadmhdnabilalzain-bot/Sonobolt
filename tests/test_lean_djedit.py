@@ -1,0 +1,250 @@
+"""DJ edit format (djedit.py) on synthetic grids/structures.
+
+Establishes software behaviour (block order, bar maths, pickup/tail rules,
+sample-exact joins, exit window), not musical quality.
+"""
+import numpy as np
+import pytest
+
+from djai.lean.djedit import (EditPlan, derive_structure, first_word, normalize_structure,
+                              place_join_fill, plan_edit, render_edit, word_checks)
+from djai.lean.grid import Grid
+
+RATE = 44100
+BPM = 120.0
+NB = 44                                    # bars in the synthetic song (2 s each)
+
+
+def _grid(nb=NB, bpm=BPM, offset=0.25):
+    beats = offset + np.arange(nb * 4 + 1) * 60.0 / bpm
+    return Grid(beats=beats, bar_beat_index=0, beats_per_bar=4, bpm=bpm, regular=True,
+                drift_s=0.0, duration=float(beats[-1] + 1.0))
+
+
+def _sec(label, i, s, e, g, fw=None, pickup=False, conf=0.6):
+    return {"label": label, "index": i, "start_bar": s, "end_bar": e,
+            "start_s": float(g.bars[s]), "first_word_s": fw, "pickup": pickup, "confidence": conf}
+
+
+def _structure(g, verse=(8, 16), choruses=((16, 24), (32, 40)), fw_verse=None):
+    v = _sec("verse", 1, *verse, g, fw=fw_verse if fw_verse is not None else float(g.bars[verse[0]]) + 0.1) \
+        if verse else None
+    ch = [_sec("chorus", i + 1, s, e, g, fw=float(g.bars[s]) + 0.1) for i, (s, e) in enumerate(choruses)]
+    secs = sorted([x for x in [v, *ch] if x], key=lambda x: x["start_bar"])
+    return {"version": 1, "source": "test", "sections": secs, "verse1": v, "choruses": ch,
+            "mix_chorus": None, "warnings": []}
+
+
+def _audio(g, vocal_spans=(), seconds=None, seed=0):
+    """Synthetic stems: beat clicks (drums), 55 Hz bass, a chord (other), vocal
+    tones in ``vocal_spans`` (seconds). Returns (mix, stems)."""
+    n = int((seconds or g.duration) * RATE)
+    t = np.arange(n) / RATE
+    rng = np.random.default_rng(seed)
+    drums = np.zeros(n)
+    for b in g.beats:
+        i = int(round(b * RATE))
+        k = min(n - i, 2000)
+        if k > 0:
+            drums[i:i + k] += rng.standard_normal(k) * np.exp(-np.arange(k) / 300.0) * 0.5
+    bass = 0.2 * np.sin(2 * np.pi * 55 * t)
+    other = 0.05 * (np.sin(2 * np.pi * 220 * t) + np.sin(2 * np.pi * 277 * t) + np.sin(2 * np.pi * 330 * t))
+    voc = np.zeros(n)
+    for a, b in vocal_spans:
+        i, j = int(a * RATE), int(b * RATE)
+        voc[i:j] = 0.3 * np.sin(2 * np.pi * 440 * t[i:j])
+    st = {k: np.repeat(v[:, None], 2, axis=1).astype(np.float32)
+          for k, v in (("drums", drums), ("bass", bass), ("other", other), ("vocals", voc))}
+    mix = sum(st.values()).astype(np.float32)
+    return mix, st
+
+
+# --------------------------------------------------------------------------- plan
+
+def test_paste_plan_orders_intro_chorus_copy_then_verse1_through_mix_chorus():
+    g = _grid()
+    ep = plan_edit(_structure(g), None, g)
+    kinds = [(s.kind, s.src_start_bar, s.src_end_bar, s.out_start_bar, s.out_end_bar) for s in ep.segments]
+    assert kinds == [("intro", None, None, 0, 8), ("chorus_copy", 16, 24, 8, 16), ("body", 8, 24, 16, 32)]
+    assert ep.paste and ep.cue_bar == 16
+    assert ep.mix_chorus["start_bar"] == 16 and ep.mix_chorus["end_bar"] == 24
+    assert ep.exit_out_bar == 32 and ep.window_out_bars == (24, 32)
+    assert ep.tempo_hold_out_bar == 24          # mix chorus starts at output bar 24
+
+
+def test_no_paste_when_song_starts_with_its_chorus():
+    g = _grid()
+    st = _structure(g, verse=(12, 20), choruses=((4, 12), (20, 36)))
+    ep = plan_edit(st, None, g)
+    assert not ep.paste
+    assert [(s.kind, s.src_start_bar, s.src_end_bar) for s in ep.segments[1:]] == [("body", 4, 36)]
+    # mix chorus = the next chorus (20-36): mix out in its last 8 bars
+    assert ep.exit_out_bar == 8 + 32 and ep.window_out_bars == (32, 40)
+    assert ep.cue_bar == 4
+
+
+def test_short_chorus_snippet_before_verse_does_not_cancel_the_paste():
+    g = _grid()
+    st = _structure(g, verse=(8, 16), choruses=((4, 6), (16, 24), (32, 40)))
+    ep = plan_edit(st, None, g)
+    assert ep.paste and ep.copy_of["start_bar"] == 16
+    assert any("snippet" in w for w in ep.warnings)
+
+
+def test_copy_prefers_a_chorus_of_the_mix_chorus_length():
+    g = _grid()
+    st = _structure(g, verse=(4, 12), choruses=((12, 20), (24, 40)))
+    st["choruses"][1]["confidence"] = 1.0       # longer, more confident: still not pasted
+    ep = plan_edit(st, None, g)
+    assert ep.copy_of["start_bar"] == 12
+
+
+def test_pickup_is_carried_and_a_long_lead_in_moves_the_cut_a_bar_back():
+    g = _grid()
+    st = _structure(g, fw_verse=float(g.bars[8]) - 0.5)
+    seg = plan_edit(st, None, g).segments[2]
+    assert seg.src_start_bar == 8 and seg.pickup_s == pytest.approx(0.53, abs=1e-6)
+    st = _structure(g, fw_verse=float(g.bars[8]) - 2.5)      # 1.25 bars early
+    ep = plan_edit(st, None, g)
+    seg = ep.segments[2]
+    assert seg.src_start_bar == 7 and 0 < seg.pickup_s <= g.bar_period
+    assert any("cut moved" in w for w in ep.warnings)
+
+
+def test_first_word_pickup_by_repetition_and_previous_line_tail_on_the_one():
+    bar = 2.0
+    # chorus downbeats at 20 s and 60 s; "when" sung 0.6 s before each one = pickup
+    words = [{"start": 17.0, "end": 19.3, "word": "line"}, {"start": 19.4, "end": 20.5, "word": "when"},
+             {"start": 20.5, "end": 21.0, "word": "love"},
+             {"start": 57.0, "end": 59.3, "word": "other"}, {"start": 59.4, "end": 60.4, "word": "when"},
+             {"start": 60.4, "end": 61.0, "word": "love"}]
+    assert first_word(words, 20.0, bar, [60.0]) == (19.4, True)
+    # previous line lands on the one ("...in my head"), chorus starts with "oh"
+    words = [{"start": 17.6, "end": 19.4, "word": "in"}, {"start": 19.4, "end": 20.0, "word": "my"},
+             {"start": 20.01, "end": 20.6, "word": "head"}, {"start": 20.6, "end": 21.4, "word": "oh"},
+             {"start": 59.0, "end": 59.9, "word": "you"}, {"start": 60.6, "end": 61.4, "word": "oh"}]
+    assert first_word(words, 20.0, bar, [60.0]) == (20.6, False)
+
+
+def test_derive_structure_from_analysis_record():
+    g = _grid()
+    rec = {"grid": g.to_json(), "first_vocal_bar": 8,
+           "vocal_entry": {"onset_s": float(g.bars[8]) + 0.2, "pickup": False, "cue_bar": 8},
+           "chorus": {"occurrences": [{"start_bar": 16, "end_bar": 24}, {"start_bar": 32, "end_bar": 40}]}}
+    st = derive_structure(rec, [])
+    assert st["verse1"]["start_bar"] == 8 and st["verse1"]["end_bar"] == 16
+    assert [c["start_bar"] for c in st["choruses"]] == [16, 32]
+    assert st["mix_chorus"]["start_bar"] == 16
+    rec["first_vocal_bar"] = 15                   # vocals start right before chorus 1
+    st = derive_structure(rec, [])
+    assert st["verse1"] is None and st["mix_chorus"]["start_bar"] == 32
+    # structure.json shape round-trips through the validator
+    st2 = normalize_structure({"sections": st["sections"], "choruses": st["choruses"], "verse1": None},
+                              rec, [])
+    assert st2["mix_chorus"]["start_bar"] == 32
+
+
+# --------------------------------------------------------------------------- render
+
+def _render(st, vocal_spans=(), words=None, fills=False):
+    g = _grid()
+    mix, stems = _audio(g, vocal_spans)
+    ep = plan_edit(st, None, g, words=words or [])
+    pcm, tl = render_edit(mix, stems, g, ep, RATE, words=words or [], fills=fills)
+    return g, mix, stems, ep, pcm, tl
+
+
+def test_joins_are_sample_exact_on_downbeats_and_bars_line_up():
+    g, mix, stems, ep, pcm, tl = _render(_structure(_grid()))
+    bars = g.bars
+    f = lambda k: int(round(bars[k] * RATE))
+    bf = tl["bar_frames"]
+    copy, body = ep.segments[1], ep.segments[2]
+    j1, j2 = tl["segment_out_frames"]
+    assert bf[copy.out_start_bar] == j1 and bf[body.out_start_bar] == j2
+    assert j2 - j1 == f(24) - f(16)
+    # after the 3 ms fade-in the copy is the original chorus sample for sample
+    k = int(0.003 * RATE)
+    assert np.array_equal(pcm["mix"][j1 + k:j1 + 50000], mix[f(16) + k:f(16) + 50000])
+    # the body starts exactly on verse 1's downbeat (no vocals at the join -> no tail)
+    assert np.array_equal(pcm["mix"][j2:j2 + 50000], mix[f(8):f(8) + 50000])
+    # every output bar after the intro maps to a source downbeat
+    for j in range(copy.out_start_bar, body.out_end_bar + 1):
+        src = (16 + j - copy.out_start_bar) if j < body.out_start_bar else (8 + j - body.out_start_bar)
+        seg0 = j1 if j < body.out_start_bar else j2
+        a = f(16) if j < body.out_start_bar else f(8)
+        assert bf[j] - seg0 == f(src) - a
+    # crossfade ends on the downbeat: 8 ms before it the copy's audio is gone gradually
+    n = int(0.008 * RATE)
+    assert not np.array_equal(pcm["mix"][j2 - n:j2], mix[f(24) - n:f(24)])
+    assert np.array_equal(pcm["mix"][j2 - n - 2000:j2 - n], mix[f(24) - n - 2000:f(24) - n])
+    assert len(pcm["mix"]) == len(pcm["vocals"]) == tl["prefix_frames"] + (f(24) - f(16)) + (len(mix) - f(8))
+    assert tl["joins"][1]["src_grid_err_ms"] == pytest.approx(0.0, abs=0.012)
+
+
+def test_pickup_vocal_is_carried_over_the_copy_end_and_outgoing_vocal_ducked():
+    g = _grid()
+    v8 = float(g.bars[8])
+    # outgoing chorus sings up to its end; verse 1 pickup 0.5 s before its downbeat
+    spans = [(float(g.bars[23]), float(g.bars[24]) + 0.3), (v8 - 0.5, v8 + 1.5)]
+    st = _structure(g, fw_verse=v8 - 0.5)
+    g, mix, stems, ep, pcm, tl = _render(st, spans)
+    j2 = tl["segment_out_frames"][1]
+    P = tl["joins"][1]["pickup_frames"]
+    assert P == int(round(0.53 * RATE))
+    voc = stems["vocals"]
+    a = int(round(g.bars[8] * RATE))
+    d = int(0.06 * RATE)
+    # pickup region = the verse's own vocal stem (+ copy instruments); copy vocal ducked to 0
+    seg = pcm["vocals"][j2 - P + 200:j2 - 400]
+    assert np.allclose(seg, voc[a - P + 200:a - 400], atol=1e-6)
+    # the copy's vocal is still there before the duck
+    f24 = int(round(g.bars[24] * RATE))
+    assert np.allclose(pcm["vocals"][j2 - P - d - 3000:j2 - P - d], voc[f24 - P - d - 3000:f24 - P - d])
+    # with a pickup no outgoing vocal tail is carried
+    assert tl["joins"][1]["vocal_tail_frames"] == 0
+    checks = word_checks(ep, tl, [{"start": v8 - 0.5, "end": v8, "word": "and"}], g, RATE,
+                         vocals=voc)
+    assert checks[1]["pickup_carried"] and checks[1]["beat1"]
+    assert checks[1]["onset_beats"] == pytest.approx(-1.0, abs=0.06)
+
+
+def test_outgoing_word_tail_continues_across_the_join_and_fades():
+    g = _grid()
+    f24 = float(g.bars[24])
+    spans = [(f24 - 1.0, f24 + 1.0)]          # the copy's last word is held over its end
+    g, mix, stems, ep, pcm, tl = _render(_structure(g), spans)
+    j2 = tl["segment_out_frames"][1]
+    T = tl["joins"][1]["vocal_tail_frames"]
+    assert T == int(0.5 * (int(round(g.bar_period * RATE)) // 4))
+    tail = pcm["vocals"][j2:j2 + T]
+    # continuous at the join, then fading to ~0
+    assert abs(float(np.abs(pcm["vocals"][j2 - 200:j2]).max()) - 0.3) < 0.02
+    assert float(np.abs(tail[:200]).max()) > 0.25 and float(np.abs(tail[-100:]).max()) < 0.03
+
+
+def test_previous_line_tail_on_the_first_downbeat_is_muted():
+    g = _grid()
+    c = float(g.bars[16])
+    spans = [(c - 1.0, c + 0.5), (c + 0.7, c + 1.5)]   # tail word on the one, then the chorus
+    words = [{"start": c - 1.0, "end": c - 0.01, "word": "my"}, {"start": c + 0.01, "end": c + 0.5, "word": "head"},
+             {"start": c + 0.7, "end": c + 1.5, "word": "oh"}]
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 0.7
+    g, mix, stems, ep, pcm, tl = _render(st, spans, words=words)
+    assert ep.segments[1].tail_mute_until_s == pytest.approx(c + 0.5)
+    j1 = tl["segment_out_frames"][0]
+    v = pcm["vocals"]
+    assert float(np.abs(v[j1 + 1000:j1 + int(0.45 * RATE)]).max()) < 1e-6      # tail muted
+    assert float(np.abs(v[j1 + int(0.75 * RATE):j1 + int(1.4 * RATE)]).max()) > 0.25   # chorus sings
+    assert tl["joins"][0]["muted_tail_s"] > 0.4
+
+
+def test_join_fill_ends_exactly_on_the_downbeat():
+    out = (np.random.default_rng(1).standard_normal((RATE * 4, 2)) * 0.1).astype(np.float32)
+    ref = out.copy()
+    end = RATE * 3
+    info = place_join_fill(out, end, RATE * 2, 4, RATE, 120.0, seed=3)
+    assert np.array_equal(out[end:], ref[end:])
+    assert not np.array_equal(out[end - RATE // 2:end], ref[end - RATE // 2:end])
+    assert info["source"] in ("fills", "fx.sweep_for")

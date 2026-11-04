@@ -1,0 +1,311 @@
+"""Critic 4 -- levels and dynamics.
+
+* **Seam steps**: EBU R128 short-term loudness (3 s, ungated, every 0.25 s).
+  Outgoing level = median over the last ~8 s of its solo part; incoming =
+  median over the first ~10 s after the handover. |step| > 1.5 LU is reported
+  (task brief; ~1 LU is the loudness JND and EBU R128's broadcast tolerance),
+  0.3 at 1.5 LU -> 0.9 at 5 LU. Overlap bulge (> +2 LU over the outgoing solo)
+  and dip (< -3 LU) too.
+* **Incoming audibility in the overlap** (DJAI-055 "I don't hear the second
+  song"): deck envelopes, incoming vs outgoing full-band level in overlap bars
+  1-4; more than 10 dB under = buried.
+* **Joins inside a song** (DJ-edit blocks): 3 s before vs after; > 3 LU drop.
+* **Per-song loudness vs the set**: integrated loudness of each song's solo
+  part of the finished mix vs the median; > 1.5 LU.
+* **True peak** (4x oversampled) above the report's ceiling (+0.2 dB slack).
+* **Limiter activity** (``master.limiter``): max gain reduction > 3 dB or > 25 %
+  of the time limited -- mastering practice: 1-2 dB of brickwall reduction is
+  transparent, beyond ~3-4 dB on dense material transients flatten and the
+  mix pumps. Also PLR (true peak - integrated loudness) < 7 dB.
+* **Whole mix too quiet**: integrated < -16 LUFS (streaming platforms normalise
+  to about -14 LUFS; DJ/club mixes sit around -8..-11).
+* **Dead air**: 0.4 s windows below -55 dBFS RMS inside the mix (0.9);
+  holes: short-term loudness > 10 LU below the surrounding 10 s for < 3 s.
+* **Energy flow** (DJAI-071): per-song energy 0..1 from ``energy.json``
+  (``energy.score_features``) when the analysis dirs are found, else a mix
+  proxy (loudness + onset density + brightness of each solo part, scaled to
+  the set). A drop > 0.15 from one song to the next is reported.
+"""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from .common import ENV_RATE, SR, Finding, attack_env, db, power_env, ramp, resample, short_term_lufs
+
+SEAM_LU = 1.5
+JOIN_LU = 3.0
+SONG_LU = 1.5
+GR_DB = 3.0
+GR_FRACTION = 0.25
+DEAD_DBFS = -55.0
+QUIET_LUFS = -16.0
+ENERGY_DROP = 0.15
+
+
+def _median_in(t, v, a, b):
+    m = (t >= a) & (t <= b) & np.isfinite(v) & (v > -70)
+    return float(np.median(v[m])) if m.sum() >= 3 else None
+
+
+def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
+    tl = ctx.timeline
+    out: list[Finding] = []
+    stereo = resample(ctx.audio, ctx.rate, SR)
+    t_st, st = short_term_lufs(stereo, SR)
+    ctx.loudness_curve = (t_st, st)
+    half = 1.5            # centre of a 3 s window must be this far inside a region
+    for s in tl.seams:
+        where = {"seam": s["index"], "out": s["out"], "in": s["in"]}
+        name = f"transition {s['index'] + 1} ({s['out']} -> {s['in']})"
+        a = _median_in(t_st, st, s["overlap_start_s"] - 8.0, s["overlap_start_s"] - half)
+        b = _median_in(t_st, st, s["handover_s"] + half, s["handover_s"] + 10.0)
+        o = _median_in(t_st, st, s["overlap_start_s"] + half, s["handover_s"] - half)
+        s.setdefault("measures", {}).update(outgoing_lufs=a, incoming_lufs=b, overlap_lufs=o)
+        if a is not None and b is not None:
+            step = b - a
+            s["measures"]["step_lu"] = round(step, 2)
+            if abs(step) > SEAM_LU:
+                quiet = step < 0
+                out.append(Finding(
+                    "levels", "seam_level_step", s["handover_s"], ramp(abs(step), SEAM_LU, 5.0, 0.3, 0.9),
+                    f"{'Incoming song drops in level' if quiet else 'Incoming song jumps out'} at {name}",
+                    (f"The incoming song comes in {-step:.1f} LU quieter than the outgoing one was: the "
+                     "floor feels the energy sag. Raise its channel trim (or enter on a stronger section)."
+                     if quiet else
+                     f"The incoming song is {step:.1f} LU louder than the outgoing one: it jumps out. "
+                     "Lower its channel trim."),
+                    {"outgoing_st_lufs": round(a, 2), "incoming_st_lufs": round(b, 2), "step_lu": round(step, 2)},
+                    {"action": "adjust_trim", "param": "deck.trim_db", "deck": s["in"],
+                     "delta_db": float(np.clip(-step, -6, 6)),
+                     "alternative": "enter on a louder section (djedit chorus copy first)" if quiet else None},
+                    where))
+            if o is not None and o - a > 2.0:
+                out.append(Finding(
+                    "levels", "overlap_bulge", s["overlap_start_s"], ramp(o - a, 2.0, 5.0, 0.25, 0.6),
+                    f"Overlap gets louder in {name}",
+                    f"While both songs play the mix is {o - a:.1f} LU louder than the outgoing song alone: "
+                    "the transition bulges instead of flowing.",
+                    {"overlap_st_lufs": round(o, 2), "outgoing_st_lufs": round(a, 2)},
+                    {"action": "lower_intro_ride", "param": "mix intro fader boost", "delta_db": -(o - a - 1.0)},
+                    where))
+            elif o is not None and o - a < -3.0:
+                out.append(Finding(
+                    "levels", "overlap_dip", s["overlap_start_s"], ramp(a - o, 3.0, 8.0, 0.25, 0.6),
+                    f"Level dips in {name}", f"The overlap is {a - o:.1f} LU quieter than the song before it.",
+                    {"overlap_st_lufs": round(o, 2), "outgoing_st_lufs": round(a, 2)},
+                    {"action": "raise_intro_ride", "param": "mix intro fader boost", "delta_db": a - o - 1.0},
+                    where))
+        # incoming intro audible under the outgoing song?
+        ea, eb = ctx.deck_env(s["out_index"], "full_db"), ctx.deck_env(s["in_index"], "full_db")
+        if ea is not None and eb is not None:
+            t0, t4 = tl.bar_time(s["global_bar"]), tl.bar_time(s["global_bar"] + s["overlap_bars"] // 2)
+            ma = (ea[0] >= t0) & (ea[0] <= t4)
+            mb = (eb[0] >= t0) & (eb[0] <= t4)
+            if ma.sum() > 5 and mb.sum() > 5:
+                diff = float(db(np.mean(10 ** (eb[1][mb] / 10))) - db(np.mean(10 ** (ea[1][ma] / 10))))
+                s["measures"]["incoming_vs_outgoing_bars1_4_db"] = round(diff, 2)
+                if diff < -10.0:
+                    out.append(Finding(
+                        "levels", "incoming_buried", t0, ramp(-diff, 10.0, 20.0, 0.3, 0.8),
+                        f"Incoming intro buried in {name}",
+                        f"In overlap bars 1-4 the incoming intro is {-diff:.0f} dB under the outgoing "
+                        "song: the crowd doesn't hear the next song arrive. Ride its fader up.",
+                        {"incoming_minus_outgoing_db": round(diff, 2)},
+                        {"action": "raise_intro_ride", "param": "mix intro fader boost (max 9 dB)",
+                         "delta_db": float(min(9.0, -diff - 6.0))}, where))
+    # ---- joins inside a song
+    for j in tl.joins:
+        if j.get("handover") or j["kind"] == "handover":
+            continue
+        a = _median_in(t_st, st, j["time_s"] - 4.0, j["time_s"] - half)
+        b = _median_in(t_st, st, j["time_s"] + half, j["time_s"] + 5.0)
+        if a is not None and b is not None and a - b > JOIN_LU:
+            out.append(Finding(
+                "levels", "join_energy_drop", j["time_s"], ramp(a - b, JOIN_LU, 8.0, 0.2, 0.6),
+                f"Energy drop at {j['kind']} in {j['deck']}",
+                f"The level falls {a - b:.1f} LU across this edit join; if it isn't a deliberate "
+                "breakdown it sounds like the song deflates.",
+                {"before_st_lufs": round(a, 2), "after_st_lufs": round(b, 2)},
+                {"action": "smooth_join_level", "param": "djedit block order / section choice",
+                 "deck": j["deck"]}, {"deck": j["deck"], "join": j["kind"]}))
+    # ---- per-song loudness vs the set
+    import pyloudnorm
+    meter = pyloudnorm.Meter(SR)
+    songs = {}
+    for d in tl.decks:
+        a, b = d["solo_s"]
+        seg = stereo[int(a * SR):int(b * SR)]
+        if len(seg) > 3 * SR:
+            songs[d["name"]] = float(meter.integrated_loudness(seg))
+    if len(songs) >= 2:
+        med = float(np.median(list(songs.values())))
+        for name, l in songs.items():
+            dev = l - med
+            if abs(dev) > SONG_LU:
+                d = next(x for x in tl.decks if x["name"] == name)
+                out.append(Finding(
+                    "levels", "song_loudness", d["solo_s"][0], ramp(abs(dev), SONG_LU, 4.0, 0.3, 0.8),
+                    f"{name} is {'louder' if dev > 0 else 'quieter'} than the rest of the set",
+                    f"{name} plays at {l:.1f} LUFS vs the set's {med:.1f}: {abs(dev):.1f} LU "
+                    f"{'hotter' if dev > 0 else 'softer'}; no song should dominate.",
+                    {"song_lufs": round(l, 2), "set_median_lufs": round(med, 2), "deviation_lu": round(dev, 2)},
+                    {"action": "adjust_trim", "param": "deck.trim_db", "deck": name,
+                     "delta_db": float(np.clip(-dev, -6, 6))}, {"deck": name}))
+    ctx.song_lufs = songs
+    # ---- true peak, limiter, PLR
+    from ..levels import true_peak_db
+    master = ctx.report.get("master") or {}
+    ceiling = float(master.get("ceiling_dbtp", -1.0))
+    tp = true_peak_db(ctx.audio)
+    integ = float(pyloudnorm.Meter(SR).integrated_loudness(stereo)) if len(stereo) > 3 * SR else None
+    ctx.master_measures = {"true_peak_dbtp": round(tp, 2), "integrated_lufs": integ,
+                           "plr_db": round(tp - integ, 2) if integ is not None else None}
+    if tp > ceiling + 0.2:
+        out.append(Finding(
+            "levels", "true_peak_over", None, ramp(tp - ceiling, 0.2, 2.0, 0.4, 1.0),
+            "Peaks over the ceiling",
+            f"True peak {tp:.2f} dBTP is over the {ceiling:.1f} dBTP ceiling: risk of clipping on "
+            "conversion/streaming.", {"true_peak_dbtp": round(tp, 2), "ceiling_dbtp": ceiling},
+            {"action": "lower_master", "param": "levels.MASTER_CEILING_DBTP / master gain",
+             "delta_db": -(tp - ceiling + 0.1)}))
+    mp3_tp = master.get("mp3_true_peak_dbtp")
+    if mp3_tp is not None and mp3_tp > ceiling + 0.2:
+        out.append(Finding(
+            "levels", "true_peak_over_mp3", None, ramp(mp3_tp - ceiling, 0.2, 2.0, 0.3, 0.8),
+            "MP3 peaks over the ceiling", f"The MP3 peaks at {mp3_tp:.2f} dBTP (ceiling {ceiling:.1f}).",
+            {"mp3_true_peak_dbtp": mp3_tp}, {"action": "lower_master", "param": "master gain",
+                                             "delta_db": -(mp3_tp - ceiling + 0.1)}))
+    lim = master.get("limiter") or {}
+    gr, frac = float(lim.get("max_gain_reduction_db") or 0.0), float(lim.get("fraction_limited") or 0.0)
+    if gr > GR_DB or frac > GR_FRACTION:
+        sev = max(ramp(gr, GR_DB, 9.0, 0.3, 0.9), ramp(frac, GR_FRACTION, 0.9, 0.2, 0.7))
+        out.append(Finding(
+            "levels", "limiter_squash", None, sev, "Master limiter is working too hard",
+            f"The brickwall takes up to {gr:.1f} dB off and is active {100 * frac:.0f} % of the time "
+            f"(input peaks {lim.get('input_true_peak_dbtp')} dBTP): kicks lose punch and the mix "
+            "pumps. Feed it less: lower the song trims/loudness target by about "
+            f"{max(1.0, gr - 1.5):.1f} dB (peak-match songs, DJAI-068) instead of limiting.",
+            {"max_gain_reduction_db": gr, "fraction_limited": frac,
+             "input_true_peak_dbtp": lim.get("input_true_peak_dbtp"),
+             "plr_db": ctx.master_measures["plr_db"]},
+            {"action": "reduce_pre_limiter_gain", "param": "cli loudness target / deck.trim_db (all)",
+             "delta_db": -float(max(1.0, gr - 1.5))}))
+    if integ is not None and integ < QUIET_LUFS:
+        out.append(Finding(
+            "levels", "mix_too_quiet", None, ramp(QUIET_LUFS - integ, 0.0, 6.0, 0.25, 0.45),
+            "The whole mix is quiet",
+            f"Integrated loudness {integ:.1f} LUFS: well under streaming normalisation (-14) and far "
+            "under club/DJ-mix levels (-8..-11); next to other mixes it sounds weak. Bring the songs up "
+            "(peak-matched trims) and let the limiter catch only the overlaps.",
+            {"integrated_lufs": round(integ, 2), "true_peak_dbtp": round(tp, 2)},
+            {"action": "raise_pre_limiter_gain", "param": "deck.trim_db (all) / levels.SONG_PEAK_DBTP",
+             "delta_db": float(min(6.0, QUIET_LUFS + 2.0 - integ))}))
+    plr = ctx.master_measures["plr_db"]
+    if plr is not None and plr < 7.0 and not (gr > GR_DB):
+        out.append(Finding(
+            "levels", "low_plr", None, ramp(7.0 - plr, 0.0, 3.0, 0.2, 0.5), "Mix sounds squashed",
+            f"Peak-to-loudness ratio {plr:.1f} dB: very dense, little punch left.",
+            {"plr_db": plr}, {"action": "reduce_pre_limiter_gain", "param": "deck.trim_db (all)",
+                              "delta_db": -(7.0 - plr)}))
+    # ---- dead air and holes
+    p = db(power_env(ctx.mono, SR, 0.4, 0.1))
+    t = np.arange(len(p)) * 0.1 + 0.2
+    m = (p < DEAD_DBFS) & (t > 0.5) & (t < ctx.duration - 0.5)
+    for k, run in enumerate(_runs(m)[:5]):
+        a, b = t[run[0]] - 0.2, t[run[1]] + 0.2
+        out.append(Finding(
+            "levels", "dead_air", a, 0.9, "Dead air",
+            f"{b - a:.1f} s of near silence ({p[run[0]:run[1] + 1].max():.0f} dBFS) in the middle of "
+            "the mix -- a gap between songs or a muted block.",
+            {"start_s": round(a, 2), "end_s": round(b, 2)},
+            {"action": "close_gap", "param": "overlap / deck spans", "time_s": a}))
+    if len(st) > 80:
+        from scipy.ndimage import median_filter
+        loc = median_filter(st, size=41, mode="nearest")
+        hole = (st < loc - 10.0) & (t_st > 2) & (t_st < ctx.duration - 2)
+        for run in _runs(hole)[:5]:
+            dur = (run[1] - run[0] + 1) * 0.25
+            if dur < 3.0 and not m[int(np.clip(t_st[run[0]] * 10, 0, len(m) - 1))]:
+                out.append(Finding(
+                    "levels", "level_hole", float(t_st[run[0]]), 0.5, "Sudden hole in the level",
+                    f"The level drops {float(loc[run[0]] - st[run[0]]):.0f} LU for {dur:.1f} s and comes back.",
+                    {"depth_lu": round(float(loc[run[0]] - st[run[0]]), 1), "duration_s": dur},
+                    {"action": "inspect_block", "param": "djedit segment / fade", "time_s": float(t_st[run[0]])}))
+    out += _energy_flow(ctx, stereo, env)
+    return out
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    idx = np.nonzero(mask)[0]
+    if not idx.size:
+        return []
+    br = np.nonzero(np.diff(idx) > 1)[0]
+    starts = np.concatenate(([idx[0]], idx[br + 1]))
+    ends = np.concatenate((idx[br], [idx[-1]]))
+    return list(zip(starts.tolist(), ends.tolist()))
+
+
+def _energy_flow(ctx, stereo, env) -> list[Finding]:
+    tl = ctx.timeline
+    if len(tl.decks) < 2:
+        return []
+    vals, src = [], []
+    for d in tl.decks:
+        e = None
+        for q in ctx.track_dirs(d["name"]):
+            f = q / "energy.json"
+            if f.exists():
+                try:
+                    from ..energy import score_features
+                    e = float(score_features(json.loads(f.read_text())["features"])["energy"])
+                except Exception:   # noqa: BLE001 - a broken cache must not stop the review
+                    e = None
+                if e is not None:
+                    break
+        vals.append(e)
+        src.append("energy.json" if e is not None else None)
+    if any(v is None for v in vals):
+        # mix proxy: loudness, onset density, brightness of each solo part
+        if env is None:
+            env = attack_env(ctx.mono, SR)
+        feats = []
+        t_st, st = ctx.loudness_curve
+        for d in tl.decks:
+            a, b = d["solo_s"]
+            l = _median_in(t_st, st, a + 1.5, b - 1.5) or -30.0
+            e = env[int(a * ENV_RATE):int(b * ENV_RATE)]
+            thr = np.percentile(e, 99) * 0.3 if e.size else 0
+            dens = float(np.sum((e[1:-1] > thr) & (e[1:-1] >= e[:-2]) & (e[1:-1] > e[2:])) / max(b - a, 1))
+            x = ctx.seg(a, b)
+            spec = np.abs(np.fft.rfft(x[:SR * 30] if len(x) > SR * 30 else x)) ** 2
+            f = np.fft.rfftfreq(min(len(x), SR * 30), 1 / SR)
+            cen = float((spec * f).sum() / (spec.sum() + 1e-12))
+            feats.append((l, dens, cen))
+        F = np.array(feats)
+        z = (F - F.mean(axis=0)) / (F.std(axis=0) + 1e-9)
+        score = z @ np.array([0.5, 0.35, 0.15])
+        prox = 0.5 + 0.15 * score
+        vals = [v if v is not None else float(np.clip(p, 0, 1)) for v, p in zip(vals, prox)]
+        src = [s or "mix proxy" for s in src]
+    ctx.energy_flow = [{"deck": d["name"], "energy": round(v, 3), "source": s}
+                       for d, v, s in zip(tl.decks, vals, src)]
+    out = []
+    for s in tl.seams:
+        a, b = vals[s["out_index"]], vals[s["in_index"]]
+        drop = a - b
+        proxy = "mix proxy" in (src[s["out_index"]], src[s["in_index"]])
+        if drop > ENERGY_DROP:
+            sev = ramp(drop, ENERGY_DROP, 0.4, 0.3, 0.8) * (0.6 if proxy else 1.0)
+            out.append(Finding(
+                "levels", "energy_drop", s["handover_s"], sev,
+                f"Vibe drops from {s['out']} to {s['in']}",
+                f"Energy {a:.2f} -> {b:.2f}: the next song is clearly calmer than the one it follows "
+                "(DJAI-071); in a build-up set this kills the floor. Move it later or pick a stronger "
+                "entry section.",
+                {"outgoing_energy": a, "incoming_energy": b, "drop": round(drop, 3),
+                 "source": [src[s["out_index"]], src[s["in_index"]]]},
+                {"action": "reorder", "param": "setplan order / energy-jump rule", "deck": s["in"]},
+                {"seam": s["index"], "out": s["out"], "in": s["in"]}))
+    return out
