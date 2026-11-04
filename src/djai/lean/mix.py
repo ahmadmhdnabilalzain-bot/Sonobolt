@@ -77,6 +77,11 @@ KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (s
 KEY_CLASH_OTHER_HP_HZ = 2000.0   # ... but its top (hats, shakers, percussion) is kept,
 KEY_CLASH_OTHER_HP_DB = -8.0     # high-passed at 2 kHz, 8 dB down: the song is heard arriving
 INTRO_TARGET_DB = -5.0    # incoming intro as played (bars 1-4: bass knob down) vs the outgoing song
+SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
+SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap
+SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
+SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
+                            # per-song limiter (limiter.py), never more than this reduction
 INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
 
@@ -272,6 +277,97 @@ def entry_exit_bpm(d: "Deck", overlap: int = 8, rate: int = SAMPLE_RATE) -> tupl
     e = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
     b_out = d.bpm_out if d.bpm_out is not None else med(e - overlap, e)
     return b_in, b_out
+
+
+def _lufs(x: np.ndarray, rate: int) -> float | None:
+    """BS.1770 loudness of a stereo segment (None when shorter than 0.4 s or silent)."""
+    import pyloudnorm
+    x = np.asarray(x, np.float64)
+    if len(x) < int(0.4 * rate):
+        return None
+    v = float(pyloudnorm.Meter(rate).integrated_loudness(x))
+    return v if np.isfinite(v) and v > -70 else None
+
+
+def first_section_bars(d: "Deck") -> int:
+    """Native bars of the incoming deck's first section after its cue: up to its next
+    DJ-edit join (the chorus copy's end), else 8."""
+    segs = ((d.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
+    nxt = [int(sg["out_start_bar"]) for sg in segs if int(sg.get("out_start_bar", 0)) > INTRO_BARS]
+    return int(np.clip(min(nxt) - INTRO_BARS, 4, 16)) if nxt else 8
+
+
+def _seam_shape(n: int, a: int, h: int, m: int, e: int, G: float) -> np.ndarray:
+    """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e."""
+    g = np.ones(n, np.float32)
+    g[a:h] = 1 + (G - 1) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, max(1, h - a))))
+    g[h:m] = G
+    g[m:e] = 1 + (G - 1) * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, max(1, e - m))))
+    return g
+
+
+def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: int, d: "Deck",
+              rate: int) -> tuple[np.ndarray | None, dict]:
+    """Engineer's post-handover fader ride for an incoming deck (gain only).
+
+    Measures the loudness (BS.1770) of the outgoing song's solo bars just before the
+    overlap (``out_ref``, the mix as summed so far: what the critic and the floor
+    compare) against the incoming deck's first 4 bars after the handover. A step over
+    ``SEAM_RIDE_MIN_LU`` is ridden out (capped at ``SEAM_RIDE_MAX_DB``; a lift keeps
+    the deck's peaks under ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song
+    limiter, at most ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before
+    the handover, holds through the first half of the song's first section and
+    returns smoothly to the channel trim by that section's end. Returns (gain curve
+    over the deck span or None, report row)."""
+    h = int(local[overlap])
+    nb = len(local) - 1
+    a4 = int(local[min(nb, overlap + 4)])
+    l_out, l_in = _lufs(out_ref, rate), _lufs(y[h:a4], rate)
+    row = {"outgoing_lufs": None if l_out is None else round(l_out, 2),
+           "incoming_lufs": None if l_in is None else round(l_in, 2), "gain_db": 0.0, "applied": False}
+    if (d.info.get("overrides") or {}).get("seam_ride") is False:
+        row["disabled"] = True
+        return None, row
+    if l_out is None or l_in is None:
+        return None, row
+    step = l_in - l_out
+    row["step_lu"] = round(step, 2)
+    if abs(step) <= SEAM_RIDE_MIN_LU:
+        return None, row
+    gain_db = float(np.clip(-step, -SEAM_RIDE_MAX_DB, SEAM_RIDE_MAX_DB))
+    sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
+    e = int(local[min(nb, overlap + sec)])
+    m = int(local[min(nb, overlap + max(2, sec // 2))])
+    a = int(local[max(0, overlap - 2)])
+    lim = None
+    if gain_db > 0:
+        # songs already peak at -3 dBTP: a lift goes through the transparent per-song
+        # limiter (as the channel trims do), backed off until it needs <= SEAM_RIDE_MAX_GR_DB
+        from .limiter import gain_curve
+        ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
+        for _ in range(4):
+            G = 10 ** (gain_db / 20)
+            gs = _seam_shape(len(y), a, h, m, e, G)[a:e]
+            lim = gain_curve(np.asarray(y[a:e]) * gs[:, None], ceil, rate)
+            # the ride never makes a bar quieter than it was (peaks over the ceiling
+            # before the handover come from the intro ride and stay the master's job)
+            lim = np.maximum(lim, 1.0 / gs).astype(np.float32)
+            gr = -20 * np.log10(max(float(lim[h - a:].min(initial=1.0)), 1e-9))
+            if gr <= SEAM_RIDE_MAX_GR_DB + 0.05:
+                break
+            row["peak_capped"] = True
+            gain_db = max(0.0, gain_db - (gr - SEAM_RIDE_MAX_GR_DB))
+        else:
+            gain_db, lim = 0.0, None
+        row["limiter_gr_db"] = round(gr, 2) if lim is not None else None
+    if abs(gain_db) < 0.05:
+        return None, row
+    g = _seam_shape(len(y), a, h, m, e, 10 ** (gain_db / 20))
+    if lim is not None:
+        g[a:e] *= lim
+    row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
+               hold_bars=int(max(2, sec // 2)), back_at_bar_after_handover=int(sec))
+    return g, row
 
 
 def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:
@@ -713,6 +809,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     overlaps = []          # (start, end, reference start) per handover, output frames
     risers = []            # (pcm, end frame) placed once every deck is in
     rules = [None] + [key_rule(a, b) for a, b in zip(decks, decks[1:])]
+    seam_rows = []         # post-handover fader rides (seam_ride)
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
         n = p["counts"][i]
@@ -880,6 +977,22 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                                     "applied_shift_ms": round(sh * 1000 / rate, 2)}
             events.append({"deck": d.name, "event": "beat_align", "shift_ms": round(sh * 1000 / rate, 2),
                            "measured_lag_ms": lag})
+        if incoming:
+            # post-handover fader ride (loudness step at the seam), gain only
+            gb = int(bounds[g0])                     # overlap start (unshifted grid)
+            ga = int(bounds[max(0, g0 - 4)])
+            gcurve, srow = seam_ride(out[ga:gb], y, local, overlap, d, rate)
+            srow.update({"from": decks[i - 1].name, "to": d.name})
+            seam_rows.append(srow)
+            d.info["seam_ride"] = srow
+            if gcurve is not None:
+                y *= gcurve[:, None]
+                vv_full *= gcurve
+                w = int(0.05 * rate)
+                gdb = (20 * np.log10(gcurve[:len(env_full) * w:w] + 1e-12)).astype(np.float32)
+                env_full[:len(gdb)] += gdb
+                env_low[:len(gdb)] += gdb[:len(env_low)]
+                del gcurve
         out[o0:o0 + length] += y[:len(out) - o0]
         if outgoing:
             # DJAI-057: echo-out on the last bar + a small riser through it
@@ -985,6 +1098,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         "tempo_ratio_per_global_bar": [round(float(x), 5) for x in gratio],
         "tempo_ratio_note": "chained DJ pitch (relative steps only); per deck, 1 = native: tempo_ratio_per_deck",
         "tempo_ratio_per_deck": pitch_decks,
+        "seam_ride": seam_rows,
         # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
         "beats_per_global_bar": [int(b) for b in gbeats],
         **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
