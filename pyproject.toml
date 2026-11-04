@@ -38,4 +38,4 @@ testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.setuptools.package-data]
-djai = ["data/drum_refinement_sw_recipes.json", "lean/ears/calibration.json", "lean/web/static/*"]
+djai = ["data/drum_refinement_sw_recipes.json", "lean/ears/calibration.json", "lean/ears/reference_profile.json", "lean/web/static/*"]
