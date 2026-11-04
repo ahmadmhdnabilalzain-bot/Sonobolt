@@ -441,3 +441,93 @@ def test_build_edit_deck_records_variant_and_honours_a_per_deck_budget(tmp_path)
                               overrides={"max_play_s": None})
     assert deck.info["edit_variant"] == "full" and deck.info["played_s"] == pytest.approx(150.0)
     assert deck.exit_bar == 60
+
+
+# --------------------------------------------------------------------------- word safety at joins
+
+def test_words_after_the_one_with_no_line_crossing_it_are_the_blocks_own():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 2.0, "end": c - 0.8, "word": "time"},       # line ended before the one
+             {"start": c + 0.2, "end": c + 0.8, "word": "whoa"},       # sung: never muted
+             {"start": c + 0.8, "end": c + 2.1, "word": "oh"},
+             {"start": c + 2.1, "end": c + 2.5, "word": "that"}]       # structure's late first word
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 2.1
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s is None
+    assert seg.first_word_s == pytest.approx(c + 0.2)
+
+
+def test_previous_line_tail_stops_at_the_phrase_gap_and_the_next_word_is_first():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 0.3, "end": c + 0.5, "word": "muerdeo"},    # crosses the one: previous line
+             {"start": c + 1.2, "end": c + 1.8, "word": "llegaron"},   # after a gap: the block's own
+             {"start": c + 1.8, "end": c + 2.0, "word": "los"}]        # where the structure snapped
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 1.8
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s == pytest.approx(c + 0.5)
+    assert seg.first_word_s == pytest.approx(c + 1.2)
+
+
+def test_previous_line_running_over_the_one_without_a_gap_stays_muted():
+    g = _grid()
+    c = float(g.bars[16])
+    words = [{"start": c - 0.4, "end": c + 0.01, "word": "too"}, {"start": c + 0.01, "end": c + 0.4, "word": "dark"},
+             {"start": c + 0.4, "end": c + 1.2, "word": "matter"}, {"start": c + 1.6, "end": c + 2.0, "word": "you"}]
+    st = _structure(g)
+    st["choruses"][0]["first_word_s"] = c + 1.6
+    seg = plan_edit(st, None, g, words=words).segments[1]
+    assert seg.tail_mute_until_s == pytest.approx(c + 1.2)
+    assert seg.first_word_s == pytest.approx(c + 1.6)
+
+
+def test_a_muted_blocks_vocal_does_not_blip_in_the_join_crossfade():
+    g = _grid()
+    b8 = float(g.bars[8])
+    # the word muted at verse 1's one is already sounding in the 8 ms before it
+    spans = [(b8 - 0.5, b8 + 0.5), (b8 + 1.0, b8 + 1.5)]
+    words = [{"start": b8 - 0.5, "end": b8 + 0.5, "word": "tail"}, {"start": b8 + 1.0, "end": b8 + 1.5, "word": "own"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g, fw_verse=b8 + 1.0), spans, words=words)
+    j = tl["segment_out_frames"][1]
+    assert ep.segments[2].tail_mute_until_s == pytest.approx(b8 + 0.5)
+    assert float(np.abs(pcm["vocals"][j - int(0.02 * RATE):j]).max()) < 1e-6
+    assert float(np.abs(pcm["vocals"][j:j + int(0.45 * RATE)]).max()) < 1e-6
+
+
+def test_next_lines_pickup_left_at_the_copy_end_is_muted_not_chopped():
+    g = _grid()
+    f24 = float(g.bars[24])
+    spans = [(f24 - 3.0, f24 - 2.0), (f24 - 0.5, f24 + 1.0)]
+    words = [{"start": f24 - 3.0, "end": f24 - 2.0, "word": "last"},   # the chorus's own last word
+             {"start": f24 - 0.5, "end": f24, "word": "pido"},         # next line's pickup: no room for a tail
+             {"start": f24, "end": f24 + 1.0, "word": "que"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g), spans, words=words)
+    jn = tl["joins"][1]
+    j2 = tl["segment_out_frames"][1]
+    v = pcm["vocals"]
+    assert jn["vocal_tail_frames"] == 0 and jn["lead_out_muted_s"] > 0.4
+    assert float(np.abs(v[j2 - int(0.4 * RATE):j2]).max()) < 1e-6      # gone well before the cut
+    assert float(np.abs(v[j2 - int(2.8 * RATE):j2 - int(2.2 * RATE)]).max()) > 0.25   # own last word kept
+
+
+def test_outgoing_tail_stops_before_the_incoming_blocks_first_word():
+    g = _grid()
+    f24, b8 = float(g.bars[24]), float(g.bars[8])
+    spans = [(f24 - 1.0, f24 + 1.0), (b8 + 0.1, b8 + 1.0)]
+    words = [{"start": b8 + 0.1, "end": b8 + 1.0, "word": "own"}, {"start": f24 - 1.0, "end": f24 + 0.1, "word": "held"}]
+    g, mix, stems, ep, pcm, tl = _render(_structure(g, fw_verse=b8 + 0.1), spans, words=words)
+    T = tl["joins"][1]["vocal_tail_frames"]
+    assert 0 < T <= int(0.08 * RATE)                                   # one lead at a time (DJAI-004)
+
+
+def test_vocal_sounding_across_an_unmuted_one_enters_with_a_ramp():
+    g = _grid()
+    c = float(g.bars[16])
+    g, mix, stems, ep, pcm, tl = _render(_structure(g), [(c - 1.0, c + 2.0)])     # ASR heard no word there
+    j = tl["segment_out_frames"][0]
+    v = np.abs(pcm["vocals"])
+    assert float(v[j:j + int(0.005 * RATE)].max()) < 0.05
+    assert float(v[j + int(0.1 * RATE):j + int(0.2 * RATE)].max()) > 0.25
