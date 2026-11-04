@@ -41,11 +41,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 import subprocess
 from pathlib import Path
 
 import numpy as np
+
+log = logging.getLogger("djai.lean.setplan")     # not __name__: under python -m that is __main__
 
 ANALYSIS_RATE = 22050          # all profile analysis runs at 22.05 kHz mono
 MAX_BPM_GAP = 10.0             # blend limit (mix.plan max_tempo_gap_bpm)
@@ -1361,7 +1364,7 @@ def main(argv=None) -> None:
     for s in songs:
         nn = f"{int(s):02d}"
         if not (work / "tracks" / nn / "analysis.json").exists():
-            print(f"skip {nn}: no analysis.json")
+            log.warning("skip %s: no analysis.json", nn)
             continue
         profiles.append(song_profile(nn, work, force=args.force, energy=args.energy,
                                      provider=provider))
