@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonobolt: upload your songs, get back one mix</title>
+<meta name="description" content="Upload music you have the rights to. Sonobolt plans the order, tempo and energy, builds transitions from each song's own parts and checks the mix before delivering it. US$50 per hour of mix.">
+<meta name="theme-color" content="#0B0B0C">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sonobolt: upload your songs, get back one mix">
+<meta property="og:description" content="Sonobolt plans the order, tempo and energy, builds transitions from each song's own parts and checks the mix before delivering it.">
+<meta property="og:image" content="/assets/open-graph-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Sonobolt","applicationCategory":"MultimediaApplication","operatingSystem":"Web","description":"Upload music you have the rights to and get back one continuous mix.","offers":{"@type":"Offer","price":"50","priceCurrency":"USD","description":"Per hour of mix, charged per minute."}}</script>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Sonobolt home"><img src="/assets/sonobolt-wordmark-on-dark.svg" width="101" height="20" alt=""></a>
+  <nav class="nav" aria-label="Main">
+    <ul class="nav-links">
+      <li><a href="#how" aria-current="true">Mix</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ul>
+    <details class="menu">
+      <summary>Menu</summary>
+      <div class="menu-sheet">
+        <!-- Tools sit first, in their own group: the next tool is one more list item. -->
+        <p class="menu-label" id="tools-label">Tools</p>
+        <ul aria-labelledby="tools-label">
+          <li><a href="#how" aria-current="true">Mix</a></li>
+        </ul>
+        <ul>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">Questions</a></li>
+        </ul>
+      </div>
+    </details>
+    <a class="btn btn-small nav-cta" href="/app/">Start a mix</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="stage" id="stage">
+    <!-- The page is complete with this SVG alone. lock.js draws over it, pixel for pixel, when WebGL is allowed. -->
+    <svg class="poster" id="poster" viewBox="0 0 96 96" aria-hidden="true"><path fill="currentColor" d="M60 0A48 48 0 0 0 12 48L36 44L60 46ZM36 96A48 48 0 0 0 84 48L60 52L36 50Z"/></svg>
+    <div class="readout" aria-hidden="true">
+      <span class="ro ro-a">A <b id="ro-a">125.0</b><em> BPM</em></span>
+      <span class="ro ro-b">B <b id="ro-b">125.0</b><em> BPM</em></span>
+      <span class="ro ro-state" id="ro-state">Locked</span>
+    </div>
+    <p class="stage-note">Illustration. No audio plays on this page.</p>
+    <button class="pause" id="pause" type="button" hidden aria-pressed="false" aria-label="Pause animation">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h4v12H3zM9 2h4v12H9z"/><path class="i-play" fill="currentColor" d="M3 2l11 6-11 6z"/></svg>
+    </button>
+  </div>
+  <div class="hero-copy">
+    <h1 id="hero-title"><span class="in-a">Your songs.</span> <span class="in-b">One mix.</span></h1>
+    <p class="lede">Upload music you have the rights to. Sonobolt plans the order, tempo and energy, builds the transitions from each song's own parts, and checks its own work before it delivers.</p>
+    <div class="hero-act">
+      <a class="btn" href="/app/">Start a mix</a>
+      <p class="hero-terms"><span>US$50 per hour of mix.</span> <span>Only music you have rights to.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how" aria-labelledby="how-title">
+  <h2 id="how-title">How it works</h2>
+  <div class="how-grid">
+    <div class="plan" id="plan" data-step="1" aria-hidden="true">
+      <p class="plan-cap" id="plan-cap">6 songs, in upload order</p>
+      <div class="plan-box"><div class="plan-stage"><i></i><i></i><i></i><i></i><i></i><i></i></div><b></b></div>
+    </div>
+    <ol class="steps">
+      <li data-step="1">
+        <span class="step-n" aria-hidden="true">1</span>
+        <h3>Upload your songs</h3>
+        <p>Choose the songs, the length and the style: a DJ mix that trims each song, or full songs joined one to the next. For every job you confirm that you hold the rights and that you are of age.</p>
+      </li>
+      <li data-step="2">
+        <span class="step-n" aria-hidden="true">2</span>
+        <h3>Sonobolt plans and builds</h3>
+        <p>It measures tempo, beats, key, energy and structure, separates each song into vocals, drums, bass and other parts, plans the order and shape of the set, and renders one continuous mix.</p>
+      </li>
+      <li data-step="3">
+        <span class="step-n" aria-hidden="true">3</span>
+        <h3>It checks. You download.</h3>
+        <p>Software listens to the finished mix before it reaches you. A mix that passes arrives through a private download link, which works for 48 hours.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="diff" aria-labelledby="parts-title">
+  <div class="diff-copy">
+    <h2 id="parts-title">Transitions made from each song's own parts.</h2>
+    <p>Because every song is separated into its parts, a handover can move part by part: drums carry across, one bassline leaves as the next arrives, vocals stay apart. The two tempos meet in the middle, and cuts land on the first beat of the bar.</p>
+  </div>
+  <figure class="parts" id="parts">
+    <div class="parts-grid" role="img" aria-label="Diagram of one handover over 16 bars. Song A's vocals leave first, then its other parts. Song B's other parts and drums enter next. The basslines swap at bar 12, and song B's vocals enter at bar 16.">
+      <span class="lane r1">Vocals</span><i class="a r1 s1 e8"></i><i class="b r1 s16 e17"></i>
+      <span class="lane r2">Other</span><i class="a r2 s1 e10"></i><i class="b r2 s5 e17"></i>
+      <span class="lane r3">Drums</span><i class="a r3 s1 e12"></i><i class="b r3 s9 e17"></i>
+      <span class="lane r4">Bass</span><i class="a r4 s1 e12"></i><i class="b r4 s12 e17"></i>
+      <b class="sweep"></b>
+    </div>
+    <figcaption><span class="key key-a">Song A</span> <span class="key key-b">Song B</span> <span class="parts-note">One example over 16 bars. Each handover is planned for its pair of songs.</span></figcaption>
+  </figure>
+</section>
+
+<section class="diff diff-check" aria-labelledby="check-title">
+  <div class="diff-copy">
+    <h2 id="check-title">It judges its own mix before you get it.</h2>
+    <p>Every mix goes through an automatic check that listens to the rendered audio and looks for these problems.</p>
+  </div>
+  <div class="check" id="check">
+    <ul class="check-list">
+      <li><span>Beats</span> Drums landing apart in an overlap, steps in a tempo ramp, slipped beats</li>
+      <li><span>Phrasing</span> Cuts off the first beat of the bar, chopped words, clicks</li>
+      <li><span>Clashes</span> Two basslines at once, two vocals at once, key clashes, muddy low mids</li>
+      <li><span>Levels</span> Jumps at the joins, one song louder than the set, true peak, dead air</li>
+      <li><span>Effects</span> Fills and risers too quiet or too loud, phone speakers included</li>
+      <li><span>Added parts</span> Vocal bleed in generated intros, tempo and level in generated bridges</li>
+    </ul>
+    <div class="verdict">
+      <p><strong>Passes.</strong> You get the download link.</p>
+      <p><strong>Rejected.</strong> The mix is held, not delivered, and a member of our team may listen to it before deciding. They hear it only to judge quality.</p>
+    </div>
+    <p class="check-limit">The check is automated and it can be wrong. Results vary from mix to mix.</p>
+  </div>
+</section>
+
+<section class="demo" id="demo" aria-labelledby="demo-title">
+  <h2 id="demo-title">Hear a mix</h2>
+  <!-- DEMO SLOT. Replace .demo-slot with <audio controls preload="none" src="..."> once every song in the demo is licensed for this use. See README. -->
+  <div class="demo-slot">
+    <div class="demo-line" aria-hidden="true"></div>
+    <p>No demo yet. We will publish one here once every song in it is licensed for it.</p>
+  </div>
+</section>
+
+<section class="price" id="pricing" data-theme="light" aria-labelledby="price-title">
+  <h2 id="price-title"><span class="price-num">US$50</span> <span class="price-unit">per hour of mix</span></h2>
+  <div class="calc">
+    <label for="calc-len">Length of mix</label>
+    <div class="calc-row">
+      <input id="calc-len" type="range" min="15" max="360" step="15" value="60" aria-describedby="calc-out">
+      <output id="calc-out" for="calc-len"><b id="calc-time">1 h</b> <b id="calc-cost">US$50.00</b></output>
+    </div>
+  </div>
+  <ul class="price-terms">
+    <li>Charged per minute, on the length actually delivered, up to 6 hours.</li>
+    <li>You see a quote before you order. That quote is the most you can pay.</li>
+    <li>You pay nothing for a mix we do not deliver.</li>
+    <li>For consumers the price shown is the total, including any tax we must charge.</li>
+  </ul>
+  <a class="btn" href="/app/">Start a mix</a>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Questions</h2>
+  <div class="faq-list">
+    <details>
+      <summary>What music can I upload?</summary>
+      <p>Only music you have rights to: your own recordings and compositions, or music you have licensed or commissioned for this use. Buying or downloading a song does not by itself give you those rights. Neither does a streaming subscription or a DJ-pool membership, unless its terms say so. If you are not sure, do not upload.</p>
+    </details>
+    <details>
+      <summary>Does Sonobolt supply music?</summary>
+      <p>No. There is no catalogue. You choose and upload every song, and Sonobolt gives you no rights in them.</p>
+    </details>
+    <details>
+      <summary>Can I play a mix in public?</summary>
+      <p>Sonobolt gives you no right to play, broadcast, stream or sell a mix. Any of those needs rights you hold yourself, for the recordings and for the compositions.</p>
+    </details>
+    <details>
+      <summary>What does Sonobolt add to my songs?</summary>
+      <p>A mix may contain transitions, bridges, generated intros and outros, effects, drum sounds and generic MC-style vocal shouts. Some of this is built from the parts of your own songs. The rest comes from our software and a library of public-domain, openly licensed or software-generated sounds.</p>
+    </details>
+    <details>
+      <summary>What happens to my audio?</summary>
+      <p>Uploads, separated parts, working files and the finished mix are deleted 48 hours after your job finishes. Some records stay for longer, without audio. Title and artist tags are sent to a lyrics database. The <a href="/privacy">Privacy Policy</a> has the details.</p>
+    </details>
+    <details>
+      <summary>What if the mix is faulty?</summary>
+      <p>Tell us, and we will re-run the job at no cost or refund that order, as you prefer. A difference in taste is not a fault. The <a href="/terms">Terms</a> set this out.</p>
+    </details>
+    <details>
+      <summary>I hold rights in a song. How do I report a mix?</summary>
+      <p>Send a notice under our <a href="/copyright">Copyright Policy</a>. It says what a notice must contain and what we do when we receive one.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p class="foot-rights">Rights holders: Sonobolt is a private tool with no catalogue, no public pages and no sharing between users. Each user confirms for every job that they hold the rights to what they upload, and we keep a record of that confirmation. To report material, use our <a href="/copyright">Copyright Policy</a>.</p>
+  <nav class="foot-nav" aria-label="Footer">
+    <ul>
+      <li><a href="#how">Mix</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ul>
+    <ul>
+      <li><a href="/terms">Terms</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/copyright">Copyright</a></li>
+    </ul>
+  </nav>
+  <p class="foot-fine">For adults: 18 or older, or the age of majority where you live if that is higher. &copy; 2026 Sonobolt.</p>
+  <img class="foot-logo" src="/assets/sonobolt-wordmark-on-dark.svg" width="1312" height="259" alt="Sonobolt">
+</footer>
+
+<div class="dock" id="dock">
+  <span>US$50 per hour of mix</span>
+  <a class="btn btn-small" href="/app/">Start a mix</a>
+</div>
+</body>
+</html>
