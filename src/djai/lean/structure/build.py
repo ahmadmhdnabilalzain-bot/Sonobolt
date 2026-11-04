@@ -17,6 +17,36 @@ VERSION = 1               # schema version (unchanged: DJAI-063 only adds fields
 METHOD = "lyrics+phrase_lattice"   # DJAI-063: phrase-consistent starts; "lyrics" without audio features
 
 
+def _reference_summary(ref: dict, info: dict) -> dict:
+    return {"provider": ref.get("provider", "lrclib"), "id": ref.get("id"),
+            "track": ref.get("trackName"), "artist": ref.get("artistName"),
+            "duration": ref.get("duration"), "synced": bool(ref.get("synced", ref.get("syncedLyrics"))),
+            "matched_lines": info["matched_lines"], "lines": info["lines"],
+            "coverage": round(info["coverage"], 3), "offset_s": info["offset_s"]}
+
+
+def _tag_reference_lines(sections: list[dict], snap_lines: list[dict]) -> None:
+    """Reference line span of every lyric section."""
+    tl = [ln for ln in snap_lines if ln.get("onset") is not None]
+    for sec in sections:
+        ls = sec.get("lines")
+        if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
+            sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
+
+
+def _cue_warnings(verse1: dict | None, choruses: list[dict], mix: dict | None) -> list[str]:
+    warnings = []
+    if verse1 is None:
+        warnings.append("no verse found")
+    if not choruses:
+        warnings.append("no chorus found")
+    elif mix is None:
+        warnings.append("no chorus after verse 1")
+    if mix is not None and mix["end_bar"] - mix["start_bar"] < 8:
+        warnings.append(f"mix chorus only {mix['end_bar'] - mix['start_bar']} bars")
+    return warnings
+
+
 def build_structure(record: dict, words: list[dict], ref: dict | None, *,
                     pickup_beats: float = PICKUP_BEATS, vocal_env: tuple | None = None,
                     features: dict | None = None, section_ref: dict | None = None) -> dict:
@@ -40,11 +70,7 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     ref_lines = reference_lines(ref) if ref else []
     if ref_lines:
         lines, info = align_lines(ref_lines, words, record["source"].get("duration_s"))
-        reference = {"provider": ref.get("provider", "lrclib"), "id": ref.get("id"),
-                     "track": ref.get("trackName"), "artist": ref.get("artistName"),
-                     "duration": ref.get("duration"), "synced": bool(ref.get("synced", ref.get("syncedLyrics"))),
-                     "matched_lines": info["matched_lines"], "lines": info["lines"],
-                     "coverage": round(info["coverage"], 3), "offset_s": info["offset_s"]}
+        reference = _reference_summary(ref, info)
         dur = record["source"].get("duration_s")
         if ref.get("duration") and dur and abs(ref["duration"] - dur) > 5:
             warnings.append(f"reference duration {ref['duration']:.0f}s vs file {dur:.0f}s (other edit?)")
@@ -85,12 +111,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     elif features is not None:
         sections, phrase_qa, w = phrase_snap(sections, snap_lines, bars, bpb, features)
         warnings += w
-    if source == "lrclib+asr":                    # reference line span of every lyric section
-        tl = [ln for ln in snap_lines if ln.get("onset") is not None]
-        for sec in sections:
-            ls = sec.get("lines")
-            if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
-                sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
+    if source == "lrclib+asr":
+        _tag_reference_lines(sections, snap_lines)
     sections, w = split_breakdowns(sections, features, bars)
     warnings += w
     sections, w = vocal_gap_verses(sections, record)
@@ -98,14 +120,7 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     sections, w = level_check_sections(sections, record)
     warnings += w
     verse1, choruses, mix = pick_cues(sections)
-    if verse1 is None:
-        warnings.append("no verse found")
-    if not choruses:
-        warnings.append("no chorus found")
-    elif mix is None:
-        warnings.append("no chorus after verse 1")
-    if mix is not None and mix["end_bar"] - mix["start_bar"] < 8:
-        warnings.append(f"mix chorus only {mix['end_bar'] - mix['start_bar']} bars")
+    warnings += _cue_warnings(verse1, choruses, mix)
     old = record.get("chorus", {}).get("occurrences", [])
     st = {"version": VERSION, "method": METHOD if phrase_qa.get("applied") else "lyrics",
           "source": source, "reference": reference, "sections": sections,
