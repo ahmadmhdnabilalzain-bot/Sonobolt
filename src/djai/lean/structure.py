@@ -37,9 +37,11 @@ Method
    -- chroma/MFCC checkerboard novelty of other+bass, drum/bass/other/mix level
    steps located at beat resolution -- plus confident lyric starts; vocals are
    left out (they carry the pickups). Each lyric section picks a start among
-   {bar of the first word (late entry), next bar (pickup), 1-2 instrumental bars
-   earlier, and for choruses a one-line lead-in before it or a short first line
-   used as pickup}, scored by lattice phase x its clarity, boundary strength,
+   {bar of the first word (late entry, word before beat 4: ``MAX_LATE_BEATS``),
+   next bar (pickup, word <= ``MAX_PICKUP_BEATS`` = 1.5 beats early -- a longer
+   lead means the line starts in the earlier bar), 1-2 instrumental bars earlier,
+   and for choruses a one-line lead-in before it}; band evidence never moves a
+   start later than that, scored by lattice phase x its clarity, boundary strength,
    local peak and a lyric prior; chorus occurrences are chosen jointly with a
    bar self-similarity consistency term. A one-line pre-chorus absorbed as lead-in
    disappears. Chorus ends: 8 or 16 bars (12 / 4 / 20 / 24 at a cost), longer
@@ -834,6 +836,11 @@ PHASE_WINDOW = 12         # bars each side for the local phrase-phase evidence
 CLARITY_FULL = 0.2        # lattice phase margin at which the lattice term reaches full weight
 EARLY_COSTS = {1: 0.45, 2: 0.6}   # a phrase that starts 1-2 bars before its first word (instrumental bars)
 EARLY_MIN_PEAK = 0.1      # ... only at a real band boundary (peak strength)
+MAX_PICKUP_BEATS = 1.5    # a first word at most this early counts as a pickup into the next bar
+MAX_PICKUP_STRONG = 1.5   # ... up to this with a strong band boundary on that bar (= cap: no extension)
+STRONG_PEAK = 0.3         # peak strength that counts as a strong boundary
+CHORUS_TAIL_PICKUP = 2.5  # ... but a lead into the bar that completes the chorus before it to 8/16 bars
+MAX_LATE_BEATS = 3.0      # a first word this late in its bar (beat 4) is a pickup to the next bar, not a late entry
 
 
 def phase_clarity(strength: np.ndarray, unit: int = 4, window: int = PHASE_WINDOW) -> np.ndarray:
@@ -912,18 +919,28 @@ def _word_relation(t: float, bar: int, bars: np.ndarray, bpb: int) -> tuple[str,
     return ("late_entry" if d < bpb else "late"), d
 
 
-def start_candidates(t: float, bars: np.ndarray, bpb: int, *, extra_cost: float = 0.0, tag: str = "first_line"):
+def start_candidates(t: float, bars: np.ndarray, bpb: int, *, extra_cost: float = 0.0, tag: str = "first_line",
+                     max_pickup: float | None = None, strong=None):
     """Possible section starts for a first word at ``t``: the bar it falls in
-    (late entry) and the next bar (pickup), with the prior cost of each."""
+    (late entry) and the next bar (pickup), with the prior cost of each.
+
+    ``max_pickup`` (beats): the next bar is offered only when the word comes at
+    most this early (``MAX_PICKUP_BEATS``; up to ``MAX_PICKUP_STRONG`` when
+    ``strong(bar)`` says the band has a strong boundary there) -- a longer lead
+    means the line starts in the earlier bar, which is then the section start."""
     nb = len(bars) - 1
     k, x = bar_position(t, bars, bpb)
     out = {}
-    if 0 <= k < nb:
-        out[k] = (_late_cost(x) + extra_cost, tag)
+    if 0 <= k < nb and (max_pickup is None or x < MAX_LATE_BEATS or k + 1 >= nb):
+        out[k] = (_late_cost(x) + extra_cost, tag)          # late entry: first word on beat 1..3
     if k + 1 < nb:
-        c = _pickup_cost(bpb - x) + extra_cost if k >= 0 else extra_cost
-        if k + 1 not in out or c < out[k + 1][0]:
-            out[max(k + 1, 0)] = (c, tag)
+        y = bpb - x if k >= 0 else 0.0
+        ok = max_pickup is None or y <= max_pickup or (
+            strong is not None and y <= MAX_PICKUP_STRONG and strong(k + 1))
+        if ok or k < 0:
+            c = _pickup_cost(y) + extra_cost if k >= 0 else extra_cost
+            if k + 1 not in out or c < out[k + 1][0]:
+                out[max(k + 1, 0)] = (c, tag)
     return out
 
 
@@ -951,8 +968,9 @@ def _choose_joint(cands: list[dict], S: np.ndarray | None, L: int) -> list[int]:
         for j in range(i + 1, n):
             M = np.array([[_diag_sim(S, a, b, L) for b in keys[j]] for a in keys[i]])
             M = np.nan_to_num(M, nan=np.nanmin(M) if np.isfinite(M).any() else 0.0)
-            med, mx = float(np.median(M)), float(M.max())
-            pair[i, j] = (M - med) / (mx - med + 1e-6)
+            # 0 at the best-matching pair of starts, down to -1 when >= 0.1 less similar:
+            # small similarity differences (loops, noise) do not move a start
+            pair[i, j] = np.clip((M - float(M.max())) / 0.1, -1.0, 0.0)
 
     def total(ch):
         v = sum(own[i][ch[i]] for i in range(n))
@@ -1057,13 +1075,25 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
         nb_ = [strength[b] for b in (c - 2, c - 1, c + 1, c + 2) if 0 <= b < len(strength)]
         return max(0.0, float(strength[c]) - max(nb_)) if nb_ else 0.0
 
+    def strong(c):
+        return 0 <= c < len(peaks) and float(peaks[c]) >= STRONG_PEAK
+
     def score(c, cost):
         lat_term = LATTICE_WEIGHT * min(1.0, max(0.0, float(clar[c])) / CLARITY_FULL)
         return lat_term + STRENGTH_WEIGHT * min(float(strength[c]), 1.5) + 0.8 * min(local_peak(c), 0.6) - cost
 
     cand_info: dict[int, dict] = {}
     for si, s in enumerate(lyr):
-        cand = start_candidates(s["first_word_s"], bars, bpb)
+        cand = start_candidates(s["first_word_s"], bars, bpb, max_pickup=MAX_PICKUP_BEATS, strong=strong)
+        prev_ch = lyr[si - 1] if si > 0 and lyr[si - 1]["label"] == "chorus" else None
+        first_verse = s["label"] == "verse" and not any(p["label"] == "verse" for p in lyr[:si])
+        if prev_ch is not None and s["label"] != "chorus" and not first_verse:   # verse 1 is a DJ-edit cut
+            # a long lead (<= CHORUS_TAIL_PICKUP beats) into the bar that completes the preceding
+            # chorus to 8/16 bars is that chorus' tail, not the start of this section
+            k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+            if (k_fw + 1 < nb and bpb - x_fw <= CHORUS_TAIL_PICKUP and k_fw + 1 not in cand
+                    and (k_fw + 1 - prev_ch["start_bar"]) in (8, 16) and (k_fw - prev_ch["start_bar"]) not in (8, 16)):
+                cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "chorus_tail_pickup")
         if s["label"] == "chorus":                     # lead-in: the line(s) right before, <= 2.5 bars
             f0 = s["lines"][0]
             t0 = s["first_word_s"]
@@ -1080,20 +1110,13 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
                 if t0 - end_j > 1.5 * bar_s:            # a gap: not a lead-in
                     break
                 heard = tl[j].get("source") in ("asr", None)     # else timed from LRCLIB only
-                for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb,
-                                                     extra_cost=extra + (0.0 if heard else 0.15),
+                for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb, max_pickup=MAX_PICKUP_BEATS,
+                                                     strong=strong, extra_cost=extra + (0.0 if heard else 0.15),
                                                      tag=f"lead_in:{j}").items():
                     if c not in cand or cost < cand[c][0]:
                         cand[c] = (cost, f"lead_in:{j}")
                 extra += 0.1
                 j -= 1
-            f1 = f0 + 1                                 # inside lead-in: a short first line before the one
-            if f1 <= s["lines"][1] and f1 < len(tl) and tl[f1].get("source") == "asr" \
-                    and tl[f1]["onset"] - t0 <= LEADIN_MAX_BARS * bar_s:
-                for c, (cost, _) in start_candidates(tl[f1]["onset"], bars, bpb, extra_cost=LEADIN_COST,
-                                                     tag="first_line_lead_in").items():
-                    if c not in cand or cost < cand[c][0]:
-                        cand[c] = (cost, "first_line_lead_in")
         # early phrase start: 1-2 instrumental bars before the first word (no earlier words in them)
         k0 = min(cand)
         prev_end = max((p.get("last_word_end_s") or 0.0 for p in lyr[:si]), default=0.0)
@@ -1101,8 +1124,9 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
             c = k0 - back
             if c > 0 and c not in cand and bars[c] >= prev_end - 0.1 and peaks[c] >= EARLY_MIN_PEAK:
                 cand[c] = (cost, f"early_{back}")
-        if s["start_bar"] not in cand:                 # the original start stays possible
-            cand[s["start_bar"]] = (0.25, "original")
+        k_fw = bar_position(s["first_word_s"], bars, bpb)[0]
+        if s["start_bar"] not in cand and s["start_bar"] <= k_fw:   # the original start stays possible,
+            cand[s["start_bar"]] = (0.25, "original")               # never later than the first word's bar
         lo = lyr[si - 1]["start_bar"] if si > 0 else -1           # keep the neighbours' order
         lo2 = lyr[si - 2]["start_bar"] if si > 1 else -1          # ... unless the previous one is absorbed
         hi = lyr[si + 1]["start_bar"] if si + 1 < len(lyr) else nb

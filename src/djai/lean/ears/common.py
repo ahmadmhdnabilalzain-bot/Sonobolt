@@ -55,6 +55,9 @@ CONFIDENCE: dict[str, float] = {
     "fx_inaudible": 0.6, "fx_barely_audible": 0.6, "fx_dominant": 0.6, "fx_tail_spill": 0.6,
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
     "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,
+    # phrase_start: lyric alignment (set per finding from the line's match source)
+    "enters_mid_section": 0.6, "chorus_copy_incomplete": 0.6, "incoming_vocal_in_overlap": 0.6,
+    "outgoing_into_next_section": 0.6, "overlap_over_chorus": 0.6,
 }
 
 
@@ -67,7 +70,7 @@ def prominence_confidence(*proms, lo: float = 0.4) -> float:
 
 @dataclass
 class Finding:
-    critic: str                       # beats | phrase | clash | levels | fx | intro | learned
+    critic: str                       # beats | phrase | clash | levels | fx | intro | phrase_start | learned
     code: str                         # stable machine code, e.g. "flam", "double_bass"
     time_s: float | None              # output seconds (None: whole mix)
     severity: float                   # 0 (cosmetic) .. 1 (unacceptable)

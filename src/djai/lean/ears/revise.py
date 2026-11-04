@@ -88,6 +88,15 @@ REVISE_MAP: dict[str, dict] = {
     "intro_loop_seam": {"param": "intro donor bar", "change": "pick a more repetitive donor", "where": "intro_audio"},
     "intro_level_mismatch": {"param": "intro bed gain", "change": "move toward +2 dB below the song",
                              "where": "intro_audio / djedit"},
+    "enters_mid_section": {"param": "cue bar / djedit block src_start_bar", "change": "start the block at "
+                           "the section's first line (fix.src_bar), carrying its pickup", "where": "cli cue / djedit"},
+    "chorus_copy_incomplete": {"param": "djedit chorus copy src bars", "change": "copy the chorus from its "
+                               "first line to its last line's end (fix.src_bars)", "where": "djedit"},
+    "incoming_vocal_in_overlap": {"param": "mix.plan(overlap) / incoming cue", "change": "overlap <= incoming "
+                                  "intro length", "where": "mix.plan"},
+    "outgoing_into_next_section": {"param": "exit bar", "change": "exit at the section end", "where": "mix exit"},
+    "overlap_over_chorus": {"param": "mix.plan(overlap) / exit bar", "change": "start the overlap after the "
+                            "outgoing chorus, or halve it", "where": "mix.plan"},
     "learned_ce_drop": {"param": "(advisory)", "change": "use the other findings of that seam", "where": "-"},
     "learned_pq_drop": {"param": "(advisory)", "change": "use the other findings of that seam", "where": "-"},
 }

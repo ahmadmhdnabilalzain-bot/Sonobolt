@@ -78,13 +78,21 @@ Result on the 30 songs: phase changes only on 03 (v1's kick override reversed,
   lattice (`phrases.phrase_lattice`, evidence `sections.boundary_strength`: band
   chroma/MFCC novelty + drum/bass/other level steps at beat resolution, vocals
   excluded), merges a one-line chorus lead-in when that makes the chorus
-  phrase-aligned (19: 34 -> 32, 66 -> 64, 105 -> 104), chooses chorus occurrences
+  phrase-aligned (19: 105 -> 104), chooses chorus occurrences
   jointly with a bar-similarity consistency term, sets chorus ends to 8/16 bars
   where the lyrics allow (longer ones split 16 + rest) and writes per-section `qa`
   (phrase_aligned + clarity, first-word relation, repeat_consistent, length_ok),
   `candidates` and a song-level `qa` (status, confidence, flags). Band features are
   cached per track in `structure_features.json`.
-- Summary of the 30 songs vs the previous structure: `work/diag/structure2/table.md`.
+- Pickup / late-entry caps (after critic regression on 16->19->04, 7.4 -> 3.9 with
+  2.8-beat "pickups"): a first word may lead its downbeat by <= 1.5 beats; a longer
+  lead puts the start on the earlier downbeat; a word on beat 4 counts as a pickup,
+  not a late entry; band evidence never moves a start past those two bars, and the
+  chorus-consistency term only acts on clear (>= 0.1) similarity differences. Critic
+  A/B, back-to-back renders: 16->19->04 9.2 vs old 9.2, 13->02->26 9.2 vs old 8.4
+  (no entry-off-the-one / chopped-word / first-word-late / intro-vocal findings).
+- Summary of the 30 songs vs the previous structure: `work/diag/structure2/table.md`;
+  every moved start with its reason: `work/diag/structure2/moves.md`.
 - Limits: heuristics without labelled section starts; flat arrangements (08, 10)
   give low lattice clarity; 27 (verse-refrain), 30 (all lines repeat), 04 (which
   repeated block is "the" chorus) are labelling questions; 28/29 tempo or phase

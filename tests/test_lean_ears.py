@@ -599,3 +599,78 @@ def test_report_exposes_confidence(clean):
         assert f["effective_severity"] == pytest.approx(f["severity"] * f["confidence"], abs=1e-3)
     assert clean["worst_severity"] == pytest.approx(max((f["effective_severity"] for f in clean["findings"]),
                                                         default=0.0), abs=1e-3)
+
+
+# --------------------------------------------------------------------------- phrase_start, calibration
+def _song_dir(root, name, sections, lines):
+    """A track analysis dir: 120 BPM grid from 0 s, structure sections, ASR words."""
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "analysis.json").write_text(json.dumps({"grid": {"bars": [i * BAR for i in range(60)]}}))
+    (d / "structure.json").write_text(json.dumps({"sections": sections}))
+    (d / "lyrics_ref.json").write_text(json.dumps({"found": False}))
+    words = []
+    for t0, text in lines:
+        for i, w in enumerate(text.split()):
+            words.append({"start": t0 + 0.3 * i, "end": t0 + 0.3 * i + 0.28, "word": w, "p": 0.95})
+    (d / "asr_mvsep.json").write_text(json.dumps({"words": words}))
+    return d
+
+
+@pytest.mark.parametrize("cue_bar,flagged", [(4, False), (5, True)])
+def test_phrase_start_entry_on_first_line(tmp_path, cue_bar, flagged):
+    from djai.lean.ears import phrasestart
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    rep = json.loads((out / "mix_report.json").read_text())
+    rep["tracks"][1] = {"name": "B", "bpm": BPM, "cue_bar": cue_bar}       # old style: 8-bar intro, song from cue
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    verse = ["walking down the empty street", "lights are fading into grey", "nobody knows my name tonight",
+             "keep on moving all the way"]
+    _song_dir(tmp_path / "work", "B",
+              [{"label": "intro", "index": 0, "start_bar": 0, "end_bar": 4},
+               {"label": "verse", "index": 0, "start_bar": 4, "end_bar": 8}],
+              [(4 * BAR + i * BAR, t) for i, t in enumerate(verse)])
+    f = [x for x in phrasestart.critique(MixContext(out, [tmp_path / "work"])) if x.code == "enters_mid_section"]
+    if not flagged:
+        assert not f
+    else:
+        assert f and f[0].evidence["line"] == 2 and f[0].evidence["section"] == "verse 1"
+        assert f[0].time_s == pytest.approx(HANDOVER * BAR, abs=0.05) and f[0].severity >= 0.7
+        assert f[0].fix["src_bar"] == 4
+
+
+def test_phrase_start_outgoing_next_section_in_overlap(tmp_path):
+    from djai.lean.ears import phrasestart
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    rep = json.loads((out / "mix_report.json").read_text())
+    rep["tracks"][0]["cue_bar"] = 0          # deck A: song bar = prepared bar - 8
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    # A's chorus 2 starts at song bar 12 = prepared 20 = output 40 s, 4 bars before the handover (48 s)
+    _song_dir(tmp_path / "work", "A",
+              [{"label": "verse", "index": 0, "start_bar": 0, "end_bar": 12},
+               {"label": "chorus", "index": 1, "start_bar": 12, "end_bar": 20}],
+              [(2.0, "first verse line here now"), (12 * BAR, "here comes the big chorus"),
+               (13 * BAR, "singing it loud for everyone")])
+    f = [x for x in phrasestart.critique(MixContext(out, [tmp_path / "work"]))
+         if x.code == "outgoing_into_next_section"]
+    assert f and f[0].evidence["section"] == "chorus 2"
+    assert f[0].evidence["bars_before_handover"] == pytest.approx(4.0, abs=0.1) and f[0].severity >= 0.8
+
+
+def test_calibration_check_counts_caught_and_blocking():
+    from djai.lean.ears.calibration import check, load
+    cal = load()
+    assert "set28c" in cal["sets"] and len(cal["sets"]["set28c"]["complaints"]) == 5
+    rep = {"findings": [
+        {"code": "energy_drop", "severity": 0.8, "confidence": 0.8, "title": "t", "where": {"out": "25", "in": "15"}},
+        {"code": "energy_drop", "severity": 0.8, "confidence": 0.8, "title": "t", "where": {"out": "01", "in": "25"}},
+        {"code": "incoming_buried", "severity": 0.4, "confidence": 1.0, "title": "t", "where": {"seam": 3}},
+        {"code": "enters_mid_section", "severity": 0.7, "confidence": 0.7, "title": "t", "where": {"deck": "x"}}]}
+    r = check(rep, "set28c", cal)
+    by = {x["id"]: x for x in r["results"]}
+    assert by["vibe_drop_zina"]["caught"] and by["vibe_drop_zina"]["blocking"]
+    assert by["incoming_hard_to_hear"]["caught"] and not by["incoming_hard_to_hear"]["blocking"]
+    assert not by["entry_not_first_phrase"]["caught"]          # needs 2
+    assert set(r["missed"]) == {"transition_too_long", "entry_not_first_phrase", "fills_inaudible"}

@@ -15,10 +15,10 @@ import time
 from pathlib import Path
 
 
-from . import beats, clashes, fxcheck, introcheck, learned, loudness, phrase, revise
+from . import beats, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, revise
 from .common import Finding, MixContext, _py, mmss
 
-CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro")
+CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start")
 
 
 def effective(f: dict) -> float:
@@ -42,7 +42,8 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     errors = {}
     runs = [("beats", lambda: beats.critique(ctx, env)), ("phrase", lambda: phrase.critique(ctx, env)),
             ("clash", lambda: clashes.critique(ctx)), ("levels", lambda: loudness.critique(ctx, env)),
-            ("fx", lambda: fxcheck.critique(ctx)), ("intro", lambda: introcheck.critique(ctx))]
+            ("fx", lambda: fxcheck.critique(ctx)), ("intro", lambda: introcheck.critique(ctx)),
+            ("phrase_start", lambda: phrasestart.critique(ctx))]
     if use_learned:
         runs.append(("learned", lambda: learned.critique(ctx)))
     timing = {}
@@ -75,6 +76,7 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
                          "energy_flow": getattr(ctx, "energy_flow", None),
                          "fx": getattr(ctx, "fx_measures", None),
                          "intro": getattr(ctx, "intro_measures", None),
+                         "phrase_start": getattr(ctx, "phrase_measures", None),
                          "learned": getattr(ctx, "learned_scores", None)}),
         "inputs": {"vocal_tracks": ctx.vocals is not None, "deck_tracks": ctx.deck_tracks is not None,
                    "deck_envelopes": ctx.env is not None,
