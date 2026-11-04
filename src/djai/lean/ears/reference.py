@@ -53,7 +53,7 @@ MIN_REGION_S = 8.0
 # 0 = the p5/p95 edge itself. The edge everywhere would flag 37 of the 40.
 MIN_Z = {"thin_low_end": 0.0, "wide_low_end": 0.0, "no_chorus_lift": 0.0, "boomy_low_end": 0.25, "resonance_peak": 0.25,
          "sibilance": 0.25, "harshness": 0.5, "over_compressed": 0.5, "stereo_width": 1.0, "tonal_balance": 1.0}
-BLOCKING_CODES: frozenset[str] = frozenset()   # owner's call; everything is advisory for now
+BLOCKING_CODES: frozenset[str] = frozenset({"mono_collapse"})   # physics, not taste; the rest stays advisory
 CORR_WINDOW_S = 4.0            # mastered songs hold anti-phase moments up to about 2 s (control run)
 COLLAPSE_CORR = -0.7           # a mono sum loses 8 dB; the worst of the 40 mastered songs held -0.50
 COLLAPSE_BANDS = ("low", "low_mid", "mid")

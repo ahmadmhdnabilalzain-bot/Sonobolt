@@ -133,6 +133,9 @@ SEAM_IN_S = 11.5          # song's last solo seconds, and of the incoming song's
 SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
 SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
                             # per-song limiter (limiter.py), never more than this reduction
+SEAM_RIDE_LEAVE_LU = 0.7    # a ride stops this short of level: part of the step is the song arriving
+SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of the first SEAM_IN_S, no longer
+SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
 INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
 INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
 KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
@@ -413,12 +416,16 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     Measures the loudness (``_seam_lufs``) of the outgoing song's last ``SEAM_OUT_S`` before
     the overlap (``out_ref``, the mix as summed so far: what the critic and the floor
     compare) against the incoming deck's first ``SEAM_IN_S`` after the handover. A step over
-    ``SEAM_RIDE_MIN_LU`` is ridden out (capped at ``SEAM_RIDE_CUT_MAX_DB`` down and
-    ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under ``SEAM_RIDE_PEAK_DBFS``
-    through the transparent per-song limiter, at most ``SEAM_RIDE_MAX_GR_DB`` of reduction):
-    the fader moves over the 2 bars before the handover, holds through the first half of the
-    song's first section (at least those ``SEAM_IN_S``) and returns smoothly to the channel
-    trim by that section's end. Returns (gain curve over the deck span or None, report row)."""
+    ``SEAM_RIDE_MIN_LU`` is ridden to within ``SEAM_RIDE_LEAVE_LU`` (capped at
+    ``SEAM_RIDE_CUT_MAX_DB`` down and ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under
+    ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song limiter, at most
+    ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before the handover,
+    holds only as long as the ear compares levels (``SEAM_RIDE_HOLD_S``) and returns to the channel
+    trim on the first bar line ``SEAM_RIDE_BACK_BARS`` on, or on the first section's end when half a
+    bar or more away, so the song's own dynamics are back within its first phrases. Returns
+    (gain curve over the deck span or None, report row)."""
+    # ponytail: the whole step is ridden on the incoming deck, so a big one rises about 2.5 dB/s.
+    # Lifting a quiet outgoing tail instead needs a limiter: its hits already reach the peak ceiling.
     h = int(local[overlap])
     nb = len(local) - 1
     l_out = _seam_lufs(out_ref[-int(SEAM_OUT_S * rate):], rate)
@@ -434,12 +441,14 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     row["step_lu"] = round(step, 2)
     if abs(step) <= SEAM_RIDE_MIN_LU:
         return None, row
-    gain_db = float(np.clip(-step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
+    gain_db = float(np.clip(np.sign(step) * SEAM_RIDE_LEAVE_LU - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
     sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
-    hold = max(2, sec // 2, int(np.searchsorted(local, h + int(SEAM_IN_S * rate))) - overlap)
-    sec = max(sec, hold + 2)
-    e = int(local[min(nb, overlap + sec)])
-    m = int(local[min(nb, overlap + hold)])
+    m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
+    hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
+    back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))
+    if hold + 0.5 <= sec < back:
+        back = sec
+    e = int(local[min(nb, overlap + back)])
     a = int(local[max(0, overlap - 2)])
     lim = None
     if gain_db > 0:
@@ -468,7 +477,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     if lim is not None:
         g[a:e] *= lim
     row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
-               hold_bars=hold, back_at_bar_after_handover=int(sec))
+               hold_bars=round(hold, 2), back_at_bar_after_handover=back)
     return g, row
 
 
