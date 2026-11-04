@@ -21,6 +21,16 @@ numeric stems satisfy both; display titles come from the original filenames.
 Stages: upload -> stems -> analysis -> planning -> rendering. Only one job runs
 at a time (the engine needs every CPU of a small box); others wait in a queue.
 
+DJ mixes use the DJ-edit song format (DJAI-069, ``cli.render_songs(style="djedit")``);
+the song count for the requested length uses the DJ-edit lengths
+(``cli.played_minutes(style="djedit")``). After rendering, the engine's ears
+(``djai.lean.ears.critique``) review the mix: score/verdict/top findings are stored
+internally as ``job["review"]`` (never served) and summarised for the client as
+``job["quality"]``. A "reject" verdict (or a check that could not run) puts the job
+in status ``review`` -- not delivered, invoice not finalized -- until
+``JobManager.resolve_review`` approves (-> done) or declines (-> failed, invoice void);
+see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
+
 Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``clean``
 (DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
 rights acceptance, quote, song-count estimate) and an invoice in ``DATA_DIR/invoices/``,
@@ -30,7 +40,6 @@ issued with the quote and finalized for the delivered mix length when the job is
 from __future__ import annotations
 
 import argparse
-import hashlib
 import io
 import json
 import math
@@ -83,6 +92,12 @@ class Settings:
     min_minutes: float = 1.0
     max_minutes: float = 360.0
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
+    # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
+    # (or that could not be checked) is held for an internal review instead of delivered
+    quality_check: bool = field(default_factory=lambda: os.environ.get("DJAI_QUALITY_CHECK", "1") != "0")
+    hold_rejected: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_REJECTED", "1") != "0")
+    hold_unchecked: bool = field(default_factory=lambda: os.environ.get("DJAI_HOLD_UNCHECKED", "1") != "0")
+    admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
 
     @property
     def max_file_bytes(self) -> int:
@@ -234,15 +249,28 @@ class LeanEngine:
         from djai.lean import setplan
         return setplan.song_profile(song_id, work_root)
 
-    def played_minutes(self, record: dict) -> float:
+    def played_minutes(self, record: dict, work_dir: Path | None = None) -> float:
+        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-069:
+        intro + chorus copy + verse 1 .. mix-out chorus, ``cli.played_minutes(style="djedit")``).
+        Falls back to the chorus-2 formula when the edit cannot be planned."""
         from djai.lean.cli import played_minutes
-        return played_minutes(record)
+        try:
+            return played_minutes(record, style="djedit", work_dir=work_dir)
+        except Exception:                 # noqa: BLE001 - an estimate must not fail the job
+            return played_minutes(record)
 
     def render(self, songs: list[Path], work: Path, out: Path) -> dict:
+        """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``)."""
         from djai.lean import cli
         cli.MVSEP_ROOT = None        # analyses are cached already; build_deck only reads them
         return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
-                                                   style="chorus", ceiling=-3.0, mvsep_root=None))
+                                                   style="djedit", ceiling=-3.0, mvsep_root=None))
+
+    def critique(self, out: Path, work_dirs: list[Path]) -> dict:
+        """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes
+        ``out/critique.json`` + ``critique.md``."""
+        from djai.lean.ears import critique
+        return critique(out, work_dirs=[str(w) for w in work_dirs])
 
     def render_full_songs(self, songs: list[Path], work: Path, out: Path) -> dict:
         """"Full songs" preset: ``cli.render_songs`` with every deck built by
@@ -365,10 +393,80 @@ def _plan_order(profiles, **kw):
     return setplan.plan_order(profiles, **kw)
 
 
+def _bpm_ok(a: dict, b: dict) -> bool:
+    from djai.lean.setplan import bpm_feasible
+    return bpm_feasible(float(a["bpm"]), float(b["bpm"]))
+
+
+def opener_hook(profiles: list[dict]) -> str | None:
+    """The ``start_high`` hook: the second most energetic song opens (the most
+    energetic one stays for the peak). None for fewer than three songs."""
+    if len(profiles) < 3:
+        return None
+    return sorted(profiles, key=lambda p: (-float(p["energy"]), p["id"]))[1]["id"]
+
+
+def plan_shape(profiles: list[dict], *, shape: str, start: str | None, end: str | None,
+               open_high: bool = False, plan_order=_plan_order) -> dict:
+    """``setplan.plan_order`` for the client's shape. ``open_high`` ("start high, end
+    calm", no single setplan shape): a high-energy opener -- the requested first song,
+    else ``opener_hook`` -- followed by the other songs planned as ``shape`` (low_end),
+    the first of them within the 10 BPM limit of the opener."""
+    profs = list(profiles)
+    hook = (start or opener_hook(profs)) if open_high and shape != "as_given" else None
+    if hook is None or hook == end or len(profs) < 3:
+        return plan_order(profs, energy_shape=shape, start=start, end=end)
+    by_id = {p["id"]: p for p in profs}
+    rest = [p for p in profs if p["id"] != hook]
+    res = plan_order(rest, energy_shape=shape, start=None, end=end)
+    if not res["order"] or not _bpm_ok(by_id[hook], by_id[res["order"][0]]):
+        res = None
+        near = sorted((p for p in rest if p["id"] != end and _bpm_ok(by_id[hook], p)),
+                      key=lambda p: (float(p["energy"]), p["id"]))
+        for p in near[:3]:            # the calmest songs that can follow the opener
+            r = plan_order(rest, energy_shape=shape, start=p["id"], end=end)
+            if r["order"] and r["order"][0] == p["id"]:
+                res = r
+                break
+    if res is None:                   # no clean split: plan everything with the opener fixed
+        out = dict(plan_order(profs, energy_shape=shape, start=hook, end=end))
+        out["opener"] = {"id": hook, "requested": hook == start, "policy": "fixed start"}
+        return out
+    out = dict(res)
+    out["order"] = [hook] + list(res["order"])
+    out["titles"] = [by_id[i].get("title") for i in out["order"]]
+    out["start"] = hook
+    out["opener"] = {"id": hook, "requested": hook == start,
+                     "policy": "requested first song" if hook == start else
+                     "second most energetic song opens (start_high hook)",
+                     "metrics_scope": f"metrics/transitions cover the {shape} part after the opener"}
+    unplaced = [u for u in res.get("unplaced") or [] if u["id"] != hook]
+    out["unplaced"] = unplaced
+    return out
+
+
+def _even_pick(order: list[str], played: dict[str, float], minutes: float) -> list[str]:
+    """Fewest songs, spread evenly over the planned order (first and last kept),
+    whose played minutes reach ``minutes``: a shortened set keeps the whole energy
+    curve (calm start, peak, calm ending) instead of only its first part."""
+    n = len(order)
+    for k in range(2, n + 1):
+        idx = sorted({round(i * (n - 1) / (k - 1)) for i in range(k)})
+        pick = [order[i] for i in idx]
+        if sum(played[s] for s in pick) >= minutes:
+            return pick
+    return list(order)
+
+
 def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, start: str | None,
-             end: str | None, minutes: float | None, plan_order=_plan_order) -> dict:
-    """``cli.run_set`` planning step as a function: order by setplan, then take songs
-    in planned order until ``minutes`` is reached -- keeping a requested last song.
+             end: str | None, minutes: float | None, open_high: bool = False,
+             plan_order=_plan_order) -> dict:
+    """``cli.run_set`` planning step as a function: order by setplan for the client's
+    shape, then, when ``minutes`` needs fewer songs, keep a subset spread evenly over
+    the planned order (fixed first/last songs kept) and re-plan it, so the shortened
+    set still has the requested energy curve. 'as_given' (and a subset the 10 BPM
+    rule cannot chain) takes songs in planned order instead, keeping a requested
+    last song.
 
     Returns ``{"order", "plan", "dropped", "estimated_minutes"}``."""
     profs = list(profiles)
@@ -377,23 +475,37 @@ def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, star
             profs.sort(key=lambda p: p["id"] != start)
         if end:
             profs.sort(key=lambda p: p["id"] == end)
-    res = plan_order(profs, energy_shape=shape, start=start, end=end)
+
+    def run(ps, s, e):
+        ids = {p["id"] for p in ps}
+        return plan_shape(ps, shape=shape, start=s if s in ids else None, end=e if e in ids else None,
+                          open_high=open_high, plan_order=plan_order)
+    res = run(profs, start, end)
     order = list(res["order"])
     dropped = []
-    if minutes:
-        chosen, total = [], 0.0
-        for sid in order:
-            chosen.append(sid)
-            total += played[sid]
-            if total >= minutes:
-                break
-        if end and end in order and end not in chosen and len(chosen) >= 2:
-            # keep the requested closer: replan the shortened set with it fixed last
-            sub = [p for p in profs if p["id"] in set(chosen[:-1]) | {end}]
-            res2 = plan_order(sub, energy_shape=shape, start=start if start in {p["id"] for p in sub} else None,
-                              end=end)
-            if len(res2["order"]) >= 2:
-                res, chosen = res2, list(res2["order"])
+    if minutes and sum(played[s] for s in order) > minutes:
+        chosen = None
+        if shape != "as_given":
+            pick = _even_pick(order, played, minutes)
+            if len(pick) < len(order):
+                res2 = run([p for p in profs if p["id"] in set(pick)], start, end)
+                if len(res2["order"]) == len(pick):
+                    res, chosen = res2, list(res2["order"])
+        if chosen is None:
+            chosen, total = [], 0.0
+            for sid in order:
+                chosen.append(sid)
+                total += played[sid]
+                if total >= minutes:
+                    break
+            if end and end in order and end not in chosen and len(chosen) >= 2:
+                # keep the requested closer: replan the shortened set with it fixed last
+                sub = [p for p in profs if p["id"] in set(chosen[:-1]) | {end}]
+                res2 = run(sub, start, end)
+                if len(res2["order"]) >= 2:
+                    res, chosen = res2, list(res2["order"])
+            elif len(chosen) < len(order):
+                res = dict(res, order=chosen)
         dropped = [{"id": sid, "reason": f"not needed for the requested {minutes:g} minutes"}
                    for sid in order if sid not in chosen]
         order = chosen
@@ -436,6 +548,79 @@ def build_tracklist(report: dict, order: list[str], songs: dict[str, dict],
                                 "length_s": round(end - a, 2)})
     return {"duration_s": duration, "duration": fmt_time(duration), "tracklist": rows,
             "transitions": transitions}
+
+
+# ---------------------------------------------------------------- quality (ears) summary
+
+# what each critic listens for, in words a client understands
+QUALITY_TOPICS = {
+    "beats": "the beats of two songs drift slightly apart during a blend",
+    "phrase": "a cut lands a little off the beat or clips a word",
+    "clash": "two songs' vocals or basslines overlap for a moment",
+    "levels": "the volume changes noticeably between songs",
+    "fx": "a transition effect is louder or quieter than ideal",
+    "intro": "an intro does not sound fully clean",
+    "learned": "the overall sound could be cleaner",
+}
+QUALITY_METHOD = ("Checked automatically by our listening software; the rating is an estimate, "
+                  "not a human listening test.")
+TOP_FINDINGS = 5
+
+
+def review_from_critique(rep: dict, now: float) -> dict:
+    """Internal record of one ``ears.critique`` report (kept in job.json, not served)."""
+    fd = rep.get("findings") or []
+    keys = ("critic", "code", "time_s", "timestamp", "severity", "title", "note")
+    return {"status": "checked", "checked_at": now, "score": rep.get("score"), "verdict": rep.get("verdict"),
+            "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
+            "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
+            "critic_errors": sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace")),
+            "elapsed_s": rep.get("elapsed_s"), "report": "out/critique.json"}
+
+
+def _rating_label(score: float) -> str:
+    return ("Excellent" if score >= 9 else "Very good" if score >= 8 else "Good" if score >= 6
+            else "Fair" if score >= 4 else "Below our usual standard")
+
+
+def quality_summary(review: dict | None, settings: Settings | None = None) -> dict:
+    """Client-facing quality summary of ``job["review"]``: no critic names, codes,
+    severities or verdict words."""
+    review = review or {}
+    st = review.get("status")
+    res = review.get("resolution") or {}
+    if review.get("held") and not res:
+        why = ("Our automatic listening check flagged parts of this mix" if st == "checked"
+               else "Our automatic listening check could not finish on this mix")
+        return {"status": "in_review", "headline": "Quality review",
+                "summary": f"{why}, so a member of our team is reviewing it before it is delivered. "
+                           "This page updates when it is ready.", "notes": []}
+    if res.get("approved"):
+        return {"status": "approved", "headline": "Checked by our team",
+                "summary": "A member of our team listened to this mix and approved it.", "notes": [],
+                "method": "Human review after an automatic listening check."}
+    if st != "checked":
+        return {"status": "not_checked", "headline": "Not checked",
+                "summary": "This mix was not checked by our automatic listening software.", "notes": []}
+    score = float(review.get("score") or 0.0)
+    verdict = review.get("verdict")
+    notes, seen = [], set()
+    if verdict != "pass":
+        for f in review.get("top_findings") or []:
+            topic = QUALITY_TOPICS.get(f.get("critic"))
+            if not topic or f.get("critic") in seen:
+                continue
+            seen.add(f.get("critic"))
+            when = f"Around {fmt_time(f['time_s'])}" if f.get("time_s") is not None else "Across the mix"
+            notes.append(f"{when}: {topic}.")
+            if len(notes) == 3:
+                break
+    summary = {"pass": "Our automatic listening check found no noticeable problems in the blends.",
+               "revise": "Our automatic listening check passed this mix and noted a few moments a "
+                         "careful listener may hear."}.get(
+        verdict, "Our automatic listening check rated this mix below our usual standard.")
+    return {"status": "checked", "headline": _rating_label(score), "rating": round(score, 1), "out_of": 10,
+            "summary": summary, "notes": notes, "method": QUALITY_METHOD}
 
 
 # ---------------------------------------------------------------- stdout capture
@@ -629,6 +814,7 @@ class JobManager:
             for s in out.get("songs", []):
                 for k in [k for k in s if k.startswith("_")]:
                     s.pop(k)
+            out.pop("review", None)                  # internal critic record, never served
             rights = (out.get("order") or {}).get("rights")
             if isinstance(rights, dict):
                 rights.pop("ip_hash", None)          # stored, never served
@@ -708,12 +894,14 @@ class JobManager:
                 self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
             try:
                 self._run(job)
-                self._finalize_invoice(job)          # final before the job reports "done"
-                with self._lock:
-                    job["status"] = "done"
-                    job["finished_at"] = self.clock()
-                    job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
-                    self._save(job)
+                if (job.get("review") or {}).get("held"):
+                    with self._lock:               # not delivered; the invoice keeps the quote
+                        job["status"] = "review"
+                        job["review_requested_at"] = self.clock()
+                        self._save(job)
+                    self._log(job, "held for an internal quality review before delivery")
+                else:
+                    self._deliver(job)
             except Exception as exc:          # every failure is reported, never silent
                 msg = str(exc) if isinstance(exc, (JobError, ValueError)) else f"{type(exc).__name__}: {exc}"
                 with self._lock:
@@ -742,6 +930,88 @@ class JobManager:
                     self.current = None
                     if job_id in self._pending:
                         self._pending.remove(job_id)
+
+    def _deliver(self, job: dict) -> None:
+        self._finalize_invoice(job)          # final before the job reports "done"
+        with self._lock:
+            job["status"] = "done"
+            job["finished_at"] = self.clock()
+            job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+            self._save(job)
+
+    # ---------------------------------------------------------- quality gate
+    def _check_quality(self, job: dict, out: Path, tracks: Path) -> dict:
+        """Run the engine's ears on the render; decide whether the mix is held."""
+        now = self.clock()
+        if not self.settings.quality_check:
+            return {"status": "skipped", "checked_at": now, "held": False,
+                    "reason": "quality check turned off (DJAI_QUALITY_CHECK=0)"}
+        fn = getattr(self.engine, "critique", None)
+        rep, err = None, None
+        if not callable(fn):
+            err = "this engine has no critic"
+        else:
+            try:
+                rep = fn(out, [tracks])
+            except Exception as exc:          # reported, never silent
+                err = f"{type(exc).__name__}: {str(exc)[:200]}"
+        if rep is None:
+            review = {"status": "error", "checked_at": now, "error": err}
+            self._log(job, f"quality check could not run ({err})")
+            hold = self.settings.hold_unchecked
+        else:
+            review = review_from_critique(rep, now)
+            self._log(job, f"quality check: {review['score']}/10 ({review['verdict']}), "
+                           f"{review['findings_total']} note(s)")
+            hold = review["verdict"] == "reject" and self.settings.hold_rejected
+        review["held"] = bool(hold)
+        if hold:
+            review["hold_reason"] = ("critic verdict reject" if rep is not None
+                                     else "quality check could not run")
+        return review
+
+    def reviews(self) -> list[dict]:
+        """Jobs waiting for an internal quality review (internal: includes the review)."""
+        with self._lock:
+            held = [j for j in self._jobs.values() if j.get("status") == "review"]
+            return [json.loads(json.dumps(json_safe(
+                {"id": j["id"], "created_at": j.get("created_at"), "review_requested_at": j.get("review_requested_at"),
+                 "preset": j.get("preset"), "customer": (j.get("order") or {}).get("customer"),
+                 "duration": (j.get("result") or {}).get("duration"), "review": j.get("review"),
+                 "mix": str(self.job_dir(j["id"]) / "out" / "mix.mp3")})))
+                for j in sorted(held, key=lambda j: j.get("review_requested_at") or 0)]
+
+    def resolve_review(self, job_id: str, *, approve: bool, note: str = "") -> dict:
+        """Internal decision on a held mix: approve -> delivered (invoice finalized for
+        the delivered length); decline -> failed (invoice void)."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                raise KeyError(job_id)
+            if job.get("status") != "review":
+                raise ValueError("this mix is not waiting for a review")
+            review = job.setdefault("review", {})
+            review["resolution"] = {"approved": bool(approve), "note": str(note or "")[:500], "at": self.clock()}
+            job["quality"] = quality_summary(review, self.settings)
+            self._save(job)
+        if approve:
+            self._log(job, "quality review: approved for delivery")
+            self._deliver(job)
+        else:
+            with self._lock:
+                job["status"] = "failed"
+                job["error"] = ("We could not make a mix from these songs that meets our quality standard. "
+                                "You will not be charged for it.")
+                job["finished_at"] = self.clock()
+                job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+                job["stages"]["rendering"]["state"] = "failed"
+            self._log(job, "quality review: declined, not delivered")
+            inv = self.invoices.void(job_id, "the mix did not pass the quality review")
+            with self._lock:
+                if inv:
+                    job["invoice"] = public_summary(inv)
+                self._save(job)
+        return self.get(job_id)
 
     def _finalize_invoice(self, job: dict) -> None:
         """DJAI-067: bill the delivered mix length (capped at the quote). A billing error
@@ -896,7 +1166,8 @@ class JobManager:
         if full:     # the whole song plays; its intro overlaps the previous outro
             played = {sid: float(by_id[sid]["duration_s"]) / 60.0 for sid in ids}
         else:
-            played = {sid: float(eng.played_minutes(recs[sid])) for sid in ids}
+            # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus
+            played = {sid: float(eng.played_minutes(recs[sid], work_dir=tracks / sid)) for sid in ids}
         if minutes:
             est = pricing.estimate_songs(job.get("preset", "dj"), minutes, len(ids), list(played.values()))
             job["estimate_after_analysis"] = est
@@ -904,7 +1175,7 @@ class JobManager:
                 self._log(job, f"the usable songs cover ≈{est['covered_minutes']:.0f} of {minutes:g} min: "
                                f"upload ≈{est['more']} more songs for the full length")
         planned = plan_set(profiles, played, shape=req.get("shape", "build"), start=start, end=end,
-                           minutes=minutes)
+                           minutes=minutes, open_high=bool(req.get("open_high")))
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
@@ -918,8 +1189,10 @@ class JobManager:
             raise JobError("Fewer than two of these songs can be blended (tempos more than 10 BPM apart"
                            " or no chorus found). Add songs with closer tempos.")
         atomic_write_json(out / "set_plan.json", {"order": order, "plan": plan,
-                                                  "requested": {"shape": req.get("shape"), "start": start,
-                                                                "end": end, "minutes": minutes}})
+                                                  "requested": {"shape": req.get("shape"),
+                                                                "open_high": bool(req.get("open_high")),
+                                                                "start": start, "end": end,
+                                                                "minutes": minutes}})
         self._log(job, "order: " + " → ".join(by_id[s]["title"] for s in order))
         self._stage(job, "planning", state="done", progress=1.0,
                     detail=f"{len(order)} songs, ≈{planned['estimated_minutes']:.0f} min")
@@ -952,7 +1225,7 @@ class JobManager:
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
                       clean=(job.get("clean") or {}).get("status", "not requested"),
-                      shape=req.get("shape"), start=start, end=end,
+                      shape=req.get("shape"), shape_text=req.get("shape_text"), start=start, end=end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in songs if s["status"] in ("refused", "unplaced", "not_used")],
                       master=report.get("master"))
@@ -962,6 +1235,9 @@ class JobManager:
             result["note"] = (f"The mix is {result['duration']} long, shorter than the requested "
                               f"{minutes:g} minutes: every usable song is in it. Upload "
                               + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
+        # ---- quality check (the engine's ears) before the intermediates go
+        self._stage(job, "rendering", progress=0.92, detail="checking the mix")
+        review = self._check_quality(job, out, tracks)
         if not self.settings.keep_intermediate:
             shutil.rmtree(out / "decks", ignore_errors=True)
             for pat in ("mix.wav", "prepared_*.wav", "vocal_tracks.npy", "deck_envelopes.npz"):
@@ -969,6 +1245,8 @@ class JobManager:
                     f.unlink(missing_ok=True)
         with self._lock:
             job["result"] = result
+            job["review"] = review
+            job["quality"] = quality_summary(review, self.settings)
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
 

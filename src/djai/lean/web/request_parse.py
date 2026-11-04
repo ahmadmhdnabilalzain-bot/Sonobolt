@@ -2,9 +2,14 @@
 
 Understood:
 
-* energy shape (``setplan.SHAPES``): ``build`` (default, low -> high),
-  ``descend`` ("start high", "end calm", "wind down"), ``peak_middle``
-  ("peak in the middle"), ``as_given`` ("keep my order");
+* energy shape (``setplan.SHAPES``): ``build`` (default, low -> high; "build up",
+  "warm up", "end high"), ``start_high`` ("start high": a high-energy opener, then
+  build), ``peak_end`` ("end with a peak": build to a peak, one song down),
+  ``low_end`` ("end calm", "wind down at the end": build, last songs come down),
+  "start high, end calm" = ``low_end`` with a high-energy opener (``open_high``),
+  ``descend`` ("high to low", "descending": a steady fall), ``peak_middle``
+  ("peak in the middle", "warm up, peak, then cool down"), ``as_given``
+  ("keep my order");
 * a fixed first / last song: "start with <title>", "end with <title>",
   "<title> last", "song 3 first" -- matched fuzzily against the uploaded titles;
 * an optional duration ("45 minutes", "1 hour") used only when the form leaves
@@ -19,13 +24,20 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
-SHAPES = ("build", "descend", "peak_middle", "as_given")
+SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_TEXT = {
     "build": "energy builds up (calm start, strongest songs last)",
-    "descend": "start high energy, end calm",
-    "peak_middle": "energy peaks in the middle",
+    "start_high": "open with a high-energy song, then build up to the strongest song last",
+    "peak_end": "energy builds to a peak near the end, then one song to come down",
+    "low_end": "energy builds up to a peak, then the last songs bring it down to a calm ending",
+    "descend": "start with the strongest songs and come down steadily to a calm end",
+    "peak_middle": "warm up, peak in the middle, then cool down",
     "as_given": "keep the upload order",
 }
+# "start high, end calm": a high-energy opener (the ``start_high`` hook), then the
+# ``low_end`` curve (build to the peak, last songs come down). setplan has no single
+# shape for this; ``jobs.plan_set`` places the opener and plans the rest as low_end.
+OPEN_HIGH_TEXT = "open with a high-energy song, build up to a peak, then bring it down to a calm ending"
 MATCH_THRESHOLD = 0.6
 
 # words that describe energy, not a song (so "start with high energy" is a shape)
@@ -36,7 +48,14 @@ _ENERGY_WORDS = {
     "mellow", "intense", "peak", "hype", "hyped", "party", "a", "an", "the", "some", "very", "really",
     "vibe", "vibes", "mood", "note", "level", "tempo", "power", "powerful", "upbeat", "down", "up",
     "gentle", "light", "heavy", "something", "and", "with", "of", "on", "low-key", "lowkey",
+    "climax", "bangin", "banging", "high-energy", "wind", "winding", "cool", "cooling", "it",
 }
+
+_HIGH = r"(?:high(?:[ -]energy)?|hard|strong|big|loud|energetic|intense|hype|fast|banger|bang(?:ing|in)?|upbeat|powerful)"
+_LOW = r"(?:low|calm|chill|chilled|slow|soft|quiet|mellow|relaxed|relaxing|gentle|low-?key|down)"
+_ART = r"(?:a |an |the |something |very |really )?"
+_END = r"(?:end|ending|finish|finishing|close|closing|wrap(?:ping)? up)(?:s)?"
+_START = r"(?:start(?:ing|s)?|open(?:ing|s)?|begin(?:ning|s)?|kick(?: it)? off)"
 
 _AS_GIVEN = (
     r"\bkeep (?:my|the|this|our)? ?(?:upload(?:ed)? )?order\b", r"\bin (?:my|the) (?:upload(?:ed)? )?order\b",
@@ -44,26 +63,48 @@ _AS_GIVEN = (
     r"\border (?:i|as i) (?:uploaded|gave|added)\b", r"\bas given\b", r"\bfixed order\b",
     r"\bplay (?:them|the songs|songs) in order\b",
 )
-_PEAK = (
-    r"\bpeak(?:s|ing)? (?:in|at|around) the middle\b", r"\bpeak middle\b", r"\bmiddle peak\b",
+# rise and fall: explicit middle peak, or warm up -> peak -> cool down
+_PEAK_MIDDLE = (
+    r"\bpeak(?:s|ing)? (?:in|at|around) the middle\b", r"\bpeak[ _]middle\b", r"\bmiddle peak\b",
     r"\bclimax (?:in|at) the middle\b", r"\bhighest (?:energy )?in the middle\b",
-    r"\bhigh(?: energy)? in the middle\b", r"\bup (?:and|then) down\b",
-    r"\bbuild (?:up )?(?:and|then) (?:cool|calm|wind|come) down\b", r"\bpeak_middle\b",
+    r"\bhigh(?: energy)? in the middle\b", r"\bup (?:and|then) down\b", r"\brise (?:and|then) fall\b",
+    r"\b(?:warm|build|ramp)(?:s|ing)?(?: it)? up\b.{0,40}?\bpeak\w*\b.{0,40}?\b(?:cool|calm|wind|come|bring it)(?:s|ing)? down\b",
+    r"\bbuild (?:up )?(?:and|then) (?:cool|calm|wind|come) down\b",
 )
+# a steady fall over the whole set
 _DESCEND = (
-    r"\bstart(?:ing|s)? (?:off |out )?(?:with |on |at )?(?:a |an |the |very |really )?(?:high|hard|strong|big|loud|energetic|intense|hype|fast|banger|bang|upbeat|powerful)\b",
-    r"\b(?:end|ending|finish|finishing|close|closing)(?:s)? (?:with |on |at )?(?:a |an |the |something |very |really )?(?:low|calm|chill|chilled|slow|soft|quiet|mellow|relaxed|relaxing|gentle|low-?key|down)\b",
-    r"\b(?:calm|chill|chilled|slow|soft|quiet|mellow|relaxed|gentle) (?:ending|end|finish|outro|close)\b",
-    r"\bwind(?:s|ing)? down\b", r"\bcool(?:s|ing)? down\b", r"\bcalm(?:s|ing)? down\b",
-    r"\bhigh (?:energy )?to (?:low|calm|chill)\b", r"\b(?:energetic|hard|fast|loud) to (?:calm|chill|slow|soft|quiet)\b",
     r"\bdescend(?:ing)?\b", r"\bdecreasing energy\b", r"\bgo(?:ing)? down in energy\b",
+    r"\bhigh (?:energy )?to (?:low|calm|chill)\b", r"\b(?:energetic|hard|fast|loud) to (?:calm|chill|slow|soft|quiet)\b",
+    r"\b(?:get|getting|keep|keeps) (?:calmer|slower|softer|quieter)\b", r"\ball the way down\b",
+    r"\bstrongest (?:songs? )?first\b",
+)
+_START_HIGH = (
+    rf"\b{_START} (?:off |out )?(?:with |on |at )?{_ART}{_HIGH}\b",
+    rf"\b{_HIGH} (?:start|opening|opener|intro)\b", r"\bstart[ _]high\b", r"\bopen with a bang\b",
+)
+_START_LOW = (
+    rf"\b{_START} (?:off |out )?(?:with |on |at )?{_ART}{_LOW}\b",
+    r"\b(?:calm|chill|slow|soft|quiet|mellow|gentle) (?:start|opening|opener)\b",
+)
+_END_LOW = (
+    rf"\b{_END} (?:with |on |at )?{_ART}{_LOW}\b",
+    r"\b(?:calm|chill|chilled|slow|soft|quiet|mellow|relaxed|gentle) (?:ending|end|finish|outro|close)\b",
+    r"\bwind(?:s|ing)? (?:it )?down\b", r"\bcool(?:s|ing)? (?:it )?down\b", r"\bcalm(?:s|ing)? (?:it )?down\b",
+    r"\bbring (?:it|the energy) down\b", r"\bcome down at the end\b", r"\blow[ _]end\b",
+)
+_END_PEAK = (
+    rf"\b{_END} (?:with |on |at )?{_ART}(?:peak|climax)\b",
+    r"\bpeak(?:s|ing)? (?:at|near|towards?|before|by) the end\b", r"\bclimax (?:at|near|towards?) the end\b",
+    r"\bpeak[ _]end\b",
+)
+_END_HIGH = (
+    rf"\b{_END} (?:with |on |at )?{_ART}{_HIGH}\b", r"\bbig finish\b", r"\bstrong finish\b",
+    r"\bhighest (?:energy )?(?:songs? )?last\b",
 )
 _BUILD = (
-    r"\bbuild(?:s|ing)?(?: up)?\b", r"\bwarm(?:s|ing)? up\b", r"\bcrescendo\b", r"\bramp(?:s|ing)? up\b",
-    r"\bstart(?:ing|s)? (?:off |out )?(?:with |on |at )?(?:a |an |the |very |really )?(?:low|calm|chill|chilled|slow|soft|quiet|mellow|relaxed|gentle)\b",
-    r"\b(?:end|ending|finish|finishing|close|closing)(?:s)? (?:with |on |at )?(?:a |an |the |very |really )?(?:high|hard|strong|big|loud|bang|banger|energetic|intense|hype|peak)\b",
+    r"\bbuild(?:s|ing)?(?: (?:it )?up)?\b", r"\bwarm(?:s|ing)?(?: it)? up\b", r"\bcrescendo\b", r"\bramp(?:s|ing)? up\b",
     r"\blow (?:energy )?to high\b", r"\b(?:calm|chill|slow|soft) to (?:energetic|hard|fast|loud|high)\b",
-    r"\bincreasing energy\b", r"\bgo(?:ing)? up in energy\b", r"\bbig finish\b", r"\bstrong finish\b",
+    r"\bincreasing energy\b", r"\bgo(?:ing)? up in energy\b",
 )
 
 _START_KW = r"(?:start(?:ing)?|open(?:ing)?|begin(?:ning)?|kick(?: it)? off) (?:the (?:mix|set) )?(?:with|on|by playing|using)"
@@ -172,8 +213,51 @@ def _any(patterns, text) -> list[str]:
     return hits
 
 
+def _shape(t: str, warnings: list[str]) -> tuple[str | None, str | None, bool]:
+    """(shape, the phrase it came from, open_high) for the energy part of a request.
+
+    Precedence: keep my order > rise-and-fall (middle peak, warm up -> peak -> cool
+    down) > a steady fall ("descending", "high to low") > start high + end calm
+    (``low_end`` with a high opener) > start high > start calm + end calm (rise and
+    fall) > end calm (``low_end``) > end with a peak (``peak_end``) > build words /
+    start calm / end high (``build``) > an explicit option name."""
+    as_given, peak_mid, desc = _any(_AS_GIVEN, t), _any(_PEAK_MIDDLE, t), _any(_DESCEND, t)
+    s_high, s_low = _any(_START_HIGH, t), _any(_START_LOW, t)
+    e_low, e_peak, e_high, build = _any(_END_LOW, t), _any(_END_PEAK, t), _any(_END_HIGH, t), _any(_BUILD, t)
+    if s_high and s_low:
+        warnings.append("The request asks for both a high-energy and a calm start; chose the high-energy start.")
+    if as_given:
+        return "as_given", as_given[0], False
+    if peak_mid:
+        return "peak_middle", peak_mid[0], False
+    if desc:
+        if build or e_peak or e_high:
+            warnings.append("The request mentions both building up and coming down; chose a steady "
+                            "fall from high to calm.")
+        return "descend", desc[0], False
+    if s_high and e_low:
+        return "low_end", f"{s_high[0]} … {e_low[0]}", True
+    if s_high:
+        return "start_high", s_high[0], False
+    if s_low and e_low:
+        return "peak_middle", f"{s_low[0]} … {e_low[0]}", False
+    if e_low:
+        if e_peak or e_high:
+            warnings.append("The request asks for both a peak and a calm ending; the peak comes "
+                            "first, then the last songs calm down.")
+        return "low_end", e_low[0], False
+    if e_peak:
+        return "peak_end", e_peak[0], False
+    if build or s_low or e_high:
+        return "build", (build or s_low or e_high)[0], False
+    for name in SHAPES:          # explicit option names also work: "shape: descend"
+        if re.search(rf"\b{name}\b", t, flags=re.I):
+            return name, name, False
+    return None, None, False
+
+
 def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dict:
-    """Map free text to ``{"shape", "start", "end", "minutes", "understood", "warnings"}``.
+    """Map free text to ``{"shape", "open_high", "start", "end", "minutes", "understood", "warnings"}``.
 
     ``titles`` maps song id -> display title in upload order. ``start``/``end`` are
     song ids (or None). ``understood`` holds human-readable lines for the page."""
@@ -181,6 +265,7 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
     raw = (text or "").strip()
     t = re.sub(r"\s+", " ", raw)
     res = {"text": raw, "shape": "build", "shape_text": SHAPE_TEXT["build"], "shape_source": "default",
+           "open_high": False,
            "start": None, "end": None, "start_title": None, "end_title": None,
            "minutes": None, "understood": [], "warnings": []}
     if not t:
@@ -213,29 +298,13 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
         t_energy = t_energy.replace(phrase, " ")
 
     # ---- energy shape
-    shape, why = None, None
-    as_given = _any(_AS_GIVEN, t_energy)
-    peak = _any(_PEAK, t_energy)
-    desc = _any(_DESCEND, t_energy)
-    build = [h for h in _any(_BUILD, t_energy) if not re.match(r"build(?:s|ing)?(?: up)? (?:and|then)", h)]
-    if as_given:
-        shape, why = "as_given", as_given[0]
-    elif peak:
-        shape, why = "peak_middle", peak[0]
-    elif desc and len(desc) >= len(build):
-        shape, why = "descend", desc[0]
-    elif build:
-        shape, why = "build", build[0]
-    for name in SHAPES:          # explicit option names also work: "shape: descend"
-        if shape is None and re.search(rf"\b{name}\b", t_energy, flags=re.I):
-            shape, why = name, name
+    shape, why, open_high = _shape(t_energy, res["warnings"])
     if shape is not None:
-        res.update(shape=shape, shape_text=SHAPE_TEXT[shape], shape_source=why)
-        res["understood"].insert(0, f"Energy: {SHAPE_TEXT[shape]} (from “{why}”).")
+        text = OPEN_HIGH_TEXT if open_high else SHAPE_TEXT[shape]
+        res.update(shape=shape, shape_text=text, shape_source=why, open_high=open_high)
+        res["understood"].insert(0, f"Energy: {text} (from “{why}”).")
     else:
         res["understood"].insert(0, f"Energy: {SHAPE_TEXT['build']} (default).")
-    if desc and build and shape == "descend" and len(build) == len(desc):
-        res["warnings"].append("The request mentions both building up and calming down; chose a calm ending.")
 
     mins = _minutes(t)
     if mins is not None and 1 <= mins <= 600:

@@ -80,6 +80,15 @@
   .status-pill.running { color: var(--accent-2); border-color: rgba(34,211,238,.4); }
   .status-pill.done { color: var(--ok); border-color: rgba(52,211,153,.4); }
   .status-pill.failed { color: var(--bad); border-color: rgba(248,113,113,.4); }
+  .status-pill.review { color: var(--warn); border-color: rgba(251,191,36,.4); }
+  .quality { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); }
+  .quality .qh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .quality .qh b { font-size: 15px; }
+  .quality .qr { color: var(--ok); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .quality p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .quality ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .quality .qm { color: var(--faint); font-size: 12px; }
+  .quality.in_review { border-color: rgba(251,191,36,.4); }
   .bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
   .bar > i { display: block; height: 100%; width: 0; border-radius: 99px;
     background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s ease; }
@@ -225,7 +234,8 @@
       <div class="chips" id="chips">
         <button type="button" class="chip">Build up the energy</button>
         <button type="button" class="chip">Start high energy, end calm</button>
-        <button type="button" class="chip">Peak in the middle</button>
+        <button type="button" class="chip">End with a peak</button>
+        <button type="button" class="chip">Warm up, peak, then cool down</button>
         <button type="button" class="chip">Keep my order</button>
       </div>
       <div class="understood" id="understood"></div>
@@ -260,6 +270,7 @@
     <div class="queue hidden" id="queue"></div>
     <div class="stages" id="stages"></div>
     <div class="err" id="jerr"></div>
+    <div class="quality hidden" id="pquality"></div>
     <details><summary>Details</summary><div class="log" id="log"></div></details>
   </section>
 
@@ -270,6 +281,7 @@
     <audio id="player" controls preload="metadata"></audio>
     <div class="expiry" id="expiry"></div>
     </div>
+    <div class="quality hidden" id="quality"></div>
     <div class="actions">
       <a class="btn primary" id="dl" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>
@@ -440,7 +452,7 @@
   }
 
   // ---------------------------------------------------------- submit
-  const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["done", "failed"].includes($("pill").textContent);
+  const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["done", "failed", "in review"].includes($("pill").textContent);
   $("form").onsubmit = (e) => {
     e.preventDefault();
     const m = missing(); if (m.length) { $("err").textContent = "To order: " + m.join(", ") + "."; return; }
@@ -499,12 +511,13 @@
       if (!job) return;
       showJob(job);
       if (job.status === "queued" || job.status === "running") pollTimer = setTimeout(poll, 1500);
+      else if (job.status === "review") pollTimer = setTimeout(poll, 20000);      // held for a quality review
     }).catch(() => { pollTimer = setTimeout(poll, 4000); });
   }
   function showJob(job) {
     $("progress").classList.remove("hidden");
     if (!startedAt) startedAt = job.created_at * 1000;
-    const pill = $("pill"); pill.textContent = job.status; pill.className = "status-pill " + job.status;
+    const pill = $("pill"); pill.textContent = job.status === "review" ? "in review" : job.status; pill.className = "status-pill " + job.status;
     setOverall(job.progress ?? 0);
     renderStages(job.stages || {});
     const q = $("queue");
@@ -515,7 +528,9 @@
     $("elapsed").textContent = fmtTime((end - job.created_at * 1000) / 1000) + " elapsed";
     const log = $("log"); const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
     log.textContent = (job.log || []).join("\n"); if (atBottom) log.scrollTop = log.scrollHeight;
-    $("ptitle").textContent = job.status === "done" ? "Mix finished" : job.status === "failed" ? "The mix could not be made" : "Making your mix";
+    $("ptitle").textContent = job.status === "done" ? "Mix finished" : job.status === "failed" ? "The mix could not be made"
+      : job.status === "review" ? "Quality review" : "Making your mix";
+    showQuality($("pquality"), job.status === "review" ? job.quality : null);
     $("jerr").textContent = job.status === "failed" ? (job.error || "Something went wrong.") : "";
     if (job.status === "done" && job.result) showResult(job);
     updateGo();
@@ -537,6 +552,7 @@
     if (job.clean && job.clean.requested) ex.append(el("span", "badge", "clean: requested"));
     if (job.invoice) { $("invoice").href = job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number} · US$${job.invoice.total_usd}${job.invoice.billing === "final" && job.invoice.delivered_length ? " for " + job.invoice.delivered_length : ""} · ${job.invoice.status}`; $("invoice").classList.remove("hidden"); }
     else $("invoice").classList.add("hidden");
+    showQuality($("quality"), job.quality);
     $("rdur").textContent = `${r.duration} · ${r.tracklist.length} songs`;
     const tb = $("tracks"); tb.replaceChildren();
     r.tracklist.forEach((t, i) => {
@@ -559,6 +575,17 @@
     }
     sk.classList.toggle("hidden", !(r.skipped && r.skipped.length));
     box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  // client-facing quality summary from the automatic listening check (job.quality)
+  function showQuality(box, q) {
+    box.replaceChildren(); box.className = "quality" + (q ? " " + q.status : " hidden");
+    if (!q) return;
+    const h = el("div", "qh"); h.append(el("b", null, q.headline || "Quality"));
+    if (q.rating != null) h.append(el("span", "qr", `${q.rating} / ${q.out_of || 10}`));
+    box.append(h);
+    if (q.summary) box.append(el("p", null, q.summary));
+    if (q.notes && q.notes.length) { const ul = el("ul"); q.notes.forEach(n => ul.append(el("li", null, n))); box.append(ul); }
+    if (q.method) box.append(el("p", "qm", q.method));
   }
   function forget() { jobId = null; try { localStorage.removeItem("djai_job"); } catch (_) {} history.replaceState(null, "", location.pathname); $("progress").classList.add("hidden"); }
   $("again").onclick = () => { forget(); $("result").classList.add("hidden"); delete $("result").dataset.job; $("player").pause();

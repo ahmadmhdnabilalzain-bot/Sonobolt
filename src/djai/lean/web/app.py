@@ -15,10 +15,19 @@ Endpoints
 * ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry).
                                   Issued with the quote; finalized for the delivered length (DJAI-067)
 * ``GET  /api/health``
+
+Status ``review``: the engine's ears rejected the mix (or could not check it), so it
+is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
+``job["quality"]`` is the client-facing quality summary. Internal (only when
+``DJAI_ADMIN_TOKEN`` is set; header ``X-Admin-Token``):
+
+* ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
+* ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import re
 import shutil
@@ -48,6 +57,11 @@ TRUE = ("1", "true", "on", "yes")
 class ParseIn(BaseModel):
     text: str = ""
     titles: list[str] = []
+
+
+class ReviewIn(BaseModel):
+    approve: bool
+    note: str = ""
 
 
 class QuoteIn(BaseModel):
@@ -331,6 +345,28 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     def job_invoice_html(job_id: str):
         return HTMLResponse(render_html(_invoice_or_404(job_id), settings.retention_hours),
                             headers={"Cache-Control": "no-cache"})
+
+    def _admin(request: Request) -> None:
+        token = settings.admin_token
+        if not token:
+            raise HTTPException(404, "Not found.")
+        given = request.headers.get("x-admin-token", "")
+        if not hmac.compare_digest(given.encode(), token.encode()):
+            raise HTTPException(403, "Forbidden.")
+
+    @app.get("/api/admin/reviews", include_in_schema=False)
+    def admin_reviews(request: Request):
+        _admin(request)
+        return {"reviews": manager.reviews()}
+
+    @app.post("/api/admin/jobs/{job_id}/review", include_in_schema=False)
+    def admin_review(job_id: str, body: ReviewIn, request: Request):
+        _admin(request)
+        _job_or_404(job_id)
+        try:
+            return manager.resolve_review(job_id, approve=body.approve, note=_clean_text(body.note, 500))
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     return app
 
