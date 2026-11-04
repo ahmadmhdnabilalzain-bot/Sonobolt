@@ -835,6 +835,10 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     intro bar ``8 - CUT_INTRO_BARS`` (the last 4-bar phrase of its intro). Neither
     song ramps toward the other; two beats never play at once. ``p['cuts']`` flags
     each join, ``p['join_overlap']`` is its overlap in bars (0 for a cut).
+
+    Bridge (DJAI-091, ``bridge.py``): such a join normally gets a generated instrumental
+    bridge in its own global bars, between the same outgoing exit and incoming drop
+    (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
     """
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
@@ -876,9 +880,15 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
                   "overlap_native_bars_in": int(jov[k] // si),
                   "incoming_intro_native_bars": CUT_INTRO_BARS if cuts[k] else INTRO_BARS})
     counts = [e - f for f, e in spans]
+    # DJAI-091: a tempo cut becomes a generated bridge in its own global bars (bridge.py);
+    # a bridge that can't be built leaves the tempo cut, with the reason on the join
+    bridges: list = [None] * len(cuts)
+    if any(cuts):
+        from .bridge import plan_bridges
+        bridges = plan_bridges(decks, joins, cuts, bpms, rate)
     starts = [0]
     for k, n in enumerate(counts[:-1]):
-        starts.append(starts[-1] + n - jov[k])
+        starts.append(starts[-1] + n - jov[k] + (len(bridges[k].bar_lens) if bridges[k] else 0))
     total_bars = starts[-1] + counts[-1]
     tempo = np.zeros(total_bars)
     ramps, ratios, nats, pitches = [], [], [], []
@@ -945,8 +955,11 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         seg = tempo[g:g + n]
         # in overlaps both decks agree on the meet tempo by construction
         tempo[g:g + n] = np.where(seg > 0, seg, t[:len(seg)])
+    for k, br in enumerate(bridges):
+        if br:
+            tempo[starts[k + 1] - len(br.tempo):starts[k + 1]] = br.tempo
     return {"starts": starts, "spans": spans, "counts": counts, "tempo": tempo,
-            "overlap": overlap, "cuts": cuts, "join_overlap": jov,
+            "overlap": overlap, "cuts": cuts, "join_overlap": jov, "bridges": bridges,
             "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars),
             "joins": joins, "decks": decks, "ratio": ratios, "native_tempo": nats,
             "pitch": pitches}
@@ -1163,6 +1176,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         decks = p["decks"]          # half/double-time decks re-barred by plan (tempo_frames)
     overlap = p["overlap"]
     cuts = list(p.get("cuts") or [False] * (len(decks) - 1))
+    bridges = list(p.get("bridges") or [None] * len(cuts))
     tempo = p["tempo"]
     # global bar lengths: native bars are copied exactly, others follow the tempo
     lens = np.zeros(len(tempo), dtype=np.int64)
@@ -1194,6 +1208,11 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     for g, L in owner_native.items():
         if lens[g] == 0:
             lens[g] = L
+    for k, br in enumerate(bridges):
+        if br:
+            g = p["starts"][k + 1] - len(br.bar_lens)
+            lens[g:g + len(br.bar_lens)] = br.bar_lens
+            gbeats[g:g + len(br.bar_lens)] = br.beats
     # DJ pitch per global bar, chained across handovers: each deck's pitch (1 = native,
     # constant in overlaps) scaled so the curve is continuous where the next deck takes
     # over (the tempo is: both decks hold the meet tempo). Steps = the DJ's pitch moves.
@@ -1211,6 +1230,10 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             gratio[g0 + j0:g0 + n] = K * pi[j0:n]
             pitch_decks.append({"name": decks[i].name, "global_bar": int(g0),
                                 "pitch": [round(float(x), 5) for x in pi]})
+        for k, br in enumerate(bridges):
+            if br:     # no song's pitch moves in a bridge: the DJ ratio holds, the tempo is the bridge's
+                g = p["starts"][k + 1] - len(br.bar_lens)
+                gratio[g:g + len(br.bar_lens)] = gratio[g - 1]
     bounds = np.concatenate(([0], np.cumsum(lens)))
     total = int(bounds[-1])
     # the render buffer is mix.wav itself (float32 WAV/RF64 on disk, memory-mapped):
@@ -1234,6 +1257,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if c:     # nothing overlaps at a tempo cut: no key-clash cuts
             rules[k + 1] = dict(rules[k + 1], apply=False, reason="tempo cut: no overlap")
     cut_rows = []          # per tempo cut: what each side did (report "tempo_cuts")
+    bridge_rows = []       # per bridge: the same plus style, bars, tempo, level (report "bridges")
     # per join: the outgoing song's native bar and the knob points, in global bars (DJAI-076)
     units = [_join_units(decks[k], p["spans"][k], decks[k + 1], p["spans"][k + 1], overlap)
              for k in range(len(decks) - 1)]
@@ -1248,6 +1272,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         g0 = p["starts"][i]
         cut_in = i > 0 and cuts[i - 1]                    # enters on a tempo cut
         cut_out = i < len(decks) - 1 and cuts[i]          # leaves on a tempo cut
+        bridge_bars = len(bridges[i - 1].bar_lens) if cut_in and bridges[i - 1] else 0
         # incoming/outgoing = blend joins (beat-matched overlap)
         incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
         # render one extra bar (if present) for the outgoing release
@@ -1444,7 +1469,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 env_low[:k] += gdb[:len(env_low[:k])].astype(np.float32)
             d.info["intro_ride"]["peak_limit_db"] = round(float(-20 * np.log10(max(float(gl.min()), 1e-9))), 2)
             del gl
-        if (incoming or cut_in) and prev_track is not None:
+        if (incoming or cut_in) and prev_track is not None and not bridge_bars:
             # beat alignment: line the incoming hits up with the outgoing ones as placed.
             # Primary: each deck's 2-9 kHz grid phase (its solo bars next to the join plus,
             # for a blend, the overlap), the measure the critic uses; the incoming deck is
@@ -1498,7 +1523,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # judged on the 4 outgoing bars before its sweep against the incoming song's
             # first 4 body bars, and held from the drop (the whole intro rides with it)
             if cut_in:
-                sw = CUT_SWEEP_BARS * units[i - 1]["out"]
+                sw = CUT_SWEEP_BARS * units[i - 1]["out"] + bridge_bars
                 gb, ga = int(bounds[max(0, g0 - sw)]), int(bounds[max(0, g0 - sw - 4)])
                 j_cue = cue_bar(d) - first
             else:
@@ -1525,6 +1550,14 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 env_full[:len(gdb)] += gdb
                 env_low[:len(gdb)] += gdb[:len(env_low)]
                 del gcurve
+            if bridge_bars:
+                # the bridge sits in the bars before this drop, leveled to what it hands over
+                # from (the outgoing song's last full bars) and to (this intro)
+                from .bridge import level_bridge
+                pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate)
+                a0 = int(bounds[g0 - bridge_bars])
+                out[a0:a0 + len(pcm)] += pcm
+                bridge_rows[-1]["level"] = lvl
         if incoming and ho_prev is not None:
             handovers.append(_handover_row(ho_prev, d, first, local, o0, overlap, rate))
             ho_prev = None
@@ -1611,8 +1644,12 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if cut_out:
             nxt = decks[i + 1]
             cut_t = (o0 + local[n]) / rate
-            row = {"from": d.name, "to": nxt.name, "rule": "tempo_cut", "transition": "cut",
-                   "cut_s": round(cut_t, 5), "handover_s": round(cut_t, 5),
+            br = bridges[i]
+            # with a bridge the next song takes over on its own bar line, the bridge's end
+            hand_t = float(bounds[p["starts"][i + 1]]) / rate if br else cut_t
+            row = {"from": d.name, "to": nxt.name, "rule": "bridge" if br else "tempo_cut",
+                   "transition": "bridge" if br else "cut",
+                   "cut_s": round(cut_t, 5), "handover_s": round(hand_t, 5),
                    "outgoing_gone_measured_s": round((o0 + gone_local) / rate, 5),
                    "gone_minus_cut_ms": round(1000.0 * (o0 + gone_local - (o0 + local[n])) / rate, 3),
                    "sweep_s": [round((o0 + local[max(0, n - CUT_SWEEP_BARS * u_out["out"])]) / rate, 5),
@@ -1621,14 +1658,25 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                    "riser": preset.name, "overlap_bars": 0,
                    # the songs' own tempo: ``tempo`` is in each bar's frame (a doubled 72 reads 144)
                    "exit_bpm": round(float(tempo[g0 + n - 1]) / bar_scale(d, first + n - 1), 2),
-                   "entry_bpm": round(float(tempo[min(g0 + n, len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
+                   "entry_bpm": round(float(tempo[min(p["starts"][i + 1], len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
                    "incoming_from_native_intro_bar": INTRO_BARS - CUT_INTRO_BARS, "ok": True}
-            cut_rows.append(row)
+            row["note"] = (f"\"{d.name}\" and \"{nxt.name}\" are too far apart in tempo to blend "
+                           f"({row['exit_bpm']:.0f} -> {row['entry_bpm']:.0f} BPM), so " + (
+                               "a short instrumental bridge made for this join carries the set from one "
+                               "tempo to the other and the next song comes in on the beat." if br else
+                               "the first song echoes out and the next one drops in cleanly on the beat."))
+            if br:
+                row.update(bridge=br.info, tempo=br.tempo, bars=len(br.bar_lens))
+                bridge_rows.append(row)
+            else:
+                if p["joins"][i].get("bridge_fallback"):
+                    row["bridge_fallback"] = p["joins"][i]["bridge_fallback"]
+                cut_rows.append(row)
             handovers.append(row)
-            events.append({"deck": d.name, "event": "tempo_cut", "output_s": cut_t, "to": nxt.name})
-            # the critic's seam: zero-bar overlap at the cut
-            events.append({"deck": d.name, "event": "exit_after_chorus2", "output_s": cut_t,
-                           "overlap_start_s": cut_t, "transition": "cut"})
+            events.append({"deck": d.name, "event": "bridge" if br else "tempo_cut", "output_s": cut_t, "to": nxt.name})
+            # the critic's seam: zero-bar overlap at a cut; a bridge spans the transition
+            events.append({"deck": d.name, "event": "exit_after_chorus2", "output_s": hand_t,
+                           "overlap_start_s": cut_t, "transition": row["transition"]})
         if outgoing:
             ce_nat, rule = chorus_end_native(d)
             ho_prev = {"name": d.name, "deck": d, "o0": int(o0), "local": local, "n": n, "first": first,
@@ -1659,7 +1707,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             for ev in events:
                 if ev.get("event") == "echo_out_and_riser" and ev["deck"] == decks[rz["join"]].name:
                     ev["riser"], ev["riser_first_choice"] = row["preset"], rz["preset"]
-            for cr in cut_rows:
+            for cr in cut_rows + bridge_rows:
                 if cr["from"] == decks[rz["join"]].name:
                     cr["riser"] = row["preset"]
         lift_rows.append(_lift_guard(out, rz["join"], end, bar_n, bpb, rate, row.get("added"),
@@ -1719,9 +1767,11 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         # per join (DJAI-076): handover = outgoing chorus end = incoming body start
         "handovers": handovers,
         # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
-        "transitions": [{"from": a.name, "to": b.name, "transition": "cut" if c else "blend"}
-                        for a, b, c in zip(decks, decks[1:], cuts)],
+        "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
+                        for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
         "tempo_cuts": cut_rows,
+        "bridges": bridge_rows,
+        "client_notes": [r["note"] for r in bridge_rows + cut_rows],
         "vocal_overlap": vocal_overlap_spans(
             [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
