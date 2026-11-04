@@ -788,8 +788,9 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
     fill adds over that *expected* groove, and the full-band cap is judged against
     the expected music (novelty and plain level) instead of the span under the
     fill, which can thin out by design (an outgoing song fading in its last bar).
-    The novelty cap holds against the mean of those bars and each alone, and never sits
-    below what the music alone reaches + ``MUSIC_NOVELTY_ROOM_DB``.
+    The novelty cap holds against the mean of those bars, and against each alone as far as
+    the fill stays at ``AUDIBLE_MIN_DB``; it never sits below what the music alone reaches
+    + ``MUSIC_NOVELTY_ROOM_DB``.
 
     Nothing at or after ``end_frame`` is touched; a fill that would start before
     frame 0 loses its head (short fade-in). Returns gains, the binding limit
@@ -868,9 +869,13 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
             # that thins out by design (a fading outgoing song, a chorus's last half beat)
             nov = [novelty_audibility(yg, under, r, rate, window=win, target_db=target_db) for r in refs]
             a3 = audibility(yg, exp[0], rate, window=win, target_db=target_db)
-            need = max(need, target_db - min(nov[0]["region_snr_db"], nov[0]["phone_region_snr_db"]))
+            snr = min(nov[0]["region_snr_db"], nov[0]["phone_region_snr_db"])
+            need = max(need, target_db - snr)
             over = max(a3["fullband_db"] - fullband_max_db, a3["phone_fullband_db"] - phone_max,
-                       *(_novelty_db(a) - c for a, c in zip(nov, caps)))
+                       _novelty_db(nov[0]) - caps[0])
+            if len(nov) > 1:                     # a lone bar only trims what stays audible (DJAI-085)
+                lone = max(_novelty_db(a) - c for a, c in zip(nov[1:], caps[1:]))
+                over = max(over, min(lone, snr - AUDIBLE_MIN_DB))
         if over > 0.05:
             g_over = g
         else:
@@ -936,14 +941,16 @@ class FillChoice:
 
 
 def choose_fill(context: str, bpm: float, energy: float, seed: int, *,
-                style: str | None = None) -> FillChoice:
+                style: str | None = None, avoid: str | None = None) -> FillChoice:
     """Deterministic, style-aware fill choice for a join.
 
     ``context``: ``intro_end`` (8-bar intro -> song: the biggest join, 1-2 beat
     roll), ``chorus_to_verse`` (energy drops: a short, quieter 1/2-1 beat fill),
     ``outro`` (a bar-long sweep or a tom fill), ``transition`` (sweep or
     roll+sweep). ``energy`` 0..1 (the song's or section's): higher -> longer,
-    denser fills. Style from ``style`` (genre) or the BPM (118-132 -> house)."""
+    denser fills. Style from ``style`` (genre) or the BPM (118-132 -> house).
+    Same arguments, same choice; the BPM also varies it song to song. ``avoid``: a kind
+    not to pick (a set passes the previous song's, so none repeats back to back)."""
     if context not in CONTEXTS:
         raise ValueError(f"unknown fill context {context!r}; expected one of {CONTEXTS}")
     st = _style(style, float(bpm))
@@ -952,11 +959,11 @@ def choose_fill(context: str, bpm: float, energy: float, seed: int, *,
     afro = (style or "").lower() in ("afro_house", "afro", "amapiano")
     if context == "intro_end":
         w = {roll: 3.0, "clap_roll+sweep": 2.0 if e >= 0.6 else 0.5,
-             "perc_fill" if st == "house" else "tom_fill": 3.0 if afro else 1.0}
+             "perc_fill" if st == "house" else "tom_fill": 3.0 if afro else 1.0, "sweep": 1.0}
         if st == "urban":
             w["clap_roll"] = 1.5
         lengths = {k: (2.0 if e >= 0.7 else 1.0) for k in w}
-        lengths["clap_roll+sweep"] = 2.0
+        lengths["clap_roll+sweep"] = lengths["sweep"] = 2.0
         levels = {k: DEFAULT_LEVELS[k] for k in w}
     elif context == "chorus_to_verse":
         w = {roll: 3.0, "perc_fill" if st == "house" else "tom_fill": 2.0 if afro else 1.0}
@@ -970,8 +977,8 @@ def choose_fill(context: str, bpm: float, energy: float, seed: int, *,
         w = {"sweep": 2.0, "clap_roll+sweep": 2.0 if e >= 0.5 else 1.0, roll: 1.0}
         lengths = {"sweep": 4.0 if e >= 0.6 else 2.0, "clap_roll+sweep": 2.0, roll: 1.0}
         levels = {k: DEFAULT_LEVELS[k] for k in w}
-    kinds = sorted(w)
+    kinds = sorted(k for k in w if k != avoid)              # every menu has at least two kinds
     p = np.array([w[k] for k in kinds])
-    rng = np.random.default_rng([int(seed) & 0xFFFFFFFF, zlib.crc32(f"{context}|{st}".encode())])
+    rng = np.random.default_rng([int(seed) & 0xFFFFFFFF, zlib.crc32(f"{context}|{st}|{round(float(bpm))}".encode())])
     k = kinds[int(rng.choice(len(kinds), p=p / p.sum()))]
     return FillChoice(k, lengths[k], levels[k], st)

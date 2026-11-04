@@ -358,3 +358,49 @@ def test_music_own_change_does_not_mute_the_fill(groove_amp):
     assert fills._db(np.mean(added[-w:] ** 2) / np.mean(under[-w:] ** 2)) > -20.0
     assert info["gain_db"] > info["floor_gain_db"] - 12.0
     assert info["limit"] == "fullband"
+
+
+# BPMs of a real 10-song set: DJAI-090, every intro carried the same cue fill because
+# djedit's seed is len(name), the same for every two-character song name
+SET_BPMS = (94.9953, 96.0, 98.5, 108.0, 112.4, 89.9985, 104.2, 128.0, 70.0005, 124.0)
+
+
+def test_cue_fill_varies_between_songs_with_the_same_seed():
+    kinds = [fills.choose_fill("intro_end", b, 0.6, 2).kind for b in SET_BPMS]
+    assert len(set(kinds)) >= 3
+    assert kinds == [fills.choose_fill("intro_end", b, 0.6, 2).kind for b in SET_BPMS]
+
+
+def test_cue_fill_menu_has_sweep_only_and_each_kind_renders_with_its_length():
+    pop = {fills.choose_fill("intro_end", b, 0.6, s, style="pop") for b in SET_BPMS for s in range(20)}
+    assert {c.kind for c in pop} >= {"snare_roll", "tom_fill", "sweep", "clap_roll+sweep"}
+    for c in pop:
+        y, _ = fills.make_fill(c.kind, BEAT, RATE, length_beats=c.length_beats, seed=0, style=c.style)
+        assert np.abs(y[-1]).max() == 0.0
+
+
+def test_avoid_gives_a_set_no_back_to_back_repeat():
+    def walk():
+        out, prev = [], None
+        for b in SET_BPMS:
+            prev = fills.choose_fill("intro_end", b, 0.6, 2, avoid=prev).kind
+            out.append(prev)
+        return out
+    kinds = walk()
+    assert all(a != b for a, b in zip(kinds, kinds[1:]))
+    assert kinds == walk()
+
+
+def test_a_lone_thin_groove_bar_does_not_bury_the_fill():
+    # one groove bar a little under the music leaves the fill almost no room against that bar
+    # alone, while the listener's groove has plenty: "inaudible" is the worse failure (DJAI-085)
+    rng = np.random.default_rng(5)
+    n = int(1.5 * RATE)
+    under = 0.03 * _band(rng, n, 200, 8000)
+    t = under.astype(np.float32).copy()
+    expect = [0.04 * _band(rng, n, 200, 8000), 0.0245 * _band(rng, n, 200, 8000)]
+    fill = fills.make_fill("snare_roll", BEAT, RATE, length_beats=1, seed=0)
+    info = fills.place_fill(t, fill, n, rate=RATE, expect=expect, fullband_max_db=-1.0)
+    nov = info["audibility"]["novelty"]
+    assert min(nov["region_snr_db"], nov["phone_region_snr_db"]) >= 0.0          # the old rule: -6.6 dB
+    assert max(nov["fullband_db"], nov["phone_fullband_db"]) <= -1.0 + 0.1
