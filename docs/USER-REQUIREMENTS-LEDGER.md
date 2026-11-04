@@ -207,6 +207,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-121 | (4 Nov 2026) **Final name: Sonobolt.** The user confirmed after being told of a medium risk that Sonos objects (it has opposed SONO, SONITUS and SONITHOS; 115 live SONO- marks in class 9). | `docs/brand/SONOBOLT-CHECK.md`. No trademark filed yet. Handles to be registered by the user. |
 | DJAI-122 | (5 Nov 2026) **Merge only on green checks. The build must be extremely organised, to proper software engineering standards**, so adding features is easy and bugs are easy to find; no messy code. | Required `test` check plus auto-merge in place. Code audit and clean-up plan in progress. |
 | DJAI-123 | (5 Nov 2026) **Font**: user liked options 5 and 7 and left the pick to Claude. Chosen: **Martian Mono + Host Grotesk** (SIL OFL). | `docs/brand/fonts/`. |
+| DJAI-124 | (5 Nov 2026) **Splice wordmark approved. Colours: black background and white type.** | Near-black `#0B0B0C`, off-white `#F4F4F2`, white buttons by default; an accent only if the owner asks; Quadrant app icon awaits confirmation. |
 
 ## Required update workflow
 
