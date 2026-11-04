@@ -63,3 +63,29 @@ songs (chance ≈ 7) — singers start on pickups and beat 2/3.
 Result on the 30 songs: phase changes only on 03 (v1's kick override reversed,
 2 beats); suspected mid-song phase shifts on 28 (from 171 s, one beat, strong),
 26, 29, 17, 25 (weak); no song is re-barred yet (one phase per song).
+
+## v2 canonical + phrase-consistent sections (DJAI-063, 4 Nov 2026)
+- **Switch-over:** `python -m djai.lean.upgrade --promote tracks/*` (`upgrade.promote_v2`)
+  backs up `analysis.json` -> `analysis_v1.json` and `structure.json` ->
+  `structure_v1.json` (once), writes the v2 record as `analysis.json` (`version: 2`,
+  `canonical`), recomputes `bar_map_v1_to_v2` (a v1 downbeat within 1/4 beat of a v2
+  downbeat is the same bar) and remaps structure bars (song 03, the only phase change,
+  is re-snapped from first-word times). `upgrade_analysis` now reads its v1 input from
+  `analysis_v1.json` when present (`read_v1`). Done for all 30 songs; the DJ-edit
+  loaders (`djedit.load_structure` / `plan_edit`) load all 30.
+- **Phrase-consistent sections:** `structure.phrase_snap` (see the module doc, step 5)
+  puts every lyric section start on the phrase downbeat of a band-derived 4-bar
+  lattice (`phrases.phrase_lattice`, evidence `sections.boundary_strength`: band
+  chroma/MFCC novelty + drum/bass/other level steps at beat resolution, vocals
+  excluded), merges a one-line chorus lead-in when that makes the chorus
+  phrase-aligned (19: 34 -> 32, 66 -> 64, 105 -> 104), chooses chorus occurrences
+  jointly with a bar-similarity consistency term, sets chorus ends to 8/16 bars
+  where the lyrics allow (longer ones split 16 + rest) and writes per-section `qa`
+  (phrase_aligned + clarity, first-word relation, repeat_consistent, length_ok),
+  `candidates` and a song-level `qa` (status, confidence, flags). Band features are
+  cached per track in `structure_features.json`.
+- Summary of the 30 songs vs the previous structure: `work/diag/structure2/table.md`.
+- Limits: heuristics without labelled section starts; flat arrangements (08, 10)
+  give low lattice clarity; 27 (verse-refrain), 30 (all lines repeat), 04 (which
+  repeated block is "the" chorus) are labelling questions; 28/29 tempo or phase
+  shifts are flagged, not re-barred.

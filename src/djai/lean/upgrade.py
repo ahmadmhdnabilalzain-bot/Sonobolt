@@ -13,7 +13,11 @@ work dir (``analysis.json``, ``beats.json``, ``asr_mvsep.json``/``asr.json``,
   ``hot_cues``, ``key``, ``waveform`` (path) and ``qa`` (self-check flags);
 * ``waveform_v2.json`` -- ``waveform.to_json`` with beats, bars, phrases, cues.
 
-``analysis.json`` is never touched, so consumers can switch over one by one.
+``upgrade_analysis`` never touches ``analysis.json``; ``promote_v2`` (or
+``--promote``) then makes v2 canonical: ``analysis.json`` is backed up to
+``analysis_v1.json`` and replaced by the v2 record, and ``structure.json`` bars
+are remapped (backup ``structure_v1.json``). After promotion the v1 input is
+read from ``analysis_v1.json`` (``read_v1``).
 
 Grid steps: ``build_grid`` (Beat This! final0) -> ``refine_grid`` (tempo curve,
 optional second tracker ``small0`` and drum-stem onsets) -> whole-grid shift
@@ -136,7 +140,7 @@ def remap_bar_v1_to_v2(v1: Grid, v2: Grid, bar_v1: int, mode: str = "contains") 
     bars = v2.bars
     if mode == "nearest":
         return int(np.argmin(np.abs(bars - t)))
-    tol = 0.1 * 60 / v2.bpm
+    tol = 0.25 * 60 / v2.bpm        # same downbeat with grid jitter (tempo-curve vs constant fit)
     return int(max(0, np.searchsorted(bars, t + tol, side="right") - 1))
 
 
@@ -369,7 +373,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     out_path = work_dir / "analysis_v2.json"
     if out_path.exists() and not force:
         return json.loads(out_path.read_text())
-    v1 = json.loads((work_dir / "analysis.json").read_text())
+    v1 = read_v1(work_dir)
     rate = SAMPLE_RATE
     src = _resolve(mix_path or v1["source"]["path"], work_dir)
     mix = load(src)
@@ -525,6 +529,133 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     return record
 
 
+# --- v2 as the canonical analysis.json -------------------------------------------------------
+
+V1_BACKUP = "analysis_v1.json"
+STRUCTURE_V1_BACKUP = "structure_v1.json"
+
+
+def read_v1(work_dir: str | Path) -> dict:
+    """The v1 record: ``analysis_v1.json`` when present (after ``promote_v2``),
+    else ``analysis.json`` (refused when that is already v2 without a backup)."""
+    work_dir = Path(work_dir)
+    if (work_dir / V1_BACKUP).exists():
+        return json.loads((work_dir / V1_BACKUP).read_text())
+    rec = json.loads((work_dir / "analysis.json").read_text())
+    if int(rec.get("version", 1)) >= 2:
+        raise ValueError(f"{work_dir}/analysis.json is v2 and {V1_BACKUP} is missing")
+    return rec
+
+
+def _remap_bar(b: int, bar_map: list[int]) -> int:
+    if 0 <= b < len(bar_map):
+        return int(bar_map[b])
+    if not bar_map:
+        return int(b)
+    return int(bar_map[-1] + (b - (len(bar_map) - 1)))      # beyond the map: constant shift
+
+
+def remap_structure(st: dict, v1_grid: Grid, v2_grid: Grid, bar_map: list[int],
+                    offset_beats: int | None) -> dict:
+    """structure.json on v1 bars -> v2 bars. Bars go through ``bar_map_v1_to_v2``;
+    when the bar phase changed (``offset_beats`` != 0) lyric sections are
+    re-snapped from their first-word time (``structure.snap_start``) and the
+    others go to the v2 bar starting nearest their v1 start."""
+    from .structure import snap_start
+
+    bars2 = v2_grid.bars
+    bpb = v2_grid.beats_per_bar
+    nb2 = len(bars2) - 1
+    resnap = offset_beats not in (0, None)
+    changes = []
+
+    def start_of(sec):
+        b1 = int(sec["start_bar"])
+        if not resnap:
+            return _remap_bar(b1, bar_map), "bar_map"
+        if sec.get("first_word_s") is not None:
+            return int(snap_start(float(sec["first_word_s"]), bars2, bpb)["bar"]), "resnap_first_word"
+        t = v1_grid.bar_start(min(b1, len(v1_grid.bars) - 1)) if b1 >= 0 else float(v1_grid.bars[0])
+        return int(np.argmin(np.abs(bars2 - t))), "nearest_downbeat"
+
+    secs = [dict(s) for s in st.get("sections") or []]
+    for i, s in enumerate(secs):
+        a, how = (0, "song_start") if i == 0 and int(s["start_bar"]) == 0 else start_of(s)
+        s["_v1"] = (int(s["start_bar"]), int(s["end_bar"]))
+        s["start_bar"], s["_how"] = int(min(max(a, 0), nb2 - 1)), how
+    for i, s in enumerate(secs):                       # contiguous: end = next start (or mapped end)
+        if i + 1 < len(secs) and s["_v1"][1] >= secs[i + 1]["_v1"][0]:
+            end = secs[i + 1]["start_bar"]
+        else:
+            end = _remap_bar(s["_v1"][1], bar_map)
+        s["end_bar"] = int(min(max(end, s["start_bar"] + 1), nb2))
+        s["start_s"] = float(bars2[s["start_bar"]])
+        if (s["start_bar"], s["end_bar"]) != s["_v1"]:
+            changes.append({"label": s.get("label"), "index": s.get("index"), "v1": list(s["_v1"]),
+                            "v2": [s["start_bar"], s["end_bar"]], "how": s["_how"]})
+        del s["_v1"], s["_how"]
+
+    def same(x):
+        if x is None:
+            return None
+        for s in secs:
+            if s.get("label") == x.get("label") and s.get("index") == x.get("index"):
+                return dict(s)
+        return None
+
+    out = dict(st)
+    out["sections"] = secs
+    out["verse1"] = same(st.get("verse1"))
+    out["choruses"] = [c for c in (same(c) for c in st.get("choruses") or []) if c]
+    out["mix_chorus"] = same(st.get("mix_chorus"))
+    out["bars_version"] = 2
+    out["remap_v1_to_v2"] = {"offset_beats": offset_beats, "resnapped": resnap, "changes": changes}
+    return out
+
+
+def promote_v2(work_dir: str | Path, record: dict | None = None) -> dict:
+    """Make v2 canonical in a track dir: ``analysis.json`` -> ``analysis_v1.json``
+    (once), v2 content -> ``analysis.json`` (v1 schema + extras, ``version: 2``),
+    and ``structure.json`` -> ``structure_v1.json`` (once) with its bars remapped
+    to the v2 grid. Idempotent. Returns a short report."""
+    work_dir = Path(work_dir)
+    if record is None:
+        record = json.loads((work_dir / "analysis_v2.json").read_text())
+    cur = json.loads((work_dir / "analysis.json").read_text())
+    if int(cur.get("version", 1)) < 2 and not (work_dir / V1_BACKUP).exists():
+        _write_json_atomic(work_dir / V1_BACKUP, cur)
+    v1 = read_v1(work_dir)
+    rec = dict(record)
+    g1, g2 = Grid.from_json(v1["grid"]), Grid.from_json(rec["grid"])
+    rec["bar_map_v1_to_v2"] = [remap_bar_v1_to_v2(g1, g2, k) for k in range(len(g1.bars))]
+    if (work_dir / "analysis_v2.json").exists():        # keep the side copy's map in step
+        side = json.loads((work_dir / "analysis_v2.json").read_text())
+        if side.get("bar_map_v1_to_v2") != rec["bar_map_v1_to_v2"]:
+            side["bar_map_v1_to_v2"] = rec["bar_map_v1_to_v2"]
+            _write_json_atomic(work_dir / "analysis_v2.json", side)
+    rec["canonical"] = {"analysis_version": 2, "v1_backup": V1_BACKUP,
+                        "note": "analysis.json = analysis_v2.json content (upgrade.promote_v2)"}
+    _write_json_atomic(work_dir / "analysis.json", rec)
+    rep = {"track": work_dir.name, "offset_beats": rec.get("bar_offset_vs_v1", {}).get("beats"),
+           "structure": None}
+    stp = work_dir / "structure.json"
+    if stp.exists():
+        st = json.loads(stp.read_text())
+        # v1-bar structure (or an earlier remap of it, redone from the backup); a structure
+        # built on the v2 grid (bars_version 2, no remap record) is left alone
+        if int(st.get("bars_version", 1)) < 2 or "remap_v1_to_v2" in st:
+            bk = work_dir / STRUCTURE_V1_BACKUP
+            if int(st.get("bars_version", 1)) < 2 and not bk.exists():
+                _write_json_atomic(bk, st)
+            st = json.loads(bk.read_text())
+            new = remap_structure(st, g1, g2, rec["bar_map_v1_to_v2"], rep["offset_beats"])
+            stp.write_text(json.dumps(new, indent=1, ensure_ascii=False))
+            rep["structure"] = new["remap_v1_to_v2"]
+        else:
+            rep["structure"] = "already on v2 bars"
+    return rep
+
+
 def main(argv=None) -> None:
     import argparse
 
@@ -534,7 +665,14 @@ def main(argv=None) -> None:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-waveform", action="store_true")
     ap.add_argument("--png", action="store_true")
+    ap.add_argument("--promote", action="store_true",
+                    help="make v2 canonical: analysis.json -> analysis_v1.json, v2 -> analysis.json, "
+                         "structure.json bars remapped (promote_v2)")
     a = ap.parse_args(argv)
+    if a.promote:
+        for d in a.dirs:
+            print(json.dumps(promote_v2(d)), flush=True)
+        return
     for d in a.dirs:
         alt = a.alt_beats.replace("{dir}", d.name) if a.alt_beats else None
         try:
