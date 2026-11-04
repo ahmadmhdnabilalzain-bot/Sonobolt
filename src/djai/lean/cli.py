@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .grid import played_bpm
 from . import SAMPLE_RATE
 from .analyze import analyze, grid_of, load_stems
 from .audio_io import integrated_lufs, load, save_wav, write_json
@@ -151,7 +152,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
         bars.append(len(pcm["mix"]))      # keep the song's real ending (partial bar)
     occ = rec["chorus"]["occurrences"]
     deck = Deck(name=path.stem, mix=pcm["mix"], vocals=pcm["vocals"], bar_frames=bars,
-                bpm=float(grid.bpm), beats_per_bar=grid.beats_per_bar,
+                bpm=played_bpm(bars, grid, rate), beats_per_bar=grid.beats_per_bar,
                 intro_other=tl.get("bed_other_prefix"),
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": cue,
                       "vocal_entry": rec.get("vocal_entry"),

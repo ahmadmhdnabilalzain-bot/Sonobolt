@@ -65,6 +65,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .grid import played_bpm
 from .grid import Grid
 
 INTRO_BARS = 8
@@ -914,7 +915,7 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
         entry = {"onset_s": float(s0.first_word_s), "pickup": bool(s0.pickup_s > 0),
                  "cue_bar": int(s0.src_start_bar), "source": "djedit first word"}
     deck = Deck(name=name, mix=pcm["mix"], vocals=pcm["vocals"], bar_frames=bars,
-                bpm=float(grid.bpm), beats_per_bar=grid.beats_per_bar,
+                bpm=played_bpm(bars, grid, rate), beats_per_bar=grid.beats_per_bar,
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": int(s0.src_start_bar),
                       "vocal_entry": entry, "donor_bar": tl["donor"]["bar"],
                       "donor_metrics": tl["donor"]["metrics"],

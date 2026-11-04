@@ -839,3 +839,16 @@ def rebar(grid: Grid, shifts: list[dict]) -> tuple[Grid, list[dict]]:
     odd = [{"bar": k, "beats": int(b - a), "at_s": round(float(grid.beats[a]), 2)}
            for k, (a, b) in enumerate(zip(downs, downs[1:])) if b - a != bpb]
     return grid, odd
+
+
+def played_bpm(bar_frames, grid, rate: int) -> float:
+    """Tempo of the bars a deck actually plays: median bar length of the prepared
+    timeline, in the grid's nominal beats per bar.  Songs whose tempo drifts or
+    changes (e.g. a faster second half) are blended at the tempo of the part we
+    use, not their whole-file average.  Falls back to the grid tempo."""
+    b = np.diff(np.asarray(bar_frames, np.float64))
+    b = b[b > 0]
+    if len(b) < 2:
+        return float(grid.bpm)
+    med = float(np.median(b[:-1] if len(b) > 2 else b))   # last bar may be partial
+    return float(60.0 * grid.beats_per_bar * rate / med)
