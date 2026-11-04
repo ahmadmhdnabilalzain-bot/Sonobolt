@@ -137,38 +137,8 @@ def line_starts_dp(toks: list[dict], max_tokens: int = 16) -> set[int]:
     return starts
 
 
-def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int = LINE_MAX_TOKENS,
-                 env: tuple | None = None, info: dict | None = None) -> list[dict]:
-    """ASR-only "lines" (no reference lyrics; DJAI-078).
-
-    1. Tokens: ``asr_tokens`` (artefacts, loops, isolated low-p / unsupported words
-       dropped; vocable runs = one token).
-    2. Repeats: ``repeat_alignments``; aligned tokens form position groups
-       (union-find over the aligned pairs, mismatches included).
-    3. Line starts: ``line_starts_dp`` (pause / capital / punctuation rewards, line
-       length costs); inside a position group the start is decided by vote (>=
-       ``REPEAT_VOTE`` of the aligned occurrences) so every occurrence of a repeated
-       passage is cut the same way; a pause >= ``LINE_STRONG_PAUSE_S`` always cuts;
-       lines > ``max_words`` tokens are cut at their longest pause. ``pause`` is unused
-       (kept for callers of the pre-DJAI-078 signature).
-    4. Onsets: ``calibrated_onset`` (Whisper word end / vocal-stem onset); ``asr_onset``
-       keeps Whisper's start.
-    5. Classes (``cls``): lines whose tokens are aligned into each other
-       (>= ``REPEAT_LINK`` of the longer line) or whose text matches (``line_classes``).
-    6. Chorus mask (``rep_chorus``): lines inside the occurrences of the most repeated
-       block (``repeat_family``), minus leading pre-chorus lines (``_trim_prechorus``).
-
-    Limits: Whisper word times are estimates; the line DP is a heuristic (line-start F1
-    0.63 on 40 songs); a passage misheard everywhere it is sung does not align; a hook
-    looped many times inside one section is not a chorus here; ad-libs Whisper drops
-    (vocables) cannot be found."""
-    toks, tinfo = asr_tokens(words, env)
-    if info is not None:
-        info.update(tinfo)
-    n = len(toks)
-    if n == 0:
-        return []
-    al = repeat_alignments(toks)
+def _position_groups(n: int, al: list[dict]) -> list[int]:
+    """Union-find over the aligned token pairs (mismatches included): the group of every token."""
     parent = list(range(n))
 
     def find(a):
@@ -182,7 +152,13 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
             ri, rj = find(i), find(j)
             if ri != rj:
                 parent[max(ri, rj)] = min(ri, rj)
-    gid = [find(k) for k in range(n)]
+    return [find(k) for k in range(n)]
+
+
+def _line_spans(toks: list[dict], al: list[dict], max_words: int) -> list[tuple[int, int]]:
+    """Token spans of the lines: DP cues, decided by vote inside a position group, long lines cut."""
+    n = len(toks)
+    gid = _position_groups(n, al)
     gap = [9.9] + [toks[k]["start"] - toks[k - 1]["end"] for k in range(1, n)]
     cue = [False] * n
     for k in line_starts_dp(toks):
@@ -209,7 +185,11 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
         k = max(range(a + 1, b), key=lambda x: (gap[x], -abs(x - (a + b) / 2)))
         return cut(a, k) + cut(k, b)
 
-    spans = [s for a, b in spans for s in cut(a, b)]
+    return [s for a, b in spans for s in cut(a, b)]
+
+
+def _timed_lines(toks: list[dict], spans: list[tuple[int, int]], env: tuple | None) -> list[dict]:
+    """One line record per span, its onset calibrated."""
     refine = onset_refiner(*env) if env is not None else None
     lines = []
     for a, b in spans:
@@ -223,7 +203,11 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
                       "match_ratio": 1.0, "n_matched": len(toks_l), "tok_span": [a, b],
                       "vocable": all(t["voc"] for t in tk),
                       "p_mean": round(float(np.mean([t["p"] for t in tk])), 3)})
-    # classes: aligned lines + text-similar lines
+    return lines
+
+
+def _assign_classes(lines: list[dict], spans: list[tuple[int, int]], al: list[dict], n: int) -> int:
+    """Set ``cls``: lines aligned into each other, or with matching text, are one class. Returns the class count."""
     line_of = np.zeros(n, int)
     for li, (a, b) in enumerate(spans):
         line_of[a:b] = li
@@ -257,6 +241,11 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
     ids = {r: k for k, r in enumerate(dict.fromkeys(roots))}
     for ln, r in zip(lines, roots):
         ln["cls"] = ids[r]
+    return len(ids)
+
+
+def _mark_repeat_chorus(lines: list[dict], spans: list[tuple[int, int]], toks: list[dict], al: list[dict]) -> dict | None:
+    """Set ``rep_chorus`` from the most repeated block. Returns that family or None."""
     fam = repeat_family(toks, al)
     if fam is not None:
         occ_of = []
@@ -266,8 +255,47 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
             occ_of.append(Counter(hits).most_common(1)[0][0] if ln["rep_chorus"] else None)
         _trim_prechorus(lines, occ_of, fam)
         _extend_chorus_heads(lines)
+    return fam
+
+
+def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int = LINE_MAX_TOKENS,
+                 env: tuple | None = None, info: dict | None = None) -> list[dict]:
+    """ASR-only "lines" (no reference lyrics; DJAI-078).
+
+    1. Tokens: ``asr_tokens`` (artefacts, loops, isolated low-p / unsupported words
+       dropped; vocable runs = one token).
+    2. Repeats: ``repeat_alignments``; aligned tokens form position groups
+       (union-find over the aligned pairs, mismatches included).
+    3. Line starts: ``line_starts_dp`` (pause / capital / punctuation rewards, line
+       length costs); inside a position group the start is decided by vote (>=
+       ``REPEAT_VOTE`` of the aligned occurrences) so every occurrence of a repeated
+       passage is cut the same way; a pause >= ``LINE_STRONG_PAUSE_S`` always cuts;
+       lines > ``max_words`` tokens are cut at their longest pause. ``pause`` is unused
+       (kept for callers of the pre-DJAI-078 signature).
+    4. Onsets: ``calibrated_onset`` (Whisper word end / vocal-stem onset); ``asr_onset``
+       keeps Whisper's start.
+    5. Classes (``cls``): lines whose tokens are aligned into each other
+       (>= ``REPEAT_LINK`` of the longer line) or whose text matches (``line_classes``).
+    6. Chorus mask (``rep_chorus``): lines inside the occurrences of the most repeated
+       block (``repeat_family``), minus leading pre-chorus lines (``_trim_prechorus``).
+
+    Limits: Whisper word times are estimates; the line DP is a heuristic (line-start F1
+    0.63 on 40 songs); a passage misheard everywhere it is sung does not align; a hook
+    looped many times inside one section is not a chorus here; ad-libs Whisper drops
+    (vocables) cannot be found."""
+    toks, tinfo = asr_tokens(words, env)
     if info is not None:
-        info.update(repeats=len(al), lines=len(lines), classes=len(ids),
+        info.update(tinfo)
+    n = len(toks)
+    if n == 0:
+        return []
+    al = repeat_alignments(toks)
+    spans = _line_spans(toks, al, max_words)
+    lines = _timed_lines(toks, spans, env)
+    n_classes = _assign_classes(lines, spans, al, n)
+    fam = _mark_repeat_chorus(lines, spans, toks, al)
+    if info is not None:
+        info.update(repeats=len(al), lines=len(lines), classes=n_classes,
                     family=None if fam is None else {k: fam[k] for k in ("score", "times", "families")})
     return lines
 
