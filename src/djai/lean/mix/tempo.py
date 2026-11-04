@@ -1,10 +1,12 @@
 """Tempo relations of a set: half/double-time frames and each song's entry and exit tempo (DJAI-053, 076)."""
 from __future__ import annotations
 
+from typing import NamedTuple
+
 import numpy as np
 
 from .. import SAMPLE_RATE
-from .deck import INTRO_BARS, Deck, bar_scale, cue_bar, vbar
+from .deck import INTRO_BARS, Deck, bar_beats, bar_bpm, bar_scale, cue_bar, vbar
 
 def join_relation(a: float, b: float, max_gap: float = 10.0, slack: float = 0.05
                   ) -> tuple[float, str]:
@@ -174,3 +176,76 @@ def entry_exit_bpm(d: "Deck", overlap: int = 8, rate: int = SAMPLE_RATE) -> tupl
     e = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
     b_out = d.bpm_out if d.bpm_out is not None else med(e - overlap, e)
     return b_in, b_out
+
+
+class BarMap(NamedTuple):
+    """The set's global bars, from the plan."""
+    lens: np.ndarray             # frames of every global bar
+    gbeats: np.ndarray           # beats of every global bar
+    gratio: np.ndarray           # the DJ's pitch per global bar, chained across handovers
+    pitch_decks: list[dict]      # per deck: its pitch per bar (1 = native)
+    beat_warnings: list[dict]    # bars where two decks disagree on the beat count
+    bounds: np.ndarray           # output frame of every global bar line
+
+
+def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], bridges: list, overlap: int, rate: int) -> BarMap:
+    """Global bar lengths and beats, and the DJ's chained pitch, for ``render``."""
+    tempo = p["tempo"]
+    # global bar lengths: native bars are copied exactly, others follow the tempo
+    lens = np.zeros(len(tempo), dtype=np.int64)
+    owner_native = {}
+    gbeats = np.zeros(len(tempo), dtype=np.int64)    # beats of every global bar
+    gratio = np.zeros(len(tempo))
+    beat_warnings = []
+    for i, d in enumerate(decks):
+        first, _ = p["spans"][i]
+        for j in range(p["counts"][i]):
+            g = p["starts"][i] + j
+            src_len = d.bar_frames[first + j + 1] - d.bar_frames[first + j]
+            nbt = bar_beats(d, first + j, rate)
+            if gbeats[g] and gbeats[g] != nbt:
+                beat_warnings.append({"global_bar": int(g), "deck": d.name, "beats": nbt,
+                                      "other_beats": int(gbeats[g])})
+            else:
+                gbeats[g] = nbt
+            rr = p["ratio"][i][j] if "ratio" in p else np.nan
+            if np.isfinite(rr):
+                # solo bar: its own recorded length / the plan ratio (1 = native copy)
+                lens[g] = src_len if rr == 1.0 else int(round(src_len / rr))
+            elif abs(tempo[g] - (p["native_tempo"][i][j] if "native_tempo" in p else bar_bpm(d, first + j))) < 1e-9:
+                owner_native.setdefault(g, src_len)
+            elif not lens[g]:
+                # overlap bar at the meet tempo; a 3/5/6-beat bar (re-barred song) is
+                # warped as that many beats
+                lens[g] = int(round(rate * 60.0 * nbt / tempo[g]))
+    for g, L in owner_native.items():
+        if lens[g] == 0:
+            lens[g] = L
+    for k, br in enumerate(bridges):
+        if br:
+            g = p["starts"][k + 1] - len(br.bar_lens)
+            lens[g:g + len(br.bar_lens)] = br.bar_lens
+            gbeats[g:g + len(br.bar_lens)] = br.beats
+    # DJ pitch per global bar, chained across handovers: each deck's pitch (1 = native,
+    # constant in overlaps) scaled so the curve is continuous where the next deck takes
+    # over (the tempo is: both decks hold the meet tempo). Steps = the DJ's pitch moves.
+    pitch_decks = []
+    if "pitch" in p:
+        K = 1.0
+        for i in range(len(decks)):
+            pi = np.asarray(p["pitch"][i], float)
+            cut_in = i > 0 and cuts[i - 1]
+            if i > 0:
+                prev_pi = np.asarray(p["pitch"][i - 1], float)
+                K *= prev_pi[-1] / pi[0 if cut_in else overlap - 1]
+            g0, n = p["starts"][i], p["counts"][i]
+            j0 = overlap if (i > 0 and not cut_in) else 0   # the overlap belongs to the outgoing deck
+            gratio[g0 + j0:g0 + n] = K * pi[j0:n]
+            pitch_decks.append({"name": decks[i].name, "global_bar": int(g0),
+                                "pitch": [round(float(x), 5) for x in pi]})
+        for k, br in enumerate(bridges):
+            if br:     # no song's pitch moves in a bridge: the DJ ratio holds, the tempo is the bridge's
+                g = p["starts"][k + 1] - len(br.bar_lens)
+                gratio[g:g + len(br.bar_lens)] = gratio[g - 1]
+    bounds = np.concatenate(([0], np.cumsum(lens)))
+    return BarMap(lens, gbeats, gratio, pitch_decks, beat_warnings, bounds)
