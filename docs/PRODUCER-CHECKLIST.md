@@ -9,14 +9,14 @@ A check is done when it has a test and is calibrated on real mixes.
 ## Order of work
 
 ### 1. Reference comparison (first, because professionals calibrate this way)
-- [ ] **build** Reference profiles stored as numbers only, never audio: tonal balance, loudness, dynamics, stereo, low end, per genre and tempo.
-- [ ] **build** Compare each song section and each join against the profile; report distance per area.
+- [x] **have** Reference profiles stored as numbers only, never audio: tonal balance, loudness, dynamics, stereo, low end. One playlist-wide profile: 40 songs do not allow a split per genre or tempo (`docs/PROGRESS.md`, 5 Nov 2026).
+- [x] **have** Compare each song section and each join against the profile; report distance per area.
 
 ### 2. Tone
 - [x] **have** Low-mid mud in transitions (`lowmid_mud`).
-- [ ] **build** Harshness and resonance peaks (2-6 kHz) across the mix.
-- [ ] **build** Sibilance on vocals.
-- [ ] **build** Thin or boomy low end against the reference.
+- [x] **have** Harshness and resonance peaks (2-6 kHz) across the mix.
+- [x] **have** Sibilance on vocals.
+- [x] **have** Thin or boomy low end against the reference.
 
 ### 3. Balance
 - [x] **have** Double bass, double vocals, buried incoming song, FX too loud or inaudible.
@@ -25,13 +25,13 @@ A check is done when it has a test and is calibrated on real mixes.
 - [ ] **in progress** Melody clashes in overlaps (DJAI-113).
 
 ### 4. Space
-- [ ] **build** Stereo width, mono compatibility (what collapses on a phone or club mono sum).
+- [x] **have** Stereo width, mono compatibility (what collapses on a phone or club mono sum).
 - [ ] **build** Depth: reverb tails and wash across joins.
 
 ### 5. Dynamics
 - [x] **have** Loudness steps, limiter load, energy drops.
-- [ ] **build** Over-compression: crest factor by section against the reference.
-- [ ] **build** Section contrast: does the chorus really lift over the verse?
+- [x] **have** Over-compression: crest factor by section against the reference.
+- [x] **have** Section contrast: does the chorus really lift over the verse?
 
 ### 6. Groove and timing
 - [x] **have** Flams, cuts off the one, tempo holds, bridge tempo.
@@ -53,7 +53,7 @@ A check is done when it has a test and is calibrated on real mixes.
 - [ ] **build** Effect and transition variety across the whole set (fills and joins counted today).
 
 ### 10. Feeling
-- [ ] **limit** Emotion, vibe, "does it give you something". Approximate with the optional Audiobox Aesthetics model (`ears/learned.py`, CC-BY-4.0, off by default) and the user's notes. Report honestly as an estimate.
+- [ ] **limit** Emotion, vibe, "does it give you something". The optional Audiobox Aesthetics model (`ears/learned.py`, CC-BY-4.0) was measured on real mixes: it catches gross damage but does not rank DJ transitions, so it stays off and advisory. That leaves the user's notes.
 - [ ] **build** Every listening note from the user becomes a calibration entry and, where needed, a new check.
 
 ### 11. Stems (DJAI-112, 114)
@@ -61,3 +61,6 @@ A check is done when it has a test and is calibrated on real mixes.
 
 ## Not engine checks
 Business knowledge (budgets, split sheets, sample clearance, credits, delivery specs) is out of scope for the critic.
+
+### 12. Genre (DJAI-083, 116)
+- [x] **partial** `genre.py` + `genre_rules.json`: genre family, rhythm pattern and a data table of DJ rules. 21 of 40 songs on the strict check, in sample. Advisory: nothing acts on it yet.

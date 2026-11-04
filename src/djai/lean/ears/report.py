@@ -9,7 +9,13 @@ findings is kept as ``score_product``. Weighting (``effective_severity``: how ba
 handful of cosmetic ones (0.2) cost ~0.1 each, and a noisy measure (a kick-band
 accent at confidence 0.4) counts for less than half. Verdict ``pass`` when the
 score is >= 8 and no effective severity is >= 0.5, else ``revise`` (``reject``
-below 4). ``worst_severity`` is the worst effective severity.
+below 4). ``worst_severity`` is the worst effective severity. A critic that crashed heard
+nothing, so the score cannot speak for it: any crash rules out ``pass``, whatever the score,
+and ``critics_failed`` plus the top of ``critique.md`` name the critics that crashed.
+
+The producer checks (``reference.py``) start advisory: their findings go to
+``advisory``, same format, and do not touch score, verdict or the revise plan. A code
+listed in ``reference.BLOCKING_CODES`` goes to ``findings`` like any other critic's.
 """
 from __future__ import annotations
 
@@ -20,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 
-from . import beats, bridgecheck, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, revise
+from . import beats, bridgecheck, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, reference, revise
 from .common import Finding, MixContext, _py, mmss
 
 CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start", "bridge")
@@ -116,20 +122,32 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
             errors[name] = f"{type(exc).__name__}: {exc}"
             errors[name + "_trace"] = traceback.format_exc(limit=4)
         timing[name] = round(time.time() - t0, 2)
+    t0 = time.time()
+    advisory = []
+    try:
+        for f in reference.critique(ctx):
+            (findings if f.code in reference.BLOCKING_CODES else advisory).append(f)
+    except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
+        import traceback
+        errors["producer"] = f"{type(exc).__name__}: {exc}"
+        errors["producer_trace"] = traceback.format_exc(limit=4)
+    timing["producer"] = round(time.time() - t0, 2)
     fd = sorted((f.to_dict() for f in findings), key=lambda f: (-effective(f), f.get("time_s") or 0))
     tl = ctx.timeline
     sub = sub_scores(fd, tl)
     score = sub["overall"]
     worst = round(max((effective(f) for f in fd), default=0.0), 3)
     blocking = sum(1 for f in fd if effective(f) >= BLOCK)
-    verdict = "pass" if score >= 8.0 and not blocking else ("reject" if score < 4.0 else "revise")
+    failed = sorted(k for k in errors if not k.endswith("_trace"))
+    verdict = "pass" if score >= 8.0 and not blocking and not failed else ("reject" if score < 4.0 else "revise")
     rep = {
         "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
-        "score": score, "verdict": verdict, "worst_severity": worst, "blocking": blocking,
+        "score": score, "verdict": verdict, "critics_failed": failed, "worst_severity": worst, "blocking": blocking,
         "score_product": score_of(fd), "sub_scores": sub,
         "worst_raw_severity": max((f["severity"] for f in fd), default=0.0),
         "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
         "findings": fd,
+        "advisory": sorted((f.to_dict() for f in advisory), key=lambda f: (-effective(f), f.get("time_s") or 0)),
         "seams": [_py({k: v for k, v in s.items()}) for s in tl.seams],
         "joins": [_py({"deck": j["deck"], "kind": j["kind"], "time_s": j["time_s"],
                        "handover": bool(j.get("handover")), "measures": j.get("measures")})
@@ -141,6 +159,7 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
                          "bridge": getattr(ctx, "bridge_measures", None),
                          "intro": getattr(ctx, "intro_measures", None),
                          "phrase_start": getattr(ctx, "phrase_measures", None),
+                         "reference": getattr(ctx, "reference_rows", None),
                          "learned": getattr(ctx, "learned_scores", None)}),
         "inputs": {"vocal_tracks": ctx.vocals is not None, "deck_tracks": ctx.deck_tracks is not None,
                    "deck_envelopes": ctx.env is not None,
@@ -161,6 +180,10 @@ def markdown(rep: dict) -> str:
          f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
          f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity x confidence "
          f"{rep['worst_severity']:.2f})", ""]
+    failed = rep.get("critics_failed") or []
+    if failed:
+        L += [f"**INCOMPLETE REVIEW: {len(failed)} critic(s) crashed ({', '.join(failed)}). This mix cannot pass, "
+              "and the score only counts the critics that ran.**", ""]
     sub = rep.get("sub_scores") or {}
     if sub.get("worst"):
         L += ["Sub-scores (0-10): items mean " + str(sub.get("items_mean")) + ", whole-mix " + str(sub.get("mix"))
@@ -168,7 +191,7 @@ def markdown(rep: dict) -> str:
               + f"; {rep.get('blocking', 0)} blocking finding(s)", ""]
     big = [f for f in fd if effective(f) >= 0.5]
     if not fd:
-        L += ["Clean: nothing the ears object to. Ship it.", ""]
+        L += ["Nothing from the critics that ran." if failed else "Clean: nothing the ears object to. Ship it.", ""]
     else:
         L += ["## Verdict", "",
               (f"{len(big)} thing(s) a listener will notice; fix those before anyone hears this."
@@ -226,6 +249,12 @@ def markdown(rep: dict) -> str:
               + ", ".join(f"{x['planned_bpm']:.0f}/" + (f"{x['measured_bpm']:.0f}" if x["measured_bpm"] else "?") for x in b["bars"])
               + f"; riff vs kit {b.get('riff_vs_kit_db')} dB; into the drop {b.get('drop_step_lu')} LU"
               for b in ms["bridge"]]
+        L.append("")
+    if rep.get("advisory"):
+        L += ["## Producer checks (advisory: not in the score or verdict)", "",
+              "Compared with aggregate numbers from one person's playlist: unusual for it, not necessarily wrong.", ""]
+        L += [f"* {f.get('timestamp', '-')} {f['title']} (sev {f['severity']:.2f}, conf {f['confidence']:.2f}): {f['note']}"
+              for f in rep["advisory"]]
         L.append("")
     if rep["notes"] or rep["errors"]:
         L += ["## Limits of this review", ""]

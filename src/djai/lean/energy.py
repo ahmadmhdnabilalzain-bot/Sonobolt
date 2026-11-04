@@ -24,7 +24,7 @@ Method (audio, fully offline)
 ``score_features`` z-scores them with fixed training statistics and applies a
 ridge regression fitted to published Spotify-style energy values (ReccoBeats
 audio-features, 0..1) of the 28 playlist #24 songs that have one
-(``/home/claude/work/energy_reference.json``; leave-one-out Spearman in
+(``energy_reference.json``, not in the repo; leave-one-out Spearman in
 ``CALIBRATION``). The weights are a small-sample fit on one playlist; they are
 not listener-validated and the score is not a probability.
 
@@ -102,7 +102,7 @@ MODEL = {
  }
 }
 CALIBRATION = {
- "reference": "/home/claude/work/energy_reference.json (ReccoBeats energy, 27 songs: 28 with a value minus NUEVAYoL flagged suspect)",
+ "reference": "energy_reference.json (ReccoBeats energy, 27 songs: 28 with a value minus NUEVAYoL flagged suspect)",
  "n": 27,
  "alpha": 1.0,
  "kmax": 3,
@@ -544,7 +544,7 @@ def _resolve_path(p: str, work: Path) -> Path:
     return q if q.is_absolute() else work / q
 
 
-def song_features(nn, work_dir: str | Path = "/home/claude/work", *, force: bool = False) -> dict:
+def song_features(nn, work_dir: str | Path, *, force: bool = False) -> dict:
     """Features of the played section of analysed song ``nn`` (cached in
     ``tracks/<NN>/energy.json`` by source sha256 + ``ENERGY_VERSION``)."""
     from .setplan import _read_section, played_section, _to_rate as _sp_rate
@@ -578,7 +578,7 @@ def song_features(nn, work_dir: str | Path = "/home/claude/work", *, force: bool
     return c
 
 
-def song_energy(nn, work_dir: str | Path = "/home/claude/work", *, title: str | None = None,
+def song_energy(nn, work_dir: str | Path, *, title: str | None = None,
                 artist: str | None = None, provider=None, force: bool = False,
                 min_confidence: float = LOOKUP_CONFIDENCE) -> dict:
     """Audio energy of song ``nn`` + optional lookup (see ``resolve_energy``)."""

@@ -11,6 +11,7 @@ import numpy as np
 
 from . import SAMPLE_RATE
 from .audio_io import load, save_wav, write_json
+from .ears.stemcheck import stem_check_record
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
 from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
@@ -230,7 +231,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     record = {
         "source": {"path": str(path), "sha256": sha256(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},
-        "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()}},
+        "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()},
+                  "check": stem_check_record(mix, stems, rate, asr["words"])},
         "grid": grid.to_json(),
         "grid_drum_snap": snap,
         "lyrics": {"model": asr["model"], "language": asr["language"],

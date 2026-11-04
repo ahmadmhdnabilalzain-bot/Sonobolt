@@ -25,6 +25,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     XDG_CACHE_HOME=/data/models/cache \
     OMP_NUM_THREADS=4
 
+# Every pip install below, dependencies of dependencies included, uses CI's exact versions
+COPY constraints-lean.txt /tmp/constraints-lean.txt
+ENV PIP_CONSTRAINT=/tmp/constraints-lean.txt
+
 # Debian's FFmpeg is built with librubberband (needed for >2 % tempo changes);
 # the grep fails the build if a future base image drops it.
 RUN apt-get update \

@@ -1,9 +1,8 @@
 name: Verify DJAI source
 
+# Manual only: legacy Codex-era gate (Ubicloud runner suspended; Windows job lacks lean deps).
+# Job `test` in lean-tests.yml is the real gate. See docs/CODE-AUDIT.md P1.
 on:
-  push:
-    branches: [main, 'codex/**']
-  pull_request:
   workflow_dispatch:
     inputs:
       check_staged:

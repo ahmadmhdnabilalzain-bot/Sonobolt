@@ -23,6 +23,15 @@ CE or PQ falls > 0.5 below the weaker of its two songs is reported, capped at
 severity 0.6 -- the model was trained on general audio/music ratings, not DJ
 transitions, so it is a second opinion, never the deciding vote.
 
+Verdict on real mixes (5 Nov 2026, ``tools/qa/learned_ear_eval.py``; numbers in docs/PROGRESS.md):
+leave it off. It catches gross damage: masters CE 7.27 / PQ 8.03, the same windows clipped by
+20 dB PQ 4.51 (AUC 1.00), low-passed at 2.5 kHz PQ 6.67 (AUC 0.92), two songs summed with no beat
+match PQ 7.57 (AUC 0.85). It does not rank DJ work: on new10 its seam scores do not follow the
+critic (|Spearman| <= 0.35, n = 9 per mix), the worst render's transitions score higher on CE than
+the later renders' (7.42 against 6.95), and it raises more findings on the best render than on
+the worst (5 against 3). Measured with 4 threads on a shared CPU: 2.5 to 4 s per window, 53 to 79 s
+for a 15-minute set of 10 songs.
+
 Rejected for the product (licence): SongEval toolkit (README: CC BY-NC-SA 4.0;
 MuQ backbone CC-BY-NC); MusicEval/MOS-style speech models (NISQA, UTMOS: speech
 only). Possible later: PAM (MIT code, MS-CLAP MIT weights; text-prompted

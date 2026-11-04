@@ -32,8 +32,8 @@ offset of 0 the map is a constant shift (normally 0).
 from __future__ import annotations
 
 import json
+import logging
 import os
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +44,8 @@ from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, phase_segments,
                    refine_grid, _nearest)
+
+log = logging.getLogger("djai.lean.upgrade")     # not __name__: under python -m that is __main__
 
 QA_LIMITS = {
     "tracker_drift_ms": 20.0,      # Beat This detections vs grid, 16-bar window median
@@ -700,7 +702,7 @@ def main(argv=None) -> None:
         try:
             r = upgrade_analysis(d, alt_beats=alt, force=a.force, waveform=not a.no_waveform, png=a.png)
         except Exception as e:                       # report and continue with the next track
-            print(d.name, "ERROR", repr(e), file=sys.stderr, flush=True)
+            log.error("%s ERROR %r", d.name, e)
             continue
         v = r["grid_v2"]["phase_vote"]
         print(d.name, json.dumps({"phase": v["phase"], "margin": v["margin"],
