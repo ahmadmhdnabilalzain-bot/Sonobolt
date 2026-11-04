@@ -188,8 +188,8 @@ def test_shipped_profile_is_aggregate_numbers_only():
         assert not any(k.startswith("_") for k in region)
 
 
-def test_mix_checks_are_advisory_and_find_a_flipped_channel(tmp_path):
-    """On a render: the checks run, stay out of score and verdict, and a phase flip shows."""
+def test_mix_checks_are_advisory_except_a_flipped_channel_which_blocks(tmp_path):
+    """On a render: the checks run and stay advisory; a phase flip is physics, so it blocks."""
     out = tmp_path / "mix"
     out.mkdir()
     build(out)
@@ -200,6 +200,6 @@ def test_mix_checks_are_advisory_and_find_a_flipped_channel(tmp_path):
     x[int(70 * rate):, 1] *= -1                          # right channel flipped for the last song part
     sf.write(out / "mix.wav", x, rate, subtype="FLOAT")
     flipped = critique(out, write=False)
-    hit = [f for f in flipped["advisory"] if f["code"] == "mono_collapse"]
+    hit = [f for f in flipped["findings"] if f["code"] == "mono_collapse"]
     assert hit and hit[0]["time_s"] > 65
-    assert "mono_collapse" not in {f["code"] for f in flipped["findings"]}
+    assert "mono_collapse" not in {f["code"] for f in flipped["advisory"]}

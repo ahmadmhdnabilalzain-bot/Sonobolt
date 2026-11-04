@@ -19,6 +19,16 @@
   two solo neighbours, and its share of the 100 Hz-8 kHz power; > 2.5 dB more
   = two full arrangements stacking up (engineer rule R6: cut the outgoing
   low-mids ~4 dB at 300 Hz).
+* **Harsh melody clash** (DJAI-113): per overlap bar and half-octave band
+  (300 Hz-4.8 kHz) the median of each deck's short-time band power (the median over
+  a bar's frames leaves sustained notes, not drum hits). A band collides where it
+  is a peak of the incoming deck (>= ``COLLIDE_PEAK_DB`` over its median band), the
+  outgoing song is there too (within ``COLLIDE_OUT_RANGE_DB`` of its strongest
+  band) and the incoming deck is about level with it or over it. ``melody_clash_db`` = the worst band's
+  median over the bars; > ``COLLIDE_DB`` is reported, higher with key distance.
+  No stem here: anything sustained in the incoming deck counts. Limits: a level
+  measure, no pitch; thresholds set from renders with and without the melody, not
+  validated by listening.
 """
 from __future__ import annotations
 
@@ -30,6 +40,10 @@ BASS_ON_DB = 8.0
 BASS_GRACE_BARS = 1.25
 VOCAL_S = 0.5
 MUD_DB = 2.5
+COLLIDE_BAND_HZ = np.geomspace(300.0, 4800.0, 9)   # melodic range; hats and shakers sit above it
+COLLIDE_PEAK_DB = 2.0
+COLLIDE_OUT_RANGE_DB = 25.0
+COLLIDE_DB = -1.0      # the incoming peak band at least level with the outgoing song (within this)
 
 
 def _common(ta, va, tb, vb):
@@ -61,6 +75,30 @@ def _solo_p90(ctx, k: int, which: str) -> float | None:
 
 def _bandpow(x, lo, hi):
     return float(np.mean(np.square(band(x, SR, lo, hi), dtype=np.float64))) if len(x) else 0.0
+
+
+def band_collision(a: np.ndarray, b: np.ndarray, rate: int, bars_s) -> dict | None:
+    """Peak band energy collision of two output-aligned mono decks (see module doc):
+    ``a`` outgoing, ``b`` incoming, ``bars_s`` bar edges in seconds from their start."""
+    from scipy.signal import stft
+    n = min(len(a), len(b))
+    if n < 4096:
+        return None
+    f, t, A = stft(np.asarray(a[:n], np.float64), rate, nperseg=4096, noverlap=3072)
+    B = stft(np.asarray(b[:n], np.float64), rate, nperseg=4096, noverlap=3072)[2]
+    pa, pb = np.abs(A) ** 2, np.abs(B) ** 2
+    edges = list(zip(bars_s, bars_s[1:]))
+    idx = [(f >= lo) & (f < hi) for lo, hi in zip(COLLIDE_BAND_HZ, COLLIDE_BAND_HZ[1:])]
+    sus = lambda P: db(np.array([[np.median(P[m][:, (t >= t0) & (t < t1)].sum(axis=0)) for t0, t1 in edges]
+                                 for m in idx]) + 1e-12)
+    da, dbk = sus(pa), sus(pb)
+    over = dbk - da
+    hit = (dbk >= np.median(dbk, axis=0) + COLLIDE_PEAK_DB) & (da >= da.max(axis=0) - COLLIDE_OUT_RANGE_DB)
+    per_band = np.median(np.where(hit, over, -60.0), axis=1)
+    k = int(np.argmax(per_band))
+    return {"melody_clash_db": round(float(per_band[k]), 2),
+            "band_hz": [int(COLLIDE_BAND_HZ[k]), int(COLLIDE_BAND_HZ[k + 1])],
+            "bars_colliding": int((hit[k] & (over[k] > COLLIDE_DB)).sum()), "bars": len(edges)}
 
 
 def critique(ctx) -> list[Finding]:
@@ -175,6 +213,23 @@ def critique(ctx) -> list[Finding]:
                     ev, {"action": "reduce_harmonic_overlap", "param": "overlap bars / incoming OTHER level",
                          "alternatives": ["mix.plan(overlap=4)", "pitch incoming +-1 semitone",
                                           "setplan reorder"]}, where, confidence=conf))
+        # ---- harsh melody clash (peak band energy collision)
+        if a_sig is not None and b_sig is not None and len(a_sig) > ctx.rate:
+            hit = band_collision(a_sig, b_sig, ctx.rate, [tl.bar_time(g + k) - t0 for k in range(ov)])
+            if hit is not None:
+                s.setdefault("measures", {})["melody_clash_db"] = hit["melody_clash_db"]
+                if hit["melody_clash_db"] > COLLIDE_DB:
+                    dist_k = s["measures"].get("camelot_distance") or 0
+                    sev = ramp(hit["melody_clash_db"], COLLIDE_DB, 8.0, 0.25, 0.7) + (0.1 if dist_k >= 2 else 0.0)
+                    out.append(Finding(
+                        "clash", "melody_clash", t0, min(sev, 0.8), f"Melody hits hard in {name}",
+                        f"The incoming song's strong {hit['band_hz'][0]}-{hit['band_hz'][1]} Hz band sits "
+                        f"{hit['melody_clash_db']:+.1f} dB against the outgoing song there for "
+                        f"{hit['bars_colliding']} of {hit['bars']} bars: the melody comes in harsh. "
+                        "Dip that band in the incoming melody while both play.",
+                        {**hit, "camelot_distance": dist_k, "method": "per-deck sustained band power per bar"},
+                        {"action": "reduce_harmonic_overlap", "param": "mix.MEL_KEY_GRADE / incoming OTHER level"},
+                        where, confidence=0.5))
         # ---- low-mid mud
         seg_ov = ctx.seg(t0, tl.bar_time(g + ov - 1))
         seg_a = ctx.seg(tl.bar_time(max(0, g - 8)), t0)

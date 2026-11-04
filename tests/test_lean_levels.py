@@ -45,3 +45,8 @@ def test_chunked_long_signal():
     pcm[40 * RATE] = 1.5
     levels.master_limit(pcm, RATE)
     assert levels.true_peak_db(pcm) <= -3.0 + 1e-3
+
+
+def test_mono_collapse_blocks_the_mix():
+    from djai.lean.ears.reference import BLOCKING_CODES, COLLAPSE_CORR
+    assert "mono_collapse" in BLOCKING_CODES and COLLAPSE_CORR < -0.5       # the masters' worst held -0.50
