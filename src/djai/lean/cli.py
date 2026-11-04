@@ -110,8 +110,9 @@ def beat_check(deck: Deck, rate: int) -> dict:
 
 
 # per-deck override keys (revise loop): which ones need the deck rebuilt
+# (cue_fill_avoid comes from render_songs, not the revise loop)
 BUILD_KEYS = ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats",
-              "fill_db", "carry_db", "carry_bars", "max_play_s")
+              "fill_db", "carry_db", "carry_bars", "max_play_s", "cue_fill_avoid")
 MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_rule",
             "clash_other_db", "clash_mid_db")
 
@@ -550,24 +551,29 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
     loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
     so decks whose build parameters did not change are not rebuilt."""
+    from .transition_fx import _cue_fill
     overrides = overrides or {}
     args.out.mkdir(parents=True, exist_ok=True)
     decks, recs = [], []
     deck_dir = args.out / "decks"
     deck_dir.mkdir(exist_ok=True)
     big = len(args.songs) > 4
+    prev_cue = None      # DJAI-090: no song's cue fill repeats the previous song's
     for i, s in enumerate(args.songs):
         ov = dict(overrides.get(s.stem) or {})
         last = i == len(args.songs) - 1
         bov = {k: ov[k] for k in BUILD_KEYS if k in ov}
+        if prev_cue:
+            bov["cue_fill_avoid"] = prev_cue
         kw = {"overrides": bov} if bov else {}      # mix-only overrides never reach build_deck
-        bkey = (s.stem, last, args.style, json.dumps({k: ov[k] for k in BUILD_KEYS if k in ov}, sort_keys=True))
+        bkey = (s.stem, last, args.style, json.dumps(bov, sort_keys=True))
         def _build():
             return build_deck(s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw)
         if cache is not None and "_dir" in cache:
             d, r = _disk_cached_deck(cache, bkey, _build)
         else:
             d, r = _cached_deck(cache if not big else None, bkey, _build)
+        prev_cue = _cue_fill(d)
         d.info["overrides"] = ov
         prof = args.work / s.stem / "profile.json"     # Camelot key for the mix's key rule
         if "camelot" not in d.info and prof.exists():

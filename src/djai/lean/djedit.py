@@ -55,8 +55,10 @@ Joins
   0 dB by the verse's bar 8, never over the edit's own peak).
 * ``overrides`` (revise loop, ``render_edit``/``build_edit_deck``): ``fill_db``
   (raise/lower join fills: target and level, negative also lowers the cap),
-  ``carry_db``/``carry_bars`` (force/strengthen the drum carry), and the intro's
-  ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``.
+  ``carry_db``/``carry_bars`` (force/strengthen the drum carry), the intro's
+  ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``, and
+  ``cue_fill_avoid`` (set by ``cli.render_songs``: the previous song's cue fill kind,
+  not repeated back to back, DJAI-090).
 
 Duration budget (DJAI-075): no song is heard longer than ``MAX_PLAY_S`` (120 s, from
 its intro entering under the previous song to the end of its mix chorus;
@@ -80,6 +82,7 @@ from __future__ import annotations
 
 import json
 import math
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -847,7 +850,8 @@ def _fills_module():
 
 def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: int, rate: int,
                     bpm: float, seed: int, *, context: str = "chorus_to_verse",
-                    energy: float = 0.5, fallback: bool = True, fill_db: float = 0.0) -> dict:
+                    energy: float = 0.5, fallback: bool = True, fill_db: float = 0.0,
+                    avoid: str | None = None) -> dict:
     """Fill ending exactly at frame ``end`` (in place): ``fills.choose_fill`` /
     ``make_fill`` / ``place_fill`` when fills.py is present, else (``fallback``) a
     half-bar ``fx.sweep_for('intro_end')`` cue.
@@ -855,7 +859,8 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     The level is set against what the listener expects there (the same span one
     and two bars earlier, ``fills.novelty_audibility``) with the edit-join
     full-band cap ``fills.JOIN_FULLBAND_MAX_DB``; ``fill_db`` (revise loop) raises
-    the target and the floor by that much (negative: lowers them and the cap)."""
+    the target and the floor by that much (negative: lowers them and the cap).
+    ``avoid``: a fill kind not to pick (``fills.choose_fill``)."""
     from .fx import sweep_for
 
     ref = np.array(out_m[max(0, end - bar_len):end])
@@ -863,7 +868,7 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     fills = _fills_module()
     if fills is not None:
         try:
-            ch = fills.choose_fill(context, bpm, energy, seed)
+            ch = fills.choose_fill(context, bpm, energy, seed, avoid=avoid)
             f = fills.make_fill(ch.kind, 60.0 / bpm, rate, length_beats=ch.length_beats,
                                 music_ref=ref, seed=seed, style=ch.style, energy=energy)
             n = len(f[0])
@@ -1039,12 +1044,14 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
               "src_frame": int(spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
               **({"pickup_dropped_silent": True} if p0_silent else {}),
               "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}}]
+    prev_fill = None        # no join repeats the kind of the join before it (DJAI-090)
     if fills:
         # the intro already ends in its own drum roll/lift; add the fill bank's
         # intro_end fill on top when fills.py is present (no fx fallback here)
         f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
                              seed, context="intro_end", energy=0.6, fallback=False,
-                             fill_db=float(ov.get("fill_db", 0.0)))
+                             fill_db=float(ov.get("fill_db", 0.0)), avoid=ov.get("cue_fill_avoid"))
+        prev_fill = f0.get("kind")
         if f0.get("source"):
             joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
         elif f0.get("fills_error"):
@@ -1170,8 +1177,16 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
             if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
                 info["verse_lift"] = verse_lift(out_m, out_v, J, bar_len, drop, rate)
         if fills:
-            info["fill"] = place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                                           seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)))
+            def _fill(avoid):
+                return place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
+                                       seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
+            dry = np.array(out_m[max(0, J - bar_len):J])
+            info["fill"] = _fill(prev_fill)
+            if prev_fill and not info["fill"].get("audible"):
+                # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
+                out_m[max(0, J - bar_len):J] = dry
+                info["fill"] = _fill(None)
+            prev_fill = info["fill"].get("kind")
         joins.append(info)
     # prepared timeline
     intro_bars = list(tl["bar_frames"][:INTRO_BARS])
@@ -1270,7 +1285,8 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
     ov = overrides or {}
     budget = ov["max_play_s"] if "max_play_s" in ov else max_play_s
     ep = plan_edit(st, rec, grid, words=words, max_play_s=budget)
-    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name), overrides=overrides)
+    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=zlib.crc32(name.encode()),
+                          overrides=overrides)
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
     if bars[-1] + bar_len <= len(pcm["mix"]):

@@ -531,3 +531,101 @@ def test_vocal_sounding_across_an_unmuted_one_enters_with_a_ramp():
     v = np.abs(pcm["vocals"])
     assert float(v[j:j + int(0.005 * RATE)].max()) < 0.05
     assert float(v[j + int(0.1 * RATE):j + int(0.2 * RATE)].max()) > 0.25
+
+
+# --------------------------------------------------------------------------- DJAI-090 fill variety
+
+def _fill_kinds(tl):
+    return [(j.get("fill") or {}).get("kind") for j in tl["joins"]]
+
+
+def test_cue_fill_avoids_the_previous_song_and_no_join_repeats_the_one_before(tmp_path):
+    import json
+    from djai.lean.djedit import build_edit_deck
+    g, st = _zina()
+    (tmp_path / "structure.json").write_text(json.dumps(st))
+    mix, stems = _audio(g)
+    rec = {"grid": {"bars": [float(b) for b in g.bars]}}
+    ov = {"max_play_s": None}
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE, overrides=ov)
+    free = _fill_kinds(tl)
+    assert len(free) >= 2 and all(free)
+    assert all(a != b for a, b in zip(free, free[1:]))
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE,
+                            overrides={**ov, "cue_fill_avoid": free[0]})
+    avoided = _fill_kinds(tl)
+    assert avoided[0] != free[0]
+    assert all(a != b for a, b in zip(avoided, avoided[1:]))
+    _, tl = build_edit_deck("15", rec, mix, stems, g, tmp_path, last=False, rate=RATE,
+                            overrides={**ov, "cue_fill_avoid": free[0]})
+    assert _fill_kinds(tl) == avoided
+
+
+def test_fill_seed_comes_from_the_songs_identity_not_its_names_length(tmp_path, monkeypatch):
+    import json
+    from djai.lean import djedit
+    g, st = _zina()
+    (tmp_path / "structure.json").write_text(json.dumps(st))
+    rec = {"grid": {"bars": [float(b) for b in g.bars]}}
+
+    class Seen(Exception):
+        pass
+
+    def seed_of(name):
+        def spy(*a, seed, **kw):
+            raise Seen(seed)
+        monkeypatch.setattr(djedit, "render_edit", spy)
+        with pytest.raises(Seen) as e:
+            djedit.build_edit_deck(name, rec, None, {}, g, tmp_path, last=False, rate=RATE)
+        return e.value.args[0]
+    assert seed_of("34") != seed_of("37")
+    assert seed_of("34") == seed_of("34")
+
+
+def test_set_loop_passes_the_previous_cue_fill_and_keys_the_deck_cache_on_it(tmp_path, monkeypatch):
+    import argparse
+    from pathlib import Path
+    from djai.lean import cli, levels
+    from djai.lean.mix import Deck
+    kinds = {"34": "sweep", "37": "snare_roll", "38": "tom_fill"}
+    built = []
+
+    def build(path, work, *, last, save_prepared=None, style="chorus", overrides=None):
+        built.append((path.stem, (overrides or {}).get("cue_fill_avoid")))
+        z = np.zeros((RATE, 2), np.float32)
+        return Deck(name=path.stem, mix=z, vocals=z.copy(), bar_frames=[0, RATE], bpm=120.0, beats_per_bar=4,
+                    info={"djedit": {"joins": [{"kind": "intro->chorus_copy",
+                                                "fill": {"kind": kinds[path.stem]}}]}}), {}
+    monkeypatch.setattr(cli, "build_deck", build)
+    monkeypatch.setattr(cli, "plan", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "render", lambda *a, **k: {"duration_s": 0, "master": {}, "vocal_overlap": 0})
+    monkeypatch.setattr(levels, "song_peak_trims",
+                        lambda decks, rate: [{"name": d.name, "trim_db": 0.0, "lift_db": 0.0} for d in decks])
+    args = argparse.Namespace(songs=[Path("34.mp3"), Path("37.mp3"), Path("38.mp3")], work=tmp_path,
+                              out=tmp_path / "out", overlap=8, style="djedit")
+    cache = {}
+    cli.render_songs(args, cache=cache)
+    assert built == [("34", None), ("37", "sweep"), ("38", "snare_roll")]
+    built.clear()
+    cli.render_songs(args, cache=cache)
+    assert built == []                              # same set: nothing rebuilt
+    kinds["34"] = "clap_roll"                       # song 34 rebuilt to another cue fill: 37's fill must follow
+    cli.render_songs(args, {"34": {"fill_db": 1.0}}, cache)
+    assert built == [("34", None), ("37", "clap_roll")]
+
+
+def test_inner_join_repeats_the_kind_rather_than_place_a_fill_nobody_hears(monkeypatch):
+    from djai.lean import djedit
+    g = _grid()
+    ep = plan_edit(_structure(g), None, g)
+    mix, stems = _audio(g)
+
+    def fake(out, end, *a, avoid=None, **kw):
+        out[end - 100:end] += 1.0
+        return {"kind": "tom_fill" if avoid else "snare_roll", "audible": not avoid, "source": "fills"}
+    monkeypatch.setattr(djedit, "place_join_fill", fake)
+    pcm, tl = render_edit(mix, stems, g, ep, RATE)
+    assert [j["fill"]["kind"] for j in tl["joins"]][:2] == ["snare_roll", "snare_roll"]
+    dry, _ = render_edit(mix, stems, g, ep, RATE, fills=False)
+    J = tl["joins"][1]["out_frame"]
+    assert (pcm["mix"] - dry["mix"])[J - 50:J].mean() == pytest.approx(1.0, abs=1e-3)   # first try removed
