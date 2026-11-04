@@ -110,223 +110,16 @@ from .keyclash import (KEY_CLASH_DISTANCE, KEY_CLASH_OTHER_DB, KEY_CLASH_OTHER_H
 from .effects import (CUT_SWEEP_HZ, CUT_SWEEP_XFADE_S, DIP_OUT_S, echo_out, ECHO_SEND, FX_TARGET_MARGIN_DB,
     hp_sweep, _lift_guard, LIFT_MAX_DB, noise_riser, _novelty, _place_riser, RISER_KEEP_DB, RISER_PEAK_REL,
     RISER_TRIES)
-
-CROSSOVER_HZ = 150.0
-BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
-CUT_FADE_IN_S = 0.003     # tempo cut: incoming de-click
-INTRO_TARGET_DB = -5.0    # incoming intro as played (bars 1-4: bass knob down) vs the outgoing song
-SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
-SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap, up
-SEAM_RIDE_CUT_MAX_DB = 8.0  # ... and down: a song leaving through its quiet bars meets a chorus 7 LU over them
-SEAM_OUT_S = 9.5          # the step is judged as the ear compares: median 3 s loudness of the outgoing
-SEAM_IN_S = 11.5          # song's last solo seconds, and of the incoming song's first seconds
-SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
-SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
-                            # per-song limiter (limiter.py), never more than this reduction
-SEAM_RIDE_LEAVE_LU = 0.7    # a ride stops this short of level: part of the step is the song arriving
-SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of the first SEAM_IN_S, no longer
-SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
-INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
-INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
-
-
-def _lufs(x: np.ndarray, rate: int) -> float | None:
-    """BS.1770 loudness of a stereo segment (None when shorter than 0.4 s or silent)."""
-    import pyloudnorm
-    x = np.asarray(x, np.float64)
-    if len(x) < int(0.4 * rate):
-        return None
-    v = float(pyloudnorm.Meter(rate).integrated_loudness(x))
-    return v if np.isfinite(v) and v > -70 else None
-
-
-def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
-    """Median short-term loudness (R128 3 s, ungated): what one level sounds like. An integrated
-    figure hides a song falling 6 LU in its last bars (39's: -17.3 LUFS, played at -20.2)."""
-    from ..ears.common import short_term_lufs
-    if len(x) < int(3.5 * rate):
-        return _lufs(x, rate)
-    v = short_term_lufs(x, rate)[1]
-    v = v[np.isfinite(v) & (v > -70)]
-    return float(np.median(v)) if len(v) else None
-
-
-def _seam_shape(n: int, a: int, h: int, m: int, e: int, G: float) -> np.ndarray:
-    """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e."""
-    g = np.ones(n, np.float32)
-    g[a:h] = 1 + (G - 1) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, max(1, h - a))))
-    g[h:m] = G
-    g[m:e] = 1 + (G - 1) * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, max(1, e - m))))
-    return g
-
-
-def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: int, d: "Deck",
-              rate: int) -> tuple[np.ndarray | None, dict]:
-    """Engineer's post-handover fader ride for an incoming deck (gain only).
-
-    Measures the loudness (``_seam_lufs``) of the outgoing song's last ``SEAM_OUT_S`` before
-    the overlap (``out_ref``, the mix as summed so far: what the critic and the floor
-    compare) against the incoming deck's first ``SEAM_IN_S`` after the handover. A step over
-    ``SEAM_RIDE_MIN_LU`` is ridden to within ``SEAM_RIDE_LEAVE_LU`` (capped at
-    ``SEAM_RIDE_CUT_MAX_DB`` down and ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under
-    ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song limiter, at most
-    ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before the handover,
-    holds only as long as the ear compares levels (``SEAM_RIDE_HOLD_S``) and returns to the channel
-    trim on the first bar line ``SEAM_RIDE_BACK_BARS`` on, or on the first section's end when half a
-    bar or more away, so the song's own dynamics are back within its first phrases. Returns
-    (gain curve over the deck span or None, report row)."""
-    # ponytail: the whole step is ridden on the incoming deck, so a big one rises about 2.5 dB/s.
-    # Lifting a quiet outgoing tail instead needs a limiter: its hits already reach the peak ceiling.
-    h = int(local[overlap])
-    nb = len(local) - 1
-    l_out = _seam_lufs(out_ref[-int(SEAM_OUT_S * rate):], rate)
-    l_in = _seam_lufs(y[h:h + int(SEAM_IN_S * rate)], rate)
-    row = {"outgoing_lufs": None if l_out is None else round(l_out, 2),
-           "incoming_lufs": None if l_in is None else round(l_in, 2), "gain_db": 0.0, "applied": False}
-    if (d.info.get("overrides") or {}).get("seam_ride") is False:
-        row["disabled"] = True
-        return None, row
-    if l_out is None or l_in is None:
-        return None, row
-    step = l_in - l_out
-    row["step_lu"] = round(step, 2)
-    if abs(step) <= SEAM_RIDE_MIN_LU:
-        return None, row
-    gain_db = float(np.clip(np.sign(step) * SEAM_RIDE_LEAVE_LU - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
-    sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
-    m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
-    hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
-    back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))
-    if hold + 0.5 <= sec < back:
-        back = sec
-    e = int(local[min(nb, overlap + back)])
-    a = int(local[max(0, overlap - 2)])
-    lim = None
-    if gain_db > 0:
-        # songs already peak at -3 dBTP: a lift goes through the transparent per-song
-        # limiter (as the channel trims do), backed off until it needs <= SEAM_RIDE_MAX_GR_DB
-        from ..limiter import gain_curve
-        ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
-        for _ in range(4):
-            G = 10 ** (gain_db / 20)
-            gs = _seam_shape(len(y), a, h, m, e, G)[a:e]
-            lim = gain_curve(np.asarray(y[a:e]) * gs[:, None], ceil, rate)
-            # the ride never makes a bar quieter than it was (peaks over the ceiling
-            # before the handover come from the intro ride and stay the master's job)
-            lim = np.maximum(lim, 1.0 / gs).astype(np.float32)
-            gr = -20 * np.log10(max(float(lim[h - a:].min(initial=1.0)), 1e-9))
-            if gr <= SEAM_RIDE_MAX_GR_DB + 0.05:
-                break
-            row["peak_capped"] = True
-            gain_db = max(0.0, gain_db - (gr - SEAM_RIDE_MAX_GR_DB))
-        else:
-            gain_db, lim = 0.0, None
-        row["limiter_gr_db"] = round(gr, 2) if lim is not None else None
-    if abs(gain_db) < 0.05:
-        return None, row
-    g = _seam_shape(len(y), a, h, m, e, 10 ** (gain_db / 20))
-    if lim is not None:
-        g[a:e] *= lim
-    row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
-               hold_bars=round(hold, 2), back_at_bar_after_handover=back)
-    return g, row
-
-
-def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, hc: int, beat: int,
-                   row: dict, rate: int) -> np.ndarray | None:
-    """Fader over the intro phrase a tempo cut drops into, ``y[:hc]`` (gain only).
-
-    Nothing overlaps at a cut, so the intro bed alone is what the floor hears after the
-    outgoing song: ``seam_ride`` judges the body behind it, and a bed sits 4-5 LU under
-    its song (33's: -20 LUFS against -14.5). Judged on the bed itself: a step over
-    ``SEAM_RIDE_MIN_LU`` against the outgoing bars ``out_ref`` is ridden out, through the
-    per-song limiter (at most ``INTRO_LIMIT_MAX_DB`` of reduction, as a blend's intro ride)
-    and landing on the body's fader (``body``) over the intro's last beat. Returns the
-    gain curve over the deck span (or ``body`` when the intro is left alone)."""
-    l_out, l_in = _lufs(out_ref, rate), _lufs(y[:hc], rate)
-    row.update(intro_lufs=None if l_in is None else round(l_in, 2), intro_gain_db=0.0)
-    gain_db = 0.0
-    if l_out is not None and l_in is not None and abs(l_in - l_out) > SEAM_RIDE_MIN_LU:
-        peak_db = 20 * np.log10(max(float(np.abs(y[:hc]).max()), 1e-9))
-        gain_db = float(np.clip(l_out - l_in, -SEAM_RIDE_MAX_DB, SEAM_RIDE_PEAK_DBFS + INTRO_LIMIT_MAX_DB - peak_db))
-    if body is None and abs(gain_db) < 0.05:
-        return None
-    from ..limiter import gain_curve
-    G = 10 ** (gain_db / 20)
-    # the ride never makes a bar quieter than it was
-    lim = np.maximum(gain_curve(np.asarray(y[:hc]) * G, 10 ** (SEAM_RIDE_PEAK_DBFS / 20), rate), min(1.0, 1.0 / G))
-    g = np.ones(len(y), np.float32) if body is None else body
-    g[:hc] = G * lim
-    r = min(hc, beat)
-    g[hc - r:hc] *= (10 ** (row["gain_db"] / 20) / G) ** np.linspace(0.0, 1.0, r, dtype=np.float32)
-    row.update(intro_gain_db=round(gain_db, 2), intro_limiter_gr_db=round(-20 * np.log10(float(lim.min())), 2))
-    return g
+from .seams import (cut_intro_ride, INTRO_LIMIT_MAX_DB, _lufs, SEAM_IN_S, _seam_lufs, SEAM_OUT_S, seam_ride,
+    SEAM_RIDE_BACK_BARS, SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_HOLD_S, SEAM_RIDE_LEAVE_LU, SEAM_RIDE_MAX_DB,
+    SEAM_RIDE_MAX_GR_DB, SEAM_RIDE_MIN_LU, SEAM_RIDE_PEAK_DBFS, _seam_shape)
+from .overlap import (_active, BASS_KNOB_MIN_DB, CROSSOVER_HZ, CUT_FADE_IN_S, _deck_mix, INTRO_BOOST_MAX_DB,
+    INTRO_TARGET_DB, overlap_ride, RIDE_ALLOW_DB, RIDE_PEAK_HEADROOM_DB, _smooth, split_bands)
 
 
 def _rdb(x) -> float:
     x = np.asarray(x, dtype=np.float64)
     return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
-
-
-def _smooth(x: np.ndarray) -> np.ndarray:
-    x = np.clip(x, 0.0, 1.0)
-    return x * x * (3 - 2 * x)
-
-
-def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None, ride_lo=None):
-    """One deck's output (float32) from its warped mix/vocals and gain curves, in
-    chunks: (y, 50 ms low-band dB, 50 ms full-band dB, mono vocal).
-
-    Per chunk (+0.5 s context each side, so the zero-phase filters match the
-    whole-array result): instruments and vocals are split at ``CROSSOVER_HZ``; the
-    bass knob (``low_gain``), outgoing release (``rel``/``vrel``) and intro fader
-    (``ride``; ``ride_lo`` on the instrument bass, default ``ride``) are applied; ``mid_cut`` = (a, e, depth) subtracts a 300 Hz-3 kHz
-    band of the instruments over [a, e) (key rule)."""
-    from scipy.signal import sosfiltfilt
-    L = len(m)
-    w = int(0.05 * rate)
-    C = max(w, (STREAM_CHUNK // w) * w)
-    P = int(0.5 * rate)
-    sos_lo = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
-    sos_mid = butter(2, [300.0, 3000.0], "bandpass", fs=rate, output="sos") if mid_cut else None
-    y = np.empty((L, 2), np.float32)
-    vv = np.empty(L, np.float32)
-    low_db, full_db = [], []
-    for a in range(0, L, C):
-        b = min(L, a + C)
-        a0, b0 = max(0, a - P), min(L, b + P)
-        s = slice(a - a0, b - a0)
-        vc = np.asarray(v[a0:b0], np.float64)
-        inst = np.asarray(m[a0:b0], np.float64) - vc
-        lo_i = sosfiltfilt(sos_lo, inst, axis=0)
-        hi_i = inst - lo_i
-        if mid_cut is not None:
-            am, em, depth = mid_cut
-            c0, c1 = max(a, am), min(b, em)
-            if c1 > c0:
-                mid = sosfiltfilt(sos_mid, hi_i, axis=0)
-                hi_i[c0 - a0:c1 - a0] -= mid[c0 - a0:c1 - a0] * depth[c0 - am:c1 - am, None]
-        lo_v = sosfiltfilt(sos_lo, vc, axis=0)
-        hi_v = vc - lo_v
-        g_lo = (low_gain[a:b] * rel[a:b] * (ride if ride_lo is None else ride_lo)[a:b])[:, None]
-        g_hi = (rel[a:b] * ride[a:b])[:, None]
-        g_v = vrel[a:b, None]
-        lo_c = (lo_i[s] * g_lo + lo_v[s] * (low_gain[a:b, None] * g_v)) * trim
-        yc = (lo_i[s] * g_lo + hi_i[s] * g_hi + (lo_v[s] * low_gain[a:b, None] + hi_v[s]) * g_v) * trim
-        y[a:b] = yc
-        vv[a:b] = ((vc[s] * g_v).mean(axis=1) * trim)
-        k = (b - a) // w
-        if k:
-            low_db.append(10 * np.log10(np.mean(lo_c[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12))
-            full_db.append(10 * np.log10(np.mean(yc[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12))
-    cat = (lambda x: np.concatenate(x).astype(np.float32) if x else np.zeros(0, np.float32))
-    return y, cat(low_db), cat(full_db), vv
-
-
-def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
-    sos = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
-    low = sosfiltfilt(sos, pcm.astype(np.float64), axis=0)
-    return low.astype(np.float32), (pcm - low).astype(np.float32)
 
 
 def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int) -> None:
@@ -1337,49 +1130,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     return report
 
 
-RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo song
-
-
-RIDE_PEAK_HEADROOM_DB = 2.0   # leave at most this much for the brickwall in overlaps
-
-
-def overlap_ride(out: np.ndarray, a: int, b: int, ref_a: int, rate: int,
-                 ceiling_dbtp: float = -3.0) -> dict:
-    """Constant-energy master fader ride over one handover (DJAI-068 "play smart").
-
-    Two songs at -3 dBTP sum louder than either; a DJ rides the faders so the
-    room level stays put. Short-term RMS (400 ms) of the summed overlap is held
-    to the outgoing song's solo level (the 2 bars before the overlap) + 1 dB with a
-    slow (1/4 s smoothed) gain, so the true-peak limiter only catches transients.
-    Applied in place; returns what it did.
-    """
-    if b <= a or a - ref_a < rate // 2:
-        return {"applied": False}
-    ref = float(np.sqrt(np.mean(np.square(out[ref_a:a], dtype=np.float64)) + 1e-12))
-    win, hop = int(0.4 * rate), int(0.1 * rate)
-    seg = out[a:b]
-    starts = np.arange(0, max(1, len(seg) - win + 1), hop)
-    rms = np.array([np.sqrt(np.mean(np.square(seg[k:k + win], dtype=np.float64)) + 1e-12)
-                    for k in starts])
-    allow = ref * 10 ** (RIDE_ALLOW_DB / 20)
-    g = np.minimum(1.0, allow / rms)
-    # two beat-matched kicks sum: keep the overlap's peaks within a couple of dB
-    # of the ceiling so the brickwall only shaves, never squashes
-    pk = np.array([float(np.abs(seg[k:k + win]).max(initial=0.0)) for k in starts])
-    pk_allow = 10 ** ((ceiling_dbtp + RIDE_PEAK_HEADROOM_DB) / 20)
-    g = np.minimum(g, np.minimum(1.0, pk_allow / np.maximum(pk, 1e-9)))
-    from scipy.ndimage import minimum_filter1d, uniform_filter1d
-    g = minimum_filter1d(g, size=5, mode="nearest")
-    g = uniform_filter1d(g, size=5, mode="nearest")
-    g[0] = g[-1] = 1.0                            # start and end of the window at unity
-    centres = starts + win // 2
-    gf = np.interp(np.arange(len(seg)), np.concatenate(([0], centres, [len(seg) - 1])),
-                   np.concatenate(([1.0], g, [1.0]))).astype(np.float32)
-    seg *= gf[:, None]
-    return {"applied": True, "start_s": round(a / rate, 2), "end_s": round(b / rate, 2),
-            "max_cut_db": round(float(-20 * np.log10(gf.min())), 2)}
-
-
 def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.ndarray,
                   rate: int) -> dict:
     """Integrated loudness (BS.1770) of each song's solo part of the finished mix
@@ -1400,18 +1150,6 @@ def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.nda
     vals = [v for v in res.values() if v is not None]
     res["spread_lu"] = round(max(vals) - min(vals), 2) if vals else None
     return res
-
-
-def _active(v: np.ndarray, rate: int, floor_db: float = -40.0) -> float:
-    if len(v) == 0:
-        return 0.0
-    win = int(0.05 * rate)
-    m = v.mean(axis=1) if v.ndim == 2 else v
-    n = len(m) // win
-    if n == 0:
-        return 0.0
-    db = 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
-    return float(np.mean(db > floor_db))
 
 
 def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:

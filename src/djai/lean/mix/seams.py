@@ -1,0 +1,152 @@
+"""Loudness at the seam: post-handover and tempo-cut fader rides (gain only)."""
+from __future__ import annotations
+
+import numpy as np
+
+from .deck import Deck, bar_scale, cue_bar, first_section_bars
+
+INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
+SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
+SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap, up
+SEAM_RIDE_CUT_MAX_DB = 8.0  # ... and down: a song leaving through its quiet bars meets a chorus 7 LU over them
+SEAM_OUT_S = 9.5          # the step is judged as the ear compares: median 3 s loudness of the outgoing
+SEAM_IN_S = 11.5          # song's last solo seconds, and of the incoming song's first seconds
+SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
+SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
+                            # per-song limiter (limiter.py), never more than this reduction
+SEAM_RIDE_LEAVE_LU = 0.7    # a ride stops this short of level: part of the step is the song arriving
+SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of the first SEAM_IN_S, no longer
+SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
+
+
+def _lufs(x: np.ndarray, rate: int) -> float | None:
+    """BS.1770 loudness of a stereo segment (None when shorter than 0.4 s or silent)."""
+    import pyloudnorm
+    x = np.asarray(x, np.float64)
+    if len(x) < int(0.4 * rate):
+        return None
+    v = float(pyloudnorm.Meter(rate).integrated_loudness(x))
+    return v if np.isfinite(v) and v > -70 else None
+
+
+def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
+    """Median short-term loudness (R128 3 s, ungated): what one level sounds like. An integrated
+    figure hides a song falling 6 LU in its last bars (39's: -17.3 LUFS, played at -20.2)."""
+    from ..ears.common import short_term_lufs
+    if len(x) < int(3.5 * rate):
+        return _lufs(x, rate)
+    v = short_term_lufs(x, rate)[1]
+    v = v[np.isfinite(v) & (v > -70)]
+    return float(np.median(v)) if len(v) else None
+
+
+def _seam_shape(n: int, a: int, h: int, m: int, e: int, G: float) -> np.ndarray:
+    """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e."""
+    g = np.ones(n, np.float32)
+    g[a:h] = 1 + (G - 1) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, max(1, h - a))))
+    g[h:m] = G
+    g[m:e] = 1 + (G - 1) * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, max(1, e - m))))
+    return g
+
+
+def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: int, d: "Deck",
+              rate: int) -> tuple[np.ndarray | None, dict]:
+    """Engineer's post-handover fader ride for an incoming deck (gain only).
+
+    Measures the loudness (``_seam_lufs``) of the outgoing song's last ``SEAM_OUT_S`` before
+    the overlap (``out_ref``, the mix as summed so far: what the critic and the floor
+    compare) against the incoming deck's first ``SEAM_IN_S`` after the handover. A step over
+    ``SEAM_RIDE_MIN_LU`` is ridden to within ``SEAM_RIDE_LEAVE_LU`` (capped at
+    ``SEAM_RIDE_CUT_MAX_DB`` down and ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under
+    ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song limiter, at most
+    ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before the handover,
+    holds only as long as the ear compares levels (``SEAM_RIDE_HOLD_S``) and returns to the channel
+    trim on the first bar line ``SEAM_RIDE_BACK_BARS`` on, or on the first section's end when half a
+    bar or more away, so the song's own dynamics are back within its first phrases. Returns
+    (gain curve over the deck span or None, report row)."""
+    # ponytail: the whole step is ridden on the incoming deck, so a big one rises about 2.5 dB/s.
+    # Lifting a quiet outgoing tail instead needs a limiter: its hits already reach the peak ceiling.
+    h = int(local[overlap])
+    nb = len(local) - 1
+    l_out = _seam_lufs(out_ref[-int(SEAM_OUT_S * rate):], rate)
+    l_in = _seam_lufs(y[h:h + int(SEAM_IN_S * rate)], rate)
+    row = {"outgoing_lufs": None if l_out is None else round(l_out, 2),
+           "incoming_lufs": None if l_in is None else round(l_in, 2), "gain_db": 0.0, "applied": False}
+    if (d.info.get("overrides") or {}).get("seam_ride") is False:
+        row["disabled"] = True
+        return None, row
+    if l_out is None or l_in is None:
+        return None, row
+    step = l_in - l_out
+    row["step_lu"] = round(step, 2)
+    if abs(step) <= SEAM_RIDE_MIN_LU:
+        return None, row
+    gain_db = float(np.clip(np.sign(step) * SEAM_RIDE_LEAVE_LU - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
+    sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
+    m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
+    hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
+    back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))
+    if hold + 0.5 <= sec < back:
+        back = sec
+    e = int(local[min(nb, overlap + back)])
+    a = int(local[max(0, overlap - 2)])
+    lim = None
+    if gain_db > 0:
+        # songs already peak at -3 dBTP: a lift goes through the transparent per-song
+        # limiter (as the channel trims do), backed off until it needs <= SEAM_RIDE_MAX_GR_DB
+        from ..limiter import gain_curve
+        ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
+        for _ in range(4):
+            G = 10 ** (gain_db / 20)
+            gs = _seam_shape(len(y), a, h, m, e, G)[a:e]
+            lim = gain_curve(np.asarray(y[a:e]) * gs[:, None], ceil, rate)
+            # the ride never makes a bar quieter than it was (peaks over the ceiling
+            # before the handover come from the intro ride and stay the master's job)
+            lim = np.maximum(lim, 1.0 / gs).astype(np.float32)
+            gr = -20 * np.log10(max(float(lim[h - a:].min(initial=1.0)), 1e-9))
+            if gr <= SEAM_RIDE_MAX_GR_DB + 0.05:
+                break
+            row["peak_capped"] = True
+            gain_db = max(0.0, gain_db - (gr - SEAM_RIDE_MAX_GR_DB))
+        else:
+            gain_db, lim = 0.0, None
+        row["limiter_gr_db"] = round(gr, 2) if lim is not None else None
+    if abs(gain_db) < 0.05:
+        return None, row
+    g = _seam_shape(len(y), a, h, m, e, 10 ** (gain_db / 20))
+    if lim is not None:
+        g[a:e] *= lim
+    row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
+               hold_bars=round(hold, 2), back_at_bar_after_handover=back)
+    return g, row
+
+
+def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, hc: int, beat: int,
+                   row: dict, rate: int) -> np.ndarray | None:
+    """Fader over the intro phrase a tempo cut drops into, ``y[:hc]`` (gain only).
+
+    Nothing overlaps at a cut, so the intro bed alone is what the floor hears after the
+    outgoing song: ``seam_ride`` judges the body behind it, and a bed sits 4-5 LU under
+    its song (33's: -20 LUFS against -14.5). Judged on the bed itself: a step over
+    ``SEAM_RIDE_MIN_LU`` against the outgoing bars ``out_ref`` is ridden out, through the
+    per-song limiter (at most ``INTRO_LIMIT_MAX_DB`` of reduction, as a blend's intro ride)
+    and landing on the body's fader (``body``) over the intro's last beat. Returns the
+    gain curve over the deck span (or ``body`` when the intro is left alone)."""
+    l_out, l_in = _lufs(out_ref, rate), _lufs(y[:hc], rate)
+    row.update(intro_lufs=None if l_in is None else round(l_in, 2), intro_gain_db=0.0)
+    gain_db = 0.0
+    if l_out is not None and l_in is not None and abs(l_in - l_out) > SEAM_RIDE_MIN_LU:
+        peak_db = 20 * np.log10(max(float(np.abs(y[:hc]).max()), 1e-9))
+        gain_db = float(np.clip(l_out - l_in, -SEAM_RIDE_MAX_DB, SEAM_RIDE_PEAK_DBFS + INTRO_LIMIT_MAX_DB - peak_db))
+    if body is None and abs(gain_db) < 0.05:
+        return None
+    from ..limiter import gain_curve
+    G = 10 ** (gain_db / 20)
+    # the ride never makes a bar quieter than it was
+    lim = np.maximum(gain_curve(np.asarray(y[:hc]) * G, 10 ** (SEAM_RIDE_PEAK_DBFS / 20), rate), min(1.0, 1.0 / G))
+    g = np.ones(len(y), np.float32) if body is None else body
+    g[:hc] = G * lim
+    r = min(hc, beat)
+    g[hc - r:hc] *= (10 ** (row["gain_db"] / 20) / G) ** np.linspace(0.0, 1.0, r, dtype=np.float32)
+    row.update(intro_gain_db=round(gain_db, 2), intro_limiter_gr_db=round(-20 * np.log10(float(lim.min())), 2))
+    return g
