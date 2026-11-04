@@ -34,12 +34,24 @@ def _field(data: bytes, key: str, cast=float):
     return cast(m.group(1)) if m else None
 
 
+def critic_report(score, verdict, findings=()):
+    """Shape of ``djai.lean.ears.critique`` output (the fields the web app reads)."""
+    fd = [{"critic": c, "code": code, "time_s": t, "timestamp": f"{int(t // 60)}:{t % 60:05.2f}",
+           "severity": sev, "title": f"{code} title", "note": f"{code} producer note", "evidence": {"x": 1}}
+          for c, code, t, sev in findings]
+    return {"score": score, "verdict": verdict, "worst_severity": max((f["severity"] for f in fd), default=0.0),
+            "counts": {}, "findings": fd, "errors": {}, "elapsed_s": 0.1}
+
+
 class FakeEngine:
     """Stands in for LeanEngine; writes analysis.json so the SHA cache is exercised."""
 
-    def __init__(self, gate: threading.Event | None = None):
+    def __init__(self, gate: threading.Event | None = None, critique=None):
         self.gate = gate
         self.separated, self.analyzed, self.rendered = [], [], []
+        self.played_dirs, self.critiqued = [], []
+        # report of the fake ears critic (dict), an exception to raise, or a callable(out)
+        self.critique_result = critique if critique is not None else critic_report(9.6, "pass")
 
     def probe(self, path):
         return _field(Path(path).read_bytes(), "DUR")
@@ -70,8 +82,18 @@ class FakeEngine:
         return {"id": "99", "title": "stale", "bpm": rec["grid"]["bpm"], "energy": rec["energy"],
                 "camelot": "8A", "key_conf": 0.2}
 
-    def played_minutes(self, record):
+    def played_minutes(self, record, work_dir=None):
+        self.played_dirs.append(work_dir)
         return 3.0
+
+    def critique(self, out, work_dirs):
+        # the critic runs before the intermediates are deleted
+        assert (Path(out) / "mix.wav").exists() and (Path(out) / "decks").is_dir()
+        self.critiqued.append((Path(out), [Path(w) for w in work_dirs]))
+        r = self.critique_result
+        if isinstance(r, Exception):
+            raise r
+        return r(out) if callable(r) else r
 
     def render(self, songs, work, out):
         out.mkdir(parents=True, exist_ok=True)
@@ -153,7 +175,10 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
         assert job["status"] == "done", job.get("error")
         assert all(s["state"] == "done" and s["progress"] == 1.0 for s in job["stage_list"])
         assert job["progress"] == 1.0
-        assert job["request"]["shape"] == "descend" and job["request"]["start"] == "02"
+        assert job["request"]["shape"] == "low_end" and job["request"]["start"] == "02"
+        assert job["quality"]["status"] == "checked" and job["quality"]["headline"] == "Excellent"
+        assert "review" not in job                              # internal critic record not served
+        assert json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())["review"]["score"] == 9.6
         res = job["result"]
         assert res["order"][0] == "02"                         # requested opener
         assert [t["title"] for t in res["tracklist"]][0] == "Beta Track"
@@ -407,9 +432,9 @@ TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jama
 @pytest.mark.parametrize("text,shape,start,end", [
     ("", "build", None, None),
     ("make it build up", "build", None, None),
-    ("start high energy, end calm", "descend", None, None),
-    ("calm ending please", "descend", None, None),
-    ("Start with high energy and end with something calm", "descend", None, None),
+    ("start high energy, end calm", "low_end", None, None),
+    ("calm ending please", "low_end", None, None),
+    ("Start with high energy and end with something calm", "low_end", None, None),
     ("peak in the middle", "peak_middle", None, None),
     ("keep my order", "as_given", None, None),
     ("please don't reorder", "as_given", None, None),
@@ -417,7 +442,7 @@ TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jama
     ("end with sapes comme jamais", "build", None, "03"),
     ('start with "3 Daqat" and end with blinding lights', "build", "02", "04"),
     ("play blinding lights last", "build", None, "04"),
-    ("song 2 first, wind down at the end", "descend", "02", None),
+    ("song 2 first, wind down at the end", "low_end", "02", None),
     ("start with blinding lite, peak in the middle", "peak_middle", "04", None),
     ("start calm, end high", "build", None, None),
 ])
