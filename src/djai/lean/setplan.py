@@ -512,14 +512,14 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 
 SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_WEIGHT = 6.0      # cost per unit |energy - positional target energy| (rising curve by rank)
+RANK_WEIGHT = 100.0     # x ((energy rank - position) / (n - 1))^2 per song: Spearman-like rising trend
 BPM_SHAPE_WEIGHT = 0.4  # cost per 10 BPM |bpm - positional target bpm| (BPM rising: secondary)
 BREAK_PENALTY = 1000.0  # per infeasible joint (dominates every other term)
 MAX_RUNNING_DROP = 0.15 # a song may sit at most this far below the running peak (rising stretch)
-MAX_WINDOW_DROP = 0.10  # ... and at most this far below the highest of the last few songs
+MAX_WINDOW_DROP = 0.20  # ... and at most this far below the highest of the last few songs
 RUNNING_WINDOW = 4      # window length for MAX_WINDOW_DROP (incl. the current song)
 RUNNING_PENALTY = 2.0   # per song breaking either, + RUNNING_SLOPE x excess
 RUNNING_SLOPE = 40.0
-RUNNING_AREA_WEIGHT = 3.0  # x sum over songs of (running peak - energy): long stretches below a peak
 DECLINE_EPS = 0.08         # a song is "in a decline" when this much below the running peak
 DECLINE_RUN_WEIGHT = 2.0   # x sum over declining runs of (length - 1)^2: one-song dips are free,
                            # a 6-song slide costs 50
@@ -563,6 +563,18 @@ def _targets(energies: list[float], shape: str, cooldown: int | None = None
         peak = int(np.argmax(t))
         return t, [1 if k <= peak else -1 for k in range(n)]
     return list(energies), [0] * n
+
+
+def _rank_targets(energies: list[float], shape: str, cooldown: int | None = None) -> list[float]:
+    """Target position of each song (by index): where its energy value sits in
+    the shape's positional target curve (ties share the mean position)."""
+    t, _ = _targets(energies, shape, cooldown)
+    if shape == "as_given":
+        return list(range(len(energies)))
+    pos_of = {}
+    for k, v in enumerate(t):
+        pos_of.setdefault(v, []).append(k)
+    return [float(np.mean(pos_of[v])) for v in energies]
 
 
 def _bpm_targets(bpms: list[float], shape: str) -> list[float]:
@@ -636,6 +648,7 @@ class _Problem:
         self.energy = [float(x["energy"]) for x in profiles]
         self.target, self.dirs = _targets(self.energy, shape, cfg.get("cooldown"))
         self.bpm_target = _bpm_targets([float(x["bpm"]) for x in profiles], shape)
+        self.rank_target = _rank_targets(self.energy, shape, cfg.get("cooldown"))
         self.trans = {}
         for d in set(self.dirs):
             m = [[0.0] * self.n for _ in range(self.n)]
@@ -647,15 +660,16 @@ class _Problem:
                         rule = energy_rule_cost(step, d, cfg["max_drop"], cfg["max_jump"])
                         m[i][j] = (s if s != -math.inf else -BREAK_PENALTY) - rule
             self.trans[d] = m
+        scale = max(1, self.n - 1)
         self.pos = [[-cfg["shape_weight"] * abs(self.energy[j] - self.target[k])
+                     - cfg.get("rank_weight", RANK_WEIGHT) * ((self.rank_target[j] - k) / scale) ** 2
                      - cfg["bpm_weight"] * abs(float(profiles[j]["bpm"]) - self.bpm_target[k]) / 10.0
                      for k in range(self.n)] for j in range(self.n)]
 
     def running(self, order: list[int]) -> float:
         e = [self.energy[j] for j in order]
-        area = self.cfg["area_weight"] * sum(running_drops(e, self.dirs, None))
         return (running_cost(e, self.dirs, self.cfg["run_drop"], None)
-                + running_cost(e, self.dirs, self.cfg["win_drop"], self.cfg["run_window"]) + area
+                + running_cost(e, self.dirs, self.cfg["win_drop"], self.cfg["run_window"])
                 + decline_cost(e, self.dirs, self.cfg["decline_weight"]))
 
     def edge(self, i: int, j: int, k: int) -> float:       # transition into position k
@@ -851,7 +865,7 @@ def _solve_local(pr: _Problem, start: int | None, end: int | None, *,
             o, val = _improve(pr, o, ok)
             if val > best_val + 1e-9:
                 best, best_val = o, val
-    anneal = pr.cfg.get("anneal_iters", 6000 * n)
+    anneal = pr.cfg.get("anneal_iters", (6000 if n > 12 else 1500) * n)
     for r in range(pr.cfg.get("anneal_restarts", 2) if anneal else 0):
         o, val = _anneal(pr, best, ok, iters=anneal, seed=seed + 1 + r)
         o, val = _improve(pr, o, ok)
@@ -959,9 +973,8 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                max_running_drop: float | None = MAX_RUNNING_DROP,
                max_window_drop: float | None = MAX_WINDOW_DROP,
                running_window: int = RUNNING_WINDOW,
-               running_area_weight: float = RUNNING_AREA_WEIGHT,
                decline_run_weight: float = DECLINE_RUN_WEIGHT,
-               shape_weight: float = SHAPE_WEIGHT,
+               shape_weight: float = SHAPE_WEIGHT, rank_weight: float = RANK_WEIGHT,
                bpm_shape_weight: float = BPM_SHAPE_WEIGHT,
                cooldown: int | None = None, kicks: int = 30) -> dict:
     """Order songs for an energy shape under the hard 10 BPM neighbour limit.
@@ -974,7 +987,9 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     local energy step .25)
       - ``shape_weight`` x |energy - positional target| per song: the targets
         are the set's own energies arranged for the shape (sorted ascending for
-        'build'), i.e. a rising curve by rank;
+        'build'), i.e. a rising curve by rank; plus ``rank_weight`` x
+        ((target position of the song - its position) / (n - 1))^2, which is
+        what Spearman(energy, position) measures;
       - ``bpm_shape_weight`` x |bpm - positional BPM target| / 10 (ascending
         BPM for the rising shapes);
       - adjacent rule: a joint dropping more than ``max_energy_drop`` or rising
@@ -986,11 +1001,10 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
         ``running_window - 1`` songs, costs ``RUNNING_PENALTY`` +
         ``RUNNING_SLOPE`` x excess (each rule). The cooldown songs of
         'peak_end'/'low_end' and the joint after the 'start_high' hook are
-        exempt; falling stretches are mirrored. Plus ``running_area_weight`` x
-        the summed distance below the running peak, so a long shallow decline
-        (each step inside the thresholds) still costs, and ``decline_run_weight``
-        x sum of (run length - 1)^2 over runs of consecutive declining songs
-        (``decline_runs``): short dips are cheap, sustained slides are not.
+        exempt; falling stretches are mirrored. Plus ``decline_run_weight`` x
+        sum of (run length - 1)^2 over runs of consecutive songs more than
+        ``DECLINE_EPS`` below the running peak (``decline_runs``): short dips
+        are cheap, sustained stretches below a peak are not.
     ``None`` disables a rule. Fixed ``start``/``end`` songs are honoured.
 
     Search: local search (greedy + beam seeds, 2-opt/or-opt, ``kicks`` seeded
@@ -1020,9 +1034,9 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     if start is not None and start == end and len(profiles) > 1:
         raise ValueError("start and end must differ")
     by_id = {p["id"]: p for p in profiles}
-    cfg = {"max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
+    cfg = {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
            "win_drop": max_window_drop, "run_window": running_window,
-           "area_weight": running_area_weight, "decline_weight": decline_run_weight, "shape_weight": shape_weight,
+           "decline_weight": decline_run_weight, "shape_weight": shape_weight,
            "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks}
     idx, method = _solve(profiles, energy_shape, start, end, cfg)
     full = [profiles[i] for i in idx]
@@ -1070,12 +1084,13 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     else:
         tg, _ = _targets(energies, energy_shape, cooldown)
         bt = _bpm_targets([float(p["bpm"]) for p in chosen], energy_shape)
+        rt = _rank_targets(energies, energy_shape, cooldown)
         shape_pen = sum(shape_weight * abs(float(p["energy"]) - tg[k])
+                        + rank_weight * ((rt[k] - k) / max(1, len(chosen) - 1)) ** 2
                         + bpm_shape_weight * abs(float(p["bpm"]) - bt[k]) / 10.0
                         for k, p in enumerate(chosen))
         run_pen = (running_cost(energies, dirs, max_running_drop, None)
                    + running_cost(energies, dirs, max_window_drop, running_window)
-                   + running_area_weight * sum(running_drops(energies, dirs, None))
                    + decline_cost(energies, dirs, decline_run_weight))
         rd = running_drops(energies, dirs, None)
         wd = running_drops(energies, dirs, running_window)

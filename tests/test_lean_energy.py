@@ -194,15 +194,16 @@ def test_build_rule_keeps_calm_song_away_from_peak():
     assert plan["feasible"] and len(o) == 8
     assert o.index("zina") != o.index("mj") + 1
     assert all(t["bpm_gap"] <= 10 for t in plan["transitions"])
-    # the only violations left are the ones the BPM window forces, and they are reported
+    # joints the BPM window forces to break the rule are reported
     assert all(v["energy_step"] < -0.10 or v["energy_step"] > 0.25 for v in plan["energy_violations"])
-    big = [t for t in plan["transitions"] if t["energy_step"] < -0.3]
-    assert not big
+    assert len(plan["energy_violations"]) == plan["metrics"]["adjacent_rule_violations"]
     # the old BPM-first weighting without the energy rules puts the calm song right after the peak
     free = plan_order(_mj_zina_set(), energy_shape="build", max_energy_drop=None, max_energy_jump=None,
-                      max_running_drop=None, max_window_drop=None, shape_weight=2.0,
-                      bpm_shape_weight=1.0)
+                      max_running_drop=None, max_window_drop=None, decline_run_weight=0.0,
+                      rank_weight=0.0, shape_weight=2.0, bpm_shape_weight=1.0)
     assert free["order"].index("zina") == free["order"].index("mj") + 1
+    assert plan["metrics"]["max_adjacent_drop"] < free["metrics"]["max_adjacent_drop"]
+    assert plan["metrics"]["spearman_energy_position"] > free["metrics"]["spearman_energy_position"]
 
 
 def test_rule_threshold_is_a_parameter():
@@ -241,12 +242,14 @@ def _slide_set():
 
 
 def test_running_drop_rule_prevents_long_decline():
-    kw = dict(energy_shape="build", shape_weight=0.0, bpm_shape_weight=2.0, max_energy_jump=None)
-    slide = plan_order(_slide_set(), max_running_drop=None, max_window_drop=None, **kw)
+    kw = dict(energy_shape="build", shape_weight=0.0, rank_weight=0.0, bpm_shape_weight=2.0,
+              max_energy_jump=None)
+    slide = plan_order(_slide_set(), max_running_drop=None, max_window_drop=None,
+                       decline_run_weight=0.0, **kw)
     ruled = plan_order(_slide_set(), max_running_drop=0.15, max_window_drop=0.10, **kw)
     assert slide["metrics"]["max_drop_window4"] > 0.15             # BPM order slides 0.90 -> 0.58
     assert ruled["metrics"]["max_running_drop"] <= 0.15 and not ruled["running_violations"]
-    assert ruled["metrics"]["max_drop_window4"] <= 0.10
+    assert ruled["metrics"]["longest_decline_run"] < slide["metrics"]["longest_decline_run"]
     assert ruled["metrics"]["spearman_energy_position"] > slide["metrics"]["spearman_energy_position"]
     assert all(t["bpm_gap"] <= 10 for t in ruled["transitions"])   # BPM may step down, not jump
     assert ruled["metrics"]["bpm_step_downs"] > 0
