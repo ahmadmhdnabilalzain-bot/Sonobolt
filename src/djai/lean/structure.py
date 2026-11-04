@@ -110,6 +110,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import sys
 import unicodedata
@@ -121,6 +122,8 @@ import numpy as np
 
 from .lyrics import drop_hallucinations, normalize
 from .lyrics_ref import fetch_reference, load_section_reference, reference_lines
+
+log = logging.getLogger("djai.lean.structure")     # not __name__: under python -m that is __main__
 
 VERSION = 1               # schema version (unchanged: DJAI-063 only adds fields: qa, start_rule, ...)
 METHOD = "lyrics+phrase_lattice"   # DJAI-063: phrase-consistent starts; "lyrics" without audio features
@@ -1471,7 +1474,7 @@ def repeat_consistency(starts: list[int], S: np.ndarray, L: int = 8, span: int =
 def _chorus_end(start: int, need: int, nxt: int, lattice: set) -> tuple[int, str]:
     """Chorus end: 8 or 16 bars (12 / 4 / 20 / 24 at a cost) covering its sung bars
     ``need``, never past the next section ``nxt``."""
-    best, why = None, ""
+    best = None
     for L, base in CHORUS_LEN_COST.items():
         if start + L > nxt:
             continue
@@ -2911,7 +2914,7 @@ def main(argv: list[str] | None = None) -> int:
             st = run_track(d, offline=a.offline, refresh=a.refresh, section_labels=not a.no_section_labels)
             print(_summary(d.name, st))
         except Exception as e:     # one broken track must not stop a batch
-            print(f"{d.name} ERROR {e!r}", file=sys.stderr)
+            log.error("%s ERROR %r", d.name, e)
             rc = 1
     return rc
 

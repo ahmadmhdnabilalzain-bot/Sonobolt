@@ -237,6 +237,44 @@ def clean(tmp_path_factory):
     return critique(build(tmp_path_factory.mktemp("clean")))
 
 
+ALL_CRITICS = ("beats", "phrase", "clashes", "loudness", "fxcheck", "introcheck", "phrasestart", "bridgecheck",
+               "reference")
+
+
+def _crash(*a, **k):
+    raise RuntimeError("critic blew up")
+
+
+@pytest.mark.parametrize("crashed, failed", [
+    (("clashes",), ["clash"]),
+    (("reference",), ["producer"]),      # advisory findings, but its silence still proves nothing
+    (ALL_CRITICS, ["beats", "bridge", "clash", "fx", "intro", "levels", "phrase", "phrase_start", "producer"]),
+], ids=["one", "advisory", "all"])
+def test_a_crashed_critic_can_never_pass(tmp_path, monkeypatch, crashed, failed):
+    """Without the fix, all critics crashing means no findings, 10/10 and ``pass``."""
+    from djai.lean.ears import report as report_mod
+    out = build(tmp_path / "mix")
+    for name in ALL_CRITICS:              # every critic quiet, so only the crash can cost the pass
+        monkeypatch.setattr(getattr(report_mod, name), "critique", _crash if name in crashed else (lambda *a, **k: []))
+    rep = critique(out)
+    assert rep["verdict"] != "pass"
+    assert rep["critics_failed"] == failed
+    assert all("critic blew up" in rep["errors"][f] for f in failed)
+    md = (out / "critique.md").read_text()
+    assert "INCOMPLETE REVIEW" in md and "Ship it" not in md
+    assert json.loads((out / "critique.json").read_text())["critics_failed"] == failed
+
+
+def test_quiet_critics_still_pass(tmp_path, monkeypatch):
+    """The guard above is the only thing that stops a pass: no crash, same mix, it passes."""
+    from djai.lean.ears import report as report_mod
+    for name in ALL_CRITICS:
+        monkeypatch.setattr(getattr(report_mod, name), "critique", lambda *a, **k: [])
+    rep = critique(build(tmp_path / "mix"))
+    assert rep["verdict"] == "pass" and rep["critics_failed"] == []
+    assert "INCOMPLETE REVIEW" not in (tmp_path / "mix" / "critique.md").read_text()
+
+
 def test_timeline_rebuilt_from_events():
     rep = json.loads((build_report_only()))
     tl = Timeline(rep, N_BARS * BAR)
