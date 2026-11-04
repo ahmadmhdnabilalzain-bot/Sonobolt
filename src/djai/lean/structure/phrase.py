@@ -244,6 +244,232 @@ def chorus_end(start: int, need: int, nxt: int, strength, lattice: set) -> tuple
     return c, "band_change"
 
 
+def _add_lead_ins(s: dict, lyr: list[dict], tl: list[dict], cand: dict, bars: np.ndarray, bpb: int, nb: int, strong) -> None:
+    """Chorus lead-in: the line(s) right before it, <= ``LEADIN_MAX_BARS``, are start candidates too."""
+    f0 = s["lines"][0]
+    t0 = s["first_word_s"]
+    bar_s = _beat(bars, max(0, min(bar_position(t0, bars, bpb)[0], nb - 1)), bpb) * bpb
+    j = f0 - 1
+    extra = LEADIN_COST
+    while j >= 0 and tl[j]["onset"] >= t0 - LEADIN_MAX_BARS * bar_s and tl[j]["onset"] < t0 - 0.3 * bar_s:
+        owner = next((p for p in lyr if p is not s and p["lines"][0] <= j <= p["lines"][1]), None)
+        if owner is not None and (owner["label"] == "chorus" or (
+                j <= owner["lines"][0] and (owner["label"] == "verse" or
+                                            owner["lines"][1] - owner["lines"][0] >= 2))):
+            break           # never take a line from a chorus, nor empty a verse / a long block
+        end_j = tl[j].get("end") or tl[j]["onset"]
+        if t0 - end_j > 1.5 * bar_s or (tl[j].get("calibrated") and len(tl[j]["tokens"]) > LEADIN_MAX_TOKENS):
+            break                               # a gap / a whole ASR line (cut by guess): not a lead-in
+        heard = tl[j].get("source") in ("asr", None)     # else timed from LRCLIB only
+        for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb, max_pickup=MAX_PICKUP_BEATS,
+                                             strong=strong, extra_cost=extra + (0.0 if heard else 0.15),
+                                             tag=f"lead_in:{j}").items():
+            if c not in cand or cost < cand[c][0]:
+                cand[c] = (cost, f"lead_in:{j}")
+        extra += 0.1
+        j -= 1
+
+
+def _section_candidates(si: int, lyr: list[dict], tl: list[dict], bars: np.ndarray, bpb: int, nb: int,
+                        peaks: np.ndarray, strong) -> dict:
+    """Possible starts of section ``si``: {bar: (prior cost, tag)}."""
+    s = lyr[si]
+    cand = start_candidates(s["first_word_s"], bars, bpb, max_pickup=MAX_PICKUP_BEATS, strong=strong)
+    prev_ch = lyr[si - 1] if si > 0 and lyr[si - 1]["label"] == "chorus" else None
+    if prev_ch is not None and s["label"] != "chorus":
+        # a long lead (<= CHORUS_TAIL_PICKUP beats) into the bar that completes the preceding
+        # chorus to 8/16 bars is that chorus' tail, not the start of this section
+        k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+        if (k_fw + 1 < nb and bpb - x_fw <= CHORUS_TAIL_PICKUP and k_fw + 1 not in cand
+                and (k_fw + 1 - prev_ch["start_bar"]) in (8, 16) and (k_fw - prev_ch["start_bar"]) not in (8, 16)):
+            cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "chorus_tail_pickup")
+    if s["label"] == "chorus" and s.get("last_word_end_s") is not None:
+        # a long lead (<= CHORUS_TAIL_PICKUP beats) is still a pickup when starting a bar
+        # earlier would cut the chorus' last sung line out of its 8/16 bars
+        k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+        half = 0.5 * _beat(bars, max(0, min(k_fw, nb - 1)), bpb)
+        end_bar = bar_position(s["last_word_end_s"] - half, bars, bpb)[0]
+        if (k_fw + 1 < nb and k_fw + 1 not in cand and bpb - x_fw <= CHORUS_TAIL_PICKUP
+                and any(k_fw + L <= end_bar < k_fw + 1 + L for L in (8, 16))):
+            cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "pickup_keeps_last_line")
+    if s["label"] == "chorus":
+        _add_lead_ins(s, lyr, tl, cand, bars, bpb, nb, strong)
+    # early phrase start: 1-2 instrumental bars before the first word (no earlier words in them)
+    k0 = min(cand)
+    prev_end = max((p.get("last_word_end_s") or 0.0 for p in lyr[:si]), default=0.0)
+    for back, cost in EARLY_COSTS.items():
+        c = k0 - back
+        if c > 0 and c not in cand and bars[c] >= prev_end - 0.1 and peaks[c] >= EARLY_MIN_PEAK:
+            cand[c] = (cost, f"early_{back}")
+    k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+    # the original start stays possible, never later than the first word's bar, and not a bar
+    # whose beat 4 holds the first word (that is a pickup: MAX_LATE_BEATS)
+    if s["start_bar"] not in cand and (s["start_bar"] < k_fw or (s["start_bar"] == k_fw and x_fw < MAX_LATE_BEATS)):
+        cand[s["start_bar"]] = (0.25, "original")
+    lo = lyr[si - 1]["start_bar"] if si > 0 else -1           # keep the neighbours' order
+    lo2 = lyr[si - 2]["start_bar"] if si > 1 else -1          # ... unless the previous one is absorbed
+    hi = lyr[si + 1]["start_bar"] if si + 1 < len(lyr) else nb
+
+    def keeps_order(c, tag):
+        if tag.startswith("lead_in:") and si > 0 and int(tag.split(":")[1]) <= lyr[si - 1]["lines"][0]:
+            return lo2 < c < hi
+        return lo < c < hi
+    if k_fw + 1 in cand and k_fw in cand and prev_end > bars[k_fw] + _beat(bars, k_fw, bpb):
+        del cand[k_fw]                  # the line before is still sung in this bar: the word is a pickup to the next
+    return {c: v for c, v in cand.items() if keeps_order(c, v[1])} or {s["start_bar"]: (0.0, "original")}
+
+
+def _choose_starts(lyr: list[dict], cand_info: dict, score, S: np.ndarray | None) -> dict[int, int]:
+    """Best start per section; chorus occurrences are chosen jointly."""
+    choice: dict[int, int] = {}
+    for si, s in enumerate(lyr):
+        if s["label"] != "chorus":
+            cand = cand_info[si]
+            choice[si] = max(cand, key=lambda c: (score(c, cand[c][0]), -abs(c - s["start_bar"])))
+    ch_idx = [si for si, s in enumerate(lyr) if s["label"] == "chorus"]
+    if ch_idx:
+        own = [{c: score(c, cost) for c, (cost, _) in cand_info[si].items()} for si in ch_idx]
+        picks = _choose_joint(own, S, 8)
+        for si, c in zip(ch_idx, picks):
+            choice[si] = c
+    return choice
+
+
+def _apply_starts(lyr: list[dict], choice: dict, cand_info: dict, tl: list[dict],
+                  warnings: list[str]) -> tuple[list[dict], list[str]]:
+    """Set the chosen starts, merge lead-ins, keep starts monotonic. Returns (sections, moved)."""
+    moved = []
+    drop = set()
+    for si, s in enumerate(lyr):
+        c = choice[si]
+        cost, tag = cand_info[si][c]
+        s["moved_from"] = int(s["start_bar"]) if c != s["start_bar"] else None
+        s["start_rule"] = tag
+        if tag.startswith("lead_in:"):
+            j = int(tag.split(":")[1])
+            prev = next((p for p in reversed(lyr[:si]) if p.get("lines")), None)
+            if prev is not None and prev["lines"][1] >= j:
+                if prev["lines"][0] >= j:            # the previous section was only the lead-in
+                    drop.add(id(prev))
+                    warnings.append(f"{prev['label']} line(s) {prev['lines']} merged into chorus as lead-in")
+                else:
+                    prev["lines"] = [prev["lines"][0], j - 1]
+                    prev["last_word_end_s"] = float(max(tl[i]["end"] or tl[i]["onset"]
+                                                        for i in range(prev["lines"][0], j)))
+            s["lines"] = [j, s["lines"][1]]
+            s["first_word_s"] = float(tl[j]["onset"])
+            s["lead_in_text"] = tl[j]["text"]
+        if s["moved_from"] is not None:
+            moved.append(f"{s['label']} {s['moved_from']}->{c} ({tag})")
+        s["start_bar"] = int(c)
+    lyr = [s for s in lyr if id(s) not in drop]
+    lyr.sort(key=lambda s: (s["start_bar"], s["lines"][0]))
+    kept = []
+    for s in lyr:                                    # monotonic starts
+        if kept and s["start_bar"] <= kept[-1]["start_bar"]:
+            warnings.append(f"{s['label']} snapped onto bar {s['start_bar']} of {kept[-1]['label']} "
+                            f"({s.get('start_rule')}, from {s.get('moved_from')}): merged")
+            kept[-1]["lines"][1] = max(kept[-1]["lines"][1], s["lines"][1])
+            kept[-1]["last_word_end_s"] = max(kept[-1].get("last_word_end_s") or 0, s.get("last_word_end_s") or 0)
+            continue
+        kept.append(s)
+    return kept, moved
+
+
+def _derive_ends(lyr: list[dict], bars: np.ndarray, bpb: int, nb: int, band: np.ndarray, L: set, cand_by_id: dict,
+                 score, warnings: list[str]) -> list[dict]:
+    """End bars, instrumental gaps and the leading intro."""
+    out = []
+    for i, s in enumerate(lyr):
+        nxt = lyr[i + 1]["start_bar"] if i + 1 < len(lyr) else nb
+        lw = s.get("last_word_end_s")
+        half = 0.5 * _beat(bars, min(s["start_bar"], nb - 1), bpb)
+        need = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - half, bars) - s["start_bar"])
+        gap_next = i + 1 < len(lyr) and lyr[i + 1].get("gap_before")
+        if s["label"] == "chorus":
+            spill = CHORUS_SPILL_BEATS * _beat(bars, min(s["start_bar"], nb - 1), bpb)
+            need_c = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - spill, bars)
+                         - s["start_bar"])
+            end, why = chorus_end(s["start_bar"], need_c, nxt, band, L)
+        elif gap_next or i + 1 == len(lyr):
+            ends = [b for b in sorted(L) if s["start_bar"] + need <= b <= nxt and b > s["start_bar"]]
+            end, why = (ends[0], "lattice") if ends else (min(nxt, s["start_bar"] + need), "words")
+        else:
+            end, why = nxt, "next_section"
+        s["end_bar"] = int(max(end, s["start_bar"] + 1))
+        s["end_rule"] = why
+        out.append(s)
+        s["candidates"] = {int(c): [round(score(c, cost), 2), tag] for c, (cost, tag) in
+                           sorted(cand_by_id.get(id(s), {}).items())}
+        if (SPLIT_REST_BARS is not None and s["label"] == "chorus"
+                and s["end_bar"] - s["start_bar"] - 16 >= SPLIT_REST_BARS):
+            rest = {k: v for k, v in s.items() if k not in ("qa",)}       # a repeated (double) chorus
+            rest.update(start_bar=s["start_bar"] + 16, first_word_s=None, start_rule="split_after_16",
+                        moved_from=None, lead_in_text=None, split_of=int(s["start_bar"]))
+            s["end_bar"], s["end_rule"] = s["start_bar"] + 16, "split_16"
+            out.append(rest)
+            warnings.append(f"chorus {s['start_bar']}-{rest['end_bar']} split into 16 + "
+                            f"{rest['end_bar'] - rest['start_bar']} bars")
+        if out[-1]["end_bar"] < nxt:
+            out.append({"label": "inst" if i + 1 < len(lyr) else "outro", "start_bar": out[-1]["end_bar"],
+                        "end_bar": int(nxt), "first_word_s": None, "pickup": False, "confidence": 0.8,
+                        "first_word_beat": None, "snap_rule": "gap"})
+    if out and out[0]["start_bar"] > 0:
+        if out[0]["label"] == "intro":
+            out[0]["start_bar"] = 0
+        else:
+            out.insert(0, {"label": "intro", "start_bar": 0, "end_bar": out[0]["start_bar"], "first_word_s": None,
+                           "pickup": False, "confidence": 0.9, "first_word_beat": None, "snap_rule": "start"})
+    return out
+
+
+def _section_qa(out: list[dict], S: np.ndarray | None, clar: np.ndarray, L: set, strength: np.ndarray, bars: np.ndarray,
+                bpb: int) -> list[str]:
+    """Per-section ``qa`` and confidence, in place. Returns the flags."""
+    ch_secs = [s for s in out if s["label"] == "chorus" and s["end_bar"] - s["start_bar"] >= 8
+               and s.get("split_of") is None]          # full choruses (no snippets, no split tails)
+    full = ch_secs
+    Lrc = int(min(16, min((x["end_bar"] - x["start_bar"] for x in full), default=8)))
+    rc = repeat_consistency([x["start_bar"] for x in ch_secs], S, max(8, Lrc)) \
+        if (S is not None and len(ch_secs) > 1) else []
+    rc_of = {id(s): r for s, r in zip(ch_secs, rc)}
+    flags = []
+    for s in out:
+        cl = float(clar[min(s["start_bar"], len(clar) - 1)])
+        q = {"phrase_aligned": bool(cl > 0.0), "phrase_clarity": round(cl, 3), "on_lattice": s["start_bar"] in L,
+             "boundary_strength": round(float(strength[s["start_bar"]]), 3)}
+        f = 1.0 if cl >= CLARITY_FULL else (0.85 if cl > 0 else (0.75 if cl > -0.1 else 0.6))
+        if s.get("first_word_s") is not None:
+            rel, d = _word_relation(s["first_word_s"], s["start_bar"], bars, bpb)
+            q.update(first_word=rel, first_word_beats=round(d, 2),
+                     lyric_aligned=rel in ("beat1", "pickup", "late_entry", "long_pickup"))
+            if s.get("start_rule", "").startswith("lead_in"):
+                q["lead_in"] = s.get("lead_in_text")
+            f *= {"beat1": 1.0, "pickup": 1.0, "late_entry": 0.9, "long_pickup": 0.85}.get(rel, 0.5)
+            s["pickup"] = d < 0
+            s["first_word_beat"] = round(d, 2)
+        if s["label"] == "chorus":
+            Lb = s["end_bar"] - s["start_bar"]
+            q["length_bars"] = Lb
+            q["length_ok"] = Lb in (8, 16) or (Lb in (4, 12) and s.get("end_rule", "").endswith("_bars"))
+            if Lb not in (8, 16):
+                f *= 0.85 if q["length_ok"] else 0.7
+                flags.append(f"chorus {s['start_bar']}-{s['end_bar']} is {Lb} bars")
+            r = rc_of.get(id(s))
+            if r is not None:
+                q["repeat"] = r
+                q["repeat_consistent"] = r["best_shift"] == 0 or (r["margin"] is not None and r["margin"] > -0.02)
+                if not q["repeat_consistent"]:
+                    f *= 0.75
+                    flags.append(f"chorus {s['start_bar']}: other occurrences match best {r['best_shift']:+d} bars")
+        if cl <= 0.0 and s.get("first_word_s") is not None and s["label"] in ("verse", "chorus"):
+            flags.append(f"{s['label']} {s['start_bar']} not on the local phrase phase (clarity {cl:+.2f})")
+        s["qa"] = q
+        if s.get("first_word_s") is not None:
+            s["confidence"] = round(float(s.get("lyric_conf", s.get("confidence", 0.5))) * f, 2)
+    return flags
+
+
 def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: int, feat: dict,
                 *, lattice_unit: int = 4) -> tuple[list[dict], dict, list[str]]:
     """Move lyric section starts onto the song's phrase lattice (see
@@ -290,209 +516,12 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
         lat_term = LATTICE_WEIGHT * min(1.0, max(0.0, float(clar[c])) / CLARITY_FULL)
         return lat_term + STRENGTH_WEIGHT * min(float(strength[c]), 1.5) + 0.8 * min(local_peak(c), 0.6) - cost
 
-    cand_info: dict[int, dict] = {}
-    for si, s in enumerate(lyr):
-        cand = start_candidates(s["first_word_s"], bars, bpb, max_pickup=MAX_PICKUP_BEATS, strong=strong)
-        prev_ch = lyr[si - 1] if si > 0 and lyr[si - 1]["label"] == "chorus" else None
-        if prev_ch is not None and s["label"] != "chorus":
-            # a long lead (<= CHORUS_TAIL_PICKUP beats) into the bar that completes the preceding
-            # chorus to 8/16 bars is that chorus' tail, not the start of this section
-            k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
-            if (k_fw + 1 < nb and bpb - x_fw <= CHORUS_TAIL_PICKUP and k_fw + 1 not in cand
-                    and (k_fw + 1 - prev_ch["start_bar"]) in (8, 16) and (k_fw - prev_ch["start_bar"]) not in (8, 16)):
-                cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "chorus_tail_pickup")
-        if s["label"] == "chorus" and s.get("last_word_end_s") is not None:
-            # a long lead (<= CHORUS_TAIL_PICKUP beats) is still a pickup when starting a bar
-            # earlier would cut the chorus' last sung line out of its 8/16 bars
-            k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
-            half = 0.5 * _beat(bars, max(0, min(k_fw, nb - 1)), bpb)
-            end_bar = bar_position(s["last_word_end_s"] - half, bars, bpb)[0]
-            if (k_fw + 1 < nb and k_fw + 1 not in cand and bpb - x_fw <= CHORUS_TAIL_PICKUP
-                    and any(k_fw + L <= end_bar < k_fw + 1 + L for L in (8, 16))):
-                cand[k_fw + 1] = (_pickup_cost(bpb - x_fw), "pickup_keeps_last_line")
-        if s["label"] == "chorus":                     # lead-in: the line(s) right before, <= 2.5 bars
-            f0 = s["lines"][0]
-            t0 = s["first_word_s"]
-            bar_s = _beat(bars, max(0, min(bar_position(t0, bars, bpb)[0], nb - 1)), bpb) * bpb
-            j = f0 - 1
-            extra = LEADIN_COST
-            while j >= 0 and tl[j]["onset"] >= t0 - LEADIN_MAX_BARS * bar_s and tl[j]["onset"] < t0 - 0.3 * bar_s:
-                owner = next((p for p in lyr if p is not s and p["lines"][0] <= j <= p["lines"][1]), None)
-                if owner is not None and (owner["label"] == "chorus" or (
-                        j <= owner["lines"][0] and (owner["label"] == "verse" or
-                                                    owner["lines"][1] - owner["lines"][0] >= 2))):
-                    break           # never take a line from a chorus, nor empty a verse / a long block
-                end_j = tl[j].get("end") or tl[j]["onset"]
-                if t0 - end_j > 1.5 * bar_s or (tl[j].get("calibrated") and len(tl[j]["tokens"]) > LEADIN_MAX_TOKENS):
-                    break                               # a gap / a whole ASR line (cut by guess): not a lead-in
-                heard = tl[j].get("source") in ("asr", None)     # else timed from LRCLIB only
-                for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb, max_pickup=MAX_PICKUP_BEATS,
-                                                     strong=strong, extra_cost=extra + (0.0 if heard else 0.15),
-                                                     tag=f"lead_in:{j}").items():
-                    if c not in cand or cost < cand[c][0]:
-                        cand[c] = (cost, f"lead_in:{j}")
-                extra += 0.1
-                j -= 1
-        # early phrase start: 1-2 instrumental bars before the first word (no earlier words in them)
-        k0 = min(cand)
-        prev_end = max((p.get("last_word_end_s") or 0.0 for p in lyr[:si]), default=0.0)
-        for back, cost in EARLY_COSTS.items():
-            c = k0 - back
-            if c > 0 and c not in cand and bars[c] >= prev_end - 0.1 and peaks[c] >= EARLY_MIN_PEAK:
-                cand[c] = (cost, f"early_{back}")
-        k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
-        # the original start stays possible, never later than the first word's bar, and not a bar
-        # whose beat 4 holds the first word (that is a pickup: MAX_LATE_BEATS)
-        if s["start_bar"] not in cand and (s["start_bar"] < k_fw or (s["start_bar"] == k_fw and x_fw < MAX_LATE_BEATS)):
-            cand[s["start_bar"]] = (0.25, "original")
-        lo = lyr[si - 1]["start_bar"] if si > 0 else -1           # keep the neighbours' order
-        lo2 = lyr[si - 2]["start_bar"] if si > 1 else -1          # ... unless the previous one is absorbed
-        hi = lyr[si + 1]["start_bar"] if si + 1 < len(lyr) else nb
-
-        def keeps_order(c, tag):
-            if tag.startswith("lead_in:") and si > 0 and int(tag.split(":")[1]) <= lyr[si - 1]["lines"][0]:
-                return lo2 < c < hi
-            return lo < c < hi
-        if k_fw + 1 in cand and k_fw in cand and prev_end > bars[k_fw] + _beat(bars, k_fw, bpb):
-            del cand[k_fw]                  # the line before is still sung in this bar: the word is a pickup to the next
-        cand = {c: v for c, v in cand.items() if keeps_order(c, v[1])} or {s["start_bar"]: (0.0, "original")}
-        cand_info[si] = cand
-    choice: dict[int, int] = {}
-    for si, s in enumerate(lyr):
-        if s["label"] != "chorus":
-            cand = cand_info[si]
-            choice[si] = max(cand, key=lambda c: (score(c, cand[c][0]), -abs(c - s["start_bar"])))
-    ch_idx = [si for si, s in enumerate(lyr) if s["label"] == "chorus"]
-    if ch_idx:
-        own = [{c: score(c, cost) for c, (cost, _) in cand_info[si].items()} for si in ch_idx]
-        picks = _choose_joint(own, S, 8)
-        for si, c in zip(ch_idx, picks):
-            choice[si] = c
-
+    cand_info = {si: _section_candidates(si, lyr, tl, bars, bpb, nb, peaks, strong) for si in range(len(lyr))}
+    choice = _choose_starts(lyr, cand_info, score, S)
     cand_by_id = {id(s): cand_info[si] for si, s in enumerate(lyr)}
-    # apply: starts, lead-in merges
-    moved = []
-    drop = set()
-    for si, s in enumerate(lyr):
-        c = choice[si]
-        cost, tag = cand_info[si][c]
-        s["moved_from"] = int(s["start_bar"]) if c != s["start_bar"] else None
-        s["start_rule"] = tag
-        if tag.startswith("lead_in:"):
-            j = int(tag.split(":")[1])
-            prev = next((p for p in reversed(lyr[:si]) if p.get("lines")), None)
-            if prev is not None and prev["lines"][1] >= j:
-                if prev["lines"][0] >= j:            # the previous section was only the lead-in
-                    drop.add(id(prev))
-                    warnings.append(f"{prev['label']} line(s) {prev['lines']} merged into chorus as lead-in")
-                else:
-                    prev["lines"] = [prev["lines"][0], j - 1]
-                    prev["last_word_end_s"] = float(max(tl[i]["end"] or tl[i]["onset"]
-                                                        for i in range(prev["lines"][0], j)))
-            s["lines"] = [j, s["lines"][1]]
-            s["first_word_s"] = float(tl[j]["onset"])
-            s["lead_in_text"] = tl[j]["text"]
-        if s["moved_from"] is not None:
-            moved.append(f"{s['label']} {s['moved_from']}->{c} ({tag})")
-        s["start_bar"] = int(c)
-    lyr = [s for s in lyr if id(s) not in drop]
-    lyr.sort(key=lambda s: (s["start_bar"], s["lines"][0]))
-    kept = []
-    for s in lyr:                                    # monotonic starts
-        if kept and s["start_bar"] <= kept[-1]["start_bar"]:
-            warnings.append(f"{s['label']} snapped onto bar {s['start_bar']} of {kept[-1]['label']} "
-                            f"({s.get('start_rule')}, from {s.get('moved_from')}): merged")
-            kept[-1]["lines"][1] = max(kept[-1]["lines"][1], s["lines"][1])
-            kept[-1]["last_word_end_s"] = max(kept[-1].get("last_word_end_s") or 0, s.get("last_word_end_s") or 0)
-            continue
-        kept.append(s)
-    lyr = kept
-
-    # ends + gaps
-    out = []
-    for i, s in enumerate(lyr):
-        nxt = lyr[i + 1]["start_bar"] if i + 1 < len(lyr) else nb
-        lw = s.get("last_word_end_s")
-        half = 0.5 * _beat(bars, min(s["start_bar"], nb - 1), bpb)
-        need = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - half, bars) - s["start_bar"])
-        gap_next = i + 1 < len(lyr) and lyr[i + 1].get("gap_before")
-        if s["label"] == "chorus":
-            spill = CHORUS_SPILL_BEATS * _beat(bars, min(s["start_bar"], nb - 1), bpb)
-            need_c = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - spill, bars)
-                         - s["start_bar"])
-            end, why = chorus_end(s["start_bar"], need_c, nxt, band, L)
-        elif gap_next or i + 1 == len(lyr):
-            ends = [b for b in sorted(L) if s["start_bar"] + need <= b <= nxt and b > s["start_bar"]]
-            end, why = (ends[0], "lattice") if ends else (min(nxt, s["start_bar"] + need), "words")
-        else:
-            end, why = nxt, "next_section"
-        s["end_bar"] = int(max(end, s["start_bar"] + 1))
-        s["end_rule"] = why
-        out.append(s)
-        s["candidates"] = {int(c): [round(score(c, cost), 2), tag] for c, (cost, tag) in
-                           sorted(cand_by_id.get(id(s), {}).items())}
-        if (SPLIT_REST_BARS is not None and s["label"] == "chorus"
-                and s["end_bar"] - s["start_bar"] - 16 >= SPLIT_REST_BARS):
-            rest = {k: v for k, v in s.items() if k not in ("qa",)}       # a repeated (double) chorus
-            rest.update(start_bar=s["start_bar"] + 16, first_word_s=None, start_rule="split_after_16",
-                        moved_from=None, lead_in_text=None, split_of=int(s["start_bar"]))
-            s["end_bar"], s["end_rule"] = s["start_bar"] + 16, "split_16"
-            out.append(rest)
-            warnings.append(f"chorus {s['start_bar']}-{rest['end_bar']} split into 16 + "
-                            f"{rest['end_bar'] - rest['start_bar']} bars")
-        if out[-1]["end_bar"] < nxt:
-            out.append({"label": "inst" if i + 1 < len(lyr) else "outro", "start_bar": out[-1]["end_bar"],
-                        "end_bar": int(nxt), "first_word_s": None, "pickup": False, "confidence": 0.8,
-                        "first_word_beat": None, "snap_rule": "gap"})
-    if out and out[0]["start_bar"] > 0:
-        if out[0]["label"] == "intro":
-            out[0]["start_bar"] = 0
-        else:
-            out.insert(0, {"label": "intro", "start_bar": 0, "end_bar": out[0]["start_bar"], "first_word_s": None,
-                           "pickup": False, "confidence": 0.9, "first_word_beat": None, "snap_rule": "start"})
-
-    # per-section QA + confidence
-    ch_secs = [s for s in out if s["label"] == "chorus" and s["end_bar"] - s["start_bar"] >= 8
-               and s.get("split_of") is None]          # full choruses (no snippets, no split tails)
-    full = ch_secs
-    Lrc = int(min(16, min((x["end_bar"] - x["start_bar"] for x in full), default=8)))
-    rc = repeat_consistency([x["start_bar"] for x in ch_secs], S, max(8, Lrc)) \
-        if (S is not None and len(ch_secs) > 1) else []
-    rc_of = {id(s): r for s, r in zip(ch_secs, rc)}
-    flags = []
-    for s in out:
-        cl = float(clar[min(s["start_bar"], len(clar) - 1)])
-        q = {"phrase_aligned": bool(cl > 0.0), "phrase_clarity": round(cl, 3), "on_lattice": s["start_bar"] in L,
-             "boundary_strength": round(float(strength[s["start_bar"]]), 3)}
-        f = 1.0 if cl >= CLARITY_FULL else (0.85 if cl > 0 else (0.75 if cl > -0.1 else 0.6))
-        if s.get("first_word_s") is not None:
-            rel, d = _word_relation(s["first_word_s"], s["start_bar"], bars, bpb)
-            q.update(first_word=rel, first_word_beats=round(d, 2),
-                     lyric_aligned=rel in ("beat1", "pickup", "late_entry", "long_pickup"))
-            if s.get("start_rule", "").startswith("lead_in"):
-                q["lead_in"] = s.get("lead_in_text")
-            f *= {"beat1": 1.0, "pickup": 1.0, "late_entry": 0.9, "long_pickup": 0.85}.get(rel, 0.5)
-            s["pickup"] = d < 0
-            s["first_word_beat"] = round(d, 2)
-        if s["label"] == "chorus":
-            Lb = s["end_bar"] - s["start_bar"]
-            q["length_bars"] = Lb
-            q["length_ok"] = Lb in (8, 16) or (Lb in (4, 12) and s.get("end_rule", "").endswith("_bars"))
-            if Lb not in (8, 16):
-                f *= 0.85 if q["length_ok"] else 0.7
-                flags.append(f"chorus {s['start_bar']}-{s['end_bar']} is {Lb} bars")
-            r = rc_of.get(id(s))
-            if r is not None:
-                q["repeat"] = r
-                q["repeat_consistent"] = r["best_shift"] == 0 or (r["margin"] is not None and r["margin"] > -0.02)
-                if not q["repeat_consistent"]:
-                    f *= 0.75
-                    flags.append(f"chorus {s['start_bar']}: other occurrences match best {r['best_shift']:+d} bars")
-        if cl <= 0.0 and s.get("first_word_s") is not None and s["label"] in ("verse", "chorus"):
-            flags.append(f"{s['label']} {s['start_bar']} not on the local phrase phase (clarity {cl:+.2f})")
-        s["qa"] = q
-        if s.get("first_word_s") is not None:
-            s["confidence"] = round(float(s.get("lyric_conf", s.get("confidence", 0.5))) * f, 2)
+    lyr, moved = _apply_starts(lyr, choice, cand_info, tl, warnings)
+    out = _derive_ends(lyr, bars, bpb, nb, band, L, cand_by_id, score, warnings)
+    flags = _section_qa(out, S, clar, L, strength, bars, bpb)
     counters: Counter = Counter()
     for s in out:
         s["index"] = counters[s["label"]]
