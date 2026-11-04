@@ -206,6 +206,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-120 | (4 Nov 2026) **Reliability matters more than a small hosting cost**; US$20 a month is no issue. | Launch plan includes a job queue with retry, GPU fallback, monitoring and backups of invoices and accounts. Hosting choice: Cloudflare Pages recommended, Vercel acceptable. |
 | DJAI-121 | (4 Nov 2026) **Final name: Sonobolt.** The user confirmed after being told of a medium risk that Sonos objects (it has opposed SONO, SONITUS and SONITHOS; 115 live SONO- marks in class 9). | `docs/brand/SONOBOLT-CHECK.md`. No trademark filed yet. Handles to be registered by the user. |
 | DJAI-122 | (5 Nov 2026) **Merge only on green checks. The build must be extremely organised, to proper software engineering standards**, so adding features is easy and bugs are easy to find; no messy code. | Required `test` check plus auto-merge in place. Code audit and clean-up plan in progress. |
+| DJAI-123 | (5 Nov 2026) **Font**: user liked options 5 and 7 and left the pick to Claude. Chosen: **Martian Mono + Host Grotesk** (SIL OFL). | `docs/brand/fonts/`. |
 
 ## Required update workflow
 
