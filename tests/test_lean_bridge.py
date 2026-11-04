@@ -196,3 +196,24 @@ def test_mc_slot_plays_a_cc0_shout_on_some_bridges_only(tmp_path, monkeypatch):
     assert on.info["mc"]["status"] == "on" and on.info["mc"]["shout"] == "hey"
     assert off.info["mc"]["status"] == "off"
     assert on.pcm[-1].tolist() == [0.0, 0.0]
+
+
+def test_tail_rides_down_to_the_drop_and_the_report_has_each_section():
+    x = B.build_bridge(_deck("a", 82, 40, 30), _deck("b", 128, 40), 82, 128, rate=SR)
+    rng = np.random.default_rng(0)
+    out_ref = (0.2 * rng.standard_normal((SR * 8, 2))).astype(np.float32)
+    bed = (0.02 * rng.standard_normal((SR * 8, 2))).astype(np.float32)      # a drop far under the bridge
+    y, row = B.level_bridge(x.pcm, out_ref, bed, SR, x)
+    assert row["tail_ride_db"] < -0.05
+    from djai.lean.ears.common import short_term_lufs
+    n = sum(x.bar_lens[-2:])
+    tail = short_term_lufs(y[-n:], SR, win_s=n / SR)[1][0]
+    drop = short_term_lufs(bed[:n], SR, win_s=n / SR)[1][0]
+    assert tail - drop == pytest.approx(B.TAIL_OVER_LU, abs=0.2)
+    sec = row["sections"]
+    assert {k: v["bars"] for k, v in sec.items()} == {k: v for k, v in x.info["sections"].items() if v}
+    assert sec["tail"]["kit_rms_dbfs"] is not None and sec["tail"]["riff_rms_dbfs"] is not None
+    assert sec["ramp"]["riff_rms_dbfs"] is None                             # no riff in the ramp
+    # a drop over the bridge: nothing to ride
+    _, row2 = B.level_bridge(x.pcm, out_ref, 2 * out_ref, SR, x)
+    assert row2["tail_ride_db"] == 0.0
