@@ -325,3 +325,144 @@ def first_vocal_bar(feat: dict, tokens: list[list[str]] | None = None, sustain: 
     if first_energy is not None:
         return int(first_energy)
     raise ValueError("No sustained vocal entry found")
+
+
+# ---------------------------------------------------------------- phrase-boundary evidence (DJAI-063)
+BOUNDARY_STEMS = ("mix", "drums", "bass", "other", "vocals")
+FEATURE_VERSION = 2
+
+
+def boundary_features(mix: np.ndarray, stems: dict, grid: Grid, rate: int, sr: int = 22050) -> dict:
+    """Per-bar / per-beat evidence for phrase boundaries on ``grid``.
+
+    The band (drums, bass, other) defines the phrase grid; the vocals are kept
+    out of the novelty features because singers enter on pickups and late beats
+    -- exactly what the phrase grid is used to correct. Features: 48-d
+    beat-synchronous chroma of other+bass, 13 MFCCs (c1..c13, bar mean) of the
+    instrumental sum, and the mean-square level (dB) of every stem and the mix
+    per beat (``beat_db``) and per bar (``db``). Resampled to ``sr`` mono."""
+    import librosa
+
+    def mono(x):
+        x = x.mean(axis=1) if x.ndim == 2 else x
+        return librosa.resample(np.asarray(x, np.float32), orig_sr=rate, target_sr=sr) if rate != sr else x
+
+    bars = grid.bars
+    nb = len(bars) - 1
+    bpb = grid.beats_per_bar
+    hop = 512
+    band = {k: mono(stems[k]) for k in ("drums", "bass", "other") if k in stems}
+    harm = sum(band[k] for k in ("other", "bass") if k in band)
+    chroma = librosa.feature.chroma_cqt(y=harm, sr=sr, hop_length=hop)
+    inst = sum(band.values())
+    mfcc = librosa.feature.mfcc(y=inst, sr=sr, n_mfcc=14, hop_length=hop)[1:]
+    del harm, inst
+    times = librosa.frames_to_time(np.arange(chroma.shape[1]), sr=sr, hop_length=hop)
+    beats = np.asarray(grid.beats, float)
+    ch = np.zeros((nb, 12 * bpb))
+    mf = np.zeros((nb, mfcc.shape[0]))
+    for k in range(nb):
+        b0 = grid.bar_beat_index + k * bpb
+        for q in range(bpb):
+            t0 = beats[b0 + q]
+            t1 = beats[b0 + q + 1] if b0 + q + 1 < len(beats) else t0 + 60 / grid.bpm
+            sel = (times >= t0) & (times < t1)
+            if sel.any():
+                ch[k, 12 * q:12 * q + 12] = chroma[:, sel].mean(axis=1)
+        sel = (times >= bars[k]) & (times < bars[k + 1])
+        if sel.any():
+            mf[k] = mfcc[:, sel].mean(axis=1)
+    edges = np.append(beats, beats[-1] + 60 / grid.bpm)
+    db, beat_db = {}, {}
+    for name in BOUNDARY_STEMS:
+        x = band.get(name)
+        if x is None:
+            x = mono(mix) if name == "mix" else (mono(stems[name]) if name in stems else None)
+        if x is None:
+            continue
+        e = np.zeros(len(beats))
+        for j in range(len(beats)):
+            a, b = int(edges[j] * sr), int(edges[j + 1] * sr)
+            seg = np.asarray(x[a:b], np.float64)
+            e[j] = np.mean(seg ** 2) if len(seg) else 0.0
+        beat_db[name] = (10 * np.log10(e + 1e-12)).round(2).tolist()
+        bar_e = [e[grid.bar_beat_index + k * bpb: grid.bar_beat_index + (k + 1) * bpb].mean() for k in range(nb)]
+        db[name] = (10 * np.log10(np.asarray(bar_e) + 1e-12)).round(2).tolist()
+    return {"version": FEATURE_VERSION, "nbars": nb, "bar_beat_index": int(grid.bar_beat_index),
+            "beats_per_bar": int(bpb), "bars_first_s": round(float(bars[0]), 3),
+            "bars_last_s": round(float(bars[-1]), 3),
+            "chroma": ch.round(4).tolist(), "mfcc": mf.round(3).tolist(), "db": db, "beat_db": beat_db}
+
+
+def _znorm_rows(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, float)
+    x = x - x.mean(axis=0, keepdims=True)
+    x = x / (x.std(axis=0, keepdims=True) + 1e-9)
+    return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9)
+
+
+def bar_similarity(feat: dict) -> np.ndarray:
+    """Bar x bar cosine self-similarity of (beat chroma ++ z-scored MFCC), in [-1, 1]."""
+    ch = np.asarray(feat["chroma"], float)
+    ch = ch / (np.linalg.norm(ch, axis=1, keepdims=True) + 1e-9)
+    mf = _znorm_rows(feat["mfcc"])
+    x = np.hstack([ch * np.sqrt(0.6), mf * np.sqrt(0.4)])
+    return x @ x.T
+
+
+def _checkerboard(ssm: np.ndarray, w: int) -> np.ndarray:
+    """Foote novelty at every bar start (boundary before bar b) with a w-bar kernel."""
+    n = len(ssm)
+    out = np.zeros(n + 1)
+    for b in range(1, n):
+        lo, hi = max(0, b - w), min(n, b + w)
+        a, c = ssm[lo:b, lo:b], ssm[b:hi, b:hi]
+        x = ssm[lo:b, b:hi]
+        if a.size and c.size:
+            out[b] = 0.5 * (a.mean() + c.mean()) - x.mean()
+    return out
+
+
+def _beat_step(db: np.ndarray, w: int) -> np.ndarray:
+    """|level step| (dB) at every beat j: mean of w beats from j minus w beats before j."""
+    x = np.maximum(np.asarray(db, float), -80.0)
+    c = np.concatenate(([0.0], np.cumsum(x)))
+    n = len(x)
+    out = np.zeros(n + 1)
+    for j in range(1, n):
+        a, b = max(0, j - w), min(n, j + w)
+        out[j] = (c[b] - c[j]) / (b - j) - (c[j] - c[a]) / (j - a)
+    return np.abs(out)
+
+
+def boundary_strength(feat: dict, weights: dict | None = None) -> dict:
+    """Boundary evidence before each bar b (arrays of length nbars + 1):
+    ``harmonic`` (chroma+MFCC checkerboard novelty of the band, 4- and 8-bar
+    kernels) and per-stem level steps (|1-bar step| located at beat resolution:
+    a step at the downbeat counts fully, one beat before/after half, so a fill or
+    an entry on the last beat of the previous bar does not move the boundary a
+    bar early); ``total`` = weighted sum, each component scaled to ~0..1 by its
+    95th percentile. Vocals get weight 0 by default (pickups / late entries)."""
+    n = int(feat["nbars"])
+    ssm = bar_similarity(feat)
+    nov = 0.5 * _checkerboard(ssm, 4) + 0.5 * _checkerboard(ssm, 8)
+    comp = {"harmonic": np.clip(nov, 0, None)}
+    bpb = int(feat.get("beats_per_bar", 4))
+    i0 = int(feat.get("bar_beat_index", 0))
+    for k, v in (feat.get("beat_db") or {}).items():
+        st = _beat_step(np.asarray(v, float), bpb)
+        out = np.zeros(n + 1)
+        for b in range(1, n + 1):
+            j = i0 + b * bpb
+            cand = [(st[j + d] if 0 <= j + d < len(st) else 0.0) * w for d, w in ((0, 1.0), (-1, 0.5), (1, 0.5))]
+            out[b] = max(cand)
+        comp[k] = out
+    w = weights or {"harmonic": 1.0, "drums": 1.0, "bass": 0.8, "other": 0.5, "mix": 0.4, "vocals": 0.0}
+    total = np.zeros(n + 1)
+    for k, wk in w.items():
+        if k in comp and wk:
+            c = comp[k]
+            s = float(np.percentile(c[1:n], 95)) if n > 2 else 1.0
+            total += wk * np.clip(c / (s + 1e-9), 0, 1.5)
+    comp["total"] = total / sum(wk for k, wk in w.items() if k in comp and wk)
+    return comp

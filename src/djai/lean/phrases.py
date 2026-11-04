@@ -285,3 +285,46 @@ def phrase_cues(phrases: list[dict], max_hot: int = 8) -> dict:
     return {"hot": hot, "memory": memory,
             "mix_in_s": round(phrases[0]["start_s"], 4) if phrases else None,
             "mix_out_s": round(mix_out, 4) if mix_out is not None else None}
+
+
+# ---------------------------------------------------------------- phrase lattice (DJAI-063)
+LATTICE_PENALTY = {"even": 0.6, "odd": 0.9}   # cost of a 2/6/10/14-bar or an odd-length phrase
+
+
+def phrase_lattice(strength, *, unit: int = 4, max_len: int = 16, penalty: dict = LATTICE_PENALTY) -> dict:
+    """The song's phrase grid: boundaries (bar indices 0..n) that maximise the
+    summed boundary evidence ``strength[b]`` (evidence for a phrase starting at
+    bar b, b = 0..n) minus a penalty for every phrase whose length is not a
+    multiple of ``unit`` bars (``even`` for 2-bar extensions, ``odd`` otherwise).
+
+    Phrases are at most ``max_len`` bars; the first boundary may be any bar (a
+    pickup / intro offset) and the last phrase may be cut by the song end, both
+    free. With non-negative evidence the result is a ``unit``-bar lattice that
+    only shifts phase where the evidence beats the penalty.
+    Returns ``{"bars": [...], "shifts": [{bar, length}], "score"}``."""
+    s = np.asarray(strength, float)
+    n = len(s) - 1
+    if n < 1:
+        return {"bars": [0], "shifts": [], "score": 0.0}
+
+    def pen(L):
+        return 0.0 if L % unit == 0 else (penalty["even"] if L % 2 == 0 else penalty["odd"])
+
+    best = np.full(n + 1, -np.inf)
+    prev = np.full(n + 1, -1, int)
+    for b in range(n + 1):
+        best[b] = s[b]                                   # first boundary of the song (free head)
+        for a in range(max(0, b - max_len), b):
+            v = best[a] + s[b] - pen(b - a)
+            if v > best[b] + 1e-12:
+                best[b], prev[b] = v, a
+    end = int(np.argmax(best))
+    out = [end]
+    while prev[out[-1]] >= 0:
+        out.append(int(prev[out[-1]]))
+    out.reverse()
+    shifts = [{"bar": int(b), "length": int(b - a)} for a, b in zip(out, out[1:]) if (b - a) % unit]
+    head = list(range(out[0] % unit, out[0], unit))                # extend at the song's ends
+    tail = list(range(out[-1] + unit, n + 1, unit))
+    out = head + out + tail
+    return {"bars": [int(b) for b in out], "shifts": shifts, "score": round(float(best[end]), 3)}
