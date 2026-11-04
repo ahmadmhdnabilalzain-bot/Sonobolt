@@ -162,6 +162,10 @@ or call unresolved candidates ready for rendering.
 | DJAI-076 | (4 Nov 2026) **Half/double-time transitions**: 8 bars become 16 or 4 when halved/doubled, so the transition must end exactly with the last bar of the outgoing chorus; bar counts in each song's own bars. | In progress (`mix.py`). |
 | DJAI-077 | (4 Nov 2026) **Define the chorus exactly** (still wrong on some songs). | In progress (reference section labels + `structure.py`). |
 | DJAI-078 | (4 Nov 2026) **New test corpus**: 10 more tracks beyond the 30 for a fresh test after the fixes. The workspace cannot download songs (network allowlist; commercial songs would need licences) — the user is asked to attach them. | Waiting for the files. |
+| DJAI-079 | (4 Nov 2026, new session) **Finish and prove the current work**: finish the no-drop branch; re-render the 10-song test set (**all 10 must play**) and the 28-song set; run the ears critic on both and **fix the engine until there are no blocking findings**. The engine judges its own output; the user does not listen first. | In progress. |
+| DJAI-080 | (4 Nov 2026) **Working rules**: several agents in parallel, each owning its own files; everything on GitHub through PRs with auto-merge (`scripts/ship.sh`); every new test file added to the pytest line in `lean-tests.yml`; never commit audio, stems, lyrics or credentials; record every new instruction here; short updates (user is often on a phone); **send the rendered mixes as MP3s with the critic's review**. | Recorded. |
+| DJAI-081 | (4 Nov 2026) **Test data**: 30 songs from the private draft release; MVSEP stems via the `MVSEP_API_KEY` secret; the 10 test songs come from JamendoLyrics on Hugging Face (resolves the waiting state in DJAI-078). | Secret is readable only in GitHub Actions, so `lean-mvsep-stems.yml` makes the stems there and keeps them in a private draft release (not git). The 10 CC songs use local HTDemucs. |
+| DJAI-082 | (4 Nov 2026) **Install and add all required or helpful skills, plugins and tools.** | Python/FFmpeg tools installed; plugins needing the user's approval are offered as cards. |
 
 ## Required update workflow
 
