@@ -37,6 +37,46 @@ def test_tempo_map_positions_frames_roundtrip():
     assert tm.frame(Position(20)) == 20 * 88200               # extrapolated past the map
 
 
+def test_tempo_map_variable_bars_from_a_rebarred_grid():
+    """DJAI-064: a re-barred grid has a 5-beat bar at a phase shift (and a 3-beat
+    one later); positions, frames and bar starts follow its real downbeats."""
+    from djai.lean.grid import Grid
+
+    beats = 0.25 + np.arange(64) * 0.5                          # 120 BPM, beat j at 0.25 + j/2 s
+    downs = [1, 5, 9, 14, 18, 22, 25, 29, 33, 37]               # bar 2: 5 beats, bar 5: 3 beats
+    g = Grid(beats=beats, bar_beat_index=1, beats_per_bar=4, bpm=120.0, regular=False, drift_s=0.0,
+             duration=33.0, downbeat_index=downs)
+    tm = TempoMap.from_grid(g.to_json())
+    assert not tm.regular and tm.bar_beat_count(2) == 5 and tm.bar_beat_count(5) == 3
+    assert tm.bar_beat_count(1) == 4 and tm.bar_beat_count(12) == 4         # outside: regular
+    for k, j in enumerate(downs):
+        assert tm.frame(Position(k)) == int(round(beats[j] * RATE)), k
+    assert tm.frame(Position(2, 4)) == int(round(beats[13] * RATE))          # 5th beat of the long bar
+    assert tm.frame(Position(3, 1, 480)) == int(round((beats[15] + 0.25) * RATE))
+    assert tm.frame(Position(2.5)) == int(round(beats[9] * RATE + 1.25 * RATE))  # half of a 5-beat bar
+    assert list(tm.bar_frames(1, 4)) == [int(round(beats[j] * RATE)) for j in downs[1:5]]
+    for pos in (Position(2, 4), Position(5, 2, 100), Position(7, 0), Position(11, 3)):
+        p = tm.position(tm.frame(pos))
+        assert (p.bar, p.beat) == (pos.bar, pos.beat) and abs(p.tick - pos.tick) < 0.5, pos
+    assert tm.frame(Position(10)) == int(round((beats[37] + 0.5 * 4) * RATE))  # extrapolated bar 10
+    assert tm.n_bars == len(downs) - 1 + (64 - 1 - 37) // 4
+    p = tm.position(int(round((beats[0] - 0.0) * RATE)))                    # pickup beat before bar 0
+    assert p.bar == -1 and p.beat == 3
+    reg = TempoMap.from_grid({**g.to_json(), "downbeat_index": None})       # old records: regular bars
+    assert reg.regular and reg.frame(Position(3)) == int(round(beats[13] * RATE))
+
+
+def test_tempo_map_from_bars_with_beat_counts_and_clip_on_a_long_bar():
+    tm = TempoMap.from_bars([0.0, 2.0, 4.5, 6.5], bar_beat_counts=[4, 5, 4])
+    assert tm.bar_beat_count(1) == 5 and tm.frame(Position(1, 4)) == int(round(4.0 * RATE))
+    assert tm.frame(Position(2)) == int(round(4.5 * RATE))
+    assert TempoMap.from_bars([0.0, 2.0, 4.0]).regular
+    src = np.random.default_rng(0).normal(size=(int(7 * RATE), 2)).astype(np.float32) * 0.1
+    clip = AudioClip.from_bars(src, [0, int(2 * RATE), int(4.5 * RATE), int(6.5 * RATE)], 0, 3,
+                               Position(0), tm)
+    assert not getattr(clip, "warped", False) and clip._length == int(round(6.5 * RATE))  # copied, no warp
+
+
 # ---- clips -------------------------------------------------------------------
 
 def _arr(tm, bars=4):

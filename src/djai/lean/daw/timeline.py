@@ -6,6 +6,12 @@ beats time is linear (tempo constant within a beat); before the first and
 after the last known beat the nearest beat interval is extrapolated, so any
 position maps to a time.
 
+Bars are ``beats_per_bar`` beats long unless the map has explicit downbeats
+(``bar_beats``, e.g. ``Grid.downbeat_index`` of a re-barred song, DJAI-064):
+then bar k spans its own beats (3, 5, 6 ... at a phase shift), ``Position(k)``
+is bar k's real downbeat and ``Position(k, b)`` its beat b; outside the known
+downbeats bars continue at ``beats_per_bar``.
+
 Positions are 0-based: ``Position(0)`` is the downbeat of the first bar,
 ``Position(3, 2)`` is beat 3 (1-based "beat 3") of the fourth bar.
 ``TICKS_PER_BEAT`` = 960 (as in most DAWs). Frames are ``round(seconds * rate)``
@@ -63,10 +69,12 @@ class TempoMap:
 
     ``beat_times``: seconds of consecutive beats; ``downbeat_index``: index of
     the beat that is bar 0's downbeat (earlier beats are a pickup, negative
-    positions)."""
+    positions); ``bar_beats``: optional index (into ``beat_times``) of every
+    bar's downbeat, for bars of varying beat counts (bar 0 = ``bar_beats[0]``)."""
 
     def __init__(self, beat_times: Iterable[float], beats_per_bar: int = 4,
-                 rate: int = SAMPLE_RATE, downbeat_index: int = 0):
+                 rate: int = SAMPLE_RATE, downbeat_index: int = 0,
+                 bar_beats: Iterable[int] | None = None):
         t = np.asarray(list(beat_times), dtype=np.float64)
         if t.size < 2:
             raise ValueError("a tempo map needs at least two beats")
@@ -76,6 +84,52 @@ class TempoMap:
         self.bpb = int(beats_per_bar)
         self.rate = int(rate)
         self.b0 = int(downbeat_index)
+        self.bar_b = None                     # bar k's downbeat as a beat number (bar 0 = 0)
+        if bar_beats is not None:
+            bb = np.asarray(list(bar_beats), dtype=np.int64)
+            if bb.size and (np.any(np.diff(bb) <= 0) or bb[0] < 0 or bb[-1] >= len(t)):
+                raise ValueError("bar_beats must increase strictly and index beat_times")
+            if bb.size >= 2 and np.any(np.diff(bb) != self.bpb):
+                self.b0 = int(bb[0])
+                self.bar_b = (bb - self.b0).astype(float)
+            elif bb.size:
+                self.b0 = int(bb[0])
+
+    @property
+    def regular(self) -> bool:
+        """True when every bar has ``beats_per_bar`` beats."""
+        return self.bar_b is None
+
+    def bar_to_beat(self, bar):
+        """Bar number (float; fractions = share of that bar's own length) -> beat number."""
+        x = np.asarray(bar, float)
+        if self.bar_b is None:
+            out = x * self.bpb
+            return float(out) if np.ndim(out) == 0 else out
+        k = np.floor(x + 1e-12)
+        f = x - k
+        out = self._bar_start(k) + f * (self._bar_start(k + 1) - self._bar_start(k))
+        return float(out) if np.ndim(out) == 0 else out
+
+    def _bar_start(self, k):
+        bb = self.bar_b
+        k = np.asarray(k, float)
+        last = len(bb) - 1
+        ki = np.clip(k, 0, last).astype(np.int64)
+        out = bb[ki] + (k - ki) * self.bpb        # beyond the known downbeats: regular bars
+        return out
+
+    def bar_beat_count(self, bar: int) -> int:
+        """Beats in bar ``bar``."""
+        if self.bar_b is None:
+            return self.bpb
+        return int(round(float(self._bar_start(bar + 1) - self._bar_start(bar))))
+
+    def position_beats(self, pos: "Position") -> float:
+        """Absolute beat number of a position."""
+        if self.bar_b is None:
+            return pos.beats(self.bpb)
+        return self.bar_to_beat(pos.bar) + pos.beat + pos.tick / TICKS_PER_BEAT
 
     # ---- constructors ----------------------------------------------------
     @classmethod
@@ -93,18 +147,27 @@ class TempoMap:
 
     @classmethod
     def from_bars(cls, bar_times: Iterable[float], beats_per_bar: int = 4,
-                  rate: int = SAMPLE_RATE) -> "TempoMap":
-        """Bar downbeats only; beats are equal subdivisions of each bar."""
+                  rate: int = SAMPLE_RATE, bar_beat_counts: Iterable[int] | None = None) -> "TempoMap":
+        """Bar downbeats only; beats are equal subdivisions of each bar
+        (``bar_beat_counts[k]`` beats in bar k when given, else ``beats_per_bar``)."""
         b = np.asarray(list(bar_times), float)
-        frac = np.arange(beats_per_bar) / beats_per_bar
-        beats = (b[:-1, None] + np.diff(b)[:, None] * frac[None, :]).ravel()
-        return cls(np.append(beats, b[-1]), beats_per_bar, rate)
+        counts = [beats_per_bar] * (len(b) - 1) if bar_beat_counts is None else [int(c) for c in bar_beat_counts]
+        if len(counts) != len(b) - 1:
+            raise ValueError("bar_beat_counts needs one count per bar (len(bar_times) - 1)")
+        beats, downs = [], []
+        for k, c in enumerate(counts):
+            downs.append(len(beats))
+            beats += list(b[k] + (b[k + 1] - b[k]) * np.arange(c) / c)
+        downs.append(len(beats))
+        beats.append(b[-1])
+        return cls(beats, beats_per_bar, rate, bar_beats=downs if bar_beat_counts is not None else None)
 
     @classmethod
     def from_grid(cls, grid: dict, rate: int = SAMPLE_RATE) -> "TempoMap":
-        """From ``analysis.json['grid']`` (or ``Grid.to_json()``)."""
+        """From ``analysis.json['grid']`` (or ``Grid.to_json()``); a re-barred grid's
+        ``downbeat_index`` gives the bars their own beat counts."""
         return cls(grid["beats"], int(grid.get("beats_per_bar", 4)), rate,
-                   int(grid.get("bar_beat_index", 0)))
+                   int(grid.get("bar_beat_index", 0)), bar_beats=grid.get("downbeat_index") or None)
 
     # ---- conversions -----------------------------------------------------
     def _beat_index(self, b):
@@ -129,7 +192,7 @@ class TempoMap:
 
     def seconds(self, pos: TimeSpec) -> float:
         if isinstance(pos, Position):
-            return self.beat_to_seconds(pos.beats(self.bpb))
+            return self.beat_to_seconds(self.position_beats(pos))
         return int(pos) / self.rate
 
     def frame(self, pos: TimeSpec) -> int:
@@ -145,11 +208,23 @@ class TempoMap:
 
     def bar_frames(self, first: int, last: int) -> np.ndarray:
         """Frames of bar starts ``first..last`` inclusive (``last+1-first`` values)."""
-        b = np.arange(first, last + 1, dtype=float) * self.bpb
+        b = np.asarray(self.bar_to_beat(np.arange(first, last + 1, dtype=float)))
         return np.rint(np.asarray(self.beat_to_seconds(b)) * self.rate).astype(np.int64)
 
     def position(self, frame: int) -> Position:
-        return Position.from_beats(self.seconds_to_beat(frame / self.rate), self.bpb)
+        b = self.seconds_to_beat(frame / self.rate)
+        if self.bar_b is None:
+            return Position.from_beats(b, self.bpb)
+        bb = self.bar_b
+        if b < bb[0]:
+            k = int(np.floor((b - bb[0]) / self.bpb + 1e-12))
+        elif b >= bb[-1]:
+            k = len(bb) - 1 + int(np.floor((b - bb[-1]) / self.bpb + 1e-12))
+        else:
+            k = int(np.searchsorted(bb, b + 1e-9, side="right") - 1)
+        rest = b - float(self._bar_start(k))
+        beat = int(np.floor(rest + 1e-12))
+        return Position(k, beat, round((rest - beat) * TICKS_PER_BEAT, 6))
 
     def beat_at_frame(self, frame) -> float:
         return self.seconds_to_beat(np.asarray(frame, float) / self.rate)
@@ -176,4 +251,8 @@ class TempoMap:
 
     @property
     def n_bars(self) -> int:
-        return (len(self.t) - 1 - self.b0) // self.bpb
+        """Complete bars in the map."""
+        if self.bar_b is None:
+            return (len(self.t) - 1 - self.b0) // self.bpb
+        top = len(self.t) - 1 - self.b0           # known bars, then regular bars after the last downbeat
+        return int(np.sum(self.bar_b[1:] <= top) + max(0.0, top - self.bar_b[-1]) // self.bpb)
