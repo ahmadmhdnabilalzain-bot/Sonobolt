@@ -202,6 +202,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-116 | (4 Nov 2026) **Turn what a major-label producer knows and hears into a checklist of builds** for the engine. | `docs/PRODUCER-CHECKLIST.md`; first batch in progress: reference comparison, tone, stereo, dynamics. |
 | DJAI-117 | (4 Nov 2026) **Name Sonobolt chosen by the user; domain bought** through tasjeel.ae (the user planned both `.com` and `.ae`). Hosting direction: Vercel for the website, an engine server elsewhere, RunPod under review by the user for GPU. | Availability check still running; no public announcement until it reports. No accounts or spending by Claude. |
 | DJAI-118 | (4 Nov 2026) **Logo**: "a really pro logo", like top audio brands such as Serato, rekordbox and Pioneer. | Two designers working on Sonobolt: wordmark-led and symbol-led. Must not imitate those marks. |
+| DJAI-119 | (4 Nov 2026) **Web and mobile must look identical somehow**; most people will use the mobile app. | One shared design system, mobile-first screens, same flow; web works in a phone browser from day one. User told payments and native details differ by store rules, and 3D is lighter on phones. |
+| DJAI-120 | (4 Nov 2026) **Reliability matters more than a small hosting cost**; US$20 a month is no issue. | Launch plan includes a job queue with retry, GPU fallback, monitoring and backups of invoices and accounts. Hosting choice: Cloudflare Pages recommended, Vercel acceptable. |
 
 ## Required update workflow
 
