@@ -39,3 +39,16 @@ addopts = "-ra"
 
 [tool.setuptools.package-data]
 djai = ["data/drum_refinement_sw_recipes.json", "lean/ears/calibration.json", "lean/ears/reference_profile.json", "lean/web/static/*"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+# Real bugs only: syntax, undefined/unused names, mutable defaults, swallowed control flow.
+# No style rules and no formatter while several branches are open (docs/CODE-AUDIT.md).
+select = ["E9", "F", "B006", "B012", "B017", "PLE", "LOG"]
+
+[tool.ruff.lint.per-file-ignores]
+# Being edited on the chorus-lift branch. Drop this and fix the 4 hits (2 are the known
+# prev_end false alarm, audit P9) once it merges.
+"src/djai/lean/mix.py" = ["F401", "F821", "F841"]

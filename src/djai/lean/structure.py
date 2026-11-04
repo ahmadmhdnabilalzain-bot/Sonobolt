@@ -1471,7 +1471,7 @@ def repeat_consistency(starts: list[int], S: np.ndarray, L: int = 8, span: int =
 def _chorus_end(start: int, need: int, nxt: int, lattice: set) -> tuple[int, str]:
     """Chorus end: 8 or 16 bars (12 / 4 / 20 / 24 at a cost) covering its sung bars
     ``need``, never past the next section ``nxt``."""
-    best, why = None, ""
+    best = None
     for L, base in CHORUS_LEN_COST.items():
         if start + L > nxt:
             continue

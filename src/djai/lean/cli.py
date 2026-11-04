@@ -15,10 +15,9 @@ import numpy as np
 from .grid import played_bpm
 from . import SAMPLE_RATE
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
-from .audio_io import integrated_lufs, load, save_wav, write_json
+from .audio_io import load, save_wav, write_json
 from .intro import prepare_track, source_bar_to_prepared
 from .mix import Deck, add_outro, plan, render
-from .sections import sustain_exit
 
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
