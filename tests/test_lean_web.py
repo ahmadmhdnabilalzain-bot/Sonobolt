@@ -29,6 +29,11 @@ def song(bpm=120, dur=200, energy=0.5, tag="", chorus=2) -> bytes:
     return MP3 + f"BPM={bpm};DUR={dur};EN={energy};CH={chorus};{tag}".encode() + b"\x00" * 256
 
 
+def corrupt(tag="") -> bytes:
+    """An upload with valid magic bytes that has no audio in it: accepted, then refused by the probe."""
+    return MP3 + f"not audio;{tag}".encode() + b"\x00" * 256
+
+
 def _field(data: bytes, key: str, cast=float):
     m = re.search(rf"{key}=([0-9.]+)".encode(), data)
     return cast(m.group(1)) if m else None
@@ -54,7 +59,10 @@ class FakeEngine:
         self.critique_result = critique if critique is not None else critic_report(9.6, "pass")
 
     def probe(self, path):
-        return _field(Path(path).read_bytes(), "DUR")
+        dur = _field(Path(path).read_bytes(), "DUR")
+        if dur is None:                       # same failure as LeanEngine.probe (ffprobe finds no duration)
+            raise ValueError("not a readable audio file")
+        return dur
 
     def separate(self, source, cache_dir, duration_s, *, log, progress):
         self.separated.append(Path(cache_dir).name)
@@ -283,30 +291,57 @@ def test_unknown_and_malformed_job_ids(tmp_path):
         assert client.get("/api/jobs/not-a-job/mix.mp3").status_code == 404
 
 
+class TempoCutEngine(FakeEngine):
+    """FakeEngine that reports ``tempo_cuts`` like mix.render does for a join over 10 BPM."""
+
+    def render(self, songs, work, out):
+        rep = super().render(songs, work, out)
+        bpm = [_field(Path(p).read_bytes(), "BPM") for p in songs]
+        rep["tempo_cuts"] = [{"from": a.stem, "to": b.stem, "cut_s": 150.0, "exit_bpm": x, "entry_bpm": y}
+                             for a, b, x, y in zip(songs, songs[1:], bpm, bpm[1:]) if abs(x - y) > 10]
+        (out / "mix_report.json").write_text(json.dumps(rep))
+        return rep
+
+
 def test_songs_refused_in_pipeline_are_reported(tmp_path):
-    client, _ = make_client(tmp_path, max_song_minutes=10)
+    """DJAI-064: only a song that cannot be used is left out. A song far off in tempo
+    still plays, joined by a tempo cut the client is told about."""
+    client, _ = make_client(tmp_path, TempoCutEngine(), max_song_minutes=10)
     files = THREE + [("Too Long.mp3", song(dur=1200, tag="long")),
                      ("No Chorus.mp3", song(chorus=0, tag="nc")),
+                     ("Corrupt.mp3", corrupt("bad")),
                      ("Too Fast.mp3", song(bpm=175, tag="fast"))]
     with client:
         jid = post(client, files, minutes="60").json()["id"]
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
-        reasons = {s["title"]: s["reason"] for s in j["result"]["skipped"]}
+        res = j["result"]
+        reasons = {s["title"]: s["reason"] for s in res["skipped"]}
+        assert set(reasons) == {"Too Long", "No Chorus", "Corrupt"}
         assert "longer than 10 minutes" in reasons["Too Long"]
         assert "no chorus" in reasons["No Chorus"]
-        assert "BPM" in reasons["Too Fast"]
-        assert len(j["result"]["tracklist"]) == 3
-        assert "shorter than the requested" in j["result"]["note"]
+        assert "could not read the audio" in reasons["Corrupt"]
+        assert {t["title"] for t in res["tracklist"]} == {"Alpha - Song", "Beta Track", "Gamma", "Too Fast"}
+        # the real planner placed it with one tempo cut; the render's cut reaches the client in words
+        plan = json.loads((tmp_path / "data" / "jobs" / jid / "out" / "set_plan.json").read_text())["plan"]
+        assert plan["unplaced"] == [] and len(plan["tempo_cuts"]) == 1
+        (cut_note,) = [n for n in res["transition_notes"] if "too far apart in tempo" in n]
+        assert "Too Fast" in cut_note and "175" in cut_note
+        for title in reasons:
+            assert any(n.startswith(f'"{title}" is not in the mix') for n in res["transition_notes"])
+        assert cut_note in res["note"] and "shorter than the requested" in res["note"]
 
 
-def test_job_fails_cleanly_when_nothing_blends(tmp_path):
-    client, _ = make_client(tmp_path)
+def test_job_fails_cleanly_when_no_song_can_be_read(tmp_path):
+    eng = FakeEngine()
+    client, _ = make_client(tmp_path, eng)
     with client:
-        jid = post(client, [("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))]).json()["id"]
+        jid = post(client, [("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))]).json()["id"]
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
-        assert j["status"] == "failed" and "10 BPM" in j["error"]
-        assert j["stages"]["planning"]["state"] == "failed"
+        assert j["status"] == "failed" and "usable songs after checking the files" in j["error"]
+        assert j["stages"]["upload"]["state"] == "failed"
+        assert all(s["status"] == "refused" and "could not read the audio" in s["error"] for s in j["songs"])
+        assert not eng.separated and not eng.rendered
 
 
 # ---------------------------------------------------------------- persistence
