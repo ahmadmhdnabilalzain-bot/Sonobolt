@@ -103,7 +103,7 @@ def test_pickup_is_carried_and_a_long_lead_in_moves_the_cut_a_bar_back():
     g = _grid()
     st = _structure(g, fw_verse=float(g.bars[8]) - 0.5)
     seg = plan_edit(st, None, g).segments[2]
-    assert seg.src_start_bar == 8 and seg.pickup_s == pytest.approx(0.53, abs=1e-6)
+    assert seg.src_start_bar == 8 and seg.pickup_s == pytest.approx(0.65, abs=1e-6)   # 0.5 + 0.15 pre-roll
     st = _structure(g, fw_verse=float(g.bars[8]) - 2.5)      # 1.25 bars early
     ep = plan_edit(st, None, g)
     seg = ep.segments[2]
@@ -191,7 +191,7 @@ def test_pickup_vocal_is_carried_over_the_copy_end_and_outgoing_vocal_ducked():
     g, mix, stems, ep, pcm, tl = _render(st, spans)
     j2 = tl["segment_out_frames"][1]
     P = tl["joins"][1]["pickup_frames"]
-    assert P == int(round(0.53 * RATE))
+    assert P == int(round(0.65 * RATE))
     voc = stems["vocals"]
     a = int(round(g.bars[8] * RATE))
     d = int(0.06 * RATE)
@@ -248,3 +248,57 @@ def test_join_fill_ends_exactly_on_the_downbeat():
     assert np.array_equal(out[end:], ref[end:])
     assert not np.array_equal(out[end - RATE // 2:end], ref[end - RATE // 2:end])
     assert info["source"] in ("fills", "fx.sweep_for")
+
+
+def test_any_early_first_word_is_a_pickup_with_preroll_bounded_by_the_previous_word():
+    g = _grid()
+    v8 = float(g.bars[8])
+    # 'Say' 0.3 beat (0.15 s) early, and one only 10 ms early (old 20 ms tolerance: not a pickup)
+    for early in (0.15, 0.01):
+        seg = plan_edit(_structure(g, fw_verse=v8 - early), None, g).segments[2]
+        assert seg.pickup_s == pytest.approx(early + 0.15, abs=1e-6) and seg.tail_mute_until_s is None
+    # the previous line ends 0.08 s before the pickup word: the carry starts 0.02 s after it
+    words = [{"word": "line", "start": v8 - 1.2, "end": v8 - 0.58}, {"word": "Si", "start": v8 - 0.5, "end": v8 + 0.2}]
+    seg = plan_edit(_structure(g, fw_verse=v8 - 0.5), None, g, words=words).segments[2]
+    assert seg.pickup_s == pytest.approx(0.5 + 0.06, abs=1e-6)
+    # a word on/after the one is no pickup
+    assert plan_edit(_structure(g, fw_verse=v8 + 0.05), None, g).segments[2].pickup_s == 0.0
+
+
+def test_big_chorus_copy_to_verse_drop_gets_a_gentle_peak_safe_lift():
+    from djai.lean.djedit import VERSE_LIFT_MAX_DB
+    g = _grid()
+    mix, stems = _audio(g)
+    f = lambda k: int(round(g.bars[k] * RATE))
+    loud = np.ones(len(mix), np.float32)
+    loud[f(16):f(24)] = 4.0                      # the copied chorus ~12 dB over the verse
+    loud[f(32):f(40)] = 4.0
+    mix = mix * loud[:, None]
+    stems = {k: v * loud[:, None] for k, v in stems.items()}
+    ep = plan_edit(_structure(g), None, g)
+    pcm, tl = render_edit(mix, stems, g, ep, RATE, fills=False)
+    j = tl["joins"][1]
+    assert j["level_drop_db"] > 6 and j["verse_lift"]["applied"]
+    assert 0 < j["verse_lift"]["lift_db"] <= VERSE_LIFT_MAX_DB
+    J, bl = tl["segment_out_frames"][1], f(9) - f(8)
+    a = int(round(g.bars[8] * RATE))
+    G = 10 ** (j["verse_lift"]["lift_db"] / 20)
+    seg = pcm["mix"][J + bl + 1000:J + bl + 30000]   # bar 2 (after the drum carry), lifted
+    assert np.allclose(seg, mix[a + bl + 1000:a + bl + 30000] * G, atol=1e-5)
+    late = pcm["mix"][J + 8 * bl + 10:J + 8 * bl + 20000]
+    assert np.allclose(late, mix[a + 8 * bl + 10:a + 8 * bl + 20000], atol=1e-6)   # back on 0 dB
+    peak_rest = max(np.abs(pcm["mix"][:J]).max(), np.abs(pcm["mix"][J + 8 * bl:]).max())
+    assert np.abs(pcm["mix"][J:J + 8 * bl]).max() <= peak_rest * 1.0001
+
+
+def test_early_asr_start_in_vocal_silence_is_not_a_cut_pickup():
+    g = _grid()
+    v8 = float(g.bars[8])
+    # ASR says the verse's first word starts 0.8 s early; the vocal stem sings from +0.3 s
+    st = _structure(g, fw_verse=v8 - 0.8)
+    words = [{"word": "Si", "start": v8 - 0.8, "end": v8 + 0.5}]
+    g, mix, stems, ep, pcm, tl = _render(st, [(v8 + 0.3, v8 + 1.5)], words=words)
+    assert tl["joins"][1].get("pickup_dropped_silent")
+    r = word_checks(ep, tl, words, g, RATE, vocals=stems["vocals"])[1]
+    assert r["asr_start_early"] and r["offset_beats_asr"] == pytest.approx(-1.6, abs=0.01)
+    assert r["offset_beats"] == pytest.approx(0.6, abs=0.06) and r["beat1"]
