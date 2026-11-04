@@ -729,3 +729,19 @@ def test_half_time_deck_native_bars_map_to_two_output_bars():
     rep["events"][2]["bars_per_native_bar"] = [2, 1]           # explicit event field wins
     tl2 = Timeline(rep, N_BARS * BAR)
     assert tl2.prepared_bar_time(1, 10) == pytest.approx((16 + 18 - 8) * BAR)
+
+
+def test_tempo_critic_judges_dj_ratio_not_song_tempo():
+    from djai.lean.ears.beats import _tempo_plan
+    rep = json.loads(build_report_only())
+    tempo = [BPM] * N_BARS
+    tempo[5:] = [BPM * 1.07] * (N_BARS - 5)                 # the song's own tempo change at bar 5
+    rep["tempo_per_global_bar"] = tempo
+    rep["tempo_ratio_per_global_bar"] = [1.0] * N_BARS
+    codes_ = [f.code for f in _tempo_plan(Timeline(rep, N_BARS * BAR))]
+    assert codes_ == ["song_tempo_change"]
+    rep["tempo_ratio_per_global_bar"] = [1.0] * 30 + [1.05] * (N_BARS - 30)   # a DJ pitch jump
+    fs = _tempo_plan(Timeline(rep, N_BARS * BAR))
+    assert any(f.code == "tempo_step" and f.evidence["bar"] == 30 for f in fs)
+    del rep["tempo_ratio_per_global_bar"]                   # old report: solo steps are the song's
+    assert [f.code for f in _tempo_plan(Timeline(rep, N_BARS * BAR))] == ["song_tempo_change"]

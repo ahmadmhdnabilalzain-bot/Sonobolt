@@ -30,6 +30,7 @@ REVISE_MAP: dict[str, dict] = {
     "flam": {"param": "incoming deck offset (ms) / grid phase", "change": "shift incoming by -lag ms; "
              "if > 1/8 beat re-run grid snap (grid.py)", "where": "mix.render warp start / grid.py"},
     "tempo_step": {"param": "mix.plan(ramp)", "change": "longer ramp (16 -> 24 bars)", "where": "mix.plan"},
+    "song_tempo_change": {"param": "(info)", "change": "none: the song's own recorded tempo", "where": "-"},
     "tempo_change_in_overlap": {"param": "deck.info['tempo_hold_bar']", "change": "hold meet tempo from chorus start",
                                 "where": "cli.build_deck / mix.plan"},
     "beat_slip": {"param": "song grid", "change": "re-grid (alt beats / upgrade.py), or avoid that span",
@@ -125,7 +126,7 @@ def plan(report: dict, min_severity: float = APPLY_MIN_SEVERITY,
     seen, acts = set(), []
     for f in sorted(report.get("findings", []), key=lambda f: -f["severity"] * _conf(f)):
         if (f["severity"] * _conf(f) < min_severity or _conf(f) < min_confidence
-                or f["code"].startswith("learned_")):
+                or f["code"].startswith("learned_") or not (f.get("fix") or {}).get("action")):
             continue
         fix = f.get("fix") or {}
         key = (fix.get("action"), fix.get("deck") or _target(f))

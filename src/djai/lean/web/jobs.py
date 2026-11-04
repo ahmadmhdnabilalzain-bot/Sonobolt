@@ -269,123 +269,30 @@ class LeanEngine:
     def critique(self, out: Path, work_dirs: list[Path]) -> dict:
         """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes
         ``out/critique.json`` + ``critique.md``."""
+        cj, log, mp3 = Path(out) / "critique.json", Path(out) / "revise_log.json", Path(out) / "mix.mp3"
+        if cj.is_file() and log.is_file() and mp3.is_file() and cj.stat().st_mtime >= mp3.stat().st_mtime:
+            try:      # the revise loop already judged this very render (its best round)
+                return json.loads(cj.read_text())
+            except ValueError:
+                pass
         from djai.lean.ears import critique
         return critique(out, work_dirs=[str(w) for w in work_dirs])
 
-    def render_full_songs(self, songs: list[Path], work: Path, out: Path) -> dict:
-        """"Full songs" preset: ``cli.render_songs`` with every deck built by
-        ``full_song_deck`` (whole song + generated 8-bar outro, next intro under it)."""
-        from djai.lean import cli
-        from djai.lean.mix import add_outro
-        cli.MVSEP_ROOT = None
-        orig = cli.build_deck
-
-        def deck(path, work_dir, *, last, rate=None, save_prepared=None, outro=True, style="chorus"):
-            return full_song_deck(path, work_dir, last=last, cli_mod=cli, build_deck=orig,
-                                  add_outro=add_outro, rate=rate or cli.SAMPLE_RATE)
-        with _patched(cli, build_deck=deck):
-            return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
-                                                       style="outro", ceiling=-3.0, mvsep_root=None))
+    def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
+                          revise: int | None = None) -> dict:
+        """"Full songs" preset (``fullsongs``): whole songs, the first from its own start,
+        the last to its own end, joined through own (clean) or generated intros/outros,
+        with an ending fader ride; ``revise`` self-review rounds (default
+        ``DJAI_FULL_REVISE``, 2) through ``revise_loop.revise_render``."""
+        from .fullsongs import render_full_songs
+        n = int(_env_float("DJAI_FULL_REVISE", 2)) if revise is None else int(revise)
+        return render_full_songs(songs, work, out, revise=max(0, n))
 
 
 # ---------------------------------------------------------------- "Full songs" decks
-
-_PATCH_LOCK = threading.RLock()
-
-
-class _patched:
-    """Temporarily replace module attributes (the engine runs in one worker thread;
-    the lock keeps two adapters from interleaving)."""
-
-    def __init__(self, mod, **attrs):
-        self.mod, self.attrs, self.saved = mod, attrs, {}
-
-    def __enter__(self):
-        _PATCH_LOCK.acquire()
-        for k, v in self.attrs.items():
-            self.saved[k] = getattr(self.mod, k)
-            setattr(self.mod, k, v)
-        return self
-
-    def __exit__(self, *exc):
-        for k, v in self.saved.items():
-            setattr(self.mod, k, v)
-        _PATCH_LOCK.release()
-        return False
-
-
-def song_end_cut_bar(bar_frames: list[int], mix, *, first_body_bar: int = 8, silence_db: float = -20.0,
-                     min_body_bars: int = 16) -> int:
-    """Prepared bar index where a full song hands over to its generated outro: the
-    last complete bar of the song, moved back over trailing bars that are more than
-    ``-silence_db`` dB below the song's median bar level (silence / the tail of a
-    fade-out), never before ``first_body_bar + min_body_bars``."""
-    import numpy as np
-    bars = list(bar_frames)
-    lens = np.diff(bars)
-    body = lens[first_body_bar:] if len(lens) > first_body_bar else lens
-    nominal = float(np.median(body)) if len(body) else 0.0
-    k = len(bars) - 1
-    if k > 0 and nominal and lens[-1] < 0.98 * nominal:     # partial final bar (song's real ending)
-        k -= 1
-    k = min(k, len(bars) - 1)
-
-    def bar_db(i):
-        seg = np.asarray(mix[bars[i - 1]:bars[i]], dtype=np.float64)
-        return 10 * np.log10(np.mean(seg * seg) + 1e-12) if len(seg) else -120.0
-    levels = [bar_db(i) for i in range(first_body_bar + 1, k + 1)]
-    if not levels:
-        return k
-    ref = float(np.median(levels))
-    floor = first_body_bar + min_body_bars
-    while k > floor and bar_db(k) < ref + silence_db:
-        k -= 1
-    return k
-
-
-def full_song_deck(path: Path, work: Path, *, last: bool, cli_mod, build_deck, add_outro, rate: int):
-    """Deck that plays the whole song (DJAI-064 "Full songs").
-
-    * ``cli.build_deck(last=True, outro=False)`` keeps the song to its real end; the
-      analysis record is passed through with ``first_vocal_bar = 0`` so the generated
-      8-bar intro leads into the song's first bar and its own intro is heard in full.
-    * ``prepare_track`` is wrapped only to capture the timeline (intro loop) that
-      ``mix.add_outro`` needs.
-    * Not the last song: cut at the song's last complete bar (trailing silence/fade
-      tail dropped, ``song_end_cut_bar``) and append the 8-bar outro from the intro
-      loop; the next song's intro plays under that outro. The tempo meets the next
-      song's only across the outro (ramp in the 16 bars before it).
-    """
-    captured = {}
-    orig_prepare, orig_analyze = cli_mod.prepare_track, cli_mod.analyze
-
-    def prepare(*a, **kw):
-        pcm, tl = orig_prepare(*a, **kw)
-        captured["tl"] = tl
-        return pcm, tl
-
-    def analyze(*a, **kw):
-        rec = dict(orig_analyze(*a, **kw))
-        rec["first_vocal_bar_original"] = rec.get("first_vocal_bar")
-        rec["first_vocal_bar"] = 0
-        return rec
-    with _patched(cli_mod, prepare_track=prepare, analyze=analyze):
-        deck, rec = build_deck(path, work, last=True, outro=False)
-    deck.info.pop("exit", None)
-    deck.info["preset"] = "full"
-    if last:
-        deck.info["exit"] = {"policy": "full_song_to_end"}
-        return deck, rec
-    tl = captured.get("tl")
-    if tl is None:
-        raise ValueError(f"{Path(path).name}: intro timeline unavailable; cannot add an outro")
-    cut_bar = song_end_cut_bar(deck.bar_frames, deck.mix)
-    end_src = int(tl["cue_bar_source"]) + cut_bar - 8
-    add_outro(deck, tl, end_src, rate)
-    deck.info["tempo_hold_bar"] = cut_bar          # meet tempo only across the outro
-    deck.info["exit"] = {"policy": "full_song_outro", "source_bar": end_src, "prepared_cut_bar": cut_bar,
-                         "style": "outro"}
-    return deck, rec
+# (rules and the revise-loop hook live in ``fullsongs``; re-exported for callers/tests)
+from .fullsongs import (_PATCH_LOCK, _patched, full_song_deck,  # noqa: E402,F401
+                        song_end_cut_bar)
 
 
 def _plan_order(profiles, **kw):

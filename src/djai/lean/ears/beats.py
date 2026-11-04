@@ -194,35 +194,8 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 ev, {"action": "nudge_incoming", "param": "deck.offset_ms", "deck": s["in"],
                      "value_ms": -float(late) if late else -flam},
                 {"seam": s["index"], "out": s["out"], "in": s["in"]}, confidence=conf))
-    # ---- tempo plan
-    tempo = tl.tempo
-    if len(tempo) > 1:
-        rel = np.abs(np.diff(tempo)) / np.maximum(tempo[:-1], 1e-6)
-        if any(j.get("mode") not in (None, "direct") for j in tl.report.get("tempo_frames") or []):
-            # half/double-time frame switch ("regions"): a 2x step in the bar tempo is the
-            # same real tempo counted in the other frame, not a jump
-            ratio = tempo[1:] / np.maximum(tempo[:-1], 1e-6)
-            rel = np.where((np.abs(ratio - 2.0) < 0.02) | (np.abs(ratio - 0.5) < 0.005), 0.0, rel)
-        for g in np.nonzero(rel > TEMPO_STEP)[0][:10]:
-            out.append(Finding(
-                "beats", "tempo_step", tl.bar_time(g + 1), ramp(rel[g], TEMPO_STEP, 0.03, 0.3, 0.9),
-                f"Tempo jump at bar {g + 1}",
-                f"The tempo jumps {tempo[g]:.2f} -> {tempo[g + 1]:.2f} BPM ({100 * rel[g]:.1f} %) "
-                f"from one bar to the next; ramps should be gradual (16 bars).",
-                {"bar": int(g + 1), "from_bpm": float(tempo[g]), "to_bpm": float(tempo[g + 1]),
-                 "step_pct": 100 * float(rel[g])},
-                {"action": "lengthen_ramp", "param": "mix.plan(ramp)", "value": 16}))
-        for s in tl.seams:
-            seg = tempo[s["global_bar"]:s["global_bar"] + s["overlap_bars"]]
-            if len(seg) and np.ptp(seg) > 1e-3:
-                out.append(Finding(
-                    "beats", "tempo_change_in_overlap", s["overlap_start_s"], 0.6,
-                    f"Tempo moves inside transition {s['index'] + 1}",
-                    "Both decks must sit at one meet tempo for the whole overlap; here the tempo "
-                    f"changes by {np.ptp(seg):.2f} BPM inside it.",
-                    {"overlap_tempi": [float(x) for x in seg]},
-                    {"action": "hold_meet_tempo", "param": "deck.info.tempo_hold_bar"},
-                    {"seam": s["index"]}))
+    # ---- tempo plan: judge the DJ's pitch moves, not the songs' own tempo changes
+    out += _tempo_plan(tl)
     # ---- beat slips inside each song's solo part
     for d in tl.decks:
         a, b = d["solo_s"]
@@ -246,4 +219,78 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                         {"action": "regrid_song", "param": "grid (beats.json)", "deck": d["name"]},
                         {"deck": d["name"]}, confidence=0.6 * prominence_confidence(prev[2], prom, lo=0.5)))
             prev = (ta, ph, prom)
+    return out
+
+
+def _tempo_plan(tl) -> list[Finding]:
+    """Tempo-step and overlap-hold checks on the DJ's pitch ratio.
+
+    ``tempo_ratio_per_global_bar`` (1 = native) is what the DJ moves; the bar tempo
+    also carries each song's own recorded tempo changes (preserved by the mixer),
+    which are not mixing errors. Ratio jumps > ``TEMPO_STEP`` per bar and any ratio
+    change inside an overlap are judged; a bar-tempo step with a steady ratio is the
+    song's own tempo change, reported as info (0.1, no revise action). Older reports
+    without the ratio: tempo steps outside the overlaps are taken as the song's own
+    (the DJ ramps only around transitions), steps inside them are judged."""
+    out: list[Finding] = []
+    tempo = np.asarray(tl.tempo, float)
+    if len(tempo) < 2:
+        return out
+    rep = tl.report
+    rel = np.abs(np.diff(tempo)) / np.maximum(tempo[:-1], 1e-6)
+    if any(j.get("mode") not in (None, "direct") for j in rep.get("tempo_frames") or []):
+        # half/double-time frame switch ("regions"): a 2x step in the bar tempo is the
+        # same real tempo counted in the other frame, not a jump
+        q = tempo[1:] / np.maximum(tempo[:-1], 1e-6)
+        rel = np.where((np.abs(q - 2.0) < 0.02) | (np.abs(q - 0.5) < 0.005), 0.0, rel)
+    ratio = rep.get("tempo_ratio_per_global_bar")
+    ratio = np.asarray(ratio, float) if ratio else None
+    in_overlap = np.zeros(len(tempo), bool)
+    for s in tl.seams:
+        in_overlap[s["global_bar"]:s["global_bar"] + s["overlap_bars"]] = True
+    if ratio is not None and len(ratio) >= 2:
+        n = min(len(ratio), len(tempo))
+        rr = np.zeros(len(rel))
+        rr[:n - 1] = np.abs(np.diff(ratio[:n])) / np.maximum(ratio[:n - 1], 1e-6)
+        dj = rr > TEMPO_STEP
+        song = (rel > TEMPO_STEP) & ~dj
+        basis = "tempo_ratio_per_global_bar"
+    else:
+        rr = rel
+        edge = in_overlap[:-1] | in_overlap[1:]
+        dj = (rel > TEMPO_STEP) & edge
+        song = (rel > TEMPO_STEP) & ~edge
+        basis = "bar tempo inside overlaps (no tempo_ratio_per_global_bar in the report)"
+    for g in np.nonzero(dj)[0][:10]:
+        out.append(Finding(
+            "beats", "tempo_step", tl.bar_time(g + 1), ramp(rr[g], TEMPO_STEP, 0.03, 0.3, 0.9),
+            f"Tempo jump at bar {g + 1}",
+            f"The DJ's pitch jumps {100 * rr[g]:.1f} % from one bar to the next "
+            f"({tempo[g]:.2f} -> {tempo[g + 1]:.2f} BPM); ramps should be gradual (16 bars).",
+            {"bar": int(g + 1), "from_bpm": float(tempo[g]), "to_bpm": float(tempo[g + 1]),
+             "step_pct": 100 * float(rr[g]), "basis": basis},
+            {"action": "lengthen_ramp", "param": "mix.plan(ramp)", "value": 16}))
+    for g in np.nonzero(song)[0][:10]:
+        out.append(Finding(
+            "beats", "song_tempo_change", tl.bar_time(g + 1), 0.1,
+            f"Song's own tempo change at bar {g + 1}",
+            f"The song itself changes tempo here ({tempo[g]:.2f} -> {tempo[g + 1]:.2f} BPM); the mix "
+            "keeps it, as recorded (info).",
+            {"bar": int(g + 1), "from_bpm": float(tempo[g]), "to_bpm": float(tempo[g + 1]), "basis": basis},
+            {}, {}, confidence=1.0))
+    for s in tl.seams:
+        a, b = s["global_bar"], s["global_bar"] + s["overlap_bars"]
+        seg = ratio[a:b] if ratio is not None else tempo[a:b]
+        moved = float(np.ptp(seg)) if len(seg) else 0.0
+        if len(seg) and moved > (1e-4 if ratio is not None else 1e-3):
+            out.append(Finding(
+                "beats", "tempo_change_in_overlap", s["overlap_start_s"], 0.6,
+                f"Tempo moves inside transition {s['index'] + 1}",
+                "Both decks must sit at one meet tempo for the whole overlap; here the "
+                + (f"DJ's pitch ratio moves by {100 * moved:.2f} %" if ratio is not None
+                   else f"tempo changes by {moved:.2f} BPM") + " inside it.",
+                {"overlap_tempi": [float(x) for x in tempo[a:b]], "basis": basis,
+                 **({"overlap_ratios": [float(x) for x in seg]} if ratio is not None else {})},
+                {"action": "hold_meet_tempo", "param": "deck.info.tempo_hold_bar"},
+                {"seam": s["index"]}))
     return out
