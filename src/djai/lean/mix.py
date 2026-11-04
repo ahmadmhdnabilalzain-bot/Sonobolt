@@ -851,6 +851,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         low_gain = np.ones(length, np.float32)
         rel = np.ones(length, np.float32)       # outgoing instrument release
         vrel = np.ones(length, np.float32)      # outgoing vocal release
+        pickup_gate = None                      # output-local frame where an incoming pickup starts
         local = np.concatenate(([0], np.cumsum(out_l)))
         bar4, bar6 = local[round(4 * overlap / 8)], local[x6]
         if incoming:
@@ -931,10 +932,12 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 nc = cue_bar(nxt)
                 scale = (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
                 ps = e - int(round(pickup * scale))
-                if _active(v[max(0, ps):e], rate) > 0.2:
+                # any outgoing singing over the incoming pickup is faded out before it
+                if _active(v[max(0, ps - vf):e], rate) > 0.02:
                     f0 = max(0, ps - vf)
                     vrel[f0:ps] = np.minimum(vrel[f0:ps], np.linspace(1, 0, ps - f0))
                     vrel[ps:] = 0
+                    pickup_gate = ps          # the echo-out must not repeat over the pickup
                     events.append({"deck": d.name, "event": "outgoing_vocal_faded_for_pickup",
                                    "output_s": (o0 + ps) / rate})
         else:          # last song: short fade at the very end of the file
@@ -1006,6 +1009,12 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
             fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
             wet *= (ECHO_SEND * fade_t)[:, None]
+            if pickup_gate is not None and pickup_gate - b8 < len(wet):
+                # incoming vocal pickup: the echoes are gone (60 ms fade) when it starts
+                q1 = max(0, pickup_gate - b8)
+                q0 = max(0, q1 - int(0.06 * rate))
+                wet[q0:q1] *= np.linspace(1, 0, q1 - q0, dtype=np.float32)[:, None]
+                wet[q1:] = 0
             a0 = o0 + b8
             out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
             # riser from the synthesized FX bank (fx.py), one bar long, ending exactly

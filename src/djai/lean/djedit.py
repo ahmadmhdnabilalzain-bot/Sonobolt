@@ -18,10 +18,11 @@ Joins
   exactly (integer frames, no resampling); block-to-block joins use an 8 ms
   equal-power crossfade that *ends* on the downbeat, so the new block's first
   transient plays at full level and the old block is gone at the one.
-* Pickups: a section whose first word starts before its downbeat keeps that word
-  -- its vocal stem is carried over the end of the preceding block (at most one
-  bar; a longer lead-in moves the cut one bar earlier instead). The preceding
-  block's own vocal is ducked over 60 ms before the pickup.
+* Pickups: a section whose first word starts before its downbeat (by any amount)
+  keeps that word -- its vocal stem is carried over the end of the preceding block
+  from ``PICKUP_PREROLL_S`` (0.15 s) before the word's ASR start (never into the
+  previous word), at most one bar; a longer lead-in moves the cut one bar earlier
+  instead. The preceding block's own vocal is ducked over 60 ms before the pickup.
 * Word tails: the last word of the copied chorus is not chopped -- its vocal stem
   continues over the join for up to half a beat with an equal-power fade (stopped
   before the next word of the original). A word of the *previous* line that is
@@ -43,7 +44,10 @@ Joins
   kick) keeps playing under the verse's first bar at ``CARRY_DB``, fading out
   across it -- the chorus energy rides into the downbeat and eases off (real song
   audio, no gain change on the verse), placed beat by beat on the verse's
-  own beats (tempo-curve grids jitter ~0.3 % bar to bar).
+  own beats (tempo-curve grids jitter ~0.3 % bar to bar). A drop over
+  ``VERSE_LIFT_MIN_DROP_DB`` (the full copied chorus vs a quiet verse, up to 10 LU)
+  also gets a gentle verse fader lift (``verse_lift``: gain only, <= 3 dB, back to
+  0 dB by the verse's bar 8, never over the edit's own peak).
 * ``overrides`` (revise loop, ``render_edit``/``build_edit_deck``): ``fill_db``
   (raise/lower join fills: target and level, negative also lowers the cap),
   ``carry_db``/``carry_bars`` (force/strengthen the drum carry), and the intro's
@@ -73,7 +77,9 @@ MIX_WINDOW_BARS = 8
 MIN_CHORUS_BARS = 8
 XFADE_S = 0.008            # equal-power crossfade at block joins, ending on the downbeat
 FADE_IN_S = 0.003          # intro -> first block (as intro.prepare_track)
-PICKUP_PREROLL_S = 0.03    # vocal carried before a pickup word's ASR start (consonant onset)
+PICKUP_PREROLL_S = 0.15    # vocal carried before a pickup word's ASR start: ASR starts run late of
+                           # the consonant onset ('S' of "Say", "Si"); bounded by the previous word's end
+PREROLL_GAP_S = 0.02       # ... the carry starts at least this long after the previous word ends
 DUCK_S = 0.06              # outgoing vocal fade before an incoming pickup
 MUTE_FADE_S = 0.015        # fade back in after a muted previous-line tail
 VOCAL_TAIL_BEATS = 0.5     # outgoing word tail carried across a join
@@ -86,6 +92,9 @@ CARRY_MIN_DROP_DB = 3.0    # chorus copy -> verse: carry the chorus drums when t
 CARRY_DB = -4.0            # carried chorus drums (high-passed) under the verse's first bar
 CARRY_BARS = 1             # ... fading out over the last carried bar
 CARRY_HP_HZ = 150.0        # no second kick/bass under the verse's own
+VERSE_LIFT_MIN_DROP_DB = 6.0   # chorus copy -> verse: a bigger level drop also gets a gentle lift
+VERSE_LIFT_MAX_DB = 3.0        # verse fader lift (gain only), held 2 bars, back to 0 dB by bar 8,
+VERSE_LIFT_BARS = (2, 8)       # never above the edit's own peak elsewhere
 
 
 def _py(x):
@@ -384,15 +393,24 @@ def snap_to_words(words: list[dict], t: float | None, tol: float = 0.35) -> floa
     return float(w["start"]) if abs(w["start"] - t) <= tol else float(t)
 
 
-def _lead_in(fw: float | None, start_s: float) -> float:
-    if fw is None or fw >= start_s - DOWNBEAT_TOL_S:
+def _lead_in(fw: float | None, start_s: float, words: list[dict] | None = None) -> float:
+    """Vocal lead-in carried before a block's downbeat: any first word starting
+    before the one is a pickup (even 0.3 beat early: its consonant would otherwise be
+    cut by the join), carried from ``PICKUP_PREROLL_S`` before its ASR start, but
+    never into the previous word (``PREROLL_GAP_S`` after its end)."""
+    if fw is None or fw >= start_s:
         return 0.0
-    return float(start_s - fw + PICKUP_PREROLL_S)
+    pre = PICKUP_PREROLL_S
+    if words:
+        ends = [w["end"] for w in words if w["start"] < fw - 0.01 and w["end"] <= fw + 0.01]
+        if ends:
+            pre = min(pre, max(0.0, fw - max(ends) - PREROLL_GAP_S))
+    return float(start_s - fw + pre)
 
 
 def _tail_until(words: list[dict], start_s: float, fw: float | None, bar_s: float) -> float | None:
     """End of a previous-line word still sounding after the downbeat (None if none)."""
-    if fw is None or fw < start_s - DOWNBEAT_TOL_S:
+    if fw is None or fw < start_s:          # a pickup (``_lead_in``): nothing to mute
         return None
     tails = [w for w in words if start_s - 2 * bar_s <= w["start"] < fw - DOWNBEAT_TOL_S
              and w["end"] > start_s + 0.05]
@@ -449,13 +467,13 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
     for kind, label, sec, s, e in blocks:
         start_s = float(bars[s])
         fw = snap_to_words(words, sec.get("first_word_s"))
-        lead = _lead_in(fw, start_s)
+        lead = _lead_in(fw, start_s, words)
         if lead > bar_s:
             # never chop the first word: a lead-in longer than a bar moves the cut back a bar
             warnings.append(f"{label}: first word {lead:.2f} s before bar {s}; cut moved to bar {s - 1}")
             s -= 1
             start_s = float(bars[s])
-            lead = min(_lead_in(fw, start_s), bar_s)
+            lead = min(_lead_in(fw, start_s, words), bar_s)
         tail = _tail_until(words, start_s, fw, bar_s)
         seg = Segment(kind, int(s), int(e), out, out + (e - s), label=label, pickup_s=round(lead, 4),
                       first_word_s=fw, tail_mute_until_s=tail)
@@ -645,6 +663,36 @@ def carry_drums(out_m: np.ndarray, drums: np.ndarray, J: int, groove: tuple[int,
             "hp_hz": CARRY_HP_HZ}
 
 
+def verse_lift(out_m: np.ndarray, out_v: np.ndarray, J: int, bar_len: int, drop_db: float,
+               rate: int) -> dict:
+    """Gentle fader lift of the verse after a chorus copy that drops more than
+    ``VERSE_LIFT_MIN_DROP_DB`` (the full copied chorus can sit ~10 LU over the
+    verse): up to ``VERSE_LIFT_MAX_DB`` (1.5 dB at the threshold, full at +1.5 dB
+    over it), applied to the whole mix (vocals included, gain only) from the verse's
+    downbeat, held ``VERSE_LIFT_BARS[0]`` bars and eased back to 0 dB by bar
+    ``VERSE_LIFT_BARS[1]``; capped so the lifted bars never peak above the rest of
+    the edit (the song's peak trim is unchanged)."""
+    hold, back = VERSE_LIFT_BARS
+    e = min(len(out_m), J + back * bar_len)
+    if e - J < bar_len:
+        return {"applied": False}
+    lift = float(min(VERSE_LIFT_MAX_DB, drop_db - VERSE_LIFT_MIN_DROP_DB + 1.5))
+    rest = max(float(np.abs(out_m[:J]).max(initial=0.0)), float(np.abs(out_m[e:]).max(initial=0.0)))
+    pk = float(np.abs(out_m[J:e]).max(initial=0.0))
+    cap = 20 * np.log10(rest / pk) if pk > 0 and rest > 0 else 0.0
+    lift = float(np.clip(min(lift, cap), 0.0, VERSE_LIFT_MAX_DB))
+    if lift < 0.1:
+        return {"applied": False, "drop_db": round(drop_db, 2), "peak_cap_db": round(cap, 2)}
+    G = 10 ** (lift / 20)
+    g = np.full(e - J, G, np.float32)
+    h = min(e - J, hold * bar_len)
+    g[h:] = 1 + (G - 1) * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - J - h))).astype(np.float32)
+    out_m[J:e] *= g[:, None]
+    out_v[J:e] *= g[:, None]
+    return {"applied": True, "lift_db": round(lift, 2), "drop_db": round(drop_db, 2),
+            "hold_bars": hold, "back_by_bar": back, "peak_cap_db": round(cap, 2)}
+
+
 def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
                 words: list[dict] | None = None, seed: int = 0, fills: bool = True,
                 overrides: dict | None = None) -> tuple[dict, dict]:
@@ -812,6 +860,8 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
                                                  gain_db=float(ov.get("carry_db", CARRY_DB)),
                                                  bars=int(ov.get("carry_bars", CARRY_BARS)),
                                                  src_beats=src_beats, dst_beats=dst_beats)
+            if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
+                info["verse_lift"] = verse_lift(out_m, out_v, J, bar_len, drop, rate)
         if fills:
             info["fill"] = place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
                                            seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)))
@@ -853,7 +903,10 @@ def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int
     first vocal onset of the block's own singing (``onset_beats``: 20 ms RMS above
     the song's p95 - 20 dB, from the carried pickup or the end of a muted tail).
     ``beat1`` = that onset (else the ASR word) is a carried pickup or lies within
-    beat 1 of the block (offset < 1 beat); advisory, ASR/energy estimates."""
+    beat 1 of the block (offset < 1 beat); advisory, ASR/energy estimates. When the
+    planned pickup was dropped because the vocal stem is silent before the cut and the
+    measured onset is after the one, ``offset_beats`` is that onset (the ASR start was
+    early; kept as ``offset_beats_asr``, ``asr_start_early``)."""
     bars = grid.bars
     beat_s = 60.0 / grid.bpm
     segs = [s for s in ep.segments if s.kind != "intro"]
@@ -883,6 +936,12 @@ def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int
             w = cand[0]
             r.update(first_word=w["word"], word_out_s=round(J + w["start"] - S, 3),
                      offset_beats=round((w["start"] - S) / beat_s, 2))
+        if (jn.get("pickup_dropped_silent") and onset is not None and onset >= S - DOWNBEAT_TOL_S
+                and r.get("offset_beats") is not None and r["offset_beats"] < 0):
+            # the ASR start lies in vocal-stem silence before the cut (Whisper starts a
+            # line early after a rest): the word is sung after the one, nothing to carry
+            r.update(offset_beats_asr=r["offset_beats"], offset_beats=r["onset_beats"],
+                     asr_start_early=True)
         ref = r.get("onset_beats", r.get("offset_beats"))
         r["pickup_carried"] = bool(jn.get("pickup_frames"))
         r["beat1"] = None if ref is None else bool(-grid.beats_per_bar <= ref < 1.0)
