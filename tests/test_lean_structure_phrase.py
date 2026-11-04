@@ -312,3 +312,21 @@ def test_title_hook_rules():
     assert info["rule"] == "title_block" and [i for i, m in enumerate(mask) if m] == [3, 4, 8, 9]
     # a chorus that holds the title stands
     assert S.title_hook(lines, cls, None, mask, "I Adore You")[0] is None
+
+
+def test_near_silent_opening_is_intro_and_opening_prechorus_is_verse():
+    """DJAI-065 (song 25): a lyric 'chorus' sung over a near-silent stomp opening is the
+    intro; the first sung block after it, labelled pre-chorus, is verse 1."""
+    db = [-45.0] * 5 + [-26.0] * 4 + [-25.0] * 31
+    rec = {"bars": {"mix_db": db}, "grid": {"bars": list(np.arange(41) * BAR)}}
+    sec = lambda lab, a, b: {"label": lab, "start_bar": a, "end_bar": b, "first_word_s": a * BAR + 0.1}
+    secs = [{"label": "intro", "start_bar": 0, "end_bar": 1, "first_word_s": None}, sec("chorus", 1, 9),
+            sec("prechorus", 9, 13), sec("chorus", 13, 21), sec("verse", 21, 29), sec("chorus", 29, 37)]
+    out, warn = S.level_check_sections(secs, rec)
+    assert [(s["label"], s["start_bar"], s["end_bar"]) for s in out][:3] == \
+        [("intro", 0, 9), ("verse", 9, 13), ("chorus", 13, 21)]
+    v1, ch, mix = S.pick_cues(out)
+    assert v1["start_bar"] == 9 and ch[0]["start_bar"] == 13
+    db2 = [-25.0] * 40                                         # nothing quiet: unchanged
+    out2, w2 = S.level_check_sections(secs, {"bars": {"mix_db": db2}, "grid": rec["grid"]})
+    assert w2 == [] and [s["label"] for s in out2] == [s["label"] for s in secs]
