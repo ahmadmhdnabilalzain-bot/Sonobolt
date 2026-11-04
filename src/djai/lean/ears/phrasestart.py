@@ -21,12 +21,17 @@ Findings:
 * ``enters_mid_section`` -- the first line sung after an entry / DJ-edit join
   (lines from up to the carried pickup + 0.25 s before the cut count) is line
   k >= 2 of its section (structure), or line j >= 2 of a chorus occurrence
-  (pattern): the listener hears the song start mid-phrase. 0.7 (line 2) ..
+  (pattern; only when the skipped line is in the same structure section, as the
+  pattern may span prechorus + chorus): the listener hears the song start
+  mid-phrase. The carried pickup is the DJ-edit segment's ``pickup_s`` (else the
+  join's pickup frames); a section's first line starts at the structure's
+  ``first_word_s`` when it is within a bar of the Whisper onset. 0.7 (line 2) ..
   0.85 (line 3+) when the cut is into continuous singing (the skipped line
   ends < 1/2 bar before), 0.5 after a pause; confidence x0.6 when only
   ad-libs (<= 3 words / parenthesised) were skipped.
 * ``chorus_copy_incomplete`` -- a DJ-edit chorus copy that starts after the
-  chorus's first line or ends before its last line ends. 0.6 + 0.1 per
+  chorus's first line or ends before its last line ends (a held last word may
+  overrun the end bar by about a beat). 0.6 + 0.1 per
   missing line (max 0.85).
 * ``incoming_vocal_in_overlap`` -- the incoming song already sings (beyond a
   pickup) before the handover: the transition is longer than its intro, its
@@ -105,6 +110,15 @@ def song(ctx, name: str) -> dict | None:
             mine = [ln for ln in lines if ln["section"] == k]
             for i, ln in enumerate(mine):
                 ln["pos"], ln["of"] = i + 1, len(mine)
+            # the section's first line starts at the structure's first word (snapped to the
+            # vocal onset): the Whisper line onset can be ~1 s early (a breath, a smeared
+            # word start). Only when the two agree within a bar and the order is kept.
+            fw = secs[k].get("first_word_s")
+            if mine and fw is not None and abs(float(fw) - mine[0]["onset"]) <= bar_len:
+                nxt = lines.index(mine[0]) + 1
+                if nxt >= len(lines) or float(fw) < lines[nxt]["onset"]:
+                    mine[0]["onset_asr"] = mine[0]["onset"]
+                    mine[0]["onset"] = float(fw)
         cls = line_classes(lines)
         pat = best_pattern(cls)
         if pat:
@@ -176,7 +190,12 @@ def _sec_name(sg, k) -> str:
     return f"{s['label']} {int(s.get('index', 0)) + 1}"
 
 
-def _pickup_s(ctx, j: dict) -> float:
+def _pickup_s(ctx, j: dict, seg: dict | None = None) -> float:
+    """Pickup carried before the cut: the DJ-edit segment's own ``pickup_s`` (the lead-in
+    of its first word, kept even when the join's ``pickup_frames`` is 0, e.g. a pickup
+    dropped as silent in the stem), else the join's / track's pickup frames."""
+    if seg and seg.get("pickup_s") is not None:
+        return float(seg["pickup_s"])
     jn = j.get("join") or {}
     fr = jn.get("pickup_frames")
     if fr is None and j["kind"] in ("intro->song",):
@@ -205,7 +224,9 @@ def critique(ctx) -> list[Finding]:
         T = out_to_song(ctx, k, t + 0.01, sg)
         if T is None:
             continue
-        allow = _pickup_s(ctx, j) + ALLOW_S
+        pb = tl.native_bar_at(k, t + 0.01)
+        seg = next((s["seg"] for s in segments(ctx, k) if s["seg"] and s["p0"] - 1e-6 <= pb < s["p1"]), None)
+        allow = _pickup_s(ctx, j, seg) + ALLOW_S
         heard = next((ln for ln in sg["lines"] if ln["onset"] >= T - allow), None)
         m = {"deck": j["deck"], "kind": j["kind"], "time_s": round(t, 3), "song_s": round(T, 2)}
         if heard is None or heard["onset"] > T + LOOKAHEAD_BARS * sg["bar_len"]:
@@ -221,8 +242,11 @@ def critique(ctx) -> list[Finding]:
         ctx.phrase_measures.append(m)
         pos, cpos = heard.get("pos") or 1, heard.get("chorus_pos")
         prev = sg["lines"][sg["lines"].index(heard) - 1] if sg["lines"].index(heard) > 0 else None
-        # a chorus occurrence entered after its first line (the line before it, skipped, is in it)
-        chorus_mid = bool(cpos and cpos >= 2 and prev is not None and prev.get("chorus_pos") == cpos - 1)
+        # a chorus occurrence entered after its first line (the line before it, skipped, is in it).
+        # The repetition pattern can span a prechorus + chorus: the skipped line only counts
+        # when it is in the same structure section as the heard one.
+        chorus_mid = bool(cpos and cpos >= 2 and prev is not None and prev.get("chorus_pos") == cpos - 1
+                          and prev.get("section") is not None and prev.get("section") == sec)
         if pos >= 2 or chorus_mid:
             k_line = pos if pos >= 2 else cpos
             conf = heard["conf"] + (0.1 if (pos >= 2 and chorus_mid) else 0.0)
@@ -270,7 +294,9 @@ def critique(ctx) -> list[Finding]:
             lines = [ln for ln in sg["lines"] if ln.get("section") == ci]
             allow = float(seg.get("pickup_s") or 0.0) + ALLOW_S
             late = [ln for ln in lines if ln["onset"] < a - allow]
-            early = [ln for ln in lines if ln["onset"] < b and (ln.get("end") or ln["onset"]) > b + 0.3
+            # the last word is often held past the bar line: up to ~1 beat overrun is fine
+            hold = max(0.3, sg["bar_len"] / 4 + 0.05)
+            early = [ln for ln in lines if ln["onset"] < b and (ln.get("end") or ln["onset"]) > b + hold
                      or ln["onset"] >= b]
             if late or early:
                 miss = len(late) + len(early)
