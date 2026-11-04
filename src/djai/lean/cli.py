@@ -110,7 +110,7 @@ def beat_check(deck: Deck, rate: int) -> dict:
 
 # per-deck override keys (revise loop): which ones need the deck rebuilt
 BUILD_KEYS = ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats",
-              "fill_db", "carry_db", "carry_bars")
+              "fill_db", "carry_db", "carry_bars", "max_play_s")
 MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_rule",
             "clash_other_db", "clash_mid_db")
 
@@ -224,7 +224,8 @@ def djedit_summary(d: Deck) -> dict:
             "window_out_s": [round(bf[win[0]] / SAMPLE_RATE, 3), round(bf[win[1]] / SAMPLE_RATE, 3)]
             if win[1] < len(bf) else None,
             "joins": joins, "first_words": e["first_words"], "structure_source": e["structure_source"],
-            "warnings": e["warnings"]}
+            "edit_variant": pl.get("edit_variant"), "played_s": pl.get("played_s"),
+            "full_played_s": pl.get("full_played_s"), "warnings": e["warnings"]}
 
 
 def _plan_line(r: dict) -> str:

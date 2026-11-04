@@ -53,6 +53,17 @@ Joins
   ``carry_db``/``carry_bars`` (force/strengthen the drum carry), and the intro's
   ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``.
 
+Duration budget (DJAI-075): no song is heard longer than ``MAX_PLAY_S`` (120 s, from
+its intro entering under the previous song to the end of its mix chorus;
+``plan_edit(max_play_s=...)``, per deck ``overrides['max_play_s']``, None = off).
+``plan_edit`` picks the richest variant that fits: ``full`` -> ``verse_trim`` (verse 1
+from its first line in 8-bar phrases, cut on the one to a later section start leading
+into the mix chorus) -> ``skip_verse`` (copy -> post-chorus/hook/drop or another
+high-energy block / a non-verse lead-in -> mix chorus) -> ``mix_chorus_only`` (intro ->
+mix chorus; 16-bar mix choruses still mix out in their last 8 bars). Ties go to the
+plan with a lead-in, clean cuts, then ``bar_energy``. ``EditPlan.edit_variant`` /
+``played_s`` and ``deck.info['edit_variant'|'played_s']`` record the choice.
+
 Section data: ``tracks/NN/structure.json`` when present, else the same shape is
 derived from ``analysis.json`` (chorus occurrences, first vocal bar, vocal entry)
 plus the ASR words (see ``derive_structure``). Both are heuristic estimates.
@@ -95,6 +106,17 @@ CARRY_HP_HZ = 150.0        # no second kick/bass under the verse's own
 VERSE_LIFT_MIN_DROP_DB = 6.0   # chorus copy -> verse: a bigger level drop also gets a gentle lift
 VERSE_LIFT_MAX_DB = 3.0        # verse fader lift (gain only), held 2 bars, back to 0 dB by bar 8,
 VERSE_LIFT_BARS = (2, 8)       # never above the edit's own peak elsewhere
+# DJAI-075: in a DJ mix no song is heard longer than this (intro entering under the
+# previous song -> gone after its own handover); per deck ``overrides['max_play_s']``
+MAX_PLAY_S = 120.0
+PLAY_TOL_S = 0.25              # grid rounding allowance on the budget
+EDIT_VARIANTS = ("full", "verse_trim", "skip_verse", "mix_chorus_only")   # order of preference
+TRIM_BLOCK_BARS = 8            # verse 1 is shortened by whole 8-bar phrases from its first line
+HIGH_LABELS = ("postchorus", "hook", "drop")
+LABEL_PRIOR_DB = {"chorus": 3.0, "postchorus": 2.0, "hook": 2.0, "drop": 2.0, "prechorus": 1.0,
+                  "verse": 0.0, "inst": -0.5, "instrumental": -0.5, "bridge": -1.0,
+                  "intro": -2.0, "outro": -2.0}
+X_ENERGY_MARGIN_DB = 1.0       # another block counts as high-energy within this of the mix chorus
 
 
 def _py(x):
@@ -355,6 +377,11 @@ class EditPlan:
     tempo_hold_out_bar: int         # output bar of the mix chorus start
     warnings: list[str] = field(default_factory=list)
     structure_source: str = ""
+    edit_variant: str = "full"      # EDIT_VARIANTS (DJAI-075 duration budget)
+    played_s: float = 0.0           # seconds heard in the mix (edit_played_s)
+    budget_s: float | None = None
+    full_played_s: float = 0.0      # what the full plan would have played
+    skipped_bars: list[int] = field(default_factory=list)   # source bars of [start, mix chorus) left out
 
     def to_json(self) -> dict:
         d = asdict(self)
@@ -417,9 +444,112 @@ def _tail_until(words: list[dict], start_s: float, fw: float | None, bar_s: floa
     return min(max(w["end"] for w in tails), fw) if tails else None
 
 
+def _lab(sec: dict | None) -> str:
+    """Normalised section label ('Post-Chorus' -> 'postchorus')."""
+    return "".join(ch for ch in str((sec or {}).get("label") or "").lower() if ch.isalnum())
+
+
+def _all_sections(structure: dict, choruses: list[dict], verse1: dict | None) -> list[dict]:
+    """Every section of the structure (choruses and verse 1 included), one per start bar."""
+    by: dict[int, dict] = {}
+    for s in [*(structure.get("sections") or []), *choruses, *([verse1] if verse1 else [])]:
+        try:
+            k = int(s["start_bar"])
+            int(s["end_bar"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        # choruses / verse 1 (the edit's own records) win over a plain sections entry
+        if k not in by or s is verse1 or s in choruses:
+            by[k] = s
+    return [by[k] for k in sorted(by)]
+
+
+def bar_energy(analysis: dict | None, sections: list[dict], nb: int) -> np.ndarray:
+    """Heuristic per-bar energy (dB-like): the bar's ``bars.mix_db`` relative to the
+    song's 90th percentile (clipped to [-12, +3]) plus a label prior
+    (``LABEL_PRIOR_DB``: chorus > post-chorus/hook/drop > pre-chorus > verse > inst >
+    bridge > intro/outro). Without ``mix_db`` only the prior counts. A ranking aid for
+    choosing blocks, not a loudness measurement."""
+    e = np.zeros(nb)
+    db = ((analysis or {}).get("bars") or {}).get("mix_db") if isinstance(analysis, dict) else None
+    if db is not None and len(db):
+        x = np.asarray([np.nan if v is None else float(v) for v in db[:nb]], float)
+        if np.isfinite(x).any():
+            x = np.clip(x - np.nanpercentile(x, 90), -12.0, 3.0)
+            e[:len(x)] = np.where(np.isfinite(x), x, -12.0)
+    prior = np.zeros(nb)
+    for s in sorted(sections, key=lambda s: s["start_bar"]):
+        a, b = max(0, int(s["start_bar"])), min(nb, int(s["end_bar"]))
+        prior[a:b] = LABEL_PRIOR_DB.get(_lab(s), 0.0)
+    return e + prior
+
+
+def _build_segments(blocks: list[tuple], bars: np.ndarray, bar_s: float,
+                    words: list[dict]) -> tuple[list[Segment], list[str]]:
+    """Intro + one Segment per (kind, label, section, start_bar, end_bar) block: the
+    block's first word (snapped to the ASR), its pickup lead-in (a lead-in over one bar
+    moves the cut a bar earlier) and a previous-line tail to mute."""
+    warnings = []
+    segs = [Segment("intro", None, None, 0, INTRO_BARS, label="8-bar intro (own stems)")]
+    out = INTRO_BARS
+    for kind, label, sec, s, e in blocks:
+        start_s = float(bars[s])
+        fw = snap_to_words(words, (sec or {}).get("first_word_s"))
+        if sec is not None and int(sec.get("start_bar", s)) != s:
+            fw = None           # a block not starting at its section's start: no section first word
+        lead = _lead_in(fw, start_s, words)
+        if lead > bar_s:
+            # never chop the first word: a lead-in longer than a bar moves the cut back a bar
+            warnings.append(f"{label}: first word {lead:.2f} s before bar {s}; cut moved to bar {s - 1}")
+            s -= 1
+            start_s = float(bars[s])
+            lead = min(_lead_in(fw, start_s, words), bar_s)
+        tail = _tail_until(words, start_s, fw, bar_s)
+        segs.append(Segment(kind, int(s), int(e), out, out + (e - s), label=label, pickup_s=round(lead, 4),
+                            first_word_s=fw, tail_mute_until_s=tail))
+        out += e - s
+    return segs, warnings
+
+
+def edit_played_s(segs: list[Segment], bars: np.ndarray, bar_s: float) -> float:
+    """Seconds a song is heard in the mix (DJAI-075): from its intro entering under the
+    previous song (output bar 0) to the end of its mix chorus, where it is gone after
+    the handover -- at the song's own tempo (the mix plays it at the pair's midpoint
+    tempo, <= 10 BPM away, so a few % either way)."""
+    return float(INTRO_BARS * bar_s + sum(float(bars[s.src_end_bar] - bars[s.src_start_bar])
+                                          for s in segs if s.kind != "intro"))
+
+
+def _word_across(words: list[dict], t: float) -> bool:
+    """A sung word still sounding across time ``t`` (a cut there chops it)."""
+    return any(w["start"] < t - DOWNBEAT_TOL_S and w["end"] > t + 0.1 for w in words)
+
+
 def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
-              words: list[dict] | None = None) -> EditPlan:
-    """Ordered blocks with source bar ranges and the mix-out window in output bars."""
+              words: list[dict] | None = None, max_play_s: float | None = MAX_PLAY_S) -> EditPlan:
+    """Ordered blocks with source bar ranges and the mix-out window in output bars.
+
+    ``max_play_s`` (DJAI-075, default ``MAX_PLAY_S`` = 120 s; None or <= 0: no limit):
+    the longest a song may be heard (``edit_played_s``). The richest variant that fits
+    is chosen, in order of preference (``EDIT_VARIANTS``):
+
+    1. ``full``: intro -> chorus copy -> verse 1 .. mix chorus.
+    2. ``verse_trim``: verse 1 from its first line for whole 8-bar blocks (or up to a
+       section start), then a cut on the one to a later section start that leads into
+       the mix chorus (pre-chorus / instrumental lead-in; else the mix chorus itself).
+       Without a paste (song starting with its chorus) chorus 1 plays whole first.
+    3. ``skip_verse``: no verse bar: intro -> chorus copy -> [a post-chorus / hook /
+       drop or another high-energy block, or a non-verse section start leading into
+       the chorus] -> mix chorus. A chorus followed straight by a 16-bar mix chorus is
+       redundant (32 bars of one chorus) and is not offered.
+    4. ``mix_chorus_only``: intro -> mix chorus (16-bar mix choruses still mix out in
+       their last 8 bars).
+
+    Within a level: the longest plan (4-bar steps), then a lead-in before the chorus,
+    then cuts that chop no held word, then the highest ``bar_energy``. When nothing
+    fits the shortest plan is used with a warning. Every block starts on a section's
+    first line (structure.json) except the head block, which is verse 1/chorus 1
+    itself; cuts are on source downbeats; pickups are carried by ``render_edit``."""
     words = words or []
     bars = grid.bars
     nb = len(bars)
@@ -452,48 +582,171 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
     mix_end = int(min(mixc["end_bar"], nb - 1))
     if mix_end < mixc["end_bar"]:
         warnings.append(f"mix chorus end bar {mixc['end_bar']} beyond the grid; clamped to {mix_end}")
-    blocks = []   # (kind, label, section, start_bar, end_bar)
-    copy = None
+    mixs = int(mixc["start_bar"])
+    copy = choose_copy(choruses, mixc) if paste else None
+    secs = _all_sections(structure, choruses, verse1)
+    by_start = {int(s["start_bar"]): s for s in secs}
+    energy = bar_energy(analysis, secs, nb)
+
+    def sec_at(b: int) -> dict | None:
+        inside = [s for s in secs if s["start_bar"] <= b < s["end_bar"]]
+        return inside[-1] if inside else None
+
+    def name(sec: dict | None, b: int) -> str:
+        return f"{(sec or {}).get('label', 'bar')} @{b}"
+
+    def final(p: int) -> tuple:
+        sec = by_start.get(p, mixc if p == mixs else None)
+        lbl = "mix chorus" if p == mixs else f"{name(sec, p)} -> mix chorus"
+        return ("body", lbl, sec, p, mix_end)
+
+    lead = []
     if paste:
-        copy = choose_copy(choruses, mixc)
-        blocks.append(("chorus_copy", f"chorus {copy.get('index', '?')} (copy)", copy,
-                       copy["start_bar"], copy["end_bar"]))
-        blocks.append(("body", "verse 1 -> mix chorus", verse1, verse1["start_bar"], mix_end))
+        lead = [("chorus_copy", f"chorus {copy.get('index', '?')} (copy)", copy,
+                 int(copy["start_bar"]), int(copy["end_bar"]))]
+        B0, head_sec = int(verse1["start_bar"]), verse1
+        head_min = min(B0 + TRIM_BLOCK_BARS, int(verse1["end_bar"]), mixs)
+        full = lead + [("body", "verse 1 -> mix chorus", verse1, B0, mix_end)]
     else:
         first = choruses[0]
-        blocks.append(("body", "chorus 1 -> mix chorus", first, first["start_bar"], mix_end))
-    segs = [Segment("intro", None, None, 0, INTRO_BARS, label="8-bar intro (own stems)")]
-    out = INTRO_BARS
-    for kind, label, sec, s, e in blocks:
-        start_s = float(bars[s])
-        fw = snap_to_words(words, sec.get("first_word_s"))
-        lead = _lead_in(fw, start_s, words)
-        if lead > bar_s:
-            # never chop the first word: a lead-in longer than a bar moves the cut back a bar
-            warnings.append(f"{label}: first word {lead:.2f} s before bar {s}; cut moved to bar {s - 1}")
-            s -= 1
-            start_s = float(bars[s])
-            lead = min(_lead_in(fw, start_s, words), bar_s)
-        tail = _tail_until(words, start_s, fw, bar_s)
-        seg = Segment(kind, int(s), int(e), out, out + (e - s), label=label, pickup_s=round(lead, 4),
-                      first_word_s=fw, tail_mute_until_s=tail)
-        segs.append(seg)
-        out += e - s
+        B0, head_sec = int(first["start_bar"]), first
+        head_min = int(min(first["end_bar"], mixs))
+        full = [("body", "chorus 1 -> mix chorus", first, B0, mix_end)]
+    head_name = "verse 1" if paste else "chorus 1"
+
+    # ---- candidate plans (blocks)
+    cands: list[list[tuple]] = [full]
+    if B0 < mixs:
+        entries = sorted({int(s["start_bar"]) for s in secs
+                          if B0 < s["start_bar"] < mixs and _lab(s) not in ("outro", "intro")} | {mixs})
+        # head ends: whole 8-bar phrases counted from each section's first line, or the
+        # section's end (never a few bars into the next section)
+        heads = {head_min}
+        for s in secs:
+            a0, e0 = int(s["start_bar"]), int(min(s["end_bar"], mixs))
+            if e0 <= B0 or a0 >= mixs:
+                continue
+            heads |= set(range(a0 + TRIM_BLOCK_BARS, e0, TRIM_BLOCK_BARS)) | {e0}
+        heads = sorted(h for h in heads if head_min <= h < mixs and h > B0)
+
+        def head(H):
+            return ("head", f"{head_name} bars {B0}-{H}", head_sec, B0, H)
+
+        for H in heads:
+            for p in entries:
+                if p > H:
+                    cands.append(lead + [head(H), final(p)])
+        if paste:
+            # skip verse 1 entirely: a non-verse section start leading into the chorus
+            for p in entries:
+                if p == mixs or _lab(by_start.get(p)) != "verse":
+                    cands.append(lead + [final(p)])
+        # copy (or chorus 1) -> a high-energy block -> mix chorus
+        ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
+        pre = lead if paste else [head(head_min)] if head_min > B0 else []
+        pre_end = pre[-1][4] if pre else None
+        for s in secs:
+            a, b = int(s["start_bar"]), int(s["end_bar"])
+            lab = _lab(s)
+            if not 4 <= b - a <= 16 or b > nb - 1 or not pre:
+                continue
+            if (a < mix_end and b > mixs) or b == mixs:   # overlaps the mix chorus / is a lead-in entry
+                continue
+            if lab in ("chorus", "prechorus", "verse", "intro", "outro", "bridge"):
+                continue
+            if lab not in HIGH_LABELS and float(np.mean(energy[a:b])) < ch_e - X_ENERGY_MARGIN_DB:
+                continue
+            if any(blk[3] < b and a < blk[4] for blk in pre):
+                continue
+            cands.append(pre + [("block", f"{name(s, a)} (high-energy block)", s, a, b), final(mixs)])
+    cands.append([("body", "mix chorus", mixc, mixs, mix_end)])
+
+    # ---- evaluate
+    region = set(range(B0, mixs))
+    verse_bars = {b for b in region if _lab(sec_at(b)) == "verse"}
+    budget = float(max_play_s) if max_play_s and max_play_s > 0 else None
+    seen, evals = set(), []
+    for blocks in cands:
+        key = tuple((k, s, e) for k, _, _, s, e in blocks)
+        if key in seen:
+            continue
+        seen.add(key)
+        last = blocks[-1]
+        if len(blocks) >= 2 and last[3] == mixs and blocks[-2][4] != mixs and mix_end - mixs >= 16:
+            # a whole chorus cut straight into a 16-bar mix chorus: 32 bars of one chorus,
+            # the copy is redundant (mix_chorus_only covers it)
+            pk, _, psec, ps0, pe0 = blocks[-2]
+            if (_lab(psec) == "chorus" and ps0 == int(psec["start_bar"])
+                    and pe0 == int(psec["end_bar"])):
+                continue
+        played = set()
+        for _, _, _, s, e in blocks:
+            played |= set(range(s, e))
+        played_r = played & region
+        if paste and played_r & verse_bars and not any(k == "head" for k, *_ in blocks) \
+                and blocks is not full:
+            continue        # verse bars without verse 1's first line
+        if blocks is full:
+            variant = "full"
+        elif len(blocks) == 1:
+            variant = "mix_chorus_only"
+        elif verse_bars and not (played_r & verse_bars):
+            variant = "skip_verse"
+        else:
+            variant = "verse_trim"
+        segs, w = _build_segments(blocks, bars, bar_s, words)
+        ps = edit_played_s(segs, bars, bar_s)
+        src = [b for _, _, _, s, e in blocks for b in range(s, e) if 0 <= b < nb]
+        cuts = [float(bars[blocks[i][4]]) for i in range(len(blocks) - 1)
+                if blocks[i][4] != blocks[i + 1][3]]
+        evals.append({"variant": variant, "blocks": blocks, "segs": segs, "warnings": w,
+                      "played_s": ps, "lead_in": last[3] < mixs,
+                      "clean": not any(_word_across(words, t) for t in cuts),
+                      "energy": float(np.mean(energy[src])) if src else 0.0,
+                      "skipped": sorted(region - played_r)})
+    full_ev = evals[0]
+    level = {v: i for i, v in enumerate(EDIT_VARIANTS)}
+    if budget is None:
+        best, fits = full_ev, True
+    else:
+        ok = [e for e in evals if e["played_s"] <= budget + PLAY_TOL_S]
+        fits = bool(ok)
+        pool = ok or [min(evals, key=lambda e: e["played_s"])]
+        best = min(pool, key=lambda e: (level[e["variant"]], -round(e["played_s"] / (4 * bar_s)),
+                                        not e["lead_in"], not e["clean"], -e["energy"]))
+    segs = best["segs"]
+    warnings += best["warnings"]
+    if best is not full_ev:
+        sk = best["skipped"]
+        runs = []
+        for b in sk:
+            if runs and b == runs[-1][1]:
+                runs[-1][1] = b + 1
+            else:
+                runs.append([b, b + 1])
+        warnings.append(f"DJAI-075: full edit {full_ev['played_s']:.0f} s > {budget:.0f} s budget; "
+                        f"{best['variant']} ({best['played_s']:.0f} s), skipped source bars "
+                        + (", ".join(f"{a}-{b}" for a, b in runs) or "-"))
+    if not fits:
+        warnings.append(f"DJAI-075: no plan fits {budget:.0f} s; shortest ({best['played_s']:.0f} s) used")
     body = segs[-1]
     exit_out = body.out_end_bar
-    hold = body.out_start_bar + (mixc["start_bar"] - body.src_start_bar)
-    if mix_end - mixc["start_bar"] < MIX_WINDOW_BARS:
-        warnings.append(f"mix chorus is {mix_end - mixc['start_bar']} bars: the 8-bar mix-out window "
+    hold = body.out_start_bar + (mixs - body.src_start_bar)
+    if mix_end - mixs < MIX_WINDOW_BARS:
+        warnings.append(f"mix chorus is {mix_end - mixs} bars: the 8-bar mix-out window "
                         "starts before it")
-    return EditPlan(segments=segs, paste=paste, cue_bar=int(segs[1].src_start_bar),
-                    mix_chorus={"start_bar": int(mixc["start_bar"]), "end_bar": mix_end,
-                                "index": mixc.get("index")},
+    used_copy = any(s.kind == "chorus_copy" for s in segs)
+    return EditPlan(segments=segs, paste=used_copy, cue_bar=int(segs[1].src_start_bar),
+                    mix_chorus={"start_bar": mixs, "end_bar": mix_end, "index": mixc.get("index")},
                     copy_of=({"start_bar": int(copy["start_bar"]), "end_bar": int(copy["end_bar"]),
-                              "index": copy.get("index")} if copy else None),
+                              "index": copy.get("index")} if copy and used_copy else None),
                     exit_out_bar=int(exit_out),
                     window_out_bars=(int(exit_out - MIX_WINDOW_BARS), int(exit_out)),
                     tempo_hold_out_bar=int(hold), warnings=warnings,
-                    structure_source=str(structure.get("_loaded_from") or structure.get("source") or ""))
+                    structure_source=str(structure.get("_loaded_from") or structure.get("source") or ""),
+                    edit_variant=best["variant"], played_s=round(best["played_s"], 2),
+                    budget_s=budget, full_played_s=round(full_ev["played_s"], 2),
+                    skipped_bars=[int(b) for b in best["skipped"]])
 
 
 # --------------------------------------------------------------------------- #
@@ -951,14 +1204,18 @@ def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int
 
 def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Grid,
                     work_dir: str | Path, *, last: bool, rate: int, outro: bool = True,
-                    sections: str = "auto", overrides: dict | None = None):
+                    sections: str = "auto", overrides: dict | None = None,
+                    max_play_s: float | None = MAX_PLAY_S):
     """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``).
-    ``overrides``: per-deck revise-loop parameters (see the module doc)."""
+    ``overrides``: per-deck revise-loop parameters (see the module doc);
+    ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off)."""
     from .mix import Deck, add_outro
 
     words = load_words(work_dir, rec)
     st = load_structure(work_dir, rec, words, mode=sections)
-    ep = plan_edit(st, rec, grid, words=words)
+    ov = overrides or {}
+    budget = ov["max_play_s"] if "max_play_s" in ov else max_play_s
+    ep = plan_edit(st, rec, grid, words=words, max_play_s=budget)
     pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name), overrides=overrides)
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
@@ -983,12 +1240,16 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                       "choruses": [{"start_bar": c["start_bar"], "end_bar": c["end_bar"]}
                                    for c in st["choruses"]],
                       "first_vocal_s": float(grid.bars[s0.src_start_bar]),
-                      "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit"})
+                      "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit",
+                      "edit_variant": ep.edit_variant, "played_s": ep.played_s,
+                      "max_play_s": ep.budget_s})
     if tl.get("bed_other_prefix") is not None:
         deck.intro_other = tl["bed_other_prefix"]
     deck.info["djedit"] = {"plan": tl["edit"], "joins": tl["joins"], "first_words": checks,
                            "structure_source": ep.structure_source, "warnings": list(ep.warnings),
-                           "first_word_out_s": first_w}
+                           "first_word_out_s": first_w, "edit_variant": ep.edit_variant,
+                           "played_s": ep.played_s, "max_play_s": ep.budget_s,
+                           "full_played_s": ep.full_played_s}
     exit_info = {"after_chorus": ep.mix_chorus.get("index"), "source_bar": ep.mix_chorus["end_bar"],
                  "source_s": float(grid.bars[ep.mix_chorus["end_bar"]]), "style": "djedit",
                  "prepared_bar": ep.exit_out_bar, "window_out_bars": list(ep.window_out_bars),

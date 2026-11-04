@@ -17,9 +17,32 @@ Timeline rules
   relation, the slow song (70 BPM hip-hop/ballad) plays in the fast song's frame:
   each of its bars is split on beat 3 into two half bars, each one bar of the fast
   song, so slow downbeats fall on fast bars 1, 3, 5, 7 (slow 4-bar phrase = fast
-  8-bar phrase). Midpoint, overlap (8 fast bars = 4 slow bars), ramps, bass knob,
-  fader ride, echo and riser all count fast bars. A run of slow songs blended
-  directly stays in the fast frame, so the tempo never switches frame in a song.
+  8-bar phrase). Midpoint, overlap (8 fast bars = 4 slow bars) and ramps count fast
+  bars. A run of slow songs blended directly stays in the fast frame, so the tempo
+  never switches frame in a song.
+* Half/double-time handover (DJAI-076, "8 bars become 16 or 4"): the handover
+  (outgoing gone, incoming body on its first line) is exactly the end of the
+  outgoing mix chorus's last bar, in both directions. The overlap is the second
+  half of the outgoing chorus in the outgoing song's own bars: a 138 BPM song's
+  16-bar chorus -> its last 8 bars; a 72 BPM song's 8-bar chorus -> its last 4
+  native bars (= 8 fast bars). The incoming 8-bar intro is placed so it ENDS on
+  that same downbeat. Fast -> slow: the slow intro's 8 native bars are 16 fast bars,
+  twice the outgoing half chorus, so only its second half (native intro bars 4-7,
+  a 4-bar phrase starting on a slow downbeat) plays under the chorus. Chosen over
+  starting the slow intro 16 fast bars early: that would lay the intro under the
+  whole chorus (its first, peak half too) and move the bass swap off the chorus's
+  second half; the 4-bar half intro keeps one phrase-aligned 8-fast-bar overlap
+  for every join. Slow -> fast with a 16-native-bar slow chorus (16 fast-bar half):
+  the fast intro is only 8 bars, so it covers the chorus's last quarter (4 native
+  bars), still ending on the chorus end. Every bar-based move follows the
+  outgoing chorus's own bar lines (``_join_units``): the bass swap points snap to
+  the slower side's downbeats (start of native out-bars -4/-2 for a fast outgoing,
+  -2/-1 for a slow one); the outgoing fade, echo-out and riser span its LAST NATIVE
+  bar (one slow bar = 2 fast bars), ending on the handover; the intro fader eases
+  back and the beat alignment stops at that bar's start. Half/double-time joins
+  need an even overlap (a slow bar is 2 fast bars). The report's ``handovers``
+  rows give ``handover_s``, ``outgoing_chorus_end_s``, ``incoming_body_start_s``,
+  their differences (asserted 0 within 1 ms) and ``overlap_native_bars_out/in``.
 * Bass exchange (DJAI-055): a 150 Hz zero-phase crossover acting as the mixer's
   bass knob. Bars 1–4: outgoing bass untouched, incoming intro at full fader with
   its bass at −12 dB. Bars 5–6: knobs cross (incoming up to 0 dB, outgoing down),
@@ -624,6 +647,35 @@ def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:
     return first, end
 
 
+def _join_units(out_d: Deck, out_span: tuple[int, int], in_d: Deck, in_span: tuple[int, int],
+                overlap: int) -> dict:
+    """Bar-line units of one join (DJAI-076), in global (fast) bars: ``out`` = one
+    native bar of the outgoing song at its exit (2 for a slow song in the fast
+    frame), ``join`` = the slower side's bar (both songs' downbeats fall on it), and
+    the bass-knob points ``k4``/``k6`` (overlap-relative bar indices, DJAI-055's
+    bars 5 and 7) snapped to ``join`` multiples."""
+    uo = bar_scale(out_d, out_span[1] - 1)
+    u = max(uo, bar_scale(in_d, in_span[0]))
+    r4, r6 = 4 * overlap / 8, round(6 * overlap / 8)
+    k4 = int(round(r4)) if u == 1 else int(u * np.floor(r4 / u + 1e-9))
+    k6 = int(min(overlap, max(k4 + u, u * np.ceil(r6 / u - 1e-9))))
+    return {"out": int(uo), "join": int(u), "k4": max(0, k4), "k6": k6}
+
+
+def chorus_end_native(d: Deck) -> tuple[int | None, str]:
+    """Native prepared bar where the outgoing mix chorus ends, from the edit / exit
+    record (independent of ``exit_bar``), and the handover rule: ``chorus_end`` (the
+    next song takes over on it) or ``outro`` (an outro bed follows the chorus)."""
+    if d.info.get("outro"):
+        return int(d.info["outro"]["cut_prepared_bar"]), "outro"
+    ex = d.info.get("exit") or {}
+    if ex.get("prepared_bar") is not None:
+        return int(ex["prepared_bar"]), "chorus_end"
+    if d.bar_map and d.exit_bar is not None:
+        return (d.bar_map.index(d.exit_bar) if d.exit_bar in d.bar_map else None), "chorus_end"
+    return d.exit_bar, "chorus_end"
+
+
 def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
          max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE) -> dict:
     """Assign every deck bar to a global output bar and a tempo (DJAI-053).
@@ -657,10 +709,20 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     for d, (bi, bo) in zip(decks, bpms):
         d.info["tempo_in_out"] = {"bpm": round(float(d.bpm), 3), "in": round(bi, 3), "out": round(bo, 3)}
     decks, joins = tempo_frames(decks, max_tempo_gap_bpm, bpms)
+    if overlap % 2 and any(j["mode"] != "direct" for j in joins):
+        # a slow bar is 2 fast bars: an odd overlap would start the slow song on beat 3
+        raise ValueError(f"half/double-time joins need an even overlap (got {overlap} bars)")
     for d in decks[:-1]:
         if d.exit_bar is None:
             raise ValueError(f"{d.name} has no exit bar")
     spans = [_span(i, d, overlap) for i, d in enumerate(decks)]
+    for k, j in enumerate(joins):
+        # the overlap in each song's own bars (DJAI-076): 8 fast bars = 4 slow bars
+        so = bar_scale(decks[k], spans[k][1] - 1)
+        si = bar_scale(decks[k + 1], spans[k + 1][0])
+        j.update({"overlap_fast_bars": int(overlap), "overlap_native_bars_out": int(overlap // so),
+                  "overlap_native_bars_in": int(overlap // si),
+                  "incoming_intro_native_bars": INTRO_BARS})
     counts = [e - f for f, e in spans]
     starts = [0]
     for n in counts[:-1]:
@@ -736,6 +798,70 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
             "pitch": pitches}
 
 
+HANDOVER_TOL_MS = 1.0     # handover vs chorus end vs incoming body start (DJAI-076)
+
+
+def _handover_row(hp: dict, d: Deck, first: int, local: np.ndarray, o0: int, overlap: int,
+                  rate: int) -> dict:
+    """One join's handover record (DJAI-076), all in output seconds.
+
+    ``handover_s``: where the outgoing deck's release reaches 0 (its fade end; nothing
+    of it -- fade, echo, riser -- sounds after it); ``outgoing_gone_measured_s``: the
+    first frame from which the rendered outgoing deck is silent; ``outgoing_chorus_end_s``:
+    the outgoing mix chorus's last-bar end, from the edit/exit record (native bar,
+    mapped through the fast frame); ``incoming_body_start_s``: the incoming cue (native
+    bar 8, its body's first line) on the grid both decks share. The incoming audio is
+    then moved by ``incoming_beat_align_ms`` (hits lined up with the outgoing's, as
+    measured) -- reported, not counted in the differences. Raises AssertionError
+    when a chorus-end handover misses by more than ``HANDOVER_TOL_MS``."""
+    od, lo, n = hp["deck"], hp["local"], hp["n"]
+    ms = lambda f: round(1000.0 * f / rate, 3)
+    ho = hp["o0"] + int(lo[n])
+    j_ce = None if hp["ce_nat"] is None else vbar(od, hp["ce_nat"]) - hp["first"]
+    ce = hp["o0"] + int(lo[j_ce]) if j_ce is not None and 0 <= j_ce < len(lo) else None
+    grid0 = hp["o0"] + int(lo[n - overlap])       # incoming span start, outgoing's grid
+    j_cue = cue_bar(d) - first
+    body = grid0 + int(local[j_cue])
+    uo = hp["units"]["out"]
+    si = bar_scale(d, first)
+    # the outgoing song's native bar lines through its overlap (output frames)
+    lines = {hp["o0"] + int(lo[vbar(od, k) - hp["first"]])
+             for k in range(len(od.bar_map) if od.bar_map else len(od.bar_frames))
+             if 0 <= vbar(od, k) - hp["first"] <= n}
+    hold = hp["hold_nat"]
+    ch_bars = None if (hold is None or hp["ce_nat"] is None) else int(hp["ce_nat"] - hold)
+    k4, k6 = hp["units"]["k4"], hp["units"]["k6"]
+    row = {"from": hp["name"], "to": d.name, "rule": hp["rule"],
+           "handover_s": round(ho / rate, 5),
+           "outgoing_chorus_end_s": None if ce is None else round(ce / rate, 5),
+           "incoming_body_start_s": round(body / rate, 5),
+           "handover_minus_chorus_end_ms": None if ce is None else ms(ho - ce),
+           "body_start_minus_handover_ms": ms(body - ho),
+           "outgoing_gone_measured_s": round(hp["gone"] / rate, 5),
+           "gone_minus_handover_ms": ms(hp["gone"] - ho),
+           "incoming_beat_align_ms": ms(o0 - (hp["o0"] + int(lo[n - overlap]))),
+           "overlap_fast_bars": int(overlap),
+           "overlap_native_bars_out": int(overlap // uo), "overlap_native_bars_in": int(overlap // si),
+           "incoming_intro_native_bars": INTRO_BARS,
+           "incoming_intro_native_bars_played": int(overlap // si),
+           "outgoing_chorus_native_bars": ch_bars,
+           "overlap_is_outgoing_chorus_second_half": None if ch_bars is None else
+           bool(2 * (overlap // uo) == ch_bars),
+           "bass_swap_s": [round((hp["o0"] + hp["knob"][0]) / rate, 5), round((hp["o0"] + hp["knob"][1]) / rate, 5)],
+           "bass_swap_out_native_bars_before_end": [(overlap - k4) / uo, (overlap - k6) / uo],
+           "fade_echo_riser_s": [round((hp["o0"] + hp["fx"][0]) / rate, 5), round((hp["o0"] + hp["fx"][1]) / rate, 5)],
+           "fx_out_native_bars": (n - int(np.searchsorted(lo, hp["fx"][0]))) / uo,
+           "on_outgoing_bar_lines": bool(all(hp["o0"] + x in lines for x in (*hp["knob"], hp["fx"][0], int(lo[n])))
+                                         and grid0 in lines)}
+    row["ok"] = bool(row["rule"] != "chorus_end" or (
+        ce is not None and abs(ho - ce) <= HANDOVER_TOL_MS * rate / 1000
+        and abs(body - ho) <= HANDOVER_TOL_MS * rate / 1000
+        and hp["gone"] <= ho + HANDOVER_TOL_MS * rate / 1000 and row["on_outgoing_bar_lines"]))
+    if not row["ok"]:
+        raise AssertionError(f"DJAI-076 handover {hp['name']}->{d.name} off the chorus end: {row}")
+    return row
+
+
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
            ceiling_dbtp: float = -3.0) -> dict:
     out_dir = Path(out_dir)
@@ -744,7 +870,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         decks = p["decks"]          # half/double-time decks re-barred by plan (tempo_frames)
     overlap = p["overlap"]
     tempo = p["tempo"]
-    x6 = round(6 * overlap / 8)   # bass fully exchanged at the start of overlap bar 7
     # global bar lengths: native bars are copied exactly, others follow the tempo
     lens = np.zeros(len(tempo), dtype=np.int64)
     owner_native = {}
@@ -809,6 +934,11 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     overlaps = []          # (start, end, reference start) per handover, output frames
     risers = []            # (pcm, end frame) placed once every deck is in
     rules = [None] + [key_rule(a, b) for a, b in zip(decks, decks[1:])]
+    # per join: the outgoing song's native bar and the knob points, in global bars (DJAI-076)
+    units = [_join_units(decks[k], p["spans"][k], decks[k + 1], p["spans"][k + 1], overlap)
+             for k in range(len(decks) - 1)]
+    handovers = []         # per join: handover / chorus end / body start (DJAI-076)
+    ho_prev = None         # outgoing side of the pending join
     seam_rows = []         # post-handover fader rides (seam_ride)
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
@@ -853,7 +983,10 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         vrel = np.ones(length, np.float32)      # outgoing vocal release
         pickup_gate = None                      # output-local frame where an incoming pickup starts
         local = np.concatenate(([0], np.cumsum(out_l)))
-        bar4, bar6 = local[round(4 * overlap / 8)], local[x6]
+        u_in = units[i - 1] if incoming else None       # join with the previous deck
+        u_out = units[i] if outgoing else None          # join with the next deck
+        if incoming:
+            bar4, bar6 = local[u_in["k4"]], local[u_in["k6"]]
         if incoming:
             # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
             # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
@@ -895,7 +1028,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                                  + RIDE_PEAK_HEADROOM_DB)
                 boost_db = float(np.clip(boost_db, 0.0, max(0.0, cap_db)))
             boost = np.ones(length, np.float32) * np.float32(10 ** (boost_db / 20))
-            r0, r1 = local[overlap - 1], local[overlap]
+            # eased back across the outgoing song's last native bar (2 fast bars if slow)
+            r0, r1 = local[overlap - u_in["out"]], local[overlap]
             boost[r0:r1] = np.linspace(boost[0], 1.0, r1 - r0)
             boost[r1:] = 1.0
             ride_lo = ride.copy()
@@ -912,13 +1046,17 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if outgoing:
             # DJAI-055: outgoing bass untouched for bars 1-4, knob turned down across
             # bars 5-6 (gone from bar 7)
+            # bars 5-6 (snapped to the slower song's downbeats, ``_join_units``), on this
+            # deck's own overlap bars
             s0 = n - overlap
-            a, b = local[s0] + bar4, local[s0] + bar6
+            a, b = local[s0 + u_out["k4"]], local[s0 + u_out["k6"]]
+            knob_out = (a, b)
             low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
             e = local[n]
             # outgoing plays at full through its last chorus line and fades only
-            # inside the final overlap bar, gone exactly when the intro ends
-            f0 = local[n - 1]
+            # inside its final NATIVE bar (one slow bar = 2 fast bars), gone exactly
+            # when the intro ends
+            f0 = local[n - u_out["out"]]
             fade = np.ones(length, np.float32)
             fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
             fade[e:] = 0
@@ -964,7 +1102,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # beat alignment: line the incoming hits up with the outgoing ones as placed
             po, py = prev_track
             a_out = o0 + local[0] - po
-            span = int(local[overlap - 1])          # bars 1..N-1 (bar N fades/echoes)
+            # bars before the outgoing song's last native bar (that one fades/echoes)
+            span = int(local[overlap - u_in["out"]])
             lag, gain = 0.0, 0.0
             if a_out >= 0 and a_out + span <= len(py) and span > rate:
                 lag, gain = onset_lag_ms(py[a_out:a_out + span], y[:span], rate)
@@ -996,11 +1135,21 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 env_full[:len(gdb)] += gdb
                 env_low[:len(gdb)] += gdb[:len(env_low)]
                 del gcurve
+        if incoming and ho_prev is not None:
+            handovers.append(_handover_row(ho_prev, d, first, local, o0, overlap, rate))
+            ho_prev = None
         out[o0:o0 + length] += y[:len(out) - o0]
         if outgoing:
-            # DJAI-057: echo-out on the last bar + a small riser through it
-            b8, e8 = local[n - 1], local[n]
-            bpb8 = bar_beats(d, first + n - 1, rate)
+            # measured: the frame from which this deck is silent (its release reached 0)
+            nz = np.flatnonzero(np.any(y != 0, axis=1))
+            gone_local = int(nz[-1] + 1) if len(nz) else 0
+            del nz
+            # DJAI-057: echo-out on the last bar + a small riser through it -- the
+            # outgoing song's last NATIVE bar (DJAI-076: a slow song's is 2 fast bars),
+            # counted in its own beats
+            uo = u_out["out"]
+            b8, e8 = local[n - uo], local[n]
+            bpb8 = max(1, int(round(sum(bar_beats(d, first + n - k, rate) for k in range(1, uo + 1)) / uo)))
             beat = (e8 - b8) // bpb8
             dry = y[b8:e8]
             # DJAI-058: every effect ends exactly at the transition downbeat -- the
@@ -1043,7 +1192,12 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                        "global_bar": g0, "first_prepared_bar": first})
         if outgoing:
-            bar_len = int(local[n] - local[n - 1])
+            ce_nat, rule = chorus_end_native(d)
+            ho_prev = {"name": d.name, "deck": d, "o0": int(o0), "local": local, "n": n, "first": first,
+                       "gone": int(o0 + gone_local), "ce_nat": ce_nat, "rule": rule,
+                       "hold_nat": d.info.get("tempo_hold_bar"), "units": u_out,
+                       "knob": (int(knob_out[0]), int(knob_out[1])), "fx": (int(b8), int(e8))}
+            bar_len = int(local[n] - local[n - u_out["out"]])
             overlaps.append((o0 + int(local[n - overlap]), o0 + int(local[n]) + bar_len,
                              max(0, o0 + int(local[n - overlap]) - 2 * bar_len)))
             events.append({"deck": d.name, "event": "exit_after_chorus2",
@@ -1115,6 +1269,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         "ramps": p["ramps"],
         # per join: direct, or half/double time (slow song's half bars = fast bars)
         "tempo_frames": p.get("joins", []),
+        # per join (DJAI-076): handover = outgoing chorus end = incoming body start
+        "handovers": handovers,
         "vocal_overlap": vocal_overlap_spans(
             [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
