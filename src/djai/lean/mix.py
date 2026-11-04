@@ -104,6 +104,8 @@ CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its la
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 CUT_FADE_IN_S = 0.003     # tempo cut: incoming de-click
+DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
+RISER_KEEP_DB = 1.0       # ... and it leaves a riser at least this over the groove in its own band
 LIFT_MAX_DB = 0.5         # join window (last beat / half beat before a handover): fill + riser + intro
                           # lift together at most this much new full-band energy over the groove
                           # (ears.fxcheck calls > FULLBAND_MAX_DB + 3 = +1 dB dominant)
@@ -114,7 +116,10 @@ KEY_CLASH_OTHER_HP_HZ = 2000.0   # ... but its top (hats, shakers, percussion) i
 KEY_CLASH_OTHER_HP_DB = -8.0     # high-passed at 2 kHz, 8 dB down: the song is heard arriving
 INTRO_TARGET_DB = -5.0    # incoming intro as played (bars 1-4: bass knob down) vs the outgoing song
 SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
-SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap
+SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap, up
+SEAM_RIDE_CUT_MAX_DB = 8.0  # ... and down: a song leaving through its quiet bars meets a chorus 7 LU over them
+SEAM_OUT_S = 9.5          # the step is judged as the ear compares: median 3 s loudness of the outgoing
+SEAM_IN_S = 11.5          # song's last solo seconds, and of the incoming song's first seconds
 SEAM_RIDE_PEAK_DBFS = -3.3  # ... and the ridden deck's peaks stay under this (pre-master, -3 dBTP
 SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs through the transparent
                             # per-song limiter (limiter.py), never more than this reduction
@@ -362,6 +367,17 @@ def first_section_bars(d: "Deck") -> int:
     return int(np.clip(min(nxt) - INTRO_BARS, 4, 16)) if nxt else 8
 
 
+def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
+    """Median short-term loudness (R128 3 s, ungated): what one level sounds like. An integrated
+    figure hides a song falling 6 LU in its last bars (39's: -17.3 LUFS, played at -20.2)."""
+    from .ears.common import short_term_lufs
+    if len(x) < int(3.5 * rate):
+        return _lufs(x, rate)
+    v = short_term_lufs(x, rate)[1]
+    v = v[np.isfinite(v) & (v > -70)]
+    return float(np.median(v)) if len(v) else None
+
+
 def _seam_shape(n: int, a: int, h: int, m: int, e: int, G: float) -> np.ndarray:
     """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e."""
     g = np.ones(n, np.float32)
@@ -375,19 +391,19 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
               rate: int) -> tuple[np.ndarray | None, dict]:
     """Engineer's post-handover fader ride for an incoming deck (gain only).
 
-    Measures the loudness (BS.1770) of the outgoing song's solo bars just before the
-    overlap (``out_ref``, the mix as summed so far: what the critic and the floor
-    compare) against the incoming deck's first 4 bars after the handover. A step over
-    ``SEAM_RIDE_MIN_LU`` is ridden out (capped at ``SEAM_RIDE_MAX_DB``; a lift keeps
-    the deck's peaks under ``SEAM_RIDE_PEAK_DBFS`` through the transparent per-song
-    limiter, at most ``SEAM_RIDE_MAX_GR_DB`` of reduction): the fader moves over the 2 bars before
-    the handover, holds through the first half of the song's first section and
-    returns smoothly to the channel trim by that section's end. Returns (gain curve
-    over the deck span or None, report row)."""
+    Measures the loudness (``_seam_lufs``) of the outgoing song's last ``SEAM_OUT_S`` before
+    the overlap (``out_ref``, the mix as summed so far: what the critic and the floor
+    compare) against the incoming deck's first ``SEAM_IN_S`` after the handover. A step over
+    ``SEAM_RIDE_MIN_LU`` is ridden out (capped at ``SEAM_RIDE_CUT_MAX_DB`` down and
+    ``SEAM_RIDE_MAX_DB`` up; a lift keeps the deck's peaks under ``SEAM_RIDE_PEAK_DBFS``
+    through the transparent per-song limiter, at most ``SEAM_RIDE_MAX_GR_DB`` of reduction):
+    the fader moves over the 2 bars before the handover, holds through the first half of the
+    song's first section (at least those ``SEAM_IN_S``) and returns smoothly to the channel
+    trim by that section's end. Returns (gain curve over the deck span or None, report row)."""
     h = int(local[overlap])
     nb = len(local) - 1
-    a4 = int(local[min(nb, overlap + 4)])
-    l_out, l_in = _lufs(out_ref, rate), _lufs(y[h:a4], rate)
+    l_out = _seam_lufs(out_ref[-int(SEAM_OUT_S * rate):], rate)
+    l_in = _seam_lufs(y[h:h + int(SEAM_IN_S * rate)], rate)
     row = {"outgoing_lufs": None if l_out is None else round(l_out, 2),
            "incoming_lufs": None if l_in is None else round(l_in, 2), "gain_db": 0.0, "applied": False}
     if (d.info.get("overrides") or {}).get("seam_ride") is False:
@@ -399,10 +415,12 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     row["step_lu"] = round(step, 2)
     if abs(step) <= SEAM_RIDE_MIN_LU:
         return None, row
-    gain_db = float(np.clip(-step, -SEAM_RIDE_MAX_DB, SEAM_RIDE_MAX_DB))
+    gain_db = float(np.clip(-step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
     sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
+    hold = max(2, sec // 2, int(np.searchsorted(local, h + int(SEAM_IN_S * rate))) - overlap)
+    sec = max(sec, hold + 2)
     e = int(local[min(nb, overlap + sec)])
-    m = int(local[min(nb, overlap + max(2, sec // 2))])
+    m = int(local[min(nb, overlap + hold)])
     a = int(local[max(0, overlap - 2)])
     lim = None
     if gain_db > 0:
@@ -431,7 +449,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     if lim is not None:
         g[a:e] *= lim
     row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
-               hold_bars=int(max(2, sec // 2)), back_at_bar_after_handover=int(sec))
+               hold_bars=hold, back_at_bar_after_handover=int(sec))
     return g, row
 
 
@@ -1131,17 +1149,22 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     """Fill + riser + the incoming intro's own end lift share the join's last beat
     (the critic cannot tell them apart: a +4.2 dB "fill" at 8:51 was the three
     stacked). When their full-band novelty over the groove exceeds ``LIFT_MAX_DB``
-    in the last beat or half beat, the incoming deck's fader is dipped over that beat
-    first (<= 6 dB, eased in over 10 ms, back up on the downbeat), then the riser is
-    pulled down (to nothing at most), and last the incoming dip goes on to 9 dB. Judged
-    after the overlap ride, whose release rises under this very window."""
+    in the last beat or half beat, the incoming deck's fader is dipped over the shortest of
+    those spans that is over (<= 9 dB, for as long as that helps; eased in and back out, so the
+    downbeat is clean), then the riser is pulled down over the same span, never under
+    ``RISER_KEEP_DB`` in its own window, the last beat (DJAI-085: audible and a flavour). A dip can
+    take away what the riser's audibility leaned on (it was placed over the deck's own lift): its
+    head, before the last half beat, then comes back up as far as the limit allows. Judged after
+    the overlap ride, whose release rises under this very window."""
+    from .fills import AUDIBLE_MIN_DB
     beat = max(256, bar_n // max(1, bpb))
-    wins = (beat, max(256, beat // 2))
+    half = max(256, beat // 2)
+    wins = (beat, half)
 
     ends = [end] + ([in_window[2]] if in_window is not None and abs(in_window[2] - end) > 2 else [])
 
-    def worst():
-        r = [_novelty(out, e, w, bar_n, rate) for w in wins for e in ends]
+    def worst(ws=wins):
+        r = [_novelty(out, e, w, bar_n, rate) for w in ws for e in ends]
         r = [x for x in r if x]
         return max((max(x["fullband_db"], x["phone_fullband_db"]) for x in r), default=-99.0)
     row = {"join": int(k), "end_s": round(end / rate, 3), "before_db": round(worst(), 2),
@@ -1151,54 +1174,87 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
         row["after_db"] = cur
         return row
     dip = {"g": 1.0}
+    span = beat if worst((beat,)) > LIFT_MAX_DB else half
+
+    def heard():
+        """What the effect's own window, the last beat, still adds over the groove."""
+        r = _novelty(out, end, beat, bar_n, rate)
+        return min(r["region_snr_db"], r["phone_region_snr_db"]) if r else 99.0
 
     def dip_to(db_):
-        """Incoming deck fader over [last beat, cue) at -db_ (eased in over 10 ms)."""
+        """Incoming deck fader over [span, cue) at -db_ (eased in over 10 ms)."""
         if in_window is None:
             return False
         s0, yin, _ = in_window
-        a, b = max(s0, min(ends) - beat), min(max(ends), s0 + len(yin))
+        a, b = max(s0, min(ends) - span), min(max(ends), s0 + len(yin))
         if b - a <= 256:
             return False
         seg = yin[a - s0:b - s0]
         r = min(b - a, int(0.01 * rate))
+        q = min(b - a, int(DIP_OUT_S * rate))
         g = 10 ** (-db_ / 20)
 
         def shape(gv):
             sh = np.full(b - a, gv, np.float32)
             sh[:r] = 1.0 - (1.0 - gv) * np.linspace(0, 1, r)
+            sh[-q:] = gv + (1.0 - gv) * np.linspace(0, 1, q)     # a level step on the one clicks
             return sh
         out[a:b] += (seg * (shape(g) - shape(dip["g"]))[:, None]).astype(out.dtype)
         dip["g"] = g
         row["incoming_dip_db"] = db_
         return True
-    # 1. the incoming intro's own lift/fill ridden down (up to 6 dB), the riser kept
-    for db_ in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0):
+    # 1. the incoming intro's own lift/fill ridden down, the riser kept
+    was = 0.0
+    for db_ in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.5, 9.0):
         if not dip_to(db_):
             break
-        cur = worst()
+        prev, cur = cur, worst()
+        if cur > prev - 0.03:             # the excess isn't this deck's: leave it alone
+            dip_to(was)
+            cur = prev
+            break
+        was = db_
         if cur <= LIFT_MAX_DB:
             break
-    # 2. then the riser, 1 dB at a time (to nothing at most)
+    # 2. then the riser, 1 dB at a time, as far as it stays audible
     if cur > LIFT_MAX_DB and riser_added is not None:
         a0, add = riser_added
         g_prev = 1.0
-        for k_db in list(range(1, 13)) + [None]:
-            g = 0.0 if k_db is None else 10 ** (-k_db / 20)
+        ease = np.zeros(len(add), np.float32)
+        k0 = max(0, len(add) - span)
+        ease[k0:] = 1.0
+        ease[k0:k0 + int(0.01 * rate)] = np.linspace(0, 1, len(ease[k0:k0 + int(0.01 * rate)]))
+        add = add * ease[:, None]
+        for k_db in range(1, 13):
+            g = 10 ** (-k_db / 20)
             out[a0:a0 + len(add)] -= (add * (g_prev - g)).astype(out.dtype)
+            if heard() < RISER_KEEP_DB:
+                out[a0:a0 + len(add)] += (add * (g_prev - g)).astype(out.dtype)
+                break
             g_prev = g
-            row["riser_cut_db"] = -120.0 if k_db is None else float(k_db)
+            row["riser_cut_db"] = float(k_db)
             cur = worst()
             if cur <= LIFT_MAX_DB:
                 break
-    # 3. last resort: the incoming dip down to 9 dB
-    if cur > LIFT_MAX_DB:
-        for db_ in (7.5, 9.0):
-            if not dip_to(db_):
+    # 3. the riser's head back up to be heard, if the dip left it short
+    elif riser_added is not None and row["incoming_dip_db"] > 0:
+        a0, add = riser_added
+        head = np.zeros(len(add), np.float32)
+        k1 = max(0, len(add) - half)
+        head[:k1] = 1.0
+        head[max(0, k1 - int(0.01 * rate)):k1] = np.linspace(1, 0, k1 - max(0, k1 - int(0.01 * rate)))
+        add = add * head[:, None]
+        for k_db in range(1, 13):
+            if heard() >= AUDIBLE_MIN_DB:
                 break
+            step = (add * (10 ** (k_db / 20) - 10 ** ((k_db - 1) / 20))).astype(out.dtype)
+            out[a0:a0 + len(add)] += step
             cur = worst()
-            if cur <= LIFT_MAX_DB:
+            if cur > LIFT_MAX_DB:
+                out[a0:a0 + len(add)] -= step
+                cur = worst()
                 break
+            row["riser_cut_db"] = -float(k_db)
     row["after_db"] = round(cur, 2)
     return row
 
@@ -1567,7 +1623,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 j_cue = cue_bar(d) - first
             else:
                 gb = int(bounds[g0])                     # overlap start (unshifted grid)
-                ga = int(bounds[max(0, g0 - 4)])
+                ga = max(0, gb - int(SEAM_OUT_S * rate))
                 j_cue = overlap
             gcurve, srow = seam_ride(out[ga:gb], y, local, j_cue, d, rate)
             if cut_in and not srow.get("disabled"):
@@ -1589,7 +1645,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                 # the bridge sits in the bars before this drop, leveled to what it hands over
                 # from (the outgoing song's last full bars) and to (this intro)
                 from .bridge import level_bridge
-                pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate)
+                pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
                 a0 = int(bounds[g0 - bridge_bars])
                 out[a0:a0 + len(pcm)] += pcm
                 bridge_rows[-1]["level"] = lvl
@@ -1601,8 +1657,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             # (the bass leaves first), the echo-out on the last bar carries it out
             s_f = int(local[max(0, n - CUT_SWEEP_BARS * u_out["out"])])
             y[s_f:local[n]] = hp_sweep(y[s_f:local[n]], rate)
-        if cut_in:
-            # after a tempo cut the intro plays alone: its cue fill is judged against it
+        if (cut_in or i == 0) and cue_bar(d) > first:
+            # after a tempo cut, or opening the set, the intro plays alone: its cue fill is judged against it
             jc = cue_bar(d) - first
             hl = int(local[jc])
             bl = int(local[jc] - local[jc - 1])
@@ -1753,7 +1809,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         row.pop("added", None)
     for end, bar_n, bpb, win, k in cue_windows:
         if end <= len(out):
-            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win), "at": "cue after tempo cut"})
+            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win),
+                              "at": "cue after tempo cut" if k else "first cue"})
     buf.drop()
     # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
     # brickwall at the same ceiling (no make-up gain, no compression)
@@ -1956,6 +2013,7 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
             buf.drop()
     before = _db(peaks.max(initial=0.0))
     g = block_gains(peaks, ceiling, rate)
+    worst_at = round(int(np.argmin(g)) * BLOCK / rate, 2) if len(g) else None
     limited = float(np.mean(g < 0.999))
     if limited > 0:
         for a in range(0, n, ch):
@@ -1974,7 +2032,7 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
     est = _db(float((peaks * g).max(initial=0.0)))
     return {"ceiling_dbtp": ceiling_dbtp, "input_true_peak_dbtp": round(before, 2),
             "output_true_peak_dbtp_estimate": round(est, 2),
-            "max_gain_reduction_db": round(-_db(float(g.min(initial=1.0))), 2),
+            "max_gain_reduction_db": round(-_db(float(g.min(initial=1.0))), 2), "max_reduction_at_s": worst_at,
             "fraction_limited": round(limited, 5)}
 
 
