@@ -7,6 +7,7 @@ from ..loudness import _lufs, short_term_lufs
 from .deck import CUT_SWEEP_BARS, Deck, bar_beats, bar_scale, cue_bar, first_section_bars
 from .state import DeckPass, RenderState
 
+ENV_WINDOW_S = 0.05       # deck_envelopes.npz: one RMS value per this
 INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
 SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
 SEAM_RIDE_MAX_DB = 4.0    # post-handover fader ride cap, up
@@ -174,7 +175,7 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
     if gcurve is not None:
         y *= gcurve[:, None]
         vv_full *= gcurve
-        w = int(0.05 * rate)
+        w = int(ENV_WINDOW_S * rate)
         gdb = (20 * np.log10(gcurve[:len(env_full) * w:w] + 1e-12)).astype(np.float32)
         env_full[:len(gdb)] += gdb
         env_low[:len(gdb)] += gdb[:len(env_low)]

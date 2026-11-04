@@ -108,7 +108,6 @@ def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:
         a0, a1 = max(oa, ob), min(oa + len(va), ob + len(vb))
         if a1 <= a0:
             continue
-        pad = int(2 * rate)                  # context so the activity reference is the deck's own
         ref_a = va[:]
         ref_b = vb[:]
         r = vocal_overlap([np.concatenate((np.zeros(0, np.float32), x)) for x in

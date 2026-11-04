@@ -38,33 +38,6 @@ def echo_out(x: np.ndarray, delay: int, rate: int, feedback: float = 0.5, repeat
     return out.astype(np.float32)
 
 
-def noise_riser(frames: int, rate: int, seed: int = 0, f0: float = 400.0, f1: float = 9000.0
-                ) -> np.ndarray:
-    """Synthesized riser (copyright-free): stereo white noise through a band-pass
-    whose centre sweeps exponentially f0 -> f1, with a rising level; unit peak."""
-    rng = np.random.default_rng(seed)
-    noise = rng.standard_normal((frames, 2))
-    n_fft, hop = 2048, 512
-    win = np.hanning(n_fft)
-    out = np.zeros((frames + n_fft, 2))
-    norm = np.zeros(frames + n_fft)
-    freqs = np.fft.rfftfreq(n_fft, 1 / rate)
-    for start in range(0, frames, hop):
-        t = start / max(1, frames - 1)
-        fc = f0 * (f1 / f0) ** t
-        mask = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1) / fc) / 0.6) ** 2)
-        seg = noise[start:start + n_fft]
-        if len(seg) < n_fft:
-            seg = np.concatenate((seg, np.zeros((n_fft - len(seg), 2))))
-        spec = np.fft.rfft(seg * win[:, None], axis=0) * mask[:, None]
-        out[start:start + n_fft] += np.fft.irfft(spec, n=n_fft, axis=0) * win[:, None]
-        norm[start:start + n_fft] += win ** 2
-    out = out[:frames] / np.maximum(norm[:frames], 1e-3)[:, None]
-    env = np.linspace(0, 1, frames) ** 2.5
-    out *= env[:, None]
-    return (out / (np.abs(out).max() + 1e-12)).astype(np.float32)
-
-
 def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = CUT_SWEEP_HZ[1],
              curve: float = 1.6) -> np.ndarray:
     """The DJ's high-pass filter knob turned up across ``x`` (a tempo cut's last

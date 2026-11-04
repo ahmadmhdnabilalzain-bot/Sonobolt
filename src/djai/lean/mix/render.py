@@ -254,7 +254,7 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
     gone_local, b8, e8, preset = echo_and_riser(st, dk) if outgoing or cut_out else (0, 0, 0, None)
     _save_signals(st, dk)
     dk.m = dk.v = dk.y = dk.low_gain = dk.rel = dk.ride = dk.vrel = dk.ride_lo = dk.vv_full = None
-    y = None
+    del y
     buf.drop()
     st.events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                       "global_bar": dk.g0, "first_prepared_bar": first})

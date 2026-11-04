@@ -102,7 +102,7 @@ from .keyclash import (KEY_CLASH_DISTANCE, KEY_CLASH_OTHER_DB, KEY_CLASH_OTHER_H
                        MEL_DEADBAND_DB, MEL_KEY_GRADE, MEL_MASK_DB, MEL_NFFT, MEL_OUT_RANGE_DB, MEL_PEAK_DB,
                        _mel_stft, melody_dips)
 from .effects import (CUT_SWEEP_HZ, CUT_SWEEP_XFADE_S, DIP_OUT_S, echo_out, ECHO_SEND, hp_sweep, _lift_guard,
-                      LIFT_MAX_DB, noise_riser, _novelty, RISER_KEEP_DB, RISER_PEAK_REL)
+                      LIFT_MAX_DB, _novelty, RISER_KEEP_DB, RISER_PEAK_REL)
 from .seams import (cut_intro_ride, INTRO_LIMIT_MAX_DB, SEAM_IN_S, _seam_lufs, SEAM_OUT_S, seam_ride,
                     SEAM_RIDE_BACK_BARS, SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_HOLD_S, SEAM_RIDE_LEAVE_LU,
                     SEAM_RIDE_MAX_DB, SEAM_RIDE_MAX_GR_DB, SEAM_RIDE_MIN_LU, SEAM_RIDE_PEAK_DBFS,
@@ -131,8 +131,8 @@ __all__ = [
     "_mel_stft", "_novelty", "_onset_env", "_place_riser", "_seam_lufs", "_seam_shape", "_smooth", "_span",
     "_wav_header", "add_outro", "bar_beats", "bar_bpm", "bar_scale", "chorus_end_native", "cue_bar",
     "cut_intro_ride", "deck_grid_phase", "double_bars", "echo_out", "entry_exit_bpm", "first_section_bars",
-    "grid_phase_ms", "hp_sweep", "join_relation", "key_rule", "melody_dips", "native_tempo", "noise_riser",
-    "onset_lag_ms", "open_wav_frames", "overlap_ride", "plan", "release_pages", "render", "scale_wav",
-    "seam_ride", "song_loudness", "split_bands", "stream_master_limit", "tempo_frames", "vbar",
-    "vocal_overlap", "vocal_overlap_spans",
+    "grid_phase_ms", "hp_sweep", "join_relation", "key_rule", "melody_dips", "native_tempo", "onset_lag_ms",
+    "open_wav_frames", "overlap_ride", "plan", "release_pages", "render", "scale_wav", "seam_ride",
+    "song_loudness", "split_bands", "stream_master_limit", "tempo_frames", "vbar", "vocal_overlap",
+    "vocal_overlap_spans",
 ]

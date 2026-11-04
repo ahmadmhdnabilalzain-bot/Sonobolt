@@ -6,7 +6,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from .buffer import STREAM_CHUNK
 from .deck import bar_beats, cue_bar
-from .seams import INTRO_LIMIT_MAX_DB
+from .seams import ENV_WINDOW_S, INTRO_LIMIT_MAX_DB
 from .state import DeckPass, RenderState
 
 CROSSOVER_HZ = 150.0
@@ -46,7 +46,7 @@ def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None, ri
     band of the instruments over [a, e) (key rule)."""
     from scipy.signal import sosfiltfilt
     L = len(m)
-    w = int(0.05 * rate)
+    w = int(ENV_WINDOW_S * rate)
     C = max(w, (STREAM_CHUNK // w) * w)
     P = int(0.5 * rate)
     sos_lo = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
@@ -310,7 +310,7 @@ def mix_deck_chunks(dk: DeckPass, rate: int) -> None:
         gl = gain_curve(y[:r_end], float(ceil), rate)
         y[:r_end] *= gl[:, None]
         vv_full[:r_end] *= gl
-        w = int(0.05 * rate)
+        w = int(ENV_WINDOW_S * rate)
         k = min(len(env_full), r_end // w)
         if k:
             gdb = 10 * np.log10(np.mean(gl[:k * w].reshape(k, w).astype(np.float64) ** 2, axis=1) + 1e-12)
