@@ -276,3 +276,46 @@ def test_key_clash_keeps_the_intro_top_end(tmp_path):
     pw = lambda f: X[int(f * len(x) / RATE) - 3:int(f * len(x) / RATE) + 4].sum()
     # harmony (440 Hz) at -20 dB, top end (3.5 kHz) at about -6 dB: (0.05 / 0.02)^2
     assert pw(3500) / pw(440) == pytest.approx(6.25, rel=0.3)
+
+
+# ---------------------------------------------------------------- seam ride
+
+def _noise_deck(name, bpm, nbars, body_db, intro_db=-20.0, exit_bar=None, hold=None, seed=0):
+    bar = int(round(RATE * 240 / bpm))
+    rng = np.random.default_rng(seed)
+    x = rng.standard_normal((nbars * bar, 2)).astype(np.float32) * 0.05
+    x[:8 * bar] *= 10 ** ((intro_db + 26) / 20)
+    x[8 * bar:] *= 10 ** ((body_db + 26) / 20)            # 0.05 noise ~ -26 dBFS RMS
+    info = {"choruses": [], **({"tempo_hold_bar": hold} if hold is not None else {})}
+    return Deck(name, x, np.zeros_like(x), [k * bar for k in range(nbars + 1)], float(bpm), 4,
+                exit_bar=exit_bar, info=info)
+
+
+@pytest.mark.parametrize("step_db, expect", [(3.0, -3.0), (8.0, -4.0), (0.5, 0.0)])
+def test_seam_ride_levels_the_handover_and_returns_to_trim(tmp_path, step_db, expect):
+    a = _noise_deck("a", 120, 40, -20.0, exit_bar=32, hold=24)
+    b = _noise_deck("b", 120, 30, -20.0 + step_db, seed=1)
+    p = plan([a, b], overlap=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    row = rep["seam_ride"][0]
+    assert row["step_lu"] == pytest.approx(step_db, abs=0.6)
+    assert row["gain_db"] == pytest.approx(expect, abs=0.6)
+    tr = np.load(tmp_path / "deck_tracks.npy")[1]
+    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
+    h = p["starts"][1] + 8
+    rms = lambda g0, g1: 20 * np.log10(np.sqrt(np.mean(tr[bb[g0]:bb[g1]] ** 2)))
+    late = rms(h + 9, h + 12)                                 # back on its trim after the section
+    assert rms(h, h + 3) - late == pytest.approx(expect, abs=0.6)
+
+
+def test_seam_ride_lift_stays_under_the_peak_ceiling(tmp_path):
+    a = _noise_deck("a", 120, 40, -14.0, exit_bar=32, hold=24)
+    b = _noise_deck("b", 120, 30, -18.0, seed=1)               # 4 LU quieter, peaks ~ -4 dBFS
+    p = plan([a, b], overlap=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    row = rep["seam_ride"][0]
+    assert row["applied"] and 1.0 < row["gain_db"] <= 4.0 and row["limiter_gr_db"] <= 3.05
+    tr = np.load(tmp_path / "deck_tracks.npy")[1]               # mono of the ridden deck
+    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
+    h = p["starts"][1] + 8
+    assert np.abs(tr[bb[h - 2]:bb[h + 8]]).max() <= 10 ** (-3.3 / 20) + 1e-4
