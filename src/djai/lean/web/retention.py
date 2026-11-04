@@ -4,6 +4,9 @@ deletes everything in the job's folder except:
 
 * ``job.json`` (order, rights acceptance, tracklist), without the engine log and the
   songs' SHA-256;
+* ``attestation.json`` (ledger DJAI-106): the uploader's rights and age confirmations and
+  a SHA-256 fingerprint of each uploaded file, kept on purpose as the evidence the legal
+  documents rely on. No audio, no lyrics; the fingerprints in ``job.json`` still go;
 * ``out/set_plan.json`` and ``out/mix_report.json``.
 
 So ``uploads/``, ``songs/``, ``work/`` (stems, analysis, lyrics, critic reports),
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import shutil
@@ -28,7 +32,8 @@ import time
 from pathlib import Path
 
 FINISHED = ("done", "failed")
-KEPT_IN_JOB = ("job.json", "out")
+ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
+KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
 KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
 
 
@@ -140,6 +145,12 @@ class CleanupThread:
 
 
 # ---------------------------------------------------------------- rights acceptance
+
+def write_attestation(job_dir: Path, record: dict) -> None:
+    """The job's evidence record (DJAI-106). Mode "x": a second write raises, never overwrites."""
+    with open(Path(job_dir) / ATTESTATION_FILE, "x", encoding="utf-8") as f:
+        json.dump(record, f, indent=1, ensure_ascii=False)
+
 
 def _salt(data_dir: Path) -> bytes:
     env = os.environ.get("DJAI_IP_SALT")
