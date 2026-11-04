@@ -141,3 +141,69 @@ def test_three_beat_bars_split_into_two_three_beat_fast_bars():
     d.beats_per_bar = 3
     v = double_bars(d, 2, 2)
     assert [bar_beats(v, k, RATE) for k in range(6)] == [3] * 6
+
+
+# ---------------------------------------------------------------- entry / exit tempo
+
+def _deck_tempos(name, tempos, exit_bar=None, hold=None):
+    """Deck whose bar k is 4 beats at tempos[k] (a song that changes tempo)."""
+    lens = [int(round(RATE * 240 / t)) for t in tempos]
+    frames = [0] + list(np.cumsum(lens))
+    pcm = np.zeros((frames[-1], 2), np.float32)
+    bpm = float(np.median(tempos))
+    d = Deck(name=name, mix=pcm, vocals=np.zeros_like(pcm), bar_frames=[int(f) for f in frames],
+             bpm=bpm, beats_per_bar=4, exit_bar=exit_bar, info={"choruses": []})
+    if hold is not None:
+        d.info["tempo_hold_bar"] = hold
+    return d
+
+
+def test_join_uses_exit_and_entry_tempo_of_a_song_that_speeds_up():
+    from djai.lean.mix import entry_exit_bpm
+    # Tití-like: 103 BPM for the intro + 12 bars, then 111 to its exit (bar 44)
+    titi = _deck_tempos("titi", [103.0] * 20 + [111.0] * 40, exit_bar=44, hold=36)
+    bi, bo = entry_exit_bpm(titi, 8, RATE)
+    assert abs(bi - 103) < 0.05 and abs(bo - 111) < 0.05
+    prev = _deck("prev", 101.0, 60, exit_bar=50, hold=34)
+    nxt = _deck("next", 120.0, 60)
+    p = plan([prev, titi, nxt], overlap=8, ramp=16, rate=RATE)    # 120 - 111 = 9: allowed
+    t = p["tempo"]
+    g1, g2 = p["starts"][1], p["starts"][2]
+    assert np.allclose(t[g1:g1 + 8], 102.0, atol=0.03)             # meet 101 / 103 (entry)
+    assert np.allclose(t[g2:g2 + 8], 115.5, atol=0.03)             # meet 111 (exit) / 120
+    j = p["joins"][1]
+    assert j["exit_entry_bpm"][0] == pytest.approx(111, abs=0.05)
+    # a single median tempo (103 or 111) could not pass both joins
+    with pytest.raises(ValueError, match="exit"):
+        plan([prev, _deck_tempos("t2", [103.0] * 60, exit_bar=44), nxt], rate=RATE)
+
+
+def test_native_bars_copied_and_song_tempo_change_kept_through_ramps(tmp_path):
+    # tempo change at bar 30, inside the outgoing approach ramp (hold from bar 36)
+    a = _deck_tempos("a", [110.0] * 30 + [114.0] * 20, exit_bar=46, hold=36)
+    b = _deck("b", 118.0, 40)
+    p = plan([a, b], overlap=8, ramp=16, rate=RATE)
+    r = p["ratio"][0]
+    assert np.all(r[:20] == 1.0) and np.all(np.isnan(r[38:46]))      # native solo, overlap at meet
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
+    lens = np.diff(bb)
+    src = np.diff(a.bar_frames)
+    assert np.all(np.abs(lens[:20] - src[:20]) <= 1)                 # native copy
+    assert rep["tempo_ratio_per_global_bar"][:20] == [1.0] * 20
+    # in the ramp the ratio moves smoothly: the 110 -> 114 step of the song survives
+    k = 30
+    assert lens[k - 1] / lens[k] == pytest.approx((114 / 110) * r[k] / r[k - 1], rel=2e-3)
+    # the hold follows the song's own bars: ratio constant, tempo = own tempo x ratio
+    assert np.allclose(r[36:38], r[36]) and rep["tempo_per_global_bar"][37] == pytest.approx(114 * r[37], rel=1e-3)
+
+
+def test_planner_joins_exit_tempo_to_entry_tempo():
+    from djai.lean.setplan import pair_feasible, pair_gap, plan_order, transition_score
+    P = lambda i, b, bi, bo, e: {"id": i, "title": i, "bpm": b, "bpm_in": bi, "bpm_out": bo,
+                                 "energy": e, "camelot": "8A", "key_conf": 0.1}
+    titi, nxt, prev = P("titi", 107, 103, 111, 0.5), P("n", 120, 120, 120, 0.6), P("p", 101, 101, 101, 0.4)
+    assert pair_gap(titi, nxt) == (9, "direct") and not pair_feasible(nxt, titi)   # 120 -> 103
+    assert transition_score(prev, titi)["meet_bpm"] == 102
+    orders = {tuple(plan_order([nxt, prev, titi], energy_shape="build")["order"]) for _ in range(3)}
+    assert orders == {("p", "titi", "n")}                    # deterministic

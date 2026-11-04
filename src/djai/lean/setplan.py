@@ -242,6 +242,28 @@ def section_bpm(record: dict, structure: dict | None = None) -> float:
     return round(float(60.0 * int(g.get("beats_per_bar", 4)) / np.median(d)), 2)
 
 
+def entry_exit_bpm(record: dict, structure: dict | None = None) -> tuple[float, float]:
+    """(entry, exit) tempo of the part a DJ edit plays, from the median bar length
+    (cf. ``mix.entry_exit_bpm`` on the prepared deck): entry = the 8 bars from the
+    copied chorus / first chorus or verse 1 (what follows the intro at the incoming
+    cue), exit = the last 8 bars of the mix chorus (the outgoing overlap). A song
+    whose tempo changes (Tití Me Preguntó: 103 -> 111 BPM) is joined at the tempo
+    of each end. Without a structure: first/last 8 bars of ``played_section``."""
+    g = record["grid"]
+    bars = np.asarray(g["bars"], float)
+    bpb = int(g.get("beats_per_bar", 4))
+    span = _structure_span(structure)
+    first, end = span if span else played_section(record)
+    end = min(end, len(bars) - 1)
+
+    def med(a, b):
+        a, b = max(0, a), min(b, len(bars) - 1)
+        d = np.diff(bars[a:b + 1])
+        d = d[d > 0]
+        return round(float(60.0 * bpb / np.median(d)), 2) if len(d) else round(float(g["bpm"]), 2)
+    return med(first, first + 8), med(end - 8, end)
+
+
 def _read_structure(tdir: Path) -> dict | None:
     f = Path(tdir) / "structure.json"
     try:
@@ -416,6 +438,7 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
             # (a re-analysed grid with a new tempo invalidates the cache above)
             prof["energy"], prof["normalised"] = energy_score(prof["components"])
             prof["beats_per_bar"] = int(record["grid"].get("beats_per_bar") or 4)   # half/double meter check
+            prof["bpm_in"], prof["bpm_out"] = entry_exit_bpm(record, _read_structure(tdir))
             return _attach_energy(prof, nn, work, energy, provider, force)
     bars = record["grid"]["bars"]
     first, end = played_section(record)
@@ -432,6 +455,7 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
     en = estimate_energy(record, mix, stems, mrate)
     prof = {"id": nn, "title": _title(nn, work), "bpm": section_bpm(record, _read_structure(tdir)),
             "beats_per_bar": int(record["grid"].get("beats_per_bar") or 4),
+            **dict(zip(("bpm_in", "bpm_out"), entry_exit_bpm(record, _read_structure(tdir)))),
             "key": key["key"], "camelot": key["camelot"], "key_conf": key["confidence"],
             "energy": en["energy"], "components": en["components"],
             "normalised": en["normalised"], "extra": en["extra"],
@@ -467,13 +491,25 @@ def bpm_feasible(a: float, b: float, max_gap: float = MAX_BPM_GAP) -> bool:
     return bpm_gap(a, b)[0] <= max_gap + 1e-9
 
 
+def bpm_in(p: dict) -> float:
+    """Entry tempo of a profile (``bpm_in``; ``bpm`` when absent)."""
+    return float(p.get("bpm_in") or p["bpm"])
+
+
+def bpm_out(p: dict) -> float:
+    """Exit tempo of a profile (``bpm_out``; ``bpm`` when absent)."""
+    return float(p.get("bpm_out") or p["bpm"])
+
+
 def pair_gap(a: dict, b: dict) -> tuple[float, str]:
-    """``bpm_gap`` of two profiles; a half/double relation counts only when both
-    songs have the same meter (``beats_per_bar``, 4 when unknown): a 3/4 slow bar
-    is 1.5 bars of a 4/4 fast song, so ``mix.plan`` cannot phrase-align it."""
-    gap, mode = bpm_gap(float(a["bpm"]), float(b["bpm"]))
+    """``bpm_gap`` of a blend a -> b: a's exit tempo against b's entry tempo (as
+    ``mix.plan`` meets them). A half/double relation counts only when both songs
+    have the same meter (``beats_per_bar``, 4 when unknown): a 3/4 slow bar is 1.5
+    bars of a 4/4 fast song, so ``mix.plan`` cannot phrase-align it."""
+    ao, bi = bpm_out(a), bpm_in(b)
+    gap, mode = bpm_gap(ao, bi)
     if mode != "direct" and int(a.get("beats_per_bar") or 4) != int(b.get("beats_per_bar") or 4):
-        return abs(float(a["bpm"]) - float(b["bpm"])), "direct"
+        return abs(ao - bi), "direct"
     return gap, mode
 
 
@@ -549,9 +585,10 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
     w = TRANSITION_WEIGHTS
     score = w["bpm"] * s_bpm + w["key"] * s_key + w["energy"] * s_en if feasible else -math.inf
     return {"from": a["id"], "to": b["id"], "bpm_a": a["bpm"], "bpm_b": b["bpm"],
+            "bpm_out_a": round(bpm_out(a), 2), "bpm_in_b": round(bpm_in(b), 2),
             "bpm_gap": round(gap, 2), "bpm_mode": mode, "meet_bpm": None if not feasible else
-            round((float(a["bpm"]) * (2 if mode == "double" else 1) +
-                   float(b["bpm"]) * (2 if mode == "half" else 1)) / 2, 2),
+            round((bpm_out(a) * (2 if mode == "double" else 1) +
+                   bpm_in(b) * (2 if mode == "half" else 1)) / 2, 2),
             "feasible": feasible, "camelot_a": ca, "camelot_b": cb, "camelot_relation": rel,
             "camelot_distance": dist, "energy_a": a["energy"], "energy_b": b["energy"],
             "energy_step": round(step, 3),
@@ -964,10 +1001,11 @@ def _split(order: list[dict]) -> list[list[dict]]:
 
 
 def _reason(p: dict, chain: list[dict], everyone: list[dict], start, end) -> str:
-    partners = [q for q in everyone if q is not p and pair_feasible(p, q)]
+    partners = [q for q in everyone if q is not p and (pair_feasible(p, q) or pair_feasible(q, p))]
     if not partners:
-        near = min((q for q in everyone if q is not p), key=lambda q: pair_gap(p, q)[0])
-        g, mode = pair_gap(p, near)
+        near = min((q for q in everyone if q is not p),
+                   key=lambda q: min(pair_gap(p, q)[0], pair_gap(q, p)[0]))
+        g, mode = min(pair_gap(p, near), pair_gap(near, p))
         return (f"no song within {MAX_BPM_GAP:g} BPM (incl. half/double); nearest {near['id']} "
                 f"({near['bpm']:g} BPM, gap {g:.1f} {mode})")
     in_chain = [q["id"] for q in partners if q in chain]
