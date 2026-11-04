@@ -71,7 +71,7 @@ def make(tmp_path, engine=None, clock=None, **kw):
 
 
 def order(client, files=THREE, **fields):
-    data = {"preset": "dj", "hours": "1", "rights": "1", "name": "Ahmad Test", "email": "a@example.com",
+    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
     for k in [k for k, v in fields.items() if v is None]:
