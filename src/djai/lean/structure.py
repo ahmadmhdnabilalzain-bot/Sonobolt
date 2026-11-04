@@ -70,6 +70,22 @@ Method
    the strongest candidate); 8/16 preference only without band evidence; no 16 +
    rest length split. Sections carry ``ref_lines`` (LRCLIB line span).
 
+8. ASR-only structure (DJAI-078; no LRCLIB lines - the normal case for client
+   uploads): ``pseudo_lines`` cleans Whisper words (``lyrics.clean_asr_words``:
+   loops, isolated low-p / sign-off utterances, words without vocal-stem level;
+   vocable runs = one token), finds the song's repeated passages by iterated local
+   self-alignment of the tokens (``repeat_alignments``), cuts lines consistently in
+   every occurrence of a repeated passage, classes lines by alignment + text, and
+   marks the chorus = the most repeated block (``repeat_family``; pre-chorus lines
+   sung before only some choruses are trimmed). Line onsets are calibrated
+   (``calibrated_onset``). A line doubled inside one block (a bridge) no longer makes
+   a post-chorus (both paths). Measured (``work/newcorpus/tools/eval_struct.py``, 10
+   annotated songs 31-40, 28 reference chorus runs): hit 21 -> 26, exact start 14 ->
+   21, start and end 8 -> 19, false choruses 2 -> 0; 01-30 run without references
+   (``run_track(use_reference=False)`` vs published labels): start+-1 28 -> 54 %,
+   both+-1 11 -> 33 %, missed 23 -> 13, false 14 -> 10; the LRCLIB path on 01-30 is
+   unchanged on those labels (one false chorus fewer).
+
 Limits: Whisper word times are estimates (~0.1-0.3 s); LRCLIB is crowd-sourced;
 repetition labelling cannot tell a pre-chorus from a chorus without loudness;
 the bar grid (``analysis.json``) is taken as given - a wrong half-bar phase
@@ -425,10 +441,17 @@ def _occurrences(c: list[int], pat: tuple) -> list[int]:
     return out
 
 
-def best_pattern(c: list[int], max_len: int = 16) -> tuple | None:
+def _spread(occ: list[int], L: int) -> int:
+    """Occurrences counted once per run of back-to-back repeats (a hook looped inside one section)."""
+    return sum(1 for k, o in enumerate(occ) if k == 0 or o != occ[k - 1] + L)
+
+
+def best_pattern(c: list[int], max_len: int = 16, spread: bool = False) -> tuple | None:
     """Most repeated multi-line pattern, scored by occurrences x distinct lines
     (a single line sung over and over is a hook, not a whole chorus); ties ->
-    more occurrences, then longer."""
+    more occurrences, then longer. ``spread`` (ASR-only lines, DJAI-078): back-to-back
+    occurrences count once in the score (a 2-line prayer looped 4x inside the bridge
+    is not the chorus sung in 3 places)."""
     best, key = None, (0, 0, 0)
     n = len(c)
     for L in range(2, min(max_len, n // 2) + 1):
@@ -438,18 +461,20 @@ def best_pattern(c: list[int], max_len: int = 16) -> tuple | None:
             if pat in seen:
                 continue
             seen.add(pat)
-            occ = len(_occurrences(c, pat))
-            k = (occ * len(set(pat)), occ, L)
+            oc = _occurrences(c, pat)
+            occ = len(oc)
+            k = ((_spread(oc, L) if spread else occ) * len(set(pat)), occ, L)
             if occ >= 2 and k > key:
                 best, key = pat, k
     return best
 
 
 def chorus_lines(c: list[int], loud: list[float | None] | None = None,
-                 ntok: list[int] | None = None) -> tuple[set, dict]:
+                 ntok: list[int] | None = None, spread: bool = False) -> tuple[set, dict]:
     """Classes that make up the chorus. ``loud``: per-line mix level (dB) or None;
-    ``ntok``: tokens per line (short shouted calls that open a chorus stay in it)."""
-    pat = best_pattern(c)
+    ``ntok``: tokens per line (short shouted calls that open a chorus stay in it);
+    ``spread``: see ``best_pattern``."""
+    pat = best_pattern(c, spread=spread)
     if pat is None:
         return set(), {"pattern": None}
     occ0 = len(_occurrences(c, pat))
@@ -853,11 +878,13 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
             split.append(b)
             continue
         f, l = b["first"], b["last"]
+        inb = Counter(cls[i] for i in range(f, l + 1))
+        rep_b = {i: count[cls[i]] > inb[cls[i]] for i in range(f, l + 1)}   # sung outside this block too
         h = f
-        while prev_ch and h <= l and rep[h]:
+        while prev_ch and h <= l and rep_b[h]:
             h += 1
         t = l
-        while next_ch and t >= h and rep[t]:
+        while next_ch and t >= h and rep_b[t]:
             t -= 1
         parts = []
         if prev_ch and h - f >= 2 and h <= l:
@@ -896,7 +923,12 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
         span_bars = ((lines[blocks[bi + 1]["first"]]["onset"] if bi + 1 < len(blocks) else lines[b["last"]]["end"])
                      - lines[b["first"]]["onset"]) / bar_period
         own = {cls[i] for i in range(b["first"], b["last"] + 1)}
-        if (b.get("kind") == "post" or (r >= 0.6 and prev_ch and n_ch_seen and nl <= 6)) and not own & pre_cls:
+        # DJAI-078: repeated = sung again OUTSIDE this block (a line doubled inside a bridge -
+        # "how could you throw it all away" x2 - is not a post-chorus)
+        r_out = np.mean([count[cls[i]] > sum(1 for k in range(b["first"], b["last"] + 1) if cls[k] == cls[i])
+                         for i in range(b["first"], b["last"] + 1)])
+        if (b.get("kind") == "post" or (r >= 0.6 and r_out >= 0.6 and prev_ch and n_ch_seen and nl <= 6)) \
+                and not own & pre_cls:
             b["label"], b["chorus"], b["post"] = "chorus", True, True
         elif (b.get("kind") == "pre" or (r >= 0.6 and next_ch)) and span_bars <= 8.5:
             b["label"] = "prechorus"
@@ -937,15 +969,19 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
     bar_period = float(np.median(np.diff(bars)))
     if not lines:
         return [], ["no timed lyric lines"]
-    cls = line_classes(lines)
+    asr_lines = all("cls" in ln for ln in lines)          # ASR-only pseudo lines (classes from repeats)
+    cls = [ln["cls"] for ln in lines] if asr_lines else line_classes(lines)
     loud = None
     if mix_db is not None:
         loud = []
         for ln in lines:
             k = bar_position(ln["onset"], bars, bpb)[0]
             loud.append(float(mix_db[k]) if 0 <= k < len(mix_db) else None)
-    S, cinfo = chorus_lines(cls, loud, [len(ln.get("class_tokens") or ln.get("tokens") or []) for ln in lines])
+    S, cinfo = chorus_lines(cls, loud, [len(ln.get("class_tokens") or ln.get("tokens") or []) for ln in lines],
+                            spread=asr_lines and SPREAD_ASR)
     is_ch = [c in S for c in cls]
+    if asr_lines and FAMILY_CHORUS and any(ln.get("rep_chorus") for ln in lines):
+        is_ch = [bool(ln.get("rep_chorus")) for ln in lines]      # DJAI-078: most repeated block (repeat_family)
     ref_kind = None
     if ref_sections:
         by_idx = {}
@@ -1011,6 +1047,9 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         b["t0"], b["t0_source"] = ln["onset"], ln["source"]
         # after an instrumental gap Whisper often starts the first word early: look further ahead
         wide = 1.3 if b["gap_before"] else 0.8
+        if ln.get("calibrated"):                   # ASR-only lines: onset already calibrated (DJAI-078)
+            b["t0_source"] = ln.get("onset_rule", ln["source"])
+            continue
         r = refine(ln["onset"], after=wide) if refine is not None else None
         if r is not None and abs(r - ln["onset"]) <= wide:
             kd = int(np.searchsorted(bars, ln["onset"], side="right"))      # next downbeat after the ASR onset
@@ -1609,8 +1648,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
 
 
 # ---------------------------------------------------------------- fallbacks
-def pseudo_lines(words: list[dict], pause: float = 0.5, max_words: int = 9) -> list[dict]:
-    """ASR-only "lines": Whisper words split at pauses (no reference lyrics)."""
+def pseudo_lines_pause(words: list[dict], pause: float = 0.5, max_words: int = 9) -> list[dict]:
+    """Pre-DJAI-078 ASR-only "lines": Whisper words split at pauses (kept for comparison)."""
     ws = [w for w in drop_hallucinations(words) if w.get("p", 1) >= 0.3 and tokenize(w["word"])]
     lines, cur = [], []
     for w in ws:
@@ -1628,6 +1667,558 @@ def pseudo_lines(words: list[dict], pause: float = 0.5, max_words: int = 9) -> l
                     "onset": float(ln[0]["start"]), "end": float(ln[-1]["end"]), "source": "asr",
                     "match_ratio": 1.0, "n_matched": len(toks)})
     return out
+
+
+# ---------------------------------------------------------------- ASR-only lines (DJAI-078)
+# Non-lexical vocables: a run of >= VOCABLE_RUN_MIN of them is ONE token ("~do", "~oh+whoa"), so a
+# 50x "do-do" intro is one line (not a chorus), while a "whoa-oh" line sung in every chorus still
+# repeats (and aligns, at half weight) between the lexical chorus lines.
+VOCABLES = frozenset("do doo du dum da dah di dee la lah na nah oh ooh ohh oooh o ah ahh aah uh uhh mm mmm hm "
+                     "hmm eh ey ay ayy yeah yeh hey whoa woah wo woo ooo ha hah ba bap ra ri ro".split())
+VOCABLE_RUN_MIN = 3
+VOCABLE_GAP_S = 1.0       # vocables this close belong to one run
+LINE_PAUSE_S = 0.5        # a pause this long starts a line (cue)
+LINE_STRONG_PAUSE_S = 1.0  # ... this long always does
+LINE_MAX_TOKENS = 16
+REPEAT_MIN_SCORE = 6.0    # local-alignment score (+1 per matched token, -0.9 mismatch, -1 gap) of a repeat
+REPEAT_MIN_LAG_S = 4.0    # repeated segments start at least this far apart
+REPEAT_MAX_ALIGN = 80
+SPREAD_ASR = True
+FAMILY_CHORUS = True
+REPEAT_VOTE = 0.5         # share of aligned occurrences with a line-start cue that makes a line start
+REPEAT_LINK = 0.5         # share of the longer line's tokens aligned into the other line that makes them one class
+# line-start DP (``line_starts_dp``), fitted on 40 songs (01-30 LRCLIB lines, 31-40 annotated lines aligned
+# to Whisper): line-start F1 0.63 (precision 0.62, recall 0.65) vs 0.58 for pause | capital cues
+SEG_PAUSE_W = 1.0         # reward per second of pause before a start (<= 1.5 s)
+SEG_CAP_W = 1.2           # capitalised word (not "I")
+SEG_STOP_W = 0.8          # previous word ends a sentence (. ! ?)
+SEG_COMMA_W = 0.8         # previous word ends with a comma
+SEG_LINE_COST = 1.0       # cost of every line
+SEG_SHORT_W = 0.5         # x tokens under SEG_MIN_TOKENS
+SEG_MIN_TOKENS = 3
+SEG_LONG_W = 0.3          # x tokens over SEG_OPT_TOKENS
+SEG_OPT_TOKENS = 10
+
+
+def asr_tokens(words: list[dict], env: tuple | None = None) -> tuple[list[dict], dict]:
+    """Folded tokens of the cleaned Whisper words (``lyrics.clean_asr_words``) with
+    line-start cues (capitalised word - not "I" -, sentence end before, pause) and
+    vocable runs collapsed to one token."""
+    from .lyrics import clean_asr_words
+
+    ws, info = clean_asr_words(words, env)
+    toks = []
+    for wi, w in enumerate(ws):
+        if w.get("p", 1.0) < 0.15:
+            continue
+        raw = w["word"].strip()
+        bare = raw.lstrip("¡¿\"'([«-")
+        cap = bare[:1].isupper() and not re.match(r"^I(\W|$)", bare)
+        stop = bool(re.search(r"[.!?…][\"'»)\]]*$", raw))
+        parts = tokenize(raw)
+        for k, t in enumerate(parts):
+            toks.append({"tok": t, "start": float(w["start"]), "end": float(w["end"]), "p": float(w.get("p", 1.0)),
+                         "wid": wi, "cap": cap and k == 0, "stop": stop and k == len(parts) - 1,
+                         "voc": t in VOCABLES, "word": raw if k == 0 else ""})
+    out, i = [], 0
+    while i < len(toks):
+        j = i
+        if toks[i]["voc"]:
+            while (j + 1 < len(toks) and toks[j + 1]["voc"]
+                   and toks[j + 1]["start"] - toks[j]["end"] <= VOCABLE_GAP_S):
+                j += 1
+        if j - i + 1 >= VOCABLE_RUN_MIN:
+            run = toks[i:j + 1]
+            key = "~" + "+".join(sorted({t["tok"] for t in run}))
+            if out and out[-1]["tok"] == key and run[0]["start"] - out[-1]["end"] <= 2 * VOCABLE_GAP_S:
+                out[-1].update(end=run[-1]["end"], n_collapsed=out[-1]["n_collapsed"] + len(run))
+            else:
+                out.append({**run[0], "tok": key, "end": run[-1]["end"], "voc": True, "n_collapsed": len(run),
+                            "word": " ".join(t["tok"] for t in run[:6])})
+            i = j + 1
+            continue
+        out.append({**toks[i], "voc": False, "n_collapsed": 1})
+        i += 1
+    info["tokens"] = len(out)
+    info["vocable_runs"] = sum(1 for t in out if t["voc"])
+    return out, info
+
+
+def line_starts_dp(toks: list[dict], max_tokens: int = 16) -> set[int]:
+    """Line segmentation of ASR tokens: maximise sum of start rewards (pause,
+    capital, sentence end / comma before; vocable tokens are always their own line)
+    minus per-line costs (constant, short and long lines); starts only at word starts."""
+    n = len(toks)
+    if n == 0:
+        return set()
+    rew = np.zeros(n)
+    for k in range(1, n):
+        t, pv = toks[k], toks[k - 1]
+        if t["wid"] == pv["wid"] and not (t["voc"] or pv["voc"]):
+            rew[k] = -9.0
+            continue
+        g = min(max(t["start"] - pv["end"], 0.0), 1.5)
+        rew[k] = (SEG_PAUSE_W * g + SEG_CAP_W * t["cap"] + SEG_STOP_W * pv["stop"]
+                  + SEG_COMMA_W * pv.get("word", "").endswith(",") + 5.0 * (t["voc"] or pv["voc"]))
+    best = np.full(n + 1, -1e18)
+    best[0] = 0.0
+    back = np.zeros(n + 1, int)
+    for e in range(1, n + 1):
+        for L in range(1, min(max_tokens, e) + 1):
+            st = e - L
+            c = (best[st] + (rew[st] if st > 0 else 0.0) - SEG_LINE_COST - SEG_SHORT_W * max(0, SEG_MIN_TOKENS - L)
+                 - SEG_LONG_W * max(0, L - SEG_OPT_TOKENS))
+            if c > best[e]:
+                best[e], back[e] = c, st
+    starts, e = set(), n
+    while e > 0:
+        e = int(back[e])
+        starts.add(e)
+    return starts
+
+
+def _sw_best(W: np.ndarray, blocked: np.ndarray, gap: float = 1.0):
+    """Smith-Waterman (local) score matrix of the token self-similarity ``W``
+    (match / mismatch scores), cells in ``blocked`` forced to 0. Returns (H, P)."""
+    n = W.shape[0]
+    H = np.zeros((n + 1, n + 1))
+    P = np.full((n + 1, n + 1), 3, np.int8)   # 0 diag, 1 up, 2 left, 3 start
+    ar = np.arange(n + 1) * gap
+    for i in range(1, n + 1):
+        diag = H[i - 1, :-1] + W[i - 1]
+        up = H[i - 1, 1:] - gap
+        A = np.zeros(n + 1)
+        A[1:] = np.maximum(np.maximum(diag, up), 0.0)
+        pa = np.full(n + 1, 3, np.int8)
+        pa[1:] = np.where(A[1:] <= 0.0, 3, np.where(diag >= up, 0, 1))
+        A[1:][blocked[i - 1]] = 0.0
+        pa[1:][blocked[i - 1]] = 3
+        Hrow = np.maximum.accumulate(A + ar) - ar
+        Hrow[1:][blocked[i - 1]] = 0.0
+        H[i] = Hrow
+        P[i] = np.where(Hrow > A + 1e-12, 2, pa)
+    return H, P
+
+
+def repeat_alignments(toks: list[dict], sim: TokenSim | None = None) -> list[dict]:
+    """Repeated token segments of the song (lyrics sung again later): iterated
+    local alignments of the token sequence with itself (later segment >=
+    ``REPEAT_MIN_LAG_S`` after the earlier one, segments not overlapping), each
+    >= ``REPEAT_MIN_SCORE``; the rectangle of an alignment is blocked before the
+    next one. Mismatched tokens on the aligned diagonal are kept as pairs (a
+    misheard line between matching ones is still the same line).
+    Returns [{"a": [i0, i1], "b": [j0, j1], "pairs": [(i, j, matched)], "score"}]."""
+    n = len(toks)
+    if n < 4:
+        return []
+    sim = sim or TokenSim()
+    T = [t["tok"] for t in toks]
+    vocab = {t: k for k, t in enumerate(dict.fromkeys(T))}
+    keys = list(vocab)
+    V = np.array([[sim(a, b) for b in keys] for a in keys])
+    idx = np.array([vocab[t] for t in T])
+    S = V[idx][:, idx]
+    voc = np.array([t["voc"] for t in toks])
+    st = np.array([t["start"] for t in toks])
+    W = np.where(S >= MATCH_SIM, np.where(voc[:, None] & voc[None, :], 0.5, 1.0), -0.9)
+    blocked = (st[None, :] - st[:, None]) < REPEAT_MIN_LAG_S
+    out = []
+    for _ in range(REPEAT_MAX_ALIGN):
+        H, P = _sw_best(W, blocked)
+        k = int(np.argmax(H))
+        i, j = divmod(k, n + 1)
+        score = float(H[i, j])
+        if score < REPEAT_MIN_SCORE:
+            break
+        pairs = []
+        while i > 0 and j > 0 and P[i, j] != 3:
+            p = P[i, j]
+            if p == 0:
+                pairs.append((i - 1, j - 1, bool(S[i - 1, j - 1] >= MATCH_SIM)))
+                i, j = i - 1, j - 1
+            elif p == 1:
+                i -= 1
+            else:
+                j -= 1
+        pairs.reverse()
+        if not pairs:
+            break
+        for i, j, _ in pairs:
+            blocked[i, j] = True
+        for piece in _split_alignment(pairs):
+            piece = _extend(piece, S, n)
+            a0, a1 = piece[0][0], piece[-1][0]
+            b0, b1 = piece[0][1], piece[-1][1]
+            blocked[a0:a1 + 1, b0:b1 + 1] = True
+            sc = _piece_score(piece, voc)
+            if sc >= REPEAT_MIN_SCORE:
+                out.append({"a": [a0, a1], "b": [b0, b1], "pairs": piece, "score": round(sc, 2)})
+    out.sort(key=lambda a: (a["a"][0], a["b"][0]))
+    return out
+
+
+REPEAT_BREAK = 4          # this many unmatched steps in a row end a repeated segment
+
+
+def _piece_score(piece, voc) -> float:
+    s = 0.0
+    for k, (i, j, m) in enumerate(piece):
+        s += (0.5 if voc[i] and voc[j] else 1.0) if m else -0.9
+        if k:
+            s -= 1.0 * (max(i - piece[k - 1][0], j - piece[k - 1][1]) - 1)
+    return s
+
+
+def _extend(piece: list, S: np.ndarray, n: int, max_steps: int = 4) -> list:
+    """Grow an aligned piece over matching neighbour tokens (one skipped token
+    allowed per step): a local alignment starts only where its score turns
+    positive, so a matching first word after a mismatch ("you light / you're like
+    the sun") is otherwise left out."""
+    i, j = piece[0][0], piece[0][1]
+    head = []
+    for _ in range(max_steps):
+        nxt = next(((a, b) for a, b in ((i - 1, j - 1), (i - 2, j - 1), (i - 1, j - 2))
+                    if a >= 0 and S[a, b] >= MATCH_SIM), None)
+        if nxt is None:
+            break
+        i, j = nxt
+        head.insert(0, (i, j, True))
+    b_start = head[0][1] if head else piece[0][1]
+    i, j = piece[-1][0], piece[-1][1]
+    tail = []
+    for _ in range(max_steps):
+        nxt = next(((a, b) for a, b in ((i + 1, j + 1), (i + 2, j + 1), (i + 1, j + 2))
+                    if b < n and a < b_start and S[a, b] >= MATCH_SIM), None)
+        if nxt is None:
+            break
+        i, j = nxt
+        tail.append((i, j, True))
+    out = head + piece + tail
+    return out if out[-1][0] < out[0][1] else piece
+
+
+def _trim_ends(r: list) -> list:
+    """Drop end parts of an aligned run that hold < 3 matches after >= 2 unmatched
+    steps (stray "you" / "all" matches stretching a chorus into the next line)."""
+    def segs(r):
+        out, cur, un = [], [], 0
+        for p in r:
+            step = 1 if not cur else max(p[0] - cur[-1][0], p[1] - cur[-1][1])
+            un = un + step - 1 if cur else 0
+            if p[2]:
+                if cur and un >= 2:
+                    out.append(cur)
+                    cur = []
+                un = 0
+            else:
+                un += 1
+            cur.append(p)
+        if cur:
+            out.append(cur)
+        return out
+    sg = segs(r)
+    while sg and sum(p[2] for p in sg[0]) < 3:
+        sg = sg[1:]
+    while sg and sum(p[2] for p in sg[-1]) < 3:
+        sg = sg[:-1]
+    r = [p for g in sg for p in g]
+    while r and not r[0][2]:
+        r = r[1:]
+    while r and not r[-1][2]:
+        r = r[:-1]
+    return r
+
+
+def _split_alignment(pairs):
+    """Cut a local-alignment path into repeat pieces: at >= ``REPEAT_BREAK``
+    unmatched steps (mismatches / gaps: a verse bridged between two choruses), and
+    where the earlier side would run into the later one (a shifted self-alignment of
+    chorus 1-2 onto chorus 2-3 is two repeats). Leading / trailing mismatches dropped."""
+    runs, cur, miss = [], [], 0
+    for k, p in enumerate(pairs):
+        step = 1 if not cur else max(p[0] - cur[-1][0], p[1] - cur[-1][1])
+        miss = (miss + step - 1) if cur else 0
+        if not p[2]:
+            miss += 1
+        else:
+            if cur and miss >= REPEAT_BREAK:
+                runs.append(cur)
+                cur = []
+            miss = 0
+        cur.append(p)
+    if cur:
+        runs.append(cur)
+    out = []
+    for r in runs:
+        r = _trim_ends(r)
+        while r:                                # non-overlapping pieces (earlier side ends before later starts)
+            j0 = r[0][1]
+            k = next((k for k, p in enumerate(r) if p[0] >= j0), len(r))
+            out.append(r[:k])
+            r = r[k:]
+            while r and not r[0][2]:
+                r = r[1:]
+    return [p for p in out if p]
+
+
+ONSET_LEAD_S = 0.25       # a line's first word really starts this long before Whisper's word END ...
+ONSET_LONG_S = 0.35       # ... when Whisper made the word longer than this (it stretches it back into the pause)
+ONSET_SHORT_ADD_S = 0.1   # shorter first words: Whisper start + this
+ONSET_WINDOW_S = 0.35     # a vocal-stem onset this close to that estimate is the onset
+
+
+def calibrated_onset(start: float, end: float, refine=None) -> tuple[float, str]:
+    """First-word onset of a line from Whisper word times (DJAI-078). Measured on the
+    495 annotated line starts of 31-40 (JamendoLyrics): Whisper starts a line's first
+    word early (median -0.27 s; -0.6 s when it reports the word > 0.6 s long) while
+    its END is close (median end - 0.2 s = truth). Estimate = end - ``ONSET_LEAD_S``
+    for words > ``ONSET_LONG_S``, else start + ``ONSET_SHORT_ADD_S``; a vocal-stem
+    onset (``onset_refiner``) within ``ONSET_WINDOW_S`` of it replaces it. On those 495
+    lines: |error| median 0.28 -> 0.07 s, within 0.3 s 52 % -> 92 % (fitted on the same
+    songs: no held-out set)."""
+    est = end - ONSET_LEAD_S if end - start > ONSET_LONG_S else start + ONSET_SHORT_ADD_S
+    est = float(min(max(est, start), end))
+    r = refine(start, after=1.3) if refine is not None else None
+    if r is not None and abs(r - est) <= ONSET_WINDOW_S:
+        return float(r), "calibrated+vocal_onset"
+    return est, "calibrated"
+
+
+def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int = LINE_MAX_TOKENS,
+                 env: tuple | None = None, info: dict | None = None) -> list[dict]:
+    """ASR-only "lines" (no reference lyrics; DJAI-078).
+
+    1. Tokens: ``asr_tokens`` (artefacts, loops, isolated low-p / unsupported words
+       dropped; vocable runs = one token).
+    2. Repeats: ``repeat_alignments``; aligned tokens form position groups
+       (union-find over the aligned pairs, mismatches included).
+    3. Line starts: ``line_starts_dp`` (pause / capital / punctuation rewards, line
+       length costs); inside a position group the start is decided by vote (>=
+       ``REPEAT_VOTE`` of the aligned occurrences) so every occurrence of a repeated
+       passage is cut the same way; a pause >= ``LINE_STRONG_PAUSE_S`` always cuts;
+       lines > ``max_words`` tokens are cut at their longest pause. ``pause`` is unused
+       (kept for callers of the pre-DJAI-078 signature).
+    4. Onsets: ``calibrated_onset`` (Whisper word end / vocal-stem onset); ``asr_onset``
+       keeps Whisper's start.
+    5. Classes (``cls``): lines whose tokens are aligned into each other
+       (>= ``REPEAT_LINK`` of the longer line) or whose text matches (``line_classes``).
+    6. Chorus mask (``rep_chorus``): lines inside the occurrences of the most repeated
+       block (``repeat_family``), minus leading pre-chorus lines (``_trim_prechorus``).
+
+    Limits: Whisper word times are estimates; the line DP is a heuristic (line-start F1
+    0.63 on 40 songs); a passage misheard everywhere it is sung does not align; a hook
+    looped many times inside one section is not a chorus here; ad-libs Whisper drops
+    (vocables) cannot be found."""
+    toks, tinfo = asr_tokens(words, env)
+    if info is not None:
+        info.update(tinfo)
+    n = len(toks)
+    if n == 0:
+        return []
+    al = repeat_alignments(toks)
+    parent = list(range(n))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a in al:
+        for i, j, _ in a["pairs"]:
+            ri, rj = find(i), find(j)
+            if ri != rj:
+                parent[max(ri, rj)] = min(ri, rj)
+    gid = [find(k) for k in range(n)]
+    gap = [9.9] + [toks[k]["start"] - toks[k - 1]["end"] for k in range(1, n)]
+    cue = [False] * n
+    for k in line_starts_dp(toks):
+        cue[k] = True
+    members: dict[int, list[int]] = {}
+    for k, g in enumerate(gid):
+        members.setdefault(g, []).append(k)
+    start = list(cue)
+    for g, mem in members.items():
+        if len(mem) >= 2:
+            v = float(np.mean([cue[m] for m in mem])) >= REPEAT_VOTE
+            for m in mem:
+                start[m] = v or m == 0 or gap[m] >= LINE_STRONG_PAUSE_S or toks[m]["voc"] or toks[m - 1]["voc"]
+    spans, s0 = [], 0
+    for k in range(1, n):
+        if start[k]:
+            spans.append((s0, k))
+            s0 = k
+    spans.append((s0, n))
+
+    def cut(a, b):
+        if b - a <= max_words:
+            return [(a, b)]
+        k = max(range(a + 1, b), key=lambda x: (gap[x], -abs(x - (a + b) / 2)))
+        return cut(a, k) + cut(k, b)
+
+    spans = [s for a, b in spans for s in cut(a, b)]
+    refine = onset_refiner(*env) if env is not None else None
+    lines = []
+    for a, b in spans:
+        tk = toks[a:b]
+        t0, src = calibrated_onset(tk[0]["start"], tk[0]["end"], refine)
+        text = " ".join(t["word"] for t in tk if t["word"]) or " ".join(t["tok"] for t in tk)
+        toks_l = [t["tok"] for t in tk]
+        lines.append({"text": text, "tokens": toks_l, "class_tokens": toks_l, "t_ref": None,
+                      "onset": t0, "asr_onset": float(tk[0]["start"]), "onset_rule": src, "calibrated": True,
+                      "end": float(max(t["end"] for t in tk)), "source": "asr",
+                      "match_ratio": 1.0, "n_matched": len(toks_l), "tok_span": [a, b],
+                      "vocable": all(t["voc"] for t in tk),
+                      "p_mean": round(float(np.mean([t["p"] for t in tk])), 3)})
+    # classes: aligned lines + text-similar lines
+    line_of = np.zeros(n, int)
+    for li, (a, b) in enumerate(spans):
+        line_of[a:b] = li
+    par = list(range(len(lines)))
+
+    def f2(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+
+    link: Counter = Counter()
+    for a in al:
+        for i, j, _ in a["pairs"]:
+            link[(int(line_of[i]), int(line_of[j]))] += 1
+    for (x, y), c in link.items():
+        if x != y and c >= REPEAT_LINK * max(len(lines[x]["tokens"]), len(lines[y]["tokens"])) - 1e-9:
+            rx, ry = f2(x), f2(y)
+            if rx != ry:
+                par[max(rx, ry)] = min(rx, ry)
+    tc = line_classes(lines)
+    seen: dict[int, int] = {}
+    for x, c in enumerate(tc):
+        if c in seen:
+            rx, ry = f2(x), f2(seen[c])
+            if rx != ry:
+                par[max(rx, ry)] = min(rx, ry)
+        else:
+            seen[c] = x
+    roots = [f2(x) for x in range(len(lines))]
+    ids = {r: k for k, r in enumerate(dict.fromkeys(roots))}
+    for ln, r in zip(lines, roots):
+        ln["cls"] = ids[r]
+    fam = repeat_family(toks, al)
+    if fam is not None:
+        occ_of = []
+        for ln, (a, b) in zip(lines, spans):
+            hits = [oi for oi, (x, y) in enumerate(fam["occurrences"]) for k in range(a, b) if x <= k <= y]
+            ln["rep_chorus"] = len(hits) >= 0.5 * (b - a)
+            occ_of.append(Counter(hits).most_common(1)[0][0] if ln["rep_chorus"] else None)
+        _trim_prechorus(lines, occ_of, fam)
+    if info is not None:
+        info.update(repeats=len(al), lines=len(lines), classes=len(ids),
+                    family=None if fam is None else {k: fam[k] for k in ("score", "times", "families")})
+    return lines
+
+
+def _trim_prechorus(lines: list[dict], occ_of: list, fam: dict) -> None:
+    """Leading lines of a chorus occurrence whose class is sung in fewer occurrences
+    than the block's core classes are a pre-chorus (sung before choruses 2 and 3,
+    not before chorus 1): they leave the chorus mask. Needs >= 3 occurrences."""
+    runs: dict[int, list[int]] = {}
+    for li, oi in enumerate(occ_of):
+        if oi is not None:
+            runs.setdefault(oi, []).append(li)
+    if len(runs) < 3:
+        return
+    cnt = Counter()
+    for idx in runs.values():
+        for c in {lines[i]["cls"] for i in idx}:
+            cnt[c] += 1
+    top = max(cnt.values())
+    trimmed = 0
+    for idx in runs.values():
+        k = 0
+        while k < len(idx) - 1 and cnt[lines[idx[k]]["cls"]] < top:
+            k += 1
+        if k and any(cnt[lines[i]["cls"]] == top for i in idx[k:]):
+            for i in idx[:k]:
+                lines[i]["rep_chorus"] = False
+                lines[i]["prechorus_hint"] = True
+            trimmed += k
+    fam["prechorus_lines_trimmed"] = trimmed
+
+
+FAMILY_MIN_TOKENS = 6     # a repeated block shorter than this (median occurrence) is a hook, not the chorus
+FAMILY_ADJ_S = 2.0        # occurrences closer than this are one (a doubled chorus)
+
+
+def repeat_family(toks: list[dict], al: list[dict]) -> dict | None:
+    """The chorus as a human hears it: the most repeated block of lyrics. Sides of
+    the repeat alignments that overlap (>= half the shorter) are one occurrence;
+    alignments link occurrences into families; a family's score = occurrences
+    (back-to-back ones counted once) x median occurrence length (tokens).
+    Returns the best family {"occurrences": [[tok0, tok1]], "times", "score"} or None."""
+    spans = []
+    for a in al:
+        spans += [tuple(a["a"]), tuple(a["b"])]
+    if not spans:
+        return None
+    m = len(spans)
+    par = list(range(m))
+
+    def f(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    def join(x, y):
+        rx, ry = f(x), f(y)
+        if rx != ry:
+            par[max(rx, ry)] = min(rx, ry)
+
+    for k in range(0, m, 2):
+        join(k, k + 1)                                   # alignment edge: same family
+    occ_par = list(range(m))
+
+    def fo(x):
+        while occ_par[x] != x:
+            occ_par[x] = occ_par[occ_par[x]]
+            x = occ_par[x]
+        return x
+
+    for x in range(m):
+        for y in range(x + 1, m):
+            (a0, a1), (b0, b1) = spans[x], spans[y]
+            ov = min(a1, b1) - max(a0, b0) + 1
+            if ov > 0 and ov >= 0.5 * min(a1 - a0 + 1, b1 - b0 + 1):
+                join(x, y)
+                rx, ry = fo(x), fo(y)
+                if rx != ry:
+                    occ_par[max(rx, ry)] = min(rx, ry)
+    fams: dict[int, dict[int, list]] = {}
+    for x in range(m):
+        fams.setdefault(f(x), {}).setdefault(fo(x), []).append(spans[x])
+    best = None
+    summary = []
+    for occs in fams.values():
+        ext = sorted([min(s[0] for s in v), max(s[1] for s in v)] for v in occs.values())
+        merged = []
+        for e in ext:                                    # overlapping extents: one occurrence
+            if merged and e[0] <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], e[1])
+            else:
+                merged.append(list(e))
+        lens = [b - a + 1 for a, b in merged]
+        spread = sum(1 for k, (a, b) in enumerate(merged)
+                     if k == 0 or toks[a]["start"] - toks[merged[k - 1][1]]["end"] >= FAMILY_ADJ_S)
+        med = float(np.median(lens))
+        score = spread * med if len(merged) >= 2 and med >= FAMILY_MIN_TOKENS else 0.0
+        times = [[round(toks[a]["start"], 2), round(toks[b]["end"], 2)] for a, b in merged]
+        summary.append((round(score, 1), times))
+        if score > 0 and (best is None or score > best["score"]):
+            best = {"occurrences": merged, "times": times, "score": round(score, 1)}
+    if best is not None:
+        best["families"] = sorted(summary, reverse=True)[:4]
+    return best
 
 
 def sections_from_analysis(record: dict) -> tuple[list[dict], list[str]]:
@@ -1738,6 +2329,7 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     sections: list[dict] = []
     source = "fallback_analysis"
     lines: list[dict] = []
+    asr_info: dict | None = None
     ref_lines = reference_lines(ref) if ref else []
     if ref_lines:
         lines, info = align_lines(ref_lines, words, record["source"].get("duration_s"))
@@ -1766,7 +2358,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
         else:
             warnings.append(f"reference coverage {info['coverage']:.2f} too low; ignoring reference")
     if not sections and words:
-        lines = pseudo_lines(words)
+        asr_info: dict = {}
+        lines = pseudo_lines(words, env=vocal_env, info=asr_info)
         sections, w = sections_from_lines(lines, bars, bpb, mix_db=mix_db, pickup_beats=pickup_beats,
                                               refine=refine)
         if any(s["label"] == "chorus" for s in sections):
@@ -1812,6 +2405,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     st["qa"] = structure_qa(st, phrase_qa)
     st["qa"]["title_hook"] = hook_info
     st["section_reference"] = sec_ref_info
+    if asr_info is not None:
+        st["asr_lines"] = asr_info
     return st
 
 
@@ -1969,11 +2564,13 @@ def _public(sec: dict | None) -> dict | None:
 
 def run_track(track_dir: str | Path, *, offline: bool = False, refresh: bool = False,
               write: bool = True, vocal_onsets: bool = True, phrase: bool = True,
-              section_labels: bool = True) -> dict:
+              section_labels: bool = True, use_reference: bool = True) -> dict:
+    """``use_reference=False``: ASR-only structure (no LRCLIB lines) - the normal case
+    for client uploads; used to measure that path on songs that do have a reference."""
     track_dir = Path(track_dir)
     record = json.loads((track_dir / "analysis.json").read_text())
     words = _load_words(track_dir, record)
-    ref = fetch_reference(track_dir, offline=offline, refresh=refresh)
+    ref = fetch_reference(track_dir, offline=offline, refresh=refresh) if use_reference else None
     env = None
     if vocal_onsets:
         vp = Path(record.get("stems", {}).get("paths", {}).get("vocals", ""))

@@ -109,6 +109,71 @@ def drop_hallucinations(words: list[dict]) -> list[dict]:
     return [w for w, b in zip(words, bad) if not b]
 
 
+# Whisper's sign-off artefacts on silence / instrumentals (only dropped when sung nowhere near other words)
+SIGN_OFFS = ("gracias", "muchas gracias", "thank you", "thanks", "thank you so much", "thanks for listening",
+             "bye", "bye bye", "por ver el video", "gracias por ver el video", "merci", "danke", "obrigado",
+             "شكرا", "you")
+LOOP_DT = 0.05            # a repeat of the previous word starting <= this after it = Whisper repetition loop
+ISOLATED_GAP_S = 6.0      # an utterance with no other word this close on both sides is isolated
+ISOLATED_MAX_WORDS = 4
+ISOLATED_MIN_P = 0.75     # ... and is kept only when Whisper is this sure of it (and it is no sign-off)
+SUPPORT_DB = 30.0         # a word whose vocal-stem peak is this far under the stem's loud level is unsupported
+
+
+def clean_asr_words(words: list[dict], env: tuple | None = None) -> tuple[list[dict], dict]:
+    """Whisper words for ASR-only structure (DJAI-078): caption artefacts
+    (``drop_hallucinations``), repetition loops (the same word again with a
+    collapsed timestamp, <= ``LOOP_DT`` after the previous start), isolated short
+    utterances (<= ``ISOLATED_MAX_WORDS`` words, >= ``ISOLATED_GAP_S`` from any other
+    word on both sides) that are a sign-off phrase or have mean p < ``ISOLATED_MIN_P``
+    (e.g. "¡Gracias!" p 0.53 over a synth pad 35 s before the singing), and - with
+    ``env`` = (vocal-stem dB envelope, hop s) - words whose stem peak is more than
+    ``SUPPORT_DB`` under the stem's 95th-percentile level (sung nothing there).
+    Limits: steady instrument bleed in the vocal stem passes the level test (hence
+    the isolation rule); a real lone ad-lib with p < 0.75 is dropped too."""
+    ws = drop_hallucinations(words)
+    info = {"in": len(words), "hallucination": len(words) - len(ws), "loop": 0, "isolated": 0, "unsupported": 0}
+    out = []
+    for w in ws:
+        if out and normalize(w["word"]) == normalize(out[-1]["word"]) and w["start"] - out[-1]["start"] <= LOOP_DT:
+            info["loop"] += 1
+            continue
+        out.append(w)
+    if env is not None:
+        e, hop = env
+        loud = float(np.percentile(e, 95))
+        kept = []
+        for w in out:
+            a = int(w["start"] / hop)
+            b = int(max(w["end"], w["start"] + 0.2) / hop) + 1
+            seg = e[max(0, a):min(len(e), b)]
+            if len(seg) and float(seg.max()) < loud - SUPPORT_DB:
+                info["unsupported"] += 1
+                continue
+            kept.append(w)
+        out = kept
+    # isolated utterances: groups of words separated from everything else by >= ISOLATED_GAP_S
+    groups, cur = [], []
+    for w in out:
+        if cur and w["start"] - cur[-1]["end"] >= ISOLATED_GAP_S:
+            groups.append(cur)
+            cur = []
+        cur.append(w)
+    if cur:
+        groups.append(cur)
+    signoffs = {" ".join(normalize(t) for t in s.split()) for s in SIGN_OFFS}
+    kept = []
+    for g in groups:
+        text = " ".join(t for t in (normalize(w["word"]) for w in g) if t)
+        if len(g) <= ISOLATED_MAX_WORDS and len(groups) > 1 and (
+                text in signoffs or float(np.mean([w.get("p", 1.0) for w in g])) < ISOLATED_MIN_P):
+            info["isolated"] += len(g)
+            continue
+        kept += g
+    info["out"] = len(kept)
+    return kept, info
+
+
 def bar_tokens(words: list[dict], bar_times: np.ndarray, min_prob: float = 0.3,
                vocal_active: np.ndarray | None = None) -> list[list[str]]:
     """Normalized tokens whose start falls in each bar. Words in bars where the
