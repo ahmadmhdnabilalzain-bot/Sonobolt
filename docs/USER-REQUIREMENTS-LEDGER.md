@@ -204,6 +204,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-118 | (4 Nov 2026) **Logo**: "a really pro logo", like top audio brands such as Serato, rekordbox and Pioneer. | Two designers working on Sonobolt: wordmark-led and symbol-led. Must not imitate those marks. |
 | DJAI-119 | (4 Nov 2026) **Web and mobile must look identical somehow**; most people will use the mobile app. | One shared design system, mobile-first screens, same flow; web works in a phone browser from day one. User told payments and native details differ by store rules, and 3D is lighter on phones. |
 | DJAI-120 | (4 Nov 2026) **Reliability matters more than a small hosting cost**; US$20 a month is no issue. | Launch plan includes a job queue with retry, GPU fallback, monitoring and backups of invoices and accounts. Hosting choice: Cloudflare Pages recommended, Vercel acceptable. |
+| DJAI-121 | (4 Nov 2026) **Final name: Sonobolt.** The user confirmed after being told of a medium risk that Sonos objects (it has opposed SONO, SONITUS and SONITHOS; 115 live SONO- marks in class 9). | `docs/brand/SONOBOLT-CHECK.md`. No trademark filed yet. Handles to be registered by the user. |
 
 ## Required update workflow
 
