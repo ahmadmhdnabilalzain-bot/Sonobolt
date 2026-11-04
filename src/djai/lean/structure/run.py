@@ -13,6 +13,8 @@ from .build import build_structure
 from .features import load_or_compute_features
 from .onsets import vocal_envelope
 
+DESCRIPTION = "Song structure (verse 1, every chorus) from reference lyrics aligned to this file."
+
 
 def _load_words(track_dir: Path, record: dict) -> list[dict]:
     prefer = ["asr_mvsep.json", "asr.json"] if record.get("stems", {}).get("provider") == "MVSEP" \
@@ -87,9 +89,7 @@ def _summary(name: str, st: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from . import __doc__ as package_doc
-
-    ap = argparse.ArgumentParser(prog="python -m djai.lean.structure", description=package_doc.splitlines()[0])
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.structure", description=DESCRIPTION)
     ap.add_argument("tracks", nargs="*", help="track work dirs (tracks/NN)")
     ap.add_argument("--all", metavar="DIR", help="every sub-dir of DIR that has analysis.json")
     ap.add_argument("--offline", action="store_true", help="never query LRCLIB (cache only)")
