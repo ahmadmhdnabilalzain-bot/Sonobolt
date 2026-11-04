@@ -207,3 +207,72 @@ def test_planner_joins_exit_tempo_to_entry_tempo():
     assert transition_score(prev, titi)["meet_bpm"] == 102
     orders = {tuple(plan_order([nxt, prev, titi], energy_shape="build")["order"]) for _ in range(3)}
     assert orders == {("p", "titi", "n")}                    # deterministic
+
+
+# ---------------------------------------------------------------- DJ pitch report, intro ride
+
+def _tone_deck(name, bpm, nbars, exit_bar=None, hold=None, lo=0.0, hi=0.0, other=None, cam=None):
+    """Deck with a 60 Hz 'bass' (amplitude lo) and 3 kHz 'hats' (hi) on every beat."""
+    bar = int(round(RATE * 240 / bpm))
+    n = nbars * bar
+    t = np.arange(n) / RATE
+    x = (lo * np.sin(2 * np.pi * 60 * t) + hi * np.sin(2 * np.pi * 3000 * t)
+         * (np.mod(t, 60 / bpm) < 0.05))[:, None].repeat(2, 1).astype(np.float32)
+    info = {"choruses": [], **({"camelot": cam} if cam else {})}
+    if hold is not None:
+        info["tempo_hold_bar"] = hold
+    d = Deck(name, x, np.zeros_like(x), [k * bar for k in range(nbars + 1)], float(bpm), 4,
+             exit_bar=exit_bar, info=info, intro_other=other)
+    return d
+
+
+def test_dj_pitch_is_continuous_through_handovers_and_flat_in_overlaps(tmp_path):
+    ds = [_tone_deck("a", 120, 40, 32, 24, lo=0.1), _tone_deck("b", 128, 40, 32, 24, lo=0.1),
+          _tone_deck("c", 122, 30, lo=0.1)]
+    p = plan(ds, overlap=8, ramp=8, rate=RATE)
+    rep = render(ds, p, tmp_path, rate=RATE)
+    r = np.array(rep["tempo_ratio_per_global_bar"])
+    assert np.all(np.abs(np.diff(r)) / r[:-1] < 0.01)
+    for g in p["starts"][1:]:
+        assert np.ptp(r[g:g + 8]) < 1e-9                              # no move inside an overlap
+    pd = rep["tempo_ratio_per_deck"]
+    assert pd[1]["pitch"][0] == pytest.approx(124 / 128) and pd[0]["pitch"][0] == 1.0
+
+
+def test_intro_ride_lifts_a_quiet_drum_bed_to_target_without_lifting_its_bass(tmp_path):
+    a = _tone_deck("loud", 120, 40, 32, 24, lo=0.3, hi=0.3)
+    b = _tone_deck("quiet", 120, 30, lo=0.3, hi=0.01)       # intro: mostly bass, faint hats
+    p = plan([a, b], overlap=8, rate=RATE)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    ride = b.info["intro_ride"]
+    assert ride["boost_db"] > 9.0                            # more than the old 9 dB cap allowed
+    tr = np.load(tmp_path / "deck_tracks.npy")
+    g = p["starts"][1]
+    bb = np.round(np.array(rep["bar_bounds_s"]) * RATE).astype(int)
+    s0, s4 = bb[g], bb[g + 4]
+    from djai.lean.mix import split_bands
+    lo_b, _ = split_bands(tr[1, s0:s4][:, None].repeat(2, 1), RATE)
+    native_lo = 0.3 / np.sqrt(2) * 10 ** (-12 / 20)          # bass stays on its -12 dB knob
+    assert np.sqrt(np.mean(lo_b[:, 0] ** 2)) == pytest.approx(native_lo, rel=0.25)
+    if ride["boost_db"] < ride["cap_db"] - 0.1:
+        diff = 10 * np.log10(np.mean(tr[1, s0:s4] ** 2) / np.mean(tr[0, s0:s4] ** 2))
+        assert diff == pytest.approx(-5.0, abs=1.0)
+
+
+def test_key_clash_keeps_the_intro_top_end(tmp_path):
+    n = 8 * int(round(RATE * 2))
+    t = np.arange(n) / RATE
+    other = (0.2 * np.sin(2 * np.pi * 440 * t) + 0.1 * np.sin(2 * np.pi * 3500 * t))[:, None] \
+        .repeat(2, 1).astype(np.float32)
+    a = _tone_deck("A", 120, 40, 32, 24, lo=0.2, hi=0.2, cam="3A")
+    b = _tone_deck("B", 120, 30, lo=0.2, cam="9A", other=other)
+    b.mix[:n] += other
+    rep = render([a, b], plan([a, b], overlap=8, rate=RATE), tmp_path, rate=RATE)
+    assert b.info["key_rule"]["other_applied"]
+    tr = np.load(tmp_path / "deck_tracks.npy")[1]
+    o0 = int(round(rep["bar_bounds_s"][rep["events"][-1]["global_bar"] + 1] * RATE))
+    x = tr[o0:o0 + 2 * RATE]
+    X = np.abs(np.fft.rfft(x)) ** 2
+    pw = lambda f: X[int(f * len(x) / RATE) - 3:int(f * len(x) / RATE) + 4].sum()
+    # harmony (440 Hz) at -20 dB, top end (3.5 kHz) at about -6 dB: (0.05 / 0.02)^2
+    assert pw(3500) / pw(440) == pytest.approx(6.25, rel=0.3)
