@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "about": "Real DJ feedback on rendered sets, as expectations the critic must meet. Each complaint names the finding codes that express it and (optionally) where; `check` counts a complaint caught when at least min_count matching findings have severity x confidence >= report_min, and blocking when one reaches block_min (the verdict's 0.5).",
+ "report_min": 0.2,
+ "block_min": 0.5,
+ "sets": {
+  "set28c": {
+   "out_dir": "/home/claude/work/out/set28c",
+   "work_dirs": [
+    "/home/claude/work/tracks"
+   ],
+   "source": "DJ listening feedback on the 28-song build-up set (relayed by the coordinator, Nov 2026)",
+   "decks": {
+    "25": "They Don't Care About Us",
+    "15": "Zina"
+   },
+   "complaints": [
+    {
+     "id": "vibe_drop_zina",
+     "text": "Zina after They Don't Care About Us kills the vibe",
+     "codes": [
+      "energy_drop"
+     ],
+     "seam": {
+      "out": "25",
+      "in": "15"
+     },
+     "min_count": 1
+    },
+    {
+     "id": "transition_too_long",
+     "text": "several transitions too long so the next chorus already came in",
+     "codes": [
+      "outgoing_into_next_section",
+      "incoming_vocal_in_overlap"
+     ],
+     "min_count": 2
+    },
+    {
+     "id": "entry_not_first_phrase",
+     "text": "entries not on the first phrase",
+     "codes": [
+      "enters_mid_section",
+      "chorus_copy_incomplete"
+     ],
+     "min_count": 2
+    },
+    {
+     "id": "incoming_hard_to_hear",
+     "text": "incoming song hard to hear",
+     "codes": [
+      "incoming_buried"
+     ],
+     "min_count": 1
+    },
+    {
+     "id": "fills_inaudible",
+     "text": "fills inaudible",
+     "codes": [
+      "fx_inaudible",
+      "fx_barely_audible"
+     ],
+     "min_count": 1
+    }
+   ],
+   "last_check": {
+    "date": "2026-11-04",
+    "score": 0.0,
+    "verdict": "reject",
+    "results": {
+     "vibe_drop_zina": {
+      "caught": true,
+      "blocking": true,
+      "matches": 1,
+      "best_effective": 0.64
+     },
+     "transition_too_long": {
+      "caught": true,
+      "blocking": true,
+      "matches": 12,
+      "best_effective": 0.63
+     },
+     "entry_not_first_phrase": {
+      "caught": true,
+      "blocking": true,
+      "matches": 21,
+      "best_effective": 0.68
+     },
+     "incoming_hard_to_hear": {
+      "caught": true,
+      "blocking": false,
+      "matches": 6,
+      "best_effective": 0.435
+     },
+     "fills_inaudible": {
+      "caught": true,
+      "blocking": false,
+      "matches": 22,
+      "best_effective": 0.48
+     }
+    },
+    "before_phrase_start": {
+     "caught": 3,
+     "missed": [
+      "transition_too_long",
+      "entry_not_first_phrase"
+     ]
+    },
+    "notes": "incoming_hard_to_hear (best 0.435: -12.7 dB at 44:20; 7 more seams sit -8..-10 dB, under the 10 dB rule) and fills_inaudible (0.8 x 0.6 = 0.48) are caught but do not block a pass on their own."
+   }
+  }
+ }
+}

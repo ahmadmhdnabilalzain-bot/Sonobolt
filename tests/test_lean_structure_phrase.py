@@ -243,3 +243,23 @@ def test_remap_structure_same_phase_is_the_bar_map():
     out = remap_structure(st, g, g, list(range(len(g.bars))), 0)
     assert out["sections"][0]["start_bar"] == 3 and out["sections"][0]["end_bar"] == 9
     assert out["verse1"]["start_bar"] == 3 and not out["remap_v1_to_v2"]["resnapped"]
+
+
+def test_long_lead_is_not_a_pickup_and_band_cannot_push_later():
+    """Say It Right regression: the first word 2.8 beats before the band's phrase
+    one (bass entry at 33) -> the line starts in bar 32, so the chorus is 32."""
+    bars = _bars()
+    f = _feat(80, [(0, "i"), (9, "v"), (33, "c"), (49, "v"), (65, "o")], drums_from=9)
+    lines = [_line("verse", 9 * BAR + 0.05), _line("oh you dont mean", 32 * BAR + 1.2 * BEAT, dur=3.0),
+             _line("nothing at all", 36 * BAR, dur=3.0), _line("verse two", 49 * BAR + 0.05)]
+    secs = [_sec("verse", 9, 0, 0, lines, "beat1"), _sec("chorus", 32, 1, 2, lines),
+            _sec("verse", 49, 3, 3, lines, "beat1")]
+    out, _, _ = S.phrase_snap(secs, lines, bars, 4, f)
+    ch = [s for s in out if s["label"] == "chorus"][0]
+    assert ch["start_bar"] == 32 and ch["qa"]["first_word"] == "late_entry"
+    c = S.start_candidates(10 * BAR - 1.2 * BEAT, bars, 4, max_pickup=S.MAX_PICKUP_BEATS)
+    assert set(c) == {9, 10}                                   # 1.2-beat pickup: both readings
+    c = S.start_candidates(10 * BAR - 2.5 * BEAT, bars, 4, max_pickup=S.MAX_PICKUP_BEATS)
+    assert set(c) == {9}                                       # 2.5 beats early: not a pickup
+    c = S.start_candidates(10 * BAR - 0.5 * BEAT, bars, 4, max_pickup=S.MAX_PICKUP_BEATS)
+    assert set(c) == {10}                                      # beat 4: a pickup, not a late entry
