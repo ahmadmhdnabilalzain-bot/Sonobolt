@@ -1,16 +1,17 @@
 """Audio retention (ledger DJAI-064): the mix download is valid for
 ``Settings.retention_hours`` (48 h) after the job finishes; then a cleanup task
-deletes the audio permanently:
+deletes everything in the job's folder except:
 
-* the job's ``uploads/`` (client originals), ``songs/`` and ``work/`` links,
-  and every audio/array file in ``out/`` (``mix.mp3``, ``mix.wav``, decks, ...);
-* the shared analysis cache ``cache/<sha256>/`` of each of the job's songs (canonical
-  copy of the upload + stems) unless another job whose audio is still kept uses it.
+* ``job.json`` (order, rights acceptance, tracklist), without the engine log and the
+  songs' SHA-256;
+* ``out/set_plan.json`` and ``out/mix_report.json``.
 
-Kept: ``job.json`` (order, rights acceptance, tracklist), ``set_plan.json``,
-``mix_report.json`` and the invoice (``DATA_DIR/invoices/``).
+So ``uploads/``, ``songs/``, ``work/`` (stems, analysis, lyrics, critic reports),
+``error.txt`` and the rest of ``out/`` (mix, decks, ``deck_signals``, ...) go. Nothing
+outside the job's folder holds its audio. The invoice (``DATA_DIR/invoices/``) stays.
 
-Failed jobs follow the same clock (their uploads are deleted 48 h after the failure).
+Failed jobs follow the same clock. A mix held for review (not finished yet, its clock
+starts at delivery) is declined and deleted when nobody decides within the same period.
 
 Also here: the salted IP hash stored with the rights acceptance.
 """
@@ -21,11 +22,14 @@ import hmac
 import os
 import secrets
 import shutil
+import tempfile
 import threading
+import time
 from pathlib import Path
 
-AUDIO_SUFFIXES = (".mp3", ".wav", ".m4a", ".flac", ".npy", ".npz", ".ogg", ".aac")
 FINISHED = ("done", "failed")
+KEPT_IN_JOB = ("job.json", "out")
+KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
 
 
 def expires_at(job: dict, retention_hours: float) -> float | None:
@@ -44,63 +48,66 @@ def is_expired(job: dict, now: float, retention_hours: float) -> bool:
     return exp is not None and now >= exp
 
 
-def _keeps_audio(job: dict) -> bool:
-    return not job.get("audio_deleted_at")
+def _remove(p: Path) -> None:
+    """Raises when it cannot delete: a job is never marked deleted while audio remains."""
+    if p.is_dir() and not p.is_symlink():
+        shutil.rmtree(p)
+    else:
+        p.unlink()
 
 
-def purge_job_audio(manager, job: dict, now: float) -> dict:
-    """Delete one job's audio (caller holds ``manager._lock``). Returns what was removed."""
+def purge_job_audio(manager, job: dict, now: float) -> None:
+    """Delete one job's audio (caller holds ``manager._lock``)."""
     jd = manager.job_dir(job["id"])
-    removed = {"dirs": [], "files": 0, "cache": []}
-    for sub in ("uploads", "songs", "work"):
-        p = jd / sub
-        if p.is_symlink() or p.is_file():
-            p.unlink()
-            removed["dirs"].append(sub)
-        elif p.is_dir():
-            shutil.rmtree(p, ignore_errors=True)
-            removed["dirs"].append(sub)
-    out = jd / "out"
-    if out.is_dir():
-        shutil.rmtree(out / "decks", ignore_errors=True)
-        for f in out.rglob("*"):
-            if f.is_file() and f.suffix.lower() in AUDIO_SUFFIXES:
-                f.unlink(missing_ok=True)
-                removed["files"] += 1
-    # shared cache: only when no other job that still keeps audio refers to the recording
-    mine = {s.get("sha256") for s in job.get("songs") or [] if s.get("sha256")}
-    others = set()
-    for other in manager._jobs.values():
-        if other["id"] != job["id"] and _keeps_audio(other):
-            others.update(s.get("sha256") for s in other.get("songs") or [])
-    for sha in sorted(mine - others):
-        if not (isinstance(sha, str) and len(sha) == 64 and all(c in "0123456789abcdef" for c in sha)):
-            continue
-        c = manager.cache_dir / sha
-        if c.exists():
-            shutil.rmtree(c, ignore_errors=True)
-            removed["cache"].append(sha)
+    for folder, kept in ((jd, KEPT_IN_JOB), (jd / "out", KEPT_IN_OUT)):
+        for p in folder.glob("*"):
+            if p.name not in kept:
+                _remove(p)
+    for s in job.get("songs") or []:
+        s.pop("sha256", None)
+    job["log"] = []              # engine output has no place in a record kept for good
     job["audio_deleted_at"] = now
-    return removed
+
+
+def _sweep_strays(manager) -> None:
+    """What no job record covers: an upload whose request died before ``submit``, the
+    shared ``cache/`` of earlier versions, the decoded mix of a killed critic. Their
+    timestamps are real, so this compares with the real clock."""
+    limit = time.time() - manager.settings.retention_hours * 3600
+    strays = [d for d in manager.jobs_dir.glob("*") if d.name not in manager._jobs]
+    strays += [manager.data / "cache", *Path(tempfile.gettempdir()).glob("ears_*")]
+    for p in strays:
+        try:
+            if p.exists() and p.stat().st_mtime < limit:
+                _remove(p)
+        except OSError as exc:
+            print(f"cleanup: could not delete {p.name} ({type(exc).__name__}); will retry", flush=True)
 
 
 def cleanup_expired(manager, now: float | None = None) -> list[str]:
-    """Delete the audio of every finished job past its expiry. Returns job ids purged."""
+    """Delete the audio of every finished job past its expiry. Returns job ids purged.
+    A job whose files could not all be deleted stays unmarked, so the next run retries."""
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
     with manager._lock:
         for job in list(manager._jobs.values()):
-            if job.get("audio_deleted_at") or job.get("status") not in FINISHED:
+            if job.get("audio_deleted_at"):
                 continue
-            if not is_expired(job, now, hours):
+            try:
+                if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
+                    manager.resolve_review(job["id"], approve=False, note="no decision within the retention period")
+                    job["expires_at"] = now
+                if job.get("status") not in FINISHED or not is_expired(job, now, hours):
+                    continue
+                purge_job_audio(manager, job, now)
+            except OSError as exc:
+                print(f"cleanup: job {job['id']} not fully deleted ({type(exc).__name__}); will retry", flush=True)
                 continue
-            removed = purge_job_audio(manager, job, now)
-            job.setdefault("log", []).append(
-                f"audio deleted after {hours:g} h retention ({len(removed['dirs'])} folder(s), "
-                f"{removed['files']} output file(s), {len(removed['cache'])} cached recording(s))")
+            job["log"].append(f"audio deleted after {hours:g} h retention")
             manager._save(job)
             purged.append(job["id"])
+        _sweep_strays(manager)
     return purged
 
 

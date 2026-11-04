@@ -49,7 +49,7 @@ def critic_report(score, verdict, findings=()):
 
 
 class FakeEngine:
-    """Stands in for LeanEngine; writes analysis.json so the SHA cache is exercised."""
+    """Stands in for LeanEngine."""
 
     def __init__(self, gate: threading.Event | None = None, critique=None):
         self.gate = gate
@@ -64,29 +64,27 @@ class FakeEngine:
             raise ValueError("not a readable audio file")
         return dur
 
-    def separate(self, source, cache_dir, duration_s, *, log, progress):
-        self.separated.append(Path(cache_dir).name)
+    def separate(self, source, track_dir, duration_s, *, log, progress):
+        self.separated.append(Path(track_dir).name)
         log("fake separation")
         progress(0.5)
         return {"stems": "htdemucs", "mvsep_dir": None}
 
-    def analyze(self, source, cache_dir, mvsep_dir):
-        p = Path(cache_dir) / "analysis.json"
-        if p.exists():
-            return json.loads(p.read_text())
+    def analyze(self, source, track_dir, mvsep_dir):
+        p = Path(track_dir) / "analysis.json"
         data = Path(source).read_bytes()
         n = _field(data, "CH", int)
-        rec = {"source": {"path": str(source), "sha256": Path(cache_dir).name},
+        rec = {"source": {"path": str(source), "sha256": Path(track_dir).name},
                "grid": {"bpm": _field(data, "BPM"), "bars": [i * 2.0 for i in range(100)]},
                "chorus": {"occurrences": [{"start_bar": 16 * k, "end_bar": 16 * k + 16} for k in range(1, n + 1)]},
                "first_vocal_bar": 8, "energy": _field(data, "EN")}
         p.write_text(json.dumps(rec))
-        self.analyzed.append(Path(cache_dir).name)
+        self.analyzed.append(Path(track_dir).name)
         return rec
 
     def profile(self, song_id, work_root):
         rec = json.loads((Path(work_root) / "tracks" / song_id / "analysis.json").read_text())
-        # deliberately wrong id/title: cached profiles can come from another job
+        # deliberately wrong id/title: the job's own titles must win
         return {"id": "99", "title": "stale", "bpm": rec["grid"]["bpm"], "energy": rec["energy"],
                 "camelot": "8A", "key_conf": 0.2}
 
@@ -227,21 +225,6 @@ def test_status_progression_and_render_progress(tmp_path):
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 409
         gate.set()
         assert wait_for(client, jid, lambda j: j["status"] != "running")["status"] == "done"
-
-
-def test_second_job_uses_sha_cache(tmp_path):
-    eng = FakeEngine()
-    client, _ = make_client(tmp_path, eng)
-    with client:
-        a = post(client, THREE[:2]).json()["id"]
-        wait_for(client, a, lambda j: j["status"] == "done")
-        assert len(eng.separated) == 2 and len(eng.analyzed) == 2
-        renamed = [("other name.mp3", THREE[0][1]), ("again.mp3", THREE[1][1]), THREE[2]]
-        b = post(client, renamed).json()["id"]
-        jb = wait_for(client, b, lambda j: j["status"] == "done")
-        assert len(eng.separated) == 3 and len(eng.analyzed) == 3      # only the new song
-        assert [s.get("cached") for s in jb["songs"]] == [True, True, False]
-        assert {t["title"] for t in jb["result"]["tracklist"]} == {"other name", "again", "Gamma"}
 
 
 def test_duplicate_uploads_collapse_and_same_song_twice_is_rejected(tmp_path):
