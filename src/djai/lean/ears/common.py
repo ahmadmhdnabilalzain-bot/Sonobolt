@@ -44,7 +44,7 @@ ENV_RATE = 1000            # attack-envelope rate (1 ms resolution)
 # accent pattern (4 bars, one band of the mix) 0.4; the donor-bar bleed *risk* (not
 # measured in the bed) 0.5; the learned model (not trained on DJ mixes) 0.3.
 CONFIDENCE: dict[str, float] = {
-    "flam": 0.7, "tempo_step": 1.0, "tempo_change_in_overlap": 1.0, "beat_slip": 0.6,
+    "flam": 0.7, "tempo_step": 1.0, "song_tempo_change": 1.0, "tempo_change_in_overlap": 1.0, "beat_slip": 0.6,
     "entry_off_the_one": 0.6, "beat_jump_at_cut": 0.6, "downbeat_displaced": 0.4,
     "first_word_late": 0.6, "pickup_cut": 0.6, "chopped_word": 0.8, "outgoing_word_cut_for_pickup": 0.8,
     "click_at_join": 0.9, "click": 0.8,

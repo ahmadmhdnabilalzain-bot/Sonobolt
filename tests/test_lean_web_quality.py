@@ -133,7 +133,7 @@ def test_lean_engine_dj_preset_renders_djedit(monkeypatch, tmp_path):
     LeanEngine().render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
     assert seen["style"] == "djedit"
     monkeypatch.setattr(cli, "build_deck", lambda *a, **kw: None)
-    LeanEngine().render_full_songs([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
+    LeanEngine().render_full_songs([tmp_path / "01.mp3"], tmp_path, tmp_path / "out", revise=0)
     assert seen["style"] == "outro"                       # full-songs preset unchanged
 
 

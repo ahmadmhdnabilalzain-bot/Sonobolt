@@ -491,7 +491,8 @@ def _fake_cli(n_source_bars=60, bar=100, silent_tail=0):
     def prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=0):
         return {"mix": mix}, {"cue_bar_source": cue, "bed": None}
 
-    def build_deck(path, work, *, last, rate=48000, save_prepared=None, outro=True, style="chorus"):
+    def build_deck(path, work, *, last, rate=48000, save_prepared=None, outro=True, style="chorus",
+                   overrides=None):
         calls["build"] = {"last": last, "outro": outro}
         rec = cli.analyze(path, work)
         cue = rec["first_vocal_bar"]
@@ -502,7 +503,8 @@ def _fake_cli(n_source_bars=60, bar=100, silent_tail=0):
         if silent_tail:
             mix[(n_bars - silent_tail) * bar:] = 0.0
         bars = [i * bar for i in range(n_bars + 1)] + [len(mix)]
-        d = Deck(name=Path(path).stem, mix=mix, vocals=np.zeros_like(mix), bar_frames=bars, bpm=120.0,
+        # sung from start to end: no clean own intro/outro, so the generated ones are used
+        d = Deck(name=Path(path).stem, mix=mix, vocals=mix.copy(), bar_frames=bars, bpm=120.0,
                  beats_per_bar=4, info={"choruses": []})
         return d, rec
 
