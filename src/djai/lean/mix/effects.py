@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .buffer import _last_sounding
+from .deck import bar_beats
 from .overlap import overlap_ride
 from .state import RenderState
 
@@ -314,3 +315,50 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
                               "at": "cue after tempo cut" if k else "first cue"})
     buf.drop()
     return rides, riser_levels, lift_rows
+
+
+def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object]:
+    """A leaving deck's last native bar: the echo-out goes in now, the riser is queued for ``place_join_effects``.
+    Returns (frame from which the deck is silent, last bar's start and end frames, the riser preset)."""
+    i, d, first, n, local, o0, y, u_out, pickup_gate = dk.i, dk.d, dk.first, dk.n, dk.local, dk.o0, dk.y, dk.u_out, dk.pickup_gate
+    out, rate, decks, cuts, risers, events = st.out, st.rate, st.decks, st.cuts, st.risers, st.events
+    # measured: the frame from which this deck is silent (its release reached 0)
+    nz = np.flatnonzero(np.any(y != 0, axis=1))
+    gone_local = int(nz[-1] + 1) if len(nz) else 0
+    del nz
+    # DJAI-057: echo-out on the last bar + a small riser through it -- the
+    # outgoing song's last NATIVE bar (DJAI-076: a slow song's is 2 fast bars),
+    # counted in its own beats
+    uo = u_out["out"]
+    b8, e8 = local[n - uo], local[n]
+    bpb8 = max(1, int(round(sum(bar_beats(d, first + n - k, rate) for k in range(1, uo + 1)) / uo)))
+    beat = (e8 - b8) // bpb8
+    dry = y[b8:e8]
+    # DJAI-058: every effect ends exactly at the transition downbeat -- the
+    # echo repeats decay inside the last bar and are silent at the cue
+    wet = echo_out(dry, beat // 2, rate, feedback=0.5, tail=0)
+    fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
+    fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
+    wet *= (ECHO_SEND * fade_t)[:, None]
+    if pickup_gate is not None and pickup_gate - b8 < len(wet):
+        # incoming vocal pickup: the echoes are gone (60 ms fade) when it starts
+        q1 = max(0, pickup_gate - b8)
+        q0 = max(0, q1 - int(0.06 * rate))
+        wet[q0:q1] *= np.linspace(1, 0, q1 - q0, dtype=np.float32)[:, None]
+        wet[q1:] = 0
+    a0 = o0 + b8
+    out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
+    # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
+    # on the handover downbeat (DJAI-057/058), leveled under the music
+    from ..transition_fx import effect_for      # DJAI-090: varied across the set
+    rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)
+    # placed after all decks are summed so its level is set against the
+    # real overlap (both songs), audible but under the music (fills.place_fill)
+    risers.append({"pcm": rise, "end": o0 + e8, "bpb": bpb8,
+                   "rdb": float((d.info.get("overrides") or {}).get("riser_db", 0.0)),
+                   "preset": preset.name, "seed": i, "ref": np.array(y[b8 - (e8 - b8):b8]),
+                   "join": i, "bar_n": e8 - b8, "grid_bar": int(local[n] - local[n - 1]),
+                   "grid_beats": bar_beats(d, first + n - 1, rate), **fx_keys})
+    events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
+                   "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
+    return gone_local, b8, e8, preset

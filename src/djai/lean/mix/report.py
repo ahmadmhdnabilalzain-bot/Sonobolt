@@ -4,7 +4,8 @@ from __future__ import annotations
 import numpy as np
 
 from .buffer import release_pages
-from .deck import INTRO_BARS, Deck, bar_scale, cue_bar, vbar
+from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_scale, cue_bar, vbar
+from .effects import CUT_SWEEP_HZ
 from .state import RenderState
 
 HANDOVER_TOL_MS = 1.0     # handover vs chorus end vs incoming body start (DJAI-076)
@@ -193,3 +194,46 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
                          "index": "deck_spans.json"},
     }
     return report
+
+
+def report_cut(st: RenderState, dk: DeckPass, gone_local: int, b8: int, preset) -> None:
+    """The rows of a tempo cut or a bridge leaving this deck."""
+    i, d, first, n, local, o0, g0, u_out = dk.i, dk.d, dk.first, dk.n, dk.local, dk.o0, dk.g0, dk.u_out
+    decks, bridges, p, tempo, rate, cut_rows, bridge_rows, handovers, events = (st.decks, st.bridges, st.p, st.tempo, st.rate, st.cut_rows,
+                                                                                 st.bridge_rows, st.handovers, st.events)
+    bounds = st.grid.bounds
+    nxt = decks[i + 1]
+    cut_t = (o0 + local[n]) / rate
+    br = bridges[i]
+    # with a bridge the next song takes over on its own bar line, the bridge's end
+    hand_t = float(bounds[p["starts"][i + 1]]) / rate if br else cut_t
+    row = {"from": d.name, "to": nxt.name, "rule": "bridge" if br else "tempo_cut",
+           "transition": "bridge" if br else "cut",
+           "cut_s": round(cut_t, 5), "handover_s": round(hand_t, 5),
+           "outgoing_gone_measured_s": round((o0 + gone_local) / rate, 5),
+           "gone_minus_cut_ms": round(1000.0 * (o0 + gone_local - (o0 + local[n])) / rate, 3),
+           "sweep_s": [round((o0 + local[max(0, n - CUT_SWEEP_BARS * u_out["out"])]) / rate, 5),
+                       round(cut_t, 5)], "sweep_hz": list(CUT_SWEEP_HZ),
+           "echo_out_s": [round((o0 + b8) / rate, 5), round(cut_t, 5)],
+           "riser": preset.name, "overlap_bars": 0,
+           # the songs' own tempo: ``tempo`` is in each bar's frame (a doubled 72 reads 144)
+           "exit_bpm": round(float(tempo[g0 + n - 1]) / bar_scale(d, first + n - 1), 2),
+           "entry_bpm": round(float(tempo[min(p["starts"][i + 1], len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
+           "incoming_from_native_intro_bar": INTRO_BARS - CUT_INTRO_BARS, "ok": True}
+    row["note"] = (f"\"{d.name}\" and \"{nxt.name}\" are too far apart in tempo to blend "
+                   f"({row['exit_bpm']:.0f} -> {row['entry_bpm']:.0f} BPM), so " + (
+                       "a short instrumental bridge made for this join carries the set from one "
+                       "tempo to the other and the next song comes in on the beat." if br else
+                       "the first song echoes out and the next one drops in cleanly on the beat."))
+    if br:
+        row.update(bridge=br.info, tempo=br.tempo, bars=len(br.bar_lens))
+        bridge_rows.append(row)
+    else:
+        if p["joins"][i].get("bridge_fallback"):
+            row["bridge_fallback"] = p["joins"][i]["bridge_fallback"]
+        cut_rows.append(row)
+    handovers.append(row)
+    events.append({"deck": d.name, "event": "bridge" if br else "tempo_cut", "output_s": cut_t, "to": nxt.name})
+    # the critic's seam: zero-bar overlap at a cut; a bridge spans the transition
+    events.append({"deck": d.name, "event": "exit_after_chorus2", "output_s": hand_t,
+                   "overlap_start_s": cut_t, "transition": row["transition"]})
