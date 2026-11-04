@@ -201,6 +201,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-115 | (4 Nov 2026) **Online lyrics lookups are fine with the user** (LRCLIB, Genius or similar): he sees reading a site as not stealing, and asked Claude to say if he is wrong. | Answered: reading is lower risk but not zero; lyrics are copyrighted and scraping can breach a site's terms, so use LRCLIB's public API, keep lyrics only during the job, never display them; no Genius scraping without checking its terms. |
 | DJAI-116 | (4 Nov 2026) **Turn what a major-label producer knows and hears into a checklist of builds** for the engine. | `docs/PRODUCER-CHECKLIST.md`; first batch in progress: reference comparison, tone, stereo, dynamics. |
 | DJAI-117 | (4 Nov 2026) **Name Sonobolt chosen by the user; domain bought** through tasjeel.ae (the user planned both `.com` and `.ae`). Hosting direction: Vercel for the website, an engine server elsewhere, RunPod under review by the user for GPU. | Availability check still running; no public announcement until it reports. No accounts or spending by Claude. |
+| DJAI-118 | (4 Nov 2026) **Logo**: "a really pro logo", like top audio brands such as Serato, rekordbox and Pioneer. | Two designers working on Sonobolt: wordmark-led and symbol-led. Must not imitate those marks. |
 
 ## Required update workflow
 
