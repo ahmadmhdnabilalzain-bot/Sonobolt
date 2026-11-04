@@ -8953,3 +8953,26 @@ cue or timing. Both saved formats must independently pass both joins, source
 body/vocal-EOF/reference/one-master/peak/viewer/readback/cleanup gates. Fresh
 execution is required. Case14 remains refused and professional listening,
 full-playlist and after-third-chorus acceptance remain unproven.
+
+
+## Stem-quality judge: stemcheck and its ground-truth bench
+
+`python -m djai.lean.ears.stemcheck MIX DRUMS VOCALS MELODY... [--asr asr.json]`
+judges any drums, vocals and melody stems with no reference and no services:
+sum and time alignment, a coherent leak matrix read as a level, phase-free voice
+in drums checks, melody and drums cross-checks, vocal floor, chopped hits,
+pre-echo, gating and musical noise. `analyze` now stores a short verdict in
+`stems.check`; each analysed song gains roughly 10 to 40 s of CPU.
+
+Verified on `tools/qa/stembench` (4 synthetic 60 s mixes with true stems, CC0
+drums, formant-synth voice, reverb, limiter): truth passes 4/4 at 10.0; injected
+leaks read back near the injected level from -35 dB up; a vocal in the drums is
+a finding from -35 dB on 4/4 and blocks a pass at -25 dB on 4/4. On two CC songs
+their real vocal stem moved into the drums at -30 dB raised the read from -38.1
+to -28.7 and from -30.8 to -25.9.
+
+Limits: not validated by listening. It reads leakage and listed artefacts, not
+overall fidelity: HTDemucs (about 16 dB SDR) and BS-Roformer SW (20 to 23 dB)
+both pass the bench. The voice is synthetic because no CC0 singing recording was
+found. Pre-echo and musical noise are weak detectors. Scores on real songs:
+`tools/qa/stembench/README.md`.
