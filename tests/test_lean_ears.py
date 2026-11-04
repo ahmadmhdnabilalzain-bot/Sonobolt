@@ -674,3 +674,38 @@ def test_calibration_check_counts_caught_and_blocking():
     assert by["incoming_hard_to_hear"]["caught"] and not by["incoming_hard_to_hear"]["blocking"]
     assert not by["entry_not_first_phrase"]["caught"]          # needs 2
     assert set(r["missed"]) == {"transition_too_long", "entry_not_first_phrase", "fills_inaudible"}
+
+
+def test_deck_span_files_read_like_full_matrix(tmp_path):
+    """Long renders write per-deck span files (deck_spans.json) instead of the
+    full-length matrices; the ears read them as the same (decks x frames) rows."""
+    from djai.lean.ears import stream
+    rng = np.random.default_rng(9)
+    full = np.zeros((2, 30_000), np.float32)
+    spans = []
+    for k, (off, n) in enumerate(((0, 18_000), (12_000, 18_000))):
+        x = rng.standard_normal(n).astype(np.float32)
+        full[k, off:off + n] = x
+        (tmp_path / "deck_signals").mkdir(exist_ok=True)
+        np.save(tmp_path / f"deck_signals/{k}_vocal.npy", x)
+        spans.append({"index": k, "name": str(k), "offset_frames": off, "frames": n,
+                      "vocal": f"deck_signals/{k}_vocal.npy", "track": f"deck_signals/{k}_vocal.npy"})
+    (tmp_path / "deck_spans.json").write_text(json.dumps({"rate": RATE, "frames": 30_000, "dtype": "float32",
+                                                         "decks": spans}))
+    r = stream.open_deck_signals(tmp_path, "vocal_tracks.npy", "vocal")
+    assert isinstance(r, stream.SpanRows) and r.shape == (2, 30_000)
+    for k, a, b in ((0, 100, 20_000), (1, 5_000, 13_000), (1, 29_000, 31_000)):
+        assert np.array_equal(r[k, a:b], full[k, a:b])
+
+
+def test_calibrated_to_set28c_feedback():
+    """set28c calibration (DJ: incoming hard to hear, fills inaudible must block): buried
+    from 8 dB under, fill-SNR confidence 0.8 when the reference bars agree; the recorded
+    check has every complaint blocking."""
+    from djai.lean.ears import loudness
+    from djai.lean.ears.calibration import load
+    from djai.lean.ears.common import Finding
+    assert loudness.BURIED_DB == 8.0
+    assert Finding("fx", "fx_inaudible", 1.0, 0.8, "t", "n").confidence == 0.8
+    lc = load()["sets"]["set28c"]["last_check"]
+    assert all(r["caught"] and r["blocking"] for r in lc["results"].values())
