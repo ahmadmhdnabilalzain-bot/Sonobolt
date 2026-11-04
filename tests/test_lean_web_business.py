@@ -71,7 +71,7 @@ def make(tmp_path, engine=None, clock=None, **kw):
 
 
 def order(client, files=THREE, **fields):
-    data = {"preset": "dj", "hours": "1", "rights": "1", "name": "Ahmad Test", "email": "a@example.com",
+    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
     for k in [k for k, v in fields.items() if v is None]:
@@ -284,16 +284,13 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
     with client:
         jid, j = _done_job(client, clock)
         jd = data / "jobs" / jid
-        shas = [s["sha256"] for s in j["songs"]]
         assert (jd / "out" / "mix.mp3").is_file() and (jd / "uploads").is_dir()
-        assert all((data / "cache" / s).is_dir() for s in shas)
         clock.t += 47 * H
         assert mgr.cleanup_expired() == []                                # not yet
         clock.t += 1 * H
         assert mgr.cleanup_expired() == [jid]
         assert not (jd / "uploads").exists() and not (jd / "songs").exists() and not (jd / "work").exists()
         assert not list(jd.rglob("*.mp3")) and not list(jd.rglob("*.wav"))
-        assert not any((data / "cache" / s).exists() for s in shas)       # canonical copies + stems
         assert (jd / "job.json").is_file() and (jd / "out" / "set_plan.json").is_file()
         st = client.get(f"/api/jobs/{jid}").json()
         assert st["audio_deleted"] and st["expired"] and st["result"]["tracklist"]
@@ -303,26 +300,6 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
         assert inv.status_code == 200 and inv.json()["job_id"] == jid
         assert client.get(f"/api/jobs/{jid}/invoice.html").status_code == 200
         assert mgr.cleanup_expired() == []                                # idempotent
-
-
-def test_cleanup_keeps_cache_shared_with_a_newer_job(tmp_path):
-    clock = Clock()
-    client, app = make(tmp_path, clock=clock)
-    data = tmp_path / "data"
-    with client:
-        old, jo = _done_job(client, clock, files=THREE[:2])
-        clock.t += 24 * H
-        new, jn = _done_job(client, clock, files=[THREE[0], THREE[2]])
-        shared = jo["songs"][0]["sha256"]
-        only_old = jo["songs"][1]["sha256"]
-        clock.t += 25 * H
-        assert app.state.manager.cleanup_expired() == [old]
-        assert (data / "cache" / shared).is_dir()                        # the newer job still uses it
-        assert not (data / "cache" / only_old).exists()
-        assert client.get(f"/api/jobs/{new}/mix.mp3").status_code == 200
-        clock.t += 24 * H
-        assert app.state.manager.cleanup_expired() == [new]
-        assert not (data / "cache" / shared).exists()
 
 
 def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):

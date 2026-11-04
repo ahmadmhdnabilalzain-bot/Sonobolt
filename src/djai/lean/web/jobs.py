@@ -2,17 +2,16 @@
 
 Layout under ``DATA_DIR`` (env ``DJAI_DATA``, default ``./djai-data``)::
 
-    cache/<sha256>/            analysis work dir of one recording (shared by all jobs)
-        source.<ext>           canonical copy of the upload
-        meta.json              duration, first filename
-        mvsep/<role>.mp3       provider stems (only when MVSEP was used)
-        stems/ beats.json asr*.json analysis*.json profile.json  (engine cache)
-        structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found, deleted with the cache)
-    jobs/<job id>/
+    jobs/<job id>/             everything of one job; nothing is shared between jobs (ledger
+                               DJAI-064, docs/legal/LEGAL-BRIEF.md 1.6 row 7), so the same
+                               song in two jobs is separated and analysed twice
         job.json               persisted state (status, stages, log, result)
         uploads/<safe name>    the client's original files, unchanged
-        songs/<NN>.<ext>       symlink -> cache/<sha>/source.<ext>  (filesystem-safe ids)
-        work/tracks/<NN>       symlink -> cache/<sha>                (layout setplan expects)
+        songs/<NN>.<ext>       hard link (or copy) of the upload     (filesystem-safe ids)
+        work/tracks/<NN>/      analysis work dir of one song         (layout setplan expects)
+            mvsep/<role>.mp3   provider stems (only with MVSEP_ENABLED=1)
+            stems/ beats.json asr*.json analysis*.json profile.json  (engine files)
+            structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found)
         work/critic/           critic reports (they quote lyrics, so they go with the audio)
         out/                   mix.mp3, mix_report.json, set_plan.json
 
@@ -203,17 +202,6 @@ def _link_or_copy(src: Path, dst: Path) -> None:
         shutil.copy2(src, dst)
 
 
-def _symlink(target: Path, link: Path) -> None:
-    if link.is_symlink() or link.exists():
-        if link.is_symlink() and Path(os.readlink(link)) == target:
-            return
-        if link.is_dir() and not link.is_symlink():
-            shutil.rmtree(link)
-        else:
-            link.unlink()
-    link.symlink_to(target)
-
-
 # ---------------------------------------------------------------- engine adapter
 
 class LeanEngine:
@@ -229,14 +217,12 @@ class LeanEngine:
         except ValueError:
             raise ValueError("not a readable audio file") from None
 
-    def separate(self, source: Path, cache_dir: Path, duration_s: float, *,
+    def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
         from . import mvsep
-        dest = cache_dir / "mvsep"
-        if mvsep.stems_present(dest):
-            return {"stems": "mvsep", "mvsep_dir": dest}
         key = mvsep.api_key()
         if key:
+            dest = track_dir / "mvsep"
             try:
                 mvsep.MvsepClient(key).fetch_stems(source, dest, duration_s, log=log, progress=progress)
                 return {"stems": "mvsep", "mvsep_dir": dest}
@@ -244,34 +230,34 @@ class LeanEngine:
                 log(f"MVSEP not used ({exc}); separating locally with HTDemucs")
         from djai.lean.analyze import separate
         log("HTDemucs separation (local CPU)")
-        separate(source, cache_dir)
+        separate(source, track_dir)
         progress(1.0)
         return {"stems": "htdemucs", "mvsep_dir": None}
 
-    def analyze(self, source: Path, cache_dir: Path, mvsep_dir: Path | None) -> dict:
+    def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
-        return analyze(source, cache_dir, mvsep_dir=mvsep_dir)
+        return analyze(source, track_dir, mvsep_dir=mvsep_dir)
 
-    def upgrade(self, source: Path, cache_dir: Path) -> dict:
+    def upgrade(self, source: Path, track_dir: Path) -> dict:
         """``upgrade tracks/NN --promote`` (DJAI-062: tempo curve, voted beat 1): v2 becomes
-        the canonical ``analysis.json``, which is returned. Cheap on a cached song."""
+        the canonical ``analysis.json``, which is returned."""
         from djai.lean.upgrade import promote_v2, upgrade_analysis
-        promote_v2(cache_dir, upgrade_analysis(cache_dir, mix_path=source))
-        return json.loads((cache_dir / "analysis.json").read_text())
+        promote_v2(track_dir, upgrade_analysis(track_dir, mix_path=source))
+        return json.loads((track_dir / "analysis.json").read_text())
 
-    def structure(self, cache_dir: Path) -> dict:
+    def structure(self, track_dir: Path) -> dict:
         """``structure tracks/NN`` (DJAI-070/077/078: LRCLIB lyrics when found, else ASR
-        only); a cached song keeps its record. A record the DJ edit cannot plan (no chorus,
+        only). A record the DJ edit cannot plan (no chorus,
         corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
         from djai.lean import cli, djedit
         from djai.lean.structure import run_track
-        path = cache_dir / "structure.json"
+        path = track_dir / "structure.json"
         try:
             if not path.exists():
-                run_track(cache_dir)
-            rec = json.loads((cache_dir / "analysis.json").read_text())
-            words = djedit.load_words(cache_dir, rec)
-            st = djedit.load_structure(cache_dir, rec, words)
+                run_track(track_dir)
+            rec = json.loads((track_dir / "analysis.json").read_text())
+            words = djedit.load_words(track_dir, rec)
+            st = djedit.load_structure(track_dir, rec, words)
             djedit.plan_edit(st, rec, cli.grid_of(rec), words=words)
         except Exception:
             path.unlink(missing_ok=True)
@@ -295,7 +281,7 @@ class LeanEngine:
     def render(self, songs: list[Path], work: Path, out: Path) -> dict:
         """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``)."""
         from djai.lean import cli
-        cli.MVSEP_ROOT = None        # analyses are cached already; build_deck only reads them
+        cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
         return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
                                                    style="djedit", ceiling=-3.0, mvsep_root=None))
 
@@ -644,7 +630,6 @@ class JobManager:
         self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
-        self.cache_dir = self.data / "cache"
         self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock())
         self._cleanup: retention.CleanupThread | None = None
         self._jobs: dict[str, dict] = {}
@@ -658,7 +643,6 @@ class JobManager:
     # ---------------------------------------------------------- lifecycle
     def start(self) -> None:
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._load_existing()
         if not isinstance(sys.stdout, _StdoutRouter):
             self._router = _StdoutRouter(sys.stdout)
@@ -696,7 +680,7 @@ class JobManager:
             if job.get("status") == "running":
                 job["status"] = "failed"
                 job["error"] = ("The server restarted while this mix was being made. Please press "
-                                "Create mix again; finished song analyses are cached.")
+                                "Create mix again.")
                 job["log"] = (job.get("log") or []) + [f"{time.strftime('%H:%M:%S')} interrupted by restart"]
                 job["finished_at"] = job.get("finished_at") or job.get("updated_at") or self.clock()
                 atomic_write_json(p, job)
@@ -1062,58 +1046,47 @@ class JobManager:
             s["status"], s["error"] = "refused", why
             self._log(job, f"skipping “{s['title']}”: {why}")
 
-        # ---- upload: canonical cache copy, duration check, job links
+        def source(s):
+            return songs_dir / f"{s['id']}{s['ext']}"
+
+        # ---- upload: duration check, the job's working copies
         n = len(songs)
         for i, s in enumerate(songs):
-            cdir = self.cache_dir / s["sha256"]
-            cdir.mkdir(parents=True, exist_ok=True)
-            src = cdir / f"source{s['ext']}"
-            if not src.exists():
-                _link_or_copy(jd / "uploads" / s["stored"], src)
-            meta_p = cdir / "meta.json"
-            meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
-            if "duration_s" not in meta:
-                try:
-                    meta = {"duration_s": float(eng.probe(src)), "first_filename": s["filename"]}
-                except Exception as exc:
-                    refuse(s, f"could not read the audio ({exc})")
-                    continue
-                atomic_write_json(meta_p, meta)
-            s["duration_s"] = round(meta["duration_s"], 2)
-            s["cached"] = (cdir / "analysis.json").exists()
-            if meta["duration_s"] > self.settings.max_song_minutes * 60:
+            upload = jd / "uploads" / s["stored"]
+            try:
+                duration = float(eng.probe(upload))
+            except Exception as exc:
+                refuse(s, f"could not read the audio ({exc})")
+                continue
+            s["duration_s"] = round(duration, 2)
+            if duration > self.settings.max_song_minutes * 60:
                 refuse(s, f"longer than {self.settings.max_song_minutes:g} minutes")
                 continue
-            if meta["duration_s"] < 45:
+            if duration < 45:
                 refuse(s, "shorter than 45 seconds")
                 continue
-            _symlink(src, songs_dir / f"{s['id']}{s['ext']}")
-            _symlink(cdir, tracks / s["id"])
+            _link_or_copy(upload, source(s))
+            (tracks / s["id"]).mkdir()
             self._stage(job, "upload", progress=(i + 1) / n)
         self._need(ok(), "after checking the files")
-        cached = sum(1 for s in ok() if s.get("cached"))
-        self._log(job, f"{len(ok())} song(s) ready" + (f", {cached} already analysed (cache)" if cached else ""))
+        self._log(job, f"{len(ok())} song(s) ready")
 
         # ---- stems
         self._stage(job, "stems", state="running", progress=0.0)
         todo = ok()
         for i, s in enumerate(todo):
-            cdir = self.cache_dir / s["sha256"]
             base = i / len(todo)
-            if s.get("cached"):
-                s["stems"] = "cached"
-            else:
-                self._stage(job, "stems", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
-                try:
-                    r = eng.separate(cdir / f"source{s['ext']}", cdir, s["duration_s"],
-                                     log=lambda m: self._log(job, m),
-                                     progress=lambda f, b=base: self._stage(
-                                         job, "stems", progress=b + f / len(todo)))
-                    s["stems"] = r["stems"]
-                    s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
-                except Exception as exc:
-                    refuse(s, f"stem separation failed ({type(exc).__name__})")
-                    continue
+            self._stage(job, "stems", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
+            try:
+                r = eng.separate(source(s), tracks / s["id"], s["duration_s"],
+                                 log=lambda m: self._log(job, m),
+                                 progress=lambda f, b=base: self._stage(
+                                     job, "stems", progress=b + f / len(todo)))
+                s["stems"] = r["stems"]
+                s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
+            except Exception as exc:
+                refuse(s, f"stem separation failed ({type(exc).__name__})")
+                continue
             self._stage(job, "stems", progress=(i + 1) / len(todo))
         self._need(ok(), "after stem separation")
         self._stage(job, "stems", state="done", progress=1.0, detail="")
@@ -1124,17 +1097,17 @@ class JobManager:
         fallbacks: list[dict] = []
         todo = ok()
         for i, s in enumerate(todo):
-            cdir = self.cache_dir / s["sha256"]
+            cdir = tracks / s["id"]
             self._stage(job, "analysis", detail=f"song {i + 1} of {len(todo)}: {s['title']}")
             try:
                 mdir = s.pop("_mvsep_dir", None)
-                rec = eng.analyze(cdir / f"source{s['ext']}", cdir, Path(mdir) if mdir else None)
-            except Exception as exc:
-                refuse(s, f"analysis failed ({type(exc).__name__}: {str(exc)[:120]})")
+                rec = eng.analyze(source(s), cdir, Path(mdir) if mdir else None)
+            except Exception as exc:          # the type only: job.json outlives the audio
+                refuse(s, f"analysis failed ({type(exc).__name__})")
                 continue
             self._stage(job, "analysis", progress=(i + 0.5) / len(todo),
                         detail=f"song {i + 1} of {len(todo)}: {s['title']} (sections)")
-            rec, st = self._refine_analysis(job, s, cdir / f"source{s['ext']}", cdir, rec, fallbacks)
+            rec, st = self._refine_analysis(job, s, source(s), cdir, rec, fallbacks)
             recs[s["id"]] = rec
             occ = (rec.get("chorus") or {}).get("occurrences") or []
             s["bpm"] = round(float(rec.get("grid", {}).get("bpm", 0.0)), 1) or None
@@ -1157,7 +1130,7 @@ class JobManager:
             except Exception as exc:
                 refuse(s, f"key/energy profile failed ({type(exc).__name__})")
                 continue
-            prof["id"], prof["title"] = s["id"], s["title"]   # cached profiles may carry another job's id
+            prof["id"], prof["title"] = s["id"], s["title"]   # the display title, not the file's
             s["key"], s["energy"] = prof.get("camelot"), prof.get("energy")
             profiles.append(prof)
             self._stage(job, "planning", progress=0.8 * (i + 1) / len(by_id))
@@ -1210,7 +1183,7 @@ class JobManager:
         self._stage(job, "rendering", state="running", progress=0.02, detail="preparing intros")
         report = None
         for attempt in range(4):
-            paths = [songs_dir / f"{sid}{by_id[sid]['ext']}" for sid in order]
+            paths = [source(by_id[sid]) for sid in order]
             try:
                 report = (eng.render_full_songs if full else eng.render)(paths, tracks, out)
                 break

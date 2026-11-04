@@ -33,18 +33,18 @@ class AnalysisEngine(FakeEngine):
         self.during = []                     # job states seen while the steps run
         self.peek = lambda: None
 
-    def _step(self, name, cache_dir):
-        self.calls.append((name, Path(cache_dir).name))
+    def _step(self, name, track_dir):
+        self.calls.append((name, Path(track_dir).name))
         self.during.append(self.peek())
         if name in self.fail:
             raise RuntimeError(LYRIC)
 
-    def upgrade(self, source, cache_dir):
-        self._step("upgrade", cache_dir)
-        return {**json.loads((Path(cache_dir) / "analysis.json").read_text()), "version": 2}
+    def upgrade(self, source, track_dir):
+        self._step("upgrade", track_dir)
+        return {**json.loads((Path(track_dir) / "analysis.json").read_text()), "version": 2}
 
-    def structure(self, cache_dir):
-        self._step("structure", cache_dir)
+    def structure(self, track_dir):
+        self._step("structure", track_dir)
         return STRUCTURE
 
     def played_minutes(self, record, work_dir=None):
@@ -71,8 +71,7 @@ def test_structure_is_used_when_it_succeeds(tmp_path):
     with client:
         _, j = finish(client)
     assert j["status"] == "done" and j["result"]["analysis_fallbacks"] == []
-    shas = [s["sha256"] for s in j["songs"]]
-    assert eng.calls == [(step, sha) for sha in shas for step in ("upgrade", "structure")]
+    assert eng.calls == [(step, s["id"]) for s in j["songs"] for step in ("upgrade", "structure")]
     assert all(s["choruses"] == 2 for s in j["songs"])
     assert all(r["version"] == 2 for r in eng.played_records)      # planning reads the promoted record
 
@@ -142,9 +141,9 @@ class LyricCriticEngine(AnalysisEngine):
         self.critique_result = critic_report(7.0, "revise", [("phrase_start", "enters_mid_section", 5.0, 0.7)])
         self.critique_result["findings"][0]["note"] = f"the first thing sung is ('{LYRIC}')"
 
-    def structure(self, cache_dir):
-        (Path(cache_dir) / "lyrics_ref.json").write_text(json.dumps({"found": True, "syncedLyrics": LYRIC}))
-        return super().structure(cache_dir)
+    def structure(self, track_dir):
+        (Path(track_dir) / "lyrics_ref.json").write_text(json.dumps({"found": True, "syncedLyrics": LYRIC}))
+        return super().structure(track_dir)
 
     def render(self, songs, work, out):
         rep = super().render(songs, work, out)
@@ -183,13 +182,11 @@ def test_lyrics_stay_in_working_data_and_go_with_the_audio(tmp_path):
         assert (jd / "work" / "critic" / "critique.md").read_text() == LYRIC
         assert (jd / "work" / "critic" / "round_0" / "critique.json").is_file()
         assert (jd / "out" / "mix_report.json").is_file()
-        shas = [s["sha256"] for s in j["songs"]]
-        assert all((data / "cache" / sha / "lyrics_ref.json").is_file() for sha in shas)
+        assert all((jd / "work" / "tracks" / s["id"] / "lyrics_ref.json").is_file() for s in j["songs"])
 
         now[0] += 49 * 3600
         assert app.state.manager.cleanup_expired() == [jid]
         assert _files_quoting(data) == []
-        assert not any((data / "cache" / sha).exists() for sha in shas)
 
 
 # ---------------------------------------------------------------- LeanEngine adapter
