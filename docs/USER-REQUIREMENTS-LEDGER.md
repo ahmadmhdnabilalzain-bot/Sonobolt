@@ -166,6 +166,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-080 | (4 Nov 2026) **Working rules**: several agents in parallel, each owning its own files; everything on GitHub through PRs with auto-merge (`scripts/ship.sh`); every new test file added to the pytest line in `lean-tests.yml`; never commit audio, stems, lyrics or credentials; record every new instruction here; short updates (user is often on a phone); **send the rendered mixes as MP3s with the critic's review**. | Recorded. |
 | DJAI-081 | (4 Nov 2026) **Test data**: 30 songs from the private draft release; MVSEP stems via the `MVSEP_API_KEY` secret; the 10 test songs come from JamendoLyrics on Hugging Face (resolves the waiting state in DJAI-078). | Secret is readable only in GitHub Actions, so `lean-mvsep-stems.yml` makes the stems there and keeps them in a private draft release (not git). The 10 CC songs use local HTDemucs. |
 | DJAI-082 | (4 Nov 2026) **Install and add all required or helpful skills, plugins and tools.** | Python/FFmpeg tools installed; plugins needing the user's approval are offered as cards. |
+| DJAI-083 | (4 Nov 2026) **Always use multiple agents when possible to speed up the work** (strengthens DJAI-080). | Standing rule. |
 
 ## Required update workflow
 
