@@ -8992,3 +8992,15 @@ new10_v2 traced `no_chorus_lift` on songs 31 and 36 to the seam level match, whi
 down over their first chorus. `tests/test_lean_ears.py::test_twenty_minute_mix_memory_bounded` cannot run on
 Windows (it imports `resource`); peak growth measured there with Windows counters was 217 MB against its
 350 MB limit, on a mix of low sample rate, so that test on CI is still the check.
+
+## Musical understanding, first module (DJAI-083, 116, 127)
+
+`src/djai/lean/music/` adds chords per beat, a key track with key changes, vocal and riff contours, a hook score per passage and `clash(a, b)`. Local only, not wired into the engine. `python -m djai.lean.music tracks/NN` ran on all 40 songs; results are in `$DJAI_WORK/out/music_NN.json` and hold no lyrics (the 40 files were scanned against each song's ASR words). Datasets stay outside Git: GuitarSet and tiny AAM, both CC-BY-4.0, from Zenodo.
+
+Numbers from data not used for tuning. GuitarSet players 03-05 (solo guitar): root 71 %, major/minor 69 %, key 72 % against 47 % for the song-wide Krumhansl key. Tiny AAM (synthetic): root 99 %, major/minor 95 %, key 30 % against 50 %, in songs that change key every few bars. Tuning players scored 88 %, 80 % and 91 %, so expect the lower set. On five of the set's songs against user-submitted chord sheets, 88 % of bars hold a chord in the sheet (chance 23 %) and the key is right on 4 of 5 (Krumhansl 3 of 5). Seventh labels are unreliable: at most 25 % precision.
+
+Hook: the top section is in the labelled chorus on 15 of 20 songs (01-30) and 7 of 10 held out (31-40), about the same as the loudest section (14 of 20, 7 of 10) and below `mix_chorus` (19 of 20, 9 of 10), which uses lyric references. The score does not replace `mix_chorus`. On 31-40 the reference is defined as the most repeated lyric block, so `lyric_repeat` is partly circular there. Tuning the weights did not survive leave-one-out, so the first-guess weights stay.
+
+Clash: the only real-audio check is a chorus against the same song's later chorus shifted in pitch: 16.9 unshifted, about 72 at a semitone, 70 at the tritone, on 35 songs. It correlates 0.62 with Camelot distance over 741 pairs. Nobody has listened to any of this. Melody has no truth on the set's songs: on tiny AAM pYIN is within half a semitone on 83 % of voiced notes, and the riff tracker has the pitch class on 55 %; all 40 songs returned a riff, so its presence says little.
+
+BTC-ISMIR19 (repository licence: MIT) was not run or added: the licence file covers the repository and does not settle its weights, and no measurement here shows it beating this decoder.
