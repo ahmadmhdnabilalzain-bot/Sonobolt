@@ -212,6 +212,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-126 | (5 Nov 2026) **Stems: no training budget.** Upgrade the code to reach 9/10 on the stem judge without training. | Agent on TTA, ensembling, Wiener and targeted clean-up. The user was told 9 is a target, not a promise. |
 | DJAI-127 | (5 Nov 2026) **Push the engine standard much higher before launch, and do not build on messy code.** The engine is not yet comparable to a senior producer. Order: finish running work; lock the sound with a golden test; split `mix.py` and `structure.py` with no behaviour change; then build the producer brain (several candidates per transition, musical understanding, genre knowledge, learned ear, notes as training, set storytelling). Supersedes the audit's "split after launch". | User told 15 Nov is more realistic than 8 Nov and not guaranteed. |
 | DJAI-128 | (5 Nov 2026) **Launch moves to 15 Nov 2026** (supersedes 8 Nov in DJAI-098). **Use more agents; reach a significant milestone by 8 Nov:** split and locked core code, stems judged on 8 genres, a real job end to end, brand kit, first producer-brain modules. | In progress. |
+| DJAI-129 | (5 Nov 2026) **Slit symbol approved; brand final** (Splice wordmark, Slit symbol, near-black and off-white, Martian Mono + Host Grotesk). Web design starts. | Accepted risk: lower-medium for the symbol, low for the wordmark; no professional trademark search. |
 
 ## Required update workflow
 
