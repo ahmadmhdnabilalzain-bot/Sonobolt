@@ -183,6 +183,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-097 | (4 Nov 2026) **Sign-up** by Apple ID, Google and the other standard methods. **Payments** later via Stripe, Apple Pay, Google Pay, whichever is valid. | Later. App Store rules on in-app payments may limit Stripe in the iOS app; legal brief to confirm. |
 | DJAI-098 | (4 Nov 2026) **Launch target**: web app live within about a week, "by maybe next Sunday" at the latest, otherwise the week after. Hosting on Vercel or whatever is recommended; the user buys the domain. Refines DJAI-059; DJAI-060 still applies: no hosting until the user says the app is ready. | User confirmed **Sunday 8 Nov 2026**; if not reached, the week after (15 Nov). Note: the render engine cannot run on Vercel alone; it needs a separate worker. |
 | DJAI-099 | (4 Nov 2026) **Compute**: this session runs on the user's own Windows PC, not in a cloud workspace; the user had thought otherwise and plans to give laptop access for hosting work later. Supersedes DJAI-051 for this session. | Recorded; AGENTS.md still says cloud workspace. |
+| DJAI-100 | (4 Nov 2026) **Claude does all the work**: no human designer or developer will help. Canva is a trial account only, so nothing may depend on it. | Brand and web assets are built as files in the repo (SVG, HTML, code); Figma, CreativeClaw and 21st are not needed. |
 
 ## Required update workflow
 
