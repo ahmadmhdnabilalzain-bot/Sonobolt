@@ -1578,15 +1578,14 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
             # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
             # on the handover downbeat (DJAI-057/058), leveled under the music
-            from .fx import sweep_for
-            rise, preset = sweep_for("mix_last_bar", e8 - b8, rate, y[b8 - (e8 - b8):b8], seed=i,
-                                     beats_per_bar=bpb8)
+            from .transition_fx import effect_for      # DJAI-090: varied across the set
+            rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)
             # placed after all decks are summed so its level is set against the
             # real overlap (both songs), audible but under the music (fills.place_fill)
             risers.append({"pcm": rise, "end": o0 + e8, "bar_n": e8 - b8, "bpb": bpb8,
                            "rdb": float((d.info.get("overrides") or {}).get("riser_db", 0.0)),
                            "preset": preset.name, "seed": i, "ref": np.array(y[b8 - (e8 - b8):b8]),
-                           "join": i})
+                           "join": i, **fx_keys})
             events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
                            "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
@@ -1653,7 +1652,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if end - len(rise) < 0 or end > len(out):
             continue
         n = len(rise)
-        row = _place_riser(out, rz, rate)
+        from .transition_fx import place_join_effect
+        row = place_join_effect(out, rz, rate)
         riser_levels.append(row)
         if row.get("preset") != rz["preset"]:
             for ev in events:
@@ -1696,6 +1696,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     master = open_wav_frames(wav)
     report = {
         "duration_s": n_frames / rate, "events": events,
+        "transition_fx": [r["effect"] for r in riser_levels],
         "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": wav_tp,
                    "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
                    "compression": False, "limiting": True, "limiter": lim,

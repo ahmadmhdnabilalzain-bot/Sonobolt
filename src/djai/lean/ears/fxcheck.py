@@ -26,6 +26,10 @@ the fill) and full-band fill-vs-music, both direct and through
   vocal inflates) are not issued; the audibility verdicts still are (a vocal
   can only make a fill look louder).
 
+* monotony (DJAI-090, ``_monotony``): the type of effect on each join, counted from
+  the report (no audio estimate): the same type back to back, or on more than half of
+  the joins. Non-blocking unless a long set really does it all the way through.
+
 Locations: ``echo_out_and_riser`` events (riser over the outgoing last bar),
 DJ-edit join fills (``djedit.joins[].fill``), and the outro sweep.
 Limits: the reference assumes the previous bars are musically similar.
@@ -40,6 +44,8 @@ from .. import fills as F
 from .common import SR, Finding, db, ramp
 
 SPILL_DB = 6.0
+MONOTONY_SHARE = 0.5    # one effect type on more than this share of the joins (>= 3 of them)
+MONOTONY_LONG_SET = 5   # joins from which the whole set doing it may block (severity > 0.5)
 
 
 def _bands(x: np.ndarray, phone: bool) -> np.ndarray:
@@ -141,9 +147,54 @@ def _locations(ctx) -> list[dict]:
     return sorted(locs, key=lambda x: x["end_s"])
 
 
+def _monotony(ctx) -> list[Finding]:
+    """The same effect type back to back, or on too many joins (read from the report's
+    join events, which hold the effect actually placed; a preset counts as its family)."""
+    from ..transition_fx import effect_type
+    ev = sorted((e for e in ctx.report.get("events", []) if e.get("event") == "echo_out_and_riser"),
+                key=lambda e: float(e["output_s"]))
+    types = [effect_type(e.get("riser")) for e in ev]
+    if len(types) < 2:
+        return []
+    n = len(types)
+    top = max(sorted(set(types)), key=types.count)
+    runs: list[tuple[int, int]] = []          # (first join, joins) of each repeat
+    k = 0
+    while k < n:
+        j = k
+        while j + 1 < n and types[j + 1] == types[k]:
+            j += 1
+        if j > k:
+            runs.append((k, j - k + 1))
+        k = j + 1
+    ctx.notes.append(f"FX variety: {n} joins, {len(set(types))} effect types ({', '.join(types)}); "
+                     f"most used {top} x{types.count(top)}; {len(runs)} back-to-back run(s).")
+    out = []
+    for k, m in runs:
+        e = ev[k + 1]
+        out.append(Finding(
+            "fx", "fx_monotony", float(e["output_s"]), ramp(m, 2, 5, 0.2, 0.6),
+            f"{types[k]} on {m} joins in a row",
+            f"The same kind of transition effect ({types[k]}) on {m} joins back to back gets boring; "
+            "a producer would change it.",
+            {"type": types[k], "joins_in_a_row": m, "types": types},
+            {"param": "transition_fx.RULES / plan_transitions"}, {"fx": types[k]}, confidence=1.0))
+    share = types.count(top) / n
+    if types.count(top) >= 3 and share > MONOTONY_SHARE:
+        sev = ramp(share, MONOTONY_SHARE, 1.0, 0.2, 0.7)
+        out.append(Finding(
+            "fx", "fx_monotony", None, sev if n >= MONOTONY_LONG_SET else min(sev, 0.4),
+            f"{top} on {types.count(top)} of {n} joins",
+            f"{types.count(top)} of the {n} joins use the same kind of effect ({top}): the set needs "
+            "more variety (other sweeps, rolls, a reverse).",
+            {"type": top, "share": round(share, 3), "joins": n, "types": types},
+            {"param": "transition_fx.RULES / plan_transitions"}, {"fx": top}, confidence=1.0))
+    return out
+
+
 def critique(ctx) -> list[Finding]:
     tl = ctx.timeline
-    out: list[Finding] = []
+    out: list[Finding] = _monotony(ctx)
     ctx.fx_measures = []
     for loc in _locations(ctx):
         end = loc["end_s"]
