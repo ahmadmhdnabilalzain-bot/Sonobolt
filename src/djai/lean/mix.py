@@ -102,6 +102,7 @@ FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARG
 CUT_INTRO_BARS = 4        # tempo cut: the incoming song drops in on native intro bar 4 (its last 4-bar phrase)
 CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its last 2 native bars
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
+CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 CUT_FADE_IN_S = 0.003     # tempo cut: incoming de-click
 LIFT_MAX_DB = 0.5         # join window (last beat / half beat before a handover): fill + riser + intro
                           # lift together at most this much new full-band energy over the groove
@@ -214,7 +215,8 @@ def double_bars(d: "Deck", intro_scale: int, body_scale: int) -> "Deck":
 
 def tempo_frames(decks: list["Deck"], max_gap: float = 10.0,
                  bpms: list[tuple[float, float]] | None = None,
-                 allow_cuts: bool = False) -> tuple[list["Deck"], list[dict]]:
+                 allow_cuts: bool = False, short_joins: dict[int, str] | None = None
+                 ) -> tuple[list["Deck"], list[dict]]:
     """Decks re-barred for half/double-time joins, plus one record per join.
 
     The slow side of a ``double``/``half`` join plays in the fast song's frame (its
@@ -229,26 +231,30 @@ def tempo_frames(decks: list["Deck"], max_gap: float = 10.0,
     every relation. ``bpms``: per deck (entry, exit) native BPM; a join compares the
     outgoing song's exit tempo with the incoming song's entry tempo (default: ``bpm``).
 
-    ``allow_cuts``: a join no relation can blend (or half/double time across meters)
-    becomes a tempo cut (``mode`` 'cut', see ``plan``) instead of a ValueError; a cut
+    ``allow_cuts``: a join no relation can blend, across different meters (a 3-beat
+    bar cannot lie on a 4-beat bar without a third of stretch), or in ``short_joins``
+    (join index -> why: a deck too short to blend, see ``plan``) becomes a tempo cut
+    (``mode`` 'cut', see ``plan``) instead of a ValueError or a stretched blend; a cut
     ends the frame chain (each side keeps its own frame)."""
     bpms = bpms or [(d.bpm, d.bpm) for d in decks]
     joins = []
     for k, (a, b) in enumerate(zip(decks, decks[1:])):
         ao, bi = bpms[k][1], bpms[k + 1][0]
         gap, mode = join_relation(ao, bi, max_gap)
-        meter = mode != "direct" and a.beats_per_bar != b.beats_per_bar
-        if allow_cuts and (gap > max_gap + 0.05 or meter):
+        meter = a.beats_per_bar != b.beats_per_bar
+        short = (short_joins or {}).get(k)
+        if allow_cuts and (gap > max_gap + 0.05 or meter or short):
             joins.append({"from": a.name, "to": b.name, "mode": "cut", "gap_bpm": round(abs(ao - bi), 2),
                           "best_relation": mode, "best_relation_gap_bpm": round(gap, 2),
-                          "reason": "half/double time across meters" if meter and gap <= max_gap + 0.05
-                          else f"{abs(ao - bi):.1f} BPM apart (best relation {mode}: {gap:.1f})"})
+                          "reason": short or (f"different meters ({a.beats_per_bar} vs {b.beats_per_bar} beats per bar)"
+                                              if meter and gap <= max_gap + 0.05 else
+                                              f"{abs(ao - bi):.1f} BPM apart (best relation {mode}: {gap:.1f})")})
             continue
         if gap > max_gap + 0.05:
             raise ValueError(f"{a.name}→{b.name}: {abs(ao - bi):.1f} BPM apart (exit {ao:.1f} -> "
                              f"entry {bi:.1f}; half/double: {min(abs(2 * ao - bi), abs(ao - 2 * bi)):.1f}); "
                              f"blending allows at most {max_gap:g} BPM")
-        if mode != "direct" and a.beats_per_bar != b.beats_per_bar:
+        if mode != "direct" and meter:
             # a 3/4 slow bar is 1.5 bars of a 4/4 fast song: no phrase-aligned mapping
             raise ValueError(f"{a.name}→{b.name}: half/double-time blend needs the same meter "
                              f"({a.beats_per_bar} vs {b.beats_per_bar} beats per bar)")
@@ -501,8 +507,9 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     """The DJ's high-pass filter knob turned up across ``x`` (a tempo cut's last
     bars): STFT mask of a 4th-order-like high-pass whose cutoff rises
     exponentially f0 -> f1 (``curve`` > 1: slow start, the bass leaves first and the
-    mids at the end). Unity at the start (f0 = 40 Hz), so it joins the unfiltered
-    audio before it seamlessly."""
+    mids at the end). The reflect padding plus the mask leave the first ~15 ms off
+    the dry signal (80 Hz at 0.4: 0.13 at sample 0), so it starts dry and crossfades
+    to the filtered audio over ``CUT_SWEEP_XFADE_S``: the first sample is ``x[0]``."""
     x = np.asarray(x, np.float32)
     n = len(x)
     if n < 4096:
@@ -520,8 +527,10 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
         seg = pad[a:a + n_fft] * win[:, None]
         out[a:a + n_fft] += np.fft.irfft(np.fft.rfft(seg, axis=0) * mask[:, None], n=n_fft, axis=0) * win[:, None]
         norm[a:a + n_fft] += win ** 2
-    out = out / np.maximum(norm, 1e-6)[:, None]
-    return out[n_fft:n_fft + n].astype(np.float32)
+    out = (out / np.maximum(norm, 1e-6)[:, None])[n_fft:n_fft + n].astype(np.float32)
+    w = np.linspace(0, 1, int(CUT_SWEEP_XFADE_S * rate), endpoint=False, dtype=np.float32)[:, None]
+    out[:len(w)] = (1 - w) * x[:len(w)] + w * out[:len(w)]     # linear: dry and wet are coherent here
+    return out
 
 
 def _onset_env(x: np.ndarray, rate: int) -> np.ndarray:
@@ -816,7 +825,9 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     lengths come from ``ratio``). The re-barred decks are in ``p['decks']``.
 
     Tempo cut (``allow_cuts``, DJAI-064: every client song plays): a join no tempo
-    relation can blend (> ``max_tempo_gap_bpm`` even in half/double time) is not
+    relation can blend (> ``max_tempo_gap_bpm`` even in half/double time), between
+    different meters, or next to a deck too short for its overlaps (a 4-bar hook as
+    mix chorus: its outgoing join first, then its incoming one) is not
     beat-matched. Nothing overlaps: the outgoing song plays at its own tempo to its
     mix-out chorus end with a high-pass sweep over its last ``CUT_SWEEP_BARS`` native
     bars, the echo-out and riser on its last bar (all silent at the cut), and the
@@ -832,8 +843,23 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     bpms = [entry_exit_bpm(d, overlap, rate) for d in decks]
     for d, (bi, bo) in zip(decks, bpms):
         d.info["tempo_in_out"] = {"bpm": round(float(d.bpm), 3), "in": round(bi, 3), "out": round(bo, 3)}
-    decks, joins = tempo_frames(decks, max_tempo_gap_bpm, bpms, allow_cuts=allow_cuts)
-    cuts = [j["mode"] == "cut" for j in joins]
+    src, short_joins = decks, {}
+    while True:
+        decks, joins = tempo_frames(src, max_tempo_gap_bpm, bpms, allow_cuts=allow_cuts, short_joins=short_joins)
+        cuts = [j["mode"] == "cut" for j in joins]
+        spans = []
+        for i, d in enumerate(decks):
+            f, e = _span(i, d, overlap)
+            spans.append((vbar(d, INTRO_BARS - CUT_INTRO_BARS) if i > 0 and cuts[i - 1] else f, e))
+        if not allow_cuts:
+            break
+        for i, (f, e) in enumerate(spans):
+            blend_in, blend_out = i > 0 and not cuts[i - 1], i < len(cuts) and not cuts[i]
+            if e - f < overlap * (blend_in + blend_out):
+                short_joins[i if blend_out else i - 1] = f"{decks[i].name}: {e - f} bars, too short to blend"
+                break
+        else:
+            break
     if overlap % 2 and any(j["mode"] not in ("direct", "cut") for j in joins):
         # a slow bar is 2 fast bars: an odd overlap would start the slow song on beat 3
         raise ValueError(f"half/double-time joins need an even overlap (got {overlap} bars)")
@@ -841,12 +867,6 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         if d.exit_bar is None:
             raise ValueError(f"{d.name} has no exit bar")
     jov = [0 if c else int(overlap) for c in cuts]          # overlap bars per join
-    spans = []
-    for i, d in enumerate(decks):
-        f, e = _span(i, d, overlap)
-        if i > 0 and cuts[i - 1]:
-            f = vbar(d, INTRO_BARS - CUT_INTRO_BARS)
-        spans.append((f, e))
     for k, j in enumerate(joins):
         # the overlap in each song's own bars (DJAI-076): 8 fast bars = 4 slow bars
         so = bar_scale(decks[k], spans[k][1] - 1)
@@ -1600,8 +1620,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                                round(cut_t, 5)], "sweep_hz": list(CUT_SWEEP_HZ),
                    "echo_out_s": [round((o0 + b8) / rate, 5), round(cut_t, 5)],
                    "riser": preset.name, "overlap_bars": 0,
-                   "exit_bpm": round(float(tempo[g0 + n - 1]), 2),
-                   "entry_bpm": round(float(tempo[min(g0 + n, len(tempo) - 1)]), 2),
+                   # the songs' own tempo: ``tempo`` is in each bar's frame (a doubled 72 reads 144)
+                   "exit_bpm": round(float(tempo[g0 + n - 1]) / bar_scale(d, first + n - 1), 2),
+                   "entry_bpm": round(float(tempo[min(g0 + n, len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
                    "incoming_from_native_intro_bar": INTRO_BARS - CUT_INTRO_BARS, "ok": True}
             cut_rows.append(row)
             handovers.append(row)

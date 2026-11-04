@@ -415,17 +415,17 @@ def test_half_double_join_needs_an_even_overlap():
 
 # ---------------------------------------------------------------- tempo cut (DJAI-064)
 
-def _hits_deck(name, bpm, nbars, exit_bar=None, hold=None, lag_ms=0.0, rate=44100):
+def _hits_deck(name, bpm, nbars, exit_bar=None, hold=None, lag_ms=0.0, rate=44100, beats=4):
     """Noise bed + a decaying noise hit on every beat (2-9 kHz content for the beat
     phase), ``lag_ms`` behind the grid."""
-    bar = int(round(rate * 240 / bpm))
+    bar = int(round(rate * 60 * beats / bpm))
     frames = [k * bar for k in range(nbars + 1)]
     rng = np.random.default_rng(len(name) + int(bpm))
     pcm = 0.05 * rng.standard_normal((frames[-1], 2)).astype(np.float32)
-    for k in range(int(lag_ms * rate / 1000), len(pcm) - 400, bar // 4):
+    for k in range(int(lag_ms * rate / 1000), len(pcm) - 400, bar // beats):
         pcm[k:k + 300] += (rng.standard_normal((300, 2)) * np.exp(-np.arange(300) / 60)[:, None]).astype(np.float32)
     d = Deck(name=name, mix=pcm, vocals=np.zeros_like(pcm), bar_frames=frames, bpm=bpm,
-             beats_per_bar=4, exit_bar=exit_bar, info={"choruses": []})
+             beats_per_bar=beats, exit_bar=exit_bar, info={"choruses": []})
     if hold is not None:
         d.info["tempo_hold_bar"] = hold
     return d
@@ -466,7 +466,7 @@ def test_render_tempo_cut_echo_out_sweep_then_clean_drop(tmp_path):
     k = int(round(cut["cut_s"] * SR))
     tr = np.load(tmp_path / "deck_tracks.npy")
     shift = int(round(b.info["beat_align"]["applied_shift_ms"] * SR / 1000))
-    assert np.abs(tr[0, k:]).max() == 0.0                  # outgoing (dry, echo, riser) gone at the cut
+    assert np.abs(tr[0, k:]).max() == 0.0                  # outgoing dry deck gone (effects: next test)
     assert np.abs(tr[1, :k + shift - 1]).max() == 0.0      # incoming silent before its downbeat
     # never two beats at once: the incoming hits are moved onto the outgoing grid
     assert abs(b.info["beat_align"]["applied_shift_ms"] + 25.0) <= 3.0
@@ -479,6 +479,90 @@ def test_render_tempo_cut_echo_out_sweep_then_clean_drop(tmp_path):
     assert late < 0.25 * early
     ev = [e for e in rep["events"] if e["event"] == "exit_after_chorus2"]
     assert ev[0]["transition"] == "cut" and ev[0]["overlap_start_s"] == ev[0]["output_s"]
+
+
+def test_tempo_cut_echo_and_riser_end_at_the_cut_in_the_mix(tmp_path):
+    """DJAI-058: deck_tracks holds only the dry deck; echo and riser are summed straight
+    into the mix. The incoming intro is silent up to its cue, so anything in the mix
+    between the cut and the cue is an outgoing effect ringing on."""
+    from djai.lean.mix import SAMPLE_RATE as SR, open_wav_frames
+    a = _hits_deck("a", 100, 40, 30, 20)
+    a.mix = 0.1 * a.mix                                    # both low, limiter idle: mix = deck + effects
+    b = _hits_deck("b", 128, 40, 30, 20)
+    b.mix = 0.1 * b.mix
+    b.mix[:b.bar_frames[8]] = 0.0
+    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
+    rep = render([a, b], p, tmp_path, rate=SR)
+    k = int(round(rep["tempo_cuts"][0]["cut_s"] * SR))
+    bar = int(round(SR * 240 / 100))
+    mix = np.array(open_wav_frames(tmp_path / "mix.wav"))
+    dry = np.load(tmp_path / "deck_tracks.npy")[0]
+    assert len(mix) > k + 2 * bar                          # the mix goes on: the check below is not vacuous
+    assert np.abs(mix[k:k + int(round(SR * 240 / 128))]).max() == 0.0
+    # ... and the effects did sound over the last bar, before the cut
+    effects = mix[k - bar:k].mean(axis=1) - dry[k - bar:k]
+    assert np.sqrt(np.mean(effects ** 2)) > 1e-3
+    assert np.abs(mix[k - 2 * bar:k - bar].mean(axis=1) - dry[k - 2 * bar:k - bar]).max() < 1e-5
+
+
+def test_direct_join_across_meters_is_a_tempo_cut(tmp_path):
+    """120 BPM 4/4 into 122 BPM 3/4: a 3-beat bar on a 4-beat bar is a third of stretch."""
+    from djai.lean.mix import SAMPLE_RATE as SR
+    a = _hits_deck("a", 120, 30, 24, 12)
+    w = _hits_deck("w", 122, 24, beats=3)
+    p = plan([a, w], overlap=8, allow_cuts=True, rate=SR)
+    j = p["joins"][0]
+    assert p["cuts"] == [True] and p["join_overlap"] == [0]
+    assert j["mode"] == "cut" and "meter" in j["reason"] and j["best_relation"] == "direct"
+    rep = render([a, w], p, tmp_path, rate=SR)
+    assert rep["transitions"][0]["transition"] == "cut"
+    assert np.abs(np.load(tmp_path / "deck_tracks.npy")[1]).max() > 0.01       # both songs play
+
+
+@pytest.mark.parametrize("bars, exit_bar, cuts", [
+    (12, 12, [False, True]),          # 8-bar overlap in, 4 bars of song, then a cut
+    (9, 9, [False, True]),            # 9 bars: room for one overlap only
+])
+def test_deck_too_short_for_its_overlaps_gets_cuts(bars, exit_bar, cuts):
+    a, m, c = _deck("a", 120, 60, 50, 34), _deck("m", 122, bars, exit_bar), _deck("c", 124, 60)
+    with pytest.raises(ValueError, match="only .* bars"):
+        plan([a, m, c], overlap=8, rate=RATE)              # without cuts: still refused
+    p = plan([a, m, c], overlap=8, allow_cuts=True, rate=RATE)
+    assert p["cuts"] == cuts and p["counts"][1] > 0
+    assert "too short" in next(j for j in p["joins"] if j["mode"] == "cut")["reason"]
+
+
+def test_deck_long_enough_for_both_overlaps_stays_a_blend():
+    a, m, c = _deck("a", 120, 60, 50, 34), _deck("m", 122, 17, 16), _deck("c", 124, 60)
+    assert plan([a, m, c], overlap=8, allow_cuts=True, rate=RATE)["cuts"] == [False, False]
+
+
+def test_short_deck_after_a_cut_in_counts_the_later_entry():
+    # a tempo cut in starts the deck on intro bar 4: 10 bars leave 6, too few to blend out
+    a, m, c = _deck("a", 90, 60, 50, 34), _deck("m", 122, 14, 10), _deck("c", 124, 60)
+    assert plan([a, m, c], overlap=8, allow_cuts=True, rate=RATE)["cuts"] == [True, True]
+
+
+def test_short_deck_render_plays_all_three_songs(tmp_path):
+    from djai.lean.mix import SAMPLE_RATE as SR
+    ds = [_hits_deck("a", 120, 30, 24, 12), _hits_deck("m", 122, 12, 12), _hits_deck("c", 124, 20)]
+    p = plan(ds, overlap=8, allow_cuts=True, rate=SR)
+    rep = render(ds, p, tmp_path, rate=SR)
+    assert [t["transition"] for t in rep["transitions"]] == ["blend", "cut"]
+    assert all(np.abs(t).max() > 0.01 for t in np.load(tmp_path / "deck_tracks.npy"))
+
+
+def test_tempo_cut_reports_the_songs_own_bpm_not_the_bar_frame(tmp_path):
+    # the 72 BPM songs are doubled for their blends; the client note must still read 72
+    ds = [_deck("f", 144, 26, 24, 12, clicks=True), _deck("s", 72, 16, 14, clicks=True),
+          _deck("c", 100, 24, 20, 10, clicks=True), _deck("t", 72, 16, 14, clicks=True),
+          _deck("g", 144, 22, clicks=True)]
+    p = plan(ds, overlap=8, allow_cuts=True, rate=RATE)
+    assert [j["mode"] for j in p["joins"]] == ["half", "cut", "cut", "double"]
+    rep = render(ds, p, tmp_path, rate=RATE)
+    out_, in_ = rep["tempo_cuts"]
+    assert (out_["exit_bpm"], out_["entry_bpm"]) == pytest.approx((72, 100), abs=0.5)
+    assert (in_["exit_bpm"], in_["entry_bpm"]) == pytest.approx((100, 72), abs=0.5)
 
 
 def test_grid_phase_alignment_tightens_a_blend(tmp_path):
@@ -497,10 +581,23 @@ def test_hp_sweep_is_unity_at_the_start_and_cuts_the_bass_at_the_end():
     t = np.arange(4 * sr) / sr
     x = np.stack([np.sin(2 * np.pi * 80 * t)] * 2, axis=1).astype(np.float32) * 0.5
     y = hp_sweep(x, sr)
-    head = slice(int(0.1 * sr), int(0.4 * sr))
+    head = slice(0, int(0.4 * sr))                     # from sample 0: the join is what matters
     assert np.allclose(y[head], x[head], atol=0.03)
     tail = slice(int(3.6 * sr), 4 * sr)
     assert np.sqrt(np.mean(y[tail] ** 2)) < 0.05 * np.sqrt(np.mean(x[tail] ** 2))
+
+
+@pytest.mark.parametrize("phase", [0.0, 1.0, np.pi / 2, np.pi])
+def test_hp_sweep_starts_without_a_click(phase):
+    """80 Hz at 0.4 used to jump 0.09-0.13 on the first sweep sample (normal slope 0.005)."""
+    from djai.lean.mix import hp_sweep
+    sr = 44100
+    t = np.arange(-1, 2 * sr) / sr
+    s = np.stack([0.4 * np.sin(2 * np.pi * 80 * t + phase)] * 2, axis=1).astype(np.float32)
+    y = hp_sweep(s[1:], sr)
+    assert y[0, 0] == s[1, 0]
+    joined = np.concatenate((s[:1], y[:int(0.1 * sr)]))     # the dry sample before, then the sweep
+    assert np.abs(np.diff(joined[:, 0])).max() < 1.5 * 0.4 * 2 * np.pi * 80 / sr
 
 
 def test_stems_are_realigned_to_the_mix():
