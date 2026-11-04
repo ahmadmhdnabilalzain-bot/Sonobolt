@@ -6,12 +6,14 @@ Layout under ``DATA_DIR`` (env ``DJAI_DATA``, default ``./djai-data``)::
         source.<ext>           canonical copy of the upload
         meta.json              duration, first filename
         mvsep/<role>.mp3       provider stems (only when MVSEP was used)
-        stems/ beats.json asr*.json analysis.json profile.json   (engine cache)
+        stems/ beats.json asr*.json analysis*.json profile.json  (engine cache)
+        structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found, deleted with the cache)
     jobs/<job id>/
         job.json               persisted state (status, stages, log, result)
         uploads/<safe name>    the client's original files, unchanged
         songs/<NN>.<ext>       symlink -> cache/<sha>/source.<ext>  (filesystem-safe ids)
         work/tracks/<NN>       symlink -> cache/<sha>                (layout setplan expects)
+        work/critic/           critic reports (they quote lyrics, so they go with the audio)
         out/                   mix.mp3, mix_report.json, set_plan.json
 
 Song ids are ``01``, ``02``, ... (upload order). ``setplan.song_profile`` only
@@ -20,6 +22,10 @@ numeric stems satisfy both; display titles come from the original filenames.
 
 Stages: upload -> stems -> analysis -> planning -> rendering. Only one job runs
 at a time (the engine needs every CPU of a small box); others wait in a queue.
+
+The analysis stage runs the CLI sequence (``cli analyze``, ``upgrade --promote``,
+``structure``). When upgrade or structure fails the song keeps what it had (v1 grid,
+``djedit.derive_structure``) and ``result["analysis_fallbacks"]`` says so.
 
 DJ mixes use the DJ-edit song format (DJAI-069, ``cli.render_songs(style="djedit")``);
 the song count for the requested length uses the DJ-edit lengths
@@ -67,6 +73,7 @@ STAGE_LABELS = {"upload": "Upload", "stems": "Stems", "analysis": "Analysis",
 ALLOWED_EXTENSIONS = (".mp3", ".wav", ".m4a", ".flac")
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
+LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
 
 
 def _env_float(name: str, default: float) -> float:
@@ -244,6 +251,32 @@ class LeanEngine:
     def analyze(self, source: Path, cache_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
         return analyze(source, cache_dir, mvsep_dir=mvsep_dir)
+
+    def upgrade(self, source: Path, cache_dir: Path) -> dict:
+        """``upgrade tracks/NN --promote`` (DJAI-062: tempo curve, voted beat 1): v2 becomes
+        the canonical ``analysis.json``, which is returned. Cheap on a cached song."""
+        from djai.lean.upgrade import promote_v2, upgrade_analysis
+        promote_v2(cache_dir, upgrade_analysis(cache_dir, mix_path=source))
+        return json.loads((cache_dir / "analysis.json").read_text())
+
+    def structure(self, cache_dir: Path) -> dict:
+        """``structure tracks/NN`` (DJAI-070/077/078: LRCLIB lyrics when found, else ASR
+        only); a cached song keeps its record. A record the DJ edit cannot plan (no chorus,
+        corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
+        from djai.lean import cli, djedit
+        from djai.lean.structure import run_track
+        path = cache_dir / "structure.json"
+        try:
+            if not path.exists():
+                run_track(cache_dir)
+            rec = json.loads((cache_dir / "analysis.json").read_text())
+            words = djedit.load_words(cache_dir, rec)
+            st = djedit.load_structure(cache_dir, rec, words)
+            djedit.plan_edit(st, rec, cli.grid_of(rec), words=words)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return st
 
     def profile(self, song_id: str, work_root: Path) -> dict:
         from djai.lean import setplan
@@ -490,15 +523,34 @@ QUALITY_METHOD = ("Checked automatically by our listening software; the rating i
 TOP_FINDINGS = 5
 
 
+def park_lyric_text(out: Path, work: Path) -> None:
+    """Retention keeps the non-audio files of ``out/`` for good, but critic reports quote
+    lyrics: they move to ``work/critic`` (deleted with the audio), and the first words
+    leave ``mix_report.json``."""
+    dest = work / "critic"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in [*out.glob("critique.*"), *out.glob("revise_log.json"), *out.glob("round_*")]:
+        shutil.move(str(f), str(dest / f.name))
+    rp = out / "mix_report.json"
+    if rp.exists():
+        rep = json.loads(rp.read_text())
+        for t in rep.get("tracks") or []:
+            for c in (t.get("djedit") or {}).get("first_words") or []:
+                c.pop("first_word", None)
+        atomic_write_json(rp, rep)
+
+
 def review_from_critique(rep: dict, now: float) -> dict:
-    """Internal record of one ``ears.critique`` report (kept in job.json, not served)."""
-    fd = rep.get("findings") or []
+    """Internal record of one ``ears.critique`` report (kept in job.json, not served),
+    without the notes that quote lyrics (those stay in ``work/critic``)."""
+    fd = [{**f, "note": f.get("title")} if f.get("critic") in LYRIC_CRITICS else f
+          for f in rep.get("findings") or []]
     keys = ("critic", "code", "time_s", "timestamp", "severity", "title", "note")
     return {"status": "checked", "checked_at": now, "score": rep.get("score"), "verdict": rep.get("verdict"),
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
             "critic_errors": sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace")),
-            "elapsed_s": rep.get("elapsed_s"), "report": "out/critique.json"}
+            "elapsed_s": rep.get("elapsed_s"), "report": "work/critic/critique.json"}
 
 
 def _rating_label(score: float) -> str:
@@ -816,7 +868,10 @@ class JobManager:
             if self._router is not None:
                 self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
             try:
-                self._run(job)
+                try:
+                    self._run(job)
+                finally:                      # a failed revise round leaves reports too
+                    self._park_lyric_text(job)
                 if (job.get("review") or {}).get("held"):
                     with self._lock:               # not delivered; the invoice keeps the quote
                         job["status"] = "review"
@@ -853,6 +908,13 @@ class JobManager:
                     self.current = None
                     if job_id in self._pending:
                         self._pending.remove(job_id)
+
+    def _park_lyric_text(self, job: dict) -> None:
+        jd = self.job_dir(job["id"])
+        try:
+            park_lyric_text(jd / "out", jd / "work")
+        except Exception as exc:              # noqa: BLE001 - the mix itself is fine
+            self._log(job, f"could not move the critic reports ({type(exc).__name__})")
 
     def _deliver(self, job: dict) -> None:
         self._finalize_invoice(job)          # final before the job reports "done"
@@ -964,6 +1026,26 @@ class JobManager:
         self._log(job, line)
 
     # ---------------------------------------------------------- pipeline
+    def _refine_analysis(self, job: dict, s: dict, source: Path, cdir: Path, rec: dict,
+                         fallbacks: list[dict]) -> tuple[dict, dict | None]:
+        """Upgrade + structure of one song -> (record, structure or None). A failure keeps
+        what the song had and is noted; only the error type is kept, as an engine message
+        could quote lyrics."""
+        def attempt(step, *args):
+            fn = getattr(self.engine, step, None)
+            if not callable(fn):
+                return None
+            try:
+                return fn(*args)
+            except Exception as exc:          # noqa: BLE001 - must not fail the job
+                fallbacks.append({"id": s["id"], "title": s["title"], "step": step,
+                                  "error": type(exc).__name__})
+                self._log(job, f"“{s['title']}”: {step} failed ({type(exc).__name__}); "
+                               "using the basic analysis for it")
+                return None
+        rec = attempt("upgrade", source, cdir) or rec
+        return rec, attempt("structure", cdir)
+
     def _run(self, job: dict) -> None:
         jd = self.job_dir(job["id"])
         songs_dir, tracks, out = jd / "songs", jd / "work" / "tracks", jd / "out"
@@ -1039,6 +1121,7 @@ class JobManager:
         # ---- analysis
         self._stage(job, "analysis", state="running", progress=0.0)
         recs = {}
+        fallbacks: list[dict] = []
         todo = ok()
         for i, s in enumerate(todo):
             cdir = self.cache_dir / s["sha256"]
@@ -1049,12 +1132,15 @@ class JobManager:
             except Exception as exc:
                 refuse(s, f"analysis failed ({type(exc).__name__}: {str(exc)[:120]})")
                 continue
+            self._stage(job, "analysis", progress=(i + 0.5) / len(todo),
+                        detail=f"song {i + 1} of {len(todo)}: {s['title']} (sections)")
+            rec, st = self._refine_analysis(job, s, cdir / f"source{s['ext']}", cdir, rec, fallbacks)
             recs[s["id"]] = rec
             occ = (rec.get("chorus") or {}).get("occurrences") or []
             s["bpm"] = round(float(rec.get("grid", {}).get("bpm", 0.0)), 1) or None
-            s["choruses"] = len(occ)
+            s["choruses"] = len((st or {}).get("choruses") or occ)     # the DJ edit plays structure.json
             s["status"] = "analysed"
-            if not occ and not full:          # Full songs play to their end: no chorus needed
+            if not s["choruses"] and not full:   # Full songs play to their end: no chorus needed
                 refuse(s, "no chorus found, so there is no place to mix out of it")
                 continue
             self._stage(job, "analysis", progress=(i + 1) / len(todo))
@@ -1151,7 +1237,7 @@ class JobManager:
                       shape=req.get("shape"), shape_text=req.get("shape_text"), start=start, end=end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in songs if s["status"] in ("refused", "unplaced", "not_used")],
-                      master=report.get("master"))
+                      master=report.get("master"), analysis_fallbacks=fallbacks)
         # DJAI-064: tell the client about every tempo cut (and any song left out), in words
         result["transitions_summary"] = [
             {"from": t["from"], "to": t["to"], "type": t.get("transition", "blend")}
