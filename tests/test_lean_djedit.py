@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from djai.lean.djedit import (EditPlan, derive_structure, first_word, normalize_structure,
-                              place_join_fill, plan_edit, render_edit, word_checks)
+                              place_join_fill, plan_edit, render_edit, snap_to_words, word_checks)
 from djai.lean.grid import Grid
 
 RATE = 44100
@@ -629,3 +629,22 @@ def test_inner_join_repeats_the_kind_rather_than_place_a_fill_nobody_hears(monke
     dry, _ = render_edit(mix, stems, g, ep, RATE, fills=False)
     J = tl["joins"][1]["out_frame"]
     assert (pcm["mix"] - dry["mix"])[J - 50:J].mean() == pytest.approx(1.0, abs=1e-3)   # first try removed
+
+
+def _w(start, end, word="x"):
+    return {"start": start, "end": end, "word": word}
+
+
+def test_snap_keeps_an_onset_inside_a_word_instead_of_jumping_to_the_next_word():
+    # song 31: calibrated onset of "Que" 10.38 is inside its ASR word (10.11-10.63), and the
+    # next word's start is 20 ms nearer than its own: the first word must not be dropped
+    words = [_w(10.11, 10.63, "Que"), _w(10.63, 10.95, "bueno")]
+    assert snap_to_words(words, 10.38) == 10.38
+
+
+def test_snap_still_moves_to_a_nearby_word_start():
+    words = [_w(10.11, 10.63), _w(10.63, 10.95)]
+    assert snap_to_words(words, 10.60) == 10.63      # aligner difference at a word boundary
+    assert snap_to_words(words, 10.08) == 10.11      # just before a word
+    assert snap_to_words(words, 12.0) == 12.0        # nothing near: unchanged
+    assert snap_to_words([], 12.0) == 12.0 and snap_to_words(words, None) is None
