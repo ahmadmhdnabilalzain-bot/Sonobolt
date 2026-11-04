@@ -184,6 +184,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-098 | (4 Nov 2026) **Launch target**: web app live within about a week, "by maybe next Sunday" at the latest, otherwise the week after. Hosting on Vercel or whatever is recommended; the user buys the domain. Refines DJAI-059; DJAI-060 still applies: no hosting until the user says the app is ready. | User confirmed **Sunday 8 Nov 2026**; if not reached, the week after (15 Nov). Note: the render engine cannot run on Vercel alone; it needs a separate worker. |
 | DJAI-099 | (4 Nov 2026) **Compute**: this session runs on the user's own Windows PC, not in a cloud workspace; the user had thought otherwise and plans to give laptop access for hosting work later. Supersedes DJAI-051 for this session. | Recorded; AGENTS.md still says cloud workspace. |
 | DJAI-100 | (4 Nov 2026) **Claude does all the work**: no human designer or developer will help. Canva is a trial account only, so nothing may depend on it. | Brand and web assets are built as files in the repo (SVG, HTML, code); Figma, CreativeClaw and 21st are not needed. |
+| DJAI-101 | (4 Nov 2026) **Name rule**: Mixanta, Mixaveo and Mixvanta are rejected because close or same names exist on YouTube, Instagram and in trademark records abroad. Give **5 names not on any social media platform and not belonging to a famous trademark**, checked the same way as France and India. UAE trademark search is not a concern for now. | Second naming search in progress. |
+| DJAI-102 | (4 Nov 2026) **Company**: the user already has a UAE trade licence for another app and can add this as an activity. | To confirm with the licence provider and Stripe that the added activity is enough. |
 
 ## Required update workflow
 
