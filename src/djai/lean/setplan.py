@@ -52,7 +52,8 @@ MAX_BPM_GAP = 10.0             # blend limit (mix.plan max_tempo_gap_bpm)
 MAX_ENERGY_DROP = 0.10         # build: next song may be at most this much less energetic (energy MAE ~0.08)
 MAX_ENERGY_JUMP = 0.25         # build: ... and at most this much more energetic
 ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x excess); BPM breaks cost 100
-ENERGY_RULE_SLOPE = 60.0       # so a 0.5 drop (calm song after a peak) costs 5 + 30
+ENERGY_RULE_SLOPE = 110.0      # so a 0.5 drop (calm song after a peak) costs 5 + 55: a calm song
+                               # straight after a peak (DJAI-071) outweighs a tidier rank order
 PROFILE_VERSION = 1
 PITCHES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
@@ -522,7 +523,10 @@ def pair_gap(a: dict, b: dict) -> tuple[float, str]:
 
 
 def pair_feasible(a: dict, b: dict, max_gap: float = MAX_BPM_GAP) -> bool:
-    return pair_gap(a, b)[0] <= max_gap + 1e-9
+    """Whether ``mix.plan`` blends a -> b: within ``max_gap`` and in the same meter (it
+    cuts a cross-meter join at any tempo: a 3-beat bar cannot lie on a 4-beat bar)."""
+    return (int(a.get("beats_per_bar") or 4) == int(b.get("beats_per_bar") or 4)
+            and pair_gap(a, b)[0] <= max_gap + 1e-9)
 
 
 def _energy_term(step: float, direction: int) -> float:
@@ -572,13 +576,13 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
     key: Camelot relation (same 1, adjacent .85, relative .8, diagonal .4, else 0),
     pulled toward 0.5 when either key confidence < 0.05 (or unknown);
     energy: ``_energy_term`` for the step b - a in ``direction``.
-    An infeasible pair (> 10 BPM even with half/double) has feasible=False and
-    score -inf. ``energy_rule_ok`` / ``energy_rule_excess`` report the adjacent
+    An infeasible pair (> 10 BPM even with half/double, or different meters) has
+    feasible=False and score -inf. ``energy_rule_ok`` / ``energy_rule_excess`` report the adjacent
     energy rule (``energy_rule_excess``); its penalty is applied by the planner,
     not included in ``score``.
     """
     gap, mode = pair_gap(a, b)
-    feasible = gap <= MAX_BPM_GAP + 1e-9
+    feasible = pair_feasible(a, b)
     s_bpm = max(0.0, 1.0 - gap / MAX_BPM_GAP) - (HALF_DOUBLE_PENALTY if mode != "direct" else 0.0)
     ca, cb = a.get("camelot"), b.get("camelot")
     if ca and cb:
@@ -1074,20 +1078,25 @@ def _tempo_cut_row(t: dict, by_id: dict) -> dict:
     a, b = by_id[t["from"]], by_id[t["to"]]
     direct = abs(bpm_out(a) - bpm_in(b))
     ta, tb = a.get("title") or a["id"], b.get("title") or b["id"]
+    meter = t["bpm_gap"] <= MAX_BPM_GAP + 1e-9        # close enough in tempo: the meters differ
     return {"from": t["from"], "to": t["to"], "from_title": ta, "to_title": tb,
             "bpm_out": round(bpm_out(a), 1), "bpm_in": round(bpm_in(b), 1),
             "bpm_gap": round(direct, 1), "best_relation_gap": t["bpm_gap"], "best_relation": t["bpm_mode"],
             "transition": TEMPO_CUT,
-            "reason": (f"{direct:.0f} BPM apart ({bpm_out(a):.0f} -> {bpm_in(b):.0f}"
+            "reason": (f"different meters ({a.get('beats_per_bar') or 4} vs {b.get('beats_per_bar') or 4} "
+                       "beats per bar): no blend" if meter else
+                       f"{direct:.0f} BPM apart ({bpm_out(a):.0f} -> {bpm_in(b):.0f}"
                        + (f"; {t['bpm_mode']} time still {t['bpm_gap']:.0f} apart" if t["bpm_mode"] != "direct"
                           else "") + f"): no blend within {MAX_BPM_GAP:g} BPM"),
             # what the render normally does (DJAI-091) / its fallback, see ``client_notes``
-            "note": (f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
-                     "in tempo to blend, so a short instrumental bridge made for this join carries the "
-                     "set from one tempo to the other and the next song comes in on the beat."),
-            "note_cut": (f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
-                         "in tempo to blend, so the first song echoes out and the next one drops in "
-                         "cleanly on the beat (a tempo change, the way DJs switch tempo).")}
+            "note": (f"\"{ta}\" and \"{tb}\" have different beats per bar" if meter else
+                     f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
+                     "in tempo") + (" to blend, so a short instrumental bridge made for this join carries the "
+                                    "set from one tempo to the other and the next song comes in on the beat."),
+            "note_cut": (f"\"{ta}\" and \"{tb}\" have different beats per bar" if meter else
+                         f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
+                         "in tempo") + (" to blend, so the first song echoes out and the next one drops in "
+                                        "cleanly on the beat (a tempo change, the way DJs switch tempo).")}
 
 
 def client_notes(plan: dict, report: dict | None = None) -> list[str]:

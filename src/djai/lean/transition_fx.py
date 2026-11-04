@@ -264,7 +264,9 @@ def _place_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
 
     def place(buf, e, pcm, meta):
         n = len(pcm)
-        exp = [np.array(buf[e - k * bar_n - n:e - k * bar_n]) for k in (1, 2) if e - k * bar_n - n >= 0] or None
+        # compare on the global grid, as the critic hears it (a slow song's native bar is 2 of them)
+        grid = rz.get("grid_bar", bar_n)
+        exp = [np.array(buf[e - k * grid - n:e - k * grid]) for k in (1, 2) if e - k * grid - n >= 0] or None
         return place_fill(buf, (pcm, meta), e, float(meta.get("level_db", -15.0)) + rdb, None, expect=exp, **kw)
 
     def score(r):

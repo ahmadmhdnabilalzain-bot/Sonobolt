@@ -121,7 +121,7 @@ def _rz(etype, name, bar_n, bpb, end, music):
     row = {"join": 0, "type": etype, "name": name, "avoid": [], "seed": 5}
     ref = music[end - 2 * bar_n:end - bar_n]
     pcm, name, meta = T.render_effect(etype, name, bar_n, bpb, RATE, 5, ref)
-    return {"pcm": pcm, "end": end, "bar_n": bar_n, "bpb": bpb, "rdb": 0.0, "preset": name, "seed": 0,
+    return {"pcm": pcm, "end": end, "bar_n": bar_n, "grid_bar": bar_n, "grid_beats": bpb, "bpb": bpb, "rdb": 0.0, "preset": name, "seed": 0,
             "ref": ref, "join": 0, "fx": {**row, "name": name}, "fx_meta": meta}
 
 
