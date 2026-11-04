@@ -35,9 +35,12 @@ Findings:
   line during the overlap (the exit is past the section end): 0.4 at 1 bar
   before the handover -> 0.8 at 4 bars (+0.1 for a chorus); a pickup (< 1 bar)
   0.25. The DJ's "transition too long, the next chorus already came in".
-* ``overlap_over_chorus`` -- >= 2 lines and >= half of an outgoing chorus are
-  sung under the incoming intro: the transition starts after that chorus has
-  already come in, so the chorus is half-heard under the next song (0.45).
+* ``overlap_over_chorus`` -- the overlap covers more of the outgoing chorus
+  than the DJ's rule allows. The rule: mix over the second half (last 8 bars)
+  of a 16-bar chorus. Flagged when the overlap starts before the chorus's
+  second half (song bars), or -- for a chorus of <= 8 bars -- covers it fully
+  AND the next section is a chorus too (the hook is then only ever heard under
+  the next song). 0.45.
 
 Confidence: lines matched to ASR words 0.7, timed only from the LRC offset
 0.5, ASR pseudo-lines 0.4; +0.1 when the chorus pattern agrees with the
@@ -349,18 +352,33 @@ def critique(ctx) -> list[Finding]:
             for to, ln in sung:
                 if ln.get("section") is not None and sgo["sections"][ln["section"]]["label"] == "chorus":
                     by_sec.setdefault(ln["section"], []).append(ln)
+            os_bar = _s_bar(sgo["bars"], T0) if T0 is not None else None
             for sec_i, lns in by_sec.items():
                 total = sum(1 for x in sgo["lines"] if x.get("section") == sec_i)
-                if len(lns) >= 2 and len(lns) >= 0.5 * total:
+                cs = sgo["sections"][sec_i]
+                c0, c1 = float(cs["start_bar"]), float(cs["end_bar"])
+                L = c1 - c0
+                nxt = sgo["sections"][sec_i + 1] if sec_i + 1 < len(sgo["sections"]) else None
+                if os_bar is None or len(lns) < 2:
+                    continue
+                if L > 8.5:
+                    planned = c0 + L / 2                       # the DJ mixes over the second half
+                    over = os_bar < planned - 0.5
+                else:
+                    planned = c0
+                    over = os_bar <= c0 + 0.5 and bool(nxt and nxt["label"] == "chorus")
+                if over:
                     out.append(Finding(
                         "phrase_start", "overlap_over_chorus", t0, 0.45,
                         f"Transition runs over {s['out']}'s {_sec_name(sgo, sec_i)}",
-                        f"{len(lns)} of {total} lines of the outgoing {_sec_name(sgo, sec_i)} are sung under "
-                        f"the incoming intro: the transition starts after that chorus has already come in, "
-                        "so it is half-heard under the next song. Start the overlap after the chorus "
-                        "(or shorten it).",
+                        f"The overlap starts at bar {os_bar - c0:.0f} of the outgoing {L:.0f}-bar "
+                        f"{_sec_name(sgo, sec_i)} ({len(lns)} of {total} lines sung under the incoming "
+                        "song): more than the planned "
+                        + ("second half" if L > 8.5 else "chorus, and another chorus follows")
+                        + ". Start the overlap at the chorus's second half (or shorten it).",
                         {"chorus_lines_in_overlap": len(lns), "chorus_lines": total,
-                         "overlap_bars": s["overlap_bars"]},
+                         "overlap_bars": s["overlap_bars"], "chorus_bars": [c0, c1],
+                         "overlap_start_song_bar": round(os_bar, 2), "planned_from_bar": planned},
                         {"action": "shorten_overlap", "param": "mix.plan(overlap) / exit bar",
                          "bars": int(s["overlap_bars"] // 2)}, where,
                         confidence=min(x["conf"] for x in lns)))

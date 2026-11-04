@@ -1,7 +1,10 @@
 """``critique(out_dir)``: run every critic on a render and write the producer's review.
 
-Score: 10 x prod(1 - 0.35 x e^2) over all findings, e = severity x confidence
-(``effective_severity``: how bad, times how far the measurement can be trusted,
+Score (``sub_scores``): per transition and per song 10 x prod(1 - 0.35 x e^2)
+over that item's findings, e = severity x confidence; overall = their mean pulled
+30 % toward the worst 10 % of items, times the same rule on whole-mix findings
+(length-aware: long sets do not collapse to 0). The plain product over all
+findings is kept as ``score_product``. Weighting (``effective_severity``: how bad, times how far the measurement can be trusted,
 ``common.CONFIDENCE``) -- one sure severe problem (0.9) costs ~2.8 points, a
 handful of cosmetic ones (0.2) cost ~0.1 each, and a noisy measure (a kick-band
 accent at confidence 0.4) counts for less than half. Verdict ``pass`` when the
@@ -14,6 +17,8 @@ import json
 import time
 from pathlib import Path
 
+import numpy as np
+
 
 from . import beats, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, revise
 from .common import Finding, MixContext, _py, mmss
@@ -24,6 +29,61 @@ CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start")
 def effective(f: dict) -> float:
     """severity x confidence (findings without a confidence count at 1)."""
     return float(f["severity"]) * float(f.get("confidence", 1.0) if f.get("confidence") is not None else 1.0)
+
+
+BLOCK = 0.5            # a finding this bad (severity x confidence) keeps the verdict from "pass"
+WORST_SHARE = 0.10     # the worst 10 % of items (>= 1) ...
+WORST_WEIGHT = 0.3     # ... pull the overall score 30 % of the way to their mean
+
+
+def _item_of(f: dict, tl) -> tuple[str, object]:
+    """("transition", seam) | ("song", deck name) | ("mix", None) a finding belongs to."""
+    w = f.get("where") or {}
+    if "seam" in w:
+        return "transition", int(w["seam"])
+    deck = w.get("deck") or (f.get("fix") or {}).get("deck")
+    t = f.get("time_s")
+    if deck is None and t is not None:
+        s = next((s for s in tl.seams if s["overlap_start_s"] - 0.5 <= t <= s["handover_s"] + 0.5), None)
+        if s is not None:
+            return "transition", s["index"]
+        d = next((d for d in tl.decks if d["solo_s"][0] <= t <= d["solo_s"][1]), None)
+        deck = d["name"] if d else None
+    if deck is not None:
+        return "song", str(deck)
+    return "mix", None
+
+
+def sub_scores(fd: list[dict], tl) -> dict:
+    """Length-aware score: a 0-10 score per transition and per song (the product rule
+    on that item's findings), overall = their mean pulled ``WORST_WEIGHT`` toward the
+    mean of the worst ``WORST_SHARE`` of items, times the product rule on whole-mix
+    findings (true peak, loudness, limiter). A 3-hour set with many small notes no
+    longer collapses to 0 while one bad transition still costs points."""
+    groups: dict = {("transition", s["index"]): [] for s in tl.seams}
+    groups.update({("song", d["name"]): [] for d in tl.decks})
+    mix = []
+    for f in fd:
+        k = _item_of(f, tl)
+        (mix if k[0] == "mix" else groups.setdefault(k, [])).append(f)
+    items = {k: score_of(v) for k, v in groups.items()}
+    vals = sorted(items.values())
+    if vals:
+        n = max(1, int(np.ceil(WORST_SHARE * len(vals))))
+        mean, worst = float(np.mean(vals)), float(np.mean(vals[:n]))
+        base = mean - WORST_WEIGHT * (mean - worst)
+    else:
+        base = 10.0
+    overall = round(base * score_of(mix) / 10.0, 1)
+    names = {s["index"]: f"{s['out']} -> {s['in']}" for s in tl.seams}
+    return {"overall": overall, "items_mean": round(float(np.mean(vals)), 2) if vals else 10.0,
+            "mix": score_of(mix),
+            "transitions": [{"seam": k[1], "name": names.get(k[1]), "score": v,
+                             "findings": len(groups[k])} for k, v in items.items() if k[0] == "transition"],
+            "songs": [{"deck": k[1], "score": v, "findings": len(groups[k])}
+                      for k, v in items.items() if k[0] == "song"],
+            "worst": sorted(({"item": f"{k[0]} {names.get(k[1], k[1]) if k[0] == 'transition' else k[1]}",
+                              "score": v} for k, v in items.items()), key=lambda x: x["score"])[:5]}
 
 
 def score_of(findings: list[dict]) -> float:
@@ -57,13 +117,16 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
             errors[name + "_trace"] = traceback.format_exc(limit=4)
         timing[name] = round(time.time() - t0, 2)
     fd = sorted((f.to_dict() for f in findings), key=lambda f: (-effective(f), f.get("time_s") or 0))
-    score = score_of(fd)
-    worst = round(max((effective(f) for f in fd), default=0.0), 3)
-    verdict = "pass" if score >= 8.0 and worst < 0.5 else ("reject" if score < 4.0 else "revise")
     tl = ctx.timeline
+    sub = sub_scores(fd, tl)
+    score = sub["overall"]
+    worst = round(max((effective(f) for f in fd), default=0.0), 3)
+    blocking = sum(1 for f in fd if effective(f) >= BLOCK)
+    verdict = "pass" if score >= 8.0 and not blocking else ("reject" if score < 4.0 else "revise")
     rep = {
         "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
-        "score": score, "verdict": verdict, "worst_severity": worst,
+        "score": score, "verdict": verdict, "worst_severity": worst, "blocking": blocking,
+        "score_product": score_of(fd), "sub_scores": sub,
         "worst_raw_severity": max((f["severity"] for f in fd), default=0.0),
         "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
         "findings": fd,
@@ -97,6 +160,11 @@ def markdown(rep: dict) -> str:
          f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
          f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity x confidence "
          f"{rep['worst_severity']:.2f})", ""]
+    sub = rep.get("sub_scores") or {}
+    if sub.get("worst"):
+        L += ["Sub-scores (0-10): items mean " + str(sub.get("items_mean")) + ", whole-mix " + str(sub.get("mix"))
+              + "; weakest: " + ", ".join(f"{w['item']} {w['score']}" for w in sub["worst"])
+              + f"; {rep.get('blocking', 0)} blocking finding(s)", ""]
     big = [f for f in fd if effective(f) >= 0.5]
     if not fd:
         L += ["Clean: nothing the ears object to. Ship it.", ""]

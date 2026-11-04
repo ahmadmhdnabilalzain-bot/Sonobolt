@@ -226,10 +226,13 @@ def _tempo_plan(tl) -> list[Finding]:
     """Tempo-step and overlap-hold checks on the DJ's pitch ratio.
 
     ``tempo_ratio_per_global_bar`` (1 = native) is what the DJ moves; the bar tempo
-    also carries each song's own recorded tempo changes (preserved by the mixer),
-    which are not mixing errors. Ratio jumps > ``TEMPO_STEP`` per bar and any ratio
-    change inside an overlap are judged; a bar-tempo step with a steady ratio is the
-    song's own tempo change, reported as info (0.1, no revise action). Older reports
+    (what is heard) also carries each song's own recorded tempo changes (preserved
+    by the mixer), which are not mixing errors. A jump is the DJ's when the heard
+    tempo AND the ratio both step > ``TEMPO_STEP`` in one bar; a heard step with a
+    steady ratio is the song's own tempo change, reported as info (0.1, no revise
+    action); a ratio wobble under a steady heard tempo is the mixer straightening
+    the song's own bar-to-bar drift (inaudible, not reported). Inside an overlap
+    the heard tempo must hold: it may only move with the ratio moving too. Older reports
     without the ratio: tempo steps outside the overlaps are taken as the song's own
     (the DJ ramps only around transitions), steps inside them are judged."""
     out: list[Finding] = []
@@ -252,7 +255,7 @@ def _tempo_plan(tl) -> list[Finding]:
         n = min(len(ratio), len(tempo))
         rr = np.zeros(len(rel))
         rr[:n - 1] = np.abs(np.diff(ratio[:n])) / np.maximum(ratio[:n - 1], 1e-6)
-        dj = rr > TEMPO_STEP
+        dj = (rr > TEMPO_STEP) & (rel > TEMPO_STEP)
         song = (rel > TEMPO_STEP) & ~dj
         basis = "tempo_ratio_per_global_bar"
     else:
@@ -281,8 +284,10 @@ def _tempo_plan(tl) -> list[Finding]:
     for s in tl.seams:
         a, b = s["global_bar"], s["global_bar"] + s["overlap_bars"]
         seg = ratio[a:b] if ratio is not None else tempo[a:b]
+        heard = tempo[a:b]
         moved = float(np.ptp(seg)) if len(seg) else 0.0
-        if len(seg) and moved > (1e-4 if ratio is not None else 1e-3):
+        heard_moved = float(np.ptp(heard)) / max(float(np.mean(heard)), 1e-6) if len(heard) else 0.0
+        if len(seg) and heard_moved > 1e-3 and moved > (1e-4 if ratio is not None else 1e-3):
             out.append(Finding(
                 "beats", "tempo_change_in_overlap", s["overlap_start_s"], 0.6,
                 f"Tempo moves inside transition {s['index'] + 1}",

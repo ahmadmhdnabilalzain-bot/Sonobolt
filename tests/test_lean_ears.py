@@ -740,8 +740,55 @@ def test_tempo_critic_judges_dj_ratio_not_song_tempo():
     rep["tempo_ratio_per_global_bar"] = [1.0] * N_BARS
     codes_ = [f.code for f in _tempo_plan(Timeline(rep, N_BARS * BAR))]
     assert codes_ == ["song_tempo_change"]
-    rep["tempo_ratio_per_global_bar"] = [1.0] * 30 + [1.05] * (N_BARS - 30)   # a DJ pitch jump
+    rep["tempo_ratio_per_global_bar"] = [1.0] * 30 + [1.05] * (N_BARS - 30)
+    fs = _tempo_plan(Timeline(rep, N_BARS * BAR))           # ratio wobble, heard tempo steady: inaudible
+    assert not any(f.code == "tempo_step" for f in fs)
+    rep["tempo_per_global_bar"] = tempo[:30] + [t * 1.05 for t in tempo[30:]]   # a DJ pitch jump: heard too
     fs = _tempo_plan(Timeline(rep, N_BARS * BAR))
     assert any(f.code == "tempo_step" and f.evidence["bar"] == 30 for f in fs)
+    rep["tempo_per_global_bar"] = tempo
     del rep["tempo_ratio_per_global_bar"]                   # old report: solo steps are the song's
     assert [f.code for f in _tempo_plan(Timeline(rep, N_BARS * BAR))] == ["song_tempo_change"]
+
+
+
+def test_score_is_length_aware():
+    """Per-transition / per-song sub-scores: a long set of small notes does not
+    collapse to 0, one bad transition still costs points; the verdict stays on
+    blocking findings."""
+    from djai.lean.ears.report import score_of, sub_scores
+    n = 30
+    rep = {"events": [], "tracks": [], "tempo_per_global_bar": [120.0] * (n * 40)}
+    for k in range(n):
+        rep["events"].append({"deck": f"S{k}", "event": "enter", "output_s": k * 64.0, "global_bar": k * 32})
+        if k < n - 1:
+            rep["events"].append({"deck": f"S{k}", "event": "exit_after_chorus2", "output_s": (k + 1) * 64.0 + 16,
+                                  "overlap_start_s": (k + 1) * 64.0})
+    tl = Timeline(rep, n * 64.0 + 64)
+    small = [{"code": "fx_barely_audible", "severity": 0.3, "confidence": 0.8, "where": {"seam": i}}
+             for i in range(n - 1) for _ in range(5)]
+    assert score_of(small) < 1.0                            # the old product collapses
+    a = sub_scores(small, tl)["overall"]
+    assert a > 8.0
+    bad = small + [{"code": "flam", "severity": 1.0, "confidence": 1.0, "where": {"seam": 3}}] * 3
+    b = sub_scores(bad, tl)
+    assert b["overall"] < a and b["worst"][0]["item"] == "transition S3 -> S4"
+
+
+def test_overlap_over_chorus_follows_second_half_rule(tmp_path):
+    from djai.lean.ears import phrasestart
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "m")
+    rep = json.loads((out / "mix_report.json").read_text())
+    rep["tracks"][0]["cue_bar"] = 0              # A: song bar = prepared bar - 8; overlap = song bars 8..16
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    res = {}
+    for name, c0 in (("ok", 0), ("early", 4)):  # 16-bar chorus from song bar 0 (rule) / 4 (overlap too early)
+        w = tmp_path / f"w_{name}"
+        _song_dir(w, "A", [{"label": "verse", "index": 0, "start_bar": 0, "end_bar": c0},
+                           {"label": "chorus", "index": 0, "start_bar": c0, "end_bar": c0 + 16}],
+                  [(b * BAR + 0.2, f"chorus line number {b} sung loud") for b in (9, 11, 13)])
+        f = [x for x in phrasestart.critique(MixContext(out, [w])) if x.code == "overlap_over_chorus"]
+        res[name] = f
+    assert not res["ok"]
+    assert res["early"] and res["early"][0].evidence["planned_from_bar"] == 12.0
