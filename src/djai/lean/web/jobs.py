@@ -562,10 +562,12 @@ def review_from_critique(rep: dict, now: float) -> dict:
     fd = [{**f, "note": f.get("title")} if f.get("critic") in LYRIC_CRITICS else f
           for f in rep.get("findings") or []]
     keys = ("critic", "code", "time_s", "timestamp", "severity", "title", "note")
-    return {"status": "checked", "checked_at": now, "score": rep.get("score"), "verdict": rep.get("verdict"),
+    failed = sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace"))
+    return {"status": "incomplete" if failed else "checked", "checked_at": now,          # a crashed critic heard nothing
+            "score": rep.get("score"), "verdict": rep.get("verdict"),
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
-            "critic_errors": sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace")),
+            "critic_errors": failed,
             "elapsed_s": rep.get("elapsed_s"), "report": "work/critic/critique.json"}
 
 
@@ -1093,7 +1095,7 @@ class JobManager:
             try:
                 rep = self._step(job, "critic", fn, out, [tracks])
             except Exception as exc:          # reported, never silent
-                err = f"{type(exc).__name__}: {str(exc)[:200]}"
+                err = type(exc).__name__      # the type only: job.json outlives the audio
         if rep is None:
             review = {"status": "error", "checked_at": now, "error": err}
             self._log(job, f"quality check could not run ({err})")
@@ -1102,11 +1104,12 @@ class JobManager:
             review = review_from_critique(rep, now)
             self._log(job, f"quality check: {review['score']}/10 ({review['verdict']}), "
                            f"{review['findings_total']} note(s)")
-            hold = review["verdict"] == "reject" and self.settings.hold_rejected
+            hold = ((review["verdict"] == "reject" and self.settings.hold_rejected)
+                    or (review["status"] == "incomplete" and self.settings.hold_unchecked))
         review["held"] = bool(hold)
         if hold:
-            review["hold_reason"] = ("critic verdict reject" if rep is not None
-                                     else "quality check could not run")
+            review["hold_reason"] = ("quality check could not run" if rep is None or review["status"] == "incomplete"
+                                     else "critic verdict reject")
         return review
 
     def reviews(self) -> list[dict]:
@@ -1165,6 +1168,8 @@ class JobManager:
         if m and job.get("stage") == "rendering":
             i, n = int(m.group(1)), int(m.group(2))
             self._stage(job, "rendering", progress=0.05 + 0.8 * i / n, detail=f"prepared {i} of {n} songs")
+        if line[:1] in ('{', '}', '[', ']', '"'):          # the render's JSON report: on disk, and not for the client's page
+            return
         if len(line) > 300:
             line = line[:300] + "…"
         self._log(job, line)
@@ -1251,7 +1256,7 @@ class JobManager:
                 s["stems"] = r["stems"]
                 s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
             except Exception as exc:
-                refuse(s, f"stem separation failed ({type(exc).__name__})")
+                refuse(s, f"its audio could not be processed; the file may be damaged ({type(exc).__name__})")
                 continue
             self._stage(job, "stems", progress=(i + 1) / len(todo))
         self._need(ok(), "after stem separation")

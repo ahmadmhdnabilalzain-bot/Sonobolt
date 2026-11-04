@@ -8953,3 +8953,40 @@ cue or timing. Both saved formats must independently pass both joins, source
 body/vocal-EOF/reference/one-master/peak/viewer/readback/cleanup gates. Fresh
 execution is required. Case14 remains refused and professional listening,
 full-playlist and after-third-chorus acceptance remain unproven.
+
+## 5 November 2026 — Web job path proven with the real engine (DJAI-064, 098, 120)
+
+`tools/qa/e2e_job.py` drove the actual app on 127.0.0.1 over HTTP with test values, the real engine and CC
+songs 31, 34 and 36, on an 8-core desktop CPU shared with other work, without a GPU, on Windows. All 49 checks passed.
+
+| Run | Result | Time |
+| --- | --- | --- |
+| `job`: 3 songs, DJ mix, 4:59 | Download, Range, final invoice, critic 8.9. After a simulated expiry: 410, no audio left, evidence, order record and invoice kept, no lyrics or customer details in what stays or in the server log | 21.5 min |
+| `corrupt`: 2 songs + a damaged MP3 | The damaged file passed the header check and the probe, then HTDemucs failed on it; retried once, refused with a reason; the mix was delivered | 16 min |
+| `kill`: server killed during analysis | Second worker on the same folder refused; after the restart the job resumed without repeating finished stems and was delivered | 30 min |
+| `kill2`: killed twice | Failed, clear message, void invoice | 46 s |
+| `full`: Full songs preset, 9:42 | Delivered, critic 6.8, revise rounds reverted as worse | 51 min |
+
+Step times of the `job` run per song: stems 108 s, analysis 243 s, upgrade 17 s, structure 9 s, profile 5 s; per mix:
+render with MP3 122 s, critic 11 s.
+
+Fixed: a killed job was lost (now resumes once); a failure while saving could kill the only worker, so every later job
+hung; an unknown stall hung forever (now the process exits); engine error text with paths reached `job.json`, which
+outlives the audio; a reader could see a failed job's invoice still unpaid; a chunked upload skipped the size check;
+content such as a playlist behind an ID3 header reached ffmpeg; uvicorn believed `X-Forwarded-For` from anyone, so client
+addresses could be forged; the render's JSON report filled the client's log; the image pinned librosa, numpy and scipy
+versions the engine has never run on; a mix whose critic crashed was delivered and described as passed (now held for
+review, or reported as not checked when holds are off). Windows only: `os.replace` failing while a reader holds the file; a path in one test.
+
+Limits. The Docker image was not built, because no Docker daemon runs on this machine. Nothing was deployed, and CORS
+was only tested with the test client, not from a real Cloudflare Pages site. Hosting on Linux and a GPU is untested. Three
+small edits came after the real runs and have only unit tests: the wording of a refused song, the log filter and the
+hold for a crashed critic. These
+runs establish that the job path works on these three songs, not musical quality: nobody listened to the mixes, and the
+critic's rating is a heuristic estimate. A crash in native code still takes the API down until the supervisor restarts it.
+
+Tests: the CI line ran 949 passed, 1 failed on Windows (`test_twenty_minute_mix_memory_bounded` imports `resource`, which
+Windows lacks; untouched here), before the critic edit; the nine web test files then passed 248 of 248 on the final code.
+
+Still needed for launch: Stripe, email (order confirmation, withdrawal receipt), accounts with sign-in, the domain and a
+server, the document placeholders (`docs/legal/CHECKLIST.md` sections 1 and 6).

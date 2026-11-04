@@ -10,7 +10,7 @@
 # Model weights (HTDemucs, Beat This! final0, faster-whisper large-v3-turbo,
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards.
-FROM python:3.12-slim
+FROM python:3.11-slim
 
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 
@@ -33,12 +33,12 @@ RUN apt-get update \
  && ffmpeg -hide_banner -filters | grep -q rubberband
 
 # CPU-only PyTorch by default (avoids pulling the multi-GB CUDA wheels)
-RUN pip install --index-url "$TORCH_INDEX" torch torchaudio
+RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
-# Engine + web dependencies (versions as tested in the development venv, Nov 2026)
+# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11)
 RUN pip install \
       "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
-      "librosa==1.0.0" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.18.1" "numpy==2.5.4" \
+      "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \
       "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" \
       "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
 

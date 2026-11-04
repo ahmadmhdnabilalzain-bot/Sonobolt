@@ -217,7 +217,12 @@ has been deployed.
 `stems.py`: write one function with the signature in its docstring, add one line to `BACKENDS`, set
 `DJAI_STEMS_BACKEND`. HTDemucs and MVSEP sit behind the same interface. The Dockerfile must install what it needs.
 
-## Processing time (rough, not measured on the target box; see `docs/PROGRESS.md` for a measured run on a desktop CPU)
+## Processing time
+
+Measured 5 Nov 2026, real job over HTTP (`tools/qa/e2e_job.py`), 3 songs (2.6 to 3.5 min) into a 5-minute DJ mix, 8-core
+desktop CPU shared with other work, no GPU: **21.5 min in all**. Per song: stems 108 s, analysis 243 s (mostly Whisper),
+upgrade 17 s, structure 9 s, profile 5 s. Per mix: render with MP3 122 s, critic 11 s. Other runs of the same job took 26
+to 31 min under heavier load.
 
 Per **new** song on 4 vCPU — estimates, to be replaced by measurements:
 

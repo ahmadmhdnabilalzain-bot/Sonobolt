@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
-from test_lean_web import ORDER, THREE, FakeEngine, corrupt, post, wait_for  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, post, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
 YEAR = retention.YEAR_S
@@ -339,6 +339,41 @@ def test_operations_log_has_no_names_titles_or_engine_text(tmp_path, caplog):
     text = caplog.text
     for private in (ORDER["name"], ORDER["email"], SECRET_WORDS, "Alpha", "Beta", ".mp3"):
         assert private not in text
+
+
+def test_the_engines_json_report_stays_out_of_the_clients_log(tmp_path):
+    class Reporting(FakeEngine):
+        def render(self, songs, work, out):
+            print('{' + chr(10) + '  "vocal_overlap": {' + chr(10) + '}' + chr(10) + 'wrote the mix', flush=True)
+            return super().render(songs, work, out)
+
+    client, _ = make(tmp_path, Reporting())
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert any("wrote the mix" in line for line in j["log"]) and not any("vocal_overlap" in line for line in j["log"])
+
+
+def crashed_critic_report(verdict="pass"):
+    return {**critic_report(9.6, verdict), "errors": {"beats": "RuntimeError", "beats_trace": "..."}}
+
+
+def test_a_crashed_critic_holds_the_mix_and_never_claims_a_pass(tmp_path):
+    client, manager = make(tmp_path, FakeEngine(critique=crashed_critic_report()))
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+        assert j["status"] == "review" and j["quality"]["status"] == "in_review"
+        assert "could not finish" in j["quality"]["summary"] and "passed" not in json.dumps(j["quality"])
+        assert client.get(f"/api/jobs/{j['id']}/mix.mp3").status_code == 409
+        assert manager._jobs[j["id"]]["review"]["critic_errors"] == ["beats"]
+        approved = manager.resolve_review(j["id"], approve=True)
+        assert approved["status"] == "done" and approved["quality"]["status"] == "approved"
+
+
+def test_a_crashed_critic_is_not_reported_as_checked_when_holds_are_off(tmp_path):
+    client, _ = make(tmp_path, FakeEngine(critique=crashed_critic_report("revise")), hold_unchecked=False)
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert j["status"] == "done" and j["quality"]["status"] == "not_checked" and "passed" not in json.dumps(j["quality"])
 
 
 # ---------------------------------------------------------------- hosting split
