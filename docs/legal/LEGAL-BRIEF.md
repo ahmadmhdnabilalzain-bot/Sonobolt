@@ -1,5 +1,20 @@
 # DJAI legal brief
 
+> **Note added 4 November 2026.** No lawyer is engaged (DJAI-105). The owner decided this himself and has been told that Claude is not a lawyer and that residual legal risk stays with him. Where this brief says "ask a lawyer", read the list below instead. The customer documents are now `TERMS.md`, `PRIVACY.md` and `COPYRIGHT.md`; steps and limits are in `CHECKLIST.md`; `TERMS-DRAFT.md` is superseded. Everything under this note is unchanged from the original brief.
+>
+> Section 7 items that are now decisions the owner accepts, unanswered by any lawyer:
+>
+> 1. Launching with users uploading third-party commercial recordings, on the uploader's attestation, without an opinion on direct liability in the UAE (including personal exposure under Art. 39), the US or the EU/UK.
+> 2. Treating the UAE as having no hosting safe harbour, based on an unofficial translation, unconfirmed against the Arabic text.
+> 3. Supplying mixes that may be played in stores, with venues told to hold their own licences, without an opinion on whether a copying licence is also needed. Marketing to stores is his call.
+> 4. Not running fingerprinting at launch, with no opinion on whether to run it or how to act on a match.
+> 5. Publishing the Terms, Privacy Policy and Copyright Policy with no legal review, in any region.
+> 6. Choosing the entity without legal advice: the existing licence with the activity added, or a separate company.
+> 7. Keeping MVSEP off rather than seeking an opinion on it.
+> 8. The accuracy of the 48-hour wording, checked against the code by Claude and not by a lawyer.
+>
+> Section 7 item 9 (VAT and digital-services tax) stays open: `CHECKLIST.md` asks him to see an accountant, and no decision has been recorded. Item 10 is operational and is in `CHECKLIST.md`. The "nice to have" items (licensing talks, insurance quote, EU/UK representatives, store review strategy, remix opinions, Brazil and India, UAE child-safety classification) become his own decisions at the stages `CHECKLIST.md` lists, also without a lawyer unless he changes his mind.
+
 **Research brief, not legal advice. Prepared 4 November 2026 for a qualified lawyer to check.**
 Ledger items: DJAI-064, 067, 093, 095, 096, 097, 098. Companion draft: `TERMS-DRAFT.md`.
 
