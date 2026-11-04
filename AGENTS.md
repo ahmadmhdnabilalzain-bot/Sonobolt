@@ -13,8 +13,8 @@ is retired for new work; its history stays in `docs/`, `evidence/` and `developm
 - Every estimate states its method and limits. Heuristic scores are not
   probabilities. Keep "implemented", "measured on these songs" and "listening
   accepted" distinct when reporting.
-- Compute runs in the Claude cloud workspace while the Ubicloud account is
-  suspended (DJAI-051). GitHub-hosted runners are fine for source CI.
+- Compute: the user's own PC or the session workspace (DJAI-099; Ubicloud account
+  suspended). GitHub-hosted runners are fine for source CI.
 - Git: work on a `claude/` branch, open a PR, merge only with passing tests.
   Ordinary unit tests + CI are the gate; no hash receipts or frozen copies.
 - Never commit recordings, stems, model weights, credentials or generated
