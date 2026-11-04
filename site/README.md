@@ -17,7 +17,7 @@ Cloudflare Pages: build command `cd site && node build.mjs`, output directory `s
 
 ## The hero
 
-`lock.js` is one fragment shader with analytic ray-disc tests: no mesh, library or assets, 4.8 KB gzip. The Slit symbol is two quarter discs of radius 48 with centres 24 units apart, so the platters are the symbol's own geometry. Timeline, in beats at 125 BPM: symbol opens, platters run free at 121 and 129 BPM, tempos meet at 125, and on the downbeat blades cut them to the symbol, which rests with nothing being drawn.
+`lock.js` is one fragment shader with analytic ray-disc tests: no mesh, library or assets, 4.9 KB gzip. The Slit symbol is two quarter discs of radius 48 with centres 24 units apart, so the platters are the symbol's own geometry. Timeline, in beats at 125 BPM: symbol opens, platters run free at 121 and 129 BPM, tempos meet at 125, and on the downbeat blades cut them to the symbol, which rests with nothing being drawn.
 
 The page is complete without it: `index.html` carries the same symbol as an inline SVG, and the rest frame matches that SVG to sub-pixel. `main.js` loads `lock.js` after `load`, on idle, only when the hero is visible. It stays off for `prefers-reduced-motion`, Save-Data, 2 GB memory or less, 2 cores or less, and software renderers. It pauses off-screen and in hidden tabs, has a pause button, and on sustained frames under 24 fps drops resolution, then gives the hero back to the SVG.
 
@@ -40,6 +40,6 @@ Query flags for testing: `?gl` skips the device checks, `?beat=N` holds one pose
 
 | Runs | Performance | LCP | CLS | TBT | Accessibility | Best practices | SEO |
 |---|---|---|---|---|---|---|---|
-| 5 runs, 3D active in the final build | 98 to 100 | 1.2 to 1.4 s | 0 | 10 to 40 ms | 100 | 100 | 100 |
+| 2 runs on this build, 3D active | 98 and 100 | 1.4 s | 0 | 30 and 40 ms | 100 | 100 | 100 |
 
-Page weight 51 KiB, critical JS 1.6 KB gzip. On a desktop Intel Arc GPU the animation held 120 fps with no frame over 25 ms. It has not been run on a real phone or a weak GPU; the fallback was tested by faking slow frame times.
+One run on an earlier build scored 94, with 210 ms TBT, so expect some spread. Page weight 52 KiB, critical JS 1.6 KB gzip. On a desktop Intel Arc GPU the animation held 120 fps with no frame over 25 ms. It has not been run on a real phone or a weak GPU; the fallback was tested by faking slow frame times.
