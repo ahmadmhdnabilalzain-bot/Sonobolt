@@ -104,7 +104,7 @@ def test_expiring_one_job_leaves_no_trace_of_its_audio_while_the_other_still_wor
         assert mgr.cleanup_expired() == [old]
 
         left = sorted(p.relative_to(old_dir).as_posix() for p in files_of(old_dir))
-        assert left == ["job.json", "out/mix_report.json", "out/set_plan.json"]
+        assert left == ["attestation.json", "job.json", "out/mix_report.json", "out/set_plan.json"]
         for p in files_of(old_dir):
             data = p.read_bytes()
             assert SONG_MARKER not in data and LYRIC.encode() not in data

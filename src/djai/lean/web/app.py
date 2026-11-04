@@ -9,7 +9,8 @@ Endpoints
 * ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
                                   clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
 * ``POST /api/jobs``              multipart ``files`` (repeat), ``preset``, ``hours`` (or ``minutes``),
-                                  ``clean``, ``rights``, ``name``, ``email``, ``request`` -> job id
+                                  ``clean``, ``rights``, ``age``, ``name``, ``email``, ``request`` -> job id;
+                                  400 without both ticks, one evidence record per job (DJAI-106)
 * ``GET  /api/jobs/{id}``         status, stage, per-stage progress, log, result, expiry, invoice
 * ``GET  /api/jobs/{id}/mix.mp3`` the finished mix (supports Range); 410 after the retention period
 * ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry).
@@ -47,9 +48,10 @@ from .request_parse import parse_request
 
 STATIC = Path(__file__).with_name("static")
 CHUNK = 1 << 20
-RIGHTS_STATEMENT_VERSION = "2026-11-04"
+TERMS_VERSION = "2026-11-04"          # recorded with each job; change it when the wording below changes
 RIGHTS_STATEMENT = ("I confirm that I own the songs I upload or hold the licences needed to use them "
                     "for this mix, including the way I will play it (for example, public playback in a store).")
+AGE_STATEMENT = "I confirm that I am 18 or older, or the age of majority where I live if that is higher."
 EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[^@\s<>\"']{1,190}\.[A-Za-z]{2,24}$")
 TRUE = ("1", "true", "on", "yes")
 
@@ -159,7 +161,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                 "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
                                   "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
                 "retention_hours": settings.retention_hours,
-                "rights_statement": RIGHTS_STATEMENT, "payment": "unpaid (payment integration pending)"}
+                "rights_statement": RIGHTS_STATEMENT, "age_statement": AGE_STATEMENT,
+                "payment": "unpaid (payment integration pending)"}
 
     def _quote(preset: str, hours, clean: bool) -> dict:
         try:
@@ -185,6 +188,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                          minutes: str | None = Form(None), hours: str | None = Form(None),
                          request: str | None = Form(None), preset: str | None = Form("dj"),
                          clean: str | None = Form(None), rights: str | None = Form(None),
+                         age: str | None = Form(None),
                          name: str | None = Form(None), email: str | None = Form(None),
                          song_minutes: str | None = Form(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
@@ -220,6 +224,9 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
             q = _quote(preset, mins / 60.0, want_clean)
         if (rights or "").strip().lower() not in TRUE:
             raise HTTPException(400, "Please confirm that you own these songs or are licensed to use them.")
+        if (age or "").strip().lower() not in TRUE:
+            raise HTTPException(400, "Please confirm that you are 18 or older, or the age of majority "
+                                     "where you live if that is higher.")
         cust_name, cust_email = _clean_text(name, 120), _clean_text(email, 254)
         if not cust_name:
             raise HTTPException(400, "Please enter your name for the invoice.")
@@ -278,10 +285,18 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
             shutil.rmtree(jd, ignore_errors=True)
             raise HTTPException(400, "These files are the same song; add at least two different songs.")
         now = manager.clock()
-        order = {"customer": {"name": cust_name, "email": cust_email},
+        customer = {"name": cust_name, "email": cust_email}
+        client_hash = retention.ip_hash(_client_ip(http, settings.trust_proxy), manager.data)
+        # DJAI-106: evidence that this uploader confirmed their rights. Written before the
+        # job starts, so no job runs without it; a failed write leaves only a stray upload.
+        retention.write_attestation(jd, {
+            "job_id": job_id, "time_utc": iso(now), "customer": customer, "ip_hash": client_hash,
+            "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT},
+            "files_sha256": [s["sha256"] for s in stored]})
+        order = {"customer": customer,
                  "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
-                            "ip_hash": retention.ip_hash(_client_ip(http, settings.trust_proxy), manager.data),
-                            "statement": RIGHTS_STATEMENT, "statement_version": RIGHTS_STATEMENT_VERSION},
+                            "ip_hash": client_hash,
+                            "statement": RIGHTS_STATEMENT, "statement_version": TERMS_VERSION},
                  "quote": q,
                  "estimate": pricing.estimate_songs(preset, q["minutes"], len({s["sha256"] for s in stored}),
                                                     _parse_song_minutes(song_minutes) or None),
