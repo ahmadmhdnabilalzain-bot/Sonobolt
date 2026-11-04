@@ -424,7 +424,7 @@ def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force
     return prof
 
 
-def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool = False,
+def song_profile(nn, work_dir: str | Path, *, force: bool = False,
                  energy: str = "audio", provider=None) -> dict:
     """Profile of analysed song ``nn`` (key, energy, BPM), cached as
     ``work_dir/tracks/<NN>/profile.json`` (recomputed when the source hash or
@@ -1336,7 +1336,7 @@ def order_table(plan: dict, profiles: list[dict]) -> str:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m djai.lean.setplan",
                                  description="Profile analysed songs and propose a set order.")
-    ap.add_argument("--work", default="/home/claude/work")
+    ap.add_argument("--work", required=True, help="work directory holding tracks/<NN>/analysis.json")
     ap.add_argument("--songs", nargs="*", help="song numbers (default: every analysed song)")
     ap.add_argument("--shape", choices=SHAPES, default="build")
     ap.add_argument("--start")
