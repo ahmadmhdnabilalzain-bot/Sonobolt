@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import ENV_RATE, SR, Finding, attack_env, fold, peaks_of, ramp, smooth
+from .common import ENV_RATE, Finding, attack_env, fold, peaks_of, ramp, smooth
 
 FLAM_MS = 10.0
 FLAM_HARD_MS = 35.0
@@ -85,7 +85,7 @@ def hf_env(ctx) -> np.ndarray:
     """2-9 kHz attack envelope (hats, snares, claps, kick clicks), cached on ctx: on real
     mixes its beat phase is stable to ~2 ms per song, unlike full-band or kick-band flux."""
     if getattr(ctx, "_hf_env", None) is None:
-        ctx._hf_env = attack_env(ctx.mono, SR, lo=2000.0, hi=9000.0)
+        ctx._hf_env = ctx.attack("hf")
     return ctx._hf_env
 
 

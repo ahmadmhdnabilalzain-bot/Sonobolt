@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 from . import beats, clashes, fxcheck, introcheck, learned, loudness, phrase, revise
-from .common import SR, Finding, MixContext, _py, attack_env, mmss
+from .common import Finding, MixContext, _py, mmss
 
 CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro")
 
@@ -29,7 +29,7 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
              write: bool = True) -> dict:
     t_start = time.time()
     ctx = MixContext(out_dir, work_dirs)
-    env = attack_env(ctx.mono, SR)
+    env = ctx.attack("full")
     findings: list[Finding] = []
     errors = {}
     runs = [("beats", lambda: beats.critique(ctx, env)), ("phrase", lambda: phrase.critique(ctx, env)),

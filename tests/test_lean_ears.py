@@ -114,7 +114,7 @@ def _env_db(x, which):
 
 
 def build(tmp, *, flam_ms=0.0, double_bass=False, click=False, step_db=0.0, fill_db=-6.0,
-          deck_tracks=False):
+          deck_tracks=False, pickup=False):
     """Write a synthetic render to ``tmp``; returns the out dir."""
     n_total = int(N_BARS * BAR * RATE)
     a0, a1 = 0, int(HANDOVER * BAR * RATE)
@@ -142,6 +142,11 @@ def build(tmp, *, flam_ms=0.0, double_bass=False, click=False, step_db=0.0, fill
     B_bass = _bass(nB, 49.0)
     B_pad = _pad(nB, [392.0, 493.9, 587.3])
     B_voc = _vocal(nB, 246.9, 8, nB)
+    if pickup:                      # a carried pickup word in the fill window before the join
+        L = int(0.5 * BEAT * RATE)
+        tt = np.arange(L) / RATE
+        jp = int((JOIN - ENTER_B) * BAR * RATE)
+        B_voc[jp - L:jp] += 0.5 * np.minimum(1, tt / 0.02) * np.sin(2 * np.pi * 246.9 * tt)
     tb = np.arange(len(B_dr)) / RATE / BAR       # B-local bars
     knob_db = -12.0 * (1 - np.clip((tb - 4) / 2, 0, 1))
     b_bass_gain = 10 ** (knob_db / 20) if not double_bass else np.ones_like(tb)
@@ -313,3 +318,247 @@ def test_outputs_written(tmp_path):
     assert rep["verdict"] in ("pass", "revise", "reject") and "Producer review" in md
     for f in rep["findings"]:
         assert {"critic", "code", "severity", "note", "evidence", "fix"} <= set(f)
+
+
+# --------------------------------------------------------------------------- bounded memory (DJAI-064)
+def _measures_reference(audio, rate, decks):
+    """The whole-array versions the streaming pass replaces."""
+    import pyloudnorm
+    from djai.lean.ears.common import SR, attack_env, power_env, resample, short_term_lufs, to_mono
+    mono, stereo = resample(to_mono(audio), rate, SR), resample(audio, rate, SR)
+    ref = {"mono": mono, "full": attack_env(mono, SR), "hf": attack_env(mono, SR, lo=2000.0, hi=9000.0),
+           "low": attack_env(mono, SR, lo=30.0, hi=200.0, smooth_s=0.005),
+           "dead": power_env(mono, SR, 0.4, 0.1), "st": short_term_lufs(stereo, SR),
+           "integ": pyloudnorm.Meter(SR).integrated_loudness(stereo)}
+    ref["songs"] = [pyloudnorm.Meter(SR).integrated_loudness(stereo[int(a * SR):int(b * SR)])
+                    if len(stereo[int(a * SR):int(b * SR)]) > 3 * SR else None
+                    for a, b in (d["solo_s"] for d in decks)]
+    return ref
+
+
+@pytest.mark.parametrize("rate", [44100, 48000])
+def test_streamed_measures_equal_whole_array(tmp_path, monkeypatch, rate):
+    """Every whole-mix measure from the streaming pass (small chunks, so many chunk
+    boundaries) equals the in-memory computation it replaced."""
+    from djai.lean.ears import stream
+    from djai.lean.ears.common import SR, MixContext, band, db
+    monkeypatch.setattr(stream, "CHUNK", 40_000)
+    monkeypatch.setattr(stream, "NATIVE_CHUNK", 30_000)
+    rng = np.random.default_rng(3)
+    n = int(26.3 * rate)
+    t = np.arange(n) / rate
+    x = (0.3 * np.sin(2 * np.pi * 110 * t) * (1 + np.sin(2 * np.pi * 0.2 * t))
+         + 0.05 * rng.standard_normal(n)) * (t % 2.0 > 0.01)
+    x[int(9 * rate):int(10.5 * rate)] = 0.0                     # a hole
+    audio = np.stack([x, 0.7 * np.roll(x, 50)], 1).astype(np.float32)
+    out = tmp_path / "m"
+    out.mkdir()
+    sf.write(str(out / "mix.wav"), audio, rate, subtype="FLOAT")
+    rep = {"events": [{"deck": "A", "event": "enter", "output_s": 0.0, "global_bar": 0, "first_prepared_bar": 0},
+                      {"deck": "A", "event": "exit_after_chorus2", "output_s": 16.0, "overlap_start_s": 12.0},
+                      {"deck": "B", "event": "enter", "output_s": 12.0, "global_bar": 6, "first_prepared_bar": 0}],
+           "tempo_per_global_bar": [120.0] * 14, "tracks": [{"name": "A", "bpm": 120.0}, {"name": "B", "bpm": 120.0}]}
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    ctx = MixContext(out)
+    gm = ctx.measures()
+    ref = _measures_reference(audio, rate, ctx.timeline.decks)
+    assert np.array_equal(ctx.mono[0:len(ctx.mono)], ref["mono"])
+    assert np.array_equal(ctx.mono[123_457:200_001], ref["mono"][123_457:200_001])
+    for k in ("full", "hf", "low"):
+        assert gm.attack[k].shape == ref[k].shape and np.allclose(gm.attack[k], ref[k], atol=1e-6)
+    assert np.allclose(db(gm.dead_air_power), db(ref["dead"]), atol=1e-6)
+    assert np.array_equal(gm.st_times, ref["st"][0]) and np.allclose(gm.st_lufs, ref["st"][1], atol=1e-6)
+    assert gm.integrated_lufs == pytest.approx(ref["integ"], abs=1e-9)
+    assert all((a is None and b is None) or a == pytest.approx(b, abs=1e-9)
+               for a, b in zip(gm.song_lufs, ref["songs"]))
+    hp = band(audio.mean(axis=1), rate, 4000.0, None, order=2)
+    blk = int(0.005 * rate)
+    m = len(hp) // blk
+    assert np.array_equal(ctx.hp4k.block_max(blk), np.abs(hp[:m * blk]).reshape(m, blk).max(axis=1))
+    for c in (10, 70_000, len(hp) - 5):
+        assert np.allclose(ctx.hp4k[max(0, c - 132):c + 132], hp[max(0, c - 132):c + 132], atol=1e-12)
+    from djai.lean.levels import true_peak_db
+    assert stream.true_peak_db(ctx.audio) == true_peak_db(audio)
+
+
+def test_deck_rows_and_vocal_overlap_match_in_memory(tmp_path):
+    from djai.lean.ears import stream
+    from djai.lean.mix import vocal_overlap
+    rng = np.random.default_rng(5)
+    arr = (rng.standard_normal((3, 50_000)) * np.linspace(0, 1, 50_000)).astype(np.float32)
+    np.save(tmp_path / "v.npy", arr)
+    r = stream.NpyRows(tmp_path / "v.npy")
+    assert r.shape == arr.shape and np.array_equal(r[1, 1234:40_000], arr[1, 1234:40_000])
+    assert np.array_equal(r[2, 49_990:60_000], arr[2, 49_990:])
+    win = int(0.05 * RATE)
+    for ra, rb in ((arr[0], arr[1]), (arr[0][:100], arr[1])):
+        va, vb = arr[0, 10_000:30_000], arr[1, 10_000:30_000]
+        want = vocal_overlap([va, vb], RATE, refs=[ra, rb])
+        dbs = [stream.window_db(lambda a, b, x=x: x[a:b], len(x), win) for x in (ra, rb)]
+        assert stream.vocal_overlap([va, vb], RATE, ref_dbs=dbs) == want
+
+
+LONG_RATE = 22050
+
+
+def build_long(out, minutes=20.0, n_decks=5, overlap_bars=16):
+    """A long synthetic render written bar-chunk by bar-chunk (never whole in memory):
+    ``n_decks`` looped songs with ``overlap_bars``-bar crossfades, 16-bit mono WAV."""
+    out.mkdir(parents=True, exist_ok=True)
+    n_bars = int(minutes * 60 / BAR)
+    span = n_bars // n_decks
+    bar_n = int(BAR * LONG_RATE)
+    loops = []
+    for k in range(n_decks):
+        t = np.arange(bar_n) / LONG_RATE
+        rng = np.random.default_rng(k)
+        x = np.zeros(bar_n)
+        for b in range(4):
+            i = int(b * BEAT * LONG_RATE)
+            d = t[:bar_n - i]
+            x[i:] += np.sin(2 * np.pi * (50 + 60 * np.exp(-d / 0.02)) * d) * np.exp(-d / 0.12)
+            j = i + int(BEAT / 2 * LONG_RATE)
+            x[j:j + 800] += 0.2 * rng.standard_normal(min(800, bar_n - j)) * np.exp(-np.arange(min(800, bar_n - j)) / 150)
+        x += 0.2 * np.sin(2 * np.pi * (55 + 5 * k) * t)
+        loops.append(0.4 * x)
+    enters = [0] + [k * span - overlap_bars for k in range(1, n_decks)]
+    exits = [(k + 1) * span for k in range(n_decks - 1)] + [n_bars]
+
+    def gain(k, g):                    # per-bar fader: in over the overlap, out over its last 4 bars
+        a = np.clip((g - enters[k] + 1) / overlap_bars, 0, 1) if k else np.ones_like(g, float)
+        b = np.clip((exits[k] - g) / 4.0, 0, 1) if k < n_decks - 1 else np.ones_like(g, float)
+        return a * b * (g >= enters[k]) * (g < exits[k])
+
+    with sf.SoundFile(str(out / "mix.wav"), "w", LONG_RATE, 1, subtype="PCM_16") as f:
+        for g0 in range(0, n_bars, 32):
+            g = np.arange(g0, min(n_bars, g0 + 32))
+            chunk = np.zeros(len(g) * bar_n)
+            for k in range(n_decks):
+                gk = gain(k, g)
+                if gk.any():
+                    chunk += np.repeat(gk, bar_n) * np.tile(loops[k], len(g))
+            f.write(chunk.astype(np.float32))
+    env, starts = {}, []
+    w = int(0.05 * LONG_RATE)
+    for k in range(n_decks):
+        g = np.arange(enters[k], exits[k])
+        per_bar = 10 * np.log10(np.mean(loops[k][:bar_n // w * w].reshape(-1, w) ** 2, axis=1) + 1e-12)
+        lvl = np.repeat(20 * np.log10(np.maximum(gain(k, g), 1e-6)), len(per_bar)) + np.tile(per_bar, len(g))
+        env[f"deck{k}_full_db"] = lvl.astype(np.float32)
+        env[f"deck{k}_low_db"] = (lvl - 1.0).astype(np.float32)
+        starts.append(enters[k] * BAR)
+    np.savez(out / "deck_envelopes.npz", **env, starts=np.array(starts))
+    ev = []
+    for k in range(n_decks):
+        ev.append({"deck": f"S{k}", "event": "enter", "output_s": enters[k] * BAR, "global_bar": enters[k],
+                   "first_prepared_bar": 0})
+        if k < n_decks - 1:
+            ev.append({"deck": f"S{k}", "event": "exit_after_chorus2", "output_s": exits[k] * BAR,
+                       "overlap_start_s": enters[k + 1] * BAR})
+    report = {"duration_s": n_bars * BAR, "events": ev, "tempo_per_global_bar": [BPM] * n_bars,
+              "master": {"ceiling_dbtp": -1.0}, "tracks": [{"name": f"S{k}", "bpm": BPM} for k in range(n_decks)]}
+    (out / "mix_report.json").write_text(json.dumps(report))
+    return out
+
+
+_RSS_PROBE = """
+import json, resource, sys
+import librosa, pyloudnorm, scipy.ndimage  # noqa: F401 -- the critics' lazy imports, so the
+import djai.lean.mix, djai.lean.fills, djai.lean.energy  # noqa: F401 baseline includes them
+from djai.lean.ears import critique
+base = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+rep = critique(sys.argv[1], write=False)
+peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+print(json.dumps({"growth_mb": (peak - base) / 1024, "errors": list(rep["errors"]),
+                  "duration_s": rep["duration_s"], "seams": len(rep["seams"]),
+                  "integrated": rep["measures"]["master"]["integrated_lufs"]}))
+"""
+
+
+def test_twenty_minute_mix_memory_bounded(tmp_path):
+    """DJAI-064: the critics stream. A 20-minute mix is reviewed in a fresh process
+    whose peak resident set grows by well under what loading it would take (the
+    pre-streaming critics grew by ~2 GB on this mix; now ~0.2 GB, of which ~15 MB
+    scales with length: the 1 ms envelopes)."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import djai
+    out = build_long(tmp_path / "long", minutes=20.0)
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(
+        [str(Path(djai.__file__).resolve().parents[1]), os.environ.get("PYTHONPATH", "")]))
+    r = subprocess.run([sys.executable, "-c", _RSS_PROBE, str(out)], capture_output=True, text=True,
+                       env=env, timeout=600)
+    assert r.returncode == 0, r.stderr[-2000:]
+    res = json.loads(r.stdout.strip().splitlines()[-1])
+    assert not res["errors"], res
+    assert res["duration_s"] == pytest.approx(1200.0, abs=1.0) and res["seams"] == 4
+    assert res["integrated"] is not None
+    # whole-file loading needs > 500 MB here (float32 stereo mix + 22.05 kHz copies + float64 work)
+    assert res["growth_mb"] < 350, res
+
+
+# --------------------------------------------------------------------------- intro / fx fixes
+def test_loop_seam_measured_at_exact_bar_frames():
+    """Identical loop content scores the same jump at every bar line (exact-frame
+    30 ms windows), whatever the bar length vs any fixed analysis grid; a real level
+    step at the restart still stands out."""
+    from djai.lean.ears.introcheck import seam_jumps
+    rate, bar_s = 44100, 1.8731                  # bar not a multiple of 10 ms
+    rng = np.random.default_rng(2)
+    n_bar = bar_s * rate
+    phrase = np.zeros(int(round(4 * n_bar)))
+    for b in range(16):                           # a kick every beat, plus hats
+        i = int(round(b * n_bar / 4))
+        phrase[i:i + 3000] += np.exp(-np.arange(min(3000, len(phrase) - i)) / 400) * np.sin(
+            2 * np.pi * 60 * np.arange(min(3000, len(phrase) - i)) / rate)
+    phrase += 0.02 * rng.standard_normal(len(phrase))
+    x = np.tile(phrase, 3)
+    # the tile is only sample-exact if 4 bars are an integer number of frames: use them
+    bar_exact = len(phrase) / 4 / rate
+    j = seam_jumps(x, rate, bar_exact)
+    assert abs(j[4] - j[1]) < 0.5 and abs(j[4] - float(np.median([j[i] for i in (1, 2, 3, 5, 6, 7)]))) < 1.0
+    y = x.copy()
+    y[len(phrase):2 * len(phrase)] *= 4.0         # second loop copy 12 dB up
+    jy = seam_jumps(y, rate, bar_exact)
+    assert jy[4] - float(np.median([jy[i] for i in (1, 2, 3, 5, 6, 7)])) > 6.0
+
+
+@pytest.mark.parametrize("policy,risk,flagged", [(None, -6.0, 0.5), ("full", -6.0, 0.5),
+                                                 ("drums_bass", -6.0, None), ("other_down", -18.0, None),
+                                                 ("other_down", -6.0, 0.2)])
+def test_intro_bleed_respects_bed_policy(tmp_path, policy, risk, flagged):
+    from djai.lean.ears import introcheck
+    from djai.lean.ears.common import MixContext
+    out = build(tmp_path / "p")
+    rep = json.loads((out / "mix_report.json").read_text())
+    dm = {"vocal_rel_db": risk, **({"bed_policy": policy} if policy else {})}
+    rep["tracks"][1]["donor_metrics"] = dm
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    f = [x for x in introcheck.critique(MixContext(out)) if x.code == "intro_vocal_bleed"]
+    if flagged is None:
+        assert not f
+    else:
+        assert f and f[0].severity == flagged
+
+
+def test_pickup_word_in_fill_window_is_not_a_dominant_fx(tmp_path):
+    """A carried pickup word sits in the fill window (not in the reference bars): the
+    estimate would call it a +20 dB 'fill'; with the vocal stem it is recognised."""
+    out = build(tmp_path / "v", pickup=True)
+    rep = critique(out, write=False)
+    fx = [m for m in rep["measures"]["fx"] if abs(m["end_s"] - JOIN * BAR) < 0.05]
+    assert fx and fx[0]["vocal_in_window"] and fx[0]["vocal_in_window"][0]["deck"] == "B"
+    assert fx[0]["fullband_db"] > 0          # what the estimate alone hears: "dominant"
+    assert not codes(rep) & {"fx_dominant", "fx_tail_spill"}
+    # without stems the join's carried pickup (pickup_frames) is used instead
+    (out / "vocal_tracks.npy").unlink()
+    r = json.loads((out / "mix_report.json").read_text())
+    r["tracks"][1]["djedit"]["joins"][1]["pickup_frames"] = int(0.5 * BEAT * RATE)
+    (out / "mix_report.json").write_text(json.dumps(r))
+    rep2 = critique(out, write=False)
+    fx2 = [m for m in rep2["measures"]["fx"] if abs(m["end_s"] - JOIN * BAR) < 0.05]
+    assert fx2[0]["vocal_in_window"][0]["source"] == "djedit join pickup_frames"
+    assert "fx_dominant" not in codes(rep2)

@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import ENV_RATE, SR, Finding, attack_env, band, db, fold, power_env, ramp
+from .common import ENV_RATE, Finding, db, fold, power_env, ramp
 
 ENTRY_MS = 20.0
 PHASE_JUMP_MS = 15.0
@@ -65,11 +65,12 @@ def _deck_vocal_ref(ctx, k: int) -> float | None:
     if ctx.vocals is None or k >= ctx.vocals.shape[0]:
         return None
     d = ctx.timeline.decks[k]
-    v = ctx.deck_signal(k, d["enter_s"], d["end_s"], kind="vocal")
-    if v is None or len(v) < ctx.rate:
+    n = ctx.deck_len(k, d["enter_s"], d["end_s"], kind="vocal")
+    if n is None or n < ctx.rate:
         return None
-    step = max(1, len(v) // (ctx.rate * 120))          # subsample long tracks
-    e = db(power_env(v[::step], ctx.rate // step, 0.05))
+    step = max(1, n // (ctx.rate * 120))          # subsample long tracks
+    v = ctx.deck_signal(k, d["enter_s"], d["end_s"], kind="vocal", step=step)
+    e = db(power_env(v, ctx.rate // step, 0.05))
     act = e[e > -80]
     return float(np.percentile(act, 95)) if act.size else None
 
@@ -113,12 +114,11 @@ def _accent(ctx, env_low, t: float, bars: int):
 def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     tl = ctx.timeline
     out: list[Finding] = []
-    env_low = attack_env(ctx.mono, SR, lo=30.0, hi=200.0, smooth_s=0.005)
+    env_low = ctx.attack("low")
     refs = {k: _deck_vocal_ref(ctx, k) for k in range(len(tl.decks))}
     if ctx.vocals is None:
         ctx.notes.append("vocal_tracks.npy missing: chopped-word and vocal-entry checks skipped")
-    full = ctx.audio.mean(axis=1)
-    hp = band(full, ctx.rate, 4000.0, None, order=2)
+    hp = ctx.hp4k        # band(mix mono, rate, 4 kHz high-pass, order 2), read by window
     from .beats import PROM_MIN, deck_phase, hf_env
     hf = hf_env(ctx)
     phases = {k: deck_phase(ctx, hf, k)[0] for k in range(len(tl.decks))}
@@ -270,20 +270,21 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     return out
 
 
-def _impulses(ctx, hp: np.ndarray) -> list[Finding]:
+def _impulses(ctx, hp) -> list[Finding]:
     blk = int(0.005 * ctx.rate)
     n = len(hp) // blk
     if n < 20:
         return []
-    m = np.abs(hp[:n * blk]).reshape(n, blk).max(axis=1)
+    m = hp.block_max(blk)          # max |hp| per 5 ms block, streamed
     # neighbours: blocks i-5..i-2 and i+2..i+5 (one block of slack each side, so a
-    # click straddling a block edge is not its own reference)
+    # click straddling a block edge is not its own reference); in pieces of 2^20 blocks
     pad = np.concatenate((np.zeros(5), m, np.zeros(6)))
-    w = np.lib.stride_tricks.sliding_window_view(pad, 4).max(axis=1)   # w[j] = max pad[j..j+3]
-    idx = np.arange(n)
-    before = w[idx]            # pad[i..i+3]   = m[i-5..i-2]
-    after = w[idx + 7]         # pad[i+7..i+10] = m[i+2..i+5]
-    ref = np.maximum(before, after)
+    ref = np.zeros(n)
+    for i0 in range(0, n, 1 << 20):
+        i1 = min(n, i0 + (1 << 20))
+        w = np.lib.stride_tricks.sliding_window_view(pad[i0:i1 + 10], 4).max(axis=1)  # w[j] = max pad[i0+j..+3]
+        ref[i0:i1] = np.maximum(w[:i1 - i0],        # pad[i..i+3]   = m[i-5..i-2]
+                                w[7:7 + i1 - i0])   # pad[i+7..i+10] = m[i+2..i+5]
     cand = np.nonzero((m > IMPULSE_RATIO * ref) & (m > 0.01))[0]
     out = []
     used = []
