@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sonobolt brand font options</title>
+<!-- Fonts load from DJAI-lean/work/fonts, outside git. See README.md to fetch them and rebuild the PDF. -->
+<style>
+@page { size: 1080px 1350px; margin: 0 }
+:root { --ground: #000; --anode: #074029; --ink: #fff; --soft: #c3d8ce; --line: rgba(255,255,255,.24) }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { background: var(--ground); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  font-synthesis: none; text-rendering: geometricPrecision; font-family: "Hanken Grotesk" }
+.page { width: 1080px; height: 1350px; padding: 52px 64px 48px; overflow: hidden; display: flex; flex-direction: column;
+  break-after: page; font-family: var(--b); position: relative }
+.page:last-child { break-after: auto }
+.h { font-family: var(--h); font-weight: var(--hw); font-stretch: var(--hs); }
+.fit { white-space: nowrap; line-height: var(--lh, 1.02); letter-spacing: var(--ht, -.01em) }
+.fit span { display: inline-block }
+
+/* Cover */
+.cover h1 { font-size: 58px; line-height: 1.06; font-weight: 700; letter-spacing: -.015em }
+.cover .sub { font-size: 31px; line-height: 1.3; color: var(--soft); margin-top: 10px }
+.rows { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 24px }
+.row { font-family: var(--b); border-top: 1.5px solid var(--line); padding-top: 9px }
+.row .who { font-size: 29px; line-height: 1.15; color: var(--soft); margin-bottom: 1px }
+.row .who b { color: var(--ink); font-weight: 600 }
+
+/* Option */
+.top { display: flex; align-items: baseline; gap: 22px; font-size: 34px; line-height: 1.15 }
+.top b { font-family: var(--h); font-weight: var(--hw); font-stretch: var(--hs); font-size: 46px; white-space: nowrap }
+.top span { color: var(--soft) }
+.headline { margin-top: 22px }
+.lede { font-size: 33px; line-height: 1.36; margin-top: 18px; color: var(--ink); text-wrap: pretty }
+.grow { flex: 1 }
+.mix { background: var(--anode); border-radius: 26px; padding: 30px 32px 32px }
+.mix-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; height: 62px }
+.mix-head h2 { font-family: var(--h); font-weight: var(--hw); font-stretch: var(--hs); font-size: var(--ts, 46px); line-height: 1.1; white-space: nowrap }
+.mix-head span { font-family: var(--d); font-size: 29px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums }
+table { width: 100%; border-collapse: collapse; margin-top: 16px }
+th { font-weight: 500; font-size: 28px; line-height: 34px; color: var(--soft); text-align: right; padding-bottom: 8px }
+th:first-child, td:first-child { text-align: left }
+td { font-size: 33px; line-height: 42px; padding: 12px 0 13px; border-top: 1.5px solid var(--line); text-align: right; white-space: nowrap }
+td:first-child { font-weight: 500 }
+td + td { font-family: var(--d); font-weight: var(--dw, 500); font-variant-numeric: tabular-nums }
+th:nth-child(2) { width: 190px } th:nth-child(3) { width: 110px }
+.btns { display: flex; gap: 16px; margin-top: 18px }
+.btn { flex: 1; height: 80px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 600; white-space: nowrap; border: 2px solid var(--ink) }
+.btn.go { background: var(--ink); color: #000 }
+.notes { margin-top: 20px; font-size: 29px; line-height: 1.26 }
+.notes .char { font-size: 33px; font-weight: 500; line-height: 1.24 }
+.notes .lic { color: var(--soft); margin-top: 8px }
+.arabic { display: flex; align-items: center; gap: 24px; margin-top: 8px; color: var(--soft); min-height: 74px; text-wrap: pretty }
+.arabic i { font-style: normal; font-size: 60px; line-height: 1.1; color: var(--ink); font-weight: 500; flex: none }
+
+/* Last page */
+.end { justify-content: space-between }
+.pick { font-size: 36px; color: var(--soft) }
+.pick-name { font-size: 164px; line-height: 1; margin-top: 8px; letter-spacing: -.01em }
+.pick-of { font-size: 44px; font-weight: 500; margin-top: 14px }
+.why { font-size: 46px; line-height: 1.26; margin-top: 30px }
+.all { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px }
+.all li { font-family: var(--b); font-size: 33px; line-height: 1.2; padding: 15px 0; border-top: 1.5px solid var(--line); white-space: nowrap }
+.reply { background: var(--anode); border-radius: 26px; padding: 34px 36px 36px; font-size: 40px; line-height: 1.26 }
+.reply b { display: block; font-size: 96px; line-height: 1.08; margin-top: 8px }
+</style>
+</head>
+<body>
+<script>
+const F = '../../../../work/fonts/';
+const cut = (family, file, weight, stretch) => [family, file, weight, stretch];
+const faces = [
+  ...[400, 500, 600].map(w => cut('Sora', `_static/Sora-${w}.ttf`, w)),
+  ...[400, 500, 600].map(w => cut('Archivo', `_static/Archivo-${w}.ttf`, w, '100%')),
+  cut('Archivo', '_static/Archivo-600-W125.ttf', 600, '125%'),
+  ...[400, 500, 600].map(w => cut('Saira', `_static/Saira-${w}.ttf`, w, '100%')),
+  cut('Saira', '_static/Saira-600-W112.ttf', 600, '112%'),
+  ...[400, 500, 600].map(w => cut('Geist', `_static/Geist-${w}.ttf`, w)),
+  ...[400, 500].map(w => cut('Geist Mono', `_static/GeistMono-${w}.ttf`, w)),
+  ...[400, 600].map(w => cut('Martian Mono', `_static/MartianMono-${w}.ttf`, w)),
+  ...[400, 500, 600].map(w => cut('Host Grotesk', `_static/HostGrotesk-${w}.ttf`, w)),
+  cut('Unbounded', '_static/Unbounded-500.ttf', 500),
+  ...[400, 500, 600, 700].map(w => cut('Hanken Grotesk', `_static/HankenGrotesk-${w}.ttf`, w)),
+  cut('Barlow Condensed', 'barlowcondensed/BarlowCondensed-SemiBold.ttf', 600),
+  cut('Barlow', 'barlow/Barlow-Regular.ttf', 400),
+  cut('Barlow', 'barlow/Barlow-Medium.ttf', 500),
+  cut('Barlow', 'barlow/Barlow-SemiBold.ttf', 600),
+  ...[400, 500, 600].map(w => cut('Readex Pro', `_static/ReadexPro-${w}.ttf`, w)),
+  cut('Alexandria', '_static/Alexandria-500.ttf', 500),
+  cut('Noto Kufi Arabic', '_static/NotoKufiArabic-500.ttf', 500),
+  cut('Changa', '_static/Changa-500.ttf', 500),
+  cut('IBM Plex Sans Arabic', 'ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf', 500),
+  cut('Vazirmatn', '_static/Vazirmatn-500.ttf', 500),
+  cut('Cairo', '_static/Cairo-500.ttf', 500),
+];
+const style = document.createElement('style');
+style.textContent = faces.map(([n, p, w, s]) =>
+  `@font-face{font-family:"${n}";src:url("${F}${p}");font-weight:${w};${s ? `font-stretch:${s};` : ''}font-display:block}`).join(' ');
+document.head.append(style);
+
+const LICENCE = 'SIL Open Font License 1.1, free for commercial use.';
+const options = [
+  { name: 'Sora', h: 'Sora', hw: 600, b: 'Sora', d: 'Sora', ts: '44px', cap: 110,
+    char: 'Open and geometric, the cleanest futuristic look here.', weights: 'Weights 100 to 800.',
+    ar: 'Alexandria', note: 'Good match: also wide and geometric.' },
+  { name: 'Archivo Expanded + Archivo', h: 'Archivo', hw: 600, hs: '125%', b: 'Archivo', d: 'Archivo', cap: 110,
+    char: 'Wide headlines with the feel of a mixer faceplate.', weights: 'Weights 100 to 900, widths 62 to 125.',
+    ar: 'Noto Kufi Arabic', note: 'Fair match: strong in headlines, stiffer in long text.' },
+  { name: 'Saira', h: 'Saira', hw: 600, hs: '112%', b: 'Saira', d: 'Saira', cap: 118,
+    char: 'Squared curves like an instrument panel, the most engineered.', weights: 'Weights 100 to 900, widths 50 to 125.',
+    ar: 'Changa', note: 'Good match in shape, also squared. Weak in long text.' },
+  { name: 'Geist + Geist Mono', h: 'Geist', hw: 600, b: 'Geist', d: 'Geist Mono', cap: 118,
+    char: 'Neutral Swiss precision, with mono figures for the data.', weights: 'Weights 100 to 900.',
+    ar: 'IBM Plex Sans Arabic', note: 'Fair match: clean and neutral, but a different design.' },
+  { name: 'Martian Mono + Host Grotesk', h: 'Martian Mono', hw: 600, hs: '100%', b: 'Host Grotesk', d: 'Martian Mono', dw: 400, ts: '40px', cap: 100, ht: '-.03em', lh: 1.1,
+    char: 'Monospaced headlines that read like a technical readout.', weights: 'Weights 100 to 800 and 300 to 800.',
+    ar: 'Vazirmatn', note: 'Weak match: a plain sans, so the mono look is lost.' },
+  { name: 'Unbounded + Hanken Grotesk', h: 'Unbounded', hw: 500, b: 'Hanken Grotesk', d: 'Hanken Grotesk', ts: '39px', cap: 100,
+    char: 'Very wide with flared stems: the boldest, least corporate.', weights: 'Weights 200 to 900 and 100 to 900.',
+    ar: 'Readex Pro', note: 'Weak match: calmer and far less wide than Unbounded.' },
+  { name: 'Barlow Condensed + Barlow', h: 'Barlow Condensed', hw: 600, b: 'Barlow', d: 'Barlow', ts: '56px', cap: 140,
+    char: 'Tall, narrow headlines like labels on a control surface.', weights: 'Weights 100 to 900, in separate files.',
+    ar: 'Cairo', note: 'Partial match: compact, but not truly condensed.' },
+  { name: 'Readex Pro', h: 'Readex Pro', hw: 500, b: 'Readex Pro', d: 'Readex Pro', ts: '44px', cap: 118,
+    char: 'Calm and very readable, with Arabic in the same family.', weights: 'Weights 160 to 700. Digits do not align in columns.',
+    ar: 'Readex Pro', note: 'Best match: the Arabic is part of this family.' },
+];
+const PICK = 2;
+const vars = o => `--h:'${o.h}';--hw:${o.hw};--hs:${o.hs || '100%'};--b:'${o.b}';--d:'${o.d}';` +
+  (o.ts ? `--ts:${o.ts};` : '') + (o.dw ? `--dw:${o.dw};` : '') + (o.ht ? `--ht:${o.ht};` : '') + (o.lh ? `--lh:${o.lh};` : '');
+const LINE = 'Every transition, locked.';
+
+const cover = `<section class="page cover" style="--b:'Hanken Grotesk'">
+  <h1>Pick the Sonobolt font</h1>
+  <p class="sub">For headlines, text and the app. The logo stays custom-drawn.</p>
+  <div class="rows">${options.map((o, i) => `<div class="row" style="${vars(o)}">
+    <p class="who"><b>Font ${i + 1}</b>&ensp;${o.name}</p>
+    <p class="h fit" data-cap="${Math.round(o.cap * .86)}"><span>${LINE}</span></p>
+  </div>`).join('')}</div>
+</section>`;
+
+const tracks = [['Midnight Drive', '124.00', '8A'], ['Neon Static', '125.50', '9A'], ['Afterglow', '128.00', '9B']];
+const page = (o, i) => `<section class="page" style="${vars(o)}">
+  <div class="top"><b>Font ${i + 1}</b><span>${o.name}</span></div>
+  <h2 class="h headline fit" data-cap="${o.cap}"><span>Every transition,</span><br><span>locked.</span></h2>
+  <p class="lede">One platform for mixing and production. Sonobolt reads tempo, key and structure, then builds every transition so the set keeps moving.</p>
+  <div class="grow"></div>
+  <div class="mix">
+    <div class="mix-head"><h2>Your mix is ready</h2><span>3 tracks, 18:42</span></div>
+    <table><thead><tr><th>Track</th><th>BPM</th><th>Key</th></tr></thead><tbody>
+      ${tracks.map(t => `<tr>${t.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>
+    <div class="btns"><div class="btn go">Download mix</div><div class="btn">Open in editor</div></div>
+  </div>
+  <div class="notes">
+    <p class="char">${o.char}</p>
+    <p class="lic">${LICENCE}<br>${o.weights}</p>
+    <div class="arabic"><i lang="ar" dir="rtl" style="font-family:'${o.ar}'">صوت</i><p>Arabic later: ${o.ar}. ${o.note}</p></div>
+  </div>
+</section>`;
+
+const p = options[PICK - 1];
+const last = `<section class="page end" style="${vars(p)}">
+  <div>
+    <p class="pick">My recommendation</p>
+    <p class="h pick-name">Font ${PICK}</p>
+    <p class="pick-of">${p.name}</p>
+    <p class="why">Its wide headlines feel like futuristic hardware, and the same family stays clear at small sizes on web and phone.</p>
+  </div>
+  <ol class="all">${options.map((o, i) => `<li style="--b:'${o.b}'">${i + 1}&ensp;${o.name.split(' + ')[0]}</li>`).join('')}</ol>
+  <div class="reply">To choose, reply with one number, for example:<b class="h">Font 3</b></div>
+</section>`;
+
+document.body.insertAdjacentHTML('beforeend', cover + options.map(page).join('') + last);
+
+// Scale each headline so its longest line fills the page width, up to the option's cap.
+// Pages that still overflow get data-over, so a --dump-dom run can catch them.
+document.fonts.ready.then(() => Promise.all(faces.map(([n, , w]) => document.fonts.load(`${w} 40px "${n}"`, 'Aصوت')))).then(() => {
+  const W = 952;
+  document.querySelectorAll('.fit').forEach(el => {
+    el.style.fontSize = '100px';
+    const widest = Math.max(...[...el.querySelectorAll('span')].map(s => s.getBoundingClientRect().width));
+    el.style.fontSize = Math.min(+el.dataset.cap, Math.floor(100 * W / widest)) + 'px';
+  });
+  document.querySelectorAll('.page').forEach(s => {
+    if (s.scrollHeight > s.clientHeight || s.scrollWidth > s.clientWidth) s.dataset.over = `${s.scrollWidth}x${s.scrollHeight}`;
+    s.querySelectorAll('*').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') s.dataset.over = (s.dataset.over || '') + ' wide:' + e.className; });
+  });
+});
+</script>
+</body>
+</html>
