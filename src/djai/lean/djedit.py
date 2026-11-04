@@ -33,6 +33,22 @@ Joins
   the downbeat from ``fills.py`` (``choose_fill``/``make_fill``/``place_fill``)
   when present, else a half-bar ``fx.sweep_for('intro_end')`` cue.
 
+* Fill levels are judged the way a listener hears them: what the fill adds over
+  the same span one and two bars earlier (``fills.novelty_audibility``), at up
+  to ``fills.JOIN_FULLBAND_MAX_DB`` full band (a little more room than inside a
+  phrase, still under the music).
+* Chorus copy -> verse (energy falls by nature): when the verse's first 2 bars
+  are > ``CARRY_MIN_DROP_DB`` under the chorus's last 2, the chorus's last groove
+  bar of drums (its penultimate bar, high-passed at 150 Hz so the verse keeps one
+  kick) keeps playing under the verse's first bar at ``CARRY_DB``, fading out
+  across it -- the chorus energy rides into the downbeat and eases off (real song
+  audio, no gain change on the verse), placed beat by beat on the verse's
+  own beats (tempo-curve grids jitter ~0.3 % bar to bar).
+* ``overrides`` (revise loop, ``render_edit``/``build_edit_deck``): ``fill_db``
+  (raise/lower join fills: target and level, negative also lowers the cap),
+  ``carry_db``/``carry_bars`` (force/strengthen the drum carry), and the intro's
+  ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``.
+
 Section data: ``tracks/NN/structure.json`` when present, else the same shape is
 derived from ``analysis.json`` (chorus occurrences, first vocal bar, vocal entry)
 plus the ASR words (see ``derive_structure``). Both are heuristic estimates.
@@ -63,6 +79,12 @@ VOCAL_TAIL_BEATS = 0.5     # outgoing word tail carried across a join
 DOWNBEAT_TOL_S = 0.02      # a word starting within 20 ms before the one is "on" it
 STRADDLE_S = 0.06          # ...or within 60 ms after it
 VOCAL_FLOOR_MIN_DB = -60.0 # vocal-stem activity floor never below this (silent stems)
+JOIN_TARGET_MARGIN_DB = 1.5  # aim join fills this far over fills.AUDIBLE_TARGET_DB: the mix's tempo
+                             # ramps, trims and limiter cost ~1.5 dB of measured novelty (v5..revise_b)
+CARRY_MIN_DROP_DB = 3.0    # chorus copy -> verse: carry the chorus drums when the level falls more
+CARRY_DB = -4.0            # carried chorus drums (high-passed) under the verse's first bar
+CARRY_BARS = 1             # ... fading out over the last carried bar
+CARRY_HP_HZ = 150.0        # no second kick/bass under the verse's own
 
 
 def _py(x):
@@ -467,6 +489,11 @@ def _rms_db_frames(x: np.ndarray, win: int) -> np.ndarray:
     return 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
 
 
+def _rdb(x: np.ndarray) -> float:
+    x = np.asarray(x, dtype=np.float64)
+    return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
+
+
 def _vocal_floor_db(voc: np.ndarray) -> float:
     db = _rms_db_frames(voc, 882)
     return max(float(np.percentile(db, 95)) - 20.0, VOCAL_FLOOR_MIN_DB)
@@ -501,10 +528,15 @@ def _fills_module():
 
 def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: int, rate: int,
                     bpm: float, seed: int, *, context: str = "chorus_to_verse",
-                    energy: float = 0.5, fallback: bool = True) -> dict:
+                    energy: float = 0.5, fallback: bool = True, fill_db: float = 0.0) -> dict:
     """Fill ending exactly at frame ``end`` (in place): ``fills.choose_fill`` /
     ``make_fill`` / ``place_fill`` when fills.py is present, else (``fallback``) a
-    half-bar ``fx.sweep_for('intro_end')`` cue."""
+    half-bar ``fx.sweep_for('intro_end')`` cue.
+
+    The level is set against what the listener expects there (the same span one
+    and two bars earlier, ``fills.novelty_audibility``) with the edit-join
+    full-band cap ``fills.JOIN_FULLBAND_MAX_DB``; ``fill_db`` (revise loop) raises
+    the target and the floor by that much (negative: lowers them and the cap)."""
     from .fx import sweep_for
 
     ref = np.array(out_m[max(0, end - bar_len):end])
@@ -515,10 +547,26 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
             ch = fills.choose_fill(context, bpm, energy, seed)
             f = fills.make_fill(ch.kind, 60.0 / bpm, rate, length_beats=ch.length_beats,
                                 music_ref=ref, seed=seed, style=ch.style, energy=energy)
-            placed = fills.place_fill(out_m, f, end, ch.level_db, None, rate=rate)
+            n = len(f[0])
+            expect = [np.array(out_m[end - k * bar_len - n:end - k * bar_len]) for k in (1, 2)
+                      if end - k * bar_len - n >= 0]
+            fd = float(fill_db)
+            target = float(np.clip(fills.AUDIBLE_TARGET_DB + JOIN_TARGET_MARGIN_DB + fd, 0.0, 12.0))
+            cap = getattr(fills, "JOIN_FULLBAND_MAX_DB", fills.FULLBAND_MAX_DB) + min(0.0, fd)
+            kw = {"target_db": target, "fullband_max_db": cap, "expect": expect or None} \
+                if hasattr(fills, "novelty_audibility") else {}
+            placed = fills.place_fill(out_m, f, end, ch.level_db + fd, None, rate=rate, **kw)
             info.update(source="fills", kind=ch.kind, length_beats=ch.length_beats,
-                        level_db=ch.level_db, style=ch.style,
-                        **{k: placed[k] for k in ("start_frame", "gain_db") if isinstance(placed, dict) and k in placed})
+                        level_db=ch.level_db + fd, style=ch.style,
+                        **{k: placed[k] for k in ("start_frame", "gain_db", "limit", "audible",
+                                                  "fullband_max_db")
+                           if isinstance(placed, dict) and k in placed})
+            if fd:
+                info["fill_db_override"] = fd
+            nov = ((placed.get("audibility") or {}).get("novelty") or {}) if isinstance(placed, dict) else {}
+            if nov:
+                info["novelty_snr_db"] = min(nov["region_snr_db"], nov["phone_region_snr_db"])
+                info["novelty_fullband_db"] = max(nov["fullband_db"], nov["phone_fullband_db"])
             return info
         except Exception as exc:          # keep rendering; record why the bank was not used
             info["fills_error"] = f"{type(exc).__name__}: {exc}"
@@ -536,15 +584,63 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     return info
 
 
+def carry_drums(out_m: np.ndarray, drums: np.ndarray, J: int, groove: tuple[int, int], bar_len: int,
+                rate: int, *, gain_db: float = CARRY_DB, bars: int = CARRY_BARS,
+                src_beats: list[int] | None = None, dst_beats: list[int] | None = None) -> dict:
+    """Add the chorus's groove-bar drums (source frames ``groove``) high-passed at
+    ``CARRY_HP_HZ`` from output frame ``J`` for ``bars`` bars, full until the last
+    bar, which fades out (cosine) to zero (in place).
+
+    ``src_beats`` (source frames of the groove bar's beats + its end) and
+    ``dst_beats`` (offsets from ``J`` of the target bar's beats + its end): each
+    beat is placed on the target beat (2 ms edge fades), so a tempo-curve grid's
+    bar-to-bar jitter does not smear the carried hits against the verse's own."""
+    from scipy.signal import butter, sosfiltfilt
+
+    a, b = groove
+    L = min(b - a, bar_len)
+    bars = int(max(1, bars))
+    if L <= 0 or J >= len(out_m):
+        return {"applied": False}
+    pad = min(a, 2048)
+    hp = sosfiltfilt(butter(2, CARRY_HP_HZ, "high", fs=rate, output="sos"),
+                     drums[a - pad:b].astype(np.float64), axis=0)[pad:]
+    if src_beats and dst_beats and len(src_beats) == len(dst_beats) >= 2:
+        L = int(dst_beats[-1])
+        one = np.zeros((L, 2))
+        e = max(2, int(0.002 * rate))
+        for q in range(len(src_beats) - 1):
+            s0, s1 = src_beats[q] - a, src_beats[q + 1] - a
+            d0, d1 = int(dst_beats[q]), int(dst_beats[q + 1])
+            m = min(s1 - s0, d1 - d0, len(hp) - s0)
+            if m <= 2 * e:
+                continue
+            piece = hp[s0:s0 + m].copy()
+            piece[:e] *= np.linspace(0, 1, e)[:, None]
+            piece[-e:] *= np.linspace(1, 0, e)[:, None]
+            one[d0:d0 + m] += piece
+        hp = one
+    n = min(L * bars, len(out_m) - J)
+    seg = np.tile(hp[:L], (bars, 1))[:n]
+    env = np.ones(n)
+    f0 = L * (bars - 1)
+    if f0 < n:
+        env[f0:] = np.cos(np.linspace(0, np.pi / 2, n - f0)) ** 2
+    out_m[J:J + n] += (seg * env[:, None] * 10 ** (gain_db / 20)).astype(out_m.dtype)
+    return {"applied": True, "gain_db": float(gain_db), "bars": bars, "src_frames": [int(a), int(a + L)],
+            "hp_hz": CARRY_HP_HZ}
+
+
 def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
-                words: list[dict] | None = None, seed: int = 0, fills: bool = True
-                ) -> tuple[dict, dict]:
+                words: list[dict] | None = None, seed: int = 0, fills: bool = True,
+                overrides: dict | None = None) -> tuple[dict, dict]:
     """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
     ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
     plus ``edit`` (plan with output seconds) and ``joins``."""
     from .intro import prepare_track
 
     words = words or []
+    ov = overrides or {}
     bars = grid.bars
     voc = stems["vocals"]
     bar_len = int(round(grid.bar_period * rate))
@@ -563,8 +659,11 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
 
     s0 = segs[0]
     p0, p0_silent = _pickup(0)
+    intro_ov = {k: ov[k] for k in ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats")
+                if k in ov}
     pcm0, tl = prepare_track(mix, stems, grid, s0.src_start_bar, rate,
-                             donor_phase_bar=s0.src_start_bar, pickup_frames=p0)
+                             donor_phase_bar=s0.src_start_bar, pickup_frames=p0,
+                             **({"overrides": intro_ov} if intro_ov else {}))
     plen = tl["prefix_frames"]
     spans = []
     for k, s in enumerate(segs):
@@ -595,7 +694,8 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
         # the intro already ends in its own drum roll/lift; add the fill bank's
         # intro_end fill on top when fills.py is present (no fx fallback here)
         f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                             seed, context="intro_end", energy=0.6, fallback=False)
+                             seed, context="intro_end", energy=0.6, fallback=False,
+                             fill_db=float(ov.get("fill_db", 0.0)))
         if f0.get("source"):
             joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
         elif f0.get("fills_error"):
@@ -670,9 +770,35 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
             out_m[J:J + len(tail)] += tail
             out_v[J:J + len(tail)] += tail
         info["vocal_tail_frames"] = int(T)
+        e_bar = segs[k - 1].src_end_bar
+        s_bar = segs[k].src_start_bar
+        if (segs[k - 1].kind == "chorus_copy" and e_bar - 2 >= segs[k - 1].src_start_bar
+                and s_bar + 1 < len(bars)):
+            # the chorus energy rides into the verse's downbeat and eases off; the
+            # carried bar must be as long as the verse bar it plays under (tempo curve)
+            groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
+            target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
+            # beat-by-beat placement (the grid may follow a tempo curve)
+            bpb = grid.beats_per_bar
+            bt = np.asarray(grid.beats, float)
+            i0, i1 = grid.bar_beat_index + (e_bar - 2) * bpb, grid.bar_beat_index + s_bar * bpb
+            src_beats = dst_beats = None
+            if i0 + bpb < len(bt) and i1 + bpb < len(bt):
+                src_beats = [int(round(bt[i0 + q] * rate)) for q in range(bpb + 1)]
+                t0 = int(round(bt[i1] * rate))
+                dst_beats = [int(round(bt[i1 + q] * rate)) - t0 for q in range(bpb + 1)]
+            same_tempo = (src_beats is not None
+                          or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
+            drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])
+            info["level_drop_db"] = round(drop, 2)
+            if (drop > CARRY_MIN_DROP_DB or "carry_db" in ov) and same_tempo:
+                info["drum_carry"] = carry_drums(out_m, stems["drums"], J, groove, bar_len, rate,
+                                                 gain_db=float(ov.get("carry_db", CARRY_DB)),
+                                                 bars=int(ov.get("carry_bars", CARRY_BARS)),
+                                                 src_beats=src_beats, dst_beats=dst_beats)
         if fills:
             info["fill"] = place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                                           seed + 17 * k)
+                                           seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)))
         joins.append(info)
     # prepared timeline
     intro_bars = list(tl["bar_frames"][:INTRO_BARS])
@@ -750,14 +876,15 @@ def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int
 
 def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Grid,
                     work_dir: str | Path, *, last: bool, rate: int, outro: bool = True,
-                    sections: str = "auto"):
-    """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``)."""
+                    sections: str = "auto", overrides: dict | None = None):
+    """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``).
+    ``overrides``: per-deck revise-loop parameters (see the module doc)."""
     from .mix import Deck, add_outro
 
     words = load_words(work_dir, rec)
     st = load_structure(work_dir, rec, words, mode=sections)
     ep = plan_edit(st, rec, grid, words=words)
-    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name))
+    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name), overrides=overrides)
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
     if bars[-1] + bar_len <= len(pcm["mix"]):
@@ -776,10 +903,14 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": int(s0.src_start_bar),
                       "vocal_entry": entry, "donor_bar": tl["donor"]["bar"],
                       "donor_metrics": tl["donor"]["metrics"],
+                      "bed_policy": tl["donor"].get("bed_policy"),
+                      "loop_seam": (tl.get("intro_info") or {}).get("loop_seam"),
                       "choruses": [{"start_bar": c["start_bar"], "end_bar": c["end_bar"]}
                                    for c in st["choruses"]],
                       "first_vocal_s": float(grid.bars[s0.src_start_bar]),
                       "tempo_hold_bar": ep.tempo_hold_out_bar, "style": "djedit"})
+    if tl.get("bed_other_prefix") is not None:
+        deck.intro_other = tl["bed_other_prefix"]
     deck.info["djedit"] = {"plan": tl["edit"], "joins": tl["joins"], "first_words": checks,
                            "structure_source": ep.structure_source, "warnings": list(ep.warnings),
                            "first_word_out_s": first_w}

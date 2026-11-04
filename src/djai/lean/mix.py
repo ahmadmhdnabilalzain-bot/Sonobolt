@@ -25,6 +25,24 @@ Timeline rules
   integrated loudness (a DJ's gain knob); no per-section level changes.
 * One uniform master gain then sets the true peak to ``ceiling_dbtp``; no compression or
   limiting (DJAI-026).
+* Beat alignment (ears critique, 4 Nov 2026): before an incoming deck is summed,
+  its 2-9 kHz onset envelope (hats/snares/claps: the drum part) in overlap bars
+  1..N-1 is cross-correlated with the outgoing deck's as placed; the incoming deck
+  is moved by that lag (``MAX_NUDGE_MS`` cap, 1 ms resolution) so the hits land
+  together (a 10 ms flam was measured on 16 -> 19).
+* Key rule (engineer, 4 Nov 2026): when the two decks' Camelot keys
+  (``deck.info['camelot']``, from ``tracks/NN/profile.json``) are incompatible
+  (``setplan.camelot_distance`` >= 2: not same, +-1 or relative major/minor), the
+  incoming intro plays the overlap as drums + bass (bass still under the knob
+  swap) with its harmonic OTHER stem pulled down ``KEY_CLASH_OTHER_DB``
+  (``deck.intro_other``, the bed's OTHER component); the song's harmony comes in
+  with the body at the handover downbeat. The outgoing song's instrument mids
+  (300 Hz - 3 kHz) are also cut ``KEY_CLASH_OUT_MID_DB`` over the last 2 overlap
+  bars. Overrides: ``key_rule`` auto|force|off, ``clash_other_db``, ``clash_mid_db``.
+* Per-deck overrides from the revise loop (``deck.info['overrides']``):
+  ``nudge_ms`` (added to the measured lag; + = later), ``ride_db`` (intro fader
+  boost delta), ``bass_min_db`` (incoming bass knob floor), ``riser_db``
+  (outgoing riser: + raises the audibility target, - lowers its cap).
 """
 from __future__ import annotations
 
@@ -43,6 +61,12 @@ CROSSOVER_HZ = 150.0
 BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
+MAX_NUDGE_MS = 30.0       # incoming deck moved by at most this to line its hits up with the outgoing
+NUDGE_MIN_MS = 2.0        # smaller lags are left alone
+FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
+KEY_CLASH_DISTANCE = 2    # Camelot steps from which two keys rub (relative major/minor = 1)
+KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (strongly reduced)
+KEY_CLASH_OUT_MID_DB = -4.0  # outgoing instrument mids over the last 2 overlap bars
 
 
 @dataclass
@@ -56,6 +80,7 @@ class Deck:
     exit_bar: int | None = None      # prepared bar where the deck hands over / ends
     trim_db: float = 0.0             # channel gain trim (loudness matching), uniform per deck
     info: dict = field(default_factory=dict)
+    intro_other: np.ndarray | None = None   # OTHER (harmonic) part of the intro bed, frames from 0
 
 
 def _rdb(x) -> float:
@@ -113,6 +138,58 @@ def noise_riser(frames: int, rate: int, seed: int = 0, f0: float = 400.0, f1: fl
     return (out / (np.abs(out).max() + 1e-12)).astype(np.float32)
 
 
+def _onset_env(x: np.ndarray, rate: int) -> np.ndarray:
+    """2-9 kHz attack envelope at 1 ms resolution (the ears' beat critic uses the same band)."""
+    from scipy.signal import resample_poly, sosfilt
+
+    x = np.asarray(x, np.float64)
+    x = x.mean(axis=1) if x.ndim == 2 else x
+    sr = 22050
+    y = resample_poly(x, 1, 2) if rate == 44100 else resample_poly(x, sr, rate)
+    y = sosfilt(butter(4, [2000.0, 9000.0], "bandpass", fs=sr, output="sos"), y)
+    hop = sr // 1000
+    n = len(y) // hop
+    p = np.mean((y[:n * hop] ** 2).reshape(n, hop), axis=1)
+    k = np.ones(3) / 3
+    e = np.log10(np.convolve(p, k, "same") + 1e-10)
+    return np.maximum(np.diff(e, prepend=e[:1]), 0.0)
+
+
+def onset_lag_ms(outgoing: np.ndarray, incoming: np.ndarray, rate: int,
+                 max_ms: float = MAX_NUDGE_MS) -> tuple[float, float]:
+    """(lag ms, + = incoming late; correlation gain over lag 0) of two
+    output-aligned signals of the same span, by cross-correlating their 2-9 kHz
+    onset envelopes within +-``max_ms``."""
+    a, b = _onset_env(outgoing, rate), _onset_env(incoming, rate)
+    n = min(len(a), len(b))
+    a, b = a[:n] - a[:n].mean(), b[:n] - b[:n].mean()
+    m = int(max_ms)
+    if n <= 2 * m + 10:
+        return 0.0, 0.0
+    cs = np.array([float(np.dot(a[m:n - m], b[m + k:n - m + k])) for k in range(-m, m + 1)])
+    k = int(np.argmax(cs))
+    den = float(np.sqrt(np.dot(a, a) * np.dot(b, b))) + 1e-12
+    return float(k - m), float((cs[k] - cs[m]) / den)
+
+
+def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
+    """Key-clash decision for one handover (see module doc)."""
+    ov = incoming.info.get("overrides") or {}
+    mode = str(ov.get("key_rule", "auto"))
+    ka, kb = outgoing.info.get("camelot"), incoming.info.get("camelot")
+    dist = None
+    if ka and kb:
+        from .setplan import camelot_distance
+        try:
+            dist = int(camelot_distance(ka, kb))
+        except (ValueError, TypeError):
+            dist = None
+    apply = mode == "force" or (mode == "auto" and dist is not None and dist >= KEY_CLASH_DISTANCE)
+    return {"keys": [ka, kb], "distance": dist, "mode": mode, "apply": bool(apply),
+            "other_db": float(ov.get("clash_other_db", KEY_CLASH_OTHER_DB)),
+            "outgoing_mid_db": float(ov.get("clash_mid_db", KEY_CLASH_OUT_MID_DB))}
+
+
 def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     sos = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
     low = sosfiltfilt(sos, pcm.astype(np.float64), axis=0)
@@ -128,11 +205,20 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     vocals = deck.vocals[:cut].copy()
     # sweep in the second half of chorus 3's final bar, from the song's own drums
     # half-bar sweep from the FX bank ending exactly at the cut (DJAI-022/058)
+    from .fills import AUDIBLE_TARGET_DB, JOIN_FULLBAND_MAX_DB, SWEEP_LEVEL_DB, place_fill
     from .fx import sweep_for
     lift, preset = sweep_for("outro_start", bar_len, rate, body[cut - bar_len:cut],
                              seed=len(deck.name), half_bar=True,
                              beats_per_bar=deck.beats_per_bar)
-    body[cut - len(lift):cut] += lift
+    # levelled like the fills: audible over what the groove led the ear to expect
+    # (the same half bar 1-2 bars earlier), under the music overall
+    n = len(lift)
+    expect = [np.array(body[cut - k * bar_len - n:cut - k * bar_len]) for k in (1, 2)
+              if cut - k * bar_len - n >= 0]
+    sweep_info = place_fill(body, (lift, {"frames": n, "length_beats": deck.beats_per_bar / 2,
+                                          "kind": "sweep"}), cut, SWEEP_LEVEL_DB, None, rate=rate,
+                            hp_hz=0.0, expect=expect or None, target_db=AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB,
+                            fullband_max_db=JOIN_FULLBAND_MAX_DB)
     bed = timeline["bed"].astype(np.float32).copy()
     effect = timeline["bed_effect"].astype(np.float32)
     # level-match the outro bed to the last two bars before the cut, without vocals
@@ -174,7 +260,8 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     deck.vocals = deck.vocals[:len(deck.mix)]
     deck.exit_bar = cut_bar + 8
     deck.info["outro"] = {"cut_prepared_bar": cut_bar, "cut_frame": cut,
-                          "bars": 8, "bed_gain_db": out_gain_db}
+                          "bars": 8, "bed_gain_db": out_gain_db, "sweep": preset.name,
+                          "sweep_gain_db": sweep_info.get("gain_db"), "sweep_limit": sweep_info.get("limit")}
 
 
 def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:
@@ -280,6 +367,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     overlaps = []          # (start, end, reference start) per handover, output frames
     deck_tracks = []       # per-deck output-aligned mono (for the ears critics)
     risers = []            # (pcm, end frame) placed once every deck is in
+    rules = [None] + [key_rule(a, b) for a, b in zip(decks, decks[1:])]
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
         n = p["counts"][i]
@@ -292,6 +380,21 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                  else int(src_b[j + 1] - src_b[j]) for j in range(n + extra)]
         m = warp(d.mix, src_b, out_l, rate)
         v = warp(d.vocals, src_b, out_l, rate)
+        if i > 0:
+            kr = dict(rules[i])
+            kr["other_applied"] = False
+            if kr["apply"] and d.intro_other is not None and first + overlap <= 8:
+                # clashing keys: the intro under the outgoing song is drums + bass;
+                # its OTHER (harmony) is pulled down until the body starts on the one
+                io = np.asarray(d.intro_other, np.float32)
+                need = int(src_b[overlap]) + 4096
+                if len(io) < need:
+                    io = np.concatenate((io, np.zeros((need - len(io), 2), np.float32)))
+                ow = warp(io, [int(b) for b in src_b[:overlap + 1]], out_l[:overlap], rate)
+                L = min(len(ow), len(m))
+                m[:L] -= ow[:L] * np.float32(1.0 - 10 ** (kr["other_db"] / 20))
+                kr["other_applied"] = True
+            d.info["key_rule"] = kr
         o0 = int(bounds[g0])
         length = len(m)
         idx = np.arange(length)
@@ -316,7 +419,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             pb = prev.bar_frames[pf + pe]
             a_inst = _rdb((prev.mix[pa:pb] - prev.vocals[pa:pb])) + prev.trim_db
             b_bed = _rdb(m[:local[overlap - 1]] - v[:local[overlap - 1]]) + d.trim_db
-            boost_db = float(np.clip(a_inst - 2.0 - b_bed, 0.0, 9.0))
+            dov = d.info.get("overrides") or {}
+            boost_db = float(np.clip(a_inst - 2.0 - b_bed + float(dov.get("ride_db", 0.0)), 0.0, 9.0))
             boost = np.ones(length, np.float32) * np.float32(10 ** (boost_db / 20))
             r0, r1 = local[overlap - 1], local[overlap]
             boost[r0:r1] = np.linspace(boost[0], 1.0, r1 - r0)
@@ -325,7 +429,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             d.info["intro_fader_boost_db"] = boost_db
             ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
             x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
-            knob_db = BASS_KNOB_MIN_DB * (1 - _smooth(x))
+            knob_db = float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) * (1 - _smooth(x))
             low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
         if outgoing:
             # DJAI-055: outgoing bass untouched for bars 1-4, knob turned down across
@@ -361,11 +465,45 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             vrel[length - f:] *= np.linspace(1, 0, f)
         inst = m - v
         low_i, high_i = split_bands(inst, rate)
+        if outgoing and rules[i + 1]["apply"] and rules[i + 1]["outgoing_mid_db"] < 0:
+            # clashing keys: thin the outgoing harmony (instrument mids) in the last 2
+            # overlap bars, eased in over one beat, so the incoming song can take over
+            from scipy.signal import sosfiltfilt as _sff
+            a_m, e_m = int(local[max(0, n - 2)]), int(local[n])
+            bt = max(1, (e_m - a_m) // (2 * d.beats_per_bar))
+            pad = min(a_m, 2048)
+            mid = _sff(butter(2, [300.0, 3000.0], "bandpass", fs=rate, output="sos"),
+                       high_i[a_m - pad:e_m].astype(np.float64), axis=0)[pad:]
+            gm = 10 ** (rules[i + 1]["outgoing_mid_db"] / 20)
+            cut = np.full(e_m - a_m, 1.0 - gm)
+            cut[:bt] *= np.linspace(0, 1, min(bt, len(cut)))
+            high_i[a_m:e_m] -= (mid * cut[:, None]).astype(np.float32)
+            d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
         low_v, high_v = split_bands(v, rate)
         trim = np.float32(10 ** (d.trim_db / 20))
         y = (low_i * (low_gain * rel * ride)[:, None] + high_i * (rel * ride)[:, None]) \
             + (low_v * low_gain[:, None] + high_v) * vrel[:, None]
         y *= trim
+        if incoming and deck_tracks:
+            # beat alignment: line the incoming hits up with the outgoing ones as placed
+            po, py = deck_tracks[-1]
+            a_out = o0 + local[0] - po
+            span = int(local[overlap - 1])          # bars 1..N-1 (bar N fades/echoes)
+            lag, gain = 0.0, 0.0
+            if a_out >= 0 and a_out + span <= len(py) and span > rate:
+                lag, gain = onset_lag_ms(py[a_out:a_out + span], y[:span], rate)
+            dov = d.info.get("overrides") or {}
+            auto = -lag if (abs(lag) >= NUDGE_MIN_MS and gain > 0.02) else 0.0
+            shift_ms = float(np.clip(auto + float(dov.get("nudge_ms", 0.0)), -MAX_NUDGE_MS, MAX_NUDGE_MS))
+            sh = int(round(shift_ms * rate / 1000))
+            if sh < 0 and o0 + sh < 0:
+                sh = -o0
+            o0 += sh
+            d.info["beat_align"] = {"measured_lag_ms": lag, "corr_gain": round(gain, 4),
+                                    "auto_shift_ms": auto, "override_ms": float(dov.get("nudge_ms", 0.0)),
+                                    "applied_shift_ms": round(sh * 1000 / rate, 2)}
+            events.append({"deck": d.name, "event": "beat_align", "shift_ms": round(sh * 1000 / rate, 2),
+                           "measured_lag_ms": lag})
         out[o0:o0 + length] += y[:len(out) - o0]
         if outgoing:
             # DJAI-057: echo-out on the last bar + a small riser through it
@@ -387,7 +525,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                                      beats_per_bar=d.beats_per_bar)
             # placed after all decks are summed so its level is set against the
             # real overlap (both songs), audible but under the music (fills.place_fill)
-            risers.append((rise, o0 + e8))
+            risers.append((rise, o0 + e8, e8 - b8, d.beats_per_bar,
+                           float((d.info.get("overrides") or {}).get("riser_db", 0.0))))
             events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
                            "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
@@ -411,14 +550,23 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                            "overlap_start_s": (o0 + local[n - overlap]) / rate})
     nz = np.nonzero(np.abs(out).max(axis=1) > 1e-6)[0]
     out = out[:nz[-1] + 1] if len(nz) else out
-    from .fills import place_fill
+    from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
     riser_levels = []
-    for rise, end in risers:
+    for rise, end, bar_n, bpb, rdb in risers:
         if end - len(rise) < 0 or end > len(out):
             continue
-        r = place_fill(out, rise, end, -15.0, None, rate=rate)
+        # judged over its last beat against the same beat 1-2 bars earlier (what the
+        # listener expects there), the way ears.fxcheck hears it
+        n = len(rise)
+        expect = [np.array(out[end - k * bar_n - n:end - k * bar_n]) for k in (1, 2)
+                  if end - k * bar_n - n >= 0]
+        r = place_fill(out, (rise, {"frames": n, "length_beats": float(bpb), "kind": "sweep"}), end,
+                       -15.0 + rdb, None, rate=rate,
+                       target_db=float(np.clip(AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB + rdb, 0, 12)),
+                       fullband_max_db=FULLBAND_MAX_DB + min(0.0, rdb), expect=expect or None)
         riser_levels.append({"end_s": round(end / rate, 2), "gain_db": r.get("gain_db"),
-                             "limit": r.get("limit"), "audible": r.get("audible")})
+                             "limit": r.get("limit"), "audible": r.get("audible"),
+                             **({"override_db": rdb} if rdb else {})})
     rides = [overlap_ride(out, a, b, r, rate, ceiling_dbtp) for a, b, r in overlaps]
     # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
     # brickwall at the same ceiling (no make-up gain, no compression)

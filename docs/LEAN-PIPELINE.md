@@ -84,3 +84,27 @@ residual-vocal absence in the intro beds.
 `tests/test_lean.py` — synthetic checks of grid maths, crossover reconstruction,
 plan timing/meet tempo/refusal, vocal-overlap measure, token handling, chorus
 search on a synthetic verse/chorus song, and exact copying/lengths in `warp`.
+
+## Self-review loop (`mix --revise N`, 4 Nov 2026)
+
+`python -m djai.lean.cli mix SONGS... --revise 3` renders into `OUT/round_0`,
+runs the ears (`djai.lean.ears.critique`), maps `ears.revise.plan` actions onto
+per-deck overrides (`revise_loop.apply_actions`: `trim_db`, `nudge_ms`,
+`ride_db`, `bass_min_db`, `riser_db`, `fill_db`, `donor_exclude`,
+`intro_other_db`, `intro_gain_db`, `loop_xfade_beats`, `carry_db/bars`,
+`key_rule`, `clash_other_db/mid_db`, `_mix.overlap`) and re-renders; a round
+is kept only if the score rises, changes of a worse round are not retried
+(except one that fixed its own finding, retried once alone). Decks whose build
+parameters did not change are reused. The best round becomes `OUT/`;
+`OUT/revise_log.json` lists every round (score, overrides, actions, findings).
+
+Engine rules added with it: clean intro donors first (vocal stem <= -30 dB re
+the song's loud singing, steady drums, no dead air), else a drums + bass bed
+(`bed_policy`); loop restart crossfaded 1/16 bar into the song's own lead-in;
+fills/risers/outro sweep levelled on what they add over the same span 1-2 bars
+earlier (`fills.novelty_audibility`); incoming deck nudged by the measured
+2-9 kHz onset lag (<= 30 ms); chorus copy -> verse drum carry (chorus groove bar,
+150 Hz HP, -4 dB, beat-aligned, fades over the verse's first bar); key rule
+(Camelot distance >= 2: incoming intro drums + bass only during the overlap,
+outgoing mids -4 dB in the last 2 overlap bars). Scores are the ears'
+heuristics, not listening acceptance.
