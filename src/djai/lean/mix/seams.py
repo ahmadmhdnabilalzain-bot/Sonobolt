@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .deck import Deck, bar_scale, cue_bar, first_section_bars
+from .deck import CUT_SWEEP_BARS, Deck, bar_beats, bar_scale, cue_bar, first_section_bars
+from .state import DeckPass, RenderState
 
 INTRO_LIMIT_MAX_DB = 4.0  # ... beyond that peak cap, the boosted intro's peaks are limited (<= this)
 SEAM_RIDE_MIN_LU = 1.0    # handover loudness step (incoming first bars vs outgoing solo) left alone
@@ -150,3 +151,49 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
     g[hc - r:hc] *= (10 ** (row["gain_db"] / 20) / G) ** np.linspace(0.0, 1.0, r, dtype=np.float32)
     row.update(intro_gain_db=round(gain_db, 2), intro_limiter_gr_db=round(-20 * np.log10(float(lim.min())), 2))
     return g
+
+
+def apply_rides(st: RenderState, dk: DeckPass) -> None:
+    """The fader over an entering deck (``seam_ride``, ``cut_intro_ride``), and the bridge in the bars before its drop."""
+    i, d, g0, first, local, y, vv_full, env_full, env_low = dk.i, dk.d, dk.g0, dk.first, dk.local, dk.y, dk.vv_full, dk.env_full, dk.env_low
+    cut_in, bridge_bars = dk.cut_in, dk.bridge_bars
+    out, overlap, rate, units, decks, bridges, seam_rows, bridge_rows = (st.out, st.overlap, st.rate, st.units, st.decks, st.bridges,
+                                                                          st.seam_rows, st.bridge_rows)
+    bounds = st.grid.bounds
+    if not (dk.incoming or cut_in):
+        return
+    # post-handover fader ride (loudness step at the seam), gain only. Tempo cut:
+    # judged on the 4 outgoing bars before its sweep, against the incoming song's
+    # first 4 body bars and, separately, the intro phrase it drops into
+    if cut_in:
+        sw = CUT_SWEEP_BARS * units[i - 1]["out"] + bridge_bars
+        gb, ga = int(bounds[max(0, g0 - sw)]), int(bounds[max(0, g0 - sw - 4)])
+        j_cue = cue_bar(d) - first
+    else:
+        gb = int(bounds[g0])                     # overlap start (unshifted grid)
+        ga = max(0, gb - int(SEAM_OUT_S * rate))
+        j_cue = overlap
+    gcurve, srow = seam_ride(out[ga:gb], y, local, j_cue, d, rate)
+    if cut_in and not srow.get("disabled"):
+        gcurve = cut_intro_ride(out[ga:gb], y, gcurve, int(local[j_cue]),
+                                int(local[j_cue] - local[j_cue - 1]) // bar_beats(d, first + j_cue - 1, rate),
+                                srow, rate)
+    srow.update({"from": decks[i - 1].name, "to": d.name})
+    seam_rows.append(srow)
+    d.info["seam_ride"] = srow
+    if gcurve is not None:
+        y *= gcurve[:, None]
+        vv_full *= gcurve
+        w = int(0.05 * rate)
+        gdb = (20 * np.log10(gcurve[:len(env_full) * w:w] + 1e-12)).astype(np.float32)
+        env_full[:len(gdb)] += gdb
+        env_low[:len(gdb)] += gdb[:len(env_low)]
+        del gcurve
+    if bridge_bars:
+        # the bridge sits in the bars before this drop, leveled to what it hands over
+        # from (the outgoing song's last full bars) and to (this intro)
+        from ..bridge import level_bridge
+        pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
+        a0 = int(bounds[g0 - bridge_bars])
+        out[a0:a0 + len(pcm)] += pcm
+        bridge_rows[-1]["level"] = lvl

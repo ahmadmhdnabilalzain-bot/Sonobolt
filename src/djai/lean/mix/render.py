@@ -9,7 +9,7 @@ from scipy.signal import butter, sosfiltfilt
 from .. import SAMPLE_RATE
 from ..audio_io import encode_mp3, true_peak_dbtp, write_json
 from ..stretch import warp
-from .align import NUDGE_MIN_MS, PHASE_BARS, PHASE_NUDGE_MAX_MS, deck_grid_phase, onset_lag_ms
+from .align import PHASE_BARS, align_incoming
 from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
 from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar
 from .effects import CUT_SWEEP_HZ, ECHO_SEND, echo_out, hp_sweep, place_join_effects
@@ -17,7 +17,7 @@ from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
 from .report import build_report, _handover_row
-from .seams import SEAM_OUT_S, cut_intro_ride, seam_ride
+from .seams import apply_rides
 from .state import DeckPass, RenderState
 from .tempo import build_bar_map
 
@@ -192,95 +192,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         tame_melody(st, dk)
         mix_deck_chunks(dk, st.rate)
         m, y, env_low, env_full, vv_full = dk.m, dk.y, dk.env_low, dk.env_full, dk.vv_full
-        if (incoming or cut_in) and st.prev_track is not None and not bridge_bars:
-            # beat alignment: line the incoming hits up with the outgoing ones as placed.
-            # Primary: each deck's 2-9 kHz grid phase (its solo bars next to the join plus,
-            # for a blend, the overlap), the measure the critic uses; the incoming deck is
-            # moved by phase_out - phase_in. Fallback (a phase not prominent): the
-            # cross-correlation of the two onset envelopes in the overlap. At a tempo cut
-            # nothing overlaps; the incoming downbeat is still put on the outgoing's one.
-            po, py = st.prev_track
-            ov_in = 0 if cut_in else overlap
-            u_last = units[i - 1]["out"]
-            # the windows are 4-bar multiples ending at the outgoing's last full bar / starting
-            # at the incoming's first, like the critic's
-            ph_out, pr_out, nw_out = deck_grid_phase(py, po, bounds, gbeats,
-                                                     g0 + ov_in - u_last - 4 * ((PHASE_BARS + ov_in) // 4),
-                                                     g0 + ov_in - u_last, rate)
-            yin = y.mean(axis=1)
-            ph_in, pr_in, nw_in = deck_grid_phase(yin, o0, bounds, gbeats, g0, g0 + ov_in + PHASE_BARS, rate)
-            del yin
-            lag, gain = 0.0, 0.0
-            if incoming:
-                a_out = o0 + local[0] - po
-                # bars before the outgoing song's last native bar (that one fades/echoes)
-                span = int(local[overlap - u_in["out"]])
-                if a_out >= 0 and a_out + span <= len(py) and span > rate:
-                    lag, gain = onset_lag_ms(py[a_out:a_out + span], y[:span], rate)
-            dov = d.info.get("overrides") or {}
-            method = "none"
-            auto = 0.0
-            if ph_out is not None and ph_in is not None:
-                auto = float(np.clip(ph_out - ph_in, -PHASE_NUDGE_MAX_MS, PHASE_NUDGE_MAX_MS))
-                method = "grid_phase"
-                if abs(auto) < NUDGE_MIN_MS:
-                    auto = 0.0
-            elif abs(lag) >= NUDGE_MIN_MS and gain > 0.02:
-                auto, method = -lag, "xcorr"
-            shift_ms = float(np.clip(auto + float(dov.get("nudge_ms", 0.0)),
-                                     -PHASE_NUDGE_MAX_MS, PHASE_NUDGE_MAX_MS))
-            sh = int(round(shift_ms * rate / 1000))
-            if cut_in:
-                # the outgoing deck ends where its own alignment put it, off the plan grid:
-                # starting later than that would leave digital silence at the cut
-                sh = min(sh, st.prev_end - o0)
-            if sh < 0 and o0 + sh < 0:
-                sh = -o0
-            o0 += sh
-            d.info["beat_align"] = {"method": method, "phase_out_ms": ph_out, "phase_in_ms": ph_in,
-                                    "phase_prominence": [round(pr_out, 2), round(pr_in, 2)],
-                                    "phase_windows": [nw_out, nw_in],
-                                    "measured_lag_ms": lag, "corr_gain": round(gain, 4),
-                                    "auto_shift_ms": auto, "override_ms": float(dov.get("nudge_ms", 0.0)),
-                                    "applied_shift_ms": round(sh * 1000 / rate, 2)}
-            events.append({"deck": d.name, "event": "beat_align", "shift_ms": round(sh * 1000 / rate, 2),
-                           "measured_lag_ms": lag, "method": method})
-        if incoming or cut_in:
-            # post-handover fader ride (loudness step at the seam), gain only. Tempo cut:
-            # judged on the 4 outgoing bars before its sweep, against the incoming song's
-            # first 4 body bars and, separately, the intro phrase it drops into
-            if cut_in:
-                sw = CUT_SWEEP_BARS * units[i - 1]["out"] + bridge_bars
-                gb, ga = int(bounds[max(0, g0 - sw)]), int(bounds[max(0, g0 - sw - 4)])
-                j_cue = cue_bar(d) - first
-            else:
-                gb = int(bounds[g0])                     # overlap start (unshifted grid)
-                ga = max(0, gb - int(SEAM_OUT_S * rate))
-                j_cue = overlap
-            gcurve, srow = seam_ride(out[ga:gb], y, local, j_cue, d, rate)
-            if cut_in and not srow.get("disabled"):
-                gcurve = cut_intro_ride(out[ga:gb], y, gcurve, int(local[j_cue]),
-                                        int(local[j_cue] - local[j_cue - 1]) // bar_beats(d, first + j_cue - 1, rate),
-                                        srow, rate)
-            srow.update({"from": decks[i - 1].name, "to": d.name})
-            seam_rows.append(srow)
-            d.info["seam_ride"] = srow
-            if gcurve is not None:
-                y *= gcurve[:, None]
-                vv_full *= gcurve
-                w = int(0.05 * rate)
-                gdb = (20 * np.log10(gcurve[:len(env_full) * w:w] + 1e-12)).astype(np.float32)
-                env_full[:len(gdb)] += gdb
-                env_low[:len(gdb)] += gdb[:len(env_low)]
-                del gcurve
-            if bridge_bars:
-                # the bridge sits in the bars before this drop, leveled to what it hands over
-                # from (the outgoing song's last full bars) and to (this intro)
-                from ..bridge import level_bridge
-                pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
-                a0 = int(bounds[g0 - bridge_bars])
-                out[a0:a0 + len(pcm)] += pcm
-                bridge_rows[-1]["level"] = lvl
+        align_incoming(st, dk)
+        o0 = dk.o0
+        apply_rides(st, dk)
         if incoming and st.ho_prev is not None:
             handovers.append(_handover_row(st.ho_prev, d, first, local, o0, overlap, rate))
             st.ho_prev = None
