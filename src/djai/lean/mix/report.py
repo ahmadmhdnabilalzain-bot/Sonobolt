@@ -5,6 +5,7 @@ import numpy as np
 
 from .buffer import release_pages
 from .deck import INTRO_BARS, Deck, bar_scale, cue_bar, vbar
+from .state import RenderState
 
 HANDOVER_TOL_MS = 1.0     # handover vs chorus end vs incoming body start (DJAI-076)
 
@@ -143,3 +144,52 @@ def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05,
     return {"seconds": float(both.sum() * win_s),
             "windows": [round(float(i * win_s), 2) for i in idx[:50]],
             "method": "50 ms vocal-stem RMS > p95-15 dB and > -45 dBFS on two decks"}
+
+
+def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float, wav_tp: float, mp3_tp: float, n_frames: int,
+                 rides: list, riser_levels: list, lift_rows: list) -> dict:
+    """``mix_report.json``: the contract between the engine and the critics."""
+    rate, ceiling_dbtp, tempo, p, decks, cuts, bridges = st.rate, st.ceiling_dbtp, st.tempo, st.p, st.decks, st.cuts, st.bridges
+    lens, gbeats, gratio, pitch_decks, beat_warnings, bounds = st.grid
+    events, seam_rows, melody_rows, handovers, cut_rows, bridge_rows = (st.events, st.seam_rows, st.melody_rows, st.handovers,
+                                                                        st.cut_rows, st.bridge_rows)
+    spans, out_dir, sig_dtype = st.spans, st.out_dir, st.sig_dtype
+    report = {
+        "duration_s": n_frames / rate, "events": events,
+        "transition_fx": [r["effect"] for r in riser_levels],
+        "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": wav_tp,
+                   "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
+                   "compression": False, "limiting": True, "limiter": lim,
+                   "overlap_rides": rides, "risers": riser_levels, "join_lift_guard": lift_rows},
+        # each bar's planned tempo: the song's recorded tempo (5-bar median) x the DJ's
+        # pitch ratio, so a song's own tempo changes show here; the DJ's moves alone
+        # (1 = native copy; ramps/holds/overlaps) are tempo_ratio_per_global_bar
+        "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
+        "tempo_ratio_per_global_bar": [round(float(x), 5) for x in gratio],
+        "tempo_ratio_note": "chained DJ pitch (relative steps only); per deck, 1 = native: tempo_ratio_per_deck",
+        "tempo_ratio_per_deck": pitch_decks,
+        "seam_ride": seam_rows,
+        "melody_dips": melody_rows,
+        # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
+        "beats_per_global_bar": [int(b) for b in gbeats],
+        **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
+        "bar_bounds_s": [round(float(b) / rate, 5) for b in bounds],
+        "ramps": p["ramps"],
+        # per join: direct, or half/double time (slow song's half bars = fast bars)
+        "tempo_frames": p.get("joins", []),
+        # per join (DJAI-076): handover = outgoing chorus end = incoming body start
+        "handovers": handovers,
+        # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
+        "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
+                        for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
+        "tempo_cuts": cut_rows,
+        "bridges": bridge_rows,
+        "client_notes": [r["note"] for r in bridge_rows + cut_rows],
+        "vocal_overlap": vocal_overlap_spans(
+            [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
+        "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
+        "deck_signals": {"format": f"per-deck span files: mono {np.dtype(sig_dtype).name} .npy, "
+                                   "output-aligned from offset_frames (deck_spans.json)",
+                         "index": "deck_spans.json"},
+    }
+    return report

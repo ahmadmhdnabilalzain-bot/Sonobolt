@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from .buffer import _last_sounding
+from .overlap import overlap_ride
+from .state import RenderState
+
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
@@ -271,3 +275,42 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
             row["riser_cut_db"] = -float(k_db)
     row["after_db"] = round(cur, 2)
     return row
+
+
+def place_join_effects(st: RenderState) -> tuple[list, list, list]:
+    """Once every deck is in: the master ride over each overlap, then each join's riser and the lift guard,
+    then the cue fills of intros that play alone. Returns (rides, riser rows, lift-guard rows)."""
+    out, buf, rate, ceiling_dbtp, decks = st.out, st.buf, st.rate, st.ceiling_dbtp, st.decks
+    overlaps, risers, events, cut_rows, bridge_rows = st.overlaps, st.risers, st.events, st.cut_rows, st.bridge_rows
+    lift_windows, cue_windows = st.lift_windows, st.cue_windows
+    st.prev_track = None
+    st.out = out = out[:_last_sounding(out, buf) + 1]
+    rides = []
+    for a, b, r in overlaps:
+        rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
+        buf.drop()
+    riser_levels = []
+    lift_rows = []
+    for rz in risers:
+        end = rz["end"]
+        if end - len(rz["pcm"]) < 0 or end > len(out):
+            continue
+        from ..transition_fx import place_join_effect
+        row = place_join_effect(out, rz, rate)
+        riser_levels.append(row)
+        if row.get("preset") != rz["preset"]:
+            for ev in events:
+                if ev.get("event") == "echo_out_and_riser" and ev["deck"] == decks[rz["join"]].name:
+                    ev["riser"], ev["riser_first_choice"] = row["preset"], rz["preset"]
+            for cr in cut_rows + bridge_rows:
+                if cr["from"] == decks[rz["join"]].name:
+                    cr["riser"] = row["preset"]
+        lift_rows.append(_lift_guard(out, rz["join"], end, rz["grid_bar"], rz["grid_beats"], rate, row.get("added"),
+                                     lift_windows.get(rz["join"])))
+        row.pop("added", None)
+    for end, bar_n, bpb, win, k in cue_windows:
+        if end <= len(out):
+            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win),
+                              "at": "cue after tempo cut" if k else "first cue"})
+    buf.drop()
+    return rides, riser_levels, lift_rows

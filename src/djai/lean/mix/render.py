@@ -9,19 +9,18 @@ from scipy.signal import butter, sosfiltfilt
 from .. import SAMPLE_RATE
 from ..audio_io import encode_mp3, true_peak_dbtp, write_json
 from ..stretch import warp
-from .align import (NUDGE_MIN_MS, PHASE_BARS, PHASE_NUDGE_MAX_MS, deck_grid_phase, onset_lag_ms)
-from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, _last_sounding, open_wav_frames, scale_wav,
-                     stream_master_limit)
+from .align import NUDGE_MIN_MS, PHASE_BARS, PHASE_NUDGE_MAX_MS, deck_grid_phase, onset_lag_ms
+from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
 from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar
-from .effects import CUT_SWEEP_HZ, ECHO_SEND, _lift_guard, echo_out, hp_sweep
+from .effects import CUT_SWEEP_HZ, ECHO_SEND, echo_out, hp_sweep, place_join_effects
 from .keyclash import key_rule, melody_dips
 from .overlap import (BASS_KNOB_MIN_DB, CROSSOVER_HZ, CUT_FADE_IN_S, INTRO_BOOST_MAX_DB, INTRO_TARGET_DB,
-                      RIDE_PEAK_HEADROOM_DB, _active, _deck_mix, _smooth, overlap_ride)
-from .plan import _join_units, chorus_end_native
-from .report import _handover_row, song_loudness, vocal_overlap_spans
+                      RIDE_PEAK_HEADROOM_DB, _active, _deck_mix, _smooth)
+from .plan import chorus_end_native, _join_units
+from .report import build_report, _handover_row
 from .seams import INTRO_LIMIT_MAX_DB, SEAM_OUT_S, cut_intro_ride, seam_ride
-from .tempo import build_bar_map
 from .state import RenderState
+from .tempo import build_bar_map
 
 
 def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceiling_dbtp: float) -> RenderState:
@@ -55,6 +54,68 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
     return RenderState(decks=decks, p=p, out_dir=out_dir, rate=rate, ceiling_dbtp=ceiling_dbtp, overlap=overlap,
                        cuts=cuts, bridges=bridges, tempo=tempo, grid=grid, wav=wav, buf=buf, out=out, sig_dir=sig_dir,
                        sig_dtype=sig_dtype, rules=rules, units=units)
+
+
+def _master_files(st: RenderState) -> tuple:
+    """True-peak brickwall on the buffer, then mix.wav and mix.mp3 on disk with one small trim if an encoder
+    overshoots. Returns (limiter row, uniform gain dB, WAV and MP3 true peaks, frames)."""
+    out, rate, ceiling_dbtp, buf, wav, out_dir = st.out, st.rate, st.ceiling_dbtp, st.buf, st.wav, st.out_dir
+    # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
+    # brickwall at the same ceiling (no make-up gain, no compression)
+    lim = stream_master_limit(out, rate, ceiling_dbtp, buf)
+    gain_db = 0.0
+    n_frames = len(out)
+    st.out = out = None
+    buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
+    mp3 = out_dir / "mix.mp3"
+    encode_mp3(wav, mp3)
+    mp3_tp = true_peak_dbtp(mp3)
+    wav_tp = true_peak_dbtp(wav)
+    worst = max(mp3_tp, wav_tp)
+    if worst > ceiling_dbtp:   # encoder/inter-sample overshoot: one small trim, re-encode
+        extra = (worst - ceiling_dbtp) + 0.05
+        gain_db -= extra
+        scale_wav(wav, float(10 ** (-extra / 20)))
+        encode_mp3(wav, mp3)
+        mp3_tp = true_peak_dbtp(mp3)
+        wav_tp = true_peak_dbtp(wav)
+    return lim, gain_db, wav_tp, mp3_tp, n_frames
+
+
+def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
+    """deck_spans.json, the full-length matrices of short mixes, envelopes, and the report itself."""
+    out_dir, rate, spans, sig_dtype, env, wav = st.out_dir, st.rate, st.spans, st.sig_dtype, st.env, st.wav
+    write_json(out_dir / "deck_spans.json", {"rate": rate, "frames": n_frames,
+                                             "dtype": np.dtype(sig_dtype).name, "decks": spans})
+    if n_frames < rate * 60 * 15:   # the old full-length matrices too, for short mixes
+        for kind, fname in (("vocal", "vocal_tracks.npy"), ("track", "deck_tracks.npy")):
+            full = np.lib.format.open_memmap(out_dir / fname, mode="w+", dtype=np.float32,
+                                             shape=(len(spans), n_frames))
+            for k, sp in enumerate(spans):
+                seg = np.load(out_dir / sp[kind], mmap_mode="r")
+                o = sp["offset_frames"]
+                seg = seg[:max(0, n_frames - o)]
+                full[k, o:o + len(seg)] = seg.astype(np.float32)
+            full.flush()
+            del full
+    np.savez(out_dir / "deck_envelopes.npz",
+             **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
+             starts=np.array([e["start_s"] for e in env]))
+    if n_frames > rate * WAV_KEEP_MAX_S:
+        # long sets deliver the MP3 only (a 4 h float WAV is 5 GB of disk)
+        wav.unlink(missing_ok=True)
+        report["master"]["wav_kept"] = False
+    write_json(out_dir / "mix_report.json", report)
+
+
+def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list) -> dict:
+    """Master the finished buffer, write every file of the render, return the report."""
+    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st)
+    master = open_wav_frames(st.wav)
+    report = build_report(st, master, lim, gain_db, wav_tp, mp3_tp, n_frames, rides, riser_levels, lift_rows)
+    del master
+    _write_diagnostics(st, n_frames, report)
+    return report
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
@@ -525,116 +586,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             events.append({"deck": d.name, "event": "exit_after_chorus2",
                            "output_s": (o0 + local[n]) / rate,
                            "overlap_start_s": (o0 + local[n - overlap]) / rate, "transition": "blend"})
-    st.prev_track = None
-    out = out[:_last_sounding(out, buf) + 1]
-    rides = []
-    for a, b, r in overlaps:
-        rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
-        buf.drop()
-    riser_levels = []
-    lift_rows = []
-    for rz in risers:
-        end = rz["end"]
-        if end - len(rz["pcm"]) < 0 or end > len(out):
-            continue
-        from ..transition_fx import place_join_effect
-        row = place_join_effect(out, rz, rate)
-        riser_levels.append(row)
-        if row.get("preset") != rz["preset"]:
-            for ev in events:
-                if ev.get("event") == "echo_out_and_riser" and ev["deck"] == decks[rz["join"]].name:
-                    ev["riser"], ev["riser_first_choice"] = row["preset"], rz["preset"]
-            for cr in cut_rows + bridge_rows:
-                if cr["from"] == decks[rz["join"]].name:
-                    cr["riser"] = row["preset"]
-        lift_rows.append(_lift_guard(out, rz["join"], end, rz["grid_bar"], rz["grid_beats"], rate, row.get("added"),
-                                     lift_windows.get(rz["join"])))
-        row.pop("added", None)
-    for end, bar_n, bpb, win, k in cue_windows:
-        if end <= len(out):
-            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win),
-                              "at": "cue after tempo cut" if k else "first cue"})
-    buf.drop()
-    # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
-    # brickwall at the same ceiling (no make-up gain, no compression)
-    lim = stream_master_limit(out, rate, ceiling_dbtp, buf)
-    gain_db = 0.0
-    master = out
-    n_frames = len(out)
-    st.out = None
-    del out, master
-    buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
-    mp3 = out_dir / "mix.mp3"
-    encode_mp3(wav, mp3)
-    mp3_tp = true_peak_dbtp(mp3)
-    wav_tp = true_peak_dbtp(wav)
-    worst = max(mp3_tp, wav_tp)
-    if worst > ceiling_dbtp:   # encoder/inter-sample overshoot: one small trim, re-encode
-        extra = (worst - ceiling_dbtp) + 0.05
-        gain_db -= extra
-        scale_wav(wav, float(10 ** (-extra / 20)))
-        encode_mp3(wav, mp3)
-        mp3_tp = true_peak_dbtp(mp3)
-        wav_tp = true_peak_dbtp(wav)
-    master = open_wav_frames(wav)
-    report = {
-        "duration_s": n_frames / rate, "events": events,
-        "transition_fx": [r["effect"] for r in riser_levels],
-        "master": {"uniform_gain_db": gain_db, "wav_true_peak_dbtp": wav_tp,
-                   "mp3_true_peak_dbtp": mp3_tp, "ceiling_dbtp": ceiling_dbtp,
-                   "compression": False, "limiting": True, "limiter": lim,
-                   "overlap_rides": rides, "risers": riser_levels, "join_lift_guard": lift_rows},
-        # each bar's planned tempo: the song's recorded tempo (5-bar median) x the DJ's
-        # pitch ratio, so a song's own tempo changes show here; the DJ's moves alone
-        # (1 = native copy; ramps/holds/overlaps) are tempo_ratio_per_global_bar
-        "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
-        "tempo_ratio_per_global_bar": [round(float(x), 5) for x in gratio],
-        "tempo_ratio_note": "chained DJ pitch (relative steps only); per deck, 1 = native: tempo_ratio_per_deck",
-        "tempo_ratio_per_deck": pitch_decks,
-        "seam_ride": seam_rows,
-        "melody_dips": melody_rows,
-        # 4 except at re-barred phase shifts (3/5/6-beat bars): bar length = beats x 60/tempo
-        "beats_per_global_bar": [int(b) for b in gbeats],
-        **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
-        "bar_bounds_s": [round(float(b) / rate, 5) for b in bounds],
-        "ramps": p["ramps"],
-        # per join: direct, or half/double time (slow song's half bars = fast bars)
-        "tempo_frames": p.get("joins", []),
-        # per join (DJAI-076): handover = outgoing chorus end = incoming body start
-        "handovers": handovers,
-        # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
-        "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
-                        for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
-        "tempo_cuts": cut_rows,
-        "bridges": bridge_rows,
-        "client_notes": [r["note"] for r in bridge_rows + cut_rows],
-        "vocal_overlap": vocal_overlap_spans(
-            [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
-        "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
-        "deck_signals": {"format": f"per-deck span files: mono {np.dtype(sig_dtype).name} .npy, "
-                                   "output-aligned from offset_frames (deck_spans.json)",
-                         "index": "deck_spans.json"},
-    }
-    del master
-    write_json(out_dir / "deck_spans.json", {"rate": rate, "frames": n_frames,
-                                             "dtype": np.dtype(sig_dtype).name, "decks": spans})
-    if n_frames < rate * 60 * 15:   # the old full-length matrices too, for short mixes
-        for kind, fname in (("vocal", "vocal_tracks.npy"), ("track", "deck_tracks.npy")):
-            full = np.lib.format.open_memmap(out_dir / fname, mode="w+", dtype=np.float32,
-                                             shape=(len(spans), n_frames))
-            for k, sp in enumerate(spans):
-                seg = np.load(out_dir / sp[kind], mmap_mode="r")
-                o = sp["offset_frames"]
-                seg = seg[:max(0, n_frames - o)]
-                full[k, o:o + len(seg)] = seg.astype(np.float32)
-            full.flush()
-            del full
-    np.savez(out_dir / "deck_envelopes.npz",
-             **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
-             starts=np.array([e["start_s"] for e in env]))
-    if n_frames > rate * WAV_KEEP_MAX_S:
-        # long sets deliver the MP3 only (a 4 h float WAV is 5 GB of disk)
-        wav.unlink(missing_ok=True)
-        report["master"]["wav_kept"] = False
-    write_json(out_dir / "mix_report.json", report)
-    return report
+    del out
+    rides, riser_levels, lift_rows = place_join_effects(st)
+    return finish_master(st, rides, riser_levels, lift_rows)
