@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import ENV_RATE, Finding, db, fold, power_env, ramp
+from .common import ENV_RATE, Finding, db, fold, power_env, prominence_confidence, ramp
 
 ENTRY_MS = 20.0
 PHASE_JUMP_MS = 15.0
@@ -155,7 +155,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     f"After this cut the beat sits {off:+.0f} ms {'late' if off > 0 else 'early'} "
                     "against the rest of the song: the block was cut/cued off the one.",
                     ev, {"action": "move_cut", "param": "djedit join src frame / cue", "value_ms": -off,
-                         "deck": j["deck"]}, where))
+                         "deck": j["deck"]}, where, confidence=0.6 * prominence_confidence(pa[1], lo=0.5)))
         # ---- groove phase jump across a cut inside one song
         if not j.get("handover") and "phase_after_ms" in ev and "phase_before_ms" in ev:
             jump = ev["phase_after_ms"] - ev["phase_before_ms"]
@@ -167,7 +167,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     f"The groove shifts {jump:+.0f} ms at this cut: the beat before and after the join "
                     "don't line up, so it stumbles instead of running through the one.",
                     ev, {"action": "move_cut", "param": "djedit join src frame", "value_ms": -jump,
-                         "deck": j["deck"]}, where))
+                         "deck": j["deck"]}, where, confidence=0.6 * prominence_confidence(pa[1], pb[1], lo=0.5)))
         # ---- which beat carries the accent after the cut, vs the song's usual accent
         acc = _accent(ctx, env_low, t, 4)
         usual = accents.get(k_deck)

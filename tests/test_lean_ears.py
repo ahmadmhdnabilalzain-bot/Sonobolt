@@ -256,7 +256,7 @@ def build_report_only():
 
 
 def test_clean_mix_has_no_high_severity_findings(clean):
-    high = [(f["code"], f["severity"], f["title"]) for f in clean["findings"] if f["severity"] >= 0.5]
+    high = [(f["code"], f["severity"], f["title"]) for f in clean["findings"] if f["effective_severity"] >= 0.5]
     assert not high, high
     assert not clean["errors"]
     assert clean["score"] >= 7.0
@@ -562,3 +562,40 @@ def test_pickup_word_in_fill_window_is_not_a_dominant_fx(tmp_path):
     fx2 = [m for m in rep2["measures"]["fx"] if abs(m["end_s"] - JOIN * BAR) < 0.05]
     assert fx2[0]["vocal_in_window"][0]["source"] == "djedit join pickup_frames"
     assert "fx_dominant" not in codes(rep2)
+
+
+# --------------------------------------------------------------------------- K-weighting, confidence
+def test_short_term_loudness_is_k_weighted_along_time():
+    """A steady stereo sine reads its BS.1770 loudness (pyloudnorm) on the short-term
+    curve at low, mid and high frequency (the shelf/high-pass act along time)."""
+    import pyloudnorm
+    from djai.lean.ears.common import SR, short_term_lufs
+    t = np.arange(12 * SR) / SR
+    for f in (60.0, 1000.0, 8000.0):
+        x = 0.1 * np.sin(2 * np.pi * f * t)
+        s = np.stack([x, x], 1)
+        _, st = short_term_lufs(s, SR)
+        assert float(np.median(st)) == pytest.approx(pyloudnorm.Meter(SR).integrated_loudness(s), abs=0.05)
+
+
+def test_confidence_weighs_score_and_plan():
+    from djai.lean.ears import score_of
+    from djai.lean.ears.common import CONFIDENCE, Finding
+    f = Finding("phrase", "downbeat_displaced", 10.0, 0.5, "t", "n", fix={"action": "shift_cue_beats", "deck": "A"},
+                where={"deck": "A", "join_index": 1}).to_dict()
+    assert f["confidence"] == CONFIDENCE["downbeat_displaced"] == 0.4 and f["effective_severity"] == 0.2
+    sure = {**f, "confidence": 1.0}
+    assert score_of([f]) > score_of([sure])
+    rep = {"findings": [f, {**f, "code": "seam_level_step", "confidence": 0.9, "severity": 0.4,
+                            "fix": {"action": "adjust_trim", "deck": "B"}, "where": {"seam": 0}}]}
+    acts = plan(rep, min_severity=0.1)
+    assert [a["code"] for a in acts] == ["seam_level_step"] and acts[0]["confidence"] == 0.9
+    assert plan(rep, min_severity=0.1, min_confidence=0.0)[1]["code"] == "downbeat_displaced"
+
+
+def test_report_exposes_confidence(clean):
+    for f in clean["findings"]:
+        assert 0.0 <= f["confidence"] <= 1.0
+        assert f["effective_severity"] == pytest.approx(f["severity"] * f["confidence"], abs=1e-3)
+    assert clean["worst_severity"] == pytest.approx(max((f["effective_severity"] for f in clean["findings"]),
+                                                        default=0.0), abs=1e-3)

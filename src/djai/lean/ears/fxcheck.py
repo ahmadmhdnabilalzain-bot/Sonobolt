@@ -153,7 +153,9 @@ def critique(ctx) -> list[Finding]:
         if est is None:
             continue
         snr = min(est["region_snr_db"], est["phone_region_snr_db"])
-        conf = 0.5 if est.get("ref_disagreement_db", 0) > 4.0 else 1.0
+        # the fill is estimated by subtracting the bars before (CONFIDENCE 0.6); halved when
+        # the two reference bars disagree (the music is not repeating)
+        conf = 0.6 * (0.5 if est.get("ref_disagreement_db", 0) > 4.0 else 1.0)
         where = {"deck": loc["deck"], "fx": loc["kind"]}
         fix = {"param": loc["fix_param"], "deck": loc["deck"], "end_s": end}
         m = {"kind": loc["kind"], "end_s": round(end, 3), **est}
@@ -167,26 +169,26 @@ def critique(ctx) -> list[Finding]:
             est = {**est, "vocal_in_window": voc}
         if snr < 0:
             out.append(Finding(
-                "fx", "fx_inaudible", end - win, ramp(-snr, 0.0, 10.0, 0.4, 0.8) * conf,
+                "fx", "fx_inaudible", end - win, ramp(-snr, 0.0, 10.0, 0.4, 0.8),
                 f"{loc['kind']} is inaudible",
                 f"The {loc['kind']} before this downbeat is buried: {snr:.1f} dB against the music in "
                 f"its own band ({est['region_hz'][0]:.0f}-{est['region_hz'][1]:.0f} Hz), worse on a "
                 "phone. Raise it until it pokes through (target +5 dB in its band) but stays under "
                 "the music overall.", est, {"action": "raise_fill_level", "delta_db": float(5.0 - snr), **fix},
-                where))
+                where, confidence=conf))
         elif snr < F.AUDIBLE_TARGET_DB:
             out.append(Finding(
-                "fx", "fx_barely_audible", end - win, 0.2 * conf, f"{loc['kind']} is barely audible",
+                "fx", "fx_barely_audible", end - win, 0.2, f"{loc['kind']} is barely audible",
                 f"Only {snr:.1f} dB above the music in its band; a phone speaker will lose it.",
-                est, {"action": "raise_fill_level", "delta_db": float(F.AUDIBLE_TARGET_DB - snr), **fix}, where))
+                est, {"action": "raise_fill_level", "delta_db": float(F.AUDIBLE_TARGET_DB - snr), **fix}, where, confidence=conf))
         fb = max(est["fullband_db"], est["phone_fullband_db"])
         if fb > F.FULLBAND_MAX_DB + 3.0 and not voc:
             out.append(Finding(
-                "fx", "fx_dominant", end - win, ramp(fb, F.FULLBAND_MAX_DB + 3.0, 6.0, 0.3, 0.7) * conf,
+                "fx", "fx_dominant", end - win, ramp(fb, F.FULLBAND_MAX_DB + 3.0, 6.0, 0.3, 0.7),
                 f"{loc['kind']} is too loud",
                 f"The effect is {fb:+.1f} dB against the music full-band: it dominates instead of "
                 "flavouring the join.", est,
-                {"action": "lower_fill_level", "delta_db": -float(fb - F.FULLBAND_MAX_DB), **fix}, where))
+                {"action": "lower_fill_level", "delta_db": -float(fb - F.FULLBAND_MAX_DB), **fix}, where, confidence=conf))
         # ---- spill past the downbeat
         lo, hi = est["region_hz"]
         a = _region_power(ctx.seg(end + 0.02, end + 0.15), lo, hi)
@@ -196,10 +198,10 @@ def critique(ctx) -> list[Finding]:
             m["post_downbeat_excess_db"] = round(spill, 2)
             if spill > SPILL_DB and snr >= 0 and not voc:
                 out.append(Finding(
-                    "fx", "fx_tail_spill", end, ramp(spill, SPILL_DB, 15.0, 0.3, 0.7) * conf,
+                    "fx", "fx_tail_spill", end, ramp(spill, SPILL_DB, 15.0, 0.3, 0.7),
                     f"{loc['kind']} spills past the one",
                     f"In the effect's band the first 150 ms after the downbeat are {spill:.0f} dB above "
                     "the next bar: the tail hangs over the new section instead of ending on the one.",
                     {**est, "post_downbeat_excess_db": round(spill, 2)},
-                    {"action": "cut_fx_tail", "param": "fx end frame / tail fade", **fix}, where))
+                    {"action": "cut_fx_tail", "param": "fx end frame / tail fade", **fix}, where, confidence=conf))
     return out

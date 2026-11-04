@@ -294,7 +294,7 @@ def _energy_flow(ctx, env) -> list[Finding]:
         drop = a - b
         proxy = "mix proxy" in (src[s["out_index"]], src[s["in_index"]])
         if drop > ENERGY_DROP:
-            sev = ramp(drop, ENERGY_DROP, 0.4, 0.3, 0.8) * (0.6 if proxy else 1.0)
+            sev = ramp(drop, ENERGY_DROP, 0.4, 0.3, 0.8)
             out.append(Finding(
                 "levels", "energy_drop", s["handover_s"], sev,
                 f"Vibe drops from {s['out']} to {s['in']}",
@@ -304,5 +304,5 @@ def _energy_flow(ctx, env) -> list[Finding]:
                 {"outgoing_energy": a, "incoming_energy": b, "drop": round(drop, 3),
                  "source": [src[s["out_index"]], src[s["in_index"]]]},
                 {"action": "reorder", "param": "setplan order / energy-jump rule", "deck": s["in"]},
-                {"seam": s["index"], "out": s["out"], "in": s["in"]}))
+                {"seam": s["index"], "out": s["out"], "in": s["in"]}, confidence=0.48 if proxy else 0.8))
     return out

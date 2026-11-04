@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import ENV_RATE, Finding, attack_env, fold, peaks_of, ramp, smooth
+from .common import ENV_RATE, Finding, attack_env, fold, peaks_of, prominence_confidence, ramp, smooth
 
 FLAM_MS = 10.0
 FLAM_HARD_MS = 35.0
@@ -151,7 +151,8 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
         flam, late, conf = 0.0, 0.0, 0.0
         if ph_out is not None and ph_in is not None:
             late = ph_in - ph_out
-            flam, conf = abs(late), 0.7      # transient-shape bias between songs: a few ms
+            # transient-shape bias between songs: a few ms; one phase window is thin evidence
+            flam, conf = abs(late), 0.7 * float(np.clip(min(n_out, n_in) / 2.0, 0.5, 1.0))
         # double peak only counts where both songs are clean on their own
         if ratio >= 0.5 and max(base) < SECOND_PEAK_MIN and sep > flam:
             flam, conf = sep, float(np.clip(ratio / 0.6, 0.6, 1.0))
@@ -181,7 +182,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 conf = float(np.clip(np.median(cors) / 0.5, 0.5, 1.0))
         s["beat_alignment"] = {**ev, "flam_ms": round(flam, 1)}
         if flam >= FLAM_MS:
-            sev = ramp(flam, FLAM_MS, FLAM_HARD_MS, 0.3, 1.0) * conf
+            sev = ramp(flam, FLAM_MS, FLAM_HARD_MS, 0.3, 1.0)
             who = ("the incoming song is late" if late > 0 else "the incoming song is early") if late else \
                 "one deck lags the other"
             out.append(Finding(
@@ -192,7 +193,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 f"{-late:+.0f} ms (or re-check its grid/cue).",
                 ev, {"action": "nudge_incoming", "param": "deck.offset_ms", "deck": s["in"],
                      "value_ms": -float(late) if late else -flam},
-                {"seam": s["index"], "out": s["out"], "in": s["in"]}))
+                {"seam": s["index"], "out": s["out"], "in": s["in"]}, confidence=conf))
     # ---- tempo plan
     tempo = tl.tempo
     if len(tempo) > 1:
@@ -238,6 +239,6 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                         "warp or grid of this song is off, so overlaps/joins after it can flam.",
                         {"phase_before_ms": prev[1], "phase_after_ms": ph},
                         {"action": "regrid_song", "param": "grid (beats.json)", "deck": d["name"]},
-                        {"deck": d["name"]}))
-            prev = (ta, ph)
+                        {"deck": d["name"]}, confidence=0.6 * prominence_confidence(prev[2], prom, lo=0.5)))
+            prev = (ta, ph, prom)
     return out

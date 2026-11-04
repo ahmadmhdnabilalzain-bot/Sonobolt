@@ -1,9 +1,12 @@
 """``critique(out_dir)``: run every critic on a render and write the producer's review.
 
-Score: 10 x prod(1 - 0.35 x severity^2) over all findings -- one severe
-problem (0.9) costs ~2.8 points, a handful of cosmetic ones (0.2) cost ~0.1
-each. Verdict ``pass`` when the score is >= 8 and nothing is >= 0.5, else
-``revise`` (``reject`` below 4).
+Score: 10 x prod(1 - 0.35 x e^2) over all findings, e = severity x confidence
+(``effective_severity``: how bad, times how far the measurement can be trusted,
+``common.CONFIDENCE``) -- one sure severe problem (0.9) costs ~2.8 points, a
+handful of cosmetic ones (0.2) cost ~0.1 each, and a noisy measure (a kick-band
+accent at confidence 0.4) counts for less than half. Verdict ``pass`` when the
+score is >= 8 and no effective severity is >= 0.5, else ``revise`` (``reject``
+below 4). ``worst_severity`` is the worst effective severity.
 """
 from __future__ import annotations
 
@@ -18,10 +21,15 @@ from .common import Finding, MixContext, _py, mmss
 CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro")
 
 
+def effective(f: dict) -> float:
+    """severity x confidence (findings without a confidence count at 1)."""
+    return float(f["severity"]) * float(f.get("confidence", 1.0) if f.get("confidence") is not None else 1.0)
+
+
 def score_of(findings: list[dict]) -> float:
     s = 10.0
     for f in findings:
-        s *= 1.0 - 0.35 * float(f["severity"]) ** 2
+        s *= 1.0 - 0.35 * effective(f) ** 2
     return round(s, 1)
 
 
@@ -47,14 +55,15 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
             errors[name] = f"{type(exc).__name__}: {exc}"
             errors[name + "_trace"] = traceback.format_exc(limit=4)
         timing[name] = round(time.time() - t0, 2)
-    fd = sorted((f.to_dict() for f in findings), key=lambda f: (-f["severity"], f.get("time_s") or 0))
+    fd = sorted((f.to_dict() for f in findings), key=lambda f: (-effective(f), f.get("time_s") or 0))
     score = score_of(fd)
-    worst = max((f["severity"] for f in fd), default=0.0)
+    worst = round(max((effective(f) for f in fd), default=0.0), 3)
     verdict = "pass" if score >= 8.0 and worst < 0.5 else ("reject" if score < 4.0 else "revise")
     tl = ctx.timeline
     rep = {
         "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
         "score": score, "verdict": verdict, "worst_severity": worst,
+        "worst_raw_severity": max((f["severity"] for f in fd), default=0.0),
         "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
         "findings": fd,
         "seams": [_py({k: v for k, v in s.items()}) for s in tl.seams],
@@ -84,18 +93,21 @@ def markdown(rep: dict) -> str:
     fd = rep["findings"]
     L = [f"# Producer review -- {Path(rep['out_dir']).name}", "",
          f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
-         f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity {rep['worst_severity']:.2f})", ""]
-    big = [f for f in fd if f["severity"] >= 0.5]
+         f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity x confidence "
+         f"{rep['worst_severity']:.2f})", ""]
+    big = [f for f in fd if effective(f) >= 0.5]
     if not fd:
         L += ["Clean: nothing the ears object to. Ship it.", ""]
     else:
         L += ["## Verdict", "",
               (f"{len(big)} thing(s) a listener will notice; fix those before anyone hears this."
                if big else "Nothing a dance floor would notice; the notes below are polish."), ""]
-        L += ["## Top issues", "", "| # | When | Sev | Issue | Producer note |", "|---|---|---|---|---|"]
+        L += ["## Top issues", "", "| # | When | Sev | Conf | Issue | Producer note |",
+              "|---|---|---|---|---|---|"]
         for i, f in enumerate(fd[:12], 1):
             note = f["note"].replace("|", "/")
-            L.append(f"| {i} | {f.get('timestamp', '-')} | {f['severity']:.2f} | {f['title']} | {note} |")
+            L.append(f"| {i} | {f.get('timestamp', '-')} | {f['severity']:.2f} | {f.get('confidence', 1.0):.2f} "
+                     f"| {f['title']} | {note} |")
         L.append("")
     if rep["revise_plan"]:
         L += ["## What to change next render", ""]

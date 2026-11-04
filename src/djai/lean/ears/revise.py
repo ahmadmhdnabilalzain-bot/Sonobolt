@@ -11,14 +11,19 @@ Contract for the coordinator's loop (render -> critique -> revise -> render):
    otherwise revert that action and mark it tried. Give up after
    ``MAX_ROUNDS`` rounds and ship the best render with its critique.
 
-Severity >= 0.5 actions are applied first; at most ``MAX_ACTIONS_PER_ROUND``
-per round so the effect of each change stays attributable.
+Actions are ranked by effective severity (severity x confidence) and taken
+only from findings at least ``APPLY_MIN_CONFIDENCE`` reliable (a noisy measure
+-- kick-band accent, subtraction-estimated fill SNR on non-repeating music,
+the learned ear -- is reported, not acted on); at most
+``MAX_ACTIONS_PER_ROUND`` per round so the effect of each change stays
+attributable.
 """
 from __future__ import annotations
 
 MAX_ROUNDS = 3
 MAX_ACTIONS_PER_ROUND = 3
-APPLY_MIN_SEVERITY = 0.3
+APPLY_MIN_SEVERITY = 0.3          # on severity x confidence
+APPLY_MIN_CONFIDENCE = 0.5
 
 # finding code -> (engine parameter, how to change it, where it lives)
 REVISE_MAP: dict[str, dict] = {
@@ -97,13 +102,21 @@ def _target(f: dict) -> str:
     return str(w.get("deck") or fx.get("deck") or "mix")
 
 
+def _conf(f: dict) -> float:
+    c = f.get("confidence")
+    return 1.0 if c is None else float(c)
+
+
 def plan(report: dict, min_severity: float = APPLY_MIN_SEVERITY,
-         max_actions: int = MAX_ACTIONS_PER_ROUND, tried: set | None = None) -> list[dict]:
-    """Ordered, de-duplicated parameter changes for the next render."""
+         max_actions: int = MAX_ACTIONS_PER_ROUND, tried: set | None = None,
+         min_confidence: float = APPLY_MIN_CONFIDENCE) -> list[dict]:
+    """Ordered, de-duplicated parameter changes for the next render (by severity x
+    confidence; findings below ``min_confidence`` are not acted on)."""
     tried = tried or set()
     seen, acts = set(), []
-    for f in sorted(report.get("findings", []), key=lambda f: -f["severity"]):
-        if f["severity"] < min_severity or f["code"].startswith("learned_"):
+    for f in sorted(report.get("findings", []), key=lambda f: -f["severity"] * _conf(f)):
+        if (f["severity"] * _conf(f) < min_severity or _conf(f) < min_confidence
+                or f["code"].startswith("learned_")):
             continue
         fix = f.get("fix") or {}
         key = (fix.get("action"), fix.get("deck") or _target(f))
@@ -111,7 +124,8 @@ def plan(report: dict, min_severity: float = APPLY_MIN_SEVERITY,
             continue
         seen.add(key)
         m = REVISE_MAP.get(f["code"], {})
-        acts.append({"code": f["code"], "severity": f["severity"], "time_s": f.get("time_s"),
+        acts.append({"code": f["code"], "severity": f["severity"], "confidence": _conf(f),
+                     "effective_severity": round(f["severity"] * _conf(f), 3), "time_s": f.get("time_s"),
                      "target": _target(f), "action": fix.get("action"), "fix": fix,
                      "engine_param": m.get("param"), "change": m.get("change"), "module": m.get("where")})
         if len(acts) >= max_actions:

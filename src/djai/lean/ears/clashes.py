@@ -111,7 +111,7 @@ def critique(ctx) -> list[Finding]:
                     f"The sub/bass in the second half of the overlap is {ex:.1f} dB above either song "
                     "alone: probably both basslines at once.",
                     {"low_excess_db": round(ex, 1), "method": "mix-only < 150 Hz power"},
-                    {"action": "tighten_bass_swap", "param": "mix.BASS_KNOB_MIN_DB / swap bars"}, where))
+                    {"action": "tighten_bass_swap", "param": "mix.BASS_KNOB_MIN_DB / swap bars"}, where, confidence=0.5))   # mix-only: low-band sum, not per deck
         # ---- two vocals
         if ctx.vocals is not None:
             from .stream import vocal_overlap      # = mix.vocal_overlap, refs as 50 ms dB rows
@@ -161,10 +161,12 @@ def critique(ctx) -> list[Finding]:
             ev = {"outgoing_key": ka, "incoming_key": kb, "camelot_distance": dist,
                   "excess_dissonance": round(excess, 4), "method": meth}
             s.setdefault("measures", {})["camelot_distance"] = dist
-            conf = float(np.clip(min(ka["fit"], kb["fit"]) / 0.6, 0.3, 1.0))
+            conf = float(np.clip(min(ka["fit"], kb["fit"]) / 0.6, 0.3, 1.0))   # key-profile fit
+            if meth.startswith("chroma of the solo"):
+                conf *= 0.8              # neighbours, not the overlap itself
             if dist >= 2 and excess > 0.02:
-                sev = (0.25 if dist == 2 else 0.45 if dist == 3 else 0.6) * conf
-                sev = max(sev, ramp(excess, 0.02, 0.08, 0.2, 0.7) * conf)
+                sev = (0.25 if dist == 2 else 0.45 if dist == 3 else 0.6)
+                sev = max(sev, ramp(excess, 0.02, 0.08, 0.2, 0.7))
                 out.append(Finding(
                     "clash", "key_clash", t0, sev, f"Keys rub in {name}",
                     f"{ka['key']} ({ka['camelot']}) against {kb['key']} ({kb['camelot']}): "
@@ -172,7 +174,7 @@ def critique(ctx) -> list[Finding]:
                     "Keep the overlap drums-only, shorten it, or pitch the incoming song.",
                     ev, {"action": "reduce_harmonic_overlap", "param": "overlap bars / incoming OTHER level",
                          "alternatives": ["mix.plan(overlap=4)", "pitch incoming +-1 semitone",
-                                          "setplan reorder"]}, where))
+                                          "setplan reorder"]}, where, confidence=conf))
         # ---- low-mid mud
         seg_ov = ctx.seg(t0, tl.bar_time(g + ov - 1))
         seg_a = ctx.seg(tl.bar_time(max(0, g - 8)), t0)
