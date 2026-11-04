@@ -248,3 +248,86 @@ def fetch_reference(track_dir: str | Path, *, refresh: bool = False, offline: bo
     except OSError:
         pass
     return ref if ref["found"] else None
+
+
+# ---------------------------------------------------------------- published section labels (DJAI-077)
+SECTION_CACHE = "section_ref.json"
+SECTION_TYPES = ("lyrics_site", "chord_sheet")       # published sources; "manual" labels are not imported
+
+
+def section_kind(label: str, has_chorus_label: bool = True) -> str:
+    """Published section header ("[Pre-Chorus]", "Refrain", "Coro", "Couplet 2", ...) -> kind:
+    verse | prechorus | chorus | postchorus | bridge | refrain | intro | outro | inst | other.
+    "Refrain" / "Refrán" is the chorus unless the same page also labels a [Chorus] / [Coro]."""
+    lab = re.sub(r"[^a-zé\- ]", "", (label or "").lower())
+    if "post" in lab:
+        return "postchorus"
+    if "pre" in lab or "pré" in lab:
+        return "prechorus"
+    if "chorus" in lab or "coro" in lab:
+        return "chorus"
+    if "refrain" in lab or "refrán" in lab or "refran" in lab:
+        return "refrain" if has_chorus_label else "chorus"
+    if "verse" in lab or "verso" in lab or "couplet" in lab:
+        return "verse"
+    if "bridge" in lab or "puente" in lab or "pont" in lab or "breakdown" in lab:
+        return "bridge"
+    if "intro" in lab:
+        return "intro"
+    if "outro" in lab:
+        return "outro"
+    if "interlud" in lab:
+        return "inst"
+    return "other"
+
+
+def load_section_reference(track_dir: str | Path, ref: dict | None = None) -> dict | None:
+    """Cached published section labels (``<track>/section_ref.json``) or None.
+
+    Format: {"version": 1, "lrclib_id", "n_lines", "source", "source_type",
+    "sections": [{"label", "kind", "lines": [first, last]}]} - line indices in
+    ``structure.align_lines`` order (LRCLIB lines that hold words); labels and
+    indices only, no lyrics. The record only applies to the LRCLIB lyrics it was
+    mapped on: a different ``lrclib_id`` or line count -> None. Offline-safe (no
+    network). There is no online provider: Genius / Musixmatch block automated
+    access, so labels are looked up by hand (``work/structure_reference.json``)
+    and imported with ``import_section_reference``."""
+    p = Path(track_dir) / SECTION_CACHE
+    if not p.exists():
+        return None
+    try:
+        rec = json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+    if not rec.get("sections") or rec.get("source_type") not in SECTION_TYPES:
+        return None
+    if ref is not None:
+        if rec.get("lrclib_id") is not None and ref.get("id") != rec["lrclib_id"]:
+            return None
+        if rec.get("n_lines") is not None and not _same_count(ref, rec):
+            return None
+    return rec
+
+
+def _same_count(ref: dict, rec: dict) -> bool:
+    from .structure import tokenize            # same line filter as structure.align_lines
+
+    return len([r for r in reference_lines(ref) if tokenize(r.get("text", ""))]) == rec["n_lines"]
+
+
+def import_section_reference(reference_json: str | Path, tracks_root: str | Path,
+                             types: tuple = SECTION_TYPES) -> list[str]:
+    """Write ``<tracks_root>/<id>/section_ref.json`` from a ``structure_reference.json``
+    (songs -> {lrclib_id, n_lines, source, source_type, sections}); returns the ids written."""
+    data = json.loads(Path(reference_json).read_text())
+    out = []
+    for sid, e in sorted(data.get("songs", {}).items()):
+        d = Path(tracks_root) / sid
+        if e.get("source_type") not in types or not e.get("sections") or not d.is_dir():
+            continue
+        rec = {"version": 1, "lrclib_id": e.get("lrclib_id"), "n_lines": e.get("n_lines"),
+               "source": e.get("source"), "source_type": e["source_type"],
+               "sections": [{"label": s["label"], "kind": s["kind"], "lines": s["lines"]} for s in e["sections"]]}
+        (d / SECTION_CACHE).write_text(json.dumps(rec, ensure_ascii=False, indent=1))
+        out.append(sid)
+    return out
