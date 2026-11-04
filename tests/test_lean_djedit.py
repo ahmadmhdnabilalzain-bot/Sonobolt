@@ -604,8 +604,10 @@ def test_set_loop_passes_the_previous_cue_fill_and_keys_the_deck_cache_on_it(tmp
     args = argparse.Namespace(songs=[Path("34.mp3"), Path("37.mp3"), Path("38.mp3")], work=tmp_path,
                               out=tmp_path / "out", overlap=8, style="djedit")
     cache = {}
-    cli.render_songs(args, cache=cache)
+    rep = cli.render_songs(args, cache=cache)
     assert built == [("34", None), ("37", "sweep"), ("38", "snare_roll")]
+    assert [s["name"] for s in rep["manifest"]["songs"]] == ["34", "37", "38"]   # traceable to its analyses
+    assert rep["manifest"]["settings"]["style"] == "djedit"
     built.clear()
     cli.render_songs(args, cache=cache)
     assert built == []                              # same set: nothing rebuilt

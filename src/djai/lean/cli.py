@@ -8,6 +8,7 @@ from __future__ import annotations
 import gc
 import argparse
 import json
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -15,10 +16,10 @@ import numpy as np
 from .grid import played_bpm
 from . import SAMPLE_RATE
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
-from .audio_io import integrated_lufs, load, save_wav, write_json
+from .audio_io import load, save_wav, write_json
 from .intro import prepare_track, source_bar_to_prepared
+from .manifest import song_versions
 from .mix import Deck, add_outro, plan, render
-from .sections import sustain_exit
 
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
@@ -107,6 +108,9 @@ def beat_check(deck: Deck, rate: int) -> dict:
             # judged on the bar "ones": a downbeat on the cue, at most one intro bar
             # unseen by the tracker, and no large tempo break (syncopation is fine)
             "beat_ok": dcue <= 40 and missed <= 1 and irregular <= 0.15 * len(ibi)}
+
+
+log = logging.getLogger("djai.lean.cli")     # not __name__: under python -m that is __main__
 
 
 # per-deck override keys (revise loop): which ones need the deck rebuilt
@@ -283,7 +287,7 @@ def prepare_all(songs: list[Path], work: Path, out: Path, style: str = "djedit")
         except Exception as exc:          # every refusal stays in the denominator
             row.update(status="refused", reason=f"{type(exc).__name__}: {exc}")
         rows.append(row)
-        print(json.dumps(row, ensure_ascii=False), flush=True)
+        log.info("%s", json.dumps(row, ensure_ascii=False))
     for row in rows:
         row["issues"] = edit_issues(row)
         row["warnings"] = edit_warnings(row) if row.get("status") == "ok" else []
@@ -392,9 +396,9 @@ def run_set(args) -> dict:
                                             "requested": {"shape": args.shape, "start": args.start,
                                                           "end": args.end, "minutes": args.minutes,
                                                           **{k: v for k, v in kw.items()}}})
-    print("order:", " -> ".join(order), flush=True)
+    log.info("order: %s", " -> ".join(order))
     for note in plan_res.get("client_notes") or []:
-        print("note:", note, flush=True)
+        log.info("note: %s", note)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
                                ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
@@ -474,13 +478,12 @@ def main(argv=None) -> None:
         for s in args.songs:
             r = analyze(s, args.work / s.stem,
                         mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
-            print(s.name, json.dumps(r["chorus"]["occurrences"]))
+            log.info("%s %s", s.name, json.dumps(r["chorus"]["occurrences"]))
             if args.v2:
                 from .upgrade import upgrade_analysis
                 v2 = upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
-                print(s.name, "v2 beat-1 margin", v2["grid_v2"]["phase_vote"]["margin"],
-                      "offset vs v1", v2["bar_offset_vs_v1"].get("beats"),
-                      "qa", [f["code"] for f in v2["qa"]["flags"]])
+                log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
+                         v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
         return
     if args.cmd == "set":
         run_set(args)
@@ -599,7 +602,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
             d.bar_frames = [b for b in d.bar_frames if b <= keep]
         decks.append(d)
         recs.append(r)
-        print(f"prepared {i + 1}/{len(args.songs)} {s.stem}", flush=True)
+        log.info("prepared %d/%d %s", i + 1, len(args.songs), s.stem)
     # DJAI-068: peak matching. Every song is gained so its played part peaks at
     # -3 dBTP; the master is a -3 dBTP brickwall (mix.render). LUFS is reported only.
     from .levels import song_peak_trims
@@ -631,14 +634,18 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         d.info["peak_limiter"] = linfo
     for d in decks:
         d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
-    print("peak trims: " + ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows), flush=True)
+    log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
+    manifest = rep.setdefault("manifest", {})
+    manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
+    manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
+                                               mvsep_stems=MVSEP_ROOT is not None)
     write_json(args.out / "mix_report.json", rep)
-    print(json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
+    log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
     return rep
 
 
