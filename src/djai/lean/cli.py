@@ -364,7 +364,12 @@ def run_set(args) -> dict:
                                mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
         prof = setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work)
         profiles.append(prof)
-    plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end)
+    kw = {}
+    if getattr(args, "cooldown", None) is not None:
+        kw["cooldown"] = args.cooldown
+    if getattr(args, "max_running_drop", None) is not None:
+        kw["max_running_drop"] = args.max_running_drop
+    plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
     if args.minutes:
         chosen, total = [], 0.0
@@ -378,10 +383,16 @@ def run_set(args) -> dict:
     songs = [by_stem[sid] for sid in order]
     write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
                                             "requested": {"shape": args.shape, "start": args.start,
-                                                          "end": args.end, "minutes": args.minutes}})
+                                                          "end": args.end, "minutes": args.minutes,
+                                                          **{k: v for k, v in kw.items()}}})
     print("order:", " -> ".join(order), flush=True)
-    margs = argparse.Namespace(songs=songs, work=args.work, out=args.out, overlap=8, style=args.style,
-                               ceiling=-3.0, mvsep_root=args.mvsep_root)
+    margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
+                               overlap=getattr(args, "overlap", 8), style=args.style,
+                               ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
+                               revise=getattr(args, "revise", 0))
+    if margs.revise:
+        from .revise_loop import revise_render
+        return revise_render(margs)
     return render_songs(margs)
 
 
@@ -405,8 +416,19 @@ def main(argv=None) -> None:
     st.add_argument("songs", nargs="+", type=Path)
     st.add_argument("--work", type=Path, required=True)
     st.add_argument("--out", type=Path, required=True)
-    st.add_argument("--shape", default="build", choices=("build", "descend", "peak_middle", "as_given"),
-                    help="energy shape requested by the client (default: build up)")
+    from .setplan import SHAPES as _SHAPES
+    st.add_argument("--shape", default="build", choices=_SHAPES,
+                    help="energy shape requested by the client (default: build up); start_high, "
+                         "peak_end and low_end end with a cool-down of --cooldown songs")
+    st.add_argument("--cooldown", type=int, default=None,
+                    help="songs allowed to come down after the peak (peak_end/low_end; default 1/2)")
+    st.add_argument("--max-running-drop", type=float, default=None,
+                    help="energy a song may sit below the running peak of a rising stretch "
+                         "(setplan.MAX_RUNNING_DROP when omitted)")
+    st.add_argument("--revise", type=int, default=0, metavar="N",
+                    help="self-review loop after planning (see `mix --revise`)")
+    st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    st.add_argument("--ceiling", type=float, default=-3.0)
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
     st.add_argument("--minutes", type=float, default=None,
@@ -479,6 +501,43 @@ def _cached_deck(cache: dict | None, key, build):
     return d, r
 
 
+def _keep_frames(d: Deck) -> int:
+    """Frames of a deck that are played (+1 bar for the release)."""
+    if d.exit_bar is None:
+        return len(d.mix)
+    return min(len(d.mix), d.bar_frames[min(len(d.bar_frames) - 1, d.exit_bar + 1)])
+
+
+def _disk_cached_deck(cache: dict, key, build):
+    """Like ``_cached_deck`` for long sets: the played span of the pristine deck is
+    paged to ``cache['_dir']`` once and memory-mapped on every round (no deck is
+    held in RAM between rounds, none is rebuilt unless its build overrides change)."""
+    import copy
+    import hashlib
+    if key not in cache:
+        d, r = build()
+        keep = _keep_frames(d)
+        root = Path(cache["_dir"])
+        root.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha1(repr(key).encode()).hexdigest()[:12]
+        paths = {}
+        for attr in ("mix", "vocals"):
+            paths[attr] = root / f"{h}_{attr}.npy"
+            np.save(paths[attr], np.ascontiguousarray(getattr(d, attr)[:keep], np.float32))
+        meta = copy.copy(d)
+        meta.mix = meta.vocals = None
+        cache[key] = (meta, copy.deepcopy(d.info), [b for b in d.bar_frames if b <= keep], d.exit_bar, r,
+                      paths)
+        del d
+    meta, info, bars, exit_bar, r, paths = cache[key]
+    d = copy.copy(meta)
+    d.info, d.bar_frames, d.exit_bar = copy.deepcopy(info), list(bars), exit_bar
+    for attr, f in paths.items():
+        setattr(d, attr, np.load(f, mmap_mode="r"))
+    d.info["_paged_from"] = {k: str(v) for k, v in paths.items()}
+    return d, r
+
+
 def render_songs(args, overrides: dict | None = None, cache: dict | None = None) -> dict:
     """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
     loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
@@ -492,10 +551,15 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     for i, s in enumerate(args.songs):
         ov = dict(overrides.get(s.stem) or {})
         last = i == len(args.songs) - 1
-        kw = {"overrides": ov} if ov else {}
+        bov = {k: ov[k] for k in BUILD_KEYS if k in ov}
+        kw = {"overrides": bov} if bov else {}      # mix-only overrides never reach build_deck
         bkey = (s.stem, last, args.style, json.dumps({k: ov[k] for k in BUILD_KEYS if k in ov}, sort_keys=True))
-        d, r = _cached_deck(cache if not big else None, bkey, lambda: build_deck(
-            s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw))
+        def _build():
+            return build_deck(s, args.work / s.stem, last=last, save_prepared=None, style=args.style, **kw)
+        if cache is not None and "_dir" in cache:
+            d, r = _disk_cached_deck(cache, bkey, _build)
+        else:
+            d, r = _cached_deck(cache if not big else None, bkey, _build)
         d.info["overrides"] = ov
         prof = args.work / s.stem / "profile.json"     # Camelot key for the mix's key rule
         if "camelot" not in d.info and prof.exists():
@@ -506,15 +570,19 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         if not big:
             save_wav(args.out / f"prepared_{i + 1}_{s.stem}.wav", d.mix, SAMPLE_RATE)
         # keep only the played span (+1 bar for the release) and page it from disk
-        keep = min(len(d.mix), d.bar_frames[min(len(d.bar_frames) - 1,
-                                                (d.exit_bar or len(d.bar_frames) - 1) + 1)])
-        if d.exit_bar is None:
-            keep = len(d.mix)
-        for attr in ("mix", "vocals"):
-            f = deck_dir / f"{i + 1:02d}_{s.stem}_{attr}.npy"
-            np.save(f, np.ascontiguousarray(getattr(d, attr)[:keep], np.float32))
-            setattr(d, attr, np.load(f, mmap_mode="r"))
-        d.bar_frames = [b for b in d.bar_frames if b <= keep]
+        paged = d.info.pop("_paged_from", None)
+        if paged:                    # long-set revise cache: link the paged files, no copy
+            for attr, src in paged.items():
+                f = deck_dir / f"{i + 1:02d}_{s.stem}_{attr}.npy"
+                f.unlink(missing_ok=True)
+                f.symlink_to(Path(src).resolve())
+        else:
+            keep = _keep_frames(d)
+            for attr in ("mix", "vocals"):
+                f = deck_dir / f"{i + 1:02d}_{s.stem}_{attr}.npy"
+                np.save(f, np.ascontiguousarray(getattr(d, attr)[:keep], np.float32))
+                setattr(d, attr, np.load(f, mmap_mode="r"))
+            d.bar_frames = [b for b in d.bar_frames if b <= keep]
         decks.append(d)
         recs.append(r)
         print(f"prepared {i + 1}/{len(args.songs)} {s.stem}", flush=True)
@@ -541,6 +609,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
         for attr, arr in (("mix", m2), ("vocals", v2)):
             f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
+            f.unlink(missing_ok=True)        # may be a link into the revise cache: never write through it
             np.save(f, arr)
             setattr(d, attr, np.load(f, mmap_mode="r"))
         d.info["peak_limiter"] = linfo

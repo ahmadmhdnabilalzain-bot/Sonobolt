@@ -208,6 +208,9 @@ def revise_render(args, *, critique=None, render=None) -> dict:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     cache: dict = {}
+    if len(args.songs) > 4:
+        # long sets: decks paged to disk once, reused by every round (RAM stays at one deck)
+        cache["_dir"] = out / "_deck_cache"
     overrides: dict = {}
     pending: list = []
     pending_raw: list = []
@@ -267,6 +270,16 @@ def revise_render(args, *, critique=None, render=None) -> dict:
         pending_raw = [a for a in acts if list(_key(a)) in [x["key"] for x in applied]]
     # the best round is the output
     bd = best["dir"]
+    dd = bd / "decks"
+    if dd.is_dir():          # long-set cache links -> real files before the cache goes
+        for f in dd.iterdir():
+            if f.is_symlink():
+                target = f.resolve()
+                f.unlink()
+                if target.exists():
+                    shutil.move(str(target), str(f))
+    if "_dir" in cache:
+        shutil.rmtree(cache["_dir"], ignore_errors=True)
     for p in bd.iterdir():
         dst = out / p.name
         if dst.exists():

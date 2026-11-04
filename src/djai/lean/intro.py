@@ -66,6 +66,17 @@ def _edge_db(x: np.ndarray, f: int, n: int, after: bool) -> float:
     return float(10 * np.log10(np.mean(seg.astype(np.float64) ** 2) + 1e-12)) if len(seg) else -120.0
 
 
+def _gap(seg: np.ndarray, rate: int) -> tuple[float, float]:
+    """(mean minus quietest 0.4 s window dB, quietest window dBFS) of a mono span."""
+    seg = np.asarray(seg, np.float64)
+    w4 = int(0.4 * rate)
+    nw = len(seg) // w4
+    if not nw:
+        return 0.0, 0.0
+    wdb = 10 * np.log10(np.mean(seg[:nw * w4].reshape(nw, w4) ** 2, axis=1) + 1e-12)
+    return float(np.mean(wdb) - np.min(wdb)), float(np.min(wdb))
+
+
 def loop_seam(bed: np.ndarray, frames: list[int], rate: int) -> dict:
     """How the restart of a 4-bar loop sounds, from the source bed (mono drums +
     bass + other) and the 5 bar frames of the donor.
@@ -105,11 +116,18 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
     drums, vocals = stems["drums"], stems["vocals"]
     nb = len(bars) - 1
     exclude = {int(b) for b in (exclude_bars or ())}
-    bed = (drums + stems["bass"] + stems["other"]).mean(axis=1)
+    rhythm = (drums + stems["bass"]).mean(axis=1)
+    bed = rhythm + stems["other"].mean(axis=1)
     scores = []
+    odd = set()
+    if hasattr(grid, "bar_beats") and getattr(grid, "downbeat_index", None):
+        d = np.asarray(grid.downbeat_beats())
+        odd = {k for k in range(len(d) - 1) if d[k + 1] - d[k] != grid.beats_per_bar}
     for k in range(exclude_before_bar, nb - 4):
         if (k - phase_bar) % 4:
             continue
+        if odd & set(range(k, k + 4)):
+            continue          # a loop of 3/5/6-beat bars (re-barred phase shift) would not repeat
         frames = [int(round(bars[k + q] * rate)) for q in range(5)]
         d_db = [_rms_db(drums[a:b]) for a, b in zip(frames, frames[1:])]
         v_db = _rms_db(vocals[frames[0]:frames[-1]])
@@ -119,13 +137,11 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
         envs = [e[:m] / (np.linalg.norm(e[:m]) + 1e-9) for e in envs]
         rep = float(np.mean([envs[i] @ envs[j] for i in range(4) for j in range(i + 1, 4)]))
         # dead air inside the loop (a break, a stop): quietest 0.4 s of the bed vs its level
-        seg = bed[frames[0]:frames[-1]].astype(np.float64)
-        w4 = int(0.4 * rate)
-        nw = len(seg) // w4
-        wdb = 10 * np.log10(np.mean(seg[:nw * w4].reshape(nw, w4) ** 2, axis=1) + 1e-12) if nw else [0.0]
-        gap = float(np.mean(wdb) - np.min(wdb)) if nw else 0.0
-        scores.append({"bar": k, "frames": frames, "drum_db": float(np.mean(d_db)), "gap_db": gap,
-                       "min_window_db": float(np.min(wdb)),
+        # (on the full bed and on drums + bass alone: the bed a sung donor is cut down to)
+        gaps = [_gap(x[frames[0]:frames[-1]], rate) for x in (bed, rhythm)]
+        scores.append({"bar": k, "frames": frames, "drum_db": float(np.mean(d_db)),
+                       "gap_db": gaps[0][0], "min_window_db": gaps[0][1],
+                       "rhythm_gap_db": gaps[1][0], "rhythm_min_window_db": gaps[1][1],
                        "drum_spread_db": float(np.ptp(d_db)), "vocal_db": v_db,
                        "repetition": rep, "seam": loop_seam(bed, frames, rate)})
     if not scores:
@@ -185,10 +201,13 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
             if s["tempo_mismatch"] > 0.02:
                 s["score"] -= 100.0
     def usable(s, margin):
-        # a loop needs steady, repeating drums of real weight
+        # a loop needs steady, repeating drums of real weight and no dead air -- in the
+        # bed it will really be: a donor sung over loudly is cut to drums + bass
+        g, w = ((s["rhythm_gap_db"], s["rhythm_min_window_db"]) if tier(s["vocal_rel_db"]) == 3
+                else (s["gap_db"], s["min_window_db"]))
         return (s["drum_db"] >= top_drum - margin and s["drum_spread_db"] <= DONOR_MAX_SPREAD_DB
-                and s["repetition"] >= DONOR_MIN_REPETITION and s["gap_db"] <= DONOR_MAX_GAP_DB
-                and s["min_window_db"] > DONOR_MIN_WINDOW_DBFS)
+                and s["repetition"] >= DONOR_MIN_REPETITION and g <= DONOR_MAX_GAP_DB
+                and w > DONOR_MIN_WINDOW_DBFS)
 
     def tier(v):
         return (0 if v <= CLEAN_VOCAL_REL_DB else 1 if v <= OTHER_DOWN_VOCAL_REL_DB else

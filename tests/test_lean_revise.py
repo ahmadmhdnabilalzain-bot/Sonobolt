@@ -391,3 +391,160 @@ def test_loop_plans_past_actions_without_a_knob(tmp_path):
     args = argparse.Namespace(songs=["A.mp3"], work=tmp_path, out=tmp_path / "o", revise=1)
     log = revise_render(args, critique=lambda d: next(crits), render=render)
     assert len(log["rounds"]) == 2 and log["rounds"][1]["overrides"] == {"B": {"trim_db": 1.6}}
+
+
+# --------------------------------------------------------------------- streaming render
+def test_chunked_deck_mix_matches_whole_array():
+    from djai.lean import mix as M
+    rate = 8000
+    rng = np.random.default_rng(3)
+    L = 3 * M.STREAM_CHUNK // 2 + 777
+    m = rng.standard_normal((L, 2)).astype(np.float32)
+    v = (0.3 * rng.standard_normal((L, 2))).astype(np.float32)
+    gl, rel, ride, vrel = (np.clip(rng.random(L), 0.2, 1).astype(np.float32) for _ in range(4))
+    y, low_db, full_db, vv = M._deck_mix(m, v, gl, rel, ride, vrel, np.float32(0.5), rate)
+    li, hi = M.split_bands(m - v, rate)
+    lv, hv = M.split_bands(v, rate)
+    ref = (li * (gl * rel * ride)[:, None] + hi * (rel * ride)[:, None] + (lv * gl[:, None] + hv) * vrel[:, None]) * 0.5
+    assert np.max(np.abs(y - ref)) < 1e-4
+    assert np.allclose(vv, (v * vrel[:, None]).mean(axis=1) * 0.5, atol=1e-6)
+    assert len(full_db) == L // int(0.05 * rate)
+
+
+def test_wav_buffer_writes_a_readable_float_wav(tmp_path):
+    import soundfile as sf
+    from djai.lean.mix import WavBuffer, _last_sounding, open_wav_frames, scale_wav
+    b = WavBuffer(tmp_path / "x.wav", 50000, 8000)
+    b.data[100:200] = 0.5
+    b.drop()                                   # pages released, data kept
+    assert _last_sounding(b.data) == 199
+    b.finalize(300)
+    x, sr = sf.read(str(tmp_path / "x.wav"), dtype="float32", always_2d=True)
+    assert sr == 8000 and x.shape == (300, 2) and np.all(x[100:200] == 0.5) and np.all(x[200:] == 0)
+    scale_wav(tmp_path / "x.wav", 0.5)
+    assert np.all(open_wav_frames(tmp_path / "x.wav")[150] == 0.25)
+
+
+def test_rf64_header_is_readable(tmp_path):
+    import soundfile as sf
+    from djai.lean.mix import _wav_header
+    data = np.arange(200, dtype="<f4").reshape(100, 2) / 1000
+    p = tmp_path / "r.wav"
+    p.write_bytes(_wav_header(100, 8000, True) + data.tobytes())
+    x, sr = sf.read(str(p), dtype="float32", always_2d=True)
+    assert sf.info(str(p)).format == "RF64" and np.array_equal(x, data)
+
+
+
+# --------------------------------------------------------------------- 3/5/6-beat bars
+def _grid_with_six_beat_bar(nb=24, bpm=120.0, odd_bar=13):
+    beats = np.arange(0, nb * 4 + 6) * 60.0 / bpm
+    downs, j = [], 0
+    for k in range(nb):
+        downs.append(j)
+        j += 6 if k == odd_bar else 4
+    g = Grid(beats=beats, bar_beat_index=0, beats_per_bar=4, bpm=bpm, regular=False, drift_s=0.0,
+             duration=float(beats[-1]))
+    g.downbeat_index = downs
+    return g
+
+
+def test_six_beat_bar_never_in_an_intro_loop():
+    g = _grid_with_six_beat_bar(odd_bar=13)
+    assert len(g.bar_beats(13)) == 6 and len(g.bar_beats(12)) == 4
+    stems, _ = _song(sung=range(0, 12))
+    d = select_donor(stems, g, SR8)
+    assert not (d["bar"] <= 13 < d["bar"] + 4)
+
+
+def test_six_beat_bar_beat_indices_in_djedit():
+    from djai.lean.djedit import _bar_beat_idx
+    g = _grid_with_six_beat_bar(odd_bar=5)
+    assert list(_bar_beat_idx(g, 5)) == list(range(20, 26))
+    assert list(_bar_beat_idx(g, 6)) == list(range(26, 30))      # after the shift, not 24..28
+
+
+def test_mix_warps_a_six_beat_bar_as_six_beats(tmp_path):
+    """Outgoing deck ramps tempo across a 6-beat bar: the output bar is 6 beats long
+    at the planned tempo (a 4-beat assumption would squeeze it by a third)."""
+    from djai.lean.mix import Deck, bar_beats, plan, render
+    rate = 8000
+    beat = rate // 2                                     # 120 BPM
+    lens = [4 * beat] * 40
+    lens[30] = 6 * beat                                  # bar 30: six beats
+    bars = [0] + list(np.cumsum(lens))
+    def deck(name, bpm, bars):
+        n = bars[-1]
+        x = np.zeros((n, 2), np.float32)
+        for b in range(0, n - 50, int(rate * 60 / bpm)):
+            x[b:b + 50] = 0.5
+        return Deck(name, x, np.zeros_like(x), list(map(int, bars)), bpm, 4, info={"choruses": []})
+    a = deck("A", 120.0, bars)
+    a.exit_bar = 38
+    a.info["tempo_hold_bar"] = 34
+    blen = int(rate * 60 * 4 / 126.0)
+    b = deck("B", 126.0, [k * blen for k in range(41)])
+    assert bar_beats(a, 30, rate) == 6 and bar_beats(a, 29, rate) == 4
+    p = plan([a, b], overlap=8, ramp=16)
+    rep = render([a, b], p, tmp_path, rate=rate)
+    g = p["starts"][0] + 30 - p["spans"][0][0]
+    assert rep["beats_per_global_bar"][g] == 6
+    bb = rep["bar_bounds_s"]
+    t = p["tempo"][g]
+    assert abs(t - 120.0) > 0.05                         # bar 30 is inside the ramp
+    assert (bb[g + 1] - bb[g]) == pytest.approx(6 * 60.0 / t, abs=2 / rate)
+
+
+def test_sung_donor_judged_on_its_drums_and_bass_bed():
+    """All bars sung (bed = drums + bass): a phrase whose drums + bass stop for a bar
+    is not used even though OTHER fills the gap."""
+    stems, g = _song(sung=range(0, 25))
+    bar = 2 * SR8
+    stems["other"][:] = 0.2
+    for k in range(1, 24, 4):
+        if k != 13:
+            stems["drums"][k * bar + bar // 4:(k + 1) * bar] = 0
+            stems["bass"][k * bar + bar // 4:(k + 1) * bar] = 0
+    d = select_donor(stems, g, SR8)
+    assert d["bed_policy"] == "drums_bass" and d["bar"] == 12
+
+
+def test_long_set_deck_cache_pages_once_and_never_writes_through(tmp_path):
+    from djai.lean import cli
+    from djai.lean.mix import Deck
+    calls = []
+
+    def build():
+        calls.append(1)
+        x = np.full((1000, 2), 0.5, np.float32)
+        d = Deck("s", x, x * 0, [0, 400, 800, 1000], 120.0, 4, info={"a": 1})
+        d.exit_bar = 1
+        return d, {"r": 1}
+    cache = {"_dir": tmp_path / "c"}
+    d1, _ = cli._disk_cached_deck(cache, ("s", 1), build)
+    d2, _ = cli._disk_cached_deck(cache, ("s", 1), build)
+    assert len(calls) == 1 and isinstance(d2.mix, np.memmap) and len(d2.mix) == 800
+    assert d2.bar_frames == [0, 400, 800] and d2.info["_paged_from"]
+    d2.info["a"] = 2
+    d3, _ = cli._disk_cached_deck(cache, ("s", 1), build)
+    assert d3.info["a"] == 1                       # metadata copied per round
+
+
+def test_cli_set_passes_shape_options_and_revise(tmp_path, monkeypatch):
+    from djai.lean import cli, setplan
+    import djai.lean.revise_loop as rl
+    seen = {}
+    monkeypatch.setattr(cli, "analyze", lambda s, w, mvsep_dir=None: {"grid": {"bars": [0, 2]}})
+    monkeypatch.setattr(setplan, "song_profile", lambda sid, root: {"id": sid})
+
+    def plan_order(profiles, **kw):
+        seen["plan"] = kw
+        return {"order": [p["id"] for p in profiles][::-1]}
+    monkeypatch.setattr(setplan, "plan_order", plan_order)
+    monkeypatch.setattr(rl, "revise_render", lambda a: seen.setdefault("rev", (a.revise, [s.stem for s in a.songs])))
+    songs = [tmp_path / f"{n}.mp3" for n in ("a", "b", "c")]
+    cli.main(["set", *map(str, songs), "--work", str(tmp_path / "tracks"), "--out", str(tmp_path / "o"),
+              "--shape", "peak_end", "--cooldown", "2", "--max-running-drop", "0.1", "--revise", "1"])
+    assert seen["plan"]["energy_shape"] == "peak_end" and seen["plan"]["cooldown"] == 2
+    assert seen["plan"]["max_running_drop"] == 0.1
+    assert seen["rev"] == (1, ["c", "b", "a"])
