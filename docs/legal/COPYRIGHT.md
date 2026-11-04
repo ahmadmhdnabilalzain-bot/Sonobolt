@@ -31,7 +31,7 @@ If your notice is incomplete, we may ask you to complete it.
 
 ## 4. People in the EU, and other illegal content
 
-Anyone in the EU, and anyone reporting content they consider illegal for reasons other than copyright, can use the notice form in the App or write to [EMAIL]. Please give:
+Anyone in the EU, and anyone reporting content they consider illegal for reasons other than copyright, can write to [EMAIL], or use a notice form if the App shows one. Please give:
 
 - an explanation of why you consider the content illegal;
 - its exact location, such as the link or order number, or as much detail as you have;
@@ -42,7 +42,7 @@ We will confirm receipt without undue delay, handle your notice in a timely, car
 
 ## 5. What we do when we receive a valid notice
 
-We act quickly. We stop any running job for the material, delete it or disable access to it, and disable the download link. We promptly tell the user and give them a copy of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
+We act quickly. We stop any running job for the material, disable access to it and disable the download link. The material is then deleted under the Audio deletion rule, unless we must keep it for a specific legal claim (clause 9.7 of our Terms). We promptly tell the user and give them a copy or summary of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
 
 ## 6. Counter-notice
 

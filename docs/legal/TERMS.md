@@ -14,7 +14,7 @@ In brief, and without replacing the clauses below:
 
 ## 1. Who we are and how this contract works
 
-1.1 [APP NAME] ("the App" or "the Service") is run by [COMPANY] ("we" or "us"), [ADDRESS]. You can reach us at [EMAIL]. Our licence and registration details appear in the App's footer and on our invoices.
+1.1 [APP NAME] ("the App" or "the Service") is run by [COMPANY] ("we" or "us"), [ADDRESS]. You can reach us at [EMAIL] or [PHONE]. Our licence and registration details appear in the App's footer and on our invoices.
 
 1.2 You accept these Terms by ticking the acceptance box when you sign up or place an order. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
 
@@ -42,13 +42,15 @@ In brief, and without replacing the clauses below:
 
 ## 3. A private tool
 
-3.1 You select everything that goes in. You choose and upload every song, and you choose the length, the preset and any instructions. We have no catalogue. We do not offer, recommend, sell, stream or license songs. Within your instructions, our software decides the order of the songs and where to cut and join them.
+3.1 You select everything that goes in. You choose and upload every song, and you choose the length, the preset and any instructions. We have no catalogue. We do not offer, recommend, sell, stream or license songs. Our software then carries out your order automatically: within your instructions it sets the running order and the edit points, and no person chooses them.
 
 3.2 There is no public sharing. The App has no public pages, galleries, search, feeds or user-to-user sharing. We do not publish your uploads or your mix, and we do not make them available to other customers.
 
-3.3 A mix is reached through a private link for your job. Anyone holding that link can open it, along with the order details it shows, until the audio is deleted. Treat it like a password and do not post it.
+3.3 A mix is reached through a private link for your job. Anyone holding that link can open the mix until the audio is deleted. After that, the same link still shows the order details and the invoice, including your name, email and song titles, until those records are deleted. Treat it like a password and do not post it.
 
 3.4 We do not use your audio, stems or mixes to train machine-learning models, to build a catalogue or reference library, or for any other customer.
+
+3.5 The Service is for music you have the right to use this way, such as your own recordings and compositions and music you have licensed or commissioned for it. It is not a way to obtain or clear rights.
 
 ## 4. Who may use the Service
 
@@ -72,17 +74,17 @@ In brief, and without replacing the clauses below:
 
 6.2 For every file in every job, you promise that:
 
-(a) you own, or hold written licences for, every right needed for us and our service providers to do everything described in clause 2 with that file, covering both the sound recording and the musical composition and lyrics;
+(a) you own, or hold written licences for, every right needed for everything described in clause 2 to be done with that file on your instructions, by us and our service providers, covering both the sound recording and the musical composition and lyrics;
 
 (b) those rights cover copying, separating, altering, cutting and rearranging the audio, and every use you will make of the mix;
 
 (c) you obtained the file lawfully, and you have any consent needed from performers and from anyone whose voice or personal data is in it; and
 
-(d) neither the file nor the mix made from it will infringe anyone's copyright, related rights, moral rights, trademark, privacy, publicity or other rights.
+(d) neither the file nor the mix made from it (apart from any Added Material) will infringe anyone's copyright, related rights, moral rights, trademark, privacy, publicity or other rights.
 
 6.3 Buying or downloading a song does not by itself give you these rights. Neither does a streaming subscription, DJ-pool membership or a venue's music licence, unless its terms say so. If you are not sure, do not upload.
 
-6.4 The evidence record. For each job we keep a record of your confirmations after the audio has been deleted. It holds the time, your account (or your name and email if you have no account), a keyed hash of your IP address, the exact wording of both statements you ticked, the version of these Terms, and a SHA-256 fingerprint of each file you uploaded. It contains no audio, and audio cannot be rebuilt from it. We keep it so that we can show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims. We keep it for the period stated in the Privacy Policy. We may disclose it to a court, an authority or a claimant where the law requires it or where we reasonably need it to bring or defend a claim.
+6.4 The evidence record. For each job we keep a record of your confirmations after the audio has been deleted. It holds the time, your account (or your name and email if you have no account), a keyed hash of your IP address, the exact wording of both statements you ticked, the version of these Terms, and a SHA-256 hash of each file you uploaded. A hash can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music. The record contains no audio, and audio cannot be rebuilt from it. We keep it so that we can show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims. We keep it for the period stated in the Privacy Policy. We may disclose it to a court, an authority or a claimant where the law requires it or where we reasonably need it to bring or defend a claim.
 
 6.5 We rely on what you confirm. We do not check rights before processing a job, and we do not take on any duty to do so. If we ask, you must promptly give us reasonable evidence of your rights. We may refuse, hold or stop a job until you do.
 
@@ -108,7 +110,7 @@ In brief, and without replacing the clauses below:
 
 8.3 A venue's performance licence may not cover the copying and altering involved in making a mix. You must check this and hold whatever is needed for both.
 
-8.4 Choosing the Full songs preset, or any description of a preset, is not a statement by us that your use is lawful or licensed.
+8.4 Nothing in the App, including a preset or its description, is a statement by us that your use is lawful or licensed.
 
 8.5 If you are a business customer, you promise that you hold every licence needed for your use in each place the mix will be played, and you will give us the licence references if we ask.
 
@@ -140,11 +142,11 @@ These contain no audio, and they are designed not to contain lyrics.
 
 ## 10. Price, payment and refunds
 
-10.1 The price is US$50 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. Mix lengths run from 1 minute to 6 hours.
+10.1 The price is US$50 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 6 hours.
 
 10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at US$150.00, and a mix delivered at 2 hours 52 minutes costs US$143.33.
 
-10.3 The price shown is the total you pay. If tax is added or shown separately, the checkout will say so before you confirm.
+10.3 If you are a consumer, the price shown is the total you pay. It includes any tax we must charge, and nothing is added at checkout. If you are a business customer, tax may be shown separately where the law allows, and the checkout will say so before you confirm.
 
 10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you later buy through an app store, that store's payment and refund rules apply to that purchase, and we will show you any extra terms first.
 
@@ -152,13 +154,13 @@ These contain no audio, and they are designed not to contain lyrics.
 
 10.6 If we collect more than the final price, we refund the difference to your original payment method within 14 days after delivery.
 
-10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at [EMAIL], ideally before the download period ends. We will re-run the job or refund that order. If the original songs have been deleted, a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
+10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at [EMAIL], ideally before the download period ends. We will re-run the job at no cost or refund that order, as you prefer. If the original songs have been deleted, a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
 
 10.8 A difference in taste is not a fault. Refunds for reasons of taste are at our discretion, unless the law gives you a right to one.
 
 10.9 If a mix has been delivered and we later act against it because you breached clause 6, 7, 8 or 11, we do not refund it unless mandatory law requires us to.
 
-10.10 Right to withdraw for consumers in the EU and UK. You normally have 14 days to withdraw from a contract made online. A job starts at once and is complete when the mix is delivered, so at order we ask you to request immediate start and to acknowledge that you lose the right to withdraw once the mix is fully delivered. We cannot start a job without that request. Until delivery you can withdraw using the "withdraw from contract here" function in the App, or by writing to [EMAIL]. We will confirm your withdrawal on a durable medium such as email, stop the job, and charge you nothing for it.
+10.10 Right to withdraw for consumers in the EU and UK. You normally have 14 days from the day you place your order to withdraw from a contract made online, without giving a reason. A job starts at once and is complete when the mix is delivered, so at order we ask you to request immediate start and to acknowledge that you lose the right to withdraw once the mix is fully delivered. We cannot start a job without that request. Until delivery you can withdraw using the "withdraw from contract here" function in the App, by writing to [EMAIL], or by sending the model form at the end of these Terms. You only need to tell us clearly. We will confirm your withdrawal on a durable medium such as email, stop the job, and charge you nothing for it.
 
 ## 11. What you may not do
 
@@ -183,6 +185,8 @@ You may not:
 
 12.3 We terminate, in appropriate circumstances, the accounts of users who repeatedly infringe, including users who upload only for personal use.
 
+12.4 We do not use automated tools to find or remove content. A person decides on each notice. If you disagree with a decision, write to [EMAIL] within 6 months. A person will review it and tell you the outcome.
+
 ## 13. Suspension and termination
 
 13.1 We may refuse, stop or suspend a job or an account if we reasonably believe that you have breached these Terms, if we receive a notice under our Copyright Policy, if the law or a payment provider requires it, or if there is a security risk. We will give you our reasons when we do, unless the law prevents it. Clause 10.5 applies to any job stopped before delivery.
@@ -193,7 +197,7 @@ You may not:
 
 ## 14. Third-party services
 
-Sign-in through Apple or Google and payment through Stripe are subject to those companies' own terms. Lyrics from LRCLIB are supplied by a crowd-sourced database, and we use them only during processing. We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
+Sign-in through Apple or Google and payment through Stripe are subject to those companies' own terms. Lyrics from LRCLIB come from a free third-party database. We use them for processing and delete them with the job's working files. We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
 
 ## 15. Disclaimers
 
@@ -205,23 +209,23 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 15.4 If you are a consumer, this clause does not take away the quality, description and care rights the law gives you. Clause 18 sets them out.
 
-## 16. Your responsibility for claims (indemnity)
+## 16. Your responsibility for claims
 
-16.1 Business customers. You will indemnify us and our directors, staff and service providers against losses, damages, fines, costs and reasonable legal fees arising from any third-party claim or official action caused by your uploads, your mix, your use of a mix (including playing it in public), or your breach of clause 6, 7, 8 or 11. We will tell you promptly about a claim. We may run the defence, you will cooperate, and you will not settle without our written consent.
+16.1 Business customers. You will indemnify us and our directors, staff and service providers against losses, damages, fines (where the law allows), costs and reasonable legal fees arising from any third-party claim or official action caused by your uploads, your mix (apart from any Added Material), your use of a mix (including playing it in public), or your breach of clause 6, 7, 8 or 11. This does not apply to the extent our own breach caused the loss. We will tell you promptly about a claim. We may run the defence, you will cooperate, and you will not settle without our written consent. We do not have to bring a claim against you before you owe this.
 
-16.2 Consumers. If a third party claims against us or an authority acts against us because you breached clause 6, 7, 8 or 11 and you were at fault, you will compensate us for the resulting loss, including reasonable legal costs, as far as the law of your country allows. This does not limit any right you cannot give up.
-
-16.3 We do not have to bring a claim against you before you owe this.
+16.2 Consumers. If a third party claims against us or an authority acts against us because you breached clause 6, 7, 8 or 11 and you were at fault, you will compensate us for the loss we actually suffer as a result, including reasonable legal costs, as far as the law of your country allows. You owe nothing for loss that we caused or that was not your fault. This does not limit any right you cannot give up.
 
 ## 17. Limits on our liability
 
 17.1 Nothing in these Terms limits or excludes our liability for death or personal injury caused by negligence, for fraud, for wilful misconduct or gross negligence, for your mandatory consumer rights, or for anything else that the law says cannot be limited or excluded.
 
-17.2 Subject to clause 17.1, we are not liable for indirect or consequential loss, or for loss of profit, revenue, goodwill or data, or for anything you lose because you did not download a mix during the download period.
+17.2 Subject to clauses 17.1 and 17.4, we are not liable for indirect or consequential loss, or for loss of profit, revenue, goodwill or data, or for anything you lose because you did not download a mix during the download period.
 
-17.3 Subject to clause 17.1, our total liability for all claims arising in any 12-month period is limited to the greater of (a) what you paid us in those 12 months and (b) US$100.
+17.3 Subject to clauses 17.1 and 17.4, our total liability for all claims arising in any 12-month period is limited to the greater of (a) what you paid us in those 12 months and (b) US$100.
 
-17.4 If you are a consumer, we remain liable for loss that was a foreseeable result of our breach of these Terms, up to the limit in clause 17.3 where your law allows that limit. You can always recover the price paid where the law gives you that remedy.
+17.4 Consumers in the EU, EEA, UK and UAE. Clauses 17.2 and 17.3 do not apply to you. We are liable for loss you suffer that is a foreseeable result of our breaking these Terms or failing to use reasonable care and skill. We are not liable for loss that was not foreseeable when you placed the order, or for loss you could have avoided by downloading your mix during the download period.
+
+17.5 Other consumers. Clauses 17.2 and 17.3 apply only as far as your law allows, and you can always recover the price paid where the law gives you that remedy.
 
 ## 18. Mandatory consumer rights
 
@@ -231,19 +235,19 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 18.3 United Kingdom. The Consumer Rights Act 2015 applies. Digital content must be of satisfactory quality, fit for purpose and as described, and services must be performed with reasonable care and skill. Nothing in these Terms excludes those rights or stops you recovering the price paid in an appropriate case. You may bring a claim in the courts of the part of the UK where you live.
 
-18.4 United Arab Emirates. Federal Law No. 15 of 2020 on Consumer Protection and its regulations apply to you where they cover this contract. Any term of these Terms is void to the extent those rules make it void. An Arabic version of these Terms is available in the App. You may complain to the federal consumer-protection authority or the economic department of your emirate.
+18.4 United Arab Emirates. Federal Law No. 15 of 2020 on Consumer Protection, as amended, its regulations and the UAE's e-commerce law apply to you where they cover this contract. Any term of these Terms is void to the extent those rules make it void. An Arabic version of these Terms is available in the App. You may complain to the federal consumer-protection authority or the economic department of your emirate.
 
-18.5 United States. Some states do not allow the exclusion of implied warranties or the limitation of certain damages, so parts of clauses 15 and 17 may not apply to you. You keep any right under state law that cannot be waived, including any right to seek public injunctive relief. California residents: under California Civil Code section 1789.3, the provider of this Service is [COMPANY], [ADDRESS]; its telephone number is in the contact block of our Copyright Policy; the charges are those in clause 10; and complaints can be sent to [EMAIL] or to the Complaint Assistance Unit of the Division of Consumer Services of the California Department of Consumer Affairs, 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, telephone (800) 952-5210.
+18.5 United States. Some states do not allow the exclusion of implied warranties or the limitation of certain damages, so parts of clauses 15 and 17 may not apply to you. You keep any right under state law that cannot be waived, including any right to seek public injunctive relief. California residents: under California Civil Code section 1789.3, the provider of this Service is [COMPANY], [ADDRESS], telephone [PHONE]; the charges are those in clause 10; and complaints can be sent to [EMAIL] or to the Complaint Assistance Unit of the Division of Consumer Services of the California Department of Consumer Affairs, 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, telephone (800) 952-5210.
 
 18.6 Elsewhere. If you live anywhere else, the same principle applies: you keep every consumer right your local law says cannot be given up.
 
 ## 19. Changes
 
-19.1 We may change these Terms for a valid reason, such as a change in the law, in the Service or in security needs. A new version applies to jobs you place after accepting it. A job already placed stays under the version you accepted for it.
+19.1 We may change these Terms only for one of these reasons: a change in the law or in what a regulator, payment provider or app store requires; a change to the Service that we describe when we make it; a security need; or correcting a mistake. A new version applies only to jobs you place after accepting it. A job already placed stays under the version you accepted for it.
 
 19.2 For your account in general, we will give you at least 30 days' notice of a material change by email or in the App. If you do not accept a new version, you may stop using the Service and delete your account, and we will refund anything you have paid for a job we have not delivered.
 
-19.3 We may change or withdraw features of the Service. We will not reduce what you have already paid for without refunding it.
+19.3 We may change or withdraw features of the Service for the same reasons, or because we are ending the Service. We will not reduce what you have already paid for without refunding it.
 
 ## 20. Governing law and disputes
 
@@ -261,7 +265,7 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 ## 21. General
 
-21.1 Severability. Each clause and sub-clause stands alone. If a court or authority finds any part unenforceable or unfair, for you or in your country, that part alone falls away, or is reduced only as far as needed, and the rest stays in force.
+21.1 Severability. Each clause and sub-clause stands alone. If a court or authority finds any part unenforceable or unfair, for you or in your country, that part alone falls away and the rest stays in force. For a business customer, a court may instead reduce that part only as far as needed.
 
 21.2 You may not transfer this contract without our consent. We may transfer it to a business that takes over the Service, provided your rights are not reduced. If you are a consumer, you may end the contract if you object.
 
@@ -273,4 +277,22 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 21.6 We write these Terms in English, and English controls unless the law requires another version to control. Where the law requires an Arabic or other version, that version is available to you and prevails for you as far as that law requires.
 
-21.7 These Terms, together with the Copyright Policy, are the whole agreement between us about the Service. This does not limit liability for fraud. We can send you notices by email or in the App. You can send us notices at [EMAIL] or [ADDRESS].
+21.7 These Terms, together with the Copyright Policy, are the whole agreement between us about the Service. This does not limit liability for fraud, or remove anything we told you before you ordered that the law treats as part of the contract. We can send you notices by email or in the App. You can send us notices at [EMAIL] or [ADDRESS].
+
+## Annex: model withdrawal form (EU and UK consumers)
+
+Complete and return this form only if you wish to withdraw from the contract. You do not have to use it.
+
+To: [COMPANY], [ADDRESS], [EMAIL]
+
+I hereby give notice that I withdraw from my contract for the provision of the following service: mix order number ____________
+
+Ordered on: ____________
+
+Name of consumer: ____________
+
+Address of consumer: ____________
+
+Signature (only if this form is sent on paper): ____________
+
+Date: ____________
