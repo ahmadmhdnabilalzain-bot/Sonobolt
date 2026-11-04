@@ -21,11 +21,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
       - name: Install FFmpeg
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Install dependencies
-        run: pip install numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx ruff==0.17.3
+        run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx ruff
       - name: Lint lean code
         run: ruff check src/djai/lean
       - name: Run lean tests
