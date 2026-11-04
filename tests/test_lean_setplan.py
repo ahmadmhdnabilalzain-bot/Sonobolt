@@ -79,8 +79,10 @@ def test_key_transposed_g_major():
 
 # ---------------------------------------------------------------- BPM
 
-def test_half_double_off_by_default_until_mixer_supports_it():
-    assert bpm_gap(83, 166)[1] == "direct" and not bpm_feasible(83, 166)
+def test_half_double_on_now_that_the_mixer_renders_it():
+    # mix.tempo_frames blends half/double pairs in the fast frame (test_lean_halftime)
+    assert bpm_gap(83, 166) == (0, "double") and bpm_feasible(83, 166)
+    assert bpm_gap(120, 124)[1] == "direct"
 
 
 def test_bpm_feasibility_with_half_double(monkeypatch):

@@ -1,0 +1,143 @@
+"""Half/double-time blends (mix.tempo_frames / plan / render): a ~70 BPM song mixed
+with a ~140 BPM song in the fast frame -- one slow bar spans two fast bars, slow
+downbeats on fast downbeats, midpoint tempo in the fast frame, overlap and ramps
+counted in fast bars."""
+import numpy as np
+import pytest
+
+from djai.lean.mix import (Deck, bar_beats, bar_bpm, cue_bar, double_bars, join_relation, plan,
+                           render, tempo_frames, vbar)
+
+RATE = 8000
+
+
+def _deck(name, bpm, nbars, exit_bar=None, hold=None, clicks=False):
+    bar = int(round(RATE * 240 / bpm))
+    frames = [k * bar for k in range(nbars + 1)]
+    pcm = np.zeros((frames[-1], 2), np.float32)
+    if clicks:     # a click on every beat, louder on the downbeat
+        beat = bar // 4
+        for k in range(0, frames[-1] - 40, beat):
+            pcm[k:k + 40] = 0.6 if (k // beat) % 4 == 0 else 0.3
+    d = Deck(name=name, mix=pcm, vocals=np.zeros_like(pcm), bar_frames=frames, bpm=bpm,
+             beats_per_bar=4, exit_bar=exit_bar, info={"choruses": []})
+    if hold is not None:
+        d.info["tempo_hold_bar"] = hold
+    return d
+
+
+def test_join_relation_prefers_direct_and_finds_half_double():
+    assert join_relation(120, 128) == (8, "direct")
+    assert join_relation(70, 138) == (2, "double")        # outgoing is the slow song
+    assert join_relation(140, 72) == (4, "half")          # incoming is the slow song
+    assert join_relation(85, 170)[1] == "double"
+    assert join_relation(60, 140)[0] > 10                 # 120 vs 140: still refused
+    with pytest.raises(ValueError):
+        plan([_deck("a", 60, 40, 30), _deck("b", 140, 40)])
+
+
+def test_double_bars_splits_on_beat_three_and_maps_native_bars():
+    d = _deck("s", 72, 20, exit_bar=18)
+    v = double_bars(d, 2, 2)
+    assert len(v.bar_frames) == 2 * 20 + 1
+    assert abs(2 * (v.bar_frames[1] - v.bar_frames[0]) - (d.bar_frames[1] - d.bar_frames[0])) <= 1
+    assert all(v.bar_frames[vbar(v, k)] == d.bar_frames[k] for k in range(21))
+    assert v.exit_bar == 36 and cue_bar(v) == 16
+    assert bar_bpm(v, 3) == 144 and bar_beats(v, 3, RATE) == 4
+    assert v.info is d.info and v.mix is d.mix         # shared: no audio copy
+
+
+def test_halftime_incoming_overlap_is_8_fast_bars_on_slow_downbeats():
+    a = _deck("fast", 140, 60, exit_bar=50, hold=34)
+    b = _deck("slow", 72, 40)
+    p = plan([a, b], overlap=8, ramp=16)
+    vb = p["decks"][1]
+    assert p["joins"][0]["mode"] == "half" and p["joins"][0]["slow_song"] == "slow"
+    assert p["decks"][0] is a and vb.bar_scale[0] == 2
+    first = p["spans"][1][0]
+    assert first == 8 and cue_bar(vb) == 16              # overlap = native intro bars 4..7
+    assert vb.bar_frames[first] == b.bar_frames[4]       # starts on a slow downbeat
+    # 8 global (fast) bars of overlap, slow downbeats on overlap bars 1, 3, 5, 7
+    g = p["starts"][1]
+    assert g + 8 == 50
+    slow_downbeats = [j for j in range(8) if (first + j) % 2 == 0]
+    assert slow_downbeats == [0, 2, 4, 6]
+    t = p["tempo"]
+    assert np.allclose(t[34:50], 142.0)                 # midpoint of 140 and 2 x 72
+    assert np.allclose(t[g + 8:g + 24], np.sort(t[g + 8:g + 24]))   # slow return to 144
+    assert abs(t[g + 40] - 144) < 1e-9
+    assert np.all(np.abs(np.diff(t)) / t[:-1] < 0.01)   # no frame jump anywhere
+
+
+def test_halftime_outgoing_ramps_to_midpoint_by_chorus2():
+    a = _deck("slow", 71, 40, exit_bar=34, hold=26)      # chorus 2 = native bars 26..34
+    b = _deck("fast", 138, 60)
+    p = plan([a, b], overlap=8, ramp=16)
+    va = p["decks"][0]
+    assert p["joins"][0]["mode"] == "double" and p["joins"][0]["meet_bpm"] == 140.0
+    assert va.exit_bar == 68 and p["counts"][0] == 68
+    t = p["tempo"]
+    h = vbar(va, 26)
+    assert h == 52 and np.allclose(t[h:68], 140.0)      # held from chorus 2 (fast frame)
+    assert t[h - 17] == 142 and np.all(np.diff(t[h - 17:h + 1]) <= 0)
+    # the overlap (last 8 fast bars) is the last 4 slow bars, phrase-aligned
+    assert va.bar_frames[68 - 8] == a.bar_frames[30]
+    assert np.allclose(t[60:68], 140.0)
+    assert p["starts"][1] == 60
+
+
+def test_slow_run_stays_in_fast_frame_and_direct_pairs_are_untouched():
+    # 140 -> 72 -> 75 -> 150: both slow songs in the fast frame, no tempo jump
+    ds = [_deck("a", 140, 60, 50, 34), _deck("b", 72, 50, 40, 30), _deck("c", 75, 50, 40, 30),
+          _deck("d", 150, 60)]
+    p = plan(ds, overlap=8)
+    assert [j["mode"] for j in p["joins"]] == ["half", "direct", "double"]
+    assert [bool(d.bar_scale) for d in p["decks"]] == [False, True, True, False]
+    assert np.all(np.abs(np.diff(p["tempo"])) / p["tempo"][:-1] < 0.01)
+    # a plain direct set is planned exactly as before (no re-barring)
+    q = plan([_deck("x", 120, 60, 50), _deck("y", 124, 60)])
+    assert all(d.bar_scale is None for d in q["decks"]) and q["joins"][0]["mode"] == "direct"
+
+
+def test_render_halftime_pair_lengths_and_downbeats(tmp_path):
+    a = _deck("fast", 140, 40, exit_bar=30, hold=20, clicks=True)
+    b = _deck("slow", 72, 30, clicks=True)
+    p = plan([a, b], overlap=8, ramp=8)
+    rep = render([a, b], p, tmp_path, rate=RATE)
+    bb = np.array(rep["bar_bounds_s"])
+    g = p["starts"][1]
+    # 8 overlap bars of 4 beats at the 142 BPM meet tempo
+    assert bb[g + 8] - bb[g] == pytest.approx(8 * 240 / 142.0, abs=8 / RATE)
+    assert rep["beats_per_global_bar"][g:g + 8] == [4] * 8
+    assert rep["tempo_frames"][0]["mode"] == "half"
+    assert b.info["tempo_frame"]["body_bars_per_native_bar"] == 2   # written on the caller's deck
+    # the slow song's loud downbeat clicks fall on every other fast downbeat
+    # (bar 1 is under the 1-beat fade-in; deck_tracks rows are output-aligned)
+    tr = np.load(tmp_path / "deck_tracks.npy")[1]
+    pk = lambda j: float(np.abs(tr[int(round(bb[g + j] * RATE)) - 20:int(round(bb[g + j] * RATE)) + 60]).max())
+    for j in (2, 4, 6):
+        assert pk(j) > 1.6 * pk(j + 1) and pk(j) > 1.6 * pk(j - 1)
+
+
+def test_half_double_needs_the_same_meter():
+    waltz = _deck("waltz", 71.4, 40, exit_bar=30)
+    waltz.beats_per_bar = 3
+    with pytest.raises(ValueError, match="meter"):
+        plan([waltz, _deck("fast", 140, 40)])
+    from djai.lean.setplan import pair_feasible, pair_gap, transition_score
+    P = lambda i, bpm, bpb=4: {"id": i, "bpm": bpm, "beats_per_bar": bpb, "energy": 0.5,
+                               "camelot": "8A", "key_conf": 0.1}
+    assert pair_gap(P("a", 72), P("b", 138)) == (6, "double") and pair_feasible(P("a", 72), P("b", 138))
+    assert not pair_feasible(P("a", 71.4, 3), P("b", 140))
+    t = transition_score(P("a", 72), P("b", 138))
+    d = transition_score(P("a", 132), P("b", 138))
+    assert t["feasible"] and t["bpm_mode"] == "double" and t["meet_bpm"] == 141
+    assert d["parts"]["bpm"] > t["parts"]["bpm"]      # a direct join of the same gap is preferred
+
+
+def test_three_beat_bars_split_into_two_three_beat_fast_bars():
+    d = _deck("w", 70, 12, exit_bar=10)
+    d.bar_frames = [int(k * RATE * 180 / 70) for k in range(13)]    # 3/4 bars
+    d.beats_per_bar = 3
+    v = double_bars(d, 2, 2)
+    assert [bar_beats(v, k, RATE) for k in range(6)] == [3] * 6

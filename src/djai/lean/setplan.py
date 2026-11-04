@@ -5,9 +5,9 @@ DJ rules encoded here (user requirements, playlist #24 work):
 * **BPM is a hard constraint.** Adjacent songs are blendable only when their
   tempos are at most ``MAX_BPM_GAP`` (10) BPM apart; the mixer meets at the
   midpoint (``mix.plan``). Half/double time counts as compatible (83 vs 166 has
-  a gap of 0 in the doubled frame), but note that ``mix.plan`` itself compares
-  raw BPMs, so a half/double pair needs the slower deck treated in double time
-  before rendering.
+  a gap of 0 in the doubled frame): ``mix.plan`` blends such a pair in the fast
+  song's frame (``mix.tempo_frames``: one slow bar = two fast bars). Direct joins
+  are preferred (half/double pairs score ``HALF_DOUBLE_PENALTY`` lower).
 * **Key** compatibility on the Camelot wheel (same key, ±1 number, relative
   major/minor) is preferred, not required.
 * **Energy** usually builds from low to high with the highest song last;
@@ -216,6 +216,40 @@ def played_section(record: dict) -> tuple[int, int]:
     return first, end
 
 
+def _structure_span(structure: dict | None) -> tuple[int, int] | None:
+    """Bars a DJ edit plays: verse 1 (or the first chorus, if earlier) -> end of the
+    mix chorus."""
+    if not structure or not structure.get("mix_chorus"):
+        return None
+    starts = [sec["start_bar"] for sec in [structure.get("verse1")] + list(structure.get("choruses") or [])
+              if sec]
+    return int(min(starts)), int(structure["mix_chorus"]["end_bar"])
+
+
+def section_bpm(record: dict, structure: dict | None = None) -> float:
+    """Tempo of the part a set plays (played_section), from the median bar length:
+    the planner's BPM limit must hold for the tempo actually blended, not the
+    whole-file average of a song that speeds up or drifts (cf. grid.played_bpm)."""
+    g = record["grid"]
+    bars = np.asarray(g["bars"], float)
+    span = _structure_span(structure)
+    first, end = span if span else played_section(record)
+    end = min(end, len(bars) - 1)
+    d = np.diff(bars[first:end + 1])
+    d = d[d > 0]
+    if len(d) < 2:
+        return round(float(g["bpm"]), 2)
+    return round(float(60.0 * int(g.get("beats_per_bar", 4)) / np.median(d)), 2)
+
+
+def _read_structure(tdir: Path) -> dict | None:
+    f = Path(tdir) / "structure.json"
+    try:
+        return json.loads(f.read_text()) if f.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
 def chorus_lift_db(record: dict) -> float | None:
     first, end = played_section(record)
     mix_db = np.asarray(record["bars"]["mix_db"], float)
@@ -277,7 +311,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
     comps = {"loudness_lufs": round(lufs, 2),
              "onset_rate": None if onset_rate is None else round(onset_rate, 3),
              "centroid_hz": round(centroid, 1),
-             "bpm": round(float(record["grid"]["bpm"]), 2),
+             "bpm": section_bpm(record),
              "chorus_lift_db": None if (lift := chorus_lift_db(record)) is None else round(lift, 2)}
     score, norm = energy_score(comps)
     return {"energy": score, "components": comps, "normalised": norm,
@@ -375,9 +409,13 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
     sha = record["source"]["sha256"]
     if cache.exists() and not force:
         prof = json.loads(cache.read_text())
-        if prof.get("version") == PROFILE_VERSION and prof.get("source_sha256") == sha:
+        grid_bpm = section_bpm(record, _read_structure(tdir))
+        if (prof.get("version") == PROFILE_VERSION and prof.get("source_sha256") == sha
+                and abs(float(prof.get("bpm", grid_bpm)) - grid_bpm) < 0.01):
             # cheap: re-derive the score so weight/range edits need no audio pass
+            # (a re-analysed grid with a new tempo invalidates the cache above)
             prof["energy"], prof["normalised"] = energy_score(prof["components"])
+            prof["beats_per_bar"] = int(record["grid"].get("beats_per_bar") or 4)   # half/double meter check
             return _attach_energy(prof, nn, work, energy, provider, force)
     bars = record["grid"]["bars"]
     first, end = played_section(record)
@@ -392,7 +430,8 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
     mix, mrate = _read_section(_resolve(record["source"]["path"], work), t0, t1)
     key = estimate_key({"other": stems["other"], "bass": stems["bass"]}, ANALYSIS_RATE)
     en = estimate_energy(record, mix, stems, mrate)
-    prof = {"id": nn, "title": _title(nn, work), "bpm": round(float(record["grid"]["bpm"]), 2),
+    prof = {"id": nn, "title": _title(nn, work), "bpm": section_bpm(record, _read_structure(tdir)),
+            "beats_per_bar": int(record["grid"].get("beats_per_bar") or 4),
             "key": key["key"], "camelot": key["camelot"], "key_conf": key["confidence"],
             "energy": en["energy"], "components": en["components"],
             "normalised": en["normalised"], "extra": en["extra"],
@@ -410,7 +449,8 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
 
 # ---------------------------------------------------------------- transitions
 
-ALLOW_HALF_DOUBLE = False
+ALLOW_HALF_DOUBLE = True    # mix.plan renders half/double-time blends (mix.tempo_frames)
+HALF_DOUBLE_PENALTY = 0.1   # bpm-part score cost of a half/double join: a direct join is preferred
 
 
 def bpm_gap(a: float, b: float) -> tuple[float, str]:
@@ -418,13 +458,27 @@ def bpm_gap(a: float, b: float) -> tuple[float, str]:
     The gap is measured in the faster frame (|2a - b|, not |a - b/2|), the
     conservative choice. Returns (gap, 'direct' | 'double' | 'half')."""
     options = [(abs(a - b), "direct")]
-    if ALLOW_HALF_DOUBLE:      # off until mix.plan can render half/double-time blends
+    if ALLOW_HALF_DOUBLE:
         options += [(abs(2 * a - b), "double"), (abs(a - 2 * b), "half")]
     return min(options, key=lambda o: (o[0], o[1] != "direct"))
 
 
 def bpm_feasible(a: float, b: float, max_gap: float = MAX_BPM_GAP) -> bool:
     return bpm_gap(a, b)[0] <= max_gap + 1e-9
+
+
+def pair_gap(a: dict, b: dict) -> tuple[float, str]:
+    """``bpm_gap`` of two profiles; a half/double relation counts only when both
+    songs have the same meter (``beats_per_bar``, 4 when unknown): a 3/4 slow bar
+    is 1.5 bars of a 4/4 fast song, so ``mix.plan`` cannot phrase-align it."""
+    gap, mode = bpm_gap(float(a["bpm"]), float(b["bpm"]))
+    if mode != "direct" and int(a.get("beats_per_bar") or 4) != int(b.get("beats_per_bar") or 4):
+        return abs(float(a["bpm"]) - float(b["bpm"])), "direct"
+    return gap, mode
+
+
+def pair_feasible(a: dict, b: dict, max_gap: float = MAX_BPM_GAP) -> bool:
+    return pair_gap(a, b)[0] <= max_gap + 1e-9
 
 
 def _energy_term(step: float, direction: int) -> float:
@@ -479,9 +533,9 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
     energy rule (``energy_rule_excess``); its penalty is applied by the planner,
     not included in ``score``.
     """
-    gap, mode = bpm_gap(float(a["bpm"]), float(b["bpm"]))
+    gap, mode = pair_gap(a, b)
     feasible = gap <= MAX_BPM_GAP + 1e-9
-    s_bpm = max(0.0, 1.0 - gap / MAX_BPM_GAP) - (0.1 if mode != "direct" else 0.0)
+    s_bpm = max(0.0, 1.0 - gap / MAX_BPM_GAP) - (HALF_DOUBLE_PENALTY if mode != "direct" else 0.0)
     ca, cb = a.get("camelot"), b.get("camelot")
     if ca and cb:
         rel, dist = camelot_relation(ca, cb), camelot_distance(ca, cb)
@@ -902,7 +956,7 @@ def _solve(profiles: list[dict], shape: str, start, end, cfg: dict) -> tuple[lis
 def _split(order: list[dict]) -> list[list[dict]]:
     segs = [[order[0]]]
     for a, b in zip(order, order[1:]):
-        if bpm_feasible(a["bpm"], b["bpm"]):
+        if pair_feasible(a, b):
             segs[-1].append(b)
         else:
             segs.append([b])
@@ -910,10 +964,10 @@ def _split(order: list[dict]) -> list[list[dict]]:
 
 
 def _reason(p: dict, chain: list[dict], everyone: list[dict], start, end) -> str:
-    partners = [q for q in everyone if q is not p and bpm_feasible(p["bpm"], q["bpm"])]
+    partners = [q for q in everyone if q is not p and pair_feasible(p, q)]
     if not partners:
-        near = min((q for q in everyone if q is not p), key=lambda q: bpm_gap(p["bpm"], q["bpm"])[0])
-        g, mode = bpm_gap(p["bpm"], near["bpm"])
+        near = min((q for q in everyone if q is not p), key=lambda q: pair_gap(p, q)[0])
+        g, mode = pair_gap(p, near)
         return (f"no song within {MAX_BPM_GAP:g} BPM (incl. half/double); nearest {near['id']} "
                 f"({near['bpm']:g} BPM, gap {g:.1f} {mode})")
     in_chain = [q["id"] for q in partners if q in chain]
@@ -1116,8 +1170,8 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
             "transition_score_sum": round(tsum, 4), "shape_penalty": round(shape_pen, 4),
             "total_score": round(tsum - shape_pen - rule_pen - run_pen - BREAK_PENALTY * breaks, 4),
             "notes": notes + ["Heuristic: scores rank options; they do not certify a musical result.",
-                              "Half/double-time joints need the mixer to blend in the doubled "
-                              "frame; mix.plan compares raw BPMs."]}
+                              "Half/double-time joints are blended in the fast song's frame "
+                              "(mix.tempo_frames: one slow bar = two fast bars)."]}
 
 
 # ---------------------------------------------------------------- CLI

@@ -13,6 +13,13 @@ Timeline rules
   BPM, reaching it exactly at the start of its 2nd chorus, and holds it through
   the overlap; the incoming song plays the overlap at the midpoint and ramps
   slowly back to its own BPM afterwards. Pairs more than 10 BPM apart are refused.
+* Half/double time (``tempo_frames``): when |2a - b| (or |a - 2b|) <= 10 is the best
+  relation, the slow song (70 BPM hip-hop/ballad) plays in the fast song's frame:
+  each of its bars is split on beat 3 into two half bars, each one bar of the fast
+  song, so slow downbeats fall on fast bars 1, 3, 5, 7 (slow 4-bar phrase = fast
+  8-bar phrase). Midpoint, overlap (8 fast bars = 4 slow bars), ramps, bass knob,
+  fader ride, echo and riser all count fast bars. A run of slow songs blended
+  directly stays in the fast frame, so the tempo never switches frame in a song.
 * Bass exchange (DJAI-055): a 150 Hz zero-phase crossover acting as the mixer's
   bass knob. Bars 1–4: outgoing bass untouched, incoming intro at full fader with
   its bass at −12 dB. Bars 5–6: knobs cross (incoming up to 0 dB, outgoing down),
@@ -81,15 +88,142 @@ class Deck:
     trim_db: float = 0.0             # channel gain trim (loudness matching), uniform per deck
     info: dict = field(default_factory=dict)
     intro_other: np.ndarray | None = None   # OTHER (harmonic) part of the intro bed, frames from 0
+    # half/double time (``tempo_frames``): bar k's tempo is ``bpm * bar_scale[k]`` (2 = a
+    # slow song's half bar played as one bar of the fast song); ``bar_map[j]`` = bar index
+    # of native prepared bar j. None = native bars throughout.
+    bar_scale: list[int] | None = None
+    bar_map: list[int] | None = None
+
+
+INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
+
+
+def bar_scale(d: "Deck", k: int) -> int:
+    if not d.bar_scale:
+        return 1
+    return int(d.bar_scale[min(max(k, 0), len(d.bar_scale) - 1)])
+
+
+def bar_bpm(d: "Deck", k: int) -> float:
+    """Tempo at which bar ``k`` of ``d`` is a ``beats_per_bar`` bar: the native BPM,
+    doubled on bars that are a slow song's half bars (half/double-time blend)."""
+    return d.bpm * bar_scale(d, k)
+
+
+def vbar(d: "Deck", k: int) -> int:
+    """Bar index of native prepared bar ``k`` (differs only on half/double-time decks)."""
+    if not d.bar_map:
+        return int(k)
+    return int(d.bar_map[min(max(int(k), 0), len(d.bar_map) - 1)])
+
+
+def cue_bar(d: "Deck") -> int:
+    """Bar index where the deck's song proper starts (end of its 8-bar intro)."""
+    return vbar(d, INTRO_BARS)
+
+
+def join_relation(a: float, b: float, max_gap: float = 10.0, slack: float = 0.05
+                  ) -> tuple[float, str]:
+    """Best tempo relation of a blend a -> b: (gap, mode). ``direct`` = |a - b|;
+    ``double`` = the outgoing a is the slow song, |2a - b| (a played in b's frame);
+    ``half`` = the incoming b is the slow song, |a - 2b|. Gaps are measured in the
+    fast frame (as ``setplan.bpm_gap``); a direct join within ``max_gap`` always wins."""
+    direct = abs(a - b)
+    if direct <= max_gap + slack:
+        return direct, "direct"
+    return min([(direct, "direct"), (abs(2 * a - b), "double"), (abs(a - 2 * b), "half")],
+               key=lambda o: (o[0], o[1] != "direct"))
+
+
+def double_bars(d: "Deck", intro_scale: int, body_scale: int) -> "Deck":
+    """Deck ``d`` with its intro (native bars < 8) and/or body (bars >= 8) split into
+    half bars, each played as one bar of the fast song (scale 2). The slow song's
+    downbeat therefore always starts an (odd-numbered, counted from 1) fast bar: its
+    4-bar phrase is the fast song's 8-bar phrase. Every bar splits at its midpoint
+    (beat 3 of a 4-beat bar), so each half holds as many fast beats as the native
+    bar has slow beats (``bar_beats``). Audio arrays and the ``info`` dict are shared
+    with ``d`` (render's info writes reach the caller)."""
+    from dataclasses import replace
+    bf = [int(b) for b in d.bar_frames]
+    frames, scale, bmap = [], [], []
+    for k in range(len(bf) - 1):
+        s = intro_scale if k < INTRO_BARS else body_scale
+        bmap.append(len(frames))
+        frames.append(bf[k])
+        if s == 2 and bf[k + 1] - bf[k] >= 2:
+            frames.append(bf[k] + (bf[k + 1] - bf[k] + 1) // 2)
+            scale += [2, 2]
+        else:
+            scale.append(1)
+    bmap.append(len(frames))
+    frames.append(bf[-1])
+    return replace(d, bar_frames=frames, bar_scale=scale, bar_map=bmap,
+                   exit_bar=None if d.exit_bar is None else bmap[min(d.exit_bar, len(bmap) - 1)])
+
+
+def tempo_frames(decks: list["Deck"], max_gap: float = 10.0) -> tuple[list["Deck"], list[dict]]:
+    """Decks re-barred for half/double-time joins, plus one record per join.
+
+    The slow side of a ``double``/``half`` join plays in the fast song's frame (its
+    beat grid doubled, as a DJ doubles a hip-hop track's grid to mix it with house).
+    Frames chain along the set: a slow song blended directly with another slow
+    song puts that one in the fast frame too, so the frame never switches inside a
+    song and ``tempo`` stays continuous (``whole_deck``). Only if that would need a
+    4x frame (a set drifting through two doublings) does each deck switch frame at
+    its cue instead (``regions``: a ``double`` join doubles the outgoing deck's body,
+    a ``half`` join the incoming deck's intro; tempo is continuous in real time but
+    reads as a 2x step in ``tempo``). Raises ValueError for a join > ``max_gap`` in
+    every relation."""
+    joins = []
+    for a, b in zip(decks, decks[1:]):
+        gap, mode = join_relation(a.bpm, b.bpm, max_gap)
+        if gap > max_gap + 0.05:
+            raise ValueError(f"{a.name}→{b.name}: {abs(a.bpm - b.bpm):.1f} BPM apart "
+                             f"(half/double: {min(abs(2 * a.bpm - b.bpm), abs(a.bpm - 2 * b.bpm)):.1f}); "
+                             f"blending allows at most {max_gap:g} BPM")
+        if mode != "direct" and a.beats_per_bar != b.beats_per_bar:
+            # a 3/4 slow bar is 1.5 bars of a 4/4 fast song: no phrase-aligned mapping
+            raise ValueError(f"{a.name}→{b.name}: half/double-time blend needs the same meter "
+                             f"({a.beats_per_bar} vs {b.beats_per_bar} beats per bar)")
+        joins.append({"from": a.name, "to": b.name, "mode": mode, "gap_bpm": round(gap, 2)})
+    e = [0]
+    for j in joins:
+        e.append(e[-1] + (1 if j["mode"] == "half" else -1 if j["mode"] == "double" else 0))
+    e = [x - min(e) for x in e]
+    policy = "whole_deck" if max(e) <= 1 else "regions"
+    if policy == "whole_deck":
+        frames = [(2 ** x, 2 ** x) for x in e]
+    else:
+        frames = [(2 if i > 0 and joins[i - 1]["mode"] == "half" else 1,
+                   2 if i < len(decks) - 1 and joins[i]["mode"] == "double" else 1)
+                  for i in range(len(decks))]
+    out = []
+    for d, (si, sb) in zip(decks, frames):
+        d.info.pop("tempo_frame", None)          # stale from an earlier revise round
+        if si == sb == 1:
+            out.append(d)
+            continue
+        out.append(double_bars(d, si, sb))
+        d.info["tempo_frame"] = {"native_bpm": d.bpm, "policy": policy,
+                                 "intro_bars_per_native_bar": si, "body_bars_per_native_bar": sb,
+                                 "note": "2 = each native bar plays as 2 bars of the fast frame"}
+    for k, j in enumerate(joins):
+        fa, fb = frames[k][1], frames[k + 1][0]
+        j.update({"policy": policy, "frame_bpm": [round(decks[k].bpm * fa, 2), round(decks[k + 1].bpm * fb, 2)],
+                  "meet_bpm": round((decks[k].bpm * fa + decks[k + 1].bpm * fb) / 2, 3),
+                  "slow_song": decks[k].name if j["mode"] == "double" else
+                  decks[k + 1].name if j["mode"] == "half" else None})
+    return out, joins
 
 
 def bar_beats(d: "Deck", k: int, rate: int = SAMPLE_RATE) -> int:
     """Beats in prepared bar ``k`` of deck ``d``, from its length at the deck's tempo:
     re-barred songs (phase shifts) have 3/5/6-beat bars, which must be warped as
-    that many beats, not as ``beats_per_bar``."""
+    that many beats, not as ``beats_per_bar``. Half/double-time half bars count
+    beats of the fast frame (``bar_bpm``)."""
     if k + 1 >= len(d.bar_frames) or d.bpm <= 0:
         return d.beats_per_bar
-    beat = rate * 60.0 / d.bpm
+    beat = rate * 60.0 / bar_bpm(d, k)
     nb = int(round((d.bar_frames[k + 1] - d.bar_frames[k]) / beat))
     return int(np.clip(nb, 1, 2 * d.beats_per_bar))
 
@@ -327,8 +461,9 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
 
 def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:
     """Prepared bars [first, end) a deck renders. Incoming decks start so that
-    the overlap is always the *last* ``overlap`` intro bars (cue = bar 8)."""
-    first = 0 if i == 0 else 8 - overlap
+    the overlap is always the *last* ``overlap`` intro bars (cue = native bar 8;
+    a half-time intro has 16 fast bars, so the overlap is its last 4 native bars)."""
+    first = 0 if i == 0 else cue_bar(d) - overlap
     end = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
     return first, end
 
@@ -341,15 +476,20 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     exactly at the start of its 2nd chorus (``info['tempo_hold_bar']``, prepared
     bar) and holding it through the overlap. The incoming song plays the overlap
     at the midpoint, then ramps slowly back to its own BPM after the transition.
+
+    Half/double time (``tempo_frames``): a join whose best relation is |2a - b| (or
+    |a - 2b|) <= ``max_tempo_gap_bpm`` is blended in the fast song's frame. The slow
+    song's bars are split in half bars, so one slow bar spans two fast bars, its
+    downbeat on a fast downbeat; the midpoint, the overlap (``overlap`` fast bars =
+    overlap/2 slow bars), the ramps and every bar-based effect count fast bars.
+    ``tempo`` is per global bar in that bar's frame (a 72 BPM song read as 144).
+    The re-barred decks are returned in ``p['decks']`` (``render`` uses them).
     """
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
-    for a, b in zip(decks, decks[1:]):
-        # 0.05 BPM slack: the planner works on rounded profile tempos, the decks on
-        # the fitted grid tempo (e.g. 97.98 vs 98.0), so a planned 10.0 gap may read 10.02
-        if abs(a.bpm - b.bpm) > max_tempo_gap_bpm + 0.05:
-            raise ValueError(f"{a.name}→{b.name}: {abs(a.bpm - b.bpm):.1f} BPM apart; "
-                             f"blending allows at most {max_tempo_gap_bpm:g} BPM")
+    # 0.05 BPM slack: the planner works on rounded profile tempos, the decks on
+    # the fitted grid tempo (e.g. 97.98 vs 98.0), so a planned 10.0 gap may read 10.02
+    decks, joins = tempo_frames(decks, max_tempo_gap_bpm)
     for d in decks[:-1]:
         if d.exit_bar is None:
             raise ValueError(f"{d.name} has no exit bar")
@@ -367,17 +507,24 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         need = overlap * (int(incoming) + int(outgoing))
         if n < need:
             raise ValueError(f"{d.name}: only {n} bars between entry and exit; needs at least {need}")
-        t = np.full(n, d.bpm)
+        # tempos in native BPM, converted to each bar's frame (x bar_scale) at the end
+        sc = np.array([bar_scale(d, first + j) for j in range(n)], dtype=np.float64)
+        t = np.full(n, float(d.bpm))
         in_end = overlap if incoming else 0          # first bar after the incoming overlap
         info = {"in": 0, "out": 0, "hold_from": None}
         if incoming:
-            meet = (decks[i - 1].bpm + d.bpm) / 2
-            t[:overlap] = meet
+            prev = decks[i - 1]
+            pl = spans[i - 1][1] - 1                  # previous deck's last overlap bar
+            meet = (bar_bpm(prev, pl) + bar_bpm(d, first)) / 2      # fast frame
+            meet_n = meet / sc[0]
+            t[:overlap] = meet_n
         if outgoing:
-            meet_out = (d.bpm + decks[i + 1].bpm) / 2
+            nxt = decks[i + 1]
+            meet_out = (bar_bpm(d, first + n - 1) + bar_bpm(nxt, spans[i + 1][0])) / 2
+            meet_out_n = meet_out / sc[n - 1]
             hold = d.info.get("tempo_hold_bar")
-            hold = n - overlap if hold is None else min(max(hold - first, in_end), n - overlap)
-            t[hold:] = meet_out
+            hold = n - overlap if hold is None else min(max(vbar(d, hold) - first, in_end), n - overlap)
+            t[hold:] = meet_out_n
             info["hold_from"] = int(hold)
         # incoming return ramp, then outgoing approach ramp; split the room if both
         room_end = info["hold_from"] if outgoing else n
@@ -385,24 +532,30 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         in_r = min(ramp, room // 2 if outgoing else room) if incoming else 0
         out_r = min(ramp, room - in_r) if outgoing else 0
         if incoming and in_r:
-            t[in_end:in_end + in_r] = meet + (d.bpm - meet) * (np.arange(1, in_r + 1) / (in_r + 1))
+            t[in_end:in_end + in_r] = meet_n + (d.bpm - meet_n) * (np.arange(1, in_r + 1) / (in_r + 1))
         if outgoing and out_r:
             r0 = info["hold_from"] - out_r
-            t[r0:info["hold_from"]] = d.bpm + (meet_out - d.bpm) * (np.arange(1, out_r + 1) / (out_r + 1))
+            t[r0:info["hold_from"]] = d.bpm + (meet_out_n - d.bpm) * (np.arange(1, out_r + 1) / (out_r + 1))
         info.update(**{"in": int(in_r), "out": int(out_r)})
+        if d.bar_scale:
+            info["bar_scale"] = {"intro": bar_scale(d, 0), "body": bar_scale(d, cue_bar(d))}
         ramps.append(info)
+        t = t * sc
         g = starts[i]
         seg = tempo[g:g + n]
         # in overlaps both decks agree on the meet tempo by construction
         tempo[g:g + n] = np.where(seg > 0, seg, t[:len(seg)])
     return {"starts": starts, "spans": spans, "counts": counts, "tempo": tempo,
-            "overlap": overlap, "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars)}
+            "overlap": overlap, "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars),
+            "joins": joins, "decks": decks}
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
            ceiling_dbtp: float = -3.0) -> dict:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if p.get("decks") is not None and len(p["decks"]) == len(decks):
+        decks = p["decks"]          # half/double-time decks re-barred by plan (tempo_frames)
     overlap = p["overlap"]
     tempo = p["tempo"]
     x6 = round(6 * overlap / 8)   # bass fully exchanged at the start of overlap bar 7
@@ -422,7 +575,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                                       "other_beats": int(gbeats[g])})
             else:
                 gbeats[g] = nbt
-            if abs(tempo[g] - d.bpm) < 1e-9:
+            if abs(tempo[g] - bar_bpm(d, first + j)) < 1e-9:
                 owner_native.setdefault(g, src_len)
             elif not lens[g]:
                 # a 3/5/6-beat bar (re-barred song) is warped as that many beats
@@ -463,7 +616,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         if i > 0:
             kr = dict(rules[i])
             kr["other_applied"] = False
-            if kr["apply"] and d.intro_other is not None and first + overlap <= 8:
+            if kr["apply"] and d.intro_other is not None and first + overlap <= cue_bar(d):
                 # clashing keys: the intro under the outgoing song is drums + bass;
                 # its OTHER (harmony) is pulled down until the body starts on the one
                 io = np.asarray(d.intro_other, np.float32)
@@ -531,7 +684,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             nxt = decks[i + 1]
             pickup = nxt.info.get("pickup_frames", 0)
             if pickup:
-                scale = (local[n] - local[n - 1]) / (nxt.bar_frames[8] - nxt.bar_frames[7])
+                nc = cue_bar(nxt)
+                scale = (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
                 ps = e - int(round(pickup * scale))
                 if _active(v[max(0, ps):e], rate) > 0.2:
                     f0 = max(0, ps - vf)
@@ -683,6 +837,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         **({"bar_beat_warnings": beat_warnings[:50]} if beat_warnings else {}),
         "bar_bounds_s": [round(float(b) / rate, 5) for b in bounds],
         "ramps": p["ramps"],
+        # per join: direct, or half/double time (slow song's half bars = fast bars)
+        "tempo_frames": p.get("joins", []),
         "vocal_overlap": vocal_overlap_spans(
             [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
