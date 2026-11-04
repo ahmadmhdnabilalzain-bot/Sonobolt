@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +12,8 @@ from ..lyrics_ref import fetch_reference, load_section_reference
 from .build import build_structure
 from .features import load_or_compute_features
 from .onsets import vocal_envelope
+
+log = logging.getLogger("djai.lean.structure")     # not __name__: under python -m that is __main__
 
 DESCRIPTION = "Song structure (verse 1, every chorus) from reference lyrics aligned to this file."
 
@@ -116,6 +118,6 @@ def main(argv: list[str] | None = None) -> int:
             st = run_track(d, offline=a.offline, refresh=a.refresh, section_labels=not a.no_section_labels)
             print(_summary(d.name, st))
         except Exception as e:     # one broken track must not stop a batch
-            print(f"{d.name} ERROR {e!r}", file=sys.stderr)
+            log.error("%s ERROR %r", d.name, e)
             rc = 1
     return rc

@@ -703,7 +703,7 @@ class MixContext:
                    or ((t.get("djedit") or {}).get("plan") or {}).get("structure_source"))
             if src:
                 p = Path(src)
-                for root in [Path("."), Path("/home/claude/work"), *self.work_dirs]:
+                for root in [Path("."), *self.work_dirs]:
                     q = (root / p).parent if not p.is_absolute() else p.parent
                     if q.exists():
                         out.append(q)
