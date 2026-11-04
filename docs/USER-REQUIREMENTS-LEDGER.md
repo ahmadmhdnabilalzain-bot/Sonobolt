@@ -208,6 +208,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-122 | (5 Nov 2026) **Merge only on green checks. The build must be extremely organised, to proper software engineering standards**, so adding features is easy and bugs are easy to find; no messy code. | Required `test` check plus auto-merge in place. Code audit and clean-up plan in progress. |
 | DJAI-123 | (5 Nov 2026) **Font**: user liked options 5 and 7 and left the pick to Claude. Chosen: **Martian Mono + Host Grotesk** (SIL OFL). | `docs/brand/fonts/`. |
 | DJAI-124 | (5 Nov 2026) **Splice wordmark approved. Colours: black background and white type.** | Near-black `#0B0B0C`, off-white `#F4F4F2`, white buttons by default; an accent only if the owner asks; Quadrant app icon awaits confirmation. |
+| DJAI-125 | (5 Nov 2026) **Symbol**: slight adjustment; variant B (slanted step) chosen; check it is safe and, if not, change its centre to make it more unique. | Check running. |
+| DJAI-126 | (5 Nov 2026) **Stems: no training budget.** Upgrade the code to reach 9/10 on the stem judge without training. | Agent on TTA, ensembling, Wiener and targeted clean-up. The user was told 9 is a target, not a promise. |
 
 ## Required update workflow
 
