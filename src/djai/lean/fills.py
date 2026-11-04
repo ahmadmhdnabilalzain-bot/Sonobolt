@@ -85,6 +85,7 @@ PHONE_FULLBAND_MAX_DB = 0.0   # ... and, through the phone simulation, not above
 JOIN_FULLBAND_MAX_DB = -1.0   # edit joins (a deliberate "hey, new section"): a little more room,
                               # still under the music and 2 dB below the ears' "dominant" mark
 AUDIT_MIN_S = 0.12
+MUSIC_NOVELTY_ROOM_DB = 0.5    # where the music itself changes past the cap, a fill may add this much
 MAX_BOOST_DB = 20.0           # auto-raise at most this far above the level floor
 PHONE_HP_HZ, PHONE_LP_HZ = 300.0, 8000.0
 SILENT_REF_RMS = _fx.SILENT_REF_RMS
@@ -575,7 +576,11 @@ def _band_power(x: np.ndarray, rate: int) -> np.ndarray:
     x = np.asarray(x, dtype=np.float64)
     x = x.mean(axis=1) if x.ndim == 2 else x
     n = len(x)
-    nfft = 2048 if n >= 2048 else max(256, 1 << int(np.log2(max(n, 256))))
+    # the same frame length in seconds at any rate (2048 samples at the critic's 22.05 kHz): at
+    # half that, a hit at a window's edge weighs ~10 dB more than ``ears.fxcheck`` hears it
+    scale = max(1, round(rate / 22050))
+    lo = 256 * scale
+    nfft = 2048 * scale if n >= 2048 * scale else max(lo, 1 << int(np.log2(max(n, lo))))
     hop = nfft // 4
     if n < nfft:
         x = np.pad(x, (0, nfft - n))
@@ -712,6 +717,10 @@ def novelty_audibility(fill: np.ndarray, under: np.ndarray, expect, rate: int = 
     return out
 
 
+def _novelty_db(a: dict) -> float:
+    return max(a["fullband_db"], a["phone_fullband_db"])
+
+
 def tame_peaks(y: np.ndarray, rate: int = SAMPLE_RATE, crest_db: float = CREST_DB) -> np.ndarray:
     """Transient limiter for a fill: peaks above ``crest_db`` over its loudest
     200 ms RMS are pulled down with a smooth (``TAME_S``) gain, so the fill can be
@@ -779,6 +788,8 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
     fill adds over that *expected* groove, and the full-band cap is judged against
     the expected music (novelty and plain level) instead of the span under the
     fill, which can thin out by design (an outgoing song fading in its last bar).
+    The novelty cap holds against the mean of those bars and each alone, and never sits
+    below what the music alone reaches + ``MUSIC_NOVELTY_ROOM_DB``.
 
     Nothing at or after ``end_frame`` is touched; a fill that would start before
     frame 0 loses its head (short fade-in). Returns gains, the binding limit
@@ -836,7 +847,15 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
     g, limit, env = g_floor, "floor", None
     phone_max = PHONE_FULLBAND_MAX_DB + (fullband_max_db - FULLBAND_MAX_DB)
     exp = [np.asarray(e) for e in expect] if expect is not None else None
-    for _ in range(10 if exp else 6):          # raise -> duck at music peaks -> re-measure
+    if exp and measurable:
+        # the mean of the groove bars and each alone (they can disagree). What the music does
+        # by itself is not the fill's to answer for and no gain removes it: the cap sits above it
+        refs = [exp] + ([[e] for e in exp] if len(exp) > 1 else [])
+        silence = np.zeros_like(under)
+        caps = [max(fullband_max_db, _novelty_db(novelty_audibility(silence, under, r, rate, window=win))
+                    + MUSIC_NOVELTY_ROOM_DB) for r in refs]
+    g_under, g_over = None, None               # bracket on the cap: novelty is steeper than the gain
+    for _ in range(12 if exp else 6):          # raise -> duck at music peaks -> re-measure
         yg = y * g if env is None else y * env[:, None] * g
         if not measurable:
             break
@@ -847,12 +866,15 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
             # judged against the groove the listener has been hearing: what the fill adds
             # over it (target, cap) and its level vs that music (cap) -- not vs a span
             # that thins out by design (a fading outgoing song, a chorus's last half beat)
-            a2 = novelty_audibility(yg, under, exp, rate, window=win, target_db=target_db,
-                                    fullband_max_db=fullband_max_db)
+            nov = [novelty_audibility(yg, under, r, rate, window=win, target_db=target_db) for r in refs]
             a3 = audibility(yg, exp[0], rate, window=win, target_db=target_db)
-            need = max(need, target_db - min(a2["region_snr_db"], a2["phone_region_snr_db"]))
-            over = max(max(a2["fullband_db"], a2["phone_fullband_db"]) - fullband_max_db,
-                       a3["fullband_db"] - fullband_max_db, a3["phone_fullband_db"] - phone_max)
+            need = max(need, target_db - min(nov[0]["region_snr_db"], nov[0]["phone_region_snr_db"]))
+            over = max(a3["fullband_db"] - fullband_max_db, a3["phone_fullband_db"] - phone_max,
+                       *(_novelty_db(a) - c for a, c in zip(nov, caps)))
+        if over > 0.05:
+            g_over = g
+        else:
+            g_under = g
         if need <= 0.05 and over <= 0.05:
             break
         g_new = g * 10 ** (max(need, 0.0) / 20)
@@ -862,13 +884,15 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
         g_full = g * 10 ** (-over / 20)
         if g_new > g_full:
             g_new, lim_new = g_full, "fullband"
-        if g_new <= g * 1.001:
-            if g_new < g * 0.999:
-                g, limit = g_new, lim_new
+        if g_under and g_over and not g_under < g_new < g_over:
+            g_new = float(np.sqrt(g_under * g_over))
+        if g * 0.999 <= g_new <= g * 1.001:
             break
         g, limit = g_new, lim_new
         if not silent:
             env = sum_limit_envelope(under, y * g, sum_lim, rate)
+    if g_under and g == g_over:                # ran out of steps above the cap
+        g = g_under
     f_peak = float(np.abs(y).max())
     if silent and g > PEAK_CAP_REL * ref_peak / f_peak:
         g, limit = PEAK_CAP_REL * ref_peak / f_peak, "peak"
@@ -883,7 +907,7 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
         if _rms(under[-win:]) > 1e-6 else None
     if aud is not None and exp:
         aud["novelty"] = novelty_audibility(y, under, exp, rate, window=win,
-                                            fullband_max_db=fullband_max_db)
+                                            fullband_max_db=caps[0] if measurable else fullband_max_db)
         aud["vs_expected_fullband_db"] = audibility(y, exp[0], rate, window=win)["fullband_db"]
     base["max_duck_db"] = round(duck_db, 2)
     base["fullband_max_db"] = fullband_max_db
