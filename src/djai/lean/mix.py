@@ -96,6 +96,7 @@ from scipy.signal import butter, sosfiltfilt
 from . import SAMPLE_RATE
 from .audio_io import encode_mp3, save_wav, true_peak_dbtp, write_json
 from .intro import source_bar_to_prepared
+from .manifest import run_manifest
 from .stretch import warp
 
 CROSSOVER_HZ = 150.0
@@ -2023,6 +2024,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         # long sets deliver the MP3 only (a 4 h float WAV is 5 GB of disk)
         wav.unlink(missing_ok=True)
         report["master"]["wav_kept"] = False
+    report["manifest"] = run_manifest({"rate": rate, "ceiling_dbtp": ceiling_dbtp, "overlap": overlap})
     write_json(out_dir / "mix_report.json", report)
     return report
 
