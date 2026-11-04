@@ -173,6 +173,103 @@ def _has_title(ln: dict, tt: list[str]) -> bool:
     return sum(t in toks for t in tt) >= max(1, int(np.ceil(0.6 * len(tt))))
 
 
+def _level(loud: list[float | None] | None, idx) -> float:
+    """Median mix level (dB) of the lines ``idx``; 0.0 without levels."""
+    v = [loud[i] for i in idx if loud and loud[i] is not None]
+    return float(np.median(v)) if v else 0.0
+
+
+def _after_refrain_rule(cls: list[int], tl_: list[bool], loud, n_stanzas: int, info: dict) -> tuple[list[bool], dict] | None:
+    """DJAI-077: the repetition chorus opens on the stanza-closing title line -> it is a refrain
+    line, not the chorus. Chorus = the repeated title-free block sung right after a stanza
+    ends (27: "Never cared for ..." - the published [Chorus]), at least as loud as the song."""
+    n = len(cls)
+    cnt = Counter(cls)
+    best = None
+    for L in range(2, min(8, n // 2) + 1):
+        for i in range(1, n - L + 1):
+            pat = tuple(cls[i:i + L])
+            if any(tl_[i + k] for k in range(L)):
+                continue
+            occ = _occurrences(cls, pat)
+            if len(occ) < 2 or not all(o > 0 and tl_[o - 1] for o in occ):
+                continue
+            key = (len(occ), round(_level(loud, [o + k for o in occ for k in range(L)]), 1), L)
+            if best is None or key > best[0]:          # most occurrences, then louder, then longer
+                best = (key, pat)
+    if best is None or best[0][1] < _level(loud, range(n)):
+        return None
+    key, pat = best
+    mask = [False] * n
+    for i in range(1, n):
+        if tl_[i - 1] and cls[i] == pat[0]:
+            j = i
+            while j < n and not tl_[j] and (cls[j] in pat or cnt[cls[j]] == 1):
+                mask[j] = True
+                j += 1
+    return mask, {**info, "applied": True, "rule": "after_refrain", "stanzas": n_stanzas,
+                  "occurrences": int(sum(1 for i in range(1, n) if mask[i] and not mask[i - 1])),
+                  "lines": len(pat), "level_db": key[1],
+                  "reason": "the repetition chorus opens on the stanza-closing title line",
+                  "old_chorus_classes": []}
+
+
+def _verse_refrain_rule(cls: list[int], loud, stanzas: list[tuple[int, int]], info: dict) -> tuple[list[bool], dict] | None:
+    """Chorus = the stanza (run of lines through a title line) that recurs most often (ties: louder)."""
+    groups: dict = {}
+    for a, b in stanzas:
+        groups.setdefault(tuple(cls[a:a + 2]), []).append((a, b))
+    rep = [(len(g), round(_level(loud, [i for a, b in g for i in range(a, b + 1)]), 1), k) for k, g in groups.items()
+           if len(g) >= 2]
+    if not rep:
+        return None
+    occ_n, level, k = max(rep)
+    mask = [False] * len(cls)
+    for a, b in groups[k]:
+        for i in range(a, b + 1):
+            mask[i] = True
+    return mask, {**info, "applied": True, "rule": "verse_refrain", "stanzas": len(stanzas),
+                  "occurrences": occ_n, "lines": int(np.mean([b - a + 1 for a, b in groups[k]])),
+                  "level_db": level, "reason": "every stanza ends on the title line",
+                  "old_chorus_classes": []}
+
+
+def _title_block_rule(cls: list[int], tl_: list[bool], loud, ch_idx: list[int], info: dict) -> tuple[list[bool] | None, dict]:
+    """Chorus = the repeated line pattern (2..12 lines, >= 2 occurrences) holding a title line that
+    covers the most lines (ties: louder, then the rotation that starts on a title line)."""
+    n = len(cls)
+    best = None
+    for L in range(2, min(12, n // 2) + 1):
+        seen = set()
+        for i in range(n - L + 1):
+            pat = tuple(cls[i:i + L])
+            if pat in seen:
+                continue
+            seen.add(pat)
+            occ = _occurrences(cls, pat)
+            if len(occ) < 2:
+                continue
+            idx = [o + k for o in occ for k in range(L)]
+            if not any(tl_[j] for j in idx):
+                continue
+            key = (L * len(occ), round(_level(loud, idx), 1), tl_[occ[0]], -occ[0])
+            if best is None or key > best[0]:
+                best = (key, pat, occ)
+    reason = "no repetition chorus" if not ch_idx else "chorus has no title line"
+    if best is None:
+        return None, {**info, "reason": reason, "note": "no repeated block with the title"}
+    key, pat, occ = best
+    if ch_idx and key[1] < _level(loud, ch_idx) - 1.0:
+        return None, {**info, "reason": reason, "note": "title block quieter than the chorus"}
+    mask = [False] * n
+    for o in occ:
+        for k in range(len(pat)):
+            mask[o + k] = True
+    return mask, {**info, "applied": True, "rule": "title_block", "reason": reason, "lines": len(pat),
+                  "occurrences": len(occ), "level_db": key[1],
+                  "old_chorus_classes": sorted({cls[i] for i in ch_idx})}
+
+
 def title_hook(lines: list[dict], cls: list[int], loud: list[float | None] | None, is_ch: list[bool],
                title: str | None) -> tuple[list[bool] | None, dict]:
     """DJ-edit chorus for songs without a clear chorus (DJAI-064). Two rules:
@@ -195,11 +292,6 @@ def title_hook(lines: list[dict], cls: list[int], loud: list[float | None] | Non
     if not tt or n < 4:
         return None, info
     tl_ = [_has_title(ln, tt) for ln in lines]
-
-    def lv(idx):
-        v = [loud[i] for i in idx if loud and loud[i] is not None]
-        return float(np.median(v)) if v else 0.0
-
     ch_idx = [i for i in range(n) if is_ch[i]]
     covers_all = bool(ch_idx) and len(ch_idx) >= 0.7 * n
     # verse-refrain
@@ -213,84 +305,16 @@ def title_hook(lines: list[dict], cls: list[int], loud: list[float | None] | Non
     head_pos = [i for i in range(n) if ch_idx and cls[i] == cls[ch_idx[0]]]
     closes = sum(1 for p in head_pos if p + 1 >= n or not is_ch[p + 1])      # head line ends a stanza
     if len(stanzas) >= 3 and refrain_like and ch_idx and tl_[ch_idx[0]] and len(head_pos) >= 4 and closes >= 2:
-        # DJAI-077: the repetition chorus opens on the stanza-closing title line -> it is a refrain
-        # line, not the chorus. Chorus = the repeated title-free block sung right after a stanza
-        # ends (27: "Never cared for ..." - the published [Chorus]), at least as loud as the song.
-        cnt = Counter(cls)
-        best = None
-        for L in range(2, min(8, n // 2) + 1):
-            for i in range(1, n - L + 1):
-                pat = tuple(cls[i:i + L])
-                if any(tl_[i + k] for k in range(L)):
-                    continue
-                occ = _occurrences(cls, pat)
-                if len(occ) < 2 or not all(o > 0 and tl_[o - 1] for o in occ):
-                    continue
-                key = (len(occ), round(lv([o + k for o in occ for k in range(L)]), 1), L)
-                if best is None or key > best[0]:          # most occurrences, then louder, then longer
-                    best = (key, pat)
-        if best is not None and best[0][1] >= lv(range(n)):
-            key, pat = best
-            mask = [False] * n
-            for i in range(1, n):
-                if tl_[i - 1] and cls[i] == pat[0]:
-                    j = i
-                    while j < n and not tl_[j] and (cls[j] in pat or cnt[cls[j]] == 1):
-                        mask[j] = True
-                        j += 1
-            return mask, {**info, "applied": True, "rule": "after_refrain", "stanzas": len(stanzas),
-                          "occurrences": int(sum(1 for i in range(1, n) if mask[i] and not mask[i - 1])),
-                          "lines": len(pat), "level_db": key[1],
-                          "reason": "the repetition chorus opens on the stanza-closing title line",
-                          "old_chorus_classes": []}
+        found = _after_refrain_rule(cls, tl_, loud, len(stanzas), info)
+        if found is not None:
+            return found
     if len(stanzas) >= 3 and refrain_like and (not ch_idx or covers_all):
-        groups: dict = {}
-        for a, b in stanzas:
-            groups.setdefault(tuple(cls[a:a + 2]), []).append((a, b))
-        rep = [(len(g), round(lv([i for a, b in g for i in range(a, b + 1)]), 1), k) for k, g in groups.items()
-               if len(g) >= 2]
-        if rep:
-            occ_n, level, k = max(rep)
-            mask = [False] * n
-            for a, b in groups[k]:
-                for i in range(a, b + 1):
-                    mask[i] = True
-            return mask, {**info, "applied": True, "rule": "verse_refrain", "stanzas": len(stanzas),
-                          "occurrences": occ_n, "lines": int(np.mean([b - a + 1 for a, b in groups[k]])),
-                          "level_db": level, "reason": "every stanza ends on the title line",
-                          "old_chorus_classes": []}
+        found = _verse_refrain_rule(cls, loud, stanzas, info)
+        if found is not None:
+            return found
     if ch_idx and any(tl_[i] for i in ch_idx):
         return None, {**info, "note": "repetition chorus holds the title"}
-    best = None
-    for L in range(2, min(12, n // 2) + 1):
-        seen = set()
-        for i in range(n - L + 1):
-            pat = tuple(cls[i:i + L])
-            if pat in seen:
-                continue
-            seen.add(pat)
-            occ = _occurrences(cls, pat)
-            if len(occ) < 2:
-                continue
-            idx = [o + k for o in occ for k in range(L)]
-            if not any(tl_[j] for j in idx):
-                continue
-            key = (L * len(occ), round(lv(idx), 1), tl_[occ[0]], -occ[0])
-            if best is None or key > best[0]:
-                best = (key, pat, occ)
-    reason = "no repetition chorus" if not ch_idx else "chorus has no title line"
-    if best is None:
-        return None, {**info, "reason": reason, "note": "no repeated block with the title"}
-    key, pat, occ = best
-    if ch_idx and key[1] < lv(ch_idx) - 1.0:
-        return None, {**info, "reason": reason, "note": "title block quieter than the chorus"}
-    mask = [False] * n
-    for o in occ:
-        for k in range(len(pat)):
-            mask[o + k] = True
-    return mask, {**info, "applied": True, "rule": "title_block", "reason": reason, "lines": len(pat),
-                  "occurrences": len(occ), "level_db": key[1],
-                  "old_chorus_classes": sorted({cls[i] for i in ch_idx})}
+    return _title_block_rule(cls, tl_, loud, ch_idx, info)
 
 
 def _chorus_tails(lines: list[dict], is_ch: list[bool], cls: list[int], bar_period: float) -> list[bool]:
