@@ -792,3 +792,108 @@ def test_overlap_over_chorus_follows_second_half_rule(tmp_path):
         res[name] = f
     assert not res["ok"]
     assert res["early"] and res["early"][0].evidence["planned_from_bar"] == 12.0
+
+
+# --------------------------------------------------------------------------- phrase_start: DJ-edit entries
+PRE = ["there is a side to you", "that i never knew at all"]
+CHO = ["but i set fire to the rain", "watched it pour as i touched", "well it burned while i cried",
+       "heard it screaming out your name"]
+VER = ["when i lay with you tonight", "i could stay there close my eyes", "feel you here forever more",
+       "you and me together now"]
+SECS_PC = [{"label": "intro", "index": 0, "start_bar": 0, "end_bar": 4},
+           {"label": "prechorus", "index": 0, "start_bar": 4, "end_bar": 8},
+           {"label": "chorus", "index": 0, "start_bar": 8, "end_bar": 16},
+           {"label": "verse", "index": 0, "start_bar": 16, "end_bar": 24},
+           {"label": "prechorus", "index": 1, "start_bar": 24, "end_bar": 28},
+           {"label": "chorus", "index": 1, "start_bar": 28, "end_bar": 36},
+           {"label": "outro", "index": 0, "start_bar": 36, "end_bar": 40}]
+
+
+def _pc_lines(shift_first=0.0):
+    """prechorus (2 lines) + chorus (4 lines, one per 2 bars) twice, a verse between."""
+    ls = []
+    for p0, c0 in ((4, 8), (24, 28)):
+        ls += [((p0 + 2 * i) * BAR + 0.2, t) for i, t in enumerate(PRE)]
+        ls += [((c0 + 2 * i) * BAR + (shift_first if i == 0 else 0.2), t) for i, t in enumerate(CHO)]
+    ls += [((16 + 2 * i) * BAR + 1.5, t) for i, t in enumerate(VER)]
+    return sorted(ls)
+
+
+def _djedit_B(out, chorus_s0, body_s0=16, pickup_s=None, copy_bars=8):
+    """Deck B's DJ-edit plan: 8-bar intro, chorus copy from song bar ``chorus_s0``, body."""
+    rep = json.loads((out / "mix_report.json").read_text())
+    segs = rep["tracks"][1]["djedit"]["plan"]["segments"]
+    segs[1].update(src_start_bar=chorus_s0, src_end_bar=chorus_s0 + copy_bars, out_end_bar=8 + copy_bars,
+                   **({"pickup_s": pickup_s} if pickup_s is not None else {}))
+    segs[2].update(src_start_bar=body_s0, out_start_bar=8 + copy_bars)
+    (out / "mix_report.json").write_text(json.dumps(rep))
+
+
+def _ps(out, work, code):
+    from djai.lean.ears import phrasestart
+    from djai.lean.ears.common import MixContext
+    ctx = MixContext(out, [work])
+    return [x for x in phrasestart.critique(ctx) if x.code == code], ctx
+
+
+@pytest.mark.parametrize("s0,flagged", [(8, False), (10, True)])
+def test_chorus_entry_after_prechorus_is_not_mid_chorus(tmp_path, s0, flagged):
+    """The repetition pattern spans prechorus + chorus, so the chorus's first line is
+    pattern line 3: entering there is NOT mid-chorus (the skipped line is in the prechorus
+    section); entering on chorus line 2 is."""
+    out = build(tmp_path / "m")
+    _djedit_B(out, s0)
+    _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines())
+    f, ctx = _ps(out, tmp_path / "w", "enters_mid_section")
+    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
+    first = next(m for m in ctx.phrase_measures if m["kind"] == "intro->chorus_copy")["first_line"]
+    if not flagged:
+        assert first["text"] == CHO[0] and first["line"] == 1 and (first["chorus_line"] or 0) >= 2
+        assert not f
+    else:
+        assert f and f[0].evidence["text"] == CHO[1] and f[0].evidence["line"] == 2
+
+
+@pytest.mark.parametrize("pickup_s,flagged", [(0.5, False), (None, True)])
+def test_segment_pickup_used_when_join_pickup_is_zero(tmp_path, pickup_s, flagged):
+    """The chorus's first word starts 0.4 s before its bar; the join says pickup_frames 0
+    but the DJ-edit segment carries pickup_s 0.5: the line is heard from its start."""
+    out = build(tmp_path / "m")
+    _djedit_B(out, 8, pickup_s=pickup_s)
+    _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines(shift_first=-0.4))
+    f, _ = _ps(out, tmp_path / "w", "enters_mid_section")
+    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
+    assert bool(f) == flagged
+
+
+@pytest.mark.parametrize("first_word_s,flagged", [(8 * BAR + 0.05, False), (None, True)])
+def test_section_first_word_beats_early_whisper_onset(tmp_path, first_word_s, flagged):
+    """Whisper puts the chorus's first line 0.9 s before the bar (a breath); the structure's
+    first_word_s says it starts on the one: the copy from the bar is not mid-chorus."""
+    out = build(tmp_path / "m")
+    _djedit_B(out, 8, pickup_s=0.0)
+    secs = [dict(s) for s in SECS_PC]
+    secs[2]["first_word_s"] = first_word_s
+    _song_dir(tmp_path / "w", "B", secs, _pc_lines(shift_first=-0.9))
+    f, _ = _ps(out, tmp_path / "w", "enters_mid_section")
+    f = [x for x in f if x.where.get("join") == "intro->chorus_copy"]
+    assert bool(f) == flagged
+    g, _ = _ps(out, tmp_path / "w", "chorus_copy_incomplete")
+    assert bool(g) == flagged
+
+
+@pytest.mark.parametrize("overrun_s,flagged", [(0.44, False), (0.9, True)])
+def test_chorus_copy_held_last_word_within_a_beat(tmp_path, overrun_s, flagged):
+    """The chorus's last word is held past the copy's end bar: <= ~1 beat is the copy's
+    tail (fine), a longer overrun means the last line is cut."""
+    out = build(tmp_path / "m")
+    _djedit_B(out, 8)
+    d = _song_dir(tmp_path / "w", "B", SECS_PC, _pc_lines())
+    asr = json.loads((d / "asr_mvsep.json").read_text())
+    last = max((w for w in asr["words"] if w["start"] < 16 * BAR), key=lambda w: w["start"])
+    last["end"] = 16 * BAR + overrun_s
+    (d / "asr_mvsep.json").write_text(json.dumps(asr))
+    f, _ = _ps(out, tmp_path / "w", "chorus_copy_incomplete")
+    assert bool(f) == flagged
+    if flagged:
+        assert f[0].evidence["missing_end"] == [CHO[-1]]
