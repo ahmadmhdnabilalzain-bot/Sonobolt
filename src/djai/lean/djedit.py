@@ -25,10 +25,15 @@ Joins
   instead. The preceding block's own vocal is ducked over 60 ms before the pickup.
 * Word tails: the last word of the copied chorus is not chopped -- its vocal stem
   continues over the join for up to half a beat with an equal-power fade (stopped
-  before the next word of the original). A word of the *previous* line that is
-  still sounding at a block's first downbeat (e.g. "...in my head" landing on the
-  chorus one) is muted from the block start up to the vocal gap before the
-  block's own first word, because the listener did not hear that line.
+  before the next word of the original and the next block's first word). When the
+  line runs straight on past the cut (no room for a tail, e.g. the next section's
+  pickup at the end of the copy) the vocal stops in the gap before that line instead.
+  A word of the *previous* line that is still sounding at a block's first downbeat
+  (e.g. "...in my head" landing on the chorus one), with the words running on from
+  it without a phrase gap, is muted from the block start (and in the join's pre-roll)
+  up to the vocal gap before the block's own first word, because the listener did
+  not hear that line. Words after that gap are never muted. Vocal sounding across
+  the one that the ASR has no word for enters with an ``ENTRY_FADE_S`` ramp.
 * Fills: the intro -> first block join keeps the intro's own drum roll/lift
   (``intro_audio.make_intro``); every block-to-block join gets a fill ending on
   the downbeat from ``fills.py`` (``choose_fill``/``make_fill``/``place_fill``)
@@ -50,8 +55,10 @@ Joins
   0 dB by the verse's bar 8, never over the edit's own peak).
 * ``overrides`` (revise loop, ``render_edit``/``build_edit_deck``): ``fill_db``
   (raise/lower join fills: target and level, negative also lowers the cap),
-  ``carry_db``/``carry_bars`` (force/strengthen the drum carry), and the intro's
-  ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``.
+  ``carry_db``/``carry_bars`` (force/strengthen the drum carry), the intro's
+  ``donor_exclude``/``intro_gain_db``/``intro_other_db``/``loop_xfade_beats``, and
+  ``cue_fill_avoid`` (set by ``cli.render_songs``: the previous song's cue fill kind,
+  not repeated back to back, DJAI-090).
 
 Duration budget (DJAI-075): no song is heard longer than ``MAX_PLAY_S`` (120 s, from
 its intro entering under the previous song to the end of its mix chorus;
@@ -75,6 +82,7 @@ from __future__ import annotations
 
 import json
 import math
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -94,8 +102,10 @@ PREROLL_GAP_S = 0.02       # ... the carry starts at least this long after the p
 DUCK_S = 0.06              # outgoing vocal fade before an incoming pickup
 MUTE_FADE_S = 0.015        # fade back in after a muted previous-line tail
 VOCAL_TAIL_BEATS = 0.5     # outgoing word tail carried across a join
+ENTRY_FADE_S = 0.05        # vocal ramp when a block's one falls inside singing the ASR has no word for
 DOWNBEAT_TOL_S = 0.02      # a word starting within 20 ms before the one is "on" it
 STRADDLE_S = 0.06          # ...or within 60 ms after it
+PHRASE_GAP_S = 0.25        # a gap this long between words separates two lines
 VOCAL_FLOOR_MIN_DB = -60.0 # vocal-stem activity floor never below this (silent stems)
 JOIN_TARGET_MARGIN_DB = 1.5  # aim join fills this far over fills.AUDIBLE_TARGET_DB: the mix's tempo
                              # ramps, trims and limiter cost ~1.5 dB of measured novelty (v5..revise_b)
@@ -435,13 +445,25 @@ def _lead_in(fw: float | None, start_s: float, words: list[dict] | None = None) 
     return float(start_s - fw + pre)
 
 
-def _tail_until(words: list[dict], start_s: float, fw: float | None, bar_s: float) -> float | None:
-    """End of a previous-line word still sounding after the downbeat (None if none)."""
+def _tail_until(words: list[dict], start_s: float, fw: float | None,
+                bar_s: float) -> tuple[float | None, float | None]:
+    """(end of the previous line still sounding after the downbeat or None, the block's
+    own first word). The previous line is the word reaching the one plus the words
+    running on from it without a phrase gap (``PHRASE_GAP_S``); the next word is the
+    block's own, also when the structure's first word lies later (another aligner, or
+    vocables skipped): sung words are not muted on its say-so."""
     if fw is None or fw < start_s:          # a pickup (``_lead_in``): nothing to mute
-        return None
-    tails = [w for w in words if start_s - 2 * bar_s <= w["start"] < fw - DOWNBEAT_TOL_S
-             and w["end"] > start_s + 0.05]
-    return min(max(w["end"] for w in tails), fw) if tails else None
+        return None, fw
+    after = [w for w in words if w["start"] >= start_s - DOWNBEAT_TOL_S]
+    end = max((w["end"] for w in words if start_s - 2 * bar_s <= w["start"] < start_s - DOWNBEAT_TOL_S),
+              default=-math.inf)
+    tail = None
+    if end >= start_s - STRADDLE_S:         # a line reaches the one
+        while after and after[0]["start"] < fw - DOWNBEAT_TOL_S and after[0]["start"] - end < PHRASE_GAP_S:
+            end = max(end, after.pop(0)["end"])
+        tail = end if end > start_s + 0.05 else None
+    own = min(fw, after[0]["start"]) if after else fw
+    return (None if tail is None else min(tail, own)), own
 
 
 def _lab(sec: dict | None) -> str:
@@ -504,7 +526,7 @@ def _build_segments(blocks: list[tuple], bars: np.ndarray, bar_s: float,
             s -= 1
             start_s = float(bars[s])
             lead = min(_lead_in(fw, start_s, words), bar_s)
-        tail = _tail_until(words, start_s, fw, bar_s)
+        tail, fw = _tail_until(words, start_s, fw, bar_s)
         segs.append(Segment(kind, int(s), int(e), out, out + (e - s), label=label, pickup_s=round(lead, 4),
                             first_word_s=fw, tail_mute_until_s=tail))
         out += e - s
@@ -794,6 +816,21 @@ def _quietest(voc: np.ndarray, lo: int, hi: int, rate: int) -> int:
     return lo + int(np.argmin(db)) * win
 
 
+def _lead_out_cut(voc: np.ndarray, words: list[dict], end: int, bar_s: float, rate: int) -> int:
+    """Frame to silence a block's vocal from when its line runs on past the cut with no
+    room for a tail: the gap before that line when it started within the last bar (the
+    next section's pickup), else before the word sounding at the cut, else (no word
+    there: the next word's early onset) the gap since the last word."""
+    e = end / rate
+    t0, pickup = first_word(words, e, bar_s)
+    if not pickup:
+        last = [w for w in words if w["start"] < e - DOWNBEAT_TOL_S]
+        t0 = last[-1]["start"] if last and last[-1]["end"] > e - STRADDLE_S else e
+    prev = [w["end"] for w in words if w["start"] < t0 - DOWNBEAT_TOL_S]
+    lo = max(prev[-1] if prev else 0.0, e - bar_s)
+    return _quietest(voc, int(lo * rate), min(end, int((t0 + 0.05) * rate)), rate)
+
+
 def _vocal_gain(out_m: np.ndarray, out_v: np.ndarray, a: int, g: np.ndarray) -> None:
     """Scale the vocal component of out[a:a+len(g)] by g (instruments untouched)."""
     b = min(len(out_m), a + len(g))
@@ -813,7 +850,8 @@ def _fills_module():
 
 def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: int, rate: int,
                     bpm: float, seed: int, *, context: str = "chorus_to_verse",
-                    energy: float = 0.5, fallback: bool = True, fill_db: float = 0.0) -> dict:
+                    energy: float = 0.5, fallback: bool = True, fill_db: float = 0.0,
+                    avoid: str | None = None) -> dict:
     """Fill ending exactly at frame ``end`` (in place): ``fills.choose_fill`` /
     ``make_fill`` / ``place_fill`` when fills.py is present, else (``fallback``) a
     half-bar ``fx.sweep_for('intro_end')`` cue.
@@ -821,7 +859,8 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     The level is set against what the listener expects there (the same span one
     and two bars earlier, ``fills.novelty_audibility``) with the edit-join
     full-band cap ``fills.JOIN_FULLBAND_MAX_DB``; ``fill_db`` (revise loop) raises
-    the target and the floor by that much (negative: lowers them and the cap)."""
+    the target and the floor by that much (negative: lowers them and the cap).
+    ``avoid``: a fill kind not to pick (``fills.choose_fill``)."""
     from .fx import sweep_for
 
     ref = np.array(out_m[max(0, end - bar_len):end])
@@ -829,7 +868,7 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     fills = _fills_module()
     if fills is not None:
         try:
-            ch = fills.choose_fill(context, bpm, energy, seed)
+            ch = fills.choose_fill(context, bpm, energy, seed, avoid=avoid)
             f = fills.make_fill(ch.kind, 60.0 / bpm, rate, length_beats=ch.length_beats,
                                 music_ref=ref, seed=seed, style=ch.style, energy=energy)
             n = len(f[0])
@@ -1005,12 +1044,14 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
               "src_frame": int(spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
               **({"pickup_dropped_silent": True} if p0_silent else {}),
               "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}}]
+    prev_fill = None        # no join repeats the kind of the join before it (DJAI-090)
     if fills:
         # the intro already ends in its own drum roll/lift; add the fill bank's
         # intro_end fill on top when fills.py is present (no fx fallback here)
         f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
                              seed, context="intro_end", energy=0.6, fallback=False,
-                             fill_db=float(ov.get("fill_db", 0.0)))
+                             fill_db=float(ov.get("fill_db", 0.0)), avoid=ov.get("cue_fill_avoid"))
+        prev_fill = f0.get("kind")
         if f0.get("source"):
             joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
         elif f0.get("fills_error"):
@@ -1019,9 +1060,14 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
     # the block's own first word
     mute_notes: dict[int, dict] = {}
     for k, s in enumerate(segs):
-        if s.tail_mute_until_s is None:
-            continue
         a = spans[k][0]
+        if s.tail_mute_until_s is None:
+            # sung across the one with no word for the ASR to mute, and no pickup: no splice
+            e = int(ENTRY_FADE_S * rate)
+            if not s.pickup_s and a >= e and float(_rms_db_frames(voc[a - e:a], e).max()) > floor:
+                _vocal_gain(out_m, out_v, offs[k], np.linspace(0, 1, e, dtype=np.float32))
+                mute_notes[k] = {"entry_fade_s": ENTRY_FADE_S}
+            continue
         t_end = int(round(s.tail_mute_until_s * rate))
         fw = int(round((s.first_word_s if s.first_word_s is not None else s.tail_mute_until_s) * rate))
         cut = _quietest(voc, min(t_end, fw) - int(0.15 * rate), fw + int(0.05 * rate), rate)
@@ -1056,6 +1102,19 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
                 nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
                 if nxt:
                     T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
+                if T < DUCK_S * rate:
+                    # no room for a tail: the line runs on past the cut, stop in the gap before it
+                    L = prev_end - _lead_out_cut(voc, words, prev_end, float(grid.bar_period), rate)
+                    nf = min(int(MUTE_FADE_S * rate), L)
+                    _vocal_gain(out_m, out_v, J - L, np.concatenate((np.linspace(1, 0, nf, dtype=np.float32),
+                                                                     np.zeros(L - nf, np.float32))))
+                    info["lead_out_muted_s"] = round(L / rate, 3)
+                    T = 0
+                # one lead at a time: the tail is gone before the incoming block's first word
+                own = [w["start"] for w in words
+                       if w["start"] >= max(a / rate, segs[k].first_word_s or 0.0) - DOWNBEAT_TOL_S]
+                if own:
+                    T = min(T, int((own[0] - a / rate - 0.02) * rate))
                 T = T if T > n else 0
         if P:
             d = int(DUCK_S * rate)
@@ -1065,8 +1124,10 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
         # sounding when its tail is carried, the incoming pre-roll is instrumental
         # when its pickup vocal is overlaid separately
         old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
-        pre_v = np.zeros_like(old_v) if P else voc[a - n:a]
-        pre_m = mix[a - n:a] - (voc[a - n:a] if P else 0)
+        # (also when the block's start is muted: that vocal must not blip in the pre-roll)
+        no_pre = P or k in mute_notes
+        pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
+        pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
         if T:
             out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
             out_v[J - n:J] = old_v + pre_v * fi
@@ -1116,8 +1177,16 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
             if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
                 info["verse_lift"] = verse_lift(out_m, out_v, J, bar_len, drop, rate)
         if fills:
-            info["fill"] = place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                                           seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)))
+            def _fill(avoid):
+                return place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
+                                       seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
+            dry = np.array(out_m[max(0, J - bar_len):J])
+            info["fill"] = _fill(prev_fill)
+            if prev_fill and not info["fill"].get("audible"):
+                # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
+                out_m[max(0, J - bar_len):J] = dry
+                info["fill"] = _fill(None)
+            prev_fill = info["fill"].get("kind")
         joins.append(info)
     # prepared timeline
     intro_bars = list(tl["bar_frames"][:INTRO_BARS])
@@ -1216,7 +1285,8 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
     ov = overrides or {}
     budget = ov["max_play_s"] if "max_play_s" in ov else max_play_s
     ep = plan_edit(st, rec, grid, words=words, max_play_s=budget)
-    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=len(name), overrides=overrides)
+    pcm, tl = render_edit(mix, stems, grid, ep, rate, words=words, seed=zlib.crc32(name.encode()),
+                          overrides=overrides)
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
     if bars[-1] + bar_len <= len(pcm["mix"]):

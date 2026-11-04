@@ -86,6 +86,18 @@ Method
    both+-1 11 -> 33 %, missed 23 -> 13, false 14 -> 10; the LRCLIB path on 01-30 is
    unchanged on those labels (one false chorus fewer).
 
+9. Remaining failures (4 Nov 2026; rule by rule in the functions named):
+   * the user's rule "a verse will never be repeated" (DJAI-088, ``_repeat_label``): a plain block
+     mostly sung again is chorus / pre-chorus / bridge, not a verse; the first block sung stays verse 1;
+   * words the reference does not hold count (``splice_unreferenced``): other edits, tails;
+   * a chorus' varied last lines join it (``_chorus_tails``), a last chorus sung in pieces is one
+     chorus (``_join_chorus_fragments``), a later chorus opening over stripped drums starts where the
+     drums return (``split_breakdowns``);
+   * starts: a word on beat 4 is a pickup even for the original bar, also when the line before is
+     still sung in that bar; a lead-in is short (``LEADIN_MAX_TOKENS``); a pickup completing the chorus
+     before it to 8/16 bars also applies to verse 1; lines sung once leave a chorus occurrence head
+     with 2 occurrences too (``_trim_prechorus``); misheard first lines join (``_extend_chorus_heads``).
+
 Limits: Whisper word times are estimates (~0.1-0.3 s); LRCLIB is crowd-sourced;
 repetition labelling cannot tell a pre-chorus from a chorus without loudness;
 the bar grid (``analysis.json``) is taken as given - a wrong half-bar phase
@@ -120,6 +132,13 @@ LEAD_MAX_TOKENS = 2       # DJAI-077: only a short call ("Monday") that always p
 LEAD_MAX_LINES = 1        # (longer lead lines are a pre-chorus: 21, 24, 23, 25 vs published labels)
 SUFFIX_MIN_CLASSES = 2
 HOOK_PART = 0.5           # chorus block with fewer of the chorus' line classes = hook mention (intro/outro)
+FRAGMENT_GAP_BARS = 4.0   # a last chorus sung in pieces: pieces this close ...
+FRAGMENT_MIN_BARS = 8.0   # ... singing this long are one chorus
+VERSE_REPEAT_PART = 0.6   # a block with this share of its lines sung again is not a verse (DJAI-088)
+VERSE_REPEAT_POST = 0.5   # ... sung straight on from a chorus: half is enough
+VERSE_RULE_POST_LINES = 8 # ... and it is a short block, not the next verse with its pre-chorus
+TAIL_MAX_LINES = 2        # chorus tail: at most this many lines right after a chorus ...
+TAIL_VOCAB = 0.6          # ... with this share of their words from the chorus (varied last lines)
 # published section kinds (``lyrics_ref.section_kind``) -> structure labels
 REF_KIND_LABEL = {"verse": "verse", "prechorus": "prechorus", "chorus": "chorus", "postchorus": "postchorus",
                   "bridge": "bridge", "intro": "intro", "outro": "outro", "refrain": "verse", "inst": "verse",
@@ -513,7 +532,8 @@ def chorus_lines(c: list[int], loud: list[float | None] | None = None,
         changed = False
         for x in sorted(set(c) - S):
             pos = [i for i, v in enumerate(c) if v == x]
-            if (count[x] >= 2 and all(i > 0 and c[i - 1] in S for i in pos)
+            if (sum(i > 0 and c[i - 1] in S for i in pos) >= 2      # after >= 2 chorus lines (doubled tails count once)
+                    and all(i > 0 and (c[i - 1] in S or c[i - 1] == x) for i in pos)
                     and len(info["added_tail"]) < max(2, len(pat) // 2)):
                 S.add(x)
                 info["added_tail"].append(x)
@@ -832,10 +852,95 @@ def title_hook(lines: list[dict], cls: list[int], loud: list[float | None] | Non
                   "old_chorus_classes": sorted({cls[i] for i in ch_idx})}
 
 
+def _chorus_tails(lines: list[dict], is_ch: list[bool], cls: list[int], bar_period: float) -> list[bool]:
+    """Last lines of a chorus often vary its words ("... you played it, you played it"): up to
+    ``TAIL_MAX_LINES`` lines sung once, straight on from a chorus, with >= ``TAIL_VOCAB`` of
+    their words from the chorus join it (lines sung again are a post-chorus or the next block)."""
+    count = Counter(cls)
+    vocab = {t for ln, f in zip(lines, is_ch) if f for t in ln.get("class_tokens") or ()}
+    out = list(is_ch)
+    for i in range(1, len(lines)):
+        if out[i] or not out[i - 1] or count[cls[i]] > 1 or lines[i]["onset"] - lines[i - 1]["end"] >= bar_period:
+            continue
+        if i >= TAIL_MAX_LINES and all(out[i - 1 - k] and not is_ch[i - 1 - k] for k in range(TAIL_MAX_LINES)):
+            continue
+        toks = lines[i].get("class_tokens") or []
+        if len(toks) >= 2 and sum(t in vocab for t in toks) >= TAIL_VOCAB * len(toks):
+            out[i] = True
+    return out
+
+
+def _repeat_label(b: dict, lines: list[dict], cls: list[int], count: Counter, pre_cls: set,
+                  prev_ch: bool, next_ch: bool, later_ch: bool = False) -> str | None:
+    """The user's rule (DJAI-088): "a verse will never be repeated" - only the chorus or the
+    pre-chorus right before it repeats. A plain block that is sung again is therefore no verse:
+    pre-chorus words sung away from a chorus (03) stay pre-chorus, a pattern repeated only inside
+    a block with a chorus still to come is a bridge (09), anything else is chorus.
+    Not applied right before a chorus (repeated lines there are the pre-chorus, the rest of the
+    block its verse), to a block opening on a line sung once (a verse running into its pre-chorus)
+    nor to a long block after a chorus (the next verse). None: it may be a verse."""
+    nl = b["last"] - b["first"] + 1
+    if nl < 2 or next_ch or count[cls[b["first"]]] < 2 or (prev_ch and nl > VERSE_RULE_POST_LINES):
+        return None
+    need = VERSE_REPEAT_POST if prev_ch else VERSE_REPEAT_PART
+    idx = range(b["first"], b["last"] + 1)
+    own = {cls[i] for i in idx}
+    if _sung_again(b, lines, cls, count) < need:
+        return None
+    if len(own & pre_cls) >= 0.5 * len(own):
+        return "prechorus"
+    if _sung_again(b, lines, cls, count, pre_cls) < need:
+        return None
+    inb = Counter(cls[i] for i in idx)
+    outside = sum(count[cls[i]] > inb[cls[i]] for i in idx) / nl
+    return "bridge" if later_ch and outside < need else "chorus"
+
+
+def _sung_again(b: dict, lines: list[dict], cls: list[int], count: Counter, skip: frozenset | set = frozenset()) -> float:
+    """Share of a block's lines sung again: on a line outside the block, or inside it as a
+    repeated pattern of >= 2 different lines (one line doubled inside a bridge is not a
+    repeat; vocables and the classes ``skip`` don't count)."""
+    c = cls[b["first"]:b["last"] + 1]
+    inb = Counter(c)
+    again = {k for k, x in enumerate(c) if count[x] > inb[x]}
+    for L in range(2, len(c) // 2 + 1):
+        for k in range(len(c) - L + 1):
+            pat = tuple(c[k:k + L])
+            occ = _occurrences(c, pat)
+            if len(set(pat)) >= 2 and len(occ) >= 2:
+                again.update(o + j for o in occ for j in range(L))
+    return sum(not lines[b["first"] + k].get("vocable") and c[k] not in skip for k in again) / len(c)
+
+
+def _full_chorus(b: dict, cls: list[int], core: set) -> bool:
+    return len({cls[i] for i in range(b["first"], b["last"] + 1)} & core) > HOOK_PART * len(core)
+
+
+def _join_chorus_fragments(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: list[bool],
+                           bar_period: float) -> list[dict]:
+    """A last chorus sung in pieces with instrumental bars between them (40): the chorus
+    fragments after the last full chorus are one chorus when they keep singing for at
+    least ``FRAGMENT_MIN_BARS``, each piece within ``FRAGMENT_GAP_BARS`` of the one before.
+    Anything shorter stays an outro hook mention (16, 26)."""
+    core = {cls[i] for i, f in enumerate(is_ch) if f}
+    full = [k for k, b in enumerate(blocks) if b["chorus"] and _full_chorus(b, cls, core)]
+    if len(core) < 4 or len(full) < 2 or full[-1] + 2 >= len(blocks):
+        return blocks
+    tail = blocks[full[-1] + 1:]
+    if not all(b["chorus"] for b in tail) or any(
+            lines[b["first"]]["onset"] - lines[a["last"]]["end"] > FRAGMENT_GAP_BARS * bar_period
+            for a, b in zip(tail, tail[1:])):
+        return blocks
+    if lines[tail[-1]["last"]]["end"] - lines[tail[0]["first"]]["onset"] < FRAGMENT_MIN_BARS * bar_period:
+        return blocks
+    return blocks[:full[-1] + 1] + [{**tail[0], "last": tail[-1]["last"], "fragments": True}]
+
+
 def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: list[bool], bars: np.ndarray,
                   nb: int, bar_period: float) -> list[dict]:
     """Heuristic block labels from repetition (no labelled reference): hook mentions,
     pre-/post-chorus splits, verse / pre-chorus / bridge / intro by position."""
+    blocks = _join_chorus_fragments(blocks, lines, cls, is_ch, bar_period)
     # single-line "chorus" blocks are hook mentions, not choruses
     single = []
     for k, b in enumerate(blocks):
@@ -852,10 +957,10 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
     # the last full chorus (intro / outro hook repeats; DJAI-077: 16, 26 vs published labels)
     core = {cls[i] for i, f in enumerate(is_ch) if f}
     if len(core) >= 4:
-        full = [k for k, b in enumerate(blocks) if b["chorus"] and
-                len({cls[i] for i in range(b["first"], b["last"] + 1)} & core) > HOOK_PART * len(core)]
+        full = [k for k, b in enumerate(blocks) if b["chorus"] and _full_chorus(b, cls, core)]
         for k, b in enumerate(blocks):
-            if b["chorus"] and len(full) >= 2 and k not in full and (k < full[0] or k > full[-1]):
+            if b["chorus"] and len(full) >= 2 and k not in full and (k < full[0] or k > full[-1]) \
+                    and not b.get("fragments"):
                 b["chorus"] = False
                 b["hook"] = True
     merged = []
@@ -943,6 +1048,15 @@ def _label_blocks(blocks: list[dict], lines: list[dict], cls: list[int], is_ch: 
             b["label"] = "intro"
         elif n_ch_seen >= 2 and verse_lines and nl < 0.6 * verse_lines and next_ch and r < 0.6:
             b["label"] = "bridge"
+        elif (verse_lines or n_ch_seen) and (repeat := _repeat_label(   # the first block sung is verse 1
+                b, lines, cls, count, pre_cls, prev_ch,
+                next_ch or (bi + 2 < len(blocks) and blocks[bi + 2]["chorus"] and not blocks[bi + 1]["gap_before"]
+                            and {cls[i] for i in range(blocks[bi + 1]["first"], blocks[bi + 1]["last"] + 1)} <= pre_cls),
+                any(x["chorus"] for x in blocks[bi + 1:]))) is not None:
+            b["label"] = repeat                    # DJAI-088: a verse is never repeated
+            if repeat == "chorus":
+                b["chorus"], b["post"], b["verse_rule"] = True, prev_ch, True
+                n_ch_seen += 1
         else:
             b["label"] = "verse"
             verse_lines = verse_lines or nl
@@ -1006,6 +1120,8 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         if lc and lv and np.median(lc) <= np.median(lv) + 0.5:
             warnings.append(f"chorus lines not louder than other lines ({np.median(lc):.1f} vs "
                             f"{np.median(lv):.1f} dB): repetition-only labels, check by ear")
+    if ref_kind is None:
+        is_ch = _chorus_tails(lines, is_ch, cls, bar_period)
     split_at = {i for i, (k, first) in enumerate(ref_kind) if first} if ref_kind else None
     blocks = _blocks(lines, is_ch, cls, bars, bar_period, split_at)
     if ref_kind is not None:
@@ -1083,7 +1199,8 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
                      "snap_rule": s["rule"], "confidence": round(float(c), 2),
                      "lines": [b["first"], b["last"]],
                      "last_word_end_s": float(max(lines[i]["end"] for i in range(b["first"], b["last"] + 1))),
-                     "gap_before": bool(b["gap_before"]), "post": bool(b.get("post"))})
+                     "gap_before": bool(b["gap_before"]), "post": bool(b.get("post")),
+                     "verse_rule": bool(b.get("verse_rule"))})
     # monotonic starts: a section snapped onto (or before) its predecessor's bar joins it
     kept = []
     for s in secs:
@@ -1112,6 +1229,8 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
             out[-1]["last_word_end_s"] = s["last_word_end_s"]
             out[-1]["lines"][1] = s["lines"][1]
         else:
+            if s.get("post") and s.get("verse_rule"):      # sung again right after the chorus, too long to join it
+                s["label"] = "postchorus"
             out.append(s)
         if s["end_bar"] < nxt:
             out.append({"label": "inst" if i + 1 < len(secs) else "outro", "start_bar": s["end_bar"],
@@ -1151,6 +1270,7 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
 
 # ---------------------------------------------------------------- phrase-consistent sections (DJAI-063)
 LEADIN_MAX_BARS = 2.5     # a chorus lead-in (one short line) starts at most this far before the chorus line
+LEADIN_MAX_TOKENS = 5     # ... on ASR lines: longer is a pre-chorus line, not a lead-in (real lyric lines may be: 12)
 LATTICE_WEIGHT = 1.0      # score for a start on the phrase lattice
 STRENGTH_WEIGHT = 0.3     # x boundary strength (0..1.5) at the start
 LEADIN_COST = 0.35        # prior cost of starting a chorus at a lead-in line
@@ -1440,8 +1560,7 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
     for si, s in enumerate(lyr):
         cand = start_candidates(s["first_word_s"], bars, bpb, max_pickup=MAX_PICKUP_BEATS, strong=strong)
         prev_ch = lyr[si - 1] if si > 0 and lyr[si - 1]["label"] == "chorus" else None
-        first_verse = s["label"] == "verse" and not any(p["label"] == "verse" for p in lyr[:si])
-        if prev_ch is not None and s["label"] != "chorus" and not first_verse:   # verse 1 is a DJ-edit cut
+        if prev_ch is not None and s["label"] != "chorus":
             # a long lead (<= CHORUS_TAIL_PICKUP beats) into the bar that completes the preceding
             # chorus to 8/16 bars is that chorus' tail, not the start of this section
             k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
@@ -1470,8 +1589,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
                                                     owner["lines"][1] - owner["lines"][0] >= 2))):
                     break           # never take a line from a chorus, nor empty a verse / a long block
                 end_j = tl[j].get("end") or tl[j]["onset"]
-                if t0 - end_j > 1.5 * bar_s:            # a gap: not a lead-in
-                    break
+                if t0 - end_j > 1.5 * bar_s or (tl[j].get("calibrated") and len(tl[j]["tokens"]) > LEADIN_MAX_TOKENS):
+                    break                               # a gap / a whole ASR line (cut by guess): not a lead-in
                 heard = tl[j].get("source") in ("asr", None)     # else timed from LRCLIB only
                 for c, (cost, _) in start_candidates(tl[j]["onset"], bars, bpb, max_pickup=MAX_PICKUP_BEATS,
                                                      strong=strong, extra_cost=extra + (0.0 if heard else 0.15),
@@ -1487,9 +1606,11 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
             c = k0 - back
             if c > 0 and c not in cand and bars[c] >= prev_end - 0.1 and peaks[c] >= EARLY_MIN_PEAK:
                 cand[c] = (cost, f"early_{back}")
-        k_fw = bar_position(s["first_word_s"], bars, bpb)[0]
-        if s["start_bar"] not in cand and s["start_bar"] <= k_fw:   # the original start stays possible,
-            cand[s["start_bar"]] = (0.25, "original")               # never later than the first word's bar
+        k_fw, x_fw = bar_position(s["first_word_s"], bars, bpb)
+        # the original start stays possible, never later than the first word's bar, and not a bar
+        # whose beat 4 holds the first word (that is a pickup: MAX_LATE_BEATS)
+        if s["start_bar"] not in cand and (s["start_bar"] < k_fw or (s["start_bar"] == k_fw and x_fw < MAX_LATE_BEATS)):
+            cand[s["start_bar"]] = (0.25, "original")
         lo = lyr[si - 1]["start_bar"] if si > 0 else -1           # keep the neighbours' order
         lo2 = lyr[si - 2]["start_bar"] if si > 1 else -1          # ... unless the previous one is absorbed
         hi = lyr[si + 1]["start_bar"] if si + 1 < len(lyr) else nb
@@ -1498,6 +1619,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
             if tag.startswith("lead_in:") and si > 0 and int(tag.split(":")[1]) <= lyr[si - 1]["lines"][0]:
                 return lo2 < c < hi
             return lo < c < hi
+        if k_fw + 1 in cand and k_fw in cand and prev_end > bars[k_fw] + _beat(bars, k_fw, bpb):
+            del cand[k_fw]                  # the line before is still sung in this bar: the word is a pickup to the next
         cand = {c: v for c, v in cand.items() if keeps_order(c, v[1])} or {s["start_bar"]: (0.0, "original")}
         cand_info[si] = cand
     choice: dict[int, int] = {}
@@ -2112,6 +2235,7 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
             ln["rep_chorus"] = len(hits) >= 0.5 * (b - a)
             occ_of.append(Counter(hits).most_common(1)[0][0] if ln["rep_chorus"] else None)
         _trim_prechorus(lines, occ_of, fam)
+        _extend_chorus_heads(lines)
     if info is not None:
         info.update(repeats=len(al), lines=len(lines), classes=len(ids),
                     family=None if fam is None else {k: fam[k] for k in ("score", "times", "families")})
@@ -2121,12 +2245,13 @@ def pseudo_lines(words: list[dict], pause: float = LINE_PAUSE_S, max_words: int 
 def _trim_prechorus(lines: list[dict], occ_of: list, fam: dict) -> None:
     """Leading lines of a chorus occurrence whose class is sung in fewer occurrences
     than the block's core classes are a pre-chorus (sung before choruses 2 and 3,
-    not before chorus 1): they leave the chorus mask. Needs >= 3 occurrences."""
+    not before chorus 1): they leave the chorus mask. Needs >= 2 occurrences (a doubled
+    chorus whose alignments overlap is one occurrence, so two can be three choruses)."""
     runs: dict[int, list[int]] = {}
     for li, oi in enumerate(occ_of):
         if oi is not None:
             runs.setdefault(oi, []).append(li)
-    if len(runs) < 3:
+    if len(runs) < 2:
         return
     cnt = Counter()
     for idx in runs.values():
@@ -2146,6 +2271,20 @@ def _trim_prechorus(lines: list[dict], occ_of: list, fam: dict) -> None:
     fam["prechorus_lines_trimmed"] = trimmed
 
 
+def _extend_chorus_heads(lines: list[dict]) -> None:
+    """A local alignment starts after a misheard first chorus line. The lines right before
+    two chorus occurrences that share most of their words are that first line: they join
+    the mask (31: "baila baila hasta que me enamores" heard two ways)."""
+    heads = [i - 1 for i, ln in enumerate(lines) if i > 0 and ln.get("rep_chorus") and not lines[i - 1].get("rep_chorus")
+             and not lines[i - 1].get("prechorus_hint")]
+    for x, a in enumerate(heads):
+        for b in heads[x + 1:]:
+            ta, tb = lines[a]["tokens"], lines[b]["tokens"]
+            if min(len(ta), len(tb)) >= 3 and SequenceMatcher(None, ta, tb).ratio() >= HEAD_LINE_SIM:
+                lines[a]["rep_chorus"] = lines[b]["rep_chorus"] = True
+
+
+HEAD_LINE_SIM = 0.5       # token similarity of two lines that open chorus occurrences
 FAMILY_MIN_TOKENS = 6     # a repeated block shorter than this (median occurrence) is a hook, not the chorus
 FAMILY_ADJ_S = 2.0        # occurrences closer than this are one (a doubled chorus)
 
@@ -2219,6 +2358,48 @@ def repeat_family(toks: list[dict], al: list[dict]) -> dict | None:
     if best is not None:
         best["families"] = sorted(summary, reverse=True)[:4]
     return best
+
+
+SPLICE_MIN_WORDS = 6      # this many sung words in a >= 2-bar gap of the reference lines are lines of their own
+SPLICE_WEAK_MATCH = 0.4   # a line of untimed lyrics matched this weakly is not evidence it was sung
+
+
+def splice_unreferenced(lines: list[dict], words: list[dict], env: tuple | None, bar_s: float) -> list[dict]:
+    """Reference lyrics describe another edit as often as this file ("any track"): what
+    Whisper hears outside the reference lines still counts. Stretches of >= ``SPLICE_MIN_WORDS``
+    words in a >= 2-bar gap between lines become ASR lines (``pseudo_lines``; 37's last chorus,
+    which LRCLIB does not hold); fewer words sung straight on from a line extend its end (a
+    repeated tail "that you decide"). Lines of untimed lyrics matched under
+    ``SPLICE_WEAK_MATCH`` lose their timing first (a stray "fire" is no line)."""
+    for ln in lines:
+        if ln["source"] == "asr" and ln.get("t_ref") is None and ln["match_ratio"] < SPLICE_WEAK_MATCH:
+            ln.update(onset=None, end=None, source=None)
+    ws = [w for w in drop_hallucinations(words) if w.get("p", 1) >= 0.3 and tokenize(w["word"])]
+    timed = sorted((ln for ln in lines if ln["onset"] is not None), key=lambda ln: ln["onset"])
+    new = []
+    for k, ln in enumerate(timed):
+        hi = timed[k + 1]["onset"] if k + 1 < len(timed) else float("inf")
+        gap = [w for w in ws if ln["end"] < w["start"] < hi - 0.1]
+        # sung straight on: this line's tail (vocables may open the next section: "whoa oh ..." not in the lyrics)
+        while gap and gap[0]["start"] - ln["end"] <= 0.5 * bar_s and not set(tokenize(gap[0]["word"])) <= VOCABLES:
+            ln["end"] = float(gap.pop(0)["end"])
+        if len(gap) >= SPLICE_MIN_WORDS and gap[-1]["end"] - gap[0]["start"] >= 2 * bar_s:
+            heard = pseudo_lines(gap, env=env)
+            if sum(len(x["tokens"]) for x in heard) >= SPLICE_MIN_WORDS:
+                new += [{k2: v for k2, v in x.items() if k2 not in ("cls", "rep_chorus", "prechorus_hint")}
+                        for x in heard]
+    if not new:
+        return lines
+    return _merge_timed(lines, new)
+
+
+def _merge_timed(lines: list[dict], new: list[dict]) -> list[dict]:
+    """Insert ``new`` by time; untimed reference lines stay right after their predecessor."""
+    out = list(lines)
+    for ln in sorted(new, key=lambda x: x["onset"]):
+        k = max((i for i, x in enumerate(out) if x["onset"] is not None and x["onset"] <= ln["onset"]), default=-1)
+        out.insert(k + 1, ln)
+    return out
 
 
 def sections_from_analysis(record: dict) -> tuple[list[dict], list[str]]:
@@ -2343,6 +2524,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
             warnings.append(f"reference duration {ref['duration']:.0f}s vs file {dur:.0f}s (other edit?)")
         if info["coverage"] >= 0.2 or (reference["synced"] and info["matched_lines"] >= 3):
             use_ref = section_ref is not None and len(lines) == section_ref.get("n_lines", len(lines))
+            if not use_ref:
+                lines = splice_unreferenced(lines, words, vocal_env, float(np.median(np.diff(bars))))
             sections, w = sections_from_lines(lines, bars, bpb, mix_db=mix_db, pickup_beats=pickup_beats,
                                               refine=refine, title=ref.get("trackName"), hook_info=hook_info,
                                               ref_sections=section_ref["sections"] if use_ref else None)
@@ -2382,6 +2565,8 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
             ls = sec.get("lines")
             if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
                 sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
+    sections, w = split_breakdowns(sections, features, bars)
+    warnings += w
     sections, w = vocal_gap_verses(sections, record)
     warnings += w
     sections, w = level_check_sections(sections, record)
@@ -2498,6 +2683,42 @@ def level_check_sections(sections: list[dict], record: dict) -> tuple[list[dict]
         counters[s["label"]] += 1
         s["start_s"] = float(bars[min(s["start_bar"], len(bars) - 1)])
     return merged, warn
+
+
+BREAKDOWN_DRUMS_DB = 10.0  # chorus lines over drums this far below the song's choruses are a breakdown ...
+BREAKDOWN_MIN_BARS = 4     # ... for at least this long, with a full chorus left after them
+
+
+def split_breakdowns(sections: list[dict], features: dict | None, bars: np.ndarray) -> tuple[list[dict], list[str]]:
+    """A later chorus that opens with its words over a stripped band (06: drums 16 dB down)
+    is a breakdown; the chorus starts where the drums come back, when >= 8 bars remain.
+    Chorus 1 is exempt: a first chorus building up is the same chorus."""
+    drums = np.asarray(((features or {}).get("db") or {}).get("drums") or [], float)
+    ch = [s for s in sections if s["label"] == "chorus"]
+    if not len(drums) or len(ch) < 2:
+        return sections, []
+    body = float(np.median(np.concatenate([drums[s["start_bar"]:s["end_bar"]] for s in ch])))
+    out, warn = [], []
+    for s in sections:
+        lead = 0
+        if s["label"] == "chorus" and s is not ch[0]:
+            seg = drums[s["start_bar"]:s["end_bar"]] < body - BREAKDOWN_DRUMS_DB
+            lead = int(np.argmin(seg)) if len(seg) and not seg.all() else 0
+        new0 = s["start_bar"] + lead
+        if lead < BREAKDOWN_MIN_BARS or s["end_bar"] - new0 < 8:
+            out.append(s)
+            continue
+        warn.append(f"chorus {s['start_bar']} opens with a {lead}-bar breakdown (drums down): chorus starts at {new0}")
+        out.append({"label": "bridge", "start_bar": s["start_bar"], "end_bar": new0, "first_word_s": s.get("first_word_s"),
+                    "pickup": s.get("pickup", False), "confidence": s.get("confidence", 0.5), "first_word_beat": s.get("first_word_beat"),
+                    "snap_rule": "breakdown", "start_s": float(bars[s["start_bar"]]), "qa": {"note": "chorus words over a stripped band"}})
+        out.append({**s, "start_bar": new0, "start_s": float(bars[new0]), "moved_from": s["start_bar"], "start_rule": "after_breakdown",
+                    "first_word_s": None, "pickup": False, "first_word_beat": None})
+    counters: Counter = Counter()
+    for s in out:
+        s["index"] = counters[s["label"]]
+        counters[s["label"]] += 1
+    return out, warn
 
 
 def vocal_gap_verses(sections: list[dict], record: dict) -> tuple[list[dict], list[str]]:

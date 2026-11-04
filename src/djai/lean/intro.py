@@ -19,8 +19,8 @@ scored on how the loop restart sounds (10 ms-scale level jump at the restart vs
 the phrase's own bar lines, and bar 4 vs bar 1 level); the restart is
 crossfaded equal-power over 1/16 bar from the phrase's tail into the source
 audio that precedes the donor ("preroll" seam, the song's own lead-in into the
-phrase) or, when the song's own lead-in is the bigger jump, just faded over
-3 ms ("direct"). ``overrides`` (revise loop): ``donor_exclude`` (bars),
+phrase) or, when the song's own lead-in is the bigger jump, the sample step is
+eased away over 3 ms ("direct"). ``overrides`` (revise loop): ``donor_exclude`` (bars),
 ``intro_gain_db`` (bed gain delta), ``intro_other_db`` (OTHER gain), and
 ``loop_xfade_beats``.
 
@@ -279,16 +279,18 @@ def smooth_loop_seam(base: np.ndarray, seam: int, pre: np.ndarray | None, rate: 
     ``pre``: the processed source audio that precedes the donor's first bar
     (``len(pre)`` frames): equal-power crossfade from the phrase's tail into it,
     ending exactly on the restart, so the loop restarts the way the song itself
-    enters that phrase. ``pre=None``: a 3 ms raised-cosine fade of the tail only
-    (no click, no audible dip)."""
+    enters that phrase. ``pre=None``: both sides keep their level and the sample
+    step between tail and head is eased away over the head's first 3 ms (fading
+    the tail to zero instead leaves the whole head value as a step: a click)."""
     if pre is not None and 0 < len(pre) <= seam:
         n = len(pre)
         th = (np.arange(n) + 0.5) / n * (np.pi / 2)
         base[seam - n:seam] = (base[seam - n:seam] * np.cos(th)[:, None]
                                + pre * np.sin(th)[:, None]).astype(base.dtype)
         return {"mode": "preroll", "frames": int(n)}
-    n = min(seam, max(2, int(0.003 * rate)))
-    base[seam - n:seam] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n)))[:, None].astype(base.dtype)
+    n = min(len(base) - seam, max(2, int(0.003 * rate)))
+    ease = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n)))[:, None]
+    base[seam:seam + n] += ((base[seam - 1] - base[seam]) * ease).astype(base.dtype)
     return {"mode": "direct", "frames": int(n)}
 
 
