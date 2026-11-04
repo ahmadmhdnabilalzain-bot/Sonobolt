@@ -10,14 +10,22 @@ renderer reported (``quality.bed_vocal_bleed_db`` / ``intro_join_db``).
   inside the intro before its last beat (a carried pickup is intended): > -30 dB
   re the sung body's p95 = the vocal enters early (0.3..0.7). The bed is built
   without the vocal stem, so this array cannot see *bleed*; (b) bleed risk =
-  the donor bars' vocal-stem level re the drums (``donor_metrics.vocal_rel_db``):
-  >= -15 dB singing in the donor bars (0.5), -25..-15 dB faint (0.2). Leakage
-  of a vocal into the OTHER stem is typically 15-25 dB under it, so donor bars
-  below -25 dB leave nothing audible. A direct bleed measurement needs a vocal
-  separation pass on the intro audio (not run here: CPU budget).
+  the donor bars' vocal-stem level re the drums (``donor_metrics.vocal_rel_db``)
+  as heard through the bed the renderer actually built (``bed_policy`` of the
+  track / its donor metrics, ``intro.select_donor``): ``drums_bass`` has no
+  OTHER stem, where the leak lives -> not flagged; ``other_down`` pulls OTHER
+  down ``intro.OTHER_DOWN_DB`` (12 dB), so the effective risk is that much
+  lower; ``full`` (or no policy: older renders) as measured. Effective risk
+  >= -15 dB singing (0.5), -25..-15 dB faint (0.2). Leakage of a vocal into
+  the OTHER stem is typically 15-25 dB under it, so donor bars below -25 dB
+  leave nothing audible. A direct bleed measurement needs a vocal separation
+  pass on the intro audio (not run here: CPU budget).
 * **Loop seam**: the intro is a 4-bar donor played twice. At the bar-4 seam:
-  broadband 10 ms log-energy jump vs the median jump at the other bar lines
-  (> 6 dB more = audible seam), a 4 kHz high-passed peak > 10 dB above the
+  broadband level jump -- RMS of the 30 ms after vs the 30 ms before the
+  exact bar-line frame, at the deck's own rate (as ``intro.loop_seam``) -- vs
+  the median jump at the other bar lines (> 6 dB more = audible seam; windows
+  are anchored on the bar-line sample, not on a fixed 10 ms grid, so identical
+  loop content scores the same at every bar line), a 4 kHz high-passed peak > 10 dB above the
   other bar lines (click), and bar-to-bar similarity (log-mel, bar k vs k+4;
   < 0.85 = the "loop" is not a clean repeat).
 * **Level into the song**: loudness of intro bars 5-8 vs the first 4 bars of
@@ -37,6 +45,36 @@ BLEED_LOUD_DB = -15.0      # donor vocal stem re drums
 BLEED_FAINT_DB = -25.0
 SEAM_JUMP_DB = 6.0
 SEAM_CLICK_DB = 10.0
+EDGE_S = 0.03              # level-jump window either side of a bar line (= intro.EDGE_S)
+OTHER_DOWN_DB = -12.0      # = intro.OTHER_DOWN_DB (the "other_down" bed)
+
+
+def _edge_db(x: np.ndarray, f: int, n: int, after: bool) -> float:
+    seg = x[f:f + n] if after else x[max(0, f - n):f]
+    return float(10 * np.log10(np.mean(np.square(seg, dtype=np.float64)) + 1e-12)) if len(seg) else -120.0
+
+
+def seam_jumps(x: np.ndarray, rate: int, bar_s: float, lines=range(1, 8)) -> dict:
+    """|level after - level before| (dB, 30 ms RMS) at the exact frame of each bar line
+    ``i * bar_s`` of mono ``x``."""
+    n = max(1, int(EDGE_S * rate))
+    out = {}
+    for i in lines:
+        f = int(round(i * bar_s * rate))
+        out[i] = (abs(_edge_db(x, f, n, True) - _edge_db(x, f, n, False))
+                  if n <= f <= len(x) - n else 0.0)
+    return out
+
+
+def bed_policy(track: dict) -> str | None:
+    return track.get("bed_policy") or (track.get("donor_metrics") or {}).get("bed_policy")
+
+
+def effective_bleed_db(risk: float, policy: str | None) -> float | None:
+    """Donor vocal level re the drums as it reaches the bed: None = no OTHER stem."""
+    if policy == "drums_bass":
+        return None
+    return risk + (OTHER_DOWN_DB if policy == "other_down" else 0.0)
 
 
 def _source(ctx, k: int):
@@ -51,9 +89,9 @@ def _source(ctx, k: int):
         return mix, voc, SAMPLE_RATE, "decks/*.npy (prepared timeline)"
     p = ctx.out_dir / f"prepared_{k + 1}_{name}.wav"
     if p.exists():
-        import soundfile as sf
-        x, r = sf.read(str(p), dtype="float32", always_2d=True)
-        return x, None, r, p.name
+        from .stream import WavFrames
+        x = WavFrames(p, stereo=False)          # slices are partial reads
+        return x, None, x.rate, p.name
     return None, None, None, None
 
 
@@ -97,11 +135,13 @@ def critique(ctx) -> list[Finding]:
         a, b = _intro_span(ctx, k)
         bar = (b - a) / 8
         beat = bar / tl.bpb
-        x = None
+        x = xn = None
         if mix is not None:
-            x = resample(to_mono(np.asarray(mix[int(a * rate):int((b + 4 * bar) * rate)])), rate, SR)
+            xn = to_mono(np.asarray(mix[int(a * rate):int((b + 4 * bar) * rate)]))
+            x = resample(xn, rate, SR)
         elif k == 0:
-            x = ctx.seg(0.0, b + 4 * bar)
+            x = xn = ctx.seg(0.0, b + 4 * bar)
+            rate = SR
             src = "mix (first song's intro plays alone)"
         meas["source"] = src
         # in output time, for timestamps
@@ -128,31 +168,32 @@ def critique(ctx) -> list[Finding]:
         risk = (d["track"].get("donor_metrics") or {}).get("vocal_rel_db", q.get("bed_vocal_bleed_db"))
         if risk is not None:
             risk = float(risk)
+            policy = bed_policy(d["track"])
+            eff = effective_bleed_db(risk, policy)
             meas["donor_vocal_rel_db"] = round(risk, 1)
-            if risk >= BLEED_FAINT_DB:
-                loud = risk >= BLEED_LOUD_DB
+            if policy:
+                meas["bed_policy"] = policy
+                meas["bed_vocal_rel_db"] = round(eff, 1) if eff is not None else None
+            if eff is not None and eff >= BLEED_FAINT_DB:
+                loud = eff >= BLEED_LOUD_DB
+                bed_note = (f" (OTHER is already {-OTHER_DOWN_DB:.0f} dB down in this bed: "
+                            f"{eff:.0f} dB effective)" if policy == "other_down" else "")
                 out.append(Finding(
                     "intro", "intro_vocal_bleed", t_out, 0.5 if loud else 0.2,
                     f"{'Ghost-vocal risk' if loud else 'Possible faint vocal residue'} in {name}'s intro",
-                    f"The donor bars of the intro bed contain singing {risk:.0f} dB re the drums; stem "
-                    "separation leaks part of it into OTHER/drums, so the 'instrumental' intro may carry "
+                    f"The donor bars of the intro bed contain singing {risk:.0f} dB re the drums{bed_note}; "
+                    "stem separation leaks part of it into OTHER/drums, so the 'instrumental' intro may carry "
                     f"{'an audible' if loud else 'a faint'} ghost vocal. Prefer a donor bar without vocals "
-                    "(vocal_rel_db < -30 dB) or lower OTHER in the bed.",
+                    "(vocal_rel_db < -30 dB) or lower OTHER in the bed (drums + bass only).",
                     meas.copy(), {"action": "choose_other_donor", "param": "intro_audio donor bar / OTHER level",
                                   "deck": name}, where))
         if x is None or len(x) < int((b - a + 2 * bar) * SR):
             ctx.intro_measures.append(meas)
             continue
         bars = [i * bar for i in range(13)]
-        # ---- loop seam
-        e10 = db(power_env(x, SR, 0.01))
-
-        def jump(t):
-            i = int(t / 0.01)
-            if i < 3 or i + 3 >= len(e10):
-                return 0.0
-            return float(abs(np.mean(e10[i:i + 3]) - np.mean(e10[i - 3:i])))
-        jumps = {i: jump(bars[i]) for i in range(1, 8)}
+        # ---- loop seam (level steps at the exact bar-line frames, deck rate)
+        jumps = seam_jumps(xn, rate, bar)
+        meas["bar_line_jumps_db"] = [round(jumps[i], 2) for i in range(1, 8)]
         others = [v for i, v in jumps.items() if i != 4]
         seam_j = jumps[4] - float(np.median(others))
         hp = band(x, SR, 4000.0, None, order=2)

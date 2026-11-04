@@ -105,16 +105,22 @@ def resample(x: np.ndarray, rate: int, target: int) -> np.ndarray:
     return resample_poly(np.asarray(x, np.float32), target // g, rate // g, axis=0).astype(np.float32)
 
 
-def band(x: np.ndarray, rate: int, lo: float | None, hi: float | None, order: int = 4,
-         zero_phase: bool = False) -> np.ndarray:
+def band_sos(rate: int, lo: float | None, hi: float | None, order: int = 4):
+    """The Butterworth sections ``band`` uses (None: no filtering)."""
     nyq = 0.5 * rate
     if lo and hi and hi < nyq * 0.98:
-        sos = butter(order, [lo, hi], "bandpass", fs=rate, output="sos")
-    elif lo:
-        sos = butter(order, lo, "highpass", fs=rate, output="sos")
-    elif hi:
-        sos = butter(order, min(hi, nyq * 0.98), "lowpass", fs=rate, output="sos")
-    else:
+        return butter(order, [lo, hi], "bandpass", fs=rate, output="sos")
+    if lo:
+        return butter(order, lo, "highpass", fs=rate, output="sos")
+    if hi:
+        return butter(order, min(hi, nyq * 0.98), "lowpass", fs=rate, output="sos")
+    return None
+
+
+def band(x: np.ndarray, rate: int, lo: float | None, hi: float | None, order: int = 4,
+         zero_phase: bool = False) -> np.ndarray:
+    sos = band_sos(rate, lo, hi, order)
+    if sos is None:
         return np.asarray(x, np.float64)
     f = sosfiltfilt if zero_phase else sosfilt
     return f(sos, np.asarray(x, np.float64), axis=0)
@@ -197,8 +203,27 @@ def k_weight(x: np.ndarray, rate: int) -> np.ndarray:
         _K_FILTERS[rate] = list(pyloudnorm.Meter(rate)._filters.values())
     y = np.asarray(x, np.float64)
     for f in _K_FILTERS[rate]:
-        y = f.apply_filter(y)
+        y = f.passband_gain * _lfilter_last_axis(f.b, f.a, y)       # = f.apply_filter(y)
     return y
+
+
+def _lfilter_last_axis(b, a, y: np.ndarray) -> np.ndarray:
+    """``scipy.signal.lfilter(b, a, y)`` (last axis, zero state).
+
+    NOTE: pyloudnorm's ``apply_filter`` filters along the *last* axis, so for a
+    (frames, 2) stereo array the K-weighting runs across the two channels of
+    each frame, not along time -- ``short_term_lufs`` has always measured this
+    (roughly unweighted) quantity on stereo input. Kept as is so findings stay
+    comparable; a fix is filtering along axis 0 (the streamed pass would then
+    carry the filter state across chunks). Rows of two samples are computed in
+    closed form, bit-identical to lfilter's direct form II and ~10x faster."""
+    if y.ndim == 2 and y.shape[-1] == 2 and len(a) == len(b) >= 2 and a[0] == 1.0:
+        x0, x1 = y[:, 0], y[:, 1]
+        y0 = b[0] * x0
+        y1 = (x0 * b[1] - y0 * a[1]) + b[0] * x1
+        return np.stack((y0, y1), axis=1)
+    from scipy.signal import lfilter
+    return lfilter(b, a, y)
 
 
 def short_term_lufs(x: np.ndarray, rate: int, win_s: float = 3.0, hop_s: float = 0.25):
@@ -452,48 +477,59 @@ class Timeline:
 
 # --------------------------------------------------------------------------- context
 class MixContext:
-    """Everything the critics need from one render output directory."""
+    """Everything the critics need from one render output directory.
+
+    Nothing full-length is held in memory (DJAI-064: multi-hour sets): ``audio``
+    (render rate, stereo), ``mono`` and ``stereo_sr`` (analysis rate) are lazy
+    views whose slices are partial file reads (``stream.py``); the deck arrays
+    are read row-window by row-window; whole-mix measures (attack envelopes,
+    loudness curve, integrated loudness, dead air, click scan) come from one
+    streaming pass, ``measures()``, run on first use."""
 
     def __init__(self, out_dir: str | Path, work_dirs: list[str | Path] | None = None):
+        from . import stream
         self.out_dir = Path(out_dir)
         rp = self.out_dir / "mix_report.json"
         self.report = json.loads(rp.read_text()) if rp.exists() else {}
         wav, mp3 = self.out_dir / "mix.wav", self.out_dir / "mix.mp3"
+        self._tmp = None
         if wav.exists():
-            import soundfile as sf
-            audio, self.rate = sf.read(str(wav), dtype="float32", always_2d=True)
+            self.audio = stream.WavFrames(wav)
             self.source = "mix.wav"
         elif mp3.exists():
-            from ..audio_io import load
             from .. import SAMPLE_RATE
-            audio, self.rate = load(mp3), SAMPLE_RATE
+            self.audio, self._tmp = stream.decoded_wav(mp3, SAMPLE_RATE)
             self.source = "mix.mp3"
         else:
             raise FileNotFoundError(f"{self.out_dir}: no mix.wav or mix.mp3")
-        if audio.shape[1] == 1:
-            audio = np.repeat(audio, 2, axis=1)
-        self.audio = np.ascontiguousarray(audio[:, :2])
+        self.rate = self.audio.rate
         self.duration = len(self.audio) / self.rate
-        self.mono = resample(to_mono(self.audio), self.rate, SR)
+        self.mono = stream.Resampled(self.audio, SR, mono=True)
+        self.stereo_sr = stream.Resampled(self.audio, SR, mono=False)
+        self.hp4k = stream.HighpassView(self.audio, 4000.0, order=2)
         self.timeline = Timeline(self.report, self.duration)
         self.env = None
         ep = self.out_dir / "deck_envelopes.npz"
         if ep.exists():
             z = np.load(ep)
             self.env = {k: z[k] for k in z.files}
-        self.vocals = self._npy("vocal_tracks.npy")
-        self.deck_tracks = self._npy("deck_tracks.npy")
+        self.vocals = stream.open_npy(self.out_dir / "vocal_tracks.npy")
+        self.deck_tracks = stream.open_npy(self.out_dir / "deck_tracks.npy")
         self.work_dirs = [Path(p) for p in (work_dirs or [])]
         self.notes: list[str] = []      # what could not be measured, and why
+        self._measures = None
 
-    def _npy(self, name: str):
-        p = self.out_dir / name
-        if not p.exists():
-            return None
-        try:
-            return np.load(p, mmap_mode="r")
-        except ValueError:
-            return None
+    # whole-mix measures (one streaming pass)
+    def measures(self):
+        if self._measures is None:
+            from .stream import measure
+            self._measures = measure(self)
+        return self._measures
+
+    def attack(self, which: str = "full") -> np.ndarray:
+        """``attack_env`` of the whole mix: "full" (150 Hz-9 kHz), "hf" (2-9 kHz) or
+        "low" (30-200 Hz, 5 ms smoothing)."""
+        return self.measures().attack[which]
 
     # slices of the mix
     def seg(self, t0: float, t1: float, mono: bool = True) -> np.ndarray:
@@ -503,14 +539,47 @@ class MixContext:
         a, b = int(max(0, t0) * self.rate), int(min(self.duration, t1) * self.rate)
         return self.audio[a:max(a, b)]
 
-    def deck_signal(self, k: int, t0: float, t1: float, kind: str = "deck") -> np.ndarray | None:
-        """Output-aligned mono signal of deck ``k`` (``deck_tracks`` or ``vocal_tracks``)
-        at the render rate, or None when not stored."""
+    def _deck_arr(self, k: int, kind: str):
         arr = self.deck_tracks if kind == "deck" else self.vocals
-        if arr is None or k >= arr.shape[0]:
-            return None
+        return None if arr is None or k >= arr.shape[0] else arr
+
+    def _deck_span(self, arr, t0: float, t1: float) -> tuple[int, int]:
         a, b = int(max(0, t0) * self.rate), int(min(arr.shape[1] / self.rate, t1) * self.rate)
-        return np.asarray(arr[k, a:max(a, b)], np.float32)
+        return a, max(a, b)
+
+    def deck_len(self, k: int, t0: float, t1: float, kind: str = "deck") -> int | None:
+        """Length (frames) ``deck_signal`` would return, without reading it."""
+        arr = self._deck_arr(k, kind)
+        if arr is None:
+            return None
+        a, b = self._deck_span(arr, t0, t1)
+        return b - a
+
+    def deck_signal(self, k: int, t0: float, t1: float, kind: str = "deck",
+                    step: int = 1) -> np.ndarray | None:
+        """Output-aligned mono signal of deck ``k`` (``deck_tracks`` or ``vocal_tracks``)
+        at the render rate (every ``step``-th sample), or None when not stored."""
+        from .stream import NATIVE_CHUNK, rows
+        arr = self._deck_arr(k, kind)
+        if arr is None:
+            return None
+        a, b = self._deck_span(arr, t0, t1)
+        if step == 1:
+            return np.asarray(rows(arr, k, a, b), np.float32)
+        c = step * max(1, NATIVE_CHUNK // step)
+        parts = [np.asarray(rows(arr, k, s, min(b, s + c))[::step], np.float32) for s in range(a, b, c)]
+        return np.concatenate(parts) if parts else np.zeros(0, np.float32)
+
+    def deck_window_db(self, k: int, t0: float, t1: float, kind: str = "vocal",
+                       win_s: float = 0.05) -> np.ndarray | None:
+        """50 ms dB rows of ``deck_signal(k, t0, t1, kind)``, read in chunks."""
+        from .stream import rows, window_db
+        arr = self._deck_arr(k, kind)
+        if arr is None:
+            return None
+        a, b = self._deck_span(arr, t0, t1)
+        return window_db(lambda s, e: np.asarray(rows(arr, k, a + s, a + e), np.float32), b - a,
+                         int(win_s * self.rate))
 
     def deck_env(self, k: int, which: str = "full_db"):
         """(times, dB) of deck ``k`` from deck_envelopes.npz (50 ms windows)."""

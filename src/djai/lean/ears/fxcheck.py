@@ -16,6 +16,16 @@ the fill) and full-band fill-vs-music, both direct and through
 * tail spill: in the fill's region, the mix 20-150 ms after the downbeat
   more than 6 dB above the same span one bar later.
 
+* vocal in the window: a carried pickup word (djedit carries the first word
+  before the downbeat from the vocal stem) or an incoming vocal sits in the
+  same window and is not in the reference bars, so the estimate hears it as
+  "fill". When a deck's ``vocal_tracks`` stem sings there (mean level >= its
+  p95 - 20 dB and >= 6 dB above the same window 1-2 bars earlier) -- or,
+  without stems, the join carried a pickup (``pickup_frames``) -- the window is
+  marked ``vocal_in_window`` and the dominant / tail-spill verdicts (which the
+  vocal inflates) are not issued; the audibility verdicts still are (a vocal
+  can only make a fill look louder).
+
 Locations: ``echo_out_and_riser`` events (riser over the outgoing last bar),
 DJ-edit join fills (``djedit.joins[].fill``), and the outro sweep.
 Limits: the reference assumes the previous bars are musically similar; when
@@ -71,6 +81,33 @@ def _estimate(ctx, end: float, win: float, bar: float):
     return res
 
 
+def _vocal_in_window(ctx, end: float, win: float, bar: float) -> list[dict] | None:
+    """Decks whose vocal stem sings in [end - win, end] but not in the same window one
+    or two bars earlier (None: no vocal stems)."""
+    if ctx.vocals is None:
+        return None
+    from .phrase import _deck_vocal_ref
+    refs = ctx.__dict__.setdefault("_vocal_p95", {})
+    hits = []
+
+    def lvl(k, t0, t1):
+        v = ctx.deck_signal(k, t0, t1, kind="vocal")
+        return float(db(np.mean(np.square(v, dtype=np.float64)))) if v is not None and len(v) else -120.0
+    for k, d in enumerate(ctx.timeline.decks):
+        if d["enter_s"] > end or d["end_s"] < end - win:
+            continue
+        if k not in refs:
+            refs[k] = _deck_vocal_ref(ctx, k)
+        if refs[k] is None:
+            continue
+        here = lvl(k, end - win, end) - refs[k]
+        before = max(lvl(k, end - m * bar - win, end - m * bar) for m in (1, 2)) - refs[k]
+        if here >= -20.0 and here - before >= 6.0:
+            hits.append({"deck": d["name"], "vocal_db_re_p95": round(here, 1),
+                         "vs_ref_bars_db": round(here - before, 1)})
+    return hits
+
+
 def _locations(ctx) -> list[dict]:
     tl = ctx.timeline
     locs = []
@@ -97,7 +134,8 @@ def _locations(ctx) -> list[dict]:
         kind = f.get("kind") or f.get("source") or "fill"
         locs.append({"kind": f"{kind} fill ({j['kind']})", "end_s": j["time_s"], "length_s": length,
                      "sweep": "sweep" in str(kind) and "roll" not in str(kind), "deck": j["deck"],
-                     "fill": f, "fix_param": "fills level_db (choose_fill / place_join_fill)"})
+                     "fill": f, "fix_param": "fills level_db (choose_fill / place_join_fill)",
+                     "pickup_frames": int((j.get("join") or {}).get("pickup_frames") or 0)})
     return sorted(locs, key=lambda x: x["end_s"])
 
 
@@ -120,6 +158,13 @@ def critique(ctx) -> list[Finding]:
         fix = {"param": loc["fix_param"], "deck": loc["deck"], "end_s": end}
         m = {"kind": loc["kind"], "end_s": round(end, 3), **est}
         ctx.fx_measures.append(m)
+        voc = _vocal_in_window(ctx, end, win, bar)
+        if voc is None and loc.get("pickup_frames"):
+            voc = [{"deck": loc["deck"], "source": "djedit join pickup_frames",
+                    "pickup_frames": loc["pickup_frames"]}]
+        if voc:
+            m["vocal_in_window"] = voc
+            est = {**est, "vocal_in_window": voc}
         if snr < 0:
             out.append(Finding(
                 "fx", "fx_inaudible", end - win, ramp(-snr, 0.0, 10.0, 0.4, 0.8) * conf,
@@ -135,7 +180,7 @@ def critique(ctx) -> list[Finding]:
                 f"Only {snr:.1f} dB above the music in its band; a phone speaker will lose it.",
                 est, {"action": "raise_fill_level", "delta_db": float(F.AUDIBLE_TARGET_DB - snr), **fix}, where))
         fb = max(est["fullband_db"], est["phone_fullband_db"])
-        if fb > F.FULLBAND_MAX_DB + 3.0:
+        if fb > F.FULLBAND_MAX_DB + 3.0 and not voc:
             out.append(Finding(
                 "fx", "fx_dominant", end - win, ramp(fb, F.FULLBAND_MAX_DB + 3.0, 6.0, 0.3, 0.7) * conf,
                 f"{loc['kind']} is too loud",
@@ -149,7 +194,7 @@ def critique(ctx) -> list[Finding]:
         if a > 0 and r > 0:
             spill = float(db(a) - db(r))
             m["post_downbeat_excess_db"] = round(spill, 2)
-            if spill > SPILL_DB and snr >= 0:
+            if spill > SPILL_DB and snr >= 0 and not voc:
                 out.append(Finding(
                     "fx", "fx_tail_spill", end, ramp(spill, SPILL_DB, 15.0, 0.3, 0.7) * conf,
                     f"{loc['kind']} spills past the one",

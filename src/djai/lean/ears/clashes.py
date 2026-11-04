@@ -114,15 +114,15 @@ def critique(ctx) -> list[Finding]:
                     {"action": "tighten_bass_swap", "param": "mix.BASS_KNOB_MIN_DB / swap bars"}, where))
         # ---- two vocals
         if ctx.vocals is not None:
-            from ..mix import vocal_overlap
+            from .stream import vocal_overlap      # = mix.vocal_overlap, refs as 50 ms dB rows
             va = ctx.deck_signal(s["out_index"], t0, t1 + bar, kind="vocal")
             vb = ctx.deck_signal(s["in_index"], t0, t1 + bar, kind="vocal")
             da, dbk = tl.decks[s["out_index"]], tl.decks[s["in_index"]]
-            ra = ctx.deck_signal(s["out_index"], da["enter_s"], da["end_s"], kind="vocal")
-            rb = ctx.deck_signal(s["in_index"], dbk["enter_s"], dbk["end_s"], kind="vocal")
             if va is not None and vb is not None and len(va) and len(vb):
+                ra = ctx.deck_window_db(s["out_index"], da["enter_s"], da["end_s"], kind="vocal")
+                rb = ctx.deck_window_db(s["in_index"], dbk["enter_s"], dbk["end_s"], kind="vocal")
                 n = min(len(va), len(vb))
-                r = vocal_overlap([va[:n], vb[:n]], ctx.rate, refs=[ra, rb])
+                r = vocal_overlap([va[:n], vb[:n]], ctx.rate, ref_dbs=[ra, rb])
                 s.setdefault("measures", {})["vocal_overlap_s"] = r["seconds"]
                 if r["seconds"] > VOCAL_S:
                     tw = t0 + (r["windows"][0] if r["windows"] else 0.0)

@@ -32,7 +32,7 @@ import json
 
 import numpy as np
 
-from .common import ENV_RATE, SR, Finding, attack_env, db, power_env, ramp, resample, short_term_lufs
+from .common import ENV_RATE, SR, Finding, db, ramp
 
 SEAM_LU = 1.5
 JOIN_LU = 3.0
@@ -52,8 +52,8 @@ def _median_in(t, v, a, b):
 def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     tl = ctx.timeline
     out: list[Finding] = []
-    stereo = resample(ctx.audio, ctx.rate, SR)
-    t_st, st = short_term_lufs(stereo, SR)
+    gm = ctx.measures()          # streamed whole-mix measures (stream.measure)
+    t_st, st = gm.st_times, gm.st_lufs          # short_term_lufs of the 22.05 kHz stereo mix
     ctx.loudness_curve = (t_st, st)
     half = 1.5            # centre of a 3 s window must be this far inside a region
     for s in tl.seams:
@@ -131,14 +131,10 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                 {"action": "smooth_join_level", "param": "djedit block order / section choice",
                  "deck": j["deck"]}, {"deck": j["deck"], "join": j["kind"]}))
     # ---- per-song loudness vs the set
-    import pyloudnorm
-    meter = pyloudnorm.Meter(SR)
     songs = {}
-    for d in tl.decks:
-        a, b = d["solo_s"]
-        seg = stereo[int(a * SR):int(b * SR)]
-        if len(seg) > 3 * SR:
-            songs[d["name"]] = float(meter.integrated_loudness(seg))
+    for d, l in zip(tl.decks, gm.song_lufs):      # pyloudnorm on each solo part (> 3 s)
+        if l is not None:
+            songs[d["name"]] = l
     if len(songs) >= 2:
         med = float(np.median(list(songs.values())))
         for name, l in songs.items():
@@ -155,11 +151,11 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                      "delta_db": float(np.clip(-dev, -6, 6))}, {"deck": name}))
     ctx.song_lufs = songs
     # ---- true peak, limiter, PLR
-    from ..levels import true_peak_db
+    from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
     master = ctx.report.get("master") or {}
     ceiling = float(master.get("ceiling_dbtp", -1.0))
     tp = true_peak_db(ctx.audio)
-    integ = float(pyloudnorm.Meter(SR).integrated_loudness(stereo)) if len(stereo) > 3 * SR else None
+    integ = gm.integrated_lufs
     ctx.master_measures = {"true_peak_dbtp": round(tp, 2), "integrated_lufs": integ,
                            "plr_db": round(tp - integ, 2) if integ is not None else None}
     if tp > ceiling + 0.2:
@@ -210,7 +206,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
             {"plr_db": plr}, {"action": "reduce_pre_limiter_gain", "param": "deck.trim_db (all)",
                               "delta_db": -(7.0 - plr)}))
     # ---- dead air and holes
-    p = db(power_env(ctx.mono, SR, 0.4, 0.1))
+    p = db(gm.dead_air_power)                   # power_env(mono, SR, 0.4, 0.1)
     t = np.arange(len(p)) * 0.1 + 0.2
     m = (p < DEAD_DBFS) & (t > 0.5) & (t < ctx.duration - 0.5)
     for k, run in enumerate(_runs(m)[:5]):
@@ -233,7 +229,7 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     f"The level drops {float(loc[run[0]] - st[run[0]]):.0f} LU for {dur:.1f} s and comes back.",
                     {"depth_lu": round(float(loc[run[0]] - st[run[0]]), 1), "duration_s": dur},
                     {"action": "inspect_block", "param": "djedit segment / fade", "time_s": float(t_st[run[0]])}))
-    out += _energy_flow(ctx, stereo, env)
+    out += _energy_flow(ctx, env)
     return out
 
 
@@ -247,7 +243,7 @@ def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(starts.tolist(), ends.tolist()))
 
 
-def _energy_flow(ctx, stereo, env) -> list[Finding]:
+def _energy_flow(ctx, env) -> list[Finding]:
     tl = ctx.timeline
     if len(tl.decks) < 2:
         return []
@@ -269,7 +265,7 @@ def _energy_flow(ctx, stereo, env) -> list[Finding]:
     if any(v is None for v in vals):
         # mix proxy: loudness, onset density, brightness of each solo part
         if env is None:
-            env = attack_env(ctx.mono, SR)
+            env = ctx.attack("full")
         feats = []
         t_st, st = ctx.loudness_curve
         for d in tl.decks:
@@ -278,9 +274,10 @@ def _energy_flow(ctx, stereo, env) -> list[Finding]:
             e = env[int(a * ENV_RATE):int(b * ENV_RATE)]
             thr = np.percentile(e, 99) * 0.3 if e.size else 0
             dens = float(np.sum((e[1:-1] > thr) & (e[1:-1] >= e[:-2]) & (e[1:-1] > e[2:])) / max(b - a, 1))
-            x = ctx.seg(a, b)
-            spec = np.abs(np.fft.rfft(x[:SR * 30] if len(x) > SR * 30 else x)) ** 2
-            f = np.fft.rfftfreq(min(len(x), SR * 30), 1 / SR)
+            i0, i1 = int(max(0, a) * SR), int(min(ctx.duration, b) * SR)
+            x = ctx.mono[i0:max(i0, min(i1, i0 + SR * 30))]      # first 30 s of ctx.seg(a, b)
+            spec = np.abs(np.fft.rfft(x)) ** 2
+            f = np.fft.rfftfreq(len(x), 1 / SR)
             cen = float((spec * f).sum() / (spec.sum() + 1e-12))
             feats.append((l, dens, cen))
         F = np.array(feats)
