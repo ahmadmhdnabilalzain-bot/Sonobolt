@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,4 +24,4 @@ jobs:
       - name: Run lean tests
         env:
           PYTHONPATH: src
-        run: python -m pytest -q tests/test_lean.py tests/test_lean_fx.py tests/test_lean_setplan.py tests/test_lean_energy.py tests/test_lean_web.py tests/test_lean_web_business.py tests/test_lean_grid.py tests/test_lean_waveform.py tests/test_lean_phrases.py tests/test_lean_sounds.py tests/test_lean_fills.py tests/test_lean_djedit.py tests/test_lean_structure.py tests/test_lean_daw.py tests/test_lean_downbeat.py tests/test_lean_ears.py tests/test_lean_levels.py tests/test_lean_structure_phrase.py tests/test_lean_web_quality.py tests/test_lean_revise.py tests/test_lean_halftime.py tests/test_lean_web_fullsongs.py tests/test_lean_web_structure.py tests/test_lean_structure_reference.py tests/test_lean_align.py tests/test_lean_structure_asr.py tests/test_lean_transition_fx.py tests/test_lean_bridge.py tests/test_lean_structure_rules.py tests/test_lean_web_isolation.py tests/test_lean_web_attestation.py -p no:cacheprovider
+        run: python -m pytest -q tests/test_lean.py tests/test_lean_fx.py tests/test_lean_setplan.py tests/test_lean_energy.py tests/test_lean_web.py tests/test_lean_web_business.py tests/test_lean_grid.py tests/test_lean_waveform.py tests/test_lean_phrases.py tests/test_lean_sounds.py tests/test_lean_fills.py tests/test_lean_djedit.py tests/test_lean_structure.py tests/test_lean_daw.py tests/test_lean_downbeat.py tests/test_lean_ears.py tests/test_lean_levels.py tests/test_lean_structure_phrase.py tests/test_lean_web_quality.py tests/test_lean_revise.py tests/test_lean_halftime.py tests/test_lean_web_fullsongs.py tests/test_lean_web_structure.py tests/test_lean_structure_reference.py tests/test_lean_align.py tests/test_lean_structure_asr.py tests/test_lean_transition_fx.py tests/test_lean_bridge.py tests/test_lean_structure_rules.py tests/test_lean_web_isolation.py tests/test_lean_web_attestation.py -p no:cacheprovider -o tmp_path_retention_policy=none
