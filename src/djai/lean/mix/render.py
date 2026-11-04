@@ -13,8 +13,8 @@ from .align import NUDGE_MIN_MS, PHASE_BARS, PHASE_NUDGE_MAX_MS, deck_grid_phase
 from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
 from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar
 from .effects import CUT_SWEEP_HZ, ECHO_SEND, echo_out, hp_sweep, place_join_effects
-from .keyclash import key_rule, melody_dips
-from .overlap import deck_curves, _deck_mix
+from .keyclash import key_rule, tame_melody
+from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
 from .report import build_report, _handover_row
 from .seams import SEAM_OUT_S, cut_intro_ride, seam_ride
@@ -189,53 +189,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         deck_curves(st, dk)
         ride, ride_lo, low_gain, rel, vrel = dk.ride, dk.ride_lo, dk.low_gain, dk.rel, dk.vrel
         pickup_gate, intro_limit, knob_out, trim, mid_cut = dk.pickup_gate, dk.intro_limit, dk.knob_out, dk.trim, dk.mid_cut
-        if incoming:
-            mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
-                       "applied": False}
-            melody_rows.append(mel_row)
-            if io is None:
-                mel_row["reason"] = "key rule: drums + bass intro" if kr["other_applied"] else "no melody stem"
-            elif not np.any(io):
-                mel_row["reason"] = "no melody in this intro bed"
-            elif str((d.info.get("overrides") or {}).get("melody_eq", "auto")) == "off":
-                mel_row["reason"] = "melody_eq off"
-            elif st.prev_tail is not None and 0 <= o0 - st.prev_tail[0] <= len(st.prev_tail[1]):
-                # as played: the intro fader and trim are on the melody; the outgoing deck's
-                # fades, knobs and mid cut are in its tail. The dip goes in on the native
-                # frames and the deck is warped again (a stretched stem would not cancel)
-                bl = np.asarray(local[:overlap + 1], np.int64)
-                ref = np.zeros((int(bl[-1]), 2), np.float32)
-                tail = st.prev_tail[1][o0 - st.prev_tail[0]:o0 - st.prev_tail[0] + len(ref)]
-                ref[:len(tail)] = tail
-                played_db = [20 * np.log10(max(float(np.mean(ride[a:b])), 1e-6) * float(trim))
-                             for a, b in zip(bl, bl[1:])]
-                nb = np.asarray(src_b[:overlap + 1], np.int64)
-                cut_m, row = melody_dips(io, nb, ref, bl, rules[i]["distance"], rate, np.asarray(played_db),
-                                         int(nb[overlap - u_in["out"]]))
-                mel_row.update(row, applied=bool(row["max_dip_db"] > 0))
-                d.info["melody_eq"] = mel_row
-                if mel_row["applied"]:
-                    src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
-                    src_mix[:len(cut_m)] -= cut_m
-                    m = warp(src_mix, src_b, out_l, rate)
-                del cut_m, ref
-        # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
-        # never the whole set, in RAM; zero-phase band split with 0.5 s context)
-        y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
-        if intro_limit is not None:
-            from ..limiter import gain_curve
-            r_end, ceil = intro_limit
-            gl = gain_curve(y[:r_end], float(ceil), rate)
-            y[:r_end] *= gl[:, None]
-            vv_full[:r_end] *= gl
-            w = int(0.05 * rate)
-            k = min(len(env_full), r_end // w)
-            if k:
-                gdb = 10 * np.log10(np.mean(gl[:k * w].reshape(k, w).astype(np.float64) ** 2, axis=1) + 1e-12)
-                env_full[:k] += gdb.astype(np.float32)
-                env_low[:k] += gdb[:len(env_low[:k])].astype(np.float32)
-            d.info["intro_ride"]["peak_limit_db"] = round(float(-20 * np.log10(max(float(gl.min()), 1e-9))), 2)
-            del gl
+        tame_melody(st, dk)
+        mix_deck_chunks(dk, st.rate)
+        m, y, env_low, env_full, vv_full = dk.m, dk.y, dk.env_low, dk.env_full, dk.vv_full
         if (incoming or cut_in) and st.prev_track is not None and not bridge_bars:
             # beat alignment: line the incoming hits up with the outgoing ones as placed.
             # Primary: each deck's 2-9 kHz grid phase (its solo bars next to the join plus,

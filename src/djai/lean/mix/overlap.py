@@ -294,3 +294,28 @@ def deck_curves(st: RenderState, dk: DeckPass) -> None:
         mid_cut = (a_m, e_m, cut)
         d.info["key_rule_outgoing_mid_db"] = rules[i + 1]["outgoing_mid_db"]
     dk.trim, dk.mid_cut = trim, mid_cut
+
+
+def mix_deck_chunks(dk: DeckPass, rate: int) -> None:
+    """The deck through its curves (``_deck_mix``), then the boosted intro's peaks through the limiter (``dk`` third block)."""
+    d, m, v, low_gain, rel, ride, vrel, trim, mid_cut, ride_lo, intro_limit = (dk.d, dk.m, dk.v, dk.low_gain, dk.rel, dk.ride,
+                                                                               dk.vrel, dk.trim, dk.mid_cut, dk.ride_lo,
+                                                                               dk.intro_limit)
+    # bass knobs, fader rides and releases applied chunk by chunk (one deck span,
+    # never the whole set, in RAM; zero-phase band split with 0.5 s context)
+    y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
+    if intro_limit is not None:
+        from ..limiter import gain_curve
+        r_end, ceil = intro_limit
+        gl = gain_curve(y[:r_end], float(ceil), rate)
+        y[:r_end] *= gl[:, None]
+        vv_full[:r_end] *= gl
+        w = int(0.05 * rate)
+        k = min(len(env_full), r_end // w)
+        if k:
+            gdb = 10 * np.log10(np.mean(gl[:k * w].reshape(k, w).astype(np.float64) ** 2, axis=1) + 1e-12)
+            env_full[:k] += gdb.astype(np.float32)
+            env_low[:k] += gdb[:len(env_low[:k])].astype(np.float32)
+        d.info["intro_ride"]["peak_limit_db"] = round(float(-20 * np.log10(max(float(gl.min()), 1e-9))), 2)
+        del gl
+    dk.y, dk.env_low, dk.env_full, dk.vv_full = y, env_low, env_full, vv_full

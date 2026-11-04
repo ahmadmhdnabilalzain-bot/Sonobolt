@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..stretch import warp
 from .deck import Deck
+from .state import DeckPass, RenderState
 
 KEY_CLASH_DISTANCE = 2    # Camelot steps from which two keys rub (relative major/minor = 1)
 KEY_CLASH_OTHER_DB = -20.0   # incoming intro OTHER during a clashing overlap (strongly reduced)
@@ -107,3 +109,42 @@ def melody_dips(mel: np.ndarray, mel_bars, outgoing: np.ndarray, out_bars, dista
         "melody_db_by_band": [round(float(x), 1) for x in np.median(M, axis=1)],
         "outgoing_db_by_band": [round(float(x), 1) for x in np.median(O, axis=1)],
         "method": "per bar: melody as played vs outgoing as placed, half-octave bands"}
+
+
+def tame_melody(st: RenderState, dk: DeckPass) -> None:
+    """Dip what collides in an incoming intro's melody, as played against the outgoing song as placed; the deck is
+    warped again with the dip in (DJAI-113). Reports one ``melody_rows`` row per blend join."""
+    if not dk.incoming:
+        return
+    i, d, kr, io, o0, local, ride, trim, src_b, u_in, out_l = (dk.i, dk.d, dk.kr, dk.io, dk.o0, dk.local, dk.ride, dk.trim,
+                                                               dk.src_b, dk.u_in, dk.out_l)
+    decks, rules, melody_rows, prev_tail, overlap, rate = st.decks, st.rules, st.melody_rows, st.prev_tail, st.overlap, st.rate
+    mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
+               "applied": False}
+    melody_rows.append(mel_row)
+    if io is None:
+        mel_row["reason"] = "key rule: drums + bass intro" if kr["other_applied"] else "no melody stem"
+    elif not np.any(io):
+        mel_row["reason"] = "no melody in this intro bed"
+    elif str((d.info.get("overrides") or {}).get("melody_eq", "auto")) == "off":
+        mel_row["reason"] = "melody_eq off"
+    elif prev_tail is not None and 0 <= o0 - prev_tail[0] <= len(prev_tail[1]):
+        # as played: the intro fader and trim are on the melody; the outgoing deck's
+        # fades, knobs and mid cut are in its tail. The dip goes in on the native
+        # frames and the deck is warped again (a stretched stem would not cancel)
+        bl = np.asarray(local[:overlap + 1], np.int64)
+        ref = np.zeros((int(bl[-1]), 2), np.float32)
+        tail = prev_tail[1][o0 - prev_tail[0]:o0 - prev_tail[0] + len(ref)]
+        ref[:len(tail)] = tail
+        played_db = [20 * np.log10(max(float(np.mean(ride[a:b])), 1e-6) * float(trim))
+                     for a, b in zip(bl, bl[1:])]
+        nb = np.asarray(src_b[:overlap + 1], np.int64)
+        cut_m, row = melody_dips(io, nb, ref, bl, rules[i]["distance"], rate, np.asarray(played_db),
+                                 int(nb[overlap - u_in["out"]]))
+        mel_row.update(row, applied=bool(row["max_dip_db"] > 0))
+        d.info["melody_eq"] = mel_row
+        if mel_row["applied"]:
+            src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+            src_mix[:len(cut_m)] -= cut_m
+            dk.m = warp(src_mix, src_b, out_l, rate)
+        del cut_m, ref
