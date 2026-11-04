@@ -133,7 +133,7 @@ def evaluate(nn, stem):
                 first_vocal_bar=rec.get("first_vocal_bar"), gt_first_word=round(words[0]["start"], 2))
 
 if __name__ == "__main__":
-    mp = json.load(open(NC / "map.json"))
+    mp = json.load(open(Path(__file__).resolve().parent / "map.json"))
     res = []
     for nn in (sys.argv[1:] or sorted(mp)):
         if not (W / "tracks" / nn / "analysis.json").exists(): continue

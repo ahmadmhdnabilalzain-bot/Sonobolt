@@ -11,8 +11,9 @@ from pathlib import Path
 import numpy as np
 
 W = Path(WORK); NC = W / "newcorpus"; A = NC / "annotations"
-GT = json.loads((NC / "tools" / "gt_chorus.json").read_text())
-MAP = json.loads((NC / "map.json").read_text())
+TOOLS = Path(__file__).resolve().parent
+GT = json.loads((TOOLS / "gt_chorus.json").read_text())
+MAP = json.loads((TOOLS / "map.json").read_text())
 
 
 def bar_pos(t, bars, bpb):
@@ -62,10 +63,7 @@ def evaluate(nn, name="structure.json", verbose=False):
     for s in st["sections"]:
         if s["label"] != "chorus":
             continue
-        if det and det[-1][1] == s["start_bar"]:
-            det[-1][1] = s["end_bar"]
-        else:
-            det.append([s["start_bar"], s["end_bar"]])
+        det.append([s["start_bar"], s["end_bar"]])   # adjacent choruses inside one reference run join via ``ov``
     res = {"nn": nn, "source": st.get("source"), "refs": len(refs), "hit": 0, "start0": 0, "start1": 0,
            "end_ok": 0, "both": 0, "fp": 0, "rows": []}
     used = set()
