@@ -150,7 +150,9 @@ def test_correct_structure_is_left_alone():
     assert [(s["label"], s["start_bar"]) for s in out if s.get("first_word_s") is not None] == \
         [("verse", 8), ("chorus", 24), ("verse", 40), ("chorus", 56)]
     ch = [s for s in out if s["label"] == "chorus"]
-    assert [c["end_bar"] - c["start_bar"] for c in ch] == [8, 8]
+    # words end after 8 bars but the band's chorus block runs to the next section (bar 40 / 72):
+    # the chorus ends where the next section starts (DJAI-077b), 16 bars
+    assert [c["end_bar"] - c["start_bar"] for c in ch] == [16, 16]
     assert all(c["qa"]["length_ok"] and c["qa"]["phrase_aligned"] for c in ch)
 
 

@@ -63,6 +63,13 @@ Method
    ``<track>/section_ref.json`` (``lyrics_ref.load_section_reference``, offline,
    same LRCLIB id + line count) decide the labels when present.
 
+7. Chorus end for mixing (DJAI-077b, ``chorus_end``): the downbeat where the next
+   section starts - the next lyric section's start when it follows the words
+   (any length: 4/8/9/12/16 ...), else the first 4-bar phrase end after the last
+   chorus word (2-beat spill allowed) with a band change (boundary strength >= half
+   the strongest candidate); 8/16 preference only without band evidence; no 16 +
+   rest length split. Sections carry ``ref_lines`` (LRCLIB line span).
+
 Limits: Whisper word times are estimates (~0.1-0.3 s); LRCLIB is crowd-sourced;
 repetition labelling cannot tell a pre-chorus from a chorus without loudness;
 the bar grid (``analysis.json``) is taken as given - a wrong half-bar phase
@@ -1317,6 +1324,33 @@ def _chorus_end(start: int, need: int, nxt: int, lattice: set) -> tuple[int, str
     return start + best[1], f"{best[1]}_bars"
 
 
+CHORUS_SPILL_BEATS = 2.0  # a held last chorus note may run this far into the next section's bar
+SPLIT_REST_BARS = None    # DJAI-077b: no length split (16 + rest) - a chorus ends where the next section starts
+
+
+def chorus_end(start: int, need: int, nxt: int, strength, lattice: set) -> tuple[int, str]:
+    """Chorus end for mixing (DJAI-077b): the downbeat where the next section starts.
+
+    * next lyric section right after the words (``nxt <= start + need + 1``): its
+      start, whatever the length (4/8/9/12/16 ... bars, no forced rounding);
+    * an instrumental follows: the first 4-bar phrase end (from the chorus start)
+      covering the words whose band boundary strength is >= half the strongest of
+      those candidates - the band change after the last line's phrase;
+    * no band evidence (flat strength): ``_chorus_end`` (8/16 preference)."""
+    e = start + need
+    if nxt <= e + 1:
+        return nxt, "next_section"
+    cands = [c for c in range(start + 4, min(nxt, start + 32) + 1, 4) if c >= e]
+    if not cands:
+        return nxt, "next_section"
+    vals = [float(strength[c]) if 0 <= c < len(strength) else 0.0 for c in cands]
+    mx = max(vals)
+    if mx <= 1e-6:
+        return _chorus_end(start, need, nxt, lattice)
+    c = next(c for c, v in zip(cands, vals) if v >= 0.5 * mx)
+    return c, "band_change"
+
+
 def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: int, feat: dict,
                 *, lattice_unit: int = 4) -> tuple[list[dict], dict, list[str]]:
     """Move lyric section starts onto the song's phrase lattice (see
@@ -1337,6 +1371,7 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
     tl = [ln for ln in lines if ln.get("onset") is not None]
     bs = boundary_strength(feat)
     strength = np.asarray(bs["total"], float).copy()
+    band = np.asarray(bs["total"], float)          # band only (no lyric anchors): chorus ends
     lyr = [s for s in sections if s.get("first_word_s") is not None and s.get("lines")]
     for s in lyr:                                      # confident lyric starts are weak anchors
         if s.get("snap_rule") in ("beat1", "pickup") and s["label"] in ("verse", "chorus"):
@@ -1486,7 +1521,10 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
         need = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - half, bars) - s["start_bar"])
         gap_next = i + 1 < len(lyr) and lyr[i + 1].get("gap_before")
         if s["label"] == "chorus":
-            end, why = _chorus_end(s["start_bar"], need, nxt, L)
+            spill = CHORUS_SPILL_BEATS * _beat(bars, min(s["start_bar"], nb - 1), bpb)
+            need_c = max(1, _bar_of_end((lw if lw is not None else bars[s["start_bar"]]) - spill, bars)
+                         - s["start_bar"])
+            end, why = chorus_end(s["start_bar"], need_c, nxt, band, L)
         elif gap_next or i + 1 == len(lyr):
             ends = [b for b in sorted(L) if s["start_bar"] + need <= b <= nxt and b > s["start_bar"]]
             end, why = (ends[0], "lattice") if ends else (min(nxt, s["start_bar"] + need), "words")
@@ -1497,7 +1535,8 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
         out.append(s)
         s["candidates"] = {int(c): [round(score(c, cost), 2), tag] for c, (cost, tag) in
                            sorted(cand_by_id.get(id(s), {}).items())}
-        if s["label"] == "chorus" and s["end_bar"] - s["start_bar"] > 16 and s["end_bar"] - s["start_bar"] - 16 >= 4:
+        if (SPLIT_REST_BARS is not None and s["label"] == "chorus"
+                and s["end_bar"] - s["start_bar"] - 16 >= SPLIT_REST_BARS):
             rest = {k: v for k, v in s.items() if k not in ("qa",)}       # a repeated (double) chorus
             rest.update(start_bar=s["start_bar"] + 16, first_word_s=None, start_rule="split_after_16",
                         moved_from=None, lead_in_text=None, split_of=int(s["start_bar"]))
@@ -1627,11 +1666,17 @@ def pick_cues(sections: list[dict]) -> tuple[dict | None, list[dict], dict | Non
     mix = None
     heads = [c for c in choruses if c.get("split_of") is None]          # not the tail of a split chorus
     heads = [c for c in heads if not (c.get("qa") or {}).get("quiet")] or heads
-    heads = [c for c in heads if c["end_bar"] - c["start_bar"] >= 8] or heads or choruses   # full choruses first
+    heads = heads or choruses
+    full = [c for c in heads if c["end_bar"] - c["start_bar"] >= 8] or heads   # full choruses first
     if verse1 is not None:
-        mix = next((c for c in heads if c["start_bar"] > verse1["start_bar"]), None)
-    elif heads:
-        mix = heads[1] if len(heads) > 1 else heads[0]
+        after = [c for c in heads if c["start_bar"] > verse1["start_bar"]]
+        # the chorus after verse 1: a full (>= 8 bar) one among the next two, else the first one of
+        # >= 4 bars (DJAI-077b: 4-bar choruses are real - 25, 27 - not a reason to jump to the last)
+        mix = next((c for c in after[:2] if c["end_bar"] - c["start_bar"] >= 8), None) or \
+            next((c for c in after if c["end_bar"] - c["start_bar"] >= 4), None) or \
+            next((c for c in full if c["start_bar"] > verse1["start_bar"]), None)
+    elif full:
+        mix = full[1] if len(full) > 1 else full[0]
     return verse1, choruses, mix
 
 
@@ -1738,6 +1783,12 @@ def build_structure(record: dict, words: list[dict], ref: dict | None, *,
     elif features is not None:
         sections, phrase_qa, w = phrase_snap(sections, snap_lines, bars, bpb, features)
         warnings += w
+    if source == "lrclib+asr":                    # reference line span of every lyric section
+        tl = [ln for ln in snap_lines if ln.get("onset") is not None]
+        for sec in sections:
+            ls = sec.get("lines")
+            if ls and 0 <= ls[0] <= ls[1] < len(tl) and tl[ls[0]].get("ref_index") is not None:
+                sec["ref_lines"] = [int(tl[ls[0]]["ref_index"]), int(tl[ls[1]]["ref_index"])]
     sections, w = vocal_gap_verses(sections, record)
     warnings += w
     sections, w = level_check_sections(sections, record)
@@ -1912,7 +1963,7 @@ def _public(sec: dict | None) -> dict | None:
         return None
     keep = ("label", "index", "start_bar", "end_bar", "start_s", "first_word_s", "pickup", "confidence",
             "first_word_beat", "snap_rule", "onset_source", "last_word_end_s", "start_rule", "end_rule",
-            "moved_from", "lead_in_text", "split_of", "candidates", "qa")
+            "moved_from", "lead_in_text", "split_of", "ref_lines", "candidates", "qa")
     return {k: (round(sec[k], 3) if isinstance(sec.get(k), float) else sec.get(k)) for k in keep if k in sec}
 
 

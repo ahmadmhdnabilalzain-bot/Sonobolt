@@ -167,3 +167,28 @@ def test_import_section_reference_writes_published_only(tmp_path):
     p.write_text(json.dumps(data))
     assert lyrics_ref.import_section_reference(p, tmp_path) == ["01"]
     assert (tmp_path / "01" / "section_ref.json").exists() and not (tmp_path / "02" / "section_ref.json").exists()
+
+
+# ------------------------------------------------------------------ chorus end for mixing (DJAI-077b)
+def test_chorus_end_is_the_next_section_start():
+    flat = np.zeros(80)
+    lat = {16, 20, 24, 28, 32}
+    # next lyric section right after the words: its start, also for 9 / 12-bar choruses
+    assert S.chorus_end(16, 8, 25, flat, lat) == (25, "next_section")
+    assert S.chorus_end(16, 11, 28, flat, lat) == (28, "next_section")
+    assert S.chorus_end(16, 4, 20, flat, lat) == (20, "next_section")
+    # instrumental after the words: the first phrase end with a band change
+    band = np.zeros(80)
+    band[24], band[28], band[32] = 0.2, 0.9, 0.3        # the band changes at 28, not at 24 (8 bars)
+    assert S.chorus_end(16, 7, 40, band, lat) == (28, "band_change")
+    band[24] = 0.6
+    assert S.chorus_end(16, 7, 40, band, lat) == (24, "band_change")
+    # no band evidence: 8 / 16 preference
+    assert S.chorus_end(16, 7, 40, flat, lat) == (24, "8_bars")
+
+
+def test_long_chorus_is_not_split_at_16_bars():
+    plan = [(4, VERSE1), (12, PRE), (16, CHORUS + CHORUS + CHORUS[:2]), (36, VERSE2)]
+    lines = _lines(plan)
+    st = S.build_structure(_record(loud=((16, 36),)), _words(lines), _ref(lines))
+    assert all(s.get("split_of") is None for s in st["sections"])
