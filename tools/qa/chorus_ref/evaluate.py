@@ -1,13 +1,15 @@
 """Evaluate tracks/NN/<structure file> choruses against structure_reference.json.
 usage: evaluate.py [structure.json] [--post] [--types lyrics_site,chord_sheet,manual] [--quiet]"""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import json, sys
 from pathlib import Path
 import numpy as np
 from djai.lean.structure import align_lines, _load_words, bar_position, _bar_of_end
 from djai.lean.lyrics_ref import reference_lines
 
-W = Path("/home/claude/work/tracks")
-REF = json.loads(Path("/home/claude/work/structure_reference.json").read_text())
+W = Path(WORK) / "tracks"
+REF = json.loads((Path(WORK) / "structure_reference.json").read_text())
 _line_cache = {}
 
 def song_lines(d):

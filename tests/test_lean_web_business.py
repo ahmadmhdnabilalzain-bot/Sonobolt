@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings, full_song_deck, song_end_cut_bar  # noqa: E402
-from test_lean_web import THREE, FakeEngine, song, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, corrupt, song, wait_for  # noqa: E402
 
 H = 3600.0
 
@@ -329,15 +329,17 @@ def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):
     clock = Clock()
     client, app = make(tmp_path, clock=clock)
     with client:
-        r = order(client, files=[("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))])
+        r = order(client, files=[("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))])
         jid = r.json()["id"]
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
-        assert j["status"] == "failed"
+        assert j["status"] == "failed" and "usable songs" in j["error"]
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["status"] == "void" and "nothing is owed" in inv["status_note"]
         clock.t += 48 * H
+        uploads = tmp_path / "data" / "jobs" / jid / "uploads"
+        assert uploads.exists()
         assert app.state.manager.cleanup_expired() == [jid]
-        assert not (tmp_path / "data" / "jobs" / jid / "uploads").exists()
+        assert not uploads.exists()
         assert client.get(f"/api/jobs/{jid}/invoice").status_code == 200
 
 
@@ -445,9 +447,10 @@ def test_invoice_billed_for_delivered_length(tmp_path, delivered_s, total, cappe
 def test_void_invoice_is_not_finalized(tmp_path):
     client, app = make(tmp_path)
     with client:
-        r = order(client, files=[("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))], hours="2")
+        r = order(client, files=[("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))], hours="2")
         jid = r.json()["id"]
-        assert wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))["status"] == "failed"
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "usable songs" in j["error"]
         inv = app.state.manager.invoices.finalize(jid, 3600)
         assert inv["status"] == "void" and inv["delivered"] is None and inv["total_usd"] == "100.00"
         assert "nothing is owed" in inv["status_note"]

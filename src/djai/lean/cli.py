@@ -5,6 +5,7 @@ chorus and renders WAV + MP3 with a JSON report.
 """
 from __future__ import annotations
 
+import gc
 import argparse
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ import numpy as np
 
 from .grid import played_bpm
 from . import SAMPLE_RATE
-from .analyze import analyze, grid_of, load_stems
+from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import integrated_lufs, load, save_wav, write_json
 from .intro import prepare_track, source_bar_to_prepared
 from .mix import Deck, add_outro, plan, render
@@ -128,6 +129,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
+    stem_align = rec["stems"].get("alignment")      # done once, by analyze
     if style == "djedit":
         # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
         from .djedit import build_edit_deck
@@ -136,6 +138,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                                    overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
         deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
         deck.info["overrides"] = ov
+        deck.info["stem_align"] = stem_align
         if save_prepared is not None:
             save_wav(save_prepared, deck.mix, rate)
         return deck, rec
@@ -195,6 +198,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
             break
     deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
     deck.info["overrides"] = ov
+    deck.info["stem_align"] = stem_align
     if save_prepared is not None:
         save_wav(save_prepared, deck.mix, rate)
     return deck, rec
@@ -388,6 +392,8 @@ def run_set(args) -> dict:
                                                           "end": args.end, "minutes": args.minutes,
                                                           **{k: v for k, v in kw.items()}}})
     print("order:", " -> ".join(order), flush=True)
+    for note in plan_res.get("client_notes") or []:
+        print("note:", note, flush=True)
     margs = argparse.Namespace(songs=songs, work=args.work, out=args.out,
                                overlap=getattr(args, "overlap", 8), style=args.style,
                                ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
@@ -611,6 +617,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         m2, v2, linfo = limit(np.asarray(d.mix), np.asarray(d.vocals), lin, SAMPLE_RATE)
         for attr, arr in (("mix", m2), ("vocals", v2)):
             f = deck_dir / f"{i + 1:02d}_{d.name}_{attr}.npy"
+            setattr(d, attr, None)           # Windows cannot delete a file that is still memory-mapped
+            gc.collect()
             f.unlink(missing_ok=True)        # may be a link into the revise cache: never write through it
             np.save(f, arr)
             setattr(d, attr, np.load(f, mmap_mode="r"))
@@ -619,7 +627,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         d.info["loudness_target"] = "peak -3 dBTP (DJAI-068)"
     print("peak trims: " + ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows), flush=True)
     mixov = overrides.get("_mix") or {}
-    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)))
+    # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     write_json(args.out / "mix_report.json", rep)

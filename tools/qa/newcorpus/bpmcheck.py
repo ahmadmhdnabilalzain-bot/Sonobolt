@@ -1,10 +1,12 @@
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import sys, json, numpy as np, librosa
 for nn in sys.argv[1:]:
-    y, sr = librosa.load(f"/home/claude/work/inputs/{nn}.mp3", sr=22050, mono=True, offset=30, duration=90)
+    y, sr = librosa.load(f"{WORK}/inputs/{nn}.mp3", sr=22050, mono=True, offset=30, duration=90)
     oenv = librosa.onset.onset_strength(y=y, sr=sr)
     t_def = float(librosa.feature.tempo(onset_envelope=oenv, sr=sr)[0])
     t_120 = float(librosa.feature.tempo(onset_envelope=oenv, sr=sr, start_bpm=120, prior=None)[0]) if False else None
-    rec = json.load(open(f"/home/claude/work/tracks/{nn}/analysis.json"))
+    rec = json.load(open(f"{WORK}/tracks/{nn}/analysis.json"))
     b = np.asarray(rec["grid"]["beats"]) if "beats" in rec["grid"] else None
     ibi = np.diff(b) if b is not None else None
     # beat-grid fit: onset strength at grid beats vs at off-beats

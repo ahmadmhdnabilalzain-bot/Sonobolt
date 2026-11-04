@@ -97,14 +97,92 @@ def load_stems(paths: dict[str, Path], frames: int) -> dict[str, np.ndarray]:
     return stems
 
 
+STEM_ALIGN_MAX_MS = 100.0    # stems vs mix lag searched within +-this
+STEM_ALIGN_MIN_CORR = 0.5    # sum-of-stems vs mix correlation needed to trust the lag
+
+
+def align_stems(mix: np.ndarray, stems: dict, rate: int = SAMPLE_RATE, *,
+                max_ms: float = STEM_ALIGN_MAX_MS) -> tuple[dict, dict]:
+    """Stems lined up sample-exactly with the mix they were separated from.
+
+    The stems sum back to the mix, so the waveform cross-correlation of the two
+    (30 s from a third of the way in, +-``max_ms``) gives their offset. Local
+    HTDemucs stems of the 31-40 MP3s were 25 ms (1105 samples, the MP3 encoder
+    delay) late against the decoded mix: every intro bed (made from stems) then sat
+    25 ms behind its own body and the outgoing song (the 25-30 ms flams), and the
+    vocal stem subtracted from the mix (``mix._deck_mix``) missed the vocal. Shifted
+    (zero-padded) when the lag is >= 1 ms and the correlation trustworthy.
+    Returns (stems, record)."""
+    from scipy.signal import correlate
+    n = len(mix)
+    w = min(n, 30 * rate)
+    a0 = max(0, min(n - w, n // 3))
+    x = np.asarray(mix[a0:a0 + w], np.float64).mean(axis=1)
+    y = sum(np.asarray(v[a0:a0 + w], np.float64) for v in stems.values()).mean(axis=1)
+    m = int(max_ms * rate / 1000)
+    rec = {"lag_frames": 0, "lag_ms": 0.0, "corr": None, "applied": False}
+    if w <= 4 * m or not np.any(y):
+        return stems, rec
+    c = correlate(y, x, mode="full", method="fft")          # index n-1 = zero lag; + = stems late
+    mid = len(x) - 1
+    seg = c[mid - m:mid + m + 1]
+    lag = int(np.argmax(seg)) - m
+    den = float(np.sqrt(np.dot(x, x) * np.dot(y, y))) + 1e-12
+    corr = float(seg[lag + m] / den)
+    rec.update(lag_frames=lag, lag_ms=round(1000.0 * lag / rate, 2), corr=round(corr, 3))
+    if abs(lag) < rate // 1000 or corr < STEM_ALIGN_MIN_CORR:
+        return stems, rec
+    out = {}
+    for k, v in stems.items():
+        v = np.asarray(v)
+        z = np.zeros((abs(lag),) + v.shape[1:], v.dtype)
+        out[k] = np.concatenate((v[lag:], z)) if lag > 0 else np.concatenate((z, v[:lag]))
+    rec["applied"] = True
+    return out, rec
+
+
+def align_to_mix(mix: np.ndarray, paths: dict[str, Path], work: Path) -> tuple[dict[str, Path], dict]:
+    """Stem files lined up with ``mix`` (``align_stems``): shifted copies in
+    ``stems/aligned`` when a lag was found. The record points at these, so every
+    reader of ``stems.paths`` gets aligned audio with no shift of its own; the
+    separator's files stay as they are."""
+    fixed, rec = align_stems(mix, load_stems(paths, len(mix)))
+    if not rec["applied"]:
+        return paths, rec
+    out = work / "stems" / "aligned"
+    out.mkdir(parents=True, exist_ok=True)
+    aligned = {k: out / f"{k}.wav" for k in paths}
+    for k, p in aligned.items():
+        save_wav(p, fixed[k])
+    return aligned, rec
+
+
+def stems_aligned(record: dict) -> bool:
+    """Was this record computed on stems lined up with the mix? MVSEP stems always
+    were (``import_mvsep``); others say so in ``stems.alignment``."""
+    s = record.get("stems") or {}
+    return s.get("provider") == "MVSEP" or "alignment" in s
+
+
+def _words_off_the_late_stem(asr: dict, lag_s: float) -> dict:
+    """Word times Whisper took from the unaligned vocal stem, on the aligned one."""
+    words = [{**w, "start": max(0.0, w["start"] - lag_s), "end": max(0.0, w["end"] - lag_s)}
+             for w in asr["words"]]
+    return {**asr, "words": words, "stems_aligned": True}
+
+
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
             mvsep_dir: str | Path | None = None) -> dict:
     path, work = Path(path), Path(work)
     work.mkdir(parents=True, exist_ok=True)
     record_path = work / "analysis.json"
-    if record_path.exists() and not force:
-        return json.loads(record_path.read_text())
+    old = json.loads(record_path.read_text()) if record_path.exists() else None
+    refresh = old is not None and not force
+    if refresh and stems_aligned(old):
+        return old
+    if refresh:
+        mvsep_dir = None           # same cached stems, only lined up
     rate = SAMPLE_RATE
     mix = load(path)
     duration = len(mix) / rate
@@ -117,7 +195,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         else:
             stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
     else:
-        stem_paths = separate(path, work)
+        stem_paths, stem_info["alignment"] = align_to_mix(mix, separate(path, work), work)
     stems = load_stems(stem_paths, len(mix))
 
     beats_path = work / "beats.json"
@@ -131,10 +209,16 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     grid, snap = snap_grid_to_drums(grid, stems["drums"], SAMPLE_RATE)
 
     asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
+    shift = stem_info.get("alignment", {})
     if asr_path.exists():
         asr = json.loads(asr_path.read_text())
+        if shift.get("applied") and not asr.get("stems_aligned"):
+            from .upgrade import _write_json_atomic         # Whisper is expensive: no torn write
+            asr = _words_off_the_late_stem(asr, shift["lag_frames"] / rate)
+            _write_json_atomic(asr_path, asr)
     else:
-        asr = transcribe(str(stem_paths["vocals"]), model_size=asr_model, language=language)
+        asr = {**transcribe(str(stem_paths["vocals"]), model_size=asr_model, language=language),
+               "stems_aligned": bool(shift.get("applied"))}
         write_json(asr_path, asr)
 
     harmonic = stems["vocals"] + stems["other"] + stems["bass"]
@@ -168,7 +252,18 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
             "Vocal activity is a stem-level threshold (95th percentile - 15 dB), not phonation truth.",
         ],
     }
-    write_json(record_path, record)
+    if old is not None and int(old.get("version", 1)) >= 2:
+        # promoted: stay on the v2 grid. analysis.json stays as it was until promote_v2
+        # replaces it, so a crash here is detected and redone
+        from .upgrade import V1_BACKUP, promote_v2, upgrade_analysis
+        write_json(work / V1_BACKUP, record)                # read_v1 prefers this file
+        promote_v2(work, upgrade_analysis(work, mix_path=path, force=True))
+        record = json.loads(record_path.read_text())
+    else:
+        write_json(record_path, record)
+    if refresh and (work / "structure.json").exists():      # its first-word times moved too
+        from . import structure
+        structure.run_track(work, offline=True)
     return record
 
 

@@ -1,9 +1,11 @@
 """DJAI-078: engine analysis vs JamendoLyrics ground truth (word/line timings, repeated lyrics)."""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import csv, json, re, sys, unicodedata, difflib
 from pathlib import Path
 import numpy as np
 
-W = Path("/home/claude/work"); NC = W / "newcorpus"; A = NC / "annotations"
+W = Path(WORK); NC = W / "newcorpus"; A = NC / "annotations"
 
 def norm(t):
     t = unicodedata.normalize("NFKD", t.lower())

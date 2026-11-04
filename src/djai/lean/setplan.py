@@ -8,6 +8,14 @@ DJ rules encoded here (user requirements, playlist #24 work):
   a gap of 0 in the doubled frame): ``mix.plan`` blends such a pair in the fast
   song's frame (``mix.tempo_frames``: one slow bar = two fast bars). Direct joins
   are preferred (half/double pairs score ``HALF_DOUBLE_PENALTY`` lower).
+* **Every client song plays** (DJAI-064): a joint the blend cannot handle (more
+  than ``MAX_BPM_GAP`` apart in every relation, or half/double time across
+  meters) is not a reason to leave a song out. It becomes a *tempo cut*
+  (``mix.plan(allow_cuts=True)``: echo-out + filter sweep on the outgoing song's
+  last bars, then a clean cut on the one into the incoming intro, no two beats
+  ever playing together). Cuts cost ``BREAK_PENALTY`` each, so the planner uses
+  the fewest the songs allow; each one is listed in ``tempo_cuts`` with a
+  plain-language note for the client (``client_notes``).
 * **Key** compatibility on the Camelot wheel (same key, ±1 number, relative
   major/minor) is preferred, not required.
 * **Energy** usually builds from low to high with the highest song last;
@@ -1058,8 +1066,37 @@ def set_metrics(ordered: list[dict], energy_shape: str = "build", *,
             "key_compatible": sum(r in ("same", "adjacent", "relative") for r in rels)}
 
 
+TEMPO_CUT = "tempo_cut"     # transition type of a joint the blend cannot handle (mix: 'cut')
+BLEND = "blend"
+
+
+def _tempo_cut_row(t: dict, by_id: dict) -> dict:
+    a, b = by_id[t["from"]], by_id[t["to"]]
+    direct = abs(bpm_out(a) - bpm_in(b))
+    ta, tb = a.get("title") or a["id"], b.get("title") or b["id"]
+    return {"from": t["from"], "to": t["to"], "from_title": ta, "to_title": tb,
+            "bpm_out": round(bpm_out(a), 1), "bpm_in": round(bpm_in(b), 1),
+            "bpm_gap": round(direct, 1), "best_relation_gap": t["bpm_gap"], "best_relation": t["bpm_mode"],
+            "transition": TEMPO_CUT,
+            "reason": (f"{direct:.0f} BPM apart ({bpm_out(a):.0f} -> {bpm_in(b):.0f}"
+                       + (f"; {t['bpm_mode']} time still {t['bpm_gap']:.0f} apart" if t["bpm_mode"] != "direct"
+                          else "") + f"): no blend within {MAX_BPM_GAP:g} BPM"),
+            "note": (f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
+                     "in tempo to blend, so the first song echoes out and the next one drops in "
+                     "cleanly on the beat (a tempo change, the way DJs switch tempo).")}
+
+
+def client_notes(plan: dict) -> list[str]:
+    """Plain-language notes for the client about a plan: every tempo cut and every
+    song that is not in the mix (with the reason)."""
+    notes = [c["note"] for c in plan.get("tempo_cuts") or []]
+    for u in plan.get("unplaced") or []:
+        notes.append(f"\"{u.get('title') or u['id']}\" is not in the mix: {u['reason']}.")
+    return notes
+
+
 def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
-               end: str | None = None, require_feasible: bool = True,
+               end: str | None = None, require_feasible: bool = False,
                max_energy_drop: float | None = MAX_ENERGY_DROP,
                max_energy_jump: float | None = MAX_ENERGY_JUMP,
                max_running_drop: float | None = MAX_RUNNING_DROP,
@@ -1104,12 +1141,16 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     the edge-decomposable terms is a further seed. Deterministic, not guaranteed
     optimal. 'as_given' keeps the input order and only scores it.
 
-    When the set cannot be chained without a >10 BPM jump: with
-    ``require_feasible`` the returned ``order`` is the best feasible chain (the
-    one holding the fixed start/end song if given, else the longest), re-planned
-    on its own; the other chains are in ``segments`` and every song outside
-    ``order`` is listed in ``unplaced`` with a reason. Without it, ``order``
-    holds every song and the infeasible joints are flagged (hard cuts).
+    When the set cannot be chained without a >10 BPM jump (default, DJAI-064:
+    every client song plays): ``order`` holds every song, using as few tempo
+    cuts as the songs allow (``BREAK_PENALTY`` each); those joints have
+    ``transition`` = 'tempo_cut' (``feasible`` False), are listed in
+    ``tempo_cuts`` with a reason and a client note, and ``client_notes`` holds
+    the plain-language notes; ``unplaced`` is empty. Legacy ``require_feasible``:
+    the returned ``order`` is the best feasible chain (the one holding the fixed
+    start/end song if given, else the longest), re-planned on its own; every song
+    outside it is in ``unplaced`` with a reason. ``segments`` = the
+    blend-connected chains of the full order.
     ``metrics`` = ``set_metrics`` of the result.
     """
     if energy_shape not in SHAPES:
@@ -1161,6 +1202,9 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     transitions = [transition_score(a, b, dirs[k + 1], max_energy_drop=max_energy_drop,
                                     max_energy_jump=max_energy_jump)
                    for k, (a, b) in enumerate(zip(chosen, chosen[1:]))]
+    for t in transitions:
+        t["transition"] = BLEND if t["feasible"] else TEMPO_CUT
+    cuts = [_tempo_cut_row(t, by_id) for t in transitions if not t["feasible"]]
     violations = [{"from": t["from"], "to": t["to"], "energy_step": t["energy_step"],
                    "excess": t["energy_rule_excess"]} for t in transitions if not t["energy_rule_ok"]]
     rule_pen = sum(energy_rule_cost(t["energy_step"], d, max_energy_drop, max_energy_jump)
@@ -1195,7 +1239,8 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
             "energy_shape": energy_shape, "method": method, "start": start, "end": end,
             "feasible": len(segs) == 1, "breaks": breaks,
-            "transitions": transitions,
+            "transitions": transitions, "tempo_cuts": cuts,
+            "transition_types": {BLEND: len(transitions) - len(cuts), TEMPO_CUT: len(cuts)},
             "max_energy_drop": max_energy_drop, "max_energy_jump": max_energy_jump,
             "max_running_drop": max_running_drop, "max_window_drop": max_window_drop,
             "running_window": running_window,
@@ -1207,6 +1252,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
             "unplaced": unplaced,
             "transition_score_sum": round(tsum, 4), "shape_penalty": round(shape_pen, 4),
             "total_score": round(tsum - shape_pen - rule_pen - run_pen - BREAK_PENALTY * breaks, 4),
+            "client_notes": client_notes({"tempo_cuts": cuts, "unplaced": unplaced}),
             "notes": notes + ["Heuristic: scores rank options; they do not certify a musical result.",
                               "Half/double-time joints are blended in the fast song's frame "
                               "(mix.tempo_frames: one slow bar = two fast bars)."]}
@@ -1240,7 +1286,7 @@ def order_table(plan: dict, profiles: list[dict]) -> str:
         else:
             t = plan["transitions"][k - 1]
             gap = f"{t['bpm_gap']:.1f}" + ("" if t["bpm_mode"] == "direct" else f" ({t['bpm_mode']})")
-            sc = "BREAK" if not t["feasible"] else f"{t['score']:.3f}"
+            sc = "TEMPO CUT" if not t["feasible"] else f"{t['score']:.3f}"
             flag = "" if t.get("energy_rule_ok", True) else " (rule!)"
             tail = f"| {gap} | {t['camelot_relation']} | {t['energy_step']:+.3f}{flag} | {sc} |"
         rows.append(f"| {k + 1} | {i} | {p['title']} | {p['bpm']:.1f} | {p['camelot']} | "
@@ -1276,8 +1322,9 @@ def main(argv=None) -> None:
     ap.add_argument("--shape", choices=SHAPES, default="build")
     ap.add_argument("--start")
     ap.add_argument("--end")
-    ap.add_argument("--allow-infeasible", action="store_true",
-                    help="keep every song, flagging >10 BPM joints as hard cuts")
+    ap.add_argument("--drop-infeasible", action="store_true",
+                    help="legacy: keep only the longest blendable chain (default: every song plays, "
+                         ">10 BPM joints become tempo cuts)")
     ap.add_argument("--force", action="store_true", help="recompute cached profiles")
     ap.add_argument("--energy", choices=("audio", "heuristic"), default="audio")
     ap.add_argument("--lookup", choices=("none", "reccobeats"), default="none",
@@ -1304,7 +1351,7 @@ def main(argv=None) -> None:
                                      provider=provider))
     norm = lambda x: None if x is None else f"{int(x):02d}"
     plan = plan_order(profiles, energy_shape=args.shape, start=norm(args.start), end=norm(args.end),
-                      require_feasible=not args.allow_infeasible,
+                      require_feasible=args.drop_infeasible,
                       max_energy_drop=args.max_energy_drop, max_energy_jump=args.max_energy_jump,
                       max_running_drop=args.max_running_drop, cooldown=args.cooldown)
     text = (f"## Song profiles ({len(profiles)} songs)\n\n{profile_table(profiles)}\n\n"

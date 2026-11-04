@@ -1,4 +1,6 @@
 """refs_raw.py -> /home/claude/work/structure_reference.json (labels + line indices only, no lyrics)."""
+import os
+WORK = os.environ.get("DJAI_WORK", "/home/claude/work")
 import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -6,7 +8,7 @@ from refs_raw import REFS
 from djai.lean.lyrics_ref import reference_lines
 from djai.lean.structure import tokenize
 
-W = Path("/home/claude/work/tracks")
+W = Path(WORK) / "tracks"
 
 def kind(label, has_chorus_word):
     l = label.lower()
@@ -41,6 +43,6 @@ for d in sorted(x for x in W.iterdir() if x.name.isdigit() and int(x.name) <= 30
         if r.get("note"): e["note"] = r["note"]
         if r.get("also"): e["also"] = r["also"]
     out["songs"][d.name] = e
-Path("/home/claude/work/structure_reference.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+(Path(WORK) / "structure_reference.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
 from collections import Counter
 print(Counter(e["source_type"] for e in out["songs"].values()))
