@@ -105,159 +105,44 @@ shows up as section starts on beat 3 (warned, not corrected here). The phrase
 lattice is a heuristic on band evidence: flat arrangements give low clarity
 (lyric timing then decides) and mid-song tempo / phase shifts (28, 29) are
 flagged, not re-barred; no human-labelled section starts exist to measure it.
+
+Layout: ``tokens``, ``bars``, ``onsets`` (leaves); ``alignment`` (reference lines to Whisper words); ``chorus``
+and ``labels`` (repetition rules); ``repeats`` and ``asr_lines`` (no reference); ``reference``; ``sections``;
+``phrase``; ``checks``; ``features``; ``build`` (pure); ``run`` (``run_track``, command line).
 """
+# ruff: noqa: F401
 from __future__ import annotations
 
-import argparse
-import json
-import re
-import sys
-import unicodedata
-from collections import Counter
-from difflib import SequenceMatcher
-from pathlib import Path
-
-import numpy as np
-
-from ..lyrics import drop_hallucinations, normalize
-from ..lyrics_ref import fetch_reference, load_section_reference, reference_lines
-
-# re-exports: the public (and test-used) names of the submodules
-from .build import (VERSION, METHOD, build_structure)
-from .features import (FEATURES_FILE, load_or_compute_features)
-from .checks import (VOCAL_VERSE_MIN_BARS, QUIET_DB, SILENT_DB, LYRIC_LABELS, BREAKDOWN_DRUMS_DB,
-    BREAKDOWN_MIN_BARS, pick_cues, check_cues, level_check_sections, split_breakdowns, vocal_gap_verses,
-    structure_qa)
-from .phrase import (LEADIN_MAX_BARS, LEADIN_MAX_TOKENS, LATTICE_WEIGHT, STRENGTH_WEIGHT, LEADIN_COST,
-    REPEAT_WEIGHT, CHORUS_LEN_COST, PHASE_WINDOW, CLARITY_FULL, EARLY_COSTS, EARLY_MIN_PEAK, MAX_PICKUP_BEATS,
-    MAX_PICKUP_STRONG, STRONG_PEAK, CHORUS_TAIL_PICKUP, MAX_LATE_BEATS, CHORUS_SPILL_BEATS, SPLIT_REST_BARS,
-    phase_clarity, peak_strength, lattice_clarity, _late_cost, _pickup_cost, _word_relation, start_candidates,
-    _diag_sim, _choose_joint, repeat_consistency, _chorus_end, chorus_end, phrase_snap)
-from .sections import (SPREAD_ASR, FAMILY_CHORUS, sections_from_lines, sections_from_analysis)
-from .reference import (REF_KIND_LABEL, SPLICE_MIN_WORDS, SPLICE_WEAK_MATCH, splice_unreferenced,
-    _merge_timed)
-from .asr_lines import (VOCABLES, VOCABLE_RUN_MIN, VOCABLE_GAP_S, LINE_PAUSE_S, LINE_STRONG_PAUSE_S,
-    LINE_MAX_TOKENS, REPEAT_VOTE, REPEAT_LINK, SEG_PAUSE_W, SEG_CAP_W, SEG_STOP_W, SEG_COMMA_W, SEG_LINE_COST,
-    SEG_SHORT_W, SEG_MIN_TOKENS, SEG_LONG_W, SEG_OPT_TOKENS, HEAD_LINE_SIM, pseudo_lines_pause, asr_tokens,
-    line_starts_dp, pseudo_lines, _trim_prechorus, _extend_chorus_heads)
-from .repeats import (REPEAT_MIN_SCORE, REPEAT_MIN_LAG_S, REPEAT_MAX_ALIGN, REPEAT_BREAK, FAMILY_MIN_TOKENS,
-    FAMILY_ADJ_S, _sw_best, repeat_alignments, _piece_score, _extend, _trim_ends, _split_alignment,
-    repeat_family)
-from .labels import (INST_GAP_BARS, _blocks, _label_blocks)
+from .tokens import (MATCH_SIM, fold, _SPLIT, tokenize, TokenSim, clean_words)
+from .bars import (PICKUP_BEATS, _beat, bar_position, snap_start, _bar_of_end, _phrase_end)
+from .onsets import (ONSET_LEAD_S, ONSET_LONG_S, ONSET_SHORT_ADD_S, ONSET_WINDOW_S, vocal_envelope,
+    onset_refiner, calibrated_onset)
+from .alignment import (_align, _line_results, _local_offset, _time_only_offset, _monotonic, _fill_unmatched,
+    align_lines)
 from .chorus import (LEAD_RULE, LEAD_MAX_TOKENS, LEAD_MAX_LINES, SUFFIX_MIN_CLASSES, HOOK_PART,
     FRAGMENT_GAP_BARS, FRAGMENT_MIN_BARS, VERSE_REPEAT_PART, VERSE_REPEAT_POST, VERSE_RULE_POST_LINES,
     TAIL_MAX_LINES, TAIL_VOCAB, TITLE_STOP, line_classes, _occurrences, _spread, best_pattern, chorus_lines,
     title_tokens, _has_title, title_hook, _chorus_tails, _repeat_label, _sung_again, _full_chorus,
     _join_chorus_fragments)
-from .alignment import (_align, _line_results, _local_offset, _time_only_offset, _monotonic, _fill_unmatched,
-    align_lines)
-from .onsets import (ONSET_LEAD_S, ONSET_LONG_S, ONSET_SHORT_ADD_S, ONSET_WINDOW_S, vocal_envelope,
-    onset_refiner, calibrated_onset)
-from .bars import (PICKUP_BEATS, _beat, bar_position, snap_start, _bar_of_end, _phrase_end)
-from .tokens import (MATCH_SIM, fold, _SPLIT, tokenize, TokenSim, clean_words)
-
-
-def _load_words(track_dir: Path, record: dict) -> list[dict]:
-    prefer = ["asr_mvsep.json", "asr.json"] if record.get("stems", {}).get("provider") == "MVSEP" \
-        else ["asr.json", "asr_mvsep.json"]
-    for name in prefer:
-        p = track_dir / name
-        if p.exists():
-            return json.loads(p.read_text()).get("words", [])
-    return []
-
-
-def _public(sec: dict | None) -> dict | None:
-    if sec is None:
-        return None
-    keep = ("label", "index", "start_bar", "end_bar", "start_s", "first_word_s", "pickup", "confidence",
-            "first_word_beat", "snap_rule", "onset_source", "last_word_end_s", "start_rule", "end_rule",
-            "moved_from", "lead_in_text", "split_of", "ref_lines", "candidates", "qa")
-    return {k: (round(sec[k], 3) if isinstance(sec.get(k), float) else sec.get(k)) for k in keep if k in sec}
-
-
-def run_track(track_dir: str | Path, *, offline: bool = False, refresh: bool = False,
-              write: bool = True, vocal_onsets: bool = True, phrase: bool = True,
-              section_labels: bool = True, use_reference: bool = True) -> dict:
-    """``use_reference=False``: ASR-only structure (no LRCLIB lines) - the normal case
-    for client uploads; used to measure that path on songs that do have a reference."""
-    track_dir = Path(track_dir)
-    record = json.loads((track_dir / "analysis.json").read_text())
-    words = _load_words(track_dir, record)
-    ref = fetch_reference(track_dir, offline=offline, refresh=refresh) if use_reference else None
-    env = None
-    if vocal_onsets:
-        vp = Path(record.get("stems", {}).get("paths", {}).get("vocals", ""))
-        for cand in ([vp] if vp.is_absolute() else [track_dir.parent.parent / vp, track_dir / vp]):
-            if cand.is_file():
-                env = vocal_envelope(cand)
-                break
-    feats = load_or_compute_features(track_dir, record) if phrase else None
-    sref = load_section_reference(track_dir, ref) if (section_labels and ref) else None
-    st = build_structure(record, words, ref, vocal_env=env, features=feats, section_ref=sref)
-    st["bars_version"] = int(record.get("version", 1))
-    st["sections"] = [_public(s) for s in st["sections"]]
-    st["choruses"] = [_public(s) for s in st["choruses"]]
-    st["verse1"] = _public(st["verse1"])
-    st["mix_chorus"] = _public(st["mix_chorus"])
-    st = json.loads(json.dumps(st, default=_json_default))          # numpy scalars -> plain JSON types
-    if write:
-        (track_dir / "structure.json").write_text(json.dumps(st, indent=1, ensure_ascii=False))
-    return st
-
-
-def _json_default(x):
-    if isinstance(x, np.bool_):
-        return bool(x)
-    if isinstance(x, np.integer):
-        return int(x)
-    if isinstance(x, np.floating):
-        return round(float(x), 4)
-    if isinstance(x, np.ndarray):
-        return x.tolist()
-    raise TypeError(f"not JSON serializable: {type(x).__name__}")
-
-
-def _summary(name: str, st: dict) -> str:
-    ref = st["reference"]
-    v = st["verse1"]
-    mc = st["mix_chorus"]
-    ch = " ".join(f"{c['start_bar']}-{c['end_bar']}" for c in st["choruses"])
-    return (f"{name} {st['source']:<17} cov={ref['coverage'] if ref else '-':<5} "
-            f"verse1={v['start_bar'] if v else '-':<4} choruses=[{ch}] "
-            f"mix={str(mc['start_bar']) + '-' + str(mc['end_bar']) if mc else '-'} "
-            f"viol={len(st['cue_violations'])} warn={len(st['warnings'])}")
-
-
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m djai.lean.structure", description=__doc__.splitlines()[0])
-    ap.add_argument("tracks", nargs="*", help="track work dirs (tracks/NN)")
-    ap.add_argument("--all", metavar="DIR", help="every sub-dir of DIR that has analysis.json")
-    ap.add_argument("--offline", action="store_true", help="never query LRCLIB (cache only)")
-    ap.add_argument("--refresh", action="store_true", help="re-query LRCLIB, ignore cache")
-    ap.add_argument("--no-section-labels", action="store_true",
-                    help="ignore cached published section labels (section_ref.json): automatic detection only")
-    ap.add_argument("--import-sections", metavar="JSON",
-                    help="write tracks/NN/section_ref.json from a structure_reference.json first")
-    a = ap.parse_args(argv)
-    dirs = [Path(t) for t in a.tracks]
-    if a.all:
-        dirs += sorted(p for p in Path(a.all).iterdir() if (p / "analysis.json").exists())
-    if a.import_sections:
-        from ..lyrics_ref import import_section_reference
-
-        roots = {d.parent for d in dirs}
-        for root in roots:
-            print("section labels imported:", " ".join(import_section_reference(a.import_sections, root)))
-    if not dirs:
-        ap.error("no tracks given")
-    rc = 0
-    for d in dirs:
-        try:
-            st = run_track(d, offline=a.offline, refresh=a.refresh, section_labels=not a.no_section_labels)
-            print(_summary(d.name, st))
-        except Exception as e:     # one broken track must not stop a batch
-            print(f"{d.name} ERROR {e!r}", file=sys.stderr)
-            rc = 1
-    return rc
-
+from .labels import (INST_GAP_BARS, _blocks, _label_blocks)
+from .repeats import (REPEAT_MIN_SCORE, REPEAT_MIN_LAG_S, REPEAT_MAX_ALIGN, REPEAT_BREAK, FAMILY_MIN_TOKENS,
+    FAMILY_ADJ_S, _sw_best, repeat_alignments, _piece_score, _extend, _trim_ends, _split_alignment,
+    repeat_family)
+from .asr_lines import (VOCABLES, VOCABLE_RUN_MIN, VOCABLE_GAP_S, LINE_PAUSE_S, LINE_STRONG_PAUSE_S,
+    LINE_MAX_TOKENS, REPEAT_VOTE, REPEAT_LINK, SEG_PAUSE_W, SEG_CAP_W, SEG_STOP_W, SEG_COMMA_W, SEG_LINE_COST,
+    SEG_SHORT_W, SEG_MIN_TOKENS, SEG_LONG_W, SEG_OPT_TOKENS, HEAD_LINE_SIM, pseudo_lines_pause, asr_tokens,
+    line_starts_dp, pseudo_lines, _trim_prechorus, _extend_chorus_heads)
+from .reference import (REF_KIND_LABEL, SPLICE_MIN_WORDS, SPLICE_WEAK_MATCH, splice_unreferenced,
+    _merge_timed)
+from .sections import (SPREAD_ASR, FAMILY_CHORUS, sections_from_lines, sections_from_analysis)
+from .phrase import (LEADIN_MAX_BARS, LEADIN_MAX_TOKENS, LATTICE_WEIGHT, STRENGTH_WEIGHT, LEADIN_COST,
+    REPEAT_WEIGHT, CHORUS_LEN_COST, PHASE_WINDOW, CLARITY_FULL, EARLY_COSTS, EARLY_MIN_PEAK, MAX_PICKUP_BEATS,
+    MAX_PICKUP_STRONG, STRONG_PEAK, CHORUS_TAIL_PICKUP, MAX_LATE_BEATS, CHORUS_SPILL_BEATS, SPLIT_REST_BARS,
+    phase_clarity, peak_strength, lattice_clarity, _late_cost, _pickup_cost, _word_relation, start_candidates,
+    _diag_sim, _choose_joint, repeat_consistency, _chorus_end, chorus_end, phrase_snap)
+from .checks import (VOCAL_VERSE_MIN_BARS, QUIET_DB, SILENT_DB, LYRIC_LABELS, BREAKDOWN_DRUMS_DB,
+    BREAKDOWN_MIN_BARS, pick_cues, check_cues, level_check_sections, split_breakdowns, vocal_gap_verses,
+    structure_qa)
+from .features import (FEATURES_FILE, load_or_compute_features)
+from .build import (VERSION, METHOD, build_structure)
+from .run import (_load_words, _public, _json_default, run_track, _summary, main)
