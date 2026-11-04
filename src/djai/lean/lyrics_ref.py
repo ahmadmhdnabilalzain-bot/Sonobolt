@@ -310,7 +310,7 @@ def load_section_reference(track_dir: str | Path, ref: dict | None = None) -> di
 
 
 def _same_count(ref: dict, rec: dict) -> bool:
-    from .structure import tokenize            # same line filter as structure.align_lines
+    from .structure.tokens import tokenize     # same line filter as structure.align_lines
 
     return len([r for r in reference_lines(ref) if tokenize(r.get("text", ""))]) == rec["n_lines"]
 

@@ -9,6 +9,27 @@ import numpy as np
 FEATURES_FILE = "structure_features.json"
 
 
+def _resolve(p: str | Path, work_dir: Path) -> Path:
+    p = Path(p)
+    for c in (p, work_dir / p, *[parent / p for parent in work_dir.parents]):
+        if c.exists():
+            return c
+    raise FileNotFoundError(p)
+
+
+def _stem_paths(v1: dict, work_dir: Path) -> dict[str, Path]:
+    out = {}
+    for k, p in v1["stems"]["paths"].items():
+        try:
+            out[k] = _resolve(p, work_dir)
+        except FileNotFoundError:
+            cand = work_dir / "stems" / "mvsep" / f"{k}.wav"
+            if not cand.exists():
+                raise
+            out[k] = cand
+    return out
+
+
 def load_or_compute_features(track_dir: str | Path, record: dict | None = None, *,
                              write: bool = True) -> dict | None:
     """Per-bar boundary evidence (``sections.boundary_features``) on the record's
@@ -36,7 +57,6 @@ def load_or_compute_features(track_dir: str | Path, record: dict | None = None, 
     try:
         from .. import SAMPLE_RATE
         from ..audio_io import load
-        from ..upgrade import _resolve, _stem_paths
 
         mix = load(_resolve(record["source"]["path"], track_dir))
         stems = {}

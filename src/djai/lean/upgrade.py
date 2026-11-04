@@ -44,6 +44,7 @@ from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, phase_segments,
                    refine_grid, _nearest)
+from .structure.features import _resolve, _stem_paths
 
 QA_LIMITS = {
     "tracker_drift_ms": 20.0,      # Beat This detections vs grid, 16-bar window median
@@ -54,27 +55,6 @@ QA_LIMITS = {
     "pickup_beats": 0.55,          # a section's first word may start this early (structure.py)
     "lyric_cue_gain": 3,           # flag when another phase puts >= 3 more first words on beat 1
 }
-
-
-def _resolve(p: str | Path, work_dir: Path) -> Path:
-    p = Path(p)
-    for c in (p, work_dir / p, *[parent / p for parent in work_dir.parents]):
-        if c.exists():
-            return c
-    raise FileNotFoundError(p)
-
-
-def _stem_paths(v1: dict, work_dir: Path) -> dict[str, Path]:
-    out = {}
-    for k, p in v1["stems"]["paths"].items():
-        try:
-            out[k] = _resolve(p, work_dir)
-        except FileNotFoundError:
-            cand = work_dir / "stems" / "mvsep" / f"{k}.wav"
-            if not cand.exists():
-                raise
-            out[k] = cand
-    return out
 
 
 def snap_offset(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
@@ -334,7 +314,7 @@ def _lyric_lines(work_dir: Path, words: list[dict], duration: float) -> tuple[np
     if ref.exists() and words:
         try:
             from .lyrics_ref import reference_lines
-            from .structure import align_lines
+            from .structure.alignment import align_lines
             lines, _ = align_lines(reference_lines(json.loads(ref.read_text())), words, duration)
             times += [float(ln["onset"]) for ln in lines if ln.get("source") == "asr" and ln.get("onset") is not None]
         except Exception:                              # lyric alignment is optional evidence
@@ -583,7 +563,7 @@ def remap_structure(st: dict, v1_grid: Grid, v2_grid: Grid, bar_map: list[int],
     when the bar phase changed (``offset_beats`` != 0) lyric sections are
     re-snapped from their first-word time (``structure.snap_start``) and the
     others go to the v2 bar starting nearest their v1 start."""
-    from .structure import snap_start
+    from .structure.bars import snap_start
 
     bars2 = v2_grid.bars
     bpb = v2_grid.beats_per_bar
