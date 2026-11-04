@@ -345,7 +345,9 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
     for a, b in zip(decks, decks[1:]):
-        if abs(a.bpm - b.bpm) > max_tempo_gap_bpm:
+        # 0.05 BPM slack: the planner works on rounded profile tempos, the decks on
+        # the fitted grid tempo (e.g. 97.98 vs 98.0), so a planned 10.0 gap may read 10.02
+        if abs(a.bpm - b.bpm) > max_tempo_gap_bpm + 0.05:
             raise ValueError(f"{a.name}→{b.name}: {abs(a.bpm - b.bpm):.1f} BPM apart; "
                              f"blending allows at most {max_tempo_gap_bpm:g} BPM")
     for d in decks[:-1]:
