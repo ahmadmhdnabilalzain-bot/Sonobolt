@@ -199,6 +199,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-113 | (4 Nov 2026) **Tame strong melodies in overlaps**: when song 2's intro melody hits hard against song 1, especially with a key or genre mismatch, EQ the melody so strong frequencies drop and it does not sound harsh. | Agent started. |
 | DJAI-114 | (4 Nov 2026) **Avoid outside services; build locally** ("I don't want headache later"). Claude tests stem quality itself and does not wait for the user to listen. **The engine's judgement must be extremely advanced and in time better than the user's ears and his audio and production knowledge.** | Stem judge in progress. Remaining services flagged to the user: LRCLIB lyrics (chorus accuracy depends on it for now) and ReccoBeats. Told him: the critic is not better than his ears today; his notes become new checks. |
 | DJAI-115 | (4 Nov 2026) **Online lyrics lookups are fine with the user** (LRCLIB, Genius or similar): he sees reading a site as not stealing, and asked Claude to say if he is wrong. | Answered: reading is lower risk but not zero; lyrics are copyrighted and scraping can breach a site's terms, so use LRCLIB's public API, keep lyrics only during the job, never display them; no Genius scraping without checking its terms. |
+| DJAI-116 | (4 Nov 2026) **Turn what a major-label producer knows and hears into a checklist of builds** for the engine. | `docs/PRODUCER-CHECKLIST.md`; first batch in progress: reference comparison, tone, stereo, dynamics. |
 
 ## Required update workflow
 
