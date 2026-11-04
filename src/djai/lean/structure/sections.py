@@ -14,29 +14,21 @@ SPREAD_ASR = True
 FAMILY_CHORUS = True
 
 
-def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
-                        mix_db: list[float] | None = None, analysis_chorus: list[dict] | None = None,
-                        pickup_beats: float = PICKUP_BEATS, refine=None,
-                        title: str | None = None, hook_info: dict | None = None,
-                        ref_sections: list[dict] | None = None) -> tuple[list[dict], list[str]]:
-    """Label + bar-snap lyric sections. ``refine``: optional t -> vocal onset;
-    ``title``: song title for the title-hook rule (``title_hook``); ``ref_sections``:
-    published section labels on the reference line indices (``lyrics_ref.load_section_reference``,
-    [{"kind", "lines": [first, last]}]) - when given they decide the labels (strongest evidence)."""
-    warnings: list[str] = []
-    lines = [ln for ln in lines if ln.get("onset") is not None]
-    nb = len(bars) - 1
-    bar_period = float(np.median(np.diff(bars)))
-    if not lines:
-        return [], ["no timed lyric lines"]
-    asr_lines = all("cls" in ln for ln in lines)          # ASR-only pseudo lines (classes from repeats)
-    cls = [ln["cls"] for ln in lines] if asr_lines else line_classes(lines)
-    loud = None
-    if mix_db is not None:
-        loud = []
-        for ln in lines:
-            k = bar_position(ln["onset"], bars, bpb)[0]
-            loud.append(float(mix_db[k]) if 0 <= k < len(mix_db) else None)
+def _line_levels(lines: list[dict], mix_db: list[float] | None, bars: np.ndarray, bpb: int) -> list[float | None] | None:
+    """Mix level (dB) at each line's onset."""
+    if mix_db is None:
+        return None
+    loud = []
+    for ln in lines:
+        k = bar_position(ln["onset"], bars, bpb)[0]
+        loud.append(float(mix_db[k]) if 0 <= k < len(mix_db) else None)
+    return loud
+
+
+def _chorus_mask(lines: list[dict], cls: list[int], loud, asr_lines: bool, title: str | None, hook_info: dict | None,
+                 ref_sections: list[dict] | None, warnings: list[str]) -> tuple[list[bool], list | None, set]:
+    """Which lines are chorus: published labels when given, else repetition (the ASR family on ASR lines),
+    then the title-hook rule. Returns (mask, published (kind, opens section) per line or None, former chorus classes)."""
     S, cinfo = chorus_lines(cls, loud, [len(ln.get("class_tokens") or ln.get("tokens") or []) for ln in lines],
                             spread=asr_lines and SPREAD_ASR)
     is_ch = [c in S for c in cls]
@@ -66,44 +58,41 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         if lc and lv and np.median(lc) <= np.median(lv) + 0.5:
             warnings.append(f"chorus lines not louder than other lines ({np.median(lc):.1f} vs "
                             f"{np.median(lv):.1f} dB): repetition-only labels, check by ear")
-    if ref_kind is None:
-        is_ch = _chorus_tails(lines, is_ch, cls, bar_period)
-    split_at = {i for i, (k, first) in enumerate(ref_kind) if first} if ref_kind else None
-    blocks = _blocks(lines, is_ch, cls, bars, bar_period, split_at)
-    if ref_kind is not None:
-        for b in blocks:
-            k = ref_kind[b["first"]][0]
-            b["label"] = REF_KIND_LABEL.get(k, "verse")
-    else:
-        blocks = _label_blocks(blocks, lines, cls, is_ch, bars, nb, bar_period)
-    if old_ch_cls:                       # the former repetition chorus is the hook's companion block
-        split = []
-        for b in blocks:
-            if b["chorus"]:
-                split.append(b)
-                continue
-            runs, cur = [], None             # runs of old-chorus-class lines (>= 2) vs other lines
-            for i in range(b["first"], b["last"] + 1):
-                m = cls[i] in old_ch_cls
-                if cur is None or m != cur[2]:
-                    cur = [i, i, m]
-                    runs.append(cur)
-                else:
-                    cur[1] = i
-            merged = []
-            for r in runs:                   # a 1-line run joins its neighbour
-                if merged and (r[1] - r[0] < 1 or merged[-1][1] - merged[-1][0] < 1) and not (
-                        r[2] and merged[-1][2] is False and r[1] - r[0] >= 1 and merged[-1][1] - merged[-1][0] >= 1):
-                    merged[-1] = [merged[-1][0], r[1], r[2] if r[1] - r[0] >= merged[-1][1] - merged[-1][0] else merged[-1][2]]
-                else:
-                    merged.append(list(r))
-            for k, (f, l, m) in enumerate(merged):
-                nb_ = {**b, "first": f, "last": l, "gap_before": b["gap_before"] if k == 0 else False}
-                if m:
-                    nb_["label"] = "postchorus"
-                split.append(nb_)
-        blocks = split
-    # first-word time of each section; the vocal-stem onset may move it by <= 0.8 s
+    return is_ch, ref_kind, old_ch_cls
+
+
+def _split_former_chorus(blocks: list[dict], cls: list[int], old_ch_cls: set) -> list[dict]:
+    """The former repetition chorus is the title hook's companion block: runs of its lines become post-chorus."""
+    split = []
+    for b in blocks:
+        if b["chorus"]:
+            split.append(b)
+            continue
+        runs, cur = [], None             # runs of old-chorus-class lines (>= 2) vs other lines
+        for i in range(b["first"], b["last"] + 1):
+            m = cls[i] in old_ch_cls
+            if cur is None or m != cur[2]:
+                cur = [i, i, m]
+                runs.append(cur)
+            else:
+                cur[1] = i
+        merged = []
+        for r in runs:                   # a 1-line run joins its neighbour
+            if merged and (r[1] - r[0] < 1 or merged[-1][1] - merged[-1][0] < 1) and not (
+                    r[2] and merged[-1][2] is False and r[1] - r[0] >= 1 and merged[-1][1] - merged[-1][0] >= 1):
+                merged[-1] = [merged[-1][0], r[1], r[2] if r[1] - r[0] >= merged[-1][1] - merged[-1][0] else merged[-1][2]]
+            else:
+                merged.append(list(r))
+        for k, (f, l, m) in enumerate(merged):
+            nb_ = {**b, "first": f, "last": l, "gap_before": b["gap_before"] if k == 0 else False}
+            if m:
+                nb_["label"] = "postchorus"
+            split.append(nb_)
+    return split
+
+
+def _first_word_times(blocks: list[dict], lines: list[dict], bars: np.ndarray, refine) -> None:
+    """First-word time of each block; the vocal-stem onset may move it by <= 0.8 s."""
     for b in blocks:
         ln = lines[b["first"]]
         b["t0"], b["t0_source"] = ln["onset"], ln["source"]
@@ -120,7 +109,10 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
                 b["vocal_onset_s"] = float(r)
             else:
                 b["t0"], b["t0_source"] = float(r), f"{ln['source']}+vocal_onset"
-    # phrase phase from unambiguous starts
+
+
+def _snap_blocks(blocks: list[dict], bars: np.ndarray, bpb: int, pickup_beats: float, warnings: list[str]) -> list[dict]:
+    """Start bar of each block, with the phrase phase taken from the unambiguous starts."""
     snaps = [snap_start(b["t0"], bars, bpb, None, pickup_beats) for b in blocks]
     conf = [s["bar"] % 4 for s, b in zip(snaps, blocks) if s["confident"] and b["label"] in ("chorus", "verse")]
     phase = Counter(conf).most_common(1)[0][0] if conf else None
@@ -128,7 +120,11 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
     beat3 = sum(1 for s in snaps if 1.75 <= s["beat"] - 1 < 2.5)
     if len(snaps) >= 4 and beat3 >= 0.4 * len(snaps):
         warnings.append(f"grid half-bar phase suspect: {beat3}/{len(snaps)} section first words land on beat 3")
+    return snaps
 
+
+def _section_records(blocks: list[dict], snaps: list[dict], lines: list[dict], warnings: list[str]) -> list[dict]:
+    """One section per block; a section snapped onto (or before) its predecessor's bar joins it."""
     secs = []
     for b, s in zip(blocks, snaps):
         first = lines[b["first"]]
@@ -147,7 +143,6 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
                      "last_word_end_s": float(max(lines[i]["end"] for i in range(b["first"], b["last"] + 1))),
                      "gap_before": bool(b["gap_before"]), "post": bool(b.get("post")),
                      "verse_rule": bool(b.get("verse_rule"))})
-    # monotonic starts: a section snapped onto (or before) its predecessor's bar joins it
     kept = []
     for s in secs:
         if kept and s["start_bar"] <= kept[-1]["start_bar"]:
@@ -157,8 +152,11 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
             kept[-1]["last_word_end_s"] = max(kept[-1]["last_word_end_s"], s["last_word_end_s"])
             continue
         kept.append(s)
-    secs = kept
-    # ends, inst gaps
+    return kept
+
+
+def _section_ends(secs: list[dict], bars: np.ndarray, nb: int) -> list[dict]:
+    """End bars, post-chorus joins, instrumental gaps and the leading intro."""
     out = []
     for i, s in enumerate(secs):
         nxt = secs[i + 1]["start_bar"] if i + 1 < len(secs) else nb
@@ -188,8 +186,12 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         else:
             out.insert(0, {"label": "intro", "start_bar": 0, "end_bar": out[0]["start_bar"], "first_word_s": None,
                            "pickup": False, "confidence": 0.9, "first_word_beat": None, "snap_rule": "start"})
-    # phrase sanity on choruses: a chorus 1-2 bars past a 4-bar phrase whose words
-    # are over by then ends on the phrase; the spare bars become ``inst``
+    return out
+
+
+def _chorus_phrase_sanity(out: list[dict], bars: np.ndarray, bpb: int, nb: int, warnings: list[str]) -> list[dict]:
+    """A chorus 1-2 bars past a 4-bar phrase whose words are over by then ends on the phrase;
+    the spare bars become ``inst``."""
     fixed = []
     for s in out:
         L = s["end_bar"] - s["start_bar"]
@@ -205,7 +207,45 @@ def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
         if s["label"] == "chorus" and L % 4:
             warnings.append(f"chorus at bar {s['start_bar']} is {L} bars (not a 4-bar multiple)")
         fixed.append(s)
-    out = fixed
+    return fixed
+
+
+def sections_from_lines(lines: list[dict], bars: np.ndarray, bpb: int, *,
+                        mix_db: list[float] | None = None, analysis_chorus: list[dict] | None = None,
+                        pickup_beats: float = PICKUP_BEATS, refine=None,
+                        title: str | None = None, hook_info: dict | None = None,
+                        ref_sections: list[dict] | None = None) -> tuple[list[dict], list[str]]:
+    """Label + bar-snap lyric sections. ``refine``: optional t -> vocal onset;
+    ``title``: song title for the title-hook rule (``title_hook``); ``ref_sections``:
+    published section labels on the reference line indices (``lyrics_ref.load_section_reference``,
+    [{"kind", "lines": [first, last]}]) - when given they decide the labels (strongest evidence)."""
+    warnings: list[str] = []
+    lines = [ln for ln in lines if ln.get("onset") is not None]
+    nb = len(bars) - 1
+    bar_period = float(np.median(np.diff(bars)))
+    if not lines:
+        return [], ["no timed lyric lines"]
+    asr_lines = all("cls" in ln for ln in lines)          # ASR-only pseudo lines (classes from repeats)
+    cls = [ln["cls"] for ln in lines] if asr_lines else line_classes(lines)
+    loud = _line_levels(lines, mix_db, bars, bpb)
+    is_ch, ref_kind, old_ch_cls = _chorus_mask(lines, cls, loud, asr_lines, title, hook_info, ref_sections, warnings)
+    if ref_kind is None:
+        is_ch = _chorus_tails(lines, is_ch, cls, bar_period)
+    split_at = {i for i, (k, first) in enumerate(ref_kind) if first} if ref_kind else None
+    blocks = _blocks(lines, is_ch, cls, bars, bar_period, split_at)
+    if ref_kind is not None:
+        for b in blocks:
+            k = ref_kind[b["first"]][0]
+            b["label"] = REF_KIND_LABEL.get(k, "verse")
+    else:
+        blocks = _label_blocks(blocks, lines, cls, is_ch, bars, nb, bar_period)
+    if old_ch_cls:
+        blocks = _split_former_chorus(blocks, cls, old_ch_cls)
+    _first_word_times(blocks, lines, bars, refine)
+    snaps = _snap_blocks(blocks, bars, bpb, pickup_beats, warnings)
+    secs = _section_records(blocks, snaps, lines, warnings)
+    out = _section_ends(secs, bars, nb)
+    out = _chorus_phrase_sanity(out, bars, bpb, nb, warnings)
     counters: Counter = Counter()
     for s in out:
         s["index"] = counters[s["label"]]
