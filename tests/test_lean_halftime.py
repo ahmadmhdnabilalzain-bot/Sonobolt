@@ -291,7 +291,7 @@ def _noise_deck(name, bpm, nbars, body_db, intro_db=-20.0, exit_bar=None, hold=N
                 exit_bar=exit_bar, info=info)
 
 
-@pytest.mark.parametrize("step_db, expect", [(3.0, -3.0), (8.0, -4.0), (0.5, 0.0)])
+@pytest.mark.parametrize("step_db, expect", [(3.0, -3.0), (7.0, -7.0), (10.0, -8.0), (0.5, 0.0)])
 def test_seam_ride_levels_the_handover_and_returns_to_trim(tmp_path, step_db, expect):
     a = _noise_deck("a", 120, 40, -20.0, exit_bar=32, hold=24)
     b = _noise_deck("b", 120, 30, -20.0 + step_db, seed=1)
@@ -700,3 +700,88 @@ def test_lift_guard_judges_the_finished_join_on_the_grid_bars(tmp_path, bpm_a, b
     r = [_novelty(mix, end, w, bar, SR) for w in (bar // beats, bar // (2 * beats))]
     heard = max(max(x["fullband_db"], x["phone_fullband_db"]) for x in r if x)
     assert heard == pytest.approx(row["after_db"], abs=1.0)
+
+
+# ---------------------------------------------------------------- the handover as the ear compares it
+
+def test_seam_ride_judges_the_bars_the_song_leaves_through(tmp_path):
+    """An integrated reading hides a song falling 6 LU in its last bars, and the next song jumps."""
+    a = _noise_deck("a", 120, 40, -14.0, exit_bar=32, hold=24)
+    bar = a.bar_frames[1]
+    a.mix[bar * (32 - 8 - 5):] *= 10 ** (-6.0 / 20)            # the 5 bars before the overlap and on
+    b = _noise_deck("b", 120, 30, -14.0, seed=1)
+    rep = render([a, b], plan([a, b], overlap=8, rate=RATE), tmp_path, rate=RATE)
+    row = rep["seam_ride"][0]
+    assert row["step_lu"] == pytest.approx(6.0, abs=0.6)
+    assert row["gain_db"] == pytest.approx(-6.0, abs=0.6)
+
+
+def _groove(bar, bars, beats=4, seed=0):
+    """Stereo noise hit on every beat, unit-free: bars repeat, nothing is new."""
+    rng = np.random.default_rng(seed)
+    x = 0.02 * rng.standard_normal((bar * bars, 2)).astype(np.float32)
+    hit = (0.2 * rng.standard_normal((800, 2)) * np.exp(-np.arange(800) / 200)[:, None]).astype(np.float32)
+    for k in range(0, len(x) - 800, bar // beats):
+        x[k:k + 800] += hit
+    return x
+
+
+def _guard(deck, end, bar, beats, riser=None):
+    from djai.lean.mix import _lift_guard
+    win = (end - bar // beats - 4410, np.array(deck[end - bar // beats - 4410:end]), end)
+    out = np.array(deck)
+    return _lift_guard(out, 0, end, bar, beats, 44100, riser, win), out
+
+
+def test_lift_guard_dips_only_the_half_beat_that_is_over_and_ends_before_the_one():
+    bar, beats = 88200, 4
+    beat = bar // beats
+    deck = _groove(bar, 6)
+    end = bar * 5
+    deck[end - beat // 2:end] += (0.025 * np.random.default_rng(4).standard_normal((beat // 2, 2))).astype(np.float32)
+    row, out = _guard(deck, end, bar, beats)
+    assert row["incoming_dip_db"] > 0
+    assert np.array_equal(out[:end - beat // 2], deck[:end - beat // 2])       # the first half beat stands
+    # a level step on the downbeat clicks: the fader is back at unity on the last frames
+    assert np.abs(out[end - 3:end] - deck[end - 3:end]).max() < 0.1 * np.abs(deck[end - 3:end]).max() + 1e-3
+    assert np.abs(out[end - 400:end - 300] / deck[end - 400:end - 300]).max() < 0.99   # ... and only then
+
+
+def test_lift_guard_leaves_a_riser_audible_and_stops_dipping_what_it_cannot_help():
+    from djai.lean.mix import RISER_KEEP_DB, SAMPLE_RATE as SR, _novelty
+    bar, beats = 88200, 4
+    beat = bar // beats
+    bed = _groove(bar, 6)
+    end = bar * 5
+    deck = np.array(bed)
+    add = (0.3 * np.random.default_rng(3).standard_normal((beat, 2))).astype(np.float32)   # far over the limit
+    mix = np.array(deck)
+    mix[end - beat:end] += add
+    from djai.lean.mix import _lift_guard
+    silent_deck = (end - beat - 4410, np.zeros((beat + 4410, 2), np.float32), end)        # the deck adds nothing
+    row = _lift_guard(mix, 0, end, bar, beats, SR, (end - beat, add), silent_deck)
+    assert row["incoming_dip_db"] == 0.0 and row["riser_cut_db"] > 0
+    n = _novelty(mix, end, beat, bar, SR)
+    assert min(n["region_snr_db"], n["phone_region_snr_db"]) >= RISER_KEEP_DB
+
+
+def test_lift_guard_brings_a_riser_back_when_the_dip_took_what_it_leaned_on():
+    """Placed over the deck's own lift it read as audible; dip the lift and it must still be."""
+    from djai.lean.mix import _lift_guard, _novelty
+    bar, beats = 88200, 4
+    beat = bar // beats
+    deck = _groove(bar, 6)
+    end = bar * 5
+    rng = np.random.default_rng(5)
+    deck[end - beat:end] += (0.025 * rng.standard_normal((beat, 2))).astype(np.float32)       # the deck's lift
+    win = (end - beat - 4410, np.array(deck[end - beat - 4410:end]), end)
+    from scipy.signal import butter, sosfilt
+    band = butter(4, (4400, 6400), "band", fs=44100, output="sos")
+    add = sosfilt(band, 0.004 * rng.standard_normal((beat, 2)), axis=0).astype(np.float32)    # a quiet riser
+    mix = np.array(deck)
+    mix[end - beat:end] += add
+    row = _lift_guard(mix, 0, end, bar, beats, 44100, (end - beat, add), win)
+    assert row["incoming_dip_db"] > 0 and row["riser_cut_db"] < 0                             # raised
+    n = _novelty(mix, end, beat, bar, 44100)
+    assert min(n["region_snr_db"], n["phone_region_snr_db"]) > 0.0                            # the critic's line
+    assert row["after_db"] <= 0.5

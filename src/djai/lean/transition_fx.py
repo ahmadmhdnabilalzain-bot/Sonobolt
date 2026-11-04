@@ -56,6 +56,8 @@ KEY_CLASH = 2            # Camelot steps from which keys rub (mix.KEY_CLASH_DIST
 CLASH_DRUM_FACTOR = 1.5  # ... and drums pull the ear off the harmony
 HOUSE_BPM = (118.0, 132.0)   # claps lead at house tempo, snares elsewhere (fills.choose_fill's habit)
 SAME_FAMILY_FACTOR = 0.25    # a roll right after another roll, a sweep after a sweep: possible, not likely
+REV_STOP_REL = 0.5       # a reversed crash stops where it last reaches this share of its peak
+REV_END_FADE_S = 0.03    # ... and fades out this fast, gone on the one (DJAI-058)
 ROLL_MAX_S = 2.6         # a roll longer than this drags: a slow bar gets its last 2 beats only
 
 SWEEPS = {   # dark presets left out: they cannot reach the target over a full chorus (34 -> 36: -5.9 dB)
@@ -211,7 +213,13 @@ def _reverse(bar_n: int, bpb: int, rate: int, seed: int, lib) -> tuple:
     if not pool:
         return FX.render_fx("rev_cymbal", bar_n, rate, seed, beats=float(bpb)), "reverse:rev_cymbal"
     e = pool[seed % len(pool)]
-    x = np.asarray(lib.load(e, rate), np.float64)[-bar_n:]
+    x = np.asarray(lib.load(e, rate), np.float64)
+    # the crash's attack, reversed, is a hard stop 20 ms before the file ends (36 -> 37: a click
+    # ahead of the bar line): the swell runs up to the one and leaves through a short fade instead
+    loud = np.flatnonzero(np.abs(x).max(axis=1) >= REV_STOP_REL * np.abs(x).max())
+    x = x[:loud[-1] + 1][-bar_n:].copy()
+    q = min(len(x), int(REV_END_FADE_S * rate))
+    x[-q:] *= np.cos(0.5 * np.pi * np.arange(1, q + 1) / q)[:, None] ** 2
     x = np.vstack((np.zeros((bar_n - len(x), 2)), x))      # crop: the swell's end lands on the one
     return FX._finish(x.T, _REV_FINISH, rate), f"reverse:{e.name}"
 
