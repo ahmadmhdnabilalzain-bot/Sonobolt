@@ -342,6 +342,34 @@ def cross_dissonance(a: np.ndarray, b: np.ndarray) -> float:
 
 
 # --------------------------------------------------------------------------- timeline
+INTRO_BARS = 8     # every prepared deck starts with an 8-bar intro (mix.INTRO_BARS)
+
+
+def _bars_per_native_bar(enter: dict, track: dict) -> tuple[int, int]:
+    """(intro, body) output bars per native prepared bar: the enter event's
+    ``bars_per_native_bar`` (int, [intro, body] or {intro, body}) or the track's
+    ``tempo_frame`` (half/double-time blend), else (1, 1)."""
+    v = enter.get("bars_per_native_bar")
+    if isinstance(v, (int, float)):
+        return int(v), int(v)
+    if isinstance(v, (list, tuple)) and len(v) == 2:
+        return int(v[0]), int(v[1])
+    if isinstance(v, dict):
+        return int(v.get("intro", v.get("intro_bars_per_native_bar", 1))), \
+            int(v.get("body", v.get("body_bars_per_native_bar", 1)))
+    tf = track.get("tempo_frame") or {}
+    return int(tf.get("intro_bars_per_native_bar", 1)), int(tf.get("body_bars_per_native_bar", 1))
+
+
+def _output_of(k: float, si: int, sb: int) -> float:
+    """Output (re-barred) prepared bar of native prepared bar ``k``."""
+    return k * si if k <= INTRO_BARS else INTRO_BARS * si + (k - INTRO_BARS) * sb
+
+
+def _native_of(K: float, si: int, sb: int) -> float:
+    return K / si if K <= INTRO_BARS * si else INTRO_BARS + (K - INTRO_BARS * si) / sb
+
+
 class Timeline:
     """Global output bars, seams (overlaps), deck spans and joins of a rendered mix."""
 
@@ -356,11 +384,18 @@ class Timeline:
         self.decks = []
         for i, e in enumerate(enters):
             t = tracks.get(e["deck"], {})
+            si, sb = _bars_per_native_bar(e, t)
+            first = int(e.get("first_prepared_bar", 0))
+            fn = e.get("first_native_prepared_bar")
             self.decks.append({"index": i, "name": e["deck"], "enter_s": float(e["output_s"]),
                                "global_bar": int(e.get("global_bar", 0)),
-                               "first_prepared_bar": int(e.get("first_prepared_bar", 0)),
+                               "first_prepared_bar": first,
+                               "first_native_prepared_bar": (float(fn) if fn is not None
+                                                             else _native_of(first, si, sb)),
+                               "bars_per_native_bar": (si, sb),
                                "exit": exits.get(e["deck"]), "track": t,
                                "bpm": float(t.get("bpm") or 0.0) or None,
+                               "bpm_in": t.get("bpm_in"), "bpm_out": t.get("bpm_out"),
                                "beats_per_bar": int(t.get("beats_per_bar") or 4)})
         self.bpb = self.decks[0]["beats_per_bar"] if self.decks else 4
         if tempo.size == 0:
@@ -457,8 +492,24 @@ class Timeline:
         return next((s for s in self.seams if s["out_index"] == deck_index), None)
 
     def prepared_bar_time(self, deck_index: int, k: float) -> float:
+        """Output seconds of *native* prepared bar ``k`` of a deck (DJ-edit segments, cue,
+        outro cut are native bars; a half/double-time deck plays each as
+        ``bars_per_native_bar`` output bars)."""
         d = self.decks[deck_index]
-        return self.bar_time(d["global_bar"] + k - d["first_prepared_bar"])
+        si, sb = d.get("bars_per_native_bar", (1, 1))
+        return self.bar_time(d["global_bar"] + _output_of(k, si, sb) - d["first_prepared_bar"])
+
+    def native_bar_at(self, deck_index: int, t: float) -> float:
+        """Native prepared bar (fractional) of a deck playing at output time ``t``."""
+        d = self.decks[deck_index]
+        si, sb = d.get("bars_per_native_bar", (1, 1))
+        return _native_of(self.bar_at(t) - d["global_bar"] + d["first_prepared_bar"], si, sb)
+
+    def native_bar_scale(self, deck_index: int, k: float) -> int:
+        """Output bars per native bar at native prepared bar ``k`` (1, or 2 for a slow
+        song played in a fast frame)."""
+        si, sb = self.decks[deck_index].get("bars_per_native_bar", (1, 1))
+        return si if k < INTRO_BARS else sb
 
     def prepared_s_to_out(self, deck_index: int, t_prep: float) -> float | None:
         """Prepared-deck seconds -> output seconds, through the DJ-edit segment table."""
@@ -485,7 +536,7 @@ class Timeline:
             if segs:
                 for j, s in enumerate(segs[1:]):
                     k = s["out_start_bar"]
-                    if k < d["first_prepared_bar"]:
+                    if k < d["first_native_prepared_bar"] - 1e-6:
                         continue
                     jn = jinfo[j] if j < len(jinfo) else {}
                     out.append({"deck": d["name"], "deck_index": i,
@@ -495,7 +546,7 @@ class Timeline:
                                 "prev_segment": segs[j], "join_index": j})
             else:
                 k = 8
-                if k >= d["first_prepared_bar"]:
+                if k >= d["first_native_prepared_bar"] - 1e-6:
                     out.append({"deck": d["name"], "deck_index": i, "kind": "intro->song",
                                 "prepared_bar": k, "time_s": self.prepared_bar_time(i, k),
                                 "fill": None, "join": {}, "join_index": 0})

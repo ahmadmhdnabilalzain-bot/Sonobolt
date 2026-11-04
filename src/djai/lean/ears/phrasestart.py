@@ -148,8 +148,7 @@ def segments(ctx, k: int) -> list[dict]:
 
 
 def out_to_song(ctx, k: int, t: float, sg: dict) -> float | None:
-    d = ctx.timeline.decks[k]
-    pb = ctx.timeline.bar_at(t) - d["global_bar"] + d["first_prepared_bar"]
+    pb = ctx.timeline.native_bar_at(k, t)
     for s in segments(ctx, k):
         if s["p0"] - 1e-6 <= pb < s["p1"]:
             return _bar_s(sg["bars"], s["s0"] + pb - s["p0"])
@@ -158,13 +157,12 @@ def out_to_song(ctx, k: int, t: float, sg: dict) -> float | None:
 
 def song_to_out(ctx, k: int, ts: float, sg: dict, t_lo: float, t_hi: float) -> list[float]:
     """Output times (within [t_lo, t_hi]) at which deck k plays song second ``ts``."""
-    d = ctx.timeline.decks[k]
     sb = _s_bar(sg["bars"], ts)
     out = []
     for s in segments(ctx, k):
         pb = s["p0"] + sb - s["s0"]
         if s["p0"] - 1e-6 <= pb < s["p1"]:
-            t = ctx.timeline.bar_time(d["global_bar"] + pb - d["first_prepared_bar"])
+            t = ctx.timeline.prepared_bar_time(k, pb)
             if t_lo <= t <= t_hi:
                 out.append(t)
     return out

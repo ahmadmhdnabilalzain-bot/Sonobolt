@@ -145,7 +145,8 @@ def critique(ctx) -> list[Finding]:
             src = "mix (first song's intro plays alone)"
         meas["source"] = src
         # in output time, for timestamps
-        t_out = d["enter_s"] if k == 0 else tl.bar_time(d["global_bar"] - d["first_prepared_bar"])
+        t_out = d["enter_s"] if k == 0 else tl.prepared_bar_time(k, 0)
+        t_bar = lambda n: tl.prepared_bar_time(k, n)        # native intro bar n in output time
         where = {"deck": name, "part": "intro"}
         # ---- vocal in the intro: (a) the deck's vocal stem sounding before the last beat
         # (the bed itself has no vocal stem, so this is a vocal entering too early);
@@ -210,7 +211,7 @@ def critique(ctx) -> list[Finding]:
         meas.update(seam_jump_excess_db=round(seam_j, 2), seam_click_db=round(float(seam_click), 1))
         if seam_click > SEAM_CLICK_DB:
             out.append(Finding(
-                "intro", "intro_loop_click", t_out + 4 * bar, ramp(seam_click, SEAM_CLICK_DB, 25, 0.4, 0.9),
+                "intro", "intro_loop_click", t_bar(4), ramp(seam_click, SEAM_CLICK_DB, 25, 0.4, 0.9),
                 f"Click at {name}'s intro loop point",
                 f"Where the 4-bar loop repeats there is a click {seam_click:.0f} dB above the other bar "
                 "lines: the loop edges don't meet at a zero crossing / need a short crossfade.",
@@ -218,7 +219,7 @@ def critique(ctx) -> list[Finding]:
                               "deck": name}, where))
         elif seam_j > SEAM_JUMP_DB:
             out.append(Finding(
-                "intro", "intro_loop_seam", t_out + 4 * bar, ramp(seam_j, SEAM_JUMP_DB, 15, 0.3, 0.6),
+                "intro", "intro_loop_seam", t_bar(4), ramp(seam_j, SEAM_JUMP_DB, 15, 0.3, 0.6),
                 f"Audible loop seam in {name}'s intro",
                 f"The level jumps {seam_j:.0f} dB more at the loop point than at the other bar lines: "
                 "you can hear the loop restart.", meas.copy(),
@@ -234,7 +235,7 @@ def critique(ctx) -> list[Finding]:
         if step > 6.0 or step < -2.0:
             thin = step > 6.0
             out.append(Finding(
-                "intro", "intro_level_mismatch", t_out + 8 * bar,
+                "intro", "intro_level_mismatch", t_bar(8),
                 ramp(step if thin else -step, 6.0 if thin else 2.0, 10.0 if thin else 6.0, 0.3, 0.7),
                 f"{name}'s intro {'too thin' if thin else 'louder than the song'}",
                 (f"The song comes in {step:.1f} dB above its own intro: the intro sounds thin and the "

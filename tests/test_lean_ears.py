@@ -709,3 +709,23 @@ def test_calibrated_to_set28c_feedback():
     assert Finding("fx", "fx_inaudible", 1.0, 0.8, "t", "n").confidence == 0.8
     lc = load()["sets"]["set28c"]["last_check"]
     assert all(r["caught"] and r["blocking"] for r in lc["results"].values())
+
+
+def test_half_time_deck_native_bars_map_to_two_output_bars():
+    """Half/double-time blend: a slow deck's native bar plays as 2 output bars
+    (tempo_frame), so its joins land at 2x the native bar count from its start."""
+    rep = json.loads(build_report_only())
+    for e in rep["events"]:
+        if e["deck"] == "B" and e["event"] == "enter":
+            e["first_prepared_bar"] = 8                        # re-barred = native bar 4
+    rep["tracks"][1]["tempo_frame"] = {"intro_bars_per_native_bar": 2, "body_bars_per_native_bar": 2}
+    tl = Timeline(rep, N_BARS * BAR)
+    d = tl.decks[1]
+    assert d["bars_per_native_bar"] == (2, 2) and d["first_native_prepared_bar"] == 4.0
+    # native bar 8 (intro end) = output bar 16 + 16 - 8 = 24 -> 48 s; native 16 -> output bar 40
+    assert tl.prepared_bar_time(1, 8) == pytest.approx(24 * BAR)
+    assert tl.prepared_bar_time(1, 16) == pytest.approx(40 * BAR)
+    assert tl.native_bar_at(1, 40 * BAR) == pytest.approx(16.0)
+    rep["events"][2]["bars_per_native_bar"] = [2, 1]           # explicit event field wins
+    tl2 = Timeline(rep, N_BARS * BAR)
+    assert tl2.prepared_bar_time(1, 10) == pytest.approx((16 + 18 - 8) * BAR)
