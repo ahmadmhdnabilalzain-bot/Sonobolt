@@ -127,11 +127,11 @@ def _cue_fill(d) -> str | None:
 
 
 def _doubled(fill_kind: str | None) -> set:
-    """Roll types that would double the incoming intro's cue fill on the same grid."""
-    if not fill_kind:
+    """Roll types that would double the incoming intro's cue fill on the same grid:
+    two rolls at once blur even on different drums, so a cue roll rules out every roll."""
+    if not fill_kind or not fill_kind.split("+")[0].endswith(("_roll", "_fill")):
         return set()
-    drum = fill_kind.split("+")[0]
-    return {t for t, k in ROLLS.items() if k.split("+")[0] == drum}
+    return set(ROLLS)
 
 
 def _join_rule(a, b, cut: bool) -> tuple[str, float | None]:
