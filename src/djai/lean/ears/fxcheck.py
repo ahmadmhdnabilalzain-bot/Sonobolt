@@ -128,8 +128,9 @@ def _locations(ctx) -> list[dict]:
         if not f or f.get("start_frame") is None or f.get("end_frame") is None:
             continue
         d = tl.decks[j["deck_index"]]
-        prep_bar = 60.0 * tl.bpb / (d["bpm"] or 120.0)
-        scale = tl.bar_len(int(tl.bar_at(j["time_s"])) - 1) / prep_bar
+        prep_bar = 60.0 * tl.bpb / (d["bpm"] or 120.0)        # one native bar, prepared seconds
+        kb = float(j.get("prepared_bar", 8)) - 1                  # the native bar the fill sits in
+        scale = tl.bar_len(int(tl.bar_at(j["time_s"])) - 1) * tl.native_bar_scale(j["deck_index"], kb) / prep_bar
         from .. import SAMPLE_RATE
         length = (f["end_frame"] - f["start_frame"]) / SAMPLE_RATE * scale
         kind = f.get("kind") or f.get("source") or "fill"

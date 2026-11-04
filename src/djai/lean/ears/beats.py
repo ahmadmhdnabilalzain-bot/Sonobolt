@@ -198,6 +198,11 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     tempo = tl.tempo
     if len(tempo) > 1:
         rel = np.abs(np.diff(tempo)) / np.maximum(tempo[:-1], 1e-6)
+        if any(j.get("mode") not in (None, "direct") for j in tl.report.get("tempo_frames") or []):
+            # half/double-time frame switch ("regions"): a 2x step in the bar tempo is the
+            # same real tempo counted in the other frame, not a jump
+            ratio = tempo[1:] / np.maximum(tempo[:-1], 1e-6)
+            rel = np.where((np.abs(ratio - 2.0) < 0.02) | (np.abs(ratio - 0.5) < 0.005), 0.0, rel)
         for g in np.nonzero(rel > TEMPO_STEP)[0][:10]:
             out.append(Finding(
                 "beats", "tempo_step", tl.bar_time(g + 1), ramp(rel[g], TEMPO_STEP, 0.03, 0.3, 0.9),
