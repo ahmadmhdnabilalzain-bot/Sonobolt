@@ -220,6 +220,11 @@ Includes track analysis.
 - [ ] DJAI-161 RunPod test. Waiting for your go on the justification.
 - [~] DJAI-162 New hero line needed. Name and credits confirmed.
 - [~] DJAI-163 Remove old files behind a tag; delete MVSEP stems after the comparison. Started.
+- [x] DJAI-164 Hero line chosen: Bring the songs. We'll play the set.
+- [ ] DJAI-165 RunPod test, when the build is nearly ready.
+- [~] DJAI-166 Social profile pictures and covers. Built, PR #183; not uploaded.
+- [x] DJAI-167 Skills checked for stems: none for separation; PyTorch and benchmark skills used.
+- [~] DJAI-168 Tasjeel settings check. Yours: click the `.com` verification email. Cloudflare move in progress.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.

@@ -247,6 +247,11 @@ or call unresolved candidates ready for rendering.
 | DJAI-161 | (5 Nov 2026) **RunPod test allowed if justified.** | Justification given to him; about US$10 cap proposed; awaiting his go. |
 | DJAI-162 | (5 Nov 2026) **Hero line "The mix that listens to itself" rejected.** Real name may show; all press kit credits are true. | Options offered. Credits marked confirmed. |
 | DJAI-163 | (5 Nov 2026) **Remove old files if not needed.** MVSEP stems may be deleted once the comparison with our local stems is finished. | Old-file removal started behind a restore tag. MVSEP deletion waits for the comparison. |
+| DJAI-164 | (5 Nov 2026) **Hero line: "Bring the songs. We'll play the set."** | Being applied to the homepage. |
+| DJAI-165 | (5 Nov 2026) **RunPod test waits until the build is nearly ready, before launch.** Supersedes DJAI-161's go-ahead. | Deferred. |
+| DJAI-166 | (5 Nov 2026) **Profile pictures and covers for Instagram and the other social platforms.** | Built from the brand kit, PR #183, sent to him. |
+| DJAI-167 | (5 Nov 2026) **Use the skills library to build the stem separator faster.** | Searched: no audio separation skill exists. PyTorch and benchmark skills passed to the stems agent. |
+| DJAI-168 | (5 Nov 2026) **Verify all Tasjeel settings; extension is connected on Edge; Tasjeel is logged in.** | In progress. Found: `.com` registrant verification pending; domains don't resolve; both auto-renew on. |
 
 ## Required update workflow
 
