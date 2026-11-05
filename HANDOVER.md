@@ -162,6 +162,19 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
-*For the owner to fill in: what you listened to, what you decided, what changed after this handover.*
+Measured on 5 November 2026. Nobody has listened to any of these unless it says so; the owner's ear outranks every score.
 
-- 
+| Area | Latest result | Where |
+|---|---|---|
+| Engine mix | 10-song render from the reasoning engine: critic 4.2/10 (last before: 3.3). 35->33 loudness jump 7.8 -> 3.6 LU. Weak: two joins rub, kick gaps 56% (pros 17-31%), song 38 enters mid-chorus. After that render: word-cut rule fixed for every technique (31->34 now a tempo cut) and any blocking finding holds the mix; not re-rendered | `work/out/integrated2_new10/` on the owner's PC (mix, reasons.md, critique.md); engine merged in #192 |
+| Product question | A mix rated 4.2 with no blocking finding still ships to a customer. The owner hasn't decided the bar | `src/djai/lean/web/jobs.py` hold rule |
+| Stems | Pretrained models plus our pipeline (#198, #204 open). Judge on 60 s windows: R&B 9.6, Rap 9.6, Reggaeton 9.4, Ballad 9.1, World 7.0, Metal 7.0, EDM 6.7; Arabic out of scope. Target next week: no genre under 8, mean 8.5-9 | `docs/STEM-MODELS-RESEARCH.md` (#204) |
+| Stems speed | CPU 20 min per audio minute on a full song. RunPod RTX A5000 US$0.27/h: 0.37 min per audio minute, about US$0.10 per audio hour (third-party models) | `docs/GPU-TEST.md` |
+| Own separator | Code, study and plan, untrained. About US$120 to train with about a 3% chance of 8 on public data. Owner declined paid training without a guarantee | #196, `docs/OWN-STEMS-PLAN.md` |
+| Lyric video | 9:16, true 60 fps. Owner's sample: language en 0.95, word error rate 7.8% from audio alone. Sync: median 40 ms, p95 266 ms against human marks (target p95 60 ms). Owner: first video's timing fine, second not; looks like PowerPoint, needs emotion and story. Paused | #195 |
+| Website | Live at https://sonobolt-preview.pages.dev/ (noindex, "Under development"): four concept prototypes and real pages. Owner chose to combine all four into one journey (Desk, Lock, Driver, Range); not built. Phone speed check: owner says fine. Background must feel alive throughout | `site-v3/`, `docs/brand/SITE-V3-CONCEPTS.md` |
+| Code | Largest function 474 -> 230 lines; functions over 100 lines 28 -> 25; sound hash unchanged. Left: djedit, setplan, duplicates, imports, 11 legacy modules genre.py reaches | `docs/ARCHITECTURE.md`, `docs/PROGRESS.md` |
+| Domains | sonobolt.com and sonobolt.ae on Cloudflare (Free), mail records live, owner's test email in and out worked. sonobolt.com verification notice was still showing; .ae company name save failed at Tasjeel | Tasjeel and Cloudflare dashboards |
+| Owner's PC | Clean-up: about 65 GB cleared; the remaining 50.5 GB needs `tools/local/clean_sonobolt.py --go` run by the owner | `tools/local/` |
+
+Not on GitHub: songs, stems, renders and song analysis (`work/`), model weights, the 3.28 GB of study audio in the owner's Recycle Bin. Songs 31 to 40 are in no release.
