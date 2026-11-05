@@ -1,0 +1,343 @@
+"""``POST /api/jobs``: check an order, store its songs, record the customer's confirmations, queue the job.
+
+Each step is its own function, in the order the request meets them: ``_check_order`` (everything that can
+be refused before a byte is stored), ``_store_uploads`` (files and zips), then ``_submit``.
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import shutil
+import zipfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+
+from .. import pricing, retention, zipsafe
+from ..compliance import EMAIL_RE, clean_text
+from ..context import AppContext, quote_for
+from ..guards import client_ip
+from ..invoices import iso
+from ..jobs import ALLOWED_EXTENSIONS, LYRIC_SOURCES, event, public_job, sanitize_filename, sniff_audio
+from ..request_parse import parse_request
+from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, TERMS_VERSION, delivery_statement
+
+CHUNK = 1 << 20
+TRUE = ("1", "true", "on", "yes")
+PROBE_THREADS = 8
+IMAGE_KINDS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+MAX_IMAGE_BYTES = 20 * 2 ** 20
+MAX_IMAGE_PIXELS = 50_000_000
+DISK_FULL = "The server is short of disk space. Please try again later."
+
+
+@dataclass
+class CheckedOrder:
+    """What an order asks for once every field has been validated."""
+    quote: dict
+    text: str
+    preset: str
+    clean: bool
+    customer: dict
+
+
+def _unique_name(name: str, used: set[str]) -> str:
+    stem, ext = os.path.splitext(name)
+    out, k = f"{stem}{ext.lower()}", 2
+    while out.lower() in used:
+        out, k = f"{stem} ({k}){ext.lower()}", k + 1
+    used.add(out.lower())
+    return out
+
+
+def _parse_song_minutes(raw: str | None) -> list[float]:
+    out = []
+    for p in (raw or "").split(",")[:500]:
+        try:
+            v = float(p)
+        except ValueError:
+            continue
+        if 0 < v < 60:
+            out.append(v)
+    return out
+
+
+def _is_zip(f: UploadFile) -> bool:
+    return os.path.splitext(f.filename or "")[1].lower() == ".zip"
+
+
+def _probe_members(ctx: AppContext, out: list[dict], up: Path) -> None:
+    """Real probing of each extracted song: the first bytes, then ffprobe's reading of the whole container."""
+    def check(m: dict) -> str | None:
+        path = up / m["stored"]
+        try:
+            if sniff_audio(m["head"], path.suffix.lower()) and ctx.manager.engine.probe(path) > 0:
+                return None
+        except Exception:          # noqa: BLE001 - whatever the reason, this is not usable audio
+            pass
+        return m["filename"]
+
+    with ThreadPoolExecutor(PROBE_THREADS) as pool:
+        bad = next((b for b in pool.map(check, out) if b), None)
+    if bad:
+        raise HTTPException(415, f"“{sanitize_filename(bad)}” in that zip is not an audio file we can read.")
+
+
+def _expand_zip(ctx: AppContext, f: UploadFile, up: Path, used: set[str], budget: int) -> list[dict]:
+    """Every song in an uploaded zip, written under ``up`` and checked by content. Runs off the event loop."""
+    settings = ctx.settings
+    try:
+        zipsafe.check_directory(f.file)
+        with zipfile.ZipFile(f.file) as archive:
+            infos = zipsafe.audio_members(archive, ALLOWED_EXTENSIONS, settings.max_file_bytes, budget)
+            if not ctx.manager.disk_ok(sum(i.file_size for i in infos)):
+                raise HTTPException(507, DISK_FULL)
+            out = []
+            for info in infos:
+                name = _unique_name(sanitize_filename(zipsafe.member_name(info)), used)
+                dest = up / name
+                if dest.resolve().parent != up.resolve():          # defence in depth
+                    raise zipsafe.ZipRejected("That zip contains an unsafe path, so it was not opened.")
+                m = zipsafe.extract_member(archive, info, dest, budget)
+                budget -= m["bytes"]
+                out.append({**m, "stored": name})
+    except zipsafe.ZipRejected as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    except (*zipsafe.ZIP_ERRORS, zlib.error):
+        raise HTTPException(400, "That zip could not be read. Please create it again.") from None
+    _probe_members(ctx, out, up)
+    for m in out:
+        m.pop("head")
+    return out
+
+
+def _check_files(ctx: AppContext, files: list[UploadFile]) -> None:
+    settings = ctx.settings
+    if not files:
+        raise HTTPException(400, "Add at least two songs (mp3, wav, m4a or flac), or a zip of them.")
+    if len(files) < settings.min_files and not any(_is_zip(f) for f in files):
+        raise HTTPException(400, f"Add at least {settings.min_files} songs; a mix blends songs together.")
+    if len(files) > settings.max_files:
+        raise HTTPException(400, f"Too many files (max {settings.max_files}).")
+
+
+def _check_quote(ctx: AppContext, minutes, hours, request, preset, clean) -> tuple[dict, str, str, bool]:
+    """Length, request text, preset and price: (quote, text, preset, clean)."""
+    settings = ctx.settings
+    mins = None
+    if minutes not in (None, ""):
+        try:
+            mins = float(str(minutes).replace(",", "."))
+        except ValueError:
+            raise HTTPException(400, "Duration must be a number of minutes.") from None
+        if not settings.min_minutes <= mins <= settings.max_minutes:
+            raise HTTPException(400, f"Duration must be between {settings.min_minutes:g} and "
+                                     f"{settings.max_minutes:g} minutes.")
+    text = (request or "").strip()
+    if len(text) > 1000:
+        raise HTTPException(400, "Request text is too long (max 1000 characters).")
+    preset = (preset or "dj").strip().lower()
+    if preset not in pricing.PRESETS:
+        raise HTTPException(400, "Choose a preset: DJ mix or Full songs.")
+    want_clean = (clean or "").strip().lower() in TRUE
+    if hours not in (None, ""):
+        q = quote_for(ctx, preset, hours, want_clean)
+    else:
+        if mins is None:
+            mins = parse_request(text, {}).get("minutes")
+        if not mins:
+            raise HTTPException(400, "Choose how many hours of mix you want.")
+        q = quote_for(ctx, preset, mins / 60.0, want_clean)
+    return q, text, preset, want_clean
+
+
+def _check_confirmations(rights, age, terms) -> None:
+    if (rights or "").strip().lower() not in TRUE:
+        raise HTTPException(400, "Please confirm that you own these songs or are licensed to use them.")
+    if (age or "").strip().lower() not in TRUE:
+        raise HTTPException(400, "Please confirm that you are 18 or older, or the age of majority "
+                                 "where you live if that is higher.")
+    if (terms or "").strip().lower() not in TRUE:
+        raise HTTPException(400, "Please accept the Terms of Service.")
+
+
+def _check_customer(ctx: AppContext, name, email) -> dict:
+    cust_name, cust_email = clean_text(name, 120), clean_text(email, 254)
+    if not cust_name:
+        raise HTTPException(400, "Please enter your name for the invoice.")
+    if not EMAIL_RE.fullmatch(cust_email):
+        raise HTTPException(400, "Please enter a valid email address for the invoice.")
+    if ctx.strikes.refused(cust_email):
+        raise HTTPException(403, "We cannot accept orders from this email address under the repeat-infringer "
+                                 "rules in section 8 of our Copyright Policy (/copyright). To challenge "
+                                 "this decision, write to the address shown there.")
+    return {"name": cust_name, "email": cust_email}
+
+
+def _check_order(ctx: AppContext, files: list[UploadFile], form: dict) -> CheckedOrder:
+    """Everything that can be refused before a byte is stored, in the order a customer meets it."""
+    _check_files(ctx, files)
+    q, text, preset, want_clean = _check_quote(ctx, form["minutes"], form["hours"], form["request"],
+                                               form["preset"], form["clean"])
+    _check_confirmations(form["rights"], form["age"], form["terms"])
+    customer = _check_customer(ctx, form["name"], form["email"])
+    for f in files:
+        ext = os.path.splitext(f.filename or "")[1].lower()
+        if ext not in ALLOWED_EXTENSIONS and ext != ".zip":
+            raise HTTPException(415, f"“{sanitize_filename(f.filename)}” is not an allowed type "
+                                     f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
+    if ctx.manager.queue_full():
+        raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
+    return CheckedOrder(q, text, preset, want_clean, customer)
+
+
+async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str], total: int) -> dict:
+    """One song, streamed to disk under its size limits and checked by its first bytes."""
+    settings = ctx.settings
+    name = _unique_name(sanitize_filename(f.filename), used)
+    ext = os.path.splitext(name)[1]
+    dest = up / name
+    if dest.resolve().parent != up.resolve():          # defence in depth
+        raise HTTPException(400, "Invalid file name.")
+    h, size, head = hashlib.sha256(), 0, b""
+    with open(dest, "wb") as out:
+        while chunk := await f.read(CHUNK):
+            if len(head) < 64:
+                head += chunk[:64 - len(head)]
+            size += len(chunk)
+            total += len(chunk)
+            if size > settings.max_file_bytes:
+                raise HTTPException(413, f"“{name}” is larger than {settings.max_file_mb:g} MB.")
+            if total > settings.max_total_bytes:
+                raise HTTPException(413, f"Upload too large (max {settings.max_total_mb:g} MB in total).")
+            h.update(chunk)
+            out.write(chunk)
+    if size == 0:
+        raise HTTPException(400, f"“{name}” is empty.")
+    if not sniff_audio(head, ext):
+        raise HTTPException(415, f"“{name}” does not look like a {ext[1:]} audio file.")
+    return {"filename": f.filename, "stored": name, "sha256": h.hexdigest(), "bytes": size}
+
+
+async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path, quote: dict) -> list[dict]:
+    settings = ctx.settings
+    stored, total, used = [], 0, set()
+    for f in files:
+        if _is_zip(f):
+            members = await run_in_threadpool(_expand_zip, ctx, f, up, used, settings.max_total_bytes - total)
+            stored += members
+            total += sum(m["bytes"] for m in members)
+            continue
+        record = await _save_upload(ctx, f, up, used, total)
+        total += record["bytes"]
+        stored.append(record)
+    if len(stored) > settings.max_files:
+        raise HTTPException(400, f"Too many files (max {settings.max_files}).")
+    if not ctx.manager.disk_ok(songs=len(stored), minutes=float(quote["minutes"])):
+        event("upload_refused", reason="disk", songs=len(stored), minutes=quote["minutes"])
+        raise HTTPException(507, DISK_FULL)
+    return stored
+
+
+def _store_image(f: UploadFile, jd: Path) -> str:
+    """The client's background picture, by content and size. It lives in the job's folder, so the songs' deletion
+    takes it, and only its pixels reach the video."""
+    from PIL import Image
+    data = f.file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, f"The picture is larger than {MAX_IMAGE_BYTES // 2 ** 20} MB.")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            kind = im.format
+            if kind not in IMAGE_KINDS or im.width * im.height > MAX_IMAGE_PIXELS:
+                raise ValueError
+            im.verify()
+    except Exception:                 # noqa: BLE001 - whatever Pillow makes of a bad file, the answer is the same
+        raise HTTPException(415, "The picture must be a JPEG, PNG or WebP photo.") from None
+    name = "lyric_image" + IMAGE_KINDS[kind]
+    (jd / name).write_bytes(data)
+    return name
+
+
+def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
+            song_minutes: str | None, video: dict | None = None) -> dict:
+    """Record the customer's confirmations, then queue the job."""
+    settings, manager = ctx.settings, ctx.manager
+    now = manager.clock()
+    client_hash = retention.ip_hash(client_ip(http, settings.trust_proxy), manager.data)
+    # DJAI-106: evidence that this uploader confirmed their rights. Written before the
+    # job starts, so no job runs without it; a failed write leaves only a stray upload.
+    retention.write_attestation(jd, {
+        "job_id": job_id, "time_utc": iso(now), "customer": order.customer, "ip_hash": client_hash,
+        "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT,
+                                                   "terms": TERMS_STATEMENT,
+                                                   "delivery": delivery_statement(settings.retention_hours)},
+        "files_sha256": [s["sha256"] for s in stored]})
+    q = order.quote
+    placed = {"customer": order.customer,
+              "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
+                         "ip_hash": client_hash,
+                         "statement": RIGHTS_STATEMENT, "statement_version": TERMS_VERSION},
+              "quote": q,
+              "estimate": pricing.estimate_songs(order.preset, q["minutes"], len({s["sha256"] for s in stored}),
+                                                 _parse_song_minutes(song_minutes) or None),
+              "payment": {"status": "unpaid", "note": "payment integration pending"}}
+    job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=order.text,
+                         preset=order.preset, clean=order.clean, order=placed, lyric_video=video)
+    return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": public_job(job),
+            "quote": q, "estimate": placed["estimate"], "invoice": job.get("invoice")}
+
+
+def router(ctx: AppContext) -> APIRouter:
+    r = APIRouter()
+
+    @r.post("/api/jobs", status_code=201)
+    async def create_job(http: Request, files: list[UploadFile] | None = File(None),
+                         minutes: str | None = Form(None), hours: str | None = Form(None),
+                         request: str | None = Form(None), preset: str | None = Form("dj"),
+                         clean: str | None = Form(None), rights: str | None = Form(None),
+                         age: str | None = Form(None), terms: str | None = Form(None),
+                         name: str | None = Form(None), email: str | None = Form(None),
+                         song_minutes: str | None = Form(None), lyric_video: str | None = Form(None),
+                         lyric_source: str | None = Form(None), lyric_image: UploadFile | None = File(None)):
+        files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
+        order = _check_order(ctx, files, {"minutes": minutes, "hours": hours, "request": request, "preset": preset,
+                                          "clean": clean, "rights": rights, "age": age, "terms": terms,
+                                          "name": name, "email": email})
+        want_video = (lyric_video or "").strip().lower() in TRUE
+        source_mode = (lyric_source or "reference").strip().lower()
+        if want_video and source_mode not in LYRIC_SOURCES:
+            raise HTTPException(400, "Lyric source must be reference or listen.")
+        manager = ctx.manager
+        job_id = manager.new_job_id()
+        jd = manager.job_dir(job_id)
+        up = jd / "uploads"
+        up.mkdir(parents=True, exist_ok=True)
+        try:
+            stored = await _store_uploads(ctx, files, up, order.quote)
+        except BaseException:
+            shutil.rmtree(jd, ignore_errors=True)
+            raise
+        finally:
+            for f in files:
+                await f.close()
+        if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
+            shutil.rmtree(jd, ignore_errors=True)
+            raise HTTPException(400, "These files are the same song; add at least two different songs.")
+        video = None
+        if want_video:
+            video = {"source": source_mode, "image": None}
+            if lyric_image is not None and (lyric_image.filename or "").strip():
+                try:
+                    video["image"] = await run_in_threadpool(_store_image, lyric_image, jd)
+                except HTTPException:
+                    shutil.rmtree(jd, ignore_errors=True)
+                    raise
+        return _submit(ctx, http, job_id, jd, stored, order, song_minutes, video)
+
+    return r

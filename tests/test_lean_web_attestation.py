@@ -12,7 +12,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import app as web_app, retention  # noqa: E402
+from djai.lean.web import app as web_app, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
 
@@ -74,10 +74,10 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "time_utc": "2027-01-15T08:00:00Z",
             "customer": {"name": "Ahmad Test", "email": "a@example.com"},
             "ip_hash": retention.ip_hash("testclient", mgr.data),
-            "terms_version": web_app.TERMS_VERSION,
-            "statements": {"rights": web_app.RIGHTS_STATEMENT, "age": web_app.AGE_STATEMENT,
-                           "terms": web_app.TERMS_STATEMENT,
-                           "delivery": web_app.delivery_statement(24)},
+            "terms_version": statements.TERMS_VERSION,
+            "statements": {"rights": statements.RIGHTS_STATEMENT, "age": statements.AGE_STATEMENT,
+                           "terms": statements.TERMS_STATEMENT,
+                           "delivery": statements.delivery_statement(24)},
             "files_sha256": [hashlib.sha256(d).hexdigest() for _, d in files],
         }
         assert rec["ip_hash"] not in client.get(f"/api/jobs/{jid}").text          # stored, never served
@@ -129,8 +129,8 @@ def test_page_ticks_start_unticked_and_show_the_recorded_wording(tmp_path):
     with client:
         page = client.get("/").text
         cfg = client.get("/api/config").json()
-    for box, statement in (("rights", web_app.RIGHTS_STATEMENT), ("age", web_app.AGE_STATEMENT)):
+    for box, statement in (("rights", statements.RIGHTS_STATEMENT), ("age", statements.AGE_STATEMENT)):
         tag = re.search(rf'<input type="checkbox" id="{box}"[^>]*>', page).group(0)
         assert "checked" not in tag and statement in page
         assert f'$("{box}").checked' in page and f'fd.append("{box}", "1")' in page
-    assert cfg["rights_statement"] == web_app.RIGHTS_STATEMENT and cfg["age_statement"] == web_app.AGE_STATEMENT
+    assert cfg["rights_statement"] == statements.RIGHTS_STATEMENT and cfg["age_statement"] == statements.AGE_STATEMENT
