@@ -31,21 +31,23 @@ def varispeed(pcm: np.ndarray, tempo: float, rate: int) -> np.ndarray:
                          quality="VHQ").astype(np.float32)
 
 
-def rubberband(pcm: np.ndarray, tempo: float, rate: int) -> np.ndarray:
-    """Time-stretch stereo float32 PCM; output length ≈ len/tempo."""
+def rubberband(pcm: np.ndarray, tempo: float, rate: int, pitch: float = 1.0) -> np.ndarray:
+    """Time-stretch stereo float32 PCM; output length ≈ len/tempo. ``pitch``: frequency ratio."""
     cmd = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac", "2", "-i", "-",
-           "-af", f"rubberband=tempo={tempo:.9f}:pitchq=quality:transients=mixed",
+           "-af", f"rubberband=tempo={tempo:.9f}:pitch={pitch:.9f}:pitchq=quality:transients=mixed",
            "-f", "f32le", "-ar", str(rate), "-ac", "2", "-"]
     out = subprocess.run(cmd, input=np.ascontiguousarray(pcm, "<f4").tobytes(),
                          capture_output=True, check=True).stdout
     return np.frombuffer(out, "<f4").reshape(-1, 2)
 
 
-def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int) -> np.ndarray:
+def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int, keep_pitch: bool = False) -> np.ndarray:
     pad = int(PAD_S * rate)
     a0, b0 = max(0, a - pad), min(len(src), b + pad)
     tempo = (b - a) / out_len
-    if abs(tempo - 1) <= VARISPEED_MAX:
+    if not np.any(src[a0:b0]):           # a silent stem bar: nothing for FFmpeg to do
+        return np.zeros((out_len + XFADE, 2), np.float32)
+    if abs(tempo - 1) <= VARISPEED_MAX and not keep_pitch:
         y = varispeed(src[a0:b0], tempo, rate)
     else:
         y = rubberband(src[a0:b0], tempo, rate)
@@ -56,8 +58,9 @@ def _stretch_exact(src: np.ndarray, a: int, b: int, out_len: int, rate: int) -> 
     return seg
 
 
-def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int) -> np.ndarray:
-    """Render bars [src_bounds[i], src_bounds[i+1]) to ``out_lens[i]`` frames each."""
+def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int, keep_pitch: bool = False) -> np.ndarray:
+    """Render bars [src_bounds[i], src_bounds[i+1]) to ``out_lens[i]`` frames each.
+    ``keep_pitch``: Rubber Band for every stretched bar, however small the move."""
     assert len(src_bounds) == len(out_lens) + 1
     total = int(sum(out_lens))
     out = np.zeros((total + XFADE, 2), np.float32)
@@ -89,7 +92,7 @@ def warp(src: np.ndarray, src_bounds: list[int], out_lens: list[int], rate: int)
             if len(seg) < L + XFADE:
                 seg = np.concatenate((seg, np.zeros((L + XFADE - len(seg), 2), np.float32)))
         else:
-            seg = _stretch_exact(src, a, b, L, rate)
+            seg = _stretch_exact(src, a, b, L, rate, keep_pitch)
         seg = seg.astype(np.float32, copy=True)
         if k > 0:
             # previous run wrote XFADE frames of tail beyond pos; crossfade into it

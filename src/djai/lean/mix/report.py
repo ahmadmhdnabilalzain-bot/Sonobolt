@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .buffer import release_pages
-from .deck import CUT_INTRO_BARS, CUT_SWEEP_BARS, INTRO_BARS, Deck, bar_scale, cue_bar, vbar
+from .deck import INTRO_BARS, Deck, bar_scale, cue_bar, vbar
 from .effects import CUT_SWEEP_HZ
 from .state import RenderState
 
@@ -80,10 +80,10 @@ def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.nda
 
     meter = pyloudnorm.Meter(rate)
     res = {}
-    ov = p["overlap"]
+    jov = p["join_overlap"]
     for i, d in enumerate(decks):
-        g0 = p["starts"][i] + (ov if i > 0 else 0)
-        g1 = p["starts"][i] + p["counts"][i] - (ov if i < len(decks) - 1 else 0)
+        g0 = p["starts"][i] + (jov[i - 1] if i > 0 else 0)
+        g1 = p["starts"][i] + p["counts"][i] - (jov[i] if i < len(decks) - 1 else 0)
         a, b = int(bounds[g0]), int(bounds[min(g1, len(bounds) - 1)])
         seg = np.array(master[a:b], np.float32)
         res[d.name] = round(float(meter.integrated_loudness(seg)), 2) if len(seg) > rate * 3 else None
@@ -182,6 +182,8 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
         # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
         "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
                         for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
+        # per join: the technique that played (``mix.chooser``; "fixed_blend" and "tempo_cut" are the old shapes)
+        "join_techniques": ["bridge" if br else sh.technique for br, sh in zip(bridges, p["shapes"])],
         "tempo_cuts": cut_rows,
         "bridges": bridge_rows,
         "client_notes": [r["note"] for r in bridge_rows + cut_rows],
@@ -195,6 +197,10 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
     return report
 
 
+CLIENT_WORDS = {"quick_cut": "a clean cut on the beat", "big_gap": "drums and bass drop away, the next song lands on its line",
+                "filter_fade": "a filter fade into the next song", "drop_swap": "the kick drops out, the next song's hook lands"}
+
+
 def report_cut(st: RenderState, dk: DeckPass, gone_local: int, b8: int, preset) -> None:
     """The rows of a tempo cut or a bridge leaving this deck."""
     i, d, first, n, local, o0, g0, u_out = dk.i, dk.d, dk.first, dk.n, dk.local, dk.o0, dk.g0, dk.u_out
@@ -206,24 +212,27 @@ def report_cut(st: RenderState, dk: DeckPass, gone_local: int, b8: int, preset) 
     br = bridges[i]
     # with a bridge the next song takes over on its own bar line, the bridge's end
     hand_t = float(bounds[p["starts"][i + 1]]) / rate if br else cut_t
+    shape = dk.shape_out
     row = {"from": d.name, "to": nxt.name, "rule": "bridge" if br else "tempo_cut",
-           "transition": "bridge" if br else "cut",
+           "transition": "bridge" if br else "cut", "technique": "bridge" if br else shape.technique,
            "cut_s": round(cut_t, 5), "handover_s": round(hand_t, 5),
            "outgoing_gone_measured_s": round((o0 + gone_local) / rate, 5),
            "gone_minus_cut_ms": round(1000.0 * (o0 + gone_local - (o0 + local[n])) / rate, 3),
-           "sweep_s": [round((o0 + local[max(0, n - CUT_SWEEP_BARS * u_out["out"])]) / rate, 5),
+           "sweep_s": [round((o0 + local[max(0, n - shape.sweep_bars * u_out["out"])]) / rate, 5),
                        round(cut_t, 5)], "sweep_hz": list(CUT_SWEEP_HZ),
            "echo_out_s": [round((o0 + b8) / rate, 5), round(cut_t, 5)],
-           "riser": preset.name, "overlap_bars": 0,
+           "riser": preset.name if preset else None, "overlap_bars": 0,
            # the songs' own tempo: ``tempo`` is in each bar's frame (a doubled 72 reads 144)
            "exit_bpm": round(float(tempo[g0 + n - 1]) / bar_scale(d, first + n - 1), 2),
            "entry_bpm": round(float(tempo[min(p["starts"][i + 1], len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
-           "incoming_from_native_intro_bar": INTRO_BARS - CUT_INTRO_BARS, "ok": True}
+           "incoming_from_native_intro_bar": INTRO_BARS - shape.intro_bars, "ok": True}
     row["note"] = (f"\"{d.name}\" and \"{nxt.name}\" are too far apart in tempo to blend "
                    f"({row['exit_bpm']:.0f} -> {row['entry_bpm']:.0f} BPM), so " + (
                        "a short instrumental bridge made for this join carries the set from one "
                        "tempo to the other and the next song comes in on the beat." if br else
-                       "the first song echoes out and the next one drops in cleanly on the beat."))
+                       "the first song echoes out and the next one drops in cleanly on the beat.")
+                   if br or shape.technique == "tempo_cut" else
+                   f"\"{d.name}\" hands over to \"{nxt.name}\": {CLIENT_WORDS.get(shape.technique, shape.technique)}.")
     if br:
         row.update(bridge=br.info, tempo=br.tempo, bars=len(br.bar_lens))
         bridge_rows.append(row)

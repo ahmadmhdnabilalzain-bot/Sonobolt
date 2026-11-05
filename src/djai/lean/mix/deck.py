@@ -29,11 +29,44 @@ class Deck:
     # (``entry_exit_bpm``)
     bpm_in: float | None = None
     bpm_out: float | None = None
+    # the outgoing bars' drums and bass on this timeline (see ``Shape.stems_out_bars``):
+    # {"start": frame, "drums": pcm, "bass": pcm}; None = not available (big-gap joins refuse)
+    exit_stems: dict | None = None
 
 
 INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
 CUT_INTRO_BARS = 4        # tempo cut: the incoming song drops in on native intro bar 4 (its last 4-bar phrase)
 CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its last 2 native bars
+
+
+@dataclass(frozen=True)
+class Shape:
+    """What the mixer does at one join. The defaults are the old fixed shapes: the 8-bar blend, and
+    (``overlap`` 0) the tempo cut with its sweep, echo and riser. ``mix.chooser`` picks the rest."""
+    technique: str = "fixed_blend"
+    family: str = "long_blend"          # the set may not have over 60 % of one family
+    overlap: int | None = None          # bars the incoming intro runs under the outgoing song; None: ``plan``'s
+    intro_bars: int = CUT_INTRO_BARS    # nothing overlaps: native intro bars before the incoming song's line
+    sweep_bars: int = CUT_SWEEP_BARS    # nothing overlaps: outgoing high-pass sweep, native bars
+    echo: bool = True                   # echo-out on the outgoing song's last native bar
+    effect: bool = True                 # the join's riser or fill (``transition_fx``)
+    fade_beats: float | None = None     # outgoing fade before the handover; None: its whole last native bar
+    low_out_bars: int = 0               # outgoing low end gone this many native bars before the handover; 0: DJAI-055's knob
+    bass_late: bool = False             # incoming low end held down until the handover
+    bed_harmony_out: bool = False       # measured clash: the incoming intro plays drums and percussion only under the outgoing song
+    stems_out_bars: tuple[int, int] | None = None   # outgoing drums + bass fall between these native bars before the end
+    hold: str | None = None             # big gap, what stays over the last bars: "vocal", "melody" or None (all falls)
+    tail_beats: float = 0.0             # big gap only: echo ringing this far past the handover (DJAI-058's one exception)
+    bridge: bool = False                # a generated bridge may replace it (``use_bridges``)
+    semitones: int = 0                  # the incoming deck was pitched this far (``chooser.pitched``)
+
+    @property
+    def no_overlap(self) -> bool:
+        return self.overlap == 0
+
+
+FIXED_BLEND = Shape()
+TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0, bridge=True)
 
 
 def bar_scale(d: "Deck", k: int) -> int:

@@ -12,7 +12,7 @@ from ..manifest import run_manifest
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
 from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
-from .deck import CUT_SWEEP_BARS, Deck, bar_beats, cue_bar
+from .deck import Deck, bar_beats, cue_bar
 from .effects import echo_and_riser, hp_sweep, place_join_effects
 from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
@@ -48,15 +48,17 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
     for k, c in enumerate(cuts):
         if c:     # nothing overlaps at a tempo cut: no key-clash cuts
             rules[k + 1] = dict(rules[k + 1], apply=False, hard=False, reason="tempo cut: no overlap")
+        elif p["shapes"][k].bed_harmony_out:     # the outgoing voice and melody stay up: the intro gives way
+            rules[k + 1] = dict(rules[k + 1], apply=True, hard=True, outgoing_mid_db=0.0, reason="measured clash")
     # per join: the outgoing song's native bar and the knob points, in global bars (DJAI-076)
-    units = [_join_units(decks[k], p["spans"][k], decks[k + 1], p["spans"][k + 1], overlap)
+    units = [_join_units(decks[k], p["spans"][k], decks[k + 1], p["spans"][k + 1], int(p["join_overlap"][k]) or overlap)
              for k in range(len(decks) - 1)]
     return RenderState(decks=decks, p=p, out_dir=out_dir, rate=rate, ceiling_dbtp=ceiling_dbtp, overlap=overlap,
                        cuts=cuts, bridges=bridges, tempo=tempo, grid=grid, wav=wav, buf=buf, out=out, sig_dir=sig_dir,
                        sig_dtype=sig_dtype, rules=rules, units=units)
 
 
-def _master_files(st: RenderState) -> tuple:
+def _master_files(st: RenderState, encode: bool = True) -> tuple:
     """True-peak brickwall on the buffer, then mix.wav and mix.mp3 on disk with one small trim if an encoder
     overshoots. Returns (limiter row, uniform gain dB, WAV and MP3 true peaks, frames)."""
     out, rate, ceiling_dbtp, buf, wav, out_dir = st.out, st.rate, st.ceiling_dbtp, st.buf, st.wav, st.out_dir
@@ -67,6 +69,8 @@ def _master_files(st: RenderState) -> tuple:
     n_frames = len(out)
     st.out = out = None
     buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
+    if not encode:                    # a candidate join: only the critic reads it
+        return lim, gain_db, None, None, n_frames
     mp3 = out_dir / "mix.mp3"
     encode_mp3(wav, mp3)
     mp3_tp = true_peak_dbtp(mp3)
@@ -109,9 +113,9 @@ def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
     write_json(out_dir / "mix_report.json", report)
 
 
-def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list) -> dict:
+def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list, encode: bool = True) -> dict:
     """Master the finished buffer, write every file of the render, return the report."""
-    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st)
+    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st, encode)
     master = open_wav_frames(st.wav)
     report = build_report(st, master, lim, gain_db, wav_tp, mp3_tp, n_frames, rides, riser_levels, lift_rows)
     del master
@@ -121,8 +125,8 @@ def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: l
 
 def warp_deck(st: RenderState, i: int) -> DeckPass:
     """Deck ``i`` warped onto its global bars, with its intro's clashing harmony out (key rule) first."""
-    d, p, decks, cuts, overlap, rate, rules, units, bridges = (st.decks[i], st.p, st.decks, st.cuts, st.overlap, st.rate,
-                                                               st.rules, st.units, st.bridges)
+    d, p, decks, cuts, rate, rules, units, bridges = (st.decks[i], st.p, st.decks, st.cuts, st.rate,
+                                                      st.rules, st.units, st.bridges)
     lens, bounds = st.grid.lens, st.grid.bounds
     first, end = p["spans"][i]
     n = p["counts"][i]
@@ -132,6 +136,8 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     bridge_bars = len(bridges[i - 1].bar_lens) if cut_in and bridges[i - 1] else 0
     # incoming/outgoing = blend joins (beat-matched overlap)
     incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
+    ov_in, ov_out = int(p["join_overlap"][i - 1]) if i > 0 else 0, int(p["join_overlap"][i]) if i < len(decks) - 1 else 0
+    shape_in, shape_out = p["shapes"][i - 1] if i > 0 else None, p["shapes"][i] if i < len(decks) - 1 else None
     # render one extra bar (if present) for the outgoing release
     extra = 1 if (outgoing and end + 1 < len(d.bar_frames)) else 0
     src_b = d.bar_frames[first:end + 1 + extra]
@@ -141,8 +147,8 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     if i > 0:
         kr = dict(rules[i])
         kr["other_applied"] = False
-        if not cuts[i - 1] and d.intro_other is not None and first + overlap <= cue_bar(d):
-            io = np.asarray(d.intro_other[:src_b[overlap]], np.float32)   # the melody, native frames
+        if not cuts[i - 1] and d.intro_other is not None and first + ov_in <= cue_bar(d):
+            io = np.asarray(d.intro_other[:src_b[ov_in]], np.float32)   # the melody, native frames
     src_mix = d.mix
     if kr is not None and kr["hard"] and io is not None:
         # clashing keys: the intro under the outgoing song is drums + bass; its OTHER
@@ -160,8 +166,11 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
         src_mix[:len(taken)] -= taken
         kr["other_applied"] = True
         io = None
-    m = warp(src_mix, src_b, out_l, rate)
-    v = warp(d.vocals, src_b, out_l, rate)
+    if shape_out is not None and shape_out.stems_out_bars and d.exit_stems is not None:
+        src_mix = _stems_out(src_mix, d, shape_out, src_b, n, units[i]["out"])
+    keep_pitch = bool(p.get("keep_pitch"))
+    m = warp(src_mix, src_b, out_l, rate, keep_pitch)
+    v = warp(d.vocals, src_b, out_l, rate, keep_pitch)
     if kr is not None:
         d.info["key_rule"] = kr
     o0 = int(bounds[g0])
@@ -170,14 +179,29 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     u_in = units[i - 1] if incoming else None       # join with the previous deck
     u_out = units[i] if (outgoing or cut_out) else None   # join with the next deck
     return DeckPass(i=i, d=d, first=first, n=n, g0=g0, cut_in=cut_in, cut_out=cut_out, bridge_bars=bridge_bars,
-                    incoming=incoming, outgoing=outgoing, src_b=src_b, out_l=out_l, kr=kr, io=io, m=m, v=v, o0=o0,
+                    incoming=incoming, outgoing=outgoing, ov_in=ov_in, ov_out=ov_out, shape_out=shape_out, shape_in=shape_in, src_b=src_b, out_l=out_l, kr=kr, io=io, m=m, v=v, o0=o0,
                     length=length, local=local, u_in=u_in, u_out=u_out)
+
+
+def _stems_out(mix: np.ndarray, d: Deck, shape, src_b: list[int], n: int, u: int) -> np.ndarray:
+    """The mix without the outgoing song's drums and bass from ``shape.stems_out_bars`` on: a fall between the two
+    bars, then gone. On native frames, before the warp (a stretched stem does not cancel in a stretched mix)."""
+    s0, drums, bass = d.exit_stems["start"], d.exit_stems["drums"], d.exit_stems["bass"]
+    a, b = (int(src_b[max(0, n - k * u)]) for k in shape.stems_out_bars)
+    a = max(a, s0)
+    out = np.array(mix, np.float32)
+    end = min(s0 + len(drums), len(out))
+    g = np.zeros(end - a, np.float32)
+    ramp = min(max(1, b - a), end - a)
+    g[:ramp] = 1.0 - np.linspace(0.0, 1.0, ramp, dtype=np.float32) ** 2       # falling, slowly first
+    out[a:end] -= (drums[a - s0:end - s0] + bass[a - s0:end - s0]) * (1.0 - g)[:, None]
+    return out
 
 
 def _join_windows(st: RenderState, dk: DeckPass) -> None:
     """Copies of the deck before its cue, for the lift guard once every deck is in."""
     i, d, first, local, o0, y, incoming, cut_in = dk.i, dk.d, dk.first, dk.local, dk.o0, dk.y, dk.incoming, dk.cut_in
-    overlap, rate, cue_windows, lift_windows = st.overlap, st.rate, st.cue_windows, st.lift_windows
+    overlap, rate, cue_windows, lift_windows = dk.ov_in, st.rate, st.cue_windows, st.lift_windows
     if (cut_in or i == 0) and cue_bar(d) > first:
         # after a tempo cut, or opening the set, the intro plays alone: its cue fill is judged against it
         jc = cue_bar(d) - first
@@ -199,7 +223,7 @@ def _save_signals(st: RenderState, dk: DeckPass) -> None:
     """The deck's diagnostics on disk, and what the next deck needs from it (``prev_*``)."""
     i, d, o0, y, vv_full, env_low, env_full, local, n, outgoing = (dk.i, dk.d, dk.o0, dk.y, dk.vv_full, dk.env_low, dk.env_full,
                                                                     dk.local, dk.n, dk.outgoing)
-    out, rate, env, sig_dir, sig_dtype, spans, overlap = st.out, st.rate, st.env, st.sig_dir, st.sig_dtype, st.spans, st.overlap
+    out, rate, env, sig_dir, sig_dtype, spans, overlap = st.out, st.rate, st.env, st.sig_dir, st.sig_dtype, st.spans, dk.ov_out
     # diagnostics: 50 ms RMS of this deck's low band and full band in output time
     env.append({"start_s": o0 / rate, "low_db": env_low, "full_db": env_full})
     vv = vv_full[:max(0, len(out) - o0)]
@@ -222,7 +246,7 @@ def _save_signals(st: RenderState, dk: DeckPass) -> None:
 def _pending_handover(st: RenderState, dk: DeckPass, gone_local: int, b8: int, e8: int) -> None:
     """The outgoing side of a blend, until the incoming deck can write its handover row; the overlap's frames."""
     d, o0, local, n, first, u_out, knob_out = dk.d, dk.o0, dk.local, dk.n, dk.first, dk.u_out, dk.knob_out
-    overlap, rate, overlaps, events = st.overlap, st.rate, st.overlaps, st.events
+    overlap, rate, overlaps, events = dk.ov_out, st.rate, st.overlaps, st.events
     ce_nat, rule = chorus_end_native(d)
     st.ho_prev = {"name": d.name, "deck": d, "o0": int(o0), "local": local, "n": n, "first": first,
                   "gone": int(o0 + gone_local), "ce_nat": ce_nat, "rule": rule,
@@ -236,21 +260,35 @@ def _pending_handover(st: RenderState, dk: DeckPass, gone_local: int, b8: int, e
                    "overlap_start_s": (o0 + local[n - overlap]) / rate, "transition": "blend"})
 
 
+def _carry_pickup(st: RenderState, dk: DeckPass) -> None:
+    """A deck landing on its line with no intro played: the words sung before the one still come in ahead of it."""
+    d, o0 = dk.d, dk.o0
+    pickup = int(d.info.get("pickup_frames", 0) or 0)
+    if not dk.cut_in or dk.first != cue_bar(d) or not pickup or o0 < pickup:
+        return
+    cue = int(d.bar_frames[dk.first])
+    pk = np.array(d.vocals[cue - pickup:cue], np.float32) * dk.trim
+    q = min(len(pk), int(0.005 * st.rate))
+    pk[:q] *= np.linspace(0.0, 1.0, q, dtype=np.float32)[:, None]
+    st.out[o0 - pickup:o0] += pk
+
+
 def commit_deck(st: RenderState, dk: DeckPass) -> None:
     """Put the mixed deck on the buffer with its echo-out; write its signals and rows; free its arrays."""
     d, first, n, local, o0, length, y, u_out = dk.d, dk.first, dk.n, dk.local, dk.o0, dk.length, dk.y, dk.u_out
     incoming, outgoing, cut_out = dk.incoming, dk.outgoing, dk.cut_out
-    out, buf, overlap, rate = st.out, st.buf, st.overlap, st.rate
+    out, buf, rate = st.out, st.buf, st.rate
     if incoming and st.ho_prev is not None:
-        st.handovers.append(_handover_row(st.ho_prev, d, first, local, o0, overlap, rate))
+        st.handovers.append(_handover_row(st.ho_prev, d, first, local, o0, dk.ov_in, rate))
         st.ho_prev = None
-    if cut_out:
+    if cut_out and dk.shape_out.sweep_bars:
         # tempo cut: the high-pass filter knob turned up over the last native bars
         # (the bass leaves first), the echo-out on the last bar carries it out
-        s_f = int(local[max(0, n - CUT_SWEEP_BARS * u_out["out"])])
+        s_f = int(local[max(0, n - dk.shape_out.sweep_bars * u_out["out"])])
         y[s_f:local[n]] = hp_sweep(y[s_f:local[n]], rate)
     _join_windows(st, dk)
     out[o0:o0 + length] += y[:len(out) - o0]
+    _carry_pickup(st, dk)
     gone_local, b8, e8, preset = echo_and_riser(st, dk) if outgoing or cut_out else (0, 0, 0, None)
     _save_signals(st, dk)
     dk.m = dk.v = dk.y = dk.low_gain = dk.rel = dk.ride = dk.vrel = dk.ride_lo = dk.vv_full = None
@@ -265,8 +303,9 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
-           ceiling_dbtp: float = -3.0) -> dict:
-    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
+           ceiling_dbtp: float = -3.0, encode: bool = True) -> dict:
+    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report.
+    ``encode`` False: no MP3 and no true-peak reading."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)
@@ -278,4 +317,4 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         commit_deck(st, dk)
         del dk                     # RAM holds one deck's span at a time, also while the next one warps
     rides, riser_levels, lift_rows = place_join_effects(st)
-    return finish_master(st, rides, riser_levels, lift_rows)
+    return finish_master(st, rides, riser_levels, lift_rows, encode)

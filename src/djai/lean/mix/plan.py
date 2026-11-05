@@ -1,13 +1,19 @@
 """The plan: every deck bar on a global bar and a tempo; which joins blend, cut or bridge."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 from .. import SAMPLE_RATE
 from ..intro import source_bar_to_prepared
 from ..transition_fx import FX_TARGET_MARGIN_DB
-from .deck import CUT_INTRO_BARS, INTRO_BARS, Deck, bar_beats, bar_scale, cue_bar, vbar
+from .deck import FIXED_BLEND, INTRO_BARS, TEMPO_CUT, Deck, Shape, bar_beats, bar_scale, cue_bar, vbar
 from .tempo import entry_exit_bpm, native_tempo, tempo_frames
+
+FLAT_GAP_PCT = 3.0     # up to this tempo gap the incoming song is simply native from its line on
+FLAT_RAMP_BARS = 8     # over it, its first bars ease back to native
+
 
 def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int) -> None:
     """Cut after chorus 3 and append the intro bed as an 8-bar outro (DJAI-022..024)."""
@@ -77,11 +83,12 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
                           "sweep_gain_db": sweep_info.get("gain_db"), "sweep_limit": sweep_info.get("limit")}
 
 
-def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:
+def _span(i: int, d: Deck, overlap: int, cut_intro: int | None = None) -> tuple[int, int]:
     """Prepared bars [first, end) a deck renders. Incoming decks start so that
     the overlap is always the *last* ``overlap`` intro bars (cue = native bar 8;
-    a half-time intro has 16 fast bars, so the overlap is its last 4 native bars)."""
-    first = 0 if i == 0 else cue_bar(d) - overlap
+    a half-time intro has 16 fast bars, so the overlap is its last 4 native bars).
+    ``cut_intro``: it enters with nothing overlapping, this many native intro bars before its line."""
+    first = 0 if i == 0 else cue_bar(d) - overlap if cut_intro is None else vbar(d, INTRO_BARS - cut_intro)
     end = d.exit_bar if d.exit_bar is not None else len(d.bar_frames) - 1
     return first, end
 
@@ -115,9 +122,84 @@ def chorus_end_native(d: Deck) -> tuple[int | None, str]:
     return d.exit_bar, "chorus_end"
 
 
+def _shapes_of(decks: list[Deck], techniques: list[Shape] | None, cuts: list[bool], overlap: int) -> list[Shape]:
+    """Each join's shape as the plan can play it: a blend the tempo or a short deck turned into a cut is a tempo cut."""
+    wanted = techniques or [FIXED_BLEND] * (len(decks) - 1)
+    return [TEMPO_CUT if c and not s.no_overlap else s if s.overlap == 0 or s.overlap else replace(s, overlap=overlap)
+            for s, c in zip(wanted, cuts)]
+
+
+def _deck_curve(i: int, decks: list[Deck], spans: list, cuts: list[bool], jov: list[int], joins: list[dict],
+                bpms: list[tuple[float, float]], n: int, ramp: int, flat: bool, rate: int) -> tuple:
+    """One deck through the plan: (ratio per bar, NaN in overlaps; the DJ's pitch per bar; reported tempo per bar;
+    recorded tempo per bar; its ramps). Fills in the join's ``meet_bpm``."""
+    d, first = decks[i], spans[i][0]
+    # blend joins only: a tempo cut leaves both songs at their own tempo
+    incoming, outgoing = i > 0 and not cuts[i - 1], i < len(decks) - 1 and not cuts[i]
+    ov_in, ov_out = jov[i - 1] if incoming else 0, jov[i] if outgoing else 0
+    need = max(1, ov_in + ov_out)
+    if n < need:
+        raise ValueError(f"{d.name}: only {n} bars between entry and exit; needs at least {need}")
+    nat_all = native_tempo(d, rate)
+    nat = nat_all[first:first + n]
+    if len(nat) < n:
+        nat = np.concatenate((nat, np.full(n - len(nat), nat[-1] if len(nat) else d.bpm)))
+    sc = np.array([bar_scale(d, first + j) for j in range(n)], dtype=np.float64)
+    r = np.ones(n)
+    fixed = np.full(n, np.nan)                   # overlap bars: one meet tempo
+    in_end = ov_in                               # first bar after the incoming overlap
+    info = {"in": 0, "out": 0, "hold_from": None}
+    if incoming:
+        prev = decks[i - 1]
+        pl = spans[i - 1][1] - 1                  # previous deck's last overlap bar
+        out_bpm = bpms[i - 1][1] * bar_scale(prev, pl)
+        meet = out_bpm if flat else (out_bpm + bpms[i][0] * sc[0]) / 2   # fast frame
+        fixed[:ov_in] = meet
+        r_in = meet / (bpms[i][0] * sc[min(ov_in, n - 1)])   # ratio leaving the overlap
+        joins[i - 1]["meet_bpm"] = round(meet, 3)
+    if outgoing and not flat:
+        nxt = decks[i + 1]
+        meet_out = (bpms[i][1] * sc[n - 1] + bpms[i + 1][0] * bar_scale(nxt, spans[i + 1][0])) / 2
+        fixed[n - ov_out:] = meet_out
+        r_out = meet_out / (bpms[i][1] * sc[n - 1])
+        hold = d.info.get("tempo_hold_bar")
+        hold = n - ov_out if hold is None else min(max(vbar(d, hold) - first, in_end), n - ov_out)
+        r[hold:] = r_out
+        info["hold_from"] = int(hold)
+    # incoming return ramp, then outgoing approach ramp; split the room if both
+    room_end = info["hold_from"] if info["hold_from"] is not None else n - ov_out
+    room = max(0, room_end - in_end)
+    if flat:          # no ride: the song is native from its line on, a short ramp only over a real gap
+        in_r = min(FLAT_RAMP_BARS, room) if incoming and abs(r_in - 1.0) > FLAT_GAP_PCT / 100 else 0
+        out_r = 0
+    else:
+        in_r = min(ramp, room // 2 if outgoing else room) if incoming else 0
+        out_r = min(ramp, room - in_r) if outgoing else 0
+    if incoming and in_r:
+        r[in_end:in_end + in_r] = r_in + (1.0 - r_in) * (np.arange(1, in_r + 1) / (in_r + 1))
+    if outgoing and out_r:
+        r0 = info["hold_from"] - out_r
+        r[r0:info["hold_from"]] = 1.0 + (r_out - 1.0) * (np.arange(1, out_r + 1) / (out_r + 1))
+    info.update(**{"in": int(in_r), "out": int(out_r)})
+    if d.bar_scale:
+        info["bar_scale"] = {"intro": bar_scale(d, 0), "body": bar_scale(d, cue_bar(d))}
+    # the DJ's pitch on this deck per bar (1 = native), constant through each overlap
+    pitch = r.copy()
+    if incoming:
+        pitch[:ov_in] = meet / (bpms[i][0] * sc[:ov_in])
+    if outgoing and not flat:
+        pitch[n - ov_out:] = meet_out / (bpms[i][1] * sc[n - ov_out:])
+    r = np.where(np.isnan(fixed), r, np.nan)
+    # reported tempo: the song's recorded tempo (5-bar median: no grid jitter) x ratio
+    pad = np.pad(nat, 2, mode="edge")
+    smooth = np.median(np.lib.stride_tricks.sliding_window_view(pad, 5), axis=1)
+    t = np.where(np.isnan(fixed), smooth * np.nan_to_num(r, nan=1.0), fixed)
+    return r, pitch, t, nat, info
+
+
 def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
          max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE, allow_cuts: bool = False,
-         use_bridges: bool = False) -> dict:
+         use_bridges: bool = False, techniques: list[Shape] | None = None) -> dict:
     """Assign every deck bar to a global output bar and a tempo (DJAI-053).
 
     The outgoing song ramps slowly (``ramp`` bars) to the midpoint BPM, arriving
@@ -158,6 +240,11 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     incoming drop (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
     Off because the owner heard one as "horrible ... extremely random" (5 Nov 2026): the echo-out
     and drop is the default until a bridge earns its place by ear.
+
+    ``techniques`` (``mix.chooser``, one ``Shape`` per join): each join gets its own overlap, or none, and no
+    deck rides: the outgoing song keeps its own bars to the end, the incoming intro is stretched to them (pitch
+    natural, ``p['keep_pitch']``), and the incoming song is native from its line on, after a short ramp
+    (``FLAT_RAMP_BARS``) only when the gap is over ``FLAT_GAP_PCT``. ``p['shapes']`` holds the shapes as played.
     """
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
@@ -166,30 +253,30 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     bpms = [entry_exit_bpm(d, overlap, rate) for d in decks]
     for d, (bi, bo) in zip(decks, bpms):
         d.info["tempo_in_out"] = {"bpm": round(float(d.bpm), 3), "in": round(bi, 3), "out": round(bo, 3)}
-    src, short_joins = decks, {}
+    flat = techniques is not None
+    src, short_joins = decks, {k: f"technique {s.technique}" for k, s in enumerate(techniques or []) if s.no_overlap}
     while True:
         decks, joins = tempo_frames(src, max_tempo_gap_bpm, bpms, allow_cuts=allow_cuts, short_joins=short_joins)
         cuts = [j["mode"] == "cut" for j in joins]
-        spans = []
-        for i, d in enumerate(decks):
-            f, e = _span(i, d, overlap)
-            spans.append((vbar(d, INTRO_BARS - CUT_INTRO_BARS) if i > 0 and cuts[i - 1] else f, e))
+        shapes = _shapes_of(src, techniques, cuts, overlap)
+        jov = [0 if c else int(s.overlap) for s, c in zip(shapes, cuts)]     # overlap bars per join
+        spans = [_span(i, d, jov[i - 1] if i else 0, shapes[i - 1].intro_bars if i and cuts[i - 1] else None)
+                 for i, d in enumerate(decks)]
         if not allow_cuts:
             break
         for i, (f, e) in enumerate(spans):
-            blend_in, blend_out = i > 0 and not cuts[i - 1], i < len(cuts) and not cuts[i]
-            if e - f < overlap * (blend_in + blend_out):
-                short_joins[i if blend_out else i - 1] = f"{decks[i].name}: {e - f} bars, too short to blend"
+            ov_in, ov_out = jov[i - 1] if i else 0, jov[i] if i < len(jov) else 0
+            if e - f < ov_in + ov_out:
+                short_joins[i if ov_out else i - 1] = f"{decks[i].name}: {e - f} bars, too short to blend"
                 break
         else:
             break
-    if overlap % 2 and any(j["mode"] not in ("direct", "cut") for j in joins):
+    if any(ov % 2 and j["mode"] not in ("direct", "cut") for ov, j in zip(jov, joins)):
         # a slow bar is 2 fast bars: an odd overlap would start the slow song on beat 3
         raise ValueError(f"half/double-time joins need an even overlap (got {overlap} bars)")
     for d in decks[:-1]:
         if d.exit_bar is None:
             raise ValueError(f"{d.name} has no exit bar")
-    jov = [0 if c else int(overlap) for c in cuts]          # overlap bars per join
     for k, j in enumerate(joins):
         # the overlap in each song's own bars (DJAI-076): 8 fast bars = 4 slow bars
         so = bar_scale(decks[k], spans[k][1] - 1)
@@ -197,14 +284,14 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         j.update({"transition": "cut" if cuts[k] else "blend",
                   "overlap_fast_bars": jov[k], "overlap_native_bars_out": int(jov[k] // so),
                   "overlap_native_bars_in": int(jov[k] // si),
-                  "incoming_intro_native_bars": CUT_INTRO_BARS if cuts[k] else INTRO_BARS})
+                  "incoming_intro_native_bars": shapes[k].intro_bars if cuts[k] else INTRO_BARS})
     counts = [e - f for f, e in spans]
     # DJAI-091: a tempo cut becomes a generated bridge in its own global bars (bridge.py);
     # a bridge that can't be built leaves the tempo cut, with the reason on the join
     bridges: list = [None] * len(cuts)
     if use_bridges and any(cuts):
         from ..bridge import plan_bridges
-        bridges = plan_bridges(decks, joins, cuts, bpms, rate)
+        bridges = plan_bridges(decks, joins, [c and s.bridge for c, s in zip(cuts, shapes)], bpms, rate)
     starts = [0]
     for k, n in enumerate(counts[:-1]):
         starts.append(starts[-1] + n - jov[k] + (len(bridges[k].bar_lens) if bridges[k] else 0))
@@ -212,62 +299,9 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     tempo = np.zeros(total_bars)
     ramps, ratios, nats, pitches = [], [], [], []
     for i, (d, n) in enumerate(zip(decks, counts)):
-        first = spans[i][0]
-        # blend joins only: a tempo cut leaves both songs at their own tempo
-        incoming, outgoing = i > 0 and not cuts[i - 1], i < len(decks) - 1 and not cuts[i]
-        need = max(1, overlap * (int(incoming) + int(outgoing)))
-        if n < need:
-            raise ValueError(f"{d.name}: only {n} bars between entry and exit; needs at least {need}")
-        nat_all = native_tempo(d, rate)
-        nat = nat_all[first:first + n]
-        if len(nat) < n:
-            nat = np.concatenate((nat, np.full(n - len(nat), nat[-1] if len(nat) else d.bpm)))
-        sc = np.array([bar_scale(d, first + j) for j in range(n)], dtype=np.float64)
-        r = np.ones(n)
-        fixed = np.full(n, np.nan)                   # overlap bars: one meet tempo
-        in_end = overlap if incoming else 0          # first bar after the incoming overlap
-        info = {"in": 0, "out": 0, "hold_from": None}
-        if incoming:
-            prev = decks[i - 1]
-            pl = spans[i - 1][1] - 1                  # previous deck's last overlap bar
-            meet = (bpms[i - 1][1] * bar_scale(prev, pl) + bpms[i][0] * sc[0]) / 2   # fast frame
-            fixed[:overlap] = meet
-            r_in = meet / (bpms[i][0] * sc[min(overlap, n - 1)])   # ratio leaving the overlap
-        if outgoing:
-            nxt = decks[i + 1]
-            meet_out = (bpms[i][1] * sc[n - 1] + bpms[i + 1][0] * bar_scale(nxt, spans[i + 1][0])) / 2
-            fixed[n - overlap:] = meet_out
-            r_out = meet_out / (bpms[i][1] * sc[n - 1])
-            hold = d.info.get("tempo_hold_bar")
-            hold = n - overlap if hold is None else min(max(vbar(d, hold) - first, in_end), n - overlap)
-            r[hold:] = r_out
-            info["hold_from"] = int(hold)
-        # incoming return ramp, then outgoing approach ramp; split the room if both
-        room_end = info["hold_from"] if outgoing else n
-        room = max(0, room_end - in_end)
-        in_r = min(ramp, room // 2 if outgoing else room) if incoming else 0
-        out_r = min(ramp, room - in_r) if outgoing else 0
-        if incoming and in_r:
-            r[in_end:in_end + in_r] = r_in + (1.0 - r_in) * (np.arange(1, in_r + 1) / (in_r + 1))
-        if outgoing and out_r:
-            r0 = info["hold_from"] - out_r
-            r[r0:info["hold_from"]] = 1.0 + (r_out - 1.0) * (np.arange(1, out_r + 1) / (out_r + 1))
-        info.update(**{"in": int(in_r), "out": int(out_r)})
-        if d.bar_scale:
-            info["bar_scale"] = {"intro": bar_scale(d, 0), "body": bar_scale(d, cue_bar(d))}
+        r, pitch, t, nat, info = _deck_curve(i, decks, spans, cuts, jov, joins, bpms, n, ramp, flat, rate)
         ramps.append(info)
-        # the DJ's pitch on this deck per bar (1 = native), constant through each overlap
-        pitch = r.copy()
-        if incoming:
-            pitch[:overlap] = meet / (bpms[i][0] * sc[:overlap])
-        if outgoing:
-            pitch[n - overlap:] = meet_out / (bpms[i][1] * sc[n - overlap:])
         pitches.append(pitch)
-        r = np.where(np.isnan(fixed), r, np.nan)
-        # reported tempo: the song's recorded tempo (5-bar median: no grid jitter) x ratio
-        pad = np.pad(nat, 2, mode="edge")
-        smooth = np.median(np.lib.stride_tricks.sliding_window_view(pad, 5), axis=1)
-        t = np.where(np.isnan(fixed), smooth * np.nan_to_num(r, nan=1.0), fixed)
         ratios.append(r)
         nats.append(nat)
         g = starts[i]
@@ -281,4 +315,4 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
             "overlap": overlap, "cuts": cuts, "join_overlap": jov, "bridges": bridges,
             "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars),
             "joins": joins, "decks": decks, "ratio": ratios, "native_tempo": nats,
-            "pitch": pitches}
+            "pitch": pitches, "shapes": shapes, "keep_pitch": flat}

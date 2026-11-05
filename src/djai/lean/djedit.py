@@ -1330,8 +1330,11 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                  "prepared_bar": ep.exit_out_bar, "window_out_bars": list(ep.window_out_bars),
                  "policy": "mix chorus end exact"}
     if not last:
+        from .mix.chooser import exit_stems_of
         deck.exit_bar = ep.exit_out_bar
         deck.info["exit"] = exit_info
+        deck.exit_stems = exit_stems_of(len(deck.mix), stems, tl["segment_out_frames"][-1], tl["segment_src_frames"][-1][0],
+                                        bars, ep.exit_out_bar)
     elif outro:
         # last song: 8-bar outro from the intro bed right after the edit's mix chorus.
         # add_outro maps a source bar via the timeline's cue (8 + bar - cue); passing
