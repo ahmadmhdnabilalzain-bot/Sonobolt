@@ -1,0 +1,1517 @@
+{
+ "schema": 1,
+ "what": "Aggregates from measured recorded DJ sets. Numbers only; no set, song or lyric can be rebuilt from this file. See docs/TRANSITION-STUDY.md.",
+ "sample": {
+  "sets": 5,
+  "seams": 181,
+  "audio_minutes": 95.9,
+  "limits": "Open-format club and battle sets only: no house, techno or trance set. Heuristic labels, nobody listened. Shares are rule counts, not probabilities."
+ },
+ "groups": {
+  "battle_routines": {
+   "seams": 75,
+   "techniques": {
+    "acapella_over_instrumental": {
+     "share": 0.133,
+     "rule_strength": 0.35
+    },
+    "bass_swap": {
+     "share": 0.16,
+     "rule_strength": 0.6
+    },
+    "drop_swap": {
+     "share": 0.107,
+     "rule_strength": 0.6
+    },
+    "echo_out": {
+     "share": 0.093,
+     "rule_strength": 0.5
+    },
+    "filter_fade": {
+     "share": 0.52,
+     "rule_strength": 0.41
+    },
+    "long_blend": {
+     "share": 0.16,
+     "rule_strength": 0.77
+    },
+    "loop_and_exit": {
+     "share": 0.013,
+     "rule_strength": 0.5
+    },
+    "quick_cut": {
+     "share": 0.573,
+     "rule_strength": 0.71
+    },
+    "scratch_transition": {
+     "share": 0.147,
+     "rule_strength": 0.8
+    },
+    "short_blend": {
+     "share": 0.267,
+     "rule_strength": 0.5
+    },
+    "vocal_tail": {
+     "share": 0.04,
+     "rule_strength": 0.4
+    }
+   },
+   "zone_bars": {
+    "n": 75,
+    "p10": 0.0,
+    "p25": 1.0,
+    "median": 2.0,
+    "p75": 5.0,
+    "p90": 8.0
+   },
+   "zone_s": {
+    "n": 75,
+    "p10": 0.0,
+    "p25": 2.34,
+    "median": 4.8,
+    "p75": 10.2,
+    "p90": 18.11
+   },
+   "dwell_s": {
+    "n": 72,
+    "p10": 8.34,
+    "p25": 10.12,
+    "median": 17.55,
+    "p75": 38.64,
+    "p90": 65.63
+   },
+   "energy_step_abs_lu": {
+    "n": 75,
+    "p10": 0.26,
+    "p25": 0.56,
+    "median": 1.27,
+    "p75": 2.54,
+    "p90": 4.72
+   },
+   "zone_vs_before_lu": {
+    "n": 50,
+    "p10": -1.69,
+    "p25": -0.91,
+    "median": 0.0,
+    "p75": 0.77,
+    "p90": 2.28
+   },
+   "entry_vs_next_16_bar_peak_db": {
+    "n": 75,
+    "p10": -4.19,
+    "p25": -2.3,
+    "median": -1.21,
+    "p75": -0.46,
+    "p90": -0.18
+   },
+   "exit_vs_last_16_bar_peak_db": {
+    "n": 75,
+    "p10": -3.06,
+    "p25": -2.14,
+    "median": -1.19,
+    "p75": -0.66,
+    "p90": -0.36
+   },
+   "tempo_gap_pct": {
+    "n": 59,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 2.78,
+    "p75": 6.11,
+    "p90": 18.69
+   },
+   "tempo_drift_before_seam_pct": {
+    "n": 55,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 3.92,
+    "p90": 6.97
+   },
+   "tempo_drift_after_seam_pct": {
+    "n": 58,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 3.0,
+    "p90": 7.45
+   },
+   "kick_gap_any_share": 0.227,
+   "kick_gap_bars": {
+    "n": 75,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 0.0,
+    "p90": 3.0
+   },
+   "vocal_at_exit_share": 0.853,
+   "vocal_at_entry_share": 0.88,
+   "vocal_tail_beats": {
+    "n": 19,
+    "p10": 0.0,
+    "p25": 0.26,
+    "median": 1.01,
+    "p75": 2.07,
+    "p90": 2.52
+   },
+   "balance_move_db": {
+    "n": 39,
+    "p10": 16.76,
+    "p25": 17.65,
+    "median": 20.34,
+    "p75": 25.77,
+    "p90": 31.61
+   },
+   "balance_move_half_bars": {
+    "n": 39,
+    "p10": 2.0,
+    "p25": 2.5,
+    "median": 3.0,
+    "p75": 4.0,
+    "p90": 4.0
+   },
+   "scratch_at_seam_share": 0.147,
+   "bass_stem_both_bars_in_zones_of_4_plus": {
+    "n": 27,
+    "p10": 0.0,
+    "p25": 2.0,
+    "median": 4.0,
+    "p75": 9.5,
+    "p90": 15.2
+   },
+   "camelot_clear_fit": {
+    "n": 11,
+    "at_most_1": 0.364,
+    "at_most_2": 0.545,
+    "median": 2.0,
+    "long_or_short_blend": {
+     "n": 8,
+     "at_most_2": 0.5,
+     "median": 2.5
+    },
+    "cut": {
+     "n": 3,
+     "at_most_2": 0.667,
+     "median": 2.0
+    }
+   },
+   "scratch": {
+    "audio_min": 37.8,
+    "strokes_per_min": 29.9,
+    "passages_per_min": 1.72,
+    "passage_s": {
+     "n": 65,
+     "p10": 0.44,
+     "p25": 0.64,
+     "median": 1.18,
+     "p75": 1.73,
+     "p90": 2.69
+    },
+    "strokes_per_s": {
+     "n": 65,
+     "p10": 3.8,
+     "p25": 4.53,
+     "median": 5.59,
+     "p75": 7.83,
+     "p90": 10.92
+    },
+    "semitones_per_s": {
+     "n": 65,
+     "p10": 200.0,
+     "p25": 225.0,
+     "median": 275.0,
+     "p75": 325.0,
+     "p90": 350.0
+    },
+    "gate_db": {
+     "n": 65,
+     "p10": 7.0,
+     "p25": 10.2,
+     "median": 12.4,
+     "p75": 16.7,
+     "p90": 25.3
+    },
+    "flip_ratio": {
+     "n": 65,
+     "p10": 0.33,
+     "p25": 0.43,
+     "median": 0.58,
+     "p75": 0.75,
+     "p90": 0.82
+    },
+    "styles": {
+     "baby_like": 27,
+     "chirp_like": 5,
+     "other_scratch": 30,
+     "transformer_or_flare_like": 3
+    },
+    "brakes_per_min": 0.11
+   },
+   "exit_stem_db_re_p90": {
+    "drums": {
+     "n": 75,
+     "p10": -39.7,
+     "p25": -27.7,
+     "median": -13.3,
+     "p75": -6.3,
+     "p90": -2.2
+    },
+    "bass": {
+     "n": 75,
+     "p10": -59.6,
+     "p25": -50.5,
+     "median": -33.5,
+     "p75": -14.0,
+     "p90": -4.8
+    },
+    "other": {
+     "n": 75,
+     "p10": -33.3,
+     "p25": -22.0,
+     "median": -9.6,
+     "p75": -2.0,
+     "p90": -0.6
+    },
+    "vocals": {
+     "n": 75,
+     "p10": -30.4,
+     "p25": -12.0,
+     "median": -4.4,
+     "p75": -1.1,
+     "p90": 0.2
+    }
+   },
+   "entry_stem_db_re_p90": {
+    "drums": {
+     "n": 75,
+     "p10": -40.4,
+     "p25": -30.9,
+     "median": -15.0,
+     "p75": -4.6,
+     "p90": -0.5
+    },
+    "bass": {
+     "n": 75,
+     "p10": -60.1,
+     "p25": -54.5,
+     "median": -33.6,
+     "p75": -5.8,
+     "p90": 0.3
+    },
+    "other": {
+     "n": 75,
+     "p10": -26.7,
+     "p25": -19.1,
+     "median": -7.8,
+     "p75": -2.6,
+     "p90": -0.0
+    },
+    "vocals": {
+     "n": 75,
+     "p10": -27.5,
+     "p25": -11.5,
+     "median": -3.9,
+     "p75": -1.2,
+     "p90": 0.3
+    }
+   }
+  },
+  "club_quick_mix": {
+   "seams": 77,
+   "techniques": {
+    "acapella_over_instrumental": {
+     "share": 0.13,
+     "rule_strength": 0.35
+    },
+    "bass_swap": {
+     "share": 0.13,
+     "rule_strength": 0.6
+    },
+    "drop_swap": {
+     "share": 0.026,
+     "rule_strength": 0.6
+    },
+    "echo_out": {
+     "share": 0.143,
+     "rule_strength": 0.5
+    },
+    "filter_fade": {
+     "share": 0.351,
+     "rule_strength": 0.36
+    },
+    "long_blend": {
+     "share": 0.364,
+     "rule_strength": 0.77
+    },
+    "loop_and_exit": {
+     "share": 0.013,
+     "rule_strength": 0.5
+    },
+    "quick_cut": {
+     "share": 0.169,
+     "rule_strength": 0.77
+    },
+    "scratch_transition": {
+     "share": 0.013,
+     "rule_strength": 0.8
+    },
+    "short_blend": {
+     "share": 0.468,
+     "rule_strength": 0.5
+    }
+   },
+   "zone_bars": {
+    "n": 77,
+    "p10": 1.6,
+    "p25": 4.0,
+    "median": 5.0,
+    "p75": 8.0,
+    "p90": 11.4
+   },
+   "zone_s": {
+    "n": 77,
+    "p10": 2.78,
+    "p25": 8.96,
+    "median": 12.2,
+    "p75": 20.16,
+    "p90": 26.42
+   },
+   "dwell_s": {
+    "n": 76,
+    "p10": 13.9,
+    "p25": 19.38,
+    "median": 33.89,
+    "p75": 55.22,
+    "p90": 67.29
+   },
+   "energy_step_abs_lu": {
+    "n": 77,
+    "p10": 0.49,
+    "p25": 0.97,
+    "median": 1.86,
+    "p75": 3.09,
+    "p90": 4.66
+   },
+   "zone_vs_before_lu": {
+    "n": 69,
+    "p10": -3.43,
+    "p25": -2.34,
+    "median": -0.89,
+    "p75": 0.39,
+    "p90": 1.78
+   },
+   "entry_vs_next_16_bar_peak_db": {
+    "n": 77,
+    "p10": -5.26,
+    "p25": -3.17,
+    "median": -1.85,
+    "p75": -1.06,
+    "p90": -0.77
+   },
+   "exit_vs_last_16_bar_peak_db": {
+    "n": 77,
+    "p10": -3.22,
+    "p25": -2.51,
+    "median": -1.19,
+    "p75": -0.6,
+    "p90": -0.33
+   },
+   "tempo_gap_pct": {
+    "n": 77,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 2.63,
+    "p90": 94.74
+   },
+   "tempo_drift_before_seam_pct": {
+    "n": 76,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 1.75,
+    "p90": 15.31
+   },
+   "tempo_drift_after_seam_pct": {
+    "n": 74,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 1.29,
+    "p90": 4.5
+   },
+   "kick_gap_any_share": 0.169,
+   "kick_gap_bars": {
+    "n": 77,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 0.0,
+    "p90": 2.4
+   },
+   "vocal_at_exit_share": 0.969,
+   "vocal_at_entry_share": 0.938,
+   "vocal_tail_beats": {
+    "n": 30,
+    "p10": 0.04,
+    "p25": 0.43,
+    "median": 0.82,
+    "p75": 1.89,
+    "p90": 3.7
+   },
+   "balance_move_db": {
+    "n": 27,
+    "p10": 15.61,
+    "p25": 16.23,
+    "median": 18.15,
+    "p75": 23.99,
+    "p90": 28.16
+   },
+   "balance_move_half_bars": {
+    "n": 27,
+    "p10": 2.0,
+    "p25": 3.0,
+    "median": 3.0,
+    "p75": 3.0,
+    "p90": 4.0
+   },
+   "scratch_at_seam_share": 0.013,
+   "bass_stem_both_bars_in_zones_of_4_plus": {
+    "n": 48,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 2.0,
+    "p75": 6.0,
+    "p90": 9.3
+   },
+   "camelot_clear_fit": {
+    "n": 15,
+    "at_most_1": 0.533,
+    "at_most_2": 0.6,
+    "median": 1.0,
+    "long_or_short_blend": {
+     "n": 14,
+     "at_most_2": 0.571,
+     "median": 1.5
+    },
+    "cut": {
+     "n": 1,
+     "at_most_2": 1.0,
+     "median": 0.0
+    }
+   },
+   "scratch": {
+    "audio_min": 29.3,
+    "strokes_per_min": 8.3,
+    "passages_per_min": 0.03,
+    "passage_s": {
+     "n": 1,
+     "p10": 1.3,
+     "p25": 1.3,
+     "median": 1.3,
+     "p75": 1.3,
+     "p90": 1.3
+    },
+    "strokes_per_s": {
+     "n": 1,
+     "p10": 3.08,
+     "p25": 3.08,
+     "median": 3.08,
+     "p75": 3.08,
+     "p90": 3.08
+    },
+    "semitones_per_s": {
+     "n": 1,
+     "p10": 325.0,
+     "p25": 325.0,
+     "median": 325.0,
+     "p75": 325.0,
+     "p90": 325.0
+    },
+    "gate_db": {
+     "n": 1,
+     "p10": 11.7,
+     "p25": 11.7,
+     "median": 11.7,
+     "p75": 11.7,
+     "p90": 11.7
+    },
+    "flip_ratio": {
+     "n": 1,
+     "p10": 0.33,
+     "p25": 0.33,
+     "median": 0.33,
+     "p75": 0.33,
+     "p90": 0.33
+    },
+    "styles": {
+     "other_scratch": 1
+    },
+    "brakes_per_min": 0.0
+   },
+   "exit_stem_db_re_p90": {
+    "drums": {
+     "n": 65,
+     "p10": -41.1,
+     "p25": -29.8,
+     "median": -11.4,
+     "p75": -3.7,
+     "p90": -0.2
+    },
+    "bass": {
+     "n": 65,
+     "p10": -64.3,
+     "p25": -52.1,
+     "median": -18.3,
+     "p75": -7.6,
+     "p90": -0.4
+    },
+    "other": {
+     "n": 65,
+     "p10": -15.4,
+     "p25": -8.8,
+     "median": -4.8,
+     "p75": -1.7,
+     "p90": -0.7
+    },
+    "vocals": {
+     "n": 65,
+     "p10": -12.9,
+     "p25": -6.1,
+     "median": -3.0,
+     "p75": -0.9,
+     "p90": 0.2
+    }
+   },
+   "entry_stem_db_re_p90": {
+    "drums": {
+     "n": 64,
+     "p10": -43.6,
+     "p25": -25.9,
+     "median": -9.6,
+     "p75": -3.9,
+     "p90": -0.4
+    },
+    "bass": {
+     "n": 64,
+     "p10": -61.0,
+     "p25": -44.6,
+     "median": -13.7,
+     "p75": -3.9,
+     "p90": -0.3
+    },
+    "other": {
+     "n": 64,
+     "p10": -14.6,
+     "p25": -9.0,
+     "median": -4.8,
+     "p75": -1.5,
+     "p90": -0.0
+    },
+    "vocals": {
+     "n": 64,
+     "p10": -15.2,
+     "p25": -9.0,
+     "median": -4.0,
+     "p75": -2.3,
+     "p90": -1.1
+    }
+   }
+  },
+  "club_long_play": {
+   "seams": 29,
+   "techniques": {
+    "acapella_over_instrumental": {
+     "share": 0.034,
+     "rule_strength": 0.35
+    },
+    "bass_swap": {
+     "share": 0.069,
+     "rule_strength": 0.6
+    },
+    "drop_swap": {
+     "share": 0.069,
+     "rule_strength": 0.6
+    },
+    "echo_out": {
+     "share": 0.103,
+     "rule_strength": 0.5
+    },
+    "filter_fade": {
+     "share": 0.517,
+     "rule_strength": 0.43
+    },
+    "long_blend": {
+     "share": 0.552,
+     "rule_strength": 0.79
+    },
+    "loop_and_exit": {
+     "share": 0.034,
+     "rule_strength": 0.3
+    },
+    "quick_cut": {
+     "share": 0.138,
+     "rule_strength": 0.71
+    },
+    "scratch_transition": {
+     "share": 0.034,
+     "rule_strength": 0.8
+    },
+    "short_blend": {
+     "share": 0.31,
+     "rule_strength": 0.5
+    },
+    "vocal_tail": {
+     "share": 0.034,
+     "rule_strength": 0.4
+    }
+   },
+   "zone_bars": {
+    "n": 29,
+    "p10": 2.0,
+    "p25": 4.0,
+    "median": 8.0,
+    "p75": 10.0,
+    "p90": 14.4
+   },
+   "zone_s": {
+    "n": 29,
+    "p10": 4.88,
+    "p25": 11.75,
+    "median": 18.72,
+    "p75": 25.6,
+    "p90": 34.51
+   },
+   "dwell_s": {
+    "n": 28,
+    "p10": 95.82,
+    "p25": 105.2,
+    "median": 135.8,
+    "p75": 167.62,
+    "p90": 181.69
+   },
+   "energy_step_abs_lu": {
+    "n": 29,
+    "p10": 0.31,
+    "p25": 0.74,
+    "median": 1.5,
+    "p75": 2.18,
+    "p90": 2.81
+   },
+   "zone_vs_before_lu": {
+    "n": 27,
+    "p10": -5.09,
+    "p25": -3.41,
+    "median": -0.63,
+    "p75": 0.36,
+    "p90": 1.44
+   },
+   "entry_vs_next_16_bar_peak_db": {
+    "n": 29,
+    "p10": -3.46,
+    "p25": -2.37,
+    "median": -1.52,
+    "p75": -0.97,
+    "p90": -0.36
+   },
+   "exit_vs_last_16_bar_peak_db": {
+    "n": 29,
+    "p10": -4.16,
+    "p25": -1.7,
+    "median": -1.06,
+    "p75": -0.75,
+    "p90": -0.57
+   },
+   "tempo_gap_pct": {
+    "n": 29,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 2.56,
+    "p90": 15.64
+   },
+   "tempo_drift_before_seam_pct": {
+    "n": 28,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 0.83,
+    "p90": 1.8
+   },
+   "tempo_drift_after_seam_pct": {
+    "n": 29,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 0.81,
+    "p90": 0.96
+   },
+   "kick_gap_any_share": 0.31,
+   "kick_gap_bars": {
+    "n": 29,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 1.0,
+    "p90": 3.0
+   },
+   "vocal_at_exit_share": 0.724,
+   "vocal_at_entry_share": 0.897,
+   "vocal_tail_beats": {
+    "n": 11,
+    "p10": 0.11,
+    "p25": 0.16,
+    "median": 0.93,
+    "p75": 1.34,
+    "p90": 2.49
+   },
+   "balance_move_db": {
+    "n": 15,
+    "p10": 16.33,
+    "p25": 18.85,
+    "median": 21.51,
+    "p75": 24.46,
+    "p90": 27.17
+   },
+   "balance_move_half_bars": {
+    "n": 15,
+    "p10": 2.0,
+    "p25": 2.5,
+    "median": 3.0,
+    "p75": 3.5,
+    "p90": 4.0
+   },
+   "scratch_at_seam_share": 0.034,
+   "bass_stem_both_bars_in_zones_of_4_plus": {
+    "n": 24,
+    "p10": 0.0,
+    "p25": 1.0,
+    "median": 1.5,
+    "p75": 3.2,
+    "p90": 8.5
+   },
+   "camelot_clear_fit": {
+    "n": 9,
+    "at_most_1": 0.0,
+    "at_most_2": 0.333,
+    "median": 3.0,
+    "long_or_short_blend": {
+     "n": 8,
+     "at_most_2": 0.375,
+     "median": 3.0
+    },
+    "cut": {
+     "n": 1,
+     "at_most_2": 0.0,
+     "median": 5.0
+    }
+   },
+   "scratch": {
+    "audio_min": 28.9,
+    "strokes_per_min": 13.1,
+    "passages_per_min": 0.28,
+    "passage_s": {
+     "n": 8,
+     "p10": 0.28,
+     "p25": 0.51,
+     "median": 0.69,
+     "p75": 1.11,
+     "p90": 1.87
+    },
+    "strokes_per_s": {
+     "n": 8,
+     "p10": 2.68,
+     "p25": 4.12,
+     "median": 6.35,
+     "p75": 8.81,
+     "p90": 14.52
+    },
+    "semitones_per_s": {
+     "n": 8,
+     "p10": 202.0,
+     "p25": 225.0,
+     "median": 238.0,
+     "p75": 256.0,
+     "p90": 282.0
+    },
+    "gate_db": {
+     "n": 8,
+     "p10": 12.3,
+     "p25": 12.9,
+     "median": 15.2,
+     "p75": 19.4,
+     "p90": 19.6
+    },
+    "flip_ratio": {
+     "n": 8,
+     "p10": 0.31,
+     "p25": 0.58,
+     "median": 0.71,
+     "p75": 1.0,
+     "p90": 1.0
+    },
+    "styles": {
+     "baby_like": 6,
+     "other_scratch": 2
+    },
+    "brakes_per_min": 0.1
+   },
+   "exit_stem_db_re_p90": {
+    "drums": {
+     "n": 29,
+     "p10": -44.1,
+     "p25": -35.4,
+     "median": -15.3,
+     "p75": -10.8,
+     "p90": -4.8
+    },
+    "bass": {
+     "n": 29,
+     "p10": -65.9,
+     "p25": -52.8,
+     "median": -27.1,
+     "p75": -2.0,
+     "p90": -0.8
+    },
+    "other": {
+     "n": 29,
+     "p10": -19.7,
+     "p25": -12.0,
+     "median": -7.1,
+     "p75": -2.8,
+     "p90": -0.9
+    },
+    "vocals": {
+     "n": 29,
+     "p10": -56.1,
+     "p25": -40.2,
+     "median": -6.7,
+     "p75": -1.5,
+     "p90": -0.0
+    }
+   },
+   "entry_stem_db_re_p90": {
+    "drums": {
+     "n": 29,
+     "p10": -26.6,
+     "p25": -18.7,
+     "median": -9.0,
+     "p75": -2.5,
+     "p90": -1.0
+    },
+    "bass": {
+     "n": 29,
+     "p10": -60.9,
+     "p25": -31.4,
+     "median": -6.7,
+     "p75": -3.2,
+     "p90": -1.3
+    },
+    "other": {
+     "n": 29,
+     "p10": -14.2,
+     "p25": -10.1,
+     "median": -4.7,
+     "p75": -2.1,
+     "p90": -0.6
+    },
+    "vocals": {
+     "n": 29,
+     "p10": -17.9,
+     "p25": -12.6,
+     "median": -4.9,
+     "p75": -2.9,
+     "p90": -0.3
+    }
+   }
+  },
+  "ours_lift_new10": {
+   "seams": 9,
+   "techniques": {
+    "bass_swap": {
+     "share": 0.222,
+     "rule_strength": 0.55
+    },
+    "echo_out": {
+     "share": 0.111,
+     "rule_strength": 0.5
+    },
+    "filter_fade": {
+     "share": 0.444,
+     "rule_strength": 0.46
+    },
+    "long_blend": {
+     "share": 0.667,
+     "rule_strength": 0.76
+    },
+    "short_blend": {
+     "share": 0.333,
+     "rule_strength": 0.5
+    }
+   },
+   "zone_bars": {
+    "n": 9,
+    "p10": 5.0,
+    "p25": 7.0,
+    "median": 8.0,
+    "p75": 9.0,
+    "p90": 12.8
+   },
+   "zone_s": {
+    "n": 9,
+    "p10": 10.86,
+    "p25": 12.32,
+    "median": 19.52,
+    "p75": 22.56,
+    "p90": 27.44
+   },
+   "dwell_s": {
+    "n": 8,
+    "p10": 68.25,
+    "p25": 75.83,
+    "median": 91.35,
+    "p75": 100.05,
+    "p90": 103.6
+   },
+   "energy_step_abs_lu": {
+    "n": 9,
+    "p10": 0.42,
+    "p25": 0.46,
+    "median": 0.94,
+    "p75": 1.4,
+    "p90": 4.9
+   },
+   "zone_vs_before_lu": {
+    "n": 9,
+    "p10": -2.49,
+    "p25": -1.22,
+    "median": 0.05,
+    "p75": 0.15,
+    "p90": 0.9
+   },
+   "entry_vs_next_16_bar_peak_db": {
+    "n": 9,
+    "p10": -2.68,
+    "p25": -1.91,
+    "median": -0.95,
+    "p75": -0.47,
+    "p90": -0.19
+   },
+   "exit_vs_last_16_bar_peak_db": {
+    "n": 9,
+    "p10": -5.0,
+    "p25": -1.56,
+    "median": -0.95,
+    "p75": -0.86,
+    "p90": -0.64
+   },
+   "tempo_gap_pct": {
+    "n": 9,
+    "p10": 0.0,
+    "p25": 3.13,
+    "median": 3.33,
+    "p75": 3.57,
+    "p90": 7.98
+   },
+   "tempo_drift_before_seam_pct": {
+    "n": 9,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 1.2,
+    "p75": 1.64,
+    "p90": 7.42
+   },
+   "tempo_drift_after_seam_pct": {
+    "n": 9,
+    "p10": 0.0,
+    "p25": 1.16,
+    "median": 1.64,
+    "p75": 2.35,
+    "p90": 2.49
+   },
+   "kick_gap_any_share": 0.0,
+   "kick_gap_bars": {
+    "n": 9,
+    "p10": 0.0,
+    "p25": 0.0,
+    "median": 0.0,
+    "p75": 0.0,
+    "p90": 0.0
+   },
+   "vocal_at_exit_share": 0.667,
+   "vocal_at_entry_share": 0.889,
+   "vocal_tail_beats": {
+    "n": 3,
+    "p10": 0.08,
+    "p25": 0.19,
+    "median": 0.38,
+    "p75": 1.72,
+    "p90": 2.52
+   },
+   "balance_move_db": {
+    "n": 4,
+    "p10": 19.68,
+    "p25": 21.86,
+    "median": 23.09,
+    "p75": 29.66,
+    "p90": 41.44
+   },
+   "balance_move_half_bars": {
+    "n": 4,
+    "p10": 2.0,
+    "p25": 2.0,
+    "median": 2.5,
+    "p75": 3.0,
+    "p90": 3.0
+   },
+   "scratch_at_seam_share": 0.0,
+   "bass_stem_both_bars_in_zones_of_4_plus": {
+    "n": 9,
+    "p10": 0.0,
+    "p25": 2.0,
+    "median": 5.0,
+    "p75": 5.0,
+    "p90": 8.0
+   },
+   "camelot_clear_fit": {
+    "n": 3,
+    "at_most_1": 0.333,
+    "at_most_2": 0.333,
+    "median": 5.0,
+    "long_or_short_blend": {
+     "n": 3,
+     "at_most_2": 0.333,
+     "median": 5.0
+    }
+   },
+   "scratch": {
+    "audio_min": 8.1,
+    "strokes_per_min": 10.2,
+    "passages_per_min": 0.12,
+    "passage_s": {
+     "n": 1,
+     "p10": 1.53,
+     "p25": 1.53,
+     "median": 1.53,
+     "p75": 1.53,
+     "p90": 1.53
+    },
+    "strokes_per_s": {
+     "n": 1,
+     "p10": 3.26,
+     "p25": 3.26,
+     "median": 3.26,
+     "p75": 3.26,
+     "p90": 3.26
+    },
+    "semitones_per_s": {
+     "n": 1,
+     "p10": 275.0,
+     "p25": 275.0,
+     "median": 275.0,
+     "p75": 275.0,
+     "p90": 275.0
+    },
+    "gate_db": {
+     "n": 1,
+     "p10": 25.8,
+     "p25": 25.8,
+     "median": 25.8,
+     "p75": 25.8,
+     "p90": 25.8
+    },
+    "flip_ratio": {
+     "n": 1,
+     "p10": 0.5,
+     "p25": 0.5,
+     "median": 0.5,
+     "p75": 0.5,
+     "p90": 0.5
+    },
+    "styles": {
+     "other_scratch": 1
+    },
+    "brakes_per_min": 0.0
+   },
+   "exit_stem_db_re_p90": {
+    "drums": {
+     "n": 9,
+     "p10": -8.6,
+     "p25": -6.4,
+     "median": -4.4,
+     "p75": -1.0,
+     "p90": 1.3
+    },
+    "bass": {
+     "n": 9,
+     "p10": -26.7,
+     "p25": -18.1,
+     "median": -4.0,
+     "p75": -0.8,
+     "p90": -0.2
+    },
+    "other": {
+     "n": 9,
+     "p10": -35.4,
+     "p25": -16.7,
+     "median": -10.5,
+     "p75": -2.6,
+     "p90": -0.9
+    },
+    "vocals": {
+     "n": 9,
+     "p10": -59.2,
+     "p25": -20.1,
+     "median": -7.4,
+     "p75": -6.8,
+     "p90": -5.2
+    }
+   },
+   "entry_stem_db_re_p90": {
+    "drums": {
+     "n": 9,
+     "p10": -15.6,
+     "p25": -12.0,
+     "median": -10.7,
+     "p75": -5.6,
+     "p90": -4.4
+    },
+    "bass": {
+     "n": 9,
+     "p10": -53.5,
+     "p25": -6.3,
+     "median": -4.6,
+     "p75": -1.9,
+     "p90": -1.5
+    },
+    "other": {
+     "n": 9,
+     "p10": -22.3,
+     "p25": -6.0,
+     "median": -3.0,
+     "p75": -2.0,
+     "p90": -1.7
+    },
+    "vocals": {
+     "n": 9,
+     "p10": -21.3,
+     "p25": -6.4,
+     "median": -2.9,
+     "p75": -1.9,
+     "p90": 0.8
+    }
+   }
+  }
+ },
+ "by_tempo_gap": {
+  "pooled_refs": {
+   "under_3pct": {
+    "n": 106,
+    "zone_bars_median": 5.0,
+    "zone_at_most_3_share": 0.29,
+    "drums_dip_12db_share": 0.73,
+    "drums_dip_db_median": -22.4,
+    "other_dip_db_median": -10.5,
+    "beat_interval_cv_in_zone_median": 0.021,
+    "vocal_on_a_side_share": 0.91,
+    "balance_move_share": 0.38,
+    "drift_before_seam_pct_median": 0.0
+   },
+   "3_to_8pct": {
+    "n": 21,
+    "zone_bars_median": 4.0,
+    "zone_at_most_3_share": 0.38,
+    "drums_dip_12db_share": 0.86,
+    "drums_dip_db_median": -27.4,
+    "other_dip_db_median": -18.6,
+    "beat_interval_cv_in_zone_median": 0.027,
+    "vocal_on_a_side_share": 0.95,
+    "balance_move_share": 0.43,
+    "drift_before_seam_pct_median": 0.4
+   },
+   "over_8pct": {
+    "n": 14,
+    "zone_bars_median": 4.5,
+    "zone_at_most_3_share": 0.36,
+    "drums_dip_12db_share": 0.93,
+    "drums_dip_db_median": -30.0,
+    "other_dip_db_median": -23.8,
+    "beat_interval_cv_in_zone_median": 0.291,
+    "vocal_on_a_side_share": 0.86,
+    "balance_move_share": 0.5,
+    "drift_before_seam_pct_median": 0.8
+   }
+  }
+ },
+ "pooled_refs": {
+  "cut_within_60ms_of_beat": {
+   "n": 60,
+   "share": 0.48
+  },
+  "cut_within_60ms_of_downbeat": {
+   "n": 60,
+   "share": 0.37
+  },
+  "bass_both_at_most_2_bars_in_zones_of_4_plus": {
+   "n": 99,
+   "share": 0.52
+  },
+  "bass_both_at_most_4_bars_in_zones_of_4_plus": {
+   "n": 99,
+   "share": 0.66
+  },
+  "camelot_at_most_2_clear_fit": {
+   "n": 35,
+   "share": 0.51
+  }
+ },
+ "validation_share_labelled_on_known_truth": {
+  "cut": {
+   "n": 7,
+   "quick_cut": 0.71,
+   "short_blend": 0.29,
+   "long_blend": 0.0,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.14,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.0,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "echo_cut": {
+   "n": 7,
+   "quick_cut": 0.57,
+   "short_blend": 0.29,
+   "long_blend": 0.14,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.29,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.14,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "blend8": {
+   "n": 7,
+   "quick_cut": 0.0,
+   "short_blend": 0.71,
+   "long_blend": 0.29,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.0,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.14,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "swap8": {
+   "n": 7,
+   "quick_cut": 0.0,
+   "short_blend": 0.43,
+   "long_blend": 0.57,
+   "bass_swap": 0.29,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.0,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.0,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "filter_cut": {
+   "n": 7,
+   "quick_cut": 0.71,
+   "short_blend": 0.29,
+   "long_blend": 0.0,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 1.0,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.0,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "loop_exit": {
+   "n": 7,
+   "quick_cut": 0.57,
+   "short_blend": 0.43,
+   "long_blend": 0.0,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.14,
+   "loop_and_exit": 0.43,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.0,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "brake": {
+   "n": 7,
+   "quick_cut": 0.57,
+   "short_blend": 0.43,
+   "long_blend": 0.0,
+   "bass_swap": 0.14,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.71,
+   "loop_and_exit": 0.0,
+   "brake_or_spinback": 0.29,
+   "scratch_transition": 0.0,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  },
+  "scratch_cut": {
+   "n": 7,
+   "quick_cut": 0.57,
+   "short_blend": 0.43,
+   "long_blend": 0.0,
+   "bass_swap": 0.0,
+   "echo_out": 0.0,
+   "vocal_tail": 0.0,
+   "filter_fade": 0.29,
+   "loop_and_exit": 0.86,
+   "brake_or_spinback": 0.0,
+   "scratch_transition": 0.43,
+   "drop_swap": 0.0,
+   "acapella_over_instrumental": 0.0
+  }
+ },
+ "critic_rules": [
+  {
+   "id": "zone_variety",
+   "measure": "p90 minus p10 of zone_bars across joins of a set",
+   "flag_below": 6.0,
+   "reference": [
+    8.0,
+    9.8,
+    12.4
+   ]
+  },
+  {
+   "id": "one_shape",
+   "measure": "share of joins with the same technique family",
+   "flag_above": 0.6,
+   "reference_max": 0.57
+  },
+  {
+   "id": "exit_low_end",
+   "measure": "outgoing bass stem, last 2 bars, dB re its p90",
+   "flag_above": -6.0,
+   "reference_medians": [
+    -33.5,
+    -18.3,
+    -27.1
+   ]
+  },
+  {
+   "id": "entry_low_end",
+   "measure": "incoming bass stem, first 2 bars after the zone, dB re its p90",
+   "flag_above": -3.0,
+   "reference_medians": [
+    -33.6,
+    -13.7,
+    -6.7
+   ],
+   "advisory": true
+  },
+  {
+   "id": "double_bass_stem",
+   "measure": "bars both bass lines present in a zone of 4+ bars",
+   "flag_above": 4,
+   "reference_share_within": 0.66
+  },
+  {
+   "id": "big_gap_drums",
+   "measure": "tempo gap over 8 pct: lowest drums bar in the zone, dB re p75",
+   "flag_above": -12.0,
+   "reference": "13 of 14"
+  },
+  {
+   "id": "big_gap_zone",
+   "measure": "tempo gap over 8 pct: zone bars",
+   "flag_above": 9,
+   "reference_median": 4.5
+  },
+  {
+   "id": "big_gap_vocal",
+   "measure": "tempo gap over 8 pct: vocal active within 2 bars on at least one side",
+   "require": true,
+   "reference": "12 of 14"
+  },
+  {
+   "id": "tempo_drift",
+   "measure": "tempo change in the bars before the seam, pct",
+   "flag_above": 4.0,
+   "reference_p75": [
+    3.9,
+    1.8,
+    0.8
+   ]
+  },
+  {
+   "id": "energy_step",
+   "measure": "absolute LU step across the zone",
+   "flag_above": 4.7,
+   "advisory": true
+  },
+  {
+   "id": "zone_level",
+   "measure": "zone minus 4 bars before, LU",
+   "range": [
+    -5.1,
+    2.3
+   ]
+  },
+  {
+   "id": "cut_on_beat",
+   "measure": "distance of a cut from the beat grid, ms",
+   "flag_above": 60
+  },
+  {
+   "id": "kick_gap_in_set",
+   "measure": "share of joins with a kick gap of 1+ bars before the seam",
+   "flag_below": 0.1,
+   "min_joins": 8,
+   "reference": [
+    0.23,
+    0.17,
+    0.31
+   ],
+   "advisory": true
+  },
+  {
+   "id": "key_soft",
+   "measure": "Camelot distance",
+   "note": "never block on key alone",
+   "reference_share_within_2": 0.51
+  },
+  {
+   "id": "scratch_shape",
+   "measure": "scratch_events on any scratch used",
+   "strokes_per_s": [
+    3.8,
+    10.9
+   ],
+   "semitones_per_s": [
+    200,
+    350
+   ],
+   "passage_s": [
+    0.4,
+    2.7
+   ]
+  }
+ ]
+}
