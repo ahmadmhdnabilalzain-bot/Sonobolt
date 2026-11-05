@@ -2183,7 +2183,7 @@ authentic connected runtime inference, section/chorus accuracy, broad music or
 language accuracy, musical quality or artistic acceptance. Native/public/Torch/
 container/staged coverage is not inferred from this unselected scope.
 
-The cloud registry now retains **470 unique exact files**, all prior449 plus
+The cloud registry now retains **458 unique exact files**, all prior449 plus
 nine selected metadata originals: two candidate XMLs, direct guard result/
 stdout/stderr and each base XML/runtime JSON. Job-scoped downloads were inspected;
 only those exact metadata files were copied, excluding FFmpeg archives, models,
@@ -9242,7 +9242,7 @@ and a human reading the reply address. **Needed for real accounts:** see `web/au
 
 ## Codex-era files removed from `main` (DJAI-163, 5 Nov 2026)
 
-The owner approved it: "if old files are not needed then yea remove them". Tracked files went from 6,256 to 458. Git history is unchanged and nothing was force-pushed. Nothing local and untracked was deleted.
+The owner approved it: "if old files are not needed then yea remove them". Tracked files went from 6,256 to 470. Git history is unchanged and nothing was force-pushed. Nothing local and untracked was deleted.
 
 Restore: tag `archive/codex-era-20261105` is commit `3467ec9`, the last `main` before the removal. A fresh clone of the tag held all 6,256 files, and a file checked out from it matched byte for byte. One path: `git checkout archive/codex-era-20261105 -- PATH`. Everything: `git checkout archive/codex-era-20261105`.
 
