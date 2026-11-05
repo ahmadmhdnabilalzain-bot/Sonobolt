@@ -23,7 +23,9 @@ from ..compliance import EMAIL_RE, clean_text
 from ..context import AppContext, quote_for
 from ..guards import client_ip
 from ..invoices import iso
-from ..jobs import ALLOWED_EXTENSIONS, LYRIC_SOURCES, event, public_job, sanitize_filename, sniff_audio
+from ..jobs import LYRIC_SOURCES
+from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
+from ..views import public_job
 from ..request_parse import parse_request
 from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, TERMS_VERSION, delivery_statement
 

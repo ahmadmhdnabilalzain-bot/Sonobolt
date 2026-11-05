@@ -20,7 +20,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import invoices, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
-from djai.lean.web.jobs import Settings, full_song_deck, song_end_cut_bar  # noqa: E402
+from djai.lean.web.fullsongs import full_song_deck, song_end_cut_bar
+from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, corrupt, song, detail, wait_for  # noqa: E402
 
 H = 3600.0

@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from .. import auth
 from ..context import AppContext, job_or_404
 from ..invoices import render_html
-from ..jobs import public_job
+from ..views import public_job
 
 GONE_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Mix no longer available</title>
