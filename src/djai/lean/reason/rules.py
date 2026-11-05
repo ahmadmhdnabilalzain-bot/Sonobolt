@@ -229,7 +229,7 @@ def _cuts_over(s: SetState, open_: list[str]) -> tuple[str, ...]:
 
 # --------------------------------------------------------------------------- the book
 BRIDGE = Rule("owner_bridge_only_on_request", lambda f: f.gap_bpm > BLEND_MAX_BPM, Choose("bridge"),
-              "The owner asked for a generated bridge on this set, and the gap is too wide to blend.",
+              "A generated bridge was asked for on this set, and the gap is too wide to blend.",
               "DJAI-091 asks for them, DJAI-144 note 5 called the one he heard horrible, Plan 5 stopped them as a default", OWNER)
 LAST_RESORT = Rule("last_resort_echo_cut", _always, Choose("tempo_cut"),
                    "Every other move is ruled out here, so the outgoing song echoes out and the next one drops on the beat.",
@@ -319,7 +319,7 @@ RULEBOOK: tuple[Rule, ...] = (
     Rule("big_gap_under_5pct", lambda f: f.tempo_trusted and f.gap_pct < BIG_GAP_MIN_PCT, Refuse(("big_gap",)),
          "The tempo gap is under 5 %, so the tempo can simply hold.", "Study 8: the 5 % rule, single source; Knowledge 7", PRACTITIONER),
     Rule("different_meters", lambda f: not f.same_meter, Refuse(BLENDS),
-         "Different meters mean the bars don't lie on each other.", "DJAI-073 engine decision; Knowledge 1", PRACTITIONER),
+         "The songs are in different meters, so the bars don't lie on each other.", "DJAI-073 engine decision; Knowledge 1", PRACTITIONER),
     Rule("too_short_for_8_bars", lambda f: min(f.a_bars, f.b_bars) < 8, Refuse(("long_blend",)),
          "A song here is too short for 8 bars.", "Knowledge 9: length follows the open space", PRACTITIONER),
     Rule("too_short_for_4_bars", lambda f: min(f.a_bars, f.b_bars) < 4, Refuse(("short_blend",)),
