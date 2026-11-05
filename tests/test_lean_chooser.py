@@ -61,7 +61,7 @@ def test_big_gap_is_the_join_over_8_percent():
     ok, _ = _names(f)
     assert "big_gap" in ok and not ok & {"long_blend", "short_blend"}
     shape = C.big_gap(f)
-    assert shape.overlap == 0 and shape.intro_bars == 0 and shape.effect is False and 1.0 <= shape.tail_beats <= 2.5
+    assert shape.overlap == 0 and shape.intro_bars == 0 and shape.effect is False and shape.tail_beats == 0.0     # DJAI-058: effects end on the one
     want = C.targets()
     with_bonus = C.score(6.0, shape, f, want, {}, 0, None)
     plain = C.score(6.0, C.quick_cut(f), f, want, {}, 0, None)

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from djai.lean.setplan import (bpm_feasible, bpm_gap, camelot_code, camelot_distance, pair_feasible,
-                               camelot_relation, estimate_key, plan_order, transition_score)
+                               camelot_relation, estimate_key, pair_cost, plan_order, transition_score)
 
 SR = 22050
 NOTE = {"C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "Ab": 8, "A": 9,
@@ -255,3 +255,50 @@ def test_work_directory_must_be_given(capsys):
     for fn in (sp.song_profile, en.song_features, en.song_energy):
         with pytest.raises(TypeError, match="work_dir"):
             fn("01")
+
+
+# ---------------------------------------------------------------- the order hears the clash
+def _trio_set():
+    """A tempo chain whose build order runs through one pair that rubs, with a neighbour the same tempo and energy that doesn't."""
+    return [P("a", 100, 0.30), P("b", 102, 0.40), P("c", 104, 0.41), P("d", 106, 0.60)]
+
+
+def _rub(pairs: dict) -> dict:
+    ids = "abcd"
+    return {x: {y: pairs.get(x + y, 30.0) for y in ids if y != x} for x in ids}
+
+
+def test_clash_reorders_when_the_energy_barely_cares():
+    plain = plan_order(_trio_set(), energy_shape="build")
+    assert plain["order"] == ["a", "b", "c", "d"]
+    plan = plan_order(_trio_set(), energy_shape="build", clash=_rub({"ab": 75.0, "bc": 75.0}))
+    assert plan["order"] == ["a", "c", "b", "d"]
+    cost = plan["order_cost"]
+    assert cost["without_clash"]["order"] == plain["order"] and cost["with_clash"]["clash_per_join"][0] == 30.0
+
+
+def test_clash_never_drops_a_song_or_adds_a_tempo_cut():
+    songs = [P("a", 100, 0.3), P("b", 104, 0.4), P("c", 140, 0.5), P("d", 144, 0.6)]
+    clash = {x: {y: (80.0 if x + y in ("ab", "cd") else 30.0) for y in "abcd" if y != x} for x in "abcd"}
+    plan = plan_order(songs, energy_shape="build", clash=clash)
+    assert sorted(plan["order"]) == ["a", "b", "c", "d"] and plan["breaks"] == 1      # a clash is a score, the BPM limit still rules
+
+
+def test_a_clash_is_not_fixed_by_a_bigger_jump_for_nothing():
+    a, b, c = P("a", 100, 0.5), P("b", 106, 0.5), P("c", 140, 0.5)
+    assert pair_cost(a, b, {"a": {"b": 40.0}}) == 0.0
+    assert pair_cost(a, c, {"a": {"c": 40.0}}) > pair_cost(a, b, {"a": {"b": 40.0}})
+    assert pair_cost(a, b, None) == 0.0
+    assert pair_cost(a, b, {"a": {"b": 70.0}}) > pair_cost(a, b, {"a": {"b": 50.0}}) * 4     # the worst join weighs most
+
+
+def test_last_song_may_step_down_only_with_the_clash_matrix():
+    songs = [P("a", 100, 0.3), P("b", 102, 0.5), P("c", 104, 0.95), P("d", 106, 0.6)]
+    assert plan_order(songs, energy_shape="build")["order"][-1] == "c"
+    worst = _rub({"bd": 90.0, "ad": 90.0, "dc": 90.0})
+    assert plan_order(songs, energy_shape="build", clash=worst)["order"][-1] == "d"
+
+
+def test_as_given_keeps_its_order_with_a_matrix():
+    plan = plan_order(_trio_set(), energy_shape="as_given", clash=_rub({"ab": 90.0}))
+    assert plan["order"] == ["a", "b", "c", "d"] and "order_cost" not in plan

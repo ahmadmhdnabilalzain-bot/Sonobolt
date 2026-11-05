@@ -311,6 +311,9 @@ def _cut_exit(st: RenderState, dk: DeckPass) -> None:
             rel *= fall
         if s.hold != "vocal":
             vrel *= fall
+        if s.hold and s.hold_lift_db:
+            lift = (10 ** (np.interp(idx, at[:2], (0.0, s.hold_lift_db)) / 20)).astype(np.float32)
+            (vrel if s.hold == "vocal" else rel)[:e] *= lift[:e]
     dk.pickup_gate = _pickup_gate(st, dk) if s.intro_bars == 0 else None     # an intro played first: its pickup is bars away
 
 

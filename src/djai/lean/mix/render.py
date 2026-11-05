@@ -12,7 +12,7 @@ from ..manifest import run_manifest
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
 from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
-from .deck import Deck, bar_beats, cue_bar
+from .deck import INTRO_BARS, Deck, bar_beats, cue_bar, vbar
 from .effects import echo_and_riser, hp_sweep, place_join_effects
 from .keyclash import key_rule, tame_melody
 from .overlap import deck_curves, mix_deck_chunks
@@ -21,6 +21,9 @@ from .report import build_report, _handover_row, report_cut
 from .seams import apply_rides
 from .state import DeckPass, RenderState
 from .tempo import build_bar_map
+
+
+BASS_HELD_DB = -24.0      # incoming bass stem while it waits (study: -7 to -34 dB in its first 2 bars)
 
 
 def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceiling_dbtp: float) -> RenderState:
@@ -172,6 +175,8 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
         io = None
     if shape_out is not None and shape_out.stems_out_bars and d.exit_stems is not None:
         src_mix = _stems_out(src_mix, d, shape_out, src_b, n, units[i]["out"])
+    if shape_in is not None and shape_in.bass_in_bars and d.entry_bass is not None:
+        src_mix = _bass_held(src_mix, d, shape_in.bass_in_bars, rate)
     keep_pitch = bool(p.get("keep_pitch"))
     m = warp(src_mix, src_b, out_l, rate, keep_pitch)
     v = warp(d.vocals, src_b, out_l, rate, keep_pitch)
@@ -184,7 +189,7 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     u_out = units[i] if (outgoing or cut_out) else None   # join with the next deck
     return DeckPass(i=i, d=d, first=first, n=n, g0=g0, cut_in=cut_in, cut_out=cut_out, bridge_bars=bridge_bars,
                     incoming=incoming, outgoing=outgoing, ov_in=ov_in, ov_out=ov_out, shape_out=shape_out, shape_in=shape_in, src_b=src_b, out_l=out_l, kr=kr, io=io, m=m, v=v, o0=o0,
-                    length=length, local=local, u_in=u_in, u_out=u_out)
+                    length=length, local=local, u_in=u_in, u_out=u_out, src=src_mix)
 
 
 def _stems_out(mix: np.ndarray, d: Deck, shape, src_b: list[int], n: int, u: int) -> np.ndarray:
@@ -199,6 +204,20 @@ def _stems_out(mix: np.ndarray, d: Deck, shape, src_b: list[int], n: int, u: int
     ramp = min(max(1, b - a), end - a)
     g[:ramp] = 1.0 - np.linspace(0.0, 1.0, ramp, dtype=np.float32) ** 2       # falling, slowly first
     out[a:end] -= (drums[a - s0:end - s0] + bass[a - s0:end - s0]) * (1.0 - g)[:, None]
+    return out
+
+
+def _bass_held(mix: np.ndarray, d: Deck, bars_in: int, rate: int) -> np.ndarray:
+    """The mix with the incoming bass stem held down until ``bars_in`` native bars past the cue, back over the half beat
+    before that bar line. The kick stays. On native frames, before the warp, like ``_stems_out``."""
+    end = int(d.bar_frames[vbar(d, INTRO_BARS + bars_in)])
+    half_beat = int(0.5 * rate * 60.0 / max(d.bpm, 1.0))
+    s0 = d.entry_bass["start"]
+    held = np.full(end - s0, 1.0 - 10 ** (BASS_HELD_DB / 20), np.float32)
+    held[-half_beat:] *= np.cos(np.linspace(0.0, 0.5 * np.pi, half_beat, dtype=np.float32))
+    out = np.array(mix, np.float32)
+    out[s0:end] -= d.entry_bass["bass"][:end - s0] * held[:, None]
+    d.info["bass_held"] = {"bars_past_cue": int(bars_in), "db": BASS_HELD_DB}
     return out
 
 
@@ -295,7 +314,7 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
     _carry_pickup(st, dk)
     gone_local, b8, e8, preset = echo_and_riser(st, dk) if outgoing or cut_out else (0, 0, 0, None)
     _save_signals(st, dk)
-    dk.m = dk.v = dk.y = dk.low_gain = dk.rel = dk.ride = dk.vrel = dk.ride_lo = dk.vv_full = None
+    dk.src = dk.m = dk.v = dk.y = dk.low_gain = dk.rel = dk.ride = dk.vrel = dk.ride_lo = dk.vv_full = None
     del y
     buf.drop()
     st.events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,

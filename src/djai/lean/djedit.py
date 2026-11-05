@@ -1284,6 +1284,7 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
     ``overrides``: per-deck revise-loop parameters (see the module doc);
     ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off)."""
     from .mix import Deck, add_outro
+    from .mix.deck import entry_bass_of, exit_stems_of
 
     words = load_words(work_dir, rec)
     st = load_structure(work_dir, rec, words, mode=sections)
@@ -1320,6 +1321,7 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                       "max_play_s": ep.budget_s})
     if tl.get("bed_other_prefix") is not None:
         deck.intro_other = tl["bed_other_prefix"]
+    deck.entry_bass = entry_bass_of(stems, tl["segment_out_frames"][0], tl["segment_src_frames"][0], bars)
     deck.info["djedit"] = {"plan": tl["edit"], "joins": tl["joins"], "first_words": checks,
                            "structure_source": ep.structure_source, "warnings": list(ep.warnings),
                            "first_word_out_s": first_w, "edit_variant": ep.edit_variant,
@@ -1330,7 +1332,6 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                  "prepared_bar": ep.exit_out_bar, "window_out_bars": list(ep.window_out_bars),
                  "policy": "mix chorus end exact"}
     if not last:
-        from .mix.deck import exit_stems_of
         deck.exit_bar = ep.exit_out_bar
         deck.info["exit"] = exit_info
         deck.exit_stems = exit_stems_of(len(deck.mix), stems, tl["segment_out_frames"][-1], tl["segment_src_frames"][-1][0],

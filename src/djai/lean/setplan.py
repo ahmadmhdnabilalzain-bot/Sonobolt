@@ -630,6 +630,14 @@ DECLINE_EPS = 0.08         # a song is "in a decline" when this much below the r
 DECLINE_RUN_WEIGHT = 2.0   # x sum over declining runs of (length - 1)^2: one-song dips are free,
                            # a 6-song slide costs 50
 COOLDOWN = {"peak_end": 1, "low_end": 2}   # final songs allowed to come down after the peak
+# With a measured clash matrix (``clash_matrix``). Scores in the objective, never a block: the study (rule 9) does not
+# support gating on key. First guesses; nobody has heard what they choose.
+CLASH_OK = 40.0            # ``music.clash`` of an exit against an entry under this costs nothing (the set's best pairs sit here) ...
+CLASH_WEIGHT = 0.02        # ... over it, this times the excess squared: a 70 costs 18, a 50 costs 2. Squared because a mix is held to its worst join
+BIG_GAP_OK_PCT = 8.0       # a tempo gap over this is a big-gap join (study section 5) ...
+BIG_GAP_WEIGHT = 0.25      # ... each % over it this much, so a clash isn't swapped for a bigger jump unnoticed
+COMEDOWN_COST = 5.0        # the last song stepping down off the peak: one song's rule price, not its slope. The set's
+                           # last bar is the one place a build can give way, when that is what saves a join that rubs
 
 
 def _targets(energies: list[float], shape: str, cooldown: int | None = None
@@ -764,7 +772,7 @@ class _Problem:
                         s = transition_score(profiles[i], profiles[j], d)["score"]
                         step = self.energy[j] - self.energy[i]
                         rule = energy_rule_cost(step, d, cfg["max_drop"], cfg["max_jump"])
-                        m[i][j] = (s if s != -math.inf else -BREAK_PENALTY) - rule
+                        m[i][j] = (s if s != -math.inf else -BREAK_PENALTY) - rule - pair_cost(profiles[i], profiles[j], cfg.get("clash"))
             self.trans[d] = m
         scale = max(1, self.n - 1)
         self.pos = [[-cfg["shape_weight"] * abs(self.energy[j] - self.target[k])
@@ -773,13 +781,17 @@ class _Problem:
                      for k in range(self.n)] for j in range(self.n)]
 
     def running(self, order: list[int]) -> float:
-        e = [self.energy[j] for j in order]
+        e = [self.energy[j] for j in (order[:-1] if self.cfg.get("clash") else order)]     # the last song is priced by ``edge``
         return (running_cost(e, self.dirs, self.cfg["run_drop"], None)
                 + running_cost(e, self.dirs, self.cfg["win_drop"], self.cfg["run_window"])
                 + decline_cost(e, self.dirs, self.cfg["decline_weight"]))
 
     def edge(self, i: int, j: int, k: int) -> float:       # transition into position k
-        return self.trans[self.dirs[k]][i][j]
+        v = self.trans[self.dirs[k]][i][j]
+        if k == self.n - 1 and self.cfg.get("clash"):
+            d = self.dirs[k]
+            v += max(0.0, energy_rule_cost(self.energy[j] - self.energy[i], d, self.cfg["max_drop"], None) - COMEDOWN_COST)
+        return v
 
     def objective(self, order: list[int]) -> float:
         """Positional terms + joints (edge-decomposable) - running-drop cost (not
@@ -1114,6 +1126,52 @@ def client_notes(plan: dict, report: dict | None = None) -> list[str]:
     return notes
 
 
+def gap_pct(a: dict, b: dict) -> float:
+    """``pair_gap`` as a share of the faster tempo in the join's frame, as the chooser and the study read it."""
+    gap, mode = pair_gap(a, b)
+    return 100.0 * gap / max(bpm_out(a) * (2 if mode == "double" else 1), bpm_in(b) * (2 if mode == "half" else 1), 1e-6)
+
+
+def pair_cost(a: dict, b: dict, clash: dict | None) -> float:
+    """What a join costs the order on top of ``transition_score``: its measured clash and how big a tempo gap it crosses."""
+    if not clash:
+        return 0.0
+    c = (clash.get(a["id"]) or {}).get(b["id"])
+    return (0.0 if c is None else CLASH_WEIGHT * max(0.0, float(c) - CLASH_OK) ** 2) + BIG_GAP_WEIGHT * max(0.0, gap_pct(a, b) - BIG_GAP_OK_PCT)
+
+
+def clash_matrix(ends: dict[str, tuple[str | Path, int, int]]) -> dict[str, dict[str, float]]:
+    """``music.clash`` of every song's last 8 played bars against every other's first 8 played bars, the two ends a join
+    puts together. ``ends``: song -> (track directory, exit bar, entry bar). A song that can't be read just has no row: its
+    joins cost nothing. Passages are the songs' own, before any technique or fade.
+
+    ponytail: n squared clashes, about 30 ms each plus 1 s per song: 5 minutes at 100 songs. Caching passages on disk is
+    the upgrade when sets that long plan often."""
+    from .music.clash import clash, passage
+    ps = {}
+    for s, (track, e, c) in ends.items():
+        try:
+            ps[s] = (passage(track, max(0, int(e) - 8), int(e)), passage(track, int(c), int(c) + 8))
+        except (ValueError, FileNotFoundError, KeyError) as exc:
+            log.warning("no clash passages for %s: %s", s, exc)
+    return {a: {b: float(clash(ps[a][0], ps[b][1])["clash"]) for b in ps if b != a} for a in ps}
+
+
+def _order_row(order: list[dict], plan: dict, clash: dict) -> dict:
+    return {"order": [p["id"] for p in order], "tempo_cuts": plan["breaks"],
+            "clash_per_join": [(clash.get(a["id"]) or {}).get(b["id"]) for a, b in zip(order, order[1:])],
+            "gap_pct_per_join": [round(gap_pct(a, b), 1) for a, b in zip(order, order[1:])],
+            "energy_steps": [round(float(b["energy"]) - float(a["energy"]), 3) for a, b in zip(order, order[1:])],
+            "spearman_energy_position": plan["metrics"]["spearman_energy_position"]}
+
+
+def _order_cost(chosen: list[dict], breaks: int, base: dict, by_id: dict, clash: dict, shape: str, cooldown: int | None) -> dict:
+    """This order against the one without the clash matrix, join by join: what hearing the harmony cost."""
+    mine = {"breaks": breaks, "metrics": set_metrics(chosen, shape, cooldown=cooldown)}
+    return {"with_clash": _order_row(chosen, mine, clash), "without_clash": _order_row([by_id[i] for i in base["order"]], base, clash),
+            "note": "Clash is a heuristic, not a probability; nobody has heard either order."}
+
+
 def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
                end: str | None = None, require_feasible: bool = False,
                max_energy_drop: float | None = MAX_ENERGY_DROP,
@@ -1124,7 +1182,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                decline_run_weight: float = DECLINE_RUN_WEIGHT,
                shape_weight: float = SHAPE_WEIGHT, rank_weight: float = RANK_WEIGHT,
                bpm_shape_weight: float = BPM_SHAPE_WEIGHT,
-               cooldown: int | None = None, kicks: int = 30) -> dict:
+               cooldown: int | None = None, kicks: int = 30, clash: dict | None = None) -> dict:
     """Order songs for an energy shape under the hard 10 BPM neighbour limit.
 
     Priorities: (1) BPM gap <= ``MAX_BPM_GAP`` between neighbours (hard;
@@ -1154,6 +1212,11 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
         ``DECLINE_EPS`` below the running peak (``decline_runs``): short dips
         are cheap, sustained stretches below a peak are not.
     ``None`` disables a rule. Fixed ``start``/``end`` songs are honoured.
+
+    ``clash`` (``clash_matrix``): each joint also pays ``pair_cost``, its measured harmonic clash and its tempo gap over
+    8 %, and the last song may step down off the peak for ``COMEDOWN_COST``. A score, never a block; every song still
+    plays and the BPM limit still dominates. The plan then carries ``order_cost``: this order against the one without
+    the matrix, join by join.
 
     Search: local search (greedy + beam seeds, 2-opt/or-opt, ``kicks`` seeded
     double-bridge kicks) on the full objective; for <= 12 songs an exact DP on
@@ -1189,7 +1252,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     cfg = {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
            "win_drop": max_window_drop, "run_window": running_window,
            "decline_weight": decline_run_weight, "shape_weight": shape_weight,
-           "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks}
+           "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks, "clash": clash}
     idx, method = _solve(profiles, energy_shape, start, end, cfg)
     full = [profiles[i] for i in idx]
     segs = _split(full)
@@ -1255,7 +1318,15 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                     if (max_running_drop is not None and d > max_running_drop + 1e-9)
                     or (max_window_drop is not None and w > max_window_drop + 1e-9)]
     breaks = sum(not t["feasible"] for t in transitions)
-    return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
+    cost = {}
+    if clash and energy_shape != "as_given":
+        base = plan_order(profiles, energy_shape=energy_shape, start=start, end=end, require_feasible=require_feasible,
+                          max_energy_drop=max_energy_drop, max_energy_jump=max_energy_jump, max_running_drop=max_running_drop,
+                          max_window_drop=max_window_drop, running_window=running_window, decline_run_weight=decline_run_weight,
+                          shape_weight=shape_weight, rank_weight=rank_weight, bpm_shape_weight=bpm_shape_weight,
+                          cooldown=cooldown, kicks=kicks)
+        cost = {"order_cost": _order_cost(chosen, breaks, base, by_id, clash, energy_shape, cooldown)}
+    return {**cost, "order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
             "energy_shape": energy_shape, "method": method, "start": start, "end": end,
             "feasible": len(segs) == 1, "breaks": breaks,
             "transitions": transitions, "tempo_cuts": cuts,

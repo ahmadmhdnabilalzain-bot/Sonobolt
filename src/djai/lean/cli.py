@@ -363,6 +363,22 @@ def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
     return (8 + end - rec["first_vocal_bar"] - ov) * (bars[1] - bars[0]) / 60.0
 
 
+def _order_clash(args, recs: dict) -> dict:
+    """The set's exit-against-entry clash matrix, from each song's DJ edit. A song without an edit plan has no row."""
+    from . import setplan
+    from .djedit import load_structure, load_words, plan_edit
+    ends = {}
+    for sid, rec in recs.items():
+        wd = args.work / sid
+        try:
+            w = load_words(wd, rec)
+            ep = plan_edit(load_structure(wd, rec, w, mode=SECTIONS), rec, grid_of(rec), words=w)
+            ends[sid] = (wd, ep.mix_chorus["end_bar"], ep.segments[1].src_start_bar)
+        except (ValueError, KeyError, IndexError, FileNotFoundError) as exc:
+            log.warning("no clash for %s: %s", sid, exc)
+    return setplan.clash_matrix(ends)
+
+
 def run_set(args) -> dict:
     """Client flow: analyse every song, plan the order, pick songs for the target
     duration, render with the standard transition and report."""
@@ -380,6 +396,8 @@ def run_set(args) -> dict:
         kw["cooldown"] = args.cooldown
     if getattr(args, "max_running_drop", None) is not None:
         kw["max_running_drop"] = args.max_running_drop
+    if args.style == "djedit" and len(profiles) > 2:
+        kw["clash"] = _order_clash(args, recs)
     plan_res = setplan.plan_order(profiles, energy_shape=args.shape, start=args.start, end=args.end, **kw)
     order = [p["id"] if isinstance(p, dict) else p for p in plan_res["order"]]
     if args.minutes:
@@ -395,7 +413,7 @@ def run_set(args) -> dict:
     write_json(args.out / "set_plan.json", {"order": order, "plan": plan_res,
                                             "requested": {"shape": args.shape, "start": args.start,
                                                           "end": args.end, "minutes": args.minutes,
-                                                          **{k: v for k, v in kw.items()}}})
+                                                          **{k: v for k, v in kw.items() if k != "clash"}}})
     log.info("order: %s", " -> ".join(order))
     for note in plan_res.get("client_notes") or []:
         log.info("note: %s", note)
