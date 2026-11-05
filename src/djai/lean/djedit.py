@@ -1330,7 +1330,7 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                  "prepared_bar": ep.exit_out_bar, "window_out_bars": list(ep.window_out_bars),
                  "policy": "mix chorus end exact"}
     if not last:
-        from .mix.chooser import exit_stems_of
+        from .mix.deck import exit_stems_of
         deck.exit_bar = ep.exit_out_bar
         deck.info["exit"] = exit_info
         deck.exit_stems = exit_stems_of(len(deck.mix), stems, tl["segment_out_frames"][-1], tl["segment_src_frames"][-1][0],

@@ -526,7 +526,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool
     ask for no chooser, and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
     if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
         return None, None
-    from .mix.chooser import plan_transitions
+    from .chooser import plan_transitions
     key = ("chooser", tuple(d.name for d in decks), use_bridges)
     if cache is not None and key in cache:
         chosen, shapes, acct = cache[key]

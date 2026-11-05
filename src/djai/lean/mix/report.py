@@ -182,7 +182,7 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
         # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
         "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
                         for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
-        # per join: the technique that played (``mix.chooser``; "fixed_blend" and "tempo_cut" are the old shapes)
+        # per join: the technique that played (``lean.chooser``; "fixed_blend" and "tempo_cut" are the old shapes)
         "join_techniques": ["bridge" if br else sh.technique for br, sh in zip(bridges, p["shapes"])],
         "tempo_cuts": cut_rows,
         "bridges": bridge_rows,

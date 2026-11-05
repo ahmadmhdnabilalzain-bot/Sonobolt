@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 from scipy.signal import butter, sosfiltfilt
 
+from djai.lean import chooser as C
 from djai.lean.mix import Deck, plan, render
-from djai.lean.mix import chooser as C
-from djai.lean.mix.deck import TEMPO_CUT
+from djai.lean.mix.deck import EXIT_STEM_BARS, TEMPO_CUT, exit_stems_of
 
 RATE = 44100
 
@@ -138,7 +138,7 @@ def _song(name, bpm, nbars, *, exit_bar=None, seed=1, pickup=0) -> Deck:
     d = Deck(name=name, mix=mix, vocals=st(voc), bar_frames=[i * bar for i in range(nbars + 1)], bpm=bpm, beats_per_bar=4,
              exit_bar=exit_bar, info={"choruses": [], "pickup_frames": pickup})
     if exit_bar is not None:
-        a0, a1 = (exit_bar - C.EXIT_STEM_BARS) * bar, min(exit_bar + 1, nbars) * bar
+        a0, a1 = (exit_bar - EXIT_STEM_BARS) * bar, min(exit_bar + 1, nbars) * bar
         d.exit_stems = {"start": a0, "drums": st(kick)[a0:a1], "bass": st(bass)[a0:a1]}
     return d
 
@@ -268,7 +268,7 @@ def test_window_decks_keep_only_the_two_ends():
     assert wa.bar_frames[0] == 0 and wa.bar_frames[20] == 20 * a.bar_frames[1]
     assert np.array_equal(wa.mix[0], a.mix[32 * a.bar_frames[1]])
     assert wb.exit_bar is None and len(wb.bar_frames) == 8 + 20 + 1 and wb.exit_stems is None
-    assert wa.exit_stems["start"] == (52 - C.EXIT_STEM_BARS - 32) * a.bar_frames[1]
+    assert wa.exit_stems["start"] == (52 - EXIT_STEM_BARS - 32) * a.bar_frames[1]
     p = plan([wa, wb], overlap=8, allow_cuts=True, rate=RATE, techniques=[C.long_blend(facts())])
     assert p["join_overlap"] == [8] and p["counts"][0] == 20
 
@@ -303,6 +303,6 @@ def test_pitched_keeps_every_bar_line(monkeypatch):
 def test_exit_stems_read_the_last_block_of_the_edit():
     stems = {"drums": np.arange(2000, dtype=np.float32)[:, None].repeat(2, 1), "bass": np.zeros((2000, 2), np.float32)}
     bars = list(range(0, 2000, 100))
-    got = C.exit_stems_of(1500, stems, out_start=300, src_start=100, bars=bars, exit_bar=12)
+    got = exit_stems_of(1500, stems, out_start=300, src_start=100, bars=bars, exit_bar=12)
     assert got["start"] == 400 and got["drums"][0, 0] == 200.0
-    assert C.exit_stems_of(1500, {"vocals": stems["bass"]}, 300, 100, bars, 12) is None
+    assert exit_stems_of(1500, {"vocals": stems["bass"]}, 300, 100, bars, 12) is None

@@ -241,7 +241,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     Off because the owner heard one as "horrible ... extremely random" (5 Nov 2026): the echo-out
     and drop is the default until a bridge earns its place by ear.
 
-    ``techniques`` (``mix.chooser``, one ``Shape`` per join): each join gets its own overlap, or none, and no
+    ``techniques`` (``lean.chooser``, one ``Shape`` per join): each join gets its own overlap, or none, and no
     deck rides: the outgoing song keeps its own bars to the end, the incoming intro is stretched to them (pitch
     natural, ``p['keep_pitch']``), and the incoming song is native from its line on, after a short ramp
     (``FLAT_RAMP_BARS``) only when the gap is over ``FLAT_GAP_PCT``. ``p['shapes']`` holds the shapes as played.

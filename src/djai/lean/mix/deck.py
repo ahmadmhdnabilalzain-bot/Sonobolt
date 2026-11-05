@@ -37,12 +37,13 @@ class Deck:
 INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
 CUT_INTRO_BARS = 4        # tempo cut: the incoming song drops in on native intro bar 4 (its last 4-bar phrase)
 CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its last 2 native bars
+EXIT_STEM_BARS = 8        # how far back from its exit a deck keeps its drums and bass on the timeline
 
 
 @dataclass(frozen=True)
 class Shape:
     """What the mixer does at one join. The defaults are the old fixed shapes: the 8-bar blend, and
-    (``overlap`` 0) the tempo cut with its sweep, echo and riser. ``mix.chooser`` picks the rest."""
+    (``overlap`` 0) the tempo cut with its sweep, echo and riser. ``chooser`` picks the rest."""
     technique: str = "fixed_blend"
     family: str = "long_blend"          # the set may not have over 60 % of one family
     overlap: int | None = None          # bars the incoming intro runs under the outgoing song; None: ``plan``'s
@@ -67,6 +68,19 @@ class Shape:
 
 FIXED_BLEND = Shape()
 TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0, bridge=True)
+
+
+def exit_stems_of(d_len: int, stems: dict, out_start: int, src_start: int, bars: list[int], exit_bar: int) -> dict | None:
+    """Drums and bass on the deck's timeline for the bars before its exit, read straight from the source stems (the last
+    block of an edit is a plain copy of the source). None when the window starts before that block."""
+    if exit_bar is None or exit_bar >= len(bars) or "drums" not in stems or "bass" not in stems:
+        return None
+    a = max(int(bars[max(0, exit_bar - EXIT_STEM_BARS)]), out_start)
+    b = min(int(bars[min(exit_bar + 1, len(bars) - 1)]), d_len)
+    sa, sb = src_start + a - out_start, src_start + b - out_start
+    if b - a < 2 or sb > len(stems["drums"]):
+        return None
+    return {"start": a, "drums": np.array(stems["drums"][sa:sb], np.float32), "bass": np.array(stems["bass"][sa:sb], np.float32)}
 
 
 def bar_scale(d: "Deck", k: int) -> int:

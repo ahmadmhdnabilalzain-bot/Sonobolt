@@ -80,7 +80,7 @@ Timeline rules
   distance, moving with the bars and easing to 0 across the outgoing song's last
   native bar, so the song ends the transition at its normal sound. Reported per join
   in ``melody_dips``. Override: ``melody_eq`` off.
-* The transition chooser (``chooser.plan_transitions``, ``plan(techniques=...)``): one ``Shape`` per join, picked by
+* The transition chooser (``lean.chooser.plan_transitions``, ``plan(techniques=...)``): one ``Shape`` per join, picked by
   rendering each candidate's window and judging it. Everything above about overlaps and tempo rides describes the
   fixed shapes; with a chooser no deck rides, see ``plan``.
 * Per-deck overrides from the revise loop (``deck.info['overrides']``):

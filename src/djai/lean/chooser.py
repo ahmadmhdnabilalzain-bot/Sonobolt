@@ -30,11 +30,11 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import SAMPLE_RATE
-from .deck import CUT_INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar
-from .plan import plan
-from .render import render
-from .tempo import entry_exit_bpm, join_relation
+from . import SAMPLE_RATE
+from .mix.deck import CUT_INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar
+from .mix.plan import plan
+from .mix.render import render
+from .mix.tempo import entry_exit_bpm, join_relation
 
 log = logging.getLogger("djai.lean.chooser")
 
@@ -51,7 +51,6 @@ HOLD_DB = 10.0             # a vocal or melody this far under the outgoing mix c
 QUICK_ENTRY_DB = 6.0       # a cut into a line this far under the outgoing song's level drops the floor
 STEMS_MIN_DROP_DB = 6.0    # removing drums + bass must take this much of the percussive level, or the stems bleed
 WINDOW_BARS = 20           # bars of song each side of a join in its candidate render: the critic's 8 plain bars, the zone, the seam ride
-EXIT_STEM_BARS = 8         # how far back from the exit the drums and bass are kept on the timeline
 BED_OUT_CLASH = 50.0       # ``music.clash`` over this: the incoming intro drops its harmony under the outgoing voice and melody
 PITCH_MIN_DROP = 12.0      # a pitch shift must lower ``music.clash`` by at least this ...
 PITCH_MIN_CLASH = 40.0     # ... on a join that rubs at least this much (first guess; no listener has rated the scale)
@@ -194,7 +193,7 @@ def _stems_drop_db(d: Deck, rate: int) -> float | None:
     Measured on the first 6 songs of new10: 3.6-20.8 dB. A guitar's attacks count too, so it can refuse a clean stem."""
     import librosa
 
-    from ..ears.common import SR, resample
+    from .ears.common import SR, resample
     st = d.exit_stems
     if not st:
         return None
@@ -256,10 +255,10 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
 
 def _passage(d: Deck, b0: int, b1: int):
     """``music.clash`` passage of prepared bars [b0, b1), from the deck's own audio."""
-    from ..ears.common import band, resample
-    from ..ears.transition_judge import harmonic_part
-    from ..music.clash import from_audio
-    from ..music.track import SR
+    from .ears.common import band, resample
+    from .ears.transition_judge import harmonic_part
+    from .music.clash import from_audio
+    from .music.track import SR
     fa, fb = int(d.bar_frames[b0]), int(d.bar_frames[b1])
     x = resample(np.asarray(d.mix[fa:fb]).mean(axis=1), SAMPLE_RATE, SR).astype(np.float32)
     v = resample(np.asarray(d.vocals[fa:fb]).mean(axis=1), SAMPLE_RATE, SR).astype(np.float32)
@@ -269,7 +268,7 @@ def _passage(d: Deck, b0: int, b1: int):
 
 def measure_clash(a: Deck, b: Deck) -> tuple[float, tuple[int, float]] | None:
     """Clash of the outgoing song's last 8 bars with the intro bars under them, and with the intro up or down a semitone."""
-    from ..music.clash import clash
+    from .music.clash import clash
     try:
         e = int(a.exit_bar)
         pa, pb = _passage(a, max(0, e - 8), e), _passage(b, max(0, cue_bar(b) - 8), cue_bar(b))
@@ -298,7 +297,7 @@ def pitch_quality(orig: np.ndarray, shifted: np.ndarray, rate: int) -> dict:
 
 def pitched(d: Deck, semitones: int, rate: int = SAMPLE_RATE) -> Deck:
     """The deck played ``semitones`` off through Rubber Band, every bar line where it was."""
-    from ..stretch import rubberband
+    from .stretch import rubberband
     ratio = 2.0 ** (semitones / 12.0)
 
     def shift(x):
@@ -334,8 +333,8 @@ def window_decks(a: Deck, b: Deck, bars: int = WINDOW_BARS) -> tuple[Deck, Deck]
 
 def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMPLE_RATE) -> dict:
     """One join, one technique: rendered for its window, judged. Returns the critic's row with its seconds of work."""
-    from ..ears.common import MixContext as Context
-    from ..ears.transition_judge import judge
+    from .ears.common import MixContext as Context
+    from .ears.transition_judge import judge
     t0 = time.time()
     wa, wb = window_decks(a, b)
     tmp.mkdir(parents=True, exist_ok=True)
@@ -358,7 +357,7 @@ def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMP
 def targets(group: str = "club_long_play") -> dict[str, float]:
     """Target shares per family from the study's reference group (long play by default). Filter share is not evidence
     (study section 9), and big gaps and drop swaps come from their own measured rates."""
-    ref = Path(__file__).parent.parent / "ears" / "reference_transitions.json"
+    ref = Path(__file__).parent / "ears" / "reference_transitions.json"
     tech = json.loads(ref.read_text(encoding="utf-8"))["groups"][group]["techniques"]
     return {"long_blend": tech["long_blend"]["share"], "short_blend": tech["short_blend"]["share"],
             "quick_cut": tech["quick_cut"]["share"], "drop_swap": tech["drop_swap"]["share"], "filter_fade": 0.1, "big_gap": 0.1}
@@ -484,18 +483,3 @@ def plan_transitions(decks: list[Deck], work_dir: str | Path, *, rate: int = SAM
     return decks, shapes, {"group": group, "targets": want, "family_cap": FAMILY_CAP, "joins": rows,
                            "family_counts": used, "runtime_s": round(time.time() - t0, 1),
                            "note": "Heuristic scores from the critic plus priors, not probabilities. Nobody has listened."}
-
-
-def exit_stems_of(d_len: int, stems: dict, out_start: int, src_start: int, bars: list[int], exit_bar: int) -> dict | None:
-    """Drums and bass on the deck's timeline for the bars before its exit, read straight from the source stems (the last
-    block of an edit is a plain copy of the source). None when the window starts before that block."""
-    if exit_bar is None or exit_bar >= len(bars) or "drums" not in stems or "bass" not in stems:
-        return None
-    a = max(int(bars[max(0, exit_bar - EXIT_STEM_BARS)]), out_start)
-    b = min(int(bars[min(exit_bar + 1, len(bars) - 1)]), d_len)
-    sa, sb = src_start + a - out_start, src_start + b - out_start
-    if b - a < 2 or sb > len(stems["drums"]):
-        return None
-    return {"start": a, "drums": np.array(stems["drums"][sa:sb], np.float32), "bass": np.array(stems["bass"][sa:sb], np.float32)}
-
-
