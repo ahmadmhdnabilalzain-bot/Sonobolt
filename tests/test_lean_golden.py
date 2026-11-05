@@ -9,9 +9,11 @@ If you changed the sound on purpose, regenerate it and say what moved in the PR:
     DJAI_UPDATE_GOLDEN=1 python -m pytest tests/test_lean_golden.py
 
 A refactor must never need that. Numbers, not a hash, because the same render differs
-in its last bits across platforms. The blend stays under the 2 % tempo limit, so the
-scenario avoids Rubber Band, whose output depends on the FFmpeg build; that path is not
-covered here. Passing says the output did not move, not that it sounds good.
+in its last bits across platforms. The set plays the shapes the transition chooser uses: an
+exit-shape blend, a big-gap join and the old tempo cut with its bridge. ``keep_pitch`` would send the
+blend's intro through Rubber Band, whose output depends on the FFmpeg build, so varispeed stands in
+for it here: the stretch itself is not covered. Passing says the output did not move, not that it
+sounds good.
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from scipy.signal import butter, sosfilt
 
 from djai.lean import stretch
 from djai.lean.mix import Deck, plan, render
+from djai.lean.mix.deck import TEMPO_CUT, Shape
 
 GOLDEN = Path(__file__).parent / "golden" / "mix_songs.json"
 RATE = 44100
@@ -35,6 +38,11 @@ REPORT_TOLERANCE = 0.01   # seconds, BPM and ratios in the plan
 DB_FLOOR = -80.0          # silent bars: below this, only rounding noise is left
 REPORT_KEYS = ("duration_s", "transitions", "tempo_per_global_bar", "beats_per_global_bar",
                "bar_bounds_s", "tempo_ratio_per_deck", "handovers", "tempo_cuts")
+
+
+EXIT_BLEND = Shape(technique="long_blend", family="long_blend", overlap=8, echo=False, fade_beats=1.0, low_out_bars=2, bass_late=True)
+BIG_GAP = Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False, fade_beats=0.25,
+                low_out_bars=2, stems_out_bars=(4, 2), hold="vocal", tail_beats=1.5)
 
 
 def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_bar=None, hold=None,
@@ -68,6 +76,10 @@ def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_
              intro_other=other, info={"choruses": [], **({"camelot": camelot} if camelot else {})})
     if hold is not None:
         d.info["tempo_hold_bar"] = hold
+    if exit_bar is not None:      # the drums and bass a big-gap join pulls out
+        a0 = (exit_bar - 8) * bar
+        d.exit_stems = {"start": a0, "drums": ((mix - vocals - np.stack((chord * 1.1, chord * 0.9), axis=1)) * level).astype(np.float32)[a0:],
+                        "bass": np.zeros((n - a0, 2), np.float32)}
     return d
 
 
@@ -137,20 +149,22 @@ def differences(want: dict, got: dict) -> list[str]:
 
 @pytest.fixture(scope="module")
 def rendered(tmp_path_factory):
-    def no_rubberband(*a, **k):
-        raise AssertionError("the golden scenario must stay within varispeed: Rubber Band varies by FFmpeg build")
+    def rubberband_stand_in(pcm, tempo, rate, pitch=1.0):
+        assert pitch == 1.0 and abs(tempo - 1.0) <= stretch.VARISPEED_MAX, "the golden scenario must stay within varispeed"
+        return stretch.varispeed(pcm, tempo, rate)
 
     with pytest.MonkeyPatch.context() as mp:
         mp.delenv("DJAI_SOUND_LIB", raising=False)     # synthesized kit: same result on CI
         mp.delenv("DJAI_MC_SHOUTS", raising=False)
-        mp.setattr(stretch, "rubberband", no_rubberband)
+        mp.setattr(stretch, "rubberband", rubberband_stand_in)
         decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12, camelot="8A"),     # blend
-                 _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # tempo cut
+                 _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # big-gap join
                        stem_intro=True, level=0.7),
-                 _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # bridge
+                 _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # tempo cut and bridge
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
         out = tmp_path_factory.mktemp("golden")
-        report = render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True), out, rate=RATE)
+        report = render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True,
+                                    techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE)
         return fingerprint(out, report)
 
 
