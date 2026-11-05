@@ -1,5 +1,45 @@
 # Implementation and verification record
 
+## 5 November 2026 — Critic standards: each join judged by itself, mix held to its worst (DJAI-083, 114, 116, 127, 144)
+
+The owner rated a 9.4 "pass" mix as having one "horrible" join. New: `docs/PRODUCER-KNOWLEDGE.md` (research, sources, what
+can't be measured), `ears/transition_judge.py` (harmony, sense, density, balance, energy, rhythm, phrase per join, with
+reasons; `quality` is always "not judged"), `ears/standards.json` (every threshold provisional, its basis stated; a
+`ranges` key in `ears/reference_transitions.json` overrides them), `report.strict_score` (the score is held to the worst
+join, and to at most 8.9 while an important dimension is not judged), `tools/qa/study_mixes.py` (numbers from full DJ sets, local JSON
+only). The branch merges PR #168's `music/` for measured clash; without it, harmony reads "not judged".
+
+Sanity check on the one mix the owner graded (7 joins with a verdict, 2 without), not validation. The weights and thresholds were
+set after seeing these measurements, on this same mix.
+
+| Owner's note | Rating | What the judge says |
+|---|---|---|
+| "horrible", instrumental with instrumental, random | 3.8 | Worst. Voice, harmony, tempo and tone colour break at once: matches his reason |
+| fine | 8.5 | Good |
+| fine | 7.8 | Fine; chords rub in 3 of 8 bars, which he did not object to |
+| small level drop | 8.4 | Level fall named, rating still good |
+| quality drop, volume jump | 6.3 | Jump named; quality drop not heard; also calls out chord rub |
+| sweep loud | 6.4 | Weak for chord rub, not the sweep: a miss on his reason |
+| dirty drum loop, louder after | 8.1 | Both missed |
+| not commented (2 joins) | 5.9, 7.7 | Awaiting his notes; a test of the judge when they arrive |
+
+Scores, before and after: `lift_new10_final` 9.5 pass to 3.8 reject; `new10_v2` 9.4 pass to 3.8 reject; `new10_base` 6.6 revise to
+4.6 revise. 3.8 sits just under the reject line of 4, so that verdict is not robust: a small threshold change would move it to
+revise. Harmony is the lowest dimension on most joins, and the clash scale has never been rated by a listener.
+
+Effects on web jobs: hold logic is unchanged (held on `reject`, or on a crashed critic when set to hold), so nothing held before is
+released. More is held: any mix with a join under 4 now reads `reject` and waits for a person. No score reaches 9, so the client
+label "Excellent" can't show for now. "Revise" no longer tells clients the check "passed". The revise loop keeps a round only if
+`score` rises, so a fix to a join other than the worst can be reverted; and fewer mixes `pass`, so the revise rounds run more
+often. Both are in `revise_loop.py` and are left for the owner's decision. The judge adds about 10 s of CPU per join; peak memory
+on the 20-minute test render stayed at 216 MB against 215 MB without it.
+
+`study_mixes.py` smoke test on our own mixes: given the song count, 9 of 9 and 8 of 9 boundaries within 20 s of a true handover.
+Without it, 5 found of 9. Overlap length is rough (66 s against a true 13 s at worst). No real DJ set has been through it yet.
+
+Tests: 245 passed, including the golden sound test; one failed, `test_twenty_minute_mix_memory_bounded`, which imports the Linux-only
+`resource` module and can't run on Windows.
+
 ## 9 October 2026 — Admission integrated and fresh customer gates verified
 
 The exact HDEMUCS startup admission declaration and permanent ten-case test
@@ -9030,6 +9070,17 @@ down over their first chorus. `tests/test_lean_ears.py::test_twenty_minute_mix_m
 Windows (it imports `resource`); peak growth measured there with Windows counters was 217 MB against its
 350 MB limit, on a mix of low sample rate, so that test on CI is still the check.
 
+## Musical understanding, first module (DJAI-083, 116, 127)
+
+`src/djai/lean/music/` adds chords per beat, a key track with key changes, vocal and riff contours, a hook score per passage and `clash(a, b)`. Local only, not wired into the engine. `python -m djai.lean.music tracks/NN` ran on all 40 songs; results are in `$DJAI_WORK/out/music_NN.json` and hold no lyrics (the 40 files were scanned against each song's ASR words). Datasets stay outside Git: GuitarSet and tiny AAM, both CC-BY-4.0, from Zenodo.
+
+Numbers from data not used for tuning. GuitarSet players 03-05 (solo guitar): root 71 %, major/minor 69 %, key 72 % against 47 % for the song-wide Krumhansl key. Tiny AAM (synthetic): root 99 %, major/minor 95 %, key 30 % against 50 %, in songs that change key every few bars. Tuning players scored 88 %, 80 % and 91 %, so expect the lower set. On five of the set's songs against user-submitted chord sheets, 88 % of bars hold a chord in the sheet (chance 23 %) and the key is right on 4 of 5 (Krumhansl 3 of 5). Seventh labels are unreliable: at most 25 % precision.
+
+Hook: the top section is in the labelled chorus on 15 of 20 songs (01-30) and 7 of 10 held out (31-40), about the same as the loudest section (14 of 20, 7 of 10) and below `mix_chorus` (19 of 20, 9 of 10), which uses lyric references. The score does not replace `mix_chorus`. On 31-40 the reference is defined as the most repeated lyric block, so `lyric_repeat` is partly circular there. Tuning the weights did not survive leave-one-out, so the first-guess weights stay.
+
+Clash: the only real-audio check is a chorus against the same song's later chorus shifted in pitch: 16.9 unshifted, about 72 at a semitone, 70 at the tritone, on 35 songs. It correlates 0.62 with Camelot distance over 741 pairs. Nobody has listened to any of this. Melody has no truth on the set's songs: on tiny AAM pYIN is within half a semitone on 83 % of voiced notes, and the riff tracker has the pitch class on 55 %; all 40 songs returned a riff, so its presence says little.
+
+BTC-ISMIR19 (repository licence: MIT) was not run or added: the licence file covers the repository and does not settle its weights, and no measurement here shows it beating this decoder.
 ## Genre family, rhythm pattern and the learned ear (DJAI-083, 116, 127; 5 Nov 2026)
 
 ### Genre: `src/djai/lean/genre.py`, `genre_rules.json`, `tests/test_lean_genre.py`
@@ -9189,6 +9240,9 @@ Your mixes, `GET /api/me/mixes` answers 401 until accounts exist.
 `DJAI_MAIL_REPLY_TO`, `DJAI_PUBLIC_URL`, `DJAI_MAIL_FOOTER` (company, address, licence); the provider named in Privacy 3;
 and a human reading the reply address. **Needed for real accounts:** see `web/auth.py`.
 
+## Transition study (5 November 2026)
+
+Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio was moved to the Recycle Bin after measuring (3.28 GB), not permanently deleted.
 ## The owner's listening notes, part 0 (5 Nov 2026): measured, checked, changed
 
 The critic scored the new10 mix (`out/lift_new10_final`) 9.4, pass, 0 blocking, and the owner found five faults in
