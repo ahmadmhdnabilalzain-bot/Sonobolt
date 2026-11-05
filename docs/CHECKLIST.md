@@ -234,6 +234,9 @@ Includes track analysis.
 - [x] DJAI-175 No VAT yet, below threshold. Watch AED 375,000 across the business; accountant to confirm once.
 - [~] DJAI-176 Launch in the UAE first; others after about a month. Terms set; country gate to build.
 - [ ] DJAI-177 Stem separator built and trained by us from scratch. Not built. Plan and pipeline started; training needs your budget.
+- [~] DJAI-178 Stems: no third party, deep study, strong code, gate at 8, Arabic later. In progress; no training yet.
+- [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. In progress.
+- [~] DJAI-180 Lyric video at launch. Building; send a test song when you can.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
