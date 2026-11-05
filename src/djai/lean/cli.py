@@ -441,6 +441,8 @@ def main(argv=None) -> None:
     st.add_argument("--revise", type=int, default=0, metavar="N",
                     help="self-review loop after planning (see `mix --revise`)")
     st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    st.add_argument("--bridges", action="store_true",
+                    help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     st.add_argument("--ceiling", type=float, default=-3.0)
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
@@ -453,6 +455,8 @@ def main(argv=None) -> None:
     m.add_argument("--work", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    m.add_argument("--bridges", action="store_true",
+                   help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     m.add_argument("--style", choices=STYLES, default="djedit",
                    help="djedit (default): every song as a DJ edit (intro -> chorus copy -> verse 1 "
                         "-> chorus), next intro under the last 8 bars of that chorus; "
@@ -637,7 +641,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
-    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True)
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True,
+             use_bridges=bool(getattr(args, "bridges", False)))
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})

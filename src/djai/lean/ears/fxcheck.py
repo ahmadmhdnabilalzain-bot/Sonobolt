@@ -37,6 +37,11 @@ the fill) and full-band fill-vs-music, both direct and through
   vocal inflates) are not issued; the audibility verdicts still are (a vocal
   can only make a fill look louder).
 
+* burst (``fills.burst_db``, join effects only): the effect's last 0.5 s, 2-8 kHz, over the 2 bars before it, > 9 dB
+  (0.4 -> 0.8 at 15). Audibility compares with the same window of the bars before and dominance is full-band, so
+  neither hears an effect that pokes out as a hard burst in the ear's most sensitive band. Owner's notes, 5 Nov 2026:
+  37 -> 40 "sweep felt loud" measured 11.8 dB, the fine 31 -> 34 and 36 -> 37 at 0.8 and 5.3. Provisional: 3 joins.
+
 * monotony (DJAI-090, ``_monotony``): the type of effect on each join, and separately of
   the fill on each song's cue (``intro->`` joins; a kind counts as its drum, so
   ``clap_roll+sweep`` is a ``clap_roll``), counted from the report (no audio estimate): the
@@ -62,6 +67,7 @@ AFTER_ONE_S = (0.02, 0.15)
 ESTIMATED_CONFIDENCE = 0.6
 MONOTONY_SHARE = 0.5    # one effect type on more than this share of the joins (>= 3 of them)
 MONOTONY_LONG_SET = 5   # joins from which the whole set doing it may block (severity > 0.5)
+BURST_DB = 9.0
 
 
 def _bands(x: np.ndarray, phone: bool) -> np.ndarray:
@@ -322,6 +328,19 @@ def critique(ctx) -> list[Finding]:
         fix = {"param": loc["fix_param"], "deck": loc["deck"], "end_s": end}
         m = {"kind": loc["kind"], "end_s": round(end, 3), **est}
         ctx.fx_measures.append(m)
+        burst = F.burst_db(ctx.mono, int(end * SR), int(bar * SR), SR) if loc.get("master") else None
+        if burst is not None:
+            m["burst_db"] = round(burst, 2)
+            if burst > BURST_DB:
+                seam = next((s for s in tl.seams if s["out"] == loc["deck"]), {})
+                out.append(Finding(
+                    "fx", "fx_burst_loud", end - 0.5, ramp(burst, BURST_DB, 15.0, 0.4, 0.8),
+                    f"{loc['kind']} bursts out",
+                    f"Its last half second is {burst:.1f} dB over the bars before it at 2-8 kHz: the effect jumps "
+                    "out of the mix instead of leading into the next song.",
+                    {**est, "burst_db": round(burst, 2)},
+                    {"action": "lower_fill_level", "delta_db": -float(burst - BURST_DB + 2.0), **fix},
+                    {**where, "out": seam.get("out"), "in": seam.get("in")}))
         voc = _vocal_in_window(ctx, end, win, bar)
         if voc is None and loc.get("pickup_frames"):
             voc = [{"deck": loc["deck"], "source": "djedit join pickup_frames",
