@@ -1,6 +1,6 @@
 # How real DJs move between songs: measured study
 
-5 November 2026. Numbers and short notes only. No audio, set stems or lyrics are kept. Aggregates for code: `src/djai/lean/ears/reference_transitions.json`. Detectors: `src/djai/lean/ears/transition_study.py` (tests: `tests/test_transition_study.py`).
+5 November 2026. Numbers and short notes only. No audio, set stems or lyrics are in this repo. Aggregates for code: `src/djai/lean/ears/reference_transitions.json`. Detectors: `src/djai/lean/ears/transition_study.py` (tests: `tests/test_lean_transition_study.py`).
 
 Read this first: **nobody listened to any of this.** Every label comes from signal rules. Strengths are rule margins, not probabilities. Section 2 says how far each label held on known truth.
 
@@ -15,7 +15,7 @@ Read this first: **nobody listened to any of this.** Every label comes from sign
 
 - Sets A and B are mostly English rap, R&B and party pop with some Spanish and Portuguese, judged from Whisper's language and from few bars having a kick on every beat. **There is no house, techno or trance set here**, so 4/4 long-blend habits come from the literature in section 8.
 - Windows: HTDemucs (internal study only, CPU, 6 threads) on 96 min of audio round the seams. Stems cover ±6 bars on set A and ±12 on set B and ours. Routines were separated whole.
-- Downloaded audio was study-only and has been removed from the working folder.
+- Downloaded audio was study-only and has left the working folder; section 11 says exactly how.
 
 Parameters by tempo band, all reference seams:
 
@@ -248,4 +248,5 @@ Caution on "no two vocals": this study neither supports nor refutes it. Referenc
 - Zone bars and stem presence carry about ±2 bars of error. The bar grid is tracker output through hard material, including scratches.
 - Stem levels use each stem's p90 in a ±16 bar view that contains both songs, so they measure how far down a stem sits, not an EQ setting. EQ knob positions are not recoverable from a stereo recording.
 - HTDemucs was used for this study only. It is not cleared for the product.
-- The per-seam driver scripts were not committed. The sets are gone, so they could not be rerun anyway. The detectors and the 21 synthetic tests are in the repo. Tests establish the signal logic only.
+- The per-seam driver scripts were not committed. The sets are no longer in the working folder, so they could not be rerun anyway. The detectors and the 21 synthetic tests are in the repo. Tests establish the signal logic only.
+- The study audio left the working folder only by moving 3.28 GB to the Windows Recycle Bin. It has not been permanently deleted and stays on this machine until the Bin is emptied.
