@@ -171,7 +171,7 @@ def _singing(f: JoinFacts) -> bool:
     return not f.exit_line_clean or not f.exit_line_trusted
 
 
-def _has_line(f: JoinFacts) -> bool:
+def has_line(f: JoinFacts) -> bool:
     return f.b_has_line and f.b_line_trusted
 
 
@@ -183,7 +183,7 @@ def _clash(f: JoinFacts) -> float | None:
     return f.clash if f.clash_trusted else None
 
 
-def _shift_earned(f: JoinFacts) -> bool:
+def shift_earned(f: JoinFacts) -> bool:
     c = _clash(f)
     return (c is not None and f.clash_shift is not None and abs(f.clash_shift[0]) <= SHIFT_MAX_SEMITONES and c >= RUB_CLASH
             and c - f.clash_shift[1] >= SHIFT_MIN_DROP)
@@ -191,7 +191,11 @@ def _shift_earned(f: JoinFacts) -> bool:
 
 def _clash_left(f: JoinFacts) -> float | None:
     """The clash that stays after any shift that has earned its place."""
-    return f.clash_shift[1] if _shift_earned(f) else _clash(f)
+    return f.clash_shift[1] if shift_earned(f) else _clash(f)
+
+
+def bed_out(f: JoinFacts) -> bool:
+    return (_clash(f) or 0.0) >= BED_OUT_CLASH
 
 
 def _rubs(f: JoinFacts) -> bool:
@@ -249,7 +253,7 @@ RULEBOOK: tuple[Rule, ...] = (
     Rule("owner_dirty_bed", lambda f: f.bed_coupling is not None and abs(f.bed_coupling) >= BED_COUPLING_DIRTY, Refuse(BLENDS),
          "The next song's drum loop is not clean, and a blend would play it under the outgoing song.",
          "DJAI-144 notes 2 and 4, DJAI-013; threshold from 2 songs, provisional", OWNER),
-    Rule("owner_dirty_bed_no_intro", lambda f: f.bed_coupling is not None and abs(f.bed_coupling) >= BED_COUPLING_DIRTY and not _has_line(f),
+    Rule("owner_dirty_bed_no_intro", lambda f: f.bed_coupling is not None and abs(f.bed_coupling) >= BED_COUPLING_DIRTY and not has_line(f),
          Refuse(("filter_fade",)), "The next song would open on its dirty drum loop with no line to land on.", "DJAI-144 note 4, DJAI-013", OWNER),
     Rule("owner_effects_end_on_the_one", _always, Require("effects_end_on_the_one"),
          "Any effect ends exactly on the one, so the count of the next section stays clean.", "DJAI-058", OWNER),
@@ -278,7 +282,7 @@ RULEBOOK: tuple[Rule, ...] = (
          "Knowledge 11: beats misaligned 15.22 %, the top curator mark (Bittner); Study 2: unsteady trackers", MEASURED),
     Rule("blend_over_8pct", lambda f: f.tempo_trusted and f.gap_pct > BLEND_MAX_GAP_PCT, Refuse(BLENDS),
          "The tempo gap is over 8 %, where a blend means a ride and references let the beat go.", "Study 5: 13 of 14; DJAI-144 note 5", MEASURED),
-    Rule("no_line_to_land_on", lambda f: not _has_line(f), Refuse(("big_gap", "quick_cut")),
+    Rule("no_line_to_land_on", lambda f: not has_line(f), Refuse(("big_gap", "quick_cut")),
          "The next song has no line to land on in its first bar that we can trust.", "Study 5: 11 of 14 land on its vocal; Study 10", MEASURED),
     Rule("big_gap_needs_stems", lambda f: f.stems_drop_db is None, Refuse(("big_gap",)),
          "There are no drum and bass stems on the outgoing bars to pull.", "Study 5: 13 of 14 pull the drums", MEASURED),
@@ -340,17 +344,18 @@ RULEBOOK: tuple[Rule, ...] = (
          "A word link only reads if the hand-off is within a quarter second.", "Study 10: 0.25 s, Plan 4", PROVISIONAL),
     Rule("try_another_pairing", _rubs, Require("try_another_pairing"),
          "When chords rub, another song order comes before anything done at the join.", "Plan 4, Knowledge 11: listeners blame the pairing first", PROVISIONAL),
-    Rule("bed_out_on_a_clash", lambda f: (_clash(f) or 0.0) >= BED_OUT_CLASH, Require("bed_harmony_out", BLENDS),
+    Rule("bed_out_on_a_clash", bed_out, Require("bed_harmony_out", BLENDS),
          "The harmonies clash, so the intro plays only drums and percussion under the outgoing voice.", "DJAI-113 for the direction; 50 is a first guess, no listener has rated the scale", PROVISIONAL),
-    Rule("semitone_shift_earned", _shift_earned, Require("shift_semitone", BLENDS),
+    Rule("semitone_shift_earned", shift_earned, Require("shift_semitone", BLENDS),
          "A semitone on the next song takes most of the rub away, which is worth a small stretch.",
          "Plan 4; Knowledge 2: 94.3 % of transpositions are one semitone (Kim 2020); 40 and 12 are first guesses", PROVISIONAL),
-    Rule("land_on_the_intro", lambda f: not _has_line(f), Require("land_on_the_intro", ("filter_fade",)),
+    Rule("land_on_the_intro", lambda f: not has_line(f), Require("land_on_the_intro", ("filter_fade",)),
          "With no line to land on, the fade runs into the end of the intro.", "Study 10; bars are the cut's own, a first guess", PROVISIONAL),
     Rule("kick_out_last_bar", lambda f: f.a_has_kick, Require("kick_out_last_bar", ("quick_cut",)),
          "The kick comes out for the last bar so the cut lands clean.", "Study 10; one bar is a first guess inside Study 3's 1-3", PROVISIONAL),
 )
 RULEBOOK = tuple(sorted(RULEBOOK, key=lambda r: STRENGTHS.index(r.strength)))
+BY_ID = {r.id: r for r in RULEBOOK}
 
 
 # --------------------------------------------------------------------------- deciding
