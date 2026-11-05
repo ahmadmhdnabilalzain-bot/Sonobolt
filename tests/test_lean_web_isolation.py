@@ -18,7 +18,7 @@ from djai.lean import analyze  # noqa: E402
 from djai.lean.web import mvsep, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, post, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, FakeSession, critic_report, post, detail, wait_for  # noqa: E402
 
 H = 3600.0
 SONGS = THREE[:2]
@@ -182,6 +182,18 @@ def test_a_file_that_cannot_be_deleted_is_retried_not_reported_as_deleted(tmp_pa
         assert not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
 
 
+def test_the_mvsep_upload_copy_is_in_a_folder_the_sweep_knows(tmp_path, monkeypatch):
+    seen = []
+    source = tmp_path / "big.wav"
+    source.write_bytes(b"x")
+    client = mvsep.MvsepClient("key", session=FakeSession(), sleep=lambda s: None)
+    monkeypatch.setattr(mvsep, "MAX_UPLOAD_BYTES", 0)
+    monkeypatch.setattr(mvsep.subprocess, "run", lambda cmd, check: Path(cmd[-1]).write_bytes(b"ID3"))
+    monkeypatch.setattr(client, "create", lambda audio: seen.append(audio.parent.name) or "abc123.mp3")
+    client.fetch_stems(source, tmp_path / "stems", 200)
+    assert seen[0].startswith("mvsep_")
+
+
 def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     client, mgr, _ = make(tmp_path)
     temp = tmp_path / "temp"
@@ -189,8 +201,8 @@ def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     monkeypatch.setattr(tempfile, "tempdir", str(temp))
     old = time.time() - 49 * H
     with client:
-        stale = [mgr.jobs_dir / ("a" * 32), mgr.data / "cache", temp / "ears_killed"]   # died upload, old cache, critic
-        fresh = [mgr.jobs_dir / ("b" * 32), temp / "ears_running"]
+        stale = [mgr.jobs_dir / ("a" * 32), mgr.data / "cache", temp / "ears_killed", temp / "mvsep_killed"]
+        fresh = [mgr.jobs_dir / ("b" * 32), temp / "ears_running", temp / "mvsep_running"]
         for d in stale + fresh:
             d.mkdir()
             (d / "song.wav").write_bytes(SONG_MARKER)

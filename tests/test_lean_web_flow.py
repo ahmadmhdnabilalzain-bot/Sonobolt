@@ -8,6 +8,7 @@ import logging
 import re
 import smtplib
 import stat
+import time
 import zipfile
 from pathlib import Path
 
@@ -282,6 +283,63 @@ def test_email_failure_holds_the_mix_and_the_clock_starts_at_success(tmp_path, m
         assert job["delivery"]["state"] == "sent" and job["expires_at"] == pytest.approx(clock.t + 24 * H)
         assert client.get(f"/api/jobs/{jid}").json()["emailed"] is True
         assert len(emails(tmp_path)) == 1
+
+
+def broken_save(manager, monkeypatch, when):
+    """``_save`` raises while ``when(delivery)``. Returns the switch: empty the list to mend the disk."""
+    real, broken = manager._save, [True]
+
+    def save(job):
+        if broken and when(job.get("delivery") or {}):
+            raise OSError("disk busy")
+        real(job)
+
+    monkeypatch.setattr(manager, "_save", save)
+    return broken
+
+
+def on_disk(manager, jid):
+    return json.loads((manager.job_dir(jid) / "job.json").read_text(encoding="utf-8"))
+
+
+def test_a_save_error_after_the_email_keeps_the_mix_and_the_job_then_saves_again(tmp_path, monkeypatch, caplog):
+    clock = Clock()
+    with make(tmp_path, clock=clock) as client:
+        manager = client.app.state.manager
+        broken = broken_save(manager, monkeypatch, lambda d: d.get("state") == "sent")
+        jid, _ = finished(client)
+        job = wait_for(client, jid, lambda j: manager.current is None)            # the worker has finished unwinding
+        assert job["status"] == "done" and job["delivery"]["state"] == "sent"
+        assert job["expires_at"] == pytest.approx(clock.t + 24 * H) and job["invoice"]["status"] != "void"
+        assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
+        assert client.get(link_path(emails(tmp_path)[0])).status_code == 200      # the link in the customer's hands
+        assert on_disk(manager, jid)["delivery"]["state"] == "pending" and "save_failed" in caplog.text
+        broken.clear()
+        clock.t += H
+        assert manager.cleanup_expired() == []
+        saved = on_disk(manager, jid)
+        assert saved["delivery"]["state"] == "sent" and saved["expires_at"] == job["expires_at"]
+        assert len(emails(tmp_path)) == 1 and client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
+        assert detail(client, jid)["songs_deleted_at"]                            # the deletion that was owed, too
+
+
+def test_a_save_error_before_the_email_sends_no_link_it_could_lose_and_tries_again(tmp_path, monkeypatch):
+    clock = Clock()
+    with make(tmp_path, clock=clock) as client:
+        manager = client.app.state.manager
+        broken = broken_save(manager, monkeypatch, lambda d: d.get("token_sha256") and d.get("state") == "pending")
+        jid = order(client, *THREE).json()["id"]
+        for _ in range(500):                      # not ``wait_for``, which waits for a first send
+            job = detail(client, jid)
+            if job["status"] not in ("queued", "running") and not manager.current:
+                break
+            time.sleep(0.02)
+        assert job["status"] == "done" and job["delivery"]["state"] == "pending" and emails(tmp_path) == []
+        broken.clear()
+        clock.t += H
+        manager.cleanup_expired()
+        assert on_disk(manager, jid)["delivery"]["state"] == "sent" and len(emails(tmp_path)) == 1
+        assert client.get(link_path(emails(tmp_path)[0])).status_code == 200
 
 
 def test_retry_queue_survives_a_restart(tmp_path, monkeypatch):

@@ -29,7 +29,9 @@ failure: everything in the job's folder goes except (for the periods below):
   documents rely on. No audio, no lyrics; the fingerprints in ``job.json`` still go;
 * ``out/set_plan.json`` and ``out/mix_report.json``.
 
-Nothing outside the job's folder holds its audio. The invoice (``DATA_DIR/invoices/``) stays.
+Outside the job's folder its audio is only in what a killed step leaves in the temp folder, the
+critic's decoded mix (``ears_*``) and MVSEP's upload copy (``mvsep_*``, MVSEP is off by default):
+``_sweep_strays`` deletes both. The invoice (``DATA_DIR/invoices/``) stays.
 A job still queued or running after ``max_job_age_hours`` fails.
 
 Privacy 4: job records go 6 years after the job, invoices 7 years after their year, takedown
@@ -153,11 +155,12 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
 
 def _sweep_strays(manager) -> None:
     """What no job record covers: an upload whose request died before ``submit``, the
-    shared ``cache/`` of earlier versions, the decoded mix of a killed critic. Their
-    timestamps are real, so this compares with the real clock."""
+    shared ``cache/`` of earlier versions, the decoded mix of a killed critic, the upload
+    copy of a killed MVSEP step. Their timestamps are real, so this compares with the real clock."""
     limit = time.time() - manager.settings.retention_hours * 3600
     strays = [d for d in manager.jobs_dir.glob("*") if d.name not in manager._jobs]
-    strays += [manager.data / "cache", *Path(tempfile.gettempdir()).glob("ears_*")]
+    temp = Path(tempfile.gettempdir())
+    strays += [manager.data / "cache", *temp.glob("ears_*"), *temp.glob("mvsep_*")]
     for p in strays:
         try:
             if p.exists() and p.stat().st_mtime < limit:

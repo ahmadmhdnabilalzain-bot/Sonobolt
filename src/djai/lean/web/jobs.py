@@ -776,6 +776,7 @@ class JobManager:
         self._exit = os._exit
         self.record_logs: list = []            # takedown and strike logs, for their retention timer
         self._mail_busy: set[str] = set()      # jobs with a send in progress
+        self._mail_unsaved: set[str] = set()   # jobs whose delivery record has yet to reach the disk
 
     # ---------------------------------------------------------- lifecycle
     def _own_data_dir(self) -> None:

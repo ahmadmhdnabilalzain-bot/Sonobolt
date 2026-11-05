@@ -252,7 +252,8 @@ def _done_job(client, clock, **fields):
     r = order(client, **fields)
     assert r.status_code == 201, r.text
     jid = r.json()["id"]
-    j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+    manager = client.app.state.manager
+    j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed") and manager.current is None)
     assert j["status"] == "done", j["error"]
     return jid, j
 
@@ -308,7 +309,7 @@ def test_failed_job_uploads_go_at_once_and_invoice_is_voided(tmp_path):
     with client:
         r = order(client, files=[("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))])
         jid = r.json()["id"]
-        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed") and app.state.manager.current is None)
         assert j["status"] == "failed" and "usable songs" in j["error"]
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["status"] == "void" and "nothing is owed" in inv["status_note"]

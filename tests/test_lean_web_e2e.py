@@ -93,12 +93,12 @@ def test_one_corrupt_file_is_refused_and_the_mix_still_completes(tmp_path):
 # ---------------------------------------------------------------- restart
 
 def test_killed_job_resumes_at_the_first_unfinished_song_and_is_delivered(tmp_path, monkeypatch):
-    monkeypatch.setattr(retention, "delete_songs", lambda manager, job: False)     # as a kill leaves it: all files there
-    client, _ = make(tmp_path)
-    with client:
-        jid = post(client, THREE).json()["id"]
-        wait_for(client, jid, done)
-    monkeypatch.undo()
+    with monkeypatch.context() as m:          # not ``monkeypatch.undo``: that also undoes conftest's disk and mail patches
+        m.setattr(retention, "delete_songs", lambda manager, job: False)           # as a kill leaves it: all files there
+        client, _ = make(tmp_path)
+        with client:
+            jid = post(client, THREE).json()["id"]
+            wait_for(client, jid, done)
     as_if_killed_while_running(tmp_path, jid, attempts=1)
     p = job_file(tmp_path, jid)
     rec = json.loads(p.read_text(encoding="utf-8"))
