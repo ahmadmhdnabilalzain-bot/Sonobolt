@@ -144,7 +144,7 @@ def tame_melody(st: RenderState, dk: DeckPass) -> None:
         mel_row.update(row, applied=bool(row["max_dip_db"] > 0))
         d.info["melody_eq"] = mel_row
         if mel_row["applied"]:
-            src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+            src_mix = np.array(dk.src[:int(src_b[-1]) + int(rate)], np.float32)    # with what ``warp_deck`` already took out
             src_mix[:len(cut_m)] -= cut_m
             dk.m = warp(src_mix, src_b, out_l, rate)
         del cut_m, ref

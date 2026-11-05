@@ -32,12 +32,15 @@ class Deck:
     # the outgoing bars' drums and bass on this timeline (see ``Shape.stems_out_bars``):
     # {"start": frame, "drums": pcm, "bass": pcm}; None = not available (big-gap joins refuse)
     exit_stems: dict | None = None
+    # the bass of the bars after the cue on this timeline, {"start": frame, "bass": pcm} (see ``Shape.bass_in_bars``)
+    entry_bass: dict | None = None
 
 
 INTRO_BARS = 8   # every prepared deck starts with an 8-bar intro; its cue is native bar 8
 CUT_INTRO_BARS = 4        # tempo cut: the incoming song drops in on native intro bar 4 (its last 4-bar phrase)
 CUT_SWEEP_BARS = 2        # tempo cut: the outgoing high-pass sweep spans its last 2 native bars
 EXIT_STEM_BARS = 8        # how far back from its exit a deck keeps its drums and bass on the timeline
+ENTRY_BASS_BARS = 4       # how far past its cue a deck keeps its bass on the timeline
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,8 @@ class Shape:
     hold: str | None = None             # big gap, what stays over the last bars: "vocal", "melody" or None (all falls)
     bridge: bool = False                # a generated bridge may replace it (``use_bridges``)
     semitones: int = 0                  # the incoming deck was pitched this far (``chooser.pitched``)
+    hold_lift_db: float = 0.0           # big gap: what is held comes up this much as the drums and bass leave
+    bass_in_bars: int = 0               # incoming bass stem held down for this many native bars past the handover, its kick playing
 
     @property
     def no_overlap(self) -> bool:
@@ -80,6 +85,17 @@ def exit_stems_of(d_len: int, stems: dict, out_start: int, src_start: int, bars:
     if b - a < 2 or sb > len(stems["drums"]):
         return None
     return {"start": a, "drums": np.array(stems["drums"][sa:sb], np.float32), "bass": np.array(stems["bass"][sa:sb], np.float32)}
+
+
+def entry_bass_of(stems: dict, out_start: int, src: list[int], bars: list[int]) -> dict | None:
+    """The bass from the cue to ``ENTRY_BASS_BARS`` past it, read straight from the source stem (the edit's first block is
+    a plain copy of the source). None when that block ends before those bars do."""
+    if "bass" not in stems or INTRO_BARS + ENTRY_BASS_BARS >= len(bars):
+        return None
+    sb = src[0] + int(bars[INTRO_BARS + ENTRY_BASS_BARS]) - out_start
+    if sb > min(src[1], len(stems["bass"])):
+        return None
+    return {"start": int(out_start), "bass": np.array(stems["bass"][src[0]:sb], np.float32)}
 
 
 def bar_scale(d: "Deck", k: int) -> int:

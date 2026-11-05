@@ -27,6 +27,8 @@ SEAM_RIDE_BACK_DB_PER_BAR = 0.5   # ... and returns at this rate: hold then back
 SEAM_RIDE_DEEP_LEAVE_LU = 1.0     # ... stopping this short of level: the next song should land, not sneak in
 SEAM_RIDE_LAST_BAR_DB = 3.0       # ... and its bed comes up this much over the last bar, while the outgoing song fades
 SEAM_RIDE_SNAP_S = 0.02           # back on the fader across the handover in this long: no click
+LANDING_RISE_LU = 3.0     # a song landing out of a big-gap fall starts at most this far over the 3 s before it (critic's "good" rise) ...
+LANDING_MAX_DB = 5.0      # ... by a fader this far down at most, coming back at SEAM_RIDE_BACK_DB_PER_BAR
 WIDTH_JUMP_MAX_DB = 5.0     # side level of the incoming song over the outgoing one left alone ...
 WIDTH_RIDE_MAX_DB = 8.0     # ... a larger jump is narrowed at most this much at the handover, back at the same rate
 
@@ -204,6 +206,23 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
     return g
 
 
+def landing_ride(before: np.ndarray, y: np.ndarray, local: np.ndarray, rate: int) -> tuple[np.ndarray | None, dict]:
+    """Fader on a song landing out of a big-gap fall. ``seam_ride`` matches it to the outgoing song before its fall; what
+    the ear compares a moment later is the fall itself (35 -> 33 rose 7.8 LU in 4 s with a 0.5 LU step). So it lands
+    ``LANDING_RISE_LU`` over the fall's last 3 s and comes back slowly. Returns (gain curve or None, report row)."""
+    n = int(3 * rate)
+    l_a, l_b = _lufs(before[-n:], rate), _lufs(y[:n], rate)
+    row = {"before_lufs": None if l_a is None else round(l_a, 2), "landing_lufs": None if l_b is None else round(l_b, 2), "gain_db": 0.0}
+    if l_a is None or l_b is None or l_b - l_a <= LANDING_RISE_LU:
+        return None, row
+    cut = float(min(l_b - l_a - LANDING_RISE_LU, LANDING_MAX_DB))
+    e = int(local[min(len(local) - 1, int(np.ceil(cut / SEAM_RIDE_BACK_DB_PER_BAR)))])
+    g = np.ones(len(y), np.float32)
+    g[:e] = 10 ** (-cut / 20 * np.linspace(1.0, 0.0, max(1, e)))
+    row["gain_db"] = round(-cut, 2)
+    return g, row
+
+
 def apply_rides(st: RenderState, dk: DeckPass) -> None:
     """The fader over an entering deck (``seam_ride``, ``cut_intro_ride``), and the bridge in the bars before its drop."""
     i, d, g0, first, local, y, vv_full, env_full, env_low = dk.i, dk.d, dk.g0, dk.first, dk.local, dk.y, dk.vv_full, dk.env_full, dk.env_low
@@ -234,6 +253,10 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
                                 srow, rate)
     if not cut_in:
         srow["width"] = width_ride(out[ga:gb], y, local, j_cue, rate)
+    if cut_in and dk.shape_in.stems_out_bars and j_cue == 0 and not srow.get("disabled"):
+        land, srow["landing"] = landing_ride(out[max(0, dk.o0 - int(3 * rate)):dk.o0], y, local, rate)
+        if land is not None:
+            gcurve = land if gcurve is None else gcurve * land
     srow.update({"from": decks[i - 1].name, "to": d.name})
     seam_rows.append(srow)
     d.info["seam_ride"] = srow

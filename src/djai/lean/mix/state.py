@@ -78,6 +78,7 @@ class DeckPass:
     u_in: dict | None          # join units with the previous deck
     u_out: dict | None         # join units with the next deck
 
+    src: np.ndarray | None = None        # the native frames ``m`` was warped from (``tame_melody`` warps again)
     ride: np.ndarray | None = None       # incoming intro fader (instruments only)
     ride_lo: np.ndarray | None = None    # its bass: no boost (the knob decides)
     low_gain: np.ndarray | None = None
