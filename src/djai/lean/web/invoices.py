@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import pricing
+from .util import atomic_write_json
 
 STATUS_UNPAID = "unpaid"
 STATUS_NOTE = "unpaid (payment integration pending)"
@@ -59,7 +60,6 @@ class InvoiceStore:
         return f"DJAI-{year}-{n:06d}"
 
     def create(self, job_id: str, *, customer: dict, quote: dict) -> dict:
-        from .jobs import atomic_write_json
         with self._lock:
             existing = self.get(job_id)
             if existing:
@@ -101,7 +101,6 @@ class InvoiceStore:
     def finalize(self, job_id: str, delivered_seconds: float) -> dict | None:
         """Re-price the invoice for the delivered mix duration (DJAI-067). Idempotent;
         a void invoice is left alone. Status stays unpaid (payment integration pending)."""
-        from .jobs import atomic_write_json
         with self._lock:
             inv = self.get(job_id)
             if inv is None or inv.get("status") == "void" or inv.get("billing") == "final":
@@ -127,7 +126,6 @@ class InvoiceStore:
             return inv
 
     def void(self, job_id: str, reason: str) -> dict | None:
-        from .jobs import atomic_write_json
         with self._lock:
             inv = self.get(job_id)
             if inv is None or inv.get("status") == "void":
