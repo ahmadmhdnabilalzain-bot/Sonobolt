@@ -863,7 +863,7 @@ def set_rules(joins: list[dict], std: dict) -> list[dict]:
                              f"Join lengths vary (spread {spread:.0f} bars across {len(bars)} joins)."))
     fam = [r["family"] for r in rows if r.get("family")]
     if "one_shape" in rules and fam:
-        top = max(set(fam), key=fam.count)
+        top = max(sorted(set(fam)), key=fam.count)
         share = fam.count(top) / len(fam)
         f = _flagged(rules["one_shape"], share)
         out.append(_rule_row(rules["one_shape"], round(share, 3), "share", f,
