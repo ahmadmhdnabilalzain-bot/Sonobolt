@@ -5,7 +5,7 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from .buffer import STREAM_CHUNK
-from .deck import bar_beats, cue_bar
+from .deck import Shape, bar_beats, cue_bar
 from .seams import ENV_WINDOW_S, INTRO_LIMIT_MAX_DB
 from .state import DeckPass, RenderState
 
@@ -18,6 +18,9 @@ RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo so
 RIDE_PEAK_HEADROOM_DB = 2.0   # leave at most this much for the brickwall in overlaps
 WEAK_BAR_DB = 3.0         # an intro bed's bar this far under its median bar is lifted back to there ...
 WEAK_BAR_MAX_DB = 6.0     # ... by at most this
+BASS_LATE_DB = -30.0      # incoming bass knob while it waits for the handover (``Shape.bass_late``)
+BIG_GAP_LAST_BAR_DB = -6.0    # big gap: what falls, at the start of the last bar ...
+BIG_GAP_FALL_DB = -18.0   # ... and at the handover (study: lowest melody bar -24 dB over 8 % gaps; -14 and -24 here jumped 12 LU)
 
 
 def _smooth(x: np.ndarray) -> np.ndarray:
@@ -151,8 +154,9 @@ def overlap_ride(out: np.ndarray, a: int, b: int, ref_a: int, rate: int,
 def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     """An incoming deck's fader and bass knob over the overlap (DJAI-055)."""
     d, first, length, local, o0, m, u_in = dk.d, dk.first, dk.length, dk.local, dk.o0, dk.m, dk.u_in
-    overlap, rate, prev_tail = st.overlap, st.rate, st.prev_tail
+    overlap, rate, prev_tail = dk.ov_in, st.rate, st.prev_tail
     ride, ride_lo, low_gain = dk.ride, dk.ride_lo, dk.low_gain
+    late = dk.shape_in.bass_late
     bar4, bar6 = local[u_in["k4"]], local[u_in["k6"]]
     # DJAI-055: fader fully up from bar 1 (1-beat fade-in only to avoid a
     # click); bass knob at minimum (BASS_KNOB_MIN_DB) for bars 1-4, then turned
@@ -166,7 +170,8 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     # ``INTRO_BOOST_MAX_DB`` and at the outgoing song's peaks there (+2 dB); eased back
     # to unity across bar 8 so the song itself enters at its own level
     dov = d.info.get("overrides") or {}
-    kmin = 10 ** (float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) / 20)
+    floor_db = float(dov.get("bass_min_db", BASS_LATE_DB if late else BASS_KNOB_MIN_DB))
+    kmin = 10 ** (floor_db / 20)
     trim_in = 10 ** (d.trim_db / 20)
     # stereo power, as the critic hears it (deck_envelopes): a mono fold-down
     # under-reads a wide outgoing chorus against a centred drums+bass intro bed
@@ -220,8 +225,10 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     ride_lo *= weak
     ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
     ride_lo[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
-    x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
-    knob_db = float(dov.get("bass_min_db", BASS_KNOB_MIN_DB)) * (1 - _smooth(x))
+    # the knob: DJAI-055's bars 5-6, or (``bass_late``) up over the last half beat, full on the one
+    hb = int(local[overlap]) - beat_in // 2
+    x = np.clip((idx - hb) / max(1, beat_in // 2), 0, 1) if late else np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
+    knob_db = floor_db * (1 - _smooth(x))
     low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
     dk.ride, dk.ride_lo, dk.intro_limit = ride, ride_lo, intro_limit
 
@@ -229,44 +236,87 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
 def _outgoing_release(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     """An outgoing deck's bass knob and fade over the overlap; its vocal out of the way of a pickup (DJAI-004)."""
     d, first, length, local, o0, n, v, u_out, i = dk.d, dk.first, dk.length, dk.local, dk.o0, dk.n, dk.v, dk.u_out, dk.i
-    overlap, rate, decks, events = st.overlap, st.rate, st.decks, st.events
-    low_gain, rel, vrel = dk.low_gain, dk.rel, dk.vrel
-    pickup_gate = None
+    overlap = dk.ov_out
+    low_gain, rel, vrel, shape = dk.low_gain, dk.rel, dk.vrel, dk.shape_out
     # DJAI-055: outgoing bass untouched for bars 1-4, knob turned down across
     # bars 5-6 (gone from bar 7)
     # bars 5-6 (snapped to the slower song's downbeats, ``_join_units``), on this
     # deck's own overlap bars
     s0 = n - overlap
     a, b = local[s0 + u_out["k4"]], local[s0 + u_out["k6"]]
+    if shape.low_out_bars:          # gone this many native bars before it leaves, over up to 2 bars
+        a, b = local[max(s0, n - (shape.low_out_bars + 2) * u_out["out"])], local[n - shape.low_out_bars * u_out["out"]]
     knob_out = (a, b)
     low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
     e = local[n]
     # outgoing plays at full through its last chorus line and fades only
     # inside its final NATIVE bar (one slow bar = 2 fast bars), gone exactly
     # when the intro ends
-    f0 = local[n - u_out["out"]]
+    fade = _last_fade(dk, length, shape, e)
+    rel *= fade
+    vrel *= fade
+    dk.pickup_gate, dk.knob_out = _pickup_gate(st, dk), knob_out
+
+
+def _last_fade(dk: DeckPass, length: int, shape: Shape, e: int) -> np.ndarray:
+    """The outgoing deck's fade into the handover ``e``: its whole last native bar, or (``fade_beats``) its last beats."""
+    f0 = dk.local[dk.n - dk.u_out["out"]]
+    if shape.fade_beats is not None:
+        beat = (e - f0) // max(1, bar_beats(dk.d, dk.first + dk.n - 1))
+        f0 = e - max(1, int(shape.fade_beats * beat))
     fade = np.ones(length, np.float32)
     fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
     fade[e:] = 0
+    return fade
+
+
+def _pickup_gate(st: RenderState, dk: DeckPass, echo_too: bool = False) -> int | None:
+    """DJAI-004: any outgoing singing over the incoming pickup is faded out just before it. Returns where, or None.
+    ``echo_too``: where, even with nothing singing there, because an echo of earlier words would ring on over it."""
+    d, local, n, v, i, vrel = dk.d, dk.local, dk.n, dk.v, dk.i, dk.vrel
+    rate, nxt = st.rate, st.decks[i + 1]
+    pickup = nxt.info.get("pickup_frames", 0)
+    if not pickup:
+        return None
+    e, vf = local[n], int(0.06 * rate)
+    nc = cue_bar(nxt)
+    # landing on the line, the pickup comes in at its own speed (``render._carry_pickup``)
+    scale = 1.0 if dk.cut_out else (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
+    ps = max(0, e - int(round(pickup * scale)))
+    if _active(v[max(0, ps - vf):e], rate) <= 0.02:
+        return ps if echo_too else None
+    f0 = max(0, ps - vf)
+    vrel[f0:ps] = np.minimum(vrel[f0:ps], np.linspace(1, 0, ps - f0))
+    vrel[ps:] = 0
+    st.events.append({"deck": d.name, "event": "outgoing_vocal_faded_for_pickup", "output_s": (dk.o0 + ps) / rate})
+    return ps                       # the echo-out must not repeat over the pickup
+
+
+def _cut_exit(st: RenderState, dk: DeckPass) -> None:
+    """An outgoing deck with nothing overlapping: plays to its last bars, silent exactly at the cut. By shape: its low
+    end leaves first; on a big-gap join what is left of it (no drums or bass, ``warp_deck``) falls or holds."""
+    d, length, local, n, u = dk.d, dk.length, dk.local, dk.n, dk.u_out["out"]
+    low_gain, rel, vrel, s = dk.low_gain, dk.rel, dk.vrel, dk.shape_out
+    e = int(local[n])
+    fade = _last_fade(dk, length, s, e)
     rel *= fade
     vrel *= fade
-    vf = int(0.06 * rate)
-    # incoming pickup collision: fade outgoing vocal just before the pickup
-    nxt = decks[i + 1]
-    pickup = nxt.info.get("pickup_frames", 0)
-    if pickup:
-        nc = cue_bar(nxt)
-        scale = (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
-        ps = e - int(round(pickup * scale))
-        # any outgoing singing over the incoming pickup is faded out before it
-        if _active(v[max(0, ps - vf):e], rate) > 0.02:
-            f0 = max(0, ps - vf)
-            vrel[f0:ps] = np.minimum(vrel[f0:ps], np.linspace(1, 0, ps - f0))
-            vrel[ps:] = 0
-            pickup_gate = ps          # the echo-out must not repeat over the pickup
-            events.append({"deck": d.name, "event": "outgoing_vocal_faded_for_pickup",
-                           "output_s": (o0 + ps) / rate})
-    dk.pickup_gate, dk.knob_out = pickup_gate, knob_out
+    beat = (e - int(local[n - u])) // max(1, bar_beats(d, dk.first + n - 1))
+    idx = np.arange(length)
+    if s.low_out_bars:      # kick and bass out, half a beat before the bar line
+        a = int(local[max(0, n - s.low_out_bars * u)])
+        low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a + beat // 2) / max(1, beat // 2), 0, 1)).astype(np.float32)
+    if s.stems_out_bars:
+        at = [int(local[max(0, n - k * u)]) for k in (s.stems_out_bars[0], 1)] + [e]
+        fall = (10 ** (np.interp(idx, at, (0.0, BIG_GAP_LAST_BAR_DB, BIG_GAP_FALL_DB)) / 20)).astype(np.float32)
+        if s.hold != "melody":       # the melody falls on the vocal's or everything's way out
+            rel *= fall
+        if s.hold != "vocal":
+            vrel *= fall
+        if s.hold and s.hold_lift_db:
+            lift = (10 ** (np.interp(idx, at[:2], (0.0, s.hold_lift_db)) / 20)).astype(np.float32)
+            (vrel if s.hold == "vocal" else rel)[:e] *= lift[:e]
+    dk.pickup_gate = _pickup_gate(st, dk, s.echo) if s.intro_bars == 0 else None     # an intro played first: its pickup is bars away
 
 
 def deck_curves(st: RenderState, dk: DeckPass) -> None:
@@ -286,15 +336,8 @@ def deck_curves(st: RenderState, dk: DeckPass) -> None:
     if outgoing:
         _outgoing_release(st, dk, idx)
     elif cut_out:
-        # tempo cut: no bass swap (nothing overlaps); the song plays to its last native
-        # bar, which fades out under the echo-out, silent exactly at the cut
-        e = local[n]
-        f0 = local[n - u_out["out"]]
-        fade = np.ones(length, np.float32)
-        fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
-        fade[e:] = 0
-        rel *= fade
-        vrel *= fade
+        # no bass swap (nothing overlaps); silent exactly at the cut
+        _cut_exit(st, dk)
     else:          # last song: short fade at the very end of the file
         f = min(length, int(0.05 * rate))
         rel[length - f:] *= np.linspace(1, 0, f)

@@ -119,7 +119,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
 | `DJAI_MAIL_FROM` `DJAI_MAIL_REPLY_TO` `DJAI_MAIL_FOOTER` `DJAI_BRAND` | | Sender (required), reply address, company footer, brand name. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
-| `DJAI_REVISE_ROUNDS` | `2` | Self-review rounds after the first render, both presets. A worse round is never kept. |
+| `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |
 | `DJAI_CLEANUP_INTERVAL_S` | `600` | How often the cleanup runs (`0` disables the thread, for tests). |
 | `DJAI_IP_SALT` | unset | Secret for the IP hash; else a random one is created in `DATA_DIR/ip_salt.key`. |
 | `DJAI_TRUST_PROXY` | unset | `1` behind Caddy: take the client IP from the last `X-Forwarded-For` entry. |

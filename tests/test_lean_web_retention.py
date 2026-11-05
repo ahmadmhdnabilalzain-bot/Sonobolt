@@ -392,7 +392,7 @@ KILLED_WORKER = textwrap.dedent("""
     from djai.lean.web import retention
     from djai.lean.web.jobs import JobManager, Settings
     data, where = Path(sys.argv[1]), sys.argv[2]
-    mgr = JobManager(Settings(data_dir=data, cleanup_interval_s=0), kill_at(where, RealFilesEngine()))
+    mgr = JobManager(Settings(data_dir=data, cleanup_interval_s=0, min_free_gb=0), kill_at(where, RealFilesEngine()))
     if where == "delete":
         real, n = retention._remove, [0]
         def remove_then_die(p):
@@ -439,7 +439,7 @@ def killed_run(data: Path, where: str) -> None:
 
 
 def restart(data: Path, engine=None) -> JobManager:
-    mgr = JobManager(Settings(data_dir=data, cleanup_interval_s=0), engine or RealFilesEngine())
+    mgr = JobManager(Settings(data_dir=data, cleanup_interval_s=0, min_free_gb=0), engine or RealFilesEngine())
     mgr.start()
     return mgr
 

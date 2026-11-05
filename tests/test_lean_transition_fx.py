@@ -43,26 +43,26 @@ def _music(frames, seed=0):
 
 @pytest.mark.parametrize("seed", range(40))
 def test_no_back_to_back_repeats(seed):
-    types = [r["type"] for r in T.plan_transitions(_set(16, seed))]
+    types = [r["type"] for r in T.plan_effects(_set(16, seed))]
     assert all(a != b for a, b in zip(types, types[1:]))
 
 
 def test_deterministic_for_a_set():
-    a = T.plan_transitions(_set(12, 3))
-    assert a == T.plan_transitions(_set(12, 3))
-    assert [r["type"] for r in a] != [r["type"] for r in T.plan_transitions(_set(12, 4))]
+    a = T.plan_effects(_set(12, 3))
+    assert a == T.plan_effects(_set(12, 3))
+    assert [r["type"] for r in a] != [r["type"] for r in T.plan_effects(_set(12, 4))]
 
 
 @pytest.mark.parametrize("seed", range(10))
 def test_a_set_has_variety_and_no_type_dominates(seed):
-    types = [r["type"] for r in T.plan_transitions(_set(12, seed))]
+    types = [r["type"] for r in T.plan_effects(_set(12, seed))]
     assert len(set(types)) >= 5
     assert max(types.count(t) for t in types) <= 4
 
 
 @pytest.mark.parametrize("seed", range(10))
 def test_scratches_stay_rare(seed):
-    types = [r["type"] for r in T.plan_transitions(_set(18, seed))]
+    types = [r["type"] for r in T.plan_effects(_set(18, seed))]
     assert types.count("scratch") <= 18 // T.SCRATCH_EVERY
 
 
@@ -70,7 +70,7 @@ def test_scratches_stay_rare(seed):
 def test_energy_step_picks_from_its_rule_row(step, rule):
     for s in range(20):
         ds = [_deck(f"a{s}", lufs=-14.0), _deck(f"b{s}", lufs=-14.0 + step)]
-        r = T.plan_transitions(ds)[0]
+        r = T.plan_effects(ds)[0]
         assert r["rule"] == rule and r["type"] in T.RULES[rule] and r["energy_step_lu"] == step
 
 
@@ -80,7 +80,7 @@ def test_a_drop_never_builds_with_a_roll():
 
 def test_tempo_cut_uses_the_cut_row():
     ds = [_deck("a", lufs=-14.0), _deck("b", lufs=-8.0)]
-    r = T.plan_transitions(ds, [True])[0]
+    r = T.plan_effects(ds, [True])[0]
     assert r["rule"] == "cut" and r["type"] in T.RULES["cut"]
 
 
@@ -88,14 +88,14 @@ def test_tempo_cut_uses_the_cut_row():
 def test_no_pitched_riser_on_a_key_clash(keys):
     for s in range(60):
         ds = [_deck(f"a{s}", key=keys[0]), _deck(f"b{s}", key=keys[1])]
-        assert T.plan_transitions(ds)[0]["type"] != "tonal_riser"
+        assert T.plan_effects(ds)[0]["type"] != "tonal_riser"
 
 
 def test_never_doubles_the_incoming_cue_fill():
     fill = {"djedit": {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": "clap_roll+sweep"}}]}}
     for s in range(60):
         ds = [_deck(f"a{s}", lufs=-14.0), _deck(f"b{s}", lufs=-9.0, **fill)]
-        r = T.plan_transitions(ds)[0]
+        r = T.plan_effects(ds)[0]
         assert r["incoming_cue_fill"] == "clap_roll+sweep"
         assert r["type"] not in ("clap_roll", "roll+sweep") and "clap_roll" in r["avoid"]
 

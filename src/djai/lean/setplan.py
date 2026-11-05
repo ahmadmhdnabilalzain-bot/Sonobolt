@@ -16,8 +16,12 @@ DJ rules encoded here (user requirements, playlist #24 work):
   ever playing together). Cuts cost ``BREAK_PENALTY`` each, so the planner uses
   the fewest the songs allow; each one is listed in ``tempo_cuts`` with a
   plain-language note for the client (``client_notes``).
-* **Key** compatibility on the Camelot wheel (same key, ±1 number, relative
-  major/minor) is preferred, not required.
+* **Order is reasoned** (``reason.setlogic``): every pairing costs named terms, each
+  with its source and reason: tempo step, measured chord clash when trusted, energy
+  role, word link. The plan's ``reasons`` holds them per pairing with one plain
+  sentence, the worst pair and what could not be avoided.
+* **Key** alone never decides the order: it is reported per joint, and only
+  ``mix`` and the critics act on it.
 * **Energy** usually builds from low to high with the highest song last;
   client requests are supported through ``energy_shape`` (``build``,
   ``descend``, ``peak_middle``, ``as_given``) and fixed ``start``/``end`` songs.
@@ -53,6 +57,7 @@ log = logging.getLogger("djai.lean.setplan")     # not __name__: under python -m
 ANALYSIS_RATE = 22050          # all profile analysis runs at 22.05 kHz mono
 MAX_BPM_GAP = 10.0             # blend limit (mix.plan max_tempo_gap_bpm)
 MAX_ENERGY_DROP = 0.10         # build: next song may be at most this much less energetic (energy MAE ~0.08)
+ENERGY_NOISE = 0.08            # energy.py: nested leave-one-out mean absolute error
 MAX_ENERGY_JUMP = 0.25         # build: ... and at most this much more energetic
 ENERGY_RULE_PENALTY = 5.0      # per violating joint (+ ENERGY_RULE_SLOPE x excess); BPM breaks cost 100
 ENERGY_RULE_SLOPE = 110.0      # so a 0.5 drop (calm song after a peak) costs 5 + 55: a calm song
@@ -401,7 +406,10 @@ def _artist(path: Path) -> str | None:
 
 def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force: bool) -> dict:
     """Keep the old heuristic as ``energy_heuristic``; with ``energy='audio'``
-    replace ``energy`` by ``djai.lean.energy.song_energy`` (+ lookup)."""
+    replace ``energy`` by ``djai.lean.energy.song_energy`` (+ lookup). Also attaches the song's
+    saved exit and entry chords (``setlogic.saved_harmony``), read fresh, not cached in profile.json."""
+    from .reason.setlogic import saved_harmony
+    prof["harmony"] = saved_harmony(work / "tracks" / nn)
     prof["energy_heuristic"] = prof["energy"]
     if energy == "heuristic":
         prof["energy_source"], prof["energy_conf"] = "heuristic_v1", None
@@ -618,13 +626,14 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 
 SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_WEIGHT = 6.0      # cost per unit |energy - positional target energy| (rising curve by rank)
-RANK_WEIGHT = 100.0     # x ((energy rank - position) / (n - 1))^2 per song: Spearman-like rising trend
+RANK_WEIGHT = 25.0      # x ((energy rank - position) / (n - 1))^2 per song: rising trend, low enough that noise-level energy swaps do not outvote chords
 BPM_SHAPE_WEIGHT = 0.4  # cost per 10 BPM |bpm - positional target bpm| (BPM rising: secondary)
-BREAK_PENALTY = 1000.0  # per infeasible joint (dominates every other term)
+BREAK_PENALTY = 1000.0  # per big gap (setlogic.tempo_cost): dominates every other term
+FORBID_PENALTY = 1e6    # a pair taken out to see what avoiding it costs (setlogic.explain)
 MAX_RUNNING_DROP = 0.15 # a song may sit at most this far below the running peak (rising stretch)
 MAX_WINDOW_DROP = 0.20  # ... and at most this far below the highest of the last few songs
 RUNNING_WINDOW = 4      # window length for MAX_WINDOW_DROP (incl. the current song)
-RUNNING_PENALTY = 2.0   # per song breaking either, + RUNNING_SLOPE x excess
+RUNNING_PENALTY = 5.0   # per song breaking either, + RUNNING_SLOPE x excess (as ENERGY_RULE_PENALTY)
 RUNNING_SLOPE = 40.0
 DECLINE_EPS = 0.08         # a song is "in a decline" when this much below the running peak
 DECLINE_RUN_WEIGHT = 2.0   # x sum over declining runs of (length - 1)^2: one-song dips are free,
@@ -748,29 +757,33 @@ def running_cost(energies, dirs, max_drop=MAX_RUNNING_DROP, window=RUNNING_WINDO
 
 class _Problem:
     def __init__(self, profiles: list[dict], shape: str, cfg: dict):
+        from .reason import setlogic
         self.p = profiles
         self.n = len(profiles)
         self.cfg = cfg
         self.energy = [float(x["energy"]) for x in profiles]
         self.target, self.dirs = _targets(self.energy, shape, cfg.get("cooldown"))
         self.bpm_target = _bpm_targets([float(x["bpm"]) for x in profiles], shape)
-        self.rank_target = _rank_targets(self.energy, shape, cfg.get("cooldown"))
+        # energies inside the measurement error count as equal, so the rank term has no opinion between them
+        self.rank_target = _rank_targets([round(e / ENERGY_NOISE) for e in self.energy], shape, cfg.get("cooldown"))
         self.trans = {}
         for d in set(self.dirs):
             m = [[0.0] * self.n for _ in range(self.n)]
             for i in range(self.n):
                 for j in range(self.n):
                     if i != j:
-                        s = transition_score(profiles[i], profiles[j], d)["score"]
-                        step = self.energy[j] - self.energy[i]
-                        rule = energy_rule_cost(step, d, cfg["max_drop"], cfg["max_jump"])
-                        m[i][j] = (s if s != -math.inf else -BREAK_PENALTY) - rule
+                        m[i][j] = -setlogic.pair_cost(profiles[i], profiles[j], d, cfg)
+                        if (profiles[i]["id"], profiles[j]["id"]) == cfg.get("forbid"):
+                            m[i][j] -= FORBID_PENALTY
             self.trans[d] = m
-        scale = max(1, self.n - 1)
-        self.pos = [[-cfg["shape_weight"] * abs(self.energy[j] - self.target[k])
-                     - cfg.get("rank_weight", RANK_WEIGHT) * ((self.rank_target[j] - k) / scale) ** 2
-                     - cfg["bpm_weight"] * abs(float(profiles[j]["bpm"]) - self.bpm_target[k]) / 10.0
-                     for k in range(self.n)] for j in range(self.n)]
+        self.pos = [[-sum(self.position_costs(j, k)) for k in range(self.n)] for j in range(self.n)]
+
+    def position_costs(self, j: int, k: int) -> tuple[float, float]:
+        """What song ``j`` costs at position ``k``: (energy role, BPM arc)."""
+        cfg = self.cfg
+        return (cfg["shape_weight"] * abs(self.energy[j] - self.target[k])
+                + cfg.get("rank_weight", RANK_WEIGHT) * ((self.rank_target[j] - k) / max(1, self.n - 1)) ** 2,
+                cfg["bpm_weight"] * abs(float(self.p[j]["bpm"]) - self.bpm_target[k]) / 10.0)
 
     def running(self, order: list[int]) -> float:
         e = [self.energy[j] for j in order]
@@ -999,10 +1012,30 @@ def _solve(profiles: list[dict], shape: str, start, end, cfg: dict) -> tuple[lis
     local = _solve_local(pr, si, ei, kicks=kicks)
     if pr.n <= 12:
         dp, _ = _improve(pr, _solve_dp(pr, si, ei), ok)
-        best = max((dp, local), key=lambda o: (pr.objective(o), [-i for i in o]))
+        best = max((dp, local), key=lambda o: (round(pr.objective(o), 6), [-i for i in o]))    # a tie keeps the input order
         return best, "dp_subsets (edge terms) + local search on the full objective"
     return local, (f"greedy+beam seeds, 2-opt/or-opt, iterated ({kicks} kicks), "
                    "simulated annealing, block-move polish")
+
+
+def _reasons(chosen: list[dict], shape: str, start, end, cfg: dict) -> dict | None:
+    """``setlogic.explain`` of the final order, with what avoiding its worst pair would cost."""
+    if not chosen:
+        return None
+    from .reason import setlogic
+    pr = _Problem(chosen, shape, cfg)
+    ids = [p["id"] for p in chosen]
+
+    def avoid(a: str, b: str):
+        # ponytail: over 12 songs (no exact DP) a short search, so "costs N more" can overstate
+        alt, _ = _solve(chosen, shape, start if start in ids else None, end if end in ids else None,
+                        {**cfg, "kicks": 5, "anneal_iters": 0, "forbid": (a, b)})
+        names = [ids[i] for i in alt]
+        if shape == "as_given" or (a, b) in zip(names, names[1:]):
+            return None
+        big = sum(setlogic.tempo_cost(chosen[x], chosen[y])[3] for x, y in zip(alt, alt[1:]))
+        return names, pr.objective(list(range(pr.n))) - pr.objective(alt), big
+    return setlogic.explain(chosen, shape, pr, avoid)
 
 
 def _split(order: list[dict]) -> list[list[dict]]:
@@ -1127,12 +1160,11 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
                cooldown: int | None = None, kicks: int = 30) -> dict:
     """Order songs for an energy shape under the hard 10 BPM neighbour limit.
 
-    Priorities: (1) BPM gap <= ``MAX_BPM_GAP`` between neighbours (hard;
-    ``BREAK_PENALTY`` per violation); (2) the energy shape; (3) BPM rising
-    (secondary, BPM may step down to keep the energy rising); (4) key.
+    Priorities: (1) as few joints as the songs allow that the mixer can't blend
+    (``BREAK_PENALTY`` each); (2) the energy shape's hard limits and joints over 8 %;
+    (3) the rest of the terms in ``reason.setlogic``.
 
-    Objective (maximised) = sum of ``transition_score`` (BPM gap .40, key .35,
-    local energy step .25)
+    Objective (maximised) = minus the sum of ``setlogic.pair_cost`` over the joints
       - ``shape_weight`` x |energy - positional target| per song: the targets
         are the set's own energies arranged for the shape (sorted ascending for
         'build'), i.e. a rising curve by rank; plus ``rank_weight`` x
@@ -1140,8 +1172,8 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
         what Spearman(energy, position) measures;
       - ``bpm_shape_weight`` x |bpm - positional BPM target| / 10 (ascending
         BPM for the rising shapes);
-      - adjacent rule: a joint dropping more than ``max_energy_drop`` or rising
-        more than ``max_energy_jump`` (in the shape's direction) costs
+      - adjacent rule, inside ``pair_cost``: a joint dropping more than ``max_energy_drop``
+        or rising more than ``max_energy_jump`` (in the shape's direction) costs
         ``ENERGY_RULE_PENALTY`` + ``ENERGY_RULE_SLOPE`` x excess;
       - running rules (no long declines): a song more than ``max_running_drop``
         below the running peak of its rising stretch, or more than
@@ -1170,7 +1202,9 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     start/end song if given, else the longest), re-planned on its own; every song
     outside it is in ``unplaced`` with a reason. ``segments`` = the
     blend-connected chains of the full order.
-    ``metrics`` = ``set_metrics`` of the result.
+    ``metrics`` = ``set_metrics`` of the result. ``reasons`` = ``setlogic.explain``. The older
+    ``transitions`` scores, ``transition_score_sum`` and ``total_score`` are reported only: the
+    order comes from the costs in ``reasons``.
     """
     if energy_shape not in SHAPES:
         raise ValueError(f"energy_shape must be one of {SHAPES}")
@@ -1258,6 +1292,7 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
             "energy_shape": energy_shape, "method": method, "start": start, "end": end,
             "feasible": len(segs) == 1, "breaks": breaks,
+            "reasons": _reasons(chosen, energy_shape, start, end, cfg),
             "transitions": transitions, "tempo_cuts": cuts,
             "transition_types": {BLEND: len(transitions) - len(cuts), TEMPO_CUT: len(cuts)},
             "max_energy_drop": max_energy_drop, "max_energy_jump": max_energy_jump,
@@ -1330,6 +1365,11 @@ def order_table(plan: dict, profiles: list[dict]) -> str:
                " / ".join(" ".join(s) for s in plan["segments"])
     for u in plan["unplaced"]:
         out += f"\n* Unplaced {u['id']} {u['title']} ({u['bpm']:g} BPM): {u['reason']}"
+    why = plan.get("reasons")
+    if why and why["pairs"]:
+        out += "\n\n### Why each pairing\n\n" + "\n".join(f"* {p['sentence']}" for p in why["pairs"])
+        out += f"\n\nWorst pair: {why['worst_pair']['sentence']}"
+        out += "".join(f"\n* {note}" for note in why["unavoidable"])
     return out
 
 
