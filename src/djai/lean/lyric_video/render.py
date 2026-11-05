@@ -720,7 +720,6 @@ def peak_rss_mb() -> float | None:
                         ("c", ctypes.c_size_t), ("d", ctypes.c_size_t), ("e", ctypes.c_size_t), ("f", ctypes.c_size_t)]
         c = _C()
         c.cb = ctypes.sizeof(c)
-        proc = ctypes.windll.kernel32.GetCurrentProcess()
         ctypes.windll.psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(_C), wintypes.DWORD]
         ctypes.windll.kernel32.GetCurrentProcess.restype = wintypes.HANDLE
         ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)
