@@ -19,6 +19,7 @@ BOOT_LIMIT_S = 25 * 60              # no first results by then: stop the card
 SPEND_CAP = 8.0                     # USD across all attempts, from BASELINE_BALANCE
 DISK_USD_PER_HR = 0.01              # 40 GB container disk while running; gone at termination
 MIN_VRAM_GB = 16
+SECOND_CHOICE = ("NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 3090 Ti", "NVIDIA GeForce RTX 3090")
 IMAGE = "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"
 INPUT_TAG = "djai-private-playlist24-inputs-20261015"
 SONGS = ("06", "19", "22")
@@ -77,22 +78,30 @@ def balance():
 
 
 def gpu_list():
-    """Secure Cloud on-demand, cheapest first. Secure, not Community: these are real recordings, and it is the tier a
-    customer's song would use, so the price is the one the pricing needs. Spot skipped: an interruption wastes the run."""
-    q = """query { gpuTypes { id displayName memoryInGb secureCloud securePrice communityPrice
-        lowestPrice(input: {gpuCount: 1, secureCloud: true}) { stockStatus uninterruptablePrice minimumBidPrice } } }"""
+    """On-demand offers, one row per card and cloud, cheapest first. Spot skipped: an interruption wastes the run."""
+    q = """query { gpuTypes { id displayName memoryInGb
+        sec: lowestPrice(input: {gpuCount: 1, secureCloud: true}) { stockStatus uninterruptablePrice }
+        com: lowestPrice(input: {gpuCount: 1, secureCloud: false}) { stockStatus uninterruptablePrice } } }"""
     rows = []
     for g in gql(q)["gpuTypes"]:
-        lp = g.get("lowestPrice") or {}
-        rows.append({"id": g["id"], "name": g.get("displayName"), "vram": g.get("memoryInGb") or 0,
-                     "secure": g.get("secureCloud"), "price": lp.get("uninterruptablePrice") or g.get("securePrice"),
-                     "community": g.get("communityPrice"), "spot": lp.get("minimumBidPrice"), "stock": lp.get("stockStatus")})
-    return sorted((r for r in rows if r["price"]), key=lambda r: r["price"])
+        for cloud, lp in (("SECURE", g.get("sec")), ("COMMUNITY", g.get("com"))):
+            if lp and lp.get("uninterruptablePrice"):
+                rows.append({"id": g["id"], "vram": g.get("memoryInGb") or 0, "cloud": cloud,
+                             "price": lp["uninterruptablePrice"], "stock": lp.get("stockStatus")})
+    return sorted(rows, key=lambda r: r["price"])
 
 
 def suitable(rows):
-    return [r for r in rows if r["secure"] and r["price"] <= MAX_PRICE and r["vram"] >= MIN_VRAM_GB
-            and r["stock"] in ("High", "Medium", "Low")]
+    return [r for r in rows if r["price"] <= MAX_PRICE and r["vram"] >= MIN_VRAM_GB and r["stock"] in ("High", "Medium", "Low")]
+
+
+def plan(rows):
+    """First the cheapest Secure card: the tier a customer's song would use, so its price is the one pricing needs.
+    Then a faster class if one is on offer, since a second card of the same class says little; else the next cheapest."""
+    ok = suitable(rows)
+    first = [r for r in ok if r["cloud"] == "SECURE"][:1]
+    rest_ = [r for r in ok if not first or r["id"] != first[0]["id"]]
+    return first + sorted(rest_, key=lambda r: (SECOND_CHOICE.index(r["id"]) if r["id"] in SECOND_CHOICE else 9, r["price"]))
 
 
 def dryrun():
@@ -100,8 +109,8 @@ def dryrun():
     rows = gpu_list()
     for r in rows:
         if r["price"] <= 1.0:
-            print(f"{r['price']:.3f} comm {r['community']} spot {r['spot']} {r['vram']:>3} GB stock {r['stock']} secure {r['secure']} {r['id']}")
-    print("suitable:", [r["id"] for r in suitable(rows)][:6])
+            print(f"{r['price']:.3f} {r['cloud']:9} {r['vram']:>3} GB stock {r['stock']} {r['id']}")
+    print("plan:", [(r["id"], r["cloud"], r["price"]) for r in plan(rows)][:MAX_CARDS + 2])
     pods = rest("GET", "/pods")
     print("pods on the account:", len(pods), "named", POD_NAME + ":", sum(p.get("name") == POD_NAME for p in pods))
     return 0
@@ -171,7 +180,7 @@ def terminate(pid):
 def run_card(i, g, env):
     """One pod on one card, from create to confirmed termination. Returns the record."""
     name = f"results-{i}.json"
-    body = {"name": POD_NAME, "imageName": IMAGE, "gpuTypeIds": [g["id"]], "gpuCount": 1, "cloudType": "SECURE",
+    body = {"name": POD_NAME, "imageName": IMAGE, "gpuTypeIds": [g["id"]], "gpuCount": 1, "cloudType": g["cloud"],
             "interruptible": False, "containerDiskInGb": 40, "volumeInGb": 0, "ports": [], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {**env, "RESULT_NAME": name, "POD_EXPIRES_AT": str(int(time.time() + POD_LIMIT_S)),
@@ -180,7 +189,7 @@ def run_card(i, g, env):
     created = time.time()
     pid = pod["id"]
     rate = float(pod.get("adjustedCostPerHr") or pod.get("costPerHr") or g["price"])
-    rec = {"gpu": g["id"], "listed_price": g["price"], "cost_per_hr": rate, "pod_id": pid, "vram_gb_listed": g["vram"]}
+    rec = {"gpu": g["id"], "cloud": g["cloud"], "listed_price": g["price"], "cost_per_hr": rate, "pod_id": pid, "vram_gb_listed": g["vram"]}
     print(f"pod {pid} on {g['id']} at {rate} USD/h", flush=True)
     res, seen, why = None, set(), None
     try:
@@ -227,14 +236,14 @@ def run():
     if opening < 1.0:
         print("STOP: the account has no usable balance")
         return 1
-    cards = suitable(gpu_list())
+    cards = plan(gpu_list())
     if not cards:
         print(f"STOP: nothing at or under {MAX_PRICE} USD/h with stock and {MIN_VRAM_GB} GB")
         return 1
     env = prepare()
     done, ran, ledger = 0, set(), 0.0
     for g in cards:
-        if done >= MAX_CARDS or g["name"] in ran:
+        if done >= MAX_CARDS or g["id"] in ran:
             continue
         spent = max(baseline - balance(), ledger)
         worst = (g["price"] + DISK_USD_PER_HR) * POD_LIMIT_S / 3600
@@ -246,7 +255,7 @@ def run():
         except urllib.error.HTTPError as e:     # no capacity and the like: no pod exists, so no charge
             print(f"{g['id']}: create answered {e.code}; trying the next card")
             continue
-        ran.add(g["name"])
+        ran.add(g["id"])
         done += 1
         ledger += rec["cost_estimate_usd"]
         if rec["ended"] != "done":

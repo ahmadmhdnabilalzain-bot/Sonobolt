@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
-          BASELINE_BALANCE: 'unset'
+          BASELINE_BALANCE: '15.00'   # the dry run's reading, before any pod
         run: python3 tools/qa/gpu_test/driver.py run
       - uses: actions/upload-artifact@v4
         if: always()
