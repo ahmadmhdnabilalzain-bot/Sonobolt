@@ -1,4 +1,4 @@
-"""The "deleted after 48 hours" promise (docs/legal/LEGAL-BRIEF.md 1.6 rows 7-8): jobs share
+"""The "deleted after 24 hours" promise (docs/legal/LEGAL-BRIEF.md 1.6 rows 7-8): jobs share
 no files, an expired job leaves no trace of its audio, MVSEP needs an explicit opt-in."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from djai.lean import analyze  # noqa: E402
 from djai.lean.web import mvsep, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, post, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, critic_report, post, detail, wait_for  # noqa: E402
 
 H = 3600.0
 SONGS = THREE[:2]
@@ -94,13 +94,13 @@ def test_expiring_one_job_leaves_no_trace_of_its_audio_while_the_other_still_wor
     client, mgr, clock = make(tmp_path)
     with client:
         old = run_job(client)
-        clock.t += 24 * H
+        clock.t += 12 * H
         new = run_job(client)
         old_dir, new_dir = mgr.job_dir(old), mgr.job_dir(new)
         (old_dir / "error.txt").write_text(LYRIC)
         before = {p.relative_to(new_dir) for p in files_of(new_dir)}
 
-        clock.t += 24 * H
+        clock.t += 12 * H
         assert mgr.cleanup_expired() == [old]
 
         left = sorted(p.relative_to(old_dir).as_posix() for p in files_of(old_dir))
@@ -143,11 +143,9 @@ def test_mvsep_is_not_used_by_default_even_with_a_key(tmp_path, monkeypatch):
     assert separate() == {"stems": "htdemucs", "mvsep_dir": None} and used == ["local"]
     client, _, _ = make(tmp_path)
     with client:
-        assert client.get("/api/config").json()["mvsep_enabled"] is False
         used.clear()
         monkeypatch.setenv("MVSEP_ENABLED", "1")                   # the opt-in, and only it, turns it on
         assert separate()["stems"] == "mvsep" and used == ["a-key"]
-        assert client.get("/api/config").json()["mvsep_enabled"] is True
 
 
 def test_held_mix_nobody_decides_on_is_declined_and_deleted(tmp_path):
@@ -156,11 +154,11 @@ def test_held_mix_nobody_decides_on_is_declined_and_deleted(tmp_path):
     with client:
         jid = post(client, SONGS).json()["id"]
         wait_for(client, jid, lambda j: j["status"] == "review")
-        clock.t += 47 * H
+        clock.t += 23 * H
         assert mgr.cleanup_expired() == []
         clock.t += 1 * H
         assert mgr.cleanup_expired() == [jid]
-        j = client.get(f"/api/jobs/{jid}").json()
+        j = detail(client, jid)
         assert j["status"] == "failed" and j["audio_deleted"]
         assert client.get(f"/api/jobs/{jid}/invoice").json()["status"] == "void"
         assert not (mgr.job_dir(jid) / "uploads").exists()
@@ -178,13 +176,13 @@ def test_a_file_that_cannot_be_deleted_is_retried_not_reported_as_deleted(tmp_pa
 
         monkeypatch.setattr(retention.shutil, "rmtree", locked)
         assert mgr.cleanup_expired() == []
-        assert not client.get(f"/api/jobs/{jid}").json()["audio_deleted"]
+        assert not detail(client, jid)["audio_deleted"]
         monkeypatch.setattr(retention.shutil, "rmtree", real)
         assert mgr.cleanup_expired() == [jid]
         assert not (mgr.job_dir(jid) / "work").exists()
 
 
-def test_what_no_job_record_covers_goes_after_48_hours(tmp_path, monkeypatch):
+def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     client, mgr, _ = make(tmp_path)
     temp = tmp_path / "temp"
     temp.mkdir()

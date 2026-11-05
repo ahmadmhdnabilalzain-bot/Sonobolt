@@ -1,5 +1,5 @@
 """Optional MVSEP stem client for the web app: off unless ``MVSEP_ENABLED=1`` *and*
-``MVSEP_API_KEY`` are set; a key alone does nothing. Opting in breaks the 48-hour promise:
+``MVSEP_API_KEY`` are set; a key alone does nothing. Opting in breaks the 24-hour promise:
 by MVSEP's own terms it keeps uploads 1 day and outputs up to 3 days plus 24 hours (and
 see docs/legal/LEGAL-BRIEF.md section 4 on EU/UK data). The CLI's ``--mvsep-root`` only
 reads stems from a folder and does not use this module.
