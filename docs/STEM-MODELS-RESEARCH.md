@@ -1,14 +1,14 @@
 # Stem models: what exists, who made it, what it does on our songs
 
-Written 5 November 2026. The owner decided not to pay for training with no guaranteed result, and on the same day settled the question of outside models: use the numbers of already-trained models and build on top. Nothing here trained anything or spent anything. Companion to `docs/STEM-SEPARATION-STUDY.md`, which explains the science.
+Written 5 November 2026. The owner decided not to pay for training with no guaranteed result, and on the same day settled the question of outside models: use the numbers of already-trained models and build on top. Nothing here trained anything or spent anything. Companion to `docs/STEM-SEPARATION-STUDY.md` on branch `claude/own-stems-20261105`, which explains the science.
 
 **Marks.** [M] measured by a party other than the checkpoint's maker. [U] measured by us, here, on our songs. [C] claimed by the maker or uploader. NOT VERIFIED: we tried and could not confirm. "Multisong" is the MVSEP quality checker. It computes the score from uploaded output, and the label on an entry is the submitter's word. ZFTurbo publishes there, so it isn't arm's-length for his own models. Bleedless and fullness are its leak and fullness numbers. Higher bleedless means less of other stems inside this one. We didn't read its formal definition.
 
 ## The short answer
 
-**The best licensed set is what we already run, minus the vocal blend. Nothing we were allowed to measure beat it clearly.** One setting changed in `stems_local.py`: `vocal_blend` from 0.25 to 0. No new model, no new licence, no added time.
+**The best set among models with a stated licence is what we already run, minus the vocal blend, with the data caveats in the risk table below. Nothing we were allowed to measure beat it clearly.** One setting changed in `stems_local.py`: `vocal_blend` from 0.25 to 0. No new model, no new licence, no added time.
 
-| Stem | Launch set | Whose numbers |
+| Stem | Launch set | Trained by |
 |---|---|---|
 | Drums | BS-Roformer 4-stem ep_17 | ZFTurbo |
 | Vocals | Mega53 alone | ZFTurbo / MVSEP |
@@ -27,8 +27,8 @@ Written 5 November 2026. The owner decided not to pay for training with no guara
 | Mean of 7 | 8.21 | 8.34 |
 
 - **What that costs:** known-stem vocals 19.9 to 19.5 dB, melody 17.8 to 17.5 dB, on a synthetic voice. The ballad drops 0.2. No verdict changes: EDM and metal still read REVISE. The judge reads leak and not overall fidelity, so this trade favours what the judge can see. **Nobody has listened to it, and the owner's ear outranks the judge.**
-- **Drums:** three other families. None raised the EDM and metal scores together. EDM's melody-in-drums improved with SCNet (-34 against -25 dB) while vocals in drums and drums in melody got worse. On metal, melody in drums stays at -24 to -25 dB for every model that ran it cleanly. No swap we can use fixes that.
-- **Vocals:** Mel-Band Roformer alone reads 8.40 against Mega53's 8.34. It adds a third model, about 50% more CPU time and 913 MB for 0.06, so it stays an owner option.
+- **Drums:** three other families. None raised the EDM and metal scores together. EDM's melody-in-drums improved with SCNet (-34 against -25 dB) while vocals in drums and drums in melody got worse. On metal, melody in drums stays at -24 to -25 dB for every drum model that ran it cleanly. No swap we can use fixes that.
+- **Vocals:** Mel-Band Roformer alone reads 8.40 against Mega53's 8.34. It adds a third model, an estimated 40-50% more CPU time and 913 MB for 0.06, so it stays an owner option.
 - **Combining:** no blend beat a single model on the three hard windows. Taking the smaller value of two drum models per spectrogram cell added nothing either. We stopped there, as instructed: more candidates and more combinations weren't improving results.
 - **The judge wasn't touched.**
 
@@ -53,7 +53,7 @@ The evidence worth reading first:
 - **Training data:** only [Moises](https://thenextweb.com/news/ai-app-moises-separates-instruments-from-songs-drumming) and [AudioShake](https://www.audioshake.ai/products/data-services) say their separation data is licensed. Both are vendor statements, neither names licensors, and we found no independent audit of any vendor. Universal, Warner and Disney are AudioShake's customers on what we read, not shown licensors of its training data.
 - **Four things we expected and could not support:** FL Studio stating that it uses Demucs (staff [declined to answer](https://forum.image-line.com/viewtopic.php?p=1892056)); AudioShake and SoundCloud (SoundCloud's deal is with Moises); Algoriddim clearly on its own model ([CDM](https://cdm.link/?p=98852) reports early Spleeter use, our study found AudioShake's page naming itself as supplier, and nothing states the current engine); AudioShake's label deals being training licences.
 
-**On the training-data question for open weights.** No commercial vendor we read addresses MUSDB directly. The clearest statement is the Demucs author's, in a [README change of 26 October 2026](https://github.com/adefossez/demucs/commit/829d2189): the licence of the weights is "not clear", and he says he can't grant one. Many wrappers run those weights anyway. We found no lawsuit or takedown aimed at a separation model or dataset (dockets not searched), and no court, regulator or law firm deciding whether non-commercial dataset terms carry into a model. The nearest cases concern copyright in generative models and point different ways: [Getty v Stability](https://www.williamfry.com/?p=158350) (UK, weights not infringing copies, appeal allowed) and [GEMA v OpenAI](https://cm.twobirds.com/en/insights/2025/landmark-ruling-of-the-munich-regional-court-(gema-v-openai)-on-copyright-and-ai-training) (Munich, memorisation is reproduction, not final). Treat the question as open.
+**On the training-data question for open weights.** No commercial vendor we read addresses MUSDB directly. The clearest statement is the Demucs author's, in a [README change of 26 October 2026](https://github.com/adefossez/demucs/commit/829d2189): the licence of the weights is "not clear", and he says he can't grant one. Many wrappers run those weights anyway. We found no lawsuit or takedown aimed at a separation model or dataset (dockets not searched), and no court, regulator or law firm deciding whether non-commercial dataset terms carry into a model. The nearest cases concern copyright in generative models and point different ways: [Getty v Stability](https://www.williamfry.com/?p=158350) (UK, weights held not to be infringing copies; permission to appeal granted, outcome not found) and [GEMA v OpenAI](https://cm.twobirds.com/en/insights/2025/landmark-ruling-of-the-munich-regional-court-(gema-v-openai)-on-copyright-and-ai-training) (Munich, memorisation is reproduction, not final). Treat the question as open.
 
 **Patent.** [US12542148B2](https://patents.google.com/patent/US12542148B2/en), band-split transformers, assignee Lemon Inc. after ByteDance, granted 3 February 2026, expiry shown as 2044 (Google's status is its assumption). Claim 1 as summarised by Google's text: band split, per-band MLPs, interleaved time and frequency transformers, complex mask, inverse STFT. We found no enforcement and no licensing programme. Whether it reaches any given model is a question for a patent attorney.
 
@@ -131,13 +131,13 @@ One row per checkpoint that matters. The full census (659 Hugging Face weight fi
 
 **Known-stem bench.** `tools/qa/stembench`, songs 0 and 1: CC0 drums, synthesised everything else, and a formant synth instead of a real voice. Separators find it easier than real songs. It reads fidelity, which the judge doesn't.
 
-**Not used, on purpose.** BS-Roformer SW and MVSEP stems (which are SW) were not measured or compared. The older `chimera` test wasn't used because its vocals and melody came from MVSEP. **One leftover:** word timings for windows 05, 14 and 18 came from speech recognition run on MVSEP vocals, as in the existing baseline. Timings only, no audio. Every recipe scored the same with word timings removed, so no ranking depends on them.
+**Not used, on purpose.** BS-Roformer SW and MVSEP stems (SW per `docs/stems-lab/BUILD-REPORT.md`) were not measured or compared. The older `chimera` test wasn't used because its vocals and melody came from MVSEP. **One leftover:** word timings for windows 05, 14 and 18 came from speech recognition run on MVSEP vocals, as in the existing baseline. Timings only, no audio. Every recipe scored the same with word timings removed, so no ranking depends on them.
 
 ### Judge score per window [U]
 
 Vocal recipes below all use ep_17 drums. Drum recipes all use Mel-Band vocals alone.
 
-| Window | Before: 75% Mega53 + 25% ep_17 | **After: Mega53 alone** | Mel-Band alone | 75% Mel-Band + 25% ep_17 | 50% Mel-Band + 50% Mega53 | SCNet XL | Huge-SCNet |
+| Window | Before: 75% Mega53 + 25% ep_17 | **After: Mega53 alone** | Mel-Band alone | 75% Mel-Band + 25% ep_17 | 50% Mel-Band + 50% Mega53 | SCNet XL vocals | Huge-SCNet vocals |
 |---|---|---|---|---|---|---|---|
 | EDM (30) | 6.1 | **6.7** | 6.7 | 6.2 | 6.7 | 6.7 | 6.3 |
 | Metal (26) | 7.0 | **7.0** | 7.1 | 7.0 | 7.0 | 6.6 | 6.7 |
@@ -192,7 +192,7 @@ The judge warns at -38 and fails at -28 for leaks into drums, and warns at -30 a
 ### What the numbers say
 
 - **SCNet's drums are closer to the truth and leak more.** +2.1 dB on known stems, and the judge marks them down. That fits the published pattern (bleedless 24 against 37), and it's the same disagreement the study warned about: the judge reads leak, SDR reads fidelity. Both are real, neither wins by itself. Mel-Band vocals with today's drums also lost 0.8 on the judge on bench song 1 (9.7 to 8.9), and its melody lost 0.6 dB against the old blend.
-- **The old blend came from SDR and from different songs.** It was set on the tuning songs, where the judge showed no gain from it either (7.87 with, 7.90 without, song set 06, 19, 22) and known-stem vocals rose a little. Across all ten windows the judge now has no reason to keep it. Only the known-stem bench does, and its voice is a formant synth.
+- **The old blend came from SDR and from different songs.** It was set on the tuning songs, where the judge showed no gain from it either (7.87 with, 7.90 without, song set 06, 19, 22) and known-stem vocals rose a little. On those three songs and these seven windows the judge gives no reason to keep it, and most of the gain here is EDM's. Only the known-stem bench does, and its voice is a formant synth.
 - **Why blends lost, as far as we can reason:** the judge scores coherent leak, and each model leaks differently. A blend carries both models' leaks. EDM's vocals-in-melody reads -51 with Mel-Band alone and -28 with a quarter of ep_17 mixed in. Blending does raise SDR, which is why it looked good on the bench. [I]
 - **Metal's melody-in-drums didn't move with architecture.** Attention, RNN and direct output all read -24 to -25. Our inference: distorted guitars share the drums' broadband attack, and these models' training sets are small and light on metal. A tonal cut can't catch it, because distorted guitar isn't a stable partial, and `sustained` read -90 dB there. [I, unproven]
 - **Published genre evidence barely exists.** Nothing measured on melody leak for EDM, metal or world was found in any source. A community guide says drum models bleed bass and 808 into drums, and that metal-specific models have no stated licence. Claims, not measurements.
@@ -227,7 +227,7 @@ It would not raise EDM or metal to a pass.
 
 ## Weights downloaded and verified
 
-Stored under `DJAI-lean/stemlab/weights/`, never committed. All four checkpoints match the published hash. Only the stock `weights_only=True` loader was used, and each pickle's imports were listed first without running it.
+Checkpoints and two configs are stored under `DJAI-lean/stemlab/weights/`; the BS Conformer and Mel-Band configs under `stemlab/s10/tp/`. None is committed. All four checkpoints match the published hash. Only the stock `weights_only=True` loader was used, and each pickle's imports were listed first without running it.
 
 | File | Source | Bytes | SHA-256 | Published hash from |
 |---|---|---|---|---|
@@ -240,7 +240,7 @@ Stored under `DJAI-lean/stemlab/weights/`, never committed. All four checkpoints
 | MelBandRoformer.ckpt | KimberleyJSN, HF rev ac9b0614 | 913106900 | 87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e | HF LFS |
 | config_vocals_mel_band_roformer_kj.yaml | ZFTurbo repo at f0b52773 | 1721 | f63f38eb1e6e40a7db0dade714a5ae257555dd8748f4e774eae8679275a81926 | Not published; ours |
 
-`weights/scnetxl`, `spleeter` and `sw` were deleted from that folder by something other than this work at 19:52 on 5 November, while the downloads above were finishing. We don't know what removed them. SCNet XL was fetched again from its release and matched its hash. SW was not, and was never loaded here.
+`weights/scnetxl`, `spleeter` and `sw` were deleted from that folder by something other than this work at 19:52 on 5 November, while the downloads above were finishing. We don't know what removed them. SCNet XL was fetched again from its release and matched its hash. The `sw` folder dated from 4 November, before this work. It was not fetched again and nothing from it was loaded here.
 
 The working scripts are in `stemlab/s10/` (`infer2.py`, `evalw.py`, `export_huge.py`), outside the repository, as for earlier stem work.
 
@@ -275,4 +275,4 @@ No code was rewritten to hide where it came from.
 
 **Head-only fine-tune on our own stems** keeps someone else's backbone and retrains the output head. BUILD-REPORT estimated 15-30 GPU hours from measured step times and an assumed 30-60x GPU ratio; at the A5000's US$0.27/h that's about US$4-8 of compute. It could target exactly what EDM and metal fail on, if we had real stems of those genres to train on, and we hold none we may use. It also keeps the original weights' data caveat. **Not run: no paid training, by owner decision.**
 
-**Our own separator** (`stems_own`, branch `claude/own-stems-20261105`) stays what `docs/OWN-STEMS-PLAN.md` says it is: about US$120, with an estimated 3% chance of the owner's bar on public data alone. No documented method gets there with no training at all: the best non-learned entry at SiSEC 2018 reached 2.30 dB on vocals against 7.16 for trained networks and 9.43 for the oracle ([study section 3.2](STEM-SEPARATION-STUDY.md)); [Deep Audio Prior](https://arxiv.org/abs/1912.10292), which fits a fresh network to one mixture, scored -1.58 dB SDR on two-sound mixes; [a later prior design](https://arxiv.org/abs/2104.07161) scored 0.61 dB on drums from drum-and-piano mixes.
+**Our own separator** (`stems_own`, branch `claude/own-stems-20261105`) stays what `docs/OWN-STEMS-PLAN.md` on that branch says it is: about US$120, with an estimated 3% chance of the owner's bar on public data alone. No documented method gets there with no training at all: the best non-learned entry at SiSEC 2018 reached 2.30 dB on vocals against 7.16 for trained networks and 9.43 for the oracle (section 3.2 of the study on branch `claude/own-stems-20261105`); [Deep Audio Prior](https://arxiv.org/abs/1912.10292), which fits a fresh network to one mixture, scored -1.58 dB SDR on two-sound mixes; [a later prior design](https://arxiv.org/abs/2104.07161) scored 0.61 dB on drums from drum-and-piano mixes.
