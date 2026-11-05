@@ -90,6 +90,8 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 
 ## Critic and ears
 
+- [~] DJAI-147: study 2 example DJ sets, keep only aggregate numbers, delete the audio.
+
 - [~] DJAI-146: raise critic standards to producer level; judge each transition; strict scoring. Waiting on your DJ sets as a reference.
 
 - [~] DJAI-008 Engine judges without your corrections. Critic and revise loop built. Not proven by ear.
