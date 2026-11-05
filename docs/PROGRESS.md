@@ -9317,6 +9317,84 @@ Not solved:
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
 
+Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio and stems were removed from the working folder after measuring.
+
+
+## Transition chooser (5 November 2026)
+
+Every join had one shape. `chooser.plan_transitions` now picks one per join: each technique is a small function from join facts (tempo gap, entry level, whether the exit line ends cleanly, whether B has a first line, whether the stems really take the drums out, `music.clash`) to a shape or a sentence saying why not. What is left is rendered for the join's window only, judged by `ears.transition_judge`, and the best one kept. Every score, refusal and reason is in the run manifest (`manifest.transition_chooser`). Nobody has listened to any of this: the numbers below are what the machine measured, and the critic's rating is not quality (a 9.4 pass has already been heard as horrible).
+
+Techniques: big-gap join (A's drums and bass out over bars -4 to -2 from the stems, vocal or melody held, or a 1-bar breath when nothing can hold; a 1.5-beat echo tail, the only effect allowed past the one; B on its line, no ride, no kit), quick cut, filter fade (2 bars), drop swap (2-bar kick gap, B opening on a chorus within 3 dB of its next peak), short and long blend with the exit shape (A's low end gone 2 bars early, voice and melody up to its last beat, B's bass on the one, B's bed harmony out when clash is over 50). The old fixed shapes stay behind `--fixed-joins`; the bridge stays behind `--bridges`. With the chooser no deck rides: A keeps its own bars, B's intro is stretched to them with pitch natural, B is native from its line, with an 8-bar ease only over a 3 % gap. A semitone on B is a candidate over a blend when clash falls by 12, on a join over 40, the shifted deck passes attack, onset and peak checks, and the window rates better. Set level: no family over 60 %, and all no-overlap joins together count as one while a blend can still play the join; long-play targets from `ears/reference_transitions.json`.
+
+Priors on top of the critic, all judgement: +1 for a big-gap join over 8 % (the critic rated it under a cut on all three of those joins here, by 0.2 to 0.8), 1.5 points per unit of share away from the target mix, -0.5 for repeating the family of the join before.
+
+The 10-song order from `out/notes_new10`, rendered to `out/chooser_new10`, against the old render re-judged by the same critic (`out/chooser_old_rejudge`). Low end: the mix below 150 Hz, last 2 bars before the handover and first 2 after the zone, dB against its p90 bar, as `measure_study` reads it:
+
+| Join | Gap % | Old, rating, exit, entry | New, rating, exit, entry | Faults old -> new |
+|---|---|---|---|---|
+| 39 -> 31 | 8.9 | blend 8.3, -33.4, -7.0 | big gap 5.8, -38.2, -2.4 | landing_dip, seam_level_step -> seam_level_step |
+| 31 -> 34 | 5.3 | blend 7.9, -2.5, -3.2 | long blend 8.5, -23.2, -2.4 | none |
+| 34 -> 36 | 5.0 | blend 5.9, -7.6, -2.9 | filter fade 6.0, -15.5, -1.1 | bed_drums_unclean, landing_dip, seam_level_step -> bed_drums_unclean |
+| 36 -> 37 | 3.0 | blend 7.5, -5.4, -2.0 | short blend +1 st 8.6, -23.5, -1.8 | none -> landing_dip, seam_level_step |
+| 37 -> 40 | 3.0 | blend 6.1, 0.8, -2.1 | filter fade 7.6, -18.7, -3.6 | none -> fx_dominant |
+| 40 -> 35 | 7.4 | blend 6.8, -2.1, -3.7 | long blend 6.3, -17.1, -3.8 | fx_dominant, landing_dip -> none |
+| 35 -> 33 | 15.6 | cut 4.9, -20.2, 0.0 | big gap 4.4, -25.1, -3.5 | fx_burst_loud -> seam_level_step |
+| 33 -> 38 | 8.6 | cut 3.9, -11.3, -0.7 | big gap 3.3, -29.4, -1.2 | instrumental_on_instrumental -> seam_level_step |
+| 38 -> 32 | 5.4 | blend 7.7, -7.8, -5.9 | long blend 6.5, -19.3, -5.8 | landing_dip -> landing_dip |
+Set: largest family 78 % -> 33 %, cut share 22 % -> 56 %, zone spread 8 -> 8 bars, exit low end median -7.6 -> -23.2 dB (references -18 to -33), entry median -2.9 -> -2.4 (references -7 to -34), kick gap in 22 % -> 78 % of joins (references 17-31 %: now too many). Cut error against the beat 0 to 21.9 ms (under the 30 ms asked). Mean join rating 6.6 -> 6.3, worst join 3.9 -> 3.3, mix score 3.9 -> 3.3, both held to 33 -> 38. By the critic this is not a better mix: 3 joins rose by more than 0.5, 3 fell by more than 0.5. Mix-level limit and its cause: 33 -> 38's chords (A against Bb). No technique fixes that; the set order would.
+
+The owner's notes, one by one, measured only:
+
+- 1 -> 2, small loudness drop: dip 5.2 -> 0 LU, seam ride -5.6 -> 0 dB, fall 7.9 -> 2.7 LU in 4 s, `landing_dip` gone. `seam_level_step` stays at 1.95 LU, by design of a breath before the line.
+- 3 -> 4, quality drop then volume up: the deep ride that caused it went (-6 -> -0.9 dB), dip 2.6 -> 0 LU, rise 2.9 -> 3.5 LU. `bed_drums_unclean` still reads, on a bed this join no longer plays.
+- 5 -> 6, sweep too loud: this join plays no effect now. The `fx_dominant` here is a fill inside song 40, not the join.
+- 6 -> 7, drum loop and louder after: still a blend over 35's drum bed, so the loop is still there. Width ride 4.3 -> 7.6 dB, step -1.7 LU, dip 1.3 -> 2.1 LU. Not fixed by this.
+- 7 -> 8, instrumental with instrumental: no generated kit, A's melody holds, B lands on its line, `instrumental_on_instrumental` 1 bar. Rise 4.5 -> 7.8 LU in 4 s out of the breath, and the critic rates it 4.9 -> 4.4. This is the one to hear first: `out/chooser_new10/35_33_big_gap.mp3` against `35_33_old_bridge.mp3`.
+Runtime: 718 s for the chooser on 9 joins with 3 renders at a time, on a machine shared with other work, about 80 s a join (a blend 30-40 s to render, Rubber Band; a no-overlap join 10-15 s; 10-17 s to judge), then 611 s for everything else. The ceiling: an 8 h set would add hours, and no budget exists yet.
+
+Limits. Window ratings differ from the full render's (up to 0.6 here: the riser's pick is seeded by song order and neighbours are absent). The choice is made join by join in order, not solved over the set. The critic's clash reads a drums-and-bass bed as rubbing (40 -> 35's 59.5 with the bed in, 59.7 with its harmony out, and most beds here hold no harmony to take out), so the harmony rating under-reads blends; `bed_harmony_out` is first-guess. `seam_level_step` reads a big gap's breath as a jump, because it compares the last 8 s before the cut, its lowest-drums reading is -7.7 to -14.8 dB on the three big gaps against the study's -12 (it reads the percussive part of the mix, so consonants and the tail count), and `bed_drums_unclean` reads beds that were not played; `ears/` was left to its owner. Stem-based moves ran on HTDemucs stems (no MVSEP stems exist for 31-40). `stems_drop_db` also counts a guitar's attacks, so it can refuse a clean stem: 40 -> 35 was refused at 4.6 dB, for that or for real bleed, unknown which. A pitched deck is pitched for its whole song, and that +1 on 37 has not been heard. The 2-bar low-end hole of the exit shape is what references do, measured in stems off recordings: whether it reads as a drop is for an ear, the same question as note 1. The golden lock plays the chooser's shapes with varispeed standing in for Rubber Band, so the stretch itself is not locked. Tests are synthetic: they establish refusals, the caps and the timing of the moves, nothing about how a join sounds.
+
+
+## Transition chooser: no renders to choose, owner rules, failures per join (5 November 2026)
+
+The owner wants engine upgrades from functions, knowledge, reasoning and logic, not trial and error (DJAI-153). So the chooser above no longer renders candidates. `plan_transitions` ranks the techniques no refusal has stopped with `score`, on the join's facts and the set so far: distance from the long-play target mix (study section 3), a change of shape from the last join (rule 1), +1 for a big gap over 8 % (section 5), -0.5 for an 8-bar blend that must ride (over 3 %, rule 8). The best one plays and the mix is rendered once. Each join's row in the manifest (`transition_chooser.joins`) has its facts, its refusals, every ranked score with its parts, and a `reason` in a sentence. The weights are judgement. Candidate rendering, its time budget and its no-encode switch are deleted, so there is no budget setting and no budget to exhaust.
+
+A clash does not move the ranking. On the new10 order all 9 joins read 43-68 on `music.clash`, so a penalty tried here only thinned the blends (3 of 9 instead of 4); a blend has its own answers. `_try_pitch` decides on those numbers (at least 40, down by at least 12) and the stretch checks, with no render. When a shift plays, the bed keeps its harmony unless the clash after it is still 50 or more.
+
+Measured on the new10 order, machine shared: 109 s and 80 s for 9 joins (9-12 s a join), against 718 s (80 s a join) with renders. An 8 h set of about 219 joins would spend 33-44 min on facts, by extrapolation; no set that long has been run. All of it is `join_facts` and `measure_clash`, with `pitched` on top where a shift is earned; none was on this order. The same decks twice gave the same picks and reasons. Picks: big gap, short blend, long blend, quick cut, long blend, short blend, big gap, big gap, filter fade. Nobody has listened, and this order has not been rendered with these picks.
+
+Big gap, against owner rules DJAI-058 and DJAI-004. The study's echo past the one is gone: the join uses the same last-bar echo as everything else, silent on the one, and silent at B's pickup when it has one, even if A stopped singing just before it (its echo would not have). A's held voice fades out 60 ms before that pickup. The gate now counts the pickup in B's own frames, as `_carry_pickup` plays it: scaled by the bar ratio it was late when A was the faster song. Cost: the 1-2.5 beat tail the study measured on references (section 3) is not played, so a big gap hands over more abruptly. In the golden scenario only the last two bars before the join moved, at most +0.97 dB (high band). Not heard.
+
+Revise rounds. Round 1's decks were reused on every later round, so overrides and trims were ignored whenever the chooser was on, the customer path included. Now the picks are kept once per order and each round plays its own decks, with pitch shifts played again on them, and a round's shorter overlap reaches the chosen blends.
+
+Failures. A pitch failure costs that shift only. Any other failure in a join costs that join only (the old cut plays it, logged, and the manifest says why). Both used to send the whole set to fixed joins.
+
+CI. The red run on `2a8cf4c` (157 failed, 6 errors, `Errno 122` from test 586 of 1296 on) passed unchanged on its second attempt, 1296 passed, so it was the runner's quota and not this branch. Before the failures began its timing tracked main's, and no test before that point runs the chooser's renders.
+
+Tests establish the logic and the timing of the moves on synthetic audio, nothing about how a join sounds.
+
+
+## Rulebook v1 (5 November 2026; `docs/ENGINE-PLAN.md` steps 2, 5, 6, 7; DJAI-153)
+
+`src/djai/lean/reason/rules.py`: 49 rules as plain data (16 owner, 17 measured, 5 practitioner, 11 provisional), each with when, then, because, source and strength. `decide(facts, set_state)` returns the technique, the rule that made it that technique, every rule that fired, each refused technique with the rule that refused it, the constraints the render must keep, and one plain sentence. No audio, no rendering, no file reads. `chooser.py` now measures and builds shapes; the refusals, constants, scoring and cap moved into the book.
+
+How it decides: refusals first, then the set (no family over 60 %, cuts count together while a blend can play, previous choices as an input), then preferences add up. Owner rules only refuse or require, so no sum can outvote them. The rule named is the strongest one without which a different technique would have played.
+
+Inputs agreed with the other steps: `clash` and `clash_trusted` (`reason/harmony.py`), `hook_trusted` (`reason/song.py`; drop swap refused by `hook_not_trusted` until then, so it can't play yet), `word_link` (`reason/words.py`; a preference, never a demand), and `tempo_trusted`, `exit_line_trusted`, `b_line_trusted`, `stems_trusted`. A doubted clash reads as no clash, a doubted last word as still singing, a doubted line as no line. The chooser sets `clash_trusted` True on `music.clash` until `reason/harmony.py` lands, which keeps today's behaviour. `exit_on_chorus` stays None (the edit puts the exit on the chorus by construction), so `owner_last_bar_is_chorus` only speaks once the song object reports a song that doesn't.
+
+Behaviour changed on purpose, because an owner rule outranks a measured one. None of it has been heard:
+
+- 8-bar blend: DJAI-055's knobs are back, all the bass B's by bar 7. PR #177 held B's bass to the handover (study rule 3, "often", 38-72 %), which left 2 bars with no bass at all and went against DJAI-055. The 4-bar blend keeps the late bass.
+- No 8-bar blend unless a voice is singing on the way out: "instrumental with instrumental" (DJAI-144 note 5).
+- No blend, and no filter fade into an intro, on a bed with `drum_vocal_coupling` at 0.3 or more (notes 2 and 4; threshold from 2 songs, provisional). 36's donor reads 0.35 and 35's old donor 0.40. If no other move can play, the old cut still plays that bed.
+- Removed: the half/double-time "even overlap" refusal. Both overlaps are even, so it could never fire.
+Verified: 59 scenarios in `tests/test_lean_rules_scenarios.py` plus checks on the book, written before the rules, and a grid of about 4,000 fact and set combinations on which the owner's rules hold. Every technique is reached. They establish logic only: they say nothing about how a join sounds, and only the owner's ear can say that. The weights are first guesses and say so; `music.clash` has no listener behind its scale.
+
+Kept from PR #177: a clash never moves the ranking. On the new10 order every join read 43-68, so a penalty would only have thinned the blends, and no listener has rated the scale. A trusted clash drops the bed's harmony, earns a semitone, or asks the set for another pairing (`try_another_pairing`).
+
+Wanted, and left out because no source supports it: a clash number that means "too much", so the plan's "then shorten the overlap" has no rule yet; a length per genre, or a bar limit for instrumental over instrumental; which filter direction suits which join; a riser level in dB; when a kick gap should be 1, 2 or 3 bars. Rap against sung vocals at a seam is sourced (Knowledge 8), but no fact tells them apart.
+
+
 ## Song object: one place for what we know about a song (engine plan step 1; 5 Nov 2026)
 
 `src/djai/lean/reason/song.py`: `understand(track_dir) -> Song`, a frozen object of `Fact(value, confidence, method)`, and `trust(fact, floor)`, where unmeasured is not trusted. It reads saved JSON only (`tracks/NN`, `out/music_NN.json`, `out/gen_ear/genre_cache.json`), detects nothing and opens no audio. Nothing reads it yet: the rulebook is step 2.
@@ -9332,3 +9410,222 @@ Speed on those songs, machine shared with other work: 0.02-0.11 s per song. The 
 Limits. Genre features come from a research cache that holds only the songs it was run on. Lines skip the repeat alignment (up to 0.7 s a song), so two occurrences of a passage can be cut differently; their starts agree with the path the F1 was measured on at 469 of 506. Global figures say how a module does on its test data, not on this song, and most come from other styles of music.
 
 Tests: `tests/test_lean_reason_song.py`, synthetic saved files and invented words. They establish the logic only.
+
+
+## 5 November 2026: predict before audio (engine plan step 4)
+
+`reason/predict.py`: `predict(plan, song_a, song_b)` says from saved per-bar numbers which bass, drums, vocal and melody sound per bar, then derives double bass, stacked voices, overlapping words, chord clash, level step, empty bars, effects on the one and a cut word. `reject` names DJAI-004, DJAI-058, bass doubled over 4 bars and a step over the study's 4.8 LU unless the plan states a rule. `compare` reports each disagreement, naming the fact or the rule. No score, nothing re-rendered. 33 scenario tests, no audio: they prove the logic only. Song facts come from one function until `reason.song.understand` merges.
+
+Real test, read only: the 9 joins of `work/out/chooser_new10` (`python -m djai.lean.reason.predict work/out/chooser_new10 work/tracks`). That render predates fixes in progress, and its Shapes are rebuilt from its saved facts through today's chooser. Agreement inside tolerances set before the run, except that two reading bugs of mine were fixed after the first run (the saved chroma's layout, the ride's window on a cut); no threshold was moved to get a number:
+
+| Measure | Agreed / compared | Reading |
+| Level step after the ride (1.5 LU) | 9/9 | mean error 0.8 LU, worst 1.4. Close to the tolerance, so this is thin |
+| Raw step as the ride reads it (1.5 LU) | 7/9 | misses 36 -> 37 (-1.65 against -3.88) and 38 -> 32 (-0.09 against -1.75): cause not traced; bar power isn't short-term LUFS is the first suspect |
+| Overlapping words | 9/9 | nothing in this set overlaps, so it is a weak test |
+| Double bass, stacked voices | 4/4, 4/4 | blends only. All zero but one gated pickup bar on 31 -> 34. No real join here tests a positive |
+| Empty bars (20 dB, first guess) | 9/9 | all zero, the same weakness |
+| Effects on the one | 8/8 | 39 -> 31 can't be told: a limiter is already in the difference before its handover |
+| Chord clash in an overlap (10 points) | 1/4 | see below |
+| Clash across a cut (10 points) | 0/5 | see below |
+| Word cut | 3/9 | see below |
+Big misses, as findings:
+
+1. **Clash reads about 29 points high, 8 of 9 outside tolerance** (for example 40 -> 35: 95.7 against 56.9). Rank agrees (correlation 0.83 over 9) and the decoded chord pairs match the critic's on several joins, so saved chroma finds the right chords and the number is off. The fact looks wrong: no spectrum is saved, so roughness is missing and the rest is rescaled, and a bed read with its melody when it plays without. I did not rescale it to fit. Until it is fixed the number is only a ranking.
+
+2. **A cut word is the weakest prediction, 3/9.** Five times ASR word edges say the word ended, and the stem measured singing at the bar line (`exit_line_clean` false, or the critic's `outgoing_word_cut_for_pickup` on 31 -> 34). Once the other way, 39 -> 31. ASR ends likely fall before held notes and tails, and the stem test may also read a tail as singing: not separated yet. Today a word cut can't be predicted from ASR edges. The saved per-beat vocal level may do better; not tried.
+
+3. **All 3 big gaps are rejected under DJAI-058**, because `Shape.tail_beats` rings 1.5 beats past the one. The mix minus the decks measures it at -44 and -60 dBFS after the handover on 33 -> 38 and 35 -> 33, in a mix at -14.5 LUFS integrated: present, and probably faint; nobody has listened for it. The chooser calls that tail DJAI-058's exception, the study calls it the owner's call, and no ledger entry approves it. **Owner's decision.** No critic reads this tail: it isn't in the deck signals.
+
+Limits: `reject` is not called by the chooser yet, so nothing is stopped before audio in a real run. No gain modelling of fader boosts, limiter, key-rule mid cut or stretch. One render, 9 joins, nobody listened, tolerances are first guesses. It says what will sound, not whether it will sound good.
+
+
+## Harmony gate and word links: engine plan steps 5 and 6 (5 Nov 2026)
+
+`reason/harmony.py` decides whether a harmony reading may drive a decision. `clash_view` returns value, trusted and why; `shift_decision` picks at most 1 semitone, from numbers. An untrusted reading can't force anything, and key distance never enters. `reason/words.py` gives `line_index` and `word_links`: same word, chained, rhyme, parallel repeat, with the handover within 0.25 s, on a beat, bars locked. Neither is wired into the chooser or `setplan` yet. Nothing was rendered.
+
+Measured, per clip, with the gate's own code:
+
+| GuitarSet | Trusted clips | Root | Key | Untrusted root | Untrusted key |
+| Players 00-02 (dev) | 43 of 90 | 95.8 % | 100 % | 81.1 % | 83.0 % |
+| Players 03-05 (test) | 34 of 90 | 91.6 % | 94.1 % | 58.8 % | 58.9 % |
+The floors were picked on dev, but the search printed test beside it, so test is not a clean hold-out. GuitarSet is solo guitar; these floors are not measured on the set's songs.
+
+The 10 songs of `notes_new10`, saved data:
+
+* Whole-song readings trusted on 6 of 10; 117 of 223 8-bar windows.
+* The 9 joins (A's last 8 chorus bars against B's 8 bars from its cue, close to the plan, not exact): 2 trusted, 40->35 and 35->33. Both would shift -1 (68.3 to 55.8, 69.2 to 50.2). Unjudged by ear, and neither shift has been rendered.
+* Every clash on the 9 joins read 43-71, so `PITCH_MIN_CLASH` 40 separates nothing here. It and `PITCH_MIN_DROP` 12 stay first guesses, labelled provisional. I did not tune them.
+* Word links: 0 in the 9 set-order pairs, 0 in all 90 ordered pairs. Of 187 same-word candidates, 127 were refused because a stopword is sung past the word (A) or before it (B), 56 on tempo gap, 4 on timing. Only song 37 has a reference, and it is unsynced, so anything here would be Whisper-only and untrusted.
+* Songs 01-30, with references: 110 links in 23 of 870 ordered pairs (9 same word, 71 rhyme, 30 parallel), 34 trusted. All of these links are unjudged by ear.
+* Arabic, 6 songs: 0 same-word candidates in 30 ordered pairs, from only 92 lines with both words timed, of 115 lines indexed. Song 08's reference does not fit, so it falls back to Whisper. This shows the path runs. It does not show that Arabic links work.
+Limits: word times carry Whisper's error, about the size of the 0.25 s limit, so a passing handover still needs its render checked. Rhyme is by spelling, English only, always untrusted. Half and double time are refused. The stopword refusal is strict on purpose: relaxing it would admit about 127 more candidates, but it would chop or overlap a sung word, so that is the owner's call.
+
+Found on the way, not changed: `structure.tokens.tokenize` splits a vowelled Arabic word at each diacritic. Saved Arabic references hold up to 32 such marks. `words.py` strips them first; `structure` still has the bug.
+
+Tests: `tests/test_lean_reason_harmony.py` and `tests/test_lean_reason_words.py`, invented words and stated numbers. They show the logic, not how a link or shift sounds. No lyric text reaches the repository or these counts.
+
+
+## Set reasoning (5 November 2026)
+
+Engine plan step 3. The order now comes from `reason/setlogic.py`: every pairing costs named terms, each with a source and a written reason, and the plan's `reasons` gives the terms per pairing, one plain sentence, the single worst pair and what could not be avoided. No audio is read and nothing is rendered. 28 scenario tests in `tests/test_lean_reason_set.py`, and the existing planner tests. One of those changed: `test_running_drop_rule_prevents_long_decline` now asks for a window of 0.12, not 0.10, because holding 0.10 takes two joins over the 8 % line and the new costs won't pay that for 0.02. These prove the logic, not how a set sounds.
+
+| Term | Rule | Source |
+| `tempo_step` | Up to 3 % free, 3-8 % walks to a cost of 1, over 8 % costs 20, a join the mixer can't blend costs 1000 | Study 4.8 and 5: 106 of 141 at 3 % or less, 14 of 141 over 8 % |
+| `chord_clash` | `music.clash` on saved other + bass chroma of A's last 8 bars against B's first chorus, up to 3 | Knowledge 2, 11; plan rule "choose another pairing first" |
+| `energy_role` | Distance from the shape's target for opening, build, peak, close, small-step preference, hard drop and jump limits | Knowledge 3, DJAI-071 |
+| `word_link` | Same last and first word takes 0.5 off, never a cost, when `last_word` and `first_word` are given | Study 6: 6 of 21 3Style seams, 1 of 16 long play |
+Key has no term, so key alone can't block. Energies inside the measurement error (0.08) count as equal in the rank term, so it has no opinion between them. Chords under the trust line are left out and the sentence says so. Trust is the global 71 % root accuracy (`reason.song.CHORD_ROOT`): the per-song margins are uncalibrated and read under 0.5 on 9 of these 10 songs' windows, so if they meant what they appear to, nearly every chord reading here would be out. A pair whose windows are mostly silent is left out too.
+
+**The real 10 songs, saved data only: the order does not change.** Old and new: 39 31 34 36 37 40 35 33 38 32. Setting the chord weight to 0 gives the same order, so on this set chords moved nothing: the tempos and the energy limits had already decided. Why each pairing:
+
+* 39 into 31: 8.9 % gap, big gap, chords rub 85. 39 has no blendable neighbour but 31.
+* 31 into 34: 5.3 % step, chords 50.
+* 34 into 36: 5.0 % step, chords rub 92.
+* 36 into 37: 3.0 %, tempo holds, chords rub 89.
+* 37 into 40: 3.0 %, tempo holds, chords rub 76.
+* 40 into 35: 7.4 % step, chords rub 96.
+* 35 into 33: 15.6 % gap the mixer can't blend, chords rub 99. Worst pair.
+* 33 into 38: 8.6 % gap in half time, 12 BPM so the mixer can't blend it, chords rub 97.
+* 38 into 32: 5.4 % in double time, chords rub 66, energy 0.75 to 1.00, 0.001 past the jump limit.
+What could not be avoided: the tempos fall into 4 groups no step of 8 % connects (39 / 31 34 37 36 40 35 / 33 / 38 32), so any order has at least 3 big gaps, and this one has 3.
+
+33 -> 38 stays, and it still rubs: 97 here, 68 measured on the rendered join, 3.3 from the critic. 33 is alone in its tempo group, so both its joins are big gaps whatever the order. Avoiding 33 -> 38 under `build` costs 17.8 more: 33 -> 39 -> ... -> 35 -> 38 -> 32, opening on 33, with gaps of 22.0 % and 22.9 %, and 35 -> 38 still rubbing 56. Avoiding 35 -> 33 lands on that same order. `--shape peak_end` does avoid it, giving ... 35 33 32 38: 33 -> 32 is a 13.5 % gap with chords at 52, and 38 closes the set. That choice is the owner's, not a bug in the order.
+
+Limits. Most pairs in this set rub: 48 to 99 over all 90 pairs, median 81, so there was little chord choice to use. No spectrum is saved, so roughness is out and the chord and chroma parts are rescaled, which reads higher than the full clash: against the 9 rendered joins it runs 50-99 where they run 44-68, and agrees only loosely (Spearman 0.45, 9 points, not significant). Treat it as a ranking and not as the critic's number. The windows are picked before the join is planned, so the real overlap can differ. The weights are judgement, and no listener has rated them. Over 12 songs the solver is not exact, and the "costs N more" comparison comes from a short search. The clash takes about 50 ms a pair, about half an hour at 200 songs. No word data was given for the real check, so `word_link` did nothing on it; step 6 supplies it. `reason/song.py` isn't merged yet, so `saved_harmony` reads the saved files, and it is the one function to swap.
+
+
+## Chooser, second round: order hears harmony, bass waits, big gaps land level (5 Nov 2026)
+
+Nobody listened. The owner asked mid-round to work from reasoning, not from trial renders, so **no full render of this code exists**. `work/out/chooser2_new10` was not made and the per-join table against `chooser_new10` is still to do. What is below is measured on the songs' stems, on the order plan, and on an earlier window lab where stated.
+
+Every rule, with its reason:
+
+| Rule | Reason | Measured | Still wrong |
+| Song order pays for clash: `CLASH_WEIGHT` x (clash over 40) squared, plus `BIG_GAP_WEIGHT` per % of tempo gap over 8. A score, never a block | Key alone does not gate (study rule 9); the mix is held to its worst join, so squared. Clash is exit against entry, the bars a join really puts together, from each song's DJ edit | New10 order 39 31 34 36 37 40 35 **38 32 33**, was 35 **33 38 32**. Cut joins clash 69 and 71 now 48 and 44. Worst join 70.8 now 68.3 (40 -> 35, a blend), total 561 now 512 | Clash never rated by a listener |
+| The last song may step down off the peak for `COMEDOWN_COST` | The tempo graph has 3 islands: 33 alone, 38 with 32, the rest. With 32 last, 33 -> 38 is forced, so this is the only move that removes it without a third tempo cut | No song dropped, tempo cuts still 2 | **What it cost:** 35 -> 38 gap 22.9 %, was 15.6 % for 35 -> 33. 32 -> 33 is 13.5 %, was 8.6 % for 33 -> 38. Peak 32 is no longer last: drop 0.283. Spearman 0.515, was 0.588. Energy rule breaks 2, was 1 |
+| Incoming bass stem held -24 dB for 2 bars past the handover, on the native frames | Study rule 3: first 2 bars -7 to -34 dB, 12+ dB down in 38-72 % of seams | Window lab on real decks, cuts: entry -3.3 now -19.3 on 35 -> 33, -2.3 now -21.2 on 36 -> 37 | Blends showed no change in that lab: the melody dip warped the deck again from its untouched mix. Fixed in `tame_melody` with a synthetic test, not re-measured on real decks |
+| No hole: no hold when the low end without the bass sits 15+ dB under the next 8 bars | The kick must carry the low end | First 2 bars without bass read -2 to -6.2 dB on all 10 songs: the guard never fires on this set | Reads a whole-band low level, not the kick by itself. A kick through A's last 2 overlap bars was tried and removed: exit low end read -6.6 dB against the study's -18 to -33 |
+| At most 2 joins running hold their bass | Would be 9 of 9 otherwise, over the study's 72 %; the seam should change shape (rule 1) | About 6 of 9 by construction | Which join skips it depends on position, not on the music |
+| Big gap: what is held comes up by what it lacks, up to 6 dB, stopping 1 dB short | Study rule 7, level holds. On stems the held part sits 2 to 8 dB under the mix, so a fixed lift would overshoot on 39 and undershoot on 31 | Computed per join from stems | **Not measured on a render** |
+| Big gap: next song lands at most 3 LU over the fall's last 3 s, at most 5 dB down, back at 0.5 dB a bar | 35 -> 33 rose 7.8 LU in 4 s with a 0.5 LU step: `seam_ride` matches the song before the fall, the ear compares the fall. Study step p90 under 4.8 | Holding the bass alone took it to 7.26 | **Landing ride not measured on a render**, so the 7.8 is not shown fixed. The next song starts quieter and comes back over up to 10 bars |
+| Set target from facts, before any render: joins no blend can play, then the reference's 14 % of cuts where clash is highest, every other join blends | The old running prior never bound, and the chooser is moving away from rendering candidates. Rating-based override removed for the same reason | Forced on this order: 39 -> 31, 35 -> 38, 32 -> 33, so about 3 of 9, 33 %, was 56 % | Still over the reference's 14-17 %: those three gaps are over 8 %. Refusals are in the manifest. Blends forced by this have no rating behind them |
+| Effects end on the one, no exception (DJAI-058, allowance withdrawn) | Owner's rule | `big_gap` has no tail | `_big_gap_tail` code stays for the other branch to remove |
+**The drum loop (6 -> 7).** The -0.395 was the mix the owner heard, on an earlier donor. `chooser_new10` already had 35 on bar 88 at -0.053, so 35 is not flagged now; what stays flagged is 36 at +0.351. Cause: the donor rule takes the least-sung bars first, and 39 of 76 phrases in 36 read over the line. Now any bar over 0.3 is passed over while another can loop: 36 moves to bar 48, -0.126, drums + bass. Cost: that bar is sung loudly (-4.5 dB, was -22), so voice leaking elsewhere in the stem may be worse, and coupling is a stand-in from 2 songs. If nothing else can loop, the chooser refuses the 8-bar blend. This rule is outside the four kept on the owner's instruction, so it has its own commit to drop.
+
+**A bug the measurement found.** `tame_melody` warped a deck again from its untouched `d.mix` whenever the melody dip applied, so everything `warp_deck` had taken out was lost: the held bass, and on a deck entering by blend and leaving by a big gap, the drums and bass it should have pulled. That may be part of why `chooser_new10` read `big_gap_drums` on 35 -> 33 (lowest bar -9 dB): 35 entered by a blend. Window renders never showed it, because their outgoing deck enters no blend. Now `dk.src` keeps those frames. On the golden scenario the outgoing high band falls 26 dB in those bars, as the shape asks.
+
+**Unchanged and open.** Kick gap before seams was 78 % against 17-31 %, and the 2-bar exit shape is untouched. `tame_melody` warps without `keep_pitch`, unlike `warp_deck`: seen, not changed. Golden lock refreshed in its own commit, on purpose: drums now leave (bars 28-31), the landing ride (bars 32-41), and the bridge and song after it follow the lower level they are matched to (to bar 55).
+
+
+## Scratch from the song's own material (5 Nov 2026)
+
+The owner said scratches are doable and that we hadn't studied them. `docs/SCRATCH-KNOWLEDGE.md` now says what the hands do, with sources, evidence labels, gaps and ten questions only he can settle. `src/djai/lean/scratch.py` follows from it. **Off in mixes**: nothing imports it until the rule is integrated. `sounds.scratch` and `transition_fx` are unchanged.
+
+Built: baby, forward, backward, drag, tear, chirp, stab, transformer, 1-click flare, orbit (2-click flare), crab, twiddle, slow-down, spin-back, each as record strokes plus fader intervals on the 16th grid. Phrases end with a released forward on the last beat, shut on the one (DJAI-058). Triplets by scale. `choose_sample` takes a word onset or hit from the song's stem, with its reason, or refuses on `stemcheck` warn levels and local gates. `scratch_decision` is the rule proposal for `reason/rules.py`. Not built: tone play and beatjuggling (the doc says what each needs); needle or vinyl noise (no source gives a level).
+
+What the study changed from the old emulation:
+
+* The record starts 51 ms before the note, and the note sits on the grid. This corrects the brief's reading of Hansen, whose figure has the record leading the fader on fader-attacked tones.
+* The fader shuts around silent turns (70-90 % of turns measured). Ramp 2 ms, inside the sourced 1-3 ms.
+* Strokes are minimum-jerk reaches, not sines. Peak 1.875 x mean, against about 2 read from the one published curve.
+* Speed is integrated into position and read through a pre-emphasised groove with a speed-tracking sinc, multiplied by speed, then RIAA replay and the cartridge band. Level and tone follow speed, and silence at standstill needs no special case. At 1 kHz this model is within 1.5 dB of the one real-vinyl measurement (-6 dB at 0.3x, +3.5 dB at 2.5x, Mixxx comment, single source).
+Verified: `tests/test_lean_scratch.py` passes, synthetic sources only. An independent review found a drifting time base in the chooser, which misread onsets after about 17 s. It's fixed with a regression test, and the demos were rendered after the fix.
+
+`scratch_events` on songs 09 and 01 is a check, and nothing was tuned to it; the table and my reading are in Knowledge 9. Backward, transformer, 1-click flare, orbit, crab and drag read in or near the targets. Baby, twiddle and tear read over on strokes per second. Hits and the released forward aren't read at all. Of 5 songs, the stem gate passes 1 for vocal and drums, 1 for vocal only and 3 for neither.
+
+Not verified: nobody has listened, and these numbers don't say it sounds like a turntablist. Gesture data is 4 DJs and one sample at one lab. The level against the backing, the low cut and what is cut underneath have no source. Demos for his ear: `work/out/scratch_demo/` (song 09, one MP3 per technique, not in Git).
+
+
+## Local stems: `stems_local.py` and the 8-genre test (5 November 2026)
+
+`stems_local.separate(mix, out_dir)` writes drums, vocals, melody and bass from pinned commercial-candidate weights, on CPU, with no training. `web/stems.py` now uses it by default in place of HTDemucs (`DJAI_STEMS_BACKEND=htdemucs` goes back). The owner decided this; the licence risk is his: BS-Roformer 4-stem was trained on MUSDB18-HQ (educational use only on its Zenodo page) and Mega53's data is undisclosed. See `third_party/bs-roformer/NOTICE.md`. Nobody has listened to any of this.
+
+Recipe: drums from BS-Roformer 4-stem; vocals 0.75 Mega53 + 0.25 BS-Roformer 4-stem; bass from Mega53; melody = mix - drums - vocals. On the drums, a tonal cut (250-2000 Hz, stable partials the melody estimate also holds) and pre-attack ducking above 3 kHz. Sum error 6e-8 and lag 0 on real weights.
+
+**9/10 is not reached.** Judge on 60 s windows (`stemcheck` at 8ffa058), windows picked from mix level and word timings before separation, songs not used for tuning. The second number is the raw models without clean-up or blend:
+
+| Genre | Song | Local | Raw | MVSEP | v>d | m>d | v>m | d>m | d>v | m>v |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rock/metal | 26 | revise 7.0 | 7.0 | no stems | -33 | -25 | -25 | -25 | -31 | -24 |
+| reggaeton/Latin | 28 | pass 9.4 | 9.1 | no stems | -42 | -35 | -45 | -46 | -33 | -36 |
+| hip-hop/rap | 14 | pass 9.4 | 9.6 | pass 9.8 | -39 | -34 | -32 | -38 | -37 | -29 |
+| R&B/soul | 18 | pass 9.6 | 9.2 | pass 9.3 | -51 | -42 | -36 | -43 | -44 | -34 |
+| Arabic | 07 | revise 6.1 | 6.0 | revise 5.7 | -36 | -17 | -22 | -26 | -36 | -23 |
+| dance/EDM | 30 | revise 6.1 | 6.5 | no stems | -25 | -25 | -27 | -28 | -22 | -26 |
+| pop ballad | 05 | pass 9.3 | 9.0 | pass 8.8 | -38 | -31 | -32 | -34 | -37 | -31 |
+| funk/pop/world | 25 | revise 6.7 | 6.9 | no stems | -30 | -34 | -20 | -27 | -26 | -27 |
+Mean 7.95, against 7.91 raw. On the four songs with MVSEP stems: local 8.60, MVSEP 8.40. Leak figures are dB re the stem; lower is cleaner. Gating at most 4 steps per minute, chopped hits 0, on all eight.
+
+Weak: Arabic, EDM, world, metal. Song 07's melody in drums sits at 65-183 Hz. Song 30 has the vocal chant in the drums at 300-528 Hz. Song 25's melody stem is quiet (-12.8 dB re the mix), so its vocal leak reads high. MVSEP does no better on 07, the only weak genre where its stems exist.
+
+Measured and rejected, because the known-stem SDR fell or the gain was under 0.1 (tuning: windows of 06, 19, 22, bench songs 0 and 1, known-drums mixes of 19 and 22):
+
+| Idea | Judge (tuning mean) | Known-stem SDR | Verdict |
+| Soft masks on the mix, p = 2 or 3 | -1.1 to -0.2 | -5 dB | out |
+| Multichannel Wiener, 1-2 iterations | -0.8 to -0.1 | -5 dB | out |
+| Expander on weak drum cells | 0 to +0.1 | -0.1 to -1.5 dB drums | out |
+| TTA: flip, swap, shifted grid | -0.05 | +0.1-0.2 dB, time x 2 | out |
+| Second pass, drums | +0.1 | flat, time x 1.5 | out |
+| Second pass, vocal head on melody | 0, but +0.4 on song 30 | +0.3 dB vocals, time x 1.5 | out, for time |
+| Second pass, vocals | -0.05 | -0.9 dB vocals | out |
+| Vocal residue moved from melody (the word-timed mask family) | up to +0.1 | up to -1.8 dB vocals | out |
+| Low-band tonal cut, 60-250 Hz | 0 to -0.2 | up to -2.2 dB drums | out |
+| Mono low end on bass | none | none | out |
+| Tonal cut, wide (200-5000 Hz) | +0.17 | -0.3 dB drums | narrowed |
+Kept: narrow tonal cut (+0.17, drums SDR -0.01 dB), pre-attack ducking (pre-echo reading 6.7 to 3.1 dB, SDR flat), vocal blend (judge -0.1, vocals +0.37 dB and melody +0.34 dB, the one kept step the judge dislikes: fidelity it cannot see). Known-stem SDR with the recipe, drums / vocals / melody: known-drums 19 11.1 / 21.7 / 20.3, 22 21.1 / 15.9 / 15.1; bench 0 20.7 / 19.2 / 18.1, bench 1 18.0 / 20.5 / 17.5. The bench voice is a synth, and the bench is easier than real songs.
+
+What limits it: a post-filter can only move energy the model already placed, and the leak the judge reads on the weak genres is in the models' estimates. No licensed model or combination tried here changes that. I do not think a threshold is wrong, but the score cannot be read across genres as if it were one quality: MVSEP's own stems score 5.7 on 07. Limits of the judge: it cannot measure overall fidelity, content in no other stem or side-only leak, and pre-echo and musical noise are weak measures. Tuning touched the eval songs once: the band analysis and a second-pass check ran on 07 and 30, and nothing was adopted from them.
+
+Speed, CPU only, on 7 threads of a Core Ultra 7 155H shared with other work: a full 3:54 song through `separate` took 4683 s, so 20 minutes per audio minute. The 60 s windows read lower (430 s + 360 s per audio minute, about 13 minutes) on the bare model runs. A 10-song job of 4-minute songs takes about 13 hours here, and longer at the Docker image's 4 threads.
+
+Use check: songs 19 and 06 rendered with local stems and with MVSEP stems, same flow. Critic 6.7 revise on both, 13 and 14 findings. `intro` "Vocal sounds inside 06's intro" reads 0.58 local, 0.57 MVSEP. MVSEP's render also has a click at 0:55.85 that the local one lacks. Song 19 used the lab's full-song runs with the clean-up but no vocal blend. This does not show the intro is clean: the critic does not measure bleed directly. The GPU test is deferred by the owner. Progress ticks per chunk so the 1 hour stall guard stays quiet.
+
+Setup: `python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of weights from pinned URLs and checks SHA-256; otherwise the first job does. `stems.check`: records cached from before the judge had none, so `analyze` now adds it once on a cached record.
+
+
+### Review of PR 188: device, memory and failure fixes (5 November 2026)
+
+**Device.** `stems_local` uses the GPU when torch sees one, else the CPU; `DJAI_STEM_DEVICE` overrides. Batches: 1 on a CPU, 4 on a GPU, and a batch that runs out of GPU memory is halved. This PC has no NVIDIA card and the owner deferred the RunPod test, so **the GPU path has never run and its speed is unmeasured**. Tested: the choice of device with torch's check faked, the halving with a fake model, and on the CPU with real weights batch 2 against batch 1 (largest sample difference 1e-6).
+
+**CPU refusal.** After the probe, a job on a CPU whose songs would need over 90% of the job age limit fails at once with a void invoice and a plain message, at 20 minutes per audio minute (`DJAI_STEM_CPU_RATE`). At the 96 hour default that is about 4.3 hours of songs; an 8 hour job would need about 160 hours. The 20 comes from one song on one shared laptop, and the 90% is provisional. A GPU has no estimate, so nothing is refused there.
+
+**Memory.** `tonal_cut` now holds spectra for 30 s at a time. It previously added 1.36 GB on 3 minutes of seeded noise (measured here), which scales to the 6.8 GB the reviewer measured on 15 minutes. On the same seeded noise at 15 minutes it now adds 0.53 GB, of which 0.30 GB is the output stem. The whole-song version was not re-run on the 15-minute input: it needs about 7.5 GB and this shared machine never had more than about 3 GB free, so the before figure is the reviewer's measurement and the 3 minute scaling. Output is byte-identical: at 2 minutes of noise, and on song 05's saved 60 s window with 10 s and 30 s windows. The judge on song 05 reads 9.3 pass with one finding, `melody_in_drums` 0.456, before and after, and the saved table says 9.3. Disk backing was not needed.
+
+Whole-run peak on 15 minutes, not measured end to end because a real run takes about 5 hours: clean-up with a fake model peaks at 3.88 GB of commit. One real chunk adds 2.3 GB for BS-Roformer 4-stem and at most 2.6 GB for Mega53, on about 1.6 GB of arrays, so about 4.4 GB against `--memory 7g`. The analysis, render and later stages were not measured here.
+
+**Other findings, all confirmed.** `other.wav` is written to a temp name, checked and renamed, so a retry can't accept a torn file. Weight downloads have a 120 s stall timeout. Fetch, hash and load failures are `ModelError`: retried once, then the job stops, admins read the cause in `job["error"]` and the customer reads the neutral line, and no song is called damaged. CI now installs torch (CPU) and the model code, and runs real `load_model` and `separate` on a tiny checkpoint made in the test with the real band split and audio layout. That catches shape, layout and head-selection mismatches, but not the real weights' own values.
+
+**`stems.check`.** `reason/song.py` on `claude/reason-song-20261105` reads `analysis.json` at `stems.check`, and path and fields match on all 40 cached records. One gap on that branch: the judge's `stem_silent` code is not read by `_stem_health`, so a nearly empty stem reads as healthy there.
+
+**Hashes.** GitHub's digests confirm Mega53's two files. GitHub has none for the v1.0.12 files (its API returns null), so the 4-stem checkpoint and config are pinned to our own download of 4 November. The publisher has confirmed no hash; another user's upstream issue 254 quotes the same checkpoint value.
+
+Legal follow-up for PR 186: `docs/legal/CHECKLIST.md` still names HTDemucs in its "run locally" row and should read "Beat This!, Whisper, BS-Roformer" with `stems_local.py`; this branch no longer edits that file.
+
+## Engine plan integrated into one path, 5 November 2026
+
+Nobody listened. Scenario tests prove logic, not sound. One render: `work/out/integrated_new10`.
+
+**Merged:** the chooser (#177), the rulebook, song object (#179), predict (#180), harmony and words (#181), set reasoning (#184), scratch (#187), local stems (#188). Round 2 by its rules only: the bass hold, the held part's lift and the landing ride. Left out as no stated rule: its order cost (`reason.setlogic` owns order), the comedown price, `cuts_allowed`, `bed_unclean` and 982ecd5's donor rule. On a long blend the bass does not wait: DJAI-055 has it crossed by bar 7, and that outranks the study.
+
+**Wired:** Song feeds `JoinFacts`. `clash_trusted` comes from `harmony.clash_view`. `hook_trusted` needs the hook reading and the edit's opening chorus to agree. `word_link` reaches `setlogic` and the rules, trusted links only. `predict.reject` runs before audio, and a rejected plan falls to the rules' next choice with its reason kept. `compare` runs after the render. Every pairing and join writes a reason into `manifest.reasons` and `reasons.md`, with no lyric text. Web jobs get the reasons but not the comparison or the scratch report yet: `web/jobs.py` is being changed by DJAI-157.
+
+**Order and joins, as rendered:** 39 -> 31 filter fade, 31 -> 34 short blend, 34 -> 36 filter fade, 36 -> 37 long blend, 37 -> 40 short blend, 40 -> 35 filter fade, 35 -> 33 tempo cut, 33 -> 38 filter fade, 38 -> 32 long blend. Critic ratings 7.2, 7.9, 6.8, 6.2, 5.2, 5.5, 3.9, 4.3, 6.4; mix 3.9, held to 35 -> 33. The dry run rejected nothing on any join. All 10 songs play, no bridge, every exit on a chorus.
+
+**The render contains a bug of mine, fixed after it and not re-rendered.** I doubted stems on any stemcheck finding. A finding only means over the warn level, and all 10 songs have one, so every line read as doubted, `no_line_to_land_on` refused every big gap, and 35 -> 33 fell to the old cut. Stems are now doubted only on stemcheck's own reject verdict (none here; 2 pass, 8 revise). Saved facts replayed through the rulebook, no audio: 39 -> 31, 35 -> 33 and 33 -> 38 become big gaps, and the other 6 stay. **So no big gap, no hold lift and no landing ride has been heard or measured in this render, and this mix doesn't represent the shipped code on those 3 joins.**
+
+**Findings:**
+
+1. Clash scale. Two causes, from the formula. `CHORD_SCALE` 0.15 saturates: 74 % of pairs of different chords read full, a fifth (0.167) the same as a tritone (0.511), so the chord part read 0.77-1.0 on all 9 joins of `notes_new10`, and the sum is about 40 + 30 x chroma. That floor is why `PITCH_MIN_CLASH` 40 separated nothing. Decisions now read `rub`, the chord excess over the worst any two chords can do. The critic's `clash` is unchanged. Separately, predict rescaled by 1/0.7 for a missing roughness that measures 0.001-0.07 of 1, which is where most of the 29 points came from. Not rescaled now. In this render, predicted against measured: mean +2.2 points (was +29), within 10 points on 5 of 9, Spearman 0.60 (was 0.45). Left over: saved chroma hears no drums or voice. `rub` on these joins reads 24-57; 2 of 9 joins trusted. No listener has rated it, and 40 stays a first guess.
+2. Word cut, from the vocal stem per beat at the bar line: 8 of 9 here, 8 of 9 on `chooser_new10` (was 3 of 9 from ASR edges). The miss, 36 -> 37, reads a tail in the last beat as singing.
+3. 35 -> 33's jump. Rise 4.5 LU in 4 s, was 7.8, but through the old cut, so the landing ride did not run. Not shown fixed.
+4. `stems.check` is now on all 10 songs: 34 and 36 pass, 8 revise, none reject. Stems stay HTDemucs. A missing check would go in the join's `unknown` list.
+5. Kick gap 44 % (4 of 9), was 78 %, against the references' 17-31 %. It fell because the moves changed, not from a kick rule, and 3 big gaps would raise it. On blends the low knob moves kick and bass as one band. Separating them needs its own rule and the owner's ear. Round 2 tried a kick through the last overlap bars and exit low end read -6.6 dB against the study's -18 to -33. Open.
+6. The big gap's echo no longer rings past the one (DJAI-058): the study's 1-2.5 beat tail is gone, so that handover will be more abrupt. A cost of the rule, not tuned. Not heard.
+
+**The owner's notes, measured only:** 39 -> 31 small drop: dip 0 LU, net -0.9 LU, seam ride 0 dB. 34 -> 36 quality drop then volume up: its bed reads dirty (coupling 0.351), so no bed plays, dip 0 LU, rise 2.5 LU, ride -0.6 dB. 37 -> 40 sweep too loud: this join's riser and fill add 0 and 2.3 dB and aren't flagged; the critic flags the snare fill at 2:07 and two others inside songs. 40 -> 35 drum loop and louder after: no loop plays, net -0.1 LU, rise 5.0 LU. 35 -> 33 instrumental with instrumental: no kit and no bridge, `instrumental_on_instrumental` no longer reads here but does on 33 -> 38 (12:04), which big-gap replay should change. All unheard.
+
+**Weak:** the chooser has no pairing feedback: 34 -> 36, 36 -> 37, 35 -> 33 and 33 -> 38 still rub by the order's own numbers. `beat_jump_at_cut` at 15:25 in 32's outro (severity 0.9) and 38 entering mid-chorus (12:18, 12:59) are not joins this work changed; not traced. 3 filter fades read a difference past the one, -58 dB on 40 -> 35, -86 on the others: under the mix, cause not traced. The dry run's level model missed 31 -> 34 by 1.8 LU. The hook reading agreeing with the chorus is a first guess at what makes it reliable.
+
+**Scratch:** off, in the book as `scratch_rule`, on only for a battle set, and no such set exists. It would choose nothing on all 9: 6 have someone singing over the phrase with stems that can't take the voice out, 3 have the energy falling.
+
+**Verified:** ruff clean, 1,874 lean tests passed before the stem-trust fix on one process with its own temp folder (`test_twenty_minute_mix_memory_bounded` skipped: Unix-only `resource`). A shared pytest temp folder produced 1,853 false errors on the first run. After the fix: the affected test files, and CI on the PR. Golden lock refreshed in its own commit for the landing ride.
