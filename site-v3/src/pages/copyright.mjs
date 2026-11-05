@@ -6,5 +6,5 @@ export default {
   description: 'How to send Sonobolt a copyright notice, and what happens next.',
   legal: true,
   css: legalCss,
-  body: legal('../docs/legal/COPYRIGHT.md'),
+  body: legal('src/legal/COPYRIGHT.md'),
 };

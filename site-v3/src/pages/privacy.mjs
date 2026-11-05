@@ -6,5 +6,5 @@ export default {
   description: 'What Sonobolt keeps, why, and for how long.',
   legal: true,
   css: legalCss,
-  body: legal('../docs/legal/PRIVACY.md'),
+  body: legal('src/legal/PRIVACY.md'),
 };
