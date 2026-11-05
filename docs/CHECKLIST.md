@@ -237,6 +237,9 @@ Includes track analysis.
 - [~] DJAI-178 Stems: no third party, deep study, strong code, gate at 8, Arabic later. In progress; no training yet.
 - [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. In progress.
 - [~] DJAI-180 Lyric video at launch. Building; send a test song when you can.
+- [~] DJAI-182 Pretrained local stems, no paid training. Landing; researching better models.
+- [~] DJAI-183 Website background alive throughout. In concept round.
+- [ ] DJAI-184 Lyric video needs real emotion and story. Paused; stems, website and code arrangement first.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
