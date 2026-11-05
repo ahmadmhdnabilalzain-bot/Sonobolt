@@ -9231,9 +9231,6 @@ LUFS against -15.6 for the song), so the deep ride may be answering a misreading
 now reads 2.5 and 2.2 LU on those two joins (non-blocking, threshold unchanged), the slow return spends part of the
 first chorus's lift, 36's donor keeps coupling 0.35 (no better bar passes), and the 40->35 scratch reads inaudible
 after the full-band cap. Three tests in `test_lean_halftime.py` pinned the old return and were changed on purpose.
-## Transition study (5 November 2026)
-
-Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio and stems were removed from the working folder after measuring.
 ## The critic reads the DJ-set study and the owner's "instrumental with instrumental" (5 Nov 2026)
 
 Critic scores are not proof of quality and his ear outranks them. Everything here is what the machine measured on the mix he reviewed (`out/lift_new10_final`, the 10-song v3 parts); nobody has listened to any result of this change.
