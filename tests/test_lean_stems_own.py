@@ -307,6 +307,17 @@ def test_beat_locked_mixes_only_in_the_last_tenth_and_land_on_bars(tmp_path):
 def test_data_gate_command(tmp_path, capsys):
     assert D.main([str(manifest(tmp_path))]) == 0
     assert '"problems": []' in capsys.readouterr().out
+    assert D.audited(tmp_path / "manifest.json")
+    rewrite(tmp_path / "manifest.json", lambda it: it[0].update(extra="changed"))
+    assert not D.audited(tmp_path / "manifest.json")
+
+
+def test_training_command_needs_the_data_gate(tmp_path):
+    m = manifest(tmp_path)
+    g = tmp_path / "gates.json"
+    g.write_text("{}")
+    with pytest.raises(SystemExit, match="data gate"):
+        T.main([str(m), str(tmp_path / "run"), "--budget-hours", "1", "--gates", str(g)])
 
 
 # ------------------------------------------------------------------ training: resume, gates, budget
@@ -450,9 +461,10 @@ def test_non_finite_loss_stops_and_keeps_the_checkpoint(tmp_path, monkeypatch):
     out = tmp_path / "run"
     T.train(tiny_cfg(), m, out, device="cpu", stop_after=1)
     monkeypatch.setattr(T, "loss_fn", lambda *a: torch.tensor(float("nan")))
+    before = T.spent_seconds(out)
     with pytest.raises(FloatingPointError):
         T.train(tiny_cfg(), m, out, device="cpu")
-    assert T.load_latest(out)["step"] == 1
+    assert T.load_latest(out)["step"] == 1 and T.spent_seconds(out) > before   # a crash is still paid time
 
 
 def test_learning_rate_is_a_pure_function_of_step():

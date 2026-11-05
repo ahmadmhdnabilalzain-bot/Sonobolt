@@ -238,14 +238,23 @@ class MixDataset:
         return y.sum(axis=0), y
 
 
+def audited(manifest: str | Path) -> bool:
+    """The deep audit passed on exactly this manifest."""
+    record = Path(str(manifest) + ".audited")
+    return record.exists() and record.read_text() == manifest_hash(manifest)
+
+
 def main(argv=None) -> int:
-    """The data gate: python -m djai.lean.stems_own.data MANIFEST. Reads every file. Exit 0 only when all is clean."""
+    """The data gate: python -m djai.lean.stems_own.data MANIFEST. Reads every file. Exit 0 only when all is clean,
+    and only then writes the record ``train`` asks for."""
     manifest = (argv if argv is not None else sys.argv[1:])[0]
     items = load_manifest(manifest)
     problems = audit_files(items)
     report = {split: audit_mixes(MixDataset(items, split), count=256) for split in ("train", "val")}
     problems += [q for r in report.values() for q in r["problems"]]
     print(json.dumps({"files": len(items), "report": report, "problems": problems[:200]}, indent=1))
+    if not problems:
+        Path(str(manifest) + ".audited").write_text(manifest_hash(manifest))
     return 1 if problems else 0
 
 

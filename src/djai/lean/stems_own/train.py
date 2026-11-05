@@ -22,7 +22,7 @@ import numpy as np
 import torch
 
 from . import STEMS
-from .data import DataError, MixDataset, MixRecipe, audit_files, audit_mixes, collate, load_manifest, manifest_hash
+from .data import DataError, MixDataset, MixRecipe, audit_files, audit_mixes, audited, collate, load_manifest, manifest_hash
 from .model import ModelConfig, Separator, loss_fn, parameter_count
 
 
@@ -183,12 +183,15 @@ def train(cfg: TrainConfig, manifest: str | Path, out: str | Path, *, device: st
             lines.pop()
         log_path.write_text("".join(ln + "\n" for ln in lines if json.loads(ln)["step"] <= step))
 
-    def checkpoint() -> None:
+    def record_spend() -> None:
         nonlocal last_spend
         now = time.monotonic()
         with open(out / "spend.jsonl", "a") as f:
             f.write(json.dumps({"step": step, "wall_s": round(now - last_spend, 1)}) + "\n")
         last_spend = now
+
+    def checkpoint() -> None:
+        record_spend()
         save_atomic({"model": model.state_dict(), "ema": ema, "optimizer": opt.state_dict(), "step": step,
                      "seconds": seconds, "gates_read": sorted(read), "config": asdict(cfg),
                      "manifest_sha256": m_hash, "commit": code_commit()}, out / "latest.pt")
@@ -210,55 +213,58 @@ def train(cfg: TrainConfig, manifest: str | Path, out: str | Path, *, device: st
     last_save = time.monotonic()
     rec = {"step": step}
     stopped = "finished"
-    for mix_np, y_np in loader:
-        started = time.monotonic()
-        mix, y = torch.from_numpy(mix_np).to(dev), torch.from_numpy(y_np).to(dev)
-        rms = mix.pow(2).mean(dim=(1, 2), keepdim=True).sqrt().clamp_min(1e-5)[:, None]
-        for g in opt.param_groups:
-            g["lr"] = lr_at(step, cfg)
-        opt.zero_grad(set_to_none=True)
-        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=amp):
-            est = model(mix)
-        loss = loss_fn(est.float() / rms, y / rms)
-        if not torch.isfinite(loss):
-            log({"step": step, "stopped": "loss not finite"})
-            raise FloatingPointError(f"loss is not finite at step {step}. Last good checkpoint kept; find the cause")
-        loss.backward()
-        grad = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.clip))
-        if not math.isfinite(grad):           # stepping would poison the optimizer for good, and the checkpoint with it
-            log({"step": step, "stopped": "gradient not finite"})
-            raise FloatingPointError(f"gradient is not finite at step {step}. Last good checkpoint kept; find the cause")
-        opt.step()
-        step += 1
-        seconds += time.monotonic() - started
-        with torch.no_grad():
-            for k, v in model.state_dict().items():
-                ema[k] = ema[k] * cfg.ema + v.detach() * (1 - cfg.ema)
-        rec = {"step": step, "loss": round(loss.item(), 5), "grad": round(grad, 3), "lr": round(lr_at(step, cfg), 7),
-               "s": round(seconds, 1)}
-        if step % cfg.val_every == 0:
-            live = {k: v.clone() for k, v in model.state_dict().items()}
-            model.load_state_dict(ema)
-            rec["val_sdr"] = evaluate(model, val_ds, dev, cfg.val_examples)
-            model.load_state_dict(live)
-            failed = gate_failures(gates or {}, step, rec["val_sdr"], read)
-            if failed:
-                rec["gate_failed"] = failed
-                stopped = "gate failed: " + "; ".join(failed)
-        log(rec)
-        over_budget = budget_hours and time.monotonic() >= budget_end
-        if stopped != "finished" or term["seen"] or step == stop_after or over_budget:
-            checkpoint()
-            if stopped == "finished":
-                stopped = "spot notice" if term["seen"] else "budget reached" if over_budget else "stopped"
-            break
-        if time.monotonic() - last_save >= cfg.ckpt_minutes * 60:
-            checkpoint()
-            last_save = time.monotonic()
+    try:
+        for mix_np, y_np in loader:
+            started = time.monotonic()
+            mix, y = torch.from_numpy(mix_np).to(dev), torch.from_numpy(y_np).to(dev)
+            rms = mix.pow(2).mean(dim=(1, 2), keepdim=True).sqrt().clamp_min(1e-5)[:, None]
+            for g in opt.param_groups:
+                g["lr"] = lr_at(step, cfg)
+            opt.zero_grad(set_to_none=True)
+            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=amp):
+                est = model(mix)
+            loss = loss_fn(est.float() / rms, y / rms)
+            if not torch.isfinite(loss):
+                log({"step": step, "stopped": "loss not finite"})
+                raise FloatingPointError(f"loss is not finite at step {step}. Last good checkpoint kept; find the cause")
+            loss.backward()
+            grad = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.clip))
+            if not math.isfinite(grad):           # stepping would poison the optimizer for good, and the checkpoint with it
+                log({"step": step, "stopped": "gradient not finite"})
+                raise FloatingPointError(f"gradient is not finite at step {step}. Last good checkpoint kept; find the cause")
+            opt.step()
+            step += 1
+            seconds += time.monotonic() - started
+            with torch.no_grad():
+                for k, v in model.state_dict().items():
+                    ema[k] = ema[k] * cfg.ema + v.detach() * (1 - cfg.ema)
+            rec = {"step": step, "loss": round(loss.item(), 5), "grad": round(grad, 3), "lr": round(lr_at(step, cfg), 7),
+                   "s": round(seconds, 1)}
+            if step % cfg.val_every == 0:
+                live = {k: v.clone() for k, v in model.state_dict().items()}
+                model.load_state_dict(ema)
+                rec["val_sdr"] = evaluate(model, val_ds, dev, cfg.val_examples)
+                model.load_state_dict(live)
+                failed = gate_failures(gates or {}, step, rec["val_sdr"], read)
+                if failed:
+                    rec["gate_failed"] = failed
+                    stopped = "gate failed: " + "; ".join(failed)
+                    marker.write_text(json.dumps(rec, indent=1))     # before the save: a kill in between can't undo the stop
+            log(rec)
+            over_budget = budget_hours and time.monotonic() >= budget_end
+            if stopped != "finished" or term["seen"] or step == stop_after or over_budget:
+                checkpoint()
+                if stopped == "finished":
+                    stopped = "spot notice" if term["seen"] else "budget reached" if over_budget else "stopped"
+                break
+            if time.monotonic() - last_save >= cfg.ckpt_minutes * 60:
+                checkpoint()
+                last_save = time.monotonic()
+    except BaseException:                 # out of memory, a dead worker, a bad number: this stretch was still paid for
+        record_spend()
+        raise
     if stopped == "finished":
         checkpoint()
-    if stopped.startswith("gate failed"):
-        marker.write_text(json.dumps(rec, indent=1))
     # weights.pt only for a finished run. A staged stop exports too, because the judge reads it before more money is spent.
     export_weights(torch.load(out / "latest.pt", map_location="cpu", weights_only=True),
                    out / ("weights.pt" if stopped == "finished" else "weights_partial.pt"))
@@ -273,11 +279,13 @@ def main(argv=None) -> int:
     ap.add_argument("out")
     ap.add_argument("--budget-hours", type=float, required=True, help="stop and save after this much training time")
     ap.add_argument("--gates", required=True, help="JSON file of pass/fail gates, written before the run")
-    ap.add_argument("--stop-at", type=int, help="save, export and leave at this step: the next stage of spending is a decision")
+    ap.add_argument("--stop-at", type=int, help="save, export and leave at this step: the next stage of spending is a decision. Each stage names a later step")
     ap.add_argument("--batch", type=int, default=TrainConfig.batch)
     ap.add_argument("--workers", type=int, default=TrainConfig.workers)
     a = ap.parse_args(argv)
     gates = json.loads(Path(a.gates).read_text())
+    if not audited(a.manifest):
+        raise SystemExit(f"run the data gate first: python -m djai.lean.stems_own.data {a.manifest}")
     cfg = TrainConfig(batch=a.batch, workers=a.workers)
     params = parameter_count(Separator(ModelConfig.from_dict(cfg.model)))
     print(f"{params / 1e6:.1f} M parameters, {cfg.steps} steps", flush=True)

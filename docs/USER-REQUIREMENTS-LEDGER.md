@@ -260,6 +260,10 @@ or call unresolved candidates ready for rendering.
 | DJAI-174 | (5 Nov 2026) **Public phone +971 56 791 8605. Address "UAE, Dubai only"; the e-trader licence needs no office. Adding an activity costs AED 200 at most; he will check.** | Applied in PR #186. DMCA needs a street address, so the US stays closed unless he gives one. |
 | DJAI-175 | (5 Nov 2026) **No VAT yet: threshold not reached.** Replaces the open conflict in DJAI-142. | Consistent with the FTA's AED 375,000 rule. Watch the threshold across the whole business, including QuotesDone. Accountant to confirm once. |
 | DJAI-176 | (5 Nov 2026) **Launch in the UAE first. Other countries later, maybe after a month or so.** Settles DJAI-172's choice. | Terms say the United Arab Emirates. Country gate to build. |
+| DJAI-177 | (5 Nov 2026) **"the whole point is that you build it from scratch"**: our own stem separator, trained by us on data we may use, replacing third-party weights. Internal stems only; no outside service for customer songs. | Code built: `stems_own/`, `docs/OWN-STEMS-PLAN.md`. No weights yet. Budget awaits the owner. |
+| DJAI-178 | (5 Nov 2026) **"no third party. and no useless training unless the code is extremely well built and strong. i told you never use trial and error method with me"** | No third-party model code or weights; a test enforces the import list. Gates fixed in advance; a failed gate stops and leads to diagnosis, not another attempt. |
+| DJAI-179 | (5 Nov 2026) **"study how stem seperation works and then build the functionality. do a deep study"** | `docs/STEM-SEPARATION-STUDY.md`, written before the design. Each design choice traced to a finding. |
+| DJAI-180 | (5 Nov 2026) Leave Arabic out for now and don't postpone anything else. **8 on the judge on the first training run is the bar.** | Arabic out of this build's data and gates. Gate: judge mean 8 on 13 non-Arabic songs and 15 dB known-stem. Honest estimate given: about 3% on public data alone. |
 
 ## Required update workflow
 

@@ -9350,3 +9350,38 @@ Not solved:
 * `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## 5 November 2026 — Songs and stems deleted when the mix is ready (DJAI-157)
+
+`retention.delete_songs` runs once `job.json` says the job is settled. It deletes by allowlist: uploads and zip contents, the working copies, stems, analysis, lyrics, critic reports and every piece of render scratch. What remains:
+
+| Job | Left in the job's folder |
+| --- | --- |
+| Done | `job.json`, `attestation.json`, `out/set_plan.json`, `out/mix_report.json`, `out/mix.mp3` (24 h from the email, up to 72 h more if it can't be sent) |
+| Held by the critic | The same. Nothing in a review renders, so the reviewer needs only the mix and `job["review"]`. Approved: delivered. Declined, withdrawn, or no decision within 24 h of the hold: the mix goes at once |
+| Failed or withdrawn | The records and `error.txt`, with the mix deleted at once. No retry follows a failure, so nothing waits. `error.txt` and the job page's message last 24 h |
+
+The automatic retries come before a failure and still have their files: a step runs twice within its call, and a killed job resumes while it is `running`. `job.json` is saved before the first file goes, so a restart can't resume into deleted files. The next start and every 10-minute cleanup finish an interrupted or failed deletion, and `delete_failed` logs the error type only, never a file name. A legal hold stops it. `DJAI_KEEP_INTERMEDIATE=1` keeps only `out/`, never the songs.
+
+Before deleting, `_run` has ffprobe read the delivery file at the reported length; an unreadable mix fails the job. The old cleanup in `_run` swallowed `rmtree` errors and is gone.
+
+Once the email has gone, a failed save of the job record can't fail the job or delete its mix: `mail.attempt` logs `save_failed`, and every cleanup run tries the save again. A failed save before the send sends nothing, because a restart would lose the link, and the next cleanup run tries. If the process is killed while a save is still owed, `job.json` says the email is pending, so the next start sends a new link and the first stops working. A save that fails earlier, before the job is `done`, still fails the job as any other step does.
+
+Command line: `cli mix` and `cli set` drop `decks/`, `deck_signals/`, `_deck_cache/`, `deck_tracks.npy`, `vocal_tracks.npy` and `deck_spans.json` after a successful render, unless `--keep-scratch`. Only files this run wrote go, by comparing written times with a listing from the start of the run, so anything of the user's in `--out` stays, and so does leftover scratch from an earlier `--keep-scratch` run. `--revise` still replaces `decks/` whole when it moves the best round into place (`revise_loop`), as it did before. `mix.wav`, `prepared_*.wav` and `deck_envelopes.npz` stay. The critic reads those signals (`ears.stream.open_deck_signals`, `ears.introcheck`), so `cli` runs it first unless the revise loop already judged that render, and keeps the scratch if it can't finish. `render_set.sh` now prints that report, because a later `ears` run hears less. A real 2-song render on Windows removed the scratch with no locked file, critic 7.7. `render` and `tests/test_lean_golden.py` are not involved.
+
+Tests: `tests/test_lean_web_retention.py` lists real folders and uses real `os._exit` kills during a render and during a deletion; `tests/test_lean_cli_scratch.py`. Removing `gc.collect`, the save first, the finish at restart or the mix's deletion on decline each makes a test fail. They prove files go, not that a disk is overwritten (Terms 9.4). Real engine, `tools/qa/e2e_job.py job kill2`, songs 31, 34, 36 on a CPU shared with other work: `job` passed 28 of 28 checks in 60 min, with only the mix and records in the folder at ready, and no audio after a simulated expiry. `kill2` left only `job.json` and `attestation.json` after the second kill. The tool now collects its lyric search words while the job runs, since the transcripts go at ready.
+
+For the owner: Terms 9.1 still says uploads stay until the 24 hours end. It wasn't changed here; `docs/legal/CHECKLIST.md` section 3 has the replacement line, which also needs the failure case and a new `TERMS_VERSION`. A re-run after a failure, or a review needing more than the mix, now needs a fresh upload.
+
+
+## GPU test on RunPod (5 November 2026)
+
+Full method and limits: `docs/GPU-TEST.md`. Stems on a Secure Cloud RTX A5000 (US$0.27/h, 24 GB): 0.37 minutes per audio minute on song 06, against 20 on the CPU; US$0.10 per audio hour. RTX 2000 Ada (US$0.24/h, 16 GB): 0.75 on three songs. Judge scores match the CPU on the windows and on full 06. Peak VRAM 7.9 GB at batch 4, 2.4 GB at batch 1, with no speed gain from batching. Training a BS-Roformer-sized model runs out of memory at the yaml's 11 s chunk on 24 GB; an estimated 48 GB card is needed. Spent US$0.16 of about US$10. No pods remain. The workflow is manual only. Nobody listened; render and critic were not run on a pod.
+
+## Own stem separator: code and plan, 5 November 2026
+
+`src/djai/lean/stems_own/`, written here from papers, with `docs/STEM-SEPARATION-STUDY.md` and `docs/OWN-STEMS-PLAN.md`. Behind `DJAI_STEMS_BACKEND=own`, never a default. **No trained weights exist, so this separates nothing useful yet.**
+
+Verified: `tests/test_lean_stems_own.py` on synthetic signals (STFT reconstruction, masks and sum, exact resume, gates, licence gate, audits, inference files and memory), and a tiny CPU proof that the pipeline learns on code-generated audio. Two independent reviews: no blockers. Speed on this CPU, untrained: 1.26 min per audio minute at 41 M parameters.
+
+Limits: nothing here shows quality on music. Nobody has listened. The GPU path has never run, which is what the plan's first paid gate is for. The sampled-instrument renderer and the ccMixter fetch aren't written. Baselines from our judge, not this code: MVSEP 8.52 mean on 13 non-Arabic songs; HTDemucs 6.3 on five others.

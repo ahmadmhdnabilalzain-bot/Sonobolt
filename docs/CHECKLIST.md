@@ -233,6 +233,10 @@ Includes track analysis.
 - [x] DJAI-174 Phone and Dubai-only address given; applied to legal drafts. Licence activity: you check, AED 200 at most.
 - [x] DJAI-175 No VAT yet, below threshold. Watch AED 375,000 across the business; accountant to confirm once.
 - [~] DJAI-176 Launch in the UAE first; others after about a month. Terms set; country gate to build.
+- [~] DJAI-177 Our own stem separator, own weights, replacing third-party ones. Code built and proven on CPU; no weights; budget awaits you.
+- [~] DJAI-178 No third party, no trial and error, no training until the code is strong. Code gate met in this PR; training not started.
+- [x] DJAI-179 Deep study of stem separation first: `docs/STEM-SEPARATION-STUDY.md`.
+- [~] DJAI-180 Arabic out for now; 8 on the judge is the first-run bar. Gate set; chance stated in `docs/OWN-STEMS-PLAN.md`.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
