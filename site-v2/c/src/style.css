@@ -1,0 +1,98 @@
+@font-face{font-family:"Host Grotesk";src:url("../fonts/host-grotesk.woff2") format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url("../fonts/martian-mono.woff2") format("woff2");font-weight:100 800;font-stretch:75% 112.5%;font-display:swap}
+:root{--bg:#0B0B0C;--ink:#F4F4F2;--mute:#A8A8AD;--pad:clamp(20px,3.4vw,56px);--snap:cubic-bezier(.16,1,.3,1);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.45 "Host Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+.skip{position:absolute;left:-999px;top:0;z-index:30;background:var(--ink);color:var(--bg);padding:12px 16px}
+.skip:focus{left:8px;top:8px}
+
+/* The film sits behind everything, at the full height of the phone's larger viewport so the address bar never resizes it. */
+.film{position:fixed;inset:0 0 auto;height:100lvh;z-index:0;background:var(--bg);contain:strict}
+.film canvas,.film img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.film canvas{opacity:0;transition:opacity 900ms var(--snap)}
+.film.live canvas{opacity:1}
+.film img{transition:opacity 500ms linear}
+.film.live img{opacity:0}
+
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:clamp(16px,2.2vw,28px) var(--pad);pointer-events:none}
+.top>*{pointer-events:auto}
+.links{display:flex;gap:26px;font-size:15px;margin-left:auto;margin-right:26px}
+.links a{text-decoration:none;color:var(--ink);padding:10px 0;transition:opacity 120ms ease-out}
+.links a:hover{opacity:.66}
+.mark{display:block;line-height:0}
+.mark svg{height:20px;width:auto;display:block;fill:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;text-decoration:none;border-radius:2px;transition-property:background-color,transform;transition-duration:120ms;transition-timing-function:ease-out}
+.btn:hover{background:#D6D6D3}
+.btn:active{transform:scale(.97)}
+.top .btn{min-height:40px;padding:0 16px;font-size:15px}
+
+main{position:relative;z-index:10}
+.beat{position:relative;height:var(--len,170lvh)}
+.frame{position:sticky;top:0;height:100svh;padding:clamp(84px,11vh,120px) var(--pad) clamp(36px,6.4vh,64px);display:flex;flex-direction:column}
+.say{will-change:opacity,transform}
+h1,h2{font-weight:600;letter-spacing:-.04em;line-height:1;text-wrap:balance}
+h1{font-size:clamp(60px,7.7vw,132px);line-height:.96}
+h2{font-size:clamp(44px,5.6vw,96px)}
+h2.long{font-size:clamp(36px,4.3vw,76px);line-height:1.04;letter-spacing:-.035em}
+h2.huge{font-size:clamp(60px,8.8vw,152px);line-height:.96;letter-spacing:-.045em}
+p.sub{margin-top:clamp(12px,1.5vw,22px);font-size:clamp(18px,1.5vw,24px);line-height:1.28;letter-spacing:-.012em;color:var(--ink);max-width:31em;text-wrap:pretty}
+p.sub b,.steps b{font-weight:600}
+p.sub.quiet{color:var(--mute)}
+p.sub a{text-underline-offset:3px}
+.act{margin-top:clamp(18px,2vw,30px);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.act.center{justify-content:center}
+.fine{font-size:15px;color:var(--mute)}
+.steps{list-style:none;padding:0;margin-top:clamp(20px,2.4vw,36px);display:flex;flex-direction:column;gap:clamp(14px,1.5vw,22px);max-width:40em}
+.steps li{display:flex;gap:16px;font-size:clamp(17px,1.4vw,22px);line-height:1.3;letter-spacing:-.01em}
+.n{font-family:"Martian Mono",ui-monospace,Menlo,monospace;font-stretch:87.5%;font-size:14px;line-height:1.9;color:var(--mute);flex:none}
+
+/* Each moment has its own place on the screen, and the metal gets the rest. */
+.bl{justify-content:flex-end;align-items:flex-start;text-align:left}
+.lc{justify-content:center;align-items:flex-start;text-align:left}
+.rc{justify-content:center;align-items:flex-end;text-align:left}
+.bc{justify-content:flex-end;align-items:center;text-align:center}
+.bc p.sub{margin-inline:auto}
+.tl{justify-content:flex-start;align-items:flex-start;text-align:left}
+.w-s{max-width:42vw}
+.w-m{max-width:47vw}
+.w-l{max-width:78vw}
+.w-hero{max-width:68vw}
+.w-p{max-width:60vw}
+
+.foot{position:relative;z-index:10;display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:center;padding:28px var(--pad) max(28px,env(safe-area-inset-bottom));font-size:14px;color:var(--mute);background:var(--bg)}
+.foot nav{display:flex;gap:2px 20px;flex-wrap:wrap;justify-content:flex-end}
+.foot .co:last-child{text-align:right}
+.foot a{text-decoration:none;display:inline-block;padding:10px 0;transition:color 120ms ease-out}
+.foot .co a{text-decoration:underline;text-underline-offset:3px}
+.foot a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+@media (max-aspect-ratio:1/1){
+  .links{display:none}
+  .lc,.rc,.tl,.bc,.bl{justify-content:flex-end;align-items:flex-start;text-align:left}
+  .bc p.sub{margin-inline:0}
+  .act.center{justify-content:flex-start}
+  h1{font-size:min(13.6vw,8.2svh);line-height:.98}
+  h2{font-size:min(11.4vw,7svh);line-height:1.02}
+  h2.long{font-size:min(9vw,5.4svh);line-height:1.06}
+  h2.huge{font-size:min(14.6vw,8.8svh);line-height:.98}
+  p.sub{font-size:min(4.7vw,2.5svh);line-height:1.3}
+  .steps{gap:12px}
+  .steps li{font-size:min(4.3vw,2.25svh);gap:12px}
+  .frame{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
+  .w-s,.w-m,.w-l,.w-hero,.w-p{max-width:100%}
+  .foot{grid-template-columns:1fr}
+  .foot nav{justify-content:flex-start}
+  .foot .co:last-child{text-align:left}
+}
+
+/* Stills mode: the same film, one frame per moment. Nothing depends on motion to be read. */
+.stills .say{text-shadow:0 0 28px rgba(11,11,12,.92)}
+.stills .beat{height:auto!important}
+.stills .frame{position:relative;min-height:100svh;height:auto;background:var(--bg) center/cover no-repeat}
+@media (prefers-reduced-motion:reduce){
+  .film canvas,.film img,.btn,.foot a{transition:none}
+}
+.bake main,.bake .top,.bake .foot,.bake .say,.notext main,.notext .top{visibility:hidden!important}
