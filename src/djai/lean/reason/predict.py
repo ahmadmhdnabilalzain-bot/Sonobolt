@@ -10,7 +10,7 @@ Method: the bar gains are read off ``mix/overlap.py`` and ``mix/seams.py``; "on"
 stems in ``structure_features.json``. A level is bar power plus a per-song offset to the song's LUFS.
 
 Limits: bar power is not 3 s K-weighted loudness. No fader boost, limiter, EQ, key-rule mid cut or stretch is modelled.
-A sweep moves only the bass here. Clash uses the chord and chroma parts of ``music.clash``: no spectrum is saved, so
+A sweep moves only the bass here, and a fade counts 4 beats to the bar. Clash uses the chord and chroma parts of ``music.clash``: no spectrum is saved, so
 roughness is left out and the two parts are rescaled. Saved chroma is other + bass, so a bed without its melody reads as
 if it had one. Stems are HTDemucs readings and no threshold here has been heard. A trust below ``TRUST_MIN`` makes the
 answer "unknown", and an unknown never rejects a plan. Chords carry their validated root accuracy, words and the grid only
