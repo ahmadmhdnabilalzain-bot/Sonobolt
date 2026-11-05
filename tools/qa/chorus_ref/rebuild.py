@@ -10,10 +10,11 @@ IDS = sys.argv[2].split(",") if len(sys.argv) > 2 else None
 
 def one(d):
     import os
-    from djai.lean import structure
     from djai.lean.structure import run_track
     for k, v in json.loads(os.environ.get("DJ_EXP", "{}")).items():
-        setattr(structure, k, v)
+        for name, mod in list(sys.modules.items()):      # a rule constant lives in a submodule, some are imported
+            if name.startswith("djai.lean.structure") and hasattr(mod, k):
+                setattr(mod, k, v)
     t = time.time()
     st = run_track(d, offline=True, write=False, section_labels=os.environ.get("DJ_LABELS") == "1")
     (d / OUT).write_text(json.dumps(st, indent=1, ensure_ascii=False))
