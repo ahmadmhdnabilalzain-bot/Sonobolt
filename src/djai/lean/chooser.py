@@ -251,6 +251,13 @@ def _on_chorus(song, bar: int | None) -> bool | None:
     return None if sec is None or sec.label.value is None else sec.label.value == "chorus"
 
 
+def _doubted(fact) -> bool:
+    """Stems doubted only on stemcheck's own reject. Any finding is too low a line: a finding means over its warn level, and all 10
+    songs of new10 have one (sum residual alone on 8), which took every big gap off the table in integrated_new10. Whether
+    the stems really pull the drums is measured on the join (``big_gap_stems_bleed``). Absent says nothing: it goes in ``unknown``."""
+    return fact.value is not None and fact.value.verdict == "reject"
+
+
 def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path, songs: dict) -> list[str]:
     """What the saved analysis says about this join's readings, written onto ``f``. Returns what it could not say: a missing
     fact stays out in the open, and leaves the reading as the deck measured it."""
@@ -265,9 +272,9 @@ def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path,
     if first:
         f.hook_trusted = _hook_agrees(sb, entry_src, int(first["out_end_bar"]) - int(first["out_start_bar"]))
     f.exit_on_chorus = _on_chorus(sa, exit_src)
-    f.stems_trusted = sa.clean_drums.value is None or sa.clean_drums.value.clean
-    f.exit_line_trusted = sa.clean_vocals.value is None or sa.clean_vocals.value.clean
-    f.b_line_trusted = sb.clean_vocals.value is None or sb.clean_vocals.value.clean
+    f.stems_trusted = not _doubted(sa.clean_drums)
+    f.exit_line_trusted = not _doubted(sa.clean_vocals)
+    f.b_line_trusted = not _doubted(sb.clean_vocals)
     unknown = [f"{s.track} {name}: {getattr(s, name).method}" for s, names in ((sa, ("clean_drums", "clean_vocals", "sections")), (sb, ("clean_vocals", "hook", "sections")))
                for name in names if getattr(s, name).value is None]
     if exit_src is not None and entry_src is not None:

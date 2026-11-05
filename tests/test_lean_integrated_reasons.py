@@ -13,7 +13,7 @@ from djai.lean.music import chords as ch
 from djai.lean.music.clash import CHORD_SCALE, CHORD_WORST, N_FFT, Passage, _chord_vector, _excess, clash
 from djai.lean.reason import explain, predict as P
 from djai.lean.reason.rules import BY_ID, SCRATCH_STYLE, JoinFacts, Refuse, SetState, decide, scratch_rule
-from djai.lean.reason.song import HOOK, Fact, Hook
+from djai.lean.reason.song import HOOK, Fact, Hook, StemHealth
 from djai.lean.reason.words import Link, link_at
 
 Q = len(ch.QUALITIES)
@@ -81,6 +81,22 @@ def test_drop_swap_is_reachable_only_on_a_trusted_hook():
     assert decide(facts(**hook, hook_trusted=True), want).technique == "drop_swap"
     d = decide(facts(**hook, hook_trusted=False), want)
     assert d.technique != "drop_swap" and d.refused["drop_swap"] == "hook_not_trusted"
+
+
+# --------------------------------------------------------------------------- stems.check
+@pytest.mark.parametrize("value, doubted", [
+    (StemHealth(False, 0.9, ("sum_residual",), "revise"), False),      # a warn-level finding, as on all 10 songs of new10
+    (StemHealth(False, 0.9, ("sum_residual",), "reject"), True),
+    (None, False),                                                     # absent stays explicit and says nothing
+])
+def test_stems_are_doubted_only_on_stemchecks_own_reject(value, doubted):
+    assert C._doubted(Fact(value, None, "t")) is doubted
+
+
+def test_a_big_tempo_gap_with_a_landing_line_plays_the_big_gap_not_the_old_cut():
+    f = facts(gap_pct=15.6, gap_bpm=20.0, hold="melody", pickup_s=0.27)
+    assert decide(f, SetState(total_joins=9)).technique == "big_gap"
+    assert decide(replace(f, b_line_trusted=False, exit_line_trusted=False), SetState(total_joins=9)).technique == "tempo_cut"
 
 
 # --------------------------------------------------------------------------- word links

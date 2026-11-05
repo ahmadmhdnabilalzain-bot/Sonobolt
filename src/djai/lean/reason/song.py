@@ -101,6 +101,7 @@ class StemHealth(NamedTuple):
     clean: bool                 # no finding against this stem
     worst_severity: float       # heuristic 0-1
     findings: tuple             # stemcheck codes
+    verdict: str | None = None  # stemcheck's for the whole set of stems: pass, revise or reject
 
 
 @dataclass(frozen=True)
@@ -314,7 +315,7 @@ def _stem_health(a: dict, stem: str) -> Fact:
 
     hits = [f for f in check.get("findings", []) if accuses(f)]
     return Fact(StemHealth(not hits, max((float(f.get("severity") or 0) for f in hits), default=0.0),
-                           tuple(f["code"] for f in hits)), None,
+                           tuple(f["code"] for f in hits), check.get("verdict")), None,
                 f"ears.stemcheck, verdict {check.get('verdict')}, score {check.get('score')}; severity is a heuristic scale")
 
 
