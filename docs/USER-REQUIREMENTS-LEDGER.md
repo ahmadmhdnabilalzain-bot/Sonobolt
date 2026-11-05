@@ -260,6 +260,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-174 | (5 Nov 2026) **Public phone +971 56 791 8605. Address "UAE, Dubai only"; the e-trader licence needs no office. Adding an activity costs AED 200 at most; he will check.** | Applied in PR #186. DMCA needs a street address, so the US stays closed unless he gives one. |
 | DJAI-175 | (5 Nov 2026) **No VAT yet: threshold not reached.** Replaces the open conflict in DJAI-142. | Consistent with the FTA's AED 375,000 rule. Watch the threshold across the whole business, including QuotesDone. Accountant to confirm once. |
 | DJAI-176 | (5 Nov 2026) **Launch in the UAE first. Other countries later, maybe after a month or so.** Settles DJAI-172's choice. | Terms say the United Arab Emirates. Country gate to build. |
+| DJAI-177 | (5 Nov 2026) **Zip concept rejected: "Forget that idea totally."** Must relate to audio and look really advanced. Supersedes the zip choice. Lyric video: 9:16, 60 fps, and lyrics must move with the audio exactly. Agents: cheapest capable model, always high effort. Before approving training budget he wants the mechanism explained. | New concepts in progress. Budget not approved. |
 
 ## Required update workflow
 
