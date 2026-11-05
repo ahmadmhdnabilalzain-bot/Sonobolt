@@ -13,6 +13,17 @@ below 4). ``worst_severity`` is the worst effective severity. A critic that cras
 nothing, so the score cannot speak for it: any crash rules out ``pass``, whatever the score,
 and ``critics_failed`` plus the top of ``critique.md`` name the critics that crashed.
 
+Strict scoring (``strict_score``, numbers in ``standards.json``, provisional): ``transition_judge`` rates each
+join by itself, and the mix's score is held to its worst join's rating, so one bad join can't be averaged away.
+That is the score the verdict reads; the older number stays as ``score_before_limits``. A join's rating is its
+judge rating, held to what its findings left (``sub_scores``). The mix can't reach 9 while an important dimension
+is not judged, and audio quality never is yet, so 8.9 is the top for now. The score says which checks found no
+fault: it is not a listening test.
+
+Study rules (``transition_judge``, provisional, 5 DJ sets and no ear): flagged rules take a little off a join's rating and
+two whole-set rules (``one_shape``, ``zone_variety``) count as whole-mix findings. They never block alone. Advisory ones
+go to ``advisory``. ``instrumental_on_instrumental`` counts like any finding at its join.
+
 The producer checks (``reference.py``) start advisory: their findings go to
 ``advisory``, same format, and do not touch score, verdict or the revise plan. A code
 listed in ``reference.BLOCKING_CODES`` goes to ``findings`` like any other critic's.
@@ -26,10 +37,11 @@ from pathlib import Path
 import numpy as np
 
 
-from . import beats, bridgecheck, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, reference, revise
+from . import (beats, bridgecheck, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, reference, revise,
+               transition_judge)
 from .common import Finding, MixContext, _py, mmss
 
-CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start", "bridge")
+CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start", "bridge", "transition")
 
 
 def effective(f: dict) -> float:
@@ -99,6 +111,35 @@ def score_of(findings: list[dict]) -> float:
     return round(s, 1)
 
 
+def strict_score(base: float, sub: dict, judged: dict | None, std: dict | None = None) -> dict:
+    """The mix's score from its older score, each join's rating and what could not be judged. Sets each join's
+    ``rating`` to the lower of its judge rating and what its findings left. ``judged`` None: the judge crashed."""
+    std = std or transition_judge.load_standards()
+    joins = (judged or {}).get("joins") or []
+    faults = {t["seam"]: t["score"] for t in sub.get("transitions") or []}
+    for j in joins:
+        j["judge_rating"], j["findings_score"] = j["rating"], faults.get(j["seam"])
+        j["rating"] = round(min(j["rating"], faults.get(j["seam"], 10.0)), 1)
+        j["word"] = transition_judge.word(j["rating"])
+        if j["rating"] < j["judge_rating"]:
+            j["summary"] = f"{j['word'].capitalize()}: the findings at this join hold it to {j['rating']}. " + j["summary"].split(": ", 1)[-1]
+    score, limits = float(base), []
+    worst = min(joins, key=lambda j: j["rating"], default=None)
+    if worst is not None and worst["rating"] < score:
+        score = worst["rating"]
+        limits.append(f"held to its worst transition, {worst['name']} at {worst['timestamp']} ({worst['rating']}/10)")
+    important = list(std["important_dimensions"])
+    missing = important if judged is None else ["quality"] if not joins else [
+        d for d in important if any(d in j["not_judged"] for j in joins)]
+    cap = float(std["cap_when_not_judged"])
+    if missing and score > cap:
+        limits.append(f"can't reach 9 with {', '.join(missing)} not judged")
+        score = cap
+    return {"score": round(score, 1), "limits": limits, "not_judged": missing,
+            "worst_transition": {k: worst[k] for k in ("seam", "name", "rating", "word", "summary")} if worst else None,
+            "provisional": bool(std.get("provisional"))}
+
+
 def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
              write: bool = True) -> dict:
     t_start = time.time()
@@ -134,15 +175,32 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     timing["producer"] = round(time.time() - t0, 2)
     fd = sorted((f.to_dict() for f in findings), key=lambda f: (-effective(f), f.get("time_s") or 0))
     tl = ctx.timeline
-    sub = sub_scores(fd, tl)
-    score = sub["overall"]
+    t0 = time.time()
+    judged = None
+    try:
+        judged = transition_judge.judge(ctx, fd)
+    except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
+        import traceback
+        errors["transition"] = f"{type(exc).__name__}: {exc}"
+        errors["transition_trace"] = traceback.format_exc(limit=4)
+    timing["transition"] = round(time.time() - t0, 2)
+    # What the judge hears that a join's rating doesn't already count goes in the sub-scores too; the rest only reports.
+    counted = (transition_judge.instrumental_findings(judged) + transition_judge.set_findings(judged)) if judged else []
+    sub = sub_scores(fd + [f.to_dict() for f in counted], tl)
+    strict = strict_score(sub["overall"], sub, judged)
+    if judged:
+        fd = sorted(fd + [f.to_dict() for f in transition_judge.findings_of(judged)],
+                    key=lambda f: (-effective(f), f.get("time_s") or 0))
+        advisory += transition_judge.advisory_of(judged)
+    score = strict["score"]
     worst = round(max((effective(f) for f in fd), default=0.0), 3)
     blocking = sum(1 for f in fd if effective(f) >= BLOCK)
     failed = sorted(k for k in errors if not k.endswith("_trace"))
     verdict = "pass" if score >= 8.0 and not blocking and not failed else ("reject" if score < 4.0 else "revise")
     rep = {
         "out_dir": str(ctx.out_dir), "source": ctx.source, "duration_s": round(ctx.duration, 2),
-        "score": score, "verdict": verdict, "critics_failed": failed, "worst_severity": worst, "blocking": blocking,
+        "score": score, "score_before_limits": sub["overall"], "score_limits": strict, "transitions": judged,
+        "verdict": verdict, "critics_failed": failed, "worst_severity": worst, "blocking": blocking,
         "score_product": score_of(fd), "sub_scores": sub,
         "worst_raw_severity": max((f["severity"] for f in fd), default=0.0),
         "counts": {c: sum(1 for f in fd if f["critic"] == c) for c in CRITICS + ("learned",)},
@@ -174,12 +232,40 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     return rep
 
 
+def _study_section(judged: dict) -> list[str]:
+    """Plain words for the study rules. Every line names its number; none of this has been checked by an ear."""
+    joins = judged.get("joins") or []
+    L = ["## Against the DJ-set study", "",
+         "How this mix compares with 5 recorded DJ sets (docs/TRANSITION-STUDY.md). All provisional: these limits come from "
+         "those 5 sets and no ear has checked them. Advisory lines never lower a score, and nothing here blocks a mix alone.", ""]
+    L += [f"* **{r['id']}**{' (advisory)' if r['advisory'] else ''}: {r['says']} Measure: {r['measure']}; value {r['value']}, limit {r['limit']}."
+          for r in judged.get("set_rules") or []]
+    big = [(j, r) for j in joins for r in j.get("study_rules") or [] if r["id"].startswith("big_gap")]
+    L += [f"* **{r['id']}** at {j['name']}, {j['timestamp']}: {r['says']} Measure: {r['measure']}; value {r['value']}, limit {r['limit']}."
+          for j, r in big]
+    if not big:
+        L.append("* big_gap rules: no join here crosses a tempo gap over 8 %, so they did not apply.")
+    other = [(j, r) for j in joins for r in j.get("study_rules") or []
+             if not r["id"].startswith("big_gap") and r["status"] != "ok"]
+    L += ["", "Per join:", ""] if other else []
+    L += [f"* {j['name']}, {r['id']}{' (advisory)' if r['advisory'] else ''}: {r['says']} Measure: {r['measure']}; value {r['value']}, limit {r['limit']}."
+          for j, r in other]
+    L.append("")
+    return L
+
+
 def markdown(rep: dict) -> str:
     fd = rep["findings"]
     L = [f"# Producer review -- {Path(rep['out_dir']).name}", "",
          f"**Score {rep['score']}/10 -- {rep['verdict'].upper()}** "
          f"({mmss(rep['duration_s'])}, {len(fd)} findings; worst severity x confidence "
          f"{rep['worst_severity']:.2f})", ""]
+    strict = rep.get("score_limits") or {}
+    if strict.get("limits"):
+        L += [f"Score {rep.get('score_before_limits')} before limits; " + "; ".join(strict["limits"]) + ".", ""]
+    if strict.get("not_judged"):
+        L += [f"**Not judged: {', '.join(strict['not_judged'])}.** Thresholds are provisional. "
+              "This score says which checks found no fault; it is not a listening test.", ""]
     failed = rep.get("critics_failed") or []
     if failed:
         L += [f"**INCOMPLETE REVIEW: {len(failed)} critic(s) crashed ({', '.join(failed)}). This mix cannot pass, "
@@ -191,11 +277,11 @@ def markdown(rep: dict) -> str:
               + f"; {rep.get('blocking', 0)} blocking finding(s)", ""]
     big = [f for f in fd if effective(f) >= 0.5]
     if not fd:
-        L += ["Nothing from the critics that ran." if failed else "Clean: nothing the ears object to. Ship it.", ""]
+        L += ["Nothing from the critics that ran." if failed else "No check objected. That is not the same as a good mix.", ""]
     else:
         L += ["## Verdict", "",
               (f"{len(big)} thing(s) a listener will notice; fix those before anyone hears this."
-               if big else "Nothing a dance floor would notice; the notes below are polish."), ""]
+               if big else "No single finding is severe." + ("" if rep["score"] >= 8 else " The joins rated below are still the problem.")), ""]
         L += ["## Top issues", "", "| # | When | Sev | Conf | Issue | Producer note |",
               "|---|---|---|---|---|---|"]
         for i, f in enumerate(fd[:12], 1):
@@ -210,6 +296,17 @@ def markdown(rep: dict) -> str:
             L.append(f"* **{a['code']}** ({a['target']}): {a['engine_param']} -> {a['change']} "
                      f"`{json.dumps(ch, ensure_ascii=False)}`")
         L.append("")
+    joins = (rep.get("transitions") or {}).get("joins") or []
+    if joins:
+        L += ["## Each transition by itself", "",
+              "Rated out of 10, worst first. Thresholds are provisional, checked on one graded mix only.", ""]
+        for j in sorted(joins, key=lambda j: j["rating"]):
+            dims = ", ".join(f"{k} {'not judged' if d['rating'] is None else d['rating']}" for k, d in j["dimensions"].items())
+            L += [f"### {j['name']} at {j['timestamp']}: {j['rating']} ({'reject, ' if j['rating'] < 4 else ''}{j['word']}, {j['kind']}, {j['seconds']:.0f} s)", "",
+                  j["summary"], "", dims, ""]
+            L += [f"* {k}: {r}" for k, d in j["dimensions"].items() for r in d["reasons"] if d["rating"] is not None]
+            L.append("")
+        L += _study_section(rep["transitions"])
     L += ["## Per transition", ""]
     for s in rep["seams"]:
         m = s.get("measures") or {}

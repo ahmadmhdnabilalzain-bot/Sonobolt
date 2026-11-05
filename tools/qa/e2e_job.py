@@ -5,7 +5,8 @@
     python tools/qa/e2e_job.py --data $DJ/work/out/e2e_data --inputs $DJ/work/inputs job corrupt kill kill2 full
 
 Scenarios (each starts its own server on 127.0.0.1 and stops it after):
-  job      3 songs, DJ mix: download, invoice, then simulated expiry: audio gone, evidence stays
+  job      3 songs as one zip, DJ mix: customer view, the emailed link (written to a file, never sent),
+           download, invoice, then simulated expiry: audio gone, evidence stays
   corrupt  2 songs + one damaged file: the damaged file is refused, the mix still completes
   kill     3 songs, the server is killed mid-job and restarted: resumed, or failed with a void invoice;
            meanwhile a second server on the same data folder must refuse to start
@@ -18,6 +19,7 @@ on any failed check. Needs a free CPU: a job takes minutes per song. It never to
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import random
@@ -27,6 +29,7 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 import requests
@@ -34,6 +37,7 @@ import requests
 NAME, EMAIL = "E2E Test", "e2e@example.test"
 AUDIO = {".mp3", ".wav", ".flac", ".m4a", ".npy", ".npz", ".ogg"}
 TERMINAL = {"done", "failed", "review"}
+HIDDEN = re.compile(r"stem|demucs|critic|whisper|mvsep|separat|model|stage|verdict|finding|traceback", re.I)
 
 
 class Server:
@@ -44,7 +48,8 @@ class Server:
 
     def start(self) -> None:
         env = {**os.environ, "DJAI_DATA": str(self.data), "DJAI_ADMIN_TOKEN": self.token,
-               "PYTHONUNBUFFERED": "1", **self.env}
+               "PYTHONUNBUFFERED": "1", "DJAI_MAIL_DRYRUN": str(self.data / "mail.jsonl"),
+               "DJAI_PUBLIC_URL": self.url, **self.env}
         log = open(self.data / "server.log", "ab")
         self.proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "djai.lean.web.app:app", "--host", "127.0.0.1",
@@ -93,8 +98,22 @@ def corrupt_file(src: Path, dest: Path) -> Path:
     return dest
 
 
-def submit(srv: Server, paths: list[Path], preset: str, hours: float) -> dict:
-    handles = [("files", (p.name, p.open("rb"), "audio/mpeg")) for p in paths]
+def as_zip(paths: list[Path]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        for p in paths:
+            z.write(p, f"songs/{p.name}")
+    return buf.getvalue()
+
+
+def detail(srv: Server, job_id: str) -> dict:
+    """The owner's view of a job; the customer's is checked in ``check_delivery``."""
+    return requests.get(f"{srv.url}/api/admin/jobs/{job_id}", headers={"X-Admin-Token": srv.token}, timeout=30).json()
+
+
+def submit(srv: Server, paths: list[Path], preset: str, hours: float, zipped: bool = False) -> dict:
+    handles = ([("files", ("songs.zip", io.BytesIO(as_zip(paths)), "application/zip"))] if zipped
+               else [("files", (p.name, p.open("rb"), "audio/mpeg")) for p in paths])
     try:
         r = requests.post(srv.url + "/api/jobs", files=handles, timeout=600, data={
             "preset": preset, "hours": str(hours), "rights": "1", "age": "1", "terms": "1",
@@ -111,7 +130,7 @@ def wait(srv: Server, job_id: str, *, until=lambda j: j["status"] in TERMINAL, t
     t0, last = time.time(), None
     while time.time() - t0 < timeout:
         try:
-            job = requests.get(f"{srv.url}/api/jobs/{job_id}", timeout=30).json()
+            job = detail(srv, job_id)
         except requests.RequestException as exc:
             if srv.proc.poll() is not None:
                 raise SystemExit(f"server died while waiting (exit {srv.proc.returncode})") from exc
@@ -156,7 +175,7 @@ def finish_review(srv: Server, job: dict, c: Checks) -> dict:
     r = requests.post(f"{srv.url}/api/admin/jobs/{job['id']}/review", json={"approve": True, "note": "e2e run"},
                       headers={"X-Admin-Token": srv.token}, timeout=30)
     c("held mix can be approved", r.status_code == 200, r.text[:200])
-    return requests.get(f"{srv.url}/api/jobs/{job['id']}", timeout=30).json()
+    return detail(srv, job["id"])
 
 
 def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
@@ -177,13 +196,31 @@ def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
     mp3.unlink()
     inv = requests.get(f"{srv.url}/api/jobs/{jid}/invoice", timeout=30).json()
     c("invoice is final for the delivered length", inv.get("billing") == "final", inv.get("billing"))
-    c("invoice is never above the quote", float(inv["total_usd"]) <= float(inv["quoted_total_usd"]), inv)
+    c("invoice is never above the quote", float(inv["total_amount"]) <= float(inv["quoted_total"]), inv)
     c("public invoice has no name or email", EMAIL not in json.dumps(inv) and NAME not in json.dumps(inv))
-    c("job link has no name or email", EMAIL not in json.dumps(job) and NAME not in json.dumps(job))
+    c("invoice is in AED with no VAT line", inv.get("currency") == "AED" and "vat" not in json.dumps(inv).lower(), inv)
+    public = requests.get(f"{srv.url}/api/jobs/{jid}", timeout=30)
+    c("job link has no name or email", EMAIL not in public.text and NAME not in public.text)
+    c("customer view hides the process", public.json()["state"] == "ready" and public.json()["percent"] == 100
+      and not HIDDEN.search(public.text), public.text[:300])
+    tracks = public.json()["tracks"]
+    c("one line per track, measured", tracks and all(set(t) == {"title", "bpm", "camelot", "key", "energy"} and t["bpm"]
+                                                     and t["camelot"] and t["key"] and 0 <= t["energy"] <= 1 for t in tracks), tracks)
     c("invoice page renders", requests.get(f"{srv.url}/api/jobs/{jid}/invoice.html", timeout=30).status_code == 200)
+    mails = [json.loads(x) for x in (srv.data / "mail.jsonl").read_text(encoding="utf-8").splitlines()]
+    c("the email went to the order's address, once", [m["to"] for m in mails] == [EMAIL], [m["to"] for m in mails])
+    link = re.search(r"/download/\S+", mails[-1]["text"]).group(0)
+    got = requests.get(srv.url + link, timeout=600)
+    c("emailed link downloads the same mix", got.status_code == 200 and got.content == res.content, got.status_code)
+    c("emailed link supports Range", requests.get(srv.url + link, headers={"Range": "bytes=0-99"}, timeout=60).status_code == 206)
+    c("the 24 hours start at the send", abs(job["expires_at"] - job["delivery"]["sent_at"] - 24 * 3600) < 5
+      and public.json()["emailed"] is True, job["delivery"])
+    log = (srv.data / "server.log").read_text(encoding="utf-8", errors="replace")
+    token = link.rsplit("/", 1)[1]
+    c("download token in no log or record", token not in log and token not in (srv.data / "jobs" / jid / "job.json").read_text(encoding="utf-8"))
     return {"duration_s": job["result"]["duration_s"], "tracks": len(job["result"]["tracklist"]),
-            "transitions": len(job["result"]["transitions"]), "invoice_total_usd": inv["total_usd"],
-            "quality": job.get("quality")}
+            "transitions": len(job["result"]["transitions"]), "invoice_total": inv["total_amount"],
+            "quality": job.get("quality"), "revise": job["result"].get("revise"), "track_lines": tracks, "link": link}
 
 
 def check_expiry(srv: Server, job_id: str, c: Checks) -> None:
@@ -191,11 +228,11 @@ def check_expiry(srv: Server, job_id: str, c: Checks) -> None:
     shingles = lyric_shingles(jd)
     srv.kill()
     rec = json.loads((jd / "job.json").read_text(encoding="utf-8"))
-    rec["expires_at"] = time.time() - 60          # as if the 48 hours had passed
+    rec["expires_at"] = time.time() - 60          # as if the 24 hours had passed
     (jd / "job.json").write_text(json.dumps(rec), encoding="utf-8")
     srv.start()                                   # the cleanup runs at start
     for _ in range(60):
-        job = requests.get(f"{srv.url}/api/jobs/{job_id}", timeout=30).json()
+        job = detail(srv, job_id)
         if job.get("audio_deleted"):
             break
         time.sleep(1)
@@ -229,12 +266,14 @@ def run(scenario: str, args, c: Checks) -> dict:
         timings: list[dict] = []
         t0 = time.time()
         if scenario == "job":
-            created = submit(srv, songs, "dj", args.hours)
+            created = submit(srv, songs, "dj", args.hours, zipped=True)
             jid = created["id"]
             job = finish_review(srv, wait(srv, jid, timings=timings), c)
             report.update(check_delivery(srv, job, c, data))
             report["job"] = jid
             check_expiry(srv, jid, c)
+            gone = requests.get(srv.url + report.pop("link"), timeout=30)
+            c("emailed link answers 410 Gone after expiry", gone.status_code == 410, gone.status_code)
         elif scenario == "corrupt":
             bad = corrupt_file(songs[0], data / "damaged.mp3")
             jid = submit(srv, [*songs[:2], bad], "dj", args.hours)["id"]
@@ -244,6 +283,7 @@ def run(scenario: str, args, c: Checks) -> dict:
               and rows["damaged.mp3"].get("error"), rows.get("damaged.mp3"))
             report["damaged"] = rows.get("damaged.mp3")
             report.update(check_delivery(srv, job, c, data))
+            report.pop("link", None)
             bad.unlink(missing_ok=True)
         elif scenario == "full":
             jid = submit(srv, songs, "full", args.hours * 2)["id"]
@@ -263,7 +303,7 @@ def run(scenario: str, args, c: Checks) -> dict:
                 second.kill()
             except SystemExit as exc:
                 c("a second worker on the same data folder refuses to start", "exited" in str(exc), exc)
-            first = requests.get(f"{srv.url}/api/jobs/{jid}", timeout=30).json()
+            first = detail(srv, jid)
             c("after restart the job is queued, running or failed, not stuck", first["status"] in ("queued", "running", "failed"), first["status"])
             job = finish_review(srv, wait(srv, jid, timings=timings), c)
             report["after_restart"] = {"status": job["status"], "error": job.get("error"), "attempts": job.get("attempts")}

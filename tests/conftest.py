@@ -1,0 +1,20 @@
+import shutil
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _web_mail_goes_to_a_file(request, tmp_path, monkeypatch):
+    """The web app holds a mix until its email is sent, and tests must never reach a real mail server."""
+    if request.module.__name__.startswith("test_lean_web"):
+        monkeypatch.setenv("DJAI_MAIL_DRYRUN", str(tmp_path / "mail.jsonl"))
+        monkeypatch.delenv("DJAI_SMTP_HOST", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _web_disk_guard_sees_a_large_disk(request, monkeypatch):
+    """A one-hour test order needs about 14 GB by the guard's sum, more than a CI runner has free. The guard
+    still runs: tests of it set a higher floor or their own free space."""
+    if request.module.__name__.startswith("test_lean_web"):
+        real = shutil.disk_usage
+        monkeypatch.setattr(shutil, "disk_usage", lambda p: real(p)._replace(free=10 ** 15))

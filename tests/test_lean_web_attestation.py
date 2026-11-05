@@ -76,7 +76,8 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "ip_hash": retention.ip_hash("testclient", mgr.data),
             "terms_version": web_app.TERMS_VERSION,
             "statements": {"rights": web_app.RIGHTS_STATEMENT, "age": web_app.AGE_STATEMENT,
-                           "terms": web_app.TERMS_STATEMENT},
+                           "terms": web_app.TERMS_STATEMENT,
+                           "delivery": web_app.delivery_statement(24)},
             "files_sha256": [hashlib.sha256(d).hexdigest() for _, d in files],
         }
         assert rec["ip_hash"] not in client.get(f"/api/jobs/{jid}").text          # stored, never served
