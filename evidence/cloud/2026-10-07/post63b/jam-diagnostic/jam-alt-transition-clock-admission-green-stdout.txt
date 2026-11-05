@@ -1,3 +1,0 @@
-.............................                                            [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-transition-clock-admission-green.xml -
-29 passed in 63.23s (0:01:03)

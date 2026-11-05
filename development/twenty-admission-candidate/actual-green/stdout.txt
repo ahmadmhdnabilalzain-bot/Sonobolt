@@ -1,3 +1,0 @@
-..........                                                               [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/twenty-admission-green-tests.xml -
-10 passed in 0.40s

@@ -1,3 +1,0 @@
-...                                                                      [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/native-clock-word-boundary-green-tests.xml -
-3 passed in 0.10s

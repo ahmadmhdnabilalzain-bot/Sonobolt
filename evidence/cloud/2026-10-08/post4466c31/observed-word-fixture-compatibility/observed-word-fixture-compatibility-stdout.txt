@@ -1,5 +1,0 @@
-........................................................................ [ 48%]
-........................................................................ [ 96%]
-.....                                                                    [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/observed-word-fixture-compatibility-tests.xml -
-149 passed in 64.37s (0:01:04)

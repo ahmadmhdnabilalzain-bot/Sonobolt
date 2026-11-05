@@ -1,3 +1,0 @@
-# First sustained phrase CURRENT identity successor
-
-A complete prospective121-source/134-test epoch from83b with exactly three reviewed source changes and one existing auxiliary consumer change. Default/v1/v2 semantics, permanent tests, historical baselines/receipts, predicates, guards and discovery-control changed_rows stay unchanged. Explicit first_sustained_phrase_v1 retains every raw positive and original lexical row, applies fixed3s-voiced/8s-context/1s-rest/5s-prefix-isolation rules, and does not qualify first phonation or lead identity. Twenty-four predecessor source/metadata bodies plus their manifest and README are retained; exact membership and counts are derived. This source proposal has not been functionally executed, published, CI-qualified or activated.

@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/reseal_current_v2.py", line 198, in <module>
-    main()
-  File "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/reseal_current_v2.py", line 160, in main
-    raise ValueError('Integrated source/test row differs.')
-ValueError: Integrated source/test row differs.

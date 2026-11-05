@@ -1,4 +1,0 @@
-........................................................................ [ 88%]
-.........                                                                [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-connected81-green.xml -
-81 passed in 110.34s (0:01:50)

@@ -1,7 +1,0 @@
-{
-  "segment_seconds": 2,
-  "overlap": 0.25,
-  "source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
-  "source_sha256": "d971d1d42c6fa01ccf05e13270155a631eae8b7e5ca54b64f37407932e38a163",
-  "destination": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/ui-job-f2c39fd5d05e4fcbacb511131dd2be28/worker/mix-job-81af63a60e454225bc3c82d35f6b4584/analysis/automatic-map-04c2746f70894521a851a92417aef58a/job-d9981dd93409466abcec27d79110bf3e"
-}

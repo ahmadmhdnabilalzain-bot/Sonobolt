@@ -1,9 +1,0 @@
-# Adjacent controller current-source count successor
-
-Source-only correction after process_six run38813292574 at ec54 reached all six test bodies but the controller exited1 before its boundary. Original controller stderr was not uploaded. Observed empty stdout/exit1 is distinct from the deterministic source-derived diagnosis: controller import calls authority.verify_origin, whose121/134 requirements refuse the actual124/135 inventory.
-
-The four selected scopes reach three stale current callable sites: library reuse.source_epoch requires121source/134tests; controller/worker authority.verify_origin requires121source/134tests; parent controller._result requires execution.production_source_count121. Only these five population constants become124/135. Worker inventory remains dynamically measured. All source-member equality, pre/postphysical identity, original publication owner, native binary, completePCM, lifecycle, resource, deadline and negative-control rules remain literal. Frozen/historical114/121 authorities and tempo121 values are unchanged.
-
-Three current origin tables and two current library/prerequisite maps bind changed bodies. Fourteen existing bodies remain byte-for-byte predecessors. EPOCH-DELTA declares each numerical AST change; OBSERVED-FAILURES separates uploaded facts from causal source inference. Eighteen additive provenance leaves give752+18=770current closure,339code/135test rows unchanged. Canonical124-source/135-test trees and current fixture tests/caseIDs are unchanged. Association is unchanged.
-
-No predicate is removed or waived. No target import, test, model, audio processing, workflow dispatch, context creation, protection edit, merge or qualification occurred in preparation. Independently reviewed exact-head four-scope execution should run first; subsequent full selected workflow and real protected qualifier remain separate obligations.

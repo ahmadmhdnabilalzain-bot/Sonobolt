@@ -1,1 +1,0 @@
-/home/runner/work/djai-engine/djai-engine/benchmarks/native-mix/evaluation-e5a5de0679ae44ee9fc9a254bda6ecd4/result.json

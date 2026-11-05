@@ -1,4 +1,0 @@
-........................................................................ [ 96%]
-...                                                                      [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-repaired-family75-tests.xml -
-75 passed in 92.31s (0:01:32)
