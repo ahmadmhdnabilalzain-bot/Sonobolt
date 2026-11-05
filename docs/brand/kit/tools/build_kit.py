@@ -231,10 +231,13 @@ APP = [
 
 # (file, width, height, kind, safe box as x, y, w, h)
 # Avatars keep the symbol small enough to survive a round crop.
-AVATAR = [("social/instagram/avatar-1080", 1080), ("social/tiktok/avatar-1080", 1080), ("social/youtube/avatar-800", 800), ("social/x/avatar-400", 400)]
+AVATAR = [("social/instagram/avatar-1080", 1080), ("social/tiktok/avatar-1080", 1080), ("social/youtube/avatar-800", 800), ("social/x/avatar-400", 400), ("social/facebook/avatar-1080", 1080), ("social/linkedin/avatar-400", 400), ("social/soundcloud/avatar-1080", 1080)]
 BANNER = [
     ("social/youtube/banner-2560x1440", 2560, 1440, (507, 508, 1546, 423)),
     ("social/x/header-1500x500", 1500, 500, (300, 90, 900, 320)),
+    ("social/facebook/cover-1640x624", 1640, 624, (265, 90, 1110, 444)),   # phones crop the sides to 16:9
+    ("social/linkedin/cover-1128x191", 1128, 191, (282, 30, 564, 131)),    # the logo tile covers the lower left
+    ("social/soundcloud/header-2480x520", 2480, 520, (620, 80, 1240, 360)),  # the avatar covers the left
     ("social/instagram/post-1080x1350", 1080, 1350, (90, 90, 900, 1170)),
     ("social/instagram/story-1080x1920", 1080, 1920, (90, 270, 900, 1380)),
     ("social/tiktok/cover-1080x1920", 1080, 1920, (120, 270, 840, 1100)),
