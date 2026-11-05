@@ -2183,7 +2183,7 @@ authentic connected runtime inference, section/chorus accuracy, broad music or
 language accuracy, musical quality or artistic acceptance. Native/public/Torch/
 container/staged coverage is not inferred from this unselected scope.
 
-The cloud registry now retains **458 unique exact files**, all prior449 plus
+The cloud registry now retains **470 unique exact files**, all prior449 plus
 nine selected metadata originals: two candidate XMLs, direct guard result/
 stdout/stderr and each base XML/runtime JSON. Job-scoped downloads were inspected;
 only those exact metadata files were copied, excluding FFmpeg archives, models,
