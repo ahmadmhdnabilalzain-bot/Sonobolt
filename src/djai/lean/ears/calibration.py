@@ -6,6 +6,7 @@ severity x confidence >= ``report_min``), blocking (one >= ``block_min``, i.e.
 it alone keeps the verdict from "pass") and the best matching finding. Misses
 say which listener complaints the ears cannot yet hear. A set's ``controls`` are joins the
 listener called fine: a finding of their codes there is a false alarm (``false_alarms``).
+A set's ``join_ratings`` say how low a join he rejected must rate (``join_ratings`` in the result).
 
 CLI: ``python -m djai.lean.ears.calibration SET [--report critique.json]``
 (without ``--report`` the set's ``out_dir`` is critiqued, not written).
@@ -55,9 +56,15 @@ def check(report: dict, set_name: str, cal: dict | None = None) -> dict:
                               "effective": round(_eff(best), 3), "title": best["title"]} if best else None)})
     false_alarms = [c["id"] for c in s.get("controls", [])
                     if any(_matches(f, c) and _eff(f) >= lo for f in report.get("findings", []))]
+    joins = (report.get("transitions") or {}).get("joins") or []
+    ratings = []
+    for e in s.get("join_ratings", []):
+        j = next((j for j in joins if j.get("out") == e["out"] and j.get("in") == e["in"]), None)
+        ratings.append({"id": e["id"], "rating": j["rating"] if j else None, "below": e["below"],
+                        "met": bool(j and j["rating"] < float(e["below"]))})
     return {"set": set_name, "results": res, "caught": sum(r["caught"] for r in res),
             "blocking": sum(r["blocking"] for r in res), "complaints": len(res),
-            "missed": [r["id"] for r in res if not r["caught"]], "false_alarms": false_alarms}
+            "missed": [r["id"] for r in res if not r["caught"]], "false_alarms": false_alarms, "join_ratings": ratings}
 
 
 def main(argv=None) -> int:
@@ -79,6 +86,8 @@ def main(argv=None) -> int:
               f"{x['id']:<24} {x['matches']:>3} x  best {b.get('code')} {b.get('timestamp')} eff {b.get('effective')}")
     print(f"{r['caught']}/{r['complaints']} caught, {r['blocking']} blocking; missed: {r['missed']}; "
           f"false alarms: {r['false_alarms']}")
+    for x in r["join_ratings"]:
+        print(f"{'MET' if x['met'] else 'NOT MET':<8}{x['id']}: rated {x['rating']}, must be under {x['below']}")
     return 0
 
 

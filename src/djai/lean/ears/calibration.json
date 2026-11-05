@@ -184,6 +184,16 @@
      "min_count": 2
     },
     {
+     "id": "quality_bed_stand_in",
+     "text": "3rd to 4th transition, i felt the audio quality dropped",
+     "codes": [
+      "bed_drums_unclean"
+     ],
+     "deck": "36",
+     "min_count": 1,
+     "note": "No check hears quality. 36's bed is the only thing at this join that is not a level, and it starts where his order of events says: quality first, volume after. A stand-in, not proof."
+    },
+    {
      "id": "sweep_felt_loud",
      "text": "5th to 6th sweep felt loud",
      "codes": [
@@ -228,6 +238,18 @@
       "in": "33"
      },
      "min_count": 2
+    },
+    {
+     "id": "instrumental_with_instrumental",
+     "text": "7th to 8th transition was horrible. instrumental with instrumental, extremely random",
+     "codes": [
+      "instrumental_on_instrumental"
+     ],
+     "seam": {
+      "out": "35",
+      "in": "33"
+     },
+     "min_count": 1
     }
    ],
    "controls": [
@@ -238,7 +260,8 @@
       "handover_swell",
       "landing_dip",
       "width_jump",
-      "fx_burst_loud"
+      "fx_burst_loud",
+      "instrumental_on_instrumental"
      ],
      "seam": {
       "out": "31",
@@ -260,7 +283,8 @@
       "handover_swell",
       "landing_dip",
       "width_jump",
-      "fx_burst_loud"
+      "fx_burst_loud",
+      "instrumental_on_instrumental"
      ],
      "seam": {
       "out": "36",
@@ -278,10 +302,10 @@
    ],
    "last_check": {
     "date": "2026-11-05",
-    "score": 8.8,
-    "verdict": "revise",
-    "blocking": 4,
-    "results": "6/6 caught on the old mix, 2 blocking; false alarms on his fine joins: none. Before these checks the same mix read 9.4, pass, 0 blocking.",
+    "score": 2.8,
+    "verdict": "reject",
+    "blocking": 6,
+    "results": "8/8 caught on the old mix (the quality one by a stand-in, see the complaint's note), 3 blocking; no finding of these codes on his fine joins. 35 -> 33 rates 2.8, reject: under the 4 it must be. Before these checks the same mix read 9.4, pass, 0 blocking; the per-join judge alone read 3.8.",
     "measures": {
      "swell_lu": {
       "39->31": 5.11,
@@ -306,7 +330,8 @@
      "drum_vocal_coupling": {
       "35": -0.395,
       "fine 34": 0.042,
-      "threshold": 0.3
+      "threshold": 0.3,
+      "36 (quality stand-in)": 0.351
      },
      "side_jump_db": {
       "40->35": 9.13,
@@ -317,12 +342,19 @@
      "bridge": {
       "35->33 kit": "library",
       "35->33 riff keys": "F# minor to G minor, 5 Camelot steps"
+     },
+     "instrumental_bars": {
+      "35->33": 9,
+      "fine 31->34": 0,
+      "fine 36->37": 0,
+      "unheard 33->38": 12,
+      "limit": 8
      }
     },
     "new_mix_notes_new10": {
-     "score": 9.1,
-     "verdict": "pass",
-     "blocking": 0,
+     "score": 3.9,
+     "verdict": "reject",
+     "blocking": 1,
      "swell_lu": {
       "39->31": 2.4,
       "34->36": 2.22
@@ -340,9 +372,24 @@
      "side_jump_db": {
       "40->35": 5.85
      },
-     "still_open": "landing_dip still reported on 39->31 (worse than before) and 34->36: a shallower ride would trip seam_level_step, whose threshold stays."
+     "still_open": "landing_dip still reported on 39->31 (worse than before) and 34->36: a shallower ride would trip seam_level_step, whose threshold stays.",
+     "worst_join": "33 -> 38, 3.9, nobody has heard this mix",
+     "instrumental_bars": {
+      "35->33": 3,
+      "33->38": 8
+     }
+    },
+    "honest_limits": "The reject rests on harmony 1.8 (held to harmony + 2 = 3.8) and big_gap_drums (-1), not on the bar count. 2 fine joins and 1 rejected join are the whole sample. Ratings still don't separate every note: 39 -> 31 reads 8.1 and 40 -> 35 reads 7.8, against 7.9 and 7.5 on the joins he called fine. Quality is not judged; a critic score isn't proof of quality, and his ear outranks it."
+   },
+   "join_ratings": [
+    {
+     "id": "bridge_horrible_rates_reject",
+     "text": "7th to 8th transition was horrible",
+     "out": "35",
+     "in": "33",
+     "below": 4.0
     }
-   }
+   ]
   }
  }
 }

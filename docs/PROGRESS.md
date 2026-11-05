@@ -9231,3 +9231,39 @@ after the full-band cap. Three tests in `test_lean_halftime.py` pinned the old r
 ## Transition study (5 November 2026)
 
 Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio and stems were removed from the working folder after measuring.
+## The critic reads the DJ-set study and the owner's "instrumental with instrumental" (5 Nov 2026)
+
+Critic scores are not proof of quality and his ear outranks them. Everything here is what the machine measured on the mix he reviewed (`out/lift_new10_final`, the 10-song v3 parts); nobody has listened to any result of this change.
+
+The current critic against his notes, before this work (it read 3.8, reject, on this branch's merge of the judge):
+
+| Note | Result | Number | On his fine joins (2->3, 4->5) |
+|---|---|---|---|
+| 1->2 small drop 2 s before the chorus, for 5 s | Caught, `landing_dip` at 1:56.12, inside his window | 2.1 LU, limit 1.75 | 0.43, 1.38 |
+| 3->4 quality drop | **Missed**: no check hears quality | Now a stand-in: `bed_drums_unclean` coupling 0.351 on 36, starting at 3:49 where the join starts | 34: 0.042, 37: not flagged |
+| 3->4 volume up | Caught, `handover_swell` | 5.09 LU, limit 3 | 0.5, -0.73 |
+| 5->6 sweep too loud | Caught, `fx_burst_loud` | 11.78 dB, limit 9 | 0.78, 5.25 |
+| 6->7 drum loop not clean | Caught, `bed_drums_unclean` | -0.395, limit 0.3 | see above |
+| 6->7 louder after | Caught as width, `width_jump`: no LU step | 9.13 dB, limit 7 | 2.81, 5.54 |
+| 7->8 horrible | Caught, `bridge_foreign_kit`, `bridge_riff_clash`, join 3.8 | Library kit, 5 Camelot steps | none |
+| 7->8 instrumental with instrumental | **Missed**, now `instrumental_on_instrumental` | 9 bars, limit 8 | 0, 0 |
+
+Same mix now: **2.8, reject**, 6 blocking; 35->33 rates 2.8 and is the limit. Mix score stays held to its worst join and capped at 8.9 while quality isn't judged. `notes_new10`, which he hasn't heard: 3.9, reject, 33->38 the worst, 1 blocking (its 8 bars of instrumental).
+
+That is a sample of 2 fine joins and 1 rejected one. The instrumental limit and the join's reject both come from it, so they are provisional and may be wrong on the next mix. No threshold was moved to make a number come out; the reject rests on harmony 1.8 and `big_gap_drums`, not on the bar count. The check counts bars across a join with no vocal and no chorus from `structure.json`: a riff outside a labelled chorus doesn't count. 33->38 reads 12 bars and nobody has heard it.
+
+Not solved:
+
+* Quality. I tried peak against body per bar for 3->4. It read 1.12 against 0.58 and -0.25 on his fine joins, too close to mean anything, and the 4.3 a whole-window version gave was only the swell over again. I took it out. The coupling on 36 is correlation from one join; "quality" may be something else entirely.
+* Ratings don't separate every note. 39->31 reads 8.1 and 40->35 7.8, against 7.9 and 7.5 on the joins he called fine: the findings at those joins are too small to bring a rating down.
+
+`critic_rules` (`docs/TRANSITION-STUDY.md` section 9) are in `transition_judge.py`. Each row gives measure, value, limit and evidence and says provisional: 5 sets, no ear. A flagged rule takes 0.3 off a join, a big-gap rule 1.0; advisory rules and `key_soft` take nothing, and no study finding blocks alone. `one_shape` (7 of 9 long blends, limit 60 %) and `big_gap_*` print in plain words in `critique.md`. The "do not use" list stays out. Where this disagrees with the study:
+
+* `exit_low_end` reads the mix, as the reference numbers did: median -7.8 dB against the study's -4.0, flagging 3 of 9 joins (-5.9 to +0.8), 2 of them his fine ones. The outgoing deck alone reads -13 to -28. So most of what the study calls "we leave the wrong way round" (ours -4.0) is the next song's bed under it, not the outgoing bass. The study's rank 3 may need rereading.
+* `big_gap_zone` reads 6 bars on 35->33 where the study read 12, so it doesn't flag. The planned join is 6; its zone is +-2 bars at best on known joins.
+* `big_gap_drums` reads 0 dB there against the study's -21: this reads the mix, so the generated kit counts as drums.
+* `cut_on_beat` reads the plan, always 0 on our renders: `cut_sharpness` put an exact cut 233 ms early, so it can't judge our own cuts. `beats.py` still hears the phase.
+* `kick_gap_in_set` is my own reading (3 of 9 against the study's 0 of 9), advisory. Bass and kick are harmonic and percussive parts below 150 Hz, not HTDemucs stems.
+* `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
+
+Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
