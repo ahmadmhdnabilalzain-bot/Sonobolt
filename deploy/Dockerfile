@@ -1,13 +1,18 @@
 # DJAI mix web app: FastAPI + the lean engine (djai.lean), CPU only.
 #
 #   docker build -f deploy/Dockerfile -t djai-web .
-#   docker run -d --name djai -p 127.0.0.1:8000:8000 -v djai-data:/data \
-#       [-e MVSEP_API_KEY=...] djai-web
+#   docker run -d --name djai --restart unless-stopped -p 127.0.0.1:8000:8000 -v djai-data:/data \
+#       -e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev djai-web
+#
+# On a GPU server: --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124, run with --gpus all.
+# Only HTDemucs uses the GPU; beat tracking and Whisper stay on the CPU (cli.py, grid.py, lyrics.py).
 #
 # Model weights (HTDemucs, Beat This! final0, faster-whisper large-v3-turbo,
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards.
 FROM python:3.11-slim
+
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -31,10 +36,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && ffmpeg -hide_banner -filters | grep -q rubberband
 
-# CPU-only PyTorch first (avoids pulling the multi-GB CUDA wheels)
-RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+# CPU-only PyTorch by default (avoids pulling the multi-GB CUDA wheels)
+RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
-# Engine + web dependencies (versions as tested in the development venv, Nov 2026)
+# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11)
 RUN pip install \
       "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
       "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \
@@ -43,6 +48,7 @@ RUN pip install \
 
 WORKDIR /app
 COPY src /app/src
+COPY docs/legal /app/docs/legal
 
 RUN useradd --create-home --uid 1000 djai \
  && mkdir -p /data && chown -R djai:djai /data
@@ -51,8 +57,10 @@ VOLUME ["/data"]
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"
 
-# exactly ONE uvicorn worker: the job queue lives in-process and runs one mix at a time
+# exactly ONE uvicorn worker: the job queue lives in-process and runs one mix at a time (a second one
+# would stop at worker.lock). No access log: it would hold client addresses. DJAI_TRUST_PROXY reads the
+# proxy's header itself, so uvicorn must not believe that header from anyone.
 ENTRYPOINT ["tini", "--"]
-CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--no-proxy-headers"]

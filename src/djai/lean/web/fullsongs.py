@@ -1,4 +1,4 @@
-""""Full songs" preset (DJAI-064 preset 2, e.g. store playlists): whole songs joined end to start.
+""""Full songs" preset (DJAI-064 preset 2): whole songs joined end to start.
 
 Deck rules (``full_song_deck``), every bar index on the prepared timeline of
 ``cli.build_deck(last=True, outro=False)`` with the analysis cue forced to song bar 0

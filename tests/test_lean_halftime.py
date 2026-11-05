@@ -299,7 +299,7 @@ def _seam_render(a, b, tmp_path):
     return rep, p["starts"][1] + 8, tracks, bb
 
 
-@pytest.mark.parametrize("step_db, cut", [(3.0, -2.3), (7.0, -6.3), (10.0, -8.0), (0.5, 0.0)])
+@pytest.mark.parametrize("step_db, cut", [(3.0, -2.3), (0.5, 0.0)])
 def test_seam_ride_levels_the_handover_and_is_back_on_trim_quickly(tmp_path, step_db, cut):
     """Ridden to within SEAM_RIDE_LEAVE_LU, and the song is on its own level five bars after
     the handover (120 BPM), not at its first section's end."""
@@ -317,9 +317,25 @@ def test_seam_ride_levels_the_handover_and_is_back_on_trim_quickly(tmp_path, ste
     assert rms(h + 5, h + 9) - late == pytest.approx(0.0, abs=0.3)
 
 
+@pytest.mark.parametrize("step_db, cut", [(7.0, -6.0), (10.0, -8.0)])
+def test_deep_seam_ride_has_no_hold_and_comes_back_without_a_jump(tmp_path, step_db, cut):
+    """The owner's notes of 5 Nov 2026: the old hold-then-one-bar return of a deep ride read as the volume
+    going up after the transition. Bars 5-8 stay within ``handover_swell``'s 3 LU of bars 1-4."""
+    a = _noise_deck("a", 120, 40, -20.0, exit_bar=32, hold=24)
+    b = _noise_deck("b", 120, 30, -20.0 + step_db, seed=1)
+    rep, h, tracks, bb = _seam_render(a, b, tmp_path)
+    row = rep["seam_ride"][0]
+    assert row["gain_db"] == pytest.approx(cut, abs=0.6) and row["hold_bars"] == 0.0
+    assert row["back_at_bar_after_handover"] == int(np.ceil(abs(row["gain_db"]) / 0.5))
+    rms = lambda g0, g1: 20 * np.log10(np.sqrt(np.mean(tracks[1][bb[g0]:bb[g1]] ** 2)))
+    assert 1.0 < rms(h + 4, h + 8) - rms(h, h + 4) < 3.0
+    assert rms(h + 17, h + 20) - rms(h, h + 2) > 0.6 * -cut          # it does get back
+
+
 def test_loud_chorus_over_a_quiet_tail_keeps_its_lift_and_a_clean_handover(tmp_path):
-    """The critic's two readings: the chorus's lift over the verse stays near the master's,
-    and the step across the handover stays under ``SEAM_LU``."""
+    """The critic's two readings. A deep ride lands a little over the outgoing song and returns slowly (the owner's
+    notes of 5 Nov 2026), so the step reads over ``SEAM_LU`` but short of blocking, and the slow return spends
+    part of the first chorus's lift: it must not turn into a fall."""
     from djai.lean.ears.loudness import SEAM_LU
     from djai.lean.mix import SEAM_IN_S, SEAM_OUT_S, _seam_lufs
     a = _noise_deck("a", 96, 40, -20.0, exit_bar=32, hold=24)
@@ -331,9 +347,9 @@ def test_loud_chorus_over_a_quiet_tail_keeps_its_lift_and_a_clean_handover(tmp_p
     x = tracks[0] + tracks[1]
     k = bb[h - 8]
     step = _seam_lufs(x[bb[h]:bb[h] + int(SEAM_IN_S * RATE)], RATE) - _seam_lufs(x[k - int(SEAM_OUT_S * RATE):k], RATE)
-    assert abs(step) < SEAM_LU
+    assert abs(step) < SEAM_LU + 1.5
     lift = _seam_lufs(x[bb[h]:bb[h + 8]], RATE) - _seam_lufs(x[bb[h + 8]:bb[h + 16]], RATE)
-    assert lift == pytest.approx(3.0, abs=1.2)
+    assert lift > -0.5
 
 
 def test_seam_ride_lift_stays_under_the_peak_ceiling(tmp_path):

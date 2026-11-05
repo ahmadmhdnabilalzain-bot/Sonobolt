@@ -26,6 +26,18 @@ the song's own tempo changes, and this critic reads every ``report["bridges"]`` 
   (``loudness.SEAM_LU``, 0.3 -> 0.9 at 5 LU). Over it by > 6 LU: it jumps out (0.3 -> 0.7
   at 10 LU); a drop is meant to hit harder, so the upward limit is wider.
 
+* **Is it music at all** (the owner, 5 Nov 2026, on 35 -> 33: "horrible. instrumental with instrumental, extremely
+  random"). The tempo and balance above all passed on that bridge, so they can't say this.
+  - *Foreign kit* (``bridge_foreign_kit``, from the report): a generated kit plays neither song's drums, and it
+    carries the bars where the tempo moves. No threshold, it is true of every bridge ``bridge.py`` can build
+    today; it blocks until one is heard and liked. That is one verdict on one bridge, so provisional.
+  - *Key jump* (``bridge_riff_clash``): the key each riff measures (HPSS harmonic part, ``key_of``), first
+    section vs last, ``KEY_JUMP`` or more Camelot steps apart (0.3 -> 0.7 at 6). The riffs never sound together
+    by construction, and chroma cross-dissonance of one against the other read nothing (-0.004, under the blends'
+    range), so what this catches is one key swapped for another with no idea leading between: 35 -> 33 measured
+    F# minor to G minor, 5 steps. A bar or two of riff is a weak key estimate, and only that one bridge has a
+    verdict, so this says "unrelated", never "good".
+
 Silence inside a bridge stays with ``loudness`` (``dead_air`` on the mix), where a bridge
 with sound is not dead air even though no deck plays.
 """
@@ -33,7 +45,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import ENV_RATE, Finding, db, prominence_confidence, ramp, short_term_lufs, smooth
+from .common import ENV_RATE, SR, Finding, camelot_distance, chroma, db, key_of, prominence_confidence, ramp, short_term_lufs, smooth
 from .loudness import SEAM_LU
 
 TEMPO_OFF_PCT = 2.0
@@ -44,6 +56,7 @@ KIT_GONE_DB = 18.0
 FILL_BEATS = 2                     # bridge.build_bridge: length_beats of the closing fill
 JUMP_LU = 6.0
 PROM_MIN = 2.5                     # the beat critic's floor: below it a match says nothing
+KEY_JUMP = 2                       # Camelot steps between the keys a bridge's two riffs measure
 
 
 def _rows(ctx) -> list[tuple[dict, dict]]:
@@ -178,6 +191,33 @@ def critique(ctx) -> list[Finding]:
                     f"Kit missing in {name}",
                     f"Harmony reads {max(vals):.0f} dB against the kit: the drums stop carrying the tempo the "
                     "bridge exists to move.", ev, {"param": "bridge.RIFF_DB"}, where))
+        # ---- a kit from neither song, and two unrelated riffs
+        info = row.get("bridge") or {}
+        if info.get("kit") in ("library", "synth"):
+            no_riff = sum(int(sec.get(k, 0)) for k, v in ((row.get("level") or {}).get("sections") or {}).items()
+                          if v.get("riff_rms_dbfs") is None)
+            out.append(Finding(
+                "bridge", "bridge_foreign_kit", s["overlap_start_s"], 0.7, f"Generated kit in {name}",
+                f"The bridge's drums ({info.get('kit')}, style {info.get('style')}) are neither song's, and {no_riff} of "
+                f"its {bars} bars have nothing from either song: it sounds like a third, random track, not a move "
+                "from one song to the next. Prefer the echo-out and drop.",
+                {"kit": info.get("kit"), "style": info.get("style"), "bars": bars, "bars_without_a_song": no_riff},
+                {"action": "use_tempo_cut", "param": "mix.plan use_bridges"}, where))
+        if sec.get("head") and sec.get("tail") and (info.get("riff") or {}).get("outgoing"):
+            import librosa
+            ka, kb = (key_of(chroma(librosa.effects.hpss(np.asarray(ctx.seg(a, b), np.float32), margin=3.0)[0], SR))
+                      for a, b in ((tl.bar_time(g0), tl.bar_time(g0 + int(sec["head"]))),
+                                   (tl.bar_time(g1 - int(sec["tail"])), tl.bar_time(g1))))
+            jump = camelot_distance(ka["camelot"], kb["camelot"])
+            m.update(riff_keys=[ka["key"], kb["key"]], riff_key_jump=jump)
+            if jump >= KEY_JUMP:
+                out.append(Finding(
+                    "bridge", "bridge_riff_clash", s["overlap_start_s"], ramp(jump, KEY_JUMP, 6, 0.3, 0.7),
+                    f"Unrelated riffs in {name}",
+                    f"It starts on a riff in {ka['key']} and ends on one in {kb['key']}, {jump} Camelot steps apart: "
+                    "one key swapped for another with no idea leading between them.",
+                    {"keys": [ka["key"], kb["key"]], "camelot_steps": jump, "fit": [ka["fit"], kb["fit"]]},
+                    {"action": "use_tempo_cut", "param": "mix.plan use_bridges"}, where))
         # ---- level across the drop
         t1 = tl.bar_time(g1)
         dur = t1 - tl.bar_time(max(g0, g1 - 2))

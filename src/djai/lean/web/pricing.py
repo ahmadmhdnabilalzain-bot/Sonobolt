@@ -39,7 +39,7 @@ PRESETS = {
            "description": "Trimmed songs: each song hands over to the next after its 2nd chorus."},
     "full": {"id": "full", "label": "Full songs", "clean_allowed": False,
              "description": "Every song plays in full, joined through generated 8-bar intros "
-                            "and outros (background music for stores)."},
+                            "and outros."},
 }
 
 

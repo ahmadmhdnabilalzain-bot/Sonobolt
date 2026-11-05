@@ -34,9 +34,11 @@ renderer reported (``quality.bed_vocal_bleed_db`` / ``intro_join_db``).
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from .. import SAMPLE_RATE
 from .common import SR, Finding, band, db, power_env, ramp, resample, to_mono
@@ -47,6 +49,7 @@ SEAM_JUMP_DB = 6.0
 SEAM_CLICK_DB = 10.0
 EDGE_S = 0.03              # level-jump window either side of a bar line (= intro.EDGE_S)
 OTHER_DOWN_DB = -12.0      # = intro.OTHER_DOWN_DB (the "other_down" bed)
+COUPLING_DIRTY = 0.3       # |drum_vocal_coupling|: 35 (owner: not clean) 0.40, 34 (fine) 0.04; provisional, 2 songs
 
 
 def _edge_db(x: np.ndarray, f: int, n: int, after: bool) -> float:
@@ -123,6 +126,27 @@ def _bar_features(x: np.ndarray, bars: list[float]):
     return feats
 
 
+def _donor_coupling(ctx, track: dict) -> float | None:
+    """``intro.drum_vocal_coupling`` of the donor bars, from the song's aligned stems (``--work``), else the
+    number the render reported (None: neither)."""
+    from ..intro import drum_vocal_coupling
+    bar = track.get("donor_bar")
+    for q in ctx.track_dirs(track.get("name")) if bar is not None else []:
+        rec, dr, vo = q / "analysis.json", q / "stems" / "aligned" / "drums.wav", q / "stems" / "aligned" / "vocals.wav"
+        if not (rec.exists() and dr.exists() and vo.exists()):
+            continue
+        bars = (json.loads(rec.read_text(encoding="utf-8")).get("grid") or {}).get("bars") or []
+        if len(bars) < bar + 5:
+            continue
+        rate = sf.info(str(dr)).samplerate
+        a, b = int(bars[bar] * rate), int(bars[bar + 4] * rate)
+        F = [int(bars[bar + i] * rate) - a for i in range(5)]
+        d, _ = sf.read(str(dr), start=a, stop=b, dtype="float32", always_2d=True)
+        v, _ = sf.read(str(vo), start=a, stop=b, dtype="float32", always_2d=True)
+        return drum_vocal_coupling(d.mean(axis=1), v.mean(axis=1), F, rate)
+    return (track.get("donor_metrics") or {}).get("drum_vocal_coupling")
+
+
 def critique(ctx) -> list[Finding]:
     tl = ctx.timeline
     out: list[Finding] = []
@@ -188,6 +212,21 @@ def critique(ctx) -> list[Finding]:
                     "(vocal_rel_db < -30 dB) or lower OTHER in the bed (drums + bass only).",
                     meas.copy(), {"action": "choose_other_donor", "param": "intro_audio donor bar / OTHER level",
                                   "deck": name}, where))
+        # ---- the drums are all there is in a sung donor's bed: do they follow the singer who was cut out?
+        if bed_policy(d["track"]) in ("drums_bass", "other_down"):
+            coupling = _donor_coupling(ctx, d["track"])
+            if coupling is not None:
+                meas["drum_vocal_coupling"] = round(coupling, 3)
+                if abs(coupling) > COUPLING_DIRTY:
+                    out.append(Finding(
+                        "intro", "bed_drums_unclean", t_out, ramp(abs(coupling), COUPLING_DIRTY, 0.6, 0.4, 0.8),
+                        f"{name}'s drum loop isn't clean",
+                        f"In the donor bars the top of the drum stem moves with the vocal stem (correlation "
+                        f"{coupling:+.2f} after what repeats bar to bar is taken out): the separator left the singer's "
+                        "shape in the drums, and the bed plays them with nothing to hide it. Pick bars where they "
+                        "don't, or get a cleaner separation.",
+                        meas.copy(), {"action": "choose_other_donor", "param": "intro.select_donor / stems", "deck": name},
+                        where))
         if x is None or len(x) < int((b - a + 2 * bar) * SR):
             ctx.intro_measures.append(meas)
             continue
