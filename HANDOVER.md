@@ -1,0 +1,167 @@
+# Sonobolt (code name DJAI): handover
+
+Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
+
+## 1. What the product is
+
+Sonobolt is a service that turns a customer's songs into one DJ-style mix. The customer uploads songs (files or a zip), picks the length, and gets a single audio file by an emailed link that works for 24 hours. Price AED 100 an hour, 8 hours at most, one file (DJAI-137, 138). Launch is in the United Arab Emirates first (DJAI-176). Founder and DJ: Ahmad Al Zain, on stage DJ Zaino. Operator: quotesdone technologies, Dubai. Customer songs and stems are deleted when the mix is ready (DJAI-157). The code name is DJAI; the product name Sonobolt was chosen on 4 Nov 2026 and is final (DJAI-121).
+
+The engine (`src/djai/lean/`) reads each song (beats, key, structure, words, stems), plans the order and each join with written reasons, renders once, and a critic checks the result. The web app (`src/djai/lean/web/`) runs the jobs. The website is static (`site-v3/`).
+
+## 2. Read first, in this order
+
+1. `AGENTS.md`: the project rules (PRs only, green CI, independent review, no audio in Git).
+2. `docs/OWNER-WORKING-RULES.md`: how the owner wants to work. His ear outranks every score.
+3. `docs/CHECKLIST.md`: every owner instruction and its state. `docs/USER-REQUIREMENTS-LEDGER.md`: his words, by DJAI number.
+4. `docs/ENGINE-PLAN.md`: the six layers and the build order. `docs/PROGRESS.md`: dated evidence (long; read the 5 November sections at the end).
+5. `docs/SETUP.md`: new machine, from zero, and every address of a file that is not in Git.
+6. `docs/GPU-TEST.md`: the RunPod measurements. `docs/legal/`: terms, privacy, copyright, checklist of blanks.
+7. `docs/brand/SITE-V3-CONCEPTS.md` and `docs/brand/SITE-V3-BRIEF.md`: the website.
+
+## 3. Current state by area
+
+"Verified" means a test or a measurement was run. Nobody has listened to a mix made by the current engine; the critic score is a machine's opinion (DJAI-089, 152).
+
+| Area | State | Verified | Not verified |
+|---|---|---|---|
+| Mix engine (`mix/`, `chooser`, `rules`, `predict`, `setplan`) | Engine plan integrated into one path: song object, rulebook, set reasoning, dry-run prediction, harmony and word links, one render per mix (`docs/PROGRESS.md`, "Engine plan integrated"). | Lean suite 1,874 tests passed at b204ebe (locally); CI `test` required on every merge. Scenario tests prove decisions, not sound. | Sound. The 9-join render `integrated2_new10` scored 4.2, verdict revise (worst joins 33 to 38 and 35 to 33, still rubbing). The second chooser round is unmerged (section 6). |
+| Critic and ears | Built; holds a mix for review on any blocking finding. | 10-song set once scored 9.4 with 0 blocking (older engine). | The owner called a 9.4-pass join horrible: the score is not quality. Chorus finding right on 19 of 28 unseen-song runs. Hook found on 15 of 20. |
+| Stems | Local pretrained stems are the default (`stems_local`, merged in #198, DJAI-182, 185). MVSEP is paid, off by default, never for customer songs (DJAI-110). | RunPod: RTX A5000 0.37 min per audio minute, US$0.10 per audio hour (`docs/GPU-TEST.md`). Earlier best local candidate 7.4, 8.9, 7.4 out of 10 on 3 songs (judge `stemcheck`). | "9 out of 10" has not been reached. Better per-stem model set: research running (section 6). Weights' licence risk accepted by the owner, notices kept in `third_party/`. |
+| Own stem separator (`stems_own/`, #196) | Reference code, never default (`DJAI_STEMS_BACKEND=own`). No weights, no training, no spend. | 72 tests on synthetic signals and a CPU proof. | Superseded in direction by DJAI-185. |
+| Web app / jobs (`web/`) | Job path built: upload, analysis, render, critic hold, 24 h link, deletion at ready, resume after kill. | `tools/qa/e2e_job.py`: 49 of 49 checks on the real engine, 3 songs, CPU, Windows (21.5 min). | Docker image never built. Linux, GPU, real Cloudflare CORS, a live server: untested. No accounts, no email sending, no Stripe. |
+| Website (`site-v3/`) | Index page, four concept prototypes (Desk, Lock, Driver, Range) and working pages on sample data. Combined build not started. | Built with `node build.mjs`; live URL checked with curl. | 60 fps on an iPhone, how the prototypes look on a phone. |
+| Lyric video (`lean/lyric_video/`, #195) | Code only, off by default; creative work paused (DJAI-184). | 51 tests including a real ffmpeg encode. | Full run with real stems and Whisper; emotion and story. |
+| Legal (`docs/legal/`) | UAE-only terms, privacy and copyright with AED pricing, 8 h, 24 h, delete at ready; DMCA filing prepared (#186). | Compliance tests pass. | No lawyer has read it (DJAI-105). Four placeholders remain in Privacy section 3. Invoices in code still print US$ (`web/jobs.py`); `deploy/README.md` still says 48 h and US$50. |
+| Brand | Final kit in `docs/brand/kit/` (Sonobolt name, Slit symbol, Splice wordmark, Martian Mono and Host Grotesk). | Kit on main. | No trademark search; wordmark tuning needs his eye. |
+| Hosting | Nothing hosted except the preview site. Cloudflare Pages `sonobolt-preview`. | Preview deploy run succeeded. | Server location, domain routing, backups. |
+
+## 4. Decisions the owner has made
+
+| Decision | Ledger |
+|---|---|
+| Stems: use existing trained models and build our upgrades on top ("we're upgrading"). No paid training without a guaranteed result. Combine pretrained models with our own filtering; Claude's note on record: not risk-free. | DJAI-182, 185, 189 (replaces 177, 178). **Paused until next week, when he explains the method (DJAI-195)** |
+| Launch in the UAE first, other countries later; block countries that cause issues; no marketing in Europe at launch. | DJAI-176, 172, 171 |
+| Payments and Stripe later, at the website stage. No VAT yet. | DJAI-173, 175 |
+| Price AED 100 an hour, 8 hours at most, one file, 24-hour link. | DJAI-137, 138, 134 |
+| Songs and stems deleted when the mix is ready. | DJAI-157 |
+| Website: Zip rejected. Combine all four concepts in one journey: Desk is the hero (the mixer moves itself), the camera follows a lit channel into Lock (two waveforms locking is the mix moment), then Driver (the sound leaves through a speaker), then Range (the whole set seen as a landscape), then a close. Background alive on every screen, professional and neat; headline on two lines; hero visibly moving; 60 fps on iPhone 13 and up (Samsung S22 and up); only one scene's weight loaded at a time. The combined build has not started. First website task next week. | DJAI-186, 181, 183, 179 |
+| Website always reachable on Cloudflare with a small "Under development" mark. Test on https://sonobolt-preview.pages.dev/. | DJAI-194 |
+| Lyric video paused. His notes: the first video's timing was fine, the second was not; it felt like PowerPoint, with no emotion or story like big artists' videos. 9:16, 60 fps, lyrics must move with the audio exactly. Priorities: stems, website, code arrangement. Lyrics are checked by browsing; lyric terms and copyright go on the legal list. | DJAI-180, 181, 184, 191 |
+| Learning over time must be in the structure (to build). Customer audio is excluded because it is deleted at ready. | DJAI-190 |
+| Licence activity: AED 200 at most; his to check. WHOIS may be quotesdone. Address "UAE, Dubai only"; phone +971 56 791 8605. | DJAI-174, 170, 192 |
+| No MC shouts, ever. Generated bridges are off by default (he called them horrible). | DJAI-155, 144 |
+| Handover on GitHub is the source of truth; audio by address. No open PR left for next week. | DJAI-187, 188 |
+| Rejected work is cleaned out at once and kept only in `archive/` tags. | DJAI-193 |
+| Work method: every instruction in the ledger and checklist; cheapest capable model at high effort; reasoning, not trial and error; his ear outranks critics; parallel agents; phone updates short. | `docs/OWNER-WORKING-RULES.md` (DJAI-131, 153, 181) |
+
+## 5. What's next, in order
+
+1. **Stems (top item; paused until the owner explains how it works, DJAI-195):** his method is to collect data from every model, put it all side by side, understand each one's methodology and how it reached its score, and learn how to raise the score. His words: "$2,000-$3,000 worth of data, if not more". Target, in his words: "not a single genre for us should be below 8, and on average we should be above 8.5 or 9". Where it stands: 6 models tested; EDM 6.7, Metal 7.0, World 7.0; mean of 7 windows 8.34; Arabic out for now; models excluded by Claude's licence filter were not tested; per-genre routing and frequency-band mixing are not done. The collected data is in `docs/STEM-MODELS-RESEARCH.md` (branch `claude/stem-models-research-20261105`, PR #204). Do not start stem work before he has explained it.
+2. **Website:** build the combined journey (DJAI-186) from `site-v3/concepts/`, replacing the index. Start with Desk as the hero, load one scene at a time, test on a real iPhone via the preview URL. Wire the create-mix screen to the engine API; the only browser client for it was written for the rejected v1 and lives in the tag `archive/website-v1-20261105` (`site/app/js/api.js`, `jobview.js`, `test/jobview.test.mjs`).
+3. **Engine:** land the second chooser round (branch in section 6) after a decision; render the 10-song set once; the owner listens and his notes become rules. Weak joins are listed in `docs/PROGRESS.md`.
+4. **Learning over time** in the song object (DJAI-190), using derived numbers only.
+5. **Launch blockers** (`docs/CHECKLIST.md`, top): accounts and sign-in, Stripe (later), email sending, 8-hour render never run, server choice and `.com`/`.ae` routing, legal blanks, invoice currency.
+6. **Lyric video** after stems and website (DJAI-184).
+
+## 6. Open pull requests and branches
+
+The owner kept #186, #195, #196 and #204 open into next week (DJAI-188 stays the goal: zero open pull requests once he has decided). Because `main` requires the `test` check on a branch that is up to date, each merge restarts the next PR's CI (about 20 minutes): merge them one at a time, `gh pr update-branch <n>`, wait for green, merge. A failure with "Disk quota exceeded" is a runner fault: `gh run rerun <id> --failed`.
+
+| Item | State |
+|---|---|
+| #193 ledger DJAI-177 to 185 | merged |
+| #201 setup docs, local tools, stem lab record, owner rules | merged |
+| #202 website: index, four concepts, working pages, Cloudflare preview workflow | merged; preview verified live |
+| #200 rejected work removed (naming and logo concepts, MC shouts) | this week: lands with the handover |
+| This handover PR (#205) | this week |
+| **#186** legal pack (UAE only, DMCA) | **Open into next week by the owner's choice; auto-merge off.** Independently reviewed: merge-ok after one fix (stale service-area line in `docs/legal/CHECKLIST.md`, done). Needs: `gh pr update-branch 186`, green CI, merge. After it merges, copy `docs/legal/{TERMS,PRIVACY,COPYRIGHT}.md` into `site-v3/src/legal/` (the served Privacy copy still says HTDemucs where the document says BS-Roformer). Left for him: US$100 liability cap and worldwide rights wording (Terms 17.3, Copyright), invoices in code print US$. |
+| **#195** lyric video (off by default) | **Open into next week; auto-merge off.** Reviewed: merge-ok, no blockers (51 tests, real ffmpeg encode; off by default; deleted with the mix). Its remote branch now conflicts with `main`, because `web/app.py` and `web/jobs.py` were split into `routes/` and `pipeline`, `views`, `engine`. The resolved merge exists only on this PC: worktree `C:\Users\Opera\Projects\DJAI-lean\lyricvid`, commit `03d111a7` (407 web and lyric tests passed locally), **not pushed**. Needs: push it or redo it, green CI, merge. Creative work stays paused (DJAI-184); the video is rendered before delivery, estimated about 5.7 hours on an 8-hour mix, with no warning in the page. |
+| **#196** own stem separator (reference code) | **Open into next week; auto-merge off.** Reviewed after a line-ending fix (pushed). Never a default (`DJAI_STEMS_BACKEND=own`), no weights, no spend, 72 tests. Superseded in direction by DJAI-185 (notes added to the plan). The latest merges of `main` into it (conflicts in `docs/PROGRESS.md`, which every PR appends to) are committed only on this PC: worktree `DJAI-lean\ownstems`, **not pushed**. Needs: update, green CI, merge, or close if the owner drops it (then tag `archive/` first). Its weights check rejects pretrained weights. |
+| **#204** stem research; vocals from Mega53 alone | Other agent (stem research); open into next week. Holds `docs/STEM-MODELS-RESEARCH.md`. Stems are paused until the owner explains the method (DJAI-195). |
+| #199 tidy: split `create_app` by route group | other agent (tidy); in progress |
+| `claude/tidy-jobs-pipeline-20261105` (4 commits, no PR), `claude/tidy-architecture-20261105` (local only) | other agent (tidy); in progress |
+| `claude/stem-models-research-20261105` (worktree `DJAI-lean/stemres`, untracked `docs/STEM-MODELS-RESEARCH.md`) | other agent; in progress |
+| `claude/chooser-round2-20261105` | **4 commits ahead of main, no PR**: order hears harmony, incoming bass waits, big gaps land level, donor rule, golden sound lock refreshed on purpose (`docs/PROGRESS.md`, "Chooser, second round"). Real work, not published to main. Needs review and the golden refresh checked before merge. |
+| `claude/gpu-test-20261105`, `claude/ledger-20261105e` | superseded by merged #194 and the ledger; safe to delete |
+| `codex/*` branches (106 remote branches, about 40 with commits not on main) | Codex-era work of October; `archive/codex-era-20261105` marks main before its removal. Not reviewed branch by branch. Owner decides on deletion |
+
+**Local only, not published (legacy, by instruction):** the old checkout `C:\Users\Opera\Projects\DJAI` (branch `codex/generated-intro-paired-verification`, 16 modified files and 231 untracked items under `development/` and elsewhere) and `C:\Users\Opera\Projects\DJAI-prepared-production-review` (branch `codex/prepared-entry-production-integration`, 8 modified files, untracked `src/djai/prepared_set/` and `tests/test_canonical_prepared_refusal.py`). Nothing was published or deleted. `CLAUDE_HANDOVER_20261016.md` (an untracked copy) still sits in the old checkout.
+
+**Merged and clean local worktrees under `DJAI-lean`** (safe for the owner to remove; Claude did not delete anything): brand, chooser, engine, gputest, integ2, plan, reason1 to reason5, retain, scratch, stemsl. Five more (bridge, fix-djedit, fix-fx, fix-intro, fxvariety) hold only a three-line `gc.collect()` edit that is already on main. Their branches are merged. Command he can run: `git -C C:/Users/Opera/Projects/DJAI worktree remove --force C:/Users/Opera/Projects/DJAI-lean/<name>`.
+
+### Rejected work lives only in archive tags
+
+| Tag | What it holds |
+|---|---|
+| `archive/website-rejected-20261105` | site-v2 concepts, site-v3 with the Zip scene, critic write-ups and stills |
+| `archive/website-v1-20261105` | website v1 (`site/`) and its customer screens, including the engine API client |
+| `archive/website-preview-20261105` | the old Zip preview deployment branch |
+| `archive/brand-rejected-20261105` | main before rejected names and logos were removed |
+| `archive/naming-round3-a-20261105`, `archive/naming-round3-b-20261105` | naming round 3 lists and the availability check |
+| `archive/codex-era-20261105` | main before Codex-era files were removed (DJAI-163) |
+
+Recover a file with `git show <tag>:<path>`.
+
+## 7. Accounts and where secrets live (names only; no values here)
+
+| Item | Where | Status |
+|---|---|---|
+| GitHub repository | `ahmadmhdnabilalzain-bot/djai-engine`, private. Auto-merge on, delete-branch-on-merge on, `test` check required, branch must be up to date. | Working |
+| GitHub Actions secrets | `AUDIOSHAKE_PILOT_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `MVSEP_API_KEY`, `MVSEP_ELHARAKA_INPUTS_JSON`, `MVSEP_ELHARAKA_OUTRO_INPUTS_JSON`, `ROEX_PILOT_API_KEY`, `ROEX_PILOT_RECIPIENT_PUBLIC_PEM`, `RUNPOD_API_KEY` | He means to delete five old secrets (DJAI-151; the ledger does not say which) |
+| Cloudflare | Pages project `sonobolt-preview` (account id and token in the two secrets above). Workflow `.github/workflows/site-preview.yml`: deploys `site-v3/` on every push to main touching it, and by hand. No custom domain. `noindex, nofollow` header, robots.txt disallow all. | Preview live. Moving the domains to Cloudflare was in progress (DJAI-168) and is not confirmed |
+| Tasjeel (tasjeel.ae) | Registrar for `sonobolt.com` and `sonobolt.ae`. Owner logs in. | `.com` registrant verification pending; domains did not resolve; both auto-renew on (DJAI-168) |
+| RunPod | `RUNPOD_API_KEY` secret. Tested 5 Nov (DJAI-169): US$0.16 spent, balance US$14.84, no pods left. Workflow `gpu-test.yml` is manual and its paid step needs an explicit input. | Results in `docs/GPU-TEST.md`. Not used in production |
+| Stripe | Owner has an account for quotesdone.com; none connected here (DJAI-173) | Deferred |
+| Email | `info@` and `support@sonobolt.com` named in legal drafts (DJAI-158) | No sending built |
+
+## 8. Asset addresses (things that are not in Git)
+
+Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft releases are private; use `gh auth login` as an account with access to the repository.
+
+| Asset | Address | Contents |
+|---|---|---|
+| Test songs 01 to 30 | Draft release `djai-private-playlist24-inputs-20261015`, assets `NN-<hash>.mp3` and `playlist24-inputs.json` | 32 assets, about 153 MB |
+| MVSEP reference stems | Draft release `djai-private-mvsep-stems-20261104`, assets `NN-stems.tar` for 01 to 24 and 29 | 25 assets, about 1.44 GB |
+| Old handover and recovery bundle | Draft release `djai-claude-handover-20261016` (`djai-source-recovery.zip`, audit files, run summaries) | 36 assets |
+| Stem model weights | Downloaded by `python -m djai.lean.stems_local --fetch` (about 1.9 GB) | `mega53`, `bsr4`; see `third_party/` for notices |
+| Test songs 31 to 40 | **Only on the owner's PC**: `C:\Users\Opera\Projects\DJAI-lean\work\inputs\` | In no release. Openly licensed songs can be re-fetched with `tools/local/fetch_cc.py` |
+| Per-song analysis | PC only: `DJAI-lean\work\tracks` (16 GB) | Regenerate with `tools/local/analyze_song.sh NN` |
+| Rendered mixes and reports | PC only: `DJAI-lean\work\out` (14 GB), including the owner's render `integrated2_new10` | `tools/local/render_set.sh`; old mixes are not exactly reproducible |
+| Sound library | PC only: `DJAI-lean\work\sounds\lib` (519 MB) | `python -m djai.lean.sounds fetch / synth / build` |
+| Fonts | PC only: `DJAI-lean\work\fonts`; brand fonts are in `site-v3/assets/fonts` and `docs/brand/kit` | Google Fonts commit named in `work/fonts/GOOGLE_FONTS_COMMIT.txt` |
+| Model cache | PC only: `DJAI-lean\hf-cache` (3.6 GB) | Re-downloaded on first use |
+| Stem lab weights | PC only: `DJAI-lean\stemlab\weights` (3.9 GB) | Numbers and scripts are in `docs/stems-lab/` |
+| Owner's cover art and sample song | PC only, deliberately kept out of Git | |
+| Live preview site | https://sonobolt-preview.pages.dev/ | Deployed from `site-v3/` on main |
+
+## 9. The owner's open items
+
+- `sonobolt.com` registrant verification notice from Tasjeel: click the email (DJAI-168).
+- The `.ae` organisation error at Tasjeel.
+- Dependabot: GitHub reports 4 vulnerabilities on the default branch (1 high, 1 moderate, 2 low). Not looked at.
+- Billing check on GitHub, and deleting the 5 old pilot secrets (DJAI-151).
+- Licence activity for the e-trader licence: check, AED 200 at most (DJAI-174, 192).
+- A lawyer's view on UAE copyright for a service that mixes customers' songs. No lawyer has read the legal drafts (DJAI-105).
+- Fill the legal placeholders: four in Privacy section 3, and the DMCA filing's street address and phone (it needs a street address, so the US stays closed until he gives one).
+- Hear a mix from the current engine, and the second chooser round if it is merged.
+- Songs 31 to 40 exist only on his PC; decide whether they should go to a private release.
+- Delete local leftovers (section 6) and the Codex-era branches, if he wants.
+- Marketing and venue approaches are held until he decides (DJAI-140, 171).
+
+## 10. Known risks
+
+- Stem weights carry licence risk the owner has accepted (DJAI-182, 185); notices stay. "Combine and filter" is not proven by ear (DJAI-189).
+- Nobody has listened to the current engine. A good critic score has already been wrong once.
+- 8-hour mixes have never been rendered. Estimated 17 to 27 hours of work on one A5000 (`docs/GPU-TEST.md`, extrapolated, not measured).
+- Two of three renders on 5 Nov read "reject" in the critic, so the first customers need a person on call for held mixes.
+- Windows-only development so far: Linux, Docker and a GPU server are untested for the web app.
+- Legal text is Claude's draft, UAE-focused, not reviewed by a lawyer.
+- The 40 test songs are commercial recordings: they stay private and out of Git.
+- Preview URL is public to anyone with the link (noindex only).
+- Nothing is backed up on the server side, because there is no server.
+
+## Latest results
+
+*For the owner to fill in: what you listened to, what you decided, what changed after this handover.*
+
+- 
