@@ -1,0 +1,13 @@
+{
+ "model": "kj",
+ "input": "C:/Users/Opera/Projects/DJAI-lean/stemlab/s9/final/w26.wav",
+ "seconds": 60.0,
+ "chunk": 352800,
+ "overlap": 2.0,
+ "threads": 7,
+ "wall_s": 293.0114792999957,
+ "cpu_s": 1845.609375,
+ "wall_s_per_audio_min": 293.0114792999957,
+ "peak_gb": null,
+ "params_m": 228.202852
+}

@@ -1,0 +1,12 @@
+C:\Users\Opera\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\contextlib.py:105: FutureWarning: `torch.backends.cuda.sdp_kernel()` is deprecated. In the future, this context manager will be removed. Please see `torch.nn.attention.sdpa_kernel()` for the new context manager, with updated signature.
+  self.gen = func(*args, **kwds)
+bsr4: 1 run(s)
+mega: 1 run(s)
+wall 749 s for 30.0 s; max sum error 5.960464477539063e-08 lags [0, 0, 0, 0]
+agreement with the lab run (dB): drums 24.6 bass 24.7
+DONE_VERIFY
+  self.gen = func(*args, **kwds)
+bsr4: 1 run(s)
+mega: 1 run(s)
+FULL06 233.94104308390024 s audio 4683 s wall 1201 s per audio min
+DONE_FULL06
