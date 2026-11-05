@@ -1,0 +1,123 @@
+"""Pages and answers that need no job: the page itself, legal documents, takedown notices, health, config, quote."""
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from pydantic import BaseModel
+
+from .. import compliance, mail, pricing
+from ..context import AppContext, page, quote_for
+from ..guards import client_ip
+from ..invoices import iso
+from ..jobs import ALLOWED_EXTENSIONS, display_title
+from ..request_parse import parse_request
+from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, delivery_statement
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+class ParseIn(BaseModel):
+    text: str = ""
+    titles: list[str] = []
+
+
+class QuoteIn(BaseModel):
+    preset: str = "dj"
+    hours: float | str = 1
+    clean: bool = False
+    uploaded: int = 0
+    song_minutes: list[float] = []
+
+
+def public_config(ctx: AppContext) -> dict:
+    settings = ctx.settings
+    return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "zip_accepted": True, "max_file_mb": settings.max_file_mb,
+            "max_total_mb": settings.max_total_mb, "max_files": settings.max_files,
+            "min_files": settings.min_files, "min_minutes": settings.min_minutes,
+            "max_minutes": settings.max_minutes, "max_song_minutes": settings.max_song_minutes,
+            "presets": pricing.public_presets(),
+            "clean_available": pricing.clean_available(),
+            "pricing": {"currency": pricing.CURRENCY, "mix_per_hour": pricing.money(pricing.RATE_PER_HOUR),
+                        **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
+                           if pricing.clean_available() else {}),
+                        "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
+                        "billing": "delivered length (the quote for the requested length is the maximum)"},
+            "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
+                              "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
+            "retention_hours": settings.retention_hours,
+            "rights_statement": RIGHTS_STATEMENT, "age_statement": AGE_STATEMENT,
+            "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
+            "payment": "unpaid (payment integration pending)"}
+
+
+def router(ctx: AppContext) -> APIRouter:
+    settings, manager = ctx.settings, ctx.manager
+    r = APIRouter()
+
+    @r.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(STATIC / "index.html", media_type="text/html",
+                            headers={"Cache-Control": "no-cache"})
+
+    @r.get("/terms", include_in_schema=False)
+    def terms_page():
+        return page(*compliance.legal_page(settings.legal_dir, "terms"))
+
+    @r.get("/privacy", include_in_schema=False)
+    def privacy_page():
+        return page(*compliance.legal_page(settings.legal_dir, "privacy"))
+
+    @r.get("/copyright", include_in_schema=False)
+    def copyright_page():
+        return page(compliance.legal_page(settings.legal_dir, "copyright", compliance.NOTICE_FORMS)[0])
+
+    @r.post("/copyright", include_in_schema=False)
+    async def copyright_notice(http: Request):
+        def answer(heading: str, text: str, status: int) -> HTMLResponse:
+            return page(compliance.page(heading, f"<h1>{heading}</h1><p>{html.escape(text)}</p>"), status)
+
+        if not ctx.notice_limit.allow(client_ip(http, settings.trust_proxy), manager.clock()):
+            return answer("Too many notices", "Please try again later, or write to the address on the "
+                                              "Copyright Policy page.", 429)
+        body = b""
+        async for chunk in http.stream():          # read here: a chunked body has no length to check first
+            body += chunk
+            if len(body) > compliance.NOTICE_MAX_BYTES:
+                return answer("Notice too long", "Please shorten it, or write to the address on the "
+                                                 "Copyright Policy page.", 413)
+        try:
+            record = compliance.parse_notice(body, iso(manager.clock()))
+        except ValueError as exc:
+            return answer("Notice not sent", str(exc), 400)
+        ctx.notices.append(record)
+        return answer("Notice received", f"Your reference is {record['id']}. Keep it: this page is your "
+                                         "receipt. A person will review your notice.", 201)
+
+    @r.get("/health")
+    @r.get("/api/health")
+    def health():
+        ok = manager.alive()
+        return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
+                             "disk_ok": manager.disk_ok(), "mail_ok": mail.configured(settings)},
+                            status_code=200 if ok else 503)
+
+    @r.get("/api/config")
+    def config():
+        return public_config(ctx)
+
+    @r.post("/api/quote")
+    def quote(body: QuoteIn):
+        q = quote_for(ctx, body.preset, body.hours, body.clean)
+        est = pricing.estimate_songs(body.preset, q["minutes"], max(0, int(body.uploaded)),
+                                     [m for m in body.song_minutes[:500] if 0 < m < 60] or None)
+        return {"quote": q, "estimate": est}
+
+    @r.post("/api/parse")
+    def parse(body: ParseIn):
+        titles = {f"{i + 1:02d}": display_title(t) for i, t in enumerate(body.titles[:200])}
+        return parse_request(body.text[:2000], titles)
+
+    return r
