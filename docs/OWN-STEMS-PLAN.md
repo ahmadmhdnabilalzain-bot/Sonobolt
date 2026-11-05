@@ -2,6 +2,8 @@
 
 Written 5 November 2026. Nothing here has been spent or started. The owner approves the budget. The reasoning behind every design choice is in `docs/STEM-SEPARATION-STUDY.md`.
 
+> **Superseded in direction (DJAI-182, DJAI-185, 5 Nov 2026).** The owner chose existing trained models with our upgrades on top, and no paid training. The US$120/260 budgets below are not approved and nothing is spent. This plan and `src/djai/lean/stems_own/` are kept as reference code, behind `DJAI_STEMS_BACKEND=own`, never a default. Its weights check (`trained_from_scratch` only) would reject pretrained weights; changing that is a future decision.
+
 ## 1. The honest summary
 
 - **What's ours today:** the code in `src/djai/lean/stems_own/`, written from papers, and the study. **No trained weights exist yet.** Today's engine stems are all other people's trained weights (section 2).
