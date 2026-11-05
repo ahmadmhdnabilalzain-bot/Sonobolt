@@ -2,12 +2,13 @@
 """GPU test, the side that runs on the pod. Stdlib only until the install step has built /v.
 
 Each measurement is one subprocess (`--worker`), so peak RAM (ru_maxrss) and sampled GPU memory belong to that step
-alone. After every step the numbers go to a draft release asset (results-N.json), so a crash keeps what was measured.
-Numbers only: no words, titles or audio leave this machine; stems are deleted as soon as they are judged.
+alone. After every step the numbers are written to RESULT_PATH, which the runner copies out over SSH. This machine holds
+no GitHub token: the runner pushed the code and the songs here. Numbers only: no words, titles or audio leave this
+machine; stems are deleted as soon as they are judged.
 
-Env: GH_TOKEN GH_REPO RELEASE_ID SONG_ASSETS(json) RESULT_NAME POD_DEADLINE_S.
+Env: SONGS_DIR (holding NN-*.mp3) RESULT_PATH POD_DEADLINE_S.
 SHORT=n cuts every song to n seconds and drops the repeats (rehearsal). LOCAL_BASELINE=1 runs the CPU reference on this
-machine with the mp3s in SONGS_DIR, no install and no upload. FORCE_TORCH_INDEX rehearses the GPU install without a GPU.
+machine: no install. FORCE_TORCH_INDEX rehearses the GPU install without a GPU.
 """
 import json
 import os
@@ -166,31 +167,16 @@ class Run:
     def __init__(self):
         self.local = bool(os.environ.get("LOCAL_BASELINE"))
         self.short = float(os.environ.get("SHORT") or 0)
-        self.token = os.environ.pop("GH_TOKEN", None)     # workers never see it
-        self.repo, self.release = os.environ.get("GH_REPO"), os.environ.get("RELEASE_ID")
-        self.name = os.environ.get("RESULT_NAME", "results-local.json")
+        self.result = Path(os.environ.get("RESULT_PATH") or TMP / "results-local.json")
         self.deadline = time.time() + float(os.environ.get("POD_DEADLINE_S", 4800))
         self.py = sys.executable if self.local else VENV_PY
         self.res = {"state": "started", "steps": {}, "started_at": time.time()}
-        self.asset = None
         self.has_gpu = shutil.which("nvidia-smi") is not None and not self.local
 
-    def api(self, *args):
-        return subprocess.run(["curl", "-sS", "-H", f"Authorization: Bearer {self.token}", *args],
-                              capture_output=True, text=True, timeout=120).stdout
-
     def upload(self):
-        (TMP / self.name).write_text(json.dumps(self.res, indent=1))
-        if not self.token:
-            return
-        try:        # the driver tolerates the moment between delete and upload
-            if self.asset:
-                self.api("-X", "DELETE", f"https://api.github.com/repos/{self.repo}/releases/assets/{self.asset}")
-            got = json.loads(self.api("-H", "Content-Type: application/json", "--data-binary", f"@{TMP / self.name}",
-                                      f"https://uploads.github.com/repos/{self.repo}/releases/{self.release}/assets?name={self.name}"))
-            self.asset = got.get("id")
-        except Exception as e:          # noqa: BLE001 -- a lost upload must not stop the measurement
-            print("upload failed:", type(e).__name__)
+        tmp = self.result.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.res, indent=1))
+        os.replace(tmp, self.result)      # the runner never copies half a file
 
     def sampler(self, stop, peak):
         q = ["nvidia-smi", "--query-gpu=memory.used,utilization.gpu", "--format=csv,noheader,nounits"]
@@ -274,30 +260,19 @@ class Run:
             idx, ver = "cu126", "2.14.1"
         c = ROOT / "constraints-lean.txt"
         return self.sh_step("install", f"""set -e
-apt-get update -qq && apt-get install -y -qq ffmpeg libsndfile1 curl
+export UV_CACHE_DIR=/tmp/uvc   # the image points it at /workspace; here it hard-links into /v
+apt-get update -qq && apt-get install -y -qq ffmpeg libsndfile1
 python3 -m pip install -q --break-system-packages uv || python3 -m pip install -q uv
 python3 -m uv venv -q --python 3.11 /v
 python3 -m uv pip install -q --python {VENV_PY} --index-url https://download.pytorch.org/whl/{idx} torch=={ver} torchaudio
 grep -vE '^(torch|torchaudio)==' {c} > /tmp/c.txt
 python3 -m uv pip install -q --python {VENV_PY} -c /tmp/c.txt numpy scipy soundfile soxr librosa pyyaml einops rotary-embedding-torch beat-this faster-whisper
 python3 -m uv pip install -q --python {VENV_PY} nvidia-cublas-cu12 'nvidia-cudnn-cu12==9.*'
+rm -rf /tmp/uvc
 """)
 
     def song_path(self, n):
-        if self.local:
-            return next(str(p) for p in Path(os.environ["SONGS_DIR"]).glob(f"{n}-*.mp3"))
-        return str(TMP / f"{n}.mp3")
-
-    def download(self):
-        ids = json.loads(os.environ["SONG_ASSETS"])
-        script = "set -e\n" + "\n".join(
-            f'curl -fsSL -H "Authorization: Bearer $T" -H "Accept: application/octet-stream" '
-            f'"https://api.github.com/repos/{self.repo}/releases/assets/{i}" -o {TMP}/{n}.mp3' for n, i in ids.items())
-        t = time.time()
-        r = subprocess.run(["bash", "-c", script], env={**os.environ, "T": self.token}, capture_output=True, text=True)
-        self.res["steps"]["download_songs"] = {"step_s": round(time.time() - t, 1), "rc": r.returncode}
-        self.upload()
-        return r.returncode == 0
+        return next(str(p) for p in Path(os.environ["SONGS_DIR"]).glob(f"{n}-*.mp3"))
 
     def separate_and_judge(self, key, a, keep=False):
         s = self.step(f"sep_{key}", "separate", a)
@@ -310,7 +285,7 @@ python3 -m uv pip install -q --python {VENV_PY} nvidia-cublas-cu12 'nvidia-cudnn
     def main(self):
         TMP.mkdir(parents=True, exist_ok=True)
         self.upload()
-        if not self.local and not (self.install() and self.download()):
+        if not self.local and not self.install():
             return "failed"
         device = "cuda" if self.has_gpu else "cpu"
         base = {"device": device, "threads": int(os.environ["STEM_THREADS"]) if os.environ.get("STEM_THREADS") else None}
