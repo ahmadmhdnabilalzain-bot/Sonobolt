@@ -1,3 +1,0 @@
-.........................................                                [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/native-clock-portability-41-tests.xml -
-41 passed in 18.52s

@@ -1,3 +1,0 @@
-..........                                                               [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/generated-intro-connected-post-floor-tests.xml -
-10 passed in 132.61s (0:02:12)

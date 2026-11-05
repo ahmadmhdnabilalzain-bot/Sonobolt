@@ -1,3 +1,0 @@
-....                                                                     [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/native-clock-endpoint-final-green-tests.xml -
-4 passed in 3.09s

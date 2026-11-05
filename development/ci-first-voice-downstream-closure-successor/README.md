@@ -1,3 +1,0 @@
-# Current downstream inventory successor
-
-The published c932 CI refused stale current identities in the adjacent publication, discovery template, and current ten-control source fixture. These six files bind the same frozen canonical source and tests to their current outer readers. The exact c932 versions are retained as predecessor bodies. Historical publication lists, replay recipes, qualification receipts, test cases, guard limits, scope counts, and all reader predicates remain unchanged. Only the discovery template SHA constant and adjacent workflow manifest SHA literal change in executable files. This packet is source-only until fresh exact-head CI; the earlier Base software proof is not inherited as current CI qualification.

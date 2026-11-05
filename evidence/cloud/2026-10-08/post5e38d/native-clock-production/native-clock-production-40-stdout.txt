@@ -1,3 +1,0 @@
-........................................                                 [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/native-clock-production-40-tests.xml -
-40 passed in 17.89s

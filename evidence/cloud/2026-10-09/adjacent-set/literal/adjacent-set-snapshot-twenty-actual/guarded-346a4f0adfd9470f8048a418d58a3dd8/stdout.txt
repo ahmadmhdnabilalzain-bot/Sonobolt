@@ -1,3 +1,0 @@
-.                                                                        [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/adjacent-tempo-set-snapshot-repair-twenty-tests.xml -
-1 passed in 395.44s (0:06:35)

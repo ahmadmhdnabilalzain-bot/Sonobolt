@@ -1,3 +1,0 @@
-.....                                                                    [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-failed-summary-green-tests.xml -
-5 passed in 12.78s

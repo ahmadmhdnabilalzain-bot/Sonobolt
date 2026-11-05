@@ -1,9 +1,0 @@
-from pathlib import Path
-import importlib.util,json
-r=Path('/tmp/djai-intro-final-source-integration-4be-20261014')
-checks=[]
-for name,function in [('development/ci-arabic-stems25-current-candidate/conftest.py','verify_source_epoch'),('development/ci-selector-stems25-current-candidate/conftest.py','verify'),('development/ci-connected-stems25-current-candidate/current_fixture_admission.py','verify_origin')]:
- spec=importlib.util.spec_from_file_location('_explicit_live_admission_'+str(len(checks)),r/name)
- module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
- getattr(module,function)();checks.append({'file':name,'function':function,'status':'passed_actual_current_hash_and_membership_gate'})
-print(json.dumps({'checks':checks,'private_historical_qualification_inherited':False}))
