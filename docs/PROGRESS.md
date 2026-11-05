@@ -9689,3 +9689,14 @@ The dry run rejected nothing, because the rule had already refused what it would
 6. `genre.py` still reaches the older modules through `djai.tag_model_cnn14`. Move `tag_model_cnn14`, `tag_model` and what they use of `audio`, `cache` and `contracts` into `lean/`, delete the rest of `src/djai/*.py`, and test that `lean` imports nothing outside itself.
 7. Logging and errors: `djai.lean` has a logger (`__init__`), but the pipeline's per-song refusals keep only the exception type on purpose; write each traceback to the job folder (not `job.json`) after checking it holds no lyrics. List the remaining blanket `except Exception` blocks with `ruff --select BLE001` and fix those that hide a failure.
 8. The web pipeline still calls the manager's `_log`, `_stage`, `_step`, `_lock`: make them one small public interface.
+
+## Own stem separator: code and plan, 5 November 2026
+
+Reference only since DJAI-185: this separator is not the stems path. The default stays the local pretrained stems; no paid training is approved.
+
+`src/djai/lean/stems_own/`, written here from papers, with `docs/STEM-SEPARATION-STUDY.md` and `docs/OWN-STEMS-PLAN.md`. Behind `DJAI_STEMS_BACKEND=own`, never a default. **No trained weights exist, so this separates nothing useful yet.**
+
+Verified: `tests/test_lean_stems_own.py` on synthetic signals (STFT reconstruction, masks and sum, exact resume, gates, licence gate, audits, inference files and memory), and a tiny CPU proof on code-generated audio: loss down 82% and known-stem SDR up 13.63 dB on one overfit mix, mean +1.21 dB held-out in the real training code. Both SDR rises came in under the numbers set beforehand, and the plan records why. Independent reviews: no blockers. Speed on this CPU, untrained: 1.26 min per audio minute at 41 M parameters.
+
+Limits: nothing here shows quality on music. Nobody has listened. The GPU path has never run, which is what the plan's first paid gate is for. The sampled-instrument renderer and the ccMixter fetch aren't written. Baselines from our judge, not this code: MVSEP 8.52 mean on 13 non-Arabic songs; HTDemucs 6.3 on five others.
+

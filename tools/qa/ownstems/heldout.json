@@ -1,0 +1,96 @@
+{
+ "note": "Fixed before any training. Non-Arabic, by owner decision. Genres read from titles, not checked. Build known with tools/qa/stembench/bench.py build.",
+ "songs": {
+  "05": {
+   "genre_from_title": "pop ballad",
+   "mix": "$DJAI_WORK/inputs/05.mp3",
+   "words": "$DJAI_WORK/tracks/05/asr_mvsep.json"
+  },
+  "06": {
+   "genre_from_title": "soul pop",
+   "mix": "$DJAI_WORK/inputs/06.mp3",
+   "words": "$DJAI_WORK/tracks/06/asr_mvsep.json"
+  },
+  "11": {
+   "genre_from_title": "electronic hip-hop (French)",
+   "mix": "$DJAI_WORK/inputs/11.mp3",
+   "words": "$DJAI_WORK/tracks/11/asr_mvsep.json"
+  },
+  "12": {
+   "genre_from_title": "pop (French)",
+   "mix": "$DJAI_WORK/inputs/12.mp3",
+   "words": "$DJAI_WORK/tracks/12/asr_mvsep.json"
+  },
+  "13": {
+   "genre_from_title": "dance pop",
+   "mix": "$DJAI_WORK/inputs/13.mp3",
+   "words": "$DJAI_WORK/tracks/13/asr_mvsep.json"
+  },
+  "14": {
+   "genre_from_title": "hip-hop (French)",
+   "mix": "$DJAI_WORK/inputs/14.mp3",
+   "words": "$DJAI_WORK/tracks/14/asr_mvsep.json"
+  },
+  "16": {
+   "genre_from_title": "pop",
+   "mix": "$DJAI_WORK/inputs/16.mp3",
+   "words": "$DJAI_WORK/tracks/16/asr_mvsep.json"
+  },
+  "17": {
+   "genre_from_title": "UK garage / R&B",
+   "mix": "$DJAI_WORK/inputs/17.mp3",
+   "words": "$DJAI_WORK/tracks/17/asr_mvsep.json"
+  },
+  "18": {
+   "genre_from_title": "latin R&B",
+   "mix": "$DJAI_WORK/inputs/18.mp3",
+   "words": "$DJAI_WORK/tracks/18/asr_mvsep.json"
+  },
+  "21": {
+   "genre_from_title": "dance pop",
+   "mix": "$DJAI_WORK/inputs/21.mp3",
+   "words": "$DJAI_WORK/tracks/21/asr_mvsep.json"
+  },
+  "22": {
+   "genre_from_title": "EDM / dance",
+   "mix": "$DJAI_WORK/inputs/22.mp3",
+   "words": "$DJAI_WORK/tracks/22/asr_mvsep.json"
+  },
+  "23": {
+   "genre_from_title": "latin pop",
+   "mix": "$DJAI_WORK/inputs/23.mp3",
+   "words": "$DJAI_WORK/tracks/23/asr_mvsep.json"
+  },
+  "29": {
+   "genre_from_title": "reggaeton",
+   "mix": "$DJAI_WORK/inputs/29.mp3",
+   "words": "$DJAI_WORK/tracks/29/asr_mvsep.json"
+  }
+ },
+ "known": {
+  "bench0": {
+   "mix": "$DJAI_WORK/out/stc_bench/song0/mix.wav",
+   "drums": "$DJAI_WORK/out/stc_bench/song0/drums.wav",
+   "vocals": "$DJAI_WORK/out/stc_bench/song0/vocals.wav",
+   "melody": "$DJAI_WORK/out/stc_bench/song0/melody.wav"
+  },
+  "bench1": {
+   "mix": "$DJAI_WORK/out/stc_bench/song1/mix.wav",
+   "drums": "$DJAI_WORK/out/stc_bench/song1/drums.wav",
+   "vocals": "$DJAI_WORK/out/stc_bench/song1/vocals.wav",
+   "melody": "$DJAI_WORK/out/stc_bench/song1/melody.wav"
+  },
+  "bench2": {
+   "mix": "$DJAI_WORK/out/stc_bench/song2/mix.wav",
+   "drums": "$DJAI_WORK/out/stc_bench/song2/drums.wav",
+   "vocals": "$DJAI_WORK/out/stc_bench/song2/vocals.wav",
+   "melody": "$DJAI_WORK/out/stc_bench/song2/melody.wav"
+  },
+  "bench3": {
+   "mix": "$DJAI_WORK/out/stc_bench/song3/mix.wav",
+   "drums": "$DJAI_WORK/out/stc_bench/song3/drums.wav",
+   "vocals": "$DJAI_WORK/out/stc_bench/song3/vocals.wav",
+   "melody": "$DJAI_WORK/out/stc_bench/song3/melody.wav"
+  }
+ }
+}
