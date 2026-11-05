@@ -23,6 +23,7 @@ A check is done when it has a test and is calibrated on real mixes.
 - [ ] **build** Vocal sits on top: vocal against backing level, section by section.
 - [ ] **build** Kick and bass working together: masking and timing.
 - [ ] **in progress** Melody clashes in overlaps (DJAI-113).
+- [x] **partial** What plays at once, bar by bar, per deck: clutter, two harmony parts, seconds with no voice (`ears/transition_judge.py`, provisional).
 
 ### 4. Space
 - [x] **have** Stereo width, mono compatibility (what collapses on a phone or club mono sum).
@@ -39,7 +40,7 @@ A check is done when it has a test and is calibrated on real mixes.
 
 ### 7. Pitch and harmony
 - [x] **have** Key clash by Camelot distance.
-- [ ] **build** Measured harmonic clash at the overlap, from actual chords, not just the song's key.
+- [x] **partial** Measured harmonic clash at the overlap, from actual chords (`music/clash.py` through `ears/transition_judge.py`). No listener has rated its scale.
 - [ ] **build** Pitch artefacts from stretching (Rubber Band), and out-of-tune vocals.
 
 ### 8. Translation
@@ -53,6 +54,8 @@ A check is done when it has a test and is calibrated on real mixes.
 - [ ] **build** Effect and transition variety across the whole set (fills and joins counted today).
 
 ### 10. Feeling
+- [x] **partial** "Does this make sense": each join rated on what carries from one song to the next, and the mix held to its worst join (`ears/transition_judge.py`, `report.strict_score`, `docs/PRODUCER-KNOWLEDGE.md`). One graded mix so far: a sanity check.
+- [ ] **build** Audio quality at a join (artefacts, dirty loops, dull stems): no check yet, so no mix scores 9.
 - [ ] **limit** Emotion, vibe, "does it give you something". The optional Audiobox Aesthetics model (`ears/learned.py`, CC-BY-4.0) was measured on real mixes: it catches gross damage but does not rank DJ transitions, so it stays off and advisory. That leaves the user's notes.
 - [ ] **build** Every listening note from the user becomes a calibration entry and, where needed, a new check.
 
