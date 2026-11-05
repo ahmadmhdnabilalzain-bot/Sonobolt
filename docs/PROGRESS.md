@@ -9191,6 +9191,58 @@ evidence. It stays off and advisory. One set of ten songs, nine seams per mix.
 CPU with 4 threads on a shared machine: 53 to 79 s per set for 19 windows on a 15-minute, 10-song
 set (2.5 to 4 s per window). Weights 397 MB in the HF cache.
 
+## New customer flow: 24 h link by email, zip, hidden process, AED (owner, 5 Nov 2026)
+
+Verified by `tests/test_lean_web_flow.py` with a mocked engine, and by `tools/qa/e2e_job.py job` with the real one
+(3 real songs sent as one zip: 27 of 27 checks passed, a 5 min mix in 25.7 min, AED 8.33, rating 8.6). The email was only written to a file; no SMTP server was reached.
+
+**Behaviour.** The link is open 24 h from the successful send (`mail.py`). The queue is `job["delivery"]` in `job.json`,
+so it survives a restart; retries back off to 6 h; after 72 h unsent the job fails, the invoice goes void and the audio
+goes. Only a hash of the token is stored; the app redacts it from uvicorn's access log. AED 100 per hour, no VAT line, 8 h
+maximum, one file. Both presets self-revise (`DJAI_REVISE_ROUNDS`, default 2); a round is kept only if it scores higher.
+
+**Limits.** The email goes on completion, because checkout does not exist: when it does, queue the send on payment and
+close `/api/jobs/{id}/mix.mp3` until then. The new Terms wording has had no lawyer's review. `DJAI_MAX_JOB_AGE_HOURS` went
+to 96 and `DJAI_JOB_STALL_S` to 7200 for long jobs. A one-minute order (AED 1.67) may fall under Stripe's minimum charge: check this
+before checkout. Invoices written before this change use the old `*_usd` fields, so old data folders do not read.
+
+**8-hour mix: measured on the single-file path** (one real song looped into a real 8 h buffer, 5 Nov, this shared PC with 22
+threads and 15.5 GB of RAM). MP3 1.152 GB, ffprobe 28800.0 s. Master limiter 538 s, MP3 encode 519 s, true peak 211 + 242 s,
+decode for the check 56 s, so about 26 min of whole-mix passes per round. Peak 1.5 GB private, 3.2 GB working set, of which
+the song was about 2. Download through the emailed link: 95 MB/s on loopback, Range at the end works, server peak 0.6 GB.
+**Bug found and fixed:** `stream.decoded_wav` wrote a plain WAV, which stops at 4 GB, so the check heard only the first 3.4 h.
+
+**DJ self-review, time cost.** On that real job the first round passed, so the loop stopped after one render and no extra
+round was measured. Rendering took 188 s for a 299 s mix, against 133 s for a 270 s mix before (the earlier job's own check took
+about 5 s). A mix that does get revised renders up to 3 times, so expect up to about 3 times the render stage. The loop judges
+with heuristic critics; a higher score is the engine's judgement, not a listening test.
+
+**8-hour mix: estimated, not run.** Linear scaling of 3-song jobs on this shared PC, so treat these as rough. DJ mix, about
+220 songs: 108 s stems plus 269 to 331 s analysis per song, 23 to 27 h; render 38 s per mix minute, 5 h per round, up to 3
+rounds: 28 to 42 h in all. Full songs, about 140 songs: 25 h per-song work plus about 15 h render with its rounds (110 s per mix
+minute, measured with revise on): about 40 h. Both sit inside the 96 h job age, and one 8-hour job occupies this single-worker
+machine for those hours. Disk at peak: about 450 MB per song plus 120 MB per mix minute, so about 155 GB (DJ) or 120 GB (full
+songs); `disk_ok` refuses an order when that much is not free. Upload: about 220 MP3s are 2 GB in one POST, and a dropped
+connection restarts it. MP3 1.15 GB: 95 MB/s on loopback; on a real connection the customer's speed decides, and Range lets a
+download resume.
+
+**What `site/app/` must change.** `jobview.js`: use `state` and `percent`; drop `LANES`, `stages`, `stage`, `status`,
+`queue_position`, `stop`, `started_at`. Failure text is `message`, and `withdrawn` is a flag. `result.js`, `mix.js`: `job.result`
+is gone: use `job.mix` (`duration`, `duration_s`, `url`), `job.tracks` (`title`, `bpm`, `camelot`, `key`, `energy` 0 to 1, no start
+times), `job.notes`; `job.quality` and `job.songs` are gone; `expires_at` is null until `emailed` is true. `api.js`:
+`mixUrl`, `downloadUrl` take `job.mix`. Invoice: `total_usd` is `total_amount`, `quoted_total_usd` is `quoted_total`, in AED.
+`/api/config`: `stages` and `mvsep_enabled` are gone; new `terms_statement`, `delivery_statement`, `zip_accepted`,
+`pricing.max_hours`, `pricing.mix_per_hour`. `new.js`: accept `.zip`, and let one zip meet the two-song minimum. `confirm.js`:
+show `delivery_statement` before the order; the Terms version is 2026-11-05. `fake.js`: the new shape, 24 h, AED. Under
+Your mixes, `GET /api/me/mixes` answers 401 until accounts exist.
+
+**Needed for real email.** An SMTP provider and domain with SPF, DKIM and DMARC; `DJAI_SMTP_*`, `DJAI_MAIL_FROM`,
+`DJAI_MAIL_REPLY_TO`, `DJAI_PUBLIC_URL`, `DJAI_MAIL_FOOTER` (company, address, licence); the provider named in Privacy 3;
+and a human reading the reply address. **Needed for real accounts:** see `web/auth.py`.
+
+## Transition study (5 November 2026)
+
+Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio was moved to the Recycle Bin after measuring (3.28 GB), not permanently deleted.
 ## The owner's listening notes, part 0 (5 Nov 2026): measured, checked, changed
 
 The critic scored the new10 mix (`out/lift_new10_final`) 9.4, pass, 0 blocking, and the owner found five faults in
@@ -9231,3 +9283,39 @@ after the full-band cap. Three tests in `test_lean_halftime.py` pinned the old r
 ## Transition study (5 November 2026)
 
 Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio and stems were removed from the working folder after measuring.
+## The critic reads the DJ-set study and the owner's "instrumental with instrumental" (5 Nov 2026)
+
+Critic scores are not proof of quality and his ear outranks them. Everything here is what the machine measured on the mix he reviewed (`out/lift_new10_final`, the 10-song v3 parts); nobody has listened to any result of this change.
+
+The current critic against his notes, before this work (it read 3.8, reject, on this branch's merge of the judge):
+
+| Note | Result | Number | On his fine joins (2->3, 4->5) |
+|---|---|---|---|
+| 1->2 small drop 2 s before the chorus, for 5 s | Caught, `landing_dip` at 1:56.12, inside his window | 2.1 LU, limit 1.75 | 0.43, 1.38 |
+| 3->4 quality drop | **Missed**: no check hears quality | Now a stand-in: `bed_drums_unclean` coupling 0.351 on 36, starting at 3:49 where the join starts | 34: 0.042, 37: not flagged |
+| 3->4 volume up | Caught, `handover_swell` | 5.09 LU, limit 3 | 0.5, -0.73 |
+| 5->6 sweep too loud | Caught, `fx_burst_loud` | 11.78 dB, limit 9 | 0.78, 5.25 |
+| 6->7 drum loop not clean | Caught, `bed_drums_unclean` | -0.395, limit 0.3 | see above |
+| 6->7 louder after | Caught as width, `width_jump`: no LU step | 9.13 dB, limit 7 | 2.81, 5.54 |
+| 7->8 horrible | Caught, `bridge_foreign_kit`, `bridge_riff_clash`, join 3.8 | Library kit, 5 Camelot steps | none |
+| 7->8 instrumental with instrumental | **Missed**, now `instrumental_on_instrumental` | 9 bars, limit 8 | 0, 0 |
+
+Same mix now: **2.8, reject**, 6 blocking; 35->33 rates 2.8 and is the limit. Mix score stays held to its worst join and capped at 8.9 while quality isn't judged. `notes_new10`, which he hasn't heard: 3.9, reject, 33->38 the worst, 1 blocking (its 8 bars of instrumental).
+
+That is a sample of 2 fine joins and 1 rejected one. The instrumental limit and the join's reject both come from it, so they are provisional and may be wrong on the next mix. No threshold was moved to make a number come out; the reject rests on harmony 1.8 and `big_gap_drums`, not on the bar count. The check counts bars across a join with no vocal and no chorus from `structure.json`: a riff outside a labelled chorus doesn't count. 33->38 reads 12 bars and nobody has heard it.
+
+Not solved:
+
+* Quality. I tried peak against body per bar for 3->4. It read 1.12 against 0.58 and -0.25 on his fine joins, too close to mean anything, and the 4.3 a whole-window version gave was only the swell over again. I took it out. The coupling on 36 is correlation from one join; "quality" may be something else entirely.
+* Ratings don't separate every note. 39->31 reads 8.1 and 40->35 7.8, against 7.9 and 7.5 on the joins he called fine: the findings at those joins are too small to bring a rating down.
+
+`critic_rules` (`docs/TRANSITION-STUDY.md` section 9) are in `transition_judge.py`. Each row gives measure, value, limit and evidence and says provisional: 5 sets, no ear. A flagged rule takes 0.3 off a join, a big-gap rule 1.0; advisory rules and `key_soft` take nothing, and no study finding blocks alone. `one_shape` (7 of 9 long blends, limit 60 %) and `big_gap_*` print in plain words in `critique.md`. The "do not use" list stays out. Where this disagrees with the study:
+
+* `exit_low_end` reads the mix, as the reference numbers did: median -7.8 dB against the study's -4.0, flagging 3 of 9 joins (-5.9 to +0.8), 2 of them his fine ones. The outgoing deck alone reads -13 to -28. So most of what the study calls "we leave the wrong way round" (ours -4.0) is the next song's bed under it, not the outgoing bass. The study's rank 3 may need rereading.
+* `big_gap_zone` reads 6 bars on 35->33 where the study read 12, so it doesn't flag. The planned join is 6; its zone is +-2 bars at best on known joins.
+* `big_gap_drums` reads 0 dB there against the study's -21: this reads the mix, so the generated kit counts as drums.
+* `cut_on_beat` reads the plan, always 0 on our renders: `cut_sharpness` put an exact cut 233 ms early, so it can't judge our own cuts. `beats.py` still hears the phase.
+* `kick_gap_in_set` is my own reading (3 of 9 against the study's 0 of 9), advisory. Bass and kick are harmonic and percussive parts below 150 Hz, not HTDemucs stems.
+* `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
+
+Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.

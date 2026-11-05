@@ -310,8 +310,7 @@ def test_full_songs_deck_wrapper_marks_only_the_first_song(monkeypatch, tmp_path
 def test_lean_engine_full_songs_default_revise_and_critique_reuse(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(fs, "render_full_songs", lambda songs, work, out, revise: seen.update(r=revise) or {})
-    monkeypatch.setenv("DJAI_FULL_REVISE", "3")
-    LeanEngine().render_full_songs([], tmp_path, tmp_path)
+    LeanEngine(3).render_full_songs([], tmp_path, tmp_path)
     assert seen["r"] == 3
     LeanEngine().render_full_songs([], tmp_path, tmp_path, revise=0)
     assert seen["r"] == 0

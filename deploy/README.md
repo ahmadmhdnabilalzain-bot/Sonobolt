@@ -36,7 +36,7 @@ Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.
   its version, the time and an HMAC-SHA256 of the client IP (secret in
   `DATA_DIR/ip_salt.key` or `DJAI_IP_SALT`; the raw IP is not stored, the hash is never
   served by the API).
-* **Delivery:** the mix is available for `DJAI_RETENTION_HOURS` (48) after it is ready;
+* **Delivery:** the mix is available for `DJAI_RETENTION_HOURS` (24) from the moment its email is sent;
   then `GET …/mix.mp3` answers **410 Gone** (friendly HTML page for browsers, JSON
   otherwise) and a cleanup thread (every `DJAI_CLEANUP_INTERVAL_S`, and at start)
   deletes the audio permanently: `uploads/`, `songs/`, `work/`, all audio in `out/`, and
@@ -88,7 +88,8 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 * **Logs:** JSON lines on stderr, logger `djai.jobs`: `job_queued`, `job_started`, `step` (seconds per step and song),
   `job_done`, `job_failed`, `job_resumed`, `job_stalled`, `job_withdrawn`, `upload_refused`, `worker_error`. Only ids,
   stages, times, counts, error types: no titles, file names, customer details or engine messages (a test checks).
-  Run uvicorn with `--no-access-log` (the image does): access lines hold client addresses.
+  Run uvicorn with `--no-access-log` (the image does): access lines hold client addresses. The path of an emailed
+  link is its secret. The app redacts it in uvicorn's access log, so do not turn on Caddy's `log` for this host without doing the same.
 * **Numba:** each worker process uses its own `DATA_DIR/numba-cache/worker-<pid>`, whatever `NUMBA_CACHE_DIR` says;
   a shared cache crashed the engine with access violations.
 * **Ceiling:** the worker is a thread in the web process, so a crash in native code also takes the API down until the
@@ -102,7 +103,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
 | `DJAI_STEMS_BACKEND` | `htdemucs` | An entry of `stems.BACKENDS`. An unknown name stops the server at start. |
 | `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
-| `DJAI_MAX_JOB_AGE_HOURS` | `48` | A job still queued or running after this fails, with a void invoice. |
+| `DJAI_MAX_JOB_AGE_HOURS` | `96` | A job still queued or running after this fails, with a void invoice. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
 | `DJAI_JOBS_PER_HOUR` | `20` | Orders per client address per hour (429 beyond it). |
 | `MVSEP_ENABLED` | unset | `1` plus `MVSEP_API_KEY` turns MVSEP on. Off for customers (DJAI-110, 114; Terms 9.5). |
@@ -110,9 +111,15 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `MVSEP_MAX_USD_PER_SONG` | `0.10` | Cost guard. MVSEP charges `max(1, floor(seconds/60))` credits; at $10/600 credits the default allows ≤ 6 credits (songs under 7 min). Longer songs (and anything over 10 min) use local HTDemucs instead. |
 | `MVSEP_ORIGIN` | `https://de2.mvsep.com` | API host (the one the repo's acquisition client uses). |
 | `DJAI_MAX_UPLOAD_MB` | `100` | Per-file limit. |
-| `DJAI_MAX_TOTAL_MB` | `4000` | Per-request limit (also checked from `Content-Length`). |
-| `DJAI_MAX_FILES` | `150` | Files per mix (a 4 h DJ mix needs ≈110 songs). |
-| `DJAI_RETENTION_HOURS` | `48` | Download validity; then the audio is deleted. |
+| `DJAI_MAX_TOTAL_MB` | `8000` | Per-request limit (also checked from `Content-Length`). |
+| `DJAI_MAX_FILES` | `250` | Songs per mix, a zip's contents included (an 8 h DJ mix needs ≈220). |
+| `DJAI_RETENTION_HOURS` | `24` | Download validity from the email's send; then the audio is deleted. |
+| `DJAI_MAIL_HOLD_HOURS` | `72` | How long a mix waits for its email before the order goes void. |
+| `DJAI_PUBLIC_URL` | (required) | The host in the emailed link, for example `https://app.example.com`. |
+| `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
+| `DJAI_MAIL_FROM` `DJAI_MAIL_REPLY_TO` `DJAI_MAIL_FOOTER` `DJAI_BRAND` | | Sender (required), reply address, company footer, brand name. |
+| `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
+| `DJAI_REVISE_ROUNDS` | `2` | Self-review rounds after the first render, both presets. A worse round is never kept. |
 | `DJAI_CLEANUP_INTERVAL_S` | `600` | How often the cleanup runs (`0` disables the thread, for tests). |
 | `DJAI_IP_SALT` | unset | Secret for the IP hash; else a random one is created in `DATA_DIR/ip_salt.key`. |
 | `DJAI_TRUST_PROXY` | unset | `1` behind Caddy: take the client IP from the last `X-Forwarded-For` entry. |

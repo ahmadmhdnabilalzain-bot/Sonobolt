@@ -18,7 +18,7 @@ from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import (LeanEngine, Settings, opener_hook, plan_set, plan_shape,  # noqa: E402
                                 quality_summary)
 from djai.lean.web.request_parse import parse_request  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, post, song, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, critic_report, post, song, detail, wait_for  # noqa: E402
 
 TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jamais", "04": "Blinding Lights"}
 JARGON = ("flam", "severity", "reject", "verdict", "critic", "revise", "double_bass", "ramp_step", "seam_step", "finding")
@@ -130,7 +130,7 @@ def test_lean_engine_dj_preset_renders_djedit(monkeypatch, tmp_path):
         seen["style"] = args.style
         return {"duration_s": 1.0}
     monkeypatch.setattr(cli, "render_songs", fake_render)
-    LeanEngine().render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
+    LeanEngine(0).render([tmp_path / "01.mp3"], tmp_path, tmp_path / "out")
     assert seen["style"] == "djedit"
     monkeypatch.setattr(cli, "build_deck", lambda *a, **kw: None)
     LeanEngine().render_full_songs([tmp_path / "01.mp3"], tmp_path, tmp_path / "out", revise=0)
@@ -252,7 +252,7 @@ def test_rejected_mix_is_held_for_review_then_approved(tmp_path):
         r = client.post(f"/api/admin/jobs/{jid}/review", json={"approve": True, "note": "fine on monitors"},
                         headers={"X-Admin-Token": "s3cret"})
         assert r.status_code == 200, r.text
-        j = client.get(f"/api/jobs/{jid}").json()
+        j = detail(client, jid)
         assert j["status"] == "done" and j["quality"]["status"] == "approved"
         assert j["invoice"]["billing"] == "final" and j["expires_at"]
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
@@ -270,7 +270,7 @@ def test_rejected_mix_declined_in_review_fails_and_voids_invoice(tmp_path):
         assert r.status_code in (404, 405)                                       # not a public route
         r = client.post(f"/api/admin/jobs/{jid}/review", json={"approve": False}, headers={"X-Admin-Token": "t"})
         assert r.status_code == 200
-        j = client.get(f"/api/jobs/{jid}").json()
+        j = detail(client, jid)
         assert j["status"] == "failed" and "not be charged" in j["error"]
         assert j["invoice"]["status"] == "void"
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 409
@@ -320,7 +320,7 @@ def test_review_status_survives_restart(tmp_path):
         assert finished(client, jid)["status"] == "review"
     client2, _ = make(tmp_path)
     with client2:
-        j = client2.get(f"/api/jobs/{jid}").json()
+        j = detail(client2, jid)
         assert j["status"] == "review" and j["quality"]["status"] == "in_review"
         assert client2.get(f"/api/jobs/{jid}/mix.mp3").status_code == 409
 
@@ -329,8 +329,10 @@ def test_quality_summary_without_review():
     assert quality_summary(None)["status"] == "not_checked"
 
 
-def test_index_shows_quality_and_review_state(tmp_path):
+def test_index_shows_state_and_percent_and_no_stages(tmp_path):
     client, _ = make(tmp_path)
     with client:
         html = client.get("/").text
-        assert 'id="quality"' in html and "job.quality" in html and '"review"' in html
+        assert 'job.state === "held"' in html and "job.percent" in html
+        for gone in ("job.quality", "job.stages", "job.log", 'id="stages"'):
+            assert gone not in html

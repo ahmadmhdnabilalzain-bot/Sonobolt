@@ -23,7 +23,8 @@
   "rise_lu": {"good": 3, "bad": 8, "unit": "LU", "basis": "Lund slides 50 % adjust at +3 LU, 95 % at +5 LU; A/85 Annex E +5.6 dB turn the volume down (reconstructed table). Abrupt steps on TV and radio, not crossfades"},
   "net_step_lu": {"good": 1.5, "bad": 6, "unit": "LU", "basis": "loudness.SEAM_LU 1.5 LU; EBU comfort zone"},
   "bulge_lu": {"good": 1.5, "bad": 5, "unit": "LU", "basis": "ours, as net_step_lu"},
-  "sound_like": {"good": 0.85, "bad": 0.3, "unit": "cosine", "basis": "ours: tone colour of the join against the two songs, mean of both sides"}
+  "sound_like": {"good": 0.85, "bad": 0.3, "unit": "cosine", "basis": "ours: tone colour of the join against the two songs, mean of both sides"},
+  "instrumental_bars": {"good": 4, "bad": 12, "unit": "bars", "basis": "ours, from one join the owner rejected and 2 he called fine: bars across a join with no voice and no chorus of either song"}
  },
  "weights": {"harmony": 3, "sense": 3, "density": 2, "balance": 2, "energy": 2, "rhythm": 1.5, "phrase": 1},
  "musical_dimensions": ["harmony", "sense"],
@@ -31,5 +32,8 @@
  "important_dimensions": ["harmony", "sense", "density", "balance", "energy", "rhythm", "quality"],
  "cap_when_not_judged": 8.9,
  "weak_rating": 6.0,
- "broken_thread_rating": 5.0
+ "broken_thread_rating": 5.0,
+ "instrumental_flag_bars": 8,
+ "study_rule_cost": 0.3,
+ "study_rule_cost_big_gap": 1.0
 }

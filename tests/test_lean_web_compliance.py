@@ -110,11 +110,12 @@ def test_job_link_never_shows_name_or_email_while_the_mix_is_live(env):
 
 def test_after_expiry_the_job_link_is_a_status_only_and_the_record_stays(env):
     jid = done_job(env)
-    env.clock.t += 49 * 3600
+    env.clock.t += 25 * 3600
     assert env.mgr.cleanup_expired() == [jid]
     body = env.get(f"/api/jobs/{jid}")
     job = body.json()
-    assert job["expired"] and job["audio_deleted"] and job["invoice"]["number"]
+    assert job["expired"] and job["invoice"]["number"] and env.mgr.get(jid)["audio_deleted"]
+    assert job["tracks"] == [] and job["mix"] is None
     for gone in ("songs", "result", "request", "log", "order"):
         assert gone not in job
     for secret in (EMAIL, NAME, "keep my secret order", "Alpha", "Beta Track", "Gamma"):
@@ -127,7 +128,7 @@ def test_after_expiry_the_job_link_is_a_status_only_and_the_record_stays(env):
 
 def test_expired_view_applies_on_the_clock_before_the_cleanup_runs(env):
     jid = done_job(env)
-    env.clock.t += 49 * 3600
+    env.clock.t += 25 * 3600
     assert "result" not in env.get(f"/api/jobs/{jid}").json()
 
 

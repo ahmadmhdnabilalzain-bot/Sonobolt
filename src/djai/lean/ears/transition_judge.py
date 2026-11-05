@@ -22,6 +22,21 @@ A join's rating is the weighted mean of what was judged, held to ``musical_margi
 harmony and sense: good levels don't rescue a join that makes no musical sense. Not judged by this: surprise and payoff, taste,
 whether a clash was meant, anything specific to a genre. The numbers have only been sanity-checked on one
 mix the owner graded (7 joins): that isn't validation. ``report.py`` turns ratings into the mix's limit.
+
+Study rules (``critic_rules`` in ``reference_transitions.json``, table in ``docs/TRANSITION-STUDY.md`` section 9): each
+row names its measure, value, limit and evidence and is labelled provisional, because the limits come from 5 sets and no
+ear. A flagged rule costs the join ``study_rule_cost`` (big-gap rules ``study_rule_cost_big_gap``); advisory rules and
+``key_soft`` cost nothing, and no study finding can block a mix on its own. Our joins are measured with the study's own
+detectors, except that bass and drums are the harmonic and percussive parts of the mix (bass: below 150 Hz), not HTDemucs
+stems, so a kick with a long tail reads as bass. ``exit_low_end`` reads the mix as the study's reference numbers did,
+which holds both songs: a bed's bass counts, and the outgoing deck alone is reported next to it. ``kick_gap_bars`` is
+our own reading of a kick gap, because the study left no definition to reuse. ``cut_on_beat`` reads the render's planned
+cut against its grid: ``cut_sharpness`` put an exact cut 233 ms early on 33 -> 38, so it can't judge our own cuts.
+Not used, as the study says: its vocal-on-vocal reading, filter share, and loop, brake or bass-swap frequencies.
+
+``instrumental_on_instrumental``: the longest run of bars across a join with neither song's voice nor a chorus of
+either song playing. "Hook" means a chorus in ``structure.json``: a striking riff outside a labelled chorus doesn't count
+and a mislabelled section misleads it. Unknown structure says so and lowers confidence. Heard once, on 35 -> 33.
 """
 from __future__ import annotations
 
@@ -30,7 +45,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import SR, Finding, _py, band, db, mmss, resample, short_term_lufs
+from . import transition_study as ts
+from .common import SR, Finding, _py, band, camelot_distance, db, mmss, ramp, resample, short_term_lufs
 
 BANDS = (("subs", 30, 80), ("bass", 80, 200), ("low-mids", 200, 500), ("mids", 500, 2000),
          ("presence", 2000, 6000), ("air", 6000, 10000))
@@ -44,6 +60,13 @@ DIMENSIONS = ("harmony", "sense", "density", "balance", "energy", "rhythm", "phr
 PHRASE_CODES = ("enters_mid_section", "chorus_copy_incomplete", "incoming_vocal_in_overlap",
                 "outgoing_into_next_section", "overlap_over_chorus", "entry_off_the_one", "beat_jump_at_cut")
 HERE = Path(__file__).parent
+STUDY_BARS = 16                                    # bars each side of a seam, as in the study
+INSTRUMENTAL_REACH_BARS = 32                       # how far the voice-or-hook run is followed each side
+BIG_GAP_PCT = 8.0                                  # study: over this, the big-gap rules apply
+HOOK_AUDIBLE_DB = 12.0                             # a chorus counts within this of the deck's own level
+LOW_RATE = 2756                                    # plenty for what sits under 150 Hz
+PROVISIONAL = "provisional: limit from 5 DJ sets, no ear has checked it"
+FAMILIES = ("quick_cut", "short_blend", "long_blend")   # one_shape's families; nothing else from classify is used
 
 
 def load_standards(path: str | Path | None = None, reference: str | Path | None = None) -> dict:
@@ -54,6 +77,7 @@ def load_standards(path: str | Path | None = None, reference: str | Path | None 
         for name, r in (json.loads(ref.read_text(encoding="utf-8")).get("ranges") or {}).items():
             if name in std["measures"] and {"good", "bad"} <= set(r):
                 std["measures"][name].update(good=r["good"], bad=r["bad"], basis="reference")
+        std["study_rules"] = {r["id"]: r for r in json.loads(ref.read_text(encoding="utf-8")).get("critic_rules") or []}
     return std
 
 
@@ -321,18 +345,209 @@ def measure_sense(ctx, w: dict) -> dict:
     return m
 
 
+def _bar_db(x: np.ndarray, t0: float, edges: np.ndarray, rate: int = SR) -> np.ndarray:
+    """Level of each bar of a signal starting at ``t0``; NaN outside it."""
+    return ts.db(ts.bar_sum(np.square(x, dtype=np.float64), t0 + np.arange(len(x)) / rate, edges))
+
+
+def _split_low(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(bass, kick): harmonic and percussive parts under 150 Hz. At a low rate, because critique's peak memory is tested.
+    A bass note is one or two bins of about 5 Hz and a kick spreads over many, so the frequency kernel is short."""
+    import librosa
+    y = np.asarray(resample(np.asarray(x, np.float32), SR, LOW_RATE), np.float32)
+    D = librosa.stft(y, n_fft=512, hop_length=128)
+    H, P = librosa.decompose.hpss(D, kernel_size=(31, 9), margin=2.0)
+    return tuple(band(librosa.istft(Y, n_fft=512, hop_length=128, length=len(y)), LOW_RATE, None, 150) for Y in (H, P))
+
+
+def _re_top(v: np.ndarray, q: float) -> np.ndarray:
+    """Bar levels against their own ``q`` percentile, over the bars with sound."""
+    on = v[np.isfinite(v) & (v > -80.0)]
+    return v - float(np.percentile(on, q)) if len(on) else np.full(len(v), np.nan)
+
+
+def _mean_db(v: np.ndarray) -> float | None:
+    v = v[np.isfinite(v)]
+    return round(float(v.mean()), 2) if len(v) else None
+
+
+def _voice_bars(ctx, k: int, edges: np.ndarray) -> np.ndarray | None:
+    """Per bar: is this deck's vocal sounding? Over the renderer's floor and within reach of its own level."""
+    x = _deck(ctx, k, edges[0], edges[-1], "vocal")
+    if x is None:
+        return None
+    v = _bar_db(x, max(edges[0], 0.0), edges)
+    on = v[np.isfinite(v) & (v > VOCAL_NEAR_DBFS)]
+    return np.nan_to_num(v, nan=-120.0) > max(VOCAL_NEAR_DBFS, (np.percentile(on, 90) if len(on) else 0.0) - LAYER_ON_DB["v"])
+
+
+def _chorus_bars(ctx, k: int, name: str) -> tuple | None:
+    """(segments, chorus ranges) of a deck, None when its edit plan or structure is unknown."""
+    segs = ((ctx.timeline.decks[k]["track"].get("djedit") or {}).get("plan") or {}).get("segments")
+    for d in ctx.track_dirs(name) if segs else []:
+        f = Path(d) / "structure.json"
+        if f.exists():
+            sections = json.loads(f.read_text(encoding="utf-8")).get("sections") or []
+            return segs, [(x["start_bar"], x["end_bar"]) for x in sections if x.get("label") == "chorus"]
+    return None
+
+
+def _hook_bars(ctx, k: int, name: str, edges: np.ndarray) -> np.ndarray | None:
+    """Per bar: is this deck playing, near its own level, one of its choruses? A bed under a join is not a hook."""
+    known = _chorus_bars(ctx, k, name)
+    x = _deck(ctx, k, edges[0], edges[-1])
+    if known is None or x is None:
+        return None
+    segs, chorus = known
+    tl, out = ctx.timeline, np.zeros(len(edges) - 1, bool)
+    near = np.nan_to_num(_re_top(_bar_db(x, max(edges[0], 0.0), edges), 90), nan=-120.0) > -HOOK_AUDIBLE_DB
+    for i, t in enumerate(edges[:-1]):
+        n = tl.native_bar_at(k, t + 0.01)
+        seg = next((g for g in segs if g["out_start_bar"] <= n < g["out_end_bar"]), None)
+        if seg is None or not near[i]:
+            continue
+        src = None if seg.get("src_start_bar") is None else seg["src_start_bar"] + n - seg["out_start_bar"]
+        out[i] = seg["kind"] == "chorus_copy" or (src is not None and any(a <= src < b for a, b in chorus))
+    return out
+
+
+def instrumental_run(carried: np.ndarray, j0: int, j1: int) -> tuple[int, int] | None:
+    """Longest run of False in ``carried`` that touches bars ``[j0, j1)``: (first, last + 1)."""
+    best = None
+    for a, b in ts._runs(~np.asarray(carried, bool)):
+        if a < j1 and b > j0 and (best is None or b - a > best[1] - best[0]):
+            best = (int(a), int(b))
+    return best
+
+
+def measure_instrumental(ctx, s: dict, w: dict) -> dict:
+    """The stretch across this join with no voice and no chorus of either song. Bars counted."""
+    tl = ctx.timeline
+    g0, g1 = int(round(tl.bar_at(w["a"]))), int(round(tl.bar_at(w["b"])))
+    if g1 <= g0:                                   # a cut: the bar on each side
+        g0, g1 = g0 - 1, g0 + 1
+    first = max(int(np.ceil(tl.bar_at(tl.decks[s["out_index"]]["solo_s"][0]) - 1e-6)), g0 - INSTRUMENTAL_REACH_BARS, 0)
+    last = min(int(np.floor(tl.bar_at(min(tl.decks[s["in_index"]]["solo_s"][1], ctx.duration)) + 1e-6)), g1 + INSTRUMENTAL_REACH_BARS)
+    if last <= first:
+        return {}
+    edges = np.array([tl.bar_time(g) for g in range(first, last + 1)])
+    voices = [_voice_bars(ctx, k, edges) for k in (s["out_index"], s["in_index"])]
+    if any(v is None for v in voices):
+        return {}
+    hooks = [_hook_bars(ctx, k, n, edges) for k, n in ((s["out_index"], s["out"]), (s["in_index"], s["in"]))]
+    known = all(h is not None for h in hooks)
+    carried = voices[0] | voices[1]
+    for h in hooks:
+        carried = carried | (h if h is not None else False)
+    run = instrumental_run(carried, g0 - first, g1 - first)
+    m = {"bars": 0, "hook_known": known}
+    if run:
+        m.update(bars=run[1] - run[0], start_s=round(float(edges[run[0]]), 2), end_s=round(float(edges[run[1]]), 2),
+                 seconds=round(float(edges[run[1]] - edges[run[0]]), 2))
+    return m
+
+
+def measure_study(ctx, s: dict, w: dict, m: dict, row: dict | None) -> dict:
+    """The numbers the study rules read for one join, with the study's own detectors where they apply."""
+    import librosa
+    tl, a, b = ctx.timeline, w["a"], w["b"]
+    gs, ge = int(round(tl.bar_at(a))), int(round(tl.bar_at(b)))
+    first, last = max(gs - STUDY_BARS, 0), ge + STUDY_BARS
+    edges = np.array([tl.bar_time(g) for g in range(first, last + 1)])
+    edges = edges[edges <= ctx.duration]
+    i0, i1 = gs - first, ge - first
+    st: dict = {"join_bars": int(m["bars"]), "join_seconds": m["seconds"]}
+    cut = m["seconds"] < CUT_S
+    st["family"] = next((f["technique"] for f in ts.classify({"overlap_bars": int(m["bars"]), "cut_width_beats": 0.6 if cut else 4.0})
+                         if f["technique"] in FAMILIES), None)
+    if len(edges) < 8 or not 1 <= i0 <= i1 < len(edges) - 1:
+        return st
+    t0, x = edges[0], ctx.seg(edges[0], edges[-1])
+    # tempo, with half and double time as one pulse
+    tempo = np.asarray(tl.tempo, float)
+    if ge < len(tempo):
+        st["tempo_gap_pct"] = round(_tempo_gap(float(np.median(tempo[ge:ge + 8]) / np.median(tempo[max(gs - 8, 0):max(gs, 1)]))), 2)
+        st["tempo_drift_pct"] = round(_tempo_gap(float(tempo[max(gs - 1, 0)] / tempo[max(gs - 1 - STUDY_BARS, 0)])), 2)
+    # the change zone, as the study reads it: bars where neither song leads
+    P, times, _ = ts.logfreq_power(np.asarray(x, np.float32), hop=2048)    # bar means: a coarse hop saves the memory
+    L = ts.db(P)
+    rows = [np.searchsorted(times, e - t0) for e in edges]
+    spec = np.stack([L[u:max(u + 1, v)].mean(axis=0) for u, v in zip(rows, rows[1:])])
+    pa, pb, *_ = ts.song_presence(spec, np.arange(0, min(8, i0)), np.arange(max(i1, len(spec) - 8), len(spec)))
+    lo, hi = ts.transition_zone(pa, pb, int(round(0.5 * (i0 + i1))))
+    st["zone_bars"] = max(int(hi - lo), int(m["bars"]))    # the planned join is a floor: the reading is +-2 bars at best
+    # low end of the mix, last 2 bars before the seam and first 2 after the zone, against its own p90 on that side
+    end = i0 if m.get("generated") or cut else i1          # outgoing is gone at a bridge's start
+    bass, kicks = _split_low(x)
+    low = _bar_db(bass, t0, edges, LOW_RATE)
+    if end >= 2:
+        st["exit_low_end_db"] = _mean_db(_re_top(low[:end], 90)[-2:])
+    st["entry_low_end_db"] = _mean_db(_re_top(low[i1:], 90)[:2])
+    q = _deck(ctx, s["out_index"], t0, edges[-1])
+    if q is not None and np.any(q) and end >= 2:
+        st["exit_low_end_deck_db"] = _mean_db(_re_top(_bar_db(band(q, SR, None, 150), t0, edges)[:end], 90)[-2:])
+    # drums and the kick gap, from the mix: a kit no deck holds still counts as drums
+    kick = _re_top(_bar_db(kicks, t0, edges, LOW_RATE), 75)
+    if st.get("tempo_gap_pct", 0.0) > BIG_GAP_PCT:         # full-band drums only where a rule reads them
+        drums = _re_top(_bar_db(librosa.effects.percussive(np.asarray(x, np.float32)), t0, edges), 75)
+        zone = drums[min(lo, i0):max(hi, i1, min(lo, i0) + 1)]
+        st["zone_lowest_drums_db"] = round(float(np.nanmin(zone)), 2) if np.isfinite(zone).any() else None
+    gap = 0
+    while end - gap - 1 >= 0 and gap < 4 and np.nan_to_num(kick[end - gap - 1], nan=0.0) <= -12.0:
+        gap += 1
+    st["kick_gap_bars"] = gap
+    # a voice within 2 bars on a side
+    vo, vi = [_voice_bars(ctx, k, edges) for k in (s["out_index"], s["in_index"])]
+    if vo is not None and vi is not None:
+        st["vocal_near_seam"] = bool(vo[max(i0 - 2, 0):i0].any() or vi[i1:i1 + 2].any())
+    # level
+    double = (m.get("layers") or {}).get("per_bar")
+    if double and m["bars"] >= 4:
+        st["both_bass_bars"] = int(sum(r["bass"] >= 2 for r in double))
+    net = (m.get("energy") or {}).get("net_step_lu")
+    if net is not None:
+        st["energy_step_lu"] = abs(float(net))
+    if not cut:
+        before = short_term_lufs(ctx.seg(edges[max(i0 - 4, 0)], a, mono=False), ctx.rate, win_s=edges[i0] - edges[max(i0 - 4, 0)])[1]
+        inside = short_term_lufs(ctx.seg(a, b, mono=False), ctx.rate, win_s=b - a)[1]
+        if len(before) and len(inside):
+            st["zone_level_lu"] = round(float(inside[0] - before[0]), 2)
+    else:                                          # the render's own cut against its grid; beats.py hears the phase
+        beats = np.asarray(tl.beats_between(a - 2.0, a + 2.0), float)
+        if len(beats):
+            st["cut_from_beat_ms"] = round(float(np.abs(beats - a).min()) * 1000.0, 1)
+    # key, reported only
+    ka, kb = tl.decks[s["out_index"]]["track"].get("camelot"), tl.decks[s["in_index"]]["track"].get("camelot")
+    if ka and kb:
+        st["camelot_distance"] = camelot_distance(ka, kb)
+    # any scratch placed at this join
+    fx = next((f for f in ctx.report.get("transition_fx") or [] if f.get("from") == s["out"] and f.get("to") == s["in"]
+               and "scratch" in f"{f.get('type')} {f.get('sound')} {f.get('chosen')}"), None)
+    if fx and fx.get("end_s") is not None:
+        y = ctx.seg(fx["end_s"] - 4.0 * tl.beat_s(fx["end_s"]) - 1.0, fx["end_s"] + 0.5)
+        got = ts.scratch_events(y, SR)["passages"]
+        if got:
+            p = max(got, key=lambda g: g["strokes"])
+            st["scratch_shape"] = {"strokes_per_s": round(p["rate_per_s"], 2), "semitones_per_s": round(p["median_st_per_s"], 1),
+                                   "passage_s": round(p["end"] - p["start"], 2)}
+    return st
+
+
 def measure_join(ctx, s: dict, row: dict | None) -> dict:
     """Everything the ratings read for one join. ``row``: its generated-bridge report row, if it has one."""
     w = _windows(ctx, s, row)
     has_overlap = row is None and s["overlap_bars"] > 0
     q = s.get("measures") or {}
-    return {"seconds": round(w["b"] - w["a"], 2), "has_overlap": has_overlap, "generated": row is not None,
-            "bars": int(row.get("bars") or 0) if row else int(s["overlap_bars"]),
-            "energy": energy_path(*_short_term(ctx, w), w["a"], w["b"]),
-            "balance": band_path(ctx.seg(w["pre0"], w["a"]), ctx.seg(w["a"], w["b"]), ctx.seg(w["b"], w["post1"])),
-            "rhythm": measure_rhythm(ctx, s, w), "layers": measure_layers(ctx, s, w),
-            "harmony": measure_harmony(ctx, s, w, has_overlap), "sense": measure_sense(ctx, w),
-            "double_bass_bars": q.get("double_bass_bars"), "vocal_overlap_s": q.get("vocal_overlap_s")}
+    m = {"seconds": round(w["b"] - w["a"], 2), "has_overlap": has_overlap, "generated": row is not None,
+         "bars": int(row.get("bars") or 0) if row else int(s["overlap_bars"]),
+         "energy": energy_path(*_short_term(ctx, w), w["a"], w["b"]),
+         "balance": band_path(ctx.seg(w["pre0"], w["a"]), ctx.seg(w["a"], w["b"]), ctx.seg(w["b"], w["post1"])),
+         "rhythm": measure_rhythm(ctx, s, w), "layers": measure_layers(ctx, s, w),
+         "harmony": measure_harmony(ctx, s, w, has_overlap), "sense": measure_sense(ctx, w),
+         "double_bass_bars": q.get("double_bass_bars"), "vocal_overlap_s": q.get("vocal_overlap_s")}
+    m["instrumental"] = measure_instrumental(ctx, s, w)
+    m["study"] = measure_study(ctx, s, w, m, row)
+    return m
 
 
 def _short_term(ctx, w: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -523,6 +738,10 @@ def rate_sense(m: dict, std: dict) -> dict:
         threads["tone colour"] = rate(like, M["sound_like"])
     ev = {"threads": {k: round(v, 1) for k, v in threads.items()}, "sound_like_out": s.get("sound_like_out"),
           "sound_like_in": s.get("sound_like_in")}
+    ins = m.get("instrumental") or {}
+    if "bars" in ins:
+        threads["a voice or a chorus"] = rate(ins["bars"], M["instrumental_bars"])
+    ev["threads"] = {k: round(v, 1) for k, v in threads.items()}
     if len(threads) < 3:
         return _dim(None, [], ev, "Too few threads could be measured.")
     edge = float(std["broken_thread_rating"])
@@ -541,11 +760,125 @@ def rate_sense(m: dict, std: dict) -> dict:
     if like is not None and like < 0.6:
         whys.append(f"Little of either song is left in the sound (likeness {s['sound_like_out']:.2f} to the first, "
                     f"{s['sound_like_in']:.2f} to the next).")
+    if threads.get("a voice or a chorus", 10.0) <= edge:
+        whys.append(f"For {ins['bars']} bars nobody sings and neither song's chorus plays: instrumental on instrumental, "
+                    "nothing a listener knows to hold on to.")
     return _dim(float(np.mean(list(threads.values()))), whys, ev)
 
 
 def word(r: float) -> str:
     return "good" if r >= 8 else "fine" if r >= 6 else "weak" if r >= 4 else "bad"
+
+
+# id -> (key in the join's study numbers, unit, what it means when flagged, when it holds)
+JOIN_RULES = {
+    "exit_low_end": ("exit_low_end_db", "dB", "The low end is still up in the last 2 bars before the seam ({v:.0f} dB against its own level): DJs clear it first.",
+                     "The low end clears before the seam ({v:.0f} dB)."),
+    "entry_low_end": ("entry_low_end_db", "dB", "The next song's bass is on from its first bars ({v:.0f} dB): DJs often bring it in later.",
+                      "The next song's bass waits ({v:.0f} dB)."),
+    "double_bass_stem": ("both_bass_bars", "bars", "Both basslines read as present for {v:.0f} bars of the join.", "Both basslines overlap {v:.0f} bars at most."),
+    "big_gap_drums": ("zone_lowest_drums_db", "dB", "A big tempo gap, and the drums never fall away (lowest bar {v:.0f} dB): DJs pull them out to cross one.",
+                      "A big tempo gap, and the drums fall away ({v:.0f} dB), as DJs do."),
+    "big_gap_zone": ("zone_bars", "bars", "A big tempo gap dragged out over {v:.0f} bars: DJs cross one in about 4 or 5.",
+                     "A big tempo gap crossed in {v:.0f} bars."),
+    "big_gap_vocal": ("vocal_near_seam", "", "A big tempo gap with no voice near it on either side: nothing to carry the listener across.",
+                      "A voice is near the seam across this big tempo gap."),
+    "tempo_drift": ("tempo_drift_pct", "%", "The tempo is moving {v:.1f} % before the seam: you hear the ground shift.", "Tempo stays steady before the seam ({v:.1f} %)."),
+    "energy_step": ("energy_step_lu", "LU", "The level steps {v:.1f} LU across the join.", "The level step across the join is {v:.1f} LU."),
+    "zone_level": ("zone_level_lu", "LU", "The join sits {v:+.1f} LU from the bars before it.", "The join holds its level ({v:+.1f} LU)."),
+    "cut_on_beat": ("cut_from_beat_ms", "ms", "The cut lands {v:.0f} ms off the beat.", "The cut lands on the beat ({v:.0f} ms)."),
+    "key_soft": ("camelot_distance", "Camelot steps", "", "{v:.0f} Camelot steps apart: reported only, key alone never blocks."),
+}
+
+
+RULE_BASIS = {"energy_step": "p90 across the 5 sets (docs/TRANSITION-STUDY.md section 9)",   # the JSON holds only the limit for these
+              "zone_level": "p10 and p90 across the 5 sets (section 9)", "scratch_shape": "the routine sets (section 6)",
+              "cut_on_beat": "study: 48 % of quick cuts land within 60 ms of a beat (section 3)"}
+
+
+def _flagged(rule: dict, v) -> bool:
+    if "require" in rule:
+        return bool(v) != bool(rule["require"])
+    if "range" in rule:
+        return not rule["range"][0] <= v <= rule["range"][1]
+    if "flag_above" in rule:
+        return v > rule["flag_above"]
+    return "flag_below" in rule and v < rule["flag_below"]
+
+
+def _rule_row(rule: dict, value, unit: str, flagged: bool, says: str) -> dict:
+    limit = {k: rule[k] for k in ("flag_above", "flag_below", "range", "require") if k in rule}
+    return {"id": rule["id"], "measure": rule["measure"], "value": value, "unit": unit, "limit": limit,
+            "status": "flag" if flagged else "ok", "advisory": bool(rule.get("advisory")), "says": says,
+            "evidence": {k: v for k, v in rule.items() if k.startswith("reference")} or {"basis": RULE_BASIS[rule["id"]]},
+            "provisional": PROVISIONAL}
+
+
+def study_rules(st: dict, std: dict) -> list[dict]:
+    """One row per rule that applies to this join: measure, value, limit, reference evidence, plain words."""
+    rules, out = std.get("study_rules") or {}, []
+    big = (st.get("tempo_gap_pct") or 0.0) > BIG_GAP_PCT
+    for rid, (key, unit, bad, fine) in JOIN_RULES.items():
+        rule, v = rules.get(rid), st.get(key)
+        if rule is None or v is None or (rid.startswith("big_gap") and not big):
+            continue
+        if rid == "key_soft":                      # the study: key is not a gate. Never flagged, never costs.
+            row = _rule_row(rule, v, unit, False, fine.format(v=v))
+            row["status"] = "reported"
+            out.append(row)
+            continue
+        f = _flagged(rule, v)
+        out.append(_rule_row(rule, v, unit, f, (bad if f else fine).format(v=float(v))))
+        alone = st.get("exit_low_end_deck_db")
+        if rid == "exit_low_end" and alone is not None:
+            out[-1]["outgoing_deck_alone_db"] = alone
+            if f:
+                out[-1]["says"] += f" The outgoing song alone reads {alone:.0f} dB: the rest is the next song already under it."
+    sc, rule = st.get("scratch_shape"), rules.get("scratch_shape")
+    if sc and rule:
+        off = [k for k in ("strokes_per_s", "semitones_per_s", "passage_s") if not rule[k][0] <= sc[k] <= rule[k][1]]
+        out.append(_rule_row(rule, sc, "", bool(off), f"The scratch sits outside what DJs do on {', '.join(off)}." if off
+                             else "The scratch moves like the ones DJs play."))
+        out[-1]["limit"] = {k: rule[k] for k in ("strokes_per_s", "semitones_per_s", "passage_s")}
+    return out
+
+
+def study_cost(rows: list[dict], std: dict) -> float:
+    """What the flagged rules take off a join. Advisory rules take nothing."""
+    return sum(float(std["study_rule_cost_big_gap"] if r["id"].startswith("big_gap") else std["study_rule_cost"])
+               for r in rows if r["status"] == "flag" and not r["advisory"])
+
+
+def set_rules(joins: list[dict], std: dict) -> list[dict]:
+    """Rules over a whole set: is every join the same move, and is there ever a kick gap?"""
+    rules, out = std.get("study_rules") or {}, []
+    rows = [j.get("study") or {} for j in joins]
+    bars = [r["join_bars"] for r in rows if "join_bars" in r]
+    if "zone_variety" in rules and len(bars) >= 3:
+        spread = float(np.percentile(bars, 90) - np.percentile(bars, 10))
+        f = _flagged(rules["zone_variety"], spread)
+        out.append(_rule_row(rules["zone_variety"], round(spread, 1), "bars", f,
+                             f"Every join runs about the same length (spread {spread:.0f} bars across {len(bars)} joins): "
+                             "real sets change the length from join to join." if f else
+                             f"Join lengths vary (spread {spread:.0f} bars across {len(bars)} joins)."))
+    fam = [r["family"] for r in rows if r.get("family")]
+    if "one_shape" in rules and fam:
+        top = max(sorted(set(fam)), key=fam.count)
+        share = fam.count(top) / len(fam)
+        f = _flagged(rules["one_shape"], share)
+        out.append(_rule_row(rules["one_shape"], round(share, 3), "share", f,
+                             f"One shape on every join: {fam.count(top)} of {len(fam)} are the same move ({top.replace('_', ' ')}). "
+                             "No DJ set in the study goes over 57 %: it starts to sound like a formula." if f else
+                             f"The moves vary: the commonest ({top.replace('_', ' ')}) is {fam.count(top)} of {len(fam)}."))
+    rule = rules.get("kick_gap_in_set")
+    gaps = [r["kick_gap_bars"] for r in rows if "kick_gap_bars" in r]
+    if rule and len(gaps) >= int(rule["min_joins"]):
+        share = sum(g >= 1 for g in gaps) / len(gaps)
+        f = _flagged(rule, share)
+        out.append(_rule_row(rule, round(share, 3), "share", f,
+                             f"The kick drops out before only {sum(g >= 1 for g in gaps)} of {len(gaps)} joins: nothing makes the next song land." if f
+                             else f"The kick drops out before {sum(g >= 1 for g in gaps)} of {len(gaps)} joins."))
+    return out
 
 
 def rate_join(m: dict, std: dict | None = None, phrase_faults: list[dict] | None = None) -> dict:
@@ -560,6 +893,8 @@ def rate_join(m: dict, std: dict | None = None, phrase_faults: list[dict] | None
     mean = sum(judged[k] * w[k] for k in judged) / sum(w[k] for k in judged) if judged else 0.0
     musical = [judged[k] for k in std["musical_dimensions"] if k in judged]
     rating = min(mean, min(musical) + float(std["musical_margin"])) if musical else mean
+    rows = study_rules(m["study"], std) if "study" in m else []
+    rating = max(1.0, rating - study_cost(rows, std))
     ordered = sorted(judged, key=judged.get)
     bad = [k for k in ordered if judged[k] < 6]
     bad.sort(key=lambda k: k != "sense")          # whether it makes sense comes first
@@ -571,7 +906,8 @@ def rate_join(m: dict, std: dict | None = None, phrase_faults: list[dict] | None
     if good and bad:
         summary += f" Holding up: {', '.join(good)}."
     return {"rating": round(float(rating), 1), "word": word(rating), "summary": summary, "dimensions": dims,
-            "not_judged": [k for k, d in dims.items() if d["status"] != "judged"], "provisional": bool(std.get("provisional"))}
+            "not_judged": [k for k, d in dims.items() if d["status"] != "judged"], "provisional": bool(std.get("provisional")),
+            "study_rules": rows, "study": m.get("study") or {}, "instrumental": m.get("instrumental") or {}}
 
 
 # --------------------------------------------------------------------------- the whole mix
@@ -590,17 +926,67 @@ def judge(ctx, findings: list[dict] | None = None, std: dict | None = None) -> d
         j = rate_join(m, std, _phrase_faults(findings or [], s, tl))
         j.update(seam=s["index"], name=f"{s['out']} -> {s['in']}", out=s["out"], **{"in": s["in"]}, time_s=round(s["handover_s"], 3),
                  timestamp=mmss(s["handover_s"]), kind=("generated join" if m["generated"] else "blend" if m["has_overlap"] else "cut"),
-                 seconds=m["seconds"], bars=m["bars"])
+                 seconds=m["seconds"], bars=m["bars"], verdict=verdict_of(j["rating"]))
         out.append(_py(j))
-    return {"joins": out, "provisional": bool(std.get("provisional")), "sanity_checked_on": "one mix the owner graded, 7 joins: not validation",
+    return {"joins": out, "set_rules": set_rules(out, std), "provisional": bool(std.get("provisional")),
+            "sanity_checked_on": "one mix the owner graded, 7 joins: not validation",
             "cannot_judge": ["audio quality", "surprise and payoff", "taste and vibe", "whether a clash or a jump was meant"]}
 
 
+def verdict_of(rating: float) -> str:
+    """The report's verdict words for one join's rating: below 4 nobody should hear it."""
+    return "reject" if rating < 4.0 else "revise" if rating < 8.0 else "pass"
+
+
+def _rule_finding(r: dict, time_s, where: dict, severity: float) -> Finding:
+    """Confidence 0.5 keeps every study finding under the 0.5 that blocks a mix: no ear has checked these limits."""
+    return Finding("transition", f"study_{r['id']}", time_s, severity, f"Against the study: {r['id']}", r["says"],
+                   {k: r[k] for k in ("measure", "value", "unit", "limit", "evidence", "provisional")}, {}, where, confidence=0.5)
+
+
+def instrumental_findings(judged: dict, std: dict | None = None) -> list[Finding]:
+    """The long stretches with no voice and no chorus across a join."""
+    std = std or load_standards()
+    limit, out = int(std["instrumental_flag_bars"]), []
+    for j in judged["joins"]:
+        ins = j.get("instrumental") or {}
+        if ins.get("bars", 0) >= limit:
+            known = ins.get("hook_known")
+            out.append(Finding(
+                "transition", "instrumental_on_instrumental", ins["start_s"], ramp(ins["bars"], limit, 2 * limit, 0.65, 1.0),
+                f"{ins['bars']} bars of instrumental on instrumental at {j['name']}",
+                f"For {ins['bars']} bars ({ins['seconds']:.0f} s) across this join nobody sings and neither song's chorus plays"
+                + ("" if known else " (a song's structure is unknown, so this reads voice only)")
+                + ": nothing a listener knows to hold on to.",
+                {"bars": ins["bars"], "seconds": ins["seconds"], "start_s": ins["start_s"], "end_s": ins["end_s"], "hook_known": known,
+                 "measure": "longest run of bars across the join with no vocal and no chorus of either song",
+                 "limit_bars": limit, "provisional": "limit from one join the owner rejected and 2 he called fine"},
+                {}, {"seam": j["seam"], "out": j["out"], "in": j["in"]}, confidence=0.8 if known else 0.4))
+    return out
+
+
+def set_findings(judged: dict) -> list[Finding]:
+    """Flagged set rules, as whole-mix findings."""
+    return [_rule_finding(r, None, {}, 0.5) for r in judged.get("set_rules") or [] if r["status"] == "flag" and not r["advisory"]]
+
+
+def advisory_of(judged: dict) -> list[Finding]:
+    """Flagged advisory rules: reported beside the score, never in it."""
+    out = [_rule_finding(r, j["time_s"], {"seam": j["seam"], "out": j["out"], "in": j["in"]}, 0.3)
+           for j in judged["joins"] for r in j.get("study_rules") or [] if r["status"] == "flag" and r["advisory"]]
+    return out + [_rule_finding(r, None, {}, 0.3) for r in judged.get("set_rules") or [] if r["status"] == "flag" and r["advisory"]]
+
+
 def findings_of(judged: dict, std: dict | None = None) -> list[Finding]:
-    """One finding per weak join, so reports and the web's notes name it. No ``fix``: there is no engine knob for it."""
+    """One finding per weak join, so reports and the web's notes name it, then the instrumental stretches and flagged
+    study rules. No ``fix``: there is no engine knob for them."""
     std = std or load_standards()
     edge = float(std["weak_rating"])
-    return [Finding("transition", "transition_weak", j["time_s"], (edge - j["rating"]) / edge,
-                    f"Weak transition {j['name']} ({j['rating']}/10)", j["summary"], {"rating": j["rating"]}, {},
-                    {"seam": j["seam"], "out": j["out"], "in": j["in"]}, confidence=0.5)
-            for j in judged["joins"] if j["rating"] < edge]
+    out = [Finding("transition", "transition_weak", j["time_s"], (edge - j["rating"]) / edge,
+                   f"Weak transition {j['name']} ({j['rating']}/10)", j["summary"], {"rating": j["rating"]}, {},
+                   {"seam": j["seam"], "out": j["out"], "in": j["in"]}, confidence=0.5)
+           for j in judged["joins"] if j["rating"] < edge]
+    out += instrumental_findings(judged, std) + set_findings(judged)
+    out += [_rule_finding(r, j["time_s"], {"seam": j["seam"], "out": j["out"], "in": j["in"]}, 0.7 if r["id"].startswith("big_gap") else 0.4)
+            for j in judged["joins"] for r in j.get("study_rules") or [] if r["status"] == "flag" and not r["advisory"]]
+    return out
