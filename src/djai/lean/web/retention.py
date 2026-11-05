@@ -1,6 +1,26 @@
-"""Audio retention (ledger DJAI-064, owner 5 Nov 2026): the mix download is valid for
-``Settings.retention_hours`` (24 h) from the successful send of its email (``mail.py``); until
-then the mix is held, for at most ``Settings.mail_hold_hours``. Then a cleanup task deletes everything in the job's folder except (for the periods below):
+"""Audio retention (ledger DJAI-157, owner 5 Nov 2026): a customer's songs and stems go as soon as
+the mix is ready; the finished mix stays for its link. Two deletions, each by allowlist, so a file
+nobody thought of goes too.
+
+``delete_songs``, once job.json says the job is settled and no audio will be read from its working
+files again (``status`` done, review or failed; a job that may still resume is ``running``):
+everything goes except the records below, ``error.txt`` until the expiry, and ``out/mix.mp3``:
+
+* done: the mix waits for its link. ``status`` turns "done" only after ``_run`` has verified it.
+* review (held by the critic): the mix waits for the reviewer, who needs only the mix and
+  ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
+  ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
+* failed, however it failed (declined, undelivered, withdrawn, too old, second kill): the mix goes
+  too, at once. No automatic retry follows a failure. The retries that exist come before it: a step
+  runs twice within its call, and a killed job resumes while still ``running`` (once, at the next
+  start, ``MAX_ATTEMPTS``), and neither has lost a file.
+
+A kill mid-deletion or a file that cannot be deleted leaves the job unmarked: it is logged, and the
+next start and every cleanup run (``cleanup_interval_s``, 10 minutes) try again.
+
+``purge_job_audio``, ``Settings.retention_hours`` (24 h) from the successful send of the email
+(``mail.py``; until then the mix is held, for at most ``Settings.mail_hold_hours``), or from the
+failure: everything in the job's folder goes except (for the periods below):
 
 * ``job.json`` (order, rights acceptance, tracklist), without the engine log and the
   songs' SHA-256;
@@ -9,22 +29,21 @@ then the mix is held, for at most ``Settings.mail_hold_hours``. Then a cleanup t
   documents rely on. No audio, no lyrics; the fingerprints in ``job.json`` still go;
 * ``out/set_plan.json`` and ``out/mix_report.json``.
 
-So ``uploads/``, ``songs/``, ``work/`` (stems, analysis, lyrics, critic reports),
-``error.txt`` and the rest of ``out/`` (mix, decks, ``deck_signals``, ...) go. Nothing
-outside the job's folder holds its audio. The invoice (``DATA_DIR/invoices/``) stays.
-
-Failed jobs follow the same clock. A mix held for review (not finished yet, its clock
-starts at delivery) is declined and deleted when nobody decides within the same period.
-A job still queued or running after ``max_job_age_hours`` fails, which starts that clock.
+Outside the job's folder its audio is only in what a killed step leaves in the temp folder, the
+critic's decoded mix (``ears_*``) and MVSEP's upload copy (``mvsep_*``, MVSEP is off by default):
+``_sweep_strays`` deletes both. The invoice (``DATA_DIR/invoices/``) stays.
+A job still queued or running after ``max_job_age_hours`` fails.
 
 Privacy 4: job records go 6 years after the job, invoices 7 years after their year, takedown
 and strike records 6 years after the case's last event. ``job["legal_hold"]`` (Terms 9.7) stops
-the audio deletion and the job's timers until an admin lifts it.
+both deletions and the job's timers until an admin lifts it. ``DJAI_KEEP_INTERMEDIATE=1``, for
+debugging only, leaves ``out/`` to the expiry; the songs and stems go all the same.
 
 Also here: the salted IP hash stored with the rights acceptance.
 """
 from __future__ import annotations
 
+import gc
 import hashlib
 import hmac
 import json
@@ -41,6 +60,8 @@ from pathlib import Path
 from . import mail
 
 FINISHED = ("done", "failed")
+SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
+DELIVERY_FILE = "mix.mp3"
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
 KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
@@ -69,20 +90,63 @@ def is_expired(job: dict, now: float, retention_hours: float) -> bool:
 
 
 def _remove(p: Path) -> None:
-    """Raises when it cannot delete: a job is never marked deleted while audio remains."""
+    """Raises when it cannot delete: a job is never marked deleted while audio remains. One locked file
+    in a folder does not save the rest of the folder."""
     if p.is_dir() and not p.is_symlink():
-        shutil.rmtree(p)
+        shutil.rmtree(p, ignore_errors=True)
+        if p.exists():
+            shutil.rmtree(p)          # again, for the real error
     else:
-        p.unlink()
+        p.unlink(missing_ok=True)
+
+
+def _delete_except(*rules: tuple[Path, tuple]) -> list[OSError]:
+    """Everything in each folder but the names kept, trying every path. Returns what went wrong."""
+    gc.collect()                      # Windows cannot delete a file that a dropped memory map still holds
+    errors = []
+    for folder, kept in rules:
+        for p in folder.glob("*"):
+            if p.name not in kept:
+                try:
+                    _remove(p)
+                except OSError as exc:
+                    errors.append(exc)
+    return errors
+
+
+def delete_songs(manager, job: dict) -> bool:
+    """DJAI-157, see the module doc. Safe to call at any time and to repeat; never raises for a file, as it
+    runs in the worker's ``finally``. Logs the error's type only: an OSError's text names the customer's file."""
+    from .jobs import event
+    with manager._lock:
+        if (job.get("status") not in SETTLED or job.get("songs_deleted_at") or job.get("audio_deleted_at")
+                or job.get("legal_hold")):
+            return False
+        jd = manager.job_dir(job["id"])
+        kept_out = KEPT_IN_OUT if job["status"] == "failed" else (*KEPT_IN_OUT, DELIVERY_FILE)
+        rules = [(jd, (*KEPT_IN_JOB, "error.txt"))]
+        if not manager.settings.keep_intermediate:
+            rules.append((jd / "out", kept_out))
+        try:
+            manager._save(job)        # on disk first: a restart must never resume into deleted files
+            errors = _delete_except(*rules)
+            if not errors:
+                job["songs_deleted_at"] = manager.clock()
+                manager._log(job, "songs, stems and working files deleted")
+                event("songs_deleted", job=job["id"], status=job["status"])
+                return True
+        except OSError as exc:
+            errors = [exc]
+        event("delete_failed", job=job["id"], what="songs", paths=len(errors), error=type(errors[0]).__name__)
+        return False
 
 
 def purge_job_audio(manager, job: dict, now: float) -> None:
-    """Delete one job's audio (caller holds ``manager._lock``)."""
+    """Delete one job's audio, the mix included (caller holds ``manager._lock``)."""
     jd = manager.job_dir(job["id"])
-    for folder, kept in ((jd, KEPT_IN_JOB), (jd / "out", KEPT_IN_OUT)):
-        for p in folder.glob("*"):
-            if p.name not in kept:
-                _remove(p)
+    errors = _delete_except((jd, KEPT_IN_JOB), (jd / "out", KEPT_IN_OUT))
+    if errors:
+        raise errors[0]
     for s in job.get("songs") or []:
         s.pop("sha256", None)
     job["log"] = []              # engine output has no place in a record kept for years
@@ -91,11 +155,12 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
 
 def _sweep_strays(manager) -> None:
     """What no job record covers: an upload whose request died before ``submit``, the
-    shared ``cache/`` of earlier versions, the decoded mix of a killed critic. Their
-    timestamps are real, so this compares with the real clock."""
+    shared ``cache/`` of earlier versions, the decoded mix of a killed critic, the upload
+    copy of a killed MVSEP step. Their timestamps are real, so this compares with the real clock."""
     limit = time.time() - manager.settings.retention_hours * 3600
     strays = [d for d in manager.jobs_dir.glob("*") if d.name not in manager._jobs]
-    strays += [manager.data / "cache", *Path(tempfile.gettempdir()).glob("ears_*")]
+    temp = Path(tempfile.gettempdir())
+    strays += [manager.data / "cache", *temp.glob("ears_*"), *temp.glob("mvsep_*")]
     for p in strays:
         try:
             if p.exists() and p.stat().st_mtime < limit:
@@ -121,8 +186,9 @@ def purge_old_records(manager, now: float) -> None:
 
 
 def cleanup_expired(manager, now: float | None = None) -> list[str]:
-    """Delete the audio of every finished job past its expiry. Returns job ids purged.
-    A job whose files could not all be deleted stays unmarked, so the next run retries."""
+    """Finish any ``delete_songs`` still owed, and delete the audio of every finished job past its expiry.
+    Returns job ids purged. A job whose files could not all be deleted stays unmarked, so the next run retries."""
+    from .jobs import event
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
@@ -138,11 +204,12 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
                 if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
                     manager.resolve_review(job["id"], approve=False, note="no decision within the retention period")
                     job["expires_at"] = now
+                delete_songs(manager, job)
                 if job.get("status") not in FINISHED or not is_expired(job, now, hours):
                     continue
                 purge_job_audio(manager, job, now)
             except OSError as exc:
-                print(f"cleanup: job {job['id']} not fully deleted ({type(exc).__name__}); will retry", flush=True)
+                event("delete_failed", job=job["id"], what="audio", error=type(exc).__name__)
                 continue
             job["log"].append(f"audio deleted after {hours:g} h retention")
             manager._save(job)
@@ -174,7 +241,7 @@ class CleanupThread:
                 self.manager.check_stall()
                 cleanup_expired(self.manager)
             except Exception as exc:          # never kill the thread; report and retry
-                print(f"cleanup failed: {type(exc).__name__}: {exc}", flush=True)
+                print(f"cleanup failed: {type(exc).__name__}", flush=True)          # its text can name a song's file
             if self._stop.wait(self.interval_s):
                 return
 

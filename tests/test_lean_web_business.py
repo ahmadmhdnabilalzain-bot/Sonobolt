@@ -252,7 +252,8 @@ def _done_job(client, clock, **fields):
     r = order(client, **fields)
     assert r.status_code == 201, r.text
     jid = r.json()["id"]
-    j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+    manager = client.app.state.manager
+    j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed") and manager.current is None)
     assert j["status"] == "done", j["error"]
     return jid, j
 
@@ -284,7 +285,7 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
     with client:
         jid, j = _done_job(client, clock)
         jd = data / "jobs" / jid
-        assert (jd / "out" / "mix.mp3").is_file() and (jd / "uploads").is_dir()
+        assert (jd / "out" / "mix.mp3").is_file() and not (jd / "uploads").exists()
         clock.t += 23 * H
         assert mgr.cleanup_expired() == []                                # not yet
         clock.t += 1 * H
@@ -302,21 +303,19 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
         assert mgr.cleanup_expired() == []                                # idempotent
 
 
-def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):
+def test_failed_job_uploads_go_at_once_and_invoice_is_voided(tmp_path):
     clock = Clock()
     client, app = make(tmp_path, clock=clock)
     with client:
         r = order(client, files=[("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))])
         jid = r.json()["id"]
-        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed") and app.state.manager.current is None)
         assert j["status"] == "failed" and "usable songs" in j["error"]
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["status"] == "void" and "nothing is owed" in inv["status_note"]
+        assert not (tmp_path / "data" / "jobs" / jid / "uploads").exists()
         clock.t += 24 * H
-        uploads = tmp_path / "data" / "jobs" / jid / "uploads"
-        assert uploads.exists()
         assert app.state.manager.cleanup_expired() == [jid]
-        assert not uploads.exists()
         assert client.get(f"/api/jobs/{jid}/invoice").status_code == 200
 
 
