@@ -130,12 +130,14 @@ for (const s of ['vocals', 'other', 'bass', 'drums']) {
 
 // The run: one real finished mix, end to end. Its own loudness, its running order, and the numbers each track comes back with.
 const runDir = process.argv[3] || path.join(root, '..', 'out', 'lift_new10_final');
+// The mix shown whole, and its tempo arc: the run with a shape a DJ can read. The owner should choose the one he would defend.
+const mixDir = process.argv[5] || path.join(root, '..', 'out', 'set28_v1');
 const ffmpeg = process.argv[4] || path.join(root, '..', '..', 'bin', 'ffmpeg.exe');
 const spans = JSON.parse(fs.readFileSync(path.join(runDir, 'deck_spans.json')));
 const report = JSON.parse(fs.readFileSync(path.join(runDir, 'mix_report.json')));
 const RUN = 1024;
 const pcm = (af) => {
-  const b = execFileSync(ffmpeg, ['-v', 'error', '-i', path.join(runDir, 'mix.mp3'), '-ac', '1', '-ar', '11025', ...(af ? ['-af', af] : []), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
+  const b = execFileSync(ffmpeg, ['-v', 'error', '-i', path.join(mixDir, 'mix.mp3'), '-ac', '1', '-ar', '11025', ...(af ? ['-af', af] : []), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
   return new Float32Array(b.buffer, b.byteOffset, b.length >> 2);
 };
 const runBand = (af) => b64(norm(cols(pcm(af), RUN), 1));
@@ -144,10 +146,13 @@ const tracks = spans.decks.map((d) => {
   return { i: ids.indexOf(d.name), start: +(d.offset_frames / spans.frames).toFixed(4), s: Math.floor(d.offset_frames / spans.rate), bpm: Math.round(p.bpm), key: p.camelot, energy: Math.max(1, Math.min(10, Math.round(p.energy * 10))) };
 });
 const meet = report.tempo_frames.find((f) => f.from === '36' && f.to === '37').meet_bpm;
-const run = { n: RUN, length_s: Math.floor(report.duration_s), bars: report.bar_bounds_s.length - 1, order: tracks.map((t) => t.i), starts: tracks.map((t) => t.start), low: runBand('lowpass=f=160'), mid: runBand('highpass=f=160,lowpass=f=2000'), high: runBand('highpass=f=2000') };
+const mixSpans = JSON.parse(fs.readFileSync(path.join(mixDir, 'deck_spans.json')));
+const mixReport = JSON.parse(fs.readFileSync(path.join(mixDir, 'mix_report.json')));
+const arc = mixSpans.decks.map((d) => ({ s: Math.floor(d.offset_frames / mixSpans.rate), bpm: Math.round(load(d.name, 'profile.json').bpm) }));
+const run = { n: RUN, length_s: Math.floor(mixReport.duration_s), arc, bars: mixReport.bar_bounds_s.length - 1, order: tracks.map((t) => t.i), starts: tracks.map((t) => t.start), low: runBand('lowpass=f=160'), mid: runBand('highpass=f=160,lowpass=f=2000'), high: runBand('highpass=f=2000') };
 
 const out = {
-  note: 'Derived numbers only, from the analysis of ten CC-licensed test tracks. No audio.',
+  note: 'Derived numbers only. No audio, titles or lyrics.',
   set: { n: SET, seps, low: b64(norm(setBands[0])), mid: b64(norm(setBands[1])), high: b64(norm(setBands[2])) },
   pair: { n: PAIR, a: pairOf('36'), b: pairOf('37') },
   layers: { n: PAIR, ...layers },

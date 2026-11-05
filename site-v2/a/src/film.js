@@ -56,25 +56,23 @@ const WIDE = [
   { p: 6.86, head: 1, headA: 1, yaw: -3 },
   { p: 6.94, headA: 0, head: 1 },
   // Put the phone down: the whole mix, flat, the brightest it gets, on top of its real numbers.
-  { p: 7.08, a6: 0, a7: 1, yaw: 0, pitch: 0, gain: 1.5, scanK: 0, tSpin: 0.05, bloom: 0.02, persp: 0.16 },
+  { p: 7.08, a6: 0, a7: 1, yaw: 0, pitch: 0, gain: 1.5, scanK: 0, tSpin: 0.05, bloom: 0.02, persp: 0.03 },
   { p: 7.9, gain: 1.5, tA: 1 },
   // A downbeat, shown: two ribbons of real bars, their tempos apart, come together and fuse on one.
-  { p: 8.04, tA: 0, a7: 1, hA: 0, hRoll: -90, hX: -0.5, hAmp: 0.34, hLam: 0.24, hTip: 0.78, hSlip: 0, bloom: 0.03 },
-  { p: 8.08, hA: 1, hSlip: 2 },
-  { p: 8.26, hLock: 0.85, hTip: 0.2, hSlip: 7 },
-  { p: 8.31, hLock: 1, hTip: -0.1, hFuse: 0.2, hShock: 0, hShockA: 0, hSlip: 7 },
-  { p: 8.33, hFuse: 1, hShockA: 1.4, hShock: 0.02 },
-  { p: 8.46, hShock: 1, hShockA: 0, hX: -0.5, hAmp: 0.34, hPitch: 0, hTwist: 1.4 },
+  { p: 8.02, tA: 0, a7: 1, hA: 0, hRoll: -90, hX: -0.5, hAmp: 0.34, hLam: 0.24, hTip: 0.78, hSlip: 0, bloom: 0.03 },
+  { p: 8.06, hA: 1, hSlip: 2 },
+  { p: 8.34, hLock: 0.85, hTip: 0.2, hSlip: 7 },
+  { p: 8.42, hLock: 1, hTip: -0.1, hFuse: 0.2, hShock: 0, hShockA: 0, hSlip: 7 },
+  { p: 8.44, hFuse: 1, hShockA: 1.4, hShock: 0.02 },
+  { p: 8.56, hShock: 1, hShockA: 0, hAmp: 0.34, hTwist: 1.4 },
   // The stage: the one ribbon, quieter, the music now one thing.
-  { p: 8.56, hAmp: 0.4, hTwist: 2.2, hGain: 0.03 },
-  { p: 8.68, hGain: 0.03, hAmp: 0.42 },
-  // The founder: almost nothing but his name.
-  { p: 8.74, hGain: 0.012, hAmp: 0.3 },
-  { p: 8.96, hA: 1, hGain: 0.008 },
-  // How it works and the price: the mix stands on its end, a long way back, quiet.
+  { p: 8.7, hAmp: 0.4, hTwist: 2.2, hGain: 0.03 },
+  { p: 8.96, hA: 1, hGain: 0.02 },
+  // Steps: nothing but the words and the delivered link. Price: the mix stands on its end, a long way back, quiet.
   { p: 9.08, hA: 0, tA: 0, persp: 0.45, roll: 90, yaw: 0, pitch: 18, lx: 0.54, ly: 0, span: 0.86, spanA: 0, amp: 0.3, a7: 0, gain: 0.8, tSpin: 0.04, bloom: 0.016 },
-  { p: 9.16, tA: 1 },
-  { p: 9.86, pitch: 26, lx: 0.5 },
+  { p: 9.54, tA: 0 },
+  { p: 9.62, tA: 1 },
+  { p: 9.9, pitch: 26, lx: 0.5 },
   // The close: every point goes home. The mark, made of the mix.
   { p: 10.02, mark: 0, mX: 0, mY: 0.06, mS: 0.46, gain: 0.9, bloom: 0.004 },
   { p: 10.34, mark: 1, tSpin: 0.02 },
@@ -83,7 +81,7 @@ const WIDE = [
 
 const TALL = [
   // Hero: a horizon of real music rising from the bottom of the phone.
-  { p: 0.0, az: 188, el: 40, d: 1.62, tx: 0.08, ty: 0.45, tz: 0.82, fov: 66, sy: -0.19, ap: 0.2, env: 0.14, envR: 10, key: 0.15, rim: 0.3, kick: 0.04, sig: 1.15, field: 1.2, spin: 0.03, pulse: 0.7, floor: 0, bloom: 0.045, un: 0, roll: -90, ly: -0.5, lx: 0, span: 0.42, spanA: 0, amp: 0.3, persp: 0.5 },
+  { p: 0.0, az: 188, el: 40, d: 1.62, tx: 0.08, ty: 0.45, tz: 0.82, fov: 66, sy: -0.19, ap: 0.2, env: 0.14, envR: 10, key: 0.15, rim: 0.3, kick: 0.04, sig: 1.15, field: 1.2, spin: 0.03, pulse: 0.7, floor: 0, bloom: 0.045, un: 0, roll: -90, ly: -0.6, lx: 0, span: 0.32, spanA: 0, amp: 0.26, persp: 0.5 },
   { p: 0.8, az: 176, el: 42, d: 2.1, tz: 0.72, envR: 34, tA: 0, un: 0, ap: 0.2 },
   // Statement: pulls out into one straight line, top to bottom.
   { p: 1.0, tA: 1, un: 0.02, sig: 0.6, field: 0.6, body: 0.8, ap: 0 },
@@ -116,22 +114,23 @@ const TALL = [
   { p: 6.86, head: 1, headA: 1, yaw: -6 },
   { p: 6.94, headA: 0, head: 1 },
   // Put the phone down: the whole mix, beside its real numbers.
-  { p: 7.08, a6: 0, a7: 1, yaw: 0, pitch: 0, gain: 0.62, scanK: 0, tSpin: 0.05, bloom: 0.014, persp: 0.16 },
-  { p: 7.9, gain: 0.62, tA: 1 },
+  { p: 7.0, roll: -90, gain: 0.7 },
+  { p: 7.08, a6: 0, a7: 1, yaw: 0, pitch: 0, roll: 0, gain: 0.5, scanK: 0, tSpin: 0.05, bloom: 0.016, persp: 0.03 },
+  { p: 7.9, gain: 0.5, tA: 1 },
   // A downbeat: two ribbons meet across the foot of the screen.
-  { p: 8.04, tA: 0, a7: 1, hA: 0, hRoll: 0, hX: 0, hY: -0.74, hAmp: 0.15, hLam: 0.13, hTip: 0.42, hSlip: 0, bloom: 0.03, hGain: 0.045 },
-  { p: 8.08, hA: 1, hSlip: 2 },
-  { p: 8.26, hLock: 0.85, hTip: 0.1, hSlip: 7 },
-  { p: 8.31, hLock: 1, hTip: -0.06, hFuse: 0.2, hSlip: 7 },
-  { p: 8.33, hFuse: 1, hShockA: 1.4, hShock: 0.02 },
-  { p: 8.46, hShock: 1, hShockA: 0 },
-  { p: 8.62, hGain: 0.035 },
-  { p: 8.74, hGain: 0.018, hY: -0.8, hAmp: 0.1 },
-  { p: 8.96, hA: 1 },
+  { p: 8.02, tA: 0, a7: 1, hA: 0, hRoll: 0, hX: 0, hY: -0.74, hAmp: 0.15, hLam: 0.13, hTip: 0.42, hSlip: 0, bloom: 0.03, hGain: 0.045 },
+  { p: 8.06, hA: 1, hSlip: 2 },
+  { p: 8.34, hLock: 0.85, hTip: 0.1, hSlip: 7 },
+  { p: 8.42, hLock: 1, hTip: -0.06, hFuse: 0.2, hSlip: 7 },
+  { p: 8.44, hFuse: 1, hShockA: 1.4, hShock: 0.02 },
+  { p: 8.56, hShock: 1, hShockA: 0 },
+  { p: 8.7, hGain: 0.03 },
+  { p: 8.96, hA: 1, hGain: 0.02 },
   // How and price: the mix, low and quiet, across the foot.
   { p: 9.08, hA: 0, tA: 0, persp: 0.45, roll: 0, yaw: 0, pitch: 40, lx: 0, ly: -0.84, span: 0.6, amp: 0.08, a7: 0, gain: 0.4, tSpin: 0.04, bloom: 0.016 },
-  { p: 9.16, tA: 1 },
-  { p: 9.86, pitch: 46 },
+  { p: 9.54, tA: 0 },
+  { p: 9.62, tA: 1 },
+  { p: 9.9, pitch: 46 },
   // The close.
   { p: 10.02, mark: 0, mX: 0, mY: -0.02, mS: 0.33, gain: 0.9, bloom: 0.004 },
   { p: 10.34, mark: 1, tSpin: 0.02 },

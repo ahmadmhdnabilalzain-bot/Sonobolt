@@ -103,7 +103,7 @@ if (mode === 'frames') {
   console.log('errors', page.logs);
   await b.close();
 } else if (mode === 'stills') {
-  const FROM = [0, 1.6, 2.5, 3.4, 3.88, 4.5, 4.85, 5.6, 6.7, 7.6, 8.25, 8.6, 9.5, 11];
+  const FROM = [0, 1.6, 2.5, 3.4, 3.88, 4.5, 4.85, 5.6, 6.7, 7.6, 8.3, 8.8, 9.2, 9.75, 11];
   const out = path.join(here, 'assets', 'stills');
   const b = await launch();
   for (const [k, w, h, dpr] of [['d', 1600, 1000, 1], ['m', 390, 844, 2.5]]) {
@@ -157,7 +157,7 @@ if (mode === 'frames') {
     // 30 s clean scroll, only rAF timing and a heading census running.
     const res = await page.evaluate(async ([tot]) => {
       const ft = [];
-      let none = 0, all = 0, last = performance.now();
+      let none = 0, half = 0, all = 0, last = performance.now();
       const heads = [...document.querySelectorAll('h1,h2,.huge,.flank')];
       const op = (el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity); return o; };
       await new Promise((res) => {
@@ -167,7 +167,7 @@ if (mode === 'frames') {
           const k = Math.min(1, (now - start) / 30000);
           scrollTo(0, tot * k);
           all++;
-          if (!heads.some((el) => op(el) > 0.5)) none++;
+          const top = Math.max(...heads.map(op)); if (top < 0.1) none++; else if (top < 0.92) half++;
           if (k < 1) requestAnimationFrame(go); else res();
         };
         requestAnimationFrame(go);
@@ -175,7 +175,7 @@ if (mode === 'frames') {
       ft.shift();
       ft.sort((x, y) => x - y);
       const q = (f) => +ft[Math.floor(ft.length * f)].toFixed(1);
-      return { frames: ft.length, median: q(0.5), p95: q(0.95), p99: q(0.99), worst: +ft[ft.length - 1].toFixed(1), noHeading: +(100 * none / all).toFixed(1), tier: window.__sb?.engine.stats.tier };
+      return { frames: ft.length, median: q(0.5), p95: q(0.95), p99: q(0.99), worst: +ft[ft.length - 1].toFixed(1), noHeading: +(100 * none / all).toFixed(1), halfFaded: +(100 * half / all).toFixed(1), tier: window.__sb?.engine.stats.tier };
     }, [total]);
     const net = await page.evaluate(() => performance.getEntriesByType('resource').reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), 0));
     console.log(label, JSON.stringify({ liveAt, screens: +screens.toFixed(1), net: Math.round(net / 1024) + ' KB', ...res, errors: page.logs }));
@@ -257,6 +257,100 @@ if (mode === 'contrast') {
   }
   console.log(w + 'x' + h, 'below 4.5:', JSON.stringify(out), 'errors', page.logs.length);
   await b.close();
+}
+
+// The close, by rectangle: logo, words, mark and button may never overlap, at any scroll position, on the screens that can.
+if (mode === 'close') {
+  const b = await launch();
+  for (const [w, h, dpr] of [[390, 844, 3], [360, 640, 3], [844, 390, 2], [1440, 900, 1]]) {
+    const page = await open(b, w, h, dpr, 'gl');
+    await live(page);
+    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const hits = {};
+    let steps = 0;
+    for (let y = total - Math.round(h * 2.2); y <= total; y += 24) {
+      await page.evaluate((v) => scrollTo(0, v), y);
+      await page.waitForTimeout(260);
+      steps++;
+      const found = await page.evaluate(() => {
+        const op = (el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) { o *= parseFloat(getComputedStyle(n).opacity); if (getComputedStyle(n).visibility === 'hidden') o = 0; } return o; };
+        const box = (el, name) => { const r = el.getBoundingClientRect(); return { name, l: r.left, r: r.right, t: r.top, b: r.bottom, o: op(el) }; };
+        const text = (el, name) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { name, l: r.left, r: r.right, t: r.top, b: r.bottom, o: op(el) }; };
+        const e = document.querySelector('.mark-edge');
+        const shown = [box(document.querySelector('.logo'), 'logo'), text(document.querySelector('.flank--a'), 'bring'), text(document.querySelector('.flank--b'), 'songs'), box(e, 'mark'), box(document.querySelector('.end-cta .btn'), 'button'), box(document.querySelector('.foot'), 'footer')].filter((x) => x.o > 0.04);
+        const out = [];
+        for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
+          const [p, q] = [shown[i], shown[j]];
+          if (p.name === 'mark' && q.name === 'footer') continue;
+          if (p.name === 'bring' && q.name === 'songs') continue;
+          if (p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b) out.push(p.name + '/' + q.name);
+        }
+        return out;
+      });
+      for (const f of found) hits[f] = (hits[f] || 0) + 1;
+    }
+    console.log(w + 'x' + h, 'steps', steps, 'overlaps', JSON.stringify(hits), 'errors', page.logs.length);
+    await page.screenshot({ path: path.join(args[0] || 'preview', 'close-' + w + '.png') });
+    await page.context().close();
+  }
+  await b.close();
+}
+
+// PW=... FFMPEG=... node tools/shots.mjs record phone|desktop out.mp4 [seconds]
+if (mode === 'record') {
+  const [kind, out, secs] = args;
+  const phone = kind === 'phone';
+  const [w, h, dpr] = phone ? [390, 844, 2] : [1440, 900, 1];
+  const dur = (+secs || (phone ? 62 : 62)) * 1000;
+  const tmp = fs.mkdtempSync(path.join(process.env.TEMP || '.', 'sb-rec-'));
+  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] });
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: phone, hasTouch: phone });
+  const page = await ctx.newPage();
+  const logs = [];
+  page.on('console', (x) => { if (['error', 'warning'].includes(x.type()) && !/404|GPU stall/.test(x.text())) logs.push(x.text()); });
+  page.on('pageerror', (e) => logs.push(e.message));
+  const cdp = await ctx.newCDPSession(page);
+  const shots = [];
+  let n = 0;
+  cdp.on('Page.screencastFrame', async (f) => {
+    const name = 'f' + String(n++).padStart(6, '0') + '.jpg';
+    fs.writeFileSync(path.join(tmp, name), Buffer.from(f.data, 'base64'));
+    shots.push({ name, t: f.metadata.timestamp });
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  });
+  await page.goto(BASE);
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: w * dpr, maxHeight: h * dpr, everyNthFrame: 1 });
+  await page.waitForFunction(() => document.documentElement.classList.contains('live'), { timeout: 60000 });
+  await page.waitForTimeout(2600);
+  const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  // Paced like a person: short flicks that settle, never a constant crawl. Phone: touch, desktop: wheel.
+  const flick = phone ? 300 : 340;
+  const flicks = Math.ceil(total / flick);
+  const gap = (dur - 2600) / flicks;
+  await page.mouse.move(w / 2, h / 2);
+  for (let i = 0; i < flicks; i++) {
+    const t0 = Date.now();
+    const start = await page.evaluate(() => scrollY);
+    const steps = 18;
+    for (let k = 1; k <= steps; k++) {
+      const e = 1 - (1 - k / steps) ** 3;
+      await page.evaluate((v) => scrollTo(0, v), Math.min(total, start + flick * e));
+      await page.waitForTimeout(16);
+    }
+    const rest = gap - (Date.now() - t0);
+    if (rest > 0) await page.waitForTimeout(rest);
+  }
+  await page.waitForTimeout(2200);
+  await cdp.send('Page.stopScreencast');
+  await page.waitForTimeout(300);
+  await b.close();
+  // Real durations, from the frames' own clock.
+  const list = shots.map((x, i) => "file '" + x.name + "'\nduration " + Math.max(0.001, ((shots[i + 1]?.t ?? x.t + 0.04) - x.t)).toFixed(4)).join('\n') + "\nfile '" + shots.at(-1).name + "'\n";
+  fs.writeFileSync(path.join(tmp, 'list.txt'), list);
+  const { execFileSync } = await import('node:child_process');
+  const abs = path.resolve(out);
+  execFileSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-vf', 'fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', process.env.CRF || '24', '-movflags', '+faststart', '-an', abs], { cwd: tmp, maxBuffer: 1 << 24 });
+  console.log(kind, 'frames', shots.length, 'seconds', (shots.at(-1).t - shots[0].t).toFixed(1), 'MB', (fs.statSync(abs).size / 1048576).toFixed(1), 'errors', logs, 'frames in', tmp);
 }
 
 // The hero at rest: mean brightness of the picture band, frame after frame, over 9 s. Critic's limit: hold within about 10%.

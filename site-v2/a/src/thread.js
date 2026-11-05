@@ -289,6 +289,8 @@ export function buildThread() {
   return {
     points,
     hair,
+    /** Where the mark sits right now, in fractions of the canvas: centre, and full height. */
+    markBox() { return { x: U.uMarkC.value.x * 0.5 + 0.5, y: 0.5 - U.uMarkC.value.y * 0.5, h: U.uMarkS.value }; },
     /** A share of the full count, for a weaker device. */
     density(k) {
       g.setDrawRange(0, HEAD + Math.round(POINTS * k));

@@ -398,7 +398,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     smoothed = manual ? target : smoothed + (target - smoothed) * (1 - Math.exp(-dt * 7));
     // A jump (nav link, End key) is a cut, never a whip through every scene.
     if (Math.abs(target - smoothed) < 1e-4 || Math.abs(target - smoothed) > 1.2) smoothed = target;
-    onFrame?.(smoothed);
+    onFrame?.(smoothed, thread.markBox());
 
     const aspect = (camera.userData.w || 1) / (camera.userData.h || 1);
     poseAt(smoothed, tall, pose);
