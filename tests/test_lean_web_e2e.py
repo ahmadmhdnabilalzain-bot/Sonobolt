@@ -92,11 +92,13 @@ def test_one_corrupt_file_is_refused_and_the_mix_still_completes(tmp_path):
 
 # ---------------------------------------------------------------- restart
 
-def test_killed_job_resumes_at_the_first_unfinished_song_and_is_delivered(tmp_path):
-    client, _ = make(tmp_path)
-    with client:
-        jid = post(client, THREE).json()["id"]
-        wait_for(client, jid, done)
+def test_killed_job_resumes_at_the_first_unfinished_song_and_is_delivered(tmp_path, monkeypatch):
+    with monkeypatch.context() as m:          # not ``monkeypatch.undo``: that also undoes conftest's disk and mail patches
+        m.setattr(retention, "delete_songs", lambda manager, job: False)           # as a kill leaves it: all files there
+        client, _ = make(tmp_path)
+        with client:
+            jid = post(client, THREE).json()["id"]
+            wait_for(client, jid, done)
     as_if_killed_while_running(tmp_path, jid, attempts=1)
     p = job_file(tmp_path, jid)
     rec = json.loads(p.read_text(encoding="utf-8"))
@@ -335,7 +337,8 @@ def test_operations_log_has_no_names_titles_or_engine_text(tmp_path, caplog):
     assert j["status"] == "done"
     lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == "djai.jobs"]
     names = [x["event"] for x in lines]
-    assert names[0] == "job_queued" and "job_done" in names and names[-1] == "mail_sent" and "job_started" in names
+    assert names[0] == "job_queued" and "job_done" in names and "mail_sent" in names and "job_started" in names
+    assert names[-1] == "songs_deleted"
     assert {x["step"] for x in lines if x["event"] == "step"} >= {"probe", "stems", "analysis", "profile", "render", "critic"}
     text = caplog.text
     for private in (ORDER["name"], ORDER["email"], SECRET_WORDS, "Alpha", "Beta", ".mp3"):
