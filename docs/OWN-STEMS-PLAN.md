@@ -245,11 +245,25 @@ A failed gate stops training (`GATE_FAILED.json`, which rerunning can't pass). *
 
 ## 9. What the proof shows
 
-`tools/qa/ownstems/proof.py`, this PC's CPU, code-generated audio, expected values written in the file before running.
+`tools/qa/ownstems/proof.py`, this PC's CPU, code-generated audio, expected values written in the file before running. **Two of them were missed.**
 
-PROOF_TABLE
+| | Expected, written before running | Got | |
+|---|---|---|---|
+| **A.** One 3 s mix, tiny model (0.28 M), 1500 steps. Loss | Falls by at least 70% | 0.444 to 0.079, down **82%** | Met |
+| A. Mean known-stem SDR | Rises by at least 15 dB | 1.19 to 14.82 dB, up **13.63 dB**. Drums 18.0, bass 13.0, other 13.5, vocals 14.8 | **Missed by 1.37 dB** |
+| A. Stems sum to the mix | Under -60 dB | -136.5 dB | Met |
+| **B.** Real training code, full mix recipe, 400 steps, killed and resumed at 200. Audits | Clean | **First run: failed**, 3 bass files with DC offset. After the fix, clean | Met after a fix |
+| B. Mean held-out SDR | Rises by at least 2 dB | **First run: +0.06 dB. After the fix, +1.21 dB**: drums -0.25 to 2.70, other 2.08 to 3.35, vocals 1.35 to 3.23, **bass -0.26 to -1.53** | **Missed by 0.79 dB** |
+| B. Loss | | 0.416 to 0.272. Median gradient norm 0.81, clip limit never reached | |
 
-That proves the code learns. It says nothing about quality on music.
+**Both misses were diagnosed from measurements, and neither number was moved.**
+
+- **A:** still climbing at the end (13.71 dB at step 1000, 14.82 at 1500, about 0.2 dB per 100 steps). My 15 dB was too high for 1500 steps of a 0.28 M model. Not rerun.
+- **B, first run, 0.06 dB:** a real defect, and the reason this proof was worth running. The averaged weights were still 67% the random start after 400 steps (0.999^400), so the reading barely moved, while the live weights had reached mean +1.48 dB on the same mixes. Fixed: a short averaging window early on, as a pure function of step. At the first paid gate (27,300 steps) it would have made no difference, but a broken reading is a broken reading.
+- **B, DC offset:** also real. A decaying 808 is lopsided, and the data gate caught it. Fixed in the renderer, with a test.
+- **B, rerun once with the same expected values, +1.21 dB:** still under 2, and not rerun again. Every stem but bass rose. On the training pool's own mixes, bass reads +2.8 dB with live weights. The four training songs drew bass types ['sawbass', 'sub', 'sawbass', 'sawbass'] and the two held-out songs ['808', 'sawbass'], so held-out bass is partly a sound this tiny run may barely have met. That is my reading, not a proof. It's what a 6-song pool can do, and it is why diversity is a data-gate target.
+
+So what this establishes: loss falls, known-stem SDR rises, stems sum exactly, and kill-and-resume works, all on CPU. It says nothing about quality on music, and the model here is 145 times smaller than the real one. The GPU path has never run.
 
 `tests/test_lean_stems_own.py` (CPU, `.github/workflows/own-stems-tests.yml`) covers: STFT reconstruction; masks summing to one; stems summing to the mix when untrained; scale invariance; silence; shapes; gradient reaching every parameter; the L1 argument; exact resume; damaged checkpoints; spot notices; gates; budget; licence gate; audits; split separation; beat-locking; inference seams, memory and repeat safety; engine file layout; the import list.
 

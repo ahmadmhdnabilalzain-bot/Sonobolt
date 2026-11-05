@@ -9382,6 +9382,6 @@ Full method and limits: `docs/GPU-TEST.md`. Stems on a Secure Cloud RTX A5000 (U
 
 `src/djai/lean/stems_own/`, written here from papers, with `docs/STEM-SEPARATION-STUDY.md` and `docs/OWN-STEMS-PLAN.md`. Behind `DJAI_STEMS_BACKEND=own`, never a default. **No trained weights exist, so this separates nothing useful yet.**
 
-Verified: `tests/test_lean_stems_own.py` on synthetic signals (STFT reconstruction, masks and sum, exact resume, gates, licence gate, audits, inference files and memory), and a tiny CPU proof that the pipeline learns on code-generated audio. Two independent reviews: no blockers. Speed on this CPU, untrained: 1.26 min per audio minute at 41 M parameters.
+Verified: `tests/test_lean_stems_own.py` on synthetic signals (STFT reconstruction, masks and sum, exact resume, gates, licence gate, audits, inference files and memory), and a tiny CPU proof on code-generated audio: loss down 82% and known-stem SDR up 13.63 dB on one overfit mix, mean +1.21 dB held-out in the real training code. Both SDR rises came in under the numbers set beforehand, and the plan records why. Independent reviews: no blockers. Speed on this CPU, untrained: 1.26 min per audio minute at 41 M parameters.
 
 Limits: nothing here shows quality on music. Nobody has listened. The GPU path has never run, which is what the plan's first paid gate is for. The sampled-instrument renderer and the ccMixter fetch aren't written. Baselines from our judge, not this code: MVSEP 8.52 mean on 13 non-Arabic songs; HTDemucs 6.3 on five others.

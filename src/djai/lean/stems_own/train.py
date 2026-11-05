@@ -236,8 +236,10 @@ def train(cfg: TrainConfig, manifest: str | Path, out: str | Path, *, device: st
             step += 1
             seconds += time.monotonic() - started
             with torch.no_grad():
+                # the short window early on keeps random starting weights out of the average: the CPU proof read them
+                decay = min(cfg.ema, (1 + step) / (10 + step))
                 for k, v in model.state_dict().items():
-                    ema[k] = ema[k] * cfg.ema + v.detach() * (1 - cfg.ema)
+                    ema[k] = ema[k] * decay + v.detach() * (1 - decay)
             rec = {"step": step, "loss": round(loss.item(), 5), "grad": round(grad, 3), "lr": round(lr_at(step, cfg), 7),
                    "s": round(seconds, 1)}
             if step % cfg.val_every == 0:

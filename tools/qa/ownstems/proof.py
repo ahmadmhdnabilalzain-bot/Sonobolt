@@ -1,6 +1,6 @@
 """CPU proof that the pipeline learns. It proves the code works and says nothing about quality on music.
 
-    python tools/qa/ownstems/proof.py OUT_DIR
+    python tools/qa/ownstems/proof.py OUT_DIR [B]
 
 Audio: every stem is made by code here. Vocals are the bench's formant synth, the rest our renderer. No training or test
 audio leaves this directory, and none is committed.
@@ -116,7 +116,10 @@ def run_b(root: Path) -> dict:
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    result = {"torch": torch.__version__, "threads": torch.get_num_threads(), "A": run_a(out), "B": run_b(out)}
+    only_b = len(sys.argv) > 2 and sys.argv[2] == "B"
+    result = {"torch": torch.__version__, "threads": torch.get_num_threads(), "B": run_b(out)}
+    if not only_b:
+        result["A"] = run_a(out)
+        print(json.dumps({x: result["A"][x] for x in ("loss_drop", "sdr_rise", "sum_residual_db", "passed")}))
     (out / "proof.json").write_text(json.dumps(result, indent=1))
-    print(json.dumps({k: {x: result[k][x] for x in ("loss_drop", "sdr_rise", "sum_residual_db", "passed")} for k in ("A",)}))
     print(json.dumps({x: result["B"][x] for x in ("val_at_start", "vals", "first_loss", "last_loss", "sdr_rise", "passed", "grad_median", "clip_share")}))

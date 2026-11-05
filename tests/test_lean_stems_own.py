@@ -467,6 +467,19 @@ def test_non_finite_loss_stops_and_keeps_the_checkpoint(tmp_path, monkeypatch):
     assert T.load_latest(out)["step"] == 1 and T.spent_seconds(out) > before   # a crash is still paid time
 
 
+def test_averaged_weights_leave_the_random_start_quickly(tmp_path):
+    """Regression: with a fixed 0.999, 67% of the average was still the starting weights after 400 steps, so readings showed nothing."""
+    m = manifest(tmp_path)
+    out = tmp_path / "run"
+    T.train(tiny_cfg(), m, out, device="cpu", stop_after=6)
+    ck = T.load_latest(out)
+    torch.manual_seed(1)
+    start = Separator(TINY).state_dict()
+    name = "paths.0.projs.0.weight"
+    moved = (ck["model"][name] - start[name]).norm()
+    assert (ck["ema"][name] - start[name]).norm() > 0.3 * moved
+
+
 def test_learning_rate_is_a_pure_function_of_step():
     cfg = T.TrainConfig(examples=1000, batch=1)
     assert T.lr_at(0, cfg) == pytest.approx(cfg.lr)
@@ -702,6 +715,8 @@ def test_rendered_song_is_clean_stems_on_one_grid(tmp_path):
     R.build_pool(tmp_path / "v", 1, 5, "val")
     assert not np.array_equal(sf.read(tmp_path / "t" / "train_5_0000_bass.flac")[0][:9999],     # a split never repeats another
                               sf.read(tmp_path / "v" / "val_5_0000_bass.flac")[0][:9999])
+    written = R._write(tmp_path / "dc.flac", np.ones((1000, 2), np.float32) + np.random.default_rng(0).standard_normal((1000, 2)) * 0.1)
+    assert abs(written.mean()) < 1e-6                                 # the data gate refuses DC offset, so the renderer must not make it
     items = R.build_pool(tmp_path, 1, 5, "val")
     assert {i["stem"] for i in items} == {"drums", "bass", "other"} and {i["licence"] for i in items} == {"own-code"}
     assert all(i["bpm"] and i["dry"] for i in items)

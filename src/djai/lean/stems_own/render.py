@@ -242,6 +242,7 @@ def _item(path: Path, stem: str, group: str, split: str, frames: int, licence: d
 
 
 def _write(path: Path, x: np.ndarray) -> np.ndarray:
+    x = x - x.mean(axis=0, keepdims=True)     # a decaying 808 is lopsided: the data gate caught the offset
     x = x / (float(np.abs(x).max()) + 1e-9) * 0.9
     sf.write(path, x, SR, subtype="PCM_24")
     return x
