@@ -532,6 +532,7 @@ QUALITY_TOPICS = {
     "levels": "the volume changes noticeably between songs",
     "fx": "a transition effect is louder or quieter than ideal",
     "intro": "an intro does not sound fully clean",
+    "transition": "a transition does not flow musically from one song to the next",
     "learned": "the overall sound could be cleaner",
 }
 QUALITY_METHOD = ("Checked automatically by our listening software; the rating is an estimate, "
@@ -564,7 +565,7 @@ def review_from_critique(rep: dict, now: float) -> dict:
     keys = ("critic", "code", "time_s", "timestamp", "severity", "title", "note")
     failed = sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace"))
     return {"status": "incomplete" if failed else "checked", "checked_at": now,          # a crashed critic heard nothing
-            "score": rep.get("score"), "verdict": rep.get("verdict"),
+            "score": rep.get("score"), "verdict": rep.get("verdict"), "score_limits": rep.get("score_limits"),
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
             "critic_errors": failed,
@@ -609,8 +610,8 @@ def quality_summary(review: dict | None, settings: Settings | None = None) -> di
             if len(notes) == 3:
                 break
     summary = {"pass": "Our automatic listening check found no noticeable problems in the blends.",
-               "revise": "Our automatic listening check passed this mix and noted a few moments a "
-                         "careful listener may hear."}.get(
+               "revise": "Our automatic listening check found moments in this mix that a careful "
+                         "listener may hear."}.get(
         verdict, "Our automatic listening check rated this mix below our usual standard.")
     return {"status": "checked", "headline": _rating_label(score), "rating": round(score, 1), "out_of": 10,
             "summary": summary, "notes": notes, "method": QUALITY_METHOD}
