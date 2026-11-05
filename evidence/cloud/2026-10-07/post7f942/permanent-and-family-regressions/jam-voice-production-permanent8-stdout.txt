@@ -1,3 +1,0 @@
-........                                                                 [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-voice-production-permanent8-tests.xml -
-8 passed in 4.08s

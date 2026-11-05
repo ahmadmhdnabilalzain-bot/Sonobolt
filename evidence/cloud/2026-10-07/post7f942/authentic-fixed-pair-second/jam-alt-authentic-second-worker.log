@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/workspaces/djai-engine/src/djai/lyrics_worker.py", line 231, in <module>
-    work(job)
-  File "/workspaces/djai-engine/src/djai/lyrics_worker.py", line 128, in work
-    if check.samplerate!=16000 or check.channels!=1 or not 0<len(check)<=1200*16000 or abs(len(check)/16000-duration)>.02:raise ValueError('Invalid lyric canonical timeline.')
-                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ValueError: Invalid lyric canonical timeline.

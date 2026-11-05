@@ -252,6 +252,14 @@ or call unresolved candidates ready for rendering.
 | DJAI-166 | (5 Nov 2026) **Profile pictures and covers for Instagram and the other social platforms.** | Built from the brand kit, PR #183, sent to him. |
 | DJAI-167 | (5 Nov 2026) **Use the skills library to build the stem separator faster.** | Searched: no audio separation skill exists. PyTorch and benchmark skills passed to the stems agent. |
 | DJAI-168 | (5 Nov 2026) **Verify all Tasjeel settings; extension is connected on Edge; Tasjeel is logged in.** | In progress. Found: `.com` registrant verification pending; domains don't resolve; both auto-renew on. |
+| DJAI-169 | (5 Nov 2026) **"fine use runpod"**: run the RunPod test now. Supersedes DJAI-165. | Running with a cap of about US$10. |
+| DJAI-170 | (5 Nov 2026) **WHOIS can be quotesdone. He will add the licence activity later, after verifying, since portal may already cover it.** | WHOIS change in progress. Activity left with him. |
+| DJAI-171 | (5 Nov 2026) **No marketing in Europe at launch.** The service stays open worldwide. Narrows DJAI-156. | EU, UK and DSA representatives move to before any European marketing, or if European users grow large. Claude's reading, no lawyer has checked it. |
+| DJAI-172 | (5 Nov 2026) **Block any country that causes issues; keep to the UAE or safe countries. UAE IPs go to .ae automatically.** Supersedes DJAI-156. | Cloudflare at launch. Which countries: awaiting him; recommendation UAE alone. `.ae` alone doesn't add speed: server location does. |
+| DJAI-173 | (5 Nov 2026) **Leave Stripe and all payments for later, on the website stage.** He already has Stripe for quotesdone.com. | Deferred. Recommend a separate account under the same login. |
+| DJAI-174 | (5 Nov 2026) **Public phone +971 56 791 8605. Address "UAE, Dubai only"; the e-trader licence needs no office. Adding an activity costs AED 200 at most; he will check.** | Applied in PR #186. DMCA needs a street address, so the US stays closed unless he gives one. |
+| DJAI-175 | (5 Nov 2026) **No VAT yet: threshold not reached.** Replaces the open conflict in DJAI-142. | Consistent with the FTA's AED 375,000 rule. Watch the threshold across the whole business, including QuotesDone. Accountant to confirm once. |
+| DJAI-176 | (5 Nov 2026) **Launch in the UAE first. Other countries later, maybe after a month or so.** Settles DJAI-172's choice. | Terms say the United Arab Emirates. Country gate to build. |
 
 ## Required update workflow
 

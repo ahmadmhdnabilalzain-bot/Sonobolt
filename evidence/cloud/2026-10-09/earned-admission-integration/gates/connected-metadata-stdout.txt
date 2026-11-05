@@ -1,3 +1,0 @@
-..                                                                       [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/earned-integrated-connected-metadata-tests.xml -
-2 passed in 49.35s

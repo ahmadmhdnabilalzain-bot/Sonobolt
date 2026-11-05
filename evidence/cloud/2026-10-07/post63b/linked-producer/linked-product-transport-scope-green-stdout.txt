@@ -1,3 +1,0 @@
-..................                                                       [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/linked-product-transport-scope-green.xml -
-18 passed in 202.86s (0:03:22)

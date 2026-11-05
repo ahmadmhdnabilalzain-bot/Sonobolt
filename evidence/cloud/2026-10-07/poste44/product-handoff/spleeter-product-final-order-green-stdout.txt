@@ -1,3 +1,0 @@
-.....                                                                    [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/spleeter-product-final-order-green.xml -
-5 passed in 73.25s (0:01:13)

@@ -1,7 +1,0 @@
-{
-  "expected_sha": "fbf5196b8a94f608cdf43379aabd6dd386dba2b8",
-  "status": "original_reader_refused",
-  "error": "Current pYIN committed source/test association differs.",
-  "actual_original_reader": true,
-  "no_qualification_claimed": true
-}

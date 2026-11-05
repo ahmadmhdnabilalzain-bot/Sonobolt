@@ -1,7 +1,0 @@
-{
-  "tag": "4.9.3",
-  "commit": "e4c1a74c66bd5290364ea2b36c97cd724b247357",
-  "license_url": "https://raw.githubusercontent.com/antlr/antlr4/e4c1a74c66bd5290364ea2b36c97cd724b247357/LICENSE.txt",
-  "sdist_has_no_standalone_license": true,
-  "header_basis": "Original src/antlr4/InputStream.py declares BSD3clause projectrootLICENSE; standalone text retained from exactpublisher4.9.3tagcommit"
-}

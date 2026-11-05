@@ -1,3 +1,0 @@
-.............................                                            [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/observed-word-production-regressions-tests.xml -
-29 passed in 36.44s

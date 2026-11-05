@@ -1,4 +1,0 @@
-{"phase": "genuine_beat_this_start", "source_index": 0, "baseline_seconds": 3.988817110999662}
-{"phase": "genuine_beat_this_start", "source_index": 1, "baseline_seconds": 0.6616323800008104}
-{"phase": "summary_published_before_full_terminal_proof", "summary_reference": {"path": "/workspaces/djai-engine/.runtime/installed-beat-observation/observation-65737df271aa46a18763f0a65b0f6b70/summary.json", "bytes": 133316, "sha256": "09901edec849ca17e3c392eec0f277a65228f1010845b7c4cb6228c39ef99dde"}}
-{"summary_reference":{"bytes":133316,"path":"/workspaces/djai-engine/.runtime/installed-beat-observation/observation-65737df271aa46a18763f0a65b0f6b70/summary.json","sha256":"09901edec849ca17e3c392eec0f277a65228f1010845b7c4cb6228c39ef99dde"},"terminal_observation_complete":true}

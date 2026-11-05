@@ -1,20 +1,6 @@
-# Preserve original source and frozen evidence bytes during this initial import.
+# Preserve original source bytes.
 # Cross-platform Python and text readers accept these existing line endings.
 * -text
 * whitespace=cr-at-eol
-# Frozen output and upstream notices retain their original formatting.
-development/**/*.txt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
-evidence/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Upstream notices retain their original formatting.
 third_party/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
-# Exact reviewed/executed probe bytes contain historical doubled CR endings.
-development/structure-runtime-readiness-candidate/startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
-development/structure-runtime-readiness-candidate/frozen-report-reviewed-startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
-# Publisher reStructuredText headings use seven equals signs, not merge markers.
-third_party/structure-runtime-dependencies/pyparsing-3.3.3/METADATA.original conflict-marker-size=32
-third_party/structure-runtime-dependencies/python-dateutil-2.9.0.post0/METADATA.original conflict-marker-size=32
-
-# Exact preserved6399 CPU startup archive retains historical doubled CR endings.
-development/structure-forward-diagnostic-candidate/frozen-original-startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
-
-# Exact failed admission XML retains pytest's original diagnostic whitespace.
-development/twenty-admission-candidate/actual-red/tests.xml whitespace=-blank-at-eol,cr-at-eol

@@ -1,9 +1,0 @@
-# Adjacent current-source admission successor
-
-Source-only correction after all four selected adjacent scopes in run38811677602 at b82 failed their original source-epoch fixture: the table declared CLI41489 bytes while exact current Git/source was43040 bytes. No adjacent customer-flow result from that run is accepted.
-
-Exactly three current origin tables are rebound to the existing124Python source/135permanent test epoch. Each declares the same seven changed canonical leaves and adds three drum-refinement modules plus their test. The library/process fixtures retain every source/physical/native/PCM/control assertion; only current121/134 cardinality assertions become124/135, including current worker inventory. Historical114-source qualifications, old SOURCE-ORIGIN rows, tempo121 values, output tests and signal predicates remain literal.
-
-The fourteen modified existing bodies are preserved byte-for-byte under predecessor/. PREDECESSOR-MANIFEST, EPOCH-DELTA and OBSERVED-FAILURES bind the exact original/current rows and original artifact digests. These eighteen additive provenance leaves produce an explicit734+18=752 current closure; code339 and permanent test135 counts stay fixed. Current library/prerequisite helper maps rebind only current fixture identities; separately nested historical references remain literal. The current source association itself is unchanged because its canonical124/135 rows and four pYIN-control members were already correct. Current manifest/bootstrap/policy/workflow references are rebound in dependency order.
-
-No target imports/tests, audio processing, workflow dispatch, synthetic GitHub context, protection edit, merge, or qualification occurred in preparation. Fresh exact-head selected verification and the real protected qualifier remain required.

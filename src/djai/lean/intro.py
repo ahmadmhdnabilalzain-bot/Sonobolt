@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from djai.intro_audio import assemble_prefix, make_intro
+from .intro_audio import assemble_prefix, make_intro
 
 from .grid import Grid
 
@@ -362,7 +362,7 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
         o_pre = stems["other"][a - xf:a].astype(np.float64) * other_gain
         mg = float(info["accompaniment_treatment"].get("mid_gain", 1.0))
         if mg < 1.0 and xf > 64:
-            from djai.intro_audio import _mid_weights
+            from .intro_audio import _mid_weights
             mid = np.fft.irfft(np.fft.rfft(o_pre, axis=0) * _mid_weights(xf, rate)[:, None], n=xf, axis=0)
             o_pre = o_pre - (1.0 - mg) * mid
         pre = ((stems["drums"][a - xf:a].astype(np.float64) + stems["bass"][a - xf:a] + o_pre)
@@ -372,7 +372,7 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     # harmony out of the intro while it plays under a song in a clashing key
     # (mix.render key rule); same processing as make_intro (linear, so bed - this =
     # drums + bass + effect)
-    from djai.intro_audio import restrain_accompaniment
+    from .intro_audio import restrain_accompaniment
     shaped, _ = restrain_accompaniment(other, (stems["drums"][a:b].astype(np.float64)
                                                + stems["bass"][a:b]), rate)
     ph_o = (shaped.astype(np.float64) * float(info["intro_gain"])).astype(np.float32)

@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "/workspaces/djai-engine/scripts/verify_autonomous_mix.py", line 493, in <module>
-    main()
-  File "/workspaces/djai-engine/scripts/verify_autonomous_mix.py", line 356, in main
-    worker(args.worker.resolve());return
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspaces/djai-engine/scripts/verify_autonomous_mix.py", line 342, in worker
-    raise ValueError('At least one synthetic public-path case did not complete; retain diagnostics.')
-ValueError: At least one synthetic public-path case did not complete; retain diagnostics.
