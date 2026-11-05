@@ -136,7 +136,7 @@ Read on `origin/main` fb00381, after PR #148 merged, plus `claude/attestation-20
 | No lyrics in kept reports | `jobs.py` `park_lyric_text`, `review_from_critique` |
 | Per-job storage, nothing shared | `jobs.py` header; `retention._sweep_strays` removes the old `cache/` |
 | LRCLIB gets tags' title and artist plus duration; nothing without a title | `lyrics_ref.py` `track_meta`, `search_lrclib` (no album is sent) |
-| Beat This!, Whisper, BS-Roformer run locally | `grid.py`, `lyrics.py`, `stems_local.py` |
+| Beat This!, Whisper, HTDemucs run locally | `grid.py`, `lyrics.py`, `analyze.py` |
 | ReccoBeats not used by the web path | `setplan.py` provider defaults to none; only the CLI flag enables it |
 | MVSEP off unless opted in | `mvsep.api_key` |
 | No cookies; one local-storage key; no analytics or external scripts | `static/index.html`, `app.py`: grep found no cookie code, and `djai_job` is the only stored key. **So no `COOKIES.md`**; a short section is in Privacy 11. If you embed Stripe.js or add analytics on your own pages, revisit this |
