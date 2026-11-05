@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/w14.wav",
+ "seconds": 60.0,
+ "heads": 2,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 361.94519140000193,
+ "cpu_s": 2252.0,
+ "wall_s_per_audio_min": 361.94519140000193
+}

@@ -1,0 +1,15 @@
+{
+ "input": "out/w22.wav",
+ "seconds": 60.0,
+ "heads": 4,
+ "chunk": 485100,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 121393,
+ "flip": true,
+ "swap": true,
+ "threads": 7,
+ "wall_s": 454.5929746000038,
+ "cpu_s": 2876.375,
+ "wall_s_per_audio_min": 454.5929746000038
+}
