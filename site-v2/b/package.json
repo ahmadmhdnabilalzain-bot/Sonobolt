@@ -1,0 +1,12 @@
+{
+  "name": "sonobolt-site-v2-b",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve 4180"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,135 @@
+@font-face { font-family: "Host Grotesk"; src: url("fonts/host-grotesk.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url("fonts/martian-mono.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 87.5%; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --ink: #F4F4F2;
+  --ink-2: #B4B4B8;
+  --gutter: clamp(24px, 4.4vw, 72px);
+  --out-quart: cubic-bezier(.25, 1, .5, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: #000; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body { background: #000; color: var(--ink); font-family: "Host Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.5; overflow-x: clip; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 2px; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 40; background: var(--ink); color: #000; padding: 10px 16px; text-decoration: none; }
+.skip:focus { top: 12px; }
+
+/* The picture sits behind everything, fixed, and never takes a scroll event. */
+.stage { position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: 0; background: #000; pointer-events: none; }
+.stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+#poster img, #stills img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#poster { opacity: 1; transition: opacity 900ms var(--out-quart); animation: ignite 1600ms var(--out-quart) both; }
+#poster.gone { opacity: 0 !important; }
+#light { opacity: 0; transition: opacity 700ms var(--out-quart); }
+#light.on { opacity: 1; }
+#stills img { opacity: 0; transition: opacity 320ms linear; }
+#stills img.on { opacity: 1; }
+.stills #poster, .stills #light { display: none; }
+.stills .pause { display: none; }
+@keyframes ignite { from { opacity: 0; } }
+
+.top { position: fixed; z-index: 20; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--gutter); transition: opacity 240ms linear, visibility 240ms; }
+.top.quiet { opacity: 0; visibility: hidden; }
+.top nav { display: flex; gap: clamp(18px, 2.4vw, 36px); align-items: center; }
+.brand { display: block; line-height: 0; padding: 12px 0; }
+.brand img { height: 20px; width: auto; }
+.navlink, .navcta { font-size: 15px; text-decoration: none; padding: 12px 0; }
+.navlink { color: var(--ink-2); transition: color 120ms linear; }
+.navlink:hover { color: var(--ink); }
+.navcta { font-weight: 500; }
+.navcta:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+main { position: relative; z-index: 10; }
+
+/* With no script: one long, plain, readable page. */
+.pin { padding: 96px var(--gutter); }
+.pin:empty { display: none; }
+.t + .t { margin-top: 96px; }
+
+/* With script: each scene holds still while its type changes over the light. */
+.js .scene { height: calc(var(--h) * 1vh); margin-bottom: -100vh; }
+.js .scene.end { margin-bottom: 0; }
+.js .pin, .js .pin:empty { position: sticky; top: 0; height: 100svh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 96px var(--gutter) 72px; }
+.js .t { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; will-change: opacity, transform; }
+
+.at-low-left { align-self: end; justify-self: start; }
+.at-low-right { align-self: end; justify-self: end; text-align: right; }
+.at-top-left { align-self: start; justify-self: start; }
+.at-mid-left { align-self: center; justify-self: start; }
+.at-center { align-self: center; justify-self: center; text-align: center; }
+
+.d2, .d3 { font-weight: 500; text-wrap: balance; }
+.d2 { font-size: clamp(46px, 6.5vw, 108px); line-height: 1; letter-spacing: -.04em; max-width: 13.5em; }
+.d3 { font-size: clamp(32px, 3.9vw, 62px); line-height: 1.07; letter-spacing: -.032em; max-width: 19em; }
+.wide { font-size: clamp(34px, 4.6vw, 76px); max-width: 21em; }
+.lede { font-size: clamp(18px, 1.5vw, 23px); line-height: 1.36; letter-spacing: -.01em; margin-top: clamp(14px, 1.8vw, 26px); max-width: 38ch; text-wrap: pretty; }
+.body { font-size: clamp(17px, 1.4vw, 21px); line-height: 1.42; letter-spacing: -.006em; color: var(--ink-2); margin-top: clamp(12px, 1.3vw, 20px); max-width: 44ch; text-wrap: pretty; }
+.body b { color: var(--ink); font-weight: 500; }
+.body a { color: var(--ink); text-underline-offset: 3px; }
+.at-low-right .d2, .at-low-right .d3 { margin-left: auto; }
+.at-low-right .body { margin-left: auto; }
+
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: clamp(18px, 2.2vw, 30px); }
+.cta { display: inline-block; padding: 14px 28px; background: var(--ink); color: #000; font-weight: 600; font-size: 17px; line-height: 1.2; letter-spacing: -.01em; text-decoration: none; transition: background-color 120ms linear, transform 120ms var(--out-quart); }
+.cta:hover { background: #D6D6D3; }
+.cta:active { transform: scale(.97); }
+.price { font-family: "Martian Mono", ui-monospace, monospace; font-stretch: 75%; font-size: 13px; color: var(--ink-2); }
+
+.close { display: flex; flex-direction: column; align-items: center; }
+.mark { width: min(560px, 76vw); height: auto; display: block; }
+.close .d3 { margin-top: clamp(24px, 3vw, 40px); color: var(--ink-2); font-weight: 400; font-size: clamp(22px, 2.2vw, 34px); letter-spacing: -.02em; }
+.close .cta { margin-top: clamp(24px, 2.8vw, 38px); }
+
+.foot { position: relative; z-index: 10; background: #000; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px 48px; padding: 56px var(--gutter) calc(32px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--ink-2); }
+.foot .line { white-space: nowrap; padding: 12px 0; color: var(--ink); }
+.foot nav { display: flex; gap: 0 22px; flex-wrap: wrap; justify-content: flex-end; }
+.foot a { text-decoration: none; padding: 12px 0; display: inline-block; }
+.foot a:hover { color: var(--ink); }
+
+.pause { position: fixed; z-index: 20; right: calc(var(--gutter) - 13px); bottom: calc(14px + env(safe-area-inset-bottom)); width: 40px; height: 40px; border: 0; background: none; color: var(--ink-2); cursor: pointer; display: none; align-items: center; justify-content: center; }
+.pause:hover { color: var(--ink); }
+.pause .i-r { display: none; }
+.pause[aria-pressed="true"] .i-p { display: none; }
+.pause[aria-pressed="true"] .i-r { display: block; }
+.has-light .pause { display: flex; }
+
+/* Stills have no live light to clear, so the type carries its own dark. */
+.stills .t:not(.close) { background: #000; box-shadow: 0 0 56px 56px #000; }
+
+@media (orientation: portrait) {
+  .js .pin, .js .pin:empty { padding: 84px 24px 56px; }
+  .at-low-left, .at-low-right, .at-mid-left, .at-top-left { justify-self: start; text-align: left; }
+  .at-low-right .d2, .at-low-right .d3, .at-low-right .body { margin-left: 0; }
+  .hero { align-self: center; justify-self: center; text-align: center; }
+  .hero .d2 { font-size: 46px; }
+  .d3 { font-size: 36px; }
+  .hero .lede { font-size: 17px; margin-inline: auto; max-width: 32ch; }
+  .hero .act { justify-content: center; }
+  .top .navlink { display: none; }
+  /* The thread runs down the right edge on a phone; reading type stays clear of it. */
+  .read { max-width: calc(100vw - 112px); }
+  .foot { flex-direction: column; }
+  .foot nav { justify-content: flex-start; }
+}
+
+/* A phone on its side: the same page, tighter. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .js .pin, .js .pin:empty { padding: 62px var(--gutter) 22px; }
+  .top { padding-block: 8px; }
+  .d2 { font-size: clamp(28px, 11vh, 44px); }
+  .d3, .wide { font-size: clamp(24px, 8.4vh, 34px); }
+  .lede, .body { font-size: 15px; margin-top: 8px; max-width: 60ch; }
+  .cta { padding: 10px 20px; font-size: 15px; }
+  .act { margin-top: 10px; }
+  .mark { width: 300px; }
+  .close .d3 { margin-top: 12px; font-size: 18px; }
+  .close .cta { margin-top: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #poster { animation: none; transition: none; }
+  #stills img { transition: none; }
+  .js .t { will-change: auto; }
+}

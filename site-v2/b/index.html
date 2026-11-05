@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sonobolt: DJ mixes, made from your music</title>
+<meta name="description" content="Give Sonobolt your music. It returns one continuous DJ mix, and it has heard every minute before you hear the first.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sonobolt: DJ mixes, made from your music">
+<meta property="og:description" content="Sound, finished.">
+<meta property="og:image" content="assets/open-graph-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon-180.png">
+<link rel="preload" href="fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="stage" aria-hidden="true">
+  <picture id="poster">
+    <source media="(orientation: portrait)" srcset="stills/p-0.webp">
+    <img src="stills/d-0.webp" alt="" fetchpriority="high" decoding="async">
+  </picture>
+  <div id="stills"></div>
+  <canvas id="light"></canvas>
+</div>
+
+<header class="top">
+  <a class="brand" href="#main" aria-label="Sonobolt home"><img src="assets/sonobolt-wordmark-on-dark.svg" width="102" height="20" alt=""></a>
+  <nav aria-label="Main">
+    <a class="navlink" href="#price">Price</a>
+    <a class="navlink" href="/about">About</a>
+    <a class="navlink" href="/questions">Questions</a>
+    <a class="navcta" href="/app/">Start a mix</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- Two ribbons, far apart. -->
+  <section class="scene" style="--h:300">
+    <div class="pin">
+      <div class="t at-low-left hero" data-win="0 0 .3 .42">
+        <h1 class="d2">The mix that listens to itself.</h1>
+        <p class="lede">Give Sonobolt your music. It returns one continuous DJ mix, and it has heard every minute before you hear the first.</p>
+        <p class="act"><a class="cta" href="/app/">Start a mix</a> <span class="price">AED 100 per hour of mix.</span></p>
+      </div>
+      <div class="t at-low-left" data-win=".46 .58 .84 .97">
+        <h2 class="d3 wide">Sonobolt makes the whole DJ mix, from the first bar to the last, without anyone touching a fader.</h2>
+      </div>
+    </div>
+  </section>
+
+  <!-- They approach. Nothing yet agrees. -->
+  <section class="scene" style="--h:390">
+    <div class="pin">
+      <div class="t at-low-left" data-win=".02 .08 .26 .32">
+        <h2 class="d2">Somebody always has the phone.</h2>
+        <p class="body">The drive is long and nobody wants the whole song. The phone goes round the car, and every time it does, the music stops.</p>
+      </div>
+      <div class="t at-low-left" data-win=".36 .42 .6 .66">
+        <h2 class="d2">The party is at home.</h2>
+        <p class="body">There is no DJ to find and no mixer to rent. Someone still has to keep the music going, and that someone would rather be at the party.</p>
+      </div>
+      <div class="t at-low-left" data-win=".7 .76 .92 .98">
+        <h2 class="d2">Nothing happens for a while.</h2>
+        <p class="body">Give Sonobolt your music and it listens. Every song, start to finish, before it decides anything at all.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Their beats line up and come into focus. -->
+  <section class="scene" style="--h:330">
+    <div class="pin">
+      <div class="t at-low-right" data-win=".03 .12 .36 .44">
+        <h2 class="d2">Then it chooses the opening.</h2>
+        <p class="body">The first song makes a promise and the last has to keep it. The order follows from there, unless you have already set your own.</p>
+      </div>
+      <div class="t at-low-right" data-win=".48 .57 .8 .88">
+        <h2 class="d2">Then comes the hard part.</h2>
+        <p class="body">Two songs, one room, a few bars to share it. Done badly, everyone hears it. Done well, nobody notices there was a moment at all.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The downbeat. One line of light, no words. -->
+  <section class="scene" style="--h:200"><div class="pin"></div></section>
+
+  <!-- The ribbon opens, then splits into its layers. -->
+  <section class="scene" style="--h:300">
+    <div class="pin">
+      <div class="t at-low-left" data-win=".48 .58 .84 .96">
+        <h2 class="d3">Some songs were never going to meet.</h2>
+        <p class="body">When two songs need it, Sonobolt writes the bars that go between them. The move from one to the other sounds intended.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Back together. -->
+  <section class="scene" style="--h:180"><div class="pin"></div></section>
+
+  <!-- The whole mix, receding beat by beat. -->
+  <section class="scene" style="--h:250">
+    <div class="pin">
+      <div class="t at-top-left" data-win=".26 .4 .82 .96">
+        <h2 class="d2">Before you hear a second, it has heard all of it.</h2>
+        <p class="body">Sonobolt listens to the whole mix, first bar to last. What falls short is reworked or held back.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- One thread at the bottom of the frame: the real shape of two songs, end to end. -->
+  <section class="scene" style="--h:660">
+    <div class="pin">
+      <div class="t at-mid-left read" data-win=".06 .1 .19 .23">
+        <h2 class="d2">Put the phone down.</h2>
+        <p class="body">One file, up to 8 hours long. It plays as if a DJ were playing, and it does not stop to think.</p>
+      </div>
+      <div class="t at-mid-left read" data-win=".25 .29 .38 .42">
+        <h2 class="d3">You don't have to know what a downbeat is.</h2>
+        <p class="body"><b>The long drive.</b> In a DJ mix, no song plays much past two minutes. Each one hands over to the next before anyone reaches for the phone.</p>
+        <p class="body"><b>The party at home.</b> Nobody to book, nothing to buy or rent, and nobody stuck in the corner choosing the next song. Choose the length, press play and join your guests.</p>
+      </div>
+      <div class="t at-mid-left read" data-win=".44 .48 .57 .61">
+        <h2 class="d3">The stage is still yours.</h2>
+        <p class="body">On stage, a DJ brings the energy and reads the crowd. Sonobolt does neither, and it was started by a DJ who knows that. It is for the hours when nobody is at the decks.</p>
+        <p class="body">Sonobolt was founded by DJ Zaino. Expo 2020 Dubai, MOTN Festival, and a daily radio show on Panorama FM. <a href="/about">Read the story</a></p>
+      </div>
+      <div class="t at-mid-left read" data-win=".63 .67 .71 .75">
+        <h2 class="d3">Coming later.</h2>
+        <p class="body">Your own track, rebuilt in another genre. Production tools from the same engine. Neither is available yet. Sonobolt is growing into the rest of what you do with sound, and DJ mixes are where it starts.</p>
+      </div>
+      <div class="t at-mid-left read" id="price" data-win=".77 .81 .92 .96">
+        <h2 class="d2">AED 100 per hour of mix.</h2>
+        <p class="body">Any length up to 8 hours. Always one file. You pay for the length delivered, never more than your quote, and nothing at all if we don't deliver.</p>
+        <p class="body">No subscription.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The Slit, in light, for one breath. Then the wordmark. -->
+  <section class="scene end" style="--h:360">
+    <div class="pin">
+      <div class="t at-center close" data-win=".78 .9 2 3">
+        <img class="mark" src="assets/sonobolt-wordmark-on-dark.svg" width="560" height="111" alt="Sonobolt">
+        <h2 class="d3">Bring the music.</h2>
+        <a class="cta" href="/app/">Start a mix</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p class="line">Sonobolt. Sound, finished.</p>
+  <nav aria-label="Footer">
+    <a href="#main">Mix</a>
+    <a href="#price">Price</a>
+    <a href="/about">About</a>
+    <a href="/questions">Questions</a>
+    <a href="/contact">Contact</a>
+    <a href="/contact">For business: talk to us</a>
+    <a href="/terms">Terms</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/copyright">Copyright</a>
+    <a href="/terms#refunds">Refunds</a>
+  </nav>
+</footer>
+
+<button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause the light">
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="i-p" fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-r" fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"/></svg>
+</button>
+</body>
+</html>
