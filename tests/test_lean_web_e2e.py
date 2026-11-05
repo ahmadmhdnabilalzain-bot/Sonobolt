@@ -15,7 +15,8 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import compliance, jobs, retention, stems  # noqa: E402
+from djai.lean import ModelError  # noqa: E402
+from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, post, detail, wait_for  # noqa: E402
@@ -597,7 +598,7 @@ def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_pat
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
         assert j["status"] == "failed" and eng.separated == []
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
-        said = jobs.public_job(j)["message"]             # not swapped for the generic line
+        said = views.public_job(j)["message"]             # not swapped for the generic line
         assert "about 400 hours" in said and "at most 96" in said
 
 
@@ -617,13 +618,13 @@ def test_a_weights_failure_blames_nobody_to_the_customer_and_tells_admins_the_tr
 
         def separate(self, source, track_dir, duration_s, *, log, progress):
             self.calls += 1
-            raise jobs.ModelError("w.ckpt: SHA-256 is not the pinned value; file removed")
+            raise ModelError("w.ckpt: SHA-256 is not the pinned value; file removed")
     eng = NoWeights()
     client, _ = make(tmp_path, eng)
     with client:
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
     assert eng.calls == 2                              # retried once, then the job stops: no song is blamed
-    assert jobs.public_job(j)["message"] == jobs.GENERIC_FAILURE
+    assert views.public_job(j)["message"] == views.GENERIC_FAILURE
     saved = json.loads(job_file(tmp_path, j["id"]).read_text(encoding="utf-8"))
     assert "SHA-256" in saved["error"] and "damaged" not in json.dumps(saved["songs"])
 
@@ -660,4 +661,4 @@ def test_mvsep_refusing_a_song_goes_through_the_cpu_check_first(tmp_path, monkey
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
     assert bool(ran) is runs_locally
     if not runs_locally:
-        assert j["status"] == "failed" and "hours on this server" in jobs.public_job(j)["message"]
+        assert j["status"] == "failed" and "hours on this server" in views.public_job(j)["message"]

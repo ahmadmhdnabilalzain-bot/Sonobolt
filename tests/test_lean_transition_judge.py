@@ -248,7 +248,7 @@ def test_a_crash_in_the_judge_rules_out_a_pass(tmp_path, monkeypatch):
 
 def test_web_hold_still_follows_reject_with_strict_scores():
     """Web jobs read the same field names: a low score below 4 means reject, and reject means held."""
-    from djai.lean.web.jobs import quality_summary, review_from_critique
+    from djai.lean.web.quality import quality_summary, review_from_critique
     rep = {"score": 3.8, "verdict": "reject", "findings": [], "errors": {}, "score_limits": {"limits": ["x"]}}
     rv = review_from_critique(rep, 0)
     assert rv["verdict"] == "reject" and rv["score_limits"] == {"limits": ["x"]}

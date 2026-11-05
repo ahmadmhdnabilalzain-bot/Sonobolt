@@ -13,7 +13,7 @@ Endpoints
                                   ``clean``, ``rights``, ``age``, ``terms``, ``name``, ``email``, ``request`` -> job id;
                                   400 without all ticks, one evidence record per job (DJAI-106);
                                   403 for a repeat infringer's email (COPYRIGHT.md 8)
-* ``GET  /api/jobs/{id}``         the customer's view (``jobs.public_job``): state (uploading, composing, ready,
+* ``GET  /api/jobs/{id}``         the customer's view (``views.public_job``): state (uploading, composing, ready,
                                   held, failed), percent, tracks (title, bpm, camelot, key, energy), plain notes,
                                   expiry, invoice. Nothing about how the mix is made; never the name or email
 * ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 until accounts exist (auth.py)

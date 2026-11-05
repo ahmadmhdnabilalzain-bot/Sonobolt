@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .context import AppContext
-from .jobs import event
+from .util import event
 
 TOKEN_PATH = re.compile(r"/download/[^\s?]+")
 
