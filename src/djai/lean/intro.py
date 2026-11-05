@@ -50,6 +50,7 @@ LOOP_XFADE_BEATS = 0.25        # loop restart crossfade: 1/16 bar in 4/4
 EDGE_S = 0.03                  # level-jump window either side of a bar line (as ears.introcheck)
 COUPLING_OK = 0.15             # |drum_vocal_coupling| up to this is no evidence (see that function)
 COUPLING_WEIGHT = 5.0          # score lost per unit over it: a sung donor's drums must not breathe with the voice
+COUPLING_DIRTY = 0.3           # |drum_vocal_coupling| over this reads as unclean (ears.introcheck's line): passed over while any other bar can loop
 
 
 def _rms_db(x: np.ndarray) -> float:
@@ -129,6 +130,11 @@ def loop_seam(bed: np.ndarray, frames: list[int], rate: int) -> dict:
             "direct_jump_db": round(direct, 2), "internal_jump_db": round(internal, 2),
             "seam_excess_db": round(min(pre, direct) - internal, 2),
             "level_step_db": round(abs(bar_db[3] - bar_db[0]), 2)}
+
+
+def clean_loops(cands: list[dict]) -> list[dict]:
+    """The donors whose drums don't follow the singer, when there are any."""
+    return [s for s in cands if abs(s["coupling"] or 0.0) <= COUPLING_DIRTY] or cands
 
 
 def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
@@ -260,6 +266,9 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
             # no clean donor: the least-sung usable candidates compete (lowest bleed
             # tier first), and the bed hides what is left (bed_policy)
             ok = [s for s in pool if usable(s, 12.0)] or pool
+            # a clean drum loop beats a little less singing: OTHER can come out of a sung bar, but drums that follow
+            # the voice play on with nothing to hide them (36's least-sung bar reads +0.35)
+            ok = clean_loops(ok)
             t = min(tier(s["vocal_rel_db"]) for s in ok)
             cand = [s for s in ok if tier(s["vocal_rel_db"]) == t]
         return max(cand, key=lambda s: s["score"]), clean
