@@ -25,7 +25,8 @@ WIN = {"06": 170.0, "19": 175.0, "22": 190.0}   # the 60 s windows of stemlab's 
 ROOT = Path(__file__).resolve().parents[3]
 TMP = Path(os.environ.get("GPU_TMP", "/tmp/gputest"))
 VENV_PY = "/v/bin/python"
-WHISPER_LIBS = "/v/lib/python3.11/site-packages/nvidia/cublas/lib:/v/lib/python3.11/site-packages/nvidia/cudnn/lib"
+# ctranslate2 wants CUDA 12 libraries; torch 2.15 brings CUDA 13 ones with the same cuDNN file names, so these stay apart
+WHISPER_LIBS = "/wl/nvidia/cublas/lib:/wl/nvidia/cudnn/lib"
 
 
 # ------------------------------------------------------------------ workers, under the venv's Python
@@ -48,7 +49,8 @@ def w_env(a):
          "numpy": numpy.__version__, "python": sys.version.split()[0], "torch_threads": torch.get_num_threads(),
          "cpus": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count(),
          "runpodctl": bool(shutil.which("runpodctl")), "pod_key_present": bool(os.environ.get("RUNPOD_API_KEY")),
-         "pod_id_present": bool(os.environ.get("RUNPOD_POD_ID")),
+         "pod_id_present": bool(os.environ.get("RUNPOD_POD_ID")), "pod_cpu_count": os.environ.get("RUNPOD_CPU_COUNT"),
+         "disk_free_gb": shutil.disk_usage("/").free // 2 ** 30,
          "whisper_libs": {n: any((Path(p) / n).exists() for p in WHISPER_LIBS.split(":"))
                           for n in ("libcublas.so.12", "libcudnn.so.9")}}
     if d["cuda_available"]:
@@ -170,6 +172,9 @@ class Run:
         self.result = Path(os.environ.get("RESULT_PATH") or TMP / "results-local.json")
         self.deadline = time.time() + float(os.environ.get("POD_DEADLINE_S", 4800))
         self.py = sys.executable if self.local else VENV_PY
+        if not self.local:      # the image pins OMP_NUM_THREADS to 1; left alone torch could also count the host's cores
+            n = os.environ.get("RUNPOD_CPU_COUNT") or str(len(os.sched_getaffinity(0)))
+            os.environ["OMP_NUM_THREADS"] = os.environ["STEM_THREADS"] = n
         self.res = {"state": "started", "steps": {}, "started_at": time.time()}
         self.has_gpu = shutil.which("nvidia-smi") is not None and not self.local
 
@@ -267,7 +272,7 @@ python3 -m uv venv -q --python 3.11 /v
 python3 -m uv pip install -q --python {VENV_PY} --index-url https://download.pytorch.org/whl/{idx} torch=={ver} torchaudio
 grep -vE '^(torch|torchaudio)==' {c} > /tmp/c.txt
 python3 -m uv pip install -q --python {VENV_PY} -c /tmp/c.txt numpy scipy soundfile soxr librosa pyyaml einops rotary-embedding-torch beat-this faster-whisper
-python3 -m uv pip install -q --python {VENV_PY} nvidia-cublas-cu12 'nvidia-cudnn-cu12==9.*'
+python3 -m uv pip install -q --python {VENV_PY} --target /wl nvidia-cublas-cu12 'nvidia-cudnn-cu12==9.*'
 rm -rf /tmp/uvc
 """)
 
@@ -291,7 +296,11 @@ rm -rf /tmp/uvc
         base = {"device": device, "threads": int(os.environ["STEM_THREADS"]) if os.environ.get("STEM_THREADS") else None}
         short = self.short
         songs = ("06",) if short else tuple(WIN)
-        if not self.step("env", "env", {}) or not self.step("fetch_first", "fetch", {}):
+        if not self.step("env", "env", {}):
+            return "failed"
+        if os.environ.get("ENV_ONLY"):
+            return "done"
+        if not self.step("fetch_first", "fetch", {}):
             return "failed"
         self.step("fetch_hash_only", "fetch", {})
         for m in ("bsr4", "mega"):

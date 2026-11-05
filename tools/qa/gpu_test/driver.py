@@ -37,7 +37,7 @@ PORTS_QUERY = "query { myself { pods { id runtime { ports { ip isIpPublic privat
 # a container restart. It waits for the runner to push its work, and to fetch the last results before it deletes itself
 # (5 minutes at most). It stays asleep after that rather than exit, because RunPod restarts a container that exits.
 BOOT = r'''
-self_delete() { [ -n "$RUNPOD_POD_ID" ] && { runpodctl pod delete "$RUNPOD_POD_ID" || runpodctl remove pod "$RUNPOD_POD_ID"; }; }
+self_delete() { [ -n "$RUNPOD_POD_ID" ] && { runpodctl pod delete "$RUNPOD_POD_ID" || runpodctl remove pod "$RUNPOD_POD_ID" ||   curl -s https://api.runpod.io/graphql -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json'     -d "{\"query\":\"mutation { podTerminate(input: {podId: \\\"$RUNPOD_POD_ID\\\"}) }\"}"; }; }
 ( sleep $(( POD_EXPIRES_AT - $(date +%s) )); self_delete ) &
 mkdir -p ~/.ssh /etc/ssh/sshd_config.d /run/sshd && chmod 700 ~/.ssh && echo "$PUBLIC_KEY" > ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
 command -v sshd >/dev/null || { apt-get update -qq; apt-get install -y -qq openssh-server; }
@@ -134,15 +134,22 @@ class Box:
         self.port = str(port)
 
     def ssh(self, cmd):
-        return subprocess.run(["ssh", *self.o, "-p", self.port, self.target, cmd], capture_output=True, timeout=120).returncode == 0
+        try:
+            return subprocess.run(["ssh", *self.o, "-p", self.port, self.target, cmd], capture_output=True, timeout=120).returncode == 0
+        except subprocess.TimeoutExpired:
+            return False
 
     def push(self, *paths):
         return subprocess.run(["scp", *self.o, "-P", self.port, "-r", *paths, f"{self.target}:{IN}/"], capture_output=True, timeout=600).returncode == 0
 
     def results(self):
+        """The newest numbers, or None: a lost copy is not a reason to stop a paid run."""
         with tempfile.TemporaryDirectory() as d:
-            r = subprocess.run(["scp", *self.o, "-P", self.port, f"{self.target}:{IN}/results.json", f"{d}/r.json"], capture_output=True, timeout=120)
-            return json.loads(Path(f"{d}/r.json").read_text()) if r.returncode == 0 else None
+            try:
+                r = subprocess.run(["scp", *self.o, "-P", self.port, f"{self.target}:{IN}/results.json", f"{d}/r.json"], capture_output=True, timeout=120)
+                return json.loads(Path(f"{d}/r.json").read_text()) if r.returncode == 0 else None
+            except (subprocess.TimeoutExpired, ValueError):
+                return None
 
 
 def show(res, seen):
@@ -181,7 +188,10 @@ def drive(box, limit_s, gone=lambda: False):
 
 # ------------------------------------------------------------------ pods
 def pod_gone(pid):
-    return not any(p.get("id") == pid for p in rest("GET", "/pods"))
+    try:
+        return not any(p.get("id") == pid for p in rest("GET", "/pods"))
+    except OSError:     # an API hiccup says nothing about the pod (HTTPError and URLError are OSErrors)
+        return False
 
 
 def terminate(pid):
@@ -189,9 +199,8 @@ def terminate(pid):
     for _ in range(6):
         try:
             rest("DELETE", f"/pods/{pid}")
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                print("terminate answered", e.code)
+        except OSError as e:
+            print("terminate answered", getattr(e, "code", type(e).__name__))
         time.sleep(10)
         if pod_gone(pid):
             return True
@@ -202,15 +211,18 @@ def ssh_address(pid, limit_s):
     """Public IP and port for 22, once RunPod has them."""
     t = time.time()
     while time.time() - t < limit_s:
-        p = rest("GET", f"/pods/{pid}")
-        port = (p.get("portMappings") or {}).get("22")
-        if p.get("publicIp") and port:
-            return p["publicIp"], port
-        for q in gql(PORTS_QUERY)["myself"]["pods"]:
-            if q["id"] == pid:
-                for x in (q.get("runtime") or {}).get("ports") or []:
-                    if x["privatePort"] == 22 and x["isIpPublic"]:
-                        return x["ip"], x["publicPort"]
+        try:
+            p = rest("GET", f"/pods/{pid}")
+            port = (p.get("portMappings") or {}).get("22")
+            if p.get("publicIp") and port:
+                return p["publicIp"], port
+            for q in gql(PORTS_QUERY)["myself"]["pods"]:
+                if q["id"] == pid:
+                    for x in (q.get("runtime") or {}).get("ports") or []:
+                        if x["privatePort"] == 22 and x["isIpPublic"]:
+                            return x["ip"], x["publicPort"]
+        except (OSError, RuntimeError) as e:
+            print("address not readable yet:", type(e).__name__)
         time.sleep(15)
     return None
 
@@ -221,7 +233,11 @@ def run_card(i, g, k, pub):
             "containerDiskInGb": 40, "volumeInGb": 0, "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + POD_LIMIT_S)), "POD_DEADLINE_S": str(POD_LIMIT_S - 15 * 60)}}
-    pod = rest("POST", "/pods", body)
+    try:
+        pod = rest("POST", "/pods", body)
+    except urllib.error.HTTPError as e:     # no capacity and the like: no pod exists, so no charge
+        print(f"{g['id']}: create answered {e.code} {e.read()[:300]!r}; trying the next card")
+        return None
     created = time.time()
     pid = pod["id"]
     rate = float(pod.get("adjustedCostPerHr") or pod.get("costPerHr") or g["price"])
@@ -278,10 +294,8 @@ def run():
         if spent + worst > SPEND_CAP:
             print(f"STOP: spent {spent:.2f} + worst case {worst:.2f} would pass {SPEND_CAP}")
             break
-        try:
-            rec = run_card(done, g, k, pub)
-        except urllib.error.HTTPError as e:     # no capacity and the like: no pod exists, so no charge
-            print(f"{g['id']}: create answered {e.code}; trying the next card")
+        rec = run_card(done, g, k, pub)
+        if not rec:
             continue
         ran.add(g["id"])
         done += 1
@@ -300,7 +314,7 @@ def rehearse():
     """The pod's exact start command and image, on this runner's CPU, 15 s of one song. No RunPod call."""
     k, pub = prepare()
     env = {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + 3000)), "POD_DEADLINE_S": "2400", "SHORT": "15",
-           "FORCE_TORCH_INDEX": "cu132"}
+           "FORCE_TORCH_INDEX": "cu132", "ENV_ONLY": "1"}
     args = ["docker", "run", "-d", "--name", "gpu-rehearsal", "-p", "127.0.0.1:2222:22"] + [x for n in env for x in ("-e", n)]
     subprocess.run(args + ["--entrypoint", "/bin/bash", IMAGE, "-c", BOOT], env={**os.environ, **env}, check=True, stdout=subprocess.DEVNULL)
     try:
