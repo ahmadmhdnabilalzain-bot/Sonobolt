@@ -219,6 +219,13 @@ def test_quick_cut_lands_on_the_line_with_nothing_overlapping(tmp_path):
     assert "too far apart" not in rep["tempo_cuts"][0]["note"]
 
 
+def test_landing_on_the_line_drops_the_unplayed_cue_fill_from_the_report(tmp_path):
+    a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2)
+    b.info["djedit"] = {"joins": [{"kind": "intro->chorus_copy", "fill": {"kind": "snare_roll"}}, {"kind": "chorus_copy->body", "fill": {"kind": "x"}}]}
+    _render(tmp_path, a, b, C.quick_cut(facts()))
+    assert b.info["djedit"]["joins"][0]["fill"] is None and b.info["djedit"]["joins"][1]["fill"] == {"kind": "x"}
+
+
 def test_pickup_is_carried_into_a_landing_on_the_line(tmp_path):
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2, pickup=4000)
     bar = b.bar_frames[1]

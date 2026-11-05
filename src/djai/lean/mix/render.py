@@ -138,6 +138,10 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
     ov_in, ov_out = int(p["join_overlap"][i - 1]) if i > 0 else 0, int(p["join_overlap"][i]) if i < len(decks) - 1 else 0
     shape_in, shape_out = p["shapes"][i - 1] if i > 0 else None, p["shapes"][i] if i < len(decks) - 1 else None
+    if cut_in and first == cue_bar(d):        # no intro played, so its cue fill wasn't either: the critics shouldn't look for it
+        for jn in (d.info.get("djedit") or {}).get("joins") or []:
+            if str(jn.get("kind", "")).startswith("intro->"):
+                jn["fill"] = None
     # render one extra bar (if present) for the outgoing release
     extra = 1 if (outgoing and end + 1 < len(d.bar_frames)) else 0
     src_b = d.bar_frames[first:end + 1 + extra]
