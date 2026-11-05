@@ -15,10 +15,7 @@ Styles (``STYLES``), chosen from the join by ``choose_style``, never twice in a 
 * ``perc``: no kick, hand drums in 3-3-2, tempo moves fast under them, then the incoming
   riff and low end (bass figure) come in
 
-MC shouts: the ``vocal`` slot takes recordings from ``$DJAI_MC_SHOUTS`` (a folder with
-a ``SOURCE.json`` whose licence ``sounds.build`` would accept, no NC/ND/SA), on every
-second bridge, once. No such folder: the slot is off and the report says so.
-``vocal_fx`` in the sound library is formant synthesis, not speech.
+No MC shouts, ever (DJAI-155): no voice is added to a bridge.
 
 ``level_bridge`` sets the level: between the two songs, peaks at -3 dBTP, the last two bars
 no more than ``TAIL_OVER_LU`` over the bars they drop into. The report's ``level.sections``
@@ -33,14 +30,10 @@ Limits: the patterns are rule-based. The bridge uses the incoming song's meter t
 """
 from __future__ import annotations
 
-import json
-import os
 import zlib
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 from scipy.signal import butter, sosfilt
 
 from . import fills
@@ -48,7 +41,7 @@ from .fx import sweep_for
 from .limiter import gain_curve
 from .loudness import _lufs, short_term_lufs
 from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, Deck, vbar
-from .sounds import _hat, _kick, _resample
+from .sounds import _hat, _kick
 from .stretch import warp
 
 PEAK_LIN = 10 ** (-3.3 / 20)      # -3 dBTP (DJAI-068) less 0.3 dB for inter-sample peaks
@@ -60,7 +53,6 @@ RIFF_DB = -2.0                    # riff RMS re the drums over the same bars
 SILENT_RMS = 10 ** (-50 / 20)     # a stem below this has nothing to play
 HALF_DOUBLE_SLACK = 0.3           # max/min within 2 +- this: half-time pulse is near the other tempo
 EDGE_S = 0.003                    # de-click at both ends
-MC_ENV = "DJAI_MC_SHOUTS"
 
 
 class BridgeError(ValueError):
@@ -207,49 +199,6 @@ def _level_to(riff: np.ndarray, drums: np.ndarray, db: float) -> np.ndarray:
     return riff * (max(_rms(drums), 1e-4) * 10 ** (db / 20) / max(_rms(riff), 1e-9))
 
 
-def load_shouts(root: str | Path | None = None, rate: int = fills.SAMPLE_RATE
-                ) -> tuple[list[tuple[str, np.ndarray, dict]], str]:
-    """Licensed MC shouts (name, stereo pcm at peak 1, source record) and why none if empty."""
-    root = root or os.environ.get(MC_ENV)
-    if not root:
-        return [], f"no licensed MC shouts: {MC_ENV} is not set (CC0/public domain recordings + SOURCE.json)"
-    root = Path(root)
-    meta = root / "SOURCE.json"
-    if not meta.exists():
-        return [], f"{root}: no SOURCE.json licence record"
-    src = json.loads(meta.read_text(encoding="utf-8"))
-    lic = str(src.get("license", "unknown"))
-    up = lic.upper()
-    # same rule as sounds.build, stricter: DJAI-091 says CC0/public domain only
-    if not (up.startswith("CC0") or up in ("PUBLIC DOMAIN", "PD")):
-        return [], f"{root}: licence {lic} not accepted"
-    out = []
-    for p in sorted(root.iterdir()):
-        if p.suffix.lower() in (".wav", ".flac", ".ogg"):
-            x, sr = sf.read(str(p), dtype="float64", always_2d=True)
-            if x.shape[1] == 1:
-                x = np.repeat(x, 2, axis=1)
-            out.append((p.stem, _peak1(_resample(x[:, :2], sr, rate)), src))
-    return out, "" if out else f"{root}: no audio files"
-
-
-def _shout(x: np.ndarray, index: int, seed: int, at: int, end: int, rate: int, ref_rms: float) -> dict:
-    """The ``vocal`` layer: every second bridge, one shout, after the tail's first downbeat,
-    finished before the last beat's fill. DJAI-004: no song sings during a bridge."""
-    shouts, why = load_shouts(rate=rate)
-    if not shouts:
-        return {"status": "off", "reason": why}
-    if index % 2:
-        return {"status": "off", "reason": "sparse: this bridge has no shout"}
-    name, pcm, src = shouts[seed % len(shouts)]
-    if len(pcm) > end - at:
-        return {"status": "off", "reason": f"{name} does not fit before the fill"}
-    g = ref_rms / max(_rms(pcm), 1e-9)
-    _add(x, pcm.astype(x.dtype), at, g)
-    return {"status": "on", "shout": name, "at_bridge_s": round(at / rate, 3), "license": src.get("license"),
-            "source": src.get("id")}
-
-
 def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0, prev_style: str | None = None,
                  style: str | None = None, rate: int = fills.SAMPLE_RATE, library=None) -> Bridge:
     """Render the bridge from ``a`` (exit tempo ``a_bpm``) into ``b`` (dropping on native intro bar
@@ -305,7 +254,6 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
         fill = fill * 0.55 * min(1.0, 2.0 * drums_rms / max(_rms(fill), 1e-9))
         x[n - len(fill):] += fill
         kit[n - len(fill):] += fill
-    mc = _shout(x, index, seed, t0, n - len(fill), rate, drums_rms)
     edge = max(2, int(EDGE_S * rate))
     x[:edge] *= np.linspace(0.0, 1.0, edge)[:, None]
     fills._tail_to_zero(x, n - edge)
@@ -318,7 +266,7 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
     info = {"style": style, "bars": len(bar_lens), "sections": {"head": head, "ramp": ramp, "tail": tail},
             "fill": fmeta["kind"], "seed": seed, "kit": "library" if lib is not None else "synth",
             "riff": {"incoming_native_intro_bars": [drop - tail, drop], "outgoing": riff_out is not None,
-                     "low_end": spec["low_end"]}, "mc": mc}
+                     "low_end": spec["low_end"]}}
     return Bridge(style, pcm, bar_lens, tempo, [bpb] * len(bar_lens), info,
                   (kit * scale).astype(np.float32), (riff * scale).astype(np.float32))
 
