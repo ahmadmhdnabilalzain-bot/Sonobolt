@@ -9373,3 +9373,23 @@ Failures. A pitch failure costs that shift only. Any other failure in a join cos
 CI. The red run on `2a8cf4c` (157 failed, 6 errors, `Errno 122` from test 586 of 1296 on) passed unchanged on its second attempt, 1296 passed, so it was the runner's quota and not this branch. Before the failures began its timing tracked main's, and no test before that point runs the chooser's renders.
 
 Tests establish the logic and the timing of the moves on synthetic audio, nothing about how a join sounds.
+## Rulebook v1 (5 November 2026; `docs/ENGINE-PLAN.md` steps 2, 5, 6, 7; DJAI-153)
+
+`src/djai/lean/reason/rules.py`: 49 rules as plain data (16 owner, 17 measured, 5 practitioner, 11 provisional), each with when, then, because, source and strength. `decide(facts, set_state)` returns the technique, the rule that made it that technique, every rule that fired, each refused technique with the rule that refused it, the constraints the render must keep, and one plain sentence. No audio, no rendering, no file reads. `chooser.py` now measures and builds shapes; the refusals, constants, scoring and cap moved into the book.
+
+How it decides: refusals first, then the set (no family over 60 %, cuts count together while a blend can play, previous choices as an input), then preferences add up. Owner rules only refuse or require, so no sum can outvote them. The rule named is the strongest one without which a different technique would have played.
+
+Inputs agreed with the other steps: `clash` and `clash_trusted` (`reason/harmony.py`), `hook_trusted` (`reason/song.py`; drop swap refused by `hook_not_trusted` until then, so it can't play yet), `word_link` (`reason/words.py`; a preference, never a demand), and `tempo_trusted`, `exit_line_trusted`, `b_line_trusted`, `stems_trusted`. A doubted clash reads as no clash, a doubted last word as still singing, a doubted line as no line. The chooser sets `clash_trusted` True on `music.clash` until `reason/harmony.py` lands, which keeps today's behaviour. `exit_on_chorus` stays None (the edit puts the exit on the chorus by construction), so `owner_last_bar_is_chorus` only speaks once the song object reports a song that doesn't.
+
+Behaviour changed on purpose, because an owner rule outranks a measured one. None of it has been heard:
+
+- 8-bar blend: DJAI-055's knobs are back, all the bass B's by bar 7. PR #177 held B's bass to the handover (study rule 3, "often", 38-72 %), which left 2 bars with no bass at all and went against DJAI-055. The 4-bar blend keeps the late bass.
+- No 8-bar blend unless a voice is singing on the way out: "instrumental with instrumental" (DJAI-144 note 5).
+- No blend, and no filter fade into an intro, on a bed with `drum_vocal_coupling` at 0.3 or more (notes 2 and 4; threshold from 2 songs, provisional). 36's donor reads 0.35 and 35's old donor 0.40. If no other move can play, the old cut still plays that bed.
+- Removed: the half/double-time "even overlap" refusal. Both overlaps are even, so it could never fire.
+
+Verified: 59 scenarios in `tests/test_lean_rules_scenarios.py` plus checks on the book, written before the rules, and a grid of about 4,000 fact and set combinations on which the owner's rules hold. Every technique is reached. They establish logic only: they say nothing about how a join sounds, and only the owner's ear can say that. The weights are first guesses and say so; `music.clash` has no listener behind its scale.
+
+Kept from PR #177: a clash never moves the ranking. On the new10 order every join read 43-68, so a penalty would only have thinned the blends, and no listener has rated the scale. A trusted clash drops the bed's harmony, earns a semitone, or asks the set for another pairing (`try_another_pairing`).
+
+Wanted, and left out because no source supports it: a clash number that means "too much", so the plan's "then shorten the overlap" has no rule yet; a length per genre, or a bar limit for instrumental over instrumental; which filter direction suits which join; a riser level in dB; when a kick gap should be 1, 2 or 3 bars. Rap against sung vocals at a seam is sourced (Knowledge 8), but no fact tells them apart.
