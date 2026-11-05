@@ -49,10 +49,14 @@ def separate_array(model: Separator, mix: np.ndarray, sink: Callable[[np.ndarray
     hop = n // 2
     fade = np.concatenate((np.arange(hop), np.arange(hop, 0, -1))).astype(np.float32) / hop   # sums to one at 50% overlap
     dev = next(model.parameters()).device
-    pad = np.concatenate((np.zeros((hop, 2), np.float32), mix, np.zeros((n, 2), np.float32)))
     tail, done, start = None, 0, 0
     while done < L:
-        x = torch.from_numpy(pad[start:start + n].T.copy())[None].to(dev)
+        at = start - hop                          # the song sits after half a chunk of silence, and silence pads its end
+        chunk = np.zeros((n, 2), np.float32)
+        lo, hi = max(at, 0), min(at + n, L)
+        if hi > lo:
+            chunk[lo - at:hi - at] = mix[lo:hi]
+        x = torch.from_numpy(chunk.T.copy())[None].to(dev)
         y = model(x)[0].cpu().numpy().transpose(0, 2, 1) * fade[None, :, None]   # K, n, 2
         if tail is not None:                      # the first half-chunk is padding, so it is never written
             ready = (tail + y[:, :hop])[:, :L - done]
