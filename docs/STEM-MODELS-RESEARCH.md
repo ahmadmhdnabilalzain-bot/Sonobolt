@@ -216,6 +216,8 @@ No GPU was used, and nothing here is a GPU figure.
 
 The table at the top. **Changed in `stems_local.py`:** `vocal_blend` 0.25 to 0, with a test. Real weights through the changed module on the EDM window: judge 6.8 REVISE (the lab read 6.7 from cached outputs), stems sum to the mix within 1.2e-7, 783 s wall on 7 threads for the 60 s window. The BS-Roformer `vocals` head still runs, a small cost we did not time, so the setting can be turned back.
 
+A full song measured slower on CPU: 20 minutes per audio minute (song 06, 4683 s for 3:54, 7 shared threads). Use that figure for planning, and the 60 s window figure only to compare recipes.
+
 **What it would take to adopt the one option, Mel-Band vocals, if the owner wants it after listening:**
 
 1. Vendor `mel_band_roformer.py` from ZFTurbo's repo (MIT, derived from lucidrains, MIT) next to `bs_roformer/`, with the same two small changes, the notice kept and the changes listed. `librosa`, which it needs, is already a core dependency.
