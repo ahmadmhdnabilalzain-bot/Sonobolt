@@ -325,7 +325,7 @@ def test_the_manifest_gives_each_join_its_reason_and_refusals(monkeypatch):
     _, shapes, acct = C.plan_transitions(fake.decks)
     row = acct["joins"][0]
     refused = {r["technique"]: r["reason"] for r in row["refused"]}
-    assert "still singing" in refused["quick_cut"] and "still singing" in refused["drop_swap"] and "tempo can simply hold" in refused["big_gap"]
+    assert "still singing" in refused["quick_cut"] and "still singing" in refused["drop_swap"] and "still singing" in refused["big_gap"]
     assert row["chosen"] == shapes[0].technique == "long_blend"
     assert row["rule"] == "target_mix" and row["reason"].startswith("Long blend because")
     assert {r["technique"] for r in row["ranked"]}.isdisjoint(refused)
