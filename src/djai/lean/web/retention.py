@@ -58,6 +58,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import mail
+from .util import event
 
 FINISHED = ("done", "failed")
 SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
@@ -117,7 +118,6 @@ def _delete_except(*rules: tuple[Path, tuple]) -> list[OSError]:
 def delete_songs(manager, job: dict) -> bool:
     """DJAI-157, see the module doc. Safe to call at any time and to repeat; never raises for a file, as it
     runs in the worker's ``finally``. Logs the error's type only: an OSError's text names the customer's file."""
-    from .jobs import event
     with manager._lock:
         if (job.get("status") not in SETTLED or job.get("songs_deleted_at") or job.get("audio_deleted_at")
                 or job.get("legal_hold")):
@@ -188,7 +188,6 @@ def purge_old_records(manager, now: float) -> None:
 def cleanup_expired(manager, now: float | None = None) -> list[str]:
     """Finish any ``delete_songs`` still owed, and delete the audio of every finished job past its expiry.
     Returns job ids purged. A job whose files could not all be deleted stays unmarked, so the next run retries."""
-    from .jobs import event
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
