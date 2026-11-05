@@ -21,14 +21,14 @@ RATE = 44100
 
 def facts(**kw) -> C.JoinFacts:
     base = dict(a="a", b="b", gap_pct=2.0, gap_bpm=2.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True,
-                pickup_s=0.0, entry_db=0.0, entry_peak_db=-1.0, hook_at_entry=True, a_has_kick=True, hold="vocal", stems_drop_db=20.0,
-                a_bars=40, b_bars=40)
+                pickup_s=0.0, entry_db=0.0, entry_peak_db=-1.0, hook_at_entry=True, hook_trusted=True, a_has_kick=True, hold="vocal", stems_drop_db=20.0,
+                a_bars=40, b_bars=40, clash_trusted=True)
     return C.JoinFacts(**{**base, **kw})
 
 
 def _names(f):
-    shapes, refused = C.candidates(f)
-    return {s.technique for s in shapes}, {r["technique"]: r["reason"] for r in refused}
+    d = C.decide(f)
+    return set(C.TECHNIQUES) - set(d.refused), {t: C.BY_ID[r].because for t, r in d.refused.items()}
 
 
 def test_small_gap_offers_everything_but_a_big_gap():
@@ -64,10 +64,7 @@ def test_big_gap_is_the_join_over_8_percent():
     assert "big_gap" in ok and not ok & {"long_blend", "short_blend"}
     shape = C.big_gap(f)
     assert shape.overlap == 0 and shape.intro_bars == 0 and shape.effect is False and shape.echo is True
-    want = C.targets()
-    with_bonus = C.score(shape, f, want, {}, 0, None)
-    plain = C.score(C.quick_cut(f), f, want, {}, 0, None)
-    assert with_bonus["parts"]["big_gap_over_8pct"] == C.BIG_GAP_BONUS and plain["parts"]["big_gap_over_8pct"] == 0.0
+    assert C.decide(f).rule == "big_gap_over_8pct"
 
 
 def test_big_gap_with_nothing_to_hold_stays_a_short_breath():
@@ -82,41 +79,9 @@ def test_key_never_blocks_alone():
     assert C.long_blend(facts(clash=95.0)).bed_harmony_out and not C.long_blend(facts(clash=20.0)).bed_harmony_out
 
 
-def test_cuts_of_every_kind_count_together_while_a_blend_can_play():
-    rows = [{"technique": "quick_cut", "family": "quick_cut", "no_overlap": True, "score": 9.0},
-            {"technique": "long_blend", "family": "long_blend", "no_overlap": False, "score": 5.0}]
-    assert C.pick(rows, {}, no_overlap_left=1)[0]["technique"] == "quick_cut"
-    best, capped = C.pick(rows, {}, no_overlap_left=0)
-    assert best["technique"] == "long_blend" and capped[0]["technique"] == "quick_cut"
-    assert C.pick(rows[:1], {}, no_overlap_left=0)[0]["technique"] == "quick_cut"    # nothing else can play it
-
-
 def test_targets_come_from_long_play():
     t = C.targets()
     assert t["long_blend"] > t["short_blend"] > t["quick_cut"] > 0
-
-
-def test_score_prefers_the_family_under_its_target_and_a_change_of_shape():
-    f = facts()
-    want = {"long_blend": 0.55, "quick_cut": 0.14}
-    used = {"long_blend": 3}
-    a = C.score(C.long_blend(f), f, want, used, 3, "long_blend")
-    b = C.score(C.quick_cut(f), f, want, used, 3, "long_blend")
-    assert b["score"] > a["score"] and a["parts"]["same_as_last_join"] == -C.REPEAT_PENALTY
-
-
-def test_family_cap_holds_over_a_set():
-    """The best-rated family wins until the cap, then the next one takes over: never over 60 % of joins."""
-    n = 10
-    cap = int(np.floor(C.FAMILY_CAP * n))
-    used: dict[str, int] = {}
-    for _ in range(n):
-        rows = [{"technique": "long_blend", "family": "long_blend", "score": 9.0},
-                {"technique": "quick_cut", "family": "quick_cut", "score": 5.0},
-                {"technique": "filter_fade", "family": "filter_fade", "score": 4.0}]
-        best, _capped = C.pick(rows, {fam: cap - used.get(fam, 0) for fam in ("long_blend", "quick_cut", "filter_fade")})
-        used[best["family"]] = used.get(best["family"], 0) + 1
-    assert used["long_blend"] == cap and used["quick_cut"] == n - cap and max(used.values()) / n <= C.FAMILY_CAP
 
 
 def _song(name, bpm, nbars, *, exit_bar=None, seed=1, pickup=0) -> Deck:
@@ -188,7 +153,7 @@ def test_each_join_has_its_own_overlap():
 
 
 def test_blend_exit_shape_bass_timing(tmp_path):
-    """A's low end is gone 2 bars before it leaves, its voice is up to its last beat, B's bass arrives on the one."""
+    """A's low end is gone 2 bars before it leaves, its voice is up to its last beat, and by bar 7 all the bass is B's (DJAI-055)."""
     a, b = _song("a", 120.0, 40, exit_bar=32), _song("b", 120.0, 32, seed=2)
     p, rep, tracks = _render(tmp_path, a, b, C.long_blend(facts()))
     bar = a.bar_frames[1]
@@ -196,12 +161,13 @@ def test_blend_exit_shape_bass_timing(tmp_path):
     ta, tb = np.array(tracks[0]), np.array(tracks[1])
     full = _low_db(ta[20 * bar:24 * bar])
     assert _low_db(ta[h - 2 * bar:h]) < full - 25.0         # exit bass
-    assert _low_db(tb[h - 2 * bar:h]) < _low_db(tb[h:h + 2 * bar]) - 15.0   # B's bass waits
-    assert _low_db(tb[h + bar // 8:h + bar]) > _low_db(ta[h - bar:h]) + 20.0
-    # no doubled bass: never both within 12 dB of their own level
-    both = [_low_db(ta[h - k * bar:h - (k - 1) * bar]) > full - 12.0 and _low_db(tb[h - k * bar:h - (k - 1) * bar]) > full - 12.0
+    assert _low_db(tb[h - 8 * bar:h - 4 * bar]) < _low_db(tb[h - 2 * bar:h]) - 10.0     # B's knob down for bars 1-4 ...
+    assert _low_db(tb[h - 2 * bar:h]) > _low_db(ta[h - 2 * bar:h]) + 20.0               # ... and bars 7-8 are all B's
+    assert C.short_blend(facts()).bass_late and not C.long_blend(facts()).bass_late     # 4 bars are too short to cross
+    # DJAI-055: the knobs cross over bars 5-6; B sits at its knob minimum before that, so only the crossing can read as doubled
+    both = [_low_db(ta[h - k * bar:h - (k - 1) * bar]) > full - 6.0 and _low_db(tb[h - k * bar:h - (k - 1) * bar]) > full - 6.0
             for k in range(1, 9)]
-    assert sum(both) == 0
+    assert sum(both) <= 2
     va = np.load(tmp_path / rep["deck_signals"]["index"].replace("deck_spans.json", "vocal_tracks.npy"))[0]
     v_bar = 10 * np.log10(np.mean(va[h - 2 * bar:h - bar] ** 2) + 1e-12)
     assert v_bar > 10 * np.log10(np.mean(va[20 * bar:24 * bar] ** 2) + 1e-12) - 1.0     # voice still up
@@ -359,9 +325,9 @@ def test_the_manifest_gives_each_join_its_reason_and_refusals(monkeypatch):
     _, shapes, acct = C.plan_transitions(fake.decks)
     row = acct["joins"][0]
     refused = {r["technique"]: r["reason"] for r in row["refused"]}
-    assert "still singing" in refused["quick_cut"] and "no kick" in refused["drop_swap"] and "tempo can simply hold" in refused["big_gap"]
+    assert "still singing" in refused["quick_cut"] and "still singing" in refused["drop_swap"] and "tempo can simply hold" in refused["big_gap"]
     assert row["chosen"] == shapes[0].technique == "long_blend"
-    assert row["reason"].startswith("long_blend scored") and "target_mix" in row["reason"] and "over short_blend" in row["reason"]
+    assert row["rule"] == "target_mix" and row["reason"].startswith("Long blend because")
     assert {r["technique"] for r in row["ranked"]}.isdisjoint(refused)
 
 
@@ -374,7 +340,7 @@ def test_a_gap_over_8_percent_plays_the_big_gap(monkeypatch):
 def test_a_ride_shortens_the_blend(monkeypatch):
     fake = FakeJoins(monkeypatch, n_songs=2, gap_pct=4.0, gap_bpm=5.0)
     _, shapes, acct = C.plan_transitions(fake.decks)
-    assert shapes[0].technique == "short_blend" and "long_blend" in acct["joins"][0]["reason"]
+    assert shapes[0].technique == "short_blend" and acct["joins"][0]["rule"] == "ride_on_a_long_blend"
 
 
 def test_a_shift_the_clash_numbers_earn_is_played_and_needs_no_bed_cut(monkeypatch):
@@ -410,7 +376,7 @@ def test_the_cap_holds_over_a_set_even_for_the_favourite(monkeypatch):
     _, shapes, acct = C.plan_transitions(fake.decks)
     fams = [s.family for s in shapes]
     assert len(fams) == 10 and fams.count("long_blend") == 6 == acct["family_counts"]["long_blend"]
-    assert any("family cap ruled out long_blend" in r["reason"] for r in acct["joins"])
+    assert any(r["rule"] == "family_cap" for r in acct["joins"])
 
 
 def test_a_set_comes_near_the_reference_mix(monkeypatch):
@@ -420,10 +386,9 @@ def test_a_set_comes_near_the_reference_mix(monkeypatch):
 
 
 def test_every_refused_join_plays_the_old_cut(monkeypatch):
-    fake = FakeJoins(monkeypatch, n_songs=3)
-    monkeypatch.setattr(C, "candidates", lambda f: ([], [{"technique": "all", "reason": "nothing fits"}]))
+    fake = FakeJoins(monkeypatch, n_songs=3, same_meter=False, exit_line_clean=False, pickup_s=0.2)
     _, shapes, acct = C.plan_transitions(fake.decks)
-    assert shapes == [TEMPO_CUT, TEMPO_CUT] and "refused" in acct["joins"][1]["reason"]
+    assert shapes == [TEMPO_CUT, TEMPO_CUT] and acct["joins"][1]["rule"] == "last_resort_echo_cut"
 
 
 def test_pitch_failure_on_one_join_keeps_every_pick(monkeypatch, caplog):

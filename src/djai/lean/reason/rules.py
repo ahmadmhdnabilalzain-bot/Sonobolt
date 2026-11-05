@@ -13,13 +13,16 @@ How a decision is made, in order:
 4. The rule named. The refusal, then the preference, strongest first, without which a different technique would have played.
 
 A reading that isn't trusted says nothing: ``clash_trusted`` False is no clash, and a doubted line or word counts as the case
-we can't afford to get wrong. Key never blocks alone (study rule 9): a clash only weighs against overlap length.
+we can't afford to get wrong. Key never blocks alone (study rule 9), and a clash never moves the ranking: a trusted one
+drops the bed's harmony, earns a semitone, or asks the set for another pairing. On the new10 order every join read 43-68, so a
+penalty would only have thinned the blends (PR #177).
 
 Limits: scenario tests prove this logic, not that a join sounds good; only the owner's ear can say that. Measured numbers
 come from 5 sets and 181 seams nobody listened to, with no house or techno; literature numbers are mostly 4/4 EDM. Every
 score is a heuristic, never a probability.
 
-Wanted, and left out because no source supports it: a clash number that means "too much" (none exists, Knowledge 2); a length
+Wanted, and left out because no source supports it: a clash number that means "too much" (none exists, Knowledge 2), so Plan 4's
+"then shorten the overlap" has no rule yet; a length
 for each overlap by genre (no genre fact, and no bar limit for instrumental over instrumental, Knowledge 6); which filter
 direction suits which join (filter share is not evidence, Study 9); a riser or sweep level in dB (none exists, Knowledge 13);
 when a drop swap's kick gap should be 1, 2 or 3 bars (Study 3 gives only the range); how far a doubted hook, chord or word
@@ -62,7 +65,6 @@ TARGET_WEIGHT = 1.5          # per unit of share away from the target
 BIG_GAP_WEIGHT = 1.0
 RIDE_WEIGHT = -0.5
 REPEAT_WEIGHT = -0.5
-RUB_WEIGHT_8_BARS = -1.0     # scales with the bars that overlap
 SAME_WORD_WEIGHT = 1.0
 LOOSE_WORD_WEIGHT = 0.5
 
@@ -333,9 +335,6 @@ RULEBOOK: tuple[Rule, ...] = (
     Rule("cut_drops_the_floor", lambda f: f.entry_db < -QUICK_ENTRY_DB, Refuse(("quick_cut",)),
          "The next song's line sits so far under the outgoing chorus that a cut would drop the floor.",
          "Knowledge 12: half adjust at -6 LU (Lund), broadcast, not DJ sets", PROVISIONAL),
-    Rule("harmony_rubs_under_it", _rubs, Prefer({"long_blend": RUB_WEIGHT_8_BARS, "short_blend": RUB_WEIGHT_8_BARS / 2}),
-         "The harmonies still rub, so the less of it that overlaps the better, and key alone never blocks.",
-         "Study rule 9, Knowledge 2, Plan 4; no listener has rated the scale, first guess", PROVISIONAL),
     Rule("word_link_same_word", lambda f: f.word_link == "same_word", Prefer({"quick_cut": SAME_WORD_WEIGHT}),
          "The last word of this song is the first word of the next, so hand it straight over.", "Study 6: 3Style's link, little sign in long play; the weight is a first guess", PROVISIONAL),
     Rule("word_link_loose", lambda f: f.word_link in ("rhyme", "chained"), Prefer({"quick_cut": LOOSE_WORD_WEIGHT}),

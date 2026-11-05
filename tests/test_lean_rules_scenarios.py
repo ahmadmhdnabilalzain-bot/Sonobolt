@@ -94,7 +94,7 @@ SCENARIOS = [
     # ------------------------------------------------------------------ low confidence must not force a decision
     ("hook_untrusted_refused_by_name_even_with_everything_right", dict(hook_at_entry=True, hook_trusted=False), DROP_WANTED, LONG, "hook_not_trusted", set()),
     ("clash_untrusted_changes_nothing", dict(clash=95.0, clash_shift=(1, 20.0)), None, LONG, "target_mix", set()),
-    ("clash_trusted_rubs_so_nothing_overlaps", dict(clash=95.0, clash_trusted=True), None, QUICK, "harmony_rubs_under_it", {"try_another_pairing"}),
+    ("clash_trusted_rubs_asks_for_another_pairing_and_never_moves_the_ranking", dict(clash=95.0, clash_trusted=True), None, LONG, "target_mix", {"try_another_pairing", "bed_harmony_out"}),
     ("tempo_untrusted_no_blend_and_no_big_gap_bonus", dict(tempo_trusted=False, **BIG), None, QUICK, "tempo_unsure_no_blend", set()),
     ("tempo_untrusted_at_a_small_gap_still_no_blend", dict(tempo_trusted=False), None, QUICK, "tempo_unsure_no_blend", set()),
     ("word_untrusted_counts_as_still_singing", dict(exit_line_trusted=False, word_link="same_word"), None, LONG, "owner_no_cut_mid_word", set()),
@@ -157,14 +157,14 @@ def test_a_song_not_ending_on_its_chorus_cannot_be_fixed_by_a_technique():
 
 
 def test_key_never_blocks_alone():
-    d = decide(facts(clash=99.0, clash_trusted=True), SetState(want={LONG: 9.0}))
+    d = decide(facts(clash=99.0, clash_trusted=True))
     assert d.technique == LONG and not BLENDS & set(d.refused) and "bed_harmony_out" in d.constraints
 
 
 def test_a_semitone_only_when_the_harmony_is_trusted_and_the_shift_earns_it():
     trusted = dict(clash=60.0, clash_trusted=True)
     d = decide(facts(clash_shift=(1, 20.0), **trusted))
-    assert d.technique == LONG and d.semitones == 1 and "harmony_rubs_under_it" not in d.fired
+    assert d.technique == LONG and d.semitones == 1 and "try_another_pairing" not in d.fired
     assert decide(facts(clash=60.0, clash_shift=(1, 20.0))).semitones == 0                       # not trusted
     assert decide(facts(clash_shift=(1, 55.0), **trusted)).semitones == 0                        # helps too little
     assert decide(facts(clash=30.0, clash_trusted=True, clash_shift=(1, 5.0))).semitones == 0    # no rub to fix
@@ -235,7 +235,7 @@ def test_owner_rules_hold_everywhere_and_every_decision_names_a_rule():
         if not f.tempo_trusted:
             assert d.technique not in BLENDS and "big_gap_over_8pct" not in d.fired
         if not f.clash_trusted:
-            assert "harmony_rubs_under_it" not in d.fired and "bed_harmony_out" not in d.constraints
+            assert "try_another_pairing" not in d.fired and "bed_harmony_out" not in d.constraints
         if not f.hook_trusted:
             assert d.technique != DROP
         assert d.technique != "bridge"
@@ -277,7 +277,7 @@ def test_owner_rules_only_refuse_or_require_so_no_weight_can_outvote_them():
 
 def test_first_guesses_say_so():
     """Every threshold the scale has no listener for carries its doubt."""
-    for rid in ("big_gap_stems_bleed", "cut_drops_the_floor", "harmony_rubs_under_it", "bed_out_on_a_clash", "semitone_shift_earned"):
+    for rid in ("big_gap_stems_bleed", "cut_drops_the_floor", "try_another_pairing", "bed_out_on_a_clash", "semitone_shift_earned"):
         assert next(r for r in RULEBOOK if r.id == rid).strength == "provisional", rid
 
 

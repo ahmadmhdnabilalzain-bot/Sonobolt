@@ -1,24 +1,18 @@
-"""The transition chooser: picks the technique of each join from what is known about the join, and says why.
+"""The transition chooser: measures what is known about each join, asks the rulebook, and builds the shape it names.
 
-``plan_transitions`` is the entry. Each technique below is a small function from ``JoinFacts`` to a ``Shape``, or to
-a sentence saying why not. The techniques left are ranked by ``score`` on the facts and the set so far, the best one
-plays, and every number and refusal goes in the run manifest. Nothing is rendered to choose (DJAI-153): the mix is rendered once.
-The set may not have more than ``FAMILY_CAP`` of its joins in one family.
-
-Where the numbers come from: ``docs/TRANSITION-STUDY.md`` sections 4, 5, 7 and 10, 181 seams from 5 recorded sets,
-signal rules only, nobody listened. Not used as evidence (its section 2): vocal overlap, loop, brake and bass-swap
-frequencies. The weights in ``score`` are judgement on top of that, and nothing here has been heard.
+``plan_transitions`` is the entry. ``reason.rules.decide`` makes every decision and says why: when each technique is refused,
+what the set wants, and which rule chose. What is left here is measuring (``join_facts``) and the ``Shape`` of each technique.
+Nothing is rendered to choose: the mix is rendered once, and every fact, rule and refusal goes in the run manifest.
 
 Limits: facts come from the prepared decks' audio. The set is chosen join by join in order, not solved as a whole, and a
-pitched deck carries into its next join. Stem bleed and stretch damage are checked by measure: big gap refuses when its
-stems don't take the drums out, and a pitch shift has its own checks.
+pitched deck carries into its next join. Stem bleed and stretch damage are checked by measure. Nothing here has been heard.
 """
 from __future__ import annotations
 
 import json
 import logging
 import time
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -26,145 +20,59 @@ import numpy as np
 from . import SAMPLE_RATE
 from .mix.deck import CUT_INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar
 from .mix.tempo import entry_exit_bpm, join_relation
+from .reason.rules import BED_OUT_CLASH, BY_ID, TECHNIQUES, Decision, JoinFacts, SetState, bed_out, decide, has_line
 
 log = logging.getLogger("djai.lean.chooser")
 
-FAMILY_CAP = 0.60          # no family over this share of a set's joins (critic rule one_shape, reference max 57 %)
-BLEND_MAX_GAP_PCT = 8.0    # study section 5: over this, references pull the drums and let the beat go
-BIG_GAP_MIN_PCT = 5.0      # under this a big-gap join breaks a tempo that could simply hold (practitioners' 5 % rule)
-BIG_GAP_BONUS = 1.0        # over ``BLEND_MAX_GAP_PCT``: 13 of 14 measured seams pull the drums; a cut doesn't
-TARGET_WEIGHT = 1.5        # score per unit of share away from the reference mix
-REPEAT_PENALTY = 0.5       # the same family as the join before: the seam should change shape (study rule 1)
 EXIT_WORD_DB = -18.0       # outgoing vocal in the last eighth of a bar, against its own line: still singing
 LINE_DB = -30.0            # incoming vocal in its first bar under this, against the deck: no first line
-ENTRY_PEAK_DB = 3.0        # drop swap: first 4 bars within this of the next 16 bars' peak (study: 3 dB)
 HOLD_DB = 10.0             # a vocal or melody this far under the outgoing mix cannot carry a big gap
-QUICK_ENTRY_DB = 6.0       # a cut into a line this far under the outgoing song's level drops the floor
-STEMS_MIN_DROP_DB = 6.0    # removing drums + bass must take this much of the percussive level, or the stems bleed
-FLAT_GAP_PCT = 3.0         # study rule 8: 106 of 141 steady seams are this flat; over it a blend means a ride ...
-RIDE_PENALTY = 0.5         # ... which 8 bars carry for longer than 4
-BED_OUT_CLASH = 50.0       # ``music.clash`` over this: the incoming intro drops its harmony under the outgoing voice and melody
-PITCH_MIN_DROP = 12.0      # a pitch shift must lower ``music.clash`` by at least this ...
-PITCH_MIN_CLASH = 40.0     # ... on a join that rubs at least this much (first guess; no listener has rated the scale)
 ATTACK_MAX_LOSS_DB = 3.0   # pitch shift quality: attacks within this of the original (bridge notes: 3-4 dB on real stems)
 ONSET_MIN_CORR = 0.85      # ... onset envelope still follows the original
 PEAK_MAX_RISE_DB = 2.0     # ... and peaks don't jump (the stretch module's known risk on dense masters)
 
 
-@dataclass
-class JoinFacts:
-    """What a DJ knows walking up to one join."""
-    a: str
-    b: str
-    gap_pct: float                 # tempo gap in the best relation (half and double time count as one pulse)
-    gap_bpm: float
-    relation: str                  # direct, half, double
-    same_meter: bool
-    exit_line_clean: bool          # the outgoing song is not mid-word at its last bar line
-    b_has_line: bool               # the incoming song sings in its first bar
-    pickup_s: float
-    entry_db: float                # incoming first 4 bars against the outgoing song's last 8
-    entry_peak_db: float           # incoming first 4 bars against the peak of its next 16
-    hook_at_entry: bool            # its first section is a chorus, by the edit plan
-    a_has_kick: bool               # outgoing low end in its last bar, against its bars before
-    hold: str | None               # what can stay on the way out: "vocal", "melody" or None
-    stems_drop_db: float | None    # how much of the percussive level the stems take away; None: no stems
-    a_bars: int                    # bars from the outgoing song's cue to its exit
-    b_bars: int
-    clash: float | None = None     # ``music.clash`` of the last 8 outgoing bars against the last 8 intro bars
-    clash_shift: tuple[int, float] | None = None   # the best semitones on the incoming side and the clash there
-
-
-# --------------------------------------------------------------------------- techniques
-def big_gap(f: JoinFacts) -> Shape | str:
+# --------------------------------------------------------------------------- techniques: the shape only, the rulebook decides
+def big_gap(f: JoinFacts) -> Shape:
     """Drums and bass out over the last 4 bars to 2 before the end, voice or melody held, the last bar's echo gone on the one
-    (and at B's pickup, voice included), B lands on its line."""
-    if f.gap_pct < BIG_GAP_MIN_PCT:
-        return f"gap {f.gap_pct:.1f} % is under {BIG_GAP_MIN_PCT:.0f} %: the tempo can simply hold"
-    if f.stems_drop_db is None:
-        return "no drum and bass stems on the outgoing bars"
-    if f.stems_drop_db < STEMS_MIN_DROP_DB:
-        return f"the stems only take {f.stems_drop_db:.1f} dB of the drums out: they bleed"
-    if not f.b_has_line:
-        return "the next song has no line to land on in its first bar"
-    # nothing left to hold: the breath stays one bar (2 bars of 35 -> 33 measured a 10 LU jump back in)
+    (and at B's pickup, voice included), B lands on its line. Nothing to hold: the breath stays one bar."""
     out, low = ((4, 2), 2) if f.hold else ((3, 1), 1)
     return Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=True, effect=False,
                  fade_beats=0.25, low_out_bars=low, stems_out_bars=out, hold=f.hold)
 
 
-def quick_cut(f: JoinFacts) -> Shape | str:
+def quick_cut(f: JoinFacts) -> Shape:
     """Phrase end to line start on the one: the low end out for the last bar when it has one, level from ``seam_ride``."""
-    if not f.exit_line_clean:
-        return "the outgoing song is still singing at its last bar line: a cut would chop the word"
-    if not f.b_has_line:
-        return "the next song has no line to start on in its first bar"
-    if f.entry_db < -QUICK_ENTRY_DB:
-        return f"the next song's line sits {-f.entry_db:.1f} dB under the outgoing chorus: a cut would drop the floor"
     return Shape(technique="quick_cut", family="quick_cut", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False,
                  fade_beats=0.125, low_out_bars=1 if f.a_has_kick else 0)
 
 
-def filter_fade(f: JoinFacts) -> Shape | str:
+def filter_fade(f: JoinFacts) -> Shape:
     """The high-pass knob over the last 2 bars, into the next song's line or the end of its intro."""
-    if f.b_has_line and not f.exit_line_clean and f.pickup_s > 0:
-        return "the outgoing song is still singing into the next song's pickup"
-    return Shape(technique="filter_fade", family="filter_fade", overlap=0, intro_bars=0 if f.b_has_line else CUT_INTRO_BARS,
+    return Shape(technique="filter_fade", family="filter_fade", overlap=0, intro_bars=0 if has_line(f) else CUT_INTRO_BARS,
                  sweep_bars=2, echo=False, effect=False, fade_beats=1.0)
 
 
-def drop_swap(f: JoinFacts) -> Shape | str:
+def drop_swap(f: JoinFacts) -> Shape:
     """A 2-bar kick gap on the outgoing song, the next song's hook landing near its peak."""
-    if not f.hook_at_entry:
-        return "the next song does not open on a chorus in this edit: no reliable hook to land"
-    if f.entry_peak_db < -ENTRY_PEAK_DB:
-        return f"its hook lands {-f.entry_peak_db:.1f} dB under its next peak (limit {ENTRY_PEAK_DB:.0f} dB)"
-    if not f.a_has_kick:
-        return "the outgoing song has no kick in its last bars to take out"
-    if not f.exit_line_clean:
-        return "the outgoing song is still singing at its last bar line: nothing leads into the gap"
     return Shape(technique="drop_swap", family="drop_swap", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False,
                  fade_beats=0.25, low_out_bars=2)
 
 
-def _blend(f: JoinFacts, bars: int, name: str) -> Shape | str:
-    if f.gap_pct > BLEND_MAX_GAP_PCT:
-        return f"gap {f.gap_pct:.1f} %: over {BLEND_MAX_GAP_PCT:.0f} % a blend means a ride, and references let the beat go"
-    if not f.same_meter:
-        return "different meters: the bars don't lie on each other"
-    if f.gap_bpm > 10.05:
-        return f"{f.gap_bpm:.1f} BPM apart: over the blend limit"
-    if f.a_bars < bars or f.b_bars < bars:
-        return f"a song here is too short for {bars} bars ({f.a_bars} and {f.b_bars})"
-    if f.relation != "direct" and bars % 2:
-        return "half/double-time joins need an even overlap"
-    return Shape(technique=name, family=name, overlap=bars, echo=False, effect=True, fade_beats=1.0, low_out_bars=2,
-                 bass_late=True, bed_harmony_out=f.clash is not None and f.clash >= BED_OUT_CLASH)
+def long_blend(f: JoinFacts) -> Shape:
+    """8 bars with the exit shape: A's low end gone 2 bars before it leaves, its voice and melody up, and DJAI-055's knobs:
+    by bar 7 all the bass is B's."""
+    return Shape(technique="long_blend", family="long_blend", overlap=8, echo=False, effect=True, fade_beats=1.0, low_out_bars=2,
+                 bed_harmony_out=bed_out(f))
 
 
-def long_blend(f: JoinFacts) -> Shape | str:
-    """8 bars with the exit shape: A's low end gone 2 bars before it leaves, its voice and melody up, B's bass on the one."""
-    return _blend(f, 8, "long_blend")
+def short_blend(f: JoinFacts) -> Shape:
+    """The same exit shape in 4 bars, too short to cross: B's bass on the one."""
+    return Shape(technique="short_blend", family="short_blend", overlap=4, echo=False, effect=True, fade_beats=1.0, low_out_bars=2,
+                 bass_late=True, bed_harmony_out=bed_out(f))
 
 
-def short_blend(f: JoinFacts) -> Shape | str:
-    """The same exit shape in 4 bars."""
-    return _blend(f, 4, "short_blend")
-
-
-TECHNIQUES = (big_gap, drop_swap, quick_cut, filter_fade, short_blend, long_blend)
-
-
-def candidates(f: JoinFacts) -> tuple[list[Shape], list[dict]]:
-    """(shapes that can play this join, refusals with their reasons)."""
-    shapes, refused = [], []
-    for tech in TECHNIQUES:
-        r = tech(f)
-        if isinstance(r, str):
-            refused.append({"technique": tech.__name__, "reason": r})
-        else:
-            shapes.append(r)
-    return shapes, refused
+SHAPES = {tech.__name__: tech for tech in (big_gap, drop_swap, quick_cut, filter_fade, short_blend, long_blend)}
 
 
 # --------------------------------------------------------------------------- facts
@@ -240,7 +148,8 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
                      entry_peak_db=round(_db(head) - max(nxt, default=_db(head)), 2),
                      hook_at_entry=first.get("kind") == "chorus_copy" or "chorus" in str(first.get("label", "")).split("->")[0],
                      a_has_kick=low_last > low_before - 6.0 and low_last > -50.0, hold=_hold_of(a, ea, bar_a, rate),
-                     stems_drop_db=_stems_drop_db(a, rate), a_bars=exit_bar - cue_bar(a), b_bars=len(b.bar_frames) - 1 - cue)
+                     stems_drop_db=_stems_drop_db(a, rate), a_bars=exit_bar - cue_bar(a), b_bars=len(b.bar_frames) - 1 - cue,
+                     bed_coupling=(b.info.get("donor_metrics") or {}).get("drum_vocal_coupling"))
 
 
 def _passage(d: Deck, b0: int, b1: int):
@@ -323,46 +232,11 @@ def targets(group: str = "club_long_play") -> dict[str, float]:
             "quick_cut": tech["quick_cut"]["share"], "drop_swap": tech["drop_swap"]["share"], "filter_fade": 0.1, "big_gap": 0.1}
 
 
-def score(shape: Shape, f: JoinFacts, want: dict[str, float], used: dict[str, int], done: int, prev: str | None) -> dict:
-    """What the facts and the set so far say for this technique, every part spelled out so the choice can be explained.
-    A clash never counts here: study rule 9 says key is no gate, and a blend has its own answers (``bed_harmony_out`` and
-    ``_try_pitch``). On the new10 order every join read 43-68, so a penalty would only have thinned the blends."""
-    share = used.get(shape.family, 0) / max(done, 1) if done else 0.0
-    parts = {"target_mix": round(TARGET_WEIGHT * (want.get(shape.family, 0.0) - share), 2),
-             "same_as_last_join": -REPEAT_PENALTY if shape.family == prev else 0.0,
-             "big_gap_over_8pct": BIG_GAP_BONUS if shape.family == "big_gap" and f.gap_pct > BLEND_MAX_GAP_PCT else 0.0,
-             "ride_on_a_long_blend": -RIDE_PENALTY if shape.family == "long_blend" and f.gap_pct > FLAT_GAP_PCT else 0.0}
-    return {"score": round(sum(parts.values()), 2), "parts": parts}
-
-
-def pick(rows: list[dict], cap_left: dict[str, int], no_overlap_left: int = 1) -> tuple[dict | None, list[dict]]:
-    """The best-scoring candidate whose family still has room; (winner, the ones the cap ruled out). Joins with nothing
-    overlapping count together as well, as long as a blend can still play this join: 4 kinds of cut are still cuts."""
-    rows = sorted(rows, key=lambda r: -r["score"])
-    open_rows = [r for r in rows if cap_left.get(r["family"], 1) > 0]
-    if no_overlap_left <= 0 and any(not r.get("no_overlap") for r in open_rows):
-        open_rows = [r for r in open_rows if not r.get("no_overlap")]
-    return (open_rows[0] if open_rows else None), [r for r in rows if r not in open_rows]
-
-
-def _reason(best: dict, others: list[dict], capped: list[dict]) -> str:
-    why = ", ".join(f"{k} {v:+.2f}" for k, v in best["parts"].items() if v) or "nothing against it"
-    bits = [f"{best['technique']} scored {best['score']} ({why})"]
-    if others:
-        bits.append("over " + ", ".join(f"{r['technique']} {r['score']}" for r in others))
-    if capped:
-        bits.append("family cap ruled out " + ", ".join(r["technique"] for r in capped))
-    return "; ".join(bits)
-
-
-def _try_pitch(b: Deck, best: Shape, f: JoinFacts, rate: int) -> tuple[Deck, Shape, dict] | None:
-    """A semitone on the incoming deck when ``music.clash`` says it helps and the stretch checks pass. Only over a blend:
-    nothing else has two harmonies at once."""
-    if best.no_overlap or f.clash is None or f.clash_shift is None:
+def _try_pitch(b: Deck, best: Shape, f: JoinFacts, d: Decision, rate: int) -> tuple[Deck, Shape, dict] | None:
+    """The semitone the rulebook earned on the incoming deck, when the stretch checks pass."""
+    if not d.semitones:
         return None
     s, after = f.clash_shift
-    if f.clash < PITCH_MIN_CLASH or f.clash - after < PITCH_MIN_DROP:
-        return None
     row = {"semitones": s, "clash_before": round(f.clash, 1), "clash_after": round(after, 1)}
     cue = int(b.bar_frames[cue_bar(b)])
     n = int(b.bar_frames[min(cue_bar(b) + 8, len(b.bar_frames) - 1)])
@@ -381,39 +255,34 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
     that join its pick only: the old cut plays it."""
     t0 = time.time()
     n = len(decks) - 1
-    cap = max(1, int(np.floor(FAMILY_CAP * n)))
     want = targets(group)
     decks = list(decks)
     used: dict[str, int] = {}
-    prev, zero = None, 0
+    previous: list[str] = []
     shapes, rows = [], []
 
     def one(k: int, a: Deck, b: Deck) -> tuple[Shape, dict, Deck]:
         bpms = [entry_exit_bpm(d, 8, rate) for d in (a, b)]
         f = join_facts(a, b, (bpms[0], bpms[1]), rate)
         c = measure_clash(a, b)
-        if c:
-            f.clash, f.clash_shift = round(c[0], 1), (c[1][0], round(c[1][1], 1))
-        if use_bridges and f.gap_bpm > 10.05:     # the old path, on request (--bridges)
-            return TEMPO_CUT, {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "chosen": "bridge", "reason": "--bridges"}, b
-        cand, refused = candidates(f)
-        ranked = [{"technique": s.technique, "family": s.family, "no_overlap": s.no_overlap,
-                   **score(s, f, want, used, k, prev)} for s in cand]
-        best, capped = pick(ranked, {fam: cap - used.get(fam, 0) for fam in want}, cap - zero)
-        row = {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "refused": refused, "ranked": ranked}
-        if best is None:      # every technique refused or capped: the old cut always plays
-            return TEMPO_CUT, {**row, "chosen": TEMPO_CUT.technique, "reason": "every technique refused or capped"}, b
-        shape = next(x for x in cand if x.technique == best["technique"])
+        if c:   # measured on the two passages; ``reason.harmony`` takes this over when it lands
+            f.clash, f.clash_shift, f.clash_trusted = round(c[0], 1), (c[1][0], round(c[1][1], 1)), True
+        d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, use_bridges=use_bridges))
+        row = {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "rule": d.rule, "reason": d.reason, "fired": d.fired,
+               "constraints": d.constraints, "refused": [{"technique": t, "rule": r, "reason": BY_ID[r].because} for t, r in d.refused.items()],
+               "ranked": [{"technique": t, **d.ranked[t]} for t in TECHNIQUES if t not in d.refused]}
+        if d.technique in ("bridge", TEMPO_CUT.technique):      # the old path: a bridge on request, or nothing else can play
+            return TEMPO_CUT, {**row, "chosen": d.technique}, b
+        shape = SHAPES[d.technique](f)
         pitch = None
         try:
-            pitch = _try_pitch(b, shape, f, rate)
+            pitch = _try_pitch(b, shape, f, d, rate)
         except Exception as exc:     # the pick stands, unpitched, and the set keeps every other pick
             log.exception("pitch shift failed on join %d", k)
             row["pitch"] = {"failed": f"{type(exc).__name__}: {exc}"}
         if pitch:
             b, shape, row["pitch"] = pitch
-        return shape, {**row, "chosen": shape.technique, "family": shape.family, "semitones": shape.semitones,
-                       "reason": _reason(best, sorted((r for r in ranked if r is not best and r not in capped), key=lambda r: -r["score"]), capped)}, b
+        return shape, {**row, "chosen": shape.technique, "family": shape.family, "semitones": shape.semitones}, b
 
     for k in range(n):
         a, b = decks[k], decks[k + 1]
@@ -426,10 +295,9 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         log.info("join %d %s -> %s: %s", k, a.name, b.name, row["reason"])
         rows.append(row)
         shapes.append(shape)
+        previous.append(row["chosen"])
         if row["chosen"] != "bridge":
             used[shape.family] = used.get(shape.family, 0) + 1
-            prev = shape.family
-            zero += shape.no_overlap
-    return decks, shapes, {"group": group, "targets": want, "family_cap": FAMILY_CAP, "joins": rows,
+    return decks, shapes, {"group": group, "targets": want, "joins": rows,
                            "family_counts": used, "runtime_s": round(time.time() - t0, 1),
-                           "note": "Heuristic scores from join facts and judgement weights, not probabilities. Nobody has listened."}
+                           "note": "Rules with sources and first-guess weights; scores are heuristics, not probabilities. Nobody has listened."}
