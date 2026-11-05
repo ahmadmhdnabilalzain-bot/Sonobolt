@@ -14,7 +14,7 @@ const COMMON_VS = /* glsl */ `#version 300 es
 precision highp float;
 uniform mat4 uVP;
 uniform vec2 uShift;
-uniform float uFeed, uSlider, uApart, uLean, uSeamY, uLiftIn, uMScale, uSide, uFlare, uCut, uAmp;
+uniform float uFeed, uSlider, uApart, uLean, uLiftIn, uMScale, uSide, uFlare, uCut, uAmp;
 uniform vec3 uTouch;
 uniform sampler2D uData;
 
@@ -58,7 +58,7 @@ float lookupW(float l, float s, float sym) {
 
 const TOOTH_VS = COMMON_VS + /* glsl */ `
 in vec3 aPos; in vec3 aNor; in float aAO;
-out vec3 vP; out vec3 vN; out float vAO; out float vOpen; out float vBase; out float vSeam;
+out vec3 vP; out vec3 vN; out float vAO; out float vOpen; out float vBase;
 void main() {
   float i = float(gl_InstanceID) - ${TEETH / 2}.0;
   float f = fract(uFeed);
@@ -70,15 +70,9 @@ void main() {
   vec3 p; vec2 U, T; float d;
   spine(y + off, uSide, p, U, T, d);
   // The teeth that hit instead of entering.
-  float rattle = uApart * (uSide > 0.0 ? 1.0 : 0.0) * exp(-max(d, 0.0) * 0.32) * 0.34 * (0.5 + 0.5 * sin(6.2832 * (y * 1.0)));
+  float rattle = uApart * (uSide > 0.0 ? 1.0 : 0.0) * exp(-max(d, 0.0) * 0.2) * 0.62 * (0.5 + 0.5 * sin(6.2832 * y));
   p.xy += vec2(uSide, 0.0) * rattle;
-  // Scene 5: past uSeamY the teeth widen until the gaps close and the seam is gone.
-  float seam = smoothstep(uSeamY, uSeamY + 12.0, y);
-  vec3 q = aPos;
-  q.y = mix(q.y, sign(q.y) * 0.52, seam * smoothstep(0.0, 0.05, abs(q.y)));
-  q.x = mix(q.x, q.x < -0.3 ? -0.98 : q.x > 0.1 ? 0.5 : q.x, seam);
-  q.z *= 1.0 - 0.0015 * step(0.0, uSide) * seam;
-  vec3 n = mix(aNor, normalize(aNor * vec3(0.3, 0.3, 1.0)), seam);
+  vec3 q = aPos, n = aNor;
   // Touch: nearby teeth lift, in a short ripple.
   float t = (y - uTouch.x) / uTouch.y;
   float tl = uTouch.z * exp(-t * t);
@@ -88,7 +82,6 @@ void main() {
   vAO = aAO;
   vOpen = smoothstep(-1.5, 3.0, d);
   vBase = q.z;
-  vSeam = seam;
   gl_Position = uVP * vec4(w, 1.0);
   gl_Position.xy += uShift * gl_Position.w;
 }`;
@@ -125,9 +118,8 @@ const RIGID_VS = /* glsl */ `#version 300 es
 precision highp float;
 uniform mat4 uVP; uniform mat4 uModel; uniform vec2 uShift;
 in vec3 aPos; in vec3 aNor; in float aAO;
-out vec3 vP; out vec3 vN; out float vAO; out float vOpen; out float vBase; out float vSeam;
+out vec3 vP; out vec3 vN; out float vAO; out float vOpen; out float vBase;
 void main() {
-  vSeam = 0.0;
   vec4 w = uModel * vec4(aPos, 1.0);
   vP = w.xyz;
   vN = mat3(uModel) * aNor;
@@ -187,24 +179,24 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 `;
 
 const METAL_FS = LIGHT_FS + /* glsl */ `
-uniform vec3 uF0; uniform float uRough, uUseSide, uSideNow, uSat;
-in vec3 vP; in vec3 vN; in float vAO; in float vOpen; in float vBase; in float vSeam;
+uniform vec3 uF0; uniform float uRough, uUseSide, uSideNow, uGlow;
+in vec3 vP; in vec3 vN; in float vAO; in float vOpen; in float vBase;
 out vec4 o;
 void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(uEye - vP);
   float fw = length(fwidth(N));
-  float rough = clamp(mix(uRough, 0.62, vSeam) + fw * 0.55, 0.0, 1.0);
+  float rough = clamp(uRough + fw * 0.55, 0.0, 1.0);
   vec3 R = reflect(-V, N);
   vec3 F0 = uF0;
   if (uUseSide > 0.5) F0 = mix(F0, uSideNow < 0.0 ? uSideA : uSideB, vOpen);
   float NV = max(dot(N, V), 0.0);
-  F0 *= 1.0 - 0.35 * vSeam;
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - NV, 5.0) * (1.0 - rough * 0.6);
   vec3 c = F * studio(vP, R, rough);
   // A breath of diffuse so anodised colour reads even out of the highlights.
   float dif = max(dot(N, normalize(vec3(-0.35, 0.5, 0.8))), 0.0);
   c += (uUseSide > 0.5 ? F0 * 0.085 : F0 * 0.05) * dif * dif;
+  c += F0 * uGlow;
   c *= vAO * mix(1.0, shadowAt(vP.xy), step(vBase, 0.9) * uUseSide);
   o = vec4(finish(c, ign(gl_FragCoord.xy)), 1.0);
 }`;
@@ -583,7 +575,7 @@ export function createZip(canvas, opts = {}) {
     info.w = w; info.h = h; info.dpr = dpr;
   }
 
-  // st: dist, yaw, pitch, roll, tx, ty, shx, shy, fov, feed, slider, apart, lean, seamY, liftIn, mScale,
+  // st: dist, yaw, pitch, roll, tx, ty, shx, shy, fov, feed, slider, apart, lean, liftIn, mScale,
   // fade, fadeY, fadeH, sweep, touch[3], chatter, tabDrop, tabX, tabY, tabOn, fov, flare
   function render(st) {
     const q = timer && !timerBusy && (timerN++ % 20 === 0) ? gl.createQuery() : null;
@@ -628,7 +620,6 @@ export function createZip(canvas, opts = {}) {
       gl.uniform1f(u.uSlider, st.slider);
       gl.uniform1f(u.uApart, st.apart);
       gl.uniform1f(u.uLean, st.lean);
-      gl.uniform1f(u.uSeamY, st.seamY);
       gl.uniform1f(u.uLiftIn, st.liftIn);
       gl.uniform1f(u.uMScale, st.mScale);
       gl.uniform1f(u.uFlare, st.flare);
@@ -643,6 +634,7 @@ export function createZip(canvas, opts = {}) {
     const rigid = prog.rigid;
     shared(rigid);
     gl.uniform1f(rigid.u.uUseSide, 0);
+    gl.uniform1f(rigid.u.uGlow, 0);
     gl.uniform1f(rigid.u.uSideNow, 1);
     gl.frontFace(gl.CCW);
     const yl = Math.hypot(R[1], R[5], 0.07), xl = Math.hypot(R[0], R[4]);
@@ -670,6 +662,7 @@ export function createZip(canvas, opts = {}) {
     const toothP = prog.tooth;
     shared(toothP);
     gl.uniform1f(toothP.u.uUseSide, 1);
+    gl.uniform1f(toothP.u.uGlow, st.glow);
     gl.uniform3f(toothP.u.uF0, 0.82, 0.82, 0.8);
     gl.uniform1f(toothP.u.uRough, 0.17);
     gl.bindVertexArray(tooth.v);

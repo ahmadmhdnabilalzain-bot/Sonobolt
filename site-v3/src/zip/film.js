@@ -19,9 +19,9 @@ function table(phone) {
     { s: 1.2, ppu: phone ? 34 : 38, yaw: 0.42, pitch: -0.62, roll: r * 0.5, ax: phone ? 0.56 : 0.745, ay: phone ? 0.2 : 0.24, ty: 0, flare: 0.42 },
     { s: 2.05, ppu: phone ? 38 : 42, yaw: 0.46, pitch: -0.66, roll: r * 0.45, ax: phone ? 0.56 : 0.745, ay: phone ? 0.22 : 0.26, ty: 0, flare: 0.42 },
     { s: 2.45, ppu: 40, yaw: 0.34, pitch: -0.5, roll: r * 0.3, ax: phone ? 0.56 : 0.72, ay: 0.36, ty: 9, flare: 0.42 },
-    { s: 3.1, ppu: phone ? 34 : 36, yaw: 0.05, pitch: -0.12, roll: -0.04, ax: phone ? 0.5 : 0.72, ay: 0.46, ty: 24, flare: 0.42 },
-    { s: 3.4, ppu: phone ? 26 : 30, yaw: 0, pitch: 0, roll: 0, ax: phone ? 0.5 : 0.72, ay: 0.5, ty: 18, flare: 0.42 },
-    { s: 4.0, vhTeeth: 172, yaw: 0, pitch: 0, roll: 0, ax: phone ? 0.5 : 0.72, ay: 0.5, ty: 0, flare: 0.42 },
+    { s: 3.1, ppu: phone ? 34 : 36, yaw: 0.3, pitch: -0.48, roll: r * 0.25, ax: phone ? 0.56 : 0.72, ay: 0.44, ty: 24, flare: 0.42 },
+    { s: 3.4, ppu: phone ? 26 : 30, yaw: 0.2, pitch: -0.34, roll: r * 0.15, ax: phone ? 0.54 : 0.68, ay: 0.46, ty: 18, flare: 0.42 },
+    { s: 4.0, vhTeeth: 172, yaw: 0, pitch: 0, roll: 0, ax: 0.5, ay: 0.5, ty: 0, flare: 0.42 },
   ];
 }
 
@@ -32,7 +32,7 @@ export function startFilm(canvas, opts = {}) {
   const el = { readout: q('[data-readout]'), lockWord: q('[data-lockword]'), lockBtn: q('[data-lockbtn]'), hero: q('[data-hero-words]') };
   const st = {
     fov: FOV, dist: 100, yaw: 0, pitch: 0, roll: 0, tx: 0, ty: 0, shx: 0, shy: 0, feed: 0, slider: 0, apart: 0, lean: 0,
-    seamY: 1e4, liftIn: 0, mScale: 1, fade: 1, fadeY: 2, fadeH: 0.2, sweep: -999, touch: [0, 3, 0], chatter: 0, tabUp: 0, tabX: 0, tabOn: 1, slOn: 1, flare: 0.72, cut: 1e4, amp: 1,
+    liftIn: 0, glow: 0, mScale: 1, fade: 1, fadeY: 2, fadeH: 0.2, sweep: -999, touch: [0, 3, 0], chatter: 0, tabUp: 0, tabX: 0, tabOn: 1, slOn: 1, flare: 0.72, cut: 1e4, amp: 1,
   };
   let vw = 1, vh = 1, phone = true, keys = table(true), dpr = 1, dprCap = 2;
   const anchors = { solid: 5.2, closeAt: 1e9 };
@@ -71,6 +71,7 @@ export function startFilm(canvas, opts = {}) {
     st.shy = 2 * (0.5 - lerp(a.ay, b.ay, t));
     st.ty = lerp(a.ty, b.ty, t);
     st.flare = lerp(a.flare, b.flare, t);
+    camFlare = st.flare;
     st.tx = 0;
   }
 
@@ -83,6 +84,7 @@ export function startFilm(canvas, opts = {}) {
     return f;
   }
 
+  let camFlare = 0.5;
   // Time-driven parts.
   let arrival = opts.skipArrival || scrollY > 8 ? 2 : 0; // seconds elapsed; 2 means done
   let arrivalT0 = 0, lastT = 0, lastY = -1, restAt = 0, running = false, raf = 0, velocity = 0;
@@ -127,11 +129,14 @@ export function startFilm(canvas, opts = {}) {
     apart = lerp(apartFrom, apartTo, outExpo(ak));
     if (ak < 1) busy = true;
     st.apart = apart;
+    st.flare = camFlare + apart * 0.2;
+    const lockK = clamp((now - runOnAt) / 460);
+    if (locked && lockK < 1 && s < 2.2) { st.sweep = lerp(-34, 34, lockK); busy = true; }
 
     // Feed.
     let feed = feedAt(s);
-    const rk = clamp((now - runOnAt) / 260);
-    if (locked) feed += 2 * outExpo(rk);
+    const rk = clamp((now - runOnAt) / 420);
+    if (locked) feed += 7 * outExpo(rk);
     if (rk < 1) busy = true;
     if (!touched && s < 0.05 && now > idleAt && arrival >= 1.4) { idleFrom = now; idleAt = now + 6000; }
     const ik = clamp((now - idleFrom) / 500);
@@ -154,21 +159,18 @@ export function startFilm(canvas, opts = {}) {
     st.slOn = 1;
     st.cut = 1e4;
     if (!closing && s > 2.95) { st.slider = -105; st.slOn = 0; }
-    // Scene 5: the seam goes as the camera runs up it.
-    st.seamY = s < 2.5 ? 1e4 : lerp(40, -40, clamp((s - 2.72) / 0.55));
-    if (s > 3.3) st.seamY = -120;
     st.mScale = s < 3.4 ? 1 : lerp(1, 3, clamp((s - 3.4) / 0.5));
-    st.amp = lerp(1, phone ? 3.6 : 3, ease(clamp((s - 3.4) / 0.55)));
-    let fade = 1 - ease(clamp((s - (anchors.solid - 1 - 0.12)) / 0.12));
+    st.amp = lerp(1, phone ? 5 : 8, ease(clamp((s - 3.4) / 0.55)));
+    let fade = 1; // The solid section wipes over the column. Nothing fades to an empty screen.
+    st.glow = 0.34 * ease(clamp((s - 3.4) / 0.5));
     // Hero light pool: words on black, the object rising out of the dark above them.
     st.fadeY = lerp(heroFade[0], 1.4, ease(clamp(s / 0.5)));
     st.fadeH = heroFade[1];
 
     // Scene 8: the zip fully closed, all white, one tab at rest.
     if (closing) {
-      fade = 1;
-      st.seamY = 1e4; st.mScale = 1; st.amp = 1; st.cut = 1.2; st.slider = -4; st.slOn = 1; st.tabOn = 1; st.tabUp = 0; st.apart = 0; st.chatter = 0;
-      const k = phone ? { ppu: 19 * Math.min(1, vh / 860), ax: 0.5, ay: 0.3 } : { ppu: 20, ax: 0.72, ay: 0.36 };
+      st.glow = 0; st.mScale = 1; st.amp = 1; st.cut = 4.6; st.slider = -4; st.slOn = 1; st.tabOn = 1; st.tabUp = 0; st.apart = 0; st.chatter = 0;
+      const k = phone ? { ppu: 22 * Math.min(1, vh / 860), ax: 0.56, ay: 0.24 } : { ppu: 23, ax: 0.7, ay: 0.32 };
       st.dist = vh / (2 * Math.tan(FOV / 2)) / k.ppu;
       st.yaw = 0; st.pitch = -0.22; st.roll = phone ? -0.31 : 0.31;
       st.ty = st.slider; st.shx = 2 * (k.ax - 0.5);

@@ -92,16 +92,19 @@ const sprites = new Map();
 function tooth(col, d) {
   const k = col.mid + d;
   if (sprites.has(k)) return sprites.get(k);
-  const s = document.createElement('canvas'), W = 6, H = 10;
+  const s = document.createElement('canvas'), W = 7, H = 12;
   s.width = W * d; s.height = H * d;
   const g = s.getContext('2d');
   g.scale(d, d);
   const l = g.createLinearGradient(0, 0, 0, H);
-  l.addColorStop(0, col.hi); l.addColorStop(0.42, col.mid); l.addColorStop(1, col.lo);
+  l.addColorStop(0, col.hi); l.addColorStop(0.3, col.mid); l.addColorStop(0.62, col.lo); l.addColorStop(1, col.mid);
   g.fillStyle = l;
-  g.beginPath(); g.roundRect(0.5, 0.5, W - 1, H - 1, 1.4); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.55)';
-  g.fillRect(1.4, 1.4, W - 2.8, 0.7);
+  g.beginPath(); g.roundRect(0.5, 0.5, W - 1, H - 1, 1.6); g.fill();
+  // Crown and one hard highlight, as on the real tooth.
+  const c = g.createLinearGradient(0, 2, 0, H - 2);
+  c.addColorStop(0, 'rgba(255,255,255,.75)'); c.addColorStop(0.45, 'rgba(255,255,255,.05)'); c.addColorStop(1, 'rgba(0,0,0,.25)');
+  g.fillStyle = c;
+  g.beginPath(); g.roundRect(1.6, 1.8, W - 3.2, H - 3.6, 1); g.fill();
   sprites.set(k, s);
   return s;
 }
@@ -141,11 +144,12 @@ export class SmallZip {
     const g = this.g;
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, w, h);
-    const pitch = 6.5, cy = h / 2, sx = this.pad + this.p * (w - this.pad * 2), tapeH = Math.min(14, h * 0.26);
+    const pitch = 7.5, cy = h / 2, sx = this.pad + this.p * (w - this.pad * 2), tapeH = Math.min(17, h * 0.3);
     const open = (x) => {
       const u = Math.max(0, x - sx) + this.part * x;
       return (h * 0.5 - tapeH * 0.5 - 4) * (1 - Math.exp(-u / 64));
     };
+    const hasColour = !WHITE_ONLY;
     // Tape, one strip each side.
     const strip = (sign) => {
       g.beginPath();
@@ -155,10 +159,21 @@ export class SmallZip {
       for (let x = w; x >= 0; x -= 8) g.lineTo(x, cy + sign * (open(x) + tapeH));
       g.closePath();
     };
-    g.fillStyle = '#1C1C1F';
+    g.fillStyle = '#17171A';
     strip(-1); g.fill(); strip(1); g.fill();
+    // Lit bars inside the tape, as on the real one.
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0, x = side > 0 ? pitch / 2 : 0; x < w; i++, x += pitch) {
+        const apart = x > sx || this.part > 0.02;
+        const y = cy + side * open(x);
+        const len = (tapeH - 8) * (0.4 + 0.6 * Math.abs(Math.sin(i * 0.63 + side) * Math.sin(i * 0.17)));
+        g.fillStyle = apart && hasColour ? (side < 0 ? '#E0915A' : '#6E9BF0') : 'rgba(244,244,242,.85)';
+        g.globalAlpha = 0.72;
+        g.fillRect(x - 0.4, side < 0 ? y - 6 - len : y + 6, 0.8, len);
+      }
+    }
+    g.globalAlpha = 1;
     // Teeth.
-    const hasColour = !WHITE_ONLY;
     for (let side = -1; side <= 1; side += 2) {
       for (let x = (side > 0 ? pitch / 2 : 0); x < w + pitch; x += pitch) {
         const apart = x > sx || this.part > 0.02;
@@ -166,39 +181,42 @@ export class SmallZip {
         const col = apart && hasColour ? (side < 0 ? COPPER : COBALT) : NICKEL;
         const s = tooth(col, d);
         const dy = apart ? side * 2.5 : side * 1.5;
-        g.drawImage(s, x - 3, y + dy - 5, 6, 10);
+        g.drawImage(s, x - 3.5, y + dy - 6, 7, 12);
       }
     }
     // Slider: satin black, one fine highlight.
     if (this.part < 0.5) {
-      const sw = 22, sh = Math.min(26, h * 0.62);
+      const sw = 30, sh = Math.min(38, h * 0.7);
       const l = g.createLinearGradient(0, cy - sh / 2, 0, cy + sh / 2);
-      l.addColorStop(0, '#5B5B60'); l.addColorStop(0.35, '#26262A'); l.addColorStop(1, '#0C0C0E');
+      l.addColorStop(0, '#7A7A80'); l.addColorStop(0.28, '#2C2C31'); l.addColorStop(0.7, '#101012'); l.addColorStop(1, '#232327');
       g.fillStyle = l;
       g.beginPath();
-      g.moveTo(sx - sw / 2, cy - sh * 0.3);
-      g.lineTo(sx + sw / 2, cy - sh / 2);
-      g.quadraticCurveTo(sx + sw / 2 + 2, cy, sx + sw / 2, cy + sh / 2);
-      g.lineTo(sx - sw / 2, cy + sh * 0.3);
+      g.moveTo(sx - sw / 2, cy - sh * 0.26);
+      g.quadraticCurveTo(sx - sw * 0.1, cy - sh * 0.3, sx + sw / 2 - 2, cy - sh / 2);
+      g.quadraticCurveTo(sx + sw / 2 + 3, cy, sx + sw / 2 - 2, cy + sh / 2);
+      g.quadraticCurveTo(sx - sw * 0.1, cy + sh * 0.3, sx - sw / 2, cy + sh * 0.26);
       g.closePath();
       g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 0.75; g.stroke();
-      g.fillStyle = 'rgba(244,244,242,.75)';
-      g.fillRect(sx - 3, cy - 0.5, 8, 1);
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.75; g.stroke();
+      // Bridge.
+      const b = g.createLinearGradient(0, cy - 5, 0, cy + 5);
+      b.addColorStop(0, '#B4B4BA'); b.addColorStop(0.5, '#3A3A40'); b.addColorStop(1, '#141417');
+      g.fillStyle = b;
+      g.beginPath(); g.roundRect(sx - 8, cy - 4, 14, 8, 3); g.fill();
     }
     return busy;
   }
 }
 
 export const STYLE = `
-.mz{position:relative;height:72px;max-width:560px;touch-action:pan-y}
-.mz canvas{position:absolute;inset:0;width:100%;height:100%}
+.mz{position:relative;height:84px;max-width:560px;touch-action:pan-y}
+.mz canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
 .mz input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:grab;touch-action:pan-y}
 .mz input:active{cursor:grabbing}
-.mz input::-webkit-slider-runnable-track{background:none;height:72px}
-.mz input::-moz-range-track{background:none;height:72px}
-.mz input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:72px;background:none;border:0}
-.mz input::-moz-range-thumb{width:44px;height:72px;background:none;border:0}
+.mz input::-webkit-slider-runnable-track{background:none;height:84px}
+.mz input::-moz-range-track{background:none;height:84px}
+.mz input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:84px;background:none;border:0}
+.mz input::-moz-range-thumb{width:44px;height:84px;background:none;border:0}
 .mz input:focus-visible{outline:2px solid var(--paper);outline-offset:3px;border-radius:8px}
 .mz-out{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:6px}
 `;

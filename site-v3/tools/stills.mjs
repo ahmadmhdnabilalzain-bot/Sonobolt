@@ -5,7 +5,7 @@ const req = createRequire(import.meta.url);
 const { chromium } = req(process.env.PW);
 const dir = process.argv[2];
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-const shots = { hero: 0, macro: 1.7, seam: 3.3, column: 4.0, close: 'close' };
+const shots = { hero: 0, macro: 1.7, seam: 3.3, column: 4.0, close: 'close', band: 2.62 };
 try {
   for (const [w, h, d, tag, q] of [[428, 926, 1.4, 'p', 0.62], [1440, 900, 1, 'd', 0.7]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d });
@@ -19,7 +19,7 @@ try {
         scrollTo({ top: y, behavior: 'instant' });
       }, s);
       await p.waitForTimeout(500);
-      const data = await p.evaluate((q) => { window.__film.zip.render(window.__film.st); return document.getElementById('zip').toDataURL('image/webp', q); }, q);
+      const data = await p.evaluate((q) => { window.__film.zip.render(window.__film.st); return document.getElementById('zip').toDataURL('image/webp', q); }, name === 'band' ? q * 0.62 : q);
       const buf = Buffer.from(data.split(',')[1], 'base64');
       fs.writeFileSync(`${dir}/${name}-${tag}.webp`, buf);
       console.log(name, tag, buf.length);

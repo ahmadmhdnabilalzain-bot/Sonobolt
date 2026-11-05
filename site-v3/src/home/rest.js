@@ -23,7 +23,7 @@ document.querySelectorAll('[data-minizip]').forEach((box) => {
   const start = 3;
   box.innerHTML = `<div class="mz" style="margin-top:20px"><canvas aria-hidden="true"></canvas><input type="range" min="1" max="8" step="1" value="${start}" aria-label="Hours of mix"></div><p class="mz-out" aria-live="polite"></p>`;
   const input = box.querySelector('input'), out = box.querySelector('.mz-out');
-  const zip = new SmallZip(box.querySelector('canvas'), { pad: 22, p: (start - 1) / 7 });
+  const zip = new SmallZip(box.querySelector('canvas'), { pad: 30, p: (start - 1) / 7 });
   const show = (dur) => {
     const h = +input.value;
     zip.to((h - 1) / 7, dur);
@@ -39,6 +39,9 @@ if (demo) {
   const SAMPLES = [['Evening session 2', 124, '8A', 7], ['Rooftop take 4', 118, '11B', 6], ['Night drive edit', 126, '4A', 8]];
   const rowsEl = demo.querySelector('[data-demo-rows]'), h = demo.querySelector('[data-demo-h]'), zipBox = demo.querySelector('[data-demo-zip]'), end = demo.querySelector('[data-demo-end]');
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+  zipBox.innerHTML = '<canvas class="demo-zip" aria-hidden="true"></canvas>';
+  const zip = new SmallZip(zipBox.querySelector('canvas'), { pad: 30, p: 0.02 });
+  end.innerHTML = '<p>3 songs · about 11:20</p>';
   const label = async (t) => { h.style.opacity = 0; await wait(200); h.textContent = t; h.style.opacity = 1; };
   const finish = () => {
         end.innerHTML = `<p class="num" style="color:var(--paper);font-size:13px">mix.mp3 · 40:43</p><span class="btn" style="width:100%;pointer-events:none">Download your mix</span><p>Your link is open for 24 hours.</p>`;
@@ -62,9 +65,6 @@ if (demo) {
     // We take it from here.
     await label('We’ll take it from here.');
     for (const r of rows) { r.teeth.toShape(); await wait(260); r.f.classList.add('on'); await wait(240); }
-    zipBox.innerHTML = '<canvas class="demo-zip" aria-hidden="true"></canvas>';
-    const zip = new SmallZip(zipBox.querySelector('canvas'), { pad: 14, p: 0.04 });
-    await wait(100);
     zip.to(0.7, 1800);
     await wait(1800);
     zip.to(1.02, 900);

@@ -5,7 +5,7 @@ const css = `
 .ap-head{display:grid;gap:14px;margin-bottom:28px}
 .drop{display:grid;gap:12px;padding:0 0 4px;border-radius:20px;transition:box-shadow 160ms var(--out)}
 .drop.over{box-shadow:0 0 0 1px var(--paper),0 0 0 8px rgba(244,244,242,.05)}
-.drop-zip{height:76px;margin:0 calc(-1*var(--m));position:relative}
+.drop-zip{height:88px;margin:0 calc(-1*var(--m));position:relative}
 .drop-zip canvas{position:absolute;inset:0;width:100%;height:100%}
 .drop-t{font-size:19px;font-weight:500;margin-top:6px}
 .drop-b{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
@@ -42,16 +42,20 @@ const css = `
 .row-f .st{font-family:var(--sans);font-size:14px;color:var(--mute);white-space:normal}
 .hd-cta{display:none}
 .retry{font-family:var(--sans);font-size:14px;margin-left:6px;min-height:24px}
+.rows.clip .row:nth-child(n+6){display:none}
+.rows-all{display:block;font-size:15px;min-height:44px;margin-top:4px}
+.prev-more{font-size:14px}
+.stick{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--ink);border-top:1px solid var(--line);padding:10px var(--m) max(10px,env(safe-area-inset-bottom));animation:trin 240ms var(--out)}
+.stick-s{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.drop-zip canvas,.pin canvas{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
 .est{margin-top:10px}
 .opts{display:grid;gap:30px;margin-top:40px}
 .o{display:grid;gap:10px}
 .o legend{padding:0;margin-bottom:6px;font-size:17px;font-weight:500}
-.o .mz{margin:6px 0 0;height:72px;max-width:none}
+.o .mz{margin:6px 0 0;max-width:none}
 .mz-out{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .need{min-height:20px}
 .quote{font-size:17px;font-weight:500}
-.go{margin-top:6px}
-.go .btn{width:100%}
 .go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .go2 .link{min-height:44px}
 .sum{display:grid;border-top:1px solid var(--line)}
@@ -69,7 +73,7 @@ const css = `
 .rows.gone{opacity:0;transition:opacity 400ms linear}
 .rows.collapse .row{grid-template-rows:0fr;transition-duration:240ms}
 .pin{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(11,11,12,.94);border-top:1px solid var(--line);padding:10px var(--m) max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center}
-.pin canvas{grid-column:1/-1;width:calc(100% + 2*var(--m));margin:0 calc(-1*var(--m));height:72px;order:3}
+.pin canvas{grid-column:1/-1;width:calc(100% + 2*var(--m));margin:0 calc(-1*var(--m));height:84px;order:3}
 .pin-l{font-size:15px;font-weight:500;transition:opacity 200ms linear;min-height:22px}
 .pin-w{font-size:13px;color:var(--mute);min-height:44px;text-align:right}
 .bar-end canvas{width:100%;height:96px;margin:12px 0 22px;display:block}
@@ -100,7 +104,6 @@ const css = `
   .row canvas{grid-column:2;grid-row:1;height:24px}
   .row-f{grid-column:3;grid-row:1;font-size:12px}
   .row-x{grid-column:4;grid-row:1}
-  .go .btn{width:auto}
   .done>.btn{width:auto}
   .tracks li{grid-template-columns:64px 1fr auto;align-items:baseline}
   .tr-f{grid-column:auto}

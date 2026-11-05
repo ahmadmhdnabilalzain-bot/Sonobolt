@@ -31,7 +31,7 @@ const V = {
   new: () => `
 <div class="ap-head">
 <h1 class="h2" data-title>New mix</h1>
-<p class="preview"><span><b>Preview.</b> Nothing leaves your device, nothing is charged, and the figures are samples.</span></p>
+<p class="preview"><span><b>Preview.</b> Nothing leaves your device, nothing is charged, and the figures are samples. <button class="link prev-more" type="button" data-more-open>See other outcomes</button></span></p>
 </div>
 <div class="drop" data-drop>
 <div class="drop-zip"><canvas data-drop-zip aria-hidden="true"></canvas></div>
@@ -51,8 +51,9 @@ const V = {
 <p class="note-line" data-note hidden role="status"></p>
 <div class="list-h" data-list-h hidden><p data-count></p></div>
 <ul class="rows" data-rows></ul>
+<button class="link rows-all" type="button" data-all hidden></button>
 <p class="small est" data-est hidden>BPM, key and energy are our estimates.</p>
-<form class="opts" data-opts hidden novalidate>
+<form class="opts" id="opts" data-opts hidden novalidate>
 <fieldset class="o"><legend class="lab">How long should it run?</legend>
 <p class="small">Up to 8 hours. Always one file.</p>
 <div class="mz"><canvas data-len-zip aria-hidden="true"></canvas><input type="range" min="15" max="480" step="15" value="${state.mins}" data-len aria-label="Length of the mix"></div>
@@ -72,8 +73,8 @@ const V = {
 <div class="chips">${['Leave it to Sonobolt', 'Build to a peak', 'Start high, end calm', 'Warm up, peak, cool down'].map((m, i) => `<label class="chip"><input type="radio" name="move" value="${m}"${i ? '' : ' checked'}><span>${m}</span></label>`).join('')}</div>
 </fieldset>
 <div class="field o"><label for="req">Anything else? Optional.</label><textarea class="area" id="req" maxlength="1000" placeholder="Tell us how it should feel." data-req></textarea><p class="err" data-req-err></p></div>
-<div class="go"><button class="btn" type="submit" data-continue>Continue</button></div>
-</form>`,
+</form>
+<div class="stick" data-stick hidden><p class="stick-s" data-stick-s></p><button class="btn" type="submit" form="opts" data-continue>Continue</button></div>`,
 
   confirm: () => {
     const n = state.tracks.filter((t) => t.state === 'ready').length;
@@ -287,6 +288,12 @@ function refresh() {
   els.need.textContent = needed > n ? `Add about ${needed - n} more songs, or choose a shorter mix.` : `This length needs about ${needed} songs. You have ${n}.`;
   els.quote.textContent = `AED ${money(state.mins)}. That’s the most you’ll pay.`;
   els.lenZip.to((state.mins - 15) / 465, 90);
+  els.stick.hidden = !live.length;
+  els.stickS.textContent = `${hm(state.mins)} · AED ${money(state.mins)}`;
+  const doneAll = ready.length === live.length && live.length > 5;
+  els.rows.classList.toggle('clip', doneAll && !state.showAll);
+  els.all.hidden = !doneAll;
+  els.all.textContent = state.showAll ? 'Show fewer' : `Show all ${live.length} songs`;
   els.cont.disabled = state.uploading || ready.length < live.length || ready.length < 2 || needed > n;
 }
 
@@ -294,10 +301,10 @@ function mountNew() {
   els = {
     rows: $('[data-rows]', app), listH: $('[data-list-h]', app), count: $('[data-count]', app), est: $('[data-est]', app), opts: $('[data-opts]', app),
     up: $('[data-up]', app), prog: $('[data-up-prog]', app), title: $('[data-title]', app), note: $('[data-note]', app), dropBox: $('[data-drop]', app),
-    lenOut: $('[data-len-out]', app), need: $('[data-need]', app), quote: $('[data-quote]', app), cont: $('[data-continue]', app),
+    stick: $('[data-stick]', app), stickS: $('[data-stick-s]', app), all: $('[data-all]', app), lenOut: $('[data-len-out]', app), need: $('[data-need]', app), quote: $('[data-quote]', app), cont: $('[data-continue]', app),
   };
-  els.dropZip = new SmallZip($('[data-drop-zip]', app), { p: 0.02, pad: 14 });
-  els.lenZip = new SmallZip($('[data-len-zip]', app), { p: (state.mins - 15) / 465, pad: 22 });
+  els.dropZip = new SmallZip($('[data-drop-zip]', app), { p: 0.02, pad: 30 });
+  els.lenZip = new SmallZip($('[data-len-zip]', app), { p: (state.mins - 15) / 465, pad: 30 });
   // On touch screens nobody drops files on an iPhone.
   if (matchMedia('(hover:none)').matches) $('[data-drop-t]', app).textContent = 'Your songs, or a zip of them.';
   const file = $('[data-file]', app), drop = els.dropBox;
@@ -322,6 +329,8 @@ function mountNew() {
     note('Upload cancelled. No mix was started and you owe nothing.');
     refresh();
   });
+  els.all.addEventListener('click', () => { state.showAll = !state.showAll; refresh(); });
+  $('[data-more-open]', app).addEventListener('click', () => { const t = $('[data-tools] details'); t.open = true; t.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   const len = $('[data-len]', app);
   len.addEventListener('input', () => { state.mins = +len.value; refresh(); });
   const desc = {
@@ -349,7 +358,7 @@ function mountNew() {
 function mountTools() {
   const box = $('[data-tools]');
   box.hidden = false;
-  box.innerHTML = `<details class="tools"><summary>See the other screens</summary><div class="tools-b">
+  box.innerHTML = `<details class="tools"><summary>Other outcomes</summary><div class="tools-b">
 <button class="btn btn-line btn-sm" type="button" data-tool="refused">A refused file</button>
 <button class="btn btn-line btn-sm" type="button" data-tool="stop">An upload that stops</button>
 <button class="btn btn-line btn-sm" type="button" data-tool="held">One more look</button>
@@ -408,7 +417,7 @@ function mountMaking() {
   const list = $('[data-stages]', app), rows = $('[data-rows]', app), pinL = $('[data-pin-l]', app), pin = $('[data-pin]', app);
   list.innerHTML = stages.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
   ready.forEach((t) => { addRow(t, rows); t.teeth.progress = 1; t.teeth.toShape(-1e9); showFigures(t); t.el.querySelector('[data-remove]').remove(); });
-  const zip = new SmallZip($('[data-pin-zip]', app), { p: 0.02, pad: 18 });
+  const zip = new SmallZip($('[data-pin-zip]', app), { p: 0.02, pad: 30 });
   const zone = [0.16, 0.32, 0.5, 0.82, 0.97];
   let dead = false, creep = 0;
   const dlg = $('[data-dlg]', app);
