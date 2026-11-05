@@ -311,7 +311,7 @@ def _cut_exit(st: RenderState, dk: DeckPass) -> None:
             rel *= fall
         if s.hold != "vocal":
             vrel *= fall
-    dk.pickup_gate = _pickup_gate(st, dk)
+    dk.pickup_gate = _pickup_gate(st, dk) if s.intro_bars == 0 else None     # an intro played first: its pickup is bars away
 
 
 def deck_curves(st: RenderState, dk: DeckPass) -> None:

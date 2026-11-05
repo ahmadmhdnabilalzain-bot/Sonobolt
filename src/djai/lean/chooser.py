@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from . import SAMPLE_RATE
+from .audio_io import write_json
 from .mix.deck import CUT_INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar
 from .mix.plan import plan
 from .mix.render import render
@@ -319,9 +320,13 @@ def window_decks(a: Deck, b: Deck, bars: int = WINDOW_BARS) -> tuple[Deck, Deck]
     end = int(a.bar_frames[min(e + 1, len(a.bar_frames) - 1)])
     info_a = {k: v for k, v in a.info.items() if k not in ("outro", "tempo_hold_bar")}
     info_a["exit"] = {**(a.info.get("exit") or {}), "prepared_bar": e - a0}
+    info_a = copy.deepcopy(info_a)
+    for seg in ((info_a.get("djedit") or {}).get("plan") or {}).get("segments") or []:      # the critic reads bars through these
+        seg["out_start_bar"] -= a0
+        seg["out_end_bar"] -= a0
     stems = a.exit_stems and {**a.exit_stems, "start": a.exit_stems["start"] - off}
     wa = replace(a, mix=np.asarray(a.mix[off:end]), vocals=np.asarray(a.vocals[off:end]), intro_other=None, exit_bar=e - a0,
-                 bar_frames=[int(f) - off for f in a.bar_frames[a0:e + 2]], info=copy.deepcopy(info_a), exit_stems=stems)
+                 bar_frames=[int(f) - off for f in a.bar_frames[a0:e + 2]], info=info_a, exit_stems=stems)
     cue = cue_bar(b)
     last = min(cue + bars, len(b.bar_frames) - 1)
     end = int(b.bar_frames[last])
@@ -331,7 +336,7 @@ def window_decks(a: Deck, b: Deck, bars: int = WINDOW_BARS) -> tuple[Deck, Deck]
     return wa, wb
 
 
-def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMPLE_RATE) -> dict:
+def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMPLE_RATE, work_dirs: list | None = None) -> dict:
     """One join, one technique: rendered for its window, judged. Returns the critic's row with its seconds of work."""
     from .ears.common import MixContext as Context
     from .ears.transition_judge import judge
@@ -340,9 +345,9 @@ def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMP
     tmp.mkdir(parents=True, exist_ok=True)
     p = plan([wa, wb], overlap=shape.overlap or 8, allow_cuts=True, rate=rate, techniques=[shape])
     rep = render([wa, wb], p, tmp, rate=rate, encode=False)
-    rep["tracks"] = [{"name": d.name, "bpm": d.bpm, "beats_per_bar": d.beats_per_bar} for d in p["decks"]]
-    (tmp / "mix_report.json").write_text(json.dumps(rep, default=float), encoding="utf-8")
-    ctx = Context(tmp)
+    rep["tracks"] = [{"name": d.name, "bpm": d.bpm, "beats_per_bar": d.beats_per_bar, **d.info} for d in p["decks"]]
+    write_json(tmp / "mix_report.json", rep)
+    ctx = Context(tmp, work_dirs=work_dirs)
     t_render = time.time() - t0
     row = judge(ctx)["joins"][0]
     del ctx
@@ -391,11 +396,11 @@ def _reason(best: dict, others: list[dict], capped: list[dict]) -> str:
     return "; ".join(bits)
 
 
-def _judge_candidates(a: Deck, b: Deck, shapes: list[Shape], tmp: Path, rate: int) -> list[dict]:
+def _judge_candidates(a: Deck, b: Deck, shapes: list[Shape], tmp: Path, rate: int, work_dirs: list | None) -> list[dict]:
     def one(s: Shape) -> dict:
         try:
             return {"technique": s.technique, "family": s.family, "no_overlap": s.no_overlap,
-                    **render_candidate(a, b, s, tmp / s.technique, rate)}
+                    **render_candidate(a, b, s, tmp / s.technique, rate, work_dirs)}
         except Exception as exc:    # one failed candidate never costs the mix: it says why and the others stand
             log.exception("candidate %s failed", s.technique)
             return {"technique": s.technique, "family": s.family, "failed": f"{type(exc).__name__}: {exc}"}
@@ -403,7 +408,8 @@ def _judge_candidates(a: Deck, b: Deck, shapes: list[Shape], tmp: Path, rate: in
         return list(ex.map(one, shapes))
 
 
-def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, tmp: Path, rate: int) -> tuple[Deck, Shape, dict] | None:
+def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, tmp: Path, rate: int,
+               work_dirs: list | None) -> tuple[Deck, Shape, dict] | None:
     """A semitone on the incoming deck when ``music.clash`` says it helps, the stretch checks pass and the rendered
     window rates better. Only over a blend: nothing else has two harmonies at once."""
     if f.clash is None or f.clash_shift is None or best.no_overlap:
@@ -420,7 +426,7 @@ def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, 
         row["refused"] = "the shifted deck fails the stretch checks"
         return b, best, row
     shape = replace(best, semitones=s)
-    row.update(render_candidate(a, pb, shape, tmp / "pitch", rate))
+    row.update(render_candidate(a, pb, shape, tmp / "pitch", rate, work_dirs))
     if row["rating"] <= base_rating:
         row["refused"] = f"rendered {row['rating']}, no better than {base_rating} unshifted"
         return b, best, row
@@ -428,9 +434,10 @@ def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, 
 
 
 def plan_transitions(decks: list[Deck], work_dir: str | Path, *, rate: int = SAMPLE_RATE, use_bridges: bool = False,
-                     group: str = "club_long_play") -> tuple[list[Deck], list[Shape], dict]:
+                     group: str = "club_long_play", analysis_dirs: list | None = None) -> tuple[list[Deck], list[Shape], dict]:
     """The chooser: (decks, one ``Shape`` per join, the manifest's account of it). ``decks`` can differ from the input
-    when a pitch shift earned its place. Set order is given; every song plays."""
+    when a pitch shift earned its place. Set order is given; every song plays. ``analysis_dirs``: where the critic finds
+    each song's structure."""
     t0 = time.time()
     n = len(decks) - 1
     cap = max(1, int(np.floor(FAMILY_CAP * n)))
@@ -452,7 +459,7 @@ def plan_transitions(decks: list[Deck], work_dir: str | Path, *, rate: int = SAM
             rows.append({"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "chosen": "bridge", "reason": "--bridges"})
             continue
         cand, refused = candidates(f)
-        judged = _judge_candidates(a, b, cand, tmp / f"{k:02d}", rate)
+        judged = _judge_candidates(a, b, cand, tmp / f"{k:02d}", rate, analysis_dirs)
         ok = [r for r in judged if "rating" in r]
         for r in ok:
             s = next(x for x in cand if x.technique == r["technique"])
@@ -467,7 +474,7 @@ def plan_transitions(decks: list[Deck], work_dir: str | Path, *, rate: int = SAM
             zero += 1
             continue
         shape = next(x for x in cand if x.technique == best["technique"])
-        pitch = _try_pitch(a, b, shape, f, best["rating"], tmp / f"{k:02d}", rate)
+        pitch = _try_pitch(a, b, shape, f, best["rating"], tmp / f"{k:02d}", rate, analysis_dirs)
         if pitch:
             decks[k + 1], shape, pitch_row = pitch
         rows.append({"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "refused": refused, "candidates": judged,

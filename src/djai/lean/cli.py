@@ -532,7 +532,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool
         chosen, shapes, acct = cache[key]
     else:
         try:
-            chosen, shapes, acct = plan_transitions(decks, args.out, use_bridges=use_bridges)
+            chosen, shapes, acct = plan_transitions(decks, args.out, use_bridges=use_bridges, analysis_dirs=[args.work])
         except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
             log.exception("transition chooser failed: fixed joins")
             chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}

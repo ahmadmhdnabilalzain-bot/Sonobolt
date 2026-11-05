@@ -9319,3 +9319,39 @@ Not solved:
 * `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## Transition chooser (5 November 2026)
+
+Every join had one shape. `chooser.plan_transitions` now picks one per join: each technique is a small function from join facts (tempo gap, entry level, whether the exit line ends cleanly, whether B has a first line, whether the stems really take the drums out, `music.clash`) to a shape or a sentence saying why not. What is left is rendered for the join's window only, judged by `ears.transition_judge`, and the best one kept. Every score, refusal and reason is in the run manifest (`manifest.transition_chooser`). Nobody has listened to any of this: the numbers below are what the machine measured, and the critic's rating is not quality (a 9.4 pass has already been heard as horrible).
+
+Techniques: big-gap join (A's drums and bass out over bars -4 to -2 from the stems, vocal or melody held, or a 1-bar breath when nothing can hold; a 1.5-beat echo tail, the only effect allowed past the one; B on its line, no ride, no kit), quick cut, filter fade (2 bars), drop swap (2-bar kick gap, B opening on a chorus within 3 dB of its next peak), short and long blend with the exit shape (A's low end gone 2 bars early, voice and melody up to its last beat, B's bass on the one, B's bed harmony out when clash is over 50). The old fixed shapes stay behind `--fixed-joins`; the bridge stays behind `--bridges`. With the chooser no deck rides: A keeps its own bars, B's intro is stretched to them with pitch natural, B is native from its line, with an 8-bar ease only over a 3 % gap. A semitone on B is a candidate over a blend when clash falls by 12, on a join over 40, the shifted deck passes attack, onset and peak checks, and the window rates better. Set level: no family over 60 %, and all no-overlap joins together count as one while a blend can still play the join; long-play targets from `ears/reference_transitions.json`.
+
+Priors on top of the critic, all judgement: +1 for a big-gap join over 8 % (the critic rated it under a cut on all three of those joins here, by 0.2 to 0.8), 1.5 points per unit of share away from the target mix, -0.5 for repeating the family of the join before.
+
+The 10-song order from `out/notes_new10`, rendered to `out/chooser_new10`, against the old render re-judged by the same critic (`out/chooser_old_rejudge`). Low end: the mix below 150 Hz, last 2 bars before the handover and first 2 after the zone, dB against its p90 bar, as `measure_study` reads it:
+
+| Join | Gap % | Old, rating, exit, entry | New, rating, exit, entry | Faults old -> new |
+|---|---|---|---|---|
+| 39 -> 31 | 8.9 | blend 8.3, -33.4, -7.0 | big gap 5.8, -38.2, -2.4 | landing_dip, seam_level_step -> seam_level_step |
+| 31 -> 34 | 5.3 | blend 7.9, -2.5, -3.2 | long blend 8.5, -23.2, -2.4 | none |
+| 34 -> 36 | 5.0 | blend 5.9, -7.6, -2.9 | filter fade 6.0, -15.5, -1.1 | bed_drums_unclean, landing_dip, seam_level_step -> bed_drums_unclean |
+| 36 -> 37 | 3.0 | blend 7.5, -5.4, -2.0 | short blend +1 st 8.6, -23.5, -1.8 | none -> landing_dip, seam_level_step |
+| 37 -> 40 | 3.0 | blend 6.1, 0.8, -2.1 | filter fade 7.6, -18.7, -3.6 | none -> fx_dominant |
+| 40 -> 35 | 7.4 | blend 6.8, -2.1, -3.7 | long blend 6.3, -17.1, -3.8 | fx_dominant, landing_dip -> none |
+| 35 -> 33 | 15.6 | cut 4.9, -20.2, 0.0 | big gap 4.4, -25.1, -3.5 | fx_burst_loud -> seam_level_step |
+| 33 -> 38 | 8.6 | cut 3.9, -11.3, -0.7 | big gap 3.3, -29.4, -1.2 | instrumental_on_instrumental -> seam_level_step |
+| 38 -> 32 | 5.4 | blend 7.7, -7.8, -5.9 | long blend 6.5, -19.3, -5.8 | landing_dip -> landing_dip |
+
+Set: largest family 78 % -> 33 %, cut share 22 % -> 56 %, zone spread 8 -> 8 bars, exit low end median -7.6 -> -23.2 dB (references -18 to -33), entry median -2.9 -> -2.4 (references -7 to -34), kick gap in 22 % -> 78 % of joins (references 17-31 %: now too many). Cut error against the beat 0 to 21.9 ms (under the 30 ms asked). Mean join rating 6.6 -> 6.3, worst join 3.9 -> 3.3, mix score 3.9 -> 3.3, both held to 33 -> 38. By the critic this is not a better mix: 3 joins rose by more than 0.5, 3 fell by more than 0.5. Mix-level limit and its cause: 33 -> 38's chords (A against Bb). No technique fixes that; the set order would.
+
+The owner's notes, one by one, measured only:
+
+- 1 -> 2, small loudness drop: dip 5.2 -> 0 LU, seam ride -5.6 -> 0 dB, fall 7.9 -> 2.7 LU in 4 s, `landing_dip` gone. `seam_level_step` stays at 1.95 LU, by design of a breath before the line.
+- 3 -> 4, quality drop then volume up: the deep ride that caused it went (-6 -> -0.9 dB), dip 2.6 -> 0 LU, rise 2.9 -> 3.5 LU. `bed_drums_unclean` still reads, on a bed this join no longer plays.
+- 5 -> 6, sweep too loud: this join plays no effect now. The `fx_dominant` here is a fill inside song 40, not the join.
+- 6 -> 7, drum loop and louder after: still a blend over 35's drum bed, so the loop is still there. Width ride 4.3 -> 7.6 dB, step -1.7 LU, dip 1.3 -> 2.1 LU. Not fixed by this.
+- 7 -> 8, instrumental with instrumental: no generated kit, A's melody holds, B lands on its line, `instrumental_on_instrumental` 1 bar. Rise 4.5 -> 7.8 LU in 4 s out of the breath, and the critic rates it 4.9 -> 4.4. This is the one to hear first: `out/chooser_new10/35_33_big_gap.mp3` against `35_33_old_bridge.mp3`.
+
+Runtime: 718 s for the chooser on 9 joins with 3 renders at a time, on a machine shared with other work, about 80 s a join (a blend 30-40 s to render, Rubber Band; a no-overlap join 10-15 s; 10-17 s to judge), then 611 s for everything else. The ceiling: an 8 h set would add hours, and no budget exists yet.
+
+Limits. Window ratings differ from the full render's (up to 0.6 here: the riser's pick is seeded by song order and neighbours are absent). The choice is made join by join in order, not solved over the set. The critic's clash reads a drums-and-bass bed as rubbing (40 -> 35's 59.5 with the bed in, 59.7 with its harmony out, and most beds here hold no harmony to take out), so the harmony rating under-reads blends; `bed_harmony_out` is first-guess. `seam_level_step` reads a big gap's breath as a jump, because it compares the last 8 s before the cut, its lowest-drums reading is -7.7 to -14.8 dB on the three big gaps against the study's -12 (it reads the percussive part of the mix, so consonants and the tail count), and `bed_drums_unclean` reads beds that were not played; `ears/` was left to its owner. Stem-based moves ran on HTDemucs stems (no MVSEP stems exist for 31-40). `stems_drop_db` also counts a guitar's attacks, so it can refuse a clean stem: 40 -> 35 was refused at 4.6 dB, for that or for real bleed, unknown which. A pitched deck is pitched for its whole song, and that +1 on 37 has not been heard. The 2-bar low-end hole of the exit shape is what references do, measured in stems off recordings: whether it reads as a drop is for an ear, the same question as note 1. The golden lock plays the chooser's shapes with varispeed standing in for Rubber Band, so the stretch itself is not locked. Tests are synthetic: they establish refusals, the caps and the timing of the moves, nothing about how a join sounds.
