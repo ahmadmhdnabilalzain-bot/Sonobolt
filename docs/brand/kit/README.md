@@ -11,7 +11,7 @@ Everything needed to put the Sonobolt brand on web, mobile and social. Start wit
 | Colour | Near-black `#0B0B0C`, off-white `#F4F4F2`, no accent colour | Owner's decision |
 | Status colours | Quiet red and green, for errors and success only | Required by the owner; values chosen here |
 | Fonts | Martian Mono for headlines and numbers, Host Grotesk for body and UI | Owner's decision |
-| App icon and symbol | The slit version of the slanted-step symbol on near-black | **Not yet confirmed by the owner.** Replaceable in one file, see below |
+| App icon and symbol | The slit version of the slanted-step symbol on near-black | Approved by the owner. Replaceable in one file, see below |
 | Primary button | White fill and black label on the black ground | My reading of "white on black". A secondary button with a white outline and white label is also defined |
 
 ## File map
@@ -30,7 +30,7 @@ Everything needed to put the Sonobolt brand on web, mobile and social. Start wit
 | `app/android/` | Adaptive foreground, background and monochrome layers (432 px, 108 dp at xxxhdpi), Play Store 512 |
 | `app/web/` | `favicon.svg`, favicon 16 and 32, Apple touch icon 180, icons 192 and 512 |
 | `social/open-graph-1200x630.png` | Link preview image, with its SVG |
-| `social/{instagram,tiktok,youtube,x}/` | Avatars and banner-size templates. Each `-template.svg` has a dashed safe-zone guide; delete that one element before exporting |
+| `social/{instagram,tiktok,youtube,x,facebook,linkedin,soundcloud}/` | Avatars and banner-size templates. Each `-template.svg` has a dashed safe-zone guide; delete that one element before exporting |
 | `motion/logo-reveal.svg` | Logo reveal in pure SVG and CSS, under 2 KB |
 | `motion/MOTION.md` | Motion rules |
 | `fonts/` | Variable TTFs and their OFL licence texts |

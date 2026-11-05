@@ -233,6 +233,12 @@ or call unresolved candidates ready for rendering.
 | DJAI-147 | (5 Nov 2026) **Study two public DJ sets from YouTube as examples of a good set**, then delete them: "We're not going to promote them." The user's own mixes cannot be found for now. Decision taken after he was told of the YouTube terms and copyright risk. | Audio local only, outside git; keep aggregate numbers only; delete after study. |
 | DJAI-148 | (5 Nov 2026) **The focus of the set study is how the music shifts from song 1 to song 2**: scratches, wordplay, Red Bull 3Style style. Not timestamps. Narrows DJAI-147. | Study written in `docs/TRANSITION-STUDY.md`. Nothing from it is in the engine yet; nobody has listened. |
 | DJAI-149 | (5 Nov 2026) **Overnight, carry on working**; he expects major progress by morning. | Standing for that night. Work continues through agents and merged PRs. |
+| DJAI-150 | (5 Nov 2026) **Use Microsoft Edge for browser checks**, and double-check GitHub, because his email shows failures only. | Open. The Claude extension is not connected to a browser; Edge is read-only for me. Checked with `gh` instead. |
+| DJAI-151 | (5 Nov 2026) **Go through the GitHub settings and change the wrong ones.** | Done for repo settings: update-branch and delete-branch-on-merge on, 32 dead runs cancelled. Left to him: billing check, Dependabot alerts, deleting 5 old secrets, because my rules bar security-setting changes and permanent deletion. |
+| DJAI-152 | (5 Nov 2026) **He can't listen for now.** Work continues without waiting for his ear; an independent review stands in for merge clearance. A cloud session: "Not now". | Standing until he says otherwise. |
+| DJAI-153 | (5 Nov 2026) **Focus engine upgrades on functions, knowledge, reasoning and logic rather than rendering; no trial-and-error learning; the plan must be clear.** Supersedes rendering candidates per join in DJAI-146 work. | Plan in `docs/ENGINE-PLAN.md`. Building. |
+| DJAI-154 | (5 Nov 2026) **All engine plan targets finish today; don't assume dates.** The dates in the first plan were invented by Claude. | Dates removed from `docs/ENGINE-PLAN.md`. Building in parallel; whatever is unfinished gets reported plainly. |
+| DJAI-155 | (5 Nov 2026) **Ignore MC shouts totally. Scratches are doable; the study didn't really study them.** Supersedes the MC vocals part of DJAI-091 and the plan's move of scratches to after launch. | Scratch study and build started. MC shouts removed from the plan. |
 
 ## Required update workflow
 
