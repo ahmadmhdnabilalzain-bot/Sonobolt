@@ -13,6 +13,16 @@
   the seams he heard sit 8-13 dB under). Between 8 and 10 dB the seam loudness
   must agree: if the overlap is >= 1.5 LU louder than the outgoing solo, the
   incoming audibly adds to the mix and is not reported.
+* **After the handover** (the owner's notes of 5 Nov 2026; blends only, ``_after_handover``). All three thresholds
+  sit between his bad joins and his fine ones (31 -> 34, 36 -> 37), which are very few: provisional.
+  - *Swell*: bars 5-8 after the handover vs bars 1-4, with a seam ride on that deck, > 3 LU (0.3 -> 0.9 at 6). The
+    seam step's first 10 s can't see a ride coming back after them. Measured 5.1 LU on both 39 -> 31 and 34 -> 36
+    ("volume increased after the transition"), 0.5 and -0.7 on the fine ones. A song's own lift with no ride is
+    not reported: a chorus may lift.
+  - *Landing dip*: 1 s loudness, lowest of [-2, +3] s around the handover under the median of [-8, -2] s, > 1.75 LU
+    (0.3 -> 0.8 at 5). "A small drop in loudness when the 2nd song came in" measured 2.1, the fine ones 0.4 and 1.4.
+  - *Width jump*: side level of bars 1-4 after the handover over the outgoing solo, > 7 dB (0.4 -> 0.8 at 12). "Felt
+    louder once the transition finished" (40 -> 35) measured no LU step and +9.1 dB, the fine ones +2.8 and +5.5.
 * **Joins inside a song** (DJ-edit blocks): 3 s before vs after; > 3 LU drop.
 * **Per-song loudness vs the set**: integrated loudness of each song's solo
   part of the finished mix vs the median; > 1.5 LU.
@@ -36,7 +46,7 @@ import json
 
 import numpy as np
 
-from .common import ENV_RATE, SR, Finding, db, ramp
+from .common import ENV_RATE, SR, Finding, db, ramp, short_term_lufs
 
 SEAM_LU = 1.5
 JOIN_LU = 3.0
@@ -47,11 +57,74 @@ DEAD_DBFS = -55.0
 QUIET_LUFS = -16.0
 ENERGY_DROP = 0.15
 BURIED_DB = 8.0
+SWELL_LU = 3.0
+LANDING_LU = 1.75
+WIDTH_JUMP_DB = 7.0
 
 
 def _median_in(t, v, a, b):
     m = (t >= a) & (t <= b) & np.isfinite(v) & (v > -70)
     return float(np.median(v[m])) if m.sum() >= 3 else None
+
+
+def _side_db(x: np.ndarray) -> float | None:
+    p = float(np.mean(np.square(0.5 * (x[:, 0].astype(np.float64) - x[:, 1])))) if len(x) else 0.0
+    return float(db(p)) if p > 1e-12 else None
+
+
+def _after_handover(ctx, s: dict, where: dict, name: str) -> list[Finding]:
+    """Swell, landing dip and width jump at one blend (module doc)."""
+    tl = ctx.timeline
+    h, g = s["handover_s"], s["global_bar"] + s["overlap_bars"]
+    t4, t8 = tl.bar_time(g + 4), tl.bar_time(g + 8)
+    out: list[Finding] = []
+
+    def lufs(a: float, b: float) -> float | None:
+        v = short_term_lufs(ctx.seg(a, b, mono=False), ctx.rate, win_s=b - a)[1]
+        return float(v[0]) if len(v) else None
+    a, b = lufs(h, t4), lufs(t4, t8) if t8 < ctx.duration else None
+    ride = next((r for r in ctx.report.get("seam_ride") or [] if r.get("from") == s["out"] and r.get("to") == s["in"]), {})
+    if a is not None and b is not None:
+        swell = b - a
+        s["measures"]["swell_lu"] = round(swell, 2)
+        if swell > SWELL_LU and ride.get("applied"):
+            out.append(Finding(
+                "levels", "handover_swell", t4, ramp(swell, SWELL_LU, 6.0, 0.3, 0.9),
+                f"Volume climbs after {name}",
+                f"Bars 5-8 after the handover are {swell:.1f} LU over bars 1-4, with the seam ride "
+                f"({ride.get('gain_db')} dB) coming back: the level step isn't gone, only moved past the "
+                "transition, where it reads as someone turning the song up.",
+                {"bars_1_4_lufs": round(a, 2), "bars_5_8_lufs": round(b, 2), "swell_lu": round(swell, 2),
+                 "seam_ride_db": ride.get("gain_db"), "back_at_bar": ride.get("back_at_bar_after_handover")},
+                {"action": "slow_seam_ride", "param": "mix.seams SEAM_RIDE_BACK_DB_PER_BAR", "deck": s["in"]}, where))
+    t, v = short_term_lufs(ctx.seg(h - 8.0, h + 3.0, mono=False), ctx.rate, win_s=1.0)
+    t = np.asarray(t) + h - 8.0
+    before, around = v[t <= h - 2.0], v[t > h - 2.0]
+    if len(before) >= 3 and len(around) >= 3:
+        dip = float(np.median(before) - around.min())
+        s["measures"]["landing_dip_lu"] = round(dip, 2)
+        if dip > LANDING_LU:
+            out.append(Finding(
+                "levels", "landing_dip", float(t[t > h - 2.0][int(np.argmin(around))]), ramp(dip, LANDING_LU, 5.0, 0.3, 0.8),
+                f"Level sags into the next song at {name}",
+                f"The level falls {dip:.1f} LU in the seconds around the handover: the outgoing song leaves and "
+                "the incoming one isn't there yet, just where the next song should land.",
+                {"before_lufs": round(float(np.median(before)), 2), "lowest_lufs": round(float(around.min()), 2),
+                 "seam_ride_db": ride.get("gain_db")},
+                {"action": "ride_over_overlap", "param": "mix.seams seam_ride ramp", "deck": s["in"]}, where))
+    so, si = _side_db(ctx.seg(s["overlap_start_s"] - 8.0, s["overlap_start_s"], mono=False)), _side_db(ctx.seg(h, t4, mono=False))
+    if so is not None and si is not None:
+        jump = si - so
+        s["measures"]["side_jump_db"] = round(jump, 2)
+        if jump > WIDTH_JUMP_DB:
+            out.append(Finding(
+                "levels", "width_jump", h, ramp(jump, WIDTH_JUMP_DB, 12.0, 0.4, 0.8),
+                f"Song opens up wide at {name}",
+                f"The side channel jumps {jump:.1f} dB after the handover: the song seems louder and bigger "
+                "even where the loudness meter doesn't move.",
+                {"outgoing_side_db": round(so, 2), "incoming_side_db": round(si, 2), "side_jump_db": round(jump, 2)},
+                {"action": "ride_width", "param": "mix.seams width_ride", "deck": s["in"]}, where))
+    return out
 
 
 def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
@@ -102,6 +175,8 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                     {"overlap_st_lufs": round(o, 2), "outgoing_st_lufs": round(a, 2)},
                     {"action": "raise_intro_ride", "param": "mix intro fader boost", "delta_db": a - o - 1.0},
                     where))
+        if s["overlap_bars"]:
+            out += _after_handover(ctx, s, where, name)
         # incoming intro audible under the outgoing song?
         ea, eb = ctx.deck_env(s["out_index"], "full_db"), ctx.deck_env(s["in_index"], "full_db")
         if ea is not None and eb is not None:

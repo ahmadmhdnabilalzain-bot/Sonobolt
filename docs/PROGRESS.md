@@ -9188,3 +9188,41 @@ Your mixes, `GET /api/me/mixes` answers 401 until accounts exist.
 **Needed for real email.** An SMTP provider and domain with SPF, DKIM and DMARC; `DJAI_SMTP_*`, `DJAI_MAIL_FROM`,
 `DJAI_MAIL_REPLY_TO`, `DJAI_PUBLIC_URL`, `DJAI_MAIL_FOOTER` (company, address, licence); the provider named in Privacy 3;
 and a human reading the reply address. **Needed for real accounts:** see `web/auth.py`.
+
+## The owner's listening notes, part 0 (5 Nov 2026): measured, checked, changed
+
+The critic scored the new10 mix (`out/lift_new10_final`) 9.4, pass, 0 blocking, and the owner found five faults in
+its first 11 minutes. His notes are now the calibrated set `owner_notes_20261105`. Every threshold below comes from
+two or three joins of one mix heard by one person: provisional. Nobody else has heard the new mix, so "fixed" below
+means measured, not heard.
+
+| Note | Measured cause | Engine | New check | Old | New |
+|---|---|---|---|---|---|
+| 1, 2: drop, "quality", volume up (39->31, 34->36) | Seam ride: bed and song pulled down 5.9 and 6.4 dB in the last 2 bars as the outgoing song fades, held 3 bars, back within about 1 | Deep ride is down before the fade, the bed rises over the last bar, returns at 0.5 dB per bar with no hold | `handover_swell` > 3 LU; `landing_dip` > 1.75 LU | swell 5.1, 5.1; dip 2.1, 4.1 | swell 2.4, 2.2; dip 2.7, 3.3 |
+| 3: sweep loud (37->40) | The `suck_reverse_air` effect's last 250 ms, 2-8 kHz | Effect pulled back to `burst_db` 8 | `fx_burst_loud` > 9 dB | 11.8 | 7.9 |
+| 4: drum loop (40->35) | Donor's drum-stem top moves with the removed vocal | Donor score penalises that coupling (bar 48 -> 88) | `bed_drums_unclean` above 0.3 | -0.395 | -0.053 |
+| 4: louder after (40->35) | No LU step; side level +9.1 dB (40 is nearly mono) | Side channel ridden, mid keeps the power | `width_jump` > 7 dB | +9.1 | +5.9 |
+| 5: bridge (35->33) | Library kit in all 6 bars, 3 bars with neither song, F# minor riff to G minor riff | Bridges off by default (`--bridges`) | `bridge_foreign_kit`, `bridge_riff_clash` | present | no bridge |
+
+Ruled out for note 2 "audio quality": the melody dip (5.9 dB on one half-octave band, melody 4 dB under the outgoing
+song there, so about 1 dB in the mix, overlap only); Rubber Band (the same 5 BPM stretch on the fine 31->34, attacks
+within 3-4 dB of the native stem on both); the spectrum (bars 1-4 against 5-8 differ by 6.6 to 7.7 dB in every band:
+the ride, not a filter). Not proven by this: that a level drop is what he calls quality. For note 4 the stem judge's
+leak and ridge numbers did not separate 35 from 34; the coupling did. Stems from `stems_local.py` have not landed.
+
+Bridges: the bridge passed every old check and was heard as horrible, and nothing here can say a bridge is good. Echo-out
+and drop is the default; `use_bridges` / `--bridges` keeps the code, and the critic blocks a generated kit. DJAI-091's
+catchy, not-always-the-same bridge is therefore NOT delivered. Chroma cross-dissonance of the two riffs read nothing
+(-0.004, inside the blends' range), so the harmonic check is a key jump instead, from one verdict.
+
+Result on the 10-song render (`out/notes_new10`): old mix now 8.8 revise, 4 blocking, 6/6 notes caught, no finding on
+his fine joins; new mix 9.1 pass, 0 blocking.
+
+Still open: `landing_dip` stays reported on the new mix at 39->31 (2.7 LU, worse than the old 2.1) and 34->36 (3.3): note
+1 is not fixed by this measure. The bed and the first seconds of 31's chorus can't both sit level while the seam step
+(threshold unchanged) holds the song near the outgoing song's quiet tail; lifting that tail or leaving earlier is
+the next thing to try. The ride's reference also reads a breakdown before the overlap as the song's level (34: -20
+LUFS against -15.6 for the song), so the deep ride may be answering a misreading. Costs on the new mix: `seam_level_step`
+now reads 2.5 and 2.2 LU on those two joins (non-blocking, threshold unchanged), the slow return spends part of the
+first chorus's lift, 36's donor keeps coupling 0.35 (no better bar passes), and the 40->35 scratch reads inaudible
+after the full-band cap. Three tests in `test_lean_halftime.py` pinned the old return and were changed on purpose.
