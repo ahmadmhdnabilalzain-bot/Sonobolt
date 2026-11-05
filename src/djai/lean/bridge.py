@@ -25,8 +25,11 @@ no more than ``TAIL_OVER_LU`` over the bars they drop into. The report's ``level
 has the kit and riff levels per section after that (before the master brickwall).
 ``ears.bridgecheck`` judges the result: tempo per bar, kit vs riff, level across the drop.
 
-Limits: the patterns are rule-based and nobody has listened to them. The bridge uses
-the incoming song's meter throughout.
+Off by default (``mix.plan(use_bridges=...)``, ``--bridges``): the owner heard 35 -> 33 on 5 Nov 2026 as "horrible.
+instrumental with instrumental, extremely random", and ``ears.bridgecheck`` now blocks a generated kit. A join with
+too big a tempo gap gets the echo-out and drop until a bridge has been heard and liked.
+
+Limits: the patterns are rule-based. The bridge uses the incoming song's meter throughout.
 """
 from __future__ import annotations
 
@@ -43,7 +46,8 @@ from scipy.signal import butter, sosfilt
 from . import fills
 from .fx import sweep_for
 from .limiter import gain_curve
-from .mix import CUT_INTRO_BARS, INTRO_BARS, Deck, _lufs, vbar
+from .loudness import _lufs, short_term_lufs
+from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, Deck, vbar
 from .sounds import _hat, _kick, _resample
 from .stretch import warp
 
@@ -353,7 +357,6 @@ def level_bridge(pcm: np.ndarray, out_ref: np.ndarray, in_ref: np.ndarray, rate:
     y = y * g[:, None]
     tail_db = 0.0
     if br is not None:
-        from .ears.common import short_term_lufs
         n = sum(br.bar_lens[-2:])
         la = short_term_lufs(y[-n:], rate, win_s=n / rate)[1]
         lb = short_term_lufs(in_ref[:n], rate, win_s=n / rate)[1]

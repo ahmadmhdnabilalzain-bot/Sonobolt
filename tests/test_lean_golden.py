@@ -150,7 +150,7 @@ def rendered(tmp_path_factory):
                  _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # bridge
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
         out = tmp_path_factory.mktemp("golden")
-        report = render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE), out, rate=RATE)
+        report = render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True), out, rate=RATE)
         return fingerprint(out, report)
 
 
