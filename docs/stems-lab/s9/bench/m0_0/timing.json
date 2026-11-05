@@ -1,0 +1,15 @@
+{
+ "input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song0/mix.wav",
+ "seconds": 60.0,
+ "heads": 9,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 6,
+ "wall_s": 774.3897043999968,
+ "cpu_s": 2525.890625,
+ "wall_s_per_audio_min": 774.3897043999968
+}
