@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .melody import STEPS_PER_BEAT, pitch_class_match
+from .melody import pitch_class_match
 
 WEIGHTS = {"melody_repeat": 0.25, "lyric_repeat": 0.30, "vocal_prominence": 0.15, "energy_lift": 0.20, "position": 0.10}
 MELODY_MATCH = 0.55     # share of steps in tune for a passage to count as coming back
