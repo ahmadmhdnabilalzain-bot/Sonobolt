@@ -143,4 +143,28 @@ GPU or RunPod work (`tools/qa/gpu_test`, `docs/GPU-TEST.md`), Docker and deploym
 
 ## 10. Verified
 
-(Filled in by the fresh-clone run; see below.)
+Run on **5 Nov 2026** by Claude (agent), on the owner's PC: Windows 11 Pro 10.0.26300, Git Bash, no GPU used.
+
+**What was run**, in a fresh clone of branch `claude/setup-docs-20261105` (commit `ae9c0758`, cloned from the local work tree because the page was not on `main` yet) with an empty lean root:
+
+1. `bash tools/local/setup.sh <empty folder>` with no `PYTHON` variable set: found `python3.11` on `PATH` (Python 3.11.15), created the venv, ran the two CI `pip install` commands with `constraints-lean.txt` (torch `2.15.0+cpu`, 126.6 MB wheel, from the PyTorch CPU index), wrote `local.env`, and printed the manual list. Wall time **4 min 58 s** on a fast connection. With ffmpeg missing from `PATH` it printed the "MISSING" message and still finished with exit code 0.
+2. The same command a second time, with the owner's `bin` folder on `PATH`: skipped venv creation and package installation ("already installed for this constraints file"), found ffmpeg and reported `rubberband filter: present`. Idempotent.
+3. Resulting versions: numpy 2.4.6, scipy 1.17.1, librosa 0.11.0, numba 0.68.1, soundfile 0.14.0, fastapi 0.162.0, pytest 9.2.0, ruff 0.17.3, torch 2.15.0+cpu. These match `constraints-lean.txt`.
+4. With `PYTHONPATH=src` and the venv's tools: `ruff check src/djai/lean` gave **All checks passed**. `pytest -q tests/test_lean_grid.py tests/test_lean_fx.py tests/test_lean_sounds.py tests/test_lean_energy.py` gave **123 passed in 72.5 s**. I chose these four because they are quick and need no models; they exercise grid, effects, the sound library and energy code with synthetic audio only.
+5. `python -m djai.lean.stems_local --help` runs (imports torch, shows `--fetch`).
+6. `. tools/local/env.sh` with `DJ` set to the fresh root picked up `local.env`: `PYTHONPATH` pointed at the clone, `PY` at the new venv, and `import djai.lean` resolved to the clone's `src`.
+7. `shellcheck` 0.11.0 (from the `shellcheck-py` wheel) reports no findings for `tools/local/setup.sh` and `tools/local/env.sh`.
+8. Release asset names, counts and sizes in section 6 were read live with `gh release view` (all three tags resolved as drafts for the owner's logged-in account). Sizes under `du` in section 7 were measured the same day.
+
+**Found while testing and fixed in this page:** `python` on this PC is the Microsoft Store alias, and `py -3.11` points at a deleted interpreter; `setup.sh` skips both and found `python3.11`. Both are in the troubleshooting list.
+
+**Not tested**, so treat as unverified:
+
+- **Linux itself.** The Linux steps (apt packages, `bin/python` venv path, `.venv/bin/activate`) are taken from CI (`ubuntu-latest`, `apt-get install ffmpeg`) and `deploy/Dockerfile`; `setup.sh` was only run on Windows.
+- **The literal `git clone` from GitHub.** Not possible before this page is merged.
+- **The by-hand pip block in section 2**; `setup.sh` runs the same two commands, plus a `pip install --upgrade pip` first.
+- **The full test suite** (the long `pytest` line in CI), `tests/test_lean_golden.py` and the web tests: only the four files above were run. The golden test is sensitive to library versions; the constraints file is meant to keep it steady.
+- **Model download** (`stems_local --fetch`, 1.9 GB), and any actual stem separation, analysis or render with real songs.
+- **Release downloads.** Nothing was downloaded; the `gh release download` commands, the renaming loop and the tar extraction are written from the asset names and one `tar tf` listing on the PC, not executed.
+- **GPU, RunPod, Docker, the web app, mail**, and anything that only runs in CI.
+- **The PC-only regeneration commands** in section 7 (`sounds fetch/build`, fonts, `analyze_song.sh`, `render_set.sh`): the commands are from the code and docs, not re-run.
