@@ -9669,3 +9669,23 @@ The dry run rejected nothing, because the rule had already refused what it would
 `web/jobs.py` was 1,610 lines with `JobManager._run` at 226. It is now about 680 lines (the manager: queue, job state, saves, delivery, review) and `_run` is two lines. The pass through the stages is `pipeline.JobRun` (`prepare`, `check_uploads`, `separate_stems`, `analyse`, `plan`, `render`, `describe`, `check_and_finish`; the longest method is about 40 lines), with the stage code moved, not rewritten. The rest moved to its own module: `settings` (all `DJAI_*` variables), `util` (file names, JSON on disk, time text, the operations log `event`), `engine` (`LeanEngine`), `planning` (set order, tracklist), `quality` (the critic's record and the client summary), `views` (`public_job`). The function-level `from .jobs import ...` in `invoices`, `mail` and `retention` became top-level imports from `util`. `JobError` and `JobStopped` now live in `pipeline`. The pipeline still reaches the manager's `_log`, `_stage`, `_step` and `_lock`: a clearer interface for those is a next step.
 
 **Verified:** 443 tests pass (all web tests, the golden render, the integrated-reasons and transition-judge files); the golden render's sample hash is unchanged (`f09a11e69cf2c9bf`); ruff clean. Tests that imported moved names now import them from their new home; the one test that called `JobManager._refine_analysis` now calls `JobRun.refine_analysis`. Job folders and `job.json` keys are the same. Not verified: a real job through uvicorn with the models (`tools/qa/e2e_job.py`).
+
+## Code tidy: numbers and what is left (5 Nov 2026)
+
+`docs/ARCHITECTURE.md` is new: layers, data flow, the web app, and where to look by symptom.
+
+| Measure (`src/djai`, AST, `bs_roformer` excluded) | Before (`9cd800eb`) | After tidy 1 and 2 |
+| --- | --- | --- |
+| Largest function | `create_app`, 474 lines | `djedit.render_edit`, 230 |
+| Largest file | `web/jobs.py`, 1,610 | `setplan.py`, 1,425 |
+| Functions over 100 lines | 28 | 25 |
+| Function-level imports | 324 | 317 |
+| Imports from `lean/` to outside it | `genre.py` -> `tag_model_cnn14` -> 11 older modules in `src/djai/`; `manifest.py` -> `djai.__version__` | unchanged |
+
+**Left, in the order of the request, each its own pull request** (moved verbatim first, golden render and `structure_lock` unchanged each time):
+3. Cut the functions over 100 lines: `djedit.render_edit` (230) and `plan_edit` (221), `ears/phrasestart.critique` (206), `upgrade.upgrade_analysis` (192), `ears/loudness.critique` (186), `fills.place_fill` (171), `setplan.plan_order` (163, and separate ordering from I/O in the 1,425-line file), then `ears/phrase`, `ears/clashes`, `ears/introcheck`, `ears/bridgecheck`, `intro.select_donor`. A critic's `critique` is a list of independent checks plus a Finding builder; split on those checks.
+4. Duplicates: compare `_mono`, `_rdb`, `_smooth`, `sha256`, `_resolve`, `_rms`, `_onset_env`, `_to_rate`, `bar_db`, `camelot_distance`, `vocal_overlap`, `played_minutes`, `clean_title` by normalised AST first; merge only the identical ones into one home (an `audio` leaf), never two that merely share a name.
+5. Function-level imports (317): the ones in `web/` were removed where they only dodged `jobs`; the rest need a case-by-case look (optional torch and model packages stay). Then `tests/test_lean_architecture.py`: the engine must not import `ears`; critics must not import the engine except an allowlist that may only shrink (`bridgecheck`, `fxcheck`, `loudness`, `phrasestart`, `stream`).
+6. `genre.py` still reaches the older modules through `djai.tag_model_cnn14`. Move `tag_model_cnn14`, `tag_model` and what they use of `audio`, `cache` and `contracts` into `lean/`, delete the rest of `src/djai/*.py`, and test that `lean` imports nothing outside itself.
+7. Logging and errors: `djai.lean` has a logger (`__init__`), but the pipeline's per-song refusals keep only the exception type on purpose; write each traceback to the job folder (not `job.json`) after checking it holds no lyrics. List the remaining blanket `except Exception` blocks with `ruff --select BLE001` and fix those that hide a failure.
+8. The web pipeline still calls the manager's `_log`, `_stage`, `_step`, `_lock`: make them one small public interface.
