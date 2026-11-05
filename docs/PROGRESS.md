@@ -9316,3 +9316,22 @@ Not solved:
 * `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## Scratch from the song's own material (5 Nov 2026)
+
+The owner said scratches are doable and that we hadn't studied them. `docs/SCRATCH-KNOWLEDGE.md` now says what the hands do, with sources, evidence labels, gaps and ten questions only he can settle. `src/djai/lean/scratch.py` follows from it. **Off in mixes**: nothing imports it until the rule is integrated. `sounds.scratch` and `transition_fx` are unchanged.
+
+Built: baby, forward, backward, drag, tear, chirp, stab, transformer, 1-click flare, orbit (2-click flare), crab, twiddle, slow-down, spin-back, each as record strokes plus fader intervals on the 16th grid. Phrases end with a released forward on the last beat, shut on the one (DJAI-058). Triplets by scale. `choose_sample` takes a word onset or hit from the song's stem, with its reason, or refuses on `stemcheck` warn levels and local gates. `scratch_decision` is the rule proposal for `reason/rules.py`. Not built: tone play and beatjuggling (the doc says what each needs); needle or vinyl noise (no source gives a level).
+
+What the study changed from the old emulation:
+
+* The record starts 51 ms before the note, and the note sits on the grid. This corrects the brief's reading of Hansen, whose figure has the record leading the fader on fader-attacked tones.
+* The fader shuts around silent turns (70-90 % of turns measured). Ramp 2 ms, inside the sourced 1-3 ms.
+* Strokes are minimum-jerk reaches, not sines. Peak 1.875 x mean, against about 2 read from the one published curve.
+* Speed is integrated into position and read through a pre-emphasised groove with a speed-tracking sinc, multiplied by speed, then RIAA replay and the cartridge band. Level and tone follow speed, and silence at standstill needs no special case. At 1 kHz this model is within 1.5 dB of the one real-vinyl measurement (-6 dB at 0.3x, +3.5 dB at 2.5x, Mixxx comment, single source).
+
+Verified: `tests/test_lean_scratch.py` passes, synthetic sources only. An independent review found a drifting time base in the chooser, which misread onsets after about 17 s. It's fixed with a regression test, and the demos were rendered after the fix.
+
+`scratch_events` on songs 09 and 01 is a check, and nothing was tuned to it; the table and my reading are in Knowledge 9. Backward, transformer, 1-click flare, orbit, crab and drag read in or near the targets. Baby, twiddle and tear read over on strokes per second. Hits and the released forward aren't read at all. Of 5 songs, the stem gate passes 1 for vocal and drums, 1 for vocal only and 3 for neither.
+
+Not verified: nobody has listened, and these numbers don't say it sounds like a turntablist. Gesture data is 4 DJs and one sample at one lab. The level against the backing, the low cut and what is cut underneath have no source. Demos for his ear: `work/out/scratch_demo/` (song 09, one MP3 per technique, not in Git).
