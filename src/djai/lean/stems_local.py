@@ -10,8 +10,8 @@
 
 Measured with ``tools/qa/stembench`` and ``ears.stemcheck``; see docs/PROGRESS.md. Nobody has listened. The
 weights' licence risk (MUSDB18-HQ training data, undisclosed Mega53 data) is the owner's: see
-third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. CPU only for now, about 13 minutes
-per audio minute on 7 threads of a Core Ultra 7 155H shared with other work; the GPU test is deferred.
+third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. CPU only for now, 20 minutes per audio
+minute on a full song (7 threads of a Core Ultra 7 155H shared with other work); the GPU test is deferred.
 """
 from __future__ import annotations
 
