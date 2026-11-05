@@ -30,17 +30,19 @@ node tools/serve.mjs 4320 # http://localhost:4320/
 |---|---|---|
 | three.js `WebGLRenderer`, baked matcap | Raw WebGL2, a studio computed in the shader | A tree-shaken three.js renderer is over the 110 KB engine limit. Engine is 21 KB gz. Panels are positioned in space, so highlights travel along the teeth, which one matcap can't do. No texture reads for light |
 | Canvas `position: sticky` | `position: fixed`, 100lvh, covered by solid sections | One canvas, two film stretches. Same cost, simpler |
-| Desktop header hides nothing, phone hides its button while the page's is visible | As briefed | |
 | Tilt 18 degrees one way | Desktop leans the other way | The open sides fall away from the words, so type and teeth never meet |
 | Header `rgba(11,11,12,.86)` | `.95` | Words were readable through it |
 | No "Sign in" until accounts exist | Header link to a page that says plainly that accounts aren't open | The owner's request for this build asks for Sign in and My mixes as real pages |
+| Scene 5: teeth widen until the seam is gone | Teeth stay real teeth, and the seam goes by distance as the camera pulls back | The independent critic called the morph "broken and cheap" |
+| Column fades out in its last 15% | The solid section wipes over it through a feathered edge | A fade left a dead black screen |
+| At most 8.5 screens | About 9 to the end of the close, plus the footer | Copy file has more screens than the brief's storyboard |
 | Row: three lines in the copy's example | One line, plus a thin strip of teeth | The owner asked for one line per track |
 
 ## Where words depart from `docs/brand/copy/v3/`
 
 | Place | Change |
 |---|---|
-| Storyboard | The drive and the party sit on scenes 3 and 4, instead of the brief's "Your songs. One mix." The copy file is newer and the owner's note favours it |
+| Storyboard | The drive and the party sit on scenes 3 and 4, as the copy file has them. "Your songs. One mix." comes from the brief and is kept once, to say the zip out loud |
 | Scene 4 | `Apart`, `Locked`, "Tap to close it." come from the brief, not the copy files |
 | Scene 5 | `00:00 of 40:43` comes from the brief. 40:43 is the real length of `set28_v1`, which the owner has not yet chosen |
 | Hero, Screens 2 to 7, 9 to 12 | As written. Screen 11 drops "A three-hour mix is AED 300. Eight hours is AED 800." because the range control now shows the sum |
@@ -56,8 +58,9 @@ node tools/serve.mjs 4320 # http://localhost:4320/
 - Accounts, payments, uploads, the per-track BPM, key and energy API: none is built. All these screens run on sample data and say so.
 - Licence details, founder portrait, and his approval of the About note.
 - Image and trademark search for zip marks (brief 3.5).
+- Canonical URLs, `og:image`, Twitter card and JSON-LD: added at launch, when the domain is settled (Front-End Checklist findings, deliberately left).
 - **No phone has run this.** See below.
 
 ## Measured, and what it doesn't prove
 
-Measured on this PC with `tools/perf.mjs`: Intel Arc GPU, Chrome headless, real `scrollTo` on the real film path, Chrome CDP CPU throttling. It proves the JavaScript is light and the frame shape is clean. It says nothing about an A15 or a Snapdragon GPU, heat, or Safari. Numbers are in the hand-off. The real test is `/speedcheck/` on the phone, Low Power Mode off.
+Measured on this PC with `tools/perf.mjs`: Intel Arc GPU, Chrome headless, real `scrollTo` on the real film path, Chrome CDP CPU throttling. It proves the JavaScript is light and the frame shape is clean. It says nothing about an A15 or a Snapdragon GPU, heat, or Safari. `tools/perf-home.mjs` runs real touch scroll gestures on the real homepage. Latest on this PC, 390 x 844 at 3x, canvas 780 x 1688: 1x, 4x and 6x CPU all at 120 Hz with p50 8.3 ms and p95 at most 8.5 ms, worst 42, 17 and 25 ms, JS p50 0.2, 1.2 and 2 ms. Under 6x the JS is over the brief's 2 ms line at p95 (3.6 ms). rAF calls at rest: 0. Mobile load profile (150 ms RTT, 1.6 Mbps, 4x CPU): LCP 632 ms, CLS 0, 51 KB. SwiftShader, no GPU at all: 24 Hz, p95 58 ms, which is why software renderers get stills. The real test is `/speedcheck/` on the phone, Low Power Mode off.

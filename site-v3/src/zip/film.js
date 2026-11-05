@@ -129,7 +129,7 @@ export function startFilm(canvas, opts = {}) {
     apart = lerp(apartFrom, apartTo, outExpo(ak));
     if (ak < 1) busy = true;
     st.apart = apart;
-    st.flare = camFlare + apart * 0.2;
+    st.flare = camFlare + apart * 0.34;
     const lockK = clamp((now - runOnAt) / 460);
     if (locked && lockK < 1 && s < 2.2) { st.sweep = lerp(-34, 34, lockK); busy = true; }
 
@@ -170,7 +170,7 @@ export function startFilm(canvas, opts = {}) {
     // Scene 8: the zip fully closed, all white, one tab at rest.
     if (closing) {
       st.glow = 0; st.mScale = 1; st.amp = 1; st.cut = 4.6; st.slider = -4; st.slOn = 1; st.tabOn = 1; st.tabUp = 0; st.apart = 0; st.chatter = 0;
-      const k = phone ? { ppu: 22 * Math.min(1, vh / 860), ax: 0.56, ay: 0.24 } : { ppu: 23, ax: 0.7, ay: 0.32 };
+      const k = phone ? { ppu: 22 * Math.min(1, vh / 860), ax: 0.56, ay: 0.24 } : { ppu: 30, ax: 0.7, ay: 0.3 };
       st.dist = vh / (2 * Math.tan(FOV / 2)) / k.ppu;
       st.yaw = 0; st.pitch = -0.22; st.roll = phone ? -0.31 : 0.31;
       st.ty = st.slider; st.shx = 2 * (k.ax - 0.5);

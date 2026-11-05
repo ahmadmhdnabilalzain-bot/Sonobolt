@@ -14,7 +14,7 @@ const css = `
 /* The words carry their own dark, so they stay readable over bright metal and move with the page. */
 .veil{background:linear-gradient(to bottom,rgba(11,11,12,0),rgba(11,11,12,.93) 44px,rgba(11,11,12,.93) calc(100% - 44px),rgba(11,11,12,0))}
 #yours{top:103lvh}
-#drive{top:140lvh}
+#drive{top:148lvh}
 #party{top:195lvh}
 #line{top:312lvh}
 .lockbar{display:flex;align-items:center;gap:14px;margin-top:18px;min-height:52px}
@@ -45,7 +45,7 @@ const css = `
 .demo-end{display:grid;gap:10px;justify-items:start;padding:8px 0 2px;min-height:128px}
 .demo-end p{font-size:14px;color:var(--mute)}
 .pair{display:grid;gap:44px}
-.band{display:block;width:calc(100% + 2*var(--m));max-width:none;margin:0 calc(-1*var(--m)) 40px;height:clamp(240px,62vw,620px);object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent)}
+.band{display:block;width:calc(100% + 2*var(--m));max-width:none;margin:0 calc(-1*var(--m)) 40px;height:clamp(240px,62vw,620px);object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 32%,#000 68%,transparent)}
 .price{padding:60px 0 64px}
 .price .h2{font-size:clamp(40px,12vw,96px);line-height:1.02;letter-spacing:-.025em}
 .price .body{margin-top:14px;color:var(--soft)}
@@ -86,7 +86,7 @@ html.stills .stage{display:none}
   .pair .body{font-size:18px}
   .price{padding:128px 0 160px}
   .close{justify-content:center;padding:0;height:100lvh}
-  .close .s-in{padding:0 var(--m)}
+  .close .s-in{width:calc(100% - 2*var(--m))}
   .close .s-in{width:100%}
   .step h3{font-size:24px}
   .step p{font-size:18px}
