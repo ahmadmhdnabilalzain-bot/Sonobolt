@@ -121,6 +121,8 @@ You first said worldwide (DJAI-156), then no marketing in Europe (DJAI-171), the
 | Demand lost | Little: about 99% of expected users are in the UAE (DJAI-136) | None |
 | Legal argument that you do not target a place | Stronger: you refused it | Weaker: you left it open and took its cards |
 
+**Owner decided, 5 Nov 2026: launch in the UAE first, other countries later, maybe after a month or so (DJAI-176).**
+
 **My pick: allow list, UAE alone at launch.** It is the only choice that matches your words, and it costs about 1% of expected demand. Add Qatar next, then others one at a time, once the blanks in 5.2 are closed.
 
 **No country is "safe" for the core risk.** Your largest personal exposure is at home: UAE copyright law Art. 39 carries prison and fines, and I found no safe harbour in the unofficial translation. Blocking other countries does not touch that. Nor does it stop a label suing you, because a label is not your customer.
