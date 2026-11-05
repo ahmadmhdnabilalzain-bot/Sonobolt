@@ -116,7 +116,8 @@ def chorus_end_native(d: Deck) -> tuple[int | None, str]:
 
 
 def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
-         max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE, allow_cuts: bool = False) -> dict:
+         max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE, allow_cuts: bool = False,
+         use_bridges: bool = False) -> dict:
     """Assign every deck bar to a global output bar and a tempo (DJAI-053).
 
     The outgoing song ramps slowly (``ramp`` bars) to the midpoint BPM, arriving
@@ -152,9 +153,11 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     song ramps toward the other; two beats never play at once. ``p['cuts']`` flags
     each join, ``p['join_overlap']`` is its overlap in bars (0 for a cut).
 
-    Bridge (DJAI-091, ``bridge.py``): such a join normally gets a generated instrumental
-    bridge in its own global bars, between the same outgoing exit and incoming drop
-    (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
+    Bridge (DJAI-091, ``bridge.py``, off by default): with ``use_bridges`` such a join gets a
+    generated instrumental bridge in its own global bars, between the same outgoing exit and
+    incoming drop (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
+    Off because the owner heard one as "horrible ... extremely random" (5 Nov 2026): the echo-out
+    and drop is the default until a bridge earns its place by ear.
     """
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
@@ -199,7 +202,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     # DJAI-091: a tempo cut becomes a generated bridge in its own global bars (bridge.py);
     # a bridge that can't be built leaves the tempo cut, with the reason on the join
     bridges: list = [None] * len(cuts)
-    if any(cuts):
+    if use_bridges and any(cuts):
         from ..bridge import plan_bridges
         bridges = plan_bridges(decks, joins, cuts, bpms, rate)
     starts = [0]

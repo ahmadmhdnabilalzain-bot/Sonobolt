@@ -261,6 +261,36 @@ def effect_for(decks, cuts, join: int, bar_n: int, rate: int, music_ref, bpb: in
 
 FX_TARGET_MARGIN_DB = 1.5 # risers/sweeps aimed this far over fills.AUDIBLE_TARGET_DB (limiter/ramps)
 RISER_TRIES = 5           # riser presets tried (the chosen one first) until one is audible
+FX_BURST_MAX_DB = 8.0     # a placed effect is pulled back to this ``fills.burst_db``; the critic reports from 9
+FX_BURST_STEP_DB = 0.5
+FX_FULLBAND_MARGIN_DB = 2.0   # the critic's ``fx_dominant`` starts at FULLBAND_MAX_DB + 3
+FX_BURST_MAX_CUT_DB = 12.0
+
+
+def _cap_burst(out: np.ndarray, a0: int, end: int, added: np.ndarray, bar: int, rate: int) -> tuple[np.ndarray, float]:
+    """Audible is not enough: pull a placed effect (``added``, already in ``out[a0:end]``) back until it no longer
+    bursts out of the bars before it (``fills.burst_db``), nor, with the cue fill already under it, takes the last half
+    beat over ``fills.FULLBAND_MAX_DB`` as ``ears.fxcheck`` hears it. Returns the effect as left in ``out`` and the dB taken."""
+    from .fills import FULLBAND_MAX_DB, _band_power, burst_db
+
+    def fullband(x: np.ndarray) -> float:
+        n = bar // 8
+        pw, pr = _band_power(x[-n:], rate), np.mean([_band_power(x[-n - k * bar:-k * bar], rate) for k in (1, 2)], axis=0)
+        return 10 * np.log10((np.maximum(pw - pr, 0.0).sum() + 1e-14) / (pr.sum() + 1e-14))
+    start = max(0, end - 2 * bar - rate)
+    mono = np.asarray(out[start:end], np.float64).mean(axis=1)
+    fx = np.zeros(end - start)
+    fx[max(0, a0 - start):] = np.asarray(added, np.float64).mean(axis=1)[max(0, start - a0):]
+    take = 0.0
+    while take < FX_BURST_MAX_CUT_DB:
+        x = mono - (1.0 - 10 ** (-take / 20)) * fx
+        b = burst_db(x, len(x), bar, rate)
+        if b is None or (b <= FX_BURST_MAX_DB and fullband(x) <= FULLBAND_MAX_DB + FX_FULLBAND_MARGIN_DB):
+            break
+        take += FX_BURST_STEP_DB
+    if take:
+        out[a0:end] -= ((1.0 - 10 ** (-take / 20)) * added).astype(out.dtype)
+    return added * 10 ** (-take / 20), take
 
 
 def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
@@ -309,9 +339,9 @@ def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
     before = np.array(out[a0:end], np.float32)
     r = place_fill(out, (pcm, meta), end,
                    -15.0 + rdb, None, expect=expect_of(out, end), **kw)
-    added = np.array(out[a0:end], np.float32) - before
+    added, burst_cut = _cap_burst(out, a0, end, np.array(out[a0:end], np.float32) - before, bar_n, rate)
     return {"end_s": round(end / rate, 2), "preset": name, "gain_db": r.get("gain_db"),
-            "limit": r.get("limit"), "audible": r.get("audible"), "tried": k + 1,
+            "limit": r.get("limit"), "audible": r.get("audible"), "tried": k + 1, "burst_cut_db": burst_cut,
             "novelty_snr_db": score(r), **({"override_db": rdb} if rdb else {}),
             "added": (a0, added)}
 
@@ -353,9 +383,9 @@ def _place_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
     _, _, _, pcm, name, meta = best
     before = np.array(out[a0:end], np.float32)
     r = place(out, end, pcm, meta)
-    added = np.array(out[a0:end], np.float32) - before
+    added, burst_cut = _cap_burst(out, a0, end, np.array(out[a0:end], np.float32) - before, rz.get("grid_bar", bar_n), rate)
     return {"end_s": round(end / rate, 2), "preset": name, "gain_db": r.get("gain_db"), "limit": r.get("limit"),
-            "audible": r.get("audible"), "tried": k + 1, "novelty_snr_db": score(r),
+            "audible": r.get("audible"), "tried": k + 1, "burst_cut_db": burst_cut, "novelty_snr_db": score(r),
             **({"override_db": rdb} if rdb else {}), "added": (a0, added)}
 
 

@@ -20,6 +20,15 @@ SEAM_RIDE_MAX_GR_DB = 3.0   # with 0.3 dB inter-sample margin): a lift runs thro
 SEAM_RIDE_LEAVE_LU = 0.7    # a ride stops this short of level: part of the step is the song arriving
 SEAM_RIDE_HOLD_S = SEAM_IN_S / 2 + 1.5  # held through the median 3 s window of the first SEAM_IN_S, no longer
 SEAM_RIDE_BACK_BARS = 1     # ... then back on the channel trim on the first bar line this far on (a chorus must lift)
+SEAM_RIDE_DEEP_LU = 3.0     # a step over this is ridden differently (owner's notes of 5 Nov 2026, 39 -> 31 and 34 -> 36):
+                            # the fader is down 2 bars before the handover and starts back at it, no hold after it
+SEAM_RIDE_DEEP_BARS = (6, 2)  # ... moving between these many bars before the handover: bars 1-2 keep the song arriving
+SEAM_RIDE_BACK_DB_PER_BAR = 0.5   # ... and returns at this rate: hold then back within a bar measured +5 LU in 4 bars
+SEAM_RIDE_DEEP_LEAVE_LU = 1.0     # ... stopping this short of level: the next song should land, not sneak in
+SEAM_RIDE_LAST_BAR_DB = 3.0       # ... and its bed comes up this much over the last bar, while the outgoing song fades
+SEAM_RIDE_SNAP_S = 0.02           # back on the fader across the handover in this long: no click
+WIDTH_JUMP_MAX_DB = 5.0     # side level of the incoming song over the outgoing one left alone ...
+WIDTH_RIDE_MAX_DB = 8.0     # ... a larger jump is narrowed at most this much at the handover, back at the same rate
 
 
 def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
@@ -33,11 +42,11 @@ def _seam_lufs(x: np.ndarray, rate: int) -> float | None:
 
 
 def _seam_shape(n: int, a: int, h: int, m: int, e: int, G: float) -> np.ndarray:
-    """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e."""
+    """Fader curve: 1 -> G over [a, h) (cosine), G until m, back to 1 by e at a steady dB rate."""
     g = np.ones(n, np.float32)
     g[a:h] = 1 + (G - 1) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, max(1, h - a))))
     g[h:m] = G
-    g[m:e] = 1 + (G - 1) * (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, max(1, e - m))))
+    g[m:e] = G ** np.linspace(1.0, 0.0, max(1, e - m))
     return g
 
 
@@ -55,8 +64,12 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     holds only as long as the ear compares levels (``SEAM_RIDE_HOLD_S``) and returns to the channel
     trim on the first bar line ``SEAM_RIDE_BACK_BARS`` on, or on the first section's end when half a
     bar or more away, so the song's own dynamics are back within its first phrases. Returns
-    (gain curve over the deck span or None, report row)."""
-    # ponytail: the whole step is ridden on the incoming deck, so a big one rises about 2.5 dB/s.
+    (gain curve over the deck span or None, report row). A step over ``SEAM_RIDE_DEEP_LU`` is ridden out in
+    full, down before the outgoing song leaves (``SEAM_RIDE_DEEP_BARS``), and returns from the handover at
+    ``SEAM_RIDE_BACK_DB_PER_BAR``, the bed rising ``SEAM_RIDE_LAST_BAR_DB`` over the last bar as the outgoing song fades:
+    pulling the last 2 bars down sagged the mix just as the outgoing song left,
+    and the quick return read as the volume jumping up after the transition (owner's notes, 5 Nov 2026)."""
+    # ponytail: the whole step is ridden on the incoming deck, so a big one takes 12-16 bars to come back.
     # Lifting a quiet outgoing tail instead needs a limiter: its hits already reach the peak ceiling.
     h = int(local[overlap])
     nb = len(local) - 1
@@ -73,15 +86,21 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     row["step_lu"] = round(step, 2)
     if abs(step) <= SEAM_RIDE_MIN_LU:
         return None, row
-    gain_db = float(np.clip(np.sign(step) * SEAM_RIDE_LEAVE_LU - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
+    deep = abs(step) > SEAM_RIDE_DEEP_LU
+    leave = SEAM_RIDE_DEEP_LEAVE_LU if deep else SEAM_RIDE_LEAVE_LU
+    gain_db = float(np.clip(np.sign(step) * leave - step, -SEAM_RIDE_CUT_MAX_DB, SEAM_RIDE_MAX_DB))
     sec = first_section_bars(d) * max(1, bar_scale(d, cue_bar(d)))
     m = min(h + int(SEAM_RIDE_HOLD_S * rate), int(local[nb]))
     hold = float(np.interp(m, local, np.arange(nb + 1))) - overlap
     back = int(np.ceil(hold + SEAM_RIDE_BACK_BARS))
     if hold + 0.5 <= sec < back:
         back = sec
+    a, down = int(local[max(0, overlap - 2)]), h
+    if deep:
+        a, down = (int(local[max(0, overlap - k)]) for k in SEAM_RIDE_DEEP_BARS)
+        m, hold = h, 0.0
+        back = int(np.ceil(abs(gain_db) / SEAM_RIDE_BACK_DB_PER_BAR))
     e = int(local[min(nb, overlap + back)])
-    a = int(local[max(0, overlap - 2)])
     lim = None
     if gain_db > 0:
         # songs already peak at -3 dBTP: a lift goes through the transparent per-song
@@ -90,7 +109,7 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
         ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
         for _ in range(4):
             G = 10 ** (gain_db / 20)
-            gs = _seam_shape(len(y), a, h, m, e, G)[a:e]
+            gs = _seam_shape(len(y), a, down, m, e, G)[a:e]
             lim = gain_curve(np.asarray(y[a:e]) * gs[:, None], ceil, rate)
             # the ride never makes a bar quieter than it was (peaks over the ceiling
             # before the handover come from the intro ride and stay the master's job)
@@ -105,12 +124,53 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
         row["limiter_gr_db"] = round(gr, 2) if lim is not None else None
     if abs(gain_db) < 0.05:
         return None, row
-    g = _seam_shape(len(y), a, h, m, e, 10 ** (gain_db / 20))
+    g = _seam_shape(len(y), a, down, m, e, 10 ** (gain_db / 20))
+    if deep and gain_db < 0 and overlap >= 1:
+        b0, snap = int(local[overlap - 1]), int(SEAM_RIDE_SNAP_S * rate)
+        lift = SEAM_RIDE_LAST_BAR_DB * np.minimum(np.linspace(0.0, 1.0, h - b0), np.linspace((h - b0) / max(1, snap), 0.0, h - b0))
+        g[b0:h] *= (10 ** (lift / 20)).astype(np.float32)
     if lim is not None:
         g[a:e] *= lim
-    row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=int(overlap - max(0, overlap - 2)),
+    row.update(applied=True, gain_db=round(gain_db, 2), ramp_in_bars=SEAM_RIDE_DEEP_BARS[0] - SEAM_RIDE_DEEP_BARS[1] if deep else int(overlap - max(0, overlap - 2)),
                hold_bars=round(hold, 2), back_at_bar_after_handover=back)
     return g, row
+
+
+def _side_db(x: np.ndarray) -> float | None:
+    """Level of the side channel, dB; None for a mono or silent signal."""
+    if x.ndim < 2 or x.shape[1] < 2 or not len(x):
+        return None
+    p = float(np.mean(np.square(0.5 * (x[:, 0].astype(np.float64) - x[:, 1]))))
+    return 10 * np.log10(p) if p > 1e-12 else None
+
+
+def width_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: int, rate: int) -> dict:
+    """Narrow an incoming song much wider than the outgoing one, in place, then let it open up.
+
+    40 (nearly mono) -> 35 (wide) measured no loudness step and +9.1 dB of side level, and the owner heard
+    it as "track felt louder once the transition finished"; 36 -> 37 at +5.5 dB was fine. The side channel over
+    ``WIDTH_JUMP_MAX_DB`` is taken out up to the handover and returns at ``SEAM_RIDE_BACK_DB_PER_BAR``; the mid
+    takes up the power it lost, so the ride moves width and not the meter.
+
+    ponytail: one bad and one fine join, judged on the side level alone; no model of perceived width."""
+    h, nb = int(local[overlap]), len(local) - 1
+    a, b = _side_db(out_ref), _side_db(y[h:h + int(SEAM_IN_S * rate)])
+    row = {"outgoing_side_db": None if a is None else round(a, 2), "incoming_side_db": None if b is None else round(b, 2),
+           "narrow_db": 0.0}
+    if a is None or b is None or b - a <= WIDTH_JUMP_MAX_DB:
+        return row
+    cut = min(b - a - WIDTH_JUMP_MAX_DB, WIDTH_RIDE_MAX_DB)
+    e = int(local[min(nb, overlap + int(np.ceil(cut / SEAM_RIDE_BACK_DB_PER_BAR)))])
+    g = np.ones(len(y), np.float32)
+    g[:h] = 10 ** (-cut / 20)
+    g[h:e] = 10 ** (-cut / 20 * np.linspace(1.0, 0.0, max(1, e - h)))
+    mid, side = 0.5 * (y[:, 0] + y[:, 1]), 0.5 * (y[:, 0] - y[:, 1])
+    pm, ps = float(np.mean(mid[h:e] ** 2)), float(np.mean(side[h:e] ** 2))
+    gm = np.sqrt((pm + ps) / (pm + ps * g.astype(np.float64) ** 2)).astype(np.float32)
+    y[:, 0] = mid * gm + side * g
+    y[:, 1] = mid * gm - side * g
+    row["narrow_db"] = round(cut, 2)
+    return row
 
 
 def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, hc: int, beat: int,
@@ -169,6 +229,8 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
         gcurve = cut_intro_ride(out[ga:gb], y, gcurve, int(local[j_cue]),
                                 int(local[j_cue] - local[j_cue - 1]) // bar_beats(d, first + j_cue - 1, rate),
                                 srow, rate)
+    if not cut_in:
+        srow["width"] = width_ride(out[ga:gb], y, local, j_cue, rate)
     srow.update({"from": decks[i - 1].name, "to": d.name})
     seam_rows.append(srow)
     d.info["seam_ride"] = srow

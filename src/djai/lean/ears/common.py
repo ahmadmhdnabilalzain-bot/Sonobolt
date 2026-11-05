@@ -56,6 +56,8 @@ CONFIDENCE: dict[str, float] = {
     "limiter_squash": 1.0, "mix_too_quiet": 1.0, "low_plr": 1.0, "dead_air": 1.0, "level_hole": 0.7,
     "energy_drop": 0.8,
     "bridge_tempo_off": 0.8, "bridge_balance": 0.5, "bridge_drop_level": 0.9,
+    "bridge_foreign_kit": 0.8, "bridge_riff_clash": 0.6,
+    "handover_swell": 0.85, "landing_dip": 0.7, "width_jump": 0.6, "fx_burst_loud": 0.7, "bed_drums_unclean": 0.6,
     "fx_inaudible": 0.8, "fx_barely_audible": 0.8, "fx_dominant": 0.8, "fx_tail_spill": 0.8,
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
     "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,

@@ -16,6 +16,8 @@ INTRO_TARGET_DB = -5.0    # incoming intro as played (bars 1-4: bass knob down) 
 INTRO_BOOST_MAX_DB = 15.0 # intro fader boost cap (highs only), also capped by the outgoing peaks
 RIDE_ALLOW_DB = 1.0     # an overlap may sit at most this much above the solo song
 RIDE_PEAK_HEADROOM_DB = 2.0   # leave at most this much for the brickwall in overlaps
+WEAK_BAR_DB = 3.0         # an intro bed's bar this far under its median bar is lifted back to there ...
+WEAK_BAR_MAX_DB = 6.0     # ... by at most this
 
 
 def _smooth(x: np.ndarray) -> np.ndarray:
@@ -89,6 +91,24 @@ def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
     sos = butter(4, CROSSOVER_HZ, btype="low", fs=rate, output="sos")
     low = sosfiltfilt(sos, pcm.astype(np.float64), axis=0)
     return low.astype(np.float32), (pcm - low).astype(np.float32)
+
+
+def _weak_bars(m: np.ndarray, bars, rate: int) -> np.ndarray:
+    """Fader that lifts the bars of an intro bed more than ``WEAK_BAR_DB`` under its median bar back to there (at most
+    ``WEAK_BAR_MAX_DB``), moving over a tenth of a second. A donor phrase whose last bar is weak (36's: 6 dB under its
+    first) leaves a hole in the mix exactly as the outgoing song fades. Gain over the whole deck span, 1 past the bars."""
+    g = np.ones(len(m), np.float32)
+    bars = [int(b) for b in bars]
+    lv = np.array([10 * np.log10(np.mean(np.square(m[a:b], dtype=np.float64)) + 1e-12) for a, b in zip(bars, bars[1:])])
+    if len(lv) < 2:
+        return g
+    want = np.clip(float(np.median(lv)) - WEAK_BAR_DB - lv, 0.0, WEAK_BAR_MAX_DB)
+    if not want.any():
+        return g
+    for (a, b), d in zip(zip(bars, bars[1:]), want):
+        g[a:b] = 10 ** (d / 20)
+    k = int(0.1 * rate)
+    return np.convolve(np.pad(g, k, mode="edge"), np.ones(k) / k, "same")[k:-k].astype(np.float32)
 
 
 def overlap_ride(out: np.ndarray, a: int, b: int, ref_a: int, rate: int,
@@ -195,6 +215,9 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     intro_limit = None
     if ref_peak is not None and boost_db > cap_db + 0.05:
         intro_limit = (int(r1), ref_peak * 10 ** (RIDE_PEAK_HEADROOM_DB / 20))
+    weak = _weak_bars(m, local[:overlap + 1], rate)
+    ride *= weak
+    ride_lo *= weak
     ride[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
     ride_lo[:beat_in] *= np.linspace(0.0, 1.0, beat_in).astype(np.float32)
     x = np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)

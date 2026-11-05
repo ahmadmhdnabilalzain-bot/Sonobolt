@@ -25,8 +25,11 @@ no more than ``TAIL_OVER_LU`` over the bars they drop into. The report's ``level
 has the kit and riff levels per section after that (before the master brickwall).
 ``ears.bridgecheck`` judges the result: tempo per bar, kit vs riff, level across the drop.
 
-Limits: the patterns are rule-based and nobody has listened to them. The bridge uses
-the incoming song's meter throughout.
+Off by default (``mix.plan(use_bridges=...)``, ``--bridges``): the owner heard 35 -> 33 on 5 Nov 2026 as "horrible.
+instrumental with instrumental, extremely random", and ``ears.bridgecheck`` now blocks a generated kit. A join with
+too big a tempo gap gets the echo-out and drop until a bridge has been heard and liked.
+
+Limits: the patterns are rule-based. The bridge uses the incoming song's meter throughout.
 """
 from __future__ import annotations
 
