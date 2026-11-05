@@ -25,6 +25,7 @@ import smtplib
 import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from .util import event
 
 RETRY_S = (300, 900, 3600, 3 * 3600, 6 * 3600)
 SMTP_TIMEOUT_S = 30
@@ -133,7 +134,6 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
 def _record(manager, job: dict) -> bool:
     """Save the job (caller holds the lock). The job in memory is what counts, so a failed save must not fail
     a finished job, which would delete its mix: it is logged, and ``process_queue`` tries again until it holds."""
-    from .jobs import event
     try:
         manager._save(job)
     except Exception as exc:              # noqa: BLE001 - the type only: its text can name the customer's file
@@ -146,7 +146,6 @@ def _record(manager, job: dict) -> bool:
 
 def attempt(manager, job: dict) -> bool:
     """One send, with no lock held during SMTP. Never raises: a failure waits for the next try."""
-    from .jobs import event
     with manager._lock:
         d = job.get("delivery") or {}
         if d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done":

@@ -36,7 +36,7 @@ SHAPE_TEXT = {
 }
 # "start high, end calm": a high-energy opener (the ``start_high`` hook), then the
 # ``low_end`` curve (build to the peak, last songs come down). setplan has no single
-# shape for this; ``jobs.plan_set`` places the opener and plans the rest as low_end.
+# shape for this; ``planning.plan_set`` places the opener and plans the rest as low_end.
 OPEN_HIGH_TEXT = "open with a high-energy song, build up to a peak, then bring it down to a calm ending"
 MATCH_THRESHOLD = 0.6
 

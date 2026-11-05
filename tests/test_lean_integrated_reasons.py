@@ -426,7 +426,9 @@ def test_190_songs_read_each_song_once_and_compare_hashes(monkeypatch):
 
 @pytest.mark.parametrize("preset, ran", [("dj", ["upgrade", "structure", "music"]), ("full", ["upgrade", "structure"])])
 def test_the_job_pipeline_runs_the_music_step_on_a_dj_mix_only(preset, ran):
-    from djai.lean.web import jobs
+    from pathlib import Path
+
+    from djai.lean.web.pipeline import JobRun
     done = []
 
     class Engine:
@@ -437,11 +439,16 @@ def test_the_job_pipeline_runs_the_music_step_on_a_dj_mix_only(preset, ran):
 
     class Manager:
         engine = Engine
+        settings = None
+
+        def job_dir(self, job_id):
+            return Path("job")
 
         def _step(self, job, step, fn, *args, song=None):
             return fn(*args)
 
         def _log(self, job, line):
             raise AssertionError(line)
-    jobs.JobManager._refine_analysis(Manager(), {"preset": preset}, {"id": "01", "title": "t"}, "src", "dir", {}, [])
+    job = {"id": "x", "preset": preset, "songs": [], "request": {}}
+    JobRun(Manager(), job).refine_analysis({"id": "01", "title": "t", "ext": ".mp3"}, "dir", {})
     assert done == ran

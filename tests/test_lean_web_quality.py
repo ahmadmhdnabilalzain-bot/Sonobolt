@@ -15,8 +15,10 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web.app import create_app  # noqa: E402
-from djai.lean.web.jobs import (LeanEngine, Settings, opener_hook, plan_set, plan_shape,  # noqa: E402
-                                quality_summary)
+from djai.lean.web.engine import LeanEngine  # noqa: E402
+from djai.lean.web.jobs import Settings  # noqa: E402
+from djai.lean.web.planning import opener_hook, plan_set, plan_shape  # noqa: E402
+from djai.lean.web.quality import quality_summary  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
 from test_lean_web import THREE, FakeEngine, critic_report, post, song, detail, wait_for  # noqa: E402
 
