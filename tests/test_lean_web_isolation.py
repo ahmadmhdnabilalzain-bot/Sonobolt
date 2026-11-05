@@ -14,8 +14,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean import analyze  # noqa: E402
-from djai.lean.web import mvsep, retention  # noqa: E402
+from djai.lean.web import mvsep, retention, stems  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, FakeSession, critic_report, post, detail, wait_for  # noqa: E402
@@ -128,11 +127,12 @@ def test_mvsep_is_not_used_by_default_even_with_a_key(tmp_path, monkeypatch):
         def fetch_stems(self, source, dest, duration_s, **kw):
             return dest
 
-    def local(source, work):
+    def local(source, track_dir, duration_s, *, log, progress):
         used.append("local")
+        return {"stems": "local", "mvsep_dir": None}
 
     monkeypatch.setattr(mvsep, "MvsepClient", Client)
-    monkeypatch.setattr(analyze, "separate", local)
+    monkeypatch.setitem(stems.BACKENDS, "local", local)
     monkeypatch.setenv("MVSEP_API_KEY", "a-key")
     monkeypatch.delenv("MVSEP_ENABLED", raising=False)
 
@@ -140,7 +140,7 @@ def test_mvsep_is_not_used_by_default_even_with_a_key(tmp_path, monkeypatch):
         return LeanEngine().separate(tmp_path / "s.mp3", tmp_path, 200.0, log=lambda m: None,
                                      progress=lambda f: None)
 
-    assert separate() == {"stems": "htdemucs", "mvsep_dir": None} and used == ["local"]
+    assert separate() == {"stems": "local", "mvsep_dir": None} and used == ["local"]
     client, _, _ = make(tmp_path)
     with client:
         used.clear()
