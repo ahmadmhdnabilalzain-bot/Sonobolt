@@ -164,6 +164,52 @@ def w_whisper(a):
     return {"wall_s": round(time.perf_counter() - t, 2), "word_count": len(r["words"]), "windows": len(r["windows"])}
 
 
+def w_train(a):
+    """Training throughput for the owner's own separator: the BS-Roformer 4-stem architecture from its yaml, fresh
+    weights, random audio, full forward, loss, backward and Adam step. Says nothing about learning, only speed and
+    memory at one batch size; one subprocess per batch so peaks do not carry over."""
+    import torch
+    import yaml
+
+    from djai.lean import stems_local as L
+    from djai.lean.bs_roformer.bs_roformer import BSRoformer
+
+    class Loader(yaml.SafeLoader):
+        pass
+    Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
+    spec = L.MODELS["bsr4"]
+    cfg = L._weights_dir(L.SETTINGS) / spec["yaml"][0].rsplit("/", 1)[1]
+    conf = yaml.load(cfg.read_text(encoding="utf-8"), Loader=Loader)["model"]     # noqa: S506 -- SafeLoader subclass
+    dev, batch, chunk, amp = a["device"], a["batch"], a.get("chunk", spec["chunk"]), a["amp"]
+    out = {"batch": batch, "chunk_s": round(chunk / L.SAMPLE_RATE, 2), "amp": amp, "stems": conf["num_stems"], "dim": conf["dim"], "depth": conf["depth"]}
+    try:
+        model = BSRoformer(**conf).to(dev).train()
+        out["params_m"] = round(sum(p.numel() for p in model.parameters()) / 1e6, 1)
+        opt = torch.optim.Adam(model.parameters(), lr=1e-5)
+        scaler = torch.amp.GradScaler("cuda", enabled=amp)
+        x = torch.randn(batch, 2, chunk, device=dev) * 0.1
+        y = torch.randn(batch, conf["num_stems"], 2, chunk, device=dev) * 0.05
+        steps, t0, stop = 0, None, a["seconds"]
+        while t0 is None or time.perf_counter() - t0 < stop:
+            opt.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda", enabled=amp):
+                loss = model(x, target=y)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+            if dev == "cuda":
+                torch.cuda.synchronize()
+            if steps == 2:          # the first steps set up caches and graphs
+                t0 = time.perf_counter()
+            steps += 1
+        rate = (steps - 3) / max(time.perf_counter() - t0, 1e-9) if steps > 3 else None
+        out.update(steps=steps, steps_per_s=rate and round(rate, 3), audio_s_per_s=rate and round(rate * batch * chunk / L.SAMPLE_RATE, 1),
+                   loss_finite=bool(torch.isfinite(loss).item()))
+    except torch.cuda.OutOfMemoryError:
+        out["oom"] = True
+    return {**out, **_torch_peaks()}
+
+
 # ------------------------------------------------------------------ orchestrator
 class Run:
     def __init__(self):
@@ -328,6 +374,12 @@ rm -rf /tmp/uvc
         shutil.rmtree(fo, ignore_errors=True)
         if short:
             return "done"
+        if device == "cuda":    # about 10 minutes: does this card train a model of this size, and how fast?
+            self.step("train_b2_fp32", "train", {"device": device, "batch": 2, "amp": False, "seconds": 60})
+            for b in (1, 2, 4, 8, 16):
+                r = self.step(f"train_b{b}_amp", "train", {"device": device, "batch": b, "amp": True, "seconds": 60})
+                if not r or r.get("oom"):
+                    break
         for b in (1, 2, 8):     # is GPU_BATCH = 4 right? (window 06 at batch 4 ran above)
             self.separate_and_judge(f"w06_batch{b}", {"song": self.song_path("06"), "start": WIN["06"], "seconds": 60,
                                                       "out": str(TMP / "wb"), **base, "batch": b})
@@ -347,7 +399,7 @@ rm -rf /tmp/uvc
 
 
 WORKERS = {"env": w_env, "fetch": w_fetch, "load": w_load, "separate": w_separate, "judge": w_judge,
-           "prefetch": w_prefetch, "beats": w_beats, "whisper": w_whisper}
+           "prefetch": w_prefetch, "beats": w_beats, "whisper": w_whisper, "train": w_train}
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
