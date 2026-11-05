@@ -44,7 +44,7 @@ def facts(**kw) -> JoinFacts:
     """A clean join: close tempo, the last line finished, the next song sings on the one."""
     base = dict(a="a", b="b", gap_pct=2.0, gap_bpm=2.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True,
                 pickup_s=0.0, entry_db=0.0, entry_peak_db=-1.0, hook_at_entry=False, a_has_kick=True, hold="vocal", stems_drop_db=20.0,
-                a_bars=40, b_bars=40)
+                a_bars=40, b_bars=40, tempo_trusted=True)
     return JoinFacts(**{**base, **kw})
 
 
@@ -76,7 +76,10 @@ SCENARIOS = [
     ("owner_10_bpm_beats_a_gap_the_study_would_blend", dict(gap_pct=7.0, gap_bpm=11.0), None, QUICK, "owner_blend_within_10_bpm", set()),
     ("owner_mid_word_beats_a_set_that_wants_a_cut", MID_WORD, SetState(want={QUICK: 9.0, LONG: 0.5}), LONG, "owner_no_cut_mid_word", set()),
     ("owner_mid_word_beats_the_word_link", dict(word_link="same_word", **MID_WORD), None, LONG, "owner_no_cut_mid_word", set()),
-    ("owner_no_two_voices_beats_a_set_that_wants_a_filter", dict(pickup_s=0.2, **MID_WORD), SetState(want={FILT: 9.0, LONG: 0.5}), LONG, "owner_no_two_voices", set()),
+    ("owner_no_chopped_word_at_a_pickup_beats_a_set_that_wants_a_filter", dict(pickup_s=0.2, **MID_WORD), SetState(want={FILT: 9.0, LONG: 0.5}), "tempo_cut", "last_resort_echo_cut", set()),
+    ("owner_no_chopped_word_at_a_pickup_beats_a_set_that_wants_a_blend", dict(pickup_s=0.8, **MID_WORD), SetState(want={LONG: 9.0, SHORT: 0.5}), "tempo_cut", "last_resort_echo_cut", set()),
+    ("a_pickup_over_a_finished_line_chops_nothing", dict(pickup_s=0.8), None, LONG, "target_mix", set()),
+    ("singing_into_no_pickup_lets_a_blend_fade_the_word", dict(pickup_s=0.0, **MID_WORD), None, LONG, "target_mix", set()),
     ("owner_instrumental_rule_beats_the_long_play_target", dict(hold=None), SetState(want={LONG: 9.0, SHORT: 0.3}), SHORT, "owner_instrumental_on_instrumental", set()),
     ("owner_dirty_bed_beats_the_long_play_target", dict(bed_coupling=0.5), SetState(want={LONG: 9.0, QUICK: 0.3}), QUICK, "owner_dirty_bed", set()),
     ("owner_live_dj_cuts_count_together_while_a_blend_can_play", {}, SetState(previous=(QUICK, FILT, DROP), total_joins=5, want={QUICK: 9.0, LONG: 0.5}), LONG, "owner_cuts_count_together", set()),
@@ -140,6 +143,28 @@ def test_decision_names_each_refused_technique_with_its_rule():
     assert d.refused["drop_swap"] == "owner_no_cut_mid_word"       # the owner's rule is named before the study's
     assert d.refused["big_gap"] == "owner_no_cut_mid_word"
     assert "filter_fade" not in d.refused
+
+
+@pytest.mark.parametrize("technique", TECHNIQUES)
+def test_a_word_still_sounding_at_the_pickup_is_chopped_by_every_technique_so_none_plays(technique):
+    """The mixer fades the outgoing voice out for the incoming pickup in any move that lands the line on the handover, so the
+    rule cannot be a list of cutting techniques: the singing at the bar line with a pickup rules out all of them."""
+    d = decide(facts(pickup_s=0.795, hook_at_entry=True, hook_trusted=True, **MID_WORD), SetState(total_joins=9))
+    assert d.refused[technique] in {"owner_no_cut_mid_word", "owner_no_two_voices"}
+    assert d.technique == "tempo_cut" and d.rule == "last_resort_echo_cut"
+    assert "ruled out" in d.reason
+
+
+def test_31_to_34_saved_facts_no_longer_choose_the_short_blend_that_cut_its_word():
+    """The facts of 31 -> 34 as saved in integrated2_new10: 31 still singing at its last bar line, 34 with a 0.795 s pickup. The
+    render chose the short blend, and the critic found ``outgoing_word_cut_for_pickup`` at 180.2 s."""
+    saved = dict(gap_pct=5.26, gap_bpm=5.0, exit_line_clean=False, b_has_line=True, pickup_s=0.795, entry_db=-8.75, entry_peak_db=-0.47,
+                 hook_at_entry=True, hook_trusted=False, a_has_kick=True, hold="vocal", stems_drop_db=10.2, a_bars=24, b_bars=29,
+                 clash=29.8, clash_shift=(1, 20.8), clash_trusted=False, exit_on_chorus=True, bed_coupling=0.042, b_kick_db=-3.0, hold_gap_db=10.5)
+    state = SetState(previous=("big_gap",), total_joins=9)
+    assert decide(facts(**{**saved, "pickup_s": 0.0}), state).technique == SHORT            # as chosen, had it no pickup to gate for
+    d = decide(facts(**saved), state)
+    assert d.technique == "tempo_cut" and d.refused[SHORT] == "owner_no_two_voices"
 
 
 def test_the_reason_is_one_plain_sentence_and_names_the_tempo_gap():
@@ -230,8 +255,8 @@ def test_owner_rules_hold_everywhere_and_every_decision_names_a_rule():
             assert d.technique != LONG
         if f.bed_coupling:
             assert d.technique not in BLENDS
-        if f.b_has_line and not f.exit_line_clean and f.pickup_s:
-            assert d.technique != FILT
+        if f.b_has_line and not f.exit_line_clean and f.pickup_s:      # every move would chop the word: the old cut, with its intro, plays
+            assert d.technique == "tempo_cut" and set(d.refused) == set(TECHNIQUES)
         if not f.tempo_trusted:
             assert d.technique not in BLENDS and "big_gap_over_8pct" not in d.fired
         if not f.clash_trusted:

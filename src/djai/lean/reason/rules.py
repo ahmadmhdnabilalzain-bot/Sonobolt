@@ -41,6 +41,14 @@ TECHNIQUES = ("big_gap", "drop_swap", "quick_cut", "filter_fade", "short_blend",
 BLENDS = ("short_blend", "long_blend")
 CUTS = ("big_gap", "drop_swap", "quick_cut", "filter_fade", "tempo_cut")     # nothing overlaps
 CHOPS = ("big_gap", "drop_swap", "quick_cut")     # the voice stops at the bar line: a fade or a blend lets a word go, these cut it
+
+
+def cuts_voice(technique: str, pickup_gated: bool) -> bool:
+    """Would this move stop an outgoing voice that is still sounding at the handover? A hard cut stops it at the bar line. Any move
+    that lands the incoming line on the handover also fades the outgoing voice out for that line's pickup
+    (``mix.overlap._pickup_gate``, 60 ms), whatever the technique: only a move that plays an intro first leaves the word alone."""
+    return technique in CHOPS or pickup_gated
+
 FAMILY = {"tempo_cut": "quick_cut"}     # the old cut counts as a cut; every other technique is its own family
 
 # Long play's measured shares: ``reference_transitions.json`` ``club_long_play``. Filter share is not evidence (Study 9) and big
@@ -80,9 +88,10 @@ LOOSE_WORD_WEIGHT = 0.5
 
 @dataclass
 class JoinFacts:
-    """What a DJ knows walking up to one join. ``*_trusted``: whether that reading may drive a decision. Defaults: readings
-    measured straight off the decks are trusted until ``reason.song`` says otherwise; hook and harmony are model readings that
-    are often wrong (hook 15 of 20, chord root 71 %, key 72 %), so they must be vouched for."""
+    """What a DJ knows walking up to one join. ``*_trusted``: whether that reading may drive a decision. Defaults: line and
+    stem readings measured straight off the decks are trusted until ``reason.song`` says otherwise; the tempo grid, hook and harmony
+    must be vouched for (hook 15 of 20, chord root 71 %, key 72 %; a blend on a wrong grid is the top curator mark), so an unknown
+    one counts as not trusted: it cannot force a decision, and the blends wait."""
     a: str
     b: str
     gap_pct: float                 # tempo gap in the best relation (half and double time count as one pulse)
@@ -104,7 +113,7 @@ class JoinFacts:
     clash_shift: tuple[int, float] | None = None   # the best semitones on the incoming side and the clash there
     clash_trusted: bool = False    # ``reason.harmony``
     hook_trusted: bool = False     # ``reason.song``
-    tempo_trusted: bool = True
+    tempo_trusted: bool = False    # an unknown grid is not a trusted one: a blend on a wrong grid is the top curator mark
     exit_line_trusted: bool = True
     b_line_trusted: bool = True
     stems_trusted: bool = True
@@ -264,9 +273,9 @@ RULEBOOK: tuple[Rule, ...] = (
     Rule("owner_no_cut_mid_word", _singing, Refuse(CHOPS),
          "The outgoing song is still singing at its last bar line, so a cut would chop the word.",
          "DJAI-004; Knowledge 8 and 11: mid-vocal is 6.52 % of curator marks", OWNER),
-    Rule("owner_no_two_voices", lambda f: f.b_has_line and _singing(f) and f.pickup_s > 0, Refuse(("filter_fade",)),
-         "The outgoing song is still singing into the next song's pickup, and two voices must never meet.",
-         "DJAI-004; Study 9 neither supports nor refutes it, and the owner decides", OWNER),
+    Rule("owner_no_two_voices", lambda f: f.b_has_line and _singing(f) and f.pickup_s > 0, Refuse(TECHNIQUES),
+         "The outgoing song is still singing into the next song's pickup, and two voices must never meet, so any move would chop that word.",
+         "DJAI-004, never chop a word; Study 9 neither supports nor refutes it, and the owner decides", OWNER),
     Rule("owner_blend_within_10_bpm", lambda f: f.tempo_trusted and f.gap_bpm > BLEND_MAX_BPM, Refuse(BLENDS),
          "The songs are over 10 BPM apart, past the limit the owner set for a blend.", "DJAI-053, DJAI-073", OWNER),
     Rule("owner_instrumental_on_instrumental", lambda f: f.hold != "vocal", Refuse(("long_blend",)),

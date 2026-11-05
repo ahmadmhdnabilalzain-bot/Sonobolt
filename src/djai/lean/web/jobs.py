@@ -40,7 +40,7 @@ the song count for the requested length uses the DJ-edit lengths
 (``cli.played_minutes(style="djedit")``). After rendering, the engine's ears
 (``djai.lean.ears.critique``) review the mix: score/verdict/top findings are stored
 internally as ``job["review"]`` (never served) and summarised for the client as
-``job["quality"]``. A "reject" verdict (or a check that could not run) puts the job
+``job["quality"]``. A "reject" verdict, any blocking finding (or a check that could not run) puts the job
 in status ``review`` -- not delivered, invoice not finalized -- until
 ``JobManager.resolve_review`` approves (-> done) or declines (-> failed, invoice void);
 see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
@@ -603,6 +603,7 @@ def review_from_critique(rep: dict, now: float) -> dict:
     failed = sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace"))
     return {"status": "incomplete" if failed else "checked", "checked_at": now,          # a crashed critic heard nothing
             "score": rep.get("score"), "verdict": rep.get("verdict"), "score_limits": rep.get("score_limits"),
+            "blocking": int(rep.get("blocking") or 0),
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
             "critic_errors": failed,
@@ -1250,12 +1251,13 @@ class JobManager:
             review = review_from_critique(rep, now)
             self._log(job, f"quality check: {review['score']}/10 ({review['verdict']}), "
                            f"{review['findings_total']} note(s)")
-            hold = ((review["verdict"] == "reject" and self.settings.hold_rejected)
-                    or (review["status"] == "incomplete" and self.settings.hold_unchecked))
+            # ENGINE-PLAN: a blocking finding holds the mix whatever the score; the engine renders once, so it is never re-rendered
+            bad = review["verdict"] == "reject" or review["blocking"] > 0
+            hold = (bad and self.settings.hold_rejected) or (review["status"] == "incomplete" and self.settings.hold_unchecked)
         review["held"] = bool(hold)
         if hold:
             review["hold_reason"] = ("quality check could not run" if rep is None or review["status"] == "incomplete"
-                                     else "critic verdict reject")
+                                     else "critic verdict reject" if review["verdict"] == "reject" else "critic blocking finding")
         return review
 
     def reviews(self) -> list[dict]:

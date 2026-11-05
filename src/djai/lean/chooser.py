@@ -281,7 +281,7 @@ def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path,
     f.exit_on_chorus = _on_chorus(sa, exit_src)
     grid = [_grid_sure(sa, None if exit_src is None else exit_src - 7, None if exit_src is None else exit_src + 1),
             _grid_sure(sb, entry_src, None if entry_src is None else entry_src + 8)]
-    f.tempo_trusted = False not in grid       # no score saved says nothing: it goes in ``unknown``
+    f.tempo_trusted = all(g is True for g in grid)       # no score saved is no vouching: not trusted, and it goes in ``unknown``
     f.stems_trusted = not _doubted(sa.clean_drums)
     f.exit_line_trusted = not _doubted(sa.clean_vocals)
     f.b_line_trusted = not _doubted(sb.clean_vocals)

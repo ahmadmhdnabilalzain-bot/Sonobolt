@@ -33,7 +33,7 @@ from ..mix import effects as mix_effects
 from ..mix.deck import Shape
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
-from .rules import CHOPS
+from .rules import cuts_voice
 
 UNKNOWN = "unknown"
 PARTS = ("bass", "drums", "vocal", "melody")
@@ -154,6 +154,7 @@ class Prediction:
     word_cut: bool | str
     step_rule: str | None = None
     notes: list[str] = field(default_factory=list)
+    pickup_gated: bool = False     # the outgoing voice is faded out for the incoming pickup (``rules.cuts_voice``)
 
 
 # --------------------------------------------------------------------------- gains
@@ -435,7 +436,7 @@ def predict(plan: JoinPlan, song_a: Song, song_b: Song) -> Prediction:
     past = float(mix_effects.EFFECT_TAIL_BEATS) if s.echo or s.effect or s.sweep_bars else 0.0     # the number the mixer's echo uses
     return Prediction(a.name, b.name, s.technique, rows, _tally(rows, "bass"), _tally(rows, "vocal"), _words_overlap(plan, a, b, gate_s, notes),
                       chord, stacked, raw, net, UNKNOWN if empty_doubt else int(empties), past == 0.0, past,
-                      _word_cut(plan, a, gate_s, notes), plan.step_rule, notes)
+                      _word_cut(plan, a, gate_s, notes), plan.step_rule, notes, pickup_on)
 
 
 def summary(p: Prediction) -> dict:
@@ -452,8 +453,9 @@ def reject(prediction: Prediction) -> list[str]:
         why.append(f"DJAI-004: two lead vocals fight, {voices} bars of both voices" + (", words overlapping" if p.words_overlap is True else ""))
     if not p.effects_end_on_one:
         why.append(f"DJAI-058: an effect rings {p.effects_past_one_beats:g} beats past the one")
-    if p.word_cut is True and p.technique in CHOPS:
-        why.append(f"DJAI-004: a {p.technique.replace('_', ' ')} would chop the word still sounding at the bar line")
+    if p.word_cut is True and cuts_voice(p.technique, p.pickup_gated):
+        why.append(f"DJAI-004: a {p.technique.replace('_', ' ')} would chop the word still sounding at the "
+                   + ("pickup" if p.pickup_gated else "bar line"))
     basses, _ = count_both(p.rows, "bass")
     if basses > BASS_DOUBLE_MAX_BARS:
         why.append(f"bass doubled for {basses} bars, over {BASS_DOUBLE_MAX_BARS}")

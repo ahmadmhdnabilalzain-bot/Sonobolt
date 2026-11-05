@@ -22,7 +22,7 @@ RATE = 44100
 def facts(**kw) -> C.JoinFacts:
     base = dict(a="a", b="b", gap_pct=2.0, gap_bpm=2.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True,
                 pickup_s=0.0, entry_db=0.0, entry_peak_db=-1.0, hook_at_entry=True, hook_trusted=True, a_has_kick=True, hold="vocal", stems_drop_db=20.0,
-                a_bars=40, b_bars=40, clash_trusted=True)
+                a_bars=40, b_bars=40, clash_trusted=True, tempo_trusted=True)
     return C.JoinFacts(**{**base, **kw})
 
 

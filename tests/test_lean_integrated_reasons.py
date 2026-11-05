@@ -23,7 +23,7 @@ C_MAJ, G_MAJ, GB_MAJ, A_MIN = 0, 7 * Q, 6 * Q, 9 * Q + 1
 def facts(**kw) -> JoinFacts:
     base = dict(a="a", b="b", gap_pct=2.0, gap_bpm=2.0, relation="direct", same_meter=True, exit_line_clean=True, b_has_line=True,
                 pickup_s=0.0, entry_db=0.0, entry_peak_db=-1.0, hook_at_entry=False, a_has_kick=True, hold="vocal", stems_drop_db=20.0,
-                a_bars=40, b_bars=40)
+                a_bars=40, b_bars=40, tempo_trusted=True)
     return JoinFacts(**{**base, **kw})
 
 
@@ -279,6 +279,37 @@ def test_a_web_job_reaches_trusted_hook_and_clash(tmp_path, monkeypatch):
     assert first["hook_trusted"] is True and first["clash_trusted"] is True and first["tempo_trusted"] is True
 
 
+def _regrid(track, conf):
+    """Rewrite one song's saved grid scores: a number for every bar, or ``None`` for no scores saved."""
+    p = track / "analysis.json"
+    a = json.loads(p.read_text(encoding="utf-8"))
+    if conf is None:
+        del a["grid"]["bar_confidence"]
+    else:
+        a["grid"]["bar_confidence"] = [conf] * len(a["grid"]["bar_confidence"])
+    p.write_text(json.dumps(a), encoding="utf-8")
+
+
+@pytest.mark.parametrize("conf, unknown", [(0.3, False), (None, True)], ids=["grid_scores_low", "no_grid_scores"])
+def test_a_grid_that_is_doubted_or_unknown_is_not_trusted_and_no_blend_plays(tmp_path, monkeypatch, conf, unknown):
+    """The chooser must set ``tempo_trusted`` from the saved grid scores: left alone, the blends would play on a grid nobody vouched for."""
+    tracks, decks = _job(tmp_path, monkeypatch)
+    _regrid(tracks / "02", conf)
+    _, shapes, acct = C.plan_transitions(decks, tracks=tracks)
+    row = acct["joins"][0]
+    assert row["facts"]["tempo_trusted"] is False
+    assert shapes[0].technique not in ("short_blend", "long_blend") and next(r for r in row["refused"] if r["technique"] == "long_blend")["rule"] == "tempo_unsure_no_blend"
+    assert any("grid scores" in u for u in row["unknown"]) is unknown
+
+
+def test_a_tempo_nobody_vouched_for_is_not_trusted():
+    f = facts()
+    assert f.tempo_trusted is True                         # this file's clean join vouches for it
+    unvouched = JoinFacts(**{k: v for k, v in vars(f).items() if k != "tempo_trusted"})
+    assert unvouched.tempo_trusted is False
+    assert {decide(unvouched).refused[t] for t in ("short_blend", "long_blend")} == {"tempo_unsure_no_blend"}
+
+
 def test_the_web_flow_writes_the_analysis_it_needs_once(tmp_path, monkeypatch):
     import djai.lean.music as M
     from djai.lean.web.jobs import LeanEngine
@@ -318,6 +349,22 @@ def test_a_word_still_sounding_is_never_chopped_by_a_cut(technique):
 def test_a_fade_or_a_blend_lets_a_word_go_and_is_not_rejected_for_it():
     for technique in ("filter_fade", "short_blend", "long_blend"):
         assert P.reject(_prediction(technique=technique, word_cut=True)) == []
+
+
+@pytest.mark.parametrize("technique", ["big_gap", "drop_swap", "quick_cut", "filter_fade", "short_blend", "long_blend", "tempo_cut"])
+def test_a_pickup_gate_on_a_sounding_word_is_a_chop_whatever_the_technique(technique):
+    """31 -> 34 was a short blend: ``_pickup_gate`` faded 31's voice out for 34's pickup, and the dry run passed it."""
+    chopped = [r for r in P.reject(_prediction(technique=technique, word_cut=True, pickup_gated=True)) if "DJAI-004" in r]
+    assert len(chopped) == 1 and "pickup" in chopped[0]
+    assert not any("DJAI-004" in r for r in P.reject(_prediction(technique=technique, word_cut=False, pickup_gated=True)))
+
+
+def test_the_dry_run_marks_a_pickup_gate_only_where_the_mixer_gates():
+    from test_lean_reason_predict import PLAIN_CUT, cut, plan, song
+    assert P.predict(plan(), song("a"), song("b")).pickup_gated is False        # no pickup in this plan
+    assert P.predict(plan(pickup_s=0.8), song("a"), song("b")).pickup_gated is True            # a blend
+    assert P.predict(cut(PLAIN_CUT, pickup_s=0.8), song("a"), song("b")).pickup_gated is True  # a cut onto the line
+    assert P.predict(cut(replace(PLAIN_CUT, intro_bars=4), pickup_s=0.8), song("a"), song("b")).pickup_gated is False   # an intro first
 
 
 def test_singing_at_the_bar_line_refuses_the_big_gap_too():
