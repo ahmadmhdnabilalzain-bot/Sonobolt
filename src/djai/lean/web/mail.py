@@ -130,6 +130,20 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
                    sender=os.environ.get("DJAI_MAIL_FROM", ""), reply_to=os.environ.get("DJAI_MAIL_REPLY_TO", ""))
 
 
+def _record(manager, job: dict) -> bool:
+    """Save the job (caller holds the lock). The job in memory is what counts, so a failed save must not fail
+    a finished job, which would delete its mix: it is logged, and ``process_queue`` tries again until it holds."""
+    from .jobs import event
+    try:
+        manager._save(job)
+    except Exception as exc:              # noqa: BLE001 - the type only: its text can name the customer's file
+        manager._mail_unsaved.add(job["id"])
+        event("save_failed", job=job["id"], error=type(exc).__name__)
+        return False
+    manager._mail_unsaved.discard(job["id"])
+    return True
+
+
 def attempt(manager, job: dict) -> bool:
     """One send, with no lock held during SMTP. Never raises: a failure waits for the next try."""
     from .jobs import event
@@ -137,10 +151,11 @@ def attempt(manager, job: dict) -> bool:
         d = job.get("delivery") or {}
         if d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done":
             return False
-        manager._mail_busy.add(job["id"])
         token = secrets.token_urlsafe(32)
-        d["token_sha256"] = token_hash(token)          # stored first: a link in the customer's hands must work
-        manager._save(job)
+        d["token_sha256"] = token_hash(token)
+        if not _record(manager, job):                  # stored first: a link in the customer's hands must work
+            return False
+        manager._mail_busy.add(job["id"])
     expires = manager.clock() + manager.settings.retention_hours * 3600
     try:
         transport(manager.settings, _message(manager, job, token, expires))
@@ -149,7 +164,7 @@ def attempt(manager, job: dict) -> bool:
             d["attempts"] += 1
             d["next_at"] = manager.clock() + RETRY_S[min(d["attempts"], len(RETRY_S)) - 1]
             d["last_error"] = type(exc).__name__
-            manager._save(job)
+            _record(manager, job)
         event("mail_failed", job=job["id"], error=type(exc).__name__, attempts=d["attempts"])
         return False
     else:
@@ -157,7 +172,7 @@ def attempt(manager, job: dict) -> bool:
             d.update(state="sent", sent_at=manager.clock(), attempts=d["attempts"] + 1)
             d.pop("last_error", None)
             job["expires_at"] = expires          # the time the email states is the time that holds
-            manager._save(job)
+            _record(manager, job)
         event("mail_sent", job=job["id"])
         return True
     finally:
@@ -165,8 +180,11 @@ def attempt(manager, job: dict) -> bool:
 
 
 def process_queue(manager, now: float) -> None:
-    """Run by the cleanup task, and so at every start: due retries, and giving up at the cap."""
+    """Run by the cleanup task, and so at every start: saves still owed, due retries, and giving up at the cap."""
     for job in list(manager._jobs.values()):
+        if job["id"] in manager._mail_unsaved:
+            with manager._lock:
+                _record(manager, job)
         d = job.get("delivery") or {}
         if d.get("state") != "pending" or job.get("status") != "done":
             continue
