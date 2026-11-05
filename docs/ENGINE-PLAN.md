@@ -74,11 +74,12 @@ Owner's instruction (DJAI-154): all of it finishes today, 5 November. Steps run 
 | 5 | Harmony: use chords and key by how far they can be trusted (root 71 %, key 72 % today) | Unreliable readings can't force a decision; small key shift governed by a rule |
 | 6 | Words: line index, last and first words, rhymes, in pairing as a preference | Exact-word links found on known cases; Arabic checked separately |
 | 7 | Hook-led drop swap, once hook location can be trusted (15 of 20 today) | Refuses without a reliable hook |
-| 8 | Owner listens; his notes become rules | Launch decision is his |
+| 8 | Scratches from the song itself, built from a real study of how they are played (DJAI-155): sample choice, platter and fader movement, rhythm, when one belongs | Each technique renders to its known movement, and a rule says when and why |
+| 9 | Owner listens; his notes become rules | Launch decision is his |
 
-**After launch:** scratches from the song itself, MC shouts, generated bridges, loop and exit,
+**After launch:** generated bridges, loop and exit,
 acapella over instrumental. They depend on cleaner stems or the owner's approval, and none is needed
-to reason well.
+to reason well. MC shouts are dropped entirely (DJAI-155).
 
 **Stopped:** rendering several candidates per join, tuning by repeated renders, and generated bridges
 as a default.

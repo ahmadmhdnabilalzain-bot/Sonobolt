@@ -238,6 +238,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-152 | (5 Nov 2026) **He can't listen for now.** Work continues without waiting for his ear; an independent review stands in for merge clearance. A cloud session: "Not now". | Standing until he says otherwise. |
 | DJAI-153 | (5 Nov 2026) **Focus engine upgrades on functions, knowledge, reasoning and logic rather than rendering; no trial-and-error learning; the plan must be clear.** Supersedes rendering candidates per join in DJAI-146 work. | Plan in `docs/ENGINE-PLAN.md`. Building. |
 | DJAI-154 | (5 Nov 2026) **All engine plan targets finish today; don't assume dates.** The dates in the first plan were invented by Claude. | Dates removed from `docs/ENGINE-PLAN.md`. Building in parallel; whatever is unfinished gets reported plainly. |
+| DJAI-155 | (5 Nov 2026) **Ignore MC shouts totally. Scratches are doable; the study didn't really study them.** Supersedes the MC vocals part of DJAI-091 and the plan's move of scratches to after launch. | Scratch study and build started. MC shouts removed from the plan. |
 
 ## Required update workflow
 
