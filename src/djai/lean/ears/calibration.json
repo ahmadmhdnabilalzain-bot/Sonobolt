@@ -137,6 +137,212 @@
     },
     "false_alarm_check": "djedit_v5: one new incoming_buried 19->04 (8.3 dB under, effective 0.32, does not block); struct_ab_*: no new blocking finding from this calibration"
    }
+  },
+  "owner_notes_20261105": {
+   "out_dir": "C:/Users/Opera/Projects/DJAI-lean/work/out/lift_new10_final",
+   "work_dirs": [
+    "C:/Users/Opera/Projects/DJAI-lean/work"
+   ],
+   "source": "Owner's listening notes of 5 Nov 2026 on the new10 mix, part 0 (first 11 minutes), word for word",
+   "provisional": "All provisional: each threshold is drawn from two or three joins of one mix heard by one person. Tighten or move them as more notes come; do not read them as validated.",
+   "order": [
+    "39",
+    "31",
+    "34",
+    "36",
+    "37",
+    "40",
+    "35",
+    "33",
+    "38",
+    "32"
+   ],
+   "complaints": [
+    {
+     "id": "drop_when_2nd_song_came_in",
+     "text": "when the 2nd song came in i felt there is a small drop in loudness. check the first transition exactly 2 seconds before the 2nd chorus and wait for 5 seconds.",
+     "codes": [
+      "landing_dip"
+     ],
+     "seam": {
+      "out": "39",
+      "in": "31"
+     },
+     "min_count": 1
+    },
+    {
+     "id": "quality_dropped_then_volume_up",
+     "text": "3rd to 4th transition, i felt the audio quality dropped then the volume increased after the transition.",
+     "codes": [
+      "handover_swell",
+      "landing_dip"
+     ],
+     "seam": {
+      "out": "34",
+      "in": "36"
+     },
+     "min_count": 2
+    },
+    {
+     "id": "sweep_felt_loud",
+     "text": "5th to 6th sweep felt loud",
+     "codes": [
+      "fx_burst_loud"
+     ],
+     "seam": {
+      "out": "37",
+      "in": "40"
+     },
+     "min_count": 1
+    },
+    {
+     "id": "drum_loop_not_clean",
+     "text": "6th to 7th, the drum loop of 7th didnt feel clean",
+     "codes": [
+      "bed_drums_unclean"
+     ],
+     "deck": "35",
+     "min_count": 1
+    },
+    {
+     "id": "louder_after_transition",
+     "text": "also track felt louder once the transition finished",
+     "codes": [
+      "width_jump"
+     ],
+     "seam": {
+      "out": "40",
+      "in": "35"
+     },
+     "min_count": 1
+    },
+    {
+     "id": "bridge_horrible",
+     "text": "7th to 8th transition was horrible. instrumental with instrumental, extremely random",
+     "codes": [
+      "bridge_foreign_kit",
+      "bridge_riff_clash"
+     ],
+     "seam": {
+      "out": "35",
+      "in": "33"
+     },
+     "min_count": 2
+    }
+   ],
+   "controls": [
+    {
+     "id": "fine_2nd_to_3rd",
+     "text": "2nd to 3rd fine",
+     "codes": [
+      "handover_swell",
+      "landing_dip",
+      "width_jump",
+      "fx_burst_loud"
+     ],
+     "seam": {
+      "out": "31",
+      "in": "34"
+     }
+    },
+    {
+     "id": "fine_2nd_to_3rd_drums",
+     "text": "2nd to 3rd fine",
+     "codes": [
+      "bed_drums_unclean"
+     ],
+     "deck": "34"
+    },
+    {
+     "id": "fine_4th_to_5th",
+     "text": "4th to 5th fine",
+     "codes": [
+      "handover_swell",
+      "landing_dip",
+      "width_jump",
+      "fx_burst_loud"
+     ],
+     "seam": {
+      "out": "36",
+      "in": "37"
+     }
+    },
+    {
+     "id": "fine_4th_to_5th_drums",
+     "text": "4th to 5th fine",
+     "codes": [
+      "bed_drums_unclean"
+     ],
+     "deck": "37"
+    }
+   ],
+   "last_check": {
+    "date": "2026-11-05",
+    "score": 8.8,
+    "verdict": "revise",
+    "blocking": 4,
+    "results": "6/6 caught on the old mix, 2 blocking; false alarms on his fine joins: none. Before these checks the same mix read 9.4, pass, 0 blocking.",
+    "measures": {
+     "swell_lu": {
+      "39->31": 5.11,
+      "34->36": 5.09,
+      "fine 31->34": 0.5,
+      "fine 36->37": -0.73,
+      "threshold": 3.0
+     },
+     "landing_dip_lu": {
+      "39->31": 2.1,
+      "34->36": 4.09,
+      "fine 31->34": 0.43,
+      "fine 36->37": 1.38,
+      "threshold": 1.75
+     },
+     "burst_db": {
+      "37->40": 11.78,
+      "fine 31->34": 0.78,
+      "fine 36->37": 5.25,
+      "threshold": 9.0
+     },
+     "drum_vocal_coupling": {
+      "35": -0.395,
+      "fine 34": 0.042,
+      "threshold": 0.3
+     },
+     "side_jump_db": {
+      "40->35": 9.13,
+      "fine 31->34": 2.81,
+      "fine 36->37": 5.54,
+      "threshold": 7.0
+     },
+     "bridge": {
+      "35->33 kit": "library",
+      "35->33 riff keys": "F# minor to G minor, 5 Camelot steps"
+     }
+    },
+    "new_mix_notes_new10": {
+     "score": 9.1,
+     "verdict": "pass",
+     "blocking": 0,
+     "swell_lu": {
+      "39->31": 2.4,
+      "34->36": 2.22
+     },
+     "landing_dip_lu": {
+      "39->31": 2.72,
+      "34->36": 3.32
+     },
+     "burst_db": {
+      "37->40": 7.92
+     },
+     "drum_vocal_coupling": {
+      "35": -0.053
+     },
+     "side_jump_db": {
+      "40->35": 5.85
+     },
+     "still_open": "landing_dip still reported on 39->31 (worse than before) and 34->36: a shallower ride would trip seam_level_step, whose threshold stays."
+    }
+   }
   }
  }
 }

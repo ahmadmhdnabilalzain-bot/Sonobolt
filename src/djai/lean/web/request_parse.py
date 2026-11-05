@@ -176,7 +176,7 @@ def _clean_phrase(p: str) -> str:
 def _song_phrases(text: str, which: str) -> list[str]:
     kw = _START_KW if which == "start" else _END_KW
     out = []
-    # quoted titles after the keyword first: start with "Say It Right"
+    # quoted titles after the keyword first: start with "Song Title"
     for m in re.finditer(kw + r"\s+[\"“'‘«]([^\"”'’»]+)[\"”'’»]", text, flags=re.I):
         out.append(m.group(1))
     for m in re.finditer(kw + r"\s+(.+?)" + _STOP, text, flags=re.I):

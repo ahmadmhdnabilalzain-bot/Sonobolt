@@ -8978,6 +8978,43 @@ found. Pre-echo and musical noise are weak detectors. Scores on real songs:
 `tools/qa/stembench/README.md`.
 full-playlist and after-third-chorus acceptance remain unproven.
 
+## 5 November 2026 — Web job path proven with the real engine (DJAI-064, 098, 120)
+
+`tools/qa/e2e_job.py` drove the actual app on 127.0.0.1 over HTTP with test values, the real engine and CC
+songs 31, 34 and 36, on an 8-core desktop CPU shared with other work, without a GPU, on Windows. All 49 checks passed.
+
+| Run | Result | Time |
+| --- | --- | --- |
+| `job`: 3 songs, DJ mix, 4:59 | Download, Range, final invoice, critic 8.9. After a simulated expiry: 410, no audio left, evidence, order record and invoice kept, no lyrics or customer details in what stays or in the server log | 21.5 min |
+| `corrupt`: 2 songs + a damaged MP3 | The damaged file passed the header check and the probe, then HTDemucs failed on it; retried once, refused with a reason; the mix was delivered | 16 min |
+| `kill`: server killed during analysis | Second worker on the same folder refused; after the restart the job resumed without repeating finished stems and was delivered | 30 min |
+| `kill2`: killed twice | Failed, clear message, void invoice | 46 s |
+| `full`: Full songs preset, 9:42 | Delivered, critic 6.8, revise rounds reverted as worse | 51 min |
+
+Step times of the `job` run per song: stems 108 s, analysis 243 s, upgrade 17 s, structure 9 s, profile 5 s; per mix:
+render with MP3 122 s, critic 11 s.
+
+Fixed: a killed job was lost (now resumes once); a failure while saving could kill the only worker, so every later job
+hung; an unknown stall hung forever (now the process exits); engine error text with paths reached `job.json`, which
+outlives the audio; a reader could see a failed job's invoice still unpaid; a chunked upload skipped the size check;
+content such as a playlist behind an ID3 header reached ffmpeg; uvicorn believed `X-Forwarded-For` from anyone, so client
+addresses could be forged; the render's JSON report filled the client's log; the image pinned librosa, numpy and scipy
+versions the engine has never run on; a mix whose critic crashed was delivered and described as passed (now held for
+review, or reported as not checked when holds are off). Windows only: `os.replace` failing while a reader holds the file; a path in one test.
+
+Limits. The Docker image was not built, because no Docker daemon runs on this machine. Nothing was deployed, and CORS
+was only tested with the test client, not from a real Cloudflare Pages site. Hosting on Linux and a GPU is untested. Three
+small edits came after the real runs and have only unit tests: the wording of a refused song, the log filter and the
+hold for a crashed critic. These
+runs establish that the job path works on these three songs, not musical quality: nobody listened to the mixes, and the
+critic's rating is a heuristic estimate. A crash in native code still takes the API down until the supervisor restarts it.
+
+Tests: the CI line ran 949 passed, 1 failed on Windows (`test_twenty_minute_mix_memory_bounded` imports `resource`, which
+Windows lacks; untouched here), before the critic edit; the nine web test files then passed 248 of 248 on the final code.
+
+Still needed for launch: Stripe, email (order confirmation, withdrawal receipt), accounts with sign-in, the domain and a
+server, the document placeholders (`docs/legal/CHECKLIST.md` sections 1 and 6).
+
 ## Producer checks, batch 1 (DJAI-116, 4 Nov 2026)
 
 `src/djai/lean/ears/reference.py` compares mix sections and seams with `reference_profile.json`, aggregate
@@ -9102,3 +9139,41 @@ evidence. It stays off and advisory. One set of ten songs, nine seams per mix.
 
 CPU with 4 threads on a shared machine: 53 to 79 s per set for 19 windows on a 15-minute, 10-song
 set (2.5 to 4 s per window). Weights 397 MB in the HF cache.
+
+## The owner's listening notes, part 0 (5 Nov 2026): measured, checked, changed
+
+The critic scored the new10 mix (`out/lift_new10_final`) 9.4, pass, 0 blocking, and the owner found five faults in
+its first 11 minutes. His notes are now the calibrated set `owner_notes_20261105`. Every threshold below comes from
+two or three joins of one mix heard by one person: provisional. Nobody else has heard the new mix, so "fixed" below
+means measured, not heard.
+
+| Note | Measured cause | Engine | New check | Old | New |
+|---|---|---|---|---|---|
+| 1, 2: drop, "quality", volume up (39->31, 34->36) | Seam ride: bed and song pulled down 5.9 and 6.4 dB in the last 2 bars as the outgoing song fades, held 3 bars, back within about 1 | Deep ride is down before the fade, the bed rises over the last bar, returns at 0.5 dB per bar with no hold | `handover_swell` > 3 LU; `landing_dip` > 1.75 LU | swell 5.1, 5.1; dip 2.1, 4.1 | swell 2.4, 2.2; dip 2.7, 3.3 |
+| 3: sweep loud (37->40) | The `suck_reverse_air` effect's last 250 ms, 2-8 kHz | Effect pulled back to `burst_db` 8 | `fx_burst_loud` > 9 dB | 11.8 | 7.9 |
+| 4: drum loop (40->35) | Donor's drum-stem top moves with the removed vocal | Donor score penalises that coupling (bar 48 -> 88) | `bed_drums_unclean` above 0.3 | -0.395 | -0.053 |
+| 4: louder after (40->35) | No LU step; side level +9.1 dB (40 is nearly mono) | Side channel ridden, mid keeps the power | `width_jump` > 7 dB | +9.1 | +5.9 |
+| 5: bridge (35->33) | Library kit in all 6 bars, 3 bars with neither song, F# minor riff to G minor riff | Bridges off by default (`--bridges`) | `bridge_foreign_kit`, `bridge_riff_clash` | present | no bridge |
+
+Ruled out for note 2 "audio quality": the melody dip (5.9 dB on one half-octave band, melody 4 dB under the outgoing
+song there, so about 1 dB in the mix, overlap only); Rubber Band (the same 5 BPM stretch on the fine 31->34, attacks
+within 3-4 dB of the native stem on both); the spectrum (bars 1-4 against 5-8 differ by 6.6 to 7.7 dB in every band:
+the ride, not a filter). Not proven by this: that a level drop is what he calls quality. For note 4 the stem judge's
+leak and ridge numbers did not separate 35 from 34; the coupling did. Stems from `stems_local.py` have not landed.
+
+Bridges: the bridge passed every old check and was heard as horrible, and nothing here can say a bridge is good. Echo-out
+and drop is the default; `use_bridges` / `--bridges` keeps the code, and the critic blocks a generated kit. DJAI-091's
+catchy, not-always-the-same bridge is therefore NOT delivered. Chroma cross-dissonance of the two riffs read nothing
+(-0.004, inside the blends' range), so the harmonic check is a key jump instead, from one verdict.
+
+Result on the 10-song render (`out/notes_new10`): old mix now 8.8 revise, 4 blocking, 6/6 notes caught, no finding on
+his fine joins; new mix 9.1 pass, 0 blocking.
+
+Still open: `landing_dip` stays reported on the new mix at 39->31 (2.7 LU, worse than the old 2.1) and 34->36 (3.3): note
+1 is not fixed by this measure. The bed and the first seconds of 31's chorus can't both sit level while the seam step
+(threshold unchanged) holds the song near the outgoing song's quiet tail; lifting that tail or leaving earlier is
+the next thing to try. The ride's reference also reads a breakdown before the overlap as the song's level (34: -20
+LUFS against -15.6 for the song), so the deep ride may be answering a misreading. Costs on the new mix: `seam_level_step`
+now reads 2.5 and 2.2 LU on those two joins (non-blocking, threshold unchanged), the slow return spends part of the
+first chorus's lift, 36's donor keeps coupling 0.35 (no better bar passes), and the 40->35 scratch reads inaudible
+after the full-band cap. Three tests in `test_lean_halftime.py` pinned the old return and were changed on purpose.

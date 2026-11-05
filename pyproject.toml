@@ -49,6 +49,5 @@ target-version = "py311"
 select = ["E9", "F", "B006", "B012", "B017", "PLE", "LOG"]
 
 [tool.ruff.lint.per-file-ignores]
-# Other branches keep editing this file. Drop this and fix its hits in their own small PR
-# (2 are the known prev_end false alarm, audit P9).
-"src/djai/lean/mix.py" = ["F401", "F821", "F841"]
+# The old mix.py's hits came along with the split. Drop this and fix them in their own small PR.
+"src/djai/lean/mix/*.py" = ["F401", "F821", "F841"]
