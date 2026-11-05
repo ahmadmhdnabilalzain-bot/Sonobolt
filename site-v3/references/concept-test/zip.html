@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0B0B0C;color:#F4F4F2;font-family:'Host Grotesk',system-ui,sans-serif;overflow:hidden;height:100%}
+@font-face{font-family:'Host Grotesk';src:url(host-grotesk.woff2);font-weight:300 800}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.copy{position:fixed;left:24px;right:24px;bottom:calc(10vh);z-index:2}
+h1{font-size:clamp(38px,10.6vw,84px);line-height:1.02;letter-spacing:-.02em;margin:0;font-weight:500}
+h1 span{display:block;white-space:nowrap}
+.btn{display:inline-block;margin-top:22px;background:#F4F4F2;color:#0B0B0C;padding:15px 24px;border-radius:999px;font-weight:600;font-size:16px}
+.wide .copy{left:7vw;bottom:auto;top:32vh;right:auto}
+</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
+<canvas id="c"></canvas><div class="copy" id="copy"><h1><span>Bring the songs.</span><span>We’ll play the set.</span></h1><span class="btn">Start a mix</span></div>
+<script type="module">
+import * as THREE from 'three';
+const Q = new URLSearchParams(location.search);
+const pal = Q.get('pal') || 'mono', mode = Q.get('mode') || 'hero', nocopy = Q.has('nocopy');
+if (nocopy) document.getElementById('copy').style.display = 'none';
+const wide = innerWidth > innerHeight; if (wide) document.body.classList.add('wide');
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight, false);
+r.setClearColor(0x0b0b0c, 1);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(wide ? 26 : 30, innerWidth / innerHeight, 0.1, 200);
+
+// Procedural studio on one texture. No lights, no post, one pass.
+function studio(warm) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  const a = g.createRadialGradient(118, 96, 8, 128, 128, 128); a.addColorStop(0, '#8e8e92'); a.addColorStop(.3, '#3a3a3e'); a.addColorStop(.6, '#101013'); a.addColorStop(.86, '#040405'); a.addColorStop(1, '#55555a');
+  g.fillStyle = a; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill();
+  g.filter = 'blur(3px)'; g.fillStyle = '#fff'; g.fillRect(0, 62, 256, 14); g.fillStyle='#bbb'; g.fillRect(0, 168, 256, 5); g.fillStyle='#fff'; g.fillRect(70, 30, 12, 110); g.filter = 'none';
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const mat = new THREE.MeshMatcapMaterial({ matcap: studio() });
+// Stand-ins for real analysis in this test only.
+const env = (i, s) => { const b = 0.5 + 0.5 * Math.abs(Math.sin(i * 0.11 + s)) * (0.55 + 0.45 * Math.sin(i * 0.031 + s * 2)); const k = (i % 16 === 0) ? 1.2 : (i % 8 === 0) ? 1.05 : (i % 4 === 0) ? .92 : (i % 2 === 0) ? .8 : .7; return Math.max(0.2, Math.min(1, b * k)); };
+const mixEnv = (i) => (env(i, 1.3) + env(i, 4.1)) * .5;
+const dark = new THREE.MeshMatcapMaterial({ matcap: studio(), color: 0x4a4a50 });
+const box = new THREE.BoxGeometry(1, 1, 1);
+// Tooth: a real metal zip scoop, flat crown, hooked nose. Short and dense.
+const toothShape = new THREE.Shape(); toothShape.moveTo(-.5, -.42); toothShape.lineTo(.16, -.42); toothShape.lineTo(.5, -.22); toothShape.lineTo(.5, .22); toothShape.lineTo(.16, .42); toothShape.lineTo(-.5, .42); toothShape.closePath();
+const tg = new THREE.ExtrudeGeometry(toothShape, { depth: .34, bevelEnabled: true, bevelSize: .05, bevelThickness: .07, bevelSegments: 2 }); tg.translate(0, 0, -.17);
+const N = 400, pitch = .5;
+const mk = (g, m) => { const x = new THREE.InstancedMesh(g, m, N); x.frustumCulled = false; scene.add(x); return x; };
+const TL = mk(tg, mat), TR = mk(tg, mat), BL = mk(box, dark), BR = mk(box, dark); const lit = new THREE.MeshBasicMaterial({ color: 0xc4c4c2 }); const WL = mk(box, lit), WR = mk(box, lit);
+const tint = { mono: [[1, 1, 1], [1, 1, 1]], accent: [[1.9, .92, .42], [1.9, .92, .42]], pair: [[1.9, .92, .42], [.5, .88, 2.1]] }[pal];
+const col = new THREE.Color(), M = new THREE.Object3D();
+const REACH = wide ? 6 : 4.2, TW = 1.0;
+function lay(at) {
+  for (let i = 0; i < N; i++) for (const side of [-1, 1]) {
+    const y = (N / 2 - i) * (pitch * 2) + at + (side > 0 ? pitch : 0);
+    const below = Math.max(0, -y), above = Math.max(0, y);
+    const gap = Math.pow(below, 1.5) * .1;
+    const lean = Math.min(.62, below * .036);
+    const sym = Math.min(1, above / 8);
+    const e = side < 0 ? env(i, 1.3) : env(i, 4.1);
+    const len = (e + (mixEnv(i) - e) * sym) * REACH + .5;
+    const th = side < 0 ? lean : -lean;
+    const dx = side * Math.cos(th), dy = side * Math.sin(th);
+    const cx = side * (gap + (above > 0 ? .28 : .36));
+    // tooth points at the seam
+    M.position.set(cx, y, 0); M.rotation.set(0, 0, side < 0 ? th : th + Math.PI); M.scale.set(TW * .86, .86, 1.0); M.updateMatrix();
+    (side < 0 ? TL : TR).setMatrixAt(i, M.matrix);
+    // tape: solid strip, its outer edge cut to the song's loudness
+    M.position.set(cx + dx * (.44 + len / 2), y + dy * (.44 + len / 2), -.06); M.rotation.set(0, 0, th); M.scale.set(len, pitch * 2.04, .16); M.updateMatrix();
+    (side < 0 ? BL : BR).setMatrixAt(i, M.matrix);
+    const l2 = len * .8; M.position.set(cx + dx * (.74 + l2 / 2), y + dy * (.74 + l2 / 2), .05); M.scale.set(l2, pitch * .13, .02); M.updateMatrix(); (side < 0 ? WL : WR).setMatrixAt(i, M.matrix);
+    const w = Math.min(1, below / 2.5), t = tint[side < 0 ? 0 : 1];
+    col.setRGB(1 + (t[0] - 1) * w, 1 + (t[1] - 1) * w, 1 + (t[2] - 1) * w);
+    (side < 0 ? TL : TR).setColorAt(i, col);
+    (side < 0 ? BL : BR).setColorAt(i, new THREE.Color(1, 1, 1)); (side < 0 ? WL : WR).setColorAt(i, col);
+  }
+  for (const m of [TL, TR, BL, BR, WL, WR]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+}
+// Slider: real shape. Narrow at the closed end (up), wide where the two rows enter (down).
+const w = new THREE.Shape(); w.moveTo(-.95, 1.5); w.lineTo(.95, 1.5); w.lineTo(1.75, -1.1); w.lineTo(1.45, -1.5); w.lineTo(-1.45, -1.5); w.lineTo(-1.75, -1.1); w.closePath();
+const slider = new THREE.Mesh(new THREE.ExtrudeGeometry(w, { depth: .7, bevelEnabled: true, bevelSize: .08, bevelThickness: .1, bevelSegments: 2 }), mat); slider.position.set(0, -.3, .35); scene.add(slider);
+const bridge = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.5, .34), mat); bridge.position.set(0, -.3, 1.2); scene.add(bridge);
+// Pull tab: a plain long tab hanging from the bridge. The Slit mark sits on it, solid, upright, hard edged.
+const tab = new THREE.Shape(); tab.moveTo(-1.5, 1.0); tab.lineTo(1.5, 1.0); tab.lineTo(1.5, -5.6); tab.lineTo(-1.5, -5.6); tab.closePath();
+const hole = new THREE.Path(); hole.moveTo(-.6, .55); hole.lineTo(.6, .55); hole.lineTo(.6, -.1); hole.lineTo(-.6, -.1); hole.closePath(); tab.holes.push(hole);
+const tabM = new THREE.Mesh(new THREE.ExtrudeGeometry(tab, { depth: .26, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 1 }), mat); tabM.position.set(0, -1.2, 1.3); scene.add(tabM);
+const slit = (() => {
+  const a = new THREE.Shape(); a.moveTo(60, 0); a.absarc(60, 48, 48, -Math.PI / 2, -Math.PI, true); a.lineTo(36, 44); a.lineTo(60, 46); a.closePath();
+  const b = new THREE.Shape(); b.moveTo(36, 96); b.absarc(36, 48, 48, Math.PI / 2, 0, true); b.lineTo(60, 52); b.lineTo(36, 50); b.closePath();
+  return [a, b];
+})();
+const PS = 2.3 / 96; const pull = new THREE.Mesh(new THREE.ShapeGeometry(slit, 48), new THREE.MeshBasicMaterial({ color: 0xF4F4F2, side: THREE.DoubleSide }));
+pull.scale.set(PS, -PS, PS); pull.position.set(-48 * PS, -3.85 + 48 * PS, 1.68); scene.add(pull);
+const shots = { roll: { eye: [5, -18, 62], at: [1, -13, 0] }, rollw: { eye: [-17, -9, 52], at: [-17, -4, 0] }, lean: { eye: [-7, -42, 25], at: [-1, -3, 0] }, leanw: { eye: [-30, -30, 24], at: [-13, 1, 0] }, hero: { eye: [0, -5, 58], at: [0, -5, 0] }, macro: { eye: [-2, -22, 13], at: [-6, -11, 0] }, join: { eye: [8, 6, 11], at: [0, 6, 0] }, closed: { eye: [0, 18, 30], at: [0, 18, 0] } };
+const S = shots[mode] || shots.hero;
+if (wide && mode === 'hero') { S.eye = [-15, -3, 42]; S.at = [-15, -3, 0]; }
+cam.up.set(...(mode.startsWith('roll') ? [-.3, .95, 0] : [0, .86, .5])); cam.position.set(...S.eye); cam.lookAt(...S.at); cam.updateMatrixWorld();
+if (mode.startsWith('lean') || mode.startsWith('roll')) { // Tab held up to the viewer: always face-on and upright on screen, never turned.
+  const q = cam.quaternion; for (const o of [tabM, pull]) { o.quaternion.copy(q); }
+  const at = new THREE.Vector3(0, -.6, 1.6).add(new THREE.Vector3(0, -.9, 0).applyQuaternion(q)); tabM.position.copy(at);
+  const rg = new THREE.Vector3(0, -2.85, .42).applyQuaternion(q).add(at); pull.position.copy(rg).add(new THREE.Vector3(-48 * PS, 48 * PS, 0).applyQuaternion(q));
+  if (Q.has('top')) { const c = document.getElementById('copy'); c.style.bottom = 'auto'; c.style.top = '74px'; }
+}
+function draw(sl = 0) { lay(sl); r.render(scene, cam); }
+draw();
+window.__info = () => ({ calls: r.info.render.calls, tris: r.info.render.triangles, w: r.domElement.width, h: r.domElement.height });
+window.__bench = (secs = 6) => new Promise((res) => {
+  const d = []; let last = performance.now(), t0 = last;
+  const f = (t) => { d.push(t - last); last = t; lay(Math.sin((t - t0) / 900) * 30); r.render(scene, cam); if (t - t0 < secs * 1000) requestAnimationFrame(f); else { d.shift(); d.sort((a, b) => a - b); res({ frames: d.length, p50: d[d.length >> 1], p99: d[Math.floor(d.length * .99)], max: d.at(-1), ...window.__info() }); } };
+  requestAnimationFrame(f);
+});
+document.title = 'ready';
+</script></body></html>
