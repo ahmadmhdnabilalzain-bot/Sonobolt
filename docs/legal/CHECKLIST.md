@@ -12,7 +12,7 @@ Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to
 |---|---|---|---|
 | Address | Owner's decision (5 Nov 2026): "UAE, Dubai only", as his e-trader licence requires no office. Published as Dubai, United Arab Emirates. This rules out the DMCA directory, which needs a street address, so the US stays closed unless he gives one. EU and UK distance selling and California online sales also ask for a geographic address | `COPYRIGHT.md`, `TERMS.md` | Decided |
 | Phone | +971 56 791 8605, given by the owner on 5 Nov 2026 and public in the legal documents | `COPYRIGHT.md`, `TERMS.md` | Filled |
-| `[SERVICE AREA]` | Where the service is offered: "the United Arab Emirates", or your list. Not filled, because you are still choosing (5.1) | `TERMS.md` 4.5 | You |
+| `[SERVICE AREA]` | Filled: "the United Arab Emirates" (DJAI-176, UAE first). Nothing to do unless he widens it | `TERMS.md` 4.5 | Done |
 | `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
 | `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
 
@@ -131,7 +131,7 @@ You first said worldwide (DJAI-156), then no marketing in Europe (DJAI-171), the
 
 **What geoblocking does.** It stops most people. It does not stop VPN users, travellers, or someone using another country's card with a local address. So it is a good-faith measure, not a guarantee: expect a few customers from blocked places anyway, and handle them as in 5.8. Use two gates: IP country at sign-up, and Stripe Radar on IP, billing and card country at payment, with an explicit rule for missing values, because a missing value does not match a rule. Check that a UAE resident with a foreign card is not wrongly turned away.
 
-**The Terms must say where the service is offered.** `TERMS.md` 4.5 does, with the visible blank `[SERVICE AREA]`. It says that getting around the block with a VPN or false details is a breach, and that we may refuse or stop the job. Fill it the day you choose.
+**The Terms must say where the service is offered.** `TERMS.md` 4.5 does, and names the United Arab Emirates (DJAI-176). It says that getting around the block with a VPN or false details is a breach, and that we may refuse or stop the job. Change it only if he widens the service area.
 
 ### 5.2 What stays a launch blocker, by group
 
