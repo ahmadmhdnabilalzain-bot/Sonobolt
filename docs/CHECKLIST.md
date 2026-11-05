@@ -232,6 +232,7 @@ Includes track analysis.
 - [ ] DJAI-173 Stripe and payments, later on the website stage.
 - [x] DJAI-174 Phone and Dubai-only address given; applied to legal drafts. Licence activity: you check, AED 200 at most.
 - [x] DJAI-175 No VAT yet, below threshold. Watch AED 375,000 across the business; accountant to confirm once.
+- [~] DJAI-176 Launch in the UAE first; others after about a month. Terms set; country gate to build.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
