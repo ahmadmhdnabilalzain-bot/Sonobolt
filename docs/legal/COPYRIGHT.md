@@ -15,9 +15,9 @@ Send notices and counter-notices to our designated agent:
 <!-- OPERATOR. The only place in this policy that names the legal entity. It must match the US Copyright Office directory entry exactly: see DMCA-AGENT-FILING.md. -->
 > Copyright Agent
 > quotesdone technologies
-> [STREET ADDRESS], Dubai, United Arab Emirates
+> Dubai, United Arab Emirates
 > Email: info@sonobolt.com
-> Telephone: [PHONE]
+> Telephone: +971 56 791 8605
 <!-- END OPERATOR -->
 
 ## 3. How to send a notice

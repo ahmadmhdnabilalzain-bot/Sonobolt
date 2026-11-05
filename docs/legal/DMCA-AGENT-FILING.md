@@ -4,6 +4,8 @@ Prepared 5 November 2026 for the owner. Ledger: DJAI-159. Not legal advice. No l
 
 Sources read today: [37 CFR 201.38](https://www.law.cornell.edu/cfr/text/37/201.38), [Copyright Office FAQ](https://www.copyright.gov/dmca-directory/faq.html), [Copyright Office fees page](https://www.copyright.gov/about/fees.html), [directory page](https://www.copyright.gov/dmca-directory/). I could not open the registration form, because it sits behind the account you create. So the field names below come from the regulation and the FAQ, not from the screen.
 
+**Owner, 5 Nov 2026:** address is "UAE, Dubai only". The directory needs a street address, so this filing cannot go in on that address. Keep the US closed unless he supplies one. The phone is +971 56 791 8605.
+
 **Is it needed?** If you block the US (`CHECKLIST.md` 5.2), this filing is optional, and it publishes your address and phone. If the US stays open, file it.
 
 ## The answers

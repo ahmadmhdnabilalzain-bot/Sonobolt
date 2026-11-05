@@ -10,8 +10,8 @@ Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to
 
 | Blank | Means | Where | Who |
 |---|---|---|---|
-| `[STREET ADDRESS]` | Physical street address. You gave "Dubai, UAE" only. Legally needed for the DMCA directory (37 CFR 201.38), EU and UK distance selling (geographic address) and California online sales (Bus. & Prof. Code 17538(d)) | `TERMS.md` 1.1 and Annex; `PRIVACY.md` 1; `COPYRIGHT.md` 2 | You |
-| `[PHONE]` | The licence shows one. Not published without your approval. EU rules ask for a telephone number, UK rules where one is available, and the DMCA requires one for the agent, publicly. See `DMCA-AGENT-FILING.md` | `TERMS.md` 1.1; `COPYRIGHT.md` 2 | You |
+| Address | Owner's decision (5 Nov 2026): "UAE, Dubai only", as his e-trader licence requires no office. Published as Dubai, United Arab Emirates. This rules out the DMCA directory, which needs a street address, so the US stays closed unless he gives one. EU and UK distance selling and California online sales also ask for a geographic address | `COPYRIGHT.md`, `TERMS.md` | Decided |
+| Phone | +971 56 791 8605, given by the owner on 5 Nov 2026 and public in the legal documents | `COPYRIGHT.md`, `TERMS.md` | Filled |
 | `[SERVICE AREA]` | Where the service is offered: "the United Arab Emirates", or your list. Not filled, because you are still choosing (5.1) | `TERMS.md` 4.5 | You |
 | `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
 | `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
@@ -139,8 +139,8 @@ Each group adds to the groups you keep open. "Hard" means do not take a paying c
 
 | Blocker | Cost | Who |
 |---|---|---|
-| Street address, needed for seller identity. Phone: see `[PHONE]` in section 1 | Free if you approve the licence's number; a separate number is not priced | You |
-| Licence covers the activity. You will verify whether "portal" already does (DJAI-170) | Free if it does. AED 1,000 to 4,000 reported otherwise, from private guides | You, DET |
+| Address and phone: decided, section 1 | Free | Done |
+| Licence covers the activity. He will verify whether "portal" already does (DJAI-170) | Free if it does. The owner says AED 200 at most to add an activity; he will check | You, DET |
 | Stripe says yes (step 5) | Fees not checked | You, Stripe |
 | Code in section 6, rows 3, 4, 5, 6, 11, 23, 24, 25 | Free | Me |
 | Service area gate (5.1) and sanctions freeze duty (5.5). With a UAE-only list the country blocks come free; name screening remains | Free lists | Me, you for matches |
@@ -284,6 +284,8 @@ I have not resolved this. `TERMS.md` 10.3 does not say whether VAT is due. It do
 **What the FTA says, read today** ([FTA](https://tax.gov.ae/en/taxes/Vat/Vat.Topics/registration.for.vat.aspx)): a business must register if its taxable supplies and imports exceeded **AED 375,000** over the previous 12 months, or are expected to in the next 30 days. It may register voluntarily above **AED 187,500**, also counting taxable expenses. The threshold does not apply to foreign businesses.
 
 **For scale.** At AED 100 per hour, AED 375,000 is 3,750 mix hours in 12 months, from this app alone.
+
+**Owner, 5 Nov 2026:** not registered, because he has not reached the threshold. That agrees with the FTA rule above: no mandatory registration below AED 375,000. So no VAT is charged at launch. Two things to watch: the AED 375,000 counts all taxable supplies of the business, so QuotesDone's revenue under the same licence counts too, as I read it; and the licence's printed conditions still say otherwise, so an accountant should confirm once.
 
 **Questions for your accountant:**
 

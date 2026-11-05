@@ -17,7 +17,7 @@ In brief, and without replacing the clauses below:
 ## 1. Who we are and how this contract works
 
 <!-- OPERATOR. This line defines "the Operator". Apart from the Annex, nothing else in the Terms names the legal entity. CHECKLIST.md section 1 lists every line to change if the entity changes. -->
-1.1 Sonobolt ("the App" or "the Service") is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is [STREET ADDRESS], Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is [PHONE]. These details also appear in the App's footer and on our invoices.
+1.1 Sonobolt ("the App" or "the Service") is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605. These details also appear in the App's footer and on our invoices.
 <!-- END OPERATOR -->
 
 1.2 You accept these Terms by ticking the acceptance box when you sign up. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
@@ -296,7 +296,7 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 Complete and return this form only if you wish to withdraw from the contract. You do not have to use it: you can also use the "withdraw from contract here" function on your order's page in the App.
 
-To: quotesdone technologies, [STREET ADDRESS], Dubai, United Arab Emirates, support@sonobolt.com
+To: quotesdone technologies, Dubai, United Arab Emirates, support@sonobolt.com
 
 I hereby give notice that I withdraw from my contract for the provision of the following service: mix order number ____________
 

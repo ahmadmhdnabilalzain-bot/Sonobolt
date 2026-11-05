@@ -5,7 +5,7 @@ Version 2026-11-05. Effective from the day it is published in the App.
 ## 1. Who we are
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. See CHECKLIST.md section 1. -->
-Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is [STREET ADDRESS], Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
+Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 <!-- END OPERATOR -->
 
 We are based in the United Arab Emirates. If we appoint a representative in the EU or the UK under Article 27 of the GDPR or the UK GDPR, its name and address will appear here, and you can write to it or to us. Until then, write to us.
