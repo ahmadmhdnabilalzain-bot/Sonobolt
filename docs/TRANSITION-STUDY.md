@@ -120,8 +120,8 @@ The actual moves, from the 14 seams. This is a small sample.
 
 - **They do not ride the tempo.** Median drift is 0.8 %. They let the beat go: the tracker's beat spread is 14 times wider through the seam. It is free time, not a ramp.
 - **13 of 14 pull the drums out.**
-- **5 of 14 hold one thing across the gap**: a vocal (2) or a melody with the drums out (3).
-- **The other 9 let nearly everything fall, 14+ dB at some bar.** That is a breath, then the next song.
+- **5 of 14 hold one thing across the gap**: a vocal (2) or a melody (3).
+- **8 of 14 let nearly everything fall, 14+ dB at some bar.** That is a breath, then the next song. The last seam dips less than that everywhere, on a half or double-time reading.
 - **11 of 14 land the next song with its vocal on.**
 - **They are short**: 4.5 bars at the median, 5 of 14 at 3 bars or fewer.
 - **They are rare.** Over 8 % is 14 of 141 steady seams. Long play climbs in small steps, with long plateaus at one tempo.
