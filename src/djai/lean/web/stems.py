@@ -40,7 +40,22 @@ def _mvsep(source: Path, track_dir: Path, duration_s: float, *, log: Log, progre
     return htdemucs(source, track_dir, duration_s, log=log, progress=progress)
 
 
-BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep}
+def local(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
+    """Opt-in only (``DJAI_STEMS_BACKEND=local``): the weights' licence risk is the owner's decision."""
+    from djai.lean import stems_local
+    import soundfile as sf
+    folder = track_dir / "stems" / "htdemucs" / "local"
+    if not all((folder / f"{k}.wav").exists() for k in ("drums", "bass", "other", "vocals")):
+        log("Local stem separation")
+        r = stems_local.separate(source, folder, log=log, progress=progress)
+        melody, rate = sf.read(str(r["melody"]), dtype="float32", always_2d=True)
+        bass = sf.read(str(r["bass"]), dtype="float32", always_2d=True)[0]
+        sf.write(str(folder / "other.wav"), melody - bass, rate, subtype="FLOAT")
+    progress(1.0)
+    return {"stems": "local", "mvsep_dir": None}
+
+
+BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "local": local}
 
 
 def backend():

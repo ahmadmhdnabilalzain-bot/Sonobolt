@@ -26,6 +26,7 @@ structure = ["all-in-one-infer==3.1.0", "madmom-infer==0.2.0", "demucs-infer==4.
 
 notes = ["onnxruntime==1.30.0", "soxr==1.1.0"]
 audio-text = ["torch==2.8.0", "transformers==5.17.0"]
+stems-local = ["torch", "einops==0.8.2", "rotary-embedding-torch==0.9.1", "PyYAML==6.0.3", "packaging"]
 
 [project.scripts]
 djai = "djai.cli:main"
@@ -51,3 +52,5 @@ select = ["E9", "F", "B006", "B012", "B017", "PLE", "LOG"]
 [tool.ruff.lint.per-file-ignores]
 # The old mix.py's hits came along with the split. Drop this and fix them in their own small PR.
 "src/djai/lean/mix/*.py" = ["F401", "F821", "F841"]
+# Vendored upstream model code, kept as published (third_party/bs-roformer/NOTICE.md).
+"src/djai/lean/bs_roformer/*.py" = ["F401", "F541", "F811", "F841"]
