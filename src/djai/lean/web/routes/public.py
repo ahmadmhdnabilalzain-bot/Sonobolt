@@ -12,7 +12,7 @@ from .. import compliance, mail, pricing
 from ..context import AppContext, page, quote_for
 from ..guards import client_ip
 from ..invoices import iso
-from ..jobs import ALLOWED_EXTENSIONS, display_title
+from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
 from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, delivery_statement
 
