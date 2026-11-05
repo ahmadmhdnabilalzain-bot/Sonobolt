@@ -29,9 +29,11 @@ from typing import NamedTuple
 import numpy as np
 
 from .. import SAMPLE_RATE
+from ..mix import effects as mix_effects
 from ..mix.deck import Shape
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
+from .rules import CHOPS
 
 UNKNOWN = "unknown"
 PARTS = ("bass", "drums", "vocal", "melody")
@@ -51,7 +53,7 @@ SWEEP_BASS_SHARE = 0.35    # a 40-1800 Hz sweep passes 150 Hz about this far thr
 EMPTY_DB = 20.0            # first guess: a bar this far under the loud bars of what is playing reads as empty
 LOOK_BARS = 8              # the critic's plain bars each side of a join
 
-BASS_DOUBLE_MAX_BARS = 4
+BASS_DOUBLE_MAX_BARS = 4   # Study rule 4 and its double_bass_stem row: 66 of 99 zones of 4+ bars within this. Not an owner number, and DJAI-068 asks for none
 STEP_P90_LU = 4.8          # docs/TRANSITION-STUDY.md section 7
 WORD_DB = -18.0            # vocal at the bar line against its own line: still singing (chooser.EXIT_WORD_DB)
 OVERLAP_MIN_S = 0.1        # the 60 ms de-click of a pickup gate is not two voices
@@ -430,8 +432,9 @@ def predict(plan: JoinPlan, song_a: Song, song_b: Song) -> Prediction:
             notes.append("clash reads the bed's chroma with its melody, though the plan has it down or out")
     else:
         chord, stacked = None, _clash(a, plan.a_bars[-LOOK_BARS:], b, plan.b_bars[:LOOK_BARS], s.semitones, notes)
+    past = float(mix_effects.EFFECT_TAIL_BEATS) if s.echo or s.effect or s.sweep_bars else 0.0     # the number the mixer's echo uses
     return Prediction(a.name, b.name, s.technique, rows, _tally(rows, "bass"), _tally(rows, "vocal"), _words_overlap(plan, a, b, gate_s, notes),
-                      chord, stacked, raw, net, UNKNOWN if empty_doubt else int(empties), True, 0.0,
+                      chord, stacked, raw, net, UNKNOWN if empty_doubt else int(empties), past == 0.0, past,
                       _word_cut(plan, a, gate_s, notes), plan.step_rule, notes)
 
 
@@ -449,6 +452,8 @@ def reject(prediction: Prediction) -> list[str]:
         why.append(f"DJAI-004: two lead vocals fight, {voices} bars of both voices" + (", words overlapping" if p.words_overlap is True else ""))
     if not p.effects_end_on_one:
         why.append(f"DJAI-058: an effect rings {p.effects_past_one_beats:g} beats past the one")
+    if p.word_cut is True and p.technique in CHOPS:
+        why.append(f"DJAI-004: a {p.technique.replace('_', ' ')} would chop the word still sounding at the bar line")
     basses, _ = count_both(p.rows, "bass")
     if basses > BASS_DOUBLE_MAX_BARS:
         why.append(f"bass doubled for {basses} bars, over {BASS_DOUBLE_MAX_BARS}")

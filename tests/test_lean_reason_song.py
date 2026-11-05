@@ -91,7 +91,7 @@ FILES = {"analysis": lambda t: t / "analysis.json",
          "asr": lambda t: t / "asr.json",
          "music": lambda t: t.parent.parent / "out" / f"music_{NAME}.json",
          "genre": lambda t: t.parent.parent / "out" / "gen_ear" / "genre_cache.json"}
-LOST_WITHOUT = {"analysis": {"tempo", "meter", "bars", "sections", "lines", "chords", "energy", "drums", "bass", "melody", "vocal"},
+LOST_WITHOUT = {"analysis": {"tempo", "meter", "bars", "bar_scores", "sections", "lines", "chords", "energy", "drums", "bass", "melody", "vocal"},
                 "structure": {"sections"},
                 "features": {"drums", "bass", "melody"},
                 "asr": {"lines"},

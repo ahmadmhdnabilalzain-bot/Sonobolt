@@ -69,7 +69,7 @@ SCENARIOS = [
     ("gap_over_8_with_no_stems_cuts_instead", dict(stems_drop_db=None, **BIG), None, QUICK, "big_gap_needs_stems", set()),
     ("gap_over_8_with_bleeding_stems_cuts_instead", dict(stems_drop_db=4.0, **BIG), None, QUICK, "big_gap_stems_bleed", set()),
     ("gap_over_8_no_line_and_no_stems_fades_into_an_intro", dict(stems_drop_db=None, **BIG, **NO_LINE), None, FILT, "no_line_to_land_on", set()),
-    ("gap_over_8_mid_word_big_gap_stands_its_voice_is_gone_at_the_pickup", dict(pickup_s=0.3, **BIG, **MID_WORD), None, "big_gap", "big_gap_over_8pct", set()),
+    ("gap_over_8_mid_word_with_a_pickup_leaves_only_the_echo_cut_no_big_gap_chops_a_word", dict(pickup_s=0.3, **BIG, **MID_WORD), None, "tempo_cut", "last_resort_echo_cut", set()),
     ("gap_over_8_nothing_to_hold_stays_a_short_breath", dict(hold=None, **BIG), None, "big_gap", "big_gap_over_8pct", {"short_breath"}),
     ("gap_over_8_mid_word_into_a_pickup_with_no_stems_leaves_the_old_cut", dict(stems_drop_db=None, pickup_s=0.3, **BIG, **MID_WORD), None, "tempo_cut", "last_resort_echo_cut", set()),
     # ------------------------------------------------------------------ owner rules against measured preferences
@@ -138,7 +138,7 @@ def test_decision_names_each_refused_technique_with_its_rule():
     assert isinstance(d, Decision)
     assert d.refused["quick_cut"] == "owner_no_cut_mid_word"
     assert d.refused["drop_swap"] == "owner_no_cut_mid_word"       # the owner's rule is named before the study's
-    assert d.refused["big_gap"] == "big_gap_under_5pct"
+    assert d.refused["big_gap"] == "owner_no_cut_mid_word"
     assert "filter_fade" not in d.refused
 
 

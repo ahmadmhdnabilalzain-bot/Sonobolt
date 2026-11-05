@@ -26,8 +26,6 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Install dependencies
         run: pip install -c constraints-lean.txt numpy scipy librosa soundfile soxr pyloudnorm matplotlib pytest fastapi uvicorn python-multipart httpx ruff
-      - name: Install the stem model's code (CPU, no weights)
-        run: pip install -c constraints-lean.txt --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch einops rotary-embedding-torch pyyaml packaging
       - name: Lint lean code
         run: ruff check src/djai/lean
       - name: Run lean tests

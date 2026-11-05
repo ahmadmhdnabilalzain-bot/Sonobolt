@@ -22,7 +22,7 @@ import numpy as np
 from . import SAMPLE_RATE
 from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar, vbar
 from .mix.tempo import entry_exit_bpm, join_relation
-from .reason.rules import (BASS_IN_BARS, BASS_RUN_MAX, BED_OUT_CLASH, BY_ID, HOLD_LEAVE_DB, HOLD_LIFT_MAX_DB, HOOK_TRUST, TECHNIQUES, Decision,
+from .reason.rules import (BASS_IN_BARS, BASS_RUN_MAX, BED_OUT_CLASH, BY_ID, GRID_TRUST, HOLD_LEAVE_DB, HOLD_LIFT_MAX_DB, HOOK_TRUST, TECHNIQUES, Decision,
                            JoinFacts, SetState, bed_out, decide, has_line)
 
 log = logging.getLogger("djai.lean.chooser")
@@ -76,6 +76,7 @@ def short_blend(f: JoinFacts) -> Shape:
                  bass_late=True, bed_harmony_out=bed_out(f))
 
 
+FACT_CLASSES = ("hook", "chord_key", "stem_check", "sections", "grid", "words", "dry_run")
 SHAPES = {tech.__name__: tech for tech in (big_gap, drop_swap, quick_cut, filter_fade, short_blend, long_blend)}
 
 
@@ -95,7 +96,8 @@ def _stems_drop_db(d: Deck, rate: int) -> float | None:
     Measured on the first 6 songs of new10: 3.6-20.8 dB. A guitar's attacks count too, so it can refuse a clean stem."""
     import librosa
 
-    from .ears.common import SR, resample
+    from .music.clash import resample
+    from .music.track import SR
     st = d.exit_stems
     if not st:
         return None
@@ -184,25 +186,20 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
 
 def _passage(d: Deck, b0: int, b1: int):
     """``music.clash`` passage of prepared bars [b0, b1), from the deck's own audio."""
-    from .ears.common import band, resample
-    from .ears.transition_judge import harmonic_part
-    from .music.clash import from_audio
-    from .music.track import SR
+    from .music.clash import from_deck
     fa, fb = int(d.bar_frames[b0]), int(d.bar_frames[b1])
-    x = resample(np.asarray(d.mix[fa:fb]).mean(axis=1), SAMPLE_RATE, SR).astype(np.float32)
-    v = resample(np.asarray(d.vocals[fa:fb]).mean(axis=1), SAMPLE_RATE, SR).astype(np.float32)
-    beat_s = 60.0 / max(float(d.bpm), 1.0)
-    return from_audio(x, harmonic_part(x, v), band(x, SR, None, 150).astype(np.float32), np.arange(0.0, len(x) / SR, beat_s), d.beats_per_bar)
+    return from_deck(d.mix[fa:fb], d.vocals[fa:fb], SAMPLE_RATE, 60.0 / max(float(d.bpm), 1.0), d.beats_per_bar)
 
 
 def _reading(tracks: Path | None, d: Deck, start: int, end: int):
     """How far the song's saved chords can be believed over source bars [start, end). None: nothing saved to say."""
+    from .music.track import music_path
     from .reason.harmony import reading
     if tracks is None:
         return None
     try:
         grid = json.loads((tracks / d.name / "analysis.json").read_text(encoding="utf-8"))["grid"]["bars"]
-        song = json.loads((tracks.parent / "out" / f"music_{d.name}.json").read_text(encoding="utf-8"))
+        song = json.loads(music_path(tracks / d.name).read_text(encoding="utf-8"))
         return reading(song, np.asarray(grid, float), start, end)
     except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
         log.info("no chord reading for %s: %s", d.name, type(exc).__name__)
@@ -252,15 +249,25 @@ def _on_chorus(song, bar: int | None) -> bool | None:
 
 
 def _doubted(fact) -> bool:
-    """Stems doubted only on stemcheck's own reject. Any finding is too low a line: a finding means over its warn level, and all 10
-    songs of new10 have one (sum residual alone on 8), which took every big gap off the table in integrated_new10. Whether
-    the stems really pull the drums is measured on the join (``big_gap_stems_bleed``). Absent says nothing: it goes in ``unknown``."""
-    return fact.value is not None and fact.value.verdict == "reject"
+    """Stems doubted on stemcheck's own reject, or when this stem is nearly empty. Any finding is too low a line: a finding means
+    over its warn level, and all 10 songs of new10 have one (sum residual alone on 8), which took every big gap off the table in
+    integrated_new10. Whether the stems really pull the drums is measured on the join (``big_gap_stems_bleed``). Absent says
+    nothing: it goes in ``unknown``."""
+    return fact.value is not None and (fact.value.verdict == "reject" or "stem_silent" in fact.value.findings)
 
 
-def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path, songs: dict) -> list[str]:
+def _grid_sure(song, start: int | None, end: int | None) -> bool | None:
+    """Every bar these two songs lock on is one the grid stands behind. None: no scores saved, or no bars to read."""
+    scores = song.bar_scores.value
+    if not scores or start is None or end is None:
+        return None
+    here = scores[max(0, start):end]
+    return min(here) >= GRID_TRUST if here else None
+
+
+def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path, songs: dict, read: dict) -> list[str]:
     """What the saved analysis says about this join's readings, written onto ``f``. Returns what it could not say: a missing
-    fact stays out in the open, and leaves the reading as the deck measured it."""
+    fact stays out in the open, and leaves the reading as the deck measured it. ``read``: which classes of fact this join had."""
     from .reason.song import understand
     from .reason.words import link_at, word_links
     sa = songs.setdefault(a.name, understand(tracks / a.name))
@@ -272,15 +279,26 @@ def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path,
     if first:
         f.hook_trusted = _hook_agrees(sb, entry_src, int(first["out_end_bar"]) - int(first["out_start_bar"]))
     f.exit_on_chorus = _on_chorus(sa, exit_src)
+    grid = [_grid_sure(sa, None if exit_src is None else exit_src - 7, None if exit_src is None else exit_src + 1),
+            _grid_sure(sb, entry_src, None if entry_src is None else entry_src + 8)]
+    f.tempo_trusted = False not in grid       # no score saved says nothing: it goes in ``unknown``
     f.stems_trusted = not _doubted(sa.clean_drums)
     f.exit_line_trusted = not _doubted(sa.clean_vocals)
     f.b_line_trusted = not _doubted(sb.clean_vocals)
     unknown = [f"{s.track} {name}: {getattr(s, name).method}" for s, names in ((sa, ("clean_drums", "clean_vocals", "sections")), (sb, ("clean_vocals", "hook", "sections")))
                for name in names if getattr(s, name).value is None]
+    if None in grid:
+        unknown.append(f"{a.name} -> {b.name} grid scores")
+    read["hook"] = sb.hook.value is not None
+    read["chord_key"] = sa.key.value is not None and sb.key.value is not None and sa.chords.value is not None and sb.chords.value is not None
+    read["stem_check"] = sa.clean_drums.value is not None and sb.clean_vocals.value is not None
+    read["sections"] = sa.sections.value is not None
+    read["grid"] = None not in grid
     if exit_src is not None and entry_src is not None:
         try:
             link = link_at(word_links(tracks / a.name, tracks / b.name, tracks / then.name if then else None), exit_src + 1, entry_src)
             f.word_link = link.kind if link else None
+            read["words"] = True
         except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:      # no words saved: no link, never a failed mix
             unknown.append(f"word links {a.name} -> {b.name}: {type(exc).__name__}")
     return unknown
@@ -372,6 +390,12 @@ def _try_pitch(b: Deck, best: Shape, f: JoinFacts, d: Decision, rate: int) -> tu
     return pb, replace(best, semitones=s, bed_harmony_out=after >= BED_OUT_CLASH), row
 
 
+def missing_everywhere(rows: list[dict]) -> list[str]:
+    """The classes of fact no join of a set had. Words are left out: having none in a set is ordinary, for instrumentals."""
+    joined = [r["read"] for r in rows if "read" in r]
+    return [c for c in FACT_CLASSES if c != "words" and joined and not any(r.get(c) for r in joined)]
+
+
 def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges: bool = False, group: str = "club_long_play",
                      tracks: str | Path | None = None) -> tuple[list[Deck], list[Shape], dict]:
     """The chooser: (decks, one ``Shape`` per join, the manifest's account of it with a reason per join). ``decks`` can differ
@@ -397,7 +421,8 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         clash_why = "no clash measured"
         if c:
             f.clash, f.clash_shift, f.clash_trusted, clash_why = round(c[0], 1), (c[1][0], round(c[1][1], 1)), c[2], c[3]
-        unknown = _read_songs(f, a, b, decks[k + 2] if k + 2 < len(decks) else None, tracks, songs) if tracks is not None else ["no analysis folder given"]
+        read = dict.fromkeys(FACT_CLASSES, False)
+        unknown = _read_songs(f, a, b, decks[k + 2] if k + 2 < len(decks) else None, tracks, songs, read) if tracks is not None else ["no analysis folder given"]
         rejected: dict[str, list[str]] = {}
         while True:     # the dry run: a plan that breaks an owner rule falls to what the rules choose next
             d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, use_bridges=use_bridges, rejected=tuple(rejected)))
@@ -407,6 +432,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
             if waits:
                 shape = replace(shape, bass_in_bars=BASS_IN_BARS)
             seen = _dry_run(replace(shape, semitones=d.semitones if d.semitones else 0), f, a, b, tracks, saved) if tracks is not None and d.technique != "bridge" else None
+            read["dry_run"] = seen is not None
             if seen is None:
                 break
             from .reason.predict import reject, summary
@@ -417,7 +443,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         row = {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "rule": d.rule, "reason": d.reason, "fired": d.fired,
                "constraints": d.constraints, "refused": [{"technique": t, "rule": r, "reason": BY_ID[r].because} for t, r in d.refused.items()],
                "ranked": [{"technique": t, **d.ranked[t]} for t in TECHNIQUES if t not in d.refused],
-               "clash_why": clash_why, "unknown": unknown, "rejected_by_dry_run": rejected, "bass_in_bars": shape.bass_in_bars}
+               "clash_why": clash_why, "unknown": unknown, "rejected_by_dry_run": rejected, "bass_in_bars": shape.bass_in_bars, "read": read}
         if seen is not None:
             row["prediction"] = summary(seen)
             if why:
@@ -449,6 +475,9 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         bass_run = bass_run + 1 if shape.bass_in_bars else 0
         if row["chosen"] != "bridge":
             used[shape.family] = used.get(shape.family, 0) + 1
-    return decks, shapes, {"group": group, "targets": want, "joins": rows, "bass_held_joins": f"{sum(s.bass_in_bars > 0 for s in shapes)} of {len(shapes)}",
+    missing = missing_everywhere(rows)
+    if missing:         # the silent downgrade: a whole class of fact gone means rules that can never fire, and it must not pass unseen
+        log.error("no join of this set had these facts: %s", ", ".join(missing))
+    return decks, shapes, {"group": group, "targets": want, "joins": rows, "facts_missing_everywhere": missing, "bass_held_joins": f"{sum(s.bass_in_bars > 0 for s in shapes)} of {len(shapes)}",
                            "family_counts": used, "runtime_s": round(time.time() - t0, 1),
                            "note": "Rules with sources and first-guess weights; scores are heuristics, not probabilities. Nobody has listened."}

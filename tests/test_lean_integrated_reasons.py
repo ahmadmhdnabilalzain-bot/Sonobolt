@@ -47,6 +47,15 @@ def test_the_critics_clash_saturates_and_rub_does_not():
     assert tritone["rub"] - fifth["rub"] > 15
 
 
+def test_the_fast_table_says_what_the_critics_formula_says():
+    from djai.lean.ears.common import cross_dissonance
+    from djai.lean.music.clash import _cross
+    rng = np.random.default_rng(1)
+    for _ in range(20):
+        a, b = rng.random(12), rng.random(12)
+        assert _cross(a, b) == pytest.approx(cross_dissonance(a, b), abs=1e-12)
+
+
 def test_a_chorus_on_itself_reads_zero_on_both():
     same = clash(_passage(C_MAJ), _passage(C_MAJ))
     assert same["clash"] == same["rub"] == 0.0
@@ -213,3 +222,179 @@ def test_no_chooser_and_no_plan_still_leave_a_report(tmp_path):
 def test_a_failed_comparison_says_so(tmp_path):
     out = explain.compare_render(tmp_path, tmp_path)
     assert "failed" in out
+
+
+# --------------------------------------------------------------------------- review blockers
+def _grid(n=40):
+    return {"grid": {"bars": [2.0 * i for i in range(n + 1)], "bar_confidence": [0.9] * n, "bpm": 120.0, "beats_per_bar": 4}}
+
+
+def _music(n=40):
+    return {"chords": {"per_bar": ["C"] * n, "segments": [{"chord": "C", "start_s": 2.0 * i, "end_s": 2.0 * (i + 1), "confidence": 0.9, "beats": 4} for i in range(n)]},
+            "key": {"key": "C major", "tonic_pc": 0, "mode": "major", "margin": 0.2},
+            "hook": {"best": {"start_bar": 8, "end_bar": 16, "hook_score": 80.0, "similar_passages": []}}}
+
+
+def _track(root, name, *, music=True, check="revise"):
+    t = root / name
+    t.mkdir(parents=True)
+    a = {**_grid(), "version": 1, "stems": {"check": {"verdict": check, "score": 6.0, "findings": []}}}
+    (t / "analysis.json").write_text(json.dumps(a), encoding="utf-8")
+    st = {"bars_version": 1, "source": "asr_only", "sections": [{"start_bar": 0, "end_bar": 40, "label": "chorus", "first_word_s": 1.0}]}
+    (t / "structure.json").write_text(json.dumps(st), encoding="utf-8")
+    if music:
+        (t / "music.json").write_text(json.dumps(_music()), encoding="utf-8")
+    return t
+
+
+def _deck(name, exit_bar=40):
+    from djai.lean.mix.deck import Deck
+    n = 44 * 44100 * 2
+    x = np.zeros((n, 2), np.float32)
+    segs = [{"kind": "chorus_copy", "src_start_bar": 8, "src_end_bar": 16, "out_start_bar": 8, "out_end_bar": 16},
+            {"kind": "body", "src_start_bar": 16, "src_end_bar": 40, "out_start_bar": 16, "out_end_bar": 44}]
+    return Deck(name=name, mix=x, vocals=x, bpm=120.0, bar_frames=[i * 88200 for i in range(44)], beats_per_bar=4, exit_bar=exit_bar,
+                info={"djedit": {"plan": {"segments": segs}}, "donor_bar": 4, "exit": {"prepared_bar": exit_bar}})
+
+
+def _job(tmp_path, monkeypatch, **kw):
+    """A job's work folder and its decks, the audio measures stubbed: this tests what reaches a decision, not the audio."""
+    tracks = tmp_path / "work" / "tracks"
+    for name in ("01", "02", "03"):
+        _track(tracks, name, **kw)
+    monkeypatch.setattr(C, "join_facts", lambda a, b, bpms, rate=44100: facts(a=a.name, b=b.name, hook_at_entry=True))
+    monkeypatch.setattr(C, "entry_exit_bpm", lambda d, n, rate: (120.0, 120.0))
+    monkeypatch.setattr(C, "_passage", lambda d, b0, b1: _passage(C_MAJ))
+    monkeypatch.setattr(C, "_dry_run", lambda *a: _prediction())
+    return tracks, [_deck("01"), _deck("02"), _deck("03", exit_bar=None)]
+
+
+def test_a_web_job_reaches_trusted_hook_and_clash(tmp_path, monkeypatch):
+    """The web flow's work folder has no ``out/music_NN.json``: the facts must come from the song's own saved analysis."""
+    tracks, decks = _job(tmp_path, monkeypatch)
+    assert not (tracks.parent / "out").exists()
+    _, _, acct = C.plan_transitions(decks, tracks=tracks)
+    assert acct["facts_missing_everywhere"] == []
+    first = acct["joins"][0]["facts"]
+    assert first["hook_trusted"] is True and first["clash_trusted"] is True and first["tempo_trusted"] is True
+
+
+def test_the_web_flow_writes_the_analysis_it_needs_once(tmp_path, monkeypatch):
+    import djai.lean.music as M
+    from djai.lean.web.jobs import LeanEngine
+    t = _track(tmp_path / "work" / "tracks", "01", music=False)
+    calls = []
+    monkeypatch.setattr(M, "analyze_track", lambda d: calls.append(d) or _music())
+    engine = LeanEngine()
+    assert engine.revise_rounds == 0                   # one render: the critic checks, it doesn't steer
+    engine.music(t)
+    engine.music(t)
+    assert len(calls) == 1 and json.loads((t / "music.json").read_text(encoding="utf-8"))["key"]["key"] == "C major"
+
+
+@pytest.mark.parametrize("kw, gone", [(dict(music=False), {"hook", "chord_key"}), (dict(check=None), {"stem_check"})])
+def test_a_whole_class_of_fact_missing_across_a_job_is_named(tmp_path, monkeypatch, kw, gone, caplog):
+    tracks, decks = _job(tmp_path, monkeypatch, **kw)
+    if kw.get("check", "x") is None:
+        for t in tracks.iterdir():
+            a = json.loads((t / "analysis.json").read_text(encoding="utf-8"))
+            a["stems"] = {}
+            (t / "analysis.json").write_text(json.dumps(a), encoding="utf-8")
+    _, _, acct = C.plan_transitions(decks, tracks=tracks)
+    assert gone <= set(acct["facts_missing_everywhere"])
+    assert "no join of this set had these facts" in caplog.text
+
+
+def test_a_set_with_no_words_is_not_a_missing_class():
+    assert C.missing_everywhere([{"read": dict.fromkeys(C.FACT_CLASSES, True) | {"words": False}}]) == []
+
+
+@pytest.mark.parametrize("technique", ["big_gap", "quick_cut", "drop_swap"])
+def test_a_word_still_sounding_is_never_chopped_by_a_cut(technique):
+    assert any("DJAI-004" in r for r in P.reject(_prediction(technique=technique, word_cut=True)))
+    assert not any("DJAI-004" in r for r in P.reject(_prediction(technique=technique, word_cut=False)))
+
+
+def test_a_fade_or_a_blend_lets_a_word_go_and_is_not_rejected_for_it():
+    for technique in ("filter_fade", "short_blend", "long_blend"):
+        assert P.reject(_prediction(technique=technique, word_cut=True)) == []
+
+
+def test_singing_at_the_bar_line_refuses_the_big_gap_too():
+    d = decide(facts(gap_pct=8.6, gap_bpm=9.0, exit_line_clean=False), SetState(total_joins=9))
+    assert d.refused["big_gap"] == "owner_no_cut_mid_word" and d.technique == "filter_fade"
+
+
+def test_a_tail_in_the_mixer_is_what_the_dry_run_rejects(monkeypatch):
+    from djai.lean.mix import effects
+    from test_lean_reason_predict import plan, song
+    assert P.predict(plan(), song("a"), song("b")).effects_end_on_one is True
+    monkeypatch.setattr(effects, "EFFECT_TAIL_BEATS", 1.5)
+    p = P.predict(plan(), song("a"), song("b"))
+    assert p.effects_end_on_one is False and any("DJAI-058" in r for r in P.reject(p))
+
+
+def test_a_grid_that_stands_behind_the_bars_or_not():
+    song = type("S", (), {"bar_scores": Fact((0.9,) * 8 + (0.3,) + (0.9,) * 8, None, "t")})
+    assert C._grid_sure(song, 0, 8) is True and C._grid_sure(song, 4, 12) is False
+    assert C._grid_sure(song, None, None) is None
+    assert C._grid_sure(type("S", (), {"bar_scores": Fact(None, None, "t")}), 0, 8) is None
+
+
+def test_a_doubted_grid_refuses_the_blends():
+    d = decide(facts(tempo_trusted=False))
+    assert {d.refused["short_blend"], d.refused["long_blend"]} == {"tempo_unsure_no_blend"}
+
+
+def test_a_nearly_empty_stem_is_doubted():
+    assert C._doubted(Fact(StemHealth(False, 0.8, ("stem_silent",), "revise"), None, "t"))
+
+
+def test_stem_silent_is_read_against_the_stem_it_names(tmp_path):
+    from djai.lean.reason.song import understand
+    t = _track(tmp_path / "tracks", "01")
+    a = json.loads((t / "analysis.json").read_text(encoding="utf-8"))
+    a["stems"]["check"]["findings"] = [{"code": "stem_silent", "title": "drums stem is nearly empty", "severity": 0.8}]
+    (t / "analysis.json").write_text(json.dumps(a), encoding="utf-8")
+    s = understand(t)
+    assert "stem_silent" in s.clean_drums.value.findings and "stem_silent" not in s.clean_vocals.value.findings
+
+
+def test_190_songs_read_each_song_once_and_compare_hashes(monkeypatch):
+    """The cost was every pair through an LRU of 64 songs. A link needs a hash in common, so almost no pair reads a song."""
+    import time
+
+    import djai.lean.reason.setlogic as sl
+    import djai.lean.reason.words as w
+    calls = []
+    monkeypatch.setattr(w, "word_links", lambda a, b: calls.append((a, b)) or [])
+    songs = [{"id": f"{i:03d}", "harmony": {"track_dir": str(i), "exit_bar": 100, "entry_bar": 8, "exit_words": [f"x{i}"], "entry_words": [f"x{i - 1}" if i % 50 == 0 else f"y{i}"]}}
+             for i in range(190)]
+    t0 = time.perf_counter()
+    linked = [(a["id"], b["id"]) for a in songs for b in songs if a is not b and sl.word_linked(a, b)]
+    took = time.perf_counter() - t0
+    assert len(calls) == 3 and linked == []       # 50, 100, 150 share a hash with the song before them
+    assert took < 2.0, took
+
+
+@pytest.mark.parametrize("preset, ran", [("dj", ["upgrade", "structure", "music"]), ("full", ["upgrade", "structure"])])
+def test_the_job_pipeline_runs_the_music_step_on_a_dj_mix_only(preset, ran):
+    from djai.lean.web import jobs
+    done = []
+
+    class Engine:
+        upgrade = structure = music = None
+
+    for step in ran + ["music"]:
+        setattr(Engine, step, staticmethod(lambda *a, step=step: done.append(step)))
+
+    class Manager:
+        engine = Engine
+
+        def _step(self, job, step, fn, *args, song=None):
+            return fn(*args)
+
+        def _log(self, job, line):
+            raise AssertionError(line)
+    jobs.JobManager._refine_analysis(Manager(), {"preset": preset}, {"id": "01", "title": "t"}, "src", "dir", {}, [])
+    assert done == ran

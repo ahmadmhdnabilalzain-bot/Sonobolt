@@ -218,7 +218,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
-    assert s.retention_hours == 24 and s.max_minutes == 480 and s.mail_hold_hours == 72 and s.revise_rounds == 2
+    assert s.retention_hours == 24 and s.max_minutes == 480 and s.mail_hold_hours == 72 and s.revise_rounds == 0
 
 
 def test_link_works_24_hours_from_the_email_then_410(tmp_path):

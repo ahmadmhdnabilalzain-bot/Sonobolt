@@ -12,6 +12,7 @@ from .state import RenderState
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
+EFFECT_TAIL_BEATS = 0.0   # how far past the one an effect rings: none, no exception (DJAI-058). ``reason.predict`` reads this
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
 DIP_OUT_S = 0.005         # the lift guard's incoming dip is gone this long before the downbeat
 RISER_KEEP_DB = 1.0       # ... and it leaves a riser at least this over the groove in its own band
@@ -239,7 +240,7 @@ def _echo_on_last_bar(out: np.ndarray, y: np.ndarray, o0: int, b8: int, e8: int,
                       rate: int) -> None:
     """DJAI-058: every effect ends exactly at the transition downbeat -- the echo repeats decay inside the
     last bar and are silent at the cue."""
-    wet = echo_out(y[b8:e8], beat // 2, rate, feedback=0.5, tail=0)
+    wet = echo_out(y[b8:e8], beat // 2, rate, feedback=0.5, tail=int(EFFECT_TAIL_BEATS * beat))
     fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
     fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
     wet *= (ECHO_SEND * fade_t)[:, None]

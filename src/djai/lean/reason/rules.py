@@ -40,6 +40,7 @@ STRENGTHS = (OWNER, MEASURED, PRACTITIONER, PROVISIONAL)
 TECHNIQUES = ("big_gap", "drop_swap", "quick_cut", "filter_fade", "short_blend", "long_blend")     # tie order
 BLENDS = ("short_blend", "long_blend")
 CUTS = ("big_gap", "drop_swap", "quick_cut", "filter_fade", "tempo_cut")     # nothing overlaps
+CHOPS = ("big_gap", "drop_swap", "quick_cut")     # the voice stops at the bar line: a fade or a blend lets a word go, these cut it
 FAMILY = {"tempo_cut": "quick_cut"}     # the old cut counts as a cut; every other technique is its own family
 
 # Long play's measured shares: ``reference_transitions.json`` ``club_long_play``. Filter share is not evidence (Study 9) and big
@@ -64,6 +65,7 @@ BASS_HOLE_DB = 15.0          # first guess: B's low end without its bass this fa
 BASS_RUN_MAX = 2             # first guess: joins running that hold their bass. The study's 38-72 % of seams, and Study rule 1: the seam changes shape
 HOLD_LEAVE_DB = 1.0          # Study rule 7: zone median 0 to -0.9 LU, so what is held stops this short of the mix it stands in for
 HOLD_LIFT_MAX_DB = 6.0       # first guess: held parts sat 2-8 dB under the mix on new10's stems
+GRID_TRUST = 0.5             # first guess, as ``reason.predict.TRUST_MIN``: a bar the grid scores under this can't be locked to
 HOOK_TRUST = 0.7             # first guess: the hook reading's 15 of 20 passes, and it must also land in the chorus this edit opens on
 SCRATCH_STYLE = "battle"     # the one kind of set a scratch may play in until the owner approves one by ear (DJAI-155)
 
@@ -259,7 +261,7 @@ LAST_RESORT = Rule("last_resort_echo_cut", _always, Choose("tempo_cut"),
 RULEBOOK: tuple[Rule, ...] = (
     BRIDGE,
     # ----------------------------------------------------------------- the owner: must hold
-    Rule("owner_no_cut_mid_word", _singing, Refuse(("quick_cut", "drop_swap")),
+    Rule("owner_no_cut_mid_word", _singing, Refuse(CHOPS),
          "The outgoing song is still singing at its last bar line, so a cut would chop the word.",
          "DJAI-004; Knowledge 8 and 11: mid-vocal is 6.52 % of curator marks", OWNER),
     Rule("owner_no_two_voices", lambda f: f.b_has_line and _singing(f) and f.pickup_s > 0, Refuse(("filter_fade",)),

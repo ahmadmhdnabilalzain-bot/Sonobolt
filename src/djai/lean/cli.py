@@ -374,6 +374,11 @@ def run_set(args) -> dict:
     for s in args.songs:
         recs[s.stem] = analyze(s, args.work / s.stem,
                                mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
+        try:
+            from .music import ensure_analysis
+            ensure_analysis(args.work / s.stem)
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:     # the chooser lists it as a missing fact
+            log.warning("no music analysis for %s: %s", s.stem, type(exc).__name__)
         prof = setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work)
         profiles.append(prof)
     kw = {}

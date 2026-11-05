@@ -108,8 +108,14 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
             bars = range(max(b0, 0), min(b1, int(f["nbars"])))
             chroma = [np.asarray(f["chroma"][b], float).reshape(bpb, 12) for b in bars]
             return chord_window(np.concatenate(chroma), np.concatenate([harm_db[beat0[b]:beat0[b] + bpb] for b in bars]), bpb)
+        try:
+            from .words import edge_words
+            exit_words, entry_words = edge_words(t, end, start)
+        except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+            log.info("no words for %s: %s", t.name, type(exc).__name__)
+            exit_words, entry_words = [], []
         return {"exit": window(end - WINDOW_BARS, end), "entry": window(start, start + WINDOW_BARS), "confidence": CHORD_ROOT,
-                "exit_bar": end, "entry_bar": start, "track_dir": str(t),
+                "exit_bar": end, "entry_bar": start, "track_dir": str(t), "exit_words": exit_words, "entry_words": entry_words,
                 "method": "saved other + bass chroma; chords decoded per beat; confidence is the global root accuracy on outside data"}
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         log.info("no saved harmony for %s: %s", t.name, exc)
@@ -160,7 +166,7 @@ def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     """``music.clash`` of A's exit against B's entry, 0-100, or None when the chords can't be trusted. Beat for beat, A's
     tail on B's head; in half or double time the slower song's beat covers two. No spectrum is saved, so roughness is out,
     which costs little: it read 0.001-0.07 of 1 on 9 rendered joins. Nothing is rescaled for it."""
-    # ponytail: about 50 ms a pair, half an hour at 200 songs. Measure only pairs under the 8 % line if long sets need it
+    # ponytail: every ordered pair once. Measure only pairs under the 8 % line if long sets need it
     key = (a["id"], b["id"])
     if memo is not None and key in memo:
         return memo[key]
@@ -208,7 +214,7 @@ def word_linked(a: dict, b: dict, memo: dict | None = None) -> bool:
         return memo[key]
     ha, hb = a.get("harmony") or {}, b.get("harmony") or {}
     linked = False
-    if ha.get("track_dir") and hb.get("track_dir"):
+    if ha.get("track_dir") and hb.get("track_dir") and set(ha.get("exit_words") or ()) & set(hb.get("entry_words") or ()):
         from .words import link_at, word_links
         try:
             linked = link_at(word_links(ha["track_dir"], hb["track_dir"]), ha["exit_bar"], hb["entry_bar"]) is not None

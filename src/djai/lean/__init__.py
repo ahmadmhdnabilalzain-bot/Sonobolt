@@ -20,11 +20,6 @@ import sys
 SAMPLE_RATE = 44100
 
 
-class ModelError(RuntimeError):
-    """A stem model could not be fetched, loaded or run: the server's fault, never the song's. Here because the
-    web layer must name it without importing the audio stack."""
-
-
 class _PrintLikeHandler(logging.Handler):
     """Log lines go wherever ``print`` would send them at that moment: ``web.jobs`` swaps
     ``sys.stdout`` to fill each job's log. Warnings and errors go to stderr."""

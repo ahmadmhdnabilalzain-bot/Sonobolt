@@ -164,7 +164,8 @@ def test_set_word_links_read_where_the_songs_leave_and_arrive(monkeypatch):
 
     def link(kind="same_word", trusted=True):
         return w.Link(kind, 0, 0, 99, 8, 10.0, 10.1, 0.1, trusted, "why", "hash")
-    a, b = S("a", 120, 0.5, harmony={"track_dir": "ta", "exit_bar": 100}), S("b", 120, 0.5, harmony={"track_dir": "tb", "entry_bar": 8})
+    a = S("a", 120, 0.5, harmony={"track_dir": "ta", "exit_bar": 100, "exit_words": ["hash"]})
+    b = S("b", 120, 0.5, harmony={"track_dir": "tb", "entry_bar": 8, "entry_words": ["hash"]})
     monkeypatch.setattr(w, "word_links", lambda x, y: seen.setdefault("args", (x, y)) and [link()])
     assert sl.word_linked(a, b) and seen["args"] == ("ta", "tb")
     monkeypatch.setattr(w, "word_links", lambda x, y: [link(trusted=False)])

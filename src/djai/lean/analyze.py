@@ -172,13 +172,6 @@ def _words_off_the_late_stem(asr: dict, lag_s: float) -> dict:
     return {**asr, "words": words, "stems_aligned": True}
 
 
-def stem_model_name(paths: dict[str, Path]) -> str:
-    """What made the stems ``separate`` found: ``web.stems.local`` leaves them in the HTDemucs layout."""
-    if Path(paths["drums"]).parent.name == "local":
-        return "local: BS-Roformer 4-stem drums, Mega53 vocals and bass"
-    return "htdemucs"
-
-
 def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
     """``stems.check`` on a record cached from before the judge existed, saved once. Stem files gone: unchanged."""
     s = record.get("stems") or {}
@@ -224,9 +217,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         else:
             stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
     else:
-        found = separate(path, work)
-        stem_info["model"] = stem_model_name(found)
-        stem_paths, stem_info["alignment"] = align_to_mix(mix, found, work)
+        stem_paths, stem_info["alignment"] = align_to_mix(mix, separate(path, work), work)
     stems = load_stems(stem_paths, len(mix))
 
     beats_path = work / "beats.json"

@@ -40,11 +40,14 @@ def reasons(report: dict, set_plan: dict | None) -> dict:
     return {"order": (set_plan or {}).get("order"), "opening": why.get("opening"),
             "pairings": [{"from": p["from"], "to": p["to"], "reason": p["sentence"]} for p in why.get("pairs", [])],
             "unavoidable": why.get("unavoidable", []), "joins": joins,
+            "facts_missing_everywhere": (report.get("manifest", {}).get("transition_chooser") or {}).get("facts_missing_everywhere", []),
             "note": "Reasons, not a verdict. Scores are heuristics, not probabilities, and nobody has listened."}
 
 
 def _markdown(acct: dict, comparison: dict | None, scratch: list | None) -> str:
     out = ["# Why this mix", "", "Nobody has listened to this mix. These are the engine's reasons, not a judgement of how it sounds.", ""]
+    if acct.get("facts_missing_everywhere"):
+        out += ["**No join had these facts, so the rules that need them could not fire: " + ", ".join(acct["facts_missing_everywhere"]) + ".**", ""]
     if acct.get("order"):
         out += ["## The order", "", " -> ".join(acct["order"]), ""]
     if acct.get("opening"):

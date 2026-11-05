@@ -262,6 +262,15 @@ def _relations(x: Line, y: Line, english: bool) -> list[tuple[str, bool, str, tu
     return out
 
 
+def edge_words(song: str | Path | Track, exit_bar: int, entry_bar: int) -> tuple[list[str], list[str]]:
+    """Hashes of the trusted words this song can hand over on (last 2 bars of its exit) and arrive on (first 2 of its entry).
+    ``link_at`` needs the same word on both sides, so pairs with no hash in common need no more: a set of n songs reads each
+    song once instead of n squared pairs through the cache."""
+    lines = [x for x in line_index(song) if x.trusted]
+    return ([_word_id(x.last.text) for x in lines if x.last and exit_bar - 2 <= x.last.bar < exit_bar],
+            [_word_id(x.first.text) for x in lines if x.first and entry_bar <= x.first.bar < entry_bar + 2])
+
+
 def link_at(links: list[Link], exit_bar: int, entry_bar: int) -> Link | None:
     """The trusted link this join can really hand over: A's word in its last 2 bars, B's in its first 2. Rhymes and Whisper-only
     words stay untrusted, so they can't move a decision."""

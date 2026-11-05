@@ -20,6 +20,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from ..music.track import music_path
 from ..structure.asr_lines import LINE_MAX_TOKENS, _line_spans, _timed_lines, asr_tokens
 
 # Validated figures. Sources: music/chords.py, music/hook.py, structure/asr_lines.py, docs/PROGRESS.md (genre) and
@@ -39,7 +40,7 @@ PRESENT_DB = -35.0          # the level genre.QUIET_BAR_DB calls absent, here ag
 _STEM_CODES = {"drums": {"drums_sung_vs_unsung", "drums_sustained_partials", "chopped_hits", "pre_echo"},
                "melody": {"melody_hit"}, "vocals": {"vocal_floor", "musical_noise"}}
 _WHOLE_SET_CODES = {"sum_residual", "drift"}
-_NAMED_IN_TITLE_CODES = {"gating", "misaligned"}
+_NAMED_IN_TITLE_CODES = {"gating", "misaligned", "stem_silent"}
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,7 @@ class Song:
     tempo: Fact
     meter: Fact
     bars: Fact                  # downbeat seconds
+    bar_scores: Fact            # the grid's score per bar, heuristic
     sections: Fact              # tuple of Section
     phrase_starts: Fact         # tuple of bars
     lines: Fact                 # tuple of Line
@@ -198,6 +200,10 @@ def _label(sec: dict, source: str) -> Fact:
                     f"labels (DJAI-077); {tail}")
     return Fact(name, CHORUS_ASR, f"sung lines repeat here; global: start and end right on 19 of 28 CC songs, ASR only "
                 f"(DJAI-077); {tail}")
+
+
+def _bar_scores(a: dict) -> Fact:
+    return Fact(tuple(float(x) for x in a["grid"]["bar_confidence"]), None, "the grid's own score per bar: heuristic, not a probability")
 
 
 def _sections(st: dict, version) -> Fact:
@@ -339,7 +345,7 @@ def understand(track_dir: str | Path) -> Song:
     a, a_why = _read(track / "analysis.json")
     st, st_why = _read(track / "structure.json")
     feats, feats_why = _read(track / "structure_features.json")
-    m, m_why = _read(out / f"music_{track.name}.json")
+    m, m_why = _read(music_path(track))
     cache, cache_why = _read(out / "gen_ear" / "genre_cache.json")
 
     bars = _guarded(_bars, a, a_why)
@@ -357,6 +363,7 @@ def understand(track_dir: str | Path) -> Song:
         tempo=_guarded(_tempo, a, a_why),
         meter=_guarded(_meter, a, a_why),
         bars=bars,
+        bar_scores=_guarded(_bar_scores, a, a_why),
         sections=_guarded(_sections, st, st_why, (a or {}).get("version")),
         phrase_starts=_guarded(_phrases, st or ({} if a else None), f"{st_why}; {a_why}", a),
         lines=_guarded(_lines, a, a_why, track, starts),
