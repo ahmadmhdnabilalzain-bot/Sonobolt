@@ -9418,3 +9418,66 @@ Can't be judged without a person watching: whether the motion feels right with t
 Tests: `tests/test_lean_lyric_video.py` and `tests/test_lean_lyric_video_web.py`, invented words and invented reports. They establish the arithmetic and the drawing, not musical quality.
 
 Legal follow-up for `docs/legal/`: lyric display is a separate rights issue from the recording and composition uses covered so far, for the legal review.
+## The critic reads the DJ-set study and the owner's "instrumental with instrumental" (5 Nov 2026)
+
+Critic scores are not proof of quality and his ear outranks them. Everything here is what the machine measured on the mix he reviewed (`out/lift_new10_final`, the 10-song v3 parts); nobody has listened to any result of this change.
+
+The current critic against his notes, before this work (it read 3.8, reject, on this branch's merge of the judge):
+
+| Note | Result | Number | On his fine joins (2->3, 4->5) |
+|---|---|---|---|
+| 1->2 small drop 2 s before the chorus, for 5 s | Caught, `landing_dip` at 1:56.12, inside his window | 2.1 LU, limit 1.75 | 0.43, 1.38 |
+| 3->4 quality drop | **Missed**: no check hears quality | Now a stand-in: `bed_drums_unclean` coupling 0.351 on 36, starting at 3:49 where the join starts | 34: 0.042, 37: not flagged |
+| 3->4 volume up | Caught, `handover_swell` | 5.09 LU, limit 3 | 0.5, -0.73 |
+| 5->6 sweep too loud | Caught, `fx_burst_loud` | 11.78 dB, limit 9 | 0.78, 5.25 |
+| 6->7 drum loop not clean | Caught, `bed_drums_unclean` | -0.395, limit 0.3 | see above |
+| 6->7 louder after | Caught as width, `width_jump`: no LU step | 9.13 dB, limit 7 | 2.81, 5.54 |
+| 7->8 horrible | Caught, `bridge_foreign_kit`, `bridge_riff_clash`, join 3.8 | Library kit, 5 Camelot steps | none |
+| 7->8 instrumental with instrumental | **Missed**, now `instrumental_on_instrumental` | 9 bars, limit 8 | 0, 0 |
+
+Same mix now: **2.8, reject**, 6 blocking; 35->33 rates 2.8 and is the limit. Mix score stays held to its worst join and capped at 8.9 while quality isn't judged. `notes_new10`, which he hasn't heard: 3.9, reject, 33->38 the worst, 1 blocking (its 8 bars of instrumental).
+
+That is a sample of 2 fine joins and 1 rejected one. The instrumental limit and the join's reject both come from it, so they are provisional and may be wrong on the next mix. No threshold was moved to make a number come out; the reject rests on harmony 1.8 and `big_gap_drums`, not on the bar count. The check counts bars across a join with no vocal and no chorus from `structure.json`: a riff outside a labelled chorus doesn't count. 33->38 reads 12 bars and nobody has heard it.
+
+Not solved:
+
+* Quality. I tried peak against body per bar for 3->4. It read 1.12 against 0.58 and -0.25 on his fine joins, too close to mean anything, and the 4.3 a whole-window version gave was only the swell over again. I took it out. The coupling on 36 is correlation from one join; "quality" may be something else entirely.
+* Ratings don't separate every note. 39->31 reads 8.1 and 40->35 7.8, against 7.9 and 7.5 on the joins he called fine: the findings at those joins are too small to bring a rating down.
+
+`critic_rules` (`docs/TRANSITION-STUDY.md` section 9) are in `transition_judge.py`. Each row gives measure, value, limit and evidence and says provisional: 5 sets, no ear. A flagged rule takes 0.3 off a join, a big-gap rule 1.0; advisory rules and `key_soft` take nothing, and no study finding blocks alone. `one_shape` (7 of 9 long blends, limit 60 %) and `big_gap_*` print in plain words in `critique.md`. The "do not use" list stays out. Where this disagrees with the study:
+
+* `exit_low_end` reads the mix, as the reference numbers did: median -7.8 dB against the study's -4.0, flagging 3 of 9 joins (-5.9 to +0.8), 2 of them his fine ones. The outgoing deck alone reads -13 to -28. So most of what the study calls "we leave the wrong way round" (ours -4.0) is the next song's bed under it, not the outgoing bass. The study's rank 3 may need rereading.
+* `big_gap_zone` reads 6 bars on 35->33 where the study read 12, so it doesn't flag. The planned join is 6; its zone is +-2 bars at best on known joins.
+* `big_gap_drums` reads 0 dB there against the study's -21: this reads the mix, so the generated kit counts as drums.
+* `cut_on_beat` reads the plan, always 0 on our renders: `cut_sharpness` put an exact cut 233 ms early, so it can't judge our own cuts. `beats.py` still hears the phase.
+* `kick_gap_in_set` is my own reading (3 of 9 against the study's 0 of 9), advisory. Bass and kick are harmonic and percussive parts below 150 Hz, not HTDemucs stems.
+* `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
+
+Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## 5 November 2026 — Songs and stems deleted when the mix is ready (DJAI-157)
+
+`retention.delete_songs` runs once `job.json` says the job is settled. It deletes by allowlist: uploads and zip contents, the working copies, stems, analysis, lyrics, critic reports and every piece of render scratch. What remains:
+
+| Job | Left in the job's folder |
+| --- | --- |
+| Done | `job.json`, `attestation.json`, `out/set_plan.json`, `out/mix_report.json`, `out/mix.mp3` (24 h from the email, up to 72 h more if it can't be sent) |
+| Held by the critic | The same. Nothing in a review renders, so the reviewer needs only the mix and `job["review"]`. Approved: delivered. Declined, withdrawn, or no decision within 24 h of the hold: the mix goes at once |
+| Failed or withdrawn | The records and `error.txt`, with the mix deleted at once. No retry follows a failure, so nothing waits. `error.txt` and the job page's message last 24 h |
+
+The automatic retries come before a failure and still have their files: a step runs twice within its call, and a killed job resumes while it is `running`. `job.json` is saved before the first file goes, so a restart can't resume into deleted files. The next start and every 10-minute cleanup finish an interrupted or failed deletion, and `delete_failed` logs the error type only, never a file name. A legal hold stops it. `DJAI_KEEP_INTERMEDIATE=1` keeps only `out/`, never the songs.
+
+Before deleting, `_run` has ffprobe read the delivery file at the reported length; an unreadable mix fails the job. The old cleanup in `_run` swallowed `rmtree` errors and is gone.
+
+Once the email has gone, a failed save of the job record can't fail the job or delete its mix: `mail.attempt` logs `save_failed`, and every cleanup run tries the save again. A failed save before the send sends nothing, because a restart would lose the link, and the next cleanup run tries. If the process is killed while a save is still owed, `job.json` says the email is pending, so the next start sends a new link and the first stops working. A save that fails earlier, before the job is `done`, still fails the job as any other step does.
+
+Command line: `cli mix` and `cli set` drop `decks/`, `deck_signals/`, `_deck_cache/`, `deck_tracks.npy`, `vocal_tracks.npy` and `deck_spans.json` after a successful render, unless `--keep-scratch`. Only files this run wrote go, by comparing written times with a listing from the start of the run, so anything of the user's in `--out` stays, and so does leftover scratch from an earlier `--keep-scratch` run. `--revise` still replaces `decks/` whole when it moves the best round into place (`revise_loop`), as it did before. `mix.wav`, `prepared_*.wav` and `deck_envelopes.npz` stay. The critic reads those signals (`ears.stream.open_deck_signals`, `ears.introcheck`), so `cli` runs it first unless the revise loop already judged that render, and keeps the scratch if it can't finish. `render_set.sh` now prints that report, because a later `ears` run hears less. A real 2-song render on Windows removed the scratch with no locked file, critic 7.7. `render` and `tests/test_lean_golden.py` are not involved.
+
+Tests: `tests/test_lean_web_retention.py` lists real folders and uses real `os._exit` kills during a render and during a deletion; `tests/test_lean_cli_scratch.py`. Removing `gc.collect`, the save first, the finish at restart or the mix's deletion on decline each makes a test fail. They prove files go, not that a disk is overwritten (Terms 9.4). Real engine, `tools/qa/e2e_job.py job kill2`, songs 31, 34, 36 on a CPU shared with other work: `job` passed 28 of 28 checks in 60 min, with only the mix and records in the folder at ready, and no audio after a simulated expiry. `kill2` left only `job.json` and `attestation.json` after the second kill. The tool now collects its lyric search words while the job runs, since the transcripts go at ready.
+
+For the owner: Terms 9.1 still says uploads stay until the 24 hours end. It wasn't changed here; `docs/legal/CHECKLIST.md` section 3 has the replacement line, which also needs the failure case and a new `TERMS_VERSION`. A re-run after a failure, or a review needing more than the mix, now needs a fresh upload.
+
+
+## GPU test on RunPod (5 November 2026)
+
+Full method and limits: `docs/GPU-TEST.md`. Stems on a Secure Cloud RTX A5000 (US$0.27/h, 24 GB): 0.37 minutes per audio minute on song 06, against 20 on the CPU; US$0.10 per audio hour. RTX 2000 Ada (US$0.24/h, 16 GB): 0.75 on three songs. Judge scores match the CPU on the windows and on full 06. Peak VRAM 7.9 GB at batch 4, 2.4 GB at batch 1, with no speed gain from batching. Training a BS-Roformer-sized model runs out of memory at the yaml's 11 s chunk on 24 GB; an estimated 48 GB card is needed. Spent US$0.16 of about US$10. No pods remain. The workflow is manual only. Nobody listened; render and critic were not run on a pod.
