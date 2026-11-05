@@ -10,7 +10,7 @@ time), opens the invoice and sees the tracklist with transition times.
 
 Code: `src/djai/lean/web/` (`app.py` HTTP, `jobs.py` queue + engine adapter (incl. the
 Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.py`,
-`retention.py` 48 h audio deletion + IP hash, `mvsep.py` optional cloud stems,
+`retention.py` 48 h audio deletion + IP hash, `stems.py` the stem separator switch, `mvsep.py` optional cloud stems,
 `request_parse.py` request text, `static/index.html`).
 
 ## Orders (ledger DJAI-064)
@@ -65,16 +65,48 @@ uvicorn djai.lean.web.app:app --host 127.0.0.1 --port 8000 --workers 1
 
 Always run **one** worker process (`--workers 1`): the job queue is in-process
 and deliberately runs one mix at a time, because one mix already uses every CPU.
+A second process on the same `DJAI_DATA` stops at start (`worker.lock`).
 
 Tests (pipeline mocked, takes seconds):
-`PYTHONPATH=src python -m pytest -q tests/test_lean_web.py tests/test_lean_web_business.py -p no:cacheprovider`
+`PYTHONPATH=src python -m pytest -q tests/test_lean_web.py tests/test_lean_web_business.py tests/test_lean_web_e2e.py -p no:cacheprovider`
+
+The real thing, over HTTP with the real engine (minutes per song; test values only, no payment):
+`python tools/qa/e2e_job.py job corrupt kill full --data <folder> --inputs <folder with 31.mp3, 34.mp3, 36.mp3>`
+
+## Reliability (DJAI-120)
+
+* **Restart:** a job running when the process died is resumed once, skipping the songs whose stems and analysis
+  had finished. A second interruption fails it with a clear message and a void invoice. Queued jobs stay queued.
+  Needs a supervisor (`--restart unless-stopped`): a crash or a stall simply ends the process.
+* **Stall:** no sign of life for `DJAI_JOB_STALL_S` makes the process exit, and the restart rule applies.
+* **Retry:** a failed step runs once more, unless the input is at fault (`ValueError`).
+* **One at a time:** one worker thread, one owner of the data folder, so two jobs cannot exhaust memory together.
+* **Disk:** an upload needs `DJAI_MIN_FREE_GB` free after 30 times its size (HTTP 507, refused before the body is
+  read); a queued job checks again at start and fails with a void invoice.
+* **Age:** a job still queued or running after `DJAI_MAX_JOB_AGE_HOURS` fails, which starts its audio clock.
+* **Health:** `GET /health` is 503 when the worker thread is dead; it reports `running`, `queued`, `disk_ok`.
+* **Logs:** JSON lines on stderr, logger `djai.jobs`: `job_queued`, `job_started`, `step` (seconds per step and song),
+  `job_done`, `job_failed`, `job_resumed`, `job_stalled`, `job_withdrawn`, `upload_refused`, `worker_error`. Only ids,
+  stages, times, counts, error types: no titles, file names, customer details or engine messages (a test checks).
+  Run uvicorn with `--no-access-log` (the image does): access lines hold client addresses.
+* **Numba:** each worker process uses its own `DATA_DIR/numba-cache/worker-<pid>`, whatever `NUMBA_CACHE_DIR` says;
+  a shared cache crashed the engine with access violations.
+* **Ceiling:** the worker is a thread in the web process, so a crash in native code also takes the API down until the
+  restart. Outside a container, a killed server can leave its demucs child running until that song ends.
 
 ## Environment variables
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DJAI_DATA` | `./djai-data` | Jobs (`jobs/<id>/`, originals kept in `uploads/`) and the analysis cache (`cache/<sha256>/`). Put it on persistent disk. |
-| `MVSEP_API_KEY` | unset | When set, stems come from MVSEP (BS-RoFormer SW 6-stem, model 63, MP3 output); otherwise HTDemucs runs locally. Never logged or stored. |
+| `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
+| `DJAI_STEMS_BACKEND` | `htdemucs` | An entry of `stems.BACKENDS`. An unknown name stops the server at start. |
+| `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
+| `DJAI_MAX_JOB_AGE_HOURS` | `48` | A job still queued or running after this fails, with a void invoice. |
+| `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
+| `DJAI_JOBS_PER_HOUR` | `20` | Orders per client address per hour (429 beyond it). |
+| `MVSEP_ENABLED` | unset | `1` plus `MVSEP_API_KEY` turns MVSEP on. Off for customers (DJAI-110, 114; Terms 9.5). |
+| `MVSEP_API_KEY` | unset | With `MVSEP_ENABLED=1`, stems come from MVSEP (BS-RoFormer SW 6-stem, model 63, MP3 output); otherwise HTDemucs runs locally. Never logged or stored. |
 | `MVSEP_MAX_USD_PER_SONG` | `0.10` | Cost guard. MVSEP charges `max(1, floor(seconds/60))` credits; at $10/600 credits the default allows ≤ 6 credits (songs under 7 min). Longer songs (and anything over 10 min) use local HTDemucs instead. |
 | `MVSEP_ORIGIN` | `https://de2.mvsep.com` | API host (the one the repo's acquisition client uses). |
 | `DJAI_MAX_UPLOAD_MB` | `100` | Per-file limit. |
@@ -99,6 +131,9 @@ Tests (pipeline mocked, takes seconds):
 | `POST` | `/api/quote` | `{"preset", "hours", "clean", "uploaded", "song_minutes"}` → `{"quote", "estimate"}`; 400 for clean + Full songs or a bad length |
 | `POST` | `/api/jobs` | multipart: `files` (repeat), `preset` (`dj`/`full`), `hours` (or `minutes`), `clean`, `rights` (required), `name`, `email`, `request`, `song_minutes` → `201 {"id", "status_url", "job", "quote", "estimate", "invoice"}`; 400/413/415/503 with `{"detail"}` |
 | `GET` | `/api/jobs/{id}` | `status` (queued/running/done/failed), `stage`, `stages{…}` / `stage_list[…]` with progress 0–1, `progress`, `queue_position`, `log`, `songs`, `request` (understood), `preset`, `clean`, `order`, `invoice`, `expires_at`, `expired`, `audio_deleted`, `result` |
+| `POST` | `/api/jobs/{id}/withdraw` | until delivery: stops the job, invoice void, nothing owed; 409 once delivered |
+| `GET` | `/health` | also `/api/health`; `{"ok", "running", "queued", "disk_ok"}`, 503 when the worker is dead |
+| `POST` | `/api/admin/jobs/{id}/hold` | `{"hold", "note"}` with `X-Admin-Token`: legal hold, stops the job's deletion timers |
 | `GET` | `/api/jobs/{id}/mix.mp3` | the mix (`Range` supported; `?download=1` for attachment); 409 until done; 410 after expiry |
 | `GET` | `/api/jobs/{id}/invoice` | invoice JSON (kept after the audio is deleted); `/invoice.html` printable page |
 
@@ -118,12 +153,11 @@ Tests (pipeline mocked, takes seconds):
    docker run -d --name djai --restart unless-stopped \
      -p 127.0.0.1:8000:8000 -v djai-data:/data \
      --memory 7g --cpus 4 \
-     -e MVSEP_API_KEY="$(cat /root/mvsep.key)" -e DJAI_TRUST_PROXY=1 \
+     -e DJAI_TRUST_PROXY=1 \
      djai-web
    ```
 
-   Leave out the `MVSEP_API_KEY` line to separate stems locally. The first mix
-   also downloads ~2.5 GB of model weights into the volume.
+   The first mix also downloads ~2.5 GB of model weights into the volume.
 
 3. Caddy (automatic HTTPS) — `/etc/caddy/Caddyfile`, with DNS `mix.example.com` → the VPS:
 
@@ -145,19 +179,50 @@ Tests (pipeline mocked, takes seconds):
    `systemctl reload caddy`. Open ports 80/443 only; 8000 stays on localhost.
 
 4. Updates: `git pull && docker build … && docker rm -f djai && docker run …` —
-   job state and the analysis cache live in the volume. A job that was running
-   during a restart is reported as interrupted (press Create mix again; songs
-   already analysed are cached by SHA-256 and are fast). Queued jobs resume.
+   job state lives in the volume, and a job that was running resumes (see Reliability).
 
 5. Disk: until it expires each job keeps its originals and the MP3 (~2.4 MB per minute
    at 320 kbps); each analysed song caches stems (~4 × 40 MB WAV for a 4-minute song).
    The built-in cleanup deletes all of it 48 h after the job finishes; do not add a cron
    job that deletes `jobs/` — `job.json` and `invoices/` must be kept.
 
-There is no login: anyone with the URL can make mixes. Add Caddy `basic_auth`
-or put it behind your own account system before sharing the link publicly.
+There is no login: anyone with the URL can make mixes (limited per address by
+`DJAI_JOBS_PER_HOUR`). Add Caddy `basic_auth` or put it behind your own account
+system before sharing the link publicly.
 
-## Processing time (rough, not measured on the target box)
+## Website on Cloudflare Pages, engine on its own server (DJAI-098)
+
+The page is one static file; the browser uploads straight to the engine, so nothing large passes through Cloudflare.
+
+1. **Engine** (a VPS or GPU server, as above) on its own name, e.g. `engine.example.com`, with
+   `-e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev,https://www.example.com -e DJAI_TRUST_PROXY=1`.
+   GPU: build with `--build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124`, run with `--gpus all`.
+   Keep that DNS record **DNS only** (grey cloud): Cloudflare's proxy limits a request body to 100 MB on the
+   free and Pro plans.
+2. **Website:** a Pages project holding a copy of `src/djai/lean/web/static/index.html` as `index.html`, with
+   `<meta name="djai-api" content="https://engine.example.com">`, and this `_redirects` beside it, as the legal
+   pages and the notice form stay on the engine:
+
+   ```
+   /terms https://engine.example.com/terms 302
+   /privacy https://engine.example.com/privacy 302
+   /copyright https://engine.example.com/copyright 302
+   ```
+
+The API has no cookies, so CORS allows no credentials. The admin header is not allowed from browsers. Nothing here
+has been deployed.
+
+## Plugging in another stem separator
+
+`stems.py`: write one function with the signature in its docstring, add one line to `BACKENDS`, set
+`DJAI_STEMS_BACKEND`. HTDemucs and MVSEP sit behind the same interface. The Dockerfile must install what it needs.
+
+## Processing time
+
+Measured 5 Nov 2026, real job over HTTP (`tools/qa/e2e_job.py`), 3 songs (2.6 to 3.5 min) into a 5-minute DJ mix, 8-core
+desktop CPU shared with other work, no GPU: **21.5 min in all**. Per song: stems 108 s, analysis 243 s (mostly Whisper),
+upgrade 17 s, structure 9 s, profile 5 s. Per mix: render with MP3 122 s, critic 11 s. Other runs of the same job took 26
+to 31 min under heavier load.
 
 Per **new** song on 4 vCPU — estimates, to be replaced by measurements:
 
