@@ -236,3 +236,22 @@ def test_build_prefers_a_flatter_trend_over_a_calm_song_right_after_a_peak():
     assert plan["breaks"] == 2
     e = [data[i][1] for i in plan["order"]]
     assert max(a - b for a, b in zip(e, e[1:])) <= 0.15 + 1e-9
+
+
+def test_no_code_defaults_to_a_machine_path():
+    from pathlib import Path
+
+    import djai.lean as lean
+    root = Path(lean.__file__).parent
+    assert not [str(f) for f in root.rglob("*.py") if "/home/claude" in f.read_text(encoding="utf-8")]
+
+
+def test_work_directory_must_be_given(capsys):
+    import djai.lean.energy as en
+    import djai.lean.setplan as sp
+    with pytest.raises(SystemExit):
+        sp.main([])
+    assert "--work" in capsys.readouterr().err
+    for fn in (sp.song_profile, en.song_features, en.song_energy):
+        with pytest.raises(TypeError, match="work_dir"):
+            fn("01")

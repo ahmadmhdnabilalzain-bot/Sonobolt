@@ -672,7 +672,6 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
         # copy (or chorus 1) -> a high-energy block -> mix chorus
         ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
         pre = lead if paste else [head(head_min)] if head_min > B0 else []
-        pre_end = pre[-1][4] if pre else None
         for s in secs:
             a, b = int(s["start_bar"]), int(s["end_bar"])
             lab = _lab(s)
