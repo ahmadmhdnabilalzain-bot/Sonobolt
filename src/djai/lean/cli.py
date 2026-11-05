@@ -26,6 +26,7 @@ from .mix import Deck, add_outro, plan, render
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
 STYLES = ("djedit", "chorus", "outro")
+SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
 def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
@@ -488,6 +489,10 @@ def main(argv=None) -> None:
         sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
                              "required (structure), or derived from analysis.json (analysis)")
+    for sp in (m, st):
+        sp.add_argument("--keep-scratch", action="store_true",
+                        help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
+                             "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = args.mvsep_root
@@ -503,8 +508,10 @@ def main(argv=None) -> None:
                 log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
         return
+    before = _scratch_files(args.out)
     if args.cmd == "set":
         run_set(args)
+        remove_scratch(args, before)
         return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
@@ -512,8 +519,56 @@ def main(argv=None) -> None:
     if getattr(args, "revise", 0):
         from .revise_loop import revise_render
         revise_render(args)
+    else:
+        render_songs(args)
+    remove_scratch(args, before)
+
+
+def _scratch_files(out: Path) -> dict[Path, int]:
+    """Every file now under the scratch names in ``out``, with the time it was last written."""
+    found = {}
+    for p in map(out.joinpath, SCRATCH):
+        for f in p.rglob("*") if p.is_dir() else [p]:
+            if f.is_file():
+                found[f] = f.stat().st_mtime_ns
+    return found
+
+
+def remove_scratch(args, before: dict[Path, int]) -> None:
+    """After a successful render from the command line, drop what only the critic reads (about 2 GB per 10
+    songs): ``ears`` opens decks/ (introcheck), and vocal_tracks.npy, deck_tracks.npy or deck_spans.json with
+    deck_signals/ (``stream.open_deck_signals``), and judges less without them, so it runs first unless the
+    revise loop already judged this render. Kept when it could not finish. ``--keep-scratch`` keeps them.
+    ``before`` is ``_scratch_files`` at the start of the run: a file unchanged since then is not this run's, so
+    it stays, and so does its folder. Web jobs don't come here: ``web.retention`` deletes theirs. The sound is
+    already on disk."""
+    if args.keep_scratch:
         return
-    render_songs(args)
+    out, judged = Path(args.out), Path(args.out) / "critique.json"
+    try:
+        if judged.is_file() and judged.stat().st_mtime >= (out / "mix.mp3").stat().st_mtime:
+            rep = json.loads(judged.read_text())
+        else:
+            from .ears import critique
+            rep = critique(out, work_dirs=[str(args.work)])
+    except Exception as exc:          # noqa: BLE001 - the mix is done; a critic failure must not lose it
+        log.warning("scratch kept: the critic could not run (%s)", type(exc).__name__)
+        return
+    if rep.get("errors"):
+        log.warning("scratch kept: the critic did not finish (%s)", ", ".join(sorted(rep["errors"])))
+        return
+    gc.collect()                      # Windows cannot delete a file that is still memory-mapped
+    for f, written in _scratch_files(out).items():
+        if before.get(f) != written:
+            try:
+                f.unlink()
+            except OSError as exc:
+                log.warning("scratch: could not delete %s (%s)", f.name, type(exc).__name__)
+    for name in SCRATCH:
+        try:
+            (out / name).rmdir()      # only if empty; a plain file or a missing name raises too
+        except OSError:
+            pass
 
 
 def _cached_deck(cache: dict | None, key, build):

@@ -514,7 +514,7 @@
     $("progress").classList.add("hidden"); $("result").classList.remove("hidden");
     ["live", "dl"].forEach(id => $(id).classList.add("hidden")); $("result").querySelector(".tl").classList.add("hidden");
     $("gone").classList.remove("hidden");
-    $("gone").textContent = `This mix expired ${job.expires_at ? "on " + fmtWhen(job.expires_at) : ""}: download links are open for ${job.retention_hours || 24} hours, then the mix and your uploaded songs are deleted. Your invoice is kept.`;
+    $("gone").textContent = `This mix expired ${job.expires_at ? "on " + fmtWhen(job.expires_at) : ""}: download links are open for ${job.retention_hours || 24} hours, then the mix is deleted. Your songs were deleted when it was ready. Your invoice is kept.`;
     $("invoice").classList.toggle("hidden", !job.invoice);
     if (job.invoice) { $("invoice").href = API + job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number}`; }
   }

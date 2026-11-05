@@ -178,15 +178,9 @@ def test_lyrics_stay_in_working_data_and_go_with_the_audio(tmp_path):
         assert kept_for_good == [] and LYRIC not in (jd / "job.json").read_text()
         assert LYRIC not in json.dumps(app.state.manager._jobs[jid])
         assert LYRIC not in " ".join(j["log"])
-        # the critic's reports wait for the human reviewer, next to the audio
-        assert (jd / "work" / "critic" / "critique.md").read_text() == LYRIC
-        assert (jd / "work" / "critic" / "round_0" / "critique.json").is_file()
+        # DJAI-157: the critic's reports and the lyrics went with the songs when the mix was ready
         assert (jd / "out" / "mix_report.json").is_file()
-        assert all((jd / "work" / "tracks" / s["id"] / "lyrics_ref.json").is_file() for s in j["songs"])
-
-        now[0] += 49 * 3600
-        assert app.state.manager.cleanup_expired() == [jid]
-        assert _files_quoting(data) == []
+        assert _files_quoting(data) == [] and not (jd / "work").exists()
 
 
 # ---------------------------------------------------------------- LeanEngine adapter
