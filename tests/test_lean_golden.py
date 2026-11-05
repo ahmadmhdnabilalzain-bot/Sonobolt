@@ -155,7 +155,6 @@ def rendered(tmp_path_factory):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.delenv("DJAI_SOUND_LIB", raising=False)     # synthesized kit: same result on CI
-        mp.delenv("DJAI_MC_SHOUTS", raising=False)
         mp.setattr(stretch, "rubberband", rubberband_stand_in)
         decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12, camelot="8A"),     # blend
                  _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # big-gap join
