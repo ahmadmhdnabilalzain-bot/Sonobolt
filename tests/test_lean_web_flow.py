@@ -20,7 +20,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean import cli, revise_loop  # noqa: E402
 from djai.lean.web import mail, pricing, zipsafe  # noqa: E402
-from djai.lean.web.app import RedactDownloadTokens, create_app  # noqa: E402
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.guards import RedactDownloadTokens  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, detail, song, wait_for  # noqa: E402
 
