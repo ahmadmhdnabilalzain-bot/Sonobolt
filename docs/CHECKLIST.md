@@ -1,0 +1,222 @@
+# Sonobolt checklist
+
+Where the work stands, for every instruction in `docs/USER-REQUIREMENTS-LEDGER.md` (DJAI-131). Checked 5 Nov 2026 against the code on `main` (96a22b7, tests green on CI), open PRs and branches. Where old ledger text disagreed with the code, this file follows the code.
+
+**Counts (143 in all):** 48 done, 50 partly or in progress, 14 not started, 31 superseded.
+
+**Marks**
+
+- `[x]` done and verified
+- `[~]` partly done or in progress
+- `[ ]` not started
+- `[-]` superseded (says what replaced it)
+
+**Words**
+
+- **Built:** the code exists and has tests.
+- **Measured:** numbers from our test songs or the critic.
+- **Listened:** you heard it. On the new engine you have heard one draft (DJAI-089). Nothing since has been heard.
+
+A sound rule that can be measured (a bar count, a peak level) can be `[x]` without listening. A question of how good it sounds stays `[~]` until you hear it.
+
+"10-song set" is our 10 test songs. The latest mix scored 9.4/10 from the critic with 0 blocking problems. That is the machine's opinion, not a listener's.
+
+## What's blocking launch (target 15 Nov)
+
+- **Accounts:** no sign-up or sign-in exists; Apple and Google are stubs (097, 133).
+- **Payment:** Stripe is not connected and the price is still US$50. You need to open Stripe and tell it what the service does (097, 137).
+- **Clean, cleared stems:** customers would get HTDemucs, whose weights are not cleared. Best local candidate is 7.4, 8.9, 7.4 out of 10 on 3 songs (107, 126).
+- **Create-mix and My mixes:** no zip upload, track lines or mix list (133, 134).
+- **24-hour rule and email link:** code and Terms still say 48 hours, and nothing sends email (134).
+- **8-hour mixes:** code stops at 6 hours, and 8 hours has never been rendered (138).
+- **Website:** v1 rejected, v2 not finished, no audio graphics, no About page (130, 132, 139).
+- **Server:** none chosen, no `.com`/`.ae` routing; needs your go-ahead (060, 136).
+- **Unmerged work and legal blanks:** real-job proof is in PR #167 and takedown in PR #152. Terms, Privacy and Copyright still have blanks for company and address (096, 102).
+- **Your ears:** no current mix has been heard, and chorus finding is right on 19 of 28 unseen-song runs (055, 077).
+
+## Mixing engine
+
+- [~] DJAI-002 Live-DJ overlaps, not fade-out automix. Built, measured. One draft listened: good, not perfect.
+- [-] DJAI-003 Switch in last 4-8 bars of chorus 2. Replaced by 054 and 069.
+- [x] DJAI-004 Never two vocals together. Built, measured: critic check, 0 blocking on 10-song set. Not listened.
+- [-] DJAI-005 Nearby tempos only. Replaced by 053.
+- [x] DJAI-011 Intro is 8 bars by real tempo. Built, measured by critic. Not listened.
+- [~] DJAI-012 Real 8 bars first, else 4 bars twice. Built as 4 bars twice; real-8-first not found in `intro.py`.
+- [~] DJAI-013 Intro bed: own drums, no vocals, quiet melody. Built. Only as clean as the stems (107).
+- [~] DJAI-014 Keep the song's own kick and rhythm. Built from own stems. Not listened on new engine.
+- [x] DJAI-015 No gap at bar 8 to 9. Built, measured: joins within one sample. Not listened.
+- [x] DJAI-020 Keep song body; no forced extra kicks. Built. Not listened.
+- [-] DJAI-022 Outro after chorus 3. Replaced by 069 (DJ mix) and 074 (full songs).
+- [-] DJAI-023 Sweep inside outro bar 8. Replaced by 058.
+- [-] DJAI-024 Cut after chorus 3 with proof files. Replaced by 069 and 049.
+- [~] DJAI-025 Smooth fades, effects fit the bar. Built, measured. Not listened.
+- [-] DJAI-026 One gain to -3 dB, no limiting. Replaced by 068.
+- [x] DJAI-032 Show 3 or more real songs in a row. Built, measured: 10-song set. One draft listened.
+- [-] DJAI-050 First 3-song mix. Rendered, you rejected it by ear; replaced by 052 to 058 and 069.
+- [-] DJAI-052 Bass moves over 8 bars, A gone after bar 8. Bass timing replaced by 055.
+- [x] DJAI-053 Meet at midpoint, 10 BPM limit, return slowly. Built, tested, measured by critic. Not listened.
+- [x] DJAI-054 16-bar chorus uses second half; vocals right after intro. Built, measured. Not listened.
+- [~] DJAI-055 Main overlap: B up, B bass low, bass cross by bar 7. Built, measured. Waiting for your ears.
+- [x] DJAI-057 Echo and riser in last bar. Built, measured. Loudness part replaced by 068. Not listened.
+- [x] DJAI-058 Effects end exactly on the bar line. Built, tested, critic check. Not listened.
+- [~] DJAI-063 DAW-strength engine, free sounds. `daw/` built but the live mixer does not use it; sound library optional.
+- [-] DJAI-066 Gentle per-song limiter. Replaced by 068; limiter still used for quiet songs (086).
+- [~] DJAI-068 Songs peak at -3 dB, hard limit on mix. Built, measured. Waiting for your yes (086).
+- [x] DJAI-069 DJ-edit format: intro, chorus, verse 1, mix chorus. Built, measured. Not listened. Ledger text is stale.
+- [x] DJAI-073 Half and double-time blends. Built, tested. Not listened.
+- [~] DJAI-074 Full-songs preset. Built. Only score: 3.9/10 on 3 songs (early). Needs a re-render.
+- [x] DJAI-075 No song over 2 minutes. Built, measured: Zina 150 to 120 s.
+- [x] DJAI-076 Half-time transition ends with the chorus. Built, measured: 0.000 ms on 2 joins.
+- [~] DJAI-085 Fills audible, even on a phone. Built, critic check. You have not re-heard them.
+- [~] DJAI-086 Your decision: keep songs within 1 LU? Built and on. Next: your yes or no.
+- [x] DJAI-090 Vary effects, no same sweep. Built: picks per join, critic flags repeats. Not listened.
+- [~] DJAI-091 Generated transition when no neighbour fits. Built. MC vocals need recordings we lack. Not listened.
+- [~] DJAI-092 Scratches as a transition. Built as tempo-locked emulation. Not listened.
+- [x] DJAI-113 Tame strong melodies in overlaps. Built, in golden test. Not listened.
+
+## Stems
+
+- [-] DJAI-027 Clean vocals, melody, rhythm. Replaced by 112.
+- [~] DJAI-028 Keep snare, clap and hi-hat detail. No blanket filter. The judge cannot fully measure this.
+- [-] DJAI-029 Separation under US$0.10 a song. Replaced by 107 and 114: no paid service.
+- [-] DJAI-103 Local stems at MVSEP quality? Replaced by 107 and 112.
+- [~] DJAI-107 Build our own stems. Bench and candidates exist. None cleared and good enough yet.
+- [x] DJAI-110 Customers' songs never go to MVSEP. Off by default, tested. Self-built stems tracked in 107.
+- [~] DJAI-112 Internal only, three clean stems, local. Not served by the API. "Clean" not reached.
+- [~] DJAI-126 Reach 9/10 with no training. Best candidate 7.4, 8.9, 7.4. Local-stems branch has no new commits yet.
+- [~] DJAI-141 Reconfirmed: internal, three clean, local. Same state as 112 and 126.
+
+## Critic and ears
+
+- [~] DJAI-008 Engine judges without your corrections. Critic and revise loop built. Not proven by ear.
+- [~] DJAI-010 Reject harmonic, vocal and energy clashes. Built on key; real chord clash in PR #168, not wired in.
+- [~] DJAI-031 Test 10 songs per genre. 40 songs run, not 10 per genre.
+- [-] DJAI-034 Old mixes you accepted. Old engine only; history.
+- [-] DJAI-078 10 more test songs from you. Replaced by 081.
+- [x] DJAI-079 Prove the work: all 10 play, no blocking. Measured: 9.4/10, 0 blocking. Not listened.
+- [x] DJAI-081 Test data: 30 private songs, 10 open songs. In use.
+- [~] DJAI-083 Ears of a senior producer. Critic, revise loop, hold-for-review built. Not comparable to one yet.
+- [x] DJAI-089 Your note on first draft: good, not perfect. Recorded; that draft only.
+- [x] DJAI-109 10-song set is enough to judge. Applied.
+- [~] DJAI-114 Avoid outside services; judgement beyond your ears. Critic is not there. LRCLIB and ReccoBeats remain.
+- [~] DJAI-116 Producer checks as a build list. 16 built, 14 open in `docs/PRODUCER-CHECKLIST.md`.
+
+## Set planning
+
+- [-] DJAI-056 Later: scratches, energy flow. Replaced by 092, 071 and 072.
+- [x] DJAI-059 Order by BPM, energy, key; client requests; effect bank. Built, measured. Date replaced by 128, hosting by 060.
+- [x] DJAI-071 Understand energy; no calm after peak. Built, measured: 0.80 against published values. Not listened.
+- [x] DJAI-072 Energy trend rises through the set. Built, measured: 0.79 on 28 songs. Not listened.
+
+## Structure
+
+Includes track analysis.
+
+- [~] DJAI-006 Analyse beats, key, sections, energy, lyrics, instruments. Mostly built. Key weak; instruments not done.
+- [~] DJAI-007 All languages, including Arabic. Arabic family 6/8 in-sample. Arabic rhythm and structure unproven.
+- [~] DJAI-016 Enter on first main vocal. Built, measured. Some songs still flagged.
+- [-] DJAI-017 Vocal level as a hint. Replaced by 070 and vocal-stem onsets.
+- [-] DJAI-018 Match reference words to the real file. Replaced by 070.
+- [-] DJAI-019 Old lyric design. Replaced by 070.
+- [~] DJAI-021 Coloured waveform and grid. Data built. Not shown on any page.
+- [-] DJAI-043 Lyric specialist. Replaced by 070 and 115.
+- [~] DJAI-044 Waveform beyond Rekordbox. Data only; no viewer.
+- [~] DJAI-046 Analyse every track first, one record. Built. Key weak; real-job proof in PR #167.
+- [-] DJAI-047 Genius-labelled sections. Replaced by 070 and 115. Optional imported labels remain.
+- [~] DJAI-062 Beat Rekordbox and Serato. Grid close by drum agreement, no human labels. Beat 1 and key behind.
+- [x] DJAI-070 Section cues from online lyrics. Built, measured: found on 30/30. Accuracy is 077.
+- [~] DJAI-077 Find the chorus exactly. Measured: start 91% on 16 songs; 19 of 28 unseen runs.
+- [~] DJAI-088 Recovered rules. Verse rule built. "Any track" unproven; per-song files not built. Needs your confirmation.
+- [x] DJAI-115 Online lyrics allowed. LRCLIB only, no Genius code, kept in job folders.
+
+## Web app and accounts
+
+- [~] DJAI-001 Upload, pick length, optional request, get a mix. Built. Real-job proof 49/49 in PR #167, unmerged.
+- [ ] DJAI-097 Sign up with Apple, Google; pay by Stripe, Apple Pay, Google Pay. Stubs only, on an unmerged branch.
+- [ ] DJAI-133 Create-mix flow: sign up, files or zip, track lines. Not built. Next: after accounts.
+- [ ] DJAI-134 My mixes, 24 hours, email link. Not built. Code says 48 h. Branch opened, no commits of its own.
+
+## Payments and pricing
+
+- [~] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134.
+- [x] DJAI-067 Bill real length, no VAT line, hide clean. Built, tested.
+- [ ] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50.
+- [ ] DJAI-138 Max 8 hours, one file, never segments. One file today. Cap is 6 h; 8 h never rendered.
+- [~] DJAI-142 No VAT on price or invoices. No VAT line today. Next: your accountant checks the registration rule.
+
+## Legal
+
+- [~] DJAI-096 Protective terms for an international app. Drafted. Blanks remain; the risk stays with you.
+- [ ] DJAI-102 Add this activity to your UAE licence. Next: you ask the licence provider and Stripe.
+- [-] DJAI-104 How long may we keep songs? Replaced by 134. Open: delete songs and stems at render?
+- [x] DJAI-105 No lawyer; Claude drafts. Done in `docs/legal`. Not legal advice.
+- [~] DJAI-106 Responsibility stays on uploaders. Tick and evidence built. Takedown and strikes in PR #152; no accounts.
+- [x] DJAI-135 Age: 18+ or local majority, self-declared. Tick box and record built, tested.
+
+## Brand
+
+- [x] DJAI-093 Brand before web design. Done: 129.
+- [-] DJAI-101 Name rule, 5 clean names. Replaced by 121.
+- [-] DJAI-108 Arabic roots in names? Settled by 111: none.
+- [x] DJAI-111 Catchy, futuristic, wider than mixing. Name done. Site copy is tracked in 130.
+- [x] DJAI-118 A really pro logo. Done: brand kit.
+- [x] DJAI-121 Final name Sonobolt. Your choice with the Sonos risk known. No trademark filed; handles are yours to register.
+- [x] DJAI-123 Fonts: Martian Mono, Host Grotesk. In the kit.
+- [x] DJAI-124 Splice wordmark, black and white. In the kit. Kit notes the wordmark tuning still needs your eye.
+- [-] DJAI-125 Symbol B, slanted step. Replaced by Slit symbol (129).
+- [x] DJAI-129 Slit symbol, brand final. Kit on `main`. No professional trademark search.
+
+## Website
+
+- [~] DJAI-094 Futuristic, pro, smooth, fast. v1 rejected; v2 running.
+- [~] DJAI-130 Premium rebuild, no legal text on homepage, wider audience. v2 not delivered. PR #169 auto-merge is off.
+- [ ] DJAI-132 Graphics from real audio analysis. Not started.
+- [ ] DJAI-139 Founder story, About page, story across the site. No page yet. Press kit in 143.
+- [~] DJAI-140 Hold venue marketing until you approach them. No campaign runs. To fix: "for stores" wording in `pricing.py`.
+- [~] DJAI-143 Press kit used for About; no client logos or implied endorsement. Kit received, page not built, kit not in repo.
+
+## Mobile and stores
+
+- [ ] DJAI-095 App Store, Google Play, then social pages. After the web app. Icons ready in the kit.
+- [~] DJAI-119 Web and mobile look the same. Shared tokens; screens in PR #169. No native app.
+
+## Hosting and operations
+
+- [-] DJAI-035 Work on Ubicloud. Replaced by 051 and 099. GitHub stays the source of truth.
+- [~] DJAI-038 Delete useless local copies safely. Done 16 Oct. About 40 worktrees now on your PC.
+- [-] DJAI-040 No Ubicloud spending limits. Account suspended; replaced by 099.
+- [-] DJAI-042 Five-day target. Replaced by 128.
+- [x] DJAI-048 Handover on 16 Oct. Done: `CLAUDE_HANDOVER_20261016.md`.
+- [-] DJAI-051 Cloud workspace only. Replaced by 099.
+- [x] DJAI-060 No hosting until the app is right. In force: nothing hosted.
+- [-] DJAI-098 Launch 8 Nov. Replaced by 128.
+- [x] DJAI-099 Work runs on your PC. In `AGENTS.md`.
+- [~] DJAI-117 Sonobolt domain; Vercel or Cloudflare site, engine elsewhere. Domain bought by you. Hosts not chosen.
+- [~] DJAI-120 Reliability over small costs. Retry, restart and health in PR #167. No live server or backups.
+- [ ] DJAI-136 `.com` main, UAE goes to `.ae`, low delay, server location. Not built. Next: pick a server near the UAE.
+
+## Code quality
+
+- [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
+- [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
+- [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
+- [x] DJAI-037 No audio, weights or credentials in Git. No audio or weight files tracked. Credentials not scanned here.
+- [x] DJAI-039 Keep working without routine questions. Standing.
+- [x] DJAI-041 Keep notes, be candid. Standing: ledger and this file.
+- [x] DJAI-049 Lean rebuild: one branch, plain tests. Done.
+- [x] DJAI-080 Parallel agents, PRs, no audio in Git. Standing: `scripts/ship.sh`.
+- [x] DJAI-082 Install helpful tools. Done as needs came up.
+- [~] DJAI-084 Foundation first. Analysis v2 and DAW core built. Mixer not moved onto it.
+- [x] DJAI-087 Use many agents. Standing, in use.
+- [x] DJAI-100 Claude does all the work; nothing depends on Canva. Standing. Brand kit is files in the repo.
+- [~] DJAI-122 Merge on green, organised code. `test` check required. `mix.py` not split on `main`; 71 dead workflows remain.
+- [~] DJAI-127 Raise the standard, then build the brain. Golden test and structure split merged. Mix split on a branch.
+- [~] DJAI-128 Launch 15 Nov, milestone by 8 Nov. Brand kit done. Stems on 8 genres not done; mix split and real-job proof not merged.
+- [x] DJAI-131 Every instruction in ledger and checklist. This file; rule in `AGENTS.md`.
+
+## Later features
+
+- [ ] DJAI-033 Clean versions, explicit words silenced. Not built; hidden in pricing.
+- [ ] DJAI-045 SuperSimpleDrum as a reference. Research hint; not used.
+- [ ] DJAI-061 Genre remixes. Research only: `docs/REMIX-RESEARCH.md`.
+- [ ] DJAI-065 Wordplay and advanced techniques. Not started. Scratches are in 092.
