@@ -134,7 +134,7 @@ def make_client(tmp_path, engine=None, **kw):
 
 
 def detail(client, job_id):
-    """The whole job, as ``GET /api/admin/jobs/{id}`` shows it (customers see ``jobs.public_job``)."""
+    """The whole job, as ``GET /api/admin/jobs/{id}`` shows it (customers see ``views.public_job``)."""
     return client.app.state.manager.get(job_id)
 
 
