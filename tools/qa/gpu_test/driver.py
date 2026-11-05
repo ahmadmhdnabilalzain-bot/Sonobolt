@@ -17,12 +17,12 @@ from pathlib import Path
 POD_NAME = "sonobolt-gpu-test"      # the only pods this file may touch
 CLOUD = "SECURE"                    # never COMMUNITY: third-party hosts must not get the owner's songs
 MAX_PRICE = 0.50                    # USD per hour. Nothing available under it: stop and report
-MAX_CARDS = 2
+MAX_CARDS = 1                       # attempt 1 tested RTX 2000 Ada; this is the second and last card
 POD_LIMIT_S = 90 * 60               # per card; the pod also deletes itself at this age
 BOOT_LIMIT_S = 15 * 60              # no SSH by then: stop the card
 SPEND_CAP = 8.0                     # USD across all attempts, from BASELINE_BALANCE
 DISK_USD_PER_HR = 0.01              # 40 GB container disk while running; gone at termination
-MIN_VRAM_GB = 12
+MIN_VRAM_GB = 24                    # training a 4-stem model of this size ran out of memory on 16 GB at batch 1
 SECOND_CHOICE = ("NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 3090 Ti", "NVIDIA GeForce RTX 3090")
 IMAGE = "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204"
 INPUT_TAG = "djai-private-playlist24-inputs-20261015"
@@ -232,7 +232,7 @@ def run_card(i, g, k, pub):
     body = {"name": POD_NAME, "imageName": IMAGE, "gpuTypeIds": [g["id"]], "gpuCount": 1, "cloudType": CLOUD, "interruptible": False,
             "containerDiskInGb": 40, "volumeInGb": 0, "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
-            "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + POD_LIMIT_S)), "POD_DEADLINE_S": str(POD_LIMIT_S - 15 * 60)}}
+            "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + POD_LIMIT_S)), "POD_DEADLINE_S": str(POD_LIMIT_S - 15 * 60), "SECOND_CARD": "1"}}
     try:
         pod = rest("POST", "/pods", body)
     except urllib.error.HTTPError as e:     # no capacity and the like: no pod exists, so no charge

@@ -341,7 +341,8 @@ rm -rf /tmp/uvc
         device = "cuda" if self.has_gpu else "cpu"
         base = {"device": device, "threads": int(os.environ["STEM_THREADS"]) if os.environ.get("STEM_THREADS") else None}
         short = self.short
-        songs = ("06",) if short else tuple(WIN)
+        second = bool(os.environ.get("SECOND_CARD"))     # what the first card left open, not its repeats
+        songs = ("06",) if short or second else tuple(WIN)
         if not self.step("env", "env", {}):
             return "failed"
         if os.environ.get("ENV_ONLY"):
@@ -364,22 +365,27 @@ rm -rf /tmp/uvc
             return "failed"
         song = s["mix"] if short else self.song_path("06")
         self.step("prefetch_beat_whisper", "prefetch", {})
-        self.step("beats_cpu", "beats", {"song": song, "device": "cpu"})
+        if not second:
+            self.step("beats_cpu", "beats", {"song": song, "device": "cpu"})
         wa = {"vocals": str(Path(fo) / "vocals.wav")}
         if device == "cuda":
             self.step("beats_gpu", "beats", {"song": song, "device": "cuda"})
             self.step("whisper_gpu", "whisper", {**wa, "device": "cuda", "compute": "float16"},
                       env={"LD_LIBRARY_PATH": WHISPER_LIBS})
-        self.step("whisper_cpu", "whisper", {**wa, "device": "cpu", "compute": "int8"})
+        if not second:
+            self.step("whisper_cpu", "whisper", {**wa, "device": "cpu", "compute": "int8"})
         shutil.rmtree(fo, ignore_errors=True)
         if short:
             return "done"
         if device == "cuda":    # about 10 minutes: does this card train a model of this size, and how fast?
-            self.step("train_b2_fp32", "train", {"device": device, "batch": 2, "amp": False, "seconds": 60})
-            for b in (1, 2, 4, 8, 16):
-                r = self.step(f"train_b{b}_amp", "train", {"device": device, "batch": b, "amp": True, "seconds": 60})
-                if not r or r.get("oom"):
-                    break
+            for chunk in (485100, 242550, 132300):      # 11 s (the yaml's), 5.5 s, 3 s. Mixed precision: this attention
+                for b in (1, 2, 4, 8):                  # code has no kernel for float32 gradients on these cards
+                    r = self.step(f"train_{chunk // 44100}s_b{b}", "train",
+                                  {"device": device, "batch": b, "chunk": chunk, "amp": True, "seconds": 45})
+                    if not r or r.get("oom"):
+                        break
+        if second:
+            return "done"
         for b in (1, 2, 8):     # is GPU_BATCH = 4 right? (window 06 at batch 4 ran above)
             self.separate_and_judge(f"w06_batch{b}", {"song": self.song_path("06"), "start": WIN["06"], "seconds": 60,
                                                       "out": str(TMP / "wb"), **base, "batch": b})
