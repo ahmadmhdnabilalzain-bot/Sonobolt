@@ -182,10 +182,16 @@ def stem_model_name(paths: dict[str, Path]) -> str:
 def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
     """``stems.check`` on a record cached from before the judge existed, saved once. Stem files gone: unchanged."""
     s = record.get("stems") or {}
-    if "check" in s or not s.get("paths") or not all(Path(p).exists() for p in s["paths"].values()):
+
+    def here(p) -> Path:            # records hold paths relative to the folder they were analysed from
+        q = Path(p)
+        return work.joinpath(*q.parts[q.parts.index("stems"):]) if not q.exists() and "stems" in q.parts else q
+
+    paths = {k: here(p) for k, p in (s.get("paths") or {}).items()}
+    if "check" in s or not paths or not all(p.exists() for p in paths.values()):
         return record
     mix = load(path)
-    stems = load_stems({k: Path(p) for k, p in s["paths"].items()}, len(mix))
+    stems = load_stems(paths, len(mix))
     asr = next((work / n for n in ("asr_mvsep.json", "asr.json") if (work / n).exists()), None)
     words = json.loads(asr.read_text(encoding="utf-8")).get("words") if asr else None
     out = {**record, "stems": {**s, "check": stem_check_record(mix, stems, SAMPLE_RATE, words)}}

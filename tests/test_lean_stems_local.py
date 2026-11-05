@@ -193,6 +193,15 @@ def test_old_analysis_record_gets_its_stem_check_once(mix_path, tmp_path, monkey
     assert A.ensure_stem_check(out, mix_path, work) is out
 
 
+def test_stem_paths_relative_to_another_folder_still_resolve(mix_path, tmp_path):
+    from djai.lean import analyze as A
+    work = tmp_path / "t"
+    r = L.separate(mix_path, work / "stems" / "x", {"bass": False}, model_loader=fake_loader)
+    (work / "analysis.json").write_text("{}", encoding="utf-8")
+    record = {"stems": {"paths": {k: f"tracks/01/stems/x/{k}.wav" for k in ("drums", "vocals", "melody")}}}
+    assert r["drums"].exists() and "check" in A.ensure_stem_check(record, mix_path, work)["stems"]
+
+
 def test_record_with_missing_stem_files_is_left_alone(mix_path, tmp_path):
     from djai.lean import analyze as A
     record = {"stems": {"paths": {"drums": str(tmp_path / "gone.wav")}}}
