@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /speedcheck/
+Disallow: /my-mixes/

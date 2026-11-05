@@ -1,0 +1,15 @@
+{
+ "input": "s9/stage/r06/drums.wav",
+ "seconds": 60.0,
+ "heads": 4,
+ "chunk": 485100,
+ "chunks": 11,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 310.54827260000457,
+ "cpu_s": 2089.140625,
+ "wall_s_per_audio_min": 310.54827260000457
+}
