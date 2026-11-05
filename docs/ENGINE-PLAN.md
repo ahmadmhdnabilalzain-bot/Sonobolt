@@ -62,19 +62,19 @@ and the reason names the tempo gap." These run in seconds on every PR.
 
 ## 5. Build order
 
-Dates are estimates. Other launch work, such as accounts and payments, competes for the same days.
+Owner's instruction (DJAI-154): all of it finishes today, 5 November. Steps run in parallel where they can; they are listed in the order they depend on each other. Anything that can't honestly finish today is reported as unfinished, not moved to a later date.
 
-| Step | Target | Build | Done when |
-|---|---|---|---|
-| 0 | 6 Nov | Chooser decides without rendering; review blockers fixed; PR #177 merged | Independent re-review clear, CI green on the exact commit |
-| 1 | 6 Nov | Song object: one place for every fact, each with a confidence | Every decision reads from it; low confidence changes the decision, tested |
-| 2 | 7 Nov | Rulebook v1 and 40+ scenario tests, from the owner's notes, the study and the knowledge file | Every technique is reachable, and each choice names its rule |
-| 3 | 8 Nov | Set reasoning: pairing by chords, energy and role, with a reason per pairing | **8 Nov milestone:** one 10-song render with a written reason for every pairing and join, for the owner's ear |
-| 4 | 10 Nov | Prediction dry run, compared with what the render measures | Each difference is reported as a bug; plans that would double the bass or stack voices are rejected before audio |
-| 5 | 11 Nov | Harmony: use chords and key by how far they can be trusted (root 71 %, key 72 % today) | Unreliable readings can't force a decision; small key shift governed by a rule |
-| 6 | 12 Nov | Words: line index, last and first words, rhymes, in pairing as a preference | Exact-word links found on known cases; Arabic checked separately |
-| 7 | 13 Nov | Hook-led drop swap, once hook location can be trusted (15 of 20 today) | Refuses without a reliable hook |
-| 8 | 14 Nov | Owner listens; his notes become rules | Launch decision is his |
+| Step | Build | Done when |
+|---|---|---|
+| 0 | Chooser decides without rendering; review blockers fixed; PR #177 merged | Independent re-review clear, CI green on the exact commit |
+| 1 | Song object: one place for every fact, each with a confidence | Every decision reads from it; low confidence changes the decision, tested |
+| 2 | Rulebook v1 and 40+ scenario tests, from the owner's notes, the study and the knowledge file | Every technique is reachable, and each choice names its rule |
+| 3 | Set reasoning: pairing by chords, energy and role, with a reason per pairing | One 10-song render with a written reason for every pairing and join, for the owner's ear |
+| 4 | Prediction dry run, compared with what the render measures | Each difference is reported as a bug; plans that would double the bass or stack voices are rejected before audio |
+| 5 | Harmony: use chords and key by how far they can be trusted (root 71 %, key 72 % today) | Unreliable readings can't force a decision; small key shift governed by a rule |
+| 6 | Words: line index, last and first words, rhymes, in pairing as a preference | Exact-word links found on known cases; Arabic checked separately |
+| 7 | Hook-led drop swap, once hook location can be trusted (15 of 20 today) | Refuses without a reliable hook |
+| 8 | Owner listens; his notes become rules | Launch decision is his |
 
 **After launch:** scratches from the song itself, MC shouts, generated bridges, loop and exit,
 acapella over instrumental. They depend on cleaner stems or the owner's approval, and none is needed
@@ -90,6 +90,6 @@ as a default.
   There is no house or techno in the sample.
 - Good reasoning on a wrong reading is still wrong. Chords, key, hook and genre are imperfect, which is
   why step 1 carries confidence through every decision.
-- Taste can't be fully written down. By 15 November the honest target is an engine that decides for
+- Taste can't be fully written down. The honest target for launch is an engine that decides for
   reasons you can read and argue with, and that doesn't make the mistakes already identified. Matching
   a senior producer's judgement is a longer road, and only his ear can say how close we are.

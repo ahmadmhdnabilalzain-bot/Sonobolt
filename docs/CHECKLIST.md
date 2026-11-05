@@ -210,6 +210,7 @@ Includes track analysis.
 - [~] DJAI-151 Fix wrong GitHub settings. Repo settings done. Yours: billing check, Dependabot alerts, delete 5 old secrets.
 - [x] DJAI-152 He can't listen for now, and no cloud session for now. Work continues; independent review clears merges.
 - [~] DJAI-153 Engine upgrades by knowledge, reasoning and logic, not trial and error, with a clear plan. Plan: `docs/ENGINE-PLAN.md`. Building; not listened.
+- [~] DJAI-154 All engine plan targets finish today; no invented dates. Building in parallel.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
