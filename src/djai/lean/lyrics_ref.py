@@ -24,7 +24,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 API = "https://lrclib.net/api"
-USER_AGENT = "djai-engine lean (https://github.com/ahmadmhdnabilalzain-bot/djai-engine)"
+USER_AGENT = "djai-engine lean"
 CACHE_NAME = "lyrics_ref.json"
 
 _LRC_TIME = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
@@ -310,7 +310,7 @@ def load_section_reference(track_dir: str | Path, ref: dict | None = None) -> di
 
 
 def _same_count(ref: dict, rec: dict) -> bool:
-    from .structure import tokenize            # same line filter as structure.align_lines
+    from .structure.tokens import tokenize     # same line filter as structure.align_lines
 
     return len([r for r in reference_lines(ref) if tokenize(r.get("text", ""))]) == rec["n_lines"]
 

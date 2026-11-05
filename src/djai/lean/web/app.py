@@ -6,16 +6,22 @@ Endpoints
 * ``GET  /``                      the single-page UI (static/index.html)
 * ``GET  /api/config``            upload limits, allowed extensions, MVSEP on/off, clean_available
 * ``POST /api/parse``             preview what a request text means ({text, titles})
+* ``POST /api/jobs/{id}/withdraw`` stop the order until delivery; the invoice goes void (Terms 10.10)
 * ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
                                   clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
 * ``POST /api/jobs``              multipart ``files`` (repeat), ``preset``, ``hours`` (or ``minutes``),
-                                  ``clean``, ``rights``, ``age``, ``name``, ``email``, ``request`` -> job id;
-                                  400 without both ticks, one evidence record per job (DJAI-106)
-* ``GET  /api/jobs/{id}``         status, stage, per-stage progress, log, result, expiry, invoice
+                                  ``clean``, ``rights``, ``age``, ``terms``, ``name``, ``email``, ``request`` -> job id;
+                                  400 without all ticks, one evidence record per job (DJAI-106);
+                                  403 for a repeat infringer's email (COPYRIGHT.md 8)
+* ``GET  /api/jobs/{id}``         status, stage, per-stage progress, log, result, expiry, invoice; never
+                                  the name or email, and only a status once the audio has expired
 * ``GET  /api/jobs/{id}/mix.mp3`` the finished mix (supports Range); 410 after the retention period
-* ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry).
-                                  Issued with the quote; finalized for the delivered length (DJAI-067)
-* ``GET  /api/health``
+* ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry), both
+                                  without name and email. Issued with the quote; finalized for the
+                                  delivered length (DJAI-067)
+* ``GET  /terms`` ``/privacy`` ``/copyright``   the documents in ``docs/legal`` (``DJAI_LEGAL_DIR``)
+* ``POST /copyright``             a takedown notice, recorded in ``DATA_DIR/notices.jsonl``
+* ``GET  /health`` (also ``/api/health``)   503 when the worker is not running
 
 Status ``review``: the engine's ears rejected the mix (or could not check it), so it
 is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
@@ -24,35 +30,45 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 
 * ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
 * ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
+* ``GET  /api/admin/jobs/{id}/invoice.html``   the invoice with the name and email
+* ``POST /api/admin/jobs/{id}/hold``     ``{"hold": true|false, "note": ""}``: legal hold (Terms 9.7)
+* ``GET  /api/admin/notices``            takedown notices
+* ``GET  /api/admin/strikes``            strikes in force
+* ``POST /api/admin/jobs/{id}/strike``   ``{"notice": "", "note": ""}``: an upheld notice against the job's email
+* ``POST /api/admin/strikes/{id}/remove`` ``{"note": ""}``: counter-notice stands, or notice withdrawn or wrong
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
+import html
 import os
-import re
 import shutil
-import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import mvsep, pricing, retention
+from . import compliance, mvsep, pricing, retention
+from .compliance import EMAIL_RE, clean_text as _clean_text
 from .invoices import iso, render_html
 from .jobs import ALLOWED_EXTENSIONS, STAGE_LABELS, STAGES, JobManager, Settings, sanitize_filename, \
-    display_title, sniff_audio
+    display_title, event, sniff_audio
 from .request_parse import parse_request
 
 STATIC = Path(__file__).with_name("static")
 CHUNK = 1 << 20
 TERMS_VERSION = "2026-11-04"          # recorded with each job; change it when the wording below changes
-RIGHTS_STATEMENT = ("I confirm that I own the songs I upload or hold the licences needed to use them "
-                    "for this mix, including the way I will play it (for example, public playback in a store).")
+RIGHTS_STATEMENT = ("For every file in this job, I own or hold licences for all rights needed for it to be "
+                    "copied, separated, altered and combined on my instructions by this service, and for my "
+                    "planned use of the mix, in both the recording and the composition. Buying or downloading "
+                    "a song does not by itself give me these rights.")
 AGE_STATEMENT = "I confirm that I am 18 or older, or the age of majority where I live if that is higher."
-EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[^@\s<>\"']{1,190}\.[A-Za-z]{2,24}$")
+# Terms 1.2. Separate from the two ticks above, which Terms 6.1 requires to stay separate.
+TERMS_STATEMENT = f"I accept the Terms of Service (version {TERMS_VERSION}) and have read the Privacy Policy."
 TRUE = ("1", "true", "on", "yes")
 
 
@@ -61,8 +77,18 @@ class ParseIn(BaseModel):
     titles: list[str] = []
 
 
+class HoldIn(BaseModel):
+    hold: bool
+    note: str = ""
+
+
 class ReviewIn(BaseModel):
     approve: bool
+    note: str = ""
+
+
+class StrikeIn(BaseModel):
+    notice: str = ""
     note: str = ""
 
 
@@ -72,12 +98,6 @@ class QuoteIn(BaseModel):
     clean: bool = False
     uploaded: int = 0
     song_minutes: list[float] = []
-
-
-def _clean_text(value: str | None, limit: int) -> str:
-    value = unicodedata.normalize("NFKC", value or "")
-    value = "".join(c for c in value if unicodedata.category(c)[0] != "C")
-    return re.sub(r"\s+", " ", value).strip()[:limit]
 
 
 def _client_ip(request: Request, trust_proxy: bool) -> str:
@@ -124,24 +144,83 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     app = FastAPI(title="DJAI mix", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.manager = manager
     app.state.settings = settings
+    notices = compliance.JsonLog(manager.data / "notices.jsonl")
+    strikes = compliance.Strikes(manager.data)
+    manager.record_logs = [notices, strikes.log]
+    notice_limit = compliance.RateLimit()
+    job_limit = compliance.RateLimit(per_client=settings.jobs_per_hour)
+
+    def _page(content: str, status: int = 200) -> HTMLResponse:
+        return HTMLResponse(content, status_code=status, headers=compliance.PAGE_HEADERS)
 
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
         if request.method == "POST" and request.url.path == "/api/jobs":
-            cl = request.headers.get("content-length")
-            if cl and cl.isdigit() and int(cl) > settings.max_total_bytes + 1024 * 1024:
+            # all before the body is read: parsing it spools the whole upload to disk
+            cl = request.headers.get("content-length", "")
+            if not cl.isdigit():
+                return JSONResponse({"detail": "Upload length required."}, status_code=411)
+            if int(cl) > settings.max_total_bytes + 1024 * 1024:
                 return JSONResponse({"detail": f"Upload too large (max {settings.max_total_mb:g} MB in total)."},
                                     status_code=413)
+            if not manager.disk_ok(int(cl)):
+                event("upload_refused", reason="disk", bytes=int(cl))
+                return JSONResponse({"detail": "The server is short of disk space. Please try again later."},
+                                    status_code=507)
+            if not job_limit.allow(_client_ip(request, settings.trust_proxy), manager.clock()):
+                return JSONResponse({"detail": "Too many orders from this address. Please try again later."},
+                                    status_code=429)
         return await call_next(request)
+
+    if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
+        app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
+                           allow_headers=["Content-Type", "Range"], expose_headers=["Content-Range", "Accept-Ranges"])
 
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html", media_type="text/html",
                             headers={"Cache-Control": "no-cache"})
 
+    @app.get("/terms", include_in_schema=False)
+    def terms_page():
+        return _page(*compliance.legal_page(settings.legal_dir, "terms"))
+
+    @app.get("/privacy", include_in_schema=False)
+    def privacy_page():
+        return _page(*compliance.legal_page(settings.legal_dir, "privacy"))
+
+    @app.get("/copyright", include_in_schema=False)
+    def copyright_page():
+        return _page(compliance.legal_page(settings.legal_dir, "copyright", compliance.NOTICE_FORMS)[0])
+
+    @app.post("/copyright", include_in_schema=False)
+    async def copyright_notice(http: Request):
+        def answer(heading: str, text: str, status: int) -> HTMLResponse:
+            return _page(compliance.page(heading, f"<h1>{heading}</h1><p>{html.escape(text)}</p>"), status)
+
+        if not notice_limit.allow(_client_ip(http, settings.trust_proxy), manager.clock()):
+            return answer("Too many notices", "Please try again later, or write to the address on the "
+                                              "Copyright Policy page.", 429)
+        body = b""
+        async for chunk in http.stream():          # read here: a chunked body has no length to check first
+            body += chunk
+            if len(body) > compliance.NOTICE_MAX_BYTES:
+                return answer("Notice too long", "Please shorten it, or write to the address on the "
+                                                 "Copyright Policy page.", 413)
+        try:
+            record = compliance.parse_notice(body, iso(manager.clock()))
+        except ValueError as exc:
+            return answer("Notice not sent", str(exc), 400)
+        notices.append(record)
+        return answer("Notice received", f"Your reference is {record['id']}. Keep it: this page is your "
+                                         "receipt. A person will review your notice.", 201)
+
+    @app.get("/health")
     @app.get("/api/health")
     def health():
-        return {"ok": True, "running": manager.current is not None}
+        ok = manager.alive()
+        return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
+                             "disk_ok": manager.disk_ok()}, status_code=200 if ok else 503)
 
     @app.get("/api/config")
     def config():
@@ -188,7 +267,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                          minutes: str | None = Form(None), hours: str | None = Form(None),
                          request: str | None = Form(None), preset: str | None = Form("dj"),
                          clean: str | None = Form(None), rights: str | None = Form(None),
-                         age: str | None = Form(None),
+                         age: str | None = Form(None), terms: str | None = Form(None),
                          name: str | None = Form(None), email: str | None = Form(None),
                          song_minutes: str | None = Form(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
@@ -227,11 +306,17 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         if (age or "").strip().lower() not in TRUE:
             raise HTTPException(400, "Please confirm that you are 18 or older, or the age of majority "
                                      "where you live if that is higher.")
+        if (terms or "").strip().lower() not in TRUE:
+            raise HTTPException(400, "Please accept the Terms of Service.")
         cust_name, cust_email = _clean_text(name, 120), _clean_text(email, 254)
         if not cust_name:
             raise HTTPException(400, "Please enter your name for the invoice.")
         if not EMAIL_RE.fullmatch(cust_email):
             raise HTTPException(400, "Please enter a valid email address for the invoice.")
+        if strikes.refused(cust_email):
+            raise HTTPException(403, "We cannot accept orders from this email address under the repeat-infringer "
+                                     "rules in section 8 of our Copyright Policy (/copyright). To challenge "
+                                     "this decision, write to the address shown there.")
         for f in files:
             ext = os.path.splitext(f.filename or "")[1].lower()
             if ext not in ALLOWED_EXTENSIONS:
@@ -291,7 +376,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         # job starts, so no job runs without it; a failed write leaves only a stray upload.
         retention.write_attestation(jd, {
             "job_id": job_id, "time_utc": iso(now), "customer": customer, "ip_hash": client_hash,
-            "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT},
+            "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT,
+                                                       "terms": TERMS_STATEMENT},
             "files_sha256": [s["sha256"] for s in stored]})
         order = {"customer": customer,
                  "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
@@ -327,6 +413,14 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         job["progress"] = round(done / len(STAGES), 4)
         return job
 
+    @app.post("/api/jobs/{job_id}/withdraw")
+    def job_withdraw(job_id: str):
+        _job_or_404(job_id)
+        try:
+            return manager.withdraw(job_id)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+
     @app.get("/api/jobs/{job_id}/mix.mp3")
     def job_mix(job_id: str, request: Request, download: int = 0):
         job = _job_or_404(job_id)
@@ -345,12 +439,17 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         return FileResponse(p, media_type="audio/mpeg", filename=f"djai-mix-{job_id[:8]}.mp3",
                             content_disposition_type="attachment" if download else "inline")
 
-    def _invoice_or_404(job_id: str) -> dict:
+    def _named_invoice(job_id: str) -> dict:
         _job_or_404(job_id)
         inv = manager.invoices.get(job_id)
         if inv is None:
             raise HTTPException(404, "No invoice for this mix.")
         return inv
+
+    def _invoice_or_404(job_id: str) -> dict:
+        """Anyone holding the job link gets this, with no time limit, so no name or email. A named
+        copy comes from the admin route until accounts or email can deliver one to the customer."""
+        return {k: v for k, v in _named_invoice(job_id).items() if k != "customer"}
 
     @app.get("/api/jobs/{job_id}/invoice")
     def job_invoice(job_id: str):
@@ -373,6 +472,45 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     def admin_reviews(request: Request):
         _admin(request)
         return {"reviews": manager.reviews()}
+
+    @app.get("/api/admin/jobs/{job_id}/invoice.html", include_in_schema=False)
+    def admin_invoice_html(job_id: str, request: Request):
+        _admin(request)
+        return HTMLResponse(render_html(_named_invoice(job_id), settings.retention_hours),
+                            headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/admin/jobs/{job_id}/hold", include_in_schema=False)
+    def admin_hold(job_id: str, body: HoldIn, request: Request):
+        _admin(request)
+        _job_or_404(job_id)
+        return {"legal_hold": manager.set_hold(job_id, body.hold, _clean_text(body.note, 500))}
+
+    @app.get("/api/admin/notices", include_in_schema=False)
+    def admin_notices(request: Request):
+        _admin(request)
+        return {"notices": notices.read()}
+
+    @app.get("/api/admin/strikes", include_in_schema=False)
+    def admin_strikes(request: Request):
+        _admin(request)
+        return {"strikes": strikes.active()}
+
+    @app.post("/api/admin/jobs/{job_id}/strike", include_in_schema=False)
+    def admin_strike(job_id: str, body: StrikeIn, request: Request):
+        _admin(request)
+        email = (_named_invoice(job_id).get("customer") or {}).get("email")
+        if not email:
+            raise HTTPException(409, "This job holds no email to record a strike against.")
+        strike = strikes.add(email, manager.clock(), job_id=job_id, notice=_clean_text(body.notice, 40),
+                             note=_clean_text(body.note, 500))
+        return {"strike": strike, "refused": strikes.refused(email)}
+
+    @app.post("/api/admin/strikes/{strike_id}/remove", include_in_schema=False)
+    def admin_strike_remove(strike_id: str, body: StrikeIn, request: Request):
+        _admin(request)
+        if not strikes.remove(strike_id, manager.clock(), _clean_text(body.note, 500)):
+            raise HTTPException(404, "No such strike.")
+        return {"removed": strike_id}
 
     @app.post("/api/admin/jobs/{job_id}/review", include_in_schema=False)
     def admin_review(job_id: str, body: ReviewIn, request: Request):
