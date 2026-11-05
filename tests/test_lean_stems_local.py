@@ -287,14 +287,14 @@ def test_a_torn_other_wav_is_never_trusted_by_the_retry(mix_path, tmp_path, monk
     monkeypatch.setattr(L, "separate", lambda mix, out, *a, **k: real_sep(mix, out, *a, model_loader=fake_loader, **k))
 
     def dies_half_way(path, data, *a, **k):
-        if "other" in str(path):
+        if Path(path).name == ".other.tmp.wav":
             real_write(path, data[:100], *a, **k)
             raise OSError("killed")
         real_write(path, data, *a, **k)
     monkeypatch.setattr(sf, "write", dies_half_way)
     track = tmp_path / "t"
     quiet = dict(log=lambda m: None, progress=lambda f: None)
-    with pytest.raises(OSError):
+    with pytest.raises(ModelError, match="other.wav"):
         web_stems.local(mix_path, track, 8.0, **quiet)
     folder = track / "stems" / "htdemucs" / "local"
     assert not (folder / "other.wav").exists()
@@ -387,3 +387,41 @@ def test_weights_that_do_not_fit_the_model_are_a_model_error(tiny, tmp_path, mon
     monkeypatch.setitem(L.MODELS["bsr4"], "yaml", _publish(cfg))
     with pytest.raises(ModelError, match="bsr4: would not load"):
         L.load_model("bsr4", {**L.SETTINGS, "weights_dir": weights, "device": "cpu"})
+
+
+def test_a_failure_after_the_song_is_read_is_ours_and_a_bad_file_stays_the_files(mix_path, tmp_path):
+    def broken(name, settings):
+        def run(chunks):
+            raise RuntimeError("CUDA error: device lost")
+        return run
+    with pytest.raises(ModelError, match="device lost"):
+        L.separate(mix_path, tmp_path / "o", model_loader=broken)
+    bad = tmp_path / "bad.wav"
+    bad.write_bytes(b"not audio")
+    with pytest.raises(Exception) as caught:
+        L.separate(bad, tmp_path / "o2", model_loader=fake_loader)
+    assert not isinstance(caught.value, ModelError)
+
+
+def test_inference_limit_follows_the_stated_rule(monkeypatch):
+    monkeypatch.delenv("DJAI_STEM_CPU_RATE", raising=False)
+    assert L.inference_limit_s(60.0) == 3600.0                   # an hour per audio minute
+    assert L.inference_limit_s(900.0) == 15 * 3600.0
+    assert L.inference_limit_s(60.0, 2) == 7200.0                # per run
+    assert L.inference_limit_s(5.0) == 600.0                     # never under ten minutes
+    monkeypatch.setenv("DJAI_STEM_CPU_RATE", "40")
+    assert L.inference_limit_s(60.0) == 7200.0
+
+
+def test_inference_past_its_limit_stops_with_a_plain_error(mix_path, tmp_path, monkeypatch):
+    runs = []
+
+    def counting(name, settings):
+        def run(chunks):
+            runs.append(len(chunks))
+            return fake_loader(name, settings)(chunks)
+        return run
+    monkeypatch.setattr(L, "inference_limit_s", lambda *a: -1.0)
+    with pytest.raises(ModelError, match="passed its limit"):
+        L.separate(mix_path, tmp_path / "o", model_loader=counting)
+    assert len(runs) == 1                                        # stopped at the first check

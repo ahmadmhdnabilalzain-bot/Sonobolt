@@ -623,3 +623,38 @@ def test_a_weights_failure_blames_nobody_to_the_customer_and_tells_admins_the_tr
     assert jobs.public_job(j)["message"] == jobs.GENERIC_FAILURE
     saved = json.loads(job_file(tmp_path, j["id"]).read_text(encoding="utf-8"))
     assert "SHA-256" in saved["error"] and "damaged" not in json.dumps(saved["songs"])
+
+
+@pytest.mark.parametrize("rate, runs_locally", [("100000", False), ("0.001", True)])
+def test_mvsep_refusing_a_song_goes_through_the_cpu_check_first(tmp_path, monkeypatch, rate, runs_locally):
+    from djai.lean import stems_local
+
+    class Engine(FakeEngine):
+        before_local = None
+        separate = jobs.LeanEngine.separate
+        stems_seconds = jobs.LeanEngine.stems_seconds
+
+    class Refusing:
+        def __init__(self, key):
+            pass
+
+        def fetch_stems(self, *a, **k):
+            raise stems.mvsep.MvsepRefused("not enough MVSEP credits")
+    ran = []
+
+    def fake_local(source, track_dir, duration_s, *, log, progress):
+        ran.append(source)
+        return {"stems": "local", "mvsep_dir": None}
+    monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
+    monkeypatch.setenv("DJAI_STEM_CPU_RATE", rate)
+    monkeypatch.setattr(stems.mvsep, "api_key", lambda: "key")
+    monkeypatch.setattr(stems.mvsep, "MvsepClient", Refusing)
+    monkeypatch.setattr(stems, "local", fake_local)
+    monkeypatch.setattr(stems_local, "pick_device", lambda s=None: "cpu")
+    assert stems.seconds_needed(60.0) is None                    # MVSEP may still take it: nothing to refuse yet
+    client, _ = make(tmp_path, Engine())
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert bool(ran) is runs_locally
+    if not runs_locally:
+        assert j["status"] == "failed" and "hours on this server" in jobs.public_job(j)["message"]

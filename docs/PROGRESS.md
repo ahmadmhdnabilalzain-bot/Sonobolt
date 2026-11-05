@@ -9374,7 +9374,7 @@ Setup: `python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of weights
 
 **Memory.** `tonal_cut` now holds spectra for 30 s at a time. It previously added 1.36 GB on 3 minutes of seeded noise (measured here), which scales to the 6.8 GB the reviewer measured on 15 minutes. On the same seeded noise at 15 minutes it now adds 0.53 GB, of which 0.30 GB is the output stem. The whole-song version was not re-run on the 15-minute input: it needs about 7.5 GB and this shared machine never had more than about 3 GB free, so the before figure is the reviewer's measurement and the 3 minute scaling. Output is byte-identical: at 2 minutes of noise, and on song 05's saved 60 s window with 10 s and 30 s windows. The judge on song 05 reads 9.3 pass with one finding, `melody_in_drums` 0.456, before and after, and the saved table says 9.3. Disk backing was not needed.
 
-Whole-run peak on 15 minutes, not measured end to end because a real run takes about 5 hours: clean-up with a fake model peaks at 3.88 GB of commit. One real chunk adds 2.3 GB for BS-Roformer 4-stem and at most 2.6 GB for Mega53, on about 1.6 GB of arrays, so about 4.4 GB against `--memory 7g`. The analysis, render and later stages were not measured here.
+Whole-run peak on 15 minutes: **about 4.4 GB against `--memory 7g` is an estimate, not a measurement**; the RunPod test will measure it. A real run takes about 5 hours, so it was built from parts: clean-up with a fake model peaks at 3.88 GB of commit, and one real chunk adds 2.3 GB for BS-Roformer 4-stem and at most 2.6 GB for Mega53, on about 1.6 GB of arrays. The analysis, render and later stages were not measured here.
 
 **Other findings, all confirmed.** `other.wav` is written to a temp name, checked and renamed, so a retry can't accept a torn file. Weight downloads have a 120 s stall timeout. Fetch, hash and load failures are `ModelError`: retried once, then the job stops, admins read the cause in `job["error"]` and the customer reads the neutral line, and no song is called damaged. CI now installs torch (CPU) and the model code, and runs real `load_model` and `separate` on a tiny checkpoint made in the test with the real band split and audio layout. That catches shape, layout and head-selection mismatches, but not the real weights' own values.
 
@@ -9383,3 +9383,9 @@ Whole-run peak on 15 minutes, not measured end to end because a real run takes a
 **Hashes.** GitHub's digests confirm Mega53's two files. GitHub has none for the v1.0.12 files (its API returns null), so the 4-stem checkpoint and config are pinned to our own download of 4 November. The publisher has confirmed no hash; another user's upstream issue 254 quotes the same checkpoint value.
 
 Legal follow-up for PR 186: `docs/legal/CHECKLIST.md` still names HTDemucs in its "run locally" row and should read "Beat This!, Whisper, BS-Roformer" with `stems_local.py`; this branch no longer edits that file.
+
+Second review of PR 188, at d8a77d1:
+
+- Any failure after the song is read, on any device, is now `ModelError`: the job stops and no song is called damaged. A file that won't decode still is.
+- A song MVSEP refuses goes through the CPU check before it runs locally, over all the songs left. Nothing is refused up front while MVSEP may still take them.
+- Hard inference limit per song on any device: three times the CPU rate per run, ten minutes at the least, so an hour per audio minute by default. It is checked between batches. A chunk hung in native code never reaches that check, and the job stall guard restarts the process instead. A run that hits the limit is retried once like any `ModelError`, so the worst case is twice the limit. The rule is not based on a GPU figure, as none exists.

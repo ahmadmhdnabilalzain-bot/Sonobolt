@@ -63,6 +63,7 @@ SETTINGS = {
 DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
 GPU_BATCH = 4                   # not measured; a batch that does not fit is halved (split_on_oom)
 CPU_MINUTES_PER_AUDIO_MINUTE = 20.0     # song 06, 3:54 in 4683 s; DJAI_STEM_CPU_RATE after measuring another server
+LIMIT_TIMES_RATE, LIMIT_FLOOR_S = 3.0, 600.0    # the hard limit on one song: see inference_limit_s
 
 Model = Callable[[np.ndarray], np.ndarray]     # chunks (batch, 2, frames) -> stems (batch, heads, 2, frames)
 
@@ -118,7 +119,19 @@ def seconds_needed(audio_s: float, settings: dict | None = None) -> float | None
     """Wall time to separate this much audio on this server; None on a GPU, where nothing has been measured."""
     if pick_device(settings) != "cpu":
         return None
-    return audio_s * float(os.environ.get("DJAI_STEM_CPU_RATE") or CPU_MINUTES_PER_AUDIO_MINUTE)
+    return audio_s * _cpu_rate()
+
+
+def _cpu_rate() -> float:
+    return float(os.environ.get("DJAI_STEM_CPU_RATE") or CPU_MINUTES_PER_AUDIO_MINUTE)
+
+
+def inference_limit_s(audio_s: float, runs: int = 1) -> float:
+    """Hard limit on loading and running the models for one song, on any device: three times the CPU rate for each
+    run, and never under ten minutes. So an hour per audio minute by default. No GPU figure exists, so a GPU gets the
+    same ceiling. ``separate`` checks it between batches; a chunk hung in native code never returns to that check, and
+    the job stall guard (``DJAI_JOB_STALL_S``) restarts the process instead."""
+    return max(LIMIT_FLOOR_S, audio_s * LIMIT_TIMES_RATE * _cpu_rate() * runs)
 
 
 def split_on_oom(fn: Model, chunks: np.ndarray, oom=(), clear=lambda: None) -> np.ndarray:
@@ -305,14 +318,29 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    mix = load(mix_path, SAMPLE_RATE)
+    mix = load(mix_path, SAMPLE_RATE)       # the one step a bad file can fail: past it, a failure is ours
+    try:
+        return _separate(mix, out, cfg, started, model_loader, log, progress)
+    except ModelError:
+        raise
+    except Exception as exc:
+        raise ModelError(f"separation failed after the song was read ({type(exc).__name__}: {exc})") from exc
+
+
+def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loader, log, progress) -> dict:
     x = mix.T
     done, est = 0, {}
+    limit = inference_limit_s(len(mix) / SAMPLE_RATE, len(cfg["tta"]))
+
+    def tick(f: float, d: int) -> None:
+        if time.perf_counter() - started > limit:
+            raise ModelError(f"inference passed its limit of {limit:.0f} s for {len(mix) / SAMPLE_RATE:.0f} s of audio")
+        progress(0.9 * (d + f) / len(MODELS))
     for name, spec in MODELS.items():
         model = model_loader(name, cfg)
         log(f"{name}: {len(cfg['tta'])} run(s) on {getattr(model, 'device', 'a test model')}")
         y = augmented(model, x, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"],
-                      lambda f, d=done: progress(0.9 * (d + f) / len(MODELS)), getattr(model, "batch", 1))
+                      lambda f, d=done: tick(f, d), getattr(model, "batch", 1))
         est.update({f"{name}.{h}": y[j].T for j, h in enumerate(spec["heads"])})
         del model
         done += 1

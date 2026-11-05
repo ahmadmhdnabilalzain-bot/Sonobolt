@@ -257,6 +257,8 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 class LeanEngine:
     """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
 
+    before_local = None     # the job's check, for when MVSEP refuses a song
+
     def __init__(self, revise_rounds: int = 2):
         self.revise_rounds = max(0, int(revise_rounds))
 
@@ -275,10 +277,12 @@ class LeanEngine:
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
-        return stems.backend()(source, track_dir, duration_s, log=log, progress=progress)
+        fn = stems.backend()
+        extra = {"before_local": self.before_local} if fn is stems._mvsep and self.before_local else {}
+        return fn(source, track_dir, duration_s, log=log, progress=progress, **extra)
 
-    def stems_seconds(self, audio_s: float) -> float | None:
-        return stems.seconds_needed(audio_s)
+    def stems_seconds(self, audio_s: float, falling_back: bool = False) -> float | None:
+        return stems.seconds_needed(audio_s, falling_back)
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
@@ -1369,6 +1373,7 @@ class JobManager:
 
         # ---- stems
         self._stage(job, "stems", state="running", progress=0.0)
+        eng.before_local = lambda: self._refuse_if_too_slow(job, ok(), falling_back=True)
         todo = ok()
         for i, s in enumerate(todo):
             base = i / len(todo)
@@ -1381,6 +1386,8 @@ class JobManager:
                     progress=lambda f: self._stage(job, "stems", progress=b + f / len(todo))), song=s["id"])
                 s["stems"] = r["stems"]
                 s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
+            except JobError:
+                raise
             except (ModelError, MemoryError) as exc:      # ours, on every song: the words are for admins (MACHINERY)
                 raise JobError(f"Stem models unavailable, no fault of the songs: {type(exc).__name__}: {exc}") from exc
             except Exception as exc:
@@ -1548,10 +1555,11 @@ class JobManager:
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
 
-    def _refuse_if_too_slow(self, job: dict, songs: list[dict]) -> None:
+    def _refuse_if_too_slow(self, job: dict, songs: list[dict], falling_back: bool = False) -> None:
         """A job that can't finish before the age limit stops now, not days from now."""
         estimate = getattr(self.engine, "stems_seconds", None)
-        need = estimate(sum(s["duration_s"] for s in songs if not s.get("stems"))) if callable(estimate) else None
+        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
+        need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
         limit = self.settings.max_job_age_hours * 3600
         if need is not None and need > STEMS_SHARE_OF_AGE * (limit - (self.clock() - job["created_at"])):
             event("job_too_slow", job=job["id"], need_hours=round(need / 3600, 1))
