@@ -118,7 +118,7 @@ def tame_melody(st: RenderState, dk: DeckPass) -> None:
         return
     i, d, kr, io, o0, local, ride, trim, src_b, u_in, out_l = (dk.i, dk.d, dk.kr, dk.io, dk.o0, dk.local, dk.ride, dk.trim,
                                                                dk.src_b, dk.u_in, dk.out_l)
-    decks, rules, melody_rows, prev_tail, overlap, rate = st.decks, st.rules, st.melody_rows, st.prev_tail, st.overlap, st.rate
+    decks, rules, melody_rows, prev_tail, overlap, rate = st.decks, st.rules, st.melody_rows, st.prev_tail, dk.ov_in, st.rate
     mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
                "applied": False}
     melody_rows.append(mel_row)

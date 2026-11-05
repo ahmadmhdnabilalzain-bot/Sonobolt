@@ -235,6 +235,24 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     return rides, riser_levels, lift_rows
 
 
+def _echo_on_last_bar(out: np.ndarray, y: np.ndarray, o0: int, b8: int, e8: int, beat: int, pickup_gate: int | None,
+                      rate: int) -> None:
+    """DJAI-058: every effect ends exactly at the transition downbeat -- the echo repeats decay inside the
+    last bar and are silent at the cue."""
+    wet = echo_out(y[b8:e8], beat // 2, rate, feedback=0.5, tail=0)
+    fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
+    fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
+    wet *= (ECHO_SEND * fade_t)[:, None]
+    if pickup_gate is not None and pickup_gate - b8 < len(wet):
+        # incoming vocal pickup: the echoes are gone (60 ms fade) when it starts
+        q1 = max(0, pickup_gate - b8)
+        q0 = max(0, q1 - int(0.06 * rate))
+        wet[q0:q1] *= np.linspace(1, 0, q1 - q0, dtype=np.float32)[:, None]
+        wet[q1:] = 0
+    a0 = o0 + b8
+    out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
+
+
 def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object]:
     """A leaving deck's last native bar: the echo-out goes in now, the riser is queued for ``place_join_effects``.
     Returns (frame from which the deck is silent, last bar's start and end frames, the riser preset)."""
@@ -248,24 +266,15 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     # outgoing song's last NATIVE bar (DJAI-076: a slow song's is 2 fast bars),
     # counted in its own beats
     uo = u_out["out"]
+    shape = dk.shape_out
     b8, e8 = local[n - uo], local[n]
     bpb8 = max(1, int(round(sum(bar_beats(d, first + n - k, rate) for k in range(1, uo + 1)) / uo)))
     beat = (e8 - b8) // bpb8
-    dry = y[b8:e8]
-    # DJAI-058: every effect ends exactly at the transition downbeat -- the
-    # echo repeats decay inside the last bar and are silent at the cue
-    wet = echo_out(dry, beat // 2, rate, feedback=0.5, tail=0)
-    fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
-    fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
-    wet *= (ECHO_SEND * fade_t)[:, None]
-    if pickup_gate is not None and pickup_gate - b8 < len(wet):
-        # incoming vocal pickup: the echoes are gone (60 ms fade) when it starts
-        q1 = max(0, pickup_gate - b8)
-        q0 = max(0, q1 - int(0.06 * rate))
-        wet[q0:q1] *= np.linspace(1, 0, q1 - q0, dtype=np.float32)[:, None]
-        wet[q1:] = 0
+    if shape.echo:
+        _echo_on_last_bar(out, y, o0, b8, e8, beat, pickup_gate, rate)
+    if not shape.effect:
+        return gone_local, b8, e8, None
     a0 = o0 + b8
-    out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
     # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
     # on the handover downbeat (DJAI-057/058), leveled under the music
     rise, preset, fx_keys = effect_for(decks, cuts, i, e8 - b8, rate, y[b8 - (e8 - b8):b8], bpb8)

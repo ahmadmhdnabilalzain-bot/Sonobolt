@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .buffer import WavBuffer
-from .deck import Deck
+from .deck import Deck, Shape
 from .tempo import BarMap
 
 
@@ -62,6 +62,10 @@ class DeckPass:
     bridge_bars: int           # the generated bridge in front of this deck
     incoming: bool             # enters on a blend (beat-matched overlap)
     outgoing: bool             # leaves on a blend
+    ov_in: int                 # overlap bars with the previous deck (0 at a cut)
+    ov_out: int                # overlap bars with the next deck (0 at a cut)
+    shape_out: Shape | None    # how it leaves (None: the last deck)
+    shape_in: Shape | None     # how it enters (None: the first deck)
     src_b: list[int]           # native bar frames
     out_l: list[int]           # output length of each bar
     kr: dict | None            # the key rule as applied to this deck's intro

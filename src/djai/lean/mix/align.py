@@ -101,7 +101,7 @@ def _grid_beats(bounds: np.ndarray, gbeats: np.ndarray, g0: int, g1: int) -> np.
 def align_incoming(st: RenderState, dk: DeckPass) -> None:
     """Move an entering deck so its hits land with the outgoing ones (``dk.o0``); reported as ``beat_align``."""
     i, d, g0, o0, local, y, u_in, incoming, cut_in = dk.i, dk.d, dk.g0, dk.o0, dk.local, dk.y, dk.u_in, dk.incoming, dk.cut_in
-    prev_track, prev_end, overlap, units, rate, events = st.prev_track, st.prev_end, st.overlap, st.units, st.rate, st.events
+    prev_track, prev_end, overlap, units, rate, events = st.prev_track, st.prev_end, dk.ov_in, st.units, st.rate, st.events
     bounds, gbeats = st.grid.bounds, st.grid.gbeats
     if not (incoming or cut_in) or prev_track is None or dk.bridge_bars:
         return
