@@ -1,0 +1,93 @@
+# Test deployment of site-v3 (index, concept prototypes, working pages) to Cloudflare Pages (project: sonobolt-preview).
+# Runs when site-v3 or this file changes on main, or by hand. *.pages.dev is public to anyone holding the link.
+# No custom domain is ever attached here.
+name: site-preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site-v3/**'
+      - '.github/workflows/site-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-preview
+  cancel-in-progress: true
+
+env:
+  WRANGLER: wrangler@4.158.0
+  PROJECT: sonobolt-preview
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site-v3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: site-v3/concepts
+      - run: npm run build
+
+      - name: Preview headers (dist only)
+        run: |
+          cat > dist/_headers <<'H'
+          /*
+            X-Robots-Tag: noindex, nofollow
+            X-Content-Type-Options: nosniff
+            Referrer-Policy: strict-origin-when-cross-origin
+            X-Frame-Options: DENY
+          /assets/fonts/*
+            Cache-Control: public, max-age=604800
+          /js/*
+            Cache-Control: public, max-age=300
+          H
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+
+      - name: Check dist (no audio, no secrets)
+        run: |
+          bad=$(find dist \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '.env*' -o -iname '*.pem' -o -iname '*.key' \))
+          if [ -n "$bad" ]; then echo "forbidden files in dist:"; echo "$bad"; exit 1; fi
+          if grep -rIlE 'CLOUDFLARE_API_TOKEN|AKIA[0-9A-Z]{16}|gh[ops]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY' dist; then echo "secret-like text in dist"; exit 1; fi
+          du -sh dist
+          find dist -type f | sed 's/.*\.//' | sort | uniq -c
+          cat dist/_headers
+
+      - name: Create Pages project if absent (free plan)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if npx --yes "$WRANGLER" pages project list | grep -qw "$PROJECT"; then
+            echo "project exists"
+          else
+            npx --yes "$WRANGLER" pages project create "$PROJECT" --production-branch=main
+          fi
+
+      - name: Deploy dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
+
+      - name: Assert no custom domain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).result.domains||[];console.log("domains:",d.join(","));if(d.some(x=>!x.endsWith(".pages.dev")))process.exit(1)'
