@@ -1,0 +1,1198 @@
+{
+ "26": {
+  "genre": "rock/metal",
+  "local": 7.0,
+  "local_verdict": "revise",
+  "raw": 7.0,
+  "mvsep": null,
+  "mvsep_verdict": null,
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -4.43,
+    "vocals": -8.11,
+    "melody": -4.29
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.67,
+     "vocals": 0.45,
+     "melody": 0.69
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 55.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -32.82,
+     "re_source_db": -29.0,
+     "time_s": 29.95
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -25.42,
+     "re_source_db": -21.28,
+     "time_s": 49.92
+    },
+    "melody_in_drums": {
+     "re_stem_db": -25.23,
+     "re_source_db": -24.9,
+     "time_s": 19.97
+    },
+    "drums_in_melody": {
+     "re_stem_db": -25.02,
+     "re_source_db": -23.21,
+     "time_s": 19.97
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -31.16,
+     "re_source_db": -33.52,
+     "time_s": 39.94
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -24.29,
+     "re_source_db": -27.86,
+     "time_s": 39.94
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": 0.12,
+     "time_s": 44.93
+    },
+    "vocals_in_melody": {
+     "contrast_db": 1.18,
+     "time_s": 49.92
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -90.0,
+    "gap_tonal_db": -8.47,
+    "gap_voice_band_db": -21.77,
+    "gap_share": 0.16,
+    "time_s": 0.0
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -90.0,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 507,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": -0.29,
+    "mix_rise_db": -0.46,
+    "hits": 147
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.04
+    },
+    "melody": {
+     "spottiness_db": 6.45
+    },
+    "mix": {
+     "spottiness_db": 6.47
+    }
+   },
+   "hits": 507
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.626
+   ],
+   [
+    "melody_in_vocals",
+    0.406
+   ],
+   [
+    "vocals_in_drums",
+    0.386
+   ],
+   [
+    "drums_in_melody",
+    0.379
+   ],
+   [
+    "vocals_in_melody",
+    0.365
+   ]
+  ]
+ },
+ "28": {
+  "genre": "reggaeton/Latin",
+  "local": 9.4,
+  "local_verdict": "pass",
+  "raw": 9.1,
+  "mvsep": null,
+  "mvsep_verdict": null,
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -3.09,
+    "vocals": -8.61,
+    "melody": -4.71
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.72,
+     "vocals": 0.38,
+     "melody": 0.6
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 30.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -41.81,
+     "re_source_db": -36.15,
+     "time_s": 9.98
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -45.11,
+     "re_source_db": -41.14,
+     "time_s": 49.92
+    },
+    "melody_in_drums": {
+     "re_stem_db": -34.52,
+     "re_source_db": -24.02,
+     "time_s": 49.92
+    },
+    "drums_in_melody": {
+     "re_stem_db": -45.68,
+     "re_source_db": -46.72,
+     "time_s": 0.0
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -33.03,
+     "re_source_db": -37.99,
+     "time_s": 9.98
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -36.34,
+     "re_source_db": -32.09,
+     "time_s": 0.0
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -1.49,
+     "time_s": 4.99
+    },
+    "vocals_in_melody": {
+     "contrast_db": 3.64,
+     "time_s": 54.92
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -90.0,
+    "gap_tonal_db": -8.07,
+    "gap_voice_band_db": -24.62,
+    "gap_share": 0.31,
+    "time_s": 44.93
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -32.84,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 310,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 7.84,
+    "mix_rise_db": 0.32,
+    "hits": 269
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 4.0,
+     "silent_share": 0.0,
+     "time_s": 43.94
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 8.25
+    },
+    "melody": {
+     "spottiness_db": 9.98
+    },
+    "mix": {
+     "spottiness_db": 8.2
+    }
+   },
+   "hits": 310
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.326
+   ],
+   [
+    "pre_echo",
+    0.182
+   ],
+   [
+    "musical_noise",
+    0.163
+   ]
+  ]
+ },
+ "14": {
+  "genre": "hip-hop/rap",
+  "local": 9.4,
+  "local_verdict": "pass",
+  "raw": 9.6,
+  "mvsep": 9.8,
+  "mvsep_verdict": "pass",
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -5.76,
+    "vocals": -5.32,
+    "melody": -4.02
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.54,
+     "vocals": 0.57,
+     "melody": 0.66
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 20.0,
+    "gain_db": 0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -39.33,
+     "re_source_db": -39.68,
+     "time_s": 49.92
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -31.78,
+     "re_source_db": -30.36,
+     "time_s": 49.92
+    },
+    "melody_in_drums": {
+     "re_stem_db": -34.07,
+     "re_source_db": -30.98,
+     "time_s": 49.92
+    },
+    "drums_in_melody": {
+     "re_stem_db": -38.11,
+     "re_source_db": -34.38,
+     "time_s": 49.92
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -37.03,
+     "re_source_db": -34.65,
+     "time_s": 49.92
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -29.4,
+     "re_source_db": -25.86,
+     "time_s": 49.92
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": 1.77,
+     "time_s": 44.93
+    },
+    "vocals_in_melody": {
+     "contrast_db": 2.49,
+     "time_s": 29.95
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -58.23,
+    "gap_tonal_db": -10.75,
+    "gap_voice_band_db": -24.48,
+    "gap_share": 0.42,
+    "time_s": 29.95
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -24.8,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 222,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 1.58,
+    "mix_rise_db": -1.92,
+    "hits": 129
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.54
+    },
+    "melody": {
+     "spottiness_db": 7.26
+    },
+    "mix": {
+     "spottiness_db": 7.06
+    }
+   },
+   "hits": 223
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.342
+   ],
+   [
+    "melody_in_vocals",
+    0.222
+   ]
+  ]
+ },
+ "18": {
+  "genre": "R&B/soul",
+  "local": 9.6,
+  "local_verdict": "pass",
+  "raw": 9.2,
+  "mvsep": 9.3,
+  "mvsep_verdict": "pass",
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -2.22,
+    "vocals": -9.23,
+    "melody": -5.62
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.77,
+     "vocals": 0.36,
+     "melody": 0.53
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 30.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -50.55,
+     "re_source_db": -43.47,
+     "time_s": 0.0
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -35.98,
+     "re_source_db": -32.28,
+     "time_s": 9.98
+    },
+    "melody_in_drums": {
+     "re_stem_db": -42.13,
+     "re_source_db": -37.07,
+     "time_s": 9.98
+    },
+    "drums_in_melody": {
+     "re_stem_db": -43.44,
+     "re_source_db": -43.86,
+     "time_s": 49.92
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -43.62,
+     "re_source_db": -47.79,
+     "time_s": 19.97
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -33.81,
+     "re_source_db": -36.23,
+     "time_s": 19.97
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -2.1,
+     "time_s": 39.94
+    },
+    "vocals_in_melody": {
+     "contrast_db": 0.84,
+     "time_s": 9.98
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -90.0,
+    "gap_tonal_db": -16.23,
+    "gap_voice_band_db": -28.38,
+    "gap_share": 0.43,
+    "time_s": 0.0
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -90.0,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 2.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 269,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 11.52,
+    "mix_rise_db": -0.55,
+    "hits": 157
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.15,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.72
+    },
+    "melody": {
+     "spottiness_db": 7.37
+    },
+    "mix": {
+     "spottiness_db": 7.14
+    }
+   },
+   "hits": 269
+  },
+  "findings": [
+   [
+    "pre_echo",
+    0.332
+   ]
+  ]
+ },
+ "07": {
+  "genre": "Arabic/Middle Eastern",
+  "local": 6.1,
+  "local_verdict": "revise",
+  "raw": 6.0,
+  "mvsep": 5.7,
+  "mvsep_verdict": "revise",
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -10.69,
+    "vocals": -6.53,
+    "melody": -2.73
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.42,
+     "vocals": 0.57,
+     "melody": 0.84
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 15.0,
+    "gain_db": 0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -36.14,
+     "re_source_db": -40.36,
+     "time_s": 49.92
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -22.04,
+     "re_source_db": -17.92,
+     "time_s": 0.0
+    },
+    "melody_in_drums": {
+     "re_stem_db": -16.68,
+     "re_source_db": -24.64,
+     "time_s": 29.95
+    },
+    "drums_in_melody": {
+     "re_stem_db": -25.63,
+     "re_source_db": -15.37,
+     "time_s": 19.97
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -36.43,
+     "re_source_db": -31.13,
+     "time_s": 0.0
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -22.67,
+     "re_source_db": -26.28,
+     "time_s": 0.0
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -0.12,
+     "time_s": 39.94
+    },
+    "vocals_in_melody": {
+     "contrast_db": 3.5,
+     "time_s": 9.98
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -90.0,
+    "gap_tonal_db": -7.75,
+    "gap_voice_band_db": -30.46,
+    "gap_share": 0.33,
+    "time_s": 0.0
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -14.46,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 306,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 4.64,
+    "mix_rise_db": 1.44,
+    "hits": 113
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.15
+    },
+    "melody": {
+     "spottiness_db": 7.86
+    },
+    "mix": {
+     "spottiness_db": 6.71
+    }
+   },
+   "hits": 306
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.8
+   ],
+   [
+    "vocals_in_melody",
+    0.486
+   ],
+   [
+    "melody_in_vocals",
+    0.464
+   ],
+   [
+    "drums_in_melody",
+    0.358
+   ],
+   [
+    "vocals_in_drums",
+    0.267
+   ],
+   [
+    "melody_hit",
+    0.171
+   ]
+  ]
+ },
+ "30": {
+  "genre": "dance/EDM",
+  "local": 6.1,
+  "local_verdict": "revise",
+  "raw": 6.5,
+  "mvsep": null,
+  "mvsep_verdict": null,
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -3.47,
+    "vocals": -6.11,
+    "melody": -6.64
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.73,
+     "vocals": 0.54,
+     "melody": 0.52
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 30.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -25.2,
+     "re_source_db": -22.36,
+     "time_s": 29.95
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -26.97,
+     "re_source_db": -27.34,
+     "time_s": 29.95
+    },
+    "melody_in_drums": {
+     "re_stem_db": -25.0,
+     "re_source_db": -20.03,
+     "time_s": 49.92
+    },
+    "drums_in_melody": {
+     "re_stem_db": -27.88,
+     "re_source_db": -28.92,
+     "time_s": 49.92
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -22.21,
+     "re_source_db": -22.76,
+     "time_s": 29.95
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -25.65,
+     "re_source_db": -23.49,
+     "time_s": 29.95
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -1.61,
+     "time_s": 29.95
+    },
+    "vocals_in_melody": {
+     "contrast_db": 5.66,
+     "time_s": 24.96
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -45.19,
+    "gap_tonal_db": -6.89,
+    "gap_voice_band_db": -16.08,
+    "gap_share": 0.58,
+    "time_s": 34.95
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -23.44,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 2.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 255,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 1.34,
+    "mix_rise_db": -0.63,
+    "hits": 145
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 6.54
+    },
+    "melody": {
+     "spottiness_db": 7.32
+    },
+    "mix": {
+     "spottiness_db": 6.76
+    }
+   },
+   "hits": 256
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.632
+   ],
+   [
+    "vocals_in_drums",
+    0.627
+   ],
+   [
+    "drums_in_vocals",
+    0.481
+   ],
+   [
+    "melody_in_vocals",
+    0.357
+   ],
+   [
+    "vocals_in_melody",
+    0.309
+   ],
+   [
+    "drums_in_melody",
+    0.276
+   ]
+  ]
+ },
+ "05": {
+  "genre": "pop ballad",
+  "local": 9.3,
+  "local_verdict": "pass",
+  "raw": 9.0,
+  "mvsep": 8.8,
+  "mvsep_verdict": "pass",
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -7.43,
+    "vocals": -4.95,
+    "melody": -3.39
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.45,
+     "vocals": 0.59,
+     "melody": 0.7
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 0.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -38.16,
+     "re_source_db": -40.58,
+     "time_s": 49.92
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -32.27,
+     "re_source_db": -30.62,
+     "time_s": 49.92
+    },
+    "melody_in_drums": {
+     "re_stem_db": -30.89,
+     "re_source_db": -34.68,
+     "time_s": 39.94
+    },
+    "drums_in_melody": {
+     "re_stem_db": -33.68,
+     "re_source_db": -25.12,
+     "time_s": 39.94
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -36.76,
+     "re_source_db": -30.7,
+     "time_s": 39.94
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -30.88,
+     "re_source_db": -32.22,
+     "time_s": 39.94
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -2.08,
+     "time_s": 14.98
+    },
+    "vocals_in_melody": {
+     "contrast_db": 4.25,
+     "time_s": 0.0
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -68.81,
+    "gap_tonal_db": -15.36,
+    "gap_voice_band_db": -27.05,
+    "gap_share": 0.36,
+    "time_s": 44.93
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -22.07,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 321,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 3.94,
+    "mix_rise_db": -0.51,
+    "hits": 136
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.57
+    },
+    "melody": {
+     "spottiness_db": 6.93
+    },
+    "mix": {
+     "spottiness_db": 6.91
+    }
+   },
+   "hits": 321
+  },
+  "findings": [
+   [
+    "melody_in_drums",
+    0.456
+   ]
+  ]
+ },
+ "25": {
+  "genre": "funk/pop/world",
+  "local": 6.7,
+  "local_verdict": "revise",
+  "raw": 6.9,
+  "mvsep": null,
+  "mvsep_verdict": null,
+  "numbers": {
+   "duration_s": 60.0,
+   "level_re_mix_db": {
+    "drums": -2.05,
+    "vocals": -6.16,
+    "melody": -12.76
+   },
+   "alignment": {
+    "sum_lag": 0,
+    "sum_corr": 1.0,
+    "drift": 0,
+    "stem_lag": {
+     "drums": 0,
+     "vocals": 0,
+     "melody": 0
+    },
+    "stem_corr": {
+     "drums": 0.83,
+     "vocals": 0.56,
+     "melody": 0.31
+    }
+   },
+   "sum": {
+    "residual_db": -140.0,
+    "worst_5s_db": -140.0,
+    "worst_s": 5.0,
+    "gain_db": -0.0
+   },
+   "leak": {
+    "vocals_in_drums": {
+     "re_stem_db": -29.52,
+     "re_source_db": -25.13,
+     "time_s": 49.92
+    },
+    "vocals_in_melody": {
+     "re_stem_db": -19.58,
+     "re_source_db": -26.01,
+     "time_s": 29.95
+    },
+    "melody_in_drums": {
+     "re_stem_db": -33.97,
+     "re_source_db": -22.41,
+     "time_s": 39.94
+    },
+    "drums_in_melody": {
+     "re_stem_db": -26.76,
+     "re_source_db": -37.11,
+     "time_s": 39.94
+    },
+    "drums_in_vocals": {
+     "re_stem_db": -25.8,
+     "re_source_db": -29.56,
+     "time_s": 49.92
+    },
+    "melody_in_vocals": {
+     "re_stem_db": -26.6,
+     "re_source_db": -19.45,
+     "time_s": 19.97
+    }
+   },
+   "ridge": {
+    "vocals_in_drums": {
+     "contrast_db": -1.1,
+     "time_s": 54.92
+    },
+    "vocals_in_melody": {
+     "contrast_db": 7.05,
+     "time_s": 29.95
+    }
+   },
+   "drums_tonal": {
+    "sustained_db": -90.0,
+    "gap_tonal_db": -13.5,
+    "gap_voice_band_db": -15.37,
+    "gap_share": 0.21,
+    "time_s": 0.0
+   },
+   "drums_sung_vs_unsung": {
+    "delta_db": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "melody_hit_db": -20.7,
+   "vocal_hit_db": -90.0,
+   "vocal_floor": {
+    "floor_db": null,
+    "unsung_s": 0.0,
+    "time_s": null,
+    "sung_source": "word timings and vocal stem harmonic ridges"
+   },
+   "chopped": {
+    "share": 0.0,
+    "hits": 349,
+    "time_s": null
+   },
+   "pre_echo": {
+    "rise_db": 11.93,
+    "mix_rise_db": 2.13,
+    "hits": 227
+   },
+   "gating": {
+    "vocals": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.02,
+     "time_s": null
+    },
+    "melody": {
+     "steps_per_min": 0.0,
+     "silent_share": 0.0,
+     "time_s": null
+    }
+   },
+   "musical_noise": {
+    "vocals": {
+     "spottiness_db": 7.64
+    },
+    "melody": {
+     "spottiness_db": 8.44
+    },
+    "mix": {
+     "spottiness_db": 7.13
+    }
+   },
+   "hits": 349
+  },
+  "findings": [
+   [
+    "vocals_in_melody",
+    0.57
+   ],
+   [
+    "vocals_in_drums",
+    0.506
+   ],
+   [
+    "drums_in_vocals",
+    0.351
+   ],
+   [
+    "melody_in_drums",
+    0.345
+   ],
+   [
+    "melody_in_vocals",
+    0.322
+   ],
+   [
+    "drums_in_melody",
+    0.317
+   ],
+   [
+    "pre_echo",
+    0.268
+   ]
+  ]
+ }
+}
