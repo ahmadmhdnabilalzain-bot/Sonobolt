@@ -51,9 +51,21 @@ def local(source: Path, track_dir: Path, duration_s: float, *, log: Log, progres
         r = stems_local.separate(source, folder, log=log, progress=progress)
         melody, rate = sf.read(str(r["melody"]), dtype="float32", always_2d=True)
         bass = sf.read(str(r["bass"]), dtype="float32", always_2d=True)[0]
-        sf.write(str(folder / "other.wav"), melody - bass, rate, subtype="FLOAT")
+        tmp, other = folder / ".other.tmp.wav", melody - bass     # the check above trusts any other.wav it finds
+        sf.write(str(tmp), other, rate, subtype="FLOAT")
+        if sf.info(str(tmp)).frames != len(other):
+            raise OSError("other.wav came out short")
+        os.replace(tmp, folder / "other.wav")
     progress(1.0)
     return {"stems": "local", "mvsep_dir": None}
+
+
+def seconds_needed(audio_s: float) -> float | None:
+    """How long the configured backend takes on this server; None when nobody has measured it."""
+    if backend() is not local:
+        return None
+    from djai.lean import stems_local
+    return stems_local.seconds_needed(audio_s)
 
 
 BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "local": local}

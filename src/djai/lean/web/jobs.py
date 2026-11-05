@@ -70,6 +70,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .. import ModelError
 from . import mail, pricing, retention, stems
 from .invoices import InvoiceStore, public_summary
 from .request_parse import parse_request
@@ -83,6 +84,7 @@ JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
 LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
 MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
+STEMS_SHARE_OF_AGE = 0.9                       # of the job age limit; the rest is for analysis to delivery. Provisional
 DISK_PER_UPLOAD_BYTE = 30                      # stems (WAV) and mix per byte of MP3, measured on real songs
 DISK_PER_SONG = 450 * 1024 ** 2                # one song's stems: 320 to 430 MB on the 3 songs of the 5 Nov job
 DISK_PER_MIX_MINUTE = 120 * 1024 ** 2          # mix.wav 21 MB, decks about 42, decoded check copy 21, signals 11 per round
@@ -274,6 +276,9 @@ class LeanEngine:
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
         return stems.backend()(source, track_dir, duration_s, log=log, progress=progress)
+
+    def stems_seconds(self, audio_s: float) -> float | None:
+        return stems.seconds_needed(audio_s)
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
@@ -1360,6 +1365,7 @@ class JobManager:
             self._stage(job, "upload", progress=(i + 1) / n)
         self._need(ok(), "after checking the files")
         self._log(job, f"{len(ok())} song(s) ready")
+        self._refuse_if_too_slow(job, ok())
 
         # ---- stems
         self._stage(job, "stems", state="running", progress=0.0)
@@ -1375,6 +1381,8 @@ class JobManager:
                     progress=lambda f: self._stage(job, "stems", progress=b + f / len(todo))), song=s["id"])
                 s["stems"] = r["stems"]
                 s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
+            except (ModelError, MemoryError) as exc:      # ours, on every song: the words are for admins (MACHINERY)
+                raise JobError(f"Stem models unavailable, no fault of the songs: {type(exc).__name__}: {exc}") from exc
             except Exception as exc:
                 refuse(s, f"its audio could not be processed; the file may be damaged ({type(exc).__name__})")
                 continue
@@ -1539,6 +1547,16 @@ class JobManager:
             job["quality"] = quality_summary(review, self.settings)
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
+
+    def _refuse_if_too_slow(self, job: dict, songs: list[dict]) -> None:
+        """A job that can't finish before the age limit stops now, not days from now."""
+        estimate = getattr(self.engine, "stems_seconds", None)
+        need = estimate(sum(s["duration_s"] for s in songs if not s.get("stems"))) if callable(estimate) else None
+        limit = self.settings.max_job_age_hours * 3600
+        if need is not None and need > STEMS_SHARE_OF_AGE * (limit - (self.clock() - job["created_at"])):
+            event("job_too_slow", job=job["id"], need_hours=round(need / 3600, 1))
+            raise JobError(f"These songs would take about {need / 3600:.0f} hours on this server, and a job may take at "
+                           f"most {limit / 3600:.0f}. Nothing is owed for it. Please send fewer or shorter songs.")
 
     def _need(self, items, when: str) -> None:
         if len(items) < self.settings.min_files:

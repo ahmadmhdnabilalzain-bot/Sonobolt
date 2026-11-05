@@ -582,3 +582,44 @@ def test_probe_accepts_only_audio_containers(monkeypatch, stdout, seconds):
             jobs.LeanEngine().probe("x.mp3")
     else:
         assert jobs.LeanEngine().probe("x.mp3") == seconds
+
+
+def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_path):
+    class Slow(FakeEngine):
+        def stems_seconds(self, audio_s):
+            return 400 * 3600.0
+    eng = Slow()
+    client, _ = make(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+        assert j["status"] == "failed" and eng.separated == []
+        assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
+        said = jobs.public_job(j)["message"]             # not swapped for the generic line
+        assert "about 400 hours" in said and "at most 96" in said
+
+
+def test_a_job_that_fits_or_has_no_estimate_runs(tmp_path):
+    class Fine(FakeEngine):
+        def stems_seconds(self, audio_s):
+            return 0.5 * 96 * 3600.0
+    for eng in (Fine(), type("Gpu", (Fine,), {"stems_seconds": lambda self, s: None})()):
+        client, _ = make(tmp_path / type(eng).__name__, eng)
+        with client:
+            assert wait_for(client, post(client, THREE[:2]).json()["id"], done)["status"] != "failed"
+
+
+def test_a_weights_failure_blames_nobody_to_the_customer_and_tells_admins_the_truth(tmp_path):
+    class NoWeights(FakeEngine):
+        calls = 0
+
+        def separate(self, source, track_dir, duration_s, *, log, progress):
+            self.calls += 1
+            raise jobs.ModelError("w.ckpt: SHA-256 is not the pinned value; file removed")
+    eng = NoWeights()
+    client, _ = make(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert eng.calls == 2                              # retried once, then the job stops: no song is blamed
+    assert jobs.public_job(j)["message"] == jobs.GENERIC_FAILURE
+    saved = json.loads(job_file(tmp_path, j["id"]).read_text(encoding="utf-8"))
+    assert "SHA-256" in saved["error"] and "damaged" not in json.dumps(saved["songs"])
