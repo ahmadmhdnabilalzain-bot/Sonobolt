@@ -1,6 +1,6 @@
 # [APP NAME] Terms of Service
 
-Version 2026-11-04
+Version 2026-11-05
 
 These Terms are a contract between you and [COMPANY]. Please read clauses 6, 8, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
 
@@ -10,6 +10,7 @@ In brief, and without replacing the clauses below:
 - Buying or downloading a song does not by itself give you those rights.
 - We give you no right to play a mix in public. Venues, stores and other businesses need their own licences.
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
+- Your mix reaches you as a private download link by email. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
 - If you are a consumer, the mandatory consumer rights of the country where you live still apply to you. Clause 18 sets them out.
 
 ## 1. Who we are and how this contract works
@@ -30,7 +31,7 @@ In brief, and without replacing the clauses below:
 - separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals, using software that runs on the servers that run the App;
 - looks up lyrics in a third-party database, LRCLIB, by sending the title and artist from the file's tags and the song's length;
 - changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
-- checks the mix automatically and delivers it through a private download link.
+- checks the mix automatically and delivers it by emailing you a private download link.
 
 2.2 The App offers a "DJ mix", in which songs are trimmed, and a "Full songs" mix, in which songs play whole and are joined together.
 
@@ -46,7 +47,7 @@ In brief, and without replacing the clauses below:
 
 3.2 There is no public sharing. The App has no public pages, galleries, search, feeds or user-to-user sharing. We do not publish your uploads or your mix, and we do not make them available to other customers.
 
-3.3 A mix is reached through a private link for your job. Anyone holding that link can open the mix until the audio is deleted. After that, the same link still shows the order details and the invoice, including your name, email and song titles, until those records are deleted. Treat it like a password and do not post it.
+3.3 A mix is reached through the private download link we email you, and through your job's private link. Anyone holding either link can open the mix until the audio is deleted. After that, the job's link still shows the job's status and its invoice, without your name or email, until those records are deleted. Treat both like a password and do not post them.
 
 3.4 We do not use your audio, stems or mixes to train machine-learning models, to build a catalogue or reference library, or for any other customer.
 
@@ -117,12 +118,12 @@ In brief, and without replacing the clauses below:
 ## 9. Download period and deletion
 
 <!-- RETENTION RULE. This is the only place the audio deletion period is written. To change the rule, edit the single line below and nothing else. CHECKLIST.md has the replacement line and the code change that goes with it. -->
-9.1 **Audio deletion rule:** we keep your uploads, stems, working files and finished mix until 48 hours after your job finishes, and then we delete them.
+9.1 **Audio deletion rule:** we keep your uploads, stems, working files and finished mix until 24 hours after your job finishes, and then we delete them.
 <!-- END RETENTION RULE -->
 
-9.2 Your download link works until the mix is deleted under the Audio deletion rule. Download it in time. We keep no other copy for you and cannot restore it.
+9.2 When your mix is ready we email a private download link to the address you gave with the order. The link works until the mix is deleted under the Audio deletion rule. This is the only copy: we keep no backup for you and cannot restore a mix once it is deleted. Please download it in time and keep your own copy.
 
-9.3 A job finishes when the mix is delivered, when the job fails, or when we decline a held mix. A mix held for review has not finished. If nobody decides within the period in the Audio deletion rule, we decline and delete it.
+9.3 A mix is delivered, and its job finishes, when we send the email with its download link. A job also finishes when it fails or when we decline a held mix. A mix held for review has not finished. If nobody decides within the period in the Audio deletion rule, we decline and delete it.
 
 9.4 Deletion is done by an automatic task that runs about every 10 minutes and retries if a file cannot be removed, so it can happen shortly after the time stated. The time your audio is on our servers also includes any waiting, processing and review before the job finishes. Deletion removes the files from the job's storage; we do not overwrite the disk. We do not back up audio.
 
@@ -140,17 +141,21 @@ These contain no audio, and they are designed not to contain lyrics.
 
 9.7 We may keep particular audio longer only where the law, a court or an authority requires it, or where we need it for a specific legal claim, and only for that purpose.
 
+9.8 If you do not download a mix in time, we are not responsible for its loss. We cannot restore it, and another mix is a new order at the full price. This clause does not apply where clause 9.9 does, and it does not affect clause 18.
+
+9.9 Delivery is our job, so a failure on our side costs you nothing. If our email cannot be sent, the period in the Audio deletion rule does not start: we hold the mix and keep trying for up to 72 hours. If the link still cannot be sent by then, we delete the mix and clause 10.5 applies. If the link does not reach you or does not work through a fault on our side, tell us at [EMAIL] and we will send a new link with a fresh period at no charge while we still hold the mix. If we no longer hold it, we will re-run the job at no cost when you upload the songs again, or refund that order, as you prefer.
+
 ## 10. Price, payment and refunds
 
-10.1 The price is US$50 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 6 hours.
+10.1 The price is AED 100 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 8 hours. A mix is always one file.
 
-10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at US$150.00, and a mix delivered at 2 hours 52 minutes costs US$143.33.
+10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at AED 300.00, and a mix delivered at 2 hours 52 minutes costs AED 286.67.
 
-10.3 If you are a consumer, the price shown is the total you pay. It includes any tax we must charge, and nothing is added at checkout. If you are a business customer, tax may be shown separately where the law allows, and the checkout will say so before you confirm.
+10.3 The price shown is the total you pay. It includes any tax we must charge and the card fees, and nothing is added at checkout.
 
 10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you later buy through an app store, that store's payment and refund rules apply to that purchase, and we will show you any extra terms first.
 
-10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it.
+10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it.
 
 10.6 If we collect more than the final price, we refund the difference to your original payment method within 14 days after delivery.
 

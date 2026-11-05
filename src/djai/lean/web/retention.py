@@ -1,6 +1,6 @@
-"""Audio retention (ledger DJAI-064): the mix download is valid for
-``Settings.retention_hours`` (48 h) after the job finishes; then a cleanup task
-deletes everything in the job's folder except (for the periods below):
+"""Audio retention (ledger DJAI-064, owner 5 Nov 2026): the mix download is valid for
+``Settings.retention_hours`` (24 h) from the successful send of its email (``mail.py``); until
+then the mix is held, for at most ``Settings.mail_hold_hours``. Then a cleanup task deletes everything in the job's folder except (for the periods below):
 
 * ``job.json`` (order, rights acceptance, tracklist), without the engine log and the
   songs' SHA-256;
@@ -38,6 +38,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import mail
+
 FINISHED = ("done", "failed")
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
@@ -53,6 +55,8 @@ def expires_at(job: dict, retention_hours: float) -> float | None:
         return None
     if job.get("expires_at") is not None:
         return float(job["expires_at"])
+    if (job.get("delivery") or {}).get("state") == "pending":          # the clock starts when the email goes
+        return None
     base = job.get("finished_at") or job.get("updated_at") or job.get("created_at")
     return float(base) + retention_hours * 3600 if base else None
 
@@ -122,6 +126,7 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
+    mail.process_queue(manager, now)          # first, and outside the lock: SMTP can take a while
     with manager._lock:
         for job in list(manager._jobs.values()):
             if job.get("audio_deleted_at") or job.get("legal_hold"):

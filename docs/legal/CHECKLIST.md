@@ -41,15 +41,15 @@ Two items are not brackets, but check them when you publish:
 
 ## 3. The retention clause: one line
 
-The audio period appears in one place: `TERMS.md` clause 9.1, between the `RETENTION RULE` comments. Every other mention in all three documents points to "the Audio deletion rule" and contains no number.
+The audio period appears in two places in `TERMS.md`: clause 9.1, between the `RETENTION RULE` comments, and the "In brief" list, because the owner wants the 24 hours said up front before payment. Every other mention in all three documents points to "the Audio deletion rule" and contains no number.
 
 Today's line matches the code:
 
-> 9.1 **Audio deletion rule:** we keep your uploads, stems, working files and finished mix until 48 hours after your job finishes, and then we delete them.
+> 9.1 **Audio deletion rule:** we keep your uploads, stems, working files and finished mix until 24 hours after your job finishes, and then we delete them.
 
 If you choose deletion on render, replace it with:
 
-> 9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix has rendered, and we keep the finished mix until 48 hours after your job finishes, and then we delete it.
+> 9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix has rendered, and we keep the finished mix until 24 hours after your job finishes, and then we delete it.
 
 Code that must change at the same time: delete `uploads/`, `songs/` and `work/` right after the render and the quality check in `jobs.py`, in `_run`. Note the trade-off: a re-run after a failure, and any human review beyond the mix itself, then need a fresh upload. Keep `DJAI_RETENTION_HOURS` equal to the number in the line. Bump `TERMS_VERSION` in `app.py`, and change the sentences in `invoices.py` and `GONE_HTML` in `app.py` that say what is deleted.
 
@@ -117,7 +117,7 @@ Moises uses AAA arbitration with a class waiver and a 30-day opt-out. I left it 
 | 18 | Arabic Terms, and the footer showing licence details and links, must exist before you publish wording that says they do | Terms 1.1, 18.4, 21.6 | Not done |
 | 19 | Legal hold: a per-job flag that stops audio deletion and the 6-year timer when a notice or claim arrives. `retention.py` has no such flag | Terms 9.7; Copyright 5; Privacy 4 | Done: `job["legal_hold"]`, `POST /api/admin/jobs/{id}/hold` |
 | 20 | Remove from the product: the order page's example "start with Say It Right" (a commercial release title, which contradicts Terms 3.1), the two store descriptions, "a 4 h store set" in `jobs.py`, and the "(Official Video)" example in the `display_title` docstring. Git history keeps the old text, so this changes the future, not the record | Terms 3.1, 3.5 | Not done. Your call on the store wording; the song title should simply go |
-| 21 | A queued or hung job has no deletion timer, because only finished jobs expire. Add a maximum age | Terms 9.4; Privacy 4 | Done: `DJAI_MAX_JOB_AGE_HOURS` (48), then it fails and the normal clock runs |
+| 21 | A queued or hung job has no deletion timer, because only finished jobs expire. Add a maximum age | Terms 9.4; Privacy 4 | Done: `DJAI_MAX_JOB_AGE_HOURS` (96, so an 8-hour job has room to finish), then it fails and the normal clock runs |
 | 22 | Have a way to log and answer UK complaints: acknowledge within 30 days (DPA 2018 s.164A, in force 19 June 2026). The section asks controllers to make complaining easy, for example with an electronic form | Privacy 8 | Not done. Mailbox and dated log for now |
 
 ## 7. What was checked against the code
@@ -126,11 +126,11 @@ Read on `origin/main` fb00381, after PR #148 merged, plus `claude/attestation-20
 
 | Statement | Code |
 |---|---|
-| US$50 per hour, per minute, nearest minute, 1 min to 6 h | `pricing.py` `RATE_USD_PER_HOUR`, `billed_minutes`, `seconds_to_minutes`; `jobs.py` `Settings` |
-| Quote is the maximum; billed on delivered length; example 172 min = US$143.33 | `pricing.bill_delivered`; `invoices.finalize` |
+| AED 100 per hour, per minute, nearest minute, 1 min to 8 h, one flat total | `pricing.py` `RATE_PER_HOUR`, `billed_minutes`, `seconds_to_minutes`; `jobs.py` `Settings` |
+| Quote is the maximum; billed on delivered length; example 172 min = AED 286.67 | `pricing.bill_delivered`; `invoices.finalize` |
 | Failed or declined job: invoice void, nothing owed | `jobs.py` `_worker`, `resolve_review`; `invoices.void` |
 | Held for review, a person may listen, declined and deleted if undecided | `jobs.py` `_check_quality`, `quality_summary`; `retention.cleanup_expired` |
-| Delete 48 h after finish; task every 600 s; retries; strays swept by age | `retention.py`; `Settings.retention_hours`, `cleanup_interval_s` |
+| Delete 24 h after the link is emailed (held up to 72 h if it cannot be sent, then void); task every 600 s; retries; strays swept by age | `retention.py`, `mail.py`; `Settings.retention_hours`, `mail_hold_hours`, `cleanup_interval_s` |
 | What stays: `job.json`, `set_plan.json`, `mix_report.json`, invoice, `attestation.json` | `retention.KEPT_IN_JOB`, `KEPT_IN_OUT`; `invoices.py`; attestation branch |
 | Order record contents include typed request and file names | `jobs.py` `submit` (`parse_request` keeps the raw text), `build_tracklist` |
 | No lyrics in kept reports | `jobs.py` `park_lyric_text`, `review_from_critique` |
