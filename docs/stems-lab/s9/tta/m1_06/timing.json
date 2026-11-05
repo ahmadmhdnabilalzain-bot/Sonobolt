@@ -1,0 +1,15 @@
+{
+ "input": "out/w06.wav",
+ "seconds": 60.0,
+ "heads": 2,
+ "chunk": 441000,
+ "chunks": 13,
+ "overlap": 2.0,
+ "shift": 110339,
+ "flip": true,
+ "swap": true,
+ "threads": 7,
+ "wall_s": 388.5540372000105,
+ "cpu_s": 2469.65625,
+ "wall_s_per_audio_min": 388.5540372000105
+}

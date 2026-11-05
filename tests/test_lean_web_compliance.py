@@ -12,7 +12,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import app as web_app, compliance, retention  # noqa: E402
+from djai.lean.web import app as web_app, compliance, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
 
@@ -152,15 +152,15 @@ def test_terms_tick_is_required_and_nothing_is_stored(env, value):
 def test_terms_acceptance_and_version_are_in_the_evidence(env):
     jid = order(env).json()["id"]
     rec = json.loads((env.mgr.job_dir(jid) / retention.ATTESTATION_FILE).read_text(encoding="utf-8"))
-    assert rec["statements"]["terms"] == web_app.TERMS_STATEMENT
-    assert rec["terms_version"] == web_app.TERMS_VERSION and web_app.TERMS_VERSION in web_app.TERMS_STATEMENT
+    assert rec["statements"]["terms"] == statements.TERMS_STATEMENT
+    assert rec["terms_version"] == statements.TERMS_VERSION and statements.TERMS_VERSION in statements.TERMS_STATEMENT
 
 
 def test_terms_tick_on_the_page_is_unticked_linked_and_the_recorded_wording(env):
     page = env.get("/").text
     assert "checked" not in re.search(r'<input type="checkbox" id="terms"[^>]*>', page).group(0)
     label = re.search(r'<span id="termsText">(.*?)</span></label>', page).group(1)
-    assert re.sub(r"<[^>]+>", "", label) == web_app.TERMS_STATEMENT
+    assert re.sub(r"<[^>]+>", "", label) == statements.TERMS_STATEMENT
     assert 'href="/terms"' in label and 'href="/privacy"' in label
     assert '$("terms").checked' in page and 'fd.append("terms", "1")' in page
 
@@ -310,7 +310,7 @@ def test_order_page_links_the_documents_in_its_footer(env):
 
 @pytest.mark.skipif(not (DOCS / "TERMS.md").exists(), reason="docs/legal/TERMS.md is not on this branch yet")
 def test_the_real_documents_render_and_match_the_recorded_version():
-    assert f"Version {web_app.TERMS_VERSION}" in (DOCS / "TERMS.md").read_text(encoding="utf-8")
+    assert f"Version {statements.TERMS_VERSION}" in (DOCS / "TERMS.md").read_text(encoding="utf-8")
     for doc in compliance.LEGAL_DOCS:
         html, status = compliance.legal_page(DOCS, doc)
         assert status == 200 and "[COMPANY]" in html and 'class="draft"' in html and "<!--" not in html

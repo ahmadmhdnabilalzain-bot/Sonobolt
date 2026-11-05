@@ -1,0 +1,36 @@
+tonal:beta=2,lo=250,hi=2000,t=31             real 8.07 [7.7 9.1 7.4] | mean v>d -36.5 m>d -30.4 v>m -30.0 d>m -30.7 d>v -35.3 m>v -30.1 sust -43.2 pre 6.7 | sD 19.34 sV 19.51 sM 17.48 vc -26.0 mc -23.5 vm -22.4 [20.7 18.0] 141s
+      r06 7.7 melody_in_drums:0.60 vocals_in_drums:0.42 drums_sustained_partials:0.35 drums_in_melody:0.26 gate [0.0, 0.0] chop 0.0 noise 7.64
+      r19 9.1 melody_in_drums:0.38 drums_sustained_partials:0.33 pre_echo:0.15 gate [0.0, 0.0] chop 0.0 noise 7.49
+      r22 7.4 melody_in_vocals:0.43 melody_in_drums:0.43 drums_sung_vs_unsung:0.40 vocals_in_melody:0.36 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.32
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+tonal:beta=3,lo=250,hi=2000,t=31             real 8.00 [7.6 9.0 7.4] | mean v>d -36.5 m>d -30.3 v>m -30.0 d>m -30.8 d>v -35.2 m>v -30.1 sust -42.7 pre 6.7 | sD 19.35 sV 19.51 sM 17.48 vc -26.0 mc -23.5 vm -22.4 [20.7 18.0] 148s
+      r06 7.6 melody_in_drums:0.60 vocals_in_drums:0.42 drums_sustained_partials:0.37 drums_in_melody:0.26 gate [0.0, 0.0] chop 0.0 noise 7.64
+      r19 9.0 melody_in_drums:0.38 drums_sustained_partials:0.35 pre_echo:0.15 gate [0.0, 0.0] chop 0.0 noise 7.49
+      r22 7.4 melody_in_vocals:0.43 melody_in_drums:0.43 drums_sung_vs_unsung:0.40 vocals_in_melody:0.36 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.32
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+tonal:beta=2,lo=250,hi=2000,t=31,f=5         real 7.97 [7.5 9.0 7.4] | mean v>d -36.5 m>d -30.4 v>m -30.0 d>m -30.8 d>v -35.2 m>v -30.1 sust -42.4 pre 6.7 | sD 19.34 sV 19.51 sM 17.48 vc -26.0 mc -23.5 vm -22.4 [20.7 18.0] 157s
+      r06 7.5 melody_in_drums:0.60 vocals_in_drums:0.42 drums_sustained_partials:0.41 drums_in_melody:0.26 gate [0.0, 0.0] chop 0.0 noise 7.64
+      r19 9.0 melody_in_drums:0.38 drums_sustained_partials:0.35 pre_echo:0.15 gate [0.0, 0.0] chop 0.0 noise 7.49
+      r22 7.4 melody_in_vocals:0.43 melody_in_drums:0.43 drums_sung_vs_unsung:0.40 vocals_in_melody:0.36 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.32
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+tonal:beta=4,lo=250,hi=2000,t=19             real 8.03 [7.6 9.1 7.4] | mean v>d -36.4 m>d -30.3 v>m -30.1 d>m -30.8 d>v -35.2 m>v -30.1 sust -43.3 pre 6.7 | sD 19.35 sV 19.51 sM 17.49 vc -26.0 mc -23.5 vm -22.4 [20.7 18.0] 132s
+      r06 7.6 melody_in_drums:0.60 vocals_in_drums:0.42 drums_sustained_partials:0.36 drums_in_melody:0.26 gate [0.0, 0.0] chop 0.0 noise 7.64
+      r19 9.1 melody_in_drums:0.38 drums_sustained_partials:0.31 pre_echo:0.15 gate [0.0, 0.0] chop 0.0 noise 7.49
+      r22 7.4 melody_in_vocals:0.43 melody_in_drums:0.43 drums_sung_vs_unsung:0.40 vocals_in_melody:0.36 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.32
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+vblend:w=0.15                                real 7.90 [7.5 8.9 7.3] | mean v>d -36.5 m>d -30.3 v>m -29.6 d>m -30.7 d>v -35.2 m>v -29.6 sust -41.6 pre 6.7 | sD 19.35 sV 19.77 sM 17.70 vc -26.0 mc -23.5 vm -22.9 [20.7 18.0] 95s
+      r06 7.5 melody_in_drums:0.60 drums_sustained_partials:0.44 vocals_in_drums:0.42 drums_in_melody:0.27 gate [0.0, 0.0] chop 0.0 noise 7.61
+      r19 8.9 drums_sustained_partials:0.39 melody_in_drums:0.38 pre_echo:0.16 gate [0.0, 0.0] chop 0.0 noise 7.41
+      r22 7.3 melody_in_vocals:0.47 melody_in_drums:0.43 drums_sung_vs_unsung:0.40 vocals_in_melody:0.40 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.26
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.32
+      b1 9.7 vocals_in_drums:0.31 gate [0.0, 0.0] chop 0.0 noise 7.04
+vblend:w=0.35                                real 7.83 [7.5 8.9 7.1] | mean v>d -36.6 m>d -30.4 v>m -29.3 d>m -30.5 d>v -35.3 m>v -29.2 sust -41.6 pre 6.7 | sD 19.35 sV 19.86 sM 17.82 vc -26.0 mc -23.5 vm -23.4 [20.7 18.0] 87s
+      r06 7.5 melody_in_drums:0.60 drums_sustained_partials:0.44 vocals_in_drums:0.41 drums_in_melody:0.27 gate [0.0, 0.0] chop 0.0 noise 7.6
+      r19 8.9 drums_sustained_partials:0.39 melody_in_drums:0.38 pre_echo:0.16 gate [0.0, 0.0] chop 0.0 noise 7.35
+      r22 7.1 melody_in_vocals:0.50 melody_in_drums:0.43 vocals_in_melody:0.43 drums_sung_vs_unsung:0.40 pre_echo:0.30 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.22
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.7 vocals_in_drums:0.28 gate [0.0, 0.0] chop 0.0 noise 7.09

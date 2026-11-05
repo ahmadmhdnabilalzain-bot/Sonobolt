@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/w25.wav",
+ "seconds": 60.0,
+ "heads": 4,
+ "chunk": 485100,
+ "chunks": 11,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 469.9569310999941,
+ "cpu_s": 2699.78125,
+ "wall_s_per_audio_min": 469.9569310999941
+}

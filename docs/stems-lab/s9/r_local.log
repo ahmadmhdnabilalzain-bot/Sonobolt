@@ -1,0 +1,17 @@
+analysis 19 rc=0
+analysis 06 rc=0
+render rc=0
+ }
+}
+score 6.7/10 revise  findings 13  (34.6 s) -> out/m/critique.md
+   1:56.94  0.85  phrase_start 06 enters mid-section (line 5 of prechorus 1)
+   1:39.66  0.58  intro   Vocal sounds inside 06's intro
+   1:47.80  0.70  transition Against the study: big_gap_drums
+   1:47.80  0.70  transition Against the study: big_gap_zone
+   0:40.68  0.47  levels  Energy drop at chorus_copy->body in 19
+      -     0.26  levels  The whole mix is quiet
+      -     0.50  transition Against the study: one_shape
+   2:15.23  0.38  levels  Energy drop at chorus_copy->body in 06
+   3:28.37  0.32  levels  Energy drop at song->outro in 06
+   0:16.02  0.20  fx      clap_roll+sweep fill (intro->chorus_copy) is barely audible
+DONE_RENDER_local

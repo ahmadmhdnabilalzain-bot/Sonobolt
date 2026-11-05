@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/w28.wav",
+ "seconds": 60.0,
+ "heads": 2,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 363.8851396999962,
+ "cpu_s": 2263.078125,
+ "wall_s_per_audio_min": 363.8851396999962
+}
