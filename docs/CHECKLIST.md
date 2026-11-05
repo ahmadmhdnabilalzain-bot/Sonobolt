@@ -225,6 +225,9 @@ Includes track analysis.
 - [~] DJAI-166 Social profile pictures and covers. Built, PR #183; not uploaded.
 - [x] DJAI-167 Skills checked for stems: none for separation; PyTorch and benchmark skills used.
 - [~] DJAI-168 Tasjeel settings check. Yours: click the `.com` verification email. Cloudflare move in progress.
+- [~] DJAI-169 RunPod test, US$10 cap. Running.
+- [~] DJAI-170 WHOIS company quotesdone. In progress. Licence activity: you, later.
+- [x] DJAI-171 No marketing in Europe at launch; open worldwide. Representatives only before marketing there or if European users grow.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.

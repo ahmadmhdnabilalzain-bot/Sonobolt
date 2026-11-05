@@ -252,6 +252,9 @@ or call unresolved candidates ready for rendering.
 | DJAI-166 | (5 Nov 2026) **Profile pictures and covers for Instagram and the other social platforms.** | Built from the brand kit, PR #183, sent to him. |
 | DJAI-167 | (5 Nov 2026) **Use the skills library to build the stem separator faster.** | Searched: no audio separation skill exists. PyTorch and benchmark skills passed to the stems agent. |
 | DJAI-168 | (5 Nov 2026) **Verify all Tasjeel settings; extension is connected on Edge; Tasjeel is logged in.** | In progress. Found: `.com` registrant verification pending; domains don't resolve; both auto-renew on. |
+| DJAI-169 | (5 Nov 2026) **"fine use runpod"**: run the RunPod test now. Supersedes DJAI-165. | Running with a cap of about US$10. |
+| DJAI-170 | (5 Nov 2026) **WHOIS can be quotesdone. He will add the licence activity later, after verifying, since portal may already cover it.** | WHOIS change in progress. Activity left with him. |
+| DJAI-171 | (5 Nov 2026) **No marketing in Europe at launch.** The service stays open worldwide. Narrows DJAI-156. | EU, UK and DSA representatives move to before any European marketing, or if European users grow large. Claude's reading, no lawyer has checked it. |
 
 ## Required update workflow
 
