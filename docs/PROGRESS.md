@@ -9365,3 +9365,7 @@ Speed, CPU only, on 7 threads of a Core Ultra 7 155H shared with other work: a f
 Use check: songs 19 and 06 rendered with local stems and with MVSEP stems, same flow. Critic 6.7 revise on both, 13 and 14 findings. `intro` "Vocal sounds inside 06's intro" reads 0.58 local, 0.57 MVSEP. MVSEP's render also has a click at 0:55.85 that the local one lacks. Song 19 used the lab's full-song runs with the clean-up but no vocal blend. This does not show the intro is clean: the critic does not measure bleed directly. The GPU test is deferred by the owner. Progress ticks per chunk so the 1 hour stall guard stays quiet.
 
 Setup: `python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of weights from pinned URLs and checks SHA-256; otherwise the first job does. `stems.check`: records cached from before the judge had none, so `analyze` now adds it once on a cached record.
+
+## GPU test on RunPod (5 November 2026)
+
+Full method and limits: `docs/GPU-TEST.md`. Stems on a Secure Cloud RTX A5000 (US$0.27/h, 24 GB): 0.37 minutes per audio minute on song 06, against 20 on the CPU; US$0.10 per audio hour. RTX 2000 Ada (US$0.24/h, 16 GB): 0.75 on three songs. Judge scores match the CPU on the windows and on full 06. Peak VRAM 7.9 GB at batch 4, 2.4 GB at batch 1, with no speed gain from batching. Training a BS-Roformer-sized model runs out of memory at the yaml's 11 s chunk on 24 GB; an estimated 48 GB card is needed. Spent US$0.16 of about US$10. No pods remain. The workflow is manual only. Nobody listened; render and critic were not run on a pod.
