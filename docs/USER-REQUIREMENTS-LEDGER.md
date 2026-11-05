@@ -268,6 +268,7 @@ or call unresolved candidates ready for rendering.
 | DJAI-182 | (5 Nov 2026) **No paid training without a guaranteed result. Find existing trained models and GitHub code and build on them.** Supersedes DJAI-177 and 178's no-third-party for launch. | Pretrained local stems PR #188 landing; research on best models running. Claude refused only the part about hiding the source: notices stay. Training cost and own model code held, no spend. Licence risk told to him. |
 | DJAI-183 | (5 Nov 2026) **Phone speed test fine. Website background feels dead: plain black with text; needs more life and elements, professional and neat.** | In the concept round. |
 | DJAI-184 | (5 Nov 2026) **Lyric video: first video's timing fine, second not; feels like PowerPoint, no emotion or story like big artists' videos. Don't spend time on it for now.** Top priority: stems, website, code arrangement. | Lyric video paused, PR #195 held. |
+| DJAI-185 | (5 Nov 2026) **Use the numbers of existing trained models and build on top: "what is there, you add on... we're upgrading. So this is totally fine."** Settles stems after DJAI-177, 178 and 182, and his brief "we always build our own" for code. | Local pretrained stems on main (#198), with our combining and clean-up. Research on the best per-stem set running. Licence notices stay. Licence risk accepted by him. |
 
 ## Required update workflow
 

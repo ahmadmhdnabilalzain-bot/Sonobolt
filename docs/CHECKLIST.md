@@ -240,6 +240,7 @@ Includes track analysis.
 - [~] DJAI-182 Pretrained local stems, no paid training. Landing; researching better models.
 - [~] DJAI-183 Website background alive throughout. In concept round.
 - [ ] DJAI-184 Lyric video needs real emotion and story. Paused; stems, website and code arrangement first.
+- [~] DJAI-185 Stems: existing trained models with our upgrades on top. On main; upgrades in progress.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
