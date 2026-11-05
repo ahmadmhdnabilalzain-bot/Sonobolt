@@ -304,7 +304,8 @@ if (mode === 'record') {
   const dur = (+secs || (phone ? 62 : 62)) * 1000;
   const tmp = fs.mkdtempSync(path.join(process.env.TEMP || '.', 'sb-rec-'));
   const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] });
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: phone, hasTouch: phone });
+  // isMobile makes the screencast deliver CSS pixels. The layout only depends on the screen's shape, so it stays off to record at 2x.
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: phone });
   const page = await ctx.newPage();
   const logs = [];
   page.on('console', (x) => { if (['error', 'warning'].includes(x.type()) && !/404|GPU stall/.test(x.text())) logs.push(x.text()); });
@@ -319,7 +320,18 @@ if (mode === 'record') {
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
   });
   await page.goto(BASE);
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: w * dpr, maxHeight: h * dpr, everyNthFrame: 1 });
+  // The screencast delivers CSS pixels, so a 2x screen is captured by a screenshot loop instead, each frame stamped with its real time.
+  let capturing = dpr > 1;
+  const loop = (async () => {
+    while (capturing) {
+      const t = Date.now() / 1000;
+      const data = await page.screenshot({ type: 'jpeg', quality: 80, scale: 'device' });
+      const name = 'f' + String(n++).padStart(6, '0') + '.jpg';
+      fs.writeFileSync(path.join(tmp, name), data);
+      shots.push({ name, t });
+    }
+  })();
+  if (dpr === 1) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: w, maxHeight: h, everyNthFrame: 1 });
   await page.waitForFunction(() => document.documentElement.classList.contains('live'), { timeout: 60000 });
   await page.waitForTimeout(2600);
   const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
@@ -341,7 +353,9 @@ if (mode === 'record') {
     if (rest > 0) await page.waitForTimeout(rest);
   }
   await page.waitForTimeout(2200);
-  await cdp.send('Page.stopScreencast');
+  capturing = false;
+  await loop;
+  if (dpr === 1) await cdp.send('Page.stopScreencast');
   await page.waitForTimeout(300);
   await b.close();
   // Real durations, from the frames' own clock.

@@ -146,7 +146,7 @@ function clearForFooter() {
   const over = Math.max(0, innerHeight - foot.getBoundingClientRect().top);
   const flanks = !tall() && innerHeight > 520; // words beside the mark, never above it
   if (!over) {
-    if (stage.style.transform) { stage.style.transform = endCopy.style.transform = endCopy.style.opacity = stage.style.opacity = ''; }
+    if (stage.style.transform) { stage.style.transform = endCopy.style.transform = endCopy.style.opacity = stage.style.opacity = stage.style.maskImage = ''; }
     return;
   }
   // The film snaps the mark to whole-pixel dots, so once it has run its true size is the one to use.
@@ -159,6 +159,8 @@ function clearForFooter() {
   const y = Math.min(0, btnTop - 14 - (k * h) / 2 - cy);
   stage.style.transformOrigin = '50% ' + cy.toFixed(1) + 'px';
   stage.style.transform = 'translate3d(0, ' + y.toFixed(1) + 'px, 0) scale(' + k.toFixed(4) + ')';
+  // Scaled down, the canvas's own edge would show as a faint frame: the picture falls away before it.
+  stage.style.maskImage = k < 0.999 ? 'radial-gradient(ellipse closest-side at 50% ' + cy.toFixed(1) + 'px, #000 82%, transparent)' : '';
   stage.style.opacity = k < 0.42 ? ease((k - 0.28) / 0.14).toFixed(3) : '1';
   if (flanks) endCopy.style.transform = 'translate3d(0, ' + y.toFixed(1) + 'px, 0)';
   else endCopy.style.opacity = (1 - ease(over / 56)).toFixed(3);
