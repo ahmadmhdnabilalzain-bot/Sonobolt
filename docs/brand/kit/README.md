@@ -81,7 +81,7 @@ These come from checking renders on screen. They have not been test-printed.
 
 ## Symbol rules
 
-These come from the look-alike check at commit `833f26e` on branch `claude/logo-sonobolt-20261104`, file `docs/brand/logo/LOOKALIKE-CHECK.md`.
+These come from the look-alike check in `docs/brand/logo/LOOKALIKE-CHECK.md`. The rejected symbol and wordmark concepts it covers (Quadrant, Taper, Seam, Kerf, Transient) are removed from `main`; they are kept at tag `archive/brand-rejected-20261105`.
 
 - Keep its hard corners. Never soften them: that moves it towards Suno's icon.
 - Never double it.

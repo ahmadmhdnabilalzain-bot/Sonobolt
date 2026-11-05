@@ -487,10 +487,6 @@
 "bars": 6,
 "fill": "snare_roll",
 "kit": "synth",
-"mc": {
-"reason": "no licensed MC shouts: DJAI_MC_SHOUTS is not set (CC0/public domain recordings + SOURCE.json)",
-"status": "off"
-},
 "riff": {
 "incoming_native_intro_bars": [
 2,
