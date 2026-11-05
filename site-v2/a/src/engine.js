@@ -95,7 +95,8 @@ const UP = /* glsl */ `
 const FINAL = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D tC, tDof, tD, tB;
-  uniform float uDof, uBloom, uEx, uSeed, uFocus, uAp, uNear, uFar, uMax, uLift, uAspect;
+  uniform float uDof, uBloom, uEx, uSeed, uFocus, uAp, uNear, uFar, uMax, uLift, uAspect, uClrA;
+  uniform vec4 uClr;
   uniform vec2 uRes;
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -110,6 +111,11 @@ const FINAL = /* glsl */ `
     }
     c += texture2D(tB, vUv).rgb * uBloom;
     c *= uEx;
+    // The light falls away behind the type, from its measured box, and a little under the header always.
+    vec2 sp = vec2(vUv.x, 1.0 - vUv.y);
+    vec2 out2 = max(uClr.xy - sp, sp - uClr.zw) * vec2(uAspect, 1.0);
+    float away = smoothstep(0.0, 0.14, length(max(out2, vec2(0.0))));
+    c *= mix(1.0, away, uClrA) * smoothstep(0.075, 0.17, sp.y);
     vec2 q = (vUv - 0.5) * vec2(min(uAspect, 1.0), 1.0);
     c *= 1.0 - 0.28 * smoothstep(0.34, 1.0, dot(q, q) * 2.2);
     c = aces(c);
@@ -138,7 +144,7 @@ class Post {
     this.mUp.blending = THREE.CustomBlending;
     this.mUp.blendSrc = THREE.OneFactor;
     this.mUp.blendDst = THREE.OneFactor;
-    this.mFinal = mat(FINAL, { tC: { value: null }, tDof: { value: null }, tD: { value: null }, tB: { value: null }, uDof: { value: 0 }, uBloom: { value: 0.05 }, uEx: { value: 1 }, uSeed: { value: 0 }, uFocus: { value: 1 }, uAp: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 100 }, uMax: { value: 12 }, uLift: { value: 0 }, uAspect: { value: 1 }, uRes: { value: new THREE.Vector2() } });
+    this.mFinal = mat(FINAL, { tC: { value: null }, tDof: { value: null }, tD: { value: null }, tB: { value: null }, uDof: { value: 0 }, uBloom: { value: 0.05 }, uEx: { value: 1 }, uSeed: { value: 0 }, uFocus: { value: 1 }, uAp: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 100 }, uMax: { value: 12 }, uLift: { value: 0 }, uAspect: { value: 1 }, uRes: { value: new THREE.Vector2() }, uClr: { value: new THREE.Vector4() }, uClrA: { value: 0 } });
     this.samples = q.msaa;
     this.w = 0;
   }
@@ -241,6 +247,7 @@ class Post {
     f.uFar.value = far;
     f.uMax.value = this.maxCoc;
     f.uAspect.value = this.w / this.h;
+    if (o.clear) { f.uClr.value.set(o.clear.x0, o.clear.y0, o.clear.x1, o.clear.y1); f.uClrA.value = o.clear.a; }
     this.pass(this.mFinal, null);
   }
 }
@@ -253,7 +260,9 @@ const TIERS = [
   { scale: 0.52, msaa: 0, dofTaps: 16, dofRad: 3.0 },
 ];
 
-export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onFirstFrame, freeze }) {
+const breathe = () => new Promise((r) => setTimeout(r));
+
+export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onFirstFrame, onFrame, getClear, freeze, startTier = 0 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -264,6 +273,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0, 0, 0);
   scene.environment = buildStudio(renderer);
+  await breathe(); // keep the first paint and the first scroll responsive while the studio and object are built
 
   const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 80);
 
@@ -289,6 +299,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
 
   const deck = buildDeck();
   scene.add(deck.rig, deck.mirror);
+  await breathe();
 
   // The black floor: a dark mirror, with a contact shadow, that dissolves away from the object.
   const floorMat = new THREE.ShaderMaterial({
@@ -313,7 +324,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
   floor.renderOrder = 1;
   scene.add(floor);
 
-  let tier = 0;
+  let tier = startTier;
   let post;
   let dpr = 1;
   const setTier = (t) => {
@@ -336,7 +347,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     shadowDirty = true;
   }
   let shadowDirty = true;
-  setTier(0);
+  setTier(startTier);
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
 
@@ -348,7 +359,12 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
   let seed = 0;
   let smoothed = getP();
   const frames = [];
-  const stats = { frames: 0, avg: 0, tier: 0, gaveUp: false };
+  const stats = { frames: 0, avg: 0, tier: startTier, gaveUp: false };
+  let beatEnv = 0;
+  let winStart = 0;
+  let winFrames = 0;
+  let prevAvg = 0;
+  let firstWindow = true;
   let running = true;
   let visible = true;
   let first = true;
@@ -361,7 +377,9 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     if (!freeze) t += dt;
     const target = getP();
     smoothed = manual ? target : smoothed + (target - smoothed) * (1 - Math.exp(-dt * 7));
-    if (Math.abs(target - smoothed) < 1e-4) smoothed = target;
+    // A jump (nav link, End key) is a cut, never a whip through every scene.
+    if (Math.abs(target - smoothed) < 1e-4 || Math.abs(target - smoothed) > 1.2) smoothed = target;
+    onFrame?.(smoothed);
 
     const aspect = (camera.userData.w || 1) / (camera.userData.h || 1);
     poseAt(smoothed, tall, pose);
@@ -402,6 +420,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     if (Math.abs(lastExp - pose.exp) > 1e-4) { shadowDirty = true; lastExp = pose.exp; }
     updateStack(deck, pose.exp, angle);
     F.uSig.value = pose.sig;
+    F.uField.value = pose.field;
     F.uLock.value = pose.lock;
     F.uSlip.value = ringSlip(t, pose.lock);
     F.uScan.value = pose.scan;
@@ -412,6 +431,9 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     F.uLayers.value = pose.lay;
     const beat = drumLevel(t);
     deck.glow.color.setScalar((0.1 + 2.4 * beat * beat) * pose.pulse * roomUp);
+    // The rings breathe with the same real drum part: a follower, so it swells and never strobes.
+    beatEnv = freeze ? 0.35 : Math.max(beat * beat, beatEnv * Math.exp(-dt * 5.5));
+    F.uBeat.value = beatEnv;
 
     const fl = pose.floor;
     deck.mirror.visible = fl > 0.01 && pose.el < 60;
@@ -420,20 +442,28 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
 
     if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     seed = (seed + 1) % 1024;
-    post.render(scene, camera, { ap: pose.ap, focus: d * pose.fo, bloom: pose.bloom, ex: pose.ex, seed: freeze ? 3 : seed });
+    post.render(scene, camera, { ap: pose.ap, focus: d * pose.fo, bloom: pose.bloom, ex: pose.ex, seed: freeze ? 3 : seed, clear: getClear?.() });
 
     if (first) { first = false; onFirstFrame?.(); }
     stats.frames++;
 
-    // Adaptive quality: step down on sustained slow frames; hand back to stills as the last resort.
+    // Adaptive quality, decided on the clock so a slow device leaves in a second, not after 45 slow frames.
     if (!manual && !freeze) {
-      frames.push(dt * 1000);
-      if (frames.length > 45) {
-        const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
-        frames.length = 0;
+      const clock = performance.now();
+      if (!winStart) { winStart = clock; winFrames = 0; return; }
+      winFrames++;
+      const span = clock - winStart;
+      if (span >= 1000) {
+        const avg = span / winFrames;
+        winStart = clock;
+        winFrames = 0;
         stats.avg = avg;
-        if (avg > 23 && tier < TIERS.length - 1) { setTier(tier + 1); stats.tier = tier; }
-        else if (avg > 42 && tier === TIERS.length - 1) { stats.gaveUp = true; stop(); onGiveUp?.(); }
+        // A locked 30 Hz (a phone in low-power mode) does not improve with fewer pixels: stop stepping.
+        const locked = tier > startTier && Math.abs(avg - prevAvg) < 2.5;
+        prevAvg = avg;
+        if ((firstWindow && avg > 120) || (avg > 42 && tier === TIERS.length - 1)) giveUp();
+        else if (avg > 23 && tier < TIERS.length - 1 && !locked) { setTier(tier + 1); stats.tier = tier; winStart = 0; }
+        firstWindow = false;
       }
     }
   }
@@ -444,10 +474,31 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     requestAnimationFrame(loop);
   }
   function stop() { running = false; ro.disconnect(); }
+  function giveUp() {
+    if (stats.gaveUp) return;
+    stats.gaveUp = true;
+    stop();
+    onGiveUp?.();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp(); });
   document.addEventListener('visibilitychange', () => {
     visible = !document.hidden;
     last = performance.now();
+    winStart = 0;
   });
+  // Compile off the main thread where the driver allows it, so the first frame does not freeze the page.
+  poseAt(getP(), tall, pose);
+  camera.aspect = (camera.userData.w || 1) / (camera.userData.h || 1);
+  camera.updateProjectionMatrix();
+  await renderer.compileAsync(scene, camera);
+  for (const m of [post.mDof, post.mDown, post.mUp, post.mFinal]) {
+    post.tri.material = m;
+    await renderer.compileAsync(post.scene, post.cam);
+  }
+  await breathe();
+  last = performance.now();
   if (!freeze) requestAnimationFrame(loop);
   else frame(performance.now(), true);
 

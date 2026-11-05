@@ -8,8 +8,11 @@
 <meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/stills/m0.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/stills/d0.webp" media="(min-aspect-ratio: 4.001/5)" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
-<script type="module" src="dist/main.js"></script>
+<script>document.documentElement.classList.add('film')</script>
+<script type="module" src="dist/main.js" onerror="document.documentElement.classList.remove('film')"></script>
 </head>
 <body>
 <a class="skip" href="#close">Skip to the end</a>
@@ -22,22 +25,33 @@
     <a href="/about">About</a>
     <a href="/questions">Questions</a>
   </nav>
-  <a class="btn btn--small" href="/start">Start a mix</a>
+  <p class="nav-price">AED 100 <span>per hour</span></p>
+  <a class="btn btn--small nav-cta" href="/start">Start a mix</a>
+  <details class="menu">
+    <summary aria-label="Menu"><span class="bars" aria-hidden="true"></span></summary>
+    <nav class="menu-sheet" aria-label="Menu">
+      <a href="#mix">Mix</a>
+      <a href="#price">Price</a>
+      <a href="/about">About</a>
+      <a href="/questions">Questions</a>
+      <a class="btn" href="/start">Start a mix</a>
+    </nav>
+  </details>
 </header>
 
 <div class="stage" aria-hidden="true">
   <picture>
     <source media="(max-aspect-ratio: 4/5)" srcset="assets/stills/m0.webp">
-    <img class="poster" src="assets/stills/d0.webp" alt="">
+    <img class="poster" src="assets/stills/d0.webp" alt="" fetchpriority="high">
   </picture>
   <canvas></canvas>
-  <img class="hub" src="assets/sonobolt-symbol-on-dark.svg" alt="" data-t="10 0.72 0.92 99 99">
+  <img class="hub" src="assets/sonobolt-symbol-on-dark.svg" alt="" data-t="10 0.6 0.8 99 99">
 </div>
 
 <main>
-  <section class="beat" style="--len:1.7">
+  <section class="beat" style="--len:1.2">
     <div class="copy copy--hero">
-      <div data-t="0 -1 -1 0.4 0.68" class="stack">
+      <div data-t="0 -1 -1 0.5 0.74" class="stack hero-stack">
         <h1><span class="nb">The mix that</span> <span class="nb">listens to itself.</span></h1>
         <div class="hero-foot">
           <p class="lede">Give Sonobolt your music. It returns one continuous DJ mix, and it has heard every minute before you hear the first.</p>
@@ -50,107 +64,102 @@
     </div>
   </section>
 
-  <section class="beat" style="--len:1.7">
+  <section class="beat" style="--len:1.2">
     <span class="mark" id="mix"></span>
     <div class="copy copy--top">
-      <h2 class="statement" data-t="1 0.2 0.36 0.8 0.94" data-slide>Sonobolt makes the whole DJ mix, from the first bar to the last, without anyone touching a fader.</h2>
+      <h2 class="statement" data-t="1 0.02 0.16 0.84 0.96" data-slide>Sonobolt makes the whole DJ mix, from the first bar to the last, without anyone touching a fader.</h2>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.5">
+  <section class="beat" style="--len:2">
     <div class="copy copy--left">
-      <div data-t="2 0.16 0.26 0.44 0.52" data-slide class="stack">
+      <div data-t="2 0.04 0.14 0.44 0.5" data-slide class="stack">
         <h2>Somebody always has the phone.</h2>
         <p class="lede">The drive is long and nobody wants the whole song. The phone goes round the car, and every time it does, the music stops.</p>
       </div>
     </div>
     <div class="copy copy--left">
-      <div data-t="2 0.56 0.66 0.86 0.95" data-slide class="stack">
+      <div data-t="2 0.5 0.6 0.9 0.97" data-slide class="stack">
         <h2>The party is at home.</h2>
         <p class="lede">There is no DJ to find and no mixer to rent. Someone still has to keep the music going, and that someone would rather be at the party.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.8">
+  <section class="beat" style="--len:2.2">
     <div class="copy copy--right">
-      <div data-t="3 0.14 0.24 0.46 0.53" data-slide class="stack">
+      <div data-t="3 0.04 0.14 0.46 0.52" data-slide class="stack">
         <h2>Nothing happens for a while.</h2>
         <p class="lede">Give Sonobolt your music and it listens. Every song, start to finish, before it decides anything at all.</p>
       </div>
     </div>
     <div class="copy copy--right">
-      <div data-t="3 0.6 0.7 0.88 0.96" data-slide class="stack">
+      <div data-t="3 0.52 0.62 0.9 0.97" data-slide class="stack">
         <h2>Then it chooses the opening.</h2>
         <p class="lede">The first song makes a promise and the last has to keep it. The order follows from there, unless you have already set your own.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.8">
+  <section class="beat" style="--len:2.2">
     <div class="copy copy--macro">
-      <div data-t="4 0.16 0.28 0.86 0.95" data-slide class="stack">
+      <div data-t="4 0.05 0.17 0.88 0.96" data-slide class="stack">
         <h2>Then comes the hard part.</h2>
         <p class="lede">Two songs, one room, a few bars to share it. Done badly, everyone hears it. Done well, nobody notices there was a moment at all.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.5">
+  <!-- Slot for "Try to find the joins." and its Play button (HOMEPAGE.md section 4): only with a demo in which every song is cleared and which the owner has approved. See README. No audio ships today. -->
+  <section class="beat" style="--len:1.8">
     <div class="copy copy--left">
-      <div data-t="5 0.4 0.52 0.86 0.95" data-slide class="stack">
+      <div data-t="5 0.14 0.26 0.89 0.97" data-slide class="stack">
         <h2>Some songs were never going to&nbsp;meet.</h2>
         <p class="lede">When two songs need it, Sonobolt writes the bars that go between them. The move from one to the other sounds intended.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.2">
+  <section class="beat" style="--len:1.6">
     <div class="copy copy--right">
-      <div data-t="6 0.3 0.42 0.86 0.95" data-slide class="stack">
+      <div data-t="6 0.08 0.2 0.88 0.96" data-slide class="stack">
         <h2>Before you hear a second, it has heard all of&nbsp;it.</h2>
         <p class="lede">Sonobolt listens to the whole mix, first bar to last. What falls short is reworked or held back.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:1.9">
+  <section class="beat" style="--len:1.4">
     <div class="copy copy--macro">
-      <div data-t="7 0.28 0.42 0.84 0.94" data-slide class="stack">
+      <div data-t="7 0.08 0.22 0.86 0.95" data-slide class="stack">
         <p class="huge">Put the phone down.</p>
         <p class="lede">One file, up to 8 hours long. It plays as if a DJ were playing, and it does not stop to think.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:3.4">
+  <section class="beat" style="--len:2.6">
     <div class="copy copy--right">
-      <div data-t="8 0.08 0.14 0.27 0.32" data-slide class="stack">
+      <div data-t="8 0.02 0.09 0.44 0.49" data-slide class="stack">
         <h2>You don’t have to know what a downbeat&nbsp;is.</h2>
         <p class="body"><strong>The long drive.</strong> In a DJ mix, no song plays much past two minutes. Each one hands over to the next before anyone reaches for the phone.</p>
         <p class="body"><strong>The party at home.</strong> Nobody to book, nothing to buy or rent, and nobody stuck in the corner choosing the next song. Choose the length, press play and join your guests.</p>
       </div>
     </div>
     <div class="copy copy--left">
-      <div data-t="8 0.41 0.47 0.61 0.66" data-slide class="stack">
+      <div data-t="8 0.5 0.58 0.93 0.98" data-slide class="stack">
         <h2>The stage is still&nbsp;yours.</h2>
         <p class="body">On stage, a DJ brings the energy and reads the crowd. Sonobolt does neither, and it was started by a DJ who knows that. It is for the hours when nobody is at the decks.</p>
-        <p class="body">Hand it your tracks and hear a running order you hadn’t tried, at full length, with every transition done.</p>
+        <p class="body">Hand it your tracks and hear a running order you hadn’t tried, at full length, with every transition done. Each track comes back with its BPM, key and energy on one line.</p>
         <p class="body">Sonobolt was founded by DJ Zaino. Expo 2020 Dubai, MOTN Festival, and a daily radio show on Panorama FM. <a href="/about">Read the story</a></p>
-      </div>
-    </div>
-    <div class="copy copy--left">
-      <div data-t="8 0.76 0.82 0.94 0.99" data-slide class="stack">
-        <h2>Coming later.</h2>
-        <p class="body">Your own track, rebuilt in another genre. Production tools from the same engine. Neither is available yet. Sonobolt is growing into the rest of what you do with sound, and DJ mixes are where it starts.</p>
       </div>
     </div>
   </section>
 
-  <section class="beat" style="--len:2.8">
+  <section class="beat" style="--len:2.2">
     <span class="mark mark--price" id="price"></span>
     <div class="copy copy--left">
-      <div data-t="9 0.12 0.2 0.46 0.53" data-slide class="stack">
+      <div data-t="9 0.04 0.12 0.46 0.52" data-slide class="stack">
         <h2>Three steps. One of them is&nbsp;ours.</h2>
         <ol class="steps">
           <li><span class="n">1</span><div><strong>Bring your music.</strong> Choose how long the mix should run and how you want it to move. Or leave that to us as well.</div></li>
@@ -160,7 +169,7 @@
       </div>
     </div>
     <div class="copy copy--left">
-      <div data-t="9 0.58 0.68 0.88 0.96" data-slide class="stack">
+      <div data-t="9 0.54 0.63 0.91 0.97" data-slide class="stack">
         <p class="huge price-num">AED 100<span>per hour of mix.</span></p>
         <p class="body">Any length up to 8 hours. Always one file. You pay for the length delivered, never more than your quote, and nothing at all if we don’t deliver.</p>
         <p class="body">No subscription.</p>
@@ -169,11 +178,11 @@
     </div>
   </section>
 
-  <section class="beat beat--end" style="--len:2.4" id="close">
+  <section class="beat beat--end" style="--len:1.8" id="close">
     <div class="copy copy--end">
-      <p class="flank flank--a" data-t="10 0.62 0.84 99 99">Bring</p>
-      <p class="flank flank--b" data-t="10 0.62 0.84 99 99">the <br>music.</p>
-      <div class="end-cta" data-t="10 0.74 0.92 99 99">
+      <p class="flank flank--a" data-t="10 0.4 0.62 99 99">Bring</p>
+      <p class="flank flank--b" data-t="10 0.4 0.62 99 99">the <br>music.</p>
+      <div class="end-cta" data-t="10 0.52 0.72 99 99">
         <a class="btn" href="/start">Start a mix</a>
       </div>
     </div>
@@ -195,8 +204,9 @@
     <a href="/copyright">Copyright</a>
     <a href="/terms#refunds">Refunds</a>
   </nav>
+  <p class="foot-later"><strong>Coming later.</strong> Your own track, rebuilt in another genre. Production tools from the same engine. Neither is available yet. Sonobolt is growing into the rest of what you do with sound, and DJ mixes are where it starts.</p>
   <p class="foot-co">For business: <a href="/contact">talk to us</a></p>
-  <p class="foot-co">[COMPANY], [ADDRESS]. Licence [LICENCE DETAILS]. [EMAIL], [PHONE]. © 2026 [COMPANY]</p>
+  <p class="foot-co">© 2026 Sonobolt</p>
 </footer>
 </body>
 </html>

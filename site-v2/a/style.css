@@ -31,8 +31,8 @@ strong { font-weight: 500; color: var(--ink); }
 .skip:focus { left: 1rem; top: 1rem; z-index: 5; background: var(--ink); color: var(--bg); padding: .5rem .75rem; }
 
 /* Type: Host Grotesk, big and tight. Mono only on the step numerals. */
-h1, h2, .huge, .flank { font-weight: 500; letter-spacing: -0.035em; text-wrap: balance; }
-h1 { font-size: clamp(3.4rem, 9.5vw, 12rem); line-height: 0.94; letter-spacing: -0.04em; }
+h1, h2, .huge, .flank { font-weight: 500; letter-spacing: -0.035em; word-spacing: -0.05em; text-wrap: balance; }
+h1 { font-size: clamp(3.4rem, 8.4vw, 11rem); line-height: 0.94; letter-spacing: -0.04em; }
 h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 .statement { font-size: clamp(2.5rem, 6vw, 7rem); line-height: 1.01; max-width: 19em; }
 .huge { font-size: clamp(3.6rem, 10.6vw, 12rem); line-height: 0.94; letter-spacing: -0.04em; }
@@ -50,24 +50,43 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 }
 .btn:hover { background: #D6D6D3; }
 .btn:active { transform: scale(0.97); }
-.btn--small { min-height: 40px; padding: 0 1rem; font-size: .9375rem; position: relative; }
-.btn--small::after { content: ""; position: absolute; inset: -4px 0; }
+.btn--small { min-height: 44px; padding: 0 .875rem; font-size: .9375rem; }
 
 /* Nav */
 .nav { position: fixed; inset: 0 0 auto; z-index: var(--z-nav); display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: clamp(.75rem, 1.6vw, 1.25rem) var(--gutter); pointer-events: none; }
 .nav a { pointer-events: auto; }
 .logo { display: flex; align-items: center; min-height: 44px; transition: opacity 240ms linear; }
 .logo img { height: 19px; width: auto; }
-.nav-links { display: flex; gap: 1.75rem; margin-left: auto; font-size: .9375rem; }
+.nav-links { display: flex; gap: 1.75rem; margin-left: auto; font-size: .9375rem; transition: transform 300ms var(--ease-out); }
+.cta-off .nav-links { transform: translateX(var(--buy, 0)); }
 .nav-links a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .nav-links a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
 /* Last frame only: the symbol sits once, on the object. */
 .at-end .nav .logo { opacity: 0; pointer-events: none; }
+/* Pinned price and button, once the page's own button has gone. */
+.nav-price { font-size: .875rem; line-height: 1.15; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nav-cta, .nav-price { transition: opacity 220ms linear, visibility 220ms linear; }
+.cta-off .nav-cta, .cta-off .nav-price { opacity: 0; visibility: hidden; }
+.menu { display: none; }
+
+/* Phone menu: native details. The sheet sits behind the header row, so the logo and the close mark stay on top. */
+.menu summary { list-style: none; width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.menu summary::-webkit-details-marker { display: none; }
+.bars, .bars::before { display: block; width: 22px; height: 1.5px; background: var(--ink); transition: transform 220ms var(--ease-out); }
+.bars { transform: translateY(-3.5px); }
+.bars::before { content: ""; transform: translateY(7px); }
+.menu[open] .bars { transform: rotate(45deg); }
+.menu[open] .bars::before { transform: rotate(-90deg); }
+.menu-sheet { position: fixed; inset: 0; z-index: -1; background: var(--bg); padding: 5.5rem var(--gutter) max(1.5rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; pointer-events: auto; animation: sheet 260ms var(--ease-out) both; }
+.menu-sheet a:not(.btn) { min-height: 60px; display: flex; align-items: center; font-size: 2rem; font-weight: 500; letter-spacing: -0.03em; word-spacing: -0.05em; text-decoration: none; }
+.menu-sheet .btn { margin-top: auto; min-height: 54px; }
+@keyframes sheet { from { opacity: 0; transform: translate3d(0, -10px, 0); } to { opacity: 1; transform: none; } }
+html:has(.menu[open]) { overflow: hidden; }
 
 /* Stage: stays put while the page scrolls past. */
 .stage { position: fixed; inset: 0; height: 100lvh; z-index: var(--z-stage); background: var(--bg); overflow: hidden; }
 .stage canvas, .poster, .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.poster { animation: from-dark 2.8s cubic-bezier(.3, 0, .2, 1) both; }
+.poster { animation: from-dark 1.6s cubic-bezier(.3, 0, .2, 1) both; }
 @keyframes from-dark { from { opacity: 0; } to { opacity: 1; } }
 .still { opacity: 0; transition: opacity 500ms linear; }
 .still.on { opacity: 1; }
@@ -90,16 +109,22 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .foot a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
 .foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
-.foot-co { grid-column: 1 / -1; }
+.foot::before { content: ""; position: absolute; inset: -5rem 0 100%; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.foot-co, .foot-later { grid-column: 1 / -1; }
+.foot-later { max-width: 44em; padding-block: .5rem; text-wrap: pretty; }
 .foot-co a { min-height: 0; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
 
 .film .beat { height: calc(var(--len) * 100lvh); min-height: 0; display: block; }
+/* Stills are drawn for one screen shape: on any other, the type carries its own dark. */
+.stills .copy { text-shadow: 0 0 1.25rem rgb(11 11 12 / .95), 0 0 .25rem rgb(11 11 12 / .8); }
 .film .copy { position: fixed; inset: 0; height: 100svh; pointer-events: none; display: grid; }
 .film [data-t] { opacity: 0; will-change: opacity, transform; }
+/* The first screen never waits for a script. */
+.film .hero-stack { opacity: 1; }
 
 .copy--hero { padding-bottom: clamp(1.5rem, 4vh, 2.75rem); padding-top: clamp(4.5rem, 10vh, 6.5rem); }
-.copy--hero .stack { grid-template-rows: 1fr auto; height: 100%; justify-items: stretch; }
-.hero-foot { display: flex; justify-content: space-between; align-items: end; gap: 3rem; }
+.copy--hero .stack { align-content: start; justify-items: stretch; }
+.hero-foot { display: flex; justify-content: space-between; align-items: start; gap: 3rem; }
 .hero-foot .lede { max-width: 25em; font-size: clamp(1.0625rem, 1.45vw, 1.375rem); }
 .hero-cta { display: grid; gap: .55rem; justify-items: end; flex: none; }
 .copy--top { align-content: start; }
@@ -124,15 +149,19 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 .end-cta { position: absolute; left: 50%; bottom: clamp(1.5rem, 5vh, 3rem); transform: translateX(-50%); }
 
 /* Hero entrance: words arrive once the object has begun to appear. */
-.film h1, .film .hero-foot { animation: rise 1.4s var(--ease-out) both; }
-.film h1 { animation-delay: .5s; }
-.film .hero-foot { animation-delay: .95s; }
+.film h1, .film .hero-foot { animation: rise 1s var(--ease-out) both; }
+.film .hero-foot { animation-delay: .12s; }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: none; } }
 
 /* The phone is not a small desk: type on top, object rising from the bottom edge. */
 @media (max-aspect-ratio: 4/5) {
   :root { --hub-y: 52%; --hub-size: 9.4vw; }
   .nav-links { display: none; }
+  .menu { display: block; }
+  .nav { gap: .625rem; justify-content: flex-start; }
+  .logo { margin-right: auto; }
+  .nav-price { font-size: .75rem; text-align: right; }
+  .nav-price span { display: block; }
   h1 { font-size: clamp(3rem, 13.4vw, 7rem); line-height: .96; }
   h2 { font-size: clamp(2.4rem, 10.6vw, 5rem); line-height: 1.01; }
   .statement { font-size: clamp(2.4rem, 10.4vw, 5rem); line-height: 1.03; }
@@ -149,8 +178,8 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
   .hero-foot { display: contents; }
   .hero-foot .lede { font-size: clamp(1.0625rem, 4.5vw, 1.5rem); }
   .hero-cta { position: absolute; left: var(--gutter); right: var(--gutter); bottom: max(1.5rem, env(safe-area-inset-bottom)); justify-items: stretch; text-align: center; }
+  .film .hero-cta { left: 0; right: 0; bottom: 0; } /* the transformed block is its containing block in the film */
   .hero-cta .btn, .end-cta .btn { min-height: 54px; }
-  .film .hero-foot { animation: none; }
   .steps { gap: .8rem; }
   .steps li { font-size: clamp(1rem, 4.2vw, 1.25rem); grid-template-columns: 1.75rem 1fr; }
   .price-num { font-size: clamp(4rem, 19vw, 10rem); white-space: nowrap; }
@@ -162,7 +191,11 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
   .foot { grid-template-columns: 1fr; }
 }
 
+/* Very narrow phones: the price gives way to the button. */
+@media (max-width: 374px) { .nav-price { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .poster, .film h1, .film .hero-foot { animation: none; }
+  .poster, .film h1, .film .hero-foot, .menu-sheet { animation: none; }
+  .bars, .bars::before, .nav-cta, .nav-price { transition: none; }
   .still, .stage canvas { transition-duration: 120ms; }
 }

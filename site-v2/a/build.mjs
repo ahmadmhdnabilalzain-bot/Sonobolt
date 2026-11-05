@@ -4,6 +4,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Nothing in square brackets ever reaches a visitor: see Before launch in the README.
+const brackets = fs.readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '').match(/\[[A-Z][A-Z :]+\]/g);
+if (brackets) throw new Error('placeholder in index.html: ' + brackets.join(' '));
+
 fs.rmSync('dist', { recursive: true, force: true });
 await build({
   entryPoints: ['src/main.js'],

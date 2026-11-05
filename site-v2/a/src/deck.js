@@ -163,6 +163,8 @@ export const F = {
   uLayers: { value: 0 },
   uHeadA: { value: 0 },
   uHeadB: { value: 0 },
+  uBeat: { value: 0 },
+  uField: { value: 0 },
   tSet: { value: null },
   tPair: { value: null },
   tLayers: { value: null },
@@ -172,7 +174,7 @@ const COMMON = /* glsl */ `
   #define TAU 6.28318530718
   varying vec3 vObj;
   varying vec3 vRadV;
-  uniform float uSig, uLock, uSlip, uScan, uScanA, uPick, uLayers, uHeadA, uHeadB;
+  uniform float uSig, uLock, uSlip, uScan, uScanA, uPick, uLayers, uHeadA, uHeadB, uBeat, uField;
   const float FIRST_END = ${data.set.seps[0].toFixed(4)};
   uniform sampler2D tSet, tPair, tLayers;
   float aaBand(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
@@ -195,7 +197,7 @@ const CAP = /* glsl */ `
   float gph = r / sp;
   float lod = 1.0 - smoothstep(0.2, 0.55, pw / sp);
   float s = sin(TAU * gph);
-  float tilt = 0.3 * lod * inBand * (1.0 - land) * (0.35 + 0.65 * loud) * s;
+  float tilt = 0.04 * lod * inBand * (1.0 - land) * (0.35 + 0.65 * loud) * s;
   float rough = mix(0.3, mix(0.26, 0.5, loud), inBand);
   rough = mix(rough, 0.16, land * inBand);
   float tone = 1.0 - inBand * (1.0 - land) * 0.62 * loud;
@@ -205,9 +207,13 @@ const CAP = /* glsl */ `
 
   // Two rings of light: eight real bars of each of two songs, as a circular waveform of fine bars.
   vec3 sig = vec3(0.0);
-  if (uSig > 0.001 || uScanA > 0.001 || uPick > 0.001) {
+  if (uSig > 0.001 || uScanA > 0.001 || uPick > 0.001 || uField > 0.001) {
     float lineFull = smoothstep(0.46, 0.12, abs(fract(gph) - 0.5));
     float line = mix(0.34, lineFull, lod);
+    float dotU = u * 720.0;
+    float dotW = max(fwidth(dotU), 1e-4);
+    float dotA = mix(smoothstep(0.26 + dotW, 0.26, abs(fract(dotU) - 0.5)) * 1.9, 1.0, smoothstep(0.16, 0.42, dotW));
+    line *= dotA;
     if (uSig > 0.001) {
       float wr = 0.0;
       float beats = ${beatsPerRev.toFixed(1)};
@@ -235,11 +241,17 @@ const CAP = /* glsl */ `
         wr += env * slat * (0.16 + 3.4 * comet);
         wr += beat * (0.18 + 0.5 * down) * (0.45 + 0.55 * comet);
       }
-      sig += vec3(wr) * uSig;
+      sig += vec3(wr) * uSig * (0.72 + 1.05 * uBeat);
       // Locked: spokes run across both rings on every real downbeat.
       float toBar0 = abs(fract(u * beats * 0.25 + 0.5) - 0.5);
       float spokes = smoothstep(aw * 0.28 + 0.0045, 0.0, toBar0);
       sig += vec3(spokes * aaBand(r, 0.96, 1.70, pw) * uLock * uLock * uLock * 1.7 * uSig);
+    }
+    // The whole set at once: every groove lit by the real loudness at its radius, a slow sweep going round at the real tempo.
+    if (uField > 0.001) {
+      float sw = 0.5 + 0.5 * cos(TAU * (u * 2.0 - uHeadA * 8.0));
+      float sweep = 0.07 + 1.25 * sw * sw * sw;
+      sig += vec3(inBand * (1.0 - land) * (0.01 + pow(loud, 2.6)) * line * sweep * (0.75 + 0.8 * uBeat) * uField);
     }
     // Listening: one front crosses the whole record and leaves the real loudness of the set lit behind it.
     if (uScanA > 0.001) {
@@ -330,7 +342,8 @@ export function buildDeck() {
     well: std({ color: 0x030304, metalness: 0.2, roughness: 0.8 }),
     label: std({ color: 0x020203, metalness: 0, roughness: 0.05, ior: 1.6, clearcoat: 0.4, clearcoatRoughness: 0.02 }),
     spindle: std({ color: 0x8a8a8e, metalness: 1, roughness: 0.12 }),
-    cap: patch(std({ color: 0x232326, metalness: 1, roughness: 0.32, anisotropy: 0.92, anisotropyRotation: Math.PI / 2 }), CAP),
+    // Dark and only faintly spun: the light on it should be the music, never the fan of a record's sheen.
+    cap: patch(std({ color: 0x151517, metalness: 1, roughness: 0.42, anisotropy: 0.55, anisotropyRotation: Math.PI / 2 }), CAP),
     glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false }),
   };
   const plateMat = [
@@ -387,32 +400,6 @@ export function buildDeck() {
   /* A hairline of light in the gap around the platter. It moves with a real drum part. */
   const glowRing = new THREE.Mesh(lathe([[[WELL - 0.006, TOP - 0.03], [1.866, TOP - 0.03]]], 256), M.glow);
   rig.add(glowRing);
-
-  /* The one control: a knurled dial, a pinprick of light */
-  const dial = new THREE.Group();
-  dial.position.set(1.62, TOP, -1.62);
-  dial.scale.setScalar(0.72);
-  const knurl = [];
-  const teeth = 64;
-  const NK = teeth * 4;
-  for (let i = 0; i < NK; i++) {
-    const t = (i / NK) * TAU;
-    const w = 1 + 0.035 * Math.sign(Math.sin(t * teeth)) * Math.abs(Math.sin(t * teeth)) ** 0.5;
-    const n0 = Math.cos(t);
-    const n1 = Math.sin(t);
-    knurl.push({ x: n0 * 0.155 * w, z: n1 * 0.155 * w, nx: n0, nz: n1 });
-  }
-  add(dial, sweep(knurl, [[[0, 0.012], [0, 0.11]]]), M.darkPolish);
-  add(dial, lathe([[[0.165, 0.11], [0.15, 0.124]], [[0.15, 0.124], [0.0, 0.124]]], 96), M.polished);
-  add(dial, lathe([[[0.19, 0.0], [0.19, 0.008]], [[0.19, 0.008], [0.1, 0.008]]], 96), M.well);
-  const notch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.002, 0.09), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 3), toneMapped: false }));
-  notch.position.set(0, 0.1252, -0.085);
-  dial.add(notch);
-  rig.add(dial);
-  const led = new THREE.Mesh(new THREE.CircleGeometry(0.014, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 6), toneMapped: false }));
-  led.rotation.x = -Math.PI / 2;
-  led.position.set(-1.62, TOP + 0.001, 1.62);
-  rig.add(led);
 
   /* The platter: a cap and four plates threaded on one spindle */
   const R = 1.862;
@@ -476,7 +463,7 @@ export function buildDeck() {
   mirror.scale.y = -1;
   mirror.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
 
-  return { rig, mirror, plates, mirrorPlates: plates.map((p) => mirror.children[rig.children.indexOf(p)]), spindle, mirrorSpindle: mirror.children[rig.children.indexOf(spindle)], glow: M.glow, led, HALF, CAPTOP };
+  return { rig, mirror, plates, mirrorPlates: plates.map((p) => mirror.children[rig.children.indexOf(p)]), spindle, mirrorSpindle: mirror.children[rig.children.indexOf(spindle)], glow: M.glow, HALF, CAPTOP };
 }
 
 export function updateStack(deck, explode, angle) {
@@ -498,6 +485,7 @@ export function updateStack(deck, explode, angle) {
   const h = Math.max(0.3, topY + 0.2);
   deck.spindle.scale.y = h;
   deck.mirrorSpindle.scale.y = h;
+  deck.spindle.visible = deck.mirrorSpindle.visible = explode > 0.005;
 }
 
 // Time-varying slip between the two rings: the real tempo gap between the two songs.
