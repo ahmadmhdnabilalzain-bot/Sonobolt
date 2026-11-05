@@ -259,7 +259,7 @@ Includes track analysis.
 - [x] DJAI-131 Every instruction in ledger and checklist. This file; rule in `AGENTS.md`.
 - [~] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Decided; combined build not started.
 - [~] DJAI-187 Handover on GitHub as the source of truth; audio by address. `HANDOVER.md` and `docs/SETUP.md`; songs 31 to 40 are in no release.
-- [~] DJAI-188 No open PR left for next week; all merged. In progress; see `HANDOVER.md` for the count.
+- [~] DJAI-188 No open PR left for next week. Changed: four PRs (#186, #195, #196, #204) stay open into next week at his choice; listed in `HANDOVER.md`.
 - [~] DJAI-189 Stems: combine pretrained models with our own filtering; not risk-free. Local stems on main; best-set research running.
 - [ ] DJAI-190 Learning over time in the structure; customer audio excluded. Not built.
 - [ ] DJAI-191 Lyrics checked by browsing; lyric terms and copyright on the legal list. Not built.

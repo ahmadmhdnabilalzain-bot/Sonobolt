@@ -65,19 +65,19 @@ The engine (`src/djai/lean/`) reads each song (beats, key, structure, words, ste
 
 ## 6. Open pull requests and branches
 
-Because `main` requires the `test` check on a branch that is up to date, each merge restarts the next PR's CI (about 20 minutes). If any PR above is still open, run `gh pr list -R ahmadmhdnabilalzain-bot/djai-engine` and for each: `gh pr update-branch <n>`, wait for green, merge, in the order listed. A failure with "Disk quota exceeded" is a runner fault: `gh run rerun <id> --failed`.
+The owner kept #186, #195, #196 and #204 open into next week (DJAI-188 stays the goal: zero open pull requests once he has decided). Because `main` requires the `test` check on a branch that is up to date, each merge restarts the next PR's CI (about 20 minutes): merge them one at a time, `gh pr update-branch <n>`, wait for green, merge. A failure with "Disk quota exceeded" is a runner fault: `gh run rerun <id> --failed`.
 
 | Item | State |
 |---|---|
 | #193 ledger DJAI-177 to 185 | merged |
 | #201 setup docs, local tools, stem lab record, owner rules | merged |
 | #202 website: index, four concepts, working pages, Cloudflare preview workflow | merged; preview verified live |
-| #200 rejected work removed (naming and logo concepts, MC shouts) | CI re-running after main moved; auto-merge on |
-| This handover PR | queued behind #200; auto-merge on |
-| #186 legal pack (UAE only, DMCA) | reviewed (checklist fix made), auto-merge on, queued after the handover |
-| #195 lyric video (off by default) | reviewed, merge-ok; conflicts with the split of `web/` resolved locally (branch updated in place); auto-merge on, queued |
-| #196 own stem separator (reference code) | reviewed, hygiene fix made; auto-merge on, queued |
-| #204 stem models research; vocals from Mega53 alone | other agent (stem research); in progress |
+| #200 rejected work removed (naming and logo concepts, MC shouts) | this week: lands with the handover |
+| This handover PR (#205) | this week |
+| **#186** legal pack (UAE only, DMCA) | **Open into next week by the owner's choice; auto-merge off.** Independently reviewed: merge-ok after one fix (stale service-area line in `docs/legal/CHECKLIST.md`, done). Needs: `gh pr update-branch 186`, green CI, merge. After it merges, copy `docs/legal/{TERMS,PRIVACY,COPYRIGHT}.md` into `site-v3/src/legal/` (the served Privacy copy still says HTDemucs where the document says BS-Roformer). Left for him: US$100 liability cap and worldwide rights wording (Terms 17.3, Copyright), invoices in code print US$. |
+| **#195** lyric video (off by default) | **Open into next week; auto-merge off.** Reviewed: merge-ok, no blockers (51 tests, real ffmpeg encode; off by default; deleted with the mix). Its remote branch now conflicts with `main`, because `web/app.py` and `web/jobs.py` were split into `routes/` and `pipeline`, `views`, `engine`. The resolved merge exists only on this PC: worktree `C:\Users\Opera\Projects\DJAI-lean\lyricvid`, commit `03d111a7` (407 web and lyric tests passed locally), **not pushed**. Needs: push it or redo it, green CI, merge. Creative work stays paused (DJAI-184); the video is rendered before delivery, estimated about 5.7 hours on an 8-hour mix, with no warning in the page. |
+| **#196** own stem separator (reference code) | **Open into next week; auto-merge off.** Reviewed after a line-ending fix (pushed). Never a default (`DJAI_STEMS_BACKEND=own`), no weights, no spend, 72 tests. Superseded in direction by DJAI-185 (notes added to the plan). The latest merges of `main` into it (conflicts in `docs/PROGRESS.md`, which every PR appends to) are committed only on this PC: worktree `DJAI-lean\ownstems`, **not pushed**. Needs: update, green CI, merge, or close if the owner drops it (then tag `archive/` first). Its weights check rejects pretrained weights. |
+| **#204** stem research; vocals from Mega53 alone | Other agent (stem research); open into next week. Holds `docs/STEM-MODELS-RESEARCH.md`. Stems are paused until the owner explains the method (DJAI-195). |
 | #199 tidy: split `create_app` by route group | other agent (tidy); in progress |
 | `claude/tidy-jobs-pipeline-20261105` (4 commits, no PR), `claude/tidy-architecture-20261105` (local only) | other agent (tidy); in progress |
 | `claude/stem-models-research-20261105` (worktree `DJAI-lean/stemres`, untracked `docs/STEM-MODELS-RESEARCH.md`) | other agent; in progress |
