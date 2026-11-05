@@ -36,12 +36,13 @@ def _mvsep(source: Path, track_dir: Path, duration_s: float, *, log: Log, progre
             mvsep.MvsepClient(key).fetch_stems(source, dest, duration_s, log=log, progress=progress)
             return {"stems": "mvsep", "mvsep_dir": dest}
         except mvsep.MvsepRefused as exc:
-            log(f"MVSEP not used ({exc}); separating locally with HTDemucs")
-    return htdemucs(source, track_dir, duration_s, log=log, progress=progress)
+            log(f"MVSEP not used ({exc}); separating locally")
+    return local(source, track_dir, duration_s, log=log, progress=progress)
 
 
 def local(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
-    """Opt-in only (``DJAI_STEMS_BACKEND=local``): the weights' licence risk is the owner's decision."""
+    """The default: stems_local. The weights' licence risk is the owner's (third_party/bs-roformer/NOTICE.md).
+    ``DJAI_STEMS_BACKEND=htdemucs`` goes back to Demucs."""
     from djai.lean import stems_local
     import soundfile as sf
     folder = track_dir / "stems" / "htdemucs" / "local"
@@ -60,7 +61,7 @@ BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "local": local}
 
 def backend():
     """The configured function; an unknown name raises, so a bad setting stops the server at start."""
-    name = os.environ.get("DJAI_STEMS_BACKEND", "").strip().lower() or ("mvsep" if mvsep.api_key() else "htdemucs")
+    name = os.environ.get("DJAI_STEMS_BACKEND", "").strip().lower() or ("mvsep" if mvsep.api_key() else "local")
     if name not in BACKENDS:
         raise ValueError(f"DJAI_STEMS_BACKEND={name!r} is not one of {sorted(BACKENDS)}")
     return BACKENDS[name]

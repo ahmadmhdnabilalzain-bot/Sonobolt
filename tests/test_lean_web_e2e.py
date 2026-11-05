@@ -415,7 +415,7 @@ def test_page_can_point_at_another_engine_host(tmp_path):
 def test_stems_backend_switch(tmp_path, monkeypatch):
     monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
     monkeypatch.delenv("MVSEP_ENABLED", raising=False)
-    assert stems.backend() is stems.htdemucs
+    assert stems.backend() is stems.local
     monkeypatch.setenv("DJAI_STEMS_BACKEND", "nonsense")
     with pytest.raises(ValueError, match="nonsense"):
         stems.backend()
@@ -434,8 +434,8 @@ def test_mvsep_stays_off_without_the_opt_in(tmp_path, monkeypatch):
     monkeypatch.delenv("MVSEP_ENABLED", raising=False)
     monkeypatch.setenv("MVSEP_API_KEY", "not-a-real-key")
     monkeypatch.setenv("DJAI_STEMS_BACKEND", "mvsep")
-    monkeypatch.setitem(stems.__dict__, "htdemucs", lambda *a, **k: {"stems": "htdemucs", "mvsep_dir": None})
-    assert stems.backend()("s.mp3", tmp_path, 1.0, log=print, progress=print)["stems"] == "htdemucs"
+    monkeypatch.setitem(stems.__dict__, "local", lambda *a, **k: {"stems": "local", "mvsep_dir": None})
+    assert stems.backend()("s.mp3", tmp_path, 1.0, log=print, progress=print)["stems"] == "local"
 
 
 # ---------------------------------------------------------------- withdrawal

@@ -9,8 +9,9 @@
   (``deecho``). Melody is computed last as ``mix - drums - vocals``.
 
 Measured with ``tools/qa/stembench`` and ``ears.stemcheck``; see docs/PROGRESS.md. Nobody has listened. The
-weights' licence risk (MUSDB18-HQ training data, undisclosed Mega53 data) is the owner's decision: see
-third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass.
+weights' licence risk (MUSDB18-HQ training data, undisclosed Mega53 data) is the owner's: see
+third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. CPU only for now, about 13 minutes
+per audio minute on 7 threads of a Core Ultra 7 155H shared with other work; the GPU test is deferred.
 """
 from __future__ import annotations
 
@@ -44,9 +45,10 @@ MODELS = {
 }
 SETTINGS = {
     "weights_dir": None,        # default DJAI_STEM_WEIGHTS, or ~/.cache/djai/stem_weights
-    "threads": 8,
+    "threads": None,            # None: torch's own default, which follows OMP_NUM_THREADS
     "overlap": 2.0,
-    "tta": ((0, False, False),),   # (grid shift in samples, polarity flip, stereo swap); the runs are averaged
+    "tta": ((0, False, False),),   # (grid shift in samples, polarity flip, stereo swap), averaged. One run: a
+    # second doubled the time for +0.1-0.2 dB SDR and no judge gain on the tuning songs
     "vocal_blend": 0.25,        # share of BS-Roformer 4-stem in the vocals
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
@@ -84,6 +86,13 @@ def _weights_dir(settings: dict) -> Path:
     return Path(d) if d else Path.home() / ".cache" / "djai" / "stem_weights"
 
 
+def fetch_all(settings: dict | None = None) -> list[Path]:
+    """Every pinned file, about 1.9 GB on the first call. ``python -m djai.lean.stems_local --fetch`` at setup;
+    otherwise the first job pays for it."""
+    root = _weights_dir({**SETTINGS, **(settings or {})})
+    return [fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for spec in MODELS.values() for k in ("ckpt", "yaml")]
+
+
 def load_model(name: str, settings: dict) -> Model:
     """The pinned BS-Roformer as a chunk function, holding only the heads this module uses."""
     import torch
@@ -92,7 +101,7 @@ def load_model(name: str, settings: dict) -> Model:
     from .bs_roformer.bs_roformer import BSRoformer
 
     spec, root = MODELS[name], _weights_dir(settings)
-    ckpt, cfg = (fetch(spec[k][0], spec[k][1], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
+    ckpt, cfg = (fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
 
     class Loader(yaml.SafeLoader):
         pass
@@ -108,7 +117,8 @@ def load_model(name: str, settings: dict) -> Model:
                 state[keep[prefix] + k[len(prefix):]] = v
         else:
             state[k] = v
-    torch.set_num_threads(settings["threads"])
+    if settings["threads"]:
+        torch.set_num_threads(settings["threads"])
     model = BSRoformer(**{**conf["model"], "num_stems": len(spec["heads"])})
     model.load_state_dict(state, strict=True, assign=True)
     model.float().eval()
@@ -120,8 +130,9 @@ def load_model(name: str, settings: dict) -> Model:
 
 
 # --------------------------------------------------------------------------- inference
-def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int) -> np.ndarray:
-    """Chunked inference on (2, frames): reflect-padded ends, linear cross-fades (as ZFTurbo's ``demix``)."""
+def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, tick=lambda f: None) -> np.ndarray:
+    """Chunked inference on (2, frames): reflect-padded ends, linear cross-fades (as ZFTurbo's ``demix``).
+    ``tick(fraction)`` after each chunk: a song takes long enough on a CPU that a silent run looks stalled."""
     n, step, fade = x.shape[1], int(chunk / overlap), chunk // 10
     border = chunk - step
     pad = border if n > 2 * border else 0
@@ -145,19 +156,20 @@ def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: 
             w[-fade:] = 1
         out[..., i:i + m] += model(part)[..., :m] * w[:m]
         weight[i:i + m] += w[:m]
+        tick(min(1.0, (i + step) / total))
     out /= weight
     return out[..., pad:total - pad] if pad else out
 
 
-def augmented(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, runs) -> np.ndarray:
+def augmented(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, runs, tick=lambda f: None) -> np.ndarray:
     """Average of runs at shifted grids, flipped polarity and swapped channels, each undone again."""
     total = np.zeros((heads, 2, x.shape[1]), np.float32)
-    for shift, flip, swap in runs:
+    for r, (shift, flip, swap) in enumerate(runs):
         y = x[::-1].copy() if swap else x
         y = -y if flip else y
         if shift:
             y = np.pad(y, ((0, 0), (shift, 0)), mode="reflect")
-        s = overlap_add(model, y, chunk, overlap, heads)[..., shift:]
+        s = overlap_add(model, y, chunk, overlap, heads, lambda f, r=r: tick((r + f) / len(runs)))[..., shift:]
         s = -s if flip else s
         total += s[:, ::-1] if swap else s
     return total / len(runs)
@@ -230,7 +242,8 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
     for name, spec in MODELS.items():
         log(f"{name}: {len(cfg['tta'])} run(s)")
         model = model_loader(name, cfg)
-        y = augmented(model, x, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"])
+        y = augmented(model, x, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"],
+                      lambda f, d=done: progress(0.9 * (d + f) / len(MODELS)))
         est.update({f"{name}.{h}": y[j].T for j, h in enumerate(spec["heads"])})
         del model
         done += 1
@@ -252,3 +265,19 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
         os.replace(tmp, paths[k])
     progress(1.0)
     return {**paths, "rate": SAMPLE_RATE, "seconds": len(mix) / SAMPLE_RATE, "wall_s": time.perf_counter() - started}
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.stems_local", description=__doc__.split("\n")[0])
+    ap.add_argument("mix", nargs="?")
+    ap.add_argument("out", nargs="?")
+    ap.add_argument("--fetch", action="store_true", help="download and verify the pinned weights, then exit")
+    a = ap.parse_args()
+    if a.fetch:
+        for f in fetch_all():
+            print(f)
+    elif a.mix and a.out:
+        print(separate(a.mix, a.out, log=print))
+    else:
+        ap.error("give MIX OUT, or --fetch")

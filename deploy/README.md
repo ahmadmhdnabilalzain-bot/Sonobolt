@@ -101,7 +101,8 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | --- | --- | --- |
 | `DJAI_DATA` | `./djai-data` | Jobs (`jobs/<id>/`, originals kept in `uploads/`) and the analysis cache (`cache/<sha256>/`). Put it on persistent disk. |
 | `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
-| `DJAI_STEMS_BACKEND` | `htdemucs` | An entry of `stems.BACKENDS`. An unknown name stops the server at start. |
+| `DJAI_STEMS_BACKEND` | `local` | An entry of `stems.BACKENDS` (`local`, `htdemucs`, `mvsep`). An unknown name stops the server at start. Licence risk of `local`: `third_party/bs-roformer/NOTICE.md`. |
+| `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where `local` keeps its 1.9 GB of pinned weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. |
 | `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
 | `DJAI_MAX_JOB_AGE_HOURS` | `96` | A job still queued or running after this fails, with a void invoice. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
@@ -164,7 +165,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
      djai-web
    ```
 
-   The first mix also downloads ~2.5 GB of model weights into the volume.
+   Then `docker exec djai python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of stem weights into the volume. The first mix also downloads ~2.5 GB of other model weights there.
 
 3. Caddy (automatic HTTPS) — `/etc/caddy/Caddyfile`, with DNS `mix.example.com` → the VPS:
 

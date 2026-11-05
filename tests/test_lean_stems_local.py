@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -147,12 +148,12 @@ def test_weights_are_pinned_and_loaded_without_pickle_code():
             assert url.startswith("https://github.com/ZFTurbo/") and len(sha) == 64
 
 
-def test_web_backend_is_opt_in_and_leaves_the_demucs_layout(mix_path, tmp_path, monkeypatch):
+def test_web_backend_is_the_default_and_leaves_the_stem_layout(mix_path, tmp_path, monkeypatch):
     monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
     monkeypatch.delenv("MVSEP_API_KEY", raising=False)
-    assert web_stems.backend() is web_stems.htdemucs         # the default does not change
-    monkeypatch.setenv("DJAI_STEMS_BACKEND", "local")
     assert web_stems.backend() is web_stems.local
+    monkeypatch.setenv("DJAI_STEMS_BACKEND", "htdemucs")
+    assert web_stems.backend() is web_stems.htdemucs         # the setting goes back
     calls = []
     real = L.separate
 
@@ -169,3 +170,36 @@ def test_web_backend_is_opt_in_and_leaves_the_demucs_layout(mix_path, tmp_path, 
     assert np.abs(sum(parts) - mix).max() < 1e-5
     web_stems.local(mix_path, track, 8.0, log=lambda m: None, progress=lambda f: None)
     assert len(calls) == 1                                   # safe to call twice
+
+
+def test_progress_ticks_on_every_chunk_so_a_long_song_never_looks_stalled(mix_path, tmp_path):
+    seen = []
+    L.separate(mix_path, tmp_path / "o", model_loader=fake_loader, progress=seen.append)
+    assert len(seen) > 6 and seen == sorted(seen) and seen[-1] == 1.0
+
+
+def test_old_analysis_record_gets_its_stem_check_once(mix_path, tmp_path, monkeypatch):
+    from djai.lean import analyze as A
+    work = tmp_path / "t"
+    r = L.separate(mix_path, work / "s", {"bass": False}, model_loader=fake_loader)
+    paths = {k: str(r[k]) for k in ("drums", "vocals", "melody")}
+    (work / "asr.json").write_text('{"words": []}', encoding="utf-8")
+    record = {"stems": {"model": "x", "paths": paths}}
+    (work / "analysis.json").write_text(json.dumps(record), encoding="utf-8")
+    out = A.ensure_stem_check(record, mix_path, work)
+    assert out["stems"]["check"]["verdict"] in ("pass", "revise", "reject")
+    assert json.loads((work / "analysis.json").read_text(encoding="utf-8"))["stems"]["check"] == out["stems"]["check"]
+    monkeypatch.setattr(A, "stem_check_record", lambda *a, **k: pytest.fail("checked twice"))
+    assert A.ensure_stem_check(out, mix_path, work) is out
+
+
+def test_record_with_missing_stem_files_is_left_alone(mix_path, tmp_path):
+    from djai.lean import analyze as A
+    record = {"stems": {"paths": {"drums": str(tmp_path / "gone.wav")}}}
+    assert "check" not in A.ensure_stem_check(record, mix_path, tmp_path)["stems"]
+
+
+def test_analysis_names_the_local_separator():
+    from djai.lean import analyze as A
+    assert "BS-Roformer" in A.stem_model_name({"drums": Path("t/stems/htdemucs/local/drums.wav")})
+    assert A.stem_model_name({"drums": Path("t/stems/htdemucs/mix/drums.wav")}) == "htdemucs"
