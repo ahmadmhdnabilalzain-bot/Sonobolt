@@ -9316,3 +9316,31 @@ Not solved:
 * `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## Harmony gate and word links: engine plan steps 5 and 6 (5 Nov 2026)
+
+`reason/harmony.py` decides whether a harmony reading may drive a decision. `clash_view` returns value, trusted and why; `shift_decision` picks at most 1 semitone, from numbers. An untrusted reading can't force anything, and key distance never enters. `reason/words.py` gives `line_index` and `word_links`: same word, chained, rhyme, parallel repeat, with the handover within 0.25 s, on a beat, bars locked. Neither is wired into the chooser or `setplan` yet. Nothing was rendered.
+
+Measured, per clip, with the gate's own code:
+
+| GuitarSet | Trusted clips | Root | Key | Untrusted root | Untrusted key |
+|---|---|---|---|---|---|
+| Players 00-02 (dev) | 43 of 90 | 95.8 % | 100 % | 81.1 % | 83.0 % |
+| Players 03-05 (test) | 34 of 90 | 91.6 % | 94.1 % | 58.8 % | 58.9 % |
+
+The floors were picked on dev, but the search printed test beside it, so test is not a clean hold-out. GuitarSet is solo guitar; these floors are not measured on the set's songs.
+
+The 10 songs of `notes_new10`, saved data:
+
+* Whole-song readings trusted on 6 of 10; 117 of 223 8-bar windows.
+* The 9 joins (A's last 8 chorus bars against B's 8 bars from its cue, close to the plan, not exact): 2 trusted, 40->35 and 35->33. Both would shift -1 (68.3 to 55.8, 69.2 to 50.2). Unjudged by ear, and neither shift has been rendered.
+* Every clash on the 9 joins read 43-71, so `PITCH_MIN_CLASH` 40 separates nothing here. It and `PITCH_MIN_DROP` 12 stay first guesses, labelled provisional. I did not tune them.
+* Word links: 0 in the 9 set-order pairs, 0 in all 90 ordered pairs. Of 187 same-word candidates, 127 were refused because a stopword is sung past the word (A) or before it (B), 56 on tempo gap, 4 on timing. Only song 37 has a reference, and it is unsynced, so anything here would be Whisper-only and untrusted.
+* Songs 01-30, with references: 110 links in 23 of 870 ordered pairs (9 same word, 71 rhyme, 30 parallel), 34 trusted. All of these links are unjudged by ear.
+* Arabic, 6 songs: 0 same-word candidates in 30 ordered pairs, from only 92 lines with both words timed, of 115 lines indexed. Song 08's reference does not fit, so it falls back to Whisper. This shows the path runs. It does not show that Arabic links work.
+
+Limits: word times carry Whisper's error, about the size of the 0.25 s limit, so a passing handover still needs its render checked. Rhyme is by spelling, English only, always untrusted. Half and double time are refused. The stopword refusal is strict on purpose: relaxing it would admit about 127 more candidates, but it would chop or overlap a sung word, so that is the owner's call.
+
+Found on the way, not changed: `structure.tokens.tokenize` splits a vowelled Arabic word at each diacritic. Saved Arabic references hold up to 32 such marks. `words.py` strips them first; `structure` still has the bug.
+
+Tests: `tests/test_lean_reason_harmony.py` and `tests/test_lean_reason_words.py`, invented words and stated numbers. They show the logic, not how a link or shift sounds. No lyric text reaches the repository or these counts.
