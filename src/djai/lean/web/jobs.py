@@ -79,7 +79,9 @@ from .request_parse import parse_request
 
 STAGES = ("upload", "stems", "analysis", "planning", "rendering")
 STAGE_LABELS = {"upload": "Upload", "stems": "Stems", "analysis": "Analysis",
-                "planning": "Planning", "rendering": "Rendering"}
+                "planning": "Planning", "rendering": "Rendering", "video": "Lyric video"}
+VIDEO_FILE = "lyric_video.mp4"
+LYRIC_SOURCES = ("reference", "listen")
 ALLOWED_EXTENSIONS = (".mp3", ".wav", ".m4a", ".flac")
 AUDIO_FORMATS = {"mp3", "wav", "flac", "m4a"}   # ffprobe's format names for ALLOWED_EXTENSIONS
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
@@ -354,6 +356,13 @@ class LeanEngine:
                 pass
         from djai.lean.ears import critique
         return critique(out, work_dirs=[str(w) for w in work_dirs])
+
+    def lyric_video(self, out: Path, tracks: Path, *, mode: str, image: Path | None, titles: dict[str, str],
+                    progress: Callable[[float], None], should_stop: Callable[[], bool]) -> dict:
+        """The lyric video of the finished mix; returns its counts-only report (no lyric text)."""
+        from djai.lean.lyric_video import make_lyric_video
+        return make_lyric_video(out, tracks, mode=mode, image=image, titles=titles, output=out / VIDEO_FILE,
+                                progress=progress, should_stop=should_stop)
 
     def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
                           revise: int | None = None) -> dict:
@@ -649,6 +658,12 @@ def quality_summary(review: dict | None, settings: Settings | None = None) -> di
 # Owner, 5 Nov 2026: the process stays private. State and overall percent only; the detail is for admins.
 # Stage shares are the time a real job spends in each (5 Nov e2e, DJ mix and full songs averaged).
 STAGE_SHARE = {"upload": 0.01, "stems": 0.20, "analysis": 0.57, "planning": 0.01, "rendering": 0.21}
+VIDEO_SHARE = 0.25         # of a job that asked for a lyric video: the other stages shrink to make room
+
+
+def job_stages(job: dict) -> tuple:
+    """A lyric video is one more stage, only on the jobs that asked for it."""
+    return (*STAGES, "video") if (job.get("lyric_video") or {}).get("requested") else STAGES
 MACHINERY = re.compile(r"stem|model|critic|render|analy[sz]|demucs|whisper|mvsep|separat|profil|plann|\w*(?:Error|"
                        r"Exception|Timeout)\b|traceback|\.py\b|\.mp3\b", re.I)
 GENERIC_FAILURE = "Something went wrong on our side. Your invoice is void and you owe nothing."
@@ -695,8 +710,11 @@ def public_job(job: dict) -> dict:
         return out
     if state != "ready":
         stages = job.get("stages") or {}
+        with_video = "video" in job_stages(job)
+        shares = {k: share * (1 - VIDEO_SHARE) for k, share in STAGE_SHARE.items()} | {"video": VIDEO_SHARE} \
+            if with_video else STAGE_SHARE
         out["percent"] = min(99, round(100 * sum(share * float((stages.get(k) or {}).get("progress") or 0)
-                                                 for k, share in STAGE_SHARE.items())))
+                                                 for k, share in shares.items())))
     out["tracks"] = public_tracks(job)
     result = job.get("result") or {}
     notes = [result["length_note"]] if result.get("length_note") else []
@@ -709,6 +727,11 @@ def public_job(job: dict) -> dict:
     elif state == "ready":
         out["mix"] = {"duration": result.get("duration"), "duration_s": result.get("duration_s"),
                       "url": result.get("download_url")}
+        video = job.get("lyric_video") or {}
+        if video.get("status") == "ready":
+            out["video"] = {"url": f"/api/jobs/{job['id']}/{VIDEO_FILE}"}
+        elif video.get("status") == "failed":
+            out["notes"] = [*out["notes"], "The lyric video could not be made this time. Your mix is ready."]
     return out
 
 
@@ -912,7 +935,8 @@ class JobManager:
             return len(self._pending) >= self.settings.max_queue
 
     def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
-               preset: str = "dj", clean: bool = False, order: dict | None = None) -> dict:
+               preset: str = "dj", clean: bool = False, order: dict | None = None,
+               lyric_video: dict | None = None) -> dict:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
         ``order``: {"customer": {name, email}, "rights": {...}, "quote": pricing.quote(...),
@@ -941,6 +965,9 @@ class JobManager:
                "request": parsed, "songs": songs,
                "stages": {s: {"state": "pending", "progress": 0.0, "detail": ""} for s in STAGES},
                "log": [], "result": None, "error": None}
+        if lyric_video:
+            job["lyric_video"] = {"requested": True, "status": "requested", **lyric_video}
+            job["stages"]["video"] = {"state": "pending", "progress": 0.0, "detail": ""}
         job["stages"]["upload"] = {"state": "done", "progress": 1.0,
                                    "detail": f"{len(songs)} song(s) received"}
         line = f"received {len(songs)} song(s)" + (f" ({dup} duplicate upload(s) ignored)" if dup else "")
@@ -993,10 +1020,11 @@ class JobManager:
             if out["expired"]:
                 return {k: out.get(k) for k in EXPIRED_VIEW}
             blank = {"state": "pending", "progress": 0.0, "detail": ""}
-            stages = {s: {**blank, **((out.get("stages") or {}).get(s) or {})} for s in STAGES}
+            names = job_stages(out)
+            stages = {s: {**blank, **((out.get("stages") or {}).get(s) or {})} for s in names}
             out["stages"] = stages
-            out["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in STAGES]
-            out["progress"] = round(sum(float(stages[s]["progress"] or 0) for s in STAGES) / len(STAGES), 4)
+            out["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in names]
+            out["progress"] = round(sum(float(stages[s]["progress"] or 0) for s in names) / len(names), 4)
             return out
 
     def job_for_token(self, token: str) -> dict | None:
@@ -1026,6 +1054,13 @@ class JobManager:
         if not job or job.get("status") != "done" or self.is_expired(job_id):
             return None
         p = self.job_dir(job_id) / "out" / "mix.mp3"
+        return p if p.is_file() else None
+
+    def video_path(self, job_id: str) -> Path | None:
+        """The lyric video of a delivered mix: it goes with the mix, at the same moment."""
+        if self.mix_path(job_id) is None:
+            return None
+        p = self.job_dir(job_id) / "out" / VIDEO_FILE
         return p if p.is_file() else None
 
     # ---------------------------------------------------------- state updates
@@ -1552,6 +1587,38 @@ class JobManager:
             job["quality"] = quality_summary(review, self.settings)
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
+        self._make_video(job, out, tracks, by_id)
+
+    def _make_video(self, job: dict, out: Path, tracks: Path, by_id: dict) -> None:
+        """Off unless asked for, and it never costs the customer the mix: a failure is noted and the mix still goes.
+        The words stay in memory; only counts reach the job record, which outlives the audio."""
+        video = job.get("lyric_video") or {}
+        make = getattr(self.engine, "lyric_video", None)
+        if not video.get("requested") or job.get("stop"):
+            return
+        if not callable(make):
+            video["status"] = "failed"
+            return
+        self._stage(job, "video", state="running", progress=0.0)
+        image = video.get("image")
+        try:
+            report = make(out, tracks, mode=video.get("source") or "reference",
+                          image=self.job_dir(job["id"]) / image if image else None,
+                          titles={sid: s["title"] for sid, s in by_id.items()},
+                          progress=lambda f: self._stage(job, "video", progress=f),
+                          should_stop=lambda: bool(job.get("stop")))
+        except Exception as exc:          # noqa: BLE001 - the mix is done: this can't be allowed to fail it
+            with self._lock:
+                video["status"] = "failed"
+            self._stage(job, "video", state="failed")
+            self._log(job, f"lyric video failed ({type(exc).__name__})")
+            event("video_failed", job=job["id"], error=type(exc).__name__)
+            return
+        with self._lock:
+            video["status"] = "ready"
+            video["report"] = json_safe(report)
+        self._stage(job, "video", state="done", progress=1.0)
+        self._log(job, f"lyric video ready: {report.get('words_on_screen')} words on screen")
 
     def _verify_mix(self, job: dict, mix: Path, duration_s: float | None) -> None:
         """The songs are deleted once this passes, and the mix is then the only copy of the work."""

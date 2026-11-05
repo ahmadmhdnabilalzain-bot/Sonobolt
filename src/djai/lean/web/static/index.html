@@ -220,6 +220,13 @@
           <label class="opt"><input type="radio" name="clean" value="1"><span class="ot">Yes, clean</span></label>
         </div>
       </div>
+      <div style="margin-top:14px">
+        <label class="check"><input type="checkbox" id="lyricVideo"><span>Add a lyric video: your mix with its words on screen, as an MP4.</span></label>
+        <div class="field hidden" id="lyricImageBox" style="margin-top:8px">
+          <label for="lyricImage">Background picture <span class="muted">(optional, JPEG, PNG or WebP. Use one you have the right to use.)</span></label>
+          <input type="file" id="lyricImage" accept="image/jpeg,image/png,image/webp">
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -287,6 +294,7 @@
       <a class="btn primary" id="dl" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>
         Download MP3</a>
+      <a class="btn hidden" id="videoDl" download>Download lyric video</a>
       <a class="btn" id="invoice" target="_blank" rel="noopener">Invoice</a>
       <button class="btn" type="button" id="again">Make another mix</button>
     </div>
@@ -386,6 +394,7 @@
   // DJAI-067: the clean option is hidden until the server reports clean_available
   const cleanOn = () => cfg.clean_available === true;
   const clean = () => cleanOn() && preset() === "dj" && document.querySelector('input[name="clean"]:checked').value === "1";
+  $("lyricVideo").addEventListener("change", () => $("lyricImageBox").classList.toggle("hidden", !$("lyricVideo").checked));
   const showClean = () => $("cleanBox").classList.toggle("hidden", !(cleanOn() && preset() === "dj"));
   range.oninput = () => { hours.value = range.value; scheduleQuote(); };
   hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
@@ -471,6 +480,10 @@
     fd.append("rights", "1"); fd.append("age", "1"); fd.append("terms", "1"); fd.append("name", $("name").value.trim()); fd.append("email", $("email").value.trim());
     fd.append("song_minutes", songMinutes().join(","));
     fd.append("request", req.value.trim());
+    if ($("lyricVideo").checked) {
+      fd.append("lyric_video", "1");
+      if ($("lyricImage").files[0]) fd.append("lyric_image", $("lyricImage").files[0]);
+    }
     $("err").textContent = ""; $("go").disabled = true;
     showProgress(); startedAt = Date.now(); uploadFrac = 0;
     $("pill").textContent = "uploading"; $("pill").className = "status-pill running";
@@ -538,6 +551,8 @@
     ["live", "dl"].forEach(id => $(id).classList.remove("hidden")); box.querySelector(".tl").classList.remove("hidden");
     $("gone").classList.add("hidden");
     $("player").src = API + job.mix.url; $("dl").href = API + job.mix.url + "?download=1";
+    $("videoDl").classList.toggle("hidden", !job.video);
+    if (job.video) $("videoDl").href = API + job.video.url + "?download=1";
     const ex = $("expiry"); ex.replaceChildren();
     ex.append(job.expires_at ? el("span", null, `Your link is open until ${fmtWhen(job.expires_at)}. This is the only copy.`)
                              : el("span", null, "Your download link is on its way by email."));

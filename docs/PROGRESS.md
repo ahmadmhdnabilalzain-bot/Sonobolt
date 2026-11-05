@@ -9372,3 +9372,49 @@ Command line: `cli mix` and `cli set` drop `decks/`, `deck_signals/`, `_deck_cac
 Tests: `tests/test_lean_web_retention.py` lists real folders and uses real `os._exit` kills during a render and during a deletion; `tests/test_lean_cli_scratch.py`. Removing `gc.collect`, the save first, the finish at restart or the mix's deletion on decline each makes a test fail. They prove files go, not that a disk is overwritten (Terms 9.4). Real engine, `tools/qa/e2e_job.py job kill2`, songs 31, 34, 36 on a CPU shared with other work: `job` passed 28 of 28 checks in 60 min, with only the mix and records in the folder at ready, and no audio after a simulated expiry. `kill2` left only `job.json` and `attestation.json` after the second kill. The tool now collects its lyric search words while the job runs, since the transcripts go at ready.
 
 For the owner: Terms 9.1 still says uploads stay until the 24 hours end. It wasn't changed here; `docs/legal/CHECKLIST.md` section 3 has the replacement line, which also needs the failure case and a new `TERMS_VERSION`. A re-run after a failure, or a review needing more than the mix, now needs a fresh upload.
+
+
+## 5 November 2026 — Lyric video of a finished mix
+
+`src/djai/lean/lyric_video/`: a job option, off by default. It renders an MP4 of the mix with its words on screen, on our own renderer (Pillow, numpy, ffmpeg). Remotion wasn't used, only its docs read for craft, so no licence applies. H.264 is x264 (GPL) run as a separate ffmpeg process; AVC and AAC patent-pool terms are a question for the legal review.
+
+**Words.** `listen` takes Whisper's words from the audio alone: no lyric database, tag or title is read. `reference` takes cached LRCLIB text, timed on this audio, and falls back to `listen` when there is no usable match. A word under p 0.80 is hidden, and a line losing over a third of its words goes entirely. A word the fonts can't draw is hidden too.
+
+**Timeline.** Song time goes through the DJ-edit segments and the tempo warp to mix seconds, using `ears.common.Timeline`. Only one line shows at a time: the louder vocal as mixed takes the screen by a 3 dB margin, and without stems the plan decides.
+
+**Type.** Host Grotesk, set glyph by glyph with its own kerning at 4x. Arabic is shaped from the Unicode presentation forms with the standard library, in Vazirmatn, right to left. Pillow here has no Raqm.
+
+**Output.** 60 fps by the owner's decision, 1080p by default. No B-frames, so first-frame time doesn't depend on edit lists. All tags are stripped: uploads can carry lyrics in them. Lyric text stays in memory; reports hold counts.
+
+**Seam for later.** A visualizer or licensed clips plug in as a background (`render.Background`, `DriftingPhoto` is a moving one). Neither is built.
+
+Numbers, all measured on this PC under load unless marked:
+
+| What | Result |
+| --- | --- |
+| Word truth at p >= 0.95 / 0.80-0.95 / 0.60-0.80 / under 0.60 (10 JamendoLyrics songs, 3,370 words) | 95% / 85% / 73% / about 55% right |
+| Hiding p < 0.80 | keeps 85% of words at 93% right, fitted on the same songs |
+| Word start against human marks, held-out 5 songs | Whisper median 97 ms, p95 503 ms; refined median 40 ms, p95 266 ms; 64% within 60 ms |
+| Nearest flux peak to a human mark (best any flux picker could do) | median 16-20 ms, p95 82-91 ms |
+| Line start against `lyrics_ref`, 24 songs, 1,037 lines, song offset removed | Whisper median 210 ms; refined median 142 ms; p95 about 1.25 s both (LRC is crowd-made and its lines repeat) |
+| Whole map on 60 s of a real mix, words against the vocal re-separated from `mix.mp3`, 2 decks | sharp peak at +30 ms on both, of which 25 ms is the deliberate onset bias |
+| 60 s of `notes_new10`, solid background, 60 fps | 43 s per mix minute; 54% of frames composed; 6.3 MB; Python peak 1.0 GB, ffmpeg's own memory not counted |
+| 8-hour mix | about 5.7 hours, **extrapolated** in a straight line from that run |
+
+The owner's bar of median under 30 ms and p95 under 60 ms **is not met**, measured against independent detectors or human marks. The renderer itself hits its target frame (median 5 ms, p95 12 ms from the decoded file), but word onset selection is limited by Whisper's word spans: words sung straight on from the last one have no clean attack. Closing the gap needs an acoustic forced aligner (CTC), which means a download and third-party weights, so that is the owner's decision.
+
+Owner's sample (26.7 s, 1080x1920, listen and true-lyric versions, measured outside Git): language en, Whisper's confidence 0.950. Listen against his text: WER 6 of 77 words (7.8%), 2 of the 6 spelling only; 5 of 9 lines fully right; on screen 58 words, 0 wrong, 19 hidden. Audio offset from the file 0.0 ms, gain -0.005 dB. A moving photo recomposes every frame: about 16 minutes per video minute, so it is for short pieces, and the job option uses a still. His file embeds its lyrics in a tag; the agent saw that tag while probing, before the run, and the ASR ran on tag-free audio.
+
+Weak or unmeasured:
+
+* Stem-based handover on a real mix: the test mixes' `deck_signals` were cleaned up, so the 60 s sample ran on the plan only. Handover by stems has only invented-data tests; the job path has the stems.
+* The Arabic path has run only in unit tests, and nobody who reads Arabic has seen it. Harakat are dropped and there are no font ligatures beyond lam-alef. Indic, Thai, Cyrillic, CJK and others are hidden, not drawn, and reported in the counts.
+* Language confidence on the mix's songs: transcripts on disk hold a fixed 1.0, so the job measures it again on the stem.
+* The stem isolation is HTDemucs and the transcription is Whisper, both third-party weights.
+* The picture gets dim, blur and a contrast check (7:1 at the p99 patch), but no moderation: the client's rights confirmation covers it.
+
+Can't be judged without a person watching: whether the motion feels right with the music, whether the sync feels exact, how Arabic reads, whether lines with hidden words still read well, and decoder latency on a real player.
+
+Tests: `tests/test_lean_lyric_video.py` and `tests/test_lean_lyric_video_web.py`, invented words and invented reports. They establish the arithmetic and the drawing, not musical quality.
+
+Legal follow-up for `docs/legal/`: lyric display is a separate rights issue from the recording and composition uses covered so far, for the legal review.

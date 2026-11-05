@@ -47,6 +47,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
+import io
 import logging
 import os
 import re
@@ -66,7 +67,7 @@ from pydantic import BaseModel
 from . import auth, compliance, mail, pricing, retention, zipsafe
 from .compliance import EMAIL_RE, clean_text as _clean_text
 from .invoices import iso, render_html
-from .jobs import ALLOWED_EXTENSIONS, JobManager, Settings, sanitize_filename, display_title, event, \
+from .jobs import ALLOWED_EXTENSIONS, LYRIC_SOURCES, JobManager, Settings, sanitize_filename, display_title, event, \
     public_job, sniff_audio
 from .request_parse import parse_request
 
@@ -81,6 +82,9 @@ AGE_STATEMENT = "I confirm that I am 18 or older, or the age of majority where I
 # Terms 1.2. Separate from the two ticks above, which Terms 6.1 requires to stay separate.
 TERMS_STATEMENT = f"I accept the Terms of Service (version {TERMS_VERSION}) and have read the Privacy Policy."
 TRUE = ("1", "true", "on", "yes")
+IMAGE_KINDS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+MAX_IMAGE_BYTES = 20 * 2 ** 20
+MAX_IMAGE_PIXELS = 50_000_000
 PROBE_THREADS = 8
 TOKEN_PATH = re.compile(r"/download/[^\s?]+")
 
@@ -311,7 +315,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          name: str | None = Form(None), email: str | None = Form(None),
-                         song_minutes: str | None = Form(None)):
+                         song_minutes: str | None = Form(None), lyric_video: str | None = Form(None),
+                         lyric_source: str | None = Form(None), lyric_image: UploadFile | None = File(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
         if not files:
             raise HTTPException(400, "Add at least two songs (mp3, wav, m4a or flac), or a zip of them.")
@@ -366,6 +371,10 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                                          f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
         if manager.queue_full():
             raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
+        want_video = (lyric_video or "").strip().lower() in TRUE
+        source_mode = (lyric_source or "reference").strip().lower()
+        if want_video and source_mode not in LYRIC_SOURCES:
+            raise HTTPException(400, "Lyric source must be reference or listen.")
 
         job_id = manager.new_job_id()
         jd = manager.job_dir(job_id)
@@ -435,10 +444,38 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                  "estimate": pricing.estimate_songs(preset, q["minutes"], len({s["sha256"] for s in stored}),
                                                     _parse_song_minutes(song_minutes) or None),
                  "payment": {"status": "unpaid", "note": "payment integration pending"}}
+        video = None
+        if want_video:
+            video = {"source": source_mode, "image": None}
+            if lyric_image is not None and (lyric_image.filename or "").strip():
+                try:
+                    video["image"] = await run_in_threadpool(_store_image, lyric_image, jd)
+                except HTTPException:
+                    shutil.rmtree(jd, ignore_errors=True)
+                    raise
         job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=text, preset=preset,
-                             clean=want_clean, order=order)
+                             clean=want_clean, order=order, lyric_video=video)
         return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": public_job(job),
                 "quote": q, "estimate": order["estimate"], "invoice": job.get("invoice")}
+
+    def _store_image(f: UploadFile, jd: Path) -> str:
+        """The client's background picture, by content and size. It lives in the job's folder, so the songs' deletion
+        takes it, and only its pixels reach the video."""
+        from PIL import Image
+        data = f.file.read(MAX_IMAGE_BYTES + 1)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(413, f"The picture is larger than {MAX_IMAGE_BYTES // 2 ** 20} MB.")
+        try:
+            with Image.open(io.BytesIO(data)) as im:
+                kind = im.format
+                if kind not in IMAGE_KINDS or im.width * im.height > MAX_IMAGE_PIXELS:
+                    raise ValueError
+                im.verify()
+        except Exception:                 # noqa: BLE001 - whatever Pillow makes of a bad file, the answer is the same
+            raise HTTPException(415, "The picture must be a JPEG, PNG or WebP photo.") from None
+        name = "lyric_image" + IMAGE_KINDS[kind]
+        (jd / name).write_bytes(data)
+        return name
 
     def _is_zip(f: UploadFile) -> bool:
         return os.path.splitext(f.filename or "")[1].lower() == ".zip"
@@ -524,12 +561,37 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         return FileResponse(p, media_type="audio/mpeg", filename=f"djai-mix-{job_id[:8]}.mp3",
                             content_disposition_type="attachment" if download else "inline")
 
+    @app.get("/api/jobs/{job_id}/lyric_video.mp4")
+    def job_video(job_id: str, request: Request, download: int = 0):
+        job = _job_or_404(job_id)
+        if job.get("expired"):
+            return _gone(job, request)
+        p = manager.video_path(job_id)
+        if p is None:
+            raise HTTPException(409, "There is no lyric video for this mix yet.")
+        return FileResponse(p, media_type="video/mp4", filename=f"lyric-video-{job_id[:8]}.mp4",
+                            content_disposition_type="attachment" if download else "inline")
+
     def _gone(job: dict, request: Request):
         msg = (f"The {settings.retention_hours:g} hours have passed and the mix has been deleted. We keep no "
                "backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.")
         if "text/html" in request.headers.get("accept", ""):
             return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job["id"]), status_code=410)
         return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")}, status_code=410)
+
+    @app.get("/download/{token}/video", include_in_schema=False)
+    def download_video(token: str, request: Request):
+        job = manager.job_for_token(token)
+        if job is None:
+            raise HTTPException(404, "No video at this link. Check that the link is complete.")
+        if job.get("expired"):
+            return _gone(job, request)
+        p = manager.video_path(job["id"])
+        if p is None:
+            raise HTTPException(404, "No video at this link. Check that the link is complete.")
+        return FileResponse(p, media_type="video/mp4", filename=f"lyric-video-{job['id'][:8]}.mp4",
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                     "X-Robots-Tag": "noindex"})
 
     @app.get("/download/{token}", include_in_schema=False)
     def download(token: str, request: Request):

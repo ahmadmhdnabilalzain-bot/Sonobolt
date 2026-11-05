@@ -43,7 +43,7 @@ def token_hash(token: str) -> str:
 
 
 def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: str, link: str, hours: float,
-            expires_at: float, base: str = "", sender: str = "", reply_to: str = "") -> EmailMessage:
+            expires_at: float, base: str = "", sender: str = "", reply_to: str = "", video_link: str = "") -> EmailMessage:
     """Wording: docs/brand/copy/APP-MICROCOPY.md "Delivery email", with the owner's line on responsibility."""
     brand = os.environ.get("DJAI_BRAND", "Sonobolt")
     footer = os.environ.get("DJAI_MAIL_FOOTER", "")          # company, address and licence, once they exist
@@ -63,7 +63,8 @@ def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: 
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content("\n\n".join(x for x in (
-        hello, "Your mix is ready.", summary, f"Download your mix:\n{link}", window, only, private, fault,
+        hello, "Your mix is ready.", summary, f"Download your mix:\n{link}",
+        f"Download your lyric video:\n{video_link}" if video_link else "", window, only, private, fault,
         f"With thanks,\n{brand}", f"{total}. Your invoice: {invoice_url}" if total else "", footer,
         f"Terms: {base}/terms\nPrivacy: {base}/privacy") if x))
     e = html.escape
@@ -79,6 +80,7 @@ def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: 
 <p style="{small}">{e(summary)}</p>
 <p style="margin:24px 0 28px"><a href="{e(link, quote=True)}" style="display:inline-block;background:#111;color:#fff;
 padding:13px 26px;text-decoration:none;font-weight:600">Download your mix</a></p>
+{f'<p><a href="{e(video_link, quote=True)}">Download your lyric video</a></p>' if video_link else ""}
 {para}<p style="margin-top:28px">With thanks,<br>{e(brand)}</p>{invoice}{foot}
 <p style="{small}"><a href="{e(base, quote=True)}/terms">Terms</a> · <a href="{e(base, quote=True)}/privacy">Privacy</a></p>
 </div></body></html>""", subtype="html")
@@ -127,7 +129,8 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
                    total=pricing.fmt_money(inv["total_amount"]) if inv else "",
                    invoice_url=f"{base}/api/jobs/{job['id']}/invoice.html", link=f"{base}/download/{token}",
                    hours=settings.retention_hours, expires_at=expires, base=base,
-                   sender=os.environ.get("DJAI_MAIL_FROM", ""), reply_to=os.environ.get("DJAI_MAIL_REPLY_TO", ""))
+                   sender=os.environ.get("DJAI_MAIL_FROM", ""), reply_to=os.environ.get("DJAI_MAIL_REPLY_TO", ""),
+                   video_link=f"{base}/download/{token}/video" if (job.get("lyric_video") or {}).get("status") == "ready" else "")
 
 
 def _record(manager, job: dict) -> bool:
