@@ -9316,3 +9316,19 @@ Not solved:
 * `tempo_drift` flags 4.59, 7.23 and 4.14 % on 1->2, 2->3 and 3->4, so one of them is a join he called fine. These rules don't track his ear yet, which is why they cost little.
 
 Tests: `tests/test_lean_critic_rules.py`, synthetic signals only: they show the rules read what they say, not that a limit is right. On Windows `test_twenty_minute_mix_memory_bounded` can't run (no `resource` module, not from this change); CI runs it on Linux.
+
+## Song object: one place for what we know about a song (engine plan step 1; 5 Nov 2026)
+
+`src/djai/lean/reason/song.py`: `understand(track_dir) -> Song`, a frozen object of `Fact(value, confidence, method)`, and `trust(fact, floor)`, where unmeasured is not trusted. It reads saved JSON only (`tracks/NN`, `out/music_NN.json`, `out/gen_ear/genre_cache.json`), detects nothing and opens no audio. Nothing reads it yet: the rulebook is step 2.
+
+Confidence is a measured accuracy, always global, and the method says on what: chord root 71 % and key 72 % (GuitarSet, solo guitar), song-wide key 47 % when no music analysis is saved, hook 15 of 20, genre 13 of 40 (the low end of 13-21, since 21 is in-sample and 31-40 read 3 of 10), chorus label 91 % with reference lyrics and 19 of 28 ASR only (DJAI-077), line starts F1 0.63 (in-sample). Key and chord margins, section, phrase, hook and genre scores are uncalibrated, so they refine nothing: they sit in the value or the method. Tempo, meter, bars, boundaries, phrase starts, energy and presence have no validation: confidence None.
+
+Labels: with no lyrics behind a structure (`fallback_analysis`), sections keep their bars and assert no label. A chorus with no sung word in it is not asserted either. Presence is the stem's bar level within 35 dB of the mix's loudest bars, the level `genre.py` calls absent, compared to the mix rather than the stem so a silent stem reads as absent. Nobody has checked it against listening.
+
+Checked on the 10 songs of `out/notes_new10`, all read without error. Missing: stem cleanliness on 10 of 10. No analysis of those songs has `stems.check` saved, so `clean_drums`, `clean_melody` and `clean_vocals` are explicit gaps until the songs are analysed again, and `clean_bass` always is, since the stem check judges bass and other together as melody. Every other fact was there on all 10.
+
+Speed on those songs, machine shared with other work: 0.02-0.11 s per song. The first call in a fresh process adds a one-time 2-7 s, mostly scipy, for `genre.classify`, so that one call is over the second; a process that already imported the engine doesn't pay it.
+
+Limits. Genre features come from a research cache that holds only the songs it was run on. Lines skip the repeat alignment (up to 0.7 s a song), so two occurrences of a passage can be cut differently; their starts agree with the path the F1 was measured on at 469 of 506. Global figures say how a module does on its test data, not on this song, and most come from other styles of music.
+
+Tests: `tests/test_lean_reason_song.py`, synthetic saved files and invented words. They establish the logic only.
