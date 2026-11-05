@@ -227,6 +227,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-141 | (5 Nov 2026) **Reconfirmed: stems are internal only, three clean stems, local** (DJAI-112, 114, 126). | Standing rule. Stems are not served by the API and MVSEP is off by default; the quality target is not reached and the default HTDemucs weights are not cleared for customers. |
 | DJAI-142 | (5 Nov 2026) **No VAT on the price or invoices** (reaffirms DJAI-067). To verify with his accountant: if the company is or becomes VAT-registered in the UAE, charging VAT may be required by law. | Invoices have no VAT line today (`pricing.py`). Accountant check is the owner's; `docs/legal/CHECKLIST.md` lists the UAE registration thresholds. |
 | DJAI-143 | (5 Nov 2026) **Press kit received, used for the About page. No client logos or implied endorsement.** | Rule recorded; About page not built. The press kit is not in this repository. |
+| DJAI-144 | (5 Nov 2026) **The 10-song set is the judge** was applied; **listening notes on the latest mix, part 0**: 1st to 2nd small loudness drop before the 2nd chorus; 3rd to 4th audio quality drops, then volume rises after; 5th to 6th sweep loud; 6th to 7th drum loop of the 7th not clean and louder after the transition; 7th to 8th (generated bridge) horrible, "instrumental with instrumental, extremely random". 2nd to 3rd and 4th to 5th are fine. | Critic scored this mix 9.4 pass, so it missed them; agent is fixing the engine and adding checks. Part 1 notes awaited. |
+| DJAI-145 | (5 Nov 2026) **Delivery checks by the user**: domains bought; Cloudflare token and account ID, RunPod key on GitHub secrets. Hero line and logo-free client credits await his OK. | Recorded. |
 
 ## Required update workflow
 

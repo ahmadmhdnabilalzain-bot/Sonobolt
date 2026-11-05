@@ -36,6 +36,8 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 
 ## Mixing engine
 
+- [~] DJAI-144: fix what you heard on the latest mix (5 joins, bridge horrible); critic must catch them. In progress.
+
 - [~] DJAI-002 Live-DJ overlaps, not fade-out automix. Built, measured. One draft listened: good, not perfect.
 - [-] DJAI-003 Switch in last 4-8 bars of chorus 2. Replaced by 054 and 069.
 - [x] DJAI-004 Never two vocals together. Built, measured: critic check, 0 blocking on 10-song set. Not listened.
