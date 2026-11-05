@@ -172,6 +172,9 @@ def render_html(inv: dict, retention_hours: float = 48) -> str:
                   f"Billed for the delivered length, never more than the quote.</p>"
                   if inv.get("billing") == "final" and inv.get("quoted_total_usd") else "")
     issued = datetime.fromtimestamp(inv["issued_at"], timezone.utc).strftime("%d %B %Y, %H:%M UTC")
+    who = inv.get("customer")
+    billed = (f"{e(who['name'])}<br>{e(who['email'])}" if who
+              else "The name and email given with the order (on file, not shown on this link)")
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice {e(inv['number'])}</title>
@@ -194,7 +197,7 @@ def render_html(inv: dict, retention_hours: float = 48) -> str:
   <div style="margin-top:6px"><span class="status" id="status">{e(inv['status_note'])}</span></div></div>
 </div>
 <dl>
- <dt>Billed to</dt><dd>{e(inv['customer']['name'])}<br>{e(inv['customer']['email'])}</dd>
+ <dt>Billed to</dt><dd>{billed}</dd>
  <dt>Order (job id)</dt><dd><code>{e(inv['job_id'])}</code></dd>
  <dt>Preset</dt><dd>{e(inv['preset_label'])}</dd>
  <dt>Requested length</dt><dd>{e(req['length'])} ({req['hours']:g} h)</dd>

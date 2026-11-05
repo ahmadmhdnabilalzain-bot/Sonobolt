@@ -755,6 +755,22 @@ def sum_limit_envelope(under: np.ndarray, y: np.ndarray, limit: float, rate: int
     return uniform_filter1d(minimum_filter1d(g, 2 * w + 1, mode="nearest"), w, mode="nearest")
 
 
+def burst_db(mono: np.ndarray, end: int, bar: int, rate: int = SAMPLE_RATE) -> float | None:
+    """How hard an effect ending at frame ``end`` bursts out: the loudest 125 ms of its last 0.5 s, 2-8 kHz, over
+    the median 125 ms of the 2 bars before its last second. On the joins of the owner's notes (5 Nov 2026):
+    37 -> 40 "sweep felt loud" 11.8 dB, the fine 31 -> 34 and 36 -> 37 at 0.8 and 5.3."""
+    a = end - 2 * bar - rate
+    if a < 0 or end > len(mono):
+        return None
+    y = sosfilt(butter(4, [2000.0, min(8000.0, 0.45 * rate)], "band", fs=rate, output="sos"), np.asarray(mono[a:end], np.float64))
+    w = rate // 8
+    n = len(y) // w
+    if n < 12:
+        return None
+    v = 10 * np.log10(np.mean(y[len(y) - n * w:].reshape(n, w) ** 2, axis=1) + 1e-14)    # back from the end
+    return float(v[-4:].max() - np.median(v[:-8]))
+
+
 def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None = None,
                music_ref_segment=None, *, rate: int = SAMPLE_RATE, hp_hz: float | None = None,
                target_db: float | None = AUDIBLE_TARGET_DB, max_boost_db: float = MAX_BOOST_DB,

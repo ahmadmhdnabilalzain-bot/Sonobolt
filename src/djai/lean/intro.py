@@ -48,6 +48,8 @@ DONOR_MAX_GAP_DB = 15.0        # no 0.4 s of the loop this far under its mean le
 DONOR_MIN_WINDOW_DBFS = -45.0  # ... nor below this absolute level (the ears' dead-air mark)
 LOOP_XFADE_BEATS = 0.25        # loop restart crossfade: 1/16 bar in 4/4
 EDGE_S = 0.03                  # level-jump window either side of a bar line (as ears.introcheck)
+COUPLING_OK = 0.15             # |drum_vocal_coupling| up to this is no evidence (see that function)
+COUPLING_WEIGHT = 5.0          # score lost per unit over it: a sung donor's drums must not breathe with the voice
 
 
 def _rms_db(x: np.ndarray) -> float:
@@ -75,6 +77,33 @@ def _gap(seg: np.ndarray, rate: int) -> tuple[float, float]:
         return 0.0, 0.0
     wdb = 10 * np.log10(np.mean(seg[:nw * w4].reshape(nw, w4) ** 2, axis=1) + 1e-12)
     return float(np.mean(wdb) - np.min(wdb)), float(np.min(wdb))
+
+
+def drum_vocal_coupling(drums: np.ndarray, vocals: np.ndarray, frames, rate: int) -> float | None:
+    """Does the drum stem's top follow the singer? Correlation, -1..1, of the 3-9 kHz drum stem level, less the
+    median of the same position over the other bars (what repeats is the kit), with the vocal stem's level in
+    the same band, over the donor bars (mono). A separator that lets the voice into the drums reads positive;
+    one that eats the hats while the voice sings reads negative. Either way the loop's top changes with a singer
+    who is no longer there, which the kit alone would never do. Song 35's donor measured -0.40 (the owner: "the
+    drum loop didn't feel clean"), song 34's +0.04 (fine). A heuristic from those two, not a probability."""
+    from scipy.signal import stft
+    F = [int(f) for f in frames]
+    if len(F) < 3 or F[-1] <= F[0] or len(drums) < F[-1] or len(vocals) < F[-1]:
+        return None
+    a, b = F[0], F[-1]
+    f, _, zd = stft(np.asarray(drums[a:b], np.float64), rate, nperseg=1024, noverlap=512)
+    _, _, zv = stft(np.asarray(vocals[a:b], np.float64), rate, nperseg=1024, noverlap=512)
+    m = (f >= 3000.0) & (f < 9000.0)
+    nb = len(F) - 1
+    L = zd.shape[1] // nb
+    if L < 8:
+        return None
+    d = 10 * np.log10((np.abs(zd[m]) ** 2).sum(axis=0)[:L * nb] + 1e-14).reshape(nb, L)
+    v = 10 * np.log10((np.abs(zv[m]) ** 2).sum(axis=0)[:L * nb] + 1e-14).ravel()
+    r = (d - np.median(d, axis=0, keepdims=True)).ravel()
+    if r.std() < 1e-6 or v.std() < 1e-6:
+        return 0.0
+    return float(np.corrcoef(r, v)[0, 1])
 
 
 def loop_seam(bed: np.ndarray, frames: list[int], rate: int) -> dict:
@@ -172,9 +201,14 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
     nw = len(m) // win
     vocal_p95 = float(np.percentile(10 * np.log10(np.mean(m[:nw * win].reshape(nw, win) ** 2,
                                                           axis=1) + 1e-12), 95))
+    dm = drums.mean(axis=1)
     for s in scores:
         s["vocal_rel_db"] = s["vocal_db"] - vocal_p95
+        # only sung bars can have a singer in the drums; the cost keeps a song's many donors cheap
+        c = drum_vocal_coupling(dm, m, s["frames"], rate) if s["vocal_rel_db"] > OTHER_DOWN_VOCAL_REL_DB else None
+        s["coupling"] = c
         s["score"] = (2.0 * s["repetition"]
+                      - COUPLING_WEIGHT * max(0.0, abs(c or 0.0) - COUPLING_OK)
                       - 0.15 * max(0.0, top_drum - s["drum_db"])   # want strong drums
                       - 0.2 * s["drum_spread_db"]                   # steady across bars
                       - 0.12 * max(0.0, s["vocal_rel_db"] + 25)     # little vocal bleed
@@ -243,6 +277,7 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
             "metrics": {**{k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "vocal_rel_db",
                                                 "repetition", "harmonic_fit", "score", "pre_cue",
                                                 "gap_db")},
+                        "drum_vocal_coupling": None if best["coupling"] is None else round(best["coupling"], 3),
                         "clean": bool(clean), "bed_policy": policy,
                         "seam_excess_db": best["seam"]["seam_excess_db"],
                         "loop_level_step_db": best["seam"]["level_step_db"]}}

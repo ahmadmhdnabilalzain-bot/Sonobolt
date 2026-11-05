@@ -80,7 +80,7 @@ def test_the_three_styles_are_clearly_different():
 def test_two_bridges_in_a_set_differ_and_a_set_is_deterministic():
     def setlist():
         return [_deck("a", 82, 40, 30), _deck("b", 128, 40, 30), _deck("c", 70, 40)]
-    p1, p2 = plan(setlist(), overlap=8, allow_cuts=True, rate=SR), plan(setlist(), overlap=8, allow_cuts=True, rate=SR)
+    p1, p2 = plan(setlist(), overlap=8, allow_cuts=True, rate=SR, use_bridges=True), plan(setlist(), overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     x, y = p1["bridges"]
     assert x.style != y.style
     assert [b.style for b in p2["bridges"]] == [x.style, y.style]
@@ -100,7 +100,7 @@ def test_level_stays_under_the_peak_limit_and_near_the_songs():
 
 def test_plan_gives_bridge_bars_their_own_global_bars():
     a, b = _deck("a", 82, 40, 30), _deck("b", 128, 40)
-    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
+    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     x = p["bridges"][0]
     n = len(x.bar_lens)
     assert p["cuts"] == [True] and p["join_overlap"] == [0]
@@ -112,7 +112,7 @@ def test_plan_gives_bridge_bars_their_own_global_bars():
 
 def test_render_lands_the_incoming_song_exactly_on_its_bar_line(tmp_path):
     a, b = _deck("a", 100, 40, 30), _deck("b", 128, 40)
-    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
+    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     rep = render([a, b], p, tmp_path, rate=SR)
     (row,) = rep["bridges"]
     assert rep["transitions"] == [{"from": "a", "to": "b", "transition": "bridge"}]
@@ -140,7 +140,7 @@ def test_render_lands_the_incoming_song_exactly_on_its_bar_line(tmp_path):
 
 def test_deck_without_a_stem_falls_back_to_the_tempo_cut(tmp_path):
     a, b = _deck("a", 100, 40, 30), _deck("b", 128, 40, other=False)
-    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
+    p = plan([a, b], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     assert p["bridges"] == [None] and p["starts"][1] == 30
     assert p["joins"][0]["transition"] == "cut" and "harmonic" in p["joins"][0]["bridge_fallback"]
     rep = render([a, b], p, tmp_path, rate=SR)
@@ -153,19 +153,19 @@ def test_a_crash_while_building_falls_back_too(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("no ffmpeg")
     monkeypatch.setattr(B, "build_bridge", boom)
-    p = plan([_deck("a", 100, 40, 30), _deck("b", 128, 40)], overlap=8, allow_cuts=True, rate=SR)
+    p = plan([_deck("a", 100, 40, 30), _deck("b", 128, 40)], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     assert p["bridges"] == [None] and "no ffmpeg" in p["joins"][0]["bridge_fallback"]
 
 
 def test_blendable_join_gets_no_bridge():
-    p = plan([_deck("a", 120, 60, 50), _deck("b", 124, 60)], overlap=8, allow_cuts=True, rate=SR)
+    p = plan([_deck("a", 120, 60, 50), _deck("b", 124, 60)], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
     assert p["cuts"] == [False] and p["bridges"] == [None] and p["joins"][0]["transition"] == "blend"
 
 
 def test_client_notes_name_what_was_really_used():
     row = {"from": "a", "to": "b", "note": "too far apart in tempo: bridge", "note_cut": "too far apart in tempo: cut"}
     plan_ = {"tempo_cuts": [row]}
-    assert client_notes(plan_) == ["too far apart in tempo: bridge"]
+    assert client_notes(plan_) == ["too far apart in tempo: cut"]
     cut = {"transitions": [{"from": "a", "to": "b", "transition": "cut"}]}
     assert client_notes(plan_, cut) == ["too far apart in tempo: cut"]
     br = {"transitions": [{"from": "a", "to": "b", "transition": "bridge"}]}

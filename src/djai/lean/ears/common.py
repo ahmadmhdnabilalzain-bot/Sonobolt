@@ -29,6 +29,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
+from ..loudness import db, k_filters, k_weight, short_term_lufs  # noqa: F401
+
 SR = 22050                 # analysis rate for most critics
 ENV_RATE = 1000            # attack-envelope rate (1 ms resolution)
 
@@ -54,6 +56,8 @@ CONFIDENCE: dict[str, float] = {
     "limiter_squash": 1.0, "mix_too_quiet": 1.0, "low_plr": 1.0, "dead_air": 1.0, "level_hole": 0.7,
     "energy_drop": 0.8,
     "bridge_tempo_off": 0.8, "bridge_balance": 0.5, "bridge_drop_level": 0.9,
+    "bridge_foreign_kit": 0.8, "bridge_riff_clash": 0.6,
+    "handover_swell": 0.85, "landing_dip": 0.7, "width_jump": 0.6, "fx_burst_loud": 0.7, "bed_drums_unclean": 0.6,
     "fx_inaudible": 0.8, "fx_barely_audible": 0.8, "fx_dominant": 0.8, "fx_tail_spill": 0.8,
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
     "intro_level_mismatch": 0.7, "learned_ce_drop": 0.3, "learned_pq_drop": 0.3,
@@ -135,8 +139,6 @@ def ramp(value: float, lo: float, hi: float, s_lo: float = 0.2, s_hi: float = 1.
 
 
 # --------------------------------------------------------------------------- DSP
-def db(p: float | np.ndarray, floor: float = 1e-12):
-    return 10.0 * np.log10(np.maximum(p, floor))
 
 
 def to_mono(x: np.ndarray) -> np.ndarray:
@@ -237,57 +239,6 @@ def peaks_of(profile: np.ndarray, min_sep: int = 6, k: int = 2):
         out.append((i, v))
         p[max(0, i - min_sep):i + min_sep + 1] = -np.inf
     return out
-
-
-_K_FILTERS: dict = {}
-
-
-def k_filters(rate: int) -> list[tuple]:
-    """BS.1770 K-weighting as (b, a, gain) stages (pyloudnorm's high shelf + high pass)."""
-    import pyloudnorm
-    if rate not in _K_FILTERS:
-        _K_FILTERS[rate] = [(f.b, f.a, f.passband_gain) for f in pyloudnorm.Meter(rate)._filters.values()]
-    return _K_FILTERS[rate]
-
-
-def k_weight(x: np.ndarray, rate: int, zi: list | None = None):
-    """BS.1770 K-weighting along time (axis 0; per channel for (frames, ch) input).
-
-    With ``zi`` (a list of per-stage filter states, ``None`` entries = zero state)
-    the states are updated in place, so a signal can be weighted chunk by chunk.
-
-    Until Nov 2026 this applied pyloudnorm's ``apply_filter`` to (frames, 2)
-    arrays, which filters along the *last* axis -- across the two channels of
-    each frame, not along time -- so the short-term curve was close to
-    unweighted. Fixed here; integrated loudness (pyloudnorm per channel) was
-    always right."""
-    from scipy.signal import lfilter
-    y = np.asarray(x, np.float64)
-    for k, (b, a, g) in enumerate(k_filters(rate)):
-        if zi is None:
-            y = g * lfilter(b, a, y, axis=0)
-        else:
-            if zi[k] is None:
-                zi[k] = np.zeros((max(len(a), len(b)) - 1,) + y.shape[1:])
-            out, zi[k] = lfilter(b, a, y, axis=0, zi=zi[k])
-            y = g * out
-    return y
-
-
-def short_term_lufs(x: np.ndarray, rate: int, win_s: float = 3.0, hop_s: float = 0.25):
-    """EBU R128 short-term loudness (3 s, ungated, K-weighted along time) every ``hop_s``; returns
-    (centre times, LUFS). Stereo: channel sum of mean squares (G=1)."""
-    x = np.asarray(x, np.float64)
-    if x.ndim == 1:
-        x = x[:, None]
-    y = k_weight(x, rate)
-    w, h = int(win_s * rate), int(hop_s * rate)
-    c = np.vstack((np.zeros((1, y.shape[1])), np.cumsum(y * y, axis=0)))
-    starts = np.arange(0, max(1, len(y) - w + 1), h)
-    ms = ((c[np.minimum(starts + w, len(y))] - c[starts]) / w).sum(axis=1)
-    if x.shape[1] == 1:
-        ms = ms * 2            # mono heard on two speakers
-    return (starts + w / 2) / rate, -0.691 + db(ms)
 
 
 def chroma(x: np.ndarray, rate: int) -> np.ndarray:
