@@ -1,6 +1,6 @@
 # [APP NAME] Privacy Policy
 
-Version 2026-11-04. Effective from the day it is published in the App.
+Version 2026-11-05. Effective from the day it is published in the App.
 
 ## 1. Who we are
 
@@ -15,7 +15,7 @@ The legal bases in the last column are the ones used under the EU and UK GDPR. O
 | What | Where it comes from | Why we use it | Legal basis |
 |---|---|---|---|
 | Account details: name, email, and an identifier from Apple or Google if you sign in that way (Apple may give us a private relay address instead of your email) | You and your sign-in provider | To run your account | Contract |
-| Order details: name, email, preset, length, any request you type, quote | You | To make the mix and bill for it | Contract |
+| Order details: name, email, preset, length, any request you type, quote | You | To make the mix, email you its download link and bill for it | Contract |
 | Audio files you upload, with their file names and tags. These may contain voices and any personal data in the recording | You | To make the mix | Contract |
 | Working files made from your audio: stems, transcribed words, lyrics fetched from LRCLIB, analysis and quality reports | Our software, LRCLIB | To make and check the mix | Contract |
 | Evidence record for each job: time, your account (or name and email), keyed hash of your IP address, the exact wording of the rights and age statements you ticked, the Terms version, and a SHA-256 hash of each upload | You, our software | To show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims | Legitimate interests: being able to show what was confirmed, and bringing or defending legal claims |
@@ -61,7 +61,7 @@ We do not send your audio to any outside stem-separation provider unless the ord
 
 | Data | How long |
 |---|---|
-| Uploads, stems, working files, reports that quote lyrics, and the finished mix | As stated in the Audio deletion rule in clause 9.1 of our Terms. The time on our servers also includes any waiting, processing and review before the job finishes. An automatic task runs about every 10 minutes and retries if a file cannot be removed |
+| Uploads, stems, working files, reports that quote lyrics, and the finished mix | As stated in the Audio deletion rule in clause 9.1 of our Terms. The time on our servers also includes any waiting, processing and review before the job finishes, and up to 72 hours more if we cannot send your download link. An automatic task runs about every 10 minutes and retries if a file cannot be removed |
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than the period in the Audio deletion rule |
 | Evidence record | 6 years from the date of the job, then deleted. Why 6 years: it is the longest ordinary period for bringing a contract or copyright claim in the main countries we serve, and we need the record for as long as a claim over the job is likely to be brought. If a claim is pending when the 6 years end, we keep the record for that claim until it is over |
 | Order record, including song titles, file names and the hashed IP address | 6 years from the date of the job, then deleted, for the same reason |
@@ -90,7 +90,7 @@ Here is what we do and what we do not do.
 
 - Traffic between your browser and the App is encrypted with HTTPS.
 - Each job has its own storage folder. No files are shared between jobs.
-- Each job has a long random reference. Anyone who has your job link can open that job, including your mix until the audio is deleted, and your name, email, order details and invoice after that, until those records are deleted. Treat the link like a password.
+- Each job has a long random reference, and each emailed download link has its own long random token. Anyone who has either link can open your mix until the audio is deleted. After that, the job link still shows the job's status and invoice, without your name or email, until those records are deleted. Treat both links like a password.
 - Audio is stored as ordinary files on the server's disk. The App adds no encryption of its own to files at rest.
 - Deletion removes files from storage. It does not overwrite the disk.
 - We do not back up audio.

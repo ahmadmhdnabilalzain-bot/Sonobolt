@@ -104,7 +104,7 @@ def decoded_wav(src: Path, rate: int) -> tuple[WavFrames, tempfile.TemporaryDire
     tmp = tempfile.TemporaryDirectory(prefix="ears_")
     dst = Path(tmp.name) / "mix.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-acodec", "pcm_f32le",
-                    "-ac", "2", "-ar", str(rate), str(dst)], check=True)
+                    "-ac", "2", "-ar", str(rate), "-rf64", "auto", str(dst)], check=True)
     return WavFrames(dst), tmp
 
 

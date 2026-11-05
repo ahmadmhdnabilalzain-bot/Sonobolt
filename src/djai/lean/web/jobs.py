@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import hmac
 import logging
 import math
 import os
@@ -69,7 +70,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import pricing, retention, stems
+from . import mail, pricing, retention, stems
 from .invoices import InvoiceStore, public_summary
 from .request_parse import parse_request
 
@@ -83,10 +84,13 @@ LOG_LIMIT = 400
 LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
 MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
 DISK_PER_UPLOAD_BYTE = 30                      # stems (WAV) and mix per byte of MP3, measured on real songs
+DISK_PER_SONG = 450 * 1024 ** 2                # one song's stems: 320 to 430 MB on the 3 songs of the 5 Nov job
+DISK_PER_MIX_MINUTE = 120 * 1024 ** 2          # mix.wav 21 MB, decks about 42, decoded check copy 21, signals 11 per round
 RESTARTED = ("The server restarted twice while this mix was being made, so we stopped trying. Nothing is "
              "owed for it. Please press Create mix again.")
 WITHDRAWN = "You withdrew this order. Nothing is owed for it."
 LOG = logging.getLogger("djai.jobs")
+WINDOWS_DEVICES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(10)), *(f"LPT{i}" for i in range(10))}
 # All a job link serves once the audio is gone. The rest stays on disk as the order record.
 EXPIRED_VIEW = ("id", "status", "created_at", "finished_at", "expires_at", "expired", "audio_deleted",
                 "retention_hours", "invoice")
@@ -109,23 +113,27 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    # a 4 h DJ mix needs ≈110 songs (≈2.2 min each), a 4 h full-songs mix ≈70 songs
-    max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 4000))
-    max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 150)))
-    retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 48))
+    # an 8 h DJ mix needs ≈220 songs (≈2.2 min each), an 8 h full-songs mix ≈140 songs
+    max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 8000))
+    max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 250)))
+    retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 24))
+    mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 72))
+    mail_dryrun: Path | None = field(default_factory=lambda: os.environ.get("DJAI_MAIL_DRYRUN") or None)
+    public_url: str = field(default_factory=lambda: os.environ.get("DJAI_PUBLIC_URL", ""))
+    revise_rounds: int = field(default_factory=lambda: int(_env_float("DJAI_REVISE_ROUNDS", 2)))
     cleanup_interval_s: float = field(default_factory=lambda: _env_float("DJAI_CLEANUP_INTERVAL_S", 600))
     trust_proxy: bool = field(default_factory=lambda: os.environ.get("DJAI_TRUST_PROXY") == "1")
     min_files: int = 2
     max_queue: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_QUEUE", 10)))
     jobs_per_hour: int = field(default_factory=lambda: int(_env_float("DJAI_JOBS_PER_HOUR", 20)))
-    job_stall_s: float = field(default_factory=lambda: _env_float("DJAI_JOB_STALL_S", 3600))
-    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", 48))
+    job_stall_s: float = field(default_factory=lambda: _env_float("DJAI_JOB_STALL_S", 7200))
+    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", 96))
     min_free_gb: float = field(default_factory=lambda: _env_float("DJAI_MIN_FREE_GB", 5))
     allowed_origins: list[str] = field(default_factory=lambda: [
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    max_minutes: float = 360.0
+    max_minutes: float = 480.0          # always one file, never segments
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
     # (or that could not be checked) is held for an internal review instead of delivered
@@ -161,7 +169,7 @@ def sanitize_filename(name: str, *, max_len: int = 120) -> str:
     name = stem + ext
     if len(name) > max_len:
         stem = stem[: max_len - len(ext)].rstrip(" .")
-    if not stem.strip(" ._-"):
+    if not stem.strip(" ._-") or stem.split(".")[0].upper() in WINDOWS_DEVICES:
         stem = "song"
     return stem + ext
 
@@ -247,6 +255,9 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 class LeanEngine:
     """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
 
+    def __init__(self, revise_rounds: int = 2):
+        self.revise_rounds = max(0, int(revise_rounds))
+
     def probe(self, path: Path) -> float:
         import subprocess
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
@@ -309,11 +320,18 @@ class LeanEngine:
             return played_minutes(record)
 
     def render(self, songs: list[Path], work: Path, out: Path) -> dict:
-        """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``)."""
+        """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
+        ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
+        higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
-        return cli.render_songs(argparse.Namespace(songs=songs, work=work, out=out, overlap=8,
-                                                   style="djedit", ceiling=-3.0, mvsep_root=None))
+        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
+                                  mvsep_root=None, revise=self.revise_rounds)
+        if not self.revise_rounds:
+            return cli.render_songs(args)
+        from djai.lean.revise_loop import revise_render
+        revise_render(args)
+        return json.loads((Path(out) / "mix_report.json").read_text())
 
     def critique(self, out: Path, work_dirs: list[Path]) -> dict:
         """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes
@@ -332,9 +350,9 @@ class LeanEngine:
         """"Full songs" preset (``fullsongs``): whole songs, the first from its own start,
         the last to its own end, joined through own (clean) or generated intros/outros,
         with an ending fader ride; ``revise`` self-review rounds (default
-        ``DJAI_FULL_REVISE``, 2) through ``revise_loop.revise_render``."""
+        ``revise_rounds``) through ``revise_loop.revise_render``."""
         from .fullsongs import render_full_songs
-        n = int(_env_float("DJAI_FULL_REVISE", 2)) if revise is None else int(revise)
+        n = self.revise_rounds if revise is None else int(revise)
         return render_full_songs(songs, work, out, revise=max(0, n))
 
 
@@ -616,6 +634,73 @@ def quality_summary(review: dict | None, settings: Settings | None = None) -> di
             "summary": summary, "notes": notes, "method": QUALITY_METHOD}
 
 
+# ---------------------------------------------------------------- what the customer sees
+# Owner, 5 Nov 2026: the process stays private. State and overall percent only; the detail is for admins.
+# Stage shares are the time a real job spends in each (5 Nov e2e, DJ mix and full songs averaged).
+STAGE_SHARE = {"upload": 0.01, "stems": 0.20, "analysis": 0.57, "planning": 0.01, "rendering": 0.21}
+MACHINERY = re.compile(r"stem|model|critic|render|analy[sz]|demucs|whisper|mvsep|separat|profil|plann|\w*(?:Error|"
+                       r"Exception|Timeout)\b|traceback|\.py\b|\.mp3\b", re.I)
+GENERIC_FAILURE = "Something went wrong on our side. Your invoice is void and you owe nothing."
+HELD = ("Our automatic check flagged parts of this mix, so a member of our team is listening before it goes "
+        "further. They hear it only to judge its quality.")
+
+
+def customer_state(job: dict) -> str:
+    status = job.get("status")
+    if status in ("done", "failed", "review"):
+        return {"done": "ready", "failed": "failed", "review": "held"}[status]
+    return "uploading" if status == "queued" or job.get("stage") == "upload" else "composing"
+
+
+def left_out_notes(songs: list[dict]) -> list[str]:
+    """Songs a customer should know about, without how the engine came to leave them out."""
+    def why(s):
+        err = str(s.get("error") or "")
+        if err.startswith(("longer than", "shorter than")):
+            return err
+        return "the file could not be read" if err.startswith("could not read") else "it could not be used"
+    return [f"\"{s['title']}\" is not in the mix: {why(s)}." for s in songs if s.get("status") in ("refused", "unplaced")]
+
+
+def public_tracks(job: dict) -> list[dict]:
+    """One line per track, from analysis on: nulls until planning has the key and energy."""
+    def energy(v):
+        return None if v is None else round(min(1.0, max(0.0, float(v))), 2)
+    return [{"title": s.get("title"), "bpm": s.get("bpm"), "camelot": s.get("key"), "key": s.get("key_name"),
+             "energy": energy(s.get("energy"))}
+            for s in job.get("songs") or [] if s.get("bpm") and s.get("status") not in ("refused", "unplaced")]
+
+
+def public_job(job: dict) -> dict:
+    """The customer's view of ``JobManager.get``: nothing about how the mix is made."""
+    state = customer_state(job)
+    expired = bool(job.get("expired"))
+    out = {"id": job["id"], "state": state, "percent": 100 if state == "ready" else 0, "tracks": [], "notes": [],
+           "message": None, "created_at": job.get("created_at"), "expires_at": job.get("expires_at"),
+           "expired": expired, "retention_hours": job.get("retention_hours"), "invoice": job.get("invoice"),
+           "emailed": (job.get("delivery") or {}).get("state") == "sent", "withdrawn": bool(job.get("withdrawn_at")),
+           "mix": None}
+    if expired:
+        return out
+    if state != "ready":
+        stages = job.get("stages") or {}
+        out["percent"] = min(99, round(100 * sum(share * float((stages.get(k) or {}).get("progress") or 0)
+                                                 for k, share in STAGE_SHARE.items())))
+    out["tracks"] = public_tracks(job)
+    result = job.get("result") or {}
+    notes = [result["length_note"]] if result.get("length_note") else []
+    out["notes"] = notes + (result.get("transition_notes") or left_out_notes(job.get("songs") or []))
+    if state == "failed":
+        error = str(job.get("error") or "")
+        out["message"] = GENERIC_FAILURE if not error or MACHINERY.search(error) else error
+    elif state == "held":
+        out["message"] = HELD
+    elif state == "ready":
+        out["mix"] = {"duration": result.get("duration"), "duration_s": result.get("duration_s"),
+                      "url": result.get("download_url")}
+    return out
+
+
 # ---------------------------------------------------------------- stdout capture
 
 class _StdoutRouter(io.TextIOBase):
@@ -662,7 +747,7 @@ class JobStopped(BaseException):
 class JobManager:
     def __init__(self, settings: Settings | None = None, engine=None, clock: Callable[[], float] | None = None):
         self.settings = settings or Settings()
-        self.engine = engine or LeanEngine()
+        self.engine = engine or LeanEngine(self.settings.revise_rounds)
         self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
@@ -679,6 +764,7 @@ class JobManager:
         self._data_lock = None
         self._exit = os._exit
         self.record_logs: list = []            # takedown and strike logs, for their retention timer
+        self._mail_busy: set[str] = set()      # jobs with a send in progress
 
     # ---------------------------------------------------------- lifecycle
     def _own_data_dir(self) -> None:
@@ -713,9 +799,11 @@ class JobManager:
     def alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def disk_ok(self, incoming_bytes: int = 0) -> bool:
-        free = shutil.disk_usage(self.data).free
-        return free - incoming_bytes * DISK_PER_UPLOAD_BYTE >= self.settings.min_free_gb * 1024 ** 3
+    def disk_ok(self, incoming_bytes: int = 0, *, songs: int = 0, minutes: float = 0.0) -> bool:
+        """Is there room for this upload, or for a job of this many songs and this length? A guess per
+        song and per minute: an 8 h DJ mix peaks near 155 GB, whatever bitrate its uploads have."""
+        need = incoming_bytes * DISK_PER_UPLOAD_BYTE + songs * DISK_PER_SONG + minutes * DISK_PER_MIX_MINUTE
+        return shutil.disk_usage(self.data).free - need >= self.settings.min_free_gb * 1024 ** 3
 
     def check_stall(self) -> None:
         """Run by the cleanup thread. A thread cannot be killed, so the process exits and its supervisor
@@ -852,7 +940,7 @@ class JobManager:
             inv = self.invoices.create(job_id, customer=order.get("customer") or {}, quote=order["quote"])
             job["invoice"] = public_summary(inv)
             job["log"].append(f"{time.strftime('%H:%M:%S')} invoice {inv['number']}: "
-                              f"US${inv['total_usd']}, {inv['status_note']}")
+                              f"US${inv['total_amount']}, {inv['status_note']}")
         with self._lock:
             self._jobs[job_id] = job
             self._save(job)
@@ -872,6 +960,7 @@ class JobManager:
                 for k in [k for k in s if k.startswith("_")]:
                     s.pop(k)
             out.pop("review", None)                  # internal critic record, never served
+            (out.get("delivery") or {}).pop("token_sha256", None)
             rights = (out.get("order") or {}).get("rights")
             if isinstance(rights, dict):
                 rights.pop("ip_hash", None)          # stored, never served
@@ -888,7 +977,32 @@ class JobManager:
             # number of jobs that run before this one (0 = next)
             out["queue_position"] = (self._pending.index(job_id) if job.get("status") == "queued"
                                      and job_id in self._pending else None)
-            return {k: out.get(k) for k in EXPIRED_VIEW} if out["expired"] else out
+            if out["expired"]:
+                return {k: out.get(k) for k in EXPIRED_VIEW}
+            blank = {"state": "pending", "progress": 0.0, "detail": ""}
+            stages = {s: {**blank, **((out.get("stages") or {}).get(s) or {})} for s in STAGES}
+            out["stages"] = stages
+            out["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in STAGES]
+            out["progress"] = round(sum(float(stages[s]["progress"] or 0) for s in STAGES) / len(STAGES), 4)
+            return out
+
+    def job_for_token(self, token: str) -> dict | None:
+        """The job a download link belongs to, as ``get`` shows it."""
+        h = mail.token_hash(token)
+        with self._lock:
+            for job in self._jobs.values():
+                known = (job.get("delivery") or {}).get("token_sha256", "")
+                if known and hmac.compare_digest(known, h):
+                    return self.get(job["id"])
+        return None
+
+    def jobs_for(self, email: str) -> list[dict]:
+        """A customer's jobs, newest first."""
+        with self._lock:
+            mine = [j["id"] for j in self._jobs.values()
+                    if ((j.get("order") or {}).get("customer") or {}).get("email", "").casefold() == email.casefold()]
+            mine.sort(key=lambda i: self._jobs[i].get("created_at") or 0, reverse=True)
+            return [self.get(i) for i in mine]
 
     def is_expired(self, job_id: str) -> bool:
         job = self._jobs.get(job_id)
@@ -1075,10 +1189,15 @@ class JobManager:
         with self._lock:
             job["status"] = "done"
             job["finished_at"] = self.clock()
-            job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+            # ponytail: sent on completion; once checkout exists, queue this when the invoice is paid
+            if ((job.get("order") or {}).get("customer") or {}).get("email"):
+                mail.queue(job, job["finished_at"])
+            else:
+                job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
             self._save(job)
         event("job_done", job=job["id"], seconds=round(job["finished_at"] - job["created_at"], 1),
               delivered_s=(job.get("result") or {}).get("duration_s"))
+        mail.attempt(self, job)
 
     # ---------------------------------------------------------- quality gate
     def _check_quality(self, job: dict, out: Path, tracks: Path) -> dict:
@@ -1160,7 +1279,7 @@ class JobManager:
             with self._lock:
                 job["invoice"] = public_summary(inv)
             self._log(job, f"invoice {inv['number']} finalized for {inv['delivered']['length']} delivered: "
-                           f"US${inv['total_usd']} (quoted US${inv['quoted_total_usd']}), {inv['status_note']}")
+                           f"US${inv['total_amount']} (quoted US${inv['quoted_total']}), {inv['status_note']}")
 
     def _on_output(self, job: dict, line: str) -> None:
         line = line.strip()
@@ -1205,7 +1324,7 @@ class JobManager:
         full = job.get("preset") == "full"
         if full and not callable(getattr(eng, "render_full_songs", None)):
             raise JobError("The Full songs preset is not available on this server yet.")
-        if not self.disk_ok():
+        if not self.disk_ok(songs=len(songs), minutes=float(job.get("minutes_requested") or 0)):
             raise JobError("The server is short of disk space, so this mix could not be made. Nothing is owed "
                            "for it. Please try again later.")
         ok = lambda: [s for s in songs if s["status"] != "refused"]       # noqa: E731
@@ -1306,7 +1425,7 @@ class JobManager:
                 refuse(s, f"key/energy profile failed ({type(exc).__name__})")
                 continue
             prof["id"], prof["title"] = s["id"], s["title"]   # the display title, not the file's
-            s["key"], s["energy"] = prof.get("camelot"), prof.get("energy")
+            s["key"], s["key_name"], s["energy"] = prof.get("camelot"), prof.get("key"), prof.get("energy")
             profiles.append(prof)
             self._stage(job, "planning", progress=0.8 * (i + 1) / len(by_id))
         self._need(profiles, "after profiling")
@@ -1391,17 +1510,20 @@ class JobManager:
             {"from": t["from"], "to": t["to"], "type": t.get("transition", "blend")}
             for t in report.get("transitions") or []]
         notes = tempo_cut_notes(report, by_id)
-        notes += [f"\"{s['title']}\" is not in the mix: {s.get('error') or 'it could not be used'}."
-                  for s in songs if s["status"] in ("refused", "unplaced")]
+        notes += left_out_notes(songs)
         result["transition_notes"] = notes
         if minutes and result["duration_s"] < minutes * 60 * 0.85:
             per = (sum(played[s] for s in order) / len(order)) if order else None
             more = math.ceil((minutes - result["duration_s"] / 60) / per) if per else None
-            result["note"] = (f"The mix is {result['duration']} long, shorter than the requested "
-                              f"{minutes:g} minutes: every usable song is in it. Upload "
-                              + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
+            result["length_note"] = (f"The mix is {result['duration']} long, shorter than the requested "
+                                     f"{minutes:g} minutes: every usable song is in it. Upload "
+                                     + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
+            result["note"] = result["length_note"]
         if result.get("transition_notes"):
             result["note"] = " ".join(x for x in [result.get("note")] + result["transition_notes"] if x)
+        if (out / "revise_log.json").is_file():          # for the owner; the customer view leaves it out
+            rlog = json.loads((out / "revise_log.json").read_text(encoding="utf-8"))
+            result["revise"] = {"best_round": rlog.get("best_round"), "scores": [r["score"] for r in rlog["rounds"]]}
         # ---- quality check (the engine's ears) before the intermediates go
         self._stage(job, "rendering", progress=0.92, detail="checking the mix")
         review = self._check_quality(job, out, tracks)

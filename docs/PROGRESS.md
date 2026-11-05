@@ -9139,3 +9139,52 @@ evidence. It stays off and advisory. One set of ten songs, nine seams per mix.
 
 CPU with 4 threads on a shared machine: 53 to 79 s per set for 19 windows on a 15-minute, 10-song
 set (2.5 to 4 s per window). Weights 397 MB in the HF cache.
+
+## New customer flow: 24 h link by email, zip, hidden process, AED (owner, 5 Nov 2026)
+
+Verified by `tests/test_lean_web_flow.py` with a mocked engine, and by `tools/qa/e2e_job.py job` with the real one
+(3 real songs sent as one zip: 27 of 27 checks passed, a 5 min mix in 25.7 min, AED 8.33, rating 8.6). The email was only written to a file; no SMTP server was reached.
+
+**Behaviour.** The link is open 24 h from the successful send (`mail.py`). The queue is `job["delivery"]` in `job.json`,
+so it survives a restart; retries back off to 6 h; after 72 h unsent the job fails, the invoice goes void and the audio
+goes. Only a hash of the token is stored; the app redacts it from uvicorn's access log. AED 100 per hour, no VAT line, 8 h
+maximum, one file. Both presets self-revise (`DJAI_REVISE_ROUNDS`, default 2); a round is kept only if it scores higher.
+
+**Limits.** The email goes on completion, because checkout does not exist: when it does, queue the send on payment and
+close `/api/jobs/{id}/mix.mp3` until then. The new Terms wording has had no lawyer's review. `DJAI_MAX_JOB_AGE_HOURS` went
+to 96 and `DJAI_JOB_STALL_S` to 7200 for long jobs. A one-minute order (AED 1.67) may fall under Stripe's minimum charge: check this
+before checkout. Invoices written before this change use the old `*_usd` fields, so old data folders do not read.
+
+**8-hour mix: measured on the single-file path** (one real song looped into a real 8 h buffer, 5 Nov, this shared PC with 22
+threads and 15.5 GB of RAM). MP3 1.152 GB, ffprobe 28800.0 s. Master limiter 538 s, MP3 encode 519 s, true peak 211 + 242 s,
+decode for the check 56 s, so about 26 min of whole-mix passes per round. Peak 1.5 GB private, 3.2 GB working set, of which
+the song was about 2. Download through the emailed link: 95 MB/s on loopback, Range at the end works, server peak 0.6 GB.
+**Bug found and fixed:** `stream.decoded_wav` wrote a plain WAV, which stops at 4 GB, so the check heard only the first 3.4 h.
+
+**DJ self-review, time cost.** On that real job the first round passed, so the loop stopped after one render and no extra
+round was measured. Rendering took 188 s for a 299 s mix, against 133 s for a 270 s mix before (the earlier job's own check took
+about 5 s). A mix that does get revised renders up to 3 times, so expect up to about 3 times the render stage. The loop judges
+with heuristic critics; a higher score is the engine's judgement, not a listening test.
+
+**8-hour mix: estimated, not run.** Linear scaling of 3-song jobs on this shared PC, so treat these as rough. DJ mix, about
+220 songs: 108 s stems plus 269 to 331 s analysis per song, 23 to 27 h; render 38 s per mix minute, 5 h per round, up to 3
+rounds: 28 to 42 h in all. Full songs, about 140 songs: 25 h per-song work plus about 15 h render with its rounds (110 s per mix
+minute, measured with revise on): about 40 h. Both sit inside the 96 h job age, and one 8-hour job occupies this single-worker
+machine for those hours. Disk at peak: about 450 MB per song plus 120 MB per mix minute, so about 155 GB (DJ) or 120 GB (full
+songs); `disk_ok` refuses an order when that much is not free. Upload: about 220 MP3s are 2 GB in one POST, and a dropped
+connection restarts it. MP3 1.15 GB: 95 MB/s on loopback; on a real connection the customer's speed decides, and Range lets a
+download resume.
+
+**What `site/app/` must change.** `jobview.js`: use `state` and `percent`; drop `LANES`, `stages`, `stage`, `status`,
+`queue_position`, `stop`, `started_at`. Failure text is `message`, and `withdrawn` is a flag. `result.js`, `mix.js`: `job.result`
+is gone: use `job.mix` (`duration`, `duration_s`, `url`), `job.tracks` (`title`, `bpm`, `camelot`, `key`, `energy` 0 to 1, no start
+times), `job.notes`; `job.quality` and `job.songs` are gone; `expires_at` is null until `emailed` is true. `api.js`:
+`mixUrl`, `downloadUrl` take `job.mix`. Invoice: `total_usd` is `total_amount`, `quoted_total_usd` is `quoted_total`, in AED.
+`/api/config`: `stages` and `mvsep_enabled` are gone; new `terms_statement`, `delivery_statement`, `zip_accepted`,
+`pricing.max_hours`, `pricing.mix_per_hour`. `new.js`: accept `.zip`, and let one zip meet the two-song minimum. `confirm.js`:
+show `delivery_statement` before the order; the Terms version is 2026-11-05. `fake.js`: the new shape, 24 h, AED. Under
+Your mixes, `GET /api/me/mixes` answers 401 until accounts exist.
+
+**Needed for real email.** An SMTP provider and domain with SPF, DKIM and DMARC; `DJAI_SMTP_*`, `DJAI_MAIL_FROM`,
+`DJAI_MAIL_REPLY_TO`, `DJAI_PUBLIC_URL`, `DJAI_MAIL_FOOTER` (company, address, licence); the provider named in Privacy 3;
+and a human reading the reply address. **Needed for real accounts:** see `web/auth.py`.

@@ -86,7 +86,7 @@ class FakeEngine:
         rec = json.loads((Path(work_root) / "tracks" / song_id / "analysis.json").read_text())
         # deliberately wrong id/title: the job's own titles must win
         return {"id": "99", "title": "stale", "bpm": rec["grid"]["bpm"], "energy": rec["energy"],
-                "camelot": "8A", "key_conf": 0.2}
+                "camelot": "8A", "key": "A minor", "key_conf": 0.2}
 
     def played_minutes(self, record, work_dir=None):
         self.played_dirs.append(work_dir)
@@ -132,11 +132,17 @@ def make_client(tmp_path, engine=None, **kw):
     return TestClient(app), app
 
 
+def detail(client, job_id):
+    """The whole job, as ``GET /api/admin/jobs/{id}`` shows it (customers see ``jobs.public_job``)."""
+    return client.app.state.manager.get(job_id)
+
+
 def wait_for(client, job_id, pred, timeout=10.0):
     t0 = time.time()
     while time.time() - t0 < timeout:
-        j = client.get(f"/api/jobs/{job_id}").json()
-        if pred(j):
+        j = detail(client, job_id)
+        sending = (j.get("delivery") or {}).get("state") == "pending" and not j["delivery"]["attempts"]
+        if pred(j) and not sending:          # "done" comes just before the first email attempt
             return j
         time.sleep(0.02)
     raise AssertionError(f"timeout; last state {j['status']} {j['stage']} {j.get('error')}")
@@ -165,8 +171,7 @@ def test_index_and_config(tmp_path):
         assert r.status_code == 200 and "Create mix" in r.text and "text/html" in r.headers["content-type"]
         c = client.get("/api/config").json()
         assert c["allowed_extensions"] == [".mp3", ".wav", ".m4a", ".flac"]
-        assert [s["name"] for s in c["stages"]] == ["upload", "stems", "analysis", "planning", "rendering"]
-        assert c["mvsep_enabled"] in (True, False)
+        assert c["zip_accepted"] is True and "stages" not in c and "mvsep_enabled" not in c
 
 
 def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
@@ -233,7 +238,7 @@ def test_duplicate_uploads_collapse_and_same_song_twice_is_rejected(tmp_path):
         r = post(client, [("a.mp3", THREE[0][1]), ("b.mp3", THREE[0][1])])
         assert r.status_code == 400 and "same song" in r.json()["detail"]
         r = post(client, [THREE[0], ("copy.mp3", THREE[0][1]), THREE[1]])
-        assert r.status_code == 201 and len(r.json()["job"]["songs"]) == 2
+        assert r.status_code == 201 and len(r.json()["job"]["tracks"]) == 0 and len(detail(client, r.json()["id"])["songs"]) == 2
 
 
 # ---------------------------------------------------------------- validation
@@ -342,11 +347,12 @@ def test_restart_reports_status_and_marks_interrupted(tmp_path):
                                              "created_at": time.time(), "stages": {}, "log": [], "songs": []}))
     client2, _ = make_client(tmp_path)
     with client2:
-        j = client2.get(f"/api/jobs/{jid}").json()
+        j = detail(client2, jid)
         assert j["status"] == "done" and j["result"]["tracklist"]
         assert client2.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
-        g = client2.get(f"/api/jobs/{ghost}")
-        assert g.status_code == 200 and g.json()["status"] == "failed" and "restarted" in g.json()["error"]
+        g = detail(client2, ghost)
+        assert g["status"] == "failed" and "restarted" in g["error"]
+        assert client2.get(f"/api/jobs/{ghost}").json()["message"] == g["error"]
 
 
 # ---------------------------------------------------------------- filenames
@@ -483,7 +489,7 @@ def test_parse_endpoint_and_minutes_from_text(tmp_path):
         r = client.post("/api/parse", json={"text": "end with gamma", "titles": [n for n, _ in THREE]}).json()
         assert r["end"] == "03" and r["end_title"] == "Gamma"
         jid = post(client, THREE[:2], minutes="", request="about 20 minutes").json()["id"]
-        assert client.get(f"/api/jobs/{jid}").json()["minutes_requested"] == 20
+        assert detail(client, jid)["minutes_requested"] == 20
 
 
 # ---------------------------------------------------------------- MVSEP client (fake HTTP)

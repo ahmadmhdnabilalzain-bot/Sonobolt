@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
-from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, post, wait_for  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
 YEAR = retention.YEAR_S
@@ -121,7 +121,7 @@ def test_second_kill_fails_cleanly_with_void_invoice_and_a_message(tmp_path):
     as_if_killed_while_running(tmp_path, jid, attempts=MAX_ATTEMPTS)
     client2, _ = make(tmp_path)
     with client2:
-        j = client2.get(f"/api/jobs/{jid}").json()
+        j = detail(client2, jid)
         assert j["status"] == "failed" and "restarted" in j["error"] and "Nothing is owed" in j["error"]
         assert j["expires_at"] and client2.get(f"/api/jobs/{jid}/invoice").json()["status"] == "void"
 
@@ -134,7 +134,7 @@ def test_withdrawal_made_before_a_kill_is_honoured_at_restart(tmp_path):
     as_if_killed_while_running(tmp_path, jid, attempts=1, stop={"message": jobs.WITHDRAWN, "reason": "withdrawn"})
     client2, _ = make(tmp_path)
     with client2:
-        j = client2.get(f"/api/jobs/{jid}").json()
+        j = detail(client2, jid)
         assert j["status"] == "failed" and j["error"] == jobs.WITHDRAWN
 
 
@@ -290,7 +290,8 @@ def test_disk_guard_refuses_before_the_upload_is_read(tmp_path):
 def test_low_disk_fails_a_waiting_job_with_a_void_invoice(tmp_path, monkeypatch):
     client, manager = make(tmp_path)
     with client:
-        monkeypatch.setattr(manager, "disk_ok", lambda incoming=0: incoming > 0)
+        allowed = iter([True, True])          # the two checks of the upload; then the job's own
+        monkeypatch.setattr(manager, "disk_ok", lambda *a, **k: next(allowed, False))
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
         assert j["status"] == "failed" and "disk space" in j["error"]
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
@@ -316,7 +317,7 @@ def test_health(tmp_path):
     client, manager = make(tmp_path)
     with client:
         h = client.get("/health").json()
-        assert h == {"ok": True, "running": False, "queued": 0, "disk_ok": True}
+        assert h == {"ok": True, "running": False, "queued": 0, "disk_ok": True, "mail_ok": True}
         assert client.get("/api/health").json() == h
     assert client.get("/health").status_code == 503          # the worker is gone
 
@@ -334,7 +335,7 @@ def test_operations_log_has_no_names_titles_or_engine_text(tmp_path, caplog):
     assert j["status"] == "done"
     lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == "djai.jobs"]
     names = [x["event"] for x in lines]
-    assert names[0] == "job_queued" and names[-1] == "job_done" and "job_started" in names
+    assert names[0] == "job_queued" and "job_done" in names and names[-1] == "mail_sent" and "job_started" in names
     assert {x["step"] for x in lines if x["event"] == "step"} >= {"probe", "stems", "analysis", "profile", "render", "critic"}
     text = caplog.text
     for private in (ORDER["name"], ORDER["email"], SECRET_WORDS, "Alpha", "Beta", ".mp3"):
@@ -452,7 +453,7 @@ def test_withdraw_a_waiting_order(tmp_path):
         waiting = post(client, THREE[1:]).json()["id"]
         wait_for(client, first, lambda j: j["stage"] == "rendering")
         r = client.post(f"/api/jobs/{waiting}/withdraw")
-        assert r.status_code == 200 and r.json()["status"] == "failed" and r.json()["error"] == jobs.WITHDRAWN
+        assert r.status_code == 200 and r.json()["state"] == "failed" and r.json()["message"] == jobs.WITHDRAWN
         assert client.get(f"/api/jobs/{waiting}/invoice").json()["status"] == "void"
         assert waiting not in manager._pending
         assert client.post(f"/api/jobs/{waiting}/withdraw").status_code == 200          # asking twice is fine
@@ -467,7 +468,7 @@ def test_withdraw_a_running_order_stops_it_at_the_next_step(tmp_path):
     with client:
         jid = post(client, THREE[:2]).json()["id"]
         wait_for(client, jid, lambda j: j["stage"] == "rendering")
-        assert client.post(f"/api/jobs/{jid}/withdraw").json()["status"] == "running"
+        assert client.post(f"/api/jobs/{jid}/withdraw").json()["state"] == "composing"
         eng.gate.set()
         j = wait_for(client, jid, done)
         assert j["status"] == "failed" and j["error"] == jobs.WITHDRAWN and j["withdrawn_at"]
@@ -508,7 +509,7 @@ def test_waiting_job_older_than_the_limit_fails_and_starts_the_audio_clock(tmp_p
         wait_for(client, first, lambda j: j["stage"] == "rendering")
         clock.t += 49 * 3600
         manager.cleanup_expired()
-        j = client.get(f"/api/jobs/{waiting}").json()
+        j = detail(client, waiting)
         assert j["status"] == "failed" and "waited too long" in j["error"] and j["expires_at"] > clock.t
         assert manager._jobs[first]["stop"]["message"] == retention.TOO_OLD          # the running one stops at its next step
         eng.gate.set()
@@ -536,7 +537,7 @@ def test_records_are_deleted_at_their_periods_unless_held(tmp_path):
         data = tmp_path / "data"
 
         clock.t += 3 * 86400
-        assert manager.cleanup_expired() == [jid]          # the held job keeps its audio past the 48 hours
+        assert manager.cleanup_expired() == [jid]          # the held job keeps its audio past the 24 hours
         assert (data / "jobs" / held / "out" / "mix.mp3").exists()
         assert client.get(f"/api/jobs/{held}/mix.mp3").status_code == 410          # but its link still expires
         assert (data / "notices.jsonl").read_text(encoding="utf-8").strip()          # a young notice stays

@@ -4,17 +4,20 @@ Run: ``uvicorn djai.lean.web.app:app --host 0.0.0.0 --port 8000``
 
 Endpoints
 * ``GET  /``                      the single-page UI (static/index.html)
-* ``GET  /api/config``            upload limits, allowed extensions, MVSEP on/off, clean_available
+* ``GET  /api/config``            upload limits, allowed extensions, clean_available
 * ``POST /api/parse``             preview what a request text means ({text, titles})
 * ``POST /api/jobs/{id}/withdraw`` stop the order until delivery; the invoice goes void (Terms 10.10)
 * ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
                                   clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
-* ``POST /api/jobs``              multipart ``files`` (repeat), ``preset``, ``hours`` (or ``minutes``),
+* ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``, ``hours`` (or ``minutes``),
                                   ``clean``, ``rights``, ``age``, ``terms``, ``name``, ``email``, ``request`` -> job id;
                                   400 without all ticks, one evidence record per job (DJAI-106);
                                   403 for a repeat infringer's email (COPYRIGHT.md 8)
-* ``GET  /api/jobs/{id}``         status, stage, per-stage progress, log, result, expiry, invoice; never
-                                  the name or email, and only a status once the audio has expired
+* ``GET  /api/jobs/{id}``         the customer's view (``jobs.public_job``): state (uploading, composing, ready,
+                                  held, failed), percent, tracks (title, bpm, camelot, key, energy), plain notes,
+                                  expiry, invoice. Nothing about how the mix is made; never the name or email
+* ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 until accounts exist (auth.py)
+* ``GET  /download/{token}``      the emailed link (Range, attachment); expires with the mix (mail.py)
 * ``GET  /api/jobs/{id}/mix.mp3`` the finished mix (supports Range); 410 after the retention period
 * ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry), both
                                   without name and email. Issued with the quote; finalized for the
@@ -28,6 +31,8 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 ``job["quality"]`` is the client-facing quality summary. Internal (only when
 ``DJAI_ADMIN_TOKEN`` is set; header ``X-Admin-Token``):
 
+* ``GET  /api/admin/jobs/{id}``           the whole job: status, stages, log, critic summary, delivery
+* ``POST /api/admin/jobs/{id}/resend``    a new download link by email and a fresh period
 * ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
 * ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
 * ``GET  /api/admin/jobs/{id}/invoice.html``   the invoice with the name and email
@@ -42,26 +47,32 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
+import logging
 import os
+import re
 import shutil
+import zipfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import compliance, mvsep, pricing, retention
+from . import auth, compliance, mail, pricing, retention, zipsafe
 from .compliance import EMAIL_RE, clean_text as _clean_text
 from .invoices import iso, render_html
-from .jobs import ALLOWED_EXTENSIONS, STAGE_LABELS, STAGES, JobManager, Settings, sanitize_filename, \
-    display_title, event, sniff_audio
+from .jobs import ALLOWED_EXTENSIONS, JobManager, Settings, sanitize_filename, display_title, event, \
+    public_job, sniff_audio
 from .request_parse import parse_request
 
 STATIC = Path(__file__).with_name("static")
 CHUNK = 1 << 20
-TERMS_VERSION = "2026-11-04"          # recorded with each job; change it when the wording below changes
+TERMS_VERSION = "2026-11-05"          # recorded with each job; change it when the wording below changes
 RIGHTS_STATEMENT = ("For every file in this job, I own or hold licences for all rights needed for it to be "
                     "copied, separated, altered and combined on my instructions by this service, and for my "
                     "planned use of the mix, in both the recording and the composition. Buying or downloading "
@@ -70,6 +81,34 @@ AGE_STATEMENT = "I confirm that I am 18 or older, or the age of majority where I
 # Terms 1.2. Separate from the two ticks above, which Terms 6.1 requires to stay separate.
 TERMS_STATEMENT = f"I accept the Terms of Service (version {TERMS_VERSION}) and have read the Privacy Policy."
 TRUE = ("1", "true", "on", "yes")
+PROBE_THREADS = 8
+TOKEN_PATH = re.compile(r"/download/[^\s?]+")
+
+
+class RedactDownloadTokens(logging.Filter):
+    """The access log prints each request's path, and the path of an emailed link is its secret."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(TOKEN_PATH.sub("/download/[redacted]", a) if isinstance(a, str) else a
+                                for a in record.args)
+        return True
+
+
+def delivery_statement(hours: float) -> str:
+    """Shown before the order, and recorded with it (Terms 9)."""
+    return (f"Your mix comes as one private download link by email, open for {hours:g} hours. It is the only copy: we "
+            "keep no backup, and a mix not downloaded in time cannot be restored, so another mix would be a new "
+            "order. If the fault is ours, we send it again at no charge.")
+
+
+def _unique_name(name: str, used: set[str]) -> str:
+    stem, ext = os.path.splitext(name)
+    out, k = f"{stem}{ext.lower()}", 2
+    while out.lower() in used:
+        out, k = f"{stem} ({k}){ext.lower()}", k + 1
+    used.add(out.lower())
+    return out
 
 
 class ParseIn(BaseModel):
@@ -132,6 +171,9 @@ min-height:100vh;margin:0}}main{{max-width:520px;padding:24px}}a{{color:#22d3ee}
 def create_app(settings: Settings | None = None, engine=None, clock=None) -> FastAPI:
     settings = settings or Settings()
     manager = JobManager(settings, engine, clock=clock)
+    access_log = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, RedactDownloadTokens) for f in access_log.filters):
+        access_log.addFilter(RedactDownloadTokens())
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -220,27 +262,27 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     def health():
         ok = manager.alive()
         return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
-                             "disk_ok": manager.disk_ok()}, status_code=200 if ok else 503)
+                             "disk_ok": manager.disk_ok(), "mail_ok": mail.configured(settings)},
+                            status_code=200 if ok else 503)
 
     @app.get("/api/config")
     def config():
-        return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "max_file_mb": settings.max_file_mb,
+        return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "zip_accepted": True, "max_file_mb": settings.max_file_mb,
                 "max_total_mb": settings.max_total_mb, "max_files": settings.max_files,
                 "min_files": settings.min_files, "min_minutes": settings.min_minutes,
                 "max_minutes": settings.max_minutes, "max_song_minutes": settings.max_song_minutes,
-                "stages": [{"name": s, "label": STAGE_LABELS[s]} for s in STAGES],
-                "mvsep_enabled": bool(mvsep.api_key()),
                 "presets": pricing.public_presets(),
                 "clean_available": pricing.clean_available(),
-                "pricing": {"currency": pricing.CURRENCY, "mix_usd_per_hour": pricing.money(pricing.RATE_USD_PER_HOUR),
-                            **({"clean_usd_per_hour": pricing.money(pricing.CLEAN_USD_PER_HOUR)}
+                "pricing": {"currency": pricing.CURRENCY, "mix_per_hour": pricing.money(pricing.RATE_PER_HOUR),
+                            **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
                                if pricing.clean_available() else {}),
-                            "pro_rata": "per minute",
+                            "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
                             "billing": "delivered length (the quote for the requested length is the maximum)"},
                 "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
                                   "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
                 "retention_hours": settings.retention_hours,
                 "rights_statement": RIGHTS_STATEMENT, "age_statement": AGE_STATEMENT,
+                "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
                 "payment": "unpaid (payment integration pending)"}
 
     def _quote(preset: str, hours, clean: bool) -> dict:
@@ -272,8 +314,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                          song_minutes: str | None = Form(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
         if not files:
-            raise HTTPException(400, "Add at least two songs (mp3, wav, m4a or flac).")
-        if len(files) < settings.min_files:
+            raise HTTPException(400, "Add at least two songs (mp3, wav, m4a or flac), or a zip of them.")
+        if len(files) < settings.min_files and not any(_is_zip(f) for f in files):
             raise HTTPException(400, f"Add at least {settings.min_files} songs; a mix blends songs together.")
         if len(files) > settings.max_files:
             raise HTTPException(400, f"Too many files (max {settings.max_files}).")
@@ -319,9 +361,9 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                                      "this decision, write to the address shown there.")
         for f in files:
             ext = os.path.splitext(f.filename or "")[1].lower()
-            if ext not in ALLOWED_EXTENSIONS:
+            if ext not in ALLOWED_EXTENSIONS and ext != ".zip":
                 raise HTTPException(415, f"“{sanitize_filename(f.filename)}” is not an allowed type "
-                                         f"({', '.join(ALLOWED_EXTENSIONS)}).")
+                                         f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
         if manager.queue_full():
             raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
 
@@ -332,13 +374,13 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         stored, total, used = [], 0, set()
         try:
             for f in files:
-                safe = sanitize_filename(f.filename)
-                stem, ext = os.path.splitext(safe)
-                ext = ext.lower()
-                name, k = f"{stem}{ext}", 2
-                while name.lower() in used:
-                    name, k = f"{stem} ({k}){ext}", k + 1
-                used.add(name.lower())
+                if _is_zip(f):
+                    members = await run_in_threadpool(_expand_zip, f, up, used, settings.max_total_bytes - total)
+                    stored += members
+                    total += sum(m["bytes"] for m in members)
+                    continue
+                name = _unique_name(sanitize_filename(f.filename), used)
+                ext = os.path.splitext(name)[1]
                 dest = up / name
                 if dest.resolve().parent != up.resolve():          # defence in depth
                     raise HTTPException(400, "Invalid file name.")
@@ -360,6 +402,11 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                 if not sniff_audio(head, ext):
                     raise HTTPException(415, f"“{name}” does not look like a {ext[1:]} audio file.")
                 stored.append({"filename": f.filename, "stored": name, "sha256": h.hexdigest(), "bytes": size})
+            if len(stored) > settings.max_files:
+                raise HTTPException(400, f"Too many files (max {settings.max_files}).")
+            if not manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):
+                event("upload_refused", reason="disk", songs=len(stored), minutes=q["minutes"])
+                raise HTTPException(507, "The server is short of disk space. Please try again later.")
         except BaseException:
             shutil.rmtree(jd, ignore_errors=True)
             raise
@@ -377,7 +424,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         retention.write_attestation(jd, {
             "job_id": job_id, "time_utc": iso(now), "customer": customer, "ip_hash": client_hash,
             "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT,
-                                                       "terms": TERMS_STATEMENT},
+                                                       "terms": TERMS_STATEMENT,
+                                                       "delivery": delivery_statement(settings.retention_hours)},
             "files_sha256": [s["sha256"] for s in stored]})
         order = {"customer": customer,
                  "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
@@ -389,8 +437,51 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                  "payment": {"status": "unpaid", "note": "payment integration pending"}}
         job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=text, preset=preset,
                              clean=want_clean, order=order)
-        return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": job,
+        return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": public_job(job),
                 "quote": q, "estimate": order["estimate"], "invoice": job.get("invoice")}
+
+    def _is_zip(f: UploadFile) -> bool:
+        return os.path.splitext(f.filename or "")[1].lower() == ".zip"
+
+    def _expand_zip(f: UploadFile, up: Path, used: set[str], budget: int) -> list[dict]:
+        """Every song in an uploaded zip, written under ``up`` and checked by content. Runs off the event loop."""
+        try:
+            zipsafe.check_directory(f.file)
+            with zipfile.ZipFile(f.file) as archive:
+                infos = zipsafe.audio_members(archive, ALLOWED_EXTENSIONS, settings.max_file_bytes, budget)
+                if not manager.disk_ok(sum(i.file_size for i in infos)):
+                    raise HTTPException(507, "The server is short of disk space. Please try again later.")
+                out = []
+                for info in infos:
+                    name = _unique_name(sanitize_filename(zipsafe.member_name(info)), used)
+                    dest = up / name
+                    if dest.resolve().parent != up.resolve():          # defence in depth
+                        raise zipsafe.ZipRejected("That zip contains an unsafe path, so it was not opened.")
+                    m = zipsafe.extract_member(archive, info, dest, budget)
+                    budget -= m["bytes"]
+                    out.append({**m, "stored": name})
+        except zipsafe.ZipRejected as exc:
+            raise HTTPException(exc.status, str(exc)) from None
+        except (*zipsafe.ZIP_ERRORS, zlib.error):
+            raise HTTPException(400, "That zip could not be read. Please create it again.") from None
+
+        def check(m: dict) -> str | None:
+            """Real probing: the first bytes, then ffprobe's reading of the whole container."""
+            path = up / m["stored"]
+            try:
+                if sniff_audio(m["head"], path.suffix.lower()) and manager.engine.probe(path) > 0:
+                    return None
+            except Exception:          # noqa: BLE001 - whatever the reason, this is not usable audio
+                pass
+            return m["filename"]
+
+        with ThreadPoolExecutor(PROBE_THREADS) as pool:
+            bad = next((b for b in pool.map(check, out) if b), None)
+        if bad:
+            raise HTTPException(415, f"“{sanitize_filename(bad)}” in that zip is not an audio file we can read.")
+        for m in out:
+            m.pop("head")
+        return out
 
     def _job_or_404(job_id: str) -> dict:
         try:
@@ -404,20 +495,21 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
 
     @app.get("/api/jobs/{job_id}")
     def job_status(job_id: str):
-        job = _job_or_404(job_id)
-        blank = {"state": "pending", "progress": 0.0, "detail": ""}
-        stages = {s: {**blank, **((job.get("stages") or {}).get(s) or {})} for s in STAGES}
-        job["stages"] = stages
-        job["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in STAGES]
-        done = sum(float(stages[s]["progress"] or 0) for s in STAGES)
-        job["progress"] = round(done / len(STAGES), 4)
-        return job
+        return public_job(_job_or_404(job_id))
+
+    @app.get("/api/me/mixes")
+    def my_mixes(http: Request):
+        user = auth.current_user(http)
+        if not user:
+            raise HTTPException(401, "Please sign in.")
+        return JSONResponse({"mixes": [public_job(j) for j in manager.jobs_for(user)]},
+                            headers={"Cache-Control": "no-store"})
 
     @app.post("/api/jobs/{job_id}/withdraw")
     def job_withdraw(job_id: str):
         _job_or_404(job_id)
         try:
-            return manager.withdraw(job_id)
+            return public_job(manager.withdraw(job_id))
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
 
@@ -425,19 +517,33 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     def job_mix(job_id: str, request: Request, download: int = 0):
         job = _job_or_404(job_id)
         if job.get("expired"):
-            when = iso(job["expires_at"]) if job.get("expires_at") else "the end of the retention period"
-            msg = (f"Download links are valid for {settings.retention_hours:g} hours. This mix expired at "
-                   f"{when} and its audio (the mix and your uploaded songs) has been deleted. "
-                   "Your invoice is kept.")
-            if "text/html" in request.headers.get("accept", ""):
-                return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job_id), status_code=410)
-            return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")},
-                                status_code=410)
+            return _gone(job, request)
         p = manager.mix_path(job_id)
         if p is None:
             raise HTTPException(409, "The mix is not ready yet.")
         return FileResponse(p, media_type="audio/mpeg", filename=f"djai-mix-{job_id[:8]}.mp3",
                             content_disposition_type="attachment" if download else "inline")
+
+    def _gone(job: dict, request: Request):
+        msg = (f"The {settings.retention_hours:g} hours have passed and the mix has been deleted. We keep no "
+               "backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.")
+        if "text/html" in request.headers.get("accept", ""):
+            return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job["id"]), status_code=410)
+        return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")}, status_code=410)
+
+    @app.get("/download/{token}", include_in_schema=False)
+    def download(token: str, request: Request):
+        job = manager.job_for_token(token)
+        if job is None:
+            raise HTTPException(404, "No mix at this link. Check that the link is complete.")
+        if job.get("expired"):
+            return _gone(job, request)
+        p = manager.mix_path(job["id"])
+        if p is None:
+            raise HTTPException(404, "No mix at this link. Check that the link is complete.")
+        return FileResponse(p, media_type="audio/mpeg", filename=f"mix-{job['id'][:8]}.mp3",
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                     "X-Robots-Tag": "noindex"})
 
     def _named_invoice(job_id: str) -> dict:
         _job_or_404(job_id)
@@ -467,6 +573,20 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         given = request.headers.get("x-admin-token", "")
         if not hmac.compare_digest(given.encode(), token.encode()):
             raise HTTPException(403, "Forbidden.")
+
+    @app.get("/api/admin/jobs/{job_id}", include_in_schema=False)
+    def admin_job(job_id: str, request: Request):
+        _admin(request)
+        return _job_or_404(job_id)
+
+    @app.post("/api/admin/jobs/{job_id}/resend", include_in_schema=False)
+    def admin_resend(job_id: str, request: Request):
+        _admin(request)
+        _job_or_404(job_id)
+        try:
+            return {"delivery": mail.resend(manager, job_id).get("delivery")}
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @app.get("/api/admin/reviews", include_in_schema=False)
     def admin_reviews(request: Request):

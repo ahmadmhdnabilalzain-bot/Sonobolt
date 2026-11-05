@@ -66,9 +66,9 @@ class InvoiceStore:
                 return existing
             now = self.clock()
             number = self._next_number(datetime.fromtimestamp(now, timezone.utc).year)
-            unit = {"mix_per_hour": pricing.money(pricing.RATE_USD_PER_HOUR)}
+            unit = {"mix_per_hour": pricing.money(pricing.RATE_PER_HOUR)}
             if quote["clean"]:
-                unit["clean_per_hour"] = pricing.money(pricing.CLEAN_USD_PER_HOUR)
+                unit["clean_per_hour"] = pricing.money(pricing.CLEAN_PER_HOUR)
             inv = {"number": number, "issued_at": now, "issued_at_iso": iso(now),
                    "seller": SELLER, "job_id": job_id,
                    "customer": {"name": customer.get("name", ""), "email": customer.get("email", "")},
@@ -79,11 +79,11 @@ class InvoiceStore:
                                  "length": quote["length"]},
                    "delivered": None,
                    "clean": quote["clean"],
-                   "unit_prices_usd": unit,
-                   "quote": {"lines": quote["lines"], "total_usd": quote["total_usd"]},
-                   "quoted_total_usd": quote["total_usd"],
+                   "unit_prices": unit,
+                   "quote": {"lines": quote["lines"], "total_amount": quote["total_amount"]},
+                   "quoted_total": quote["total_amount"],
                    "lines": quote["lines"], "currency": quote["currency"],
-                   "total_usd": quote["total_usd"],
+                   "total_amount": quote["total_amount"],
                    "billing": "quoted",
                    "billing_note": BILLING_QUOTED,
                    "status": STATUS_UNPAID, "status_note": STATUS_NOTE,
@@ -107,22 +107,22 @@ class InvoiceStore:
             if inv is None or inv.get("status") == "void" or inv.get("billing") == "final":
                 return inv
             inv.setdefault("requested", {"hours": inv["hours"], "minutes": inv["minutes"], "length": inv["length"]})
-            inv.setdefault("quoted_total_usd", inv["total_usd"])      # invoices issued before DJAI-067
+            inv.setdefault("quoted_total", inv["total_amount"])      # invoices issued before DJAI-067
             q = {"preset": inv["preset"], "clean": inv["clean"], "minutes": inv["requested"]["minutes"],
-                 "total_usd": inv["quoted_total_usd"]}
+                 "total_amount": inv["quoted_total"]}
             b = pricing.bill_delivered(q, delivered_seconds)
             inv["delivered"] = {"duration_s": b["delivered_seconds"], "minutes": b["delivered_minutes"],
                                 "length": b["delivered_length"]}
             inv["hours"], inv["minutes"], inv["length"] = b["billed_hours"], b["billed_minutes"], b["billed_length"]
             inv["capped_at_quote"] = b["capped"]
             inv["lines"] = b["lines"]
-            inv["total_usd"] = b["total_usd"]
+            inv["total_amount"] = b["total_amount"]
             inv["billing"] = "final"
             inv["billing_note"] = BILLING_FINAL + (" — capped at the quoted length" if b["capped"] else "")
             now = self.clock()
             inv["finalized_at"] = now
             inv["history"].append({"at": now, "event": "finalized", "delivered_minutes": b["delivered_minutes"],
-                                   "total_usd": b["total_usd"]})
+                                   "total_amount": b["total_amount"]})
             atomic_write_json(self.path(job_id), inv)
             return inv
 
@@ -141,20 +141,21 @@ class InvoiceStore:
 
 def public_summary(inv: dict) -> dict:
     req, dlv = inv.get("requested") or {}, inv.get("delivered") or {}
-    return {"number": inv["number"], "issued_at": inv["issued_at"], "total_usd": inv["total_usd"],
-            "quoted_total_usd": inv.get("quoted_total_usd", inv["total_usd"]),
+    return {"number": inv["number"], "issued_at": inv["issued_at"], "total_amount": inv["total_amount"],
+            "quoted_total": inv.get("quoted_total", inv["total_amount"]),
             "billing": inv.get("billing", "quoted"), "requested_length": req.get("length", inv.get("length")),
             "delivered_length": dlv.get("length"),
             "currency": inv["currency"], "status": inv["status"], "status_note": inv["status_note"],
             "url": f"/api/jobs/{inv['job_id']}/invoice", "html_url": f"/api/jobs/{inv['job_id']}/invoice.html"}
 
 
-def render_html(inv: dict, retention_hours: float = 48) -> str:
+def render_html(inv: dict, retention_hours: float = 24) -> str:
     """Self-contained printable page (white, A4-friendly; "Print / Save as PDF")."""
     e = lambda x: html.escape(str(x if x is not None else ""))       # noqa: E731
+    CUR = e(inv["currency"])
     rows = "".join(
         f"<tr><td>{e(line['description'])}</td><td class=r>{line['quantity_hours']:g} h</td>"
-        f"<td class=r>US${e(line['unit_price_usd'])} / h</td><td class=r>US${e(line['amount_usd'])}</td></tr>"
+        f"<td class=r>{CUR} {e(line['unit_price'])} / h</td><td class=r>{CUR} {e(line['amount'])}</td></tr>"
         for line in inv["lines"])
     req = inv.get("requested") or {"length": inv["length"], "hours": inv["hours"]}
     dlv = inv.get("delivered")
@@ -164,13 +165,13 @@ def render_html(inv: dict, retention_hours: float = 48) -> str:
         delivered = "none — the mix could not be made"
     else:
         delivered = (f"pending — the final amount is set from the delivered length when the mix is ready, "
-                     f"at most US${inv.get('quoted_total_usd', inv['total_usd'])}")
+                     f"at most {CUR} {inv.get('quoted_total', inv['total_amount'])}")
     clean_row = ("<dt>Clean mix</dt><dd>yes — requested (clean processing is a later feature)</dd>"
                  if inv["clean"] else "")
     total_label = "Total" if inv.get("billing", "final") == "final" else "Quoted total (maximum)"
-    quote_note = (f"<p class=\"muted\">Quoted for the requested length: US${e(inv['quoted_total_usd'])}. "
+    quote_note = (f"<p class=\"muted\">Quoted for the requested length: {CUR} {e(inv['quoted_total'])}. "
                   f"Billed for the delivered length, never more than the quote.</p>"
-                  if inv.get("billing") == "final" and inv.get("quoted_total_usd") else "")
+                  if inv.get("billing") == "final" and inv.get("quoted_total") else "")
     issued = datetime.fromtimestamp(inv["issued_at"], timezone.utc).strftime("%d %B %Y, %H:%M UTC")
     who = inv.get("customer")
     billed = (f"{e(who['name'])}<br>{e(who['email'])}" if who
@@ -207,9 +208,9 @@ def render_html(inv: dict, retention_hours: float = 48) -> str:
 <table>
  <thead><tr><th>Item</th><th class=r>Quantity</th><th class=r>Unit price</th><th class=r>Amount</th></tr></thead>
  <tbody>{rows}
- <tr class="total"><td colspan=3>{total_label} ({e(inv['currency'])})</td><td class=r>US${e(inv['total_usd'])}</td></tr></tbody>
+ <tr class="total"><td colspan=3>{total_label} ({e(inv['currency'])})</td><td class=r>{CUR} {e(inv['total_amount'])}</td></tr></tbody>
 </table>
 {quote_note}<p class="muted">Prices are pro-rata to the minute of the delivered mix. Payment is not collected online yet.
-The mix audio is deleted {retention_hours:g} hours after it is ready; this invoice is kept.</p>
+The mix audio is deleted {retention_hours:g} hours after its download link is emailed; this invoice is kept.</p>
 <button class="print" onclick="window.print()">Print / Save as PDF</button>
 </body></html>"""
