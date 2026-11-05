@@ -9355,3 +9355,34 @@ The owner's notes, one by one, measured only:
 Runtime: 718 s for the chooser on 9 joins with 3 renders at a time, on a machine shared with other work, about 80 s a join (a blend 30-40 s to render, Rubber Band; a no-overlap join 10-15 s; 10-17 s to judge), then 611 s for everything else. The ceiling: an 8 h set would add hours, and no budget exists yet.
 
 Limits. Window ratings differ from the full render's (up to 0.6 here: the riser's pick is seeded by song order and neighbours are absent). The choice is made join by join in order, not solved over the set. The critic's clash reads a drums-and-bass bed as rubbing (40 -> 35's 59.5 with the bed in, 59.7 with its harmony out, and most beds here hold no harmony to take out), so the harmony rating under-reads blends; `bed_harmony_out` is first-guess. `seam_level_step` reads a big gap's breath as a jump, because it compares the last 8 s before the cut, its lowest-drums reading is -7.7 to -14.8 dB on the three big gaps against the study's -12 (it reads the percussive part of the mix, so consonants and the tail count), and `bed_drums_unclean` reads beds that were not played; `ears/` was left to its owner. Stem-based moves ran on HTDemucs stems (no MVSEP stems exist for 31-40). `stems_drop_db` also counts a guitar's attacks, so it can refuse a clean stem: 40 -> 35 was refused at 4.6 dB, for that or for real bleed, unknown which. A pitched deck is pitched for its whole song, and that +1 on 37 has not been heard. The 2-bar low-end hole of the exit shape is what references do, measured in stems off recordings: whether it reads as a drop is for an ear, the same question as note 1. The golden lock plays the chooser's shapes with varispeed standing in for Rubber Band, so the stretch itself is not locked. Tests are synthetic: they establish refusals, the caps and the timing of the moves, nothing about how a join sounds.
+
+## Set reasoning (5 November 2026)
+
+Engine plan step 3. The order now comes from `reason/setlogic.py`: every pairing costs named terms, each with a source and a written reason, and the plan's `reasons` gives the terms per pairing, one plain sentence, the single worst pair and what could not be avoided. No audio is read and nothing is rendered. 28 scenario tests in `tests/test_lean_reason_set.py`, plus the existing planner tests unchanged. They prove the logic, not how a set sounds.
+
+| Term | Rule | Source |
+|---|---|---|
+| `tempo_step` | Up to 3 % free, 3-8 % walks to a cost of 1, over 8 % costs 20, a join the mixer can't blend costs 1000 | Study 4.8 and 5: 106 of 141 at 3 % or less, 14 of 141 over 8 % |
+| `chord_clash` | `music.clash` on saved other + bass chroma of A's last 8 bars against B's first chorus, up to 3 | Knowledge 2, 11; plan rule "choose another pairing first" |
+| `energy_role` | Distance from the shape's target for opening, build, peak, close, small-step preference, hard drop and jump limits | Knowledge 3, DJAI-071 |
+| `word_link` | Same last and first word takes 0.5 off, never a cost, when `last_word` and `first_word` are given | Study 6: 6 of 21 3Style seams, 1 of 16 long play |
+
+Key has no term, so key alone can't block. Energies inside the measurement error (0.08) count as equal in the rank term, so it has no opinion between them. Chords under the trust line are left out and the sentence says so. Trust is the global 71 % root accuracy (`reason.song.CHORD_ROOT`): the per-song margins are uncalibrated and read under 0.5 on 9 of these 10 songs' windows, so if they meant what they appear to, nearly every chord reading here would be out. A pair whose windows are mostly silent is left out too.
+
+**The real 10 songs, saved data only: the order does not change.** Old and new: 39 31 34 36 37 40 35 33 38 32. Setting the chord weight to 0 gives the same order, so on this set chords moved nothing: the tempos and the energy limits had already decided. Why each pairing:
+
+* 39 into 31: 8.9 % gap, big gap, chords rub 85. 39 has no blendable neighbour but 31.
+* 31 into 34: 5.3 % step, chords 50.
+* 34 into 36: 5.0 % step, chords rub 92.
+* 36 into 37: 3.0 %, tempo holds, chords rub 89.
+* 37 into 40: 3.0 %, tempo holds, chords rub 76.
+* 40 into 35: 7.4 % step, chords rub 96.
+* 35 into 33: 15.6 % gap the mixer can't blend, chords rub 99. Worst pair.
+* 33 into 38: 8.6 % gap in half time, 12 BPM so the mixer can't blend it, chords rub 97.
+* 38 into 32: 5.4 % in double time, chords rub 66, energy 0.75 to 1.00, 0.001 past the jump limit.
+
+What could not be avoided: the tempos fall into 4 groups no step of 8 % connects (39 / 31 34 37 36 40 35 / 33 / 38 32), so any order has at least 3 big gaps, and this one has 3.
+
+33 -> 38 stays, and it still rubs: 97 here, 68 measured on the rendered join, 3.3 from the critic. 33 is alone in its tempo group, so both its joins are big gaps whatever the order. Avoiding 33 -> 38 under `build` costs 17.8 more: 33 -> 39 -> ... -> 35 -> 38 -> 32, opening on 33, with gaps of 22.0 % and 22.9 %, and 35 -> 38 still rubbing 56. Avoiding 35 -> 33 lands on that same order. `--shape peak_end` does avoid it, giving ... 35 33 32 38: 33 -> 32 is a 13.5 % gap with chords at 52, and 38 closes the set. That choice is the owner's, not a bug in the order.
+
+Limits. Most pairs in this set rub: 48 to 99 over all 90 pairs, median 81, so there was little chord choice to use. No spectrum is saved, so roughness is out and the chord and chroma parts are rescaled, which reads higher than the full clash: against the 9 rendered joins it runs 50-99 where they run 44-68, and agrees only loosely (Spearman 0.45, 9 points, not significant). Treat it as a ranking and not as the critic's number. The windows are picked before the join is planned, so the real overlap can differ. The weights are judgement, and no listener has rated them. Over 12 songs the solver is not exact, and the "costs N more" comparison comes from a short search. The clash takes about 50 ms a pair, about half an hour at 200 songs. No word data was given for the real check, so `word_link` did nothing on it; step 6 supplies it. `reason/song.py` isn't merged yet, so `saved_harmony` reads the saved files, and it is the one function to swap.

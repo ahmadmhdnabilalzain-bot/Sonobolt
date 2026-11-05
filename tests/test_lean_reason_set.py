@@ -14,10 +14,14 @@ from djai.lean.setplan import plan_order
 C, FS, G = (0, 4, 7), (6, 10, 1), (7, 11, 2)   # C major, F# major (a tritone from C), G major
 
 
+def _chroma(pcs, beats):
+    c = np.full((beats, 12), 0.01)
+    c[:, list(pcs)] = 1.0
+    return c
+
+
 def window(pcs, beats=32):
-    chroma = np.full((beats, 12), 0.01)
-    chroma[:, list(pcs)] = 1.0
-    return sl.chord_window(chroma, np.zeros(beats), 4)
+    return sl.chord_window(_chroma(pcs, beats), np.zeros(beats), 4)
 
 
 def harmony(exit_=C, entry=C, confidence=sl.CHORD_ROOT):
@@ -132,12 +136,6 @@ def test_half_time_lays_one_slow_beat_over_two():
     same_speed = sl.chord_clash(S("a", 140, 0.5, harmony=fit_then_rub), S("b", 140, 0.5, harmony=harmony(entry=C)))
     slow = sl.chord_clash(S("a", 70, 0.5, harmony=fit_then_rub), S("b", 140, 0.5, harmony=harmony(entry=C)))
     assert slow["clash"] > same_speed["clash"]           # B's 32 beats now lie under A's last 16 only, the rubbing ones
-
-
-def _chroma(pcs, beats):
-    c = np.full((beats, 12), 0.01)
-    c[:, list(pcs)] = 1.0
-    return c
 
 
 def test_key_alone_never_changes_the_order():

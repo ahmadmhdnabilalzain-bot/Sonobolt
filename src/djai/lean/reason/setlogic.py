@@ -147,17 +147,18 @@ def tempo_term(a: dict, b: dict) -> dict:
     return _term("tempo_step", cost, says, gap_pct=round(pct, 2), mode=mode, big_gap=big)
 
 
-def _passage(w: dict, repeat: int):
+def _passage(w: dict, repeat: int, keep: slice):
     from ..music.clash import N_FFT, Passage
-    states = np.repeat(np.asarray(w["states"], int), repeat)
-    return Passage(states, np.repeat(np.asarray(w["chroma"], float).T, repeat, axis=1), np.zeros((N_FFT // 2 + 1, states.size)),
-                   np.repeat(np.asarray(w["level_db"], float), repeat), np.arange(states.size) // w["beats_per_bar"])
+    states = np.repeat(np.asarray(w["states"], int), repeat)[keep]
+    return Passage(states, np.repeat(np.asarray(w["chroma"], float).T, repeat, axis=1)[:, keep], np.zeros((N_FFT // 2 + 1, states.size)),
+                   np.repeat(np.asarray(w["level_db"], float), repeat)[keep], np.arange(states.size) // w["beats_per_bar"])
 
 
 def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     """``music.clash`` of A's exit against B's entry, 0-100, or None when the chords can't be trusted. Beat for beat, A's
     tail on B's head; in half or double time the slower song's beat covers two. No spectrum is saved, so roughness is out
-    and the chord and chroma parts are rescaled to fill the scale."""
+    and the chord and chroma parts are rescaled to fill the scale, which reads higher than the rendered joins' full clash."""
+    # ponytail: about 50 ms a pair, half an hour at 200 songs. Measure only pairs under the 8 % line if long sets need it
     key = (a["id"], b["id"])
     if memo is not None and key in memo:
         return memo[key]
@@ -166,12 +167,10 @@ def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     if ha and hb and min(ha["confidence"] or 0.0, hb["confidence"] or 0.0) >= CHORD_TRUST:
         from ..music.clash import PART_WEIGHTS, clash
         mode = sp.pair_gap(a, b)[1]
-        pa, pb = _passage(ha["exit"], 2 if mode == "double" else 1), _passage(hb["entry"], 2 if mode == "half" else 1)
-        n = min(pa.states.size, pb.states.size)
-        tail = lambda x: x[..., x.shape[-1] - n:]
-        pa = type(pa)(tail(pa.states), tail(pa.chroma), tail(pa.spectrum), tail(pa.level_db), np.arange(n) // ha["exit"]["beats_per_bar"])
-        pb = type(pb)(pb.states[:n], pb.chroma[:, :n], pb.spectrum[:, :n], pb.level_db[:n], np.arange(n) // hb["entry"]["beats_per_bar"])
-        r = clash(pa, pb) if n else None
+        ra, rb = 2 if mode == "double" else 1, 2 if mode == "half" else 1
+        na, nb = len(ha["exit"]["states"]) * ra, len(hb["entry"]["states"]) * rb
+        n = min(na, nb)
+        r = clash(_passage(ha["exit"], ra, slice(na - n, na)), _passage(hb["entry"], rb, slice(0, n))) if n else None
         if r and r["beats_compared"] >= n / 2:
             out = {"clash": r["clash"] / (PART_WEIGHTS["chord"] + PART_WEIGHTS["chroma"]),
                    "common": [c.replace("/", " against ") for c in r["common_chord_pairs"]]}
@@ -296,7 +295,7 @@ def _unavoidable(ordered: list[dict], pairs: list[dict], worst: dict, avoid) -> 
     if blind:
         notes.append("Chords were left out of " + ", ".join(blind) + ", so those rest on tempo and energy alone.")
     alt = avoid(worst["from"], worst["to"]) if avoid else None
-    if alt:
+    if alt and alt[1] > 0:
         order, extra, big_alt = alt
         more = f"{extra:.1f} more overall" + (f" and {big_alt - big:+d} big gaps" if big_alt != big else "")
         notes.append(f"Avoiding {worst['from']} into {worst['to']}, the worst pair, costs {more}: the next best order is "
