@@ -602,7 +602,7 @@ def test_set_loop_passes_the_previous_cue_fill_and_keys_the_deck_cache_on_it(tmp
     monkeypatch.setattr(levels, "song_peak_trims",
                         lambda decks, rate: [{"name": d.name, "trim_db": 0.0, "lift_db": 0.0} for d in decks])
     args = argparse.Namespace(songs=[Path("34.mp3"), Path("37.mp3"), Path("38.mp3")], work=tmp_path,
-                              out=tmp_path / "out", overlap=8, style="djedit")
+                              out=tmp_path / "out", overlap=8, style="djedit", fixed_joins=True)
     cache = {}
     rep = cli.render_songs(args, cache=cache)
     assert built == [("34", None), ("37", "sweep"), ("38", "snare_roll")]

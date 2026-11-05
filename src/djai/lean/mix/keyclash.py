@@ -118,7 +118,7 @@ def tame_melody(st: RenderState, dk: DeckPass) -> None:
         return
     i, d, kr, io, o0, local, ride, trim, src_b, u_in, out_l = (dk.i, dk.d, dk.kr, dk.io, dk.o0, dk.local, dk.ride, dk.trim,
                                                                dk.src_b, dk.u_in, dk.out_l)
-    decks, rules, melody_rows, prev_tail, overlap, rate = st.decks, st.rules, st.melody_rows, st.prev_tail, st.overlap, st.rate
+    decks, rules, melody_rows, prev_tail, overlap, rate = st.decks, st.rules, st.melody_rows, st.prev_tail, dk.ov_in, st.rate
     mel_row = {"from": decks[i - 1].name, "to": d.name, "key_distance": rules[i]["distance"],
                "applied": False}
     melody_rows.append(mel_row)
@@ -144,7 +144,7 @@ def tame_melody(st: RenderState, dk: DeckPass) -> None:
         mel_row.update(row, applied=bool(row["max_dip_db"] > 0))
         d.info["melody_eq"] = mel_row
         if mel_row["applied"]:
-            src_mix = np.array(d.mix[:int(src_b[-1]) + int(rate)], np.float32)
+            src_mix = np.array(dk.src[:int(src_b[-1]) + int(rate)], np.float32)    # with what ``warp_deck`` already took out
             src_mix[:len(cut_m)] -= cut_m
             dk.m = warp(src_mix, src_b, out_l, rate)
         del cut_m, ref

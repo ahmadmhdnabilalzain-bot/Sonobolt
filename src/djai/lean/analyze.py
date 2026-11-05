@@ -172,6 +172,34 @@ def _words_off_the_late_stem(asr: dict, lag_s: float) -> dict:
     return {**asr, "words": words, "stems_aligned": True}
 
 
+def stem_model_name(paths: dict[str, Path]) -> str:
+    """What made the stems ``separate`` found: ``web.stems.local`` leaves them in the HTDemucs layout."""
+    if Path(paths["drums"]).parent.name == "local":
+        return "local: BS-Roformer 4-stem drums, Mega53 vocals and bass"
+    return "htdemucs"
+
+
+def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
+    """``stems.check`` on a record cached from before the judge existed, saved once. Stem files gone: unchanged."""
+    s = record.get("stems") or {}
+
+    def here(p) -> Path:            # records hold paths relative to the folder they were analysed from
+        q = Path(p)
+        return work.joinpath(*q.parts[q.parts.index("stems"):]) if not q.exists() and "stems" in q.parts else q
+
+    paths = {k: here(p) for k, p in (s.get("paths") or {}).items()}
+    if "check" in s or not paths or not all(p.exists() for p in paths.values()):
+        return record
+    mix = load(path)
+    stems = load_stems(paths, len(mix))
+    asr = next((work / n for n in ("asr_mvsep.json", "asr.json") if (work / n).exists()), None)
+    words = json.loads(asr.read_text(encoding="utf-8")).get("words") if asr else None
+    out = {**record, "stems": {**s, "check": stem_check_record(mix, stems, SAMPLE_RATE, words)}}
+    from .upgrade import _write_json_atomic
+    _write_json_atomic(work / "analysis.json", out)
+    return out
+
+
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
             language: str | None = None, force: bool = False,
             mvsep_dir: str | Path | None = None) -> dict:
@@ -181,7 +209,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     old = json.loads(record_path.read_text()) if record_path.exists() else None
     refresh = old is not None and not force
     if refresh and stems_aligned(old):
-        return old
+        return ensure_stem_check(old, path, work)
     if refresh:
         mvsep_dir = None           # same cached stems, only lined up
     rate = SAMPLE_RATE
@@ -196,7 +224,9 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         else:
             stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
     else:
-        stem_paths, stem_info["alignment"] = align_to_mix(mix, separate(path, work), work)
+        found = separate(path, work)
+        stem_info["model"] = stem_model_name(found)
+        stem_paths, stem_info["alignment"] = align_to_mix(mix, found, work)
     stems = load_stems(stem_paths, len(mix))
 
     beats_path = work / "beats.json"
