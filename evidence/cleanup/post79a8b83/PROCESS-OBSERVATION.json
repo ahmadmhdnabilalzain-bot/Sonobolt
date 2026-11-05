@@ -1,8 +1,0 @@
-{
-  "status": "read_only_point_in_time",
-  "observed_utc": "2026-10-08T11:33:12.1385097Z",
-  "matching_process_count": 0,
-  "matches": [],
-  "method": "Native Win32_Process command substring matching five fixed staging names, excluding own PID; sanitized PID/name only",
-  "limitation": "Local observation only; parent must wait for cloud authentic guard terminal and repeat fresh checks before removal"
-}

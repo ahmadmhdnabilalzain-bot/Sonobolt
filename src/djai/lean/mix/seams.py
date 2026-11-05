@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..loudness import _lufs, short_term_lufs
-from .deck import CUT_SWEEP_BARS, Deck, bar_beats, bar_scale, cue_bar, first_section_bars
+from .deck import Deck, bar_beats, bar_scale, cue_bar, first_section_bars
 from .state import DeckPass, RenderState
 
 ENV_WINDOW_S = 0.05       # deck_envelopes.npz: one RMS value per this
@@ -27,6 +27,8 @@ SEAM_RIDE_BACK_DB_PER_BAR = 0.5   # ... and returns at this rate: hold then back
 SEAM_RIDE_DEEP_LEAVE_LU = 1.0     # ... stopping this short of level: the next song should land, not sneak in
 SEAM_RIDE_LAST_BAR_DB = 3.0       # ... and its bed comes up this much over the last bar, while the outgoing song fades
 SEAM_RIDE_SNAP_S = 0.02           # back on the fader across the handover in this long: no click
+LANDING_RISE_LU = 3.0     # a song landing out of a big-gap fall starts at most this far over the 3 s before it (critic's "good" rise) ...
+LANDING_MAX_DB = 5.0      # ... by a fader this far down at most, coming back at SEAM_RIDE_BACK_DB_PER_BAR
 WIDTH_JUMP_MAX_DB = 5.0     # side level of the incoming song over the outgoing one left alone ...
 WIDTH_RIDE_MAX_DB = 8.0     # ... a larger jump is narrowed at most this much at the handover, back at the same rate
 
@@ -204,12 +206,29 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
     return g
 
 
+def landing_ride(before: np.ndarray, y: np.ndarray, local: np.ndarray, rate: int) -> tuple[np.ndarray | None, dict]:
+    """Fader on a song landing out of a big-gap fall. ``seam_ride`` matches it to the outgoing song before its fall; what
+    the ear compares a moment later is the fall itself (35 -> 33 rose 7.8 LU in 4 s with a 0.5 LU step). So it lands
+    ``LANDING_RISE_LU`` over the fall's last 3 s and comes back slowly. Returns (gain curve or None, report row)."""
+    n = int(3 * rate)
+    l_a, l_b = _lufs(before[-n:], rate), _lufs(y[:n], rate)
+    row = {"before_lufs": None if l_a is None else round(l_a, 2), "landing_lufs": None if l_b is None else round(l_b, 2), "gain_db": 0.0}
+    if l_a is None or l_b is None or l_b - l_a <= LANDING_RISE_LU:
+        return None, row
+    cut = float(min(l_b - l_a - LANDING_RISE_LU, LANDING_MAX_DB))
+    e = int(local[min(len(local) - 1, int(np.ceil(cut / SEAM_RIDE_BACK_DB_PER_BAR)))])
+    g = np.ones(len(y), np.float32)
+    g[:e] = 10 ** (-cut / 20 * np.linspace(1.0, 0.0, max(1, e)))
+    row["gain_db"] = round(-cut, 2)
+    return g, row
+
+
 def apply_rides(st: RenderState, dk: DeckPass) -> None:
     """The fader over an entering deck (``seam_ride``, ``cut_intro_ride``), and the bridge in the bars before its drop."""
     i, d, g0, first, local, y, vv_full, env_full, env_low = dk.i, dk.d, dk.g0, dk.first, dk.local, dk.y, dk.vv_full, dk.env_full, dk.env_low
     cut_in, bridge_bars = dk.cut_in, dk.bridge_bars
-    out, overlap, rate, units, decks, bridges, seam_rows, bridge_rows = (st.out, st.overlap, st.rate, st.units, st.decks, st.bridges,
-                                                                          st.seam_rows, st.bridge_rows)
+    out, rate, units, decks, bridges, seam_rows, bridge_rows = (st.out, st.rate, st.units, st.decks, st.bridges,
+                                                                st.seam_rows, st.bridge_rows)
     bounds = st.grid.bounds
     if not (dk.incoming or cut_in):
         return
@@ -217,20 +236,27 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
     # judged on the 4 outgoing bars before its sweep, against the incoming song's
     # first 4 body bars and, separately, the intro phrase it drops into
     if cut_in:
-        sw = CUT_SWEEP_BARS * units[i - 1]["out"] + bridge_bars
+        # the exit shape's first move: the level to match is the song before it
+        sh = dk.shape_in
+        first_move = max(sh.sweep_bars, sh.low_out_bars, sh.stems_out_bars[0] if sh.stems_out_bars else 0, 1)
+        sw = first_move * units[i - 1]["out"] + bridge_bars
         gb, ga = int(bounds[max(0, g0 - sw)]), int(bounds[max(0, g0 - sw - 4)])
         j_cue = cue_bar(d) - first
     else:
         gb = int(bounds[g0])                     # overlap start (unshifted grid)
         ga = max(0, gb - int(SEAM_OUT_S * rate))
-        j_cue = overlap
+        j_cue = dk.ov_in
     gcurve, srow = seam_ride(out[ga:gb], y, local, j_cue, d, rate)
-    if cut_in and not srow.get("disabled"):
+    if cut_in and j_cue > 0 and not srow.get("disabled"):     # 0: no intro, it lands on its line
         gcurve = cut_intro_ride(out[ga:gb], y, gcurve, int(local[j_cue]),
                                 int(local[j_cue] - local[j_cue - 1]) // bar_beats(d, first + j_cue - 1, rate),
                                 srow, rate)
     if not cut_in:
         srow["width"] = width_ride(out[ga:gb], y, local, j_cue, rate)
+    if cut_in and dk.shape_in.stems_out_bars and j_cue == 0 and not srow.get("disabled"):
+        land, srow["landing"] = landing_ride(out[max(0, dk.o0 - int(3 * rate)):dk.o0], y, local, rate)
+        if land is not None:
+            gcurve = land if gcurve is None else gcurve * land
     srow.update({"from": decks[i - 1].name, "to": d.name})
     seam_rows.append(srow)
     d.info["seam_ride"] = srow

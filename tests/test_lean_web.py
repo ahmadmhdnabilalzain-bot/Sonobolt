@@ -206,8 +206,8 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
         assert part.status_code == 206 and len(part.content) == 100
         assert "attachment" in client.get(res["download_url"] + "?download=1").headers["content-disposition"]
         jd = tmp_path / "data" / "jobs" / jid
-        # originals preserved byte-for-byte; intermediates removed; plan written
-        assert (jd / "uploads" / "01. Alpha_-_Song (Official Video).mp3").read_bytes() == THREE[0][1]
+        # DJAI-157: originals and intermediates removed; plan written
+        assert not (jd / "uploads").exists()
         assert not (jd / "out" / "mix.wav").exists() and not (jd / "out" / "decks").exists()
         assert json.loads((jd / "out" / "set_plan.json").read_text())["order"] == res["order"]
         assert any("prepared 3/3" in line for line in job["log"])     # engine stdout captured

@@ -1,7 +1,7 @@
 """Which effect plays over each handover: a senior producer's habits as a small table.
 
 DJAI-090/092: the same sweep on every join gets boring. For each join of a set
-``plan_transitions`` picks one effect *type* from the rule table below, from what is
+``plan_effects`` picks one effect *type* from the rule table below, from what is
 known about the join: loudness step (energy up, level, down), tempo cut or blend, BPM
 and key clash. The pick is weighted and seeded from the song order, so one set always
 gets the same effects, and a type never repeats back to back. The echo-out on the
@@ -146,7 +146,7 @@ def _join_rule(a, b, cut: bool) -> tuple[str, float | None]:
     return ("rise" if step > 0 else "drop"), step
 
 
-def plan_transitions(decks, cuts=None) -> list[dict]:
+def plan_effects(decks, cuts=None) -> list[dict]:
     """One row per join: the effect type and sound, and the context it was chosen from.
     Deterministic for a song order; ``cuts`` = per join, is it a tempo cut."""
     cuts = list(cuts or [False] * (len(decks) - 1))
@@ -252,7 +252,7 @@ def render_effect(etype: str, name: str, bar_n: int, bpb: int, rate: int, seed: 
 def effect_for(decks, cuts, join: int, bar_n: int, rate: int, music_ref, bpb: int) -> tuple:
     """The hook at the riser call in ``mix.render``: ``fx.sweep_for``'s (pcm, preset-like
     object with ``.name``), plus the keys ``place_join_effect`` reads from the riser record."""
-    row = plan_transitions(decks, cuts)[join]
+    row = plan_effects(decks, cuts)[join]
     pcm, name, meta = render_effect(row["type"], row["name"], bar_n, bpb, rate, row["seed"], music_ref)
     return pcm, SimpleNamespace(name=name), {"fx": {**row, "name": name}, "fx_meta": meta}
 

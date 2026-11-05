@@ -235,11 +235,12 @@ def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], bridges: list, o
         for i in range(len(decks)):
             pi = np.asarray(p["pitch"][i], float)
             cut_in = i > 0 and cuts[i - 1]
+            ov_in = int(p["join_overlap"][i - 1]) if i > 0 and "join_overlap" in p else overlap
             if i > 0:
                 prev_pi = np.asarray(p["pitch"][i - 1], float)
-                K *= prev_pi[-1] / pi[0 if cut_in else overlap - 1]
+                K *= prev_pi[-1] / pi[0 if cut_in else ov_in - 1]
             g0, n = p["starts"][i], p["counts"][i]
-            j0 = overlap if (i > 0 and not cut_in) else 0   # the overlap belongs to the outgoing deck
+            j0 = ov_in if (i > 0 and not cut_in) else 0   # the overlap belongs to the outgoing deck
             gratio[g0 + j0:g0 + n] = K * pi[j0:n]
             pitch_decks.append({"name": decks[i].name, "global_bar": int(g0),
                                 "pitch": [round(float(x), 5) for x in pi]})

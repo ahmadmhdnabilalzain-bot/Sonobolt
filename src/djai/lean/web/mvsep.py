@@ -5,7 +5,7 @@ see docs/legal/LEGAL-BRIEF.md section 4 on EU/UK data). The CLI's ``--mvsep-root
 reads stems from a folder and does not use this module.
 
 Endpoints and parameters are the ones the repository's serial acquisition
-client already uses (``development/playlist24-batch/provider.py``):
+client already uses (``development/playlist24-batch/provider.py`` at tag ``archive/codex-era-20261105``):
 
 * ``GET  /api/app/user?api_token=``           -> credit balance (``premium_minutes``)
 * ``POST /api/separation/create``             -> ``sep_type=63`` (BS-RoFormer SW,
@@ -200,7 +200,7 @@ class MvsepClient:
             log(f"MVSEP: uploading (≈{plan['credits']} credits, ≈${plan['usd']:.3f})")
             upload, tmpdir = Path(source), None
             if upload.stat().st_size > MAX_UPLOAD_BYTES:
-                tmpdir = tempfile.TemporaryDirectory()
+                tmpdir = tempfile.TemporaryDirectory(prefix="mvsep_")      # a kill leaves it: retention sweeps it
                 upload = Path(tmpdir.name) / "upload.mp3"
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-codec:a", "libmp3lame",
                                 "-b:a", "320k", str(upload)], check=True)

@@ -1,0 +1,22 @@
+ModuleNotFoundError: No module named 'models.bs_roformer.bs_roformer'
+ModuleNotFoundError: No module named 'models.bs_roformer.bs_roformer'
+ModuleNotFoundError: No module named 'models.bs_roformer.bs_roformer'
+ModuleNotFoundError: No module named 'models.bs_roformer.bs_roformer'
+ModuleNotFoundError: No module named 'models.bs_roformer.bs_roformer'
+FIN_bsconf
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Users/Opera/Projects/DJAI-lean/stemlab/weights/scnetxl/config_musdb18_scnet_xl_more_wide_v5.yaml'
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Users/Opera/Projects/DJAI-lean/stemlab/weights/scnetxl/config_musdb18_scnet_xl_more_wide_v5.yaml'
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Users/Opera/Projects/DJAI-lean/stemlab/weights/scnetxl/config_musdb18_scnet_xl_more_wide_v5.yaml'
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Users/Opera/Projects/DJAI-lean/stemlab/weights/scnetxl/config_musdb18_scnet_xl_more_wide_v5.yaml'
+FileNotFoundError: [Errno 2] No such file or directory: 'C:/Users/Opera/Projects/DJAI-lean/stemlab/weights/scnetxl/config_musdb18_scnet_xl_more_wide_v5.yaml'
+FIN_scnetxl
+AssertionError: ['__builtin__ dict']
+AssertionError: ['__builtin__ dict']
+AssertionError: ['__builtin__ dict']
+AssertionError: ['__builtin__ dict']
+AssertionError: ['__builtin__ dict']
+FIN_hugescnet
+{"model": "kj", "input": "C:/Users/Opera/Projects/DJAI-lean/stemlab/s9/final/w30.wav", "seconds": 60.0, "chunk": 352800, "overlap": 2.0, "threads": 7, "wall_s": 393.98361399999703, "cpu_s": 2053.34375, "wall_s_per_audio_min": 393.98361399999703, "peak_gb": null, "params_m": 228.202852}
+{"model": "kj", "input": "C:/Users/Opera/Projects/DJAI-lean/stemlab/s9/final/w26.wav", "seconds": 60.0, "chunk": 352800, "overlap": 2.0, "threads": 7, "wall_s": 293.0114792999957, "cpu_s": 1845.609375, "wall_s_per_audio_min": 293.0114792999957, "peak_gb": null, "params_m": 228.202852}
+{"model": "kj", "input": "C:/Users/Opera/Projects/DJAI-lean/stemlab/s9/final/w25.wav", "seconds": 60.0, "chunk": 352800, "overlap": 2.0, "threads": 7, "wall_s": 325.4690542000026, "cpu_s": 1903.546875, "wall_s_per_audio_min": 325.4690542000026, "peak_gb": null, "params_m": 228.202852}
+{"model": "kj", "input": "C:/Users/Opera/Projects/DJAI-lean/stemlab/s10/bench/song0/mix.wav", "seconds": 60.0, "chunk": 352800, "overlap": 2.0, "threads": 7, "wall_s": 314.5642157999973, "cpu_s": 2004.9375, "wall_s_per_audio_min": 314.5642157999973, "peak_gb": null, "params_m": 228.202852}

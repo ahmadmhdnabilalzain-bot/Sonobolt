@@ -13,7 +13,10 @@ Layout under ``DATA_DIR`` (env ``DJAI_DATA``, default ``./djai-data``)::
             stems/ beats.json asr*.json analysis*.json profile.json  (engine files)
             structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found)
         work/critic/           critic reports (they quote lyrics, so they go with the audio)
-        out/                   mix.mp3, mix_report.json, set_plan.json
+        out/                   mix.mp3, mix_report.json, set_plan.json, and the render's scratch
+
+``retention.delete_songs`` (DJAI-157) removes all but job.json, attestation.json, the out/ records and
+the mix once the mix is verified, and the mix too when the job fails.
 
 Song ids are ``01``, ``02``, ... (upload order). ``setplan.song_profile`` only
 accepts numeric ids and ``cli.render_songs`` keys work dirs by ``path.stem``, so
@@ -37,7 +40,7 @@ the song count for the requested length uses the DJ-edit lengths
 (``cli.played_minutes(style="djedit")``). After rendering, the engine's ears
 (``djai.lean.ears.critique``) review the mix: score/verdict/top findings are stored
 internally as ``job["review"]`` (never served) and summarised for the client as
-``job["quality"]``. A "reject" verdict (or a check that could not run) puts the job
+``job["quality"]``. A "reject" verdict, any blocking finding (or a check that could not run) puts the job
 in status ``review`` -- not delivered, invoice not finalized -- until
 ``JobManager.resolve_review`` approves (-> done) or declines (-> failed, invoice void);
 see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
@@ -46,7 +49,7 @@ Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``cle
 (DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
 rights acceptance, quote, song-count estimate) and an invoice in ``DATA_DIR/invoices/``,
 issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;
-``retention.py`` deletes their audio after that.
+``retention.py`` deletes what is left of their audio after that.
 """
 from __future__ import annotations
 
@@ -70,6 +73,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .. import ModelError
 from . import mail, pricing, retention, stems
 from .invoices import InvoiceStore, public_summary
 from .request_parse import parse_request
@@ -83,6 +87,7 @@ JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
 LYRIC_CRITICS = ("phrase", "phrase_start")     # their notes quote sung words and lines
 MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
+STEMS_SHARE_OF_AGE = 0.9                       # of the job age limit; the rest is for analysis to delivery. Provisional
 DISK_PER_UPLOAD_BYTE = 30                      # stems (WAV) and mix per byte of MP3, measured on real songs
 DISK_PER_SONG = 450 * 1024 ** 2                # one song's stems: 320 to 430 MB on the 3 songs of the 5 Nov job
 DISK_PER_MIX_MINUTE = 120 * 1024 ** 2          # mix.wav 21 MB, decks about 42, decoded check copy 21, signals 11 per round
@@ -120,7 +125,8 @@ class Settings:
     mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 72))
     mail_dryrun: Path | None = field(default_factory=lambda: os.environ.get("DJAI_MAIL_DRYRUN") or None)
     public_url: str = field(default_factory=lambda: os.environ.get("DJAI_PUBLIC_URL", ""))
-    revise_rounds: int = field(default_factory=lambda: int(_env_float("DJAI_REVISE_ROUNDS", 2)))
+    # one render: the critic checks, it doesn't steer (ENGINE-PLAN section 2). A reject holds the mix for a person (_check_quality)
+    revise_rounds: int = field(default_factory=lambda: int(_env_float("DJAI_REVISE_ROUNDS", 0)))
     cleanup_interval_s: float = field(default_factory=lambda: _env_float("DJAI_CLEANUP_INTERVAL_S", 600))
     trust_proxy: bool = field(default_factory=lambda: os.environ.get("DJAI_TRUST_PROXY") == "1")
     min_files: int = 2
@@ -255,7 +261,9 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 class LeanEngine:
     """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
 
-    def __init__(self, revise_rounds: int = 2):
+    before_local = None     # the job's check, for when MVSEP refuses a song
+
+    def __init__(self, revise_rounds: int = 0):
         self.revise_rounds = max(0, int(revise_rounds))
 
     def probe(self, path: Path) -> float:
@@ -273,7 +281,19 @@ class LeanEngine:
 
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
-        return stems.backend()(source, track_dir, duration_s, log=log, progress=progress)
+        fn = stems.backend()
+        extra = {"before_local": self.before_local} if fn is stems._mvsep and self.before_local else {}
+        return fn(source, track_dir, duration_s, log=log, progress=progress, **extra)
+
+    def stems_seconds(self, audio_s: float, falling_back: bool = False) -> float | None:
+        return stems.seconds_needed(audio_s, falling_back)
+
+    def verify_mix(self, mix: Path, duration_s: float | None) -> None:
+        """Raises ``ValueError`` unless ffprobe reads the delivery file at the length the render reports. The
+        songs are deleted on this answer. ``render`` has already decoded the whole file for its true peak."""
+        got = self.probe(mix)
+        if duration_s is not None and abs(got - float(duration_s)) > max(2.0, 0.01 * float(duration_s)):
+            raise ValueError(f"the mix plays {got:.1f} s, not the {float(duration_s):.1f} s rendered")
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
@@ -304,6 +324,10 @@ class LeanEngine:
             path.unlink(missing_ok=True)
             raise
         return st
+
+    def music(self, track_dir: Path) -> Path:
+        from djai.lean.music import ensure_analysis
+        return ensure_analysis(track_dir)
 
     def profile(self, song_id: str, work_root: Path) -> dict:
         from djai.lean import setplan
@@ -422,11 +446,15 @@ def plan_shape(profiles: list[dict], *, shape: str, start: str | None, end: str 
 def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
     """Plain-language client notes for the render's tempo cuts (``mix_report.tempo_cuts``):
     songs too far apart in tempo to blend, joined by an echo-out and a clean drop."""
+    from ..mix.report import CLIENT_WORDS
     out = []
     for c in report.get("tempo_cuts") or []:
         a = (by_id.get(c["from"]) or {}).get("title", c["from"])
         b = (by_id.get(c["to"]) or {}).get("title", c["to"])
         when = f" at {fmt_time(float(c['cut_s']))}" if c.get("cut_s") is not None else ""
+        if c.get("technique", "tempo_cut") != "tempo_cut":     # the transition chooser's pick, not a forced cut
+            out.append(f"\"{a}\" hands over to \"{b}\"{when}: {CLIENT_WORDS.get(c['technique'], c['technique'])}.")
+            continue
         bpm = (f" ({c['exit_bpm']:.0f} -> {c['entry_bpm']:.0f} BPM)"
                if c.get("exit_bpm") and c.get("entry_bpm") else "")
         out.append(f"\"{a}\" and \"{b}\" are too far apart in tempo to blend{bpm}, so{when} the first "
@@ -584,10 +612,11 @@ def review_from_critique(rep: dict, now: float) -> dict:
     failed = sorted(k for k in (rep.get("errors") or {}) if not k.endswith("_trace"))
     return {"status": "incomplete" if failed else "checked", "checked_at": now,          # a crashed critic heard nothing
             "score": rep.get("score"), "verdict": rep.get("verdict"), "score_limits": rep.get("score_limits"),
+            "blocking": int(rep.get("blocking") or 0),
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
             "critic_errors": failed,
-            "elapsed_s": rep.get("elapsed_s"), "report": "work/critic/critique.json"}
+            "elapsed_s": rep.get("elapsed_s")}
 
 
 def _rating_label(score: float) -> str:
@@ -766,6 +795,7 @@ class JobManager:
         self._exit = os._exit
         self.record_logs: list = []            # takedown and strike logs, for their retention timer
         self._mail_busy: set[str] = set()      # jobs with a send in progress
+        self._mail_unsaved: set[str] = set()   # jobs whose delivery record has yet to reach the disk
 
     # ---------------------------------------------------------- lifecycle
     def _own_data_dir(self) -> None:
@@ -880,6 +910,7 @@ class JobManager:
                     self._finalize_invoice(job)
             elif job.get("status") == "failed":
                 self.invoices.void(job["id"], "the mix could not be made")
+            retention.delete_songs(self, job)          # a kill in the middle of it: finished here
             if job.get("status") == "queued":
                 found.append(job)
         for job in sorted(found, key=lambda j: j.get("created_at", 0)):
@@ -1061,12 +1092,11 @@ class JobManager:
 
     def _run_one(self, job_id: str) -> None:
         job = self._jobs.get(job_id)
-        if job is None or job.get("status") != "queued":
-            with self._lock:
+        with self._lock:          # checked under the lock: a withdrawal just now has deleted the songs
+            if job is None or job.get("status") != "queued":
                 if job_id in self._pending:
                     self._pending.remove(job_id)
-            return
-        with self._lock:
+                return
             self.current = job_id
             job["status"] = "running"
             job["started_at"] = self.clock()
@@ -1081,12 +1111,13 @@ class JobManager:
                 self._run(job)
             finally:                      # a failed revise round leaves reports too
                 self._park_lyric_text(job)
+            if job.get("stop"):
+                raise JobStopped
             if (job.get("review") or {}).get("held"):
                 with self._lock:               # not delivered; the invoice keeps the quote
                     job["status"] = "review"
                     job["review_requested_at"] = self.clock()
-                    self._save(job)
-                self._log(job, "held for an internal quality review before delivery")
+                    self._log(job, "held for an internal quality review before delivery")
             else:
                 self._deliver(job)
         except JobStopped:
@@ -1105,15 +1136,18 @@ class JobManager:
             if self._router is not None:
                 self._router.sinks.pop(tid, None)
                 self._router.buf.pop(tid, None)
+            retention.delete_songs(self, job)          # here: the failed step's traceback no longer holds its files
             with self._lock:
                 self.current = None
                 if job_id in self._pending:
                     self._pending.remove(job_id)
 
     def _fail(self, job: dict, msg: str, void_reason: str) -> None:
-        """The one way a job fails: clear message, the audio clock starts, the invoice is void."""
+        """The one way a job fails: clear message, its audio deleted at once, the invoice void. ``expires_at``
+        is how long the job page still shows the message and ``error.txt`` lives."""
         with self._lock:
             job["status"] = "failed"
+            job.pop("songs_deleted_at", None)          # the mix they left behind goes now
             job["error"] = msg
             job["finished_at"] = self.clock()
             job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
@@ -1124,6 +1158,8 @@ class JobManager:
             if inv:
                 job["invoice"] = public_summary(inv)
             self._log(job, "FAILED: " + msg)
+            if self.current != job["id"]:              # else the worker is still unwinding: ``_run_one`` does it
+                retention.delete_songs(self, job)
         event("job_failed", job=job["id"], stage=job.get("stage"), void=bool(inv))
 
     def stop_job(self, job: dict, message: str, reason: str) -> None:
@@ -1224,12 +1260,13 @@ class JobManager:
             review = review_from_critique(rep, now)
             self._log(job, f"quality check: {review['score']}/10 ({review['verdict']}), "
                            f"{review['findings_total']} note(s)")
-            hold = ((review["verdict"] == "reject" and self.settings.hold_rejected)
-                    or (review["status"] == "incomplete" and self.settings.hold_unchecked))
+            # ENGINE-PLAN: a blocking finding holds the mix whatever the score; the engine renders once, so it is never re-rendered
+            bad = review["verdict"] == "reject" or review["blocking"] > 0
+            hold = (bad and self.settings.hold_rejected) or (review["status"] == "incomplete" and self.settings.hold_unchecked)
         review["held"] = bool(hold)
         if hold:
             review["hold_reason"] = ("quality check could not run" if rep is None or review["status"] == "incomplete"
-                                     else "critic verdict reject")
+                                     else "critic verdict reject" if review["verdict"] == "reject" else "critic blocking finding")
         return review
 
     def reviews(self) -> list[dict]:
@@ -1313,7 +1350,10 @@ class JobManager:
                                "using the basic analysis for it")
                 return None
         rec = attempt("upgrade", source, cdir) or rec
-        return rec, attempt("structure", cdir)
+        st = attempt("structure", cdir)
+        if job.get("preset") != "full":     # the chooser's hook, chords and key: without them its moves that need them don't play
+            attempt("music", cdir)
+        return rec, st
 
     def _run(self, job: dict) -> None:
         jd = self.job_dir(job["id"])
@@ -1360,9 +1400,11 @@ class JobManager:
             self._stage(job, "upload", progress=(i + 1) / n)
         self._need(ok(), "after checking the files")
         self._log(job, f"{len(ok())} song(s) ready")
+        self._refuse_if_too_slow(job, ok())
 
         # ---- stems
         self._stage(job, "stems", state="running", progress=0.0)
+        eng.before_local = lambda: self._refuse_if_too_slow(job, ok(), falling_back=True)
         todo = ok()
         for i, s in enumerate(todo):
             base = i / len(todo)
@@ -1375,6 +1417,10 @@ class JobManager:
                     progress=lambda f: self._stage(job, "stems", progress=b + f / len(todo))), song=s["id"])
                 s["stems"] = r["stems"]
                 s["_mvsep_dir"] = str(r["mvsep_dir"]) if r.get("mvsep_dir") else None
+            except JobError:
+                raise
+            except (ModelError, MemoryError) as exc:      # ours, on every song: the words are for admins (MACHINERY)
+                raise JobError(f"Stem models unavailable, no fault of the songs: {type(exc).__name__}: {exc}") from exc
             except Exception as exc:
                 refuse(s, f"its audio could not be processed; the file may be damaged ({type(exc).__name__})")
                 continue
@@ -1495,6 +1541,7 @@ class JobManager:
             report = json.loads(rp.read_text())
         if not (out / "mix.mp3").is_file() or report is None:
             raise JobError("Rendering finished without producing mix.mp3")
+        self._verify_mix(job, out / "mix.mp3", report.get("duration_s"))
         for sid in order:
             by_id[sid]["status"] = "in_mix"
         prof_by = {p["id"]: p for p in profiles}
@@ -1525,20 +1572,38 @@ class JobManager:
         if (out / "revise_log.json").is_file():          # for the owner; the customer view leaves it out
             rlog = json.loads((out / "revise_log.json").read_text(encoding="utf-8"))
             result["revise"] = {"best_round": rlog.get("best_round"), "scores": [r["score"] for r in rlog["rounds"]]}
-        # ---- quality check (the engine's ears) before the intermediates go
+        # ---- quality check (the engine's ears), which reads the render's scratch: it goes with the songs
         self._stage(job, "rendering", progress=0.92, detail="checking the mix")
         review = self._check_quality(job, out, tracks)
-        if not self.settings.keep_intermediate:
-            shutil.rmtree(out / "decks", ignore_errors=True)
-            for pat in ("mix.wav", "prepared_*.wav", "vocal_tracks.npy", "deck_envelopes.npz"):
-                for f in out.glob(pat):
-                    f.unlink(missing_ok=True)
         with self._lock:
             job["result"] = result
             job["review"] = review
             job["quality"] = quality_summary(review, self.settings)
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
+
+    def _verify_mix(self, job: dict, mix: Path, duration_s: float | None) -> None:
+        """The songs are deleted once this passes, and the mix is then the only copy of the work."""
+        unreadable = "Rendering finished without a readable mix."
+        if mix.stat().st_size == 0:
+            raise JobError(unreadable)
+        verify = getattr(self.engine, "verify_mix", None)
+        if callable(verify):
+            try:
+                self._step(job, "verify mix", verify, mix, duration_s)
+            except ValueError:
+                raise JobError(unreadable) from None
+
+    def _refuse_if_too_slow(self, job: dict, songs: list[dict], falling_back: bool = False) -> None:
+        """A job that can't finish before the age limit stops now, not days from now."""
+        estimate = getattr(self.engine, "stems_seconds", None)
+        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
+        need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+        limit = self.settings.max_job_age_hours * 3600
+        if need is not None and need > STEMS_SHARE_OF_AGE * (limit - (self.clock() - job["created_at"])):
+            event("job_too_slow", job=job["id"], need_hours=round(need / 3600, 1))
+            raise JobError(f"These songs would take about {need / 3600:.0f} hours on this server, and a job may take at "
+                           f"most {limit / 3600:.0f}. Nothing is owed for it. Please send fewer or shorter songs.")
 
     def _need(self, items, when: str) -> None:
         if len(items) < self.settings.min_files:

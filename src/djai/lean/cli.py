@@ -9,6 +9,7 @@ import gc
 import argparse
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,7 @@ from .mix import Deck, add_outro, plan, render
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
 SECTIONS = "auto"                # set by --sections: structure.json (auto) / analysis-derived
 STYLES = ("djedit", "chorus", "outro")
+SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
 def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
@@ -373,6 +375,11 @@ def run_set(args) -> dict:
     for s in args.songs:
         recs[s.stem] = analyze(s, args.work / s.stem,
                                mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
+        try:
+            from .music import ensure_analysis
+            ensure_analysis(args.work / s.stem)
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:     # the chooser lists it as a missing fact
+            log.warning("no music analysis for %s: %s", s.stem, type(exc).__name__)
         prof = setplan.song_profile(s.stem, args.work.parent if args.work.name == "tracks" else args.work)
         profiles.append(prof)
     kw = {}
@@ -405,8 +412,12 @@ def run_set(args) -> dict:
                                revise=getattr(args, "revise", 0))
     if margs.revise:
         from .revise_loop import revise_render
-        return revise_render(margs)
-    return render_songs(margs)
+        rep = revise_render(margs)
+    else:
+        rep = render_songs(margs)
+    from .reason.explain import after_render
+    after_render(args.out, args.work)
+    return rep
 
 
 def main(argv=None) -> None:
@@ -441,6 +452,8 @@ def main(argv=None) -> None:
     st.add_argument("--revise", type=int, default=0, metavar="N",
                     help="self-review loop after planning (see `mix --revise`)")
     st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    st.add_argument("--fixed-joins", action="store_true",
+                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     st.add_argument("--bridges", action="store_true",
                     help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     st.add_argument("--ceiling", type=float, default=-3.0)
@@ -455,6 +468,8 @@ def main(argv=None) -> None:
     m.add_argument("--work", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    m.add_argument("--fixed-joins", action="store_true",
+                   help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     m.add_argument("--bridges", action="store_true",
                    help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     m.add_argument("--style", choices=STYLES, default="djedit",
@@ -474,6 +489,10 @@ def main(argv=None) -> None:
         sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
                              "required (structure), or derived from analysis.json (analysis)")
+    for sp in (m, st):
+        sp.add_argument("--keep-scratch", action="store_true",
+                        help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
+                             "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = args.mvsep_root
@@ -489,8 +508,10 @@ def main(argv=None) -> None:
                 log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
         return
+    before = _scratch_files(args.out)
     if args.cmd == "set":
         run_set(args)
+        remove_scratch(args, before)
         return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
@@ -498,8 +519,56 @@ def main(argv=None) -> None:
     if getattr(args, "revise", 0):
         from .revise_loop import revise_render
         revise_render(args)
+    else:
+        render_songs(args)
+    remove_scratch(args, before)
+
+
+def _scratch_files(out: Path) -> dict[Path, int]:
+    """Every file now under the scratch names in ``out``, with the time it was last written."""
+    found = {}
+    for p in map(out.joinpath, SCRATCH):
+        for f in p.rglob("*") if p.is_dir() else [p]:
+            if f.is_file():
+                found[f] = f.stat().st_mtime_ns
+    return found
+
+
+def remove_scratch(args, before: dict[Path, int]) -> None:
+    """After a successful render from the command line, drop what only the critic reads (about 2 GB per 10
+    songs): ``ears`` opens decks/ (introcheck), and vocal_tracks.npy, deck_tracks.npy or deck_spans.json with
+    deck_signals/ (``stream.open_deck_signals``), and judges less without them, so it runs first unless the
+    revise loop already judged this render. Kept when it could not finish. ``--keep-scratch`` keeps them.
+    ``before`` is ``_scratch_files`` at the start of the run: a file unchanged since then is not this run's, so
+    it stays, and so does its folder. Web jobs don't come here: ``web.retention`` deletes theirs. The sound is
+    already on disk."""
+    if args.keep_scratch:
         return
-    render_songs(args)
+    out, judged = Path(args.out), Path(args.out) / "critique.json"
+    try:
+        if judged.is_file() and judged.stat().st_mtime >= (out / "mix.mp3").stat().st_mtime:
+            rep = json.loads(judged.read_text())
+        else:
+            from .ears import critique
+            rep = critique(out, work_dirs=[str(args.work)])
+    except Exception as exc:          # noqa: BLE001 - the mix is done; a critic failure must not lose it
+        log.warning("scratch kept: the critic could not run (%s)", type(exc).__name__)
+        return
+    if rep.get("errors"):
+        log.warning("scratch kept: the critic did not finish (%s)", ", ".join(sorted(rep["errors"])))
+        return
+    gc.collect()                      # Windows cannot delete a file that is still memory-mapped
+    for f, written in _scratch_files(out).items():
+        if before.get(f) != written:
+            try:
+                f.unlink()
+            except OSError as exc:
+                log.warning("scratch: could not delete %s (%s)", f.name, type(exc).__name__)
+    for name in SCRATCH:
+        try:
+            (out / name).rmdir()      # only if empty; a plain file or a missing name raises too
+        except OSError:
+            pass
 
 
 def _cached_deck(cache: dict | None, key, build):
@@ -515,6 +584,27 @@ def _cached_deck(cache: dict | None, key, build):
     d = copy.copy(d0)
     d.info, d.bar_frames, d.exit_bar = copy.deepcopy(info), list(bars), exit_bar
     return d, r
+
+
+def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool) -> tuple:
+    """The transition chooser's pick for this song order, once per order across revise rounds: a later round keeps the
+    joins and plays its own decks, or its trims and overrides would be ignored. Library callers that ask for no chooser,
+    and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
+    if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
+        return None, None
+    from .chooser import plan_transitions, replay
+    key = ("chooser", tuple(d.name for d in decks), use_bridges)
+    if cache is not None and key in cache:
+        shapes, acct = cache[key]
+        return (replay(decks, shapes), shapes), acct
+    try:
+        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges, tracks=args.work)
+    except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
+        log.exception("transition chooser failed: fixed joins")
+        chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
+    if cache is not None:
+        cache[key] = (shapes, acct)
+    return (chosen, shapes), acct
 
 
 def _keep_frames(d: Deck) -> int:
@@ -641,15 +731,25 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
-    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True,
-             use_bridges=bool(getattr(args, "bridges", False)))
+    use_bridges = bool(getattr(args, "bridges", False))
+    shapes, chooser = _choose_joins(args, decks, cache, use_bridges)
+    if chooser:
+        decks, shapes = shapes
+        if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
+            shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, use_bridges=use_bridges,
+             techniques=shapes)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})
     manifest["songs"] = [{"name": d.name, **song_versions(r)} for d, r in zip(decks, recs)]
     manifest.setdefault("settings", {}).update(style=args.style, sections=SECTIONS, overrides=overrides,
                                                mvsep_stems=MVSEP_ROOT is not None)
+    if chooser:
+        manifest["transition_chooser"] = chooser
     write_json(args.out / "mix_report.json", rep)
+    from .reason.explain import write_reasons
+    write_reasons(args.out)
     log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
     return rep
 

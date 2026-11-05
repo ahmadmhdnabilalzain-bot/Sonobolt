@@ -26,6 +26,13 @@ def beat_positions(beats: np.ndarray, bars: np.ndarray, beats_per_bar: int) -> n
     return (np.arange(len(beats)) - start) % beats_per_bar
 
 
+def music_path(track_dir: str | Path) -> Path:
+    """Where a track's ``analyze_track`` result is: beside the track, else the older ``out/music_NN.json`` of a batch run."""
+    t = Path(track_dir)
+    here, older = t / "music.json", t.parent.parent / "out" / f"music_{t.name}.json"
+    return here if here.exists() or not older.exists() else older
+
+
 @dataclass
 class Track:
     """A ``tracks/NN`` directory. Paths inside analysis.json are relative to the work directory."""

@@ -1,3 +1,0 @@
-..                                                                       [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/earned-integrated-focused-real-tests.xml -
-2 passed in 17.66s

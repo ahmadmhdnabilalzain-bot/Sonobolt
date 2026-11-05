@@ -1,4 +1,0 @@
-{"phase": "genuine_hdemucs_source_verified", "source_index": 0, "native_frames": 1411200, "reconstruction_relative_rms": 0.004058854537083712}
-{"phase": "genuine_hdemucs_source_verified", "source_index": 1, "native_frames": 1380522, "reconstruction_relative_rms": 0.004067346529759023}
-{"phase": "summary_published_before_terminal_proof", "summary_reference": {"path": "/workspaces/djai-engine/.runtime/installed-hdemucs-observation/observation-89cda89681a94b7b8c0c893f27fbb10f/summary.json", "bytes": 10514, "sha256": "6200694877db8bd21f7041948424caeab71edca0d1ab8f719beff80235bcfb5c"}}
-{"summary_reference":{"bytes":10514,"path":"/workspaces/djai-engine/.runtime/installed-hdemucs-observation/observation-89cda89681a94b7b8c0c893f27fbb10f/summary.json","sha256":"6200694877db8bd21f7041948424caeab71edca0d1ab8f719beff80235bcfb5c"},"terminal_hdemucs_observation_complete":true}

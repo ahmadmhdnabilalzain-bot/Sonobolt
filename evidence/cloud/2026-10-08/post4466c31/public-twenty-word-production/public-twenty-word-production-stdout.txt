@@ -1,1 +1,0 @@
-/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-2dc0124a00544583a895d7ddb9439a89/results.json

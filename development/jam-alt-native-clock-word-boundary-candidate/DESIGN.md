@@ -1,7 +1,0 @@
-# Positive accepted word intervals at the native endpoint
-
-The subject is an exact copy of earned endpoint lyric worker 9f085818, preserving its source-bound caller argument. Three cases use the real inspector and real fusion producer interval validator, with explicit synthetic metadata rather than models/audio. Word starts exactly at or beyond the available endpoint (raw word end within the existing .02 allowance) currently survive start<raw_end and become zero/reversed after clipping. Both negative cases require accepted segment/raw diagnostics before genuine fusion rejects the invalid word. A valid straddling word remains a positive clipped word and must pass the same consumer.
-
-Only an eventual positive-clipped-word predicate is proposed: start<min(duration,end). No thresholds/tolerances/decoder/source clocks change. No repair before actual reached RED; no local execution or model/accuracy claim. Original endpoint folder remains frozen.
-
-Before first execution, loader-only setup was corrected to temporarily inject the exact shared staged helper while importing the copied consumer, then restore the genuine production namespace. The direct inspector does not call native decoding. All function/assertion ASTs remain unchanged; initial unexecuted loader packet is preserved. The copied endpoint caller arguments are not yet causally earned; these independent inspector cases do not invoke work() and cannot claim those caller changes qualified.

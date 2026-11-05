@@ -56,7 +56,7 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Courts, authorities and claimants | Records we hold, where the law requires it or we reasonably need it to bring or defend a claim. This can include the evidence record | Independent | Depends on the claim |
 | A buyer of the business | Records needed to continue the Service, under this policy | Controller | Depends on the buyer |
 
-Beat This!, Whisper and HTDemucs are analysis models that run on the servers that run the App. Your audio is not sent to the makers of those models.
+Beat This!, Whisper and BS-Roformer are analysis models that run on the servers that run the App. Your audio is not sent to the makers of those models.
 
 We do not send your audio to any outside stem-separation provider.
 

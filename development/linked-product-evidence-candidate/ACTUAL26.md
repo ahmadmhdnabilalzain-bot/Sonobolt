@@ -1,9 +1,0 @@
-# Actual linked candidate 26-case GREEN
-
-The frozen runtime-association candidate passed **26/26 tests**, zero failures, errors or skips. JUnit time is **6.536 seconds** (stdout rounds to 6.54). Guard **0ce6348e40de4c3c936892f65693c5d1** completed with exit 0 and unchanged production source inventory in **7.436368361999939 seconds**, peak process-tree RSS **174.6640625 MiB**, minimum sampled available memory **14536.80859375 MiB**. All 44 frozen file identities matched before recording this result. ACTUAL26.json retains exact ignored receipt hashes and the bound source freeze.
-
-This earns the candidate's lossless ordered metadata/index/projection/runtime-association contracts and reached real private capture/context/core/parent enforcement over small physical leaves, including damaged-leaf WAV retraction and unchanged customer-path completion. The authentic 20,286-row/10 MB case verifies original metadata preservation; it does not open foreign model/runtime leaves or run inference. The parent reader's small twenty-track envelope control proves bounded readability, not full transport admission.
-
-No source/model/asset/cap/budget/default production change follows from this result. Remaining next gate is actual adapter -> automatic linked producer -> customer core -> private worker serialization -> parent graph/leaf resolution, plus truthful prelaunch deferral for the current v3 profile under unqualified 62.5-second/two-track and 4-second/twenty-track stem grants. Installed runtime membership and original native-chain audits remain separate full-byte authority. No model quality, authentic cold-time fit or professional DJ claim is made.
-
-All originals, RED epochs, frozen tests and source remain preserved. The folder is frozen for publication; new producer work belongs to a separate candidate folder.
