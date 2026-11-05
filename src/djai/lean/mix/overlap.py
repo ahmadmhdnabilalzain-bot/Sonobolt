@@ -270,8 +270,9 @@ def _last_fade(dk: DeckPass, length: int, shape: Shape, e: int) -> np.ndarray:
     return fade
 
 
-def _pickup_gate(st: RenderState, dk: DeckPass) -> int | None:
-    """DJAI-004: any outgoing singing over the incoming pickup is faded out just before it. Returns where, or None."""
+def _pickup_gate(st: RenderState, dk: DeckPass, echo_too: bool = False) -> int | None:
+    """DJAI-004: any outgoing singing over the incoming pickup is faded out just before it. Returns where, or None.
+    ``echo_too``: where, even with nothing singing there, because an echo of earlier words would ring on over it."""
     d, local, n, v, i, vrel = dk.d, dk.local, dk.n, dk.v, dk.i, dk.vrel
     rate, nxt = st.rate, st.decks[i + 1]
     pickup = nxt.info.get("pickup_frames", 0)
@@ -279,10 +280,11 @@ def _pickup_gate(st: RenderState, dk: DeckPass) -> int | None:
         return None
     e, vf = local[n], int(0.06 * rate)
     nc = cue_bar(nxt)
-    scale = (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
-    ps = e - int(round(pickup * scale))
+    # landing on the line, the pickup comes in at its own speed (``render._carry_pickup``)
+    scale = 1.0 if dk.cut_out else (local[n] - local[n - 1]) / (nxt.bar_frames[nc] - nxt.bar_frames[nc - 1])
+    ps = max(0, e - int(round(pickup * scale)))
     if _active(v[max(0, ps - vf):e], rate) <= 0.02:
-        return None
+        return ps if echo_too else None
     f0 = max(0, ps - vf)
     vrel[f0:ps] = np.minimum(vrel[f0:ps], np.linspace(1, 0, ps - f0))
     vrel[ps:] = 0
@@ -311,7 +313,7 @@ def _cut_exit(st: RenderState, dk: DeckPass) -> None:
             rel *= fall
         if s.hold != "vocal":
             vrel *= fall
-    dk.pickup_gate = _pickup_gate(st, dk) if s.intro_bars == 0 else None     # an intro played first: its pickup is bars away
+    dk.pickup_gate = _pickup_gate(st, dk, s.echo) if s.intro_bars == 0 else None     # an intro played first: its pickup is bars away
 
 
 def deck_curves(st: RenderState, dk: DeckPass) -> None:

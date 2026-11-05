@@ -58,7 +58,7 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
                        sig_dtype=sig_dtype, rules=rules, units=units)
 
 
-def _master_files(st: RenderState, encode: bool = True) -> tuple:
+def _master_files(st: RenderState) -> tuple:
     """True-peak brickwall on the buffer, then mix.wav and mix.mp3 on disk with one small trim if an encoder
     overshoots. Returns (limiter row, uniform gain dB, WAV and MP3 true peaks, frames)."""
     out, rate, ceiling_dbtp, buf, wav, out_dir = st.out, st.rate, st.ceiling_dbtp, st.buf, st.wav, st.out_dir
@@ -69,8 +69,6 @@ def _master_files(st: RenderState, encode: bool = True) -> tuple:
     n_frames = len(out)
     st.out = out = None
     buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
-    if not encode:                    # a candidate join: only the critic reads it
-        return lim, gain_db, None, None, n_frames
     mp3 = out_dir / "mix.mp3"
     encode_mp3(wav, mp3)
     mp3_tp = true_peak_dbtp(mp3)
@@ -113,9 +111,9 @@ def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
     write_json(out_dir / "mix_report.json", report)
 
 
-def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list, encode: bool = True) -> dict:
+def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list) -> dict:
     """Master the finished buffer, write every file of the render, return the report."""
-    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st, encode)
+    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st)
     master = open_wav_frames(st.wav)
     report = build_report(st, master, lim, gain_db, wav_tp, mp3_tp, n_frames, rides, riser_levels, lift_rows)
     del master
@@ -307,9 +305,8 @@ def commit_deck(st: RenderState, dk: DeckPass) -> None:
 
 
 def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPLE_RATE,
-           ceiling_dbtp: float = -3.0, encode: bool = True) -> dict:
-    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report.
-    ``encode`` False: no MP3 and no true-peak reading."""
+           ceiling_dbtp: float = -3.0) -> dict:
+    """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)
@@ -321,4 +318,4 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         commit_deck(st, dk)
         del dk                     # RAM holds one deck's span at a time, also while the next one warps
     rides, riser_levels, lift_rows = place_join_effects(st)
-    return finish_master(st, rides, riser_levels, lift_rows, encode)
+    return finish_master(st, rides, riser_levels, lift_rows)

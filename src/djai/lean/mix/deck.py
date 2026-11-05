@@ -57,7 +57,6 @@ class Shape:
     bed_harmony_out: bool = False       # measured clash: the incoming intro plays drums and percussion only under the outgoing song
     stems_out_bars: tuple[int, int] | None = None   # outgoing drums + bass fall between these native bars before the end
     hold: str | None = None             # big gap, what stays over the last bars: "vocal", "melody" or None (all falls)
-    tail_beats: float = 0.0             # big gap only: echo ringing this far past the handover (DJAI-058's one exception)
     bridge: bool = False                # a generated bridge may replace it (``use_bridges``)
     semitones: int = 0                  # the incoming deck was pitched this far (``chooser.pitched``)
 

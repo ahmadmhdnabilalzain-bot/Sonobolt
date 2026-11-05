@@ -9,6 +9,7 @@ import gc
 import argparse
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -522,22 +523,23 @@ def _cached_deck(cache: dict | None, key, build):
 
 
 def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool) -> tuple:
-    """The transition chooser's pick for this song order, once per order across revise rounds. Library callers that
-    ask for no chooser, and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
+    """The transition chooser's pick for this song order, once per order across revise rounds: a later round keeps the
+    joins and plays its own decks, or its trims and overrides would be ignored. Library callers that ask for no chooser,
+    and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
     if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
         return None, None
-    from .chooser import plan_transitions
+    from .chooser import plan_transitions, replay
     key = ("chooser", tuple(d.name for d in decks), use_bridges)
     if cache is not None and key in cache:
-        chosen, shapes, acct = cache[key]
-    else:
-        try:
-            chosen, shapes, acct = plan_transitions(decks, args.out, use_bridges=use_bridges, analysis_dirs=[args.work])
-        except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
-            log.exception("transition chooser failed: fixed joins")
-            chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
-        if cache is not None:
-            cache[key] = (chosen, shapes, acct)
+        shapes, acct = cache[key]
+        return (replay(decks, shapes), shapes), acct
+    try:
+        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges)
+    except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
+        log.exception("transition chooser failed: fixed joins")
+        chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
+    if cache is not None:
+        cache[key] = (shapes, acct)
     return (chosen, shapes), acct
 
 
@@ -668,8 +670,9 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     use_bridges = bool(getattr(args, "bridges", False))
     shapes, chooser = _choose_joins(args, decks, cache, use_bridges)
     if chooser:
-        decks = shapes[0]
-        shapes = shapes[1]
+        decks, shapes = shapes
+        if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
+            shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, use_bridges=use_bridges,
              techniques=shapes)
     rep = render(decks, p, args.out)
