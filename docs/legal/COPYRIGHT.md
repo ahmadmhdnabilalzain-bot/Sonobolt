@@ -1,20 +1,24 @@
-# [APP NAME] Copyright Policy
+# Sonobolt Copyright Policy
 
-Version 2026-11-04. This policy forms part of our Terms of Service.
+Version 2026-11-05. This policy forms part of our Terms of Service.
 
-[COMPANY] respects copyright and related rights, and we act on valid complaints. This policy applies worldwide. It follows the notice-and-takedown process in section 512 of the US Copyright Act and also gives people in other countries, including the EU, a way to report material.
+The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. This policy applies worldwide. It follows the notice-and-takedown process in section 512 of the US Copyright Act and also gives people in other countries, including the EU, a way to report material.
 
 ## 1. How the Service works
 
-[APP NAME] is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms, so material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
 
 ## 2. Our copyright agent
 
 Send notices and counter-notices to our designated agent:
 
-> Copyright Agent, [COMPANY], [ADDRESS]
-> Email: [EMAIL]
-> [AGENT DETAILS]
+<!-- OPERATOR. The only place in this policy that names the legal entity. It must match the US Copyright Office directory entry exactly: see DMCA-AGENT-FILING.md. -->
+> Copyright Agent
+> quotesdone technologies
+> [STREET ADDRESS], Dubai, United Arab Emirates
+> Email: info@sonobolt.com
+> Telephone: [PHONE]
+<!-- END OPERATOR -->
 
 ## 3. How to send a notice
 
@@ -31,7 +35,7 @@ If your notice is incomplete, we may ask you to complete it.
 
 ## 4. People in the EU, and other illegal content
 
-Anyone in the EU, and anyone reporting content they consider illegal for reasons other than copyright, can write to [EMAIL], or use a notice form if the App shows one. Please give:
+Anyone in the EU, and anyone reporting content they consider illegal for reasons other than copyright, can write to info@sonobolt.com, or use a notice form if the App shows one. Please give:
 
 - an explanation of why you consider the content illegal;
 - its exact location, such as the link or order number, or as much detail as you have;
@@ -39,6 +43,8 @@ Anyone in the EU, and anyone reporting content they consider illegal for reasons
 - a statement that you believe in good faith that the information and allegations are accurate and complete.
 
 We will confirm receipt without undue delay, handle your notice in a timely, careful and objective way, tell you our decision and how to challenge it, and say whether we used automated tools to reach it.
+
+EU Digital Services Act. Our contact point for EU authorities, the European Commission and the European Board for Digital Services is info@sonobolt.com. Users can reach us at support@sonobolt.com. We accept messages in English and in the official language of the member state where our legal representative is. Our legal representative in the EU is [DSA REPRESENTATIVE].
 
 ## 5. What we do when we receive a valid notice
 
@@ -79,4 +85,4 @@ We respond to valid court orders, subpoenas and requests from authorities. We ma
 
 ## 10. Questions
 
-Write to [EMAIL].
+Write to info@sonobolt.com.

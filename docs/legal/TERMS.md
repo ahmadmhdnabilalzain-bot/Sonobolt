@@ -1,8 +1,8 @@
-# [APP NAME] Terms of Service
+# Sonobolt Terms of Service
 
 Version 2026-11-05
 
-These Terms are a contract between you and [COMPANY]. Please read clauses 6, 8, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
+These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 6, 8, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
 
 In brief, and without replacing the clauses below:
 
@@ -10,16 +10,19 @@ In brief, and without replacing the clauses below:
 - Buying or downloading a song does not by itself give you those rights.
 - We give you no right to play a mix in public. Venues, stores and other businesses need their own licences.
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
+- We delete your songs and stems as soon as your mix render is ready. Only the finished mix stays, for the 24 hours of its link.
 - Your mix reaches you as a private download link by email. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
 - If you are a consumer, the mandatory consumer rights of the country where you live still apply to you. Clause 18 sets them out.
 
 ## 1. Who we are and how this contract works
 
-1.1 [APP NAME] ("the App" or "the Service") is run by [COMPANY] ("we" or "us"), [ADDRESS]. You can reach us at [EMAIL] or [PHONE]. Our licence and registration details appear in the App's footer and on our invoices.
+<!-- OPERATOR. This line defines "the Operator". Apart from the Annex, nothing else in the Terms names the legal entity. CHECKLIST.md section 1 lists every line to change if the entity changes. -->
+1.1 Sonobolt ("the App" or "the Service") is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is [STREET ADDRESS], Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is [PHONE]. These details also appear in the App's footer and on our invoices.
+<!-- END OPERATOR -->
 
-1.2 You accept these Terms by ticking the acceptance box when you sign up or place an order. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
+1.2 You accept these Terms by ticking the acceptance box when you sign up. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
 
-1.3 Each mix you order is a "job". Each job is a separate order under the version of these Terms shown when you placed it.
+1.3 Each mix you order is a "job". Each job is a separate order under the version of these Terms you had accepted when you placed it.
 
 1.4 A "consumer" is an individual acting mainly outside their trade, business, craft or profession. A "business customer" is anyone else, including a company, a venue, a store, an agency, and a DJ or producer working professionally. Where the law of your country treats you as a consumer even though you buy for a business, you keep the protection that law gives you.
 
@@ -35,7 +38,7 @@ In brief, and without replacing the clauses below:
 
 2.2 The App offers a "DJ mix", in which songs are trimmed, and a "Full songs" mix, in which songs play whole and are joined together.
 
-2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects, drum sounds and MC-style vocal shouts ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Some of it is built from the stems of your own songs. MC-style shouts are generic recordings, not performances by the artists in your songs.
+2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Some of it is built from the stems of your own songs.
 
 2.4 Results are produced by automated software, and they vary. If our automatic check rejects a mix or cannot finish, we hold the mix instead of delivering it, and a member of our team may listen to it before deciding. They hear it only to judge quality.
 
@@ -47,7 +50,7 @@ In brief, and without replacing the clauses below:
 
 3.2 There is no public sharing. The App has no public pages, galleries, search, feeds or user-to-user sharing. We do not publish your uploads or your mix, and we do not make them available to other customers.
 
-3.3 A mix is reached through the private download link we email you, and through your job's private link. Anyone holding either link can open the mix until the audio is deleted. After that, the job's link still shows the job's status and its invoice, without your name or email, until those records are deleted. Treat both like a password and do not post them.
+3.3 A mix is reached through the private download link we email you, and through your job's private link. Anyone holding either link can open the mix until it is deleted. After that, the job's link still shows the job's status and its invoice, without your name or email, until those records are deleted. Treat both like a password and do not post them.
 
 3.4 We do not use your audio, stems or mixes to train machine-learning models, to build a catalogue or reference library, or for any other customer.
 
@@ -61,13 +64,13 @@ In brief, and without replacing the clauses below:
 
 4.3 If you act for a company or other organisation, you confirm that you have authority to bind it, and "you" includes it.
 
-4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it.
+4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it. We do not offer the Service to anyone located in, or acting for someone located in, Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk, Luhansk, Kherson or Zaporizhzhia regions, or in any other place the sign-up page says we do not serve. When you sign up and when you order, you confirm that this does not apply to you and that you are not named on a sanctions list. We may check your country and billing name, and we may hold or refuse a job while we do.
 
 ## 5. Accounts
 
 5.1 You can sign up through Apple, Google or another method the App offers. Keep your details accurate and your access secure. You are responsible for what happens on your account unless it happened without your fault.
 
-5.2 You can delete your account at any time in your account settings or by writing to [EMAIL]. Clause 9.6 and the Privacy Policy explain what we must keep after that.
+5.2 You can delete your account at any time in your account settings or by writing to support@sonobolt.com. Clause 9.6 and the Privacy Policy explain what we must keep after that.
 
 ## 6. Your uploads and your responsibility
 
@@ -117,23 +120,23 @@ In brief, and without replacing the clauses below:
 
 ## 9. Download period and deletion
 
-<!-- RETENTION RULE. This is the only place the audio deletion period is written. To change the rule, edit the single line below and nothing else. CHECKLIST.md has the replacement line and the code change that goes with it. -->
-9.1 **Audio deletion rule:** we keep your uploads, stems, working files and finished mix until 24 hours after your job finishes, and then we delete them.
+<!-- RETENTION RULE. CHECKLIST.md section 3 lists every other place that states these periods and the code that must match. -->
+9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix render is ready, including our automatic check of it. We keep the finished mix until 24 hours after we send its download link, and then we delete it. If a job ends without a mix, we delete everything we hold of its audio when it ends.
 <!-- END RETENTION RULE -->
 
 9.2 When your mix is ready we email a private download link to the address you gave with the order. The link works until the mix is deleted under the Audio deletion rule. This is the only copy: we keep no backup for you and cannot restore a mix once it is deleted. Please download it in time and keep your own copy.
 
-9.3 A mix is delivered, and its job finishes, when we send the email with its download link. A job also finishes when it fails or when we decline a held mix. A mix held for review has not finished. If nobody decides within the period in the Audio deletion rule, we decline and delete it.
+9.3 A mix is delivered when we send the email with its download link. A job ends without a mix when it fails, when you withdraw from it, when we stop it, or when we decline a held mix. If our automatic check holds a mix for review (clause 2.4), your songs and stems are deleted on the same rule and only the mix remains. A person has up to 24 hours from the hold to decide. If they approve it, we deliver it and the 24 hours in the rule start when we send its link. If they decline it, or nobody decides in time, we delete the mix and clause 10.5 applies.
 
-9.4 Deletion is done by an automatic task that runs about every 10 minutes and retries if a file cannot be removed, so it can happen shortly after the time stated. The time your audio is on our servers also includes any waiting, processing and review before the job finishes. Deletion removes the files from the job's storage; we do not overwrite the disk. We do not back up audio.
+9.4 Deletion is automatic. If a file cannot be removed at the first attempt, a task retries about every 10 minutes, so deletion can happen shortly after the time stated. Your songs are on our servers while your job waits and is processed. A job not finished within 96 hours fails, and then the rule applies. Files from an upload interrupted before its job started, and temporary files a crash leaves behind during the quality check, are deleted once they are older than 24 hours. Deletion removes the files from the job's storage; we do not overwrite the disk. We do not back up audio.
 
-9.5 We do not send your audio to any outside stem-separation provider unless the order page first names the provider, its country and how long it keeps files, and you opt in for that job. That provider's deletion period would then apply to its copies.
+9.5 We do not send your audio to any outside stem-separation provider.
 
 9.6 What stays after the audio is deleted, for the periods in the Privacy Policy:
 
 (a) the evidence record in clause 6.4;
 
-(b) the order record: your name and email, the hashed IP address, song titles and file names, any request you typed, the tracklist with times, the tempo, key and energy values, the quality-check result, and the mix reports; and
+(b) the order record: your name and email, the hashed IP address, song titles and file names, any request you typed, the tracklist with times, the tempo, key and energy values, the quality-check result, the mix reports, your immediate-start request, the time of your first download, and the result of the sanctions check; and
 
 (c) the invoice.
 
@@ -141,31 +144,32 @@ These contain no audio, and they are designed not to contain lyrics.
 
 9.7 We may keep particular audio longer only where the law, a court or an authority requires it, or where we need it for a specific legal claim, and only for that purpose.
 
-9.8 If you do not download a mix in time, we are not responsible for its loss. We cannot restore it, and another mix is a new order at the full price. This clause does not apply where clause 9.9 does, and it does not affect clause 18.
+9.8 If you do not download a mix in time, we are not responsible for its loss. We cannot restore it, and another mix is a new order at the full price. This clause does not apply where clause 9.9 does, and it does not affect clause 10.10 or clause 18.
 
-9.9 Delivery is our job, so a failure on our side costs you nothing. If our email cannot be sent, the period in the Audio deletion rule does not start: we hold the mix and keep trying for up to 72 hours. If the link still cannot be sent by then, we delete the mix and clause 10.5 applies. If the link does not reach you or does not work through a fault on our side, tell us at [EMAIL] and we will send a new link with a fresh period at no charge while we still hold the mix. If we no longer hold it, we will re-run the job at no cost when you upload the songs again, or refund that order, as you prefer.
+9.9 Delivery is our job, so a failure on our side costs you nothing. If our email cannot be sent, the mix's 24 hours do not start: we hold the mix and keep trying for up to 72 hours. If the link still cannot be sent by then, we delete the mix and clause 10.5 applies. If the link does not reach you or does not work through a fault on our side, tell us at support@sonobolt.com and we will send a new link with a fresh period at no charge while we still hold the mix. If we no longer hold it, we will re-run the job at no cost when you upload the songs again, or refund that order, as you prefer.
 
 ## 10. Price, payment and refunds
 
-10.1 The price is AED 100 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 8 hours. A mix is always one file.
+10.1 The price is AED 100 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 8 hours. A mix is always one MP3 file. We charge in UAE dirhams; if your card is in another currency, your bank sets the exchange rate and may add its own fee.
 
 10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at AED 300.00, and a mix delivered at 2 hours 52 minutes costs AED 286.67.
 
+<!-- VAT: deliberately neutral. The owner's no-VAT decision and the licence conditions conflict, and this is for his accountant. See CHECKLIST.md section 5.7. Do not add or remove a VAT statement here until that is settled. -->
 10.3 The price shown is the total you pay. It includes any tax we must charge and the card fees, and nothing is added at checkout.
 
 10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you later buy through an app store, that store's payment and refund rules apply to that purchase, and we will show you any extra terms first.
 
-10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it.
+10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it, unless a sanctions law forbids the refund.
 
 10.6 If we collect more than the final price, we refund the difference to your original payment method within 14 days after delivery.
 
-10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at [EMAIL], ideally before the download period ends. We will re-run the job at no cost or refund that order, as you prefer. If the original songs have been deleted, a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
+10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at support@sonobolt.com, ideally before the download period ends. We will re-run the job at no cost or refund that order, as you prefer. We deleted the songs when the render was ready, so a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
 
 10.8 A difference in taste is not a fault. Refunds for reasons of taste are at our discretion, unless the law gives you a right to one.
 
 10.9 If a mix has been delivered and we later act against it because you breached clause 6, 7, 8 or 11, we do not refund it unless mandatory law requires us to.
 
-10.10 Right to withdraw for consumers in the EU and UK. You normally have 14 days from the day you place your order to withdraw from a contract made online, without giving a reason. A job starts at once and is complete when the mix is delivered, so at order we ask you to request immediate start and to acknowledge that you lose the right to withdraw once the mix is fully delivered. We cannot start a job without that request. Until delivery you can withdraw using the "withdraw from contract here" function in the App, by writing to [EMAIL], or by sending the model form at the end of these Terms. You only need to tell us clearly. We will confirm your withdrawal on a durable medium such as email, stop the job, and charge you nothing for it.
+10.10 Right to withdraw for consumers in the EU, EEA and UK. You have 14 days from the day you place your order to withdraw from the contract, without giving a reason. In the UK this is called cancelling. A job starts during those 14 days only if you ask for that, so at order we ask you to tick a separate box requesting immediate start and acknowledging that you lose this right once your mix has been delivered and you start to download or stream it. We cannot start a job without that request. We email you a confirmation of your order, including that request, before the job starts. Until you lose the right, you can withdraw using the "withdraw from contract here" function on your order's page in the App, by writing to support@sonobolt.com, or by sending the model form at the end of these Terms. You only need to tell us clearly before the 14 days end. We will confirm your withdrawal on a durable medium such as email, stop any running job, delete the audio we hold for it, charge you nothing for it, and refund anything already collected within 14 days.
 
 ## 11. What you may not do
 
@@ -190,7 +194,7 @@ You may not:
 
 12.3 We terminate, in appropriate circumstances, the accounts of users who repeatedly infringe, including users who upload only for personal use.
 
-12.4 We do not use automated tools to find or remove content. A person decides on each notice. If you disagree with a decision, write to [EMAIL] within 6 months. A person will review it and tell you the outcome.
+12.4 We do not use automated tools to find or remove content. A person decides on each notice. If you disagree with a decision, write to support@sonobolt.com within 6 months. A person will review it and tell you the outcome.
 
 ## 13. Suspension and termination
 
@@ -216,7 +220,7 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 ## 16. Your responsibility for claims
 
-16.1 Business customers. You will indemnify us and our directors, staff and service providers against losses, damages, fines (where the law allows), costs and reasonable legal fees arising from any third-party claim or official action caused by your uploads, your mix (apart from any Added Material), your use of a mix (including playing it in public), or your breach of clause 6, 7, 8 or 11. This does not apply to the extent our own breach caused the loss. We will tell you promptly about a claim. We may run the defence, you will cooperate, and you will not settle without our written consent. We do not have to bring a claim against you before you owe this.
+16.1 Business customers. You will indemnify us and our owners, staff and service providers against losses, damages, fines (where the law allows), costs and reasonable legal fees arising from any third-party claim or official action caused by your uploads, your mix (apart from any Added Material), your use of a mix (including playing it in public), or your breach of clause 6, 7, 8 or 11. This does not apply to the extent our own breach caused the loss. We will tell you promptly about a claim. We may run the defence, you will cooperate, and you will not settle without our written consent. We do not have to bring a claim against you before you owe this.
 
 16.2 Consumers. If a third party claims against us or an authority acts against us because you breached clause 6, 7, 8 or 11 and you were at fault, you will compensate us for the loss we actually suffer as a result, including reasonable legal costs, as far as the law of your country allows. You owe nothing for loss that we caused or that was not your fault. This does not limit any right you cannot give up.
 
@@ -242,7 +246,7 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 18.4 United Arab Emirates. Federal Law No. 15 of 2020 on Consumer Protection, as amended, its regulations and the UAE's e-commerce law apply to you where they cover this contract. Any term of these Terms is void to the extent those rules make it void. An Arabic version of these Terms is available in the App. You may complain to the federal consumer-protection authority or the economic department of your emirate.
 
-18.5 United States. Some states do not allow the exclusion of implied warranties or the limitation of certain damages, so parts of clauses 15 and 17 may not apply to you. You keep any right under state law that cannot be waived, including any right to seek public injunctive relief. California residents: under California Civil Code section 1789.3, the provider of this Service is [COMPANY], [ADDRESS], telephone [PHONE]; the charges are those in clause 10; and complaints can be sent to [EMAIL] or to the Complaint Assistance Unit of the Division of Consumer Services of the California Department of Consumer Affairs, 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, telephone (800) 952-5210.
+18.5 United States. Some states do not allow the exclusion of implied warranties or the limitation of certain damages, so parts of clauses 15 and 17 may not apply to you. You keep any right under state law that cannot be waived, including any right to seek public injunctive relief. California residents: under California Civil Code section 1789.3, the provider of this Service is the Operator, at the address and telephone number in clause 1.1; the charges are those in clause 10; and complaints can be sent to support@sonobolt.com or to the Complaint Assistance Unit of the Division of Consumer Services of the California Department of Consumer Affairs, 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, telephone (800) 952-5210.
 
 18.6 Elsewhere. If you live anywhere else, the same principle applies: you keep every consumer right your local law says cannot be given up.
 
@@ -256,7 +260,7 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 ## 20. Governing law and disputes
 
-20.1 Please contact us first at [EMAIL]. We aim to reply within 14 days and to resolve a complaint within 30 days. This does not stop you going to a small-claims court, a regulator or an urgent court.
+20.1 Please contact us first at support@sonobolt.com. We aim to reply within 14 days and to resolve a complaint within 30 days. This does not stop you going to a small-claims court, a regulator or an urgent court.
 
 20.2 Governing law. These Terms are governed by the laws of the Dubai International Financial Centre. If you are a consumer, this choice does not deprive you of the mandatory protection of the law of the country where you live (clause 18).
 
@@ -282,13 +286,13 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 21.6 We write these Terms in English, and English controls unless the law requires another version to control. Where the law requires an Arabic or other version, that version is available to you and prevails for you as far as that law requires.
 
-21.7 These Terms, together with the Copyright Policy, are the whole agreement between us about the Service. This does not limit liability for fraud, or remove anything we told you before you ordered that the law treats as part of the contract. We can send you notices by email or in the App. You can send us notices at [EMAIL] or [ADDRESS].
+21.7 These Terms, together with the Copyright Policy, are the whole agreement between us about the Service. This does not limit liability for fraud, or remove anything we told you before you ordered that the law treats as part of the contract. We can send you notices by email or in the App. You can send us notices at support@sonobolt.com or at the address in clause 1.1.
 
 ## Annex: model withdrawal form (EU and UK consumers)
 
-Complete and return this form only if you wish to withdraw from the contract. You do not have to use it.
+Complete and return this form only if you wish to withdraw from the contract. You do not have to use it: you can also use the "withdraw from contract here" function on your order's page in the App.
 
-To: [COMPANY], [ADDRESS], [EMAIL]
+To: quotesdone technologies, [STREET ADDRESS], Dubai, United Arab Emirates, support@sonobolt.com
 
 I hereby give notice that I withdraw from my contract for the provision of the following service: mix order number ____________
 

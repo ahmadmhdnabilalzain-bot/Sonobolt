@@ -2,6 +2,8 @@
 
 4 November 2026. Reviewed: `TERMS.md`, `PRIVACY.md`, `COPYRIGHT.md`, `CHECKLIST.md`, with `LEGAL-BRIEF.md` and ledger DJAI-064, 096 to 106. Code: `src/djai/lean/web/` at fb00381, plus `claude/attestation-20261104` at 23bc5dc (PR #149, not merged).
 
+**Note added 5 November 2026.** This is a dated record. The 48-hour and US$ figures below are historic: see `CHECKLIST.md` section 3. Deleting songs and stems at render makes C15 somewhat worse, because the sources are gone sooner when a fault is claimed. The EU/UK items now fall under the worldwide launch in `CHECKLIST.md` section 5. `TERMS-DRAFT.md` has since been removed from the repo (still in git history).
+
 I am not a lawyer. No lawyer has reviewed this or the documents (DJAI-105). Legal conclusions below are my reading, not advice. This file is not privileged, and a claimant could ask for it.
 
 Severity: **Critical** can end the business or bring personal exposure. **High** is likely to be struck, penalised or used against you. **Medium** is a real weakness. **Low** is tidying. Status: **Fixed** means the wording changed in this pass. **Open** means it needs code, a decision or an outside step.
