@@ -5,8 +5,9 @@ solver in ``setplan`` minimises the sum over the set. Every song plays. Key alon
 term here. ``explain`` writes the terms, one plain sentence per pairing, the single worst pair, and what
 could not be avoided.
 
-Scale: one tempo step at the 8 % line costs 1. Big gaps cost hundreds, so their number is settled first, ahead
-of the energy shape; the other terms choose among orders with that number.
+Scale: one tempo step at the 8 % line costs 1. A join the mixer can't blend costs 1000, so their number is settled
+first. A join over 8 % it could still blend costs 20, about an energy step 0.14 past its limit: that is the one place
+tempo and the energy shape really trade. The other terms choose among what is left.
 
 Limits. These are reasons, not measurements of quality: no listener has rated these costs, and the weights
 are judgement with the evidence quoted beside them. Study thresholds rest on 5 sets, with no house or
@@ -30,7 +31,7 @@ FLAT_PCT = 3.0          # a step this small holds flat: no cost
 BIG_PCT = 8.0           # over this the beat lets go (same line as chooser.BLEND_MAX_GAP_PCT)
 BIG_GAP_COST = 20.0     # over the line but the mixer could still blend it: as dear as an energy step 0.14 past its limit
 BIG_PCT_SLOPE = 0.5     # per % past the line: the same move, but a shorter way to fall
-CLASH_WEIGHT = 3.0      # a total rub costs three full tempo steps, and can never buy an extra big gap
+CLASH_WEIGHT = 3.0      # a total rub costs three full tempo steps: it settles orders, and rarely buys a big gap
 HIGH_CLASH = 50.0       # the same line as music.clash.HIGH_CLASH: at or over this, say the chords rub
 CHORD_ROOT = 0.71       # reason.song.CHORD_ROOT: root right on GuitarSet players 03-05, solo guitar. Per-song margins are uncalibrated and refine nothing
 CHORD_TRUST = 0.5       # first guess (reason.predict.TRUST_MIN agrees): under this the chords are not used at all
@@ -45,7 +46,7 @@ RULES = {
                   "curators blamed misaligned beats most (Bittner 2017, Knowledge 11).",
         "reason": "Long play climbs in small steps. Up to 3 % holds flat and costs nothing, 3-8 % can be walked. "
                   "Over 8 %, or a join the mixer can't blend, DJs pull the drums and let the beat go, so these "
-                  "are kept as few as the songs allow, ahead of every other term."},
+                  "are kept as few as the songs allow: first the joins the mixer can't blend, then the rest."},
     "chord_clash": {
         "source": "music.clash chord part; Knowledge 2 and 11: pairing outranks the fade and a bass swap does not "
                   "cure a clash; engine plan rule: chords rub, choose another pairing first.",
@@ -286,8 +287,8 @@ def _unavoidable(ordered: list[dict], pairs: list[dict], worst: dict, avoid) -> 
         notes.append(f"The tempos fall into {len(islands)} groups no step of {BIG_PCT:g} % connects ({names}), so any order "
                      f"has at least {len(islands) - 1} big gaps; this one has {big}.")
     elif big:
-        notes.append(f"This order has {big} big gaps though small steps connect every song: the fixed songs or the "
-                     "layout of the tempos stop a single walk through them.")
+        notes.append(f"This order has {big} big gaps though small steps connect every song: the energy shape, the fixed "
+                     "songs or the layout of the tempos stop a single walk through them.")
     broke = [f"{p['from']} into {p['to']}" for p in pairs if p["terms"][2]["rule_excess"] > 1e-9]
     if broke:
         notes.append("Energy steps past the shape's limit: " + ", ".join(broke) + ".")

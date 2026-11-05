@@ -9358,7 +9358,7 @@ Limits. Window ratings differ from the full render's (up to 0.6 here: the riser'
 
 ## Set reasoning (5 November 2026)
 
-Engine plan step 3. The order now comes from `reason/setlogic.py`: every pairing costs named terms, each with a source and a written reason, and the plan's `reasons` gives the terms per pairing, one plain sentence, the single worst pair and what could not be avoided. No audio is read and nothing is rendered. 28 scenario tests in `tests/test_lean_reason_set.py`, plus the existing planner tests unchanged. They prove the logic, not how a set sounds.
+Engine plan step 3. The order now comes from `reason/setlogic.py`: every pairing costs named terms, each with a source and a written reason, and the plan's `reasons` gives the terms per pairing, one plain sentence, the single worst pair and what could not be avoided. No audio is read and nothing is rendered. 28 scenario tests in `tests/test_lean_reason_set.py`, and the existing planner tests. One of those changed: `test_running_drop_rule_prevents_long_decline` now asks for a window of 0.12, not 0.10, because holding 0.10 takes two joins over the 8 % line and the new costs won't pay that for 0.02. These prove the logic, not how a set sounds.
 
 | Term | Rule | Source |
 |---|---|---|

@@ -246,7 +246,8 @@ def test_running_drop_rule_prevents_long_decline():
               max_energy_jump=None)
     slide = plan_order(_slide_set(), max_running_drop=None, max_window_drop=None,
                        decline_run_weight=0.0, **kw)
-    ruled = plan_order(_slide_set(), max_running_drop=0.15, max_window_drop=0.10, **kw)
+    # Window 0.12, was 0.10: holding 0.10 now takes two joins over the study's 8 % line, and 0.02 past a window isn't worth them
+    ruled = plan_order(_slide_set(), max_running_drop=0.15, max_window_drop=0.12, **kw)
     assert slide["metrics"]["max_drop_window4"] > 0.15             # BPM order slides 0.90 -> 0.58
     assert ruled["metrics"]["max_running_drop"] <= 0.15 and not ruled["running_violations"]
     assert ruled["metrics"]["longest_decline_run"] < slide["metrics"]["longest_decline_run"]
