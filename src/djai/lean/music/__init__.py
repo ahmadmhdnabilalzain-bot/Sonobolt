@@ -19,7 +19,7 @@ from . import chords as ch
 from . import hook as hk
 from . import melody as mel
 from .clash import Passage, clash, from_audio, passage
-from .track import SR, Track
+from .track import SR, Track, music_path
 
 __all__ = ["Passage", "Track", "analyze_track", "clash", "from_audio", "hook_inputs", "passage"]
 
@@ -38,6 +38,19 @@ def hook_inputs(track: Track, melody_steps: np.ndarray, riff_steps: np.ndarray) 
     return hk.HookInputs(bar_starts=starts, bar_times=np.append(track.bars, track.duration), melody=melody_steps,
                          riff=riff_steps, words=track.words(), mix_db=levels["mix_db"][:n], vocal_db=levels["vocal_db"][:n],
                          vocal_active=levels["vocal_active"][:n])
+
+
+def ensure_analysis(track_dir: str | Path) -> Path:
+    """The song's ``analyze_track`` result, saved beside it once. About a minute a song. Holds no lyrics. Chords, key and hook read
+    from it, so without it hook and clash stay untrusted and the moves they unlock don't play."""
+    import json
+    t = Path(track_dir)
+    path = music_path(t)
+    if not path.exists():
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(analyze_track(t)), encoding="utf-8")
+        tmp.replace(path)
+    return path
 
 
 def analyze_track(track_dir: str | Path) -> dict:

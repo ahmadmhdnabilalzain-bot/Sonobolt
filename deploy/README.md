@@ -101,7 +101,10 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | --- | --- | --- |
 | `DJAI_DATA` | `./djai-data` | Jobs (`jobs/<id>/`, originals kept in `uploads/`) and the analysis cache (`cache/<sha256>/`). Put it on persistent disk. |
 | `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
-| `DJAI_STEMS_BACKEND` | `htdemucs` | An entry of `stems.BACKENDS`. An unknown name stops the server at start. |
+| `DJAI_STEMS_BACKEND` | `local` | An entry of `stems.BACKENDS` (`local`, `htdemucs`, `mvsep`). An unknown name stops the server at start. Licence risk of `local`: `third_party/bs-roformer/NOTICE.md`. |
+| `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where `local` keeps its 1.9 GB of pinned weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. |
+| `DJAI_STEM_DEVICE` | unset | `cpu` or `cuda` for `local`. Unset: the GPU when torch sees one, else the CPU. A GPU needs the image built with `--build-arg TORCH_INDEX=` a CUDA wheel index and `docker run --gpus all`; its speed is not measured yet. |
+| `DJAI_STEM_CPU_RATE` | `20` | Minutes per audio minute for `local` on a CPU, measured on one shared laptop. On a CPU a job whose songs would take over 90% of `DJAI_MAX_JOB_AGE_HOURS` fails at once with a void invoice, so about 4.3 hours of songs at the defaults. Three times this rate, ten minutes at the least, is the hard limit on one song on any device. Set it after measuring your server. |
 | `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
 | `DJAI_MAX_JOB_AGE_HOURS` | `96` | A job still queued or running after this fails, with a void invoice. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
@@ -119,7 +122,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
 | `DJAI_MAIL_FROM` `DJAI_MAIL_REPLY_TO` `DJAI_MAIL_FOOTER` `DJAI_BRAND` | | Sender (required), reply address, company footer, brand name. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
-| `DJAI_REVISE_ROUNDS` | `2` | Self-review rounds after the first render, both presets. A worse round is never kept. |
+| `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |
 | `DJAI_CLEANUP_INTERVAL_S` | `600` | How often the cleanup runs (`0` disables the thread, for tests). |
 | `DJAI_IP_SALT` | unset | Secret for the IP hash; else a random one is created in `DATA_DIR/ip_salt.key`. |
 | `DJAI_TRUST_PROXY` | unset | `1` behind Caddy: take the client IP from the last `X-Forwarded-For` entry. |
@@ -164,7 +167,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
      djai-web
    ```
 
-   The first mix also downloads ~2.5 GB of model weights into the volume.
+   Then `docker exec djai python -m djai.lean.stems_local --fetch` downloads the 1.9 GB of stem weights into the volume. The first mix also downloads ~2.5 GB of other model weights there.
 
 3. Caddy (automatic HTTPS) — `/etc/caddy/Caddyfile`, with DNS `mix.example.com` → the VPS:
 

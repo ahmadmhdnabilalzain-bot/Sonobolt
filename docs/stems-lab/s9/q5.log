@@ -1,0 +1,60 @@
+{"input": "s9/final/w26.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 509.5122890999992, "cpu_s": 2647.53125, "wall_s_per_audio_min": 509.5122890999992}
+{"input": "s9/final/w26.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 369.20489989999624, "cpu_s": 2207.640625, "wall_s_per_audio_min": 369.20489989999624}
+FIN_26
+{"input": "s9/final/w28.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 412.13206130000617, "cpu_s": 2572.640625, "wall_s_per_audio_min": 412.13206130000617}
+{"input": "s9/final/w28.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 363.8851396999962, "cpu_s": 2263.078125, "wall_s_per_audio_min": 363.8851396999962}
+FIN_28
+{"input": "s9/final/w14.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 443.41211900000053, "cpu_s": 2665.828125, "wall_s_per_audio_min": 443.41211900000053}
+{"input": "s9/final/w14.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 361.94519140000193, "cpu_s": 2252.0, "wall_s_per_audio_min": 361.94519140000193}
+FIN_14
+{"input": "s9/final/w18.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 426.42437130000326, "cpu_s": 2659.625, "wall_s_per_audio_min": 426.42437130000326}
+{"input": "s9/final/w18.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 383.97903309999674, "cpu_s": 2318.703125, "wall_s_per_audio_min": 383.97903309999674}
+FIN_18
+{"input": "s9/final/w07.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 419.9188024999967, "cpu_s": 2625.375, "wall_s_per_audio_min": 419.9188024999967}
+{"input": "s9/final/w07.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 350.84274890000233, "cpu_s": 2238.46875, "wall_s_per_audio_min": 350.84274890000233}
+FIN_07
+{"input": "s9/final/w30.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 430.6694642000002, "cpu_s": 2670.25, "wall_s_per_audio_min": 430.6694642000002}
+{"input": "s9/final/w30.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 364.02742880000005, "cpu_s": 2277.90625, "wall_s_per_audio_min": 364.02742880000005}
+FIN_30
+{"input": "s9/final/w05.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 427.0866381999949, "cpu_s": 2625.921875, "wall_s_per_audio_min": 427.0866381999949}
+{"input": "s9/final/w05.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 358.48959390001255, "cpu_s": 2264.9375, "wall_s_per_audio_min": 358.48959390001255}
+FIN_05
+{"input": "s9/final/w25.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 469.9569310999941, "cpu_s": 2699.78125, "wall_s_per_audio_min": 469.9569310999941}
+{"input": "s9/final/w25.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 358.2141350999882, "cpu_s": 2278.8125, "wall_s_per_audio_min": 358.2141350999882}
+FIN_25
+DONE_FINAL0
+{"input": "out/w22.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 12, "overlap": 2.0, "shift": 121393, "flip": true, "swap": true, "threads": 7, "wall_s": 454.5929746000038, "cpu_s": 2876.375, "wall_s_per_audio_min": 454.5929746000038}
+{"input": "out/w22.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 13, "overlap": 2.0, "shift": 110339, "flip": true, "swap": true, "threads": 7, "wall_s": 375.7311761999881, "cpu_s": 2446.90625, "wall_s_per_audio_min": 375.7311761999881}
+FIN_T_22
+{"input": "out/w06.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 12, "overlap": 2.0, "shift": 121393, "flip": true, "swap": true, "threads": 7, "wall_s": 432.83804069999314, "cpu_s": 2768.25, "wall_s_per_audio_min": 432.83804069999314}
+{"input": "out/w06.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 13, "overlap": 2.0, "shift": 110339, "flip": true, "swap": true, "threads": 7, "wall_s": 388.5540372000105, "cpu_s": 2469.65625, "wall_s_per_audio_min": 388.5540372000105}
+FIN_T_06
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song0/mix.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 12, "overlap": 2.0, "shift": 121393, "flip": true, "swap": true, "threads": 7, "wall_s": 485.43862129999616, "cpu_s": 2891.21875, "wall_s_per_audio_min": 485.43862129999616}
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song0/mix.wav", "seconds": 60.0, "heads": 2, "chunk": 441000, "chunks": 13, "overlap": 2.0, "shift": 110339, "flip": true, "swap": true, "threads": 7, "wall_s": 427.69327519999933, "cpu_s": 2524.671875, "wall_s_per_audio_min": 427.69327519999933}
+FIN_T_b0
+DONE_TTA
+r06
+r22
+b0
+{"input": "s9/stage/r22/drums.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 367.98680919999606, "cpu_s": 2408.859375, "wall_s_per_audio_min": 367.98680919999606}
+{"input": "s9/stage/r22/vocals.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 301.928926099994, "cpu_s": 2023.359375, "wall_s_per_audio_min": 301.928926099994}
+{"input": "s9/stage/r22/melody.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 273.5668724999996, "cpu_s": 1829.21875, "wall_s_per_audio_min": 273.5668724999996}
+FIN_C_r22
+{"input": "s9/stage/r06/drums.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 310.54827260000457, "cpu_s": 2089.140625, "wall_s_per_audio_min": 310.54827260000457}
+{"input": "s9/stage/r06/vocals.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 267.6655363000027, "cpu_s": 1821.34375, "wall_s_per_audio_min": 267.6655363000027}
+{"input": "s9/stage/r06/melody.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 283.0591005000024, "cpu_s": 1899.40625, "wall_s_per_audio_min": 283.0591005000024}
+FIN_C_r06
+{"input": "s9/stage/b0/drums.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 346.66725980000047, "cpu_s": 2249.609375, "wall_s_per_audio_min": 346.66725980000047}
+{"input": "s9/stage/b0/vocals.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 353.7712562000088, "cpu_s": 2210.703125, "wall_s_per_audio_min": 353.7712562000088}
+{"input": "s9/stage/b0/melody.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 339.31061529999715, "cpu_s": 2146.796875, "wall_s_per_audio_min": 339.31061529999715}
+FIN_C_b0
+DONE_CASC
+{"input": "s9/final/stems_07/drums.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 439.78608279999753, "cpu_s": 2695.03125, "wall_s_per_audio_min": 439.78608279999753}
+{"input": "s9/final/stems_07/vocals.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 366.04868480000005, "cpu_s": 2222.140625, "wall_s_per_audio_min": 366.04868480000005}
+{"input": "s9/final/stems_07/melody.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 487.844411099999, "cpu_s": 2373.515625, "wall_s_per_audio_min": 487.844411099999}
+FIN_C_f07
+{"input": "s9/final/stems_30/drums.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 558.6870408000104, "cpu_s": 2701.0, "wall_s_per_audio_min": 558.6870408000104}
+{"input": "s9/final/stems_30/vocals.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 581.559768799998, "cpu_s": 2438.734375, "wall_s_per_audio_min": 581.559768799998}
+{"input": "s9/final/stems_30/melody.wav", "seconds": 60.0, "heads": 1, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 7, "wall_s": 519.6190838000039, "cpu_s": 2385.25, "wall_s_per_audio_min": 519.6190838000039}
+FIN_C_f30
+  self.gen = func(*args, **kwds)

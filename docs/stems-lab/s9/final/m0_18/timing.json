@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/w18.wav",
+ "seconds": 60.0,
+ "heads": 2,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 383.97903309999674,
+ "cpu_s": 2318.703125,
+ "wall_s_per_audio_min": 383.97903309999674
+}

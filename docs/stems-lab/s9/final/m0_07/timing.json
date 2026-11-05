@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/w07.wav",
+ "seconds": 60.0,
+ "heads": 2,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 350.84274890000233,
+ "cpu_s": 2238.46875,
+ "wall_s_per_audio_min": 350.84274890000233
+}

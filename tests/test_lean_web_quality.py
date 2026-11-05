@@ -230,6 +230,32 @@ def test_revise_verdict_is_delivered_with_plain_notes(tmp_path):
         assert not stored["held"]
 
 
+@pytest.mark.parametrize("score", [4.2, 6.8])
+def test_a_blocking_finding_holds_the_mix_even_when_the_verdict_is_only_revise(tmp_path, score):
+    """ENGINE-PLAN: a blocking finding holds the mix, whatever the score: the engine renders once, it does not re-render."""
+    rep = {**critic_report(score, "revise", [("levels", "seam_level_step", 181.0, 0.6)]), "blocking": 1}
+    client, _ = make(tmp_path, FakeEngine(critique=rep), admin_token="s3cret")
+    with client:
+        jid = post(client, THREE).json()["id"]
+        j = finished(client, jid)
+        assert j["status"] == "review" and j["quality"]["status"] == "in_review"
+        assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 409
+        assert not any(w in json.dumps(j["quality"]).lower() for w in JARGON)
+        assert "blocking" not in json.dumps(j["quality"]).lower()
+        stored = json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())["review"]
+        assert stored["held"] and stored["blocking"] == 1 and stored["hold_reason"] == "critic blocking finding"
+
+
+def test_a_revise_with_nothing_blocking_is_still_delivered_and_a_blocker_delivers_when_hold_is_off(tmp_path):
+    client, _ = make(tmp_path, FakeEngine(critique={**critic_report(4.2, "revise", [("levels", "seam_level_step", 181.0, 0.4)]), "blocking": 0}))
+    with client:
+        assert finished(client, post(client, THREE).json()["id"])["status"] == "done"
+    rep = {**critic_report(4.2, "revise", [("levels", "seam_level_step", 181.0, 0.6)]), "blocking": 2}
+    client, _ = make(tmp_path / "b", FakeEngine(critique=rep), hold_rejected=False)
+    with client:
+        assert finished(client, post(client, THREE).json()["id"])["status"] == "done"
+
+
 def test_rejected_mix_is_held_for_review_then_approved(tmp_path):
     rep = critic_report(3.1, "reject", [("beats", "flam", 60.0, 0.95)])
     client, _ = make(tmp_path, FakeEngine(critique=rep), admin_token="s3cret")

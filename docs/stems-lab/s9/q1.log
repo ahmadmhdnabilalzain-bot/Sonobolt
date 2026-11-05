@@ -1,0 +1,7 @@
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song0/mix.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 6, "wall_s": 571.8719214000012, "cpu_s": 2588.765625, "wall_s_per_audio_min": 571.8719214000012}
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song0/mix.wav", "seconds": 60.0, "heads": 9, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 6, "wall_s": 774.3897043999968, "cpu_s": 2525.890625, "wall_s_per_audio_min": 774.3897043999968}
+FIN_0
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song1/mix.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 6, "wall_s": 720.4524346000035, "cpu_s": 2699.09375, "wall_s_per_audio_min": 720.4524346000035}
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song1/mix.wav", "seconds": 60.0, "heads": 9, "chunk": 441000, "chunks": 12, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 6, "wall_s": 676.3967030000058, "cpu_s": 2474.21875, "wall_s_per_audio_min": 676.3967030000058}
+FIN_1
+{"input": "C:/Users/Opera/Projects/DJAI-lean/work/out/stc_bench/song2/mix.wav", "seconds": 60.0, "heads": 4, "chunk": 485100, "chunks": 11, "overlap": 2.0, "shift": 0, "flip": false, "swap": false, "threads": 6, "wall_s": 568.8874670000005, "cpu_s": 2620.515625, "wall_s_per_audio_min": 568.8874670000005}
