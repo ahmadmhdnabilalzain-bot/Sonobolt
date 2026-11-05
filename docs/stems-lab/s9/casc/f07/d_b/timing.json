@@ -1,0 +1,15 @@
+{
+ "input": "s9/final/stems_07/drums.wav",
+ "seconds": 60.0,
+ "heads": 4,
+ "chunk": 485100,
+ "chunks": 11,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 439.78608279999753,
+ "cpu_s": 2695.03125,
+ "wall_s_per_audio_min": 439.78608279999753
+}

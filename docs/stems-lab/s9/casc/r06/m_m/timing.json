@@ -1,0 +1,15 @@
+{
+ "input": "s9/stage/r06/melody.wav",
+ "seconds": 60.0,
+ "heads": 1,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 283.0591005000024,
+ "cpu_s": 1899.40625,
+ "wall_s_per_audio_min": 283.0591005000024
+}
