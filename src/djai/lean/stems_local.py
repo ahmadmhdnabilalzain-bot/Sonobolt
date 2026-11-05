@@ -10,8 +10,9 @@
 
 Measured with ``tools/qa/stembench`` and ``ears.stemcheck``; see docs/PROGRESS.md. Nobody has listened. The
 weights' licence risk (MUSDB18-HQ training data, undisclosed Mega53 data) is the owner's: see
-third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. CPU only for now, about 13 minutes
-per audio minute on 7 threads of a Core Ultra 7 155H shared with other work; the GPU test is deferred.
+third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. Runs on the GPU when torch sees one
+(speed not measured: the test is deferred), else on the CPU: 20 minutes per audio minute on a full song (7 threads
+of a Core Ultra 7 155H shared with other work).
 """
 from __future__ import annotations
 
@@ -27,10 +28,12 @@ import soundfile as sf
 from scipy.ndimage import median_filter, uniform_filter1d
 from scipy.signal import butter, find_peaks, istft, sosfiltfilt, stft
 
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, ModelError
 from .audio_io import load
 
 RELEASE = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/"
+# Mega53's two hashes match GitHub's release digests. GitHub has no digest for the v1.0.12 files (API: null), so
+# bsr4's two are what we downloaded on 4 Nov 2026 (a stranger's issue 254 upstream quotes the same ckpt hash).
 MODELS = {
     "bsr4": {"heads": ("drums", "vocals"), "chunk": 485100,
              "ckpt": (RELEASE + "v1.0.12/model_bs_roformer_ep_17_sdr_9.6568.ckpt",
@@ -46,6 +49,8 @@ MODELS = {
 SETTINGS = {
     "weights_dir": None,        # default DJAI_STEM_WEIGHTS, or ~/.cache/djai/stem_weights
     "threads": None,            # None: torch's own default, which follows OMP_NUM_THREADS
+    "device": None,             # None: DJAI_STEM_DEVICE, else the GPU when torch sees one, else the CPU
+    "batch": None,              # chunks at once. None: 1 on a CPU, GPU_BATCH on a GPU
     "overlap": 2.0,
     "tta": ((0, False, False),),   # (grid shift in samples, polarity flip, stereo swap), averaged. One run: a
     # second doubled the time for +0.1-0.2 dB SDR and no judge gain on the tuning songs
@@ -55,12 +60,18 @@ SETTINGS = {
     "bass": True,
 }
 
-Model = Callable[[np.ndarray], np.ndarray]     # chunk (2, frames) -> stems (heads, 2, frames)
+DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
+GPU_BATCH = 4                   # not measured; a batch that does not fit is halved (split_on_oom)
+CPU_MINUTES_PER_AUDIO_MINUTE = 20.0     # song 06, 3:54 in 4683 s; DJAI_STEM_CPU_RATE after measuring another server
+LIMIT_TIMES_RATE, LIMIT_FLOOR_S = 3.0, 600.0    # the hard limit on one song: see inference_limit_s
+
+Model = Callable[[np.ndarray], np.ndarray]     # chunks (batch, 2, frames) -> stems (batch, heads, 2, frames)
 
 
 # --------------------------------------------------------------------------- weights
 def fetch(url: str, sha256: str, dest: Path) -> Path:
-    """``dest`` holding exactly the pinned bytes, downloaded if absent. A wrong hash is an error and leaves nothing."""
+    """``dest`` holding exactly the pinned bytes, downloaded if absent. A stall or a wrong hash is an error and leaves
+    nothing."""
     def digest(p: Path) -> str:
         h = hashlib.sha256()
         with open(p, "rb") as f:
@@ -71,13 +82,17 @@ def fetch(url: str, sha256: str, dest: Path) -> Path:
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
-        with urllib.request.urlopen(url) as r, open(part, "wb") as f:
-            while block := r.read(1 << 22):
-                f.write(block)
+        try:
+            with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_S) as r, open(part, "wb") as f:
+                while block := r.read(1 << 22):
+                    f.write(block)
+        except OSError as exc:      # URLError and TimeoutError are OSErrors
+            part.unlink(missing_ok=True)
+            raise ModelError(f"{dest.name}: download failed or stalled for {DOWNLOAD_TIMEOUT_S:g} s ({exc})") from exc
         os.replace(part, dest)
     if digest(dest) != sha256:
         dest.unlink()
-        raise ValueError(f"{dest.name}: SHA-256 is not the pinned value; file removed")
+        raise ModelError(f"{dest.name}: SHA-256 is not the pinned value; file removed")
     return dest
 
 
@@ -93,46 +108,92 @@ def fetch_all(settings: dict | None = None) -> list[Path]:
     return [fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for spec in MODELS.values() for k in ("ckpt", "yaml")]
 
 
-def load_model(name: str, settings: dict) -> Model:
-    """The pinned BS-Roformer as a chunk function, holding only the heads this module uses."""
+def pick_device(settings: dict | None = None) -> str:
+    """``settings["device"]``, else ``DJAI_STEM_DEVICE``, else the GPU when torch sees one, else the CPU."""
     import torch
-    import yaml
+    wanted = (settings or {}).get("device") or os.environ.get("DJAI_STEM_DEVICE", "").strip()
+    return wanted or ("cuda" if torch.cuda.is_available() else "cpu")
 
-    from .bs_roformer.bs_roformer import BSRoformer
 
+def seconds_needed(audio_s: float, settings: dict | None = None) -> float | None:
+    """Wall time to separate this much audio on this server; None on a GPU, where nothing has been measured."""
+    if pick_device(settings) != "cpu":
+        return None
+    return audio_s * _cpu_rate()
+
+
+def _cpu_rate() -> float:
+    return float(os.environ.get("DJAI_STEM_CPU_RATE") or CPU_MINUTES_PER_AUDIO_MINUTE)
+
+
+def inference_limit_s(audio_s: float, runs: int = 1) -> float:
+    """Hard limit on loading and running the models for one song, on any device: three times the CPU rate for each
+    run, and never under ten minutes. So an hour per audio minute by default. No GPU figure exists, so a GPU gets the
+    same ceiling. ``separate`` checks it between batches; a chunk hung in native code never returns to that check, and
+    the job stall guard (``DJAI_JOB_STALL_S``) restarts the process instead."""
+    return max(LIMIT_FLOOR_S, audio_s * LIMIT_TIMES_RATE * _cpu_rate() * runs)
+
+
+def split_on_oom(fn: Model, chunks: np.ndarray, oom=(), clear=lambda: None) -> np.ndarray:
+    """``fn(chunks)``; when the GPU runs out of memory, half the batch at a time. One chunk too many is an error."""
+    try:
+        return fn(chunks)
+    except oom as exc:
+        clear()
+        if len(chunks) == 1:
+            raise ModelError(f"one chunk does not fit this GPU ({exc})") from exc
+    half = len(chunks) // 2
+    return np.concatenate([split_on_oom(fn, chunks[:half], oom, clear), split_on_oom(fn, chunks[half:], oom, clear)])
+
+
+def load_model(name: str, settings: dict) -> Model:
+    """The pinned BS-Roformer as a batch function on the chosen device, holding only the heads this module uses."""
     spec, root = MODELS[name], _weights_dir(settings)
     ckpt, cfg = (fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
+    try:
+        import torch
+        import yaml
 
-    class Loader(yaml.SafeLoader):
-        pass
-    Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
-    conf = yaml.load(cfg.read_text(encoding="utf-8"), Loader=Loader)     # noqa: S506 -- SafeLoader subclass
-    names = list(conf["training"]["instruments"])
-    keep = {f"mask_estimators.{names.index(h)}.": f"mask_estimators.{j}." for j, h in enumerate(spec["heads"])}
-    state = {}
-    for k, v in torch.load(ckpt, map_location="cpu", weights_only=True, mmap=True).items():
-        if k.startswith("mask_estimators."):
-            prefix = ".".join(k.split(".")[:2]) + "."
-            if prefix in keep:
-                state[keep[prefix] + k[len(prefix):]] = v
-        else:
-            state[k] = v
-    if settings["threads"]:
-        torch.set_num_threads(settings["threads"])
-    model = BSRoformer(**{**conf["model"], "num_stems": len(spec["heads"])})
-    model.load_state_dict(state, strict=True, assign=True)
-    model.float().eval()
+        from .bs_roformer.bs_roformer import BSRoformer
 
-    def run(chunk: np.ndarray) -> np.ndarray:
+        class Loader(yaml.SafeLoader):
+            pass
+        Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
+        conf = yaml.load(cfg.read_text(encoding="utf-8"), Loader=Loader)     # noqa: S506 -- SafeLoader subclass
+        names = list(conf["training"]["instruments"])
+        keep = {f"mask_estimators.{names.index(h)}.": f"mask_estimators.{j}." for j, h in enumerate(spec["heads"])}
+        state = {}
+        for k, v in torch.load(ckpt, map_location="cpu", weights_only=True, mmap=True).items():
+            if k.startswith("mask_estimators."):
+                prefix = ".".join(k.split(".")[:2]) + "."
+                if prefix in keep:
+                    state[keep[prefix] + k[len(prefix):]] = v
+            else:
+                state[k] = v
+        if settings["threads"]:
+            torch.set_num_threads(settings["threads"])
+        device = pick_device(settings)
+        model = BSRoformer(**{**conf["model"], "num_stems": len(spec["heads"])})
+        model.load_state_dict(state, strict=True, assign=True)
+        model.float().eval().to(device)
+    except Exception as exc:
+        raise ModelError(f"{name}: would not load ({type(exc).__name__}: {exc})") from exc
+
+    def forward(chunks: np.ndarray) -> np.ndarray:
         with torch.inference_mode():
-            return model(torch.from_numpy(chunk)[None])[0].numpy()
+            return model(torch.from_numpy(chunks).to(device)).cpu().numpy()
+
+    def run(chunks: np.ndarray) -> np.ndarray:
+        return split_on_oom(forward, chunks, torch.cuda.OutOfMemoryError, torch.cuda.empty_cache)
+    run.batch = settings["batch"] or (1 if device == "cpu" else GPU_BATCH)
+    run.device = device
     return run
 
 
 # --------------------------------------------------------------------------- inference
-def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, tick=lambda f: None) -> np.ndarray:
+def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, tick=lambda f: None, batch: int = 1) -> np.ndarray:
     """Chunked inference on (2, frames): reflect-padded ends, linear cross-fades (as ZFTurbo's ``demix``).
-    ``tick(fraction)`` after each chunk: a song takes long enough on a CPU that a silent run looks stalled."""
+    ``tick(fraction)`` after each batch: a song takes long enough on a CPU that a silent run looks stalled."""
     n, step, fade = x.shape[1], int(chunk / overlap), chunk // 10
     border = chunk - step
     pad = border if n > 2 * border else 0
@@ -144,24 +205,29 @@ def overlap_add(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: 
     window = np.ones(chunk, np.float32)
     window[:fade] = np.linspace(0, 1, fade)
     window[-fade:] = np.linspace(1, 0, fade)
-    for i in range(0, total, step):
-        part = x[:, i:i + chunk]
-        m = part.shape[1]
-        if m < chunk:
-            part = np.pad(part, ((0, 0), (0, chunk - m)), mode="reflect" if m > chunk // 2 + 1 else "constant")
-        w = window.copy()
-        if i == 0:
-            w[:fade] = 1
-        if i + step >= total:
-            w[-fade:] = 1
-        out[..., i:i + m] += model(part)[..., :m] * w[:m]
-        weight[i:i + m] += w[:m]
-        tick(min(1.0, (i + step) / total))
+    starts = range(0, total, step)
+    for b in range(0, len(starts), batch):
+        group, parts = starts[b:b + batch], []
+        for i in group:
+            part = x[:, i:i + chunk]
+            m = part.shape[1]
+            parts.append(np.pad(part, ((0, 0), (0, chunk - m)), mode="reflect" if m > chunk // 2 + 1 else "constant")
+                         if m < chunk else part)
+        for i, y in zip(group, model(np.stack(parts))):
+            m = min(chunk, total - i)
+            w = window.copy()
+            if i == 0:
+                w[:fade] = 1
+            if i + step >= total:
+                w[-fade:] = 1
+            out[..., i:i + m] += y[..., :m] * w[:m]
+            weight[i:i + m] += w[:m]
+        tick(min(1.0, (group[-1] + step) / total))
     out /= weight
     return out[..., pad:total - pad] if pad else out
 
 
-def augmented(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, runs, tick=lambda f: None) -> np.ndarray:
+def augmented(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: int, runs, tick=lambda f: None, batch: int = 1) -> np.ndarray:
     """Average of runs at shifted grids, flipped polarity and swapped channels, each undone again."""
     total = np.zeros((heads, 2, x.shape[1]), np.float32)
     for r, (shift, flip, swap) in enumerate(runs):
@@ -169,7 +235,7 @@ def augmented(model: Model, x: np.ndarray, chunk: int, overlap: float, heads: in
         y = -y if flip else y
         if shift:
             y = np.pad(y, ((0, 0), (shift, 0)), mode="reflect")
-        s = overlap_add(model, y, chunk, overlap, heads, lambda f, r=r: tick((r + f) / len(runs)))[..., shift:]
+        s = overlap_add(model, y, chunk, overlap, heads, lambda f, r=r: tick((r + f) / len(runs)), batch)[..., shift:]
         s = -s if flip else s
         total += s[:, ::-1] if swap else s
     return total / len(runs)
@@ -185,9 +251,25 @@ def _istft(z, n: int, nf: int = 4096) -> np.ndarray:
     return np.pad(y, ((0, max(0, n - len(y))), (0, 0)))[:n].astype(np.float32)
 
 
-def tonal_cut(drums: np.ndarray, melody: np.ndarray, rate: int, beta=2.0, lo_hz=250.0, hi_hz=2000.0, frames=31) -> np.ndarray:
+def tonal_cut(drums: np.ndarray, melody: np.ndarray, rate: int, beta=2.0, lo_hz=250.0, hi_hz=2000.0, frames=31,
+              window_s=30.0) -> np.ndarray:
     """Drums without partials stable for ``frames`` hops and also present in the melody estimate. The melody
-    condition spares tuned drums, which have no twin there; 250-2000 Hz keeps kick bodies and cymbals out."""
+    condition spares tuned drums, which have no twin there; 250-2000 Hz keeps kick bodies and cymbals out.
+
+    Spectra exist for one ``window_s`` window at a time. Windows start on the STFT grid and overlap by all a kept
+    sample can see (its frames, their ``frames`` median, those frames' width), so a window's result equals the
+    whole song's to rounding and needs no cross-fade."""
+    hop = 1024
+    margin = (4 + frames // 2 + 1) * hop
+    step = max(1, int(window_s * rate) // hop) * hop
+    out = np.empty_like(drums, dtype=np.float32)
+    for i in range(0, len(drums), step):
+        a, b = max(0, i - margin), min(len(drums), i + step + margin)
+        out[i:i + step] = _tonal_window(drums[a:b], melody[a:b], rate, beta, lo_hz, hi_hz, frames)[i - a:i - a + step]
+    return out
+
+
+def _tonal_window(drums: np.ndarray, melody: np.ndarray, rate: int, beta, lo_hz, hi_hz, frames) -> np.ndarray:
     z = _stft(drums)
     a = np.sqrt((np.abs(z) ** 2).sum(0))
     h = median_filter(a, size=(1, frames), mode="nearest")
@@ -236,14 +318,29 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    mix = load(mix_path, SAMPLE_RATE)
+    mix = load(mix_path, SAMPLE_RATE)       # the one step a bad file can fail: past it, a failure is ours
+    try:
+        return _separate(mix, out, cfg, started, model_loader, log, progress)
+    except ModelError:
+        raise
+    except Exception as exc:
+        raise ModelError(f"separation failed after the song was read ({type(exc).__name__}: {exc})") from exc
+
+
+def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loader, log, progress) -> dict:
     x = mix.T
     done, est = 0, {}
+    limit = inference_limit_s(len(mix) / SAMPLE_RATE, len(cfg["tta"]))
+
+    def tick(f: float, d: int) -> None:
+        if time.perf_counter() - started > limit:
+            raise ModelError(f"inference passed its limit of {limit:.0f} s for {len(mix) / SAMPLE_RATE:.0f} s of audio")
+        progress(0.9 * (d + f) / len(MODELS))
     for name, spec in MODELS.items():
-        log(f"{name}: {len(cfg['tta'])} run(s)")
         model = model_loader(name, cfg)
+        log(f"{name}: {len(cfg['tta'])} run(s) on {getattr(model, 'device', 'a test model')}")
         y = augmented(model, x, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"],
-                      lambda f, d=done: progress(0.9 * (d + f) / len(MODELS)))
+                      lambda f, d=done: tick(f, d), getattr(model, "batch", 1))
         est.update({f"{name}.{h}": y[j].T for j, h in enumerate(spec["heads"])})
         del model
         done += 1

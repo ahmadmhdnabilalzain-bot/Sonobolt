@@ -103,6 +103,8 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_ALLOWED_ORIGINS` | unset | Comma-separated website origins allowed to call the API from a browser (see "Website on Cloudflare Pages"). Unset: same host only. `*` is ignored. |
 | `DJAI_STEMS_BACKEND` | `local` | An entry of `stems.BACKENDS` (`local`, `htdemucs`, `mvsep`). An unknown name stops the server at start. Licence risk of `local`: `third_party/bs-roformer/NOTICE.md`. |
 | `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where `local` keeps its 1.9 GB of pinned weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. |
+| `DJAI_STEM_DEVICE` | unset | `cpu` or `cuda` for `local`. Unset: the GPU when torch sees one, else the CPU. A GPU needs the image built with `--build-arg TORCH_INDEX=` a CUDA wheel index and `docker run --gpus all`; its speed is not measured yet. |
+| `DJAI_STEM_CPU_RATE` | `20` | Minutes per audio minute for `local` on a CPU, measured on one shared laptop. On a CPU a job whose songs would take over 90% of `DJAI_MAX_JOB_AGE_HOURS` fails at once with a void invoice, so about 4.3 hours of songs at the defaults. Three times this rate, ten minutes at the least, is the hard limit on one song on any device. Set it after measuring your server. |
 | `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
 | `DJAI_MAX_JOB_AGE_HOURS` | `96` | A job still queued or running after this fails, with a void invoice. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |

@@ -582,3 +582,79 @@ def test_probe_accepts_only_audio_containers(monkeypatch, stdout, seconds):
             jobs.LeanEngine().probe("x.mp3")
     else:
         assert jobs.LeanEngine().probe("x.mp3") == seconds
+
+
+def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_path):
+    class Slow(FakeEngine):
+        def stems_seconds(self, audio_s):
+            return 400 * 3600.0
+    eng = Slow()
+    client, _ = make(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+        assert j["status"] == "failed" and eng.separated == []
+        assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
+        said = jobs.public_job(j)["message"]             # not swapped for the generic line
+        assert "about 400 hours" in said and "at most 96" in said
+
+
+def test_a_job_that_fits_or_has_no_estimate_runs(tmp_path):
+    class Fine(FakeEngine):
+        def stems_seconds(self, audio_s):
+            return 0.5 * 96 * 3600.0
+    for eng in (Fine(), type("Gpu", (Fine,), {"stems_seconds": lambda self, s: None})()):
+        client, _ = make(tmp_path / type(eng).__name__, eng)
+        with client:
+            assert wait_for(client, post(client, THREE[:2]).json()["id"], done)["status"] != "failed"
+
+
+def test_a_weights_failure_blames_nobody_to_the_customer_and_tells_admins_the_truth(tmp_path):
+    class NoWeights(FakeEngine):
+        calls = 0
+
+        def separate(self, source, track_dir, duration_s, *, log, progress):
+            self.calls += 1
+            raise jobs.ModelError("w.ckpt: SHA-256 is not the pinned value; file removed")
+    eng = NoWeights()
+    client, _ = make(tmp_path, eng)
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert eng.calls == 2                              # retried once, then the job stops: no song is blamed
+    assert jobs.public_job(j)["message"] == jobs.GENERIC_FAILURE
+    saved = json.loads(job_file(tmp_path, j["id"]).read_text(encoding="utf-8"))
+    assert "SHA-256" in saved["error"] and "damaged" not in json.dumps(saved["songs"])
+
+
+@pytest.mark.parametrize("rate, runs_locally", [("100000", False), ("0.001", True)])
+def test_mvsep_refusing_a_song_goes_through_the_cpu_check_first(tmp_path, monkeypatch, rate, runs_locally):
+    from djai.lean import stems_local
+
+    class Engine(FakeEngine):
+        before_local = None
+        separate = jobs.LeanEngine.separate
+        stems_seconds = jobs.LeanEngine.stems_seconds
+
+    class Refusing:
+        def __init__(self, key):
+            pass
+
+        def fetch_stems(self, *a, **k):
+            raise stems.mvsep.MvsepRefused("not enough MVSEP credits")
+    ran = []
+
+    def fake_local(source, track_dir, duration_s, *, log, progress):
+        ran.append(source)
+        return {"stems": "local", "mvsep_dir": None}
+    monkeypatch.delenv("DJAI_STEMS_BACKEND", raising=False)
+    monkeypatch.setenv("DJAI_STEM_CPU_RATE", rate)
+    monkeypatch.setattr(stems.mvsep, "api_key", lambda: "key")
+    monkeypatch.setattr(stems.mvsep, "MvsepClient", Refusing)
+    monkeypatch.setattr(stems, "local", fake_local)
+    monkeypatch.setattr(stems_local, "pick_device", lambda s=None: "cpu")
+    assert stems.seconds_needed(60.0) is None                    # MVSEP may still take it: nothing to refuse yet
+    client, _ = make(tmp_path, Engine())
+    with client:
+        j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
+    assert bool(ran) is runs_locally
+    if not runs_locally:
+        assert j["status"] == "failed" and "hours on this server" in jobs.public_job(j)["message"]
