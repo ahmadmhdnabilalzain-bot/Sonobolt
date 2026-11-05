@@ -103,7 +103,7 @@ if (mode === 'frames') {
   console.log('errors', page.logs);
   await b.close();
 } else if (mode === 'stills') {
-  const FROM = [0, 1.5, 2.4, 3.3, 3.75, 4.5, 4.85, 5.6, 6.6, 7.6, 8.25, 8.8, 9.3, 9.8, 11];
+  const FROM = [0, 1.6, 2.5, 3.4, 3.88, 4.5, 4.85, 5.6, 6.7, 7.6, 8.25, 8.6, 9.5, 11];
   const out = path.join(here, 'assets', 'stills');
   const b = await launch();
   for (const [k, w, h, dpr] of [['d', 1600, 1000, 1], ['m', 390, 844, 2.5]]) {
@@ -242,6 +242,98 @@ if (mode === 'sheet') {
   await b.close();
 }
 
+// Contrast over part of the film: PW=... node tools/shots.mjs contrast w h dpr from to step
+if (mode === 'contrast') {
+  const [w, h, dpr, from, to, step] = args.map(Number);
+  const b = await launch();
+  const page = await open(b, w, h, dpr, 'gl&freeze&p=0');
+  await live(page);
+  await page.waitForTimeout(700);
+  const out = [];
+  for (let q = from; q <= to + 1e-6; q += step) {
+    await seek(page, q);
+    const c = await contrast(page);
+    if (c.worst < 4.5) out.push([+q.toFixed(2), c.worst, c.line]);
+  }
+  console.log(w + 'x' + h, 'below 4.5:', JSON.stringify(out), 'errors', page.logs.length);
+  await b.close();
+}
+
+// The hero at rest: mean brightness of the picture band, frame after frame, over 9 s. Critic's limit: hold within about 10%.
+if (mode === 'swell') {
+  const b = await launch();
+  for (const [label, w, h, dpr] of [['phone', 390, 844, 2], ['desktop', 1440, 900, 1]]) {
+    const page = await open(b, w, h, dpr, 'gl');
+    await live(page);
+    await page.waitForTimeout(2200);
+    await page.addStyleTag({ content: '.nav,.copy{visibility:hidden!important}' });
+    const shots = [];
+    for (let i = 0; i < 30; i++) { shots.push((await page.screenshot({ type: 'jpeg', quality: 70, clip: { x: 0, y: h * 0.5, width: w, height: h * 0.5 } })).toString('base64')); await page.waitForTimeout(150); }
+    const means = await page.evaluate(async (imgs) => {
+      const out = [];
+      for (const d of imgs) {
+        const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; await i.decode();
+        const c = new OffscreenCanvas(64, 64); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, 64, 64);
+        const px = g.getImageData(0, 0, 64, 64).data; let s = 0;
+        for (let k = 0; k < px.length; k += 4) s += px[k];
+        out.push(s / (px.length / 4));
+      }
+      return out;
+    }, shots);
+    const lo = Math.min(...means); const hi = Math.max(...means); const mean = means.reduce((x, y) => x + y) / means.length;
+    let jump = 0; for (let i = 1; i < means.length; i++) jump = Math.max(jump, Math.abs(means[i] - means[i - 1]));
+    console.log(label, 'band mean', mean.toFixed(1), 'min', lo.toFixed(1), 'max', hi.toFixed(1), 'swing', (100 * (hi - lo) / mean).toFixed(1) + '%', 'largest step', jump.toFixed(1), 'errors', page.logs);
+    await page.context().close();
+  }
+  await b.close();
+}
+
+// The end of the page: where the closing button and the logo are, at every step of the last two screens.
+if (mode === 'end') {
+  const b = await launch();
+  for (const [label, w, h, dpr] of [['desktop', 1440, 900, 1], ['phone', 390, 844, 2]]) {
+    const page = await open(b, w, h, dpr, 'gl');
+    await live(page);
+    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const rows = [];
+    let fullWhite = 0;
+    for (let y = total - Math.round(h * 2.4); y <= total; y += 40) {
+      await page.evaluate((v) => scrollTo(0, v), y);
+      await page.waitForTimeout(420);
+      rows.push(await page.evaluate(() => {
+        const btn = document.querySelector('.end-cta .btn');
+        const r = btn.getBoundingClientRect();
+        let o = 1; for (let n = btn; n && n !== document.body; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const logo = document.querySelector('.logo');
+        return { o: +o.toFixed(2), onScreen: r.top >= 0 && r.bottom <= innerHeight, hit: top === btn, y: Math.round(r.top), bg: getComputedStyle(btn).backgroundColor, logo: parseFloat(getComputedStyle(logo).opacity), headerBtn: getComputedStyle(document.querySelector('.nav-cta')).visibility, any: [...document.querySelectorAll('.btn')].some((x) => { const q = x.getBoundingClientRect(); let v = 1; for (let n = x; n && n !== document.body; n = n.parentElement) { v *= parseFloat(getComputedStyle(n).opacity); if (getComputedStyle(n).visibility === 'hidden') v = 0; } return v > 0.5 && q.bottom > 0 && q.top < innerHeight; }) };
+      }));
+      if (rows.at(-1).o > 0.98 && rows.at(-1).onScreen && rows.at(-1).hit) fullWhite += 40;
+    }
+    const last = rows.at(-1);
+    const covered = rows.filter((r) => r.o > 0.98 && !r.hit).length;
+    const noBtn = rows.filter((r) => !r.any).length;
+    console.log(label, 'px of scroll with closing button fully white and hittable', fullWhite, 'of', h * 2.4, '| covered', covered, '| steps with no button anywhere', noBtn, '| last', JSON.stringify(last), '| logo min', Math.min(...rows.map((r) => r.logo)), 'errors', page.logs);
+    await page.screenshot({ path: (args[0] || 'preview') + '/' + label + '-footer.png' });
+    await page.context().close();
+  }
+  await b.close();
+}
+
+// The desktop header across repeated loads: links must end where the button ends, or where the button will be.
+if (mode === 'nav') {
+  const b = await launch();
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    const page = await open(b, 1440, 900, 1, '');
+    await page.waitForTimeout(1500);
+    seen.push(await page.evaluate(() => { const a = document.querySelector('.nav-cta').getBoundingClientRect().right; const l = document.querySelector('.nav-links'); return { buy: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--buy')), linksEnd: Math.round(l.getBoundingClientRect().right), ctaEnd: Math.round(a) }; }));
+    await page.context().close();
+  }
+  console.log('hero header, six loads', JSON.stringify(seen));
+  await b.close();
+}
+
 // Everything else a visitor can hit: PW=... node tools/shots.mjs misc out-dir
 if (mode === 'misc') {
   const out = args[0] || 'preview';
@@ -258,7 +350,9 @@ if (mode === 'misc') {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp = Math.round(e.startTime); }).observe({ type: 'largest-contentful-paint', buffered: true });
     });
     await page.goto(BASE);
+    const t0 = Date.now();
     await page.waitForFunction(() => document.documentElement.classList.contains('live'), { timeout: 60000 });
+    console.log(label, 'film live after', Date.now() - t0, 'ms');
     await page.waitForTimeout(800);
     const r = await page.evaluate(() => ({ fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime), lcp: window.__lcp, longTasks: window.__long, jsHeapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, kb: Math.round(performance.getEntriesByType('resource').reduce((s, x) => s + (x.encodedBodySize || 0), 0) / 1024) }));
     console.log(label, 'first visit', JSON.stringify(r));

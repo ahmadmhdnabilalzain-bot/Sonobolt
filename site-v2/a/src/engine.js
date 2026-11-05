@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildDeck, updateStack, ringSlip, drumLevel, headRate, F } from './deck.js';
 import { poseAt } from './film.js';
+import { buildThread } from './thread.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -31,7 +32,7 @@ function buildStudio(renderer) {
   // Front-low fill, faint.
   box(16, 1.4, [0, 2.4, 13], [0, 0.5, 0], 0.7, 0.6);
   const pm = new THREE.PMREMGenerator(renderer);
-  const rt = pm.fromScene(room, 0, 0.1, 60, { size: 512 });
+  const rt = pm.fromScene(room, 0, 0.1, 60, { size: 256 });
   pm.dispose();
   return rt.texture;
 }
@@ -95,8 +96,7 @@ const UP = /* glsl */ `
 const FINAL = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D tC, tDof, tD, tB;
-  uniform float uDof, uBloom, uEx, uSeed, uFocus, uAp, uNear, uFar, uMax, uLift, uAspect, uClrA;
-  uniform vec4 uClr;
+  uniform float uDof, uBloom, uEx, uSeed, uFocus, uAp, uNear, uFar, uMax, uLift, uAspect;
   uniform vec2 uRes;
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -111,11 +111,8 @@ const FINAL = /* glsl */ `
     }
     c += texture2D(tB, vUv).rgb * uBloom;
     c *= uEx;
-    // The light falls away behind the type, from its measured box, and a little under the header always.
-    vec2 sp = vec2(vUv.x, 1.0 - vUv.y);
-    vec2 out2 = max(uClr.xy - sp, sp - uClr.zw) * vec2(uAspect, 1.0);
-    float away = smoothstep(0.0, 0.14, length(max(out2, vec2(0.0))));
-    c *= mix(1.0, away, uClrA) * smoothstep(0.075, 0.17, sp.y);
+    // A little under the header, always. Nothing else is masked: the picture is placed so it never meets the type.
+    c *= smoothstep(0.92, 0.83, vUv.y);
     vec2 q = (vUv - 0.5) * vec2(min(uAspect, 1.0), 1.0);
     c *= 1.0 - 0.28 * smoothstep(0.34, 1.0, dot(q, q) * 2.2);
     c = aces(c);
@@ -144,7 +141,7 @@ class Post {
     this.mUp.blending = THREE.CustomBlending;
     this.mUp.blendSrc = THREE.OneFactor;
     this.mUp.blendDst = THREE.OneFactor;
-    this.mFinal = mat(FINAL, { tC: { value: null }, tDof: { value: null }, tD: { value: null }, tB: { value: null }, uDof: { value: 0 }, uBloom: { value: 0.05 }, uEx: { value: 1 }, uSeed: { value: 0 }, uFocus: { value: 1 }, uAp: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 100 }, uMax: { value: 12 }, uLift: { value: 0 }, uAspect: { value: 1 }, uRes: { value: new THREE.Vector2() }, uClr: { value: new THREE.Vector4() }, uClrA: { value: 0 } });
+    this.mFinal = mat(FINAL, { tC: { value: null }, tDof: { value: null }, tD: { value: null }, tB: { value: null }, uDof: { value: 0 }, uBloom: { value: 0.05 }, uEx: { value: 1 }, uSeed: { value: 0 }, uFocus: { value: 1 }, uAp: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 100 }, uMax: { value: 12 }, uLift: { value: 0 }, uAspect: { value: 1 }, uRes: { value: new THREE.Vector2() } });
     this.samples = q.msaa;
     this.w = 0;
   }
@@ -247,7 +244,6 @@ class Post {
     f.uFar.value = far;
     f.uMax.value = this.maxCoc;
     f.uAspect.value = this.w / this.h;
-    if (o.clear) { f.uClr.value.set(o.clear.x0, o.clear.y0, o.clear.x1, o.clear.y1); f.uClrA.value = o.clear.a; }
     this.pass(this.mFinal, null);
   }
 }
@@ -260,9 +256,11 @@ const TIERS = [
   { scale: 0.52, msaa: 0, dofTaps: 16, dofRad: 3.0 },
 ];
 
+const DENSITY = [1, 0.8, 0.6, 0.42];
+
 const breathe = () => new Promise((r) => setTimeout(r));
 
-export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onFirstFrame, onFrame, getClear, freeze, startTier = 0 }) {
+export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onFirstFrame, onFrame, getAnchors, cancelled, freeze, startTier = 0 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -299,6 +297,8 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
 
   const deck = buildDeck();
   scene.add(deck.rig, deck.mirror);
+  const thread = buildThread();
+  scene.add(thread.points, thread.hair);
   await breathe();
 
   // The black floor: a dark mirror, with a contact shadow, that dissolves away from the object.
@@ -332,6 +332,7 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     if (post) post.dispose();
     const q = TIERS[t];
     post = new Post(renderer, q);
+    thread.density(DENSITY[t] * (tall ? 0.7 : 1));
     resize();
   };
   const maxDpr = tall ? 2 : 1.5;
@@ -370,6 +371,24 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
   let first = true;
 
   const q0 = new THREE.Vector3();
+
+  // The layout's own measured space for the line, weighted by the film. Type and line can never meet.
+  const anc = { span: 0, amp: 0, x: 0, y: 0, w: 0 };
+  function anchorFor(p) {
+    const boxes = getAnchors?.();
+    const w = p.a3 + p.a6 + p.a7;
+    if (!boxes || w < 0.001) return null;
+    anc.span = anc.amp = anc.x = anc.y = 0;
+    for (const [k, id] of [[p.a3, 3], [p.a6, 6], [p.a7, 7]]) {
+      const b = boxes[id];
+      if (!k || !b) continue;
+      // The line stays a line: however much room is left, it never grows into a wall.
+      anc.span += b.span * k; anc.amp += Math.min(b.amp, tall ? 0.19 : 0.27) * k; anc.x += b.x * k; anc.y += b.y * k;
+    }
+    anc.span /= w; anc.amp /= w; anc.x /= w; anc.y /= w;
+    anc.w = Math.min(1, w);
+    return anc;
+  }
 
   function frame(now, manual) {
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -410,39 +429,43 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
     const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     const rimUp = ss(0.0, 0.5, rv);
     const roomUp = ss(0.2, 1.0, rv);
-    scene.environmentIntensity = pose.env * (0.04 + 0.96 * roomUp) * (rv > 0 ? 1 : 0);
+    // The object only exists in the scenes that need it. Everywhere else the room is off and the data is the picture.
+    const body = pose.body;
+    const bodyOn = body > 0.002;
+    deck.rig.visible = bodyOn;
+    floor.visible = bodyOn;
+    scene.environmentIntensity = pose.env * body * (0.04 + 0.96 * roomUp) * (rv > 0 ? 1 : 0);
     scene.environmentRotation.y = (pose.envR * Math.PI) / 180;
-    key.intensity = pose.key * 2.6 * roomUp;
-    rim.intensity = pose.rim * 14 * rimUp;
-    kick.intensity = pose.kick * 11 * roomUp;
+    key.intensity = pose.key * 2.6 * roomUp * body;
+    rim.intensity = pose.rim * 14 * rimUp * body;
+    kick.intensity = pose.kick * 11 * roomUp * body;
 
     // The object.
     if (Math.abs(lastExp - pose.exp) > 1e-4) { shadowDirty = true; lastExp = pose.exp; }
     updateStack(deck, pose.exp, angle);
-    F.uSig.value = pose.sig;
-    F.uField.value = pose.field;
+    F.uSig.value = pose.sig * body;
+    F.uField.value = pose.field * body;
     F.uLock.value = pose.lock;
     F.uSlip.value = ringSlip(t, pose.lock);
-    F.uScan.value = pose.scan;
-    F.uScanA.value = pose.scanA;
-    F.uPick.value = pose.pick;
     F.uHeadA.value = (t * headRate[0]) % 1;
     F.uHeadB.value = (t * headRate[1]) % 1;
     F.uLayers.value = pose.lay;
     const beat = drumLevel(t);
-    deck.glow.color.setScalar((0.1 + 2.4 * beat * beat) * pose.pulse * roomUp);
-    // The rings breathe with the same real drum part: a follower, so it swells and never strobes.
-    beatEnv = freeze ? 0.35 : Math.max(beat * beat, beatEnv * Math.exp(-dt * 5.5));
+    // The real drum part, through a follower with a real attack and release, so it swells and never strobes.
+    const hit = beat * beat;
+    beatEnv = freeze ? 0.35 : beatEnv + (hit - beatEnv) * (1 - Math.exp(-dt / (hit > beatEnv ? 0.09 : 0.2)));
     F.uBeat.value = beatEnv;
+    deck.glow.color.setScalar((0.2 + 1.2 * beatEnv) * pose.pulse * roomUp * body);
+    thread.update(pose, { aspect, camera, angle, t, pxRatio: dpr, devW: post.w, devH: post.h, anchor: anchorFor });
 
     const fl = pose.floor;
-    deck.mirror.visible = fl > 0.01 && pose.el < 60;
+    deck.mirror.visible = bodyOn && fl > 0.01 && pose.el < 60;
     floorMat.uniforms.uFloor.value = fl;
     floorMat.uniforms.uKey.value = pose.key + pose.rim * 0.2;
 
     if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     seed = (seed + 1) % 1024;
-    post.render(scene, camera, { ap: pose.ap, focus: d * pose.fo, bloom: pose.bloom, ex: pose.ex, seed: freeze ? 3 : seed, clear: getClear?.() });
+    post.render(scene, camera, { ap: pose.ap, focus: d * pose.fo, bloom: pose.bloom, ex: pose.ex, seed: freeze ? 3 : seed });
 
     if (first) { first = false; onFirstFrame?.(); }
     stats.frames++;
@@ -461,7 +484,8 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
         // A locked 30 Hz (a phone in low-power mode) does not improve with fewer pixels: stop stepping.
         const locked = tier > startTier && Math.abs(avg - prevAvg) < 2.5;
         prevAvg = avg;
-        if ((firstWindow && avg > 120) || (avg > 42 && tier === TIERS.length - 1)) giveUp();
+        // Decide once and early: a device this slow in its first second goes to stills, not down through every tier while someone reads.
+        if ((firstWindow && avg > 50) || (avg > 42 && tier === TIERS.length - 1)) giveUp();
         else if (avg > 23 && tier < TIERS.length - 1 && !locked) { setTier(tier + 1); stats.tier = tier; winStart = 0; }
         firstWindow = false;
       }
@@ -492,15 +516,29 @@ export async function startEngine({ canvas, getP, getReveal, tall, onGiveUp, onF
   poseAt(getP(), tall, pose);
   camera.aspect = (camera.userData.w || 1) / (camera.userData.h || 1);
   camera.updateProjectionMatrix();
+  updateStack(deck, poseAt(getP(), tall, pose).exp, angle);
+  deck.rig.visible = true;
+  thread.points.visible = thread.hair.visible = false;
   await renderer.compileAsync(scene, camera);
-  for (const m of [post.mDof, post.mDown, post.mUp, post.mFinal]) {
+  if (cancelled?.()) { giveUp(); return null; }
+  for (const m of [post.mDown, post.mUp, post.mFinal]) {
     post.tri.material = m;
     await renderer.compileAsync(post.scene, post.cam);
   }
-  await breathe();
+  if (cancelled?.()) { giveUp(); return null; }
   last = performance.now();
   if (!freeze) requestAnimationFrame(loop);
   else frame(performance.now(), true);
+  // The rest compiles once the film runs, so the first scroll into them does not stall.
+  const later = async () => {
+    post.tri.material = post.mDof;
+    await renderer.compileAsync(post.scene, post.cam).catch(() => {});
+    deck.plates.forEach((pl) => { pl.visible = true; });
+    thread.points.visible = thread.hair.visible = true;
+    await renderer.compileAsync(scene, camera).catch(() => {});
+    deck.plates.slice(0, 4).forEach((pl) => { pl.visible = false; });
+  };
+  (window.requestIdleCallback || setTimeout)(later);
 
   return {
     stats,

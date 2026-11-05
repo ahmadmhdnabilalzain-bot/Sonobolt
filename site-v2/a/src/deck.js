@@ -157,9 +157,6 @@ export const F = {
   uSig: { value: 0 },
   uLock: { value: 0 },
   uSlip: { value: 0 },
-  uScan: { value: 1.78 },
-  uScanA: { value: 0 },
-  uPick: { value: 0 },
   uLayers: { value: 0 },
   uHeadA: { value: 0 },
   uHeadB: { value: 0 },
@@ -174,8 +171,7 @@ const COMMON = /* glsl */ `
   #define TAU 6.28318530718
   varying vec3 vObj;
   varying vec3 vRadV;
-  uniform float uSig, uLock, uSlip, uScan, uScanA, uPick, uLayers, uHeadA, uHeadB, uBeat, uField;
-  const float FIRST_END = ${data.set.seps[0].toFixed(4)};
+  uniform float uSig, uLock, uSlip, uLayers, uHeadA, uHeadB, uBeat, uField;
   uniform sampler2D tSet, tPair, tLayers;
   float aaBand(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 `;
@@ -207,7 +203,7 @@ const CAP = /* glsl */ `
 
   // Two rings of light: eight real bars of each of two songs, as a circular waveform of fine bars.
   vec3 sig = vec3(0.0);
-  if (uSig > 0.001 || uScanA > 0.001 || uPick > 0.001 || uField > 0.001) {
+  if (uSig > 0.001 || uField > 0.001) {
     float lineFull = smoothstep(0.46, 0.12, abs(fract(gph) - 0.5));
     float line = mix(0.34, lineFull, lod);
     float dotU = u * 720.0;
@@ -238,10 +234,11 @@ const CAP = /* glsl */ `
         float beat = smoothstep(aw * 1.4 + 0.016, 0.0, abs(ph));
         float head = k == 0 ? uHeadA : uHeadB;
         float comet = pow(fract((uu - head) * 4.0), 6.0);
-        wr += env * slat * (0.16 + 3.4 * comet);
-        wr += beat * (0.18 + 0.5 * down) * (0.45 + 0.55 * comet);
+        wr += env * slat * (0.6 + 0.8 * comet * (0.85 + 0.3 * uBeat));
+        wr += beat * (0.18 + 0.5 * down) * (0.7 + 0.3 * comet);
       }
-      sig += vec3(wr) * uSig * (0.72 + 1.05 * uBeat);
+      // Only the moving head answers the beat: the surface as a whole must never surge.
+      sig += vec3(wr) * uSig * 0.9;
       // Locked: spokes run across both rings on every real downbeat.
       float toBar0 = abs(fract(u * beats * 0.25 + 0.5) - 0.5);
       float spokes = smoothstep(aw * 0.28 + 0.0045, 0.0, toBar0);
@@ -250,20 +247,7 @@ const CAP = /* glsl */ `
     // The whole set at once: every groove lit by the real loudness at its radius, a slow sweep going round at the real tempo.
     if (uField > 0.001) {
       float sw = 0.5 + 0.5 * cos(TAU * (u * 2.0 - uHeadA * 8.0));
-      float sweep = 0.07 + 1.25 * sw * sw * sw;
-      sig += vec3(inBand * (1.0 - land) * (0.01 + pow(loud, 2.6)) * line * sweep * (0.75 + 0.8 * uBeat) * uField);
-    }
-    // Listening: one front crosses the whole record and leaves the real loudness of the set lit behind it.
-    if (uScanA > 0.001) {
-      float d = r - uScan;
-      float front = exp(-d * d / 0.00022);
-      float lit = smoothstep(0.0, -0.01, -d) * (0.03 + 0.5 * pow(loud, 3.0)) * inBand * (1.0 - land);
-      sig += vec3(front * 3.2 * inBand + lit * line * 1.2) * uScanA;
-    }
-    // The opening: only the first song's rings.
-    if (uPick > 0.001) {
-      float inFirst = 1.0 - smoothstep(FIRST_END - 0.002, FIRST_END + 0.002, 1.0 - gt);
-      sig += vec3(inBand * inFirst * (0.03 + 0.85 * pow(loud, 2.0)) * line * uPick * 1.5);
+      sig += vec3(inBand * (1.0 - land) * (0.01 + pow(loud, 2.6)) * line * (0.5 + 0.34 * sw * sw * sw * (0.85 + 0.3 * uBeat)) * uField);
     }
   }
 `;
@@ -486,6 +470,7 @@ export function updateStack(deck, explode, angle) {
   deck.spindle.scale.y = h;
   deck.mirrorSpindle.scale.y = h;
   deck.spindle.visible = deck.mirrorSpindle.visible = explode > 0.005;
+  for (let i = 0; i < 4; i++) deck.plates[i].visible = deck.mirrorPlates[i].visible = explode > 0.002;
 }
 
 // Time-varying slip between the two rings: the real tempo gap between the two songs.

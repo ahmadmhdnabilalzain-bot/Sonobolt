@@ -40,6 +40,7 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 .body { font-size: clamp(1.0625rem, 1.25vw, 1.25rem); line-height: 1.42; letter-spacing: -0.006em; color: var(--ink-2); max-width: 32em; text-wrap: pretty; }
 .body a { text-underline-offset: .2em; text-decoration-thickness: 1px; color: var(--ink); }
 .small { font-size: .9375rem; color: var(--ink-2); }
+h1 span { display: block; }
 .nb { white-space: nowrap; }
 .stack { display: grid; gap: clamp(1rem, 2vw, 1.75rem); justify-items: start; }
 
@@ -61,8 +62,6 @@ h2 { font-size: clamp(2.6rem, 5.6vw, 6.25rem); line-height: 1; }
 .cta-off .nav-links { transform: translateX(var(--buy, 0)); }
 .nav-links a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .nav-links a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
-/* Last frame only: the symbol sits once, on the object. */
-.at-end .nav .logo { opacity: 0; pointer-events: none; }
 /* Pinned price and button, once the page's own button has gone. */
 .nav-price { font-size: .875rem; line-height: 1.15; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nav-cta, .nav-price { transition: opacity 220ms linear, visibility 220ms linear; }
@@ -89,15 +88,10 @@ html:has(.menu[open]) { overflow: hidden; }
 .poster { animation: from-dark 1.6s cubic-bezier(.3, 0, .2, 1) both; }
 @keyframes from-dark { from { opacity: 0; } to { opacity: 1; } }
 .still { opacity: 0; transition: opacity 500ms linear; }
-.still.on { opacity: 1; }
-.stage canvas { opacity: 0; transition: opacity 500ms linear; }
+.still.on { opacity: 1; z-index: 2; }
+.still.under { opacity: 1; z-index: 1; transition: none; }
+.stage canvas { opacity: 0; transition: opacity 280ms linear; }
 .live .stage canvas { opacity: 1; }
-
-/* The symbol, upright and flat, on the hub in the last frame. */
-.hub { position: absolute; left: 50%; top: var(--hub-y, 42.5%); width: var(--hub-size, 5.8vh); height: auto; transform: translate(-50%, -50%); }
-/* Only the live film needs it: stills carry it in the picture. */
-.hub { display: none; }
-.live .hub { display: block; }
 
 /* Copy: without the film it reads top to bottom. With it, each block holds its place. */
 .beat { min-height: 100svh; display: grid; position: relative; }
@@ -105,7 +99,7 @@ html:has(.menu[open]) { overflow: hidden; }
 .mark--price { top: 66%; }
 .copy { padding: clamp(5rem, 12vh, 8rem) var(--gutter) clamp(2.5rem, 8vh, 5rem); position: relative; z-index: var(--z-copy); }
 
-.foot { position: relative; z-index: var(--z-foot); background: var(--bg); padding: 2.5rem var(--gutter) 2rem; display: grid; grid-template-columns: 1fr auto auto; gap: 1rem 2.5rem; align-items: baseline; font-size: .9375rem; color: var(--ink-2); }
+.foot { position: relative; z-index: var(--z-foot); background: var(--bg); padding: 4.5rem var(--gutter) 2rem; display: grid; grid-template-columns: 1fr auto auto; gap: 1rem 2.5rem; align-items: baseline; font-size: .9375rem; color: var(--ink-2); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .foot a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
 .foot a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
@@ -124,10 +118,32 @@ html:has(.menu[open]) { overflow: hidden; }
 
 .copy--hero { padding-bottom: clamp(1.5rem, 4vh, 2.75rem); padding-top: clamp(4.5rem, 10vh, 6.5rem); }
 .copy--hero .stack { align-content: start; justify-items: stretch; }
-.hero-foot { display: flex; justify-content: space-between; align-items: start; gap: 3rem; }
+.hero-foot { display: flex; justify-content: flex-start; align-items: center; gap: clamp(2rem, 4vw, 4rem); }
 .hero-foot .lede { max-width: 25em; font-size: clamp(1.0625rem, 1.45vw, 1.375rem); }
-.hero-cta { display: grid; gap: .55rem; justify-items: end; flex: none; }
+.hero-cta { display: grid; gap: .55rem; justify-items: start; flex: none; }
 .copy--top { align-content: start; }
+/* Type on top, the line in whatever the layout leaves below it. */
+.film .copy--band { grid-template-rows: auto minmax(0, 1fr); gap: clamp(1rem, 3vh, 2.25rem); }
+.copy--band .stack { max-width: 62rem; }
+.copy--band .lede { max-width: 34em; }
+.line-box { min-height: 0; }
+.film .line-box { pointer-events: none; }
+html:not(.film) .line-box { display: none; }
+/* Real output: Martian Mono, here and in the two readouts only. */
+.mono { font-family: var(--mono); font-stretch: 87.5%; font-size: .8125rem; line-height: 1.5; letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.readout { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.copy--macro .readout { justify-content: center; }
+.rd-state { color: var(--ink-2); }
+.link { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); text-underline-offset: .2em; text-decoration-thickness: 1px; font-size: clamp(1.0625rem, 1.25vw, 1.25rem); }
+/* The finished thing. */
+.film .copy--run { grid-template-rows: auto minmax(0, 1fr); gap: clamp(.5rem, 2vh, 1.25rem); justify-items: stretch; padding-top: clamp(4.5rem, 10vh, 6.5rem); }
+.run-head { justify-items: center; text-align: center; gap: clamp(.875rem, 2vh, 1.375rem); }
+.run-head .lede { max-width: 34em; }
+.film .run-body { display: grid; grid-template-rows: minmax(4rem, 1fr) auto; gap: clamp(.75rem, 2vh, 1.5rem); min-height: 0; }
+.run-out { display: grid; gap: .75rem; justify-items: center; }
+.run-cap { color: var(--ink-2); }
+.tracks { display: grid; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: .1rem 3.5rem; }
+.tracks li { display: grid; grid-template-columns: 4.5ch 8ch 4ch auto; gap: 1.25em; white-space: nowrap; }
 .copy--left { align-content: center; justify-items: start; }
 .copy--left .stack { max-width: min(42vw, 44rem); }
 .copy--right { align-content: center; justify-items: end; }
@@ -144,9 +160,11 @@ html:has(.menu[open]) { overflow: hidden; }
 .price-num span { display: block; font-size: .32em; letter-spacing: -0.03em; line-height: 1.15; margin-top: .15em; }
 
 .flank { font-size: clamp(2.5rem, 5.8vw, 6.5rem); line-height: .98; }
-.flank--a { position: absolute; top: var(--hub-y, 42.5%); left: var(--gutter); transform: translateY(-50%); margin: 0; }
-.flank--b { position: absolute; top: var(--hub-y, 42.5%); right: var(--gutter); transform: translateY(-50%); }
-.end-cta { position: absolute; left: 50%; bottom: clamp(1.5rem, 5vh, 3rem); transform: translateX(-50%); }
+.flank--a { position: absolute; top: 47%; left: var(--gutter); transform: translateY(-50%); margin: 0; }
+.flank--b { position: absolute; top: 47%; right: var(--gutter); transform: translateY(-50%); }
+.end-cta { position: relative; z-index: var(--z-nav); display: flex; justify-content: center; padding: 1.5rem var(--gutter); }
+.film .end-cta { position: sticky; bottom: clamp(1.5rem, 5vh, 3rem); z-index: var(--z-nav); height: 0; padding: 0 var(--gutter); align-items: flex-end; pointer-events: none; }
+.film .end-cta .btn { pointer-events: auto; }
 
 /* Hero entrance: words arrive once the object has begun to appear. */
 .film h1, .film .hero-foot { animation: rise 1s var(--ease-out) both; }
@@ -155,7 +173,6 @@ html:has(.menu[open]) { overflow: hidden; }
 
 /* The phone is not a small desk: type on top, object rising from the bottom edge. */
 @media (max-aspect-ratio: 4/5) {
-  :root { --hub-y: 52%; --hub-size: 9.4vw; }
   .nav-links { display: none; }
   .menu { display: block; }
   .nav { gap: .625rem; justify-content: flex-start; }
@@ -180,15 +197,35 @@ html:has(.menu[open]) { overflow: hidden; }
   .hero-cta { position: absolute; left: var(--gutter); right: var(--gutter); bottom: max(1.5rem, env(safe-area-inset-bottom)); justify-items: stretch; text-align: center; }
   .film .hero-cta { left: 0; right: 0; bottom: 0; } /* the transformed block is its containing block in the film */
   .hero-cta .btn, .end-cta .btn { min-height: 54px; }
+  .film .copy--band .stack { max-width: none; }
+  .film .copy--run { padding-top: 5rem; }
+  .run-head { justify-items: start; text-align: left; }
+  /* The line stands beside the numbers. */
+  .film .run-body { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 4.5rem; column-gap: .75rem; }
+  .film .run-body .line-box { order: 2; }
+  .run-out { justify-items: start; align-content: end; }
+  .mono { font-size: max(.75rem, 1.7vw); line-height: 1.42; font-stretch: 75%; }
+  .tracks { grid-template-rows: none; grid-auto-flow: row; }
+  .tracks li { grid-template-columns: 5ch 7.5ch 3ch auto; gap: .9em; }
+  .end-cta .btn { flex: 1; }
   .steps { gap: .8rem; }
   .steps li { font-size: clamp(1rem, 4.2vw, 1.25rem); grid-template-columns: 1.75rem 1fr; }
   .price-num { font-size: clamp(4rem, 19vw, 10rem); white-space: nowrap; }
   .flank br { display: none; }
   .flank { font-size: clamp(3rem, 15vw, 6rem); line-height: 1; }
   .flank--a { top: 5rem; left: var(--gutter); transform: none; }
-  .flank--b { top: calc(5rem + 1.02em); left: var(--gutter); right: auto; transform: none; }
-  .end-cta { left: var(--gutter); right: var(--gutter); transform: none; bottom: max(1.5rem, env(safe-area-inset-bottom)); display: grid; }
+  .flank--b { top: calc(5rem + 1em); left: var(--gutter); right: auto; transform: none; }
   .foot { grid-template-columns: 1fr; }
+}
+
+/* A phone on its side: the numbers matter more than the sentence. */
+@media (max-height: 520px) {
+  .run-head .lede, .run-cap { display: none; }
+  .copy--run .huge { font-size: clamp(2.25rem, 9vh, 3rem); }
+  .film .copy--run { padding-top: 3.5rem; padding-bottom: .75rem; }
+  .film .run-body { grid-template-rows: minmax(2rem, 1fr) auto; gap: .25rem; }
+  .run-out { gap: 0; }
+  .tracks { font-size: .6875rem; line-height: 1.3; }
 }
 
 /* Very narrow phones: the price gives way to the button. */
