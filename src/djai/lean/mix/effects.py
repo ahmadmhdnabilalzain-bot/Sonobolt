@@ -10,7 +10,6 @@ from .overlap import overlap_ride
 from .state import RenderState
 
 ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
-BIG_GAP_TAIL_SEND = 0.5   # the big-gap join's echo tail, before it falls away
 RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 CUT_SWEEP_HZ = (40.0, 1800.0)   # ... cutoff rising from / to (the bass leaves first, the echo carries the rest)
 CUT_SWEEP_XFADE_S = 0.02  # ... dry-to-wet at its start: the filtered start differs from the dry audio for ~15 ms
@@ -254,15 +253,6 @@ def _echo_on_last_bar(out: np.ndarray, y: np.ndarray, o0: int, b8: int, e8: int,
     out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
 
 
-def _big_gap_tail(out: np.ndarray, y: np.ndarray, o0: int, e8: int, beat: int, tail_beats: float, rate: int) -> None:
-    """A big-gap join's one exception to DJAI-058: what is left of the outgoing song in its last 2 beats (no drums, no
-    bass) echoes on ``tail_beats`` past the handover, high-passed and falling away, under the next song's first line."""
-    wet = echo_out(y[e8 - 2 * beat:e8], beat // 2, rate, feedback=0.5, tail=int(tail_beats * beat))
-    wet *= (BIG_GAP_TAIL_SEND * np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32))[:, None]
-    a0 = o0 + e8 - 2 * beat
-    out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
-
-
 def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object]:
     """A leaving deck's last native bar: the echo-out goes in now, the riser is queued for ``place_join_effects``.
     Returns (frame from which the deck is silent, last bar's start and end frames, the riser preset)."""
@@ -282,8 +272,6 @@ def echo_and_riser(st: RenderState, dk: DeckPass) -> tuple[int, int, int, object
     beat = (e8 - b8) // bpb8
     if shape.echo:
         _echo_on_last_bar(out, y, o0, b8, e8, beat, pickup_gate, rate)
-    if shape.tail_beats:
-        _big_gap_tail(out, y, o0, e8, beat, shape.tail_beats, rate)
     if not shape.effect:
         return gone_local, b8, e8, None
     a0 = o0 + b8

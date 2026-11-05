@@ -1,40 +1,30 @@
-"""The transition chooser: picks the technique of each join, renders the candidates, keeps the best.
+"""The transition chooser: picks the technique of each join from what is known about the join, and says why.
 
 ``plan_transitions`` is the entry. Each technique below is a small function from ``JoinFacts`` to a ``Shape``, or to
-a sentence saying why not. Every candidate left is rendered for the join's window only and judged by
-``ears.transition_judge``; the rating plus two small priors picks the winner, and every number and refusal goes in
-the run manifest. The set may not have more than ``FAMILY_CAP`` of its joins in one family.
+a sentence saying why not. The techniques left are ranked by ``score`` on the facts and the set so far, the best one
+plays, and every number and refusal goes in the run manifest. Nothing is rendered to choose (DJAI-153): the mix is rendered once.
+The set may not have more than ``FAMILY_CAP`` of its joins in one family.
 
 Where the numbers come from: ``docs/TRANSITION-STUDY.md`` sections 4, 5, 7 and 10, 181 seams from 5 recorded sets,
 signal rules only, nobody listened. Not used as evidence (its section 2): vocal overlap, loop, brake and bass-swap
-frequencies. The priors are judgement on top of that. The critic's rating is a measurement, not quality: the owner
-has already heard a 9.4 join as horrible, and nothing here has been heard.
+frequencies. The weights in ``score`` are judgement on top of that, and nothing here has been heard.
 
-Limits: the window renders one join with its neighbours left out, so the riser differs from the full render's (its
-pick is seeded by the song order) and a full render's rating can differ. Facts come from the prepared decks' audio.
-The set is chosen join by join in order, not solved as a whole, and a pitched deck carries into its next join.
-``quality`` is not judged by the critic, so a candidate's stem bleed and stretch damage are invisible in its rating:
-big gap refuses when its stems don't take the drums out, and a pitch shift has its own measured checks.
+Limits: facts come from the prepared decks' audio. The set is chosen join by join in order, not solved as a whole, and a
+pitched deck carries into its next join. Stem bleed and stretch damage are checked by measure: big gap refuses when its
+stems don't take the drums out, and a pitch shift has its own checks.
 """
 from __future__ import annotations
 
-import copy
-import gc
 import json
 import logging
-import shutil
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
 from . import SAMPLE_RATE
-from .audio_io import write_json
 from .mix.deck import CUT_INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar
-from .mix.plan import plan
-from .mix.render import render
 from .mix.tempo import entry_exit_bpm, join_relation
 
 log = logging.getLogger("djai.lean.chooser")
@@ -43,7 +33,7 @@ FAMILY_CAP = 0.60          # no family over this share of a set's joins (critic 
 BLEND_MAX_GAP_PCT = 8.0    # study section 5: over this, references pull the drums and let the beat go
 BIG_GAP_MIN_PCT = 5.0      # under this a big-gap join breaks a tempo that could simply hold (practitioners' 5 % rule)
 BIG_GAP_BONUS = 1.0        # over ``BLEND_MAX_GAP_PCT``: 13 of 14 measured seams pull the drums; a cut doesn't
-TARGET_WEIGHT = 1.5        # rating points per unit of share away from the reference mix
+TARGET_WEIGHT = 1.5        # score per unit of share away from the reference mix
 REPEAT_PENALTY = 0.5       # the same family as the join before: the seam should change shape (study rule 1)
 EXIT_WORD_DB = -18.0       # outgoing vocal in the last eighth of a bar, against its own line: still singing
 LINE_DB = -30.0            # incoming vocal in its first bar under this, against the deck: no first line
@@ -51,16 +41,14 @@ ENTRY_PEAK_DB = 3.0        # drop swap: first 4 bars within this of the next 16 
 HOLD_DB = 10.0             # a vocal or melody this far under the outgoing mix cannot carry a big gap
 QUICK_ENTRY_DB = 6.0       # a cut into a line this far under the outgoing song's level drops the floor
 STEMS_MIN_DROP_DB = 6.0    # removing drums + bass must take this much of the percussive level, or the stems bleed
-WINDOW_BARS = 20           # bars of song each side of a join in its candidate render: the critic's 8 plain bars, the zone, the seam ride
+FLAT_GAP_PCT = 3.0         # study rule 8: 106 of 141 steady seams are this flat; over it a blend means a ride ...
+RIDE_PENALTY = 0.5         # ... which 8 bars carry for longer than 4
 BED_OUT_CLASH = 50.0       # ``music.clash`` over this: the incoming intro drops its harmony under the outgoing voice and melody
 PITCH_MIN_DROP = 12.0      # a pitch shift must lower ``music.clash`` by at least this ...
 PITCH_MIN_CLASH = 40.0     # ... on a join that rubs at least this much (first guess; no listener has rated the scale)
 ATTACK_MAX_LOSS_DB = 3.0   # pitch shift quality: attacks within this of the original (bridge notes: 3-4 dB on real stems)
 ONSET_MIN_CORR = 0.85      # ... onset envelope still follows the original
 PEAK_MAX_RISE_DB = 2.0     # ... and peaks don't jump (the stretch module's known risk on dense masters)
-WORKERS = 3                # candidates rendered at once; the machine is shared
-# ponytail: about a minute per join on the 22-thread machine, so an 8 h set would add hours. A budget (fewer candidates
-# on long sets, ranked by priors) is the next step when sets that long are rendered with the chooser.
 
 
 @dataclass
@@ -89,7 +77,8 @@ class JoinFacts:
 
 # --------------------------------------------------------------------------- techniques
 def big_gap(f: JoinFacts) -> Shape | str:
-    """Drums and bass out over the last 4 bars to 2 before the end, voice or melody held, an echo tail, B lands on its line."""
+    """Drums and bass out over the last 4 bars to 2 before the end, voice or melody held, the last bar's echo gone on the one
+    (and at B's pickup, voice included), B lands on its line."""
     if f.gap_pct < BIG_GAP_MIN_PCT:
         return f"gap {f.gap_pct:.1f} % is under {BIG_GAP_MIN_PCT:.0f} %: the tempo can simply hold"
     if f.stems_drop_db is None:
@@ -100,8 +89,8 @@ def big_gap(f: JoinFacts) -> Shape | str:
         return "the next song has no line to land on in its first bar"
     # nothing left to hold: the breath stays one bar (2 bars of 35 -> 33 measured a 10 LU jump back in)
     out, low = ((4, 2), 2) if f.hold else ((3, 1), 1)
-    return Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False,
-                 fade_beats=0.25, low_out_bars=low, stems_out_bars=out, hold=f.hold, tail_beats=1.5)
+    return Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=True, effect=False,
+                 fade_beats=0.25, low_out_bars=low, stems_out_bars=out, hold=f.hold)
 
 
 def quick_cut(f: JoinFacts) -> Shape | str:
@@ -311,51 +300,17 @@ def pitched(d: Deck, semitones: int, rate: int = SAMPLE_RATE) -> Deck:
                    info={**d.info, "pitch_semitones": int(semitones)})
 
 
-# --------------------------------------------------------------------------- one candidate
-def window_decks(a: Deck, b: Deck, bars: int = WINDOW_BARS) -> tuple[Deck, Deck]:
-    """Just the two ends that meet: the outgoing deck's last ``bars`` and the incoming deck to ``bars`` past its cue."""
-    e = int(a.exit_bar)
-    a0 = max(0, e - bars)
-    off = int(a.bar_frames[a0])
-    end = int(a.bar_frames[min(e + 1, len(a.bar_frames) - 1)])
-    info_a = {k: v for k, v in a.info.items() if k not in ("outro", "tempo_hold_bar")}
-    info_a["exit"] = {**(a.info.get("exit") or {}), "prepared_bar": e - a0}
-    info_a = copy.deepcopy(info_a)
-    for seg in ((info_a.get("djedit") or {}).get("plan") or {}).get("segments") or []:      # the critic reads bars through these
-        seg["out_start_bar"] -= a0
-        seg["out_end_bar"] -= a0
-    stems = a.exit_stems and {**a.exit_stems, "start": a.exit_stems["start"] - off}
-    wa = replace(a, mix=np.asarray(a.mix[off:end]), vocals=np.asarray(a.vocals[off:end]), intro_other=None, exit_bar=e - a0,
-                 bar_frames=[int(f) - off for f in a.bar_frames[a0:e + 2]], info=info_a, exit_stems=stems)
-    cue = cue_bar(b)
-    last = min(cue + bars, len(b.bar_frames) - 1)
-    end = int(b.bar_frames[last])
-    info_b = {k: v for k, v in b.info.items() if k not in ("outro", "exit")}
-    wb = replace(b, mix=np.asarray(b.mix[:end]), vocals=np.asarray(b.vocals[:end]), exit_bar=None,
-                 bar_frames=list(b.bar_frames[:last + 1]), info=copy.deepcopy(info_b), exit_stems=None)
-    return wa, wb
-
-
-def render_candidate(a: Deck, b: Deck, shape: Shape, tmp: Path, rate: int = SAMPLE_RATE, work_dirs: list | None = None) -> dict:
-    """One join, one technique: rendered for its window, judged. Returns the critic's row with its seconds of work."""
-    from .ears.common import MixContext as Context
-    from .ears.transition_judge import judge
-    t0 = time.time()
-    wa, wb = window_decks(a, b)
-    tmp.mkdir(parents=True, exist_ok=True)
-    p = plan([wa, wb], overlap=shape.overlap or 8, allow_cuts=True, rate=rate, techniques=[shape])
-    rep = render([wa, wb], p, tmp, rate=rate, encode=False)
-    rep["tracks"] = [{"name": d.name, "bpm": d.bpm, "beats_per_bar": d.beats_per_bar, **d.info} for d in p["decks"]]
-    write_json(tmp / "mix_report.json", rep)
-    ctx = Context(tmp, work_dirs=work_dirs)
-    t_render = time.time() - t0
-    row = judge(ctx)["joins"][0]
-    del ctx
-    gc.collect()
-    shutil.rmtree(tmp, ignore_errors=True)
-    return {"rating": row["rating"], "word": row["word"], "summary": row["summary"],
-            "dims": {k: v["rating"] for k, v in row["dimensions"].items()}, "kind": row["kind"], "bars": row["bars"],
-            "seconds": row["seconds"], "render_s": round(t_render, 1), "judge_s": round(time.time() - t0 - t_render, 1)}
+def replay(decks: list[Deck], shapes: list[Shape] | None, rate: int = SAMPLE_RATE) -> list[Deck]:
+    """A revise round's own decks under the first round's picks: each pitch shift played again on the deck as it stands
+    now, with that round's trim and overrides. A shift that fails here leaves that one deck unpitched."""
+    out = list(decks)
+    for k, s in enumerate(shapes or []):
+        if s.semitones:
+            try:
+                out[k + 1] = pitched(out[k + 1], s.semitones, rate)
+            except Exception:
+                log.exception("pitch replay failed on %s", out[k + 1].name)
+    return out
 
 
 # --------------------------------------------------------------------------- the set
@@ -368,12 +323,15 @@ def targets(group: str = "club_long_play") -> dict[str, float]:
             "quick_cut": tech["quick_cut"]["share"], "drop_swap": tech["drop_swap"]["share"], "filter_fade": 0.1, "big_gap": 0.1}
 
 
-def score(rating: float, shape: Shape, f: JoinFacts, want: dict[str, float], used: dict[str, int], done: int, prev: str | None) -> dict:
-    """The rating with its priors, every part spelled out so the choice can be explained."""
+def score(shape: Shape, f: JoinFacts, want: dict[str, float], used: dict[str, int], done: int, prev: str | None) -> dict:
+    """What the facts and the set so far say for this technique, every part spelled out so the choice can be explained.
+    A clash never counts here: study rule 9 says key is no gate, and a blend has its own answers (``bed_harmony_out`` and
+    ``_try_pitch``). On the new10 order every join read 43-68, so a penalty would only have thinned the blends."""
     share = used.get(shape.family, 0) / max(done, 1) if done else 0.0
-    parts = {"rating": rating, "target_mix": round(TARGET_WEIGHT * (want.get(shape.family, 0.0) - share), 2),
+    parts = {"target_mix": round(TARGET_WEIGHT * (want.get(shape.family, 0.0) - share), 2),
              "same_as_last_join": -REPEAT_PENALTY if shape.family == prev else 0.0,
-             "big_gap_over_8pct": BIG_GAP_BONUS if shape.family == "big_gap" and f.gap_pct > BLEND_MAX_GAP_PCT else 0.0}
+             "big_gap_over_8pct": BIG_GAP_BONUS if shape.family == "big_gap" and f.gap_pct > BLEND_MAX_GAP_PCT else 0.0,
+             "ride_on_a_long_blend": -RIDE_PENALTY if shape.family == "long_blend" and f.gap_pct > FLAT_GAP_PCT else 0.0}
     return {"score": round(sum(parts.values()), 2), "parts": parts}
 
 
@@ -388,7 +346,8 @@ def pick(rows: list[dict], cap_left: dict[str, int], no_overlap_left: int = 1) -
 
 
 def _reason(best: dict, others: list[dict], capped: list[dict]) -> str:
-    bits = [f"{best['technique']} scored {best['score']} (critic {best['rating']})"]
+    why = ", ".join(f"{k} {v:+.2f}" for k, v in best["parts"].items() if v) or "nothing against it"
+    bits = [f"{best['technique']} scored {best['score']} ({why})"]
     if others:
         bits.append("over " + ", ".join(f"{r['technique']} {r['score']}" for r in others))
     if capped:
@@ -396,28 +355,15 @@ def _reason(best: dict, others: list[dict], capped: list[dict]) -> str:
     return "; ".join(bits)
 
 
-def _judge_candidates(a: Deck, b: Deck, shapes: list[Shape], tmp: Path, rate: int, work_dirs: list | None) -> list[dict]:
-    def one(s: Shape) -> dict:
-        try:
-            return {"technique": s.technique, "family": s.family, "no_overlap": s.no_overlap,
-                    **render_candidate(a, b, s, tmp / s.technique, rate, work_dirs)}
-        except Exception as exc:    # one failed candidate never costs the mix: it says why and the others stand
-            log.exception("candidate %s failed", s.technique)
-            return {"technique": s.technique, "family": s.family, "failed": f"{type(exc).__name__}: {exc}"}
-    with ThreadPoolExecutor(WORKERS) as ex:
-        return list(ex.map(one, shapes))
-
-
-def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, tmp: Path, rate: int,
-               work_dirs: list | None) -> tuple[Deck, Shape, dict] | None:
-    """A semitone on the incoming deck when ``music.clash`` says it helps, the stretch checks pass and the rendered
-    window rates better. Only over a blend: nothing else has two harmonies at once."""
-    if f.clash is None or f.clash_shift is None or best.no_overlap:
+def _try_pitch(b: Deck, best: Shape, f: JoinFacts, rate: int) -> tuple[Deck, Shape, dict] | None:
+    """A semitone on the incoming deck when ``music.clash`` says it helps and the stretch checks pass. Only over a blend:
+    nothing else has two harmonies at once."""
+    if best.no_overlap or f.clash is None or f.clash_shift is None:
         return None
     s, after = f.clash_shift
-    row = {"semitones": s, "clash_before": round(f.clash, 1), "clash_after": round(after, 1)}
     if f.clash < PITCH_MIN_CLASH or f.clash - after < PITCH_MIN_DROP:
         return None
+    row = {"semitones": s, "clash_before": round(f.clash, 1), "clash_after": round(after, 1)}
     cue = int(b.bar_frames[cue_bar(b)])
     n = int(b.bar_frames[min(cue_bar(b) + 8, len(b.bar_frames) - 1)])
     pb = pitched(b, s, rate)
@@ -425,68 +371,65 @@ def _try_pitch(a: Deck, b: Deck, best: Shape, f: JoinFacts, base_rating: float, 
     if not row["quality"]["ok"]:
         row["refused"] = "the shifted deck fails the stretch checks"
         return b, best, row
-    shape = replace(best, semitones=s)
-    row.update(render_candidate(a, pb, shape, tmp / "pitch", rate, work_dirs))
-    if row["rating"] <= base_rating:
-        row["refused"] = f"rendered {row['rating']}, no better than {base_rating} unshifted"
-        return b, best, row
-    return pb, shape, row
+    return pb, replace(best, semitones=s, bed_harmony_out=after >= BED_OUT_CLASH), row
 
 
-def plan_transitions(decks: list[Deck], work_dir: str | Path, *, rate: int = SAMPLE_RATE, use_bridges: bool = False,
-                     group: str = "club_long_play", analysis_dirs: list | None = None) -> tuple[list[Deck], list[Shape], dict]:
-    """The chooser: (decks, one ``Shape`` per join, the manifest's account of it). ``decks`` can differ from the input
-    when a pitch shift earned its place. Set order is given; every song plays. ``analysis_dirs``: where the critic finds
-    each song's structure."""
+def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges: bool = False,
+                     group: str = "club_long_play") -> tuple[list[Deck], list[Shape], dict]:
+    """The chooser: (decks, one ``Shape`` per join, the manifest's account of it with a reason per join). ``decks`` can differ
+    from the input when a pitch shift earned its place. Set order is given; every song plays. One join's failure costs
+    that join its pick only: the old cut plays it."""
     t0 = time.time()
     n = len(decks) - 1
     cap = max(1, int(np.floor(FAMILY_CAP * n)))
     want = targets(group)
-    tmp = Path(work_dir) / "candidates"
     decks = list(decks)
     used: dict[str, int] = {}
     prev, zero = None, 0
     shapes, rows = [], []
-    for k in range(n):
-        a, b = decks[k], decks[k + 1]
+
+    def one(k: int, a: Deck, b: Deck) -> tuple[Shape, dict, Deck]:
         bpms = [entry_exit_bpm(d, 8, rate) for d in (a, b)]
         f = join_facts(a, b, (bpms[0], bpms[1]), rate)
         c = measure_clash(a, b)
         if c:
             f.clash, f.clash_shift = round(c[0], 1), (c[1][0], round(c[1][1], 1))
         if use_bridges and f.gap_bpm > 10.05:     # the old path, on request (--bridges)
-            shapes.append(TEMPO_CUT)
-            rows.append({"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "chosen": "bridge", "reason": "--bridges"})
-            continue
+            return TEMPO_CUT, {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "chosen": "bridge", "reason": "--bridges"}, b
         cand, refused = candidates(f)
-        judged = _judge_candidates(a, b, cand, tmp / f"{k:02d}", rate, analysis_dirs)
-        ok = [r for r in judged if "rating" in r]
-        for r in ok:
-            s = next(x for x in cand if x.technique == r["technique"])
-            r.update(score(r["rating"], s, f, want, used, k, prev))
-        best, capped = pick(ok, {fam: cap - used.get(fam, 0) for fam in want}, cap - zero)
-        if best is None:      # every candidate refused, failed or capped: the old cut always plays
-            shapes.append(TEMPO_CUT)
-            rows.append({"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "refused": refused, "candidates": judged,
-                         "chosen": TEMPO_CUT.technique, "reason": "no candidate left"})
-            used[TEMPO_CUT.family] = used.get(TEMPO_CUT.family, 0) + 1
-            prev = TEMPO_CUT.family
-            zero += 1
-            continue
+        ranked = [{"technique": s.technique, "family": s.family, "no_overlap": s.no_overlap,
+                   **score(s, f, want, used, k, prev)} for s in cand]
+        best, capped = pick(ranked, {fam: cap - used.get(fam, 0) for fam in want}, cap - zero)
+        row = {"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "refused": refused, "ranked": ranked}
+        if best is None:      # every technique refused or capped: the old cut always plays
+            return TEMPO_CUT, {**row, "chosen": TEMPO_CUT.technique, "reason": "every technique refused or capped"}, b
         shape = next(x for x in cand if x.technique == best["technique"])
-        pitch = _try_pitch(a, b, shape, f, best["rating"], tmp / f"{k:02d}", rate, analysis_dirs)
+        pitch = None
+        try:
+            pitch = _try_pitch(b, shape, f, rate)
+        except Exception as exc:     # the pick stands, unpitched, and the set keeps every other pick
+            log.exception("pitch shift failed on join %d", k)
+            row["pitch"] = {"failed": f"{type(exc).__name__}: {exc}"}
         if pitch:
-            decks[k + 1], shape, pitch_row = pitch
-        rows.append({"join": k, "from": a.name, "to": b.name, "facts": asdict(f), "refused": refused, "candidates": judged,
-                     "chosen": shape.technique, "family": shape.family, "semitones": shape.semitones,
-                     **({"pitch": pitch_row} if pitch else {}),
-                     "reason": _reason(best, [r for r in ok if r is not best and r not in capped], capped)})
-        log.info("join %d %s -> %s: %s", k, a.name, b.name, rows[-1]["reason"])
+            b, shape, row["pitch"] = pitch
+        return shape, {**row, "chosen": shape.technique, "family": shape.family, "semitones": shape.semitones,
+                       "reason": _reason(best, sorted((r for r in ranked if r is not best and r not in capped), key=lambda r: -r["score"]), capped)}, b
+
+    for k in range(n):
+        a, b = decks[k], decks[k + 1]
+        try:
+            shape, row, decks[k + 1] = one(k, a, b)
+        except Exception as exc:     # one join never costs the others their picks
+            log.exception("join %d failed: the old cut plays it", k)
+            shape, row = TEMPO_CUT, {"join": k, "from": a.name, "to": b.name, "chosen": TEMPO_CUT.technique,
+                                     "failed": f"{type(exc).__name__}: {exc}", "reason": "this join failed"}
+        log.info("join %d %s -> %s: %s", k, a.name, b.name, row["reason"])
+        rows.append(row)
         shapes.append(shape)
-        used[shape.family] = used.get(shape.family, 0) + 1
-        prev = shape.family
-        zero += shape.no_overlap
-    shutil.rmtree(tmp, ignore_errors=True)
+        if row["chosen"] != "bridge":
+            used[shape.family] = used.get(shape.family, 0) + 1
+            prev = shape.family
+            zero += shape.no_overlap
     return decks, shapes, {"group": group, "targets": want, "family_cap": FAMILY_CAP, "joins": rows,
                            "family_counts": used, "runtime_s": round(time.time() - t0, 1),
-                           "note": "Heuristic scores from the critic plus priors, not probabilities. Nobody has listened."}
+                           "note": "Heuristic scores from join facts and judgement weights, not probabilities. Nobody has listened."}

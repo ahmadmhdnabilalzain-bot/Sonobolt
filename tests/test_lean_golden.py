@@ -41,8 +41,8 @@ REPORT_KEYS = ("duration_s", "transitions", "tempo_per_global_bar", "beats_per_g
 
 
 EXIT_BLEND = Shape(technique="long_blend", family="long_blend", overlap=8, echo=False, fade_beats=1.0, low_out_bars=2, bass_late=True)
-BIG_GAP = Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False, fade_beats=0.25,
-                low_out_bars=2, stems_out_bars=(4, 2), hold="vocal", tail_beats=1.5)
+BIG_GAP = Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=True, effect=False, fade_beats=0.25,
+                low_out_bars=2, stems_out_bars=(4, 2), hold="vocal")
 
 
 def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_bar=None, hold=None,
