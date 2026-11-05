@@ -40,7 +40,18 @@ def _mvsep(source: Path, track_dir: Path, duration_s: float, *, log: Log, progre
     return htdemucs(source, track_dir, duration_s, log=log, progress=progress)
 
 
-BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep}
+def own(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
+    """Our own separator (docs/OWN-STEMS-PLAN.md). Named only: never a default until its weights pass the plan's gates."""
+    from djai.lean.stems_own import OwnStemsError
+    from djai.lean.stems_own.infer import separate
+    root = track_dir / "stems" / "htdemucs"           # analyze.separate takes the first match per stem: two sets could mix
+    if root.exists() and any(d.name != "own" for d in root.iterdir()):
+        raise OwnStemsError(f"{root} already holds another separator's stems")
+    separate(source, root / "own", log=log, progress=progress)
+    return {"stems": "own", "mvsep_dir": None}
+
+
+BACKENDS = {"htdemucs": htdemucs, "mvsep": _mvsep, "own": own}
 
 
 def backend():
