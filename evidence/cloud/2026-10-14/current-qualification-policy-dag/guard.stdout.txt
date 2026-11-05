@@ -1,4 +1,0 @@
-........................................................................ [ 72%]
-...........................                                              [100%]
-- generated xml file: /tmp/djai-fbf-qualification-current-policy-dag-repair-20261014/evidence/cloud/2026-10-14/current-qualification-policy-dag/original-reader-controls.xml -
-99 passed in 12.37s

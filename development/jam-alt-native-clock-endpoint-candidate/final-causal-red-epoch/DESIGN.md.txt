@@ -1,7 +1,0 @@
-# Corrected natural canonical endpoint admission
-
-Previous endpoint RED and first GREEN attempt each failed three fixture preconditions: the genuine 44,117-frame source resampled to 16,006 samples (1.000375 seconds), shorter than native 1.000385 seconds. Those failures did not reach fusion or the intended accepted-end predicate; they earn no endpoint repair. Original evidence/source folders remain preserved, with an appended correction record.
-
-This NEW packet restores original four-worker candidate lyric/Turbo sources (4e54/13f322), before the unearned two caller changes. Only the endpoint test's private fixture generator FRAMES constant is set to 44,118; every test/helper function AST and assertion remains unchanged. Actual cloud execution must prove canonical>native before classifying a feature failure. No forced canonical rewriting, decoder substitution or predicate weakening occurs. The real decoder decides geometry. Expected three causal failures/one control are static only; receipt messages and reach must be inspected.
-
-First corrected cloud run reached two intended fusion failures and passing short-tail control; forced diagnostic failed earlier because the fixture loader created a new empty-output Model after the test patched a previous instance. Exact first corrected epoch is retained. Learned loader now returns that same patched model plus unchanged manifest. Every assertion remains unchanged; actual CT2 collect_segments supports dict inputs through genuine _field. No worker or inspector repair before final corrected RED.

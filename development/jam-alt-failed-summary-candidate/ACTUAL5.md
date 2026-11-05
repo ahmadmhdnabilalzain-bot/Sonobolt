@@ -1,7 +1,0 @@
-# Earned failed-summary five-case release
-
-Actual unchanged five-case GREEN:5 passed, zero failures/errors/skips, JUnit12.777 s. Guard00c1054a4152409282c801dc345e3b56 completed exit0 with unchanged source inventory in13.880422794998594 s, peak186.81640625 MiB and minimum available14,378.09765625 MiB. XML and guard were independently parsed; four raw receipt identities are retained by reference in ACTUAL5.json, not copied here.
-
-Driver e0627f9c/21,687 bytes changes exactly one failed-path atomic_json argument to the existing canonical roundtrip. Launcher94dec, five tests027963, helper copies and initial RED/implementation epochs are unchanged. All23 staging packet files were copied byte-for-byte into this new tracked candidate; original staging files remain untouched. Exact already-earned old publisher parser17939/16,001 bytes was added beside the driver so a subsequent explicit source-family selection can use its publisher route. That new selected route is not qualified by these five legacy-reference tests.
-
-This release verifies primary-error-preserving failed serialization/launcher capture, unchanged complete two-render control, actual later render mutation rejection, and separate failed writer persistence errors under explicit synthetic numerical/model boundaries. It does not repair the primary voice clock, establish an authentic pair result, or grant a new deadline. New launcher/child selection is a separate config-source family owned by architecture_path, awaiting root's actual voice integration and source-closed connected gates.

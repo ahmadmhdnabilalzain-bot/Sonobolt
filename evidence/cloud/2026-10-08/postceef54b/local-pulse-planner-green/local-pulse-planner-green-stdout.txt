@@ -1,3 +1,0 @@
-...........                                                              [100%]
-- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/local-pulse-planner-green-tests.xml -
-11 passed in 7.13s

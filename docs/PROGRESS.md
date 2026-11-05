@@ -9240,6 +9240,40 @@ Your mixes, `GET /api/me/mixes` answers 401 until accounts exist.
 `DJAI_MAIL_REPLY_TO`, `DJAI_PUBLIC_URL`, `DJAI_MAIL_FOOTER` (company, address, licence); the provider named in Privacy 3;
 and a human reading the reply address. **Needed for real accounts:** see `web/auth.py`.
 
+## Codex-era files removed from `main` (DJAI-163, 5 Nov 2026)
+
+The owner approved it: "if old files are not needed then yea remove them". Tracked files went from 6,256 to 470. Git history is unchanged and nothing was force-pushed. Nothing local and untracked was deleted.
+
+Restore: tag `archive/codex-era-20261105` is commit `3467ec9`, the last `main` before the removal. A fresh clone of the tag held all 6,256 files, and a file checked out from it matched byte for byte. One path: `git checkout archive/codex-era-20261105 -- PATH`. Everything: `git checkout archive/codex-era-20261105`.
+
+| Removed | Files |
+| --- | --- |
+| `development/` | 2,799 |
+| `evidence/` | 2,458 |
+| `tests/`: every test but `test_lean*`, plus `tests/fixtures/` | 141 |
+| `src/djai/`: modules nothing live reaches, plus `data/` | 112 |
+| `third_party/`: notices for removed code | 79 |
+| `docs/`: Codex-era reports | 72 |
+| `.github/workflows/`: all but `lean-tests.yml` and `lean-mvsep-stems.yml` | 71 |
+| `scripts/`: all but `ship.sh` | 53 |
+| Root: `Setup*.ps1`, `Start-*.ps1`, `Test-DJAI.ps1`, `independent_audit.py`, `requirements-windows.lock.txt` | 10 |
+| `.devcontainer/` | 2 |
+| `profiles/` | 1 |
+| **Total** | **5,798** |
+
+Moved: `src/djai/intro_audio.py` to `src/djai/lean/`, and `tests/test_intro_audio.py` to `tests/test_lean_intro_audio.py`. CI now runs those 77 cases; before, it ran none of them. The golden test did not change.
+
+Kept against `docs/CODE-AUDIT.md`:
+
+- **12 legacy modules.** The audit says lean imports only `intro_audio`. It missed a relative import: `lean/genre.py` does `from .. import tag_model_cnn14`, which reaches `tag_model`, `audio`, `cache`, `contracts`, `cut_boundaries`, `dedicated_voice_activity`, `loop_regions`, `pitch_distribution`, `pulse_cycles`, `voice_activity_query` and `__init__` (`__version__`). So lean still imports from outside itself, only for the optional tagger.
+- **`PLAN.md` and the 11 older docs it links.** `AGENTS.md` still names it as authority. Dropping it is the owner's call.
+- **`CLAUDE_HANDOVER_*.md`.** The ledger and checklist cite them.
+- **Notices.** `panns-cnn6`, `panns-cnn14`, `audiobox-aesthetics` and `hdemucs-musdb` belong to code or a model family in use. `basic-pitch` and `veracity-svd` stay only because `third_party/README.md` links them, and `claude/stems-local-20261105` edits that file. Tidy both after it merges.
+
+`pyproject.toml`: entry point is `djai.lean.cli:main`, and dependencies are what the code imports, with versions from `constraints-lean.txt`. The old extras stay until `claude/stems-local-20261105` merges, because it edits next to them. `tools/qa/` is unchanged.
+
+These checks show the tree works without those files. They say nothing about how a mix sounds.
+
 ## Transition study (5 November 2026)
 
 Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio was moved to the Recycle Bin after measuring (3.28 GB), not permanently deleted.

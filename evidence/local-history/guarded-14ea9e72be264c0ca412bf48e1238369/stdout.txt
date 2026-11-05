@@ -1,1 +1,0 @@
-{"status": "failed", "manifest_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\verification-stage\\frozen-stage-18bf4bcc920b4616948c7cd871fc48a5\\result.json"}
