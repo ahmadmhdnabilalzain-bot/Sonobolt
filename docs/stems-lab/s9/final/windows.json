@@ -1,0 +1,90 @@
+{
+ "26": {
+  "genre": "rock/metal",
+  "start": 205,
+  "sung_s": 58,
+  "level_db": -13.8,
+  "level_max_db": -13.3,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/26/asr.json",
+  "words": 182,
+  "title": null,
+  "dur": 331
+ },
+ "28": {
+  "genre": "reggaeton/Latin",
+  "start": 55,
+  "sung_s": 60,
+  "level_db": -14.0,
+  "level_max_db": -13.0,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/28/asr.json",
+  "words": 418,
+  "title": null,
+  "dur": 290
+ },
+ "14": {
+  "genre": "hip-hop/rap",
+  "start": 75,
+  "sung_s": 57,
+  "level_db": -10.9,
+  "level_max_db": -10.4,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/14/asr_mvsep.json",
+  "words": 352,
+  "title": null,
+  "dur": 205
+ },
+ "18": {
+  "genre": "R&B/soul",
+  "start": 195,
+  "sung_s": 53,
+  "level_db": -18.0,
+  "level_max_db": -17.7,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/18/asr_mvsep.json",
+  "words": 324,
+  "title": null,
+  "dur": 261
+ },
+ "07": {
+  "genre": "Arabic/Middle Eastern",
+  "start": 160,
+  "sung_s": 60,
+  "level_db": -15.9,
+  "level_max_db": -15.5,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/07/asr_mvsep.json",
+  "words": 136,
+  "title": null,
+  "dur": 234
+ },
+ "30": {
+  "genre": "dance/EDM",
+  "start": 15,
+  "sung_s": 42,
+  "level_db": -11.3,
+  "level_max_db": -8.8,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/30/asr.json",
+  "words": 205,
+  "title": null,
+  "dur": 193
+ },
+ "05": {
+  "genre": "pop ballad",
+  "start": 20,
+  "sung_s": 60,
+  "level_db": -11.0,
+  "level_max_db": -8.3,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/05/asr_mvsep.json",
+  "words": 339,
+  "title": null,
+  "dur": 242
+ },
+ "25": {
+  "genre": "funk/pop/world",
+  "start": 110,
+  "sung_s": 57,
+  "level_db": -24.0,
+  "level_max_db": -21.2,
+  "asr": "C:/Users/Opera/Projects/DJAI-lean/work/tracks/25/asr.json",
+  "words": 436,
+  "title": null,
+  "dur": 281
+ }
+}

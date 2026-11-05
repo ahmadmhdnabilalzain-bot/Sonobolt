@@ -1,0 +1,21 @@
+base                                         real 0.00 [] | sD 19.35 sV 19.51 sM 17.49 vc -26.0 mc -23.5 vm -22.4 [20.7 18.0] 44s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+vblend:w=0.25                                real 0.00 [] | sD 19.35 sV 19.85 sM 17.78 vc -26.0 mc -23.5 vm -23.2 [20.7 18.0] 37s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.32
+      b1 9.7 vocals_in_drums:0.29 gate [0.0, 0.0] chop 0.0 noise 7.06
+tonal:depth=1                                real 0.00 [] | sD 19.01 sV 19.51 sM 17.30 vc -26.1 mc -23.2 vm -22.4 [19.9 18.1] 51s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.35 drums_sung_vs_unsung:0.14 gate [0.0, 0.0] chop 0.0 noise 7.0
+tonal:beta=2,depth=1                         real 0.00 [] | sD 19.10 sV 19.51 sM 17.36 vc -26.0 mc -23.3 vm -22.4 [20.2 18.0] 53s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.36 drums_sung_vs_unsung:0.12 gate [0.0, 0.0] chop 0.0 noise 7.0
+tonal:mel=0,depth=0.5                        real 0.00 [] | sD 18.57 sV 19.51 sM 17.01 vc -25.9 mc -23.1 vm -22.3 [19.1 18.1] 54s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.36 gate [0.0, 0.0] chop 0.0 noise 7.0
+deecho                                       real 0.00 [] | sD 19.36 sV 19.51 sM 17.47 vc -26.0 mc -23.5 vm -22.3 [20.7 18.0] 42s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.37 gate [0.0, 0.0] chop 0.0 noise 7.0
+dexp:r0=0.25,nf=2048                         real 0.00 [] | sD 19.06 sV 19.51 sM 17.31 vc -25.7 mc -23.0 vm -22.3 [20.3 17.8] 47s
+      b0 10.0  gate [0.0, 0.0] chop 0.0 noise 7.34
+      b1 9.5 vocals_in_drums:0.36 drums_sung_vs_unsung:0.14 gate [0.0, 0.0] chop 0.0 noise 7.0

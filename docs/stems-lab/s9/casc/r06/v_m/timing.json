@@ -1,0 +1,15 @@
+{
+ "input": "s9/stage/r06/vocals.wav",
+ "seconds": 60.0,
+ "heads": 1,
+ "chunk": 441000,
+ "chunks": 12,
+ "overlap": 2.0,
+ "shift": 0,
+ "flip": false,
+ "swap": false,
+ "threads": 7,
+ "wall_s": 267.6655363000027,
+ "cpu_s": 1821.34375,
+ "wall_s_per_audio_min": 267.6655363000027
+}
