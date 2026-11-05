@@ -212,6 +212,22 @@ Includes track analysis.
 - [~] DJAI-153 Engine upgrades by knowledge, reasoning and logic, not trial and error, with a clear plan. Plan: `docs/ENGINE-PLAN.md`. Building; not listened.
 - [~] DJAI-154 All engine plan targets finish today; no invented dates. Building in parallel.
 - [~] DJAI-155 No MC shouts, ever. Scratches: real study and build from the song. Started; not listened.
+- [~] DJAI-156 Launch worldwide; company decided later. EU and UK representatives and consumer build still needed.
+- [~] DJAI-157 Delete songs and stems when the mix is ready. Being built.
+- [~] DJAI-158 Entity quotesdone technologies; emails info@ and support@sonobolt.com. Being applied. Address and phone open.
+- [~] DJAI-159 DMCA agent. Filing being prepared; account and fee are yours.
+- [ ] DJAI-160 Cloudflare and Tasjeel setup in Edge. Blocked until the extension is connected to Edge.
+- [ ] DJAI-161 RunPod test. Waiting for your go on the justification.
+- [~] DJAI-162 New hero line needed. Name and credits confirmed.
+- [~] DJAI-163 Remove old files behind a tag; delete MVSEP stems after the comparison. Started.
+- [x] DJAI-164 Hero line chosen: Bring the songs. We'll play the set.
+- [ ] DJAI-165 RunPod test, when the build is nearly ready.
+- [~] DJAI-166 Social profile pictures and covers. Built, PR #183; not uploaded.
+- [x] DJAI-167 Skills checked for stems: none for separation; PyTorch and benchmark skills used.
+- [~] DJAI-168 Tasjeel settings check. Yours: click the `.com` verification email. Cloudflare move in progress.
+- [~] DJAI-169 RunPod test, US$10 cap. Running.
+- [~] DJAI-170 WHOIS company quotesdone. In progress. Licence activity: you, later.
+- [x] DJAI-171 No marketing in Europe at launch; open worldwide. Representatives only before marketing there or if European users grow.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.

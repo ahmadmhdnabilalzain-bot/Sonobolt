@@ -239,6 +239,22 @@ or call unresolved candidates ready for rendering.
 | DJAI-153 | (5 Nov 2026) **Focus engine upgrades on functions, knowledge, reasoning and logic rather than rendering; no trial-and-error learning; the plan must be clear.** Supersedes rendering candidates per join in DJAI-146 work. | Plan in `docs/ENGINE-PLAN.md`. Building. |
 | DJAI-154 | (5 Nov 2026) **All engine plan targets finish today; don't assume dates.** The dates in the first plan were invented by Claude. | Dates removed from `docs/ENGINE-PLAN.md`. Building in parallel; whatever is unfinished gets reported plainly. |
 | DJAI-155 | (5 Nov 2026) **Ignore MC shouts totally. Scratches are doable; the study didn't really study them.** Supersedes the MC vocals part of DJAI-091 and the plan's move of scratches to after launch. | Scratch study and build started. MC shouts removed from the plan. |
+| DJAI-156 | (5 Nov 2026) **Launch worldwide.** Which company carries the app is decided later. Supersedes the recommendation to leave out the EU and UK. | Open. Needs EU and UK representatives and consumer build; legal pack being updated. |
+| DJAI-157 | (5 Nov 2026) **Songs and stems are deleted when the mix render is ready.** The finished mix keeps its 24-hour link (DJAI-134). | Being built. Terms and Privacy to match. |
+| DJAI-158 | (5 Nov 2026) **Legal entity: quotesdone technologies, under the QuotesDone trade licence, Dubai, UAE. Emails info@sonobolt.com and support@sonobolt.com.** | Being applied to Terms, Privacy, Copyright. Street address and phone not given. Sole establishment, per the licence. |
+| DJAI-159 | (5 Nov 2026) **Claude handles the DMCA agent.** | Preparing the filing. Creating the Copyright Office account and paying are his to do under Claude's rules. |
+| DJAI-160 | (5 Nov 2026) **Set up Cloudflare and Tasjeel in Microsoft Edge.** | Blocked: Claude's browser extension isn't connected to Edge. No hosting until he says the app is ready (still applies). |
+| DJAI-161 | (5 Nov 2026) **RunPod test allowed if justified.** | Justification given to him; about US$10 cap proposed; awaiting his go. |
+| DJAI-162 | (5 Nov 2026) **Hero line "The mix that listens to itself" rejected.** Real name may show; all press kit credits are true. | Options offered. Credits marked confirmed. |
+| DJAI-163 | (5 Nov 2026) **Remove old files if not needed.** MVSEP stems may be deleted once the comparison with our local stems is finished. | Old-file removal started behind a restore tag. MVSEP deletion waits for the comparison. |
+| DJAI-164 | (5 Nov 2026) **Hero line: "Bring the songs. We'll play the set."** | Being applied to the homepage. |
+| DJAI-165 | (5 Nov 2026) **RunPod test waits until the build is nearly ready, before launch.** Supersedes DJAI-161's go-ahead. | Deferred. |
+| DJAI-166 | (5 Nov 2026) **Profile pictures and covers for Instagram and the other social platforms.** | Built from the brand kit, PR #183, sent to him. |
+| DJAI-167 | (5 Nov 2026) **Use the skills library to build the stem separator faster.** | Searched: no audio separation skill exists. PyTorch and benchmark skills passed to the stems agent. |
+| DJAI-168 | (5 Nov 2026) **Verify all Tasjeel settings; extension is connected on Edge; Tasjeel is logged in.** | In progress. Found: `.com` registrant verification pending; domains don't resolve; both auto-renew on. |
+| DJAI-169 | (5 Nov 2026) **"fine use runpod"**: run the RunPod test now. Supersedes DJAI-165. | Running with a cap of about US$10. |
+| DJAI-170 | (5 Nov 2026) **WHOIS can be quotesdone. He will add the licence activity later, after verifying, since portal may already cover it.** | WHOIS change in progress. Activity left with him. |
+| DJAI-171 | (5 Nov 2026) **No marketing in Europe at launch.** The service stays open worldwide. Narrows DJAI-156. | EU, UK and DSA representatives move to before any European marketing, or if European users grow large. Claude's reading, no lawyer has checked it. |
 
 ## Required update workflow
 
