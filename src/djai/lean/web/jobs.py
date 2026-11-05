@@ -13,7 +13,10 @@ Layout under ``DATA_DIR`` (env ``DJAI_DATA``, default ``./djai-data``)::
             stems/ beats.json asr*.json analysis*.json profile.json  (engine files)
             structure.json lyrics_ref.json     (sections; LRCLIB lyrics when found)
         work/critic/           critic reports (they quote lyrics, so they go with the audio)
-        out/                   mix.mp3, mix_report.json, set_plan.json
+        out/                   mix.mp3, mix_report.json, set_plan.json, and the render's scratch
+
+``retention.delete_songs`` (DJAI-157) removes all but job.json, attestation.json, the out/ records and
+the mix once the mix is verified, and the mix too when the job fails.
 
 Song ids are ``01``, ``02``, ... (upload order). ``setplan.song_profile`` only
 accepts numeric ids and ``cli.render_songs`` keys work dirs by ``path.stem``, so
@@ -46,7 +49,7 @@ Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``cle
 (DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
 rights acceptance, quote, song-count estimate) and an invoice in ``DATA_DIR/invoices/``,
 issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;
-``retention.py`` deletes their audio after that.
+``retention.py`` deletes what is left of their audio after that.
 """
 from __future__ import annotations
 
@@ -274,6 +277,13 @@ class LeanEngine:
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
         return stems.backend()(source, track_dir, duration_s, log=log, progress=progress)
+
+    def verify_mix(self, mix: Path, duration_s: float | None) -> None:
+        """Raises ``ValueError`` unless ffprobe reads the delivery file at the length the render reports. The
+        songs are deleted on this answer. ``render`` has already decoded the whole file for its true peak."""
+        got = self.probe(mix)
+        if duration_s is not None and abs(got - float(duration_s)) > max(2.0, 0.01 * float(duration_s)):
+            raise ValueError(f"the mix plays {got:.1f} s, not the {float(duration_s):.1f} s rendered")
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
         from djai.lean.analyze import analyze
@@ -587,7 +597,7 @@ def review_from_critique(rep: dict, now: float) -> dict:
             "worst_severity": rep.get("worst_severity"), "counts": rep.get("counts") or {},
             "findings_total": len(fd), "top_findings": [{k: f.get(k) for k in keys} for f in fd[:TOP_FINDINGS]],
             "critic_errors": failed,
-            "elapsed_s": rep.get("elapsed_s"), "report": "work/critic/critique.json"}
+            "elapsed_s": rep.get("elapsed_s")}
 
 
 def _rating_label(score: float) -> str:
@@ -880,6 +890,7 @@ class JobManager:
                     self._finalize_invoice(job)
             elif job.get("status") == "failed":
                 self.invoices.void(job["id"], "the mix could not be made")
+            retention.delete_songs(self, job)          # a kill in the middle of it: finished here
             if job.get("status") == "queued":
                 found.append(job)
         for job in sorted(found, key=lambda j: j.get("created_at", 0)):
@@ -1061,12 +1072,11 @@ class JobManager:
 
     def _run_one(self, job_id: str) -> None:
         job = self._jobs.get(job_id)
-        if job is None or job.get("status") != "queued":
-            with self._lock:
+        with self._lock:          # checked under the lock: a withdrawal just now has deleted the songs
+            if job is None or job.get("status") != "queued":
                 if job_id in self._pending:
                     self._pending.remove(job_id)
-            return
-        with self._lock:
+                return
             self.current = job_id
             job["status"] = "running"
             job["started_at"] = self.clock()
@@ -1081,12 +1091,13 @@ class JobManager:
                 self._run(job)
             finally:                      # a failed revise round leaves reports too
                 self._park_lyric_text(job)
+            if job.get("stop"):
+                raise JobStopped
             if (job.get("review") or {}).get("held"):
                 with self._lock:               # not delivered; the invoice keeps the quote
                     job["status"] = "review"
                     job["review_requested_at"] = self.clock()
-                    self._save(job)
-                self._log(job, "held for an internal quality review before delivery")
+                    self._log(job, "held for an internal quality review before delivery")
             else:
                 self._deliver(job)
         except JobStopped:
@@ -1105,15 +1116,18 @@ class JobManager:
             if self._router is not None:
                 self._router.sinks.pop(tid, None)
                 self._router.buf.pop(tid, None)
+            retention.delete_songs(self, job)          # here: the failed step's traceback no longer holds its files
             with self._lock:
                 self.current = None
                 if job_id in self._pending:
                     self._pending.remove(job_id)
 
     def _fail(self, job: dict, msg: str, void_reason: str) -> None:
-        """The one way a job fails: clear message, the audio clock starts, the invoice is void."""
+        """The one way a job fails: clear message, its audio deleted at once, the invoice void. ``expires_at``
+        is how long the job page still shows the message and ``error.txt`` lives."""
         with self._lock:
             job["status"] = "failed"
+            job.pop("songs_deleted_at", None)          # the mix they left behind goes now
             job["error"] = msg
             job["finished_at"] = self.clock()
             job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
@@ -1124,6 +1138,8 @@ class JobManager:
             if inv:
                 job["invoice"] = public_summary(inv)
             self._log(job, "FAILED: " + msg)
+            if self.current != job["id"]:              # else the worker is still unwinding: ``_run_one`` does it
+                retention.delete_songs(self, job)
         event("job_failed", job=job["id"], stage=job.get("stage"), void=bool(inv))
 
     def stop_job(self, job: dict, message: str, reason: str) -> None:
@@ -1495,6 +1511,7 @@ class JobManager:
             report = json.loads(rp.read_text())
         if not (out / "mix.mp3").is_file() or report is None:
             raise JobError("Rendering finished without producing mix.mp3")
+        self._verify_mix(job, out / "mix.mp3", report.get("duration_s"))
         for sid in order:
             by_id[sid]["status"] = "in_mix"
         prof_by = {p["id"]: p for p in profiles}
@@ -1525,20 +1542,27 @@ class JobManager:
         if (out / "revise_log.json").is_file():          # for the owner; the customer view leaves it out
             rlog = json.loads((out / "revise_log.json").read_text(encoding="utf-8"))
             result["revise"] = {"best_round": rlog.get("best_round"), "scores": [r["score"] for r in rlog["rounds"]]}
-        # ---- quality check (the engine's ears) before the intermediates go
+        # ---- quality check (the engine's ears), which reads the render's scratch: it goes with the songs
         self._stage(job, "rendering", progress=0.92, detail="checking the mix")
         review = self._check_quality(job, out, tracks)
-        if not self.settings.keep_intermediate:
-            shutil.rmtree(out / "decks", ignore_errors=True)
-            for pat in ("mix.wav", "prepared_*.wav", "vocal_tracks.npy", "deck_envelopes.npz"):
-                for f in out.glob(pat):
-                    f.unlink(missing_ok=True)
         with self._lock:
             job["result"] = result
             job["review"] = review
             job["quality"] = quality_summary(review, self.settings)
         self._stage(job, "rendering", state="done", progress=1.0, detail=result["duration"])
         self._log(job, f"mix ready: {result['duration']}, {len(order)} songs")
+
+    def _verify_mix(self, job: dict, mix: Path, duration_s: float | None) -> None:
+        """The songs are deleted once this passes, and the mix is then the only copy of the work."""
+        unreadable = "Rendering finished without a readable mix."
+        if mix.stat().st_size == 0:
+            raise JobError(unreadable)
+        verify = getattr(self.engine, "verify_mix", None)
+        if callable(verify):
+            try:
+                self._step(job, "verify mix", verify, mix, duration_s)
+            except ValueError:
+                raise JobError(unreadable) from None
 
     def _need(self, items, when: str) -> None:
         if len(items) < self.settings.min_files:

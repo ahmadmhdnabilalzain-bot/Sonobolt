@@ -73,7 +73,8 @@ def files_of(job_dir: Path) -> list[Path]:
     return [p for p in job_dir.rglob("*") if p.is_file()]
 
 
-def test_two_jobs_with_the_same_song_share_no_files(tmp_path):
+def test_two_jobs_with_the_same_song_share_no_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(retention, "delete_songs", lambda manager, job: False)     # compare the working files
     eng = ArtefactEngine()
     client, mgr, _ = make(tmp_path, eng)
     with client:
@@ -115,7 +116,6 @@ def test_expiring_one_job_leaves_no_trace_of_its_audio_while_the_other_still_wor
 
         assert before == {p.relative_to(new_dir) for p in files_of(new_dir)}
         assert client.get(f"/api/jobs/{new}/mix.mp3").status_code == 200
-        assert (new_dir / "work" / "tracks" / "01" / "stems" / "vocals.wav").read_bytes().count(SONG_MARKER)
 
 
 def test_mvsep_is_not_used_by_default_even_with_a_key(tmp_path, monkeypatch):
@@ -169,17 +169,17 @@ def test_a_file_that_cannot_be_deleted_is_retried_not_reported_as_deleted(tmp_pa
     with client:
         jid = run_job(client)
         clock.t += 48 * H
-        real = retention.shutil.rmtree
+        real = retention._remove
 
-        def locked(p, *a, **kw):
+        def locked(p):
             raise PermissionError(p)
 
-        monkeypatch.setattr(retention.shutil, "rmtree", locked)
+        monkeypatch.setattr(retention, "_remove", locked)
         assert mgr.cleanup_expired() == []
         assert not detail(client, jid)["audio_deleted"]
-        monkeypatch.setattr(retention.shutil, "rmtree", real)
+        monkeypatch.setattr(retention, "_remove", real)
         assert mgr.cleanup_expired() == [jid]
-        assert not (mgr.job_dir(jid) / "work").exists()
+        assert not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
 
 
 def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):

@@ -284,7 +284,7 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
     with client:
         jid, j = _done_job(client, clock)
         jd = data / "jobs" / jid
-        assert (jd / "out" / "mix.mp3").is_file() and (jd / "uploads").is_dir()
+        assert (jd / "out" / "mix.mp3").is_file() and not (jd / "uploads").exists()
         clock.t += 23 * H
         assert mgr.cleanup_expired() == []                                # not yet
         clock.t += 1 * H
@@ -302,7 +302,7 @@ def test_cleanup_deletes_audio_but_keeps_invoice_and_job(tmp_path):
         assert mgr.cleanup_expired() == []                                # idempotent
 
 
-def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):
+def test_failed_job_uploads_go_at_once_and_invoice_is_voided(tmp_path):
     clock = Clock()
     client, app = make(tmp_path, clock=clock)
     with client:
@@ -312,11 +312,9 @@ def test_failed_job_uploads_expire_and_invoice_is_voided(tmp_path):
         assert j["status"] == "failed" and "usable songs" in j["error"]
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["status"] == "void" and "nothing is owed" in inv["status_note"]
+        assert not (tmp_path / "data" / "jobs" / jid / "uploads").exists()
         clock.t += 24 * H
-        uploads = tmp_path / "data" / "jobs" / jid / "uploads"
-        assert uploads.exists()
         assert app.state.manager.cleanup_expired() == [jid]
-        assert not uploads.exists()
         assert client.get(f"/api/jobs/{jid}/invoice").status_code == 200
 
 

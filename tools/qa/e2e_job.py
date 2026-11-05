@@ -125,6 +125,9 @@ def submit(srv: Server, paths: list[Path], preset: str, hours: float, zipped: bo
     return r.json()
 
 
+SEEN_WORDS: dict[str, set[str]] = {}
+
+
 def wait(srv: Server, job_id: str, *, until=lambda j: j["status"] in TERMINAL, timeout=4 * 3600, timings=None) -> dict:
     """Poll until ``until(job)``; ``timings`` collects first-seen times of each running stage."""
     t0, last = time.time(), None
@@ -136,6 +139,7 @@ def wait(srv: Server, job_id: str, *, until=lambda j: j["status"] in TERMINAL, t
                 raise SystemExit(f"server died while waiting (exit {srv.proc.returncode})") from exc
             time.sleep(5)
             continue
+        SEEN_WORDS.setdefault(job_id, set()).update(lyric_shingles(srv.data / "jobs" / job_id))
         cur = (job.get("status"), job.get("stage"))
         if cur != last:
             print(f"{time.strftime('%H:%M:%S')} {cur[0]} / {cur[1]}", flush=True)
@@ -157,7 +161,8 @@ def stage_seconds(timings: list[dict]) -> dict:
 
 
 def lyric_shingles(job_dir: Path) -> set[str]:
-    """Runs of 4 sung words from the job's own transcripts, to search for in what stays."""
+    """Runs of 4 sung words from the job's own transcripts, to search for in what stays. ``wait`` collects them
+    while the job runs, as the transcripts go when the mix is ready (DJAI-157)."""
     out = set()
     for f in job_dir.glob("work/tracks/*/asr*.json"):
         words = re.findall(r'"(?:word|text)":\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="replace"))
@@ -183,6 +188,10 @@ def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
     c("job is done", job["status"] == "done", job.get("error"))
     if job["status"] != "done":
         return {}
+    jd = srv.data / "jobs" / jid
+    left = sorted(p.relative_to(jd).as_posix() for p in jd.rglob("*") if p.is_file())
+    c("at ready only the mix and the records are left (DJAI-157)",
+      left == ["attestation.json", "job.json", "out/mix.mp3", "out/mix_report.json", "out/set_plan.json"], left)
     res = requests.get(srv.url + job["result"]["download_url"], params={"download": 1}, timeout=600)
     c("mix downloads", res.status_code == 200 and res.headers["content-type"].startswith("audio/mpeg"), res.status_code)
     mp3 = tmp / f"{jid}.mp3"
@@ -225,7 +234,7 @@ def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
 
 def check_expiry(srv: Server, job_id: str, c: Checks) -> None:
     jd = srv.data / "jobs" / job_id
-    shingles = lyric_shingles(jd)
+    shingles = SEEN_WORDS.get(job_id, set())
     srv.kill()
     rec = json.loads((jd / "job.json").read_text(encoding="utf-8"))
     rec["expires_at"] = time.time() - 60          # as if the 24 hours had passed

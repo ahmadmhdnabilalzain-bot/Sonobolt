@@ -87,12 +87,17 @@ def fail_mail(monkeypatch):
 def test_zip_upload_keeps_only_the_songs(tmp_path):
     z = zipped(("album/02 Two.mp3", B), ("album/01 One.mp3", A), ("__MACOSX/album/._01 One.mp3", b"junk"),
                ("album/.hidden.mp3", C), ("album/cover.jpg", b"\xff\xd8"), ("Thumbs.db", b"x"), ("album/notes.txt", b"x"))
-    with make(tmp_path) as client:
+    class Listing(FakeEngine):
+        def render(self, songs, work, out):
+            self.uploads = sorted(p.name for p in (Path(out).parent / "uploads").iterdir())
+            return super().render(songs, work, out)
+
+    eng = Listing()
+    with make(tmp_path, eng) as client:
         jid, job = finished(client, ("songs.zip", z))
         assert job["status"] == "done"
         assert [s["title"] for s in job["songs"]] == ["01 One", "02 Two"]          # sorted, base names only
-        kept = sorted(p.name for p in (tmp_path / "data" / "jobs" / jid / "uploads").iterdir())
-        assert kept == ["01 One.mp3", "02 Two.mp3"]
+        assert eng.uploads == ["01 One.mp3", "02 Two.mp3"]
         evidence = json.loads((tmp_path / "data" / "jobs" / jid / "attestation.json").read_text(encoding="utf-8"))
         assert len(evidence["files_sha256"]) == 2
 

@@ -9,6 +9,7 @@ import gc
 import argparse
 import json
 import logging
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -474,6 +475,10 @@ def main(argv=None) -> None:
         sp.add_argument("--sections", choices=("auto", "structure", "analysis"), default="auto",
                         help="djedit section data: WORK/<song>/structure.json when present (auto), "
                              "required (structure), or derived from analysis.json (analysis)")
+    for sp in (m, st):
+        sp.add_argument("--keep-scratch", action="store_true",
+                        help="keep decks/, deck_signals/ and the *.npy signals. Without them a later `ears` run "
+                             "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
     MVSEP_ROOT = args.mvsep_root
@@ -491,6 +496,7 @@ def main(argv=None) -> None:
         return
     if args.cmd == "set":
         run_set(args)
+        remove_scratch(args)
         return
     if args.cmd == "prepare":
         prepare_all(args.songs, args.work, args.out, style=args.style)
@@ -498,8 +504,41 @@ def main(argv=None) -> None:
     if getattr(args, "revise", 0):
         from .revise_loop import revise_render
         revise_render(args)
+    else:
+        render_songs(args)
+    remove_scratch(args)
+
+
+def remove_scratch(args) -> None:
+    """After a successful render from the command line, drop what only the critic reads (about 2 GB per 10
+    songs): ``ears`` opens decks/ (introcheck), and vocal_tracks.npy, deck_tracks.npy or deck_spans.json with
+    deck_signals/ (``stream.open_deck_signals``), and judges less without them, so it runs first unless the
+    revise loop already judged this render. Kept when it could not finish. ``--keep-scratch`` keeps them.
+    Web jobs don't come here: ``web.retention`` deletes theirs. The sound is already on disk."""
+    if args.keep_scratch:
         return
-    render_songs(args)
+    out, judged = Path(args.out), Path(args.out) / "critique.json"
+    try:
+        if judged.is_file() and judged.stat().st_mtime >= (out / "mix.mp3").stat().st_mtime:
+            rep = json.loads(judged.read_text())
+        else:
+            from .ears import critique
+            rep = critique(out, work_dirs=[str(args.work)])
+    except Exception as exc:          # noqa: BLE001 - the mix is done; a critic failure must not lose it
+        log.warning("scratch kept: the critic could not run (%s)", type(exc).__name__)
+        return
+    if rep.get("errors"):
+        log.warning("scratch kept: the critic did not finish (%s)", ", ".join(sorted(rep["errors"])))
+        return
+    gc.collect()                      # Windows cannot delete a file that is still memory-mapped
+    for p in [*out.glob("*.npy"), out / "deck_spans.json", out / "decks", out / "deck_signals", out / "_deck_cache"]:
+        try:
+            if p.is_dir():
+                shutil.rmtree(p)
+            else:
+                p.unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning("scratch: could not delete %s (%s)", p.name, type(exc).__name__)
 
 
 def _cached_deck(cache: dict | None, key, build):
