@@ -64,7 +64,11 @@ In brief, and without replacing the clauses below:
 
 4.3 If you act for a company or other organisation, you confirm that you have authority to bind it, and "you" includes it.
 
-4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it. We do not offer the Service to anyone located in, or acting for someone located in, Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk, Luhansk, Kherson or Zaporizhzhia regions, or in any other place the sign-up page says we do not serve. When you sign up and when you order, you confirm that this does not apply to you and that you are not named on a sanctions list. We may check your country and billing name, and we may hold or refuse a job while we do.
+4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it. We do not offer the Service to anyone located in, or acting for someone located in, Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk, Luhansk, Kherson or Zaporizhzhia regions. When you sign up and when you order, you confirm that this does not apply to you and that you are not named on a sanctions list. We may check your country and billing name, and we may hold or refuse a job while we do.
+
+<!-- SERVICE AREA. The owner's choice, CHECKLIST.md section 5.1. Keep the sign-up block and this line the same. -->
+4.5 We offer the Service only in [SERVICE AREA]. We block sign-ups and payments from elsewhere. If you get around that, for example with a VPN or false details, you breach these Terms, and we may refuse or stop your job. Clause 10.5 applies to a job stopped before delivery, and any consumer rights you have under clause 18 still apply.
+<!-- END SERVICE AREA -->
 
 ## 5. Accounts
 

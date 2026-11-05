@@ -44,7 +44,7 @@ Anyone in the EU, and anyone reporting content they consider illegal for reasons
 
 We will confirm receipt without undue delay, handle your notice in a timely, careful and objective way, tell you our decision and how to challenge it, and say whether we used automated tools to reach it.
 
-EU Digital Services Act. Our contact point for EU authorities, the European Commission and the European Board for Digital Services is info@sonobolt.com. Users can reach us at support@sonobolt.com. We accept messages in English and in the official language of the member state where our legal representative is. Our legal representative in the EU is [DSA REPRESENTATIVE].
+EU Digital Services Act. EU authorities, the European Commission and the European Board for Digital Services can reach us at info@sonobolt.com, in English. Users can reach us at support@sonobolt.com. If we appoint a legal representative in the EU, its name and contact details will appear here.
 
 ## 5. What we do when we receive a valid notice
 

@@ -8,7 +8,7 @@ Version 2026-11-05. Effective from the day it is published in the App.
 Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is [STREET ADDRESS], Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 <!-- END OPERATOR -->
 
-We are based in the United Arab Emirates. Our representative in the EU under Article 27 of the GDPR is [EU REPRESENTATIVE]. Our representative in the UK under Article 27 of the UK GDPR is [UK REPRESENTATIVE]. You can write to them or to us.
+We are based in the United Arab Emirates. If we appoint a representative in the EU or the UK under Article 27 of the GDPR or the UK GDPR, its name and address will appear here, and you can write to it or to us. Until then, write to us.
 
 ## 2. What we collect, why, and our legal basis
 
@@ -69,6 +69,7 @@ We do not send your audio to any outside stem-separation provider.
 | Mix held for review | Until a person decides, for up to 24 hours from the hold. If approved, it is delivered and the 24 hours above start when we send its link. If declined or undecided, it is deleted |
 | Mix whose download link we cannot send | Held for up to 72 hours while we keep trying, then deleted |
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than 24 hours |
+| The message and error file for a job that failed (no audio) | 24 hours |
 | Evidence record | 6 years from the date of the job, then deleted. Why 6 years: it matches the ordinary period for bringing a contract or copyright claim in several countries we serve, and we need the record while a claim over the job is likely to be brought. If a claim is pending when the 6 years end, we keep the record for that claim until it is over |
 | Order record, including song titles, file names, the hashed IP address, your immediate-start request, the time of your first download and the result of the sanctions check | 6 years from the date of the job, then deleted, for the same reason |
 | Invoice | 7 years after the end of the financial year it belongs to, for tax and accounting law |

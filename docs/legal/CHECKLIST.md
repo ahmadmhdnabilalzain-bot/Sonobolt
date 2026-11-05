@@ -1,6 +1,6 @@
 # Legal launch checklist (internal, do not publish)
 
-Prepared 4 November 2026, rewritten for a worldwide launch on 5 November 2026. Ledger: DJAI-064, 067, 093 to 106, 134, 142, 156 to 159. I am not a lawyer, and this is not legal advice. No lawyer has reviewed these documents (DJAI-105). Nothing here is legally certain, and every risk below stays with you. `RED-TEAM.md` has the hostile review.
+Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to 106, 134, 142, 156 to 159, 170, 171. I am not a lawyer, and this is not legal advice. No lawyer has reviewed these documents (DJAI-105). Nothing here is legally certain, and every risk below stays with you. `RED-TEAM.md` has the hostile review.
 
 **This file, `LEGAL-BRIEF.md`, `RED-TEAM.md`, `DMCA-AGENT-FILING.md` and the ledger are not privileged, because no lawyer is involved.** A claimant can ask for them in a lawsuit. Write every future note as if a claimant will read it. Once a claim or notice is in view, do not delete or alter anything about it.
 
@@ -12,10 +12,11 @@ Prepared 4 November 2026, rewritten for a worldwide launch on 5 November 2026. L
 |---|---|---|---|
 | `[STREET ADDRESS]` | Physical street address. You gave "Dubai, UAE" only. Legally needed for the DMCA directory (37 CFR 201.38), EU and UK distance selling (geographic address) and California online sales (Bus. & Prof. Code 17538(d)) | `TERMS.md` 1.1 and Annex; `PRIVACY.md` 1; `COPYRIGHT.md` 2 | You |
 | `[PHONE]` | The licence shows one. Not published without your approval. EU rules ask for a telephone number, UK rules where one is available, and the DMCA requires one for the agent, publicly. See `DMCA-AGENT-FILING.md` | `TERMS.md` 1.1; `COPYRIGHT.md` 2 | You |
-| `[EU REPRESENTATIVE]`, `[UK REPRESENTATIVE]` | GDPR and UK GDPR Art. 27. Name and address, once appointed | `PRIVACY.md` 1 | You appoint; section 5 |
-| `[DSA REPRESENTATIVE]` | DSA Art. 13. Name, address, email, phone | `COPYRIGHT.md` 4 | You appoint; section 5 |
+| `[SERVICE AREA]` | Where the service is offered: "the United Arab Emirates", or your list. Not filled, because you are still choosing (5.1) | `TERMS.md` 4.5 | You |
 | `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
 | `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
+
+No blank at launch: EU, UK and DSA representatives. `PRIVACY.md` 1 and `COPYRIGHT.md` 4 say their details appear if appointed. Add them then (5.8).
 
 Filled: app name Sonobolt; operator quotesdone technologies; licence 1633275; support@sonobolt.com for everything a customer raises (orders, refunds, privacy, withdrawal); info@sonobolt.com for the copyright agent, DSA authorities and general use. I could not confirm that either mailbox works: a DNS lookup for sonobolt.com failed from here. Test both.
 
@@ -39,10 +40,7 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 | **Which company carries this app** (later, DJAI-156) | Decide before real money flows. See section 1 | Staying as you are is cheaper. You accept personal exposure |
 | **The phone** | A separate number for the agent | See `DMCA-AGENT-FILING.md` |
 | **VAT** | Accountant before launch. Section 5.7 | Unresolved. Do not let me resolve it in the Terms |
-| **Treat the DSA as applying?** | Yes. It is unsettled whether a private store-and-process tool is "hosting". Complying costs a few hundred euros a year | A dated written position that it does not apply, ideally with an EU lawyer's view. If you are wrong, every member state can enforce, up to 6% of turnover |
-| **Where you do not sell, despite "worldwide"** | Sanctions blocks are not optional (section 5.5). I would also not sell at launch to Russia, Belarus, mainland China and Turkey. Each has a duty that a one-person Dubai business cannot cheaply meet, and at 99% UAE users, it costs almost nothing | Selling there means meeting those duties first: Russian data localisation, a PIPL representative, Turkey's VERBIS registration |
-| **Countries with VAT from the first sale** | Section 5.7: register, block, or use a merchant of record | Selling there unregistered is a known breach |
-| **Brazil** | Write down whether you sell or block. If the Digital ECA applies, it bars self-declared age and requires a Brazilian representative | You accept that |
+| **Where you sell** | Allow list, UAE alone at launch (5.1). You are choosing | Each added place adds its row in 5.2 |
 | **Charge for work done if a consumer withdraws mid-job?** | No: charge nothing, as `TERMS.md` 10.10 says and the code does. The law allows a proportionate charge, but it needs more wording and a calculation that holds up | Change 10.10 and the tick box together |
 | **Media liability insurance** | Ask for a quote. Disclose the product honestly, because policies often exclude known risks and non-disclosure can void cover | Without it, a claim is funded from your own pocket |
 | **Evidence record period: 6 years** | Keep it. Reasons in section 8 | A longer period gives more protection and is harder to justify under GDPR Art. 5(1)(e). Change `PRIVACY.md` section 4 and the timer in section 6 together |
@@ -50,11 +48,13 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 | **Launching with third-party commercial recordings at all** | Launch to rights-holding customers first (LEGAL-BRIEF 1.6). You have decided: responsibility stays on uploaders, and no lawyer | Section 9, risk 1 |
 | **What the order record keeps for 6 years** | Keep titles and file names only as long as you can justify. Tempo, key, energy and mix reports do little for a legal claim, so drop them after a year or two | Keep it all. `PRIVACY.md` section 4 stays as written, and a regulator can challenge it |
 
-Decided and applied: worldwide launch (DJAI-156, supersedes my recommendation against the EU and UK); deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 100 per hour, 8-hour limit, one file (DJAI-137, 138).
+Decided and applied: deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 100 per hour, 8-hour limit, one file (DJAI-137, 138).
 
 ## 3. The retention rule
 
 You decided: songs and stems are deleted when the mix render is ready, and the finished mix stays 24 hours through its link.
+
+Checked against PR #189 (`claude/delete-after-render-20261105`, be408a62, not yet merged): `retention.delete_songs`, its tests and its own table match the cases below, including held, failed, withdrawn, too old and legal hold. It also verifies the mix with ffprobe before deleting anything, and a failed job's `error.txt` and message last 24 hours (no audio; in `PRIVACY.md` 4).
 
 | Case | Songs, stems, working files | Mix |
 |---|---|---|
@@ -71,7 +71,7 @@ I read "render is ready" to include the automatic check, because `_check_quality
 
 The periods are stated in: `TERMS.md` "In brief", 9.1, 9.3, 9.4, 9.9; `PRIVACY.md` section 4; `COPYRIGHT.md` section 1 (no numbers). Everything else points to the Audio deletion rule. In code: `delivery_statement` and `_gone` in `app.py`, the sentence in `invoices.py`, the email in `mail.py`, and the line in `static/index.html` saying "the mix and your uploaded songs are deleted" after the download period, which becomes false (row 23). Keep `DJAI_RETENTION_HOURS` at 24 and `DJAI_MAX_JOB_AGE_HOURS` at 96, or change the documents.
 
-**This is not true in the code yet.** See section 6, row 23. Do not publish before it is.
+**This is not true on `main` until PR #189 merges.** See section 6, rows 23 and 24. Do not publish before it does.
 
 What you give up: any re-run needs a fresh upload; a fault complaint is harder to rebut because the sources are gone (`RED-TEAM.md` C15); a legal hold can no longer save songs already deleted. What it does not do: a copy can infringe when made, so deleting early reduces what exists, not what was copied.
 
@@ -79,15 +79,15 @@ What you give up: any re-run needs a fresh upload; a fault complaint is harder t
 
 | # | Step | Where | Fee |
 |---|---|---|---|
-| 1 | Ask DET in writing whether "software design" and "portal" cover an online service that processes customers' files, and say what it does. If not, add the activity. The brief's point stands: do this before Stripe | DET / Invest in Dubai portal | No official schedule found. Private guides report about AED 1,000 to 4,000 for an amendment |
+| 1 | Ask DET in writing whether "software design" and "portal" cover an online service that processes customers' files, and say what it does. If not, add the activity. You will verify this later because portal may already cover it (DJAI-170). The brief's point stands: do this before Stripe, because it can affect acceptance | DET / Invest in Dubai portal | No official schedule found. Private guides report about AED 1,000 to 4,000 for an amendment |
 | 2 | Ask the UAE Media Council whether this service needs a media licence. Federal Decree-Law 55 of 2023 covers audio and digital content. I could not determine whether a private tool is caught | uaemc.gov.ae (not opened by my tools) | Not known |
 | 3 | File the DMCA agent. All of it is in `DMCA-AGENT-FILING.md` | copyright.gov | **US$6**, renewed every 3 years |
 | 4 | Read support@ and info@ daily and keep a dated log of notices and strikes. The statute requires a policy that is reasonably implemented (*EMI v. MP3tunes*) | Your mail | Yours |
 | 5 | Open Stripe and tell it plainly what the service does. Its list **prohibits** unauthorised sale or distribution of music and services that facilitate infringement, and restricts file-sharing. This is a real rejection risk for your core model. Its support page returned nothing today, so I did not reconfirm how it treats a sole establishment; the 4 Nov reading says a UAE trade licence is required | [Requirements](https://support.stripe.com/questions/uae-account-activation-requirements), [List](https://stripe.com/legal/restricted-businesses) | Processing fees not checked |
-| 6 | Worldwide items: appoint representatives, VAT and the rest | Section 5 | Section 5 |
+| 6 | Whatever your choice of countries leaves open | Section 5.2 | Section 5.2 |
 | 7 | Have the Arabic Terms and invoice made before accepting UAE consumers. UAE consumer rules, as reported by CMS, require them in Arabic, and `TERMS.md` 18.4 says the version exists. I can draft it; a qualified translator is safer | Yours | Not priced |
 | 8 | Sign the host's and mail provider's data processing agreements, with standard contractual clauses (and the UK addendum) | Dashboards | Host's terms |
-| 9 | Host settings the documents depend on: HTTPS on, **no disk snapshots or backups of the audio volume**, server logs kept no more than 30 days, MVSEP left off (`MVSEP_ENABLED` unset; DJAI-110 says never). Set `DJAI_IP_SALT`. Turn on disk encryption if offered. Set `DJAI_MAIL_FROM`, `DJAI_MAIL_REPLY_TO` to support@sonobolt.com and `DJAI_MAIL_FOOTER`, because the email tells customers to reply and Terms 9.9 sends them to support@ | Host | None |
+| 9 | Host settings the documents depend on: HTTPS on, **no disk snapshots or backups of the audio volume**, server logs kept no more than 30 days, MVSEP left off (`MVSEP_ENABLED` unset; DJAI-110 says never). Set `DJAI_IP_SALT`. Leave `DJAI_KEEP_INTERMEDIATE` unset, because it keeps stem-derived render files for the 24 hours. Turn on disk encryption if offered. Set `DJAI_MAIL_FROM`, `DJAI_MAIL_REPLY_TO` to support@sonobolt.com and `DJAI_MAIL_FOOTER`, because the email tells customers to reply and Terms 9.9 sends them to support@ | Host | None |
 | 10 | Sign-in. Apple needs Developer Program membership. Google needs a project and consent screen | [Apple](https://developer.apple.com/programs/whats-included/) | Apple **US$99 a year** |
 | 11 | Read all the documents, approve, and publish them with the code in section 6. Keep a dated copy of each published version | | |
 | 12 | Use your own or licensed tracks in every demo, screenshot and advert | | Free |
@@ -106,72 +106,96 @@ Later:
 | 20 | Trademark for Sonobolt | After launch |
 | 21 | Yearly: re-verify fees, the sources in section 10, and that each document still matches the code. Licence renewal by 24 June 2027 | Yearly |
 
-## 5. Worldwide launch
+## 5. Where you sell, and what each choice requires
 
-You decided to launch worldwide. This section replaces my earlier advice to leave out the EU and UK. I checked it against primary sources where my tools could reach them; section 10 says where they could not.
+You first said worldwide (DJAI-156), then no marketing in Europe (DJAI-171), then: "Any country that will give us issue, block it. Keep it in UAE or any country that is safe." This section compares the choices. **Nothing here is legally certain.** I checked primary sources where my tools could reach them; section 10 and the labels below say where they could not.
 
-### 5.1 Hard blockers
+### 5.1 Allow list or block list
 
-"Hard" means: do not take a paying customer from that region, or at all, until it is done. Each one is either required by law before the first sale or would make a published statement false.
+| | Allow list: only named countries | Worldwide minus a block list |
+|---|---|---|
+| A country nobody has checked | Closed | **Open** |
+| Who it fits | "Keep it in UAE or any country that is safe" | "Sell everywhere unless there is a known problem" |
+| What you must know before launch | The law of each listed country | The law of every country left open. Section 10 says how little of that I checked |
+| Adding or removing a country | Add one when it has been checked | Remove one after a problem has appeared |
+| Demand lost | Little: about 99% of expected users are in the UAE (DJAI-136) | None |
+| Legal argument that you do not target a place | Stronger: you refused it | Weaker: you left it open and took its cards |
 
-**You cannot do these by yourself.** A representative must be established in the EU or UK, and you are not. You choose and pay; a firm or a person you trust there signs. You can do everything else on this list yourself, or with my drafts.
+**My pick: allow list, UAE alone at launch.** It is the only choice that matches your words, and it costs about 1% of expected demand. Add Qatar next, then others one at a time, once the blanks in 5.2 are closed.
 
-| # | Blocker | Region | Public cost | Who |
-|---|---|---|---|---|
-| 1 | Street address and phone | All | Free if you approve the licence's number; a separate number is not priced | You |
-| 2 | Licence covers the activity (step 1) | All | AED 1,000 to 4,000 reported | You, DET |
-| 3 | Stripe says yes (step 5) | All | Fees not checked | You, Stripe |
-| 4 | Code in section 6, rows 3, 4, 5, 6, 7, 8, 11, 17, 23, 24, 25 | All | Free | Me |
-| 5 | Sanctions blocks (5.5) | All | Free lists | Me, you for matches |
-| 6 | GDPR Art. 27 representative | EU | EUR 150 to 420 a year | **A firm, not you** |
-| 7 | UK GDPR Art. 27 representative | UK | Included with DataRep's EU service, otherwise US$326 to EUR 852 a year | **A firm, not you** |
-| 8 | DSA Art. 13 legal representative, and notifying that state's coordinator | EU | EUR 420 or US$439 a year | **A firm, not you.** Notifying: you or the firm |
-| 9 | VAT: EU non-Union OSS, UK registration, plus a decision on the conflict (5.7) | EU, UK, UAE | No registration fee shown. Accountant not priced | You, accountant |
-| 10 | Arabic Terms and invoice (step 7) | UAE | Not priced | Me, or a translator |
-| 11 | Position on the UAE Child Digital Safety Law (step 13) | UAE | Unknown | You |
-| 12 | DMCA agent. Not a legal duty, but without it you have no US safe harbour for anything | US | US$6 per 3 years | You |
+**No country is "safe" for the core risk.** Your largest personal exposure is at home: UAE copyright law Art. 39 carries prison and fines, and I found no safe harbour in the unofficial translation. Blocking other countries does not touch that. Nor does it stop a label suing you, because a label is not your customer.
 
-**Cheapest published set for all three representatives: US$833 a year** (REP27's bundle of GDPR EU, GDPR UK and DSA on its Base plan, on [AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-2ifzzigjr2nkm)). Bought separately, the table below adds up to more. It is a list price only: I ran no checkout, and it holds only if the service is also offered in Czechia, which a worldwide launch would. At Prighter, EUR 420 per product with a 10% bundle discount per extra product, roughly EUR 1,100 and more if it puts you in its EUR 852 UK tier. **Any firm may decline you.** A DSA representative can itself be held liable (Art. 13(3)), and you must tell them honestly what the service does. Have a second name ready.
+**Where the server sits matters as much as where the customer sits.** Copyright is territorial, so copies made on a US or EU server may be judged under that place's law even if every customer is in Dubai (my reading). A US server keeps some US exposure alive with the US blocked. Choose the host's country with this in mind, including for the RunPod test (DJAI-169). A UAE server would be the consistent choice for a UAE-only launch.
 
-Representative prices read 5 November 2026:
+**What geoblocking does.** It stops most people. It does not stop VPN users, travellers, or someone using another country's card with a local address. So it is a good-faith measure, not a guarantee: expect a few customers from blocked places anyway, and handle them as in 5.8. Use two gates: IP country at sign-up, and Stripe Radar on IP, billing and card country at payment, with an explicit rule for missing values, because a missing value does not match a rule. Check that a UAE resident with a foreign card is not wrongly turned away.
 
-| Provider | GDPR EU, per year | UK, per year | DSA, per year |
+**The Terms must say where the service is offered.** `TERMS.md` 4.5 does, with the visible blank `[SERVICE AREA]`. It says that getting around the block with a VPN or false details is a breach, and that we may refuse or stop the job. Fill it the day you choose.
+
+### 5.2 What stays a launch blocker, by group
+
+Each group adds to the groups you keep open. "Hard" means do not take a paying customer from there until it is done, because a named law asks for it before the first sale, or a published statement would be false.
+
+**Every option (UAE alone is this row and nothing else):**
+
+| Blocker | Cost | Who |
+|---|---|---|
+| Street address, needed for seller identity. Phone: see `[PHONE]` in section 1 | Free if you approve the licence's number; a separate number is not priced | You |
+| Licence covers the activity. You will verify whether "portal" already does (DJAI-170) | Free if it does. AED 1,000 to 4,000 reported otherwise, from private guides | You, DET |
+| Stripe says yes (step 5) | Fees not checked | You, Stripe |
+| Code in section 6, rows 3, 4, 5, 6, 11, 23, 24, 25 | Free | Me |
+| Service area gate (5.1) and sanctions freeze duty (5.5). With a UAE-only list the country blocks come free; name screening remains | Free lists | Me, you for matches |
+| UAE VAT conflict (5.7) | Accountant not priced | You, accountant |
+| Arabic Terms and invoice (step 7) | Not priced | Me, or a translator |
+| Position on the UAE Child Digital Safety Law (step 13) | Unknown | You |
+| UAE Media Council question (step 2) | Not known | You |
+
+UAE alone removes: DMCA as a blocker, all representatives, foreign VAT, the EU/UK withdrawal build (rows 7, 8, 17, if the UAE rules do not independently require them, which I did not verify), and California. UAE consumer rules come from law-firm notes only; uaelegislation.gov.ae refused my tools.
+
+**GCC. Plan to treat a UAE seller as a zero-threshold non-resident for VAT:** Oman's tax guide indicates this, Saudi rules appear similar, and I did not resolve it. Every verdict is my reading, and most sources are secondary. Fees were not researched, and whether Arabic is required was not established for any of the five.
+
+| Country | Privacy | Consumer and e-commerce | VAT | Age | My verdict |
+|---|---|---|---|---|---|
+| **Saudi Arabia** | PDPL M/19, amended M/148, [reaches foreign organisations](https://www.lw.com/en/insights/2023/12/Saudi-Arabias-data-protection-law-enters-into-force). Sources conflict on a local representative. Up to SAR 5m | [E-commerce law M/126](https://tamimi.com/law-update-articles/add-to-cart-new-e-commerce-law-in-saudi-arabia) reported to reach foreign sellers, with a 7-day withdrawal right. Articles not read | 15%, no threshold. Tax representative likely (sources conflict) | 18, Hijri | **Hold.** VAT setup, data-transfer mechanism and the representative question. New copyright law M/169: up to 1 year and SAR 1m, with a safe harbour for technical providers |
+| **Qatar** | Law 13/2016. Reach unclear. No registration found. Up to QAR 5m | Law 16/2010: identity shown, 3-day rescission tied to performance, up to 2 years and QAR 300,000. Consumer Law 8/2008 not read | None (secondary sources) | 18 (snippet) | **First to add.** No blocker found, but the consumer law is unread. Copyright law not checked |
+| **Kuwait** | CITRA Decision 26/2024. Scope conflict. No registration found. Reported up to 1 to 5 years and KWD 20,000 | [Decree Law 10/2026](https://www.mondaq.com/contracts-and-commercial-law/1702722/updates-to-kuwaits-electronic-transactions-law): registration, 14-day withdrawal. Foreign reach and start date unknown | None (secondary sources) | 21 | **Hold** until the decree's reach and start date are known. Law 22/2016 carries prison for copyright |
+| **Bahrain** | Law 30/2018 reaches a foreign controller only if it uses means in Bahrain, then a representative. Up to 1 year and BHD 20,000 | LD 54/2018. No consumer law or Arabic rule found | 10%, no threshold, register within 30 days ([NBR](https://www.nbr.gov.bh/vat_registration), snippet) | Sources conflict; show 21 | **After VAT registration.** UAE treatment unverified. Copyright law not checked |
+| **Oman** | [RD 6/2022](https://decree.om/2022/rd20220006/): no express foreign reach (CMS). Permit for sensitive data | RD 66/2014 rules cover providers based in Oman or with a representative. This rests on silence, not a ruling | 5%, no threshold; tax representative or guarantee | Unverified | **After VAT setup.** Copyright law not checked |
+
+**US.** Selling there adds little paperwork and the largest damages.
+
+- **Lawsuit exposure.** US statutory damages run from US$750 to US$30,000 per work, up to US$150,000 if willful (17 USC 504(c)), and a mix can hold many works. Your own notes could be used to argue willfulness (section 9, risk 10). On my reading no safe harbour covers the generated stems and mixes, and no court has decided this for a service like yours.
+- **What blocking does.** It removes the sales that would most easily tie you to a US court. It does not stop a rights holder from trying, and a US server or other US contacts may still give them something to point to. Whether a US court would have jurisdiction, and whether a US judgment could be enforced in the UAE, I did not verify.
+- **If open:** DMCA agent. Not a legal duty, but without it there is no US safe harbour: US$6 per 3 years, with a street address and phone made public (`DMCA-AGENT-FILING.md`). California notices (street address before payment). CalOPPA. Other states and sales tax: 5.9.
+- **If blocked:** the DMCA filing is optional. I would still keep `COPYRIGHT.md` and its takedown route, because VPN users, and complaints from anywhere, will still arrive. The US$6 filing is then your call, since it publishes your address and phone for a harbour you might not need.
+- **My pick:** block the US at launch if your aim is fewer problems. It is the largest single source of damages I can name, and it is not where your customers are.
+
+**EU, EEA and UK.** Representatives and consumer build. See 5.8. VAT applies from the first consumer sale, whether or not you market there. Blocked under any allow list.
+
+**Block list, if you choose worldwide minus:**
+
+| Group | Places | Why | Optional? |
 |---|---|---|---|
-| [DataRep](https://www.datarep.com/) (Ireland) | EUR 150. Package for very few customers; limit text not fully read | Included with EU | Offered, base price not visible, 50% off with GDPR. An Irish representative makes English satisfy Art. 11(3) |
-| [REP27](https://aws.amazon.com/marketplace/pp/prodview-7aidli3kkc2ya) (Prague) | US$326, up to 10 requests | US$326 | US$439, or US$720 with GDPR EU, or US$833 with GDPR EU and UK |
-| [rep4eu](https://rep4eu-landingpage.pages.dev/pricing/) (Germany) | EUR 348 | Not checked | Quote. Site is on a pages.dev domain, so check the company register first |
-| [Prighter](https://prighter.com/pricing/) | EUR 420 (under 10 staff) | EUR 420 or EUR 852: its tiers are unclear, so budget EUR 852 | EUR 420; confirm it is self-serve |
-| GDPR Local | GBP 99 a month; scope unclear | Same | Not confirmed |
-| EDPO, VeraSafe | Quote only, or page blocked | | |
+| Sanctions and Stripe | Cuba, Iran, North Korea, Syria (Stripe rule), Crimea, Donetsk, Luhansk, Kherson, Zaporizhzhia | 5.5 | **No** |
+| A duty you cannot cheaply meet | Russia, Belarus, mainland China, Turkey | Data localisation, PIPL representative, VERBIS, sanctions overlap | Strongly advised |
+| Age-check law against self-declaration | Brazil, unless you make a written assessment | Digital ECA, if it applies | Advised |
+| VAT from the first sale | India, Mexico, South Korea, plus Saudi Arabia, Bahrain, Oman as above | Registration needed first; several sources secondary | Until registered |
+| Heavy cost or exposure | EU, EEA, UK, US | 5.8, above | Your call |
 
-### 5.2 Everything worldwide requires
+Add all of that, and what is left open is mostly unresearched: Canada, Australia, Japan, Singapore and New Zealand were looked at only for tax and privacy triggers; most of Africa, Latin America and Asia not at all. "No problem found" there means nobody looked. That is the case against this option.
 
-| Item | What is needed | Source | Cost | Hard? |
-|---|---|---|---|---|
-| **GDPR Art. 27** | Written mandate with a representative in a member state where customers are, named in the privacy notice. The "occasional" exemption does not fit, because orders are your regular business. No notification to a regulator. The firm cannot also be your host. Also: Art. 30 record of processing (the under-250 exemption fails, so keep a short one), Art. 28 contracts | [GDPR](https://gdpr-info.eu/art-27-gdpr/), EDPB Guidelines 3/2018 | 5.1 | Yes |
-| **UK GDPR Art. 27** | The same. The Data (Use and Access) Act 2025 kept it | [legislation.gov.uk](https://www.legislation.gov.uk/eur/2016/679/article/27) | 5.1 | Yes |
-| **UK ICO fee** | £52 a year (or £47 by direct debit) for the lowest tier. Whether it reaches a controller with no UK presence rests on one FOI excerpt saying in-scope controllers pay; ico.org.uk refused my tools | Data Protection (Charges and Information) Regulations 2018 | £52 | Ask the ICO |
-| **UK complaints** | Easy route, for example a form, 30-day acknowledgement, in force 19 June 2026 | DPA 2018 s.164A | Free | No |
-| **DSA, if it applies** | Art. 11 and 12 contact points, Art. 13 legal representative (written, named to the coordinator with postal address, email and phone, and public), Art. 14 terms, Art. 16 notice form, Art. 17 reasons, Art. 18. Art. 15 reports are excused for micro businesses, and nothing else in these sections is. [Ireland](https://www.cnam.ie/) takes a signed letter; [Belgium](https://www.bipt.be/users/publication/providers-of-intermediary-services-without-an-establishment-in-the-eu-appointment-of-a-legal-representative) takes forms. No filing fee mentioned on either | [DSA](https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng) | 5.1 | Yes, on my recommendation |
-| **EU withdrawal** | 5.3 | [CRD consolidated](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02011L0083-20260927) | Build | Yes |
-| **UK cancellation** | 5.3. Same in substance. No equivalent of the withdrawal button, so the App's function is extra there | [CCRs 2013](https://www.legislation.gov.uk/uksi/2013/3134) | Build | Yes |
-| **Distance-selling notices** | 5.6 | | Build | Yes |
-| **EU Accessibility Act** | Micro-enterprises are exempt for services (Art. 4(5)). Nothing limits that to EU traders, on my reading | Dir. 2019/882 | Free | No |
-| **EU ODR link** | Not needed. The platform ended 20 July 2025. `TERMS.md` 20.6 says no out-of-court scheme | Reg. 2024/3228 | Free | No |
-| **California** | Civil Code 1789.3: name, address, phone, charges, complaint contact (`TERMS.md` 18.5). Street address before payment: Bus. & Prof. 17538(d). CalOPPA policy contents, including Do Not Track (`PRIVACY.md` 11). CCPA: out of scope at your size (US$26,625,000 revenue per CPPA, and the volume test counts only buying, selling or sharing). `PRIVACY.md` honours the rights anyway | public.law and CPPA; the state's own site refused my tools | Free | Blanks only |
-| **Other US states** | About 20 state privacy laws in force (secondary count). Most have volume tests you will not meet. Texas and Nebraska have none, and their small-business exemption may not fit a Dubai operator, because the federal definition ties to a US place of business (my reading; no authority found). They ask mainly for a notice, rights handling and consent before selling sensitive data. `PRIVACY.md` 8 covers it. Delaware drops to 10,000 consumers on 1 Jan 2027 (snippet) | IAPP tracker, 13 CFR 121.105 | Free | No |
-| **Illinois BIPA** | Applies to voiceprints. Separating and transcribing vocals without identifying speakers is probably outside, but a 2026 court order frames the test as capability to identify. Unsettled. Do not add speaker identification | 740 ILCS 14, *Delgado v. Meta* (N.D. Cal. 2026) | Free | No |
-| **COPPA** | Under 13, on actual knowledge. Amended rule compliance date passed 22 Apr 2026. 18+ and close-on-knowledge fits | ftc.gov | Free | No |
-| **US sales tax** | Probably nothing due at launch (not verified). Economic-nexus thresholds, typically US$100,000, are counted per state. Which states tax a mix was not verified. Track it | | Accountant | No |
-| **US app-store age laws** | Texas SB 2420 is in force; Utah, Louisiana and California AB 1043 are coming. Aimed at app stores and apps, not a web tool (AB 1043's text not read). Before any store launch | | | No |
-| **Age** | 5.4 | | Build | Part |
-| **Sanctions, export** | 5.5 | | Free | Yes |
-| **Turkey, China, Russia** | Section 2. VERBIS, PIPL Art. 53 and data localisation have no size threshold in what was read | | Block, free | Your call |
-| **Brazil** | Section 2. LGPD and Digital ECA | | | Your call |
-| **Canada, Quebec** | Publish the privacy officer's title and contact. Done in `PRIVACY.md` 1 | | Free | Done |
-| **On a trigger** | Nigeria (over 200 data subjects in six months, then registration, from N10,000; recheck), Saudi Arabia (mechanism for foreign controllers unresolved), India (diary 13 May 2027), Korea, Switzerland, Australia, Japan: no action expected at this scale, as long as you do not target them with local currency, language or advertising | | | No |
+**Which blockers remain, in one line each:**
+
+| Option | Added to the "every option" row | Published cost added |
+|---|---|---|
+| UAE alone | Nothing | None |
+| UAE and Qatar | Read Qatar's consumer law first | None found |
+| UAE and GCC | Saudi, Bahrain and Oman VAT; Saudi data-transfer and representative questions; Kuwait decree | Not researched; tax adviser and representatives unpriced |
+| Worldwide minus block list, with EU, UK and US blocked | The above, plus row 25 for a long list, and an unknown remainder | Not known, because the remainder is unresearched |
+| Worldwide with EU, UK and US open, not marketed | The above, plus 5.8 and the DMCA | EU and UK VAT setup from AED 330 a month (Stripe Tax Complete), US$6 DMCA; representatives US$833 a year if you take them |
 
 ### 5.3 Withdrawal and the waiver at checkout
+
+Needed if the EU, EEA or UK stay open, because `TERMS.md` 10.10 promises it. If they are blocked, row 7, 8 and 17 stop being blockers, and 10.10 can stay for customers who get through.
 
 **The right.** 14 days from order, for EU, EEA and UK consumers, with no reason needed. A trader outside the EU that targets EU consumers is covered (Commission Guidance 11.2; CMA207 says the same for the UK).
 
@@ -283,6 +307,87 @@ Several of those rest on secondary sources. Your accountant should confirm befor
 - **Block no-threshold countries** until registered. Simple, and not quite "worldwide".
 - **Merchant of record.** Paddle and Lemon Squeezy publish 5% plus 50 cents and take the tax role (about AED 6.84 on AED 100). This may make the UAE worse: a foreign seller of record has no UAE threshold, so your UAE buyers would likely pay VAT (my inference). Stripe's own version does not list the UAE. Each must also accept the service, and rights in uploads are the likely problem.
 
+### 5.8 Before marketing in Europe, or if European users grow large
+
+This applies only if the EU, EEA or UK stay open (DJAI-171). An allow list removes it. My reading; no lawyer has checked it.
+
+**The honest position.** An untargeted launch is an arguable position, not a safe one. It lowers the odds. It does not settle them.
+
+**Why it may hold, and why it may not:**
+
+| Test | What the text says | For you | Against you |
+|---|---|---|---|
+| **GDPR Art. 3(2)(a), Recital 23** ([EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679), [EDPB Guidelines 3/2018](https://www.edpb.europa.eu/sites/default/files/files/file1/edpb_guidelines_3_2018_territorial_scope_after_public_consultation_en_1.pdf)) | Asks whether it is apparent you envisage offering services to people in the EU. Accessibility, contact details, or a language generally used at home are not enough. A local language or currency with ordering, or mentioning EU customers, may show it. Factors are weighed together | AED only. No EU ads, languages or currencies. English is widely used in the UAE | You take EU cards knowingly. English is also generally used in Ireland and Malta. `.com` is not a UAE domain. `TERMS.md` and `PRIVACY.md` name EU and UK consumers, which a regulator could cite. The ledger says "launch worldwide" |
+| **UK GDPR Art. 3(2)** ([legislation.gov.uk](https://www.legislation.gov.uk/eur/2016/679/article/3)) | Same words for the UK. ICO guidance refused my tools | The same | The same. English is the UK's language, so that factor gives you less |
+| **DSA Art. 2, 3(d), 3(e), Recital 8** ([EUR-Lex](https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng)) | Applies with a "substantial connection": an EU establishment, **or a significant number of users relative to a member state's population, or targeting.** Mere technical accessibility is not enough | No establishment, few users, no ads. It is also unsettled whether the tool is "hosting" at all | **The recital lists the possibility of ordering among the targeting factors.** Numbers alone can trigger it, with no target. The law gives no number |
+| **Consumer law: Rome I Art. 6** ([EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32008R0593)), Commission Guidance 11.2, CMA207 fn. 51, CRA 2015 s.74 | Mandatory home-country protection applies if you direct activities there | No direction | The UK keeps its unfair-terms rules where a contract is closely connected with the UK, despite a foreign law clause |
+| **VAT** ([EU OSS](https://vat-one-stop-shop.ec.europa.eu/one-stop-shop/register-oss_en), [UK Notice 700/1](https://www.gov.uk/government/publications/vat-notice-7001-should-i-be-registered-for-vat/vat-notice-7001-should-i-be-registered-for-vat)) | **Follows the customer, not your marketing.** No threshold for a non-EU or non-UK seller to consumers | Nothing | **This one does not move.** A first consumer sale to the EU or UK brings the duty, targeted or not. Register, block, or accept a known breach. Business buyers may differ; not verified |
+
+**Moved here, not needed before you market in Europe or cross a trigger, if the reading above holds:**
+
+| Item | What is needed | Cost | Can you do it alone? |
+|---|---|---|---|
+| GDPR Art. 27 representative | Written mandate with one in a member state where customers are, named in `PRIVACY.md` 1. "Occasional" exemption does not fit (EDPB: outside the regular course of business). No notice to a regulator. Art. 30 record, Art. 28 contracts | EUR 150 to 420 a year | **No.** It must be established in the EU |
+| UK GDPR Art. 27 representative | The same. The Data (Use and Access) Act 2025 kept it | Included with DataRep's EU service, otherwise US$326 to EUR 852 a year | **No** |
+| DSA Art. 13 legal representative | Written, notified to that state's coordinator ([Ireland](https://www.cnam.ie/) takes a signed letter; [Belgium](https://www.bipt.be/users/publication/providers-of-intermediary-services-without-an-establishment-in-the-eu-appointment-of-a-legal-representative) forms), public. It can itself be held liable (Art. 13(3)), so a firm may decline. Art. 11, 12, 14, 16, 17, 18 then apply; only Art. 15 reports are excused for micro businesses | EUR 420 or US$439 a year | **No** |
+| UK ICO fee | £52 a year. Whether it reaches you rests on one FOI excerpt | £52 | Yes |
+| UK complaints route | DPA 2018 s.164A, 30-day acknowledgement | Free | Yes |
+| EU AI Act Art. 50 | Step 16 | Metadata tag | Me |
+
+**Cheapest published set for all three representatives: US$833 a year** (REP27's bundle on its Base plan, on [AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-2ifzzigjr2nkm)); list price only, no checkout run. It holds only if the service is also offered in Czechia. Any firm may decline; tell them honestly what the service does.
+
+| Provider | GDPR EU, per year | UK, per year | DSA, per year |
+|---|---|---|---|
+| [DataRep](https://www.datarep.com/) (Ireland) | EUR 150; package for very few customers, limit text not fully read | Included with EU | Offered, base price not visible, 50% off with GDPR |
+| [REP27](https://aws.amazon.com/marketplace/pp/prodview-7aidli3kkc2ya) (Prague) | US$326, up to 10 requests | US$326 | US$439; US$720 with GDPR EU; US$833 with GDPR EU and UK |
+| [rep4eu](https://rep4eu-landingpage.pages.dev/pricing/) (Germany) | EUR 348 | Not checked | Quote. Check the company register first |
+| [Prighter](https://prighter.com/pricing/) | EUR 420 (under 10 staff) | EUR 420 or EUR 852; tiers unclear | EUR 420; confirm it is self-serve |
+
+**Triggers to watch.** The DSA gives no number, and GDPR does not turn on one. **These numbers are my own tripwire, not the law.** Count paid orders by billing country from Stripe, monthly. It is free.
+
+| Trigger | What to do |
+|---|---|
+| Any targeting act: EU or UK ads, language, currency, domain or app-store listing, customer service in a local language, naming European customers, cities or countries in marketing, or saying "worldwide" or "international clientele" | **Do 5.8 first.** The app-store launch (DJAI-095) is one of these |
+| 100 paying customers from one EU state or the UK in 12 months | Appoint within 30 days |
+| 500 across the EU and UK in 12 months | Appoint within 30 days |
+| EU and UK reach 5% of paid orders in any 3 months | Appoint within 30 days |
+| Any letter from a regulator, coordinator or consumer body | Same day: see below |
+
+The marketing rule is free and takes effect today: the site and social pages say nothing about Europe or "worldwide". A dated one-page note of this position, with the DSA question, is also free and worth writing.
+
+**Risk that remains from Europeans using it anyway:**
+
+- A regulator disagrees. No Art. 27 representative: up to EUR 10m or 2% of turnover (GDPR Art. 83(4)). No DSA representative: every member state can enforce, up to 6% (Art. 56(7), 52(3)). I would expect a letter before a fine at your size, but that is a guess.
+- EU and UK VAT builds up unpaid from the first consumer sale.
+- A consumer invokes home-country rights. `TERMS.md` 18 already grants them, so keep clauses 10.10 and 18 as they are.
+- Rights holders in Europe can sue over what happens there, whatever your privacy position.
+
+**If a European request arrives:**
+
+| Request | What to do |
+|---|---|
+| Access, erasure or other data request | Answer it within one month, as `PRIVACY.md` 8 promises. Do not argue about whether GDPR applies. Log it |
+| Withdrawal or refund from a consumer | Honour it as `TERMS.md` 10.10 says, and refund |
+| Takedown or illegal-content notice | `COPYRIGHT.md` 4 and 5, the same day. Log it |
+| Letter from a regulator, Digital Services Coordinator or tax authority | Reply promptly and politely, admit nothing about scope, and preserve everything. Take EU advice for that letter, whatever your general decision on lawyers. Appoint the representative at once |
+| Rights-holder letter or claim | Set the legal hold. Delete nothing. Say nothing about what you knew. Take advice |
+| Sudden growth from one country | Treat it as a trigger, or block that country |
+
+### 5.9 Other items, if those places stay open
+
+| Item | What is needed | Source | Cost | Hard? |
+|---|---|---|---|---|
+| **EU Accessibility Act** | Micro-enterprises are exempt for services (Art. 4(5)). Nothing limits that to EU traders, on my reading | Dir. 2019/882 | Free | No |
+| **EU ODR link** | Not needed. The platform ended 20 July 2025. `TERMS.md` 20.6 says no out-of-court scheme | Reg. 2024/3228 | Free | No |
+| **California** | Civil Code 1789.3: name, address, phone, charges, complaint contact (`TERMS.md` 18.5). Street address before payment: Bus. & Prof. 17538(d). CalOPPA policy contents, including Do Not Track (`PRIVACY.md` 11). CCPA: out of scope at your size (US$26,625,000 revenue per CPPA, and the volume test counts only buying, selling or sharing). `PRIVACY.md` honours the rights anyway | public.law and CPPA; the state's own site refused my tools | Free | Blanks only |
+| **Other US states** | About 20 state privacy laws in force (secondary count). Most have volume tests you will not meet. Texas and Nebraska have none, and their small-business exemption may not fit a Dubai operator, because the federal definition ties to a US place of business (my reading; no authority found). They ask mainly for a notice, rights handling and consent before selling sensitive data. `PRIVACY.md` 8 covers it. Delaware drops to 10,000 consumers on 1 Jan 2027 (snippet) | IAPP tracker, 13 CFR 121.105 | Free | No |
+| **Illinois BIPA** | Applies to voiceprints. Separating and transcribing vocals without identifying speakers is probably outside, but a 2026 court order frames the test as capability to identify. Unsettled. Do not add speaker identification | 740 ILCS 14, *Delgado v. Meta* (N.D. Cal. 2026) | Free | No |
+| **COPPA** | Under 13, on actual knowledge. Amended rule compliance date passed 22 Apr 2026. 18+ and close-on-knowledge fits | ftc.gov | Free | No |
+| **US sales tax** | Probably nothing due at launch (not verified). Economic-nexus thresholds, typically US$100,000, are counted per state. Which states tax a mix was not verified. Track it | | Accountant | No |
+| **US app-store age laws** | Texas SB 2420 is in force; Utah, Louisiana and California AB 1043 are coming. Aimed at app stores and apps, not a web tool (AB 1043's text not read). Before any store launch | | | No |
+| **Canada, Quebec** | Publish the privacy officer's title and contact. Done in `PRIVACY.md` 1 | | Free | Done |
+| **On a trigger** | Nigeria (over 200 data subjects in six months, then registration, from N10,000; recheck), Saudi Arabia (mechanism for foreign controllers unresolved), India (diary 13 May 2027), Korea, Switzerland, Australia, Japan: no action expected at this scale, as long as you do not target them with local currency, language or advertising | | | No |
+
 ## 6. Code changes needed to make the documents true (engineering)
 
 **Blocks publication.** Checked against `main` at 3467ec9 on 5 November 2026. Nothing in `src/` was touched by me.
@@ -311,9 +416,9 @@ Several of those rest on secondary sources. Your accountant should confirm befor
 | 20 | Store and chart-song wording removed from the product | Terms 3.1, 3.5 | Done: no hits for it in `src/djai/lean/web/` |
 | 21 | Maximum job age | Terms 9.4; Privacy 4 | Done (96 h) |
 | 22 | Log and answer UK complaints | Privacy 8 | Mailbox and dated log for now |
-| 23 | **Delete at render (DJAI-157).** In `jobs.py`, after the render and `_check_quality`: delete `uploads/`, `songs/`, `work/` and the rest of `out/` except the mix and the kept reports, for done and held jobs alike. Respect `legal_hold`. Retry through `cleanup_expired`, marking separately that sources are gone. Change the line in `static/index.html` to say the mix is deleted and the songs were deleted when it was rendered | Terms 9.1, 9.3; Privacy 4; Copyright 1 | **Not on `main`.** The ledger (DJAI-157, on branch `claude/engine-plan-20261105`) says it is being built. These statements are false until then |
-| 24 | **Failed, withdrawn, stopped, declined: delete at once.** `jobs.py` sets `expires_at` to 24 hours ahead on failure and on decline; set it to now. Failures today keep songs 24 hours | Terms 9.1, 9.3 | Not done |
-| 25 | Sanctions (5.5): country gate at sign-up, Radar rules, per-order name check with stored result, the two confirmations in Terms 4.4 | Terms 4.4; Privacy 2, 4 | Not done. Privacy already describes it |
+| 23 | **Delete at render (DJAI-157).** In `jobs.py`, after the render and `_check_quality`: delete `uploads/`, `songs/`, `work/` and the rest of `out/` except the mix and the kept reports, for done and held jobs alike. Respect `legal_hold`. Retry through `cleanup_expired`, marking separately that sources are gone. Change the line in `static/index.html` to say the mix is deleted and the songs were deleted when it was rendered | Terms 9.1, 9.3; Privacy 4; Copyright 1 | **Built in PR #189, not merged.** These statements are false on `main` until then. That PR's PROGRESS note says Terms 9.1 still needs changing: this PR has done that |
+| 24 | **Failed, withdrawn, stopped, declined: delete at once.** `jobs.py` sets `expires_at` to 24 hours ahead on failure and on decline; set it to now. Failures on `main` keep songs 24 hours | Terms 9.1, 9.3 | Built in PR #189, not merged |
+| 25 | Service area and sanctions (5.1, 5.5): country gate at sign-up, Radar rules, per-order name check with stored result, the two confirmations in Terms 4.4 | Terms 4.4, 4.5; Privacy 2, 4 | Not done. Privacy already describes it |
 | 26 | Age box shows the real number where known (5.4). Today it shows the higher-of wording only, which stays true | Terms 4.1 | Optional |
 | 27 | Stale text outside `docs/legal`: `deploy/README.md` still says 48 h in three places; `docs/CHECKLIST.md` says 48 h and that code says it; the `retention.py` docstring says failed jobs follow the same clock | | Not mine to edit in this branch |
 
@@ -386,7 +491,7 @@ Six years matches the ordinary period in the UK and is longer than the US and Ge
 5. **The indemnity may not pay.** Individuals rarely have the money, and consumer law may cut it back.
 6. **No lawyer has checked any of this.** Clauses could fail where I relied on law-firm summaries or unofficial translations, especially UAE law.
 7. **Payment and hosting can stop first.** Stripe's list reaches services that facilitate infringement. If it refuses or closes the account, there is no card route on the web.
-8. **A worldwide launch multiplies duties you may miss.** Section 5 is what I could check. It is not every country's law, and a launch before the hard blockers is a choice to accept that risk.
+8. **Every country you open adds duties you may miss.** Section 5 is what I could check. It is not every country's law. Geoblocking does not stop VPN users, and an untargeted launch in Europe is arguable, not safe (5.8).
 9. **A representative is an address, not a shield.** Regulators can reach you through it, and a firm can quit, which leaves the blank open again.
 10. **Your written notes are evidence.** The ledger says "for stores such as Zara", and these notes record launching with commercial recordings as a known choice. A claimant would use them to argue willfulness.
 
@@ -402,6 +507,8 @@ Six years matches the ordinary period in the UK and is longer than the US and Ge
 
 **Refused my tools before and still unread officially.** uaelegislation.gov.ae, so UAE copyright, PDPL and media law are from translations and firm notes. UAE consumer rules come from Afridi & Angell and CMS notes. Treat UAE enforceability of clauses 16 and 17 as unknown.
 
-**Not researched.** Every other national consumer law; the EU Geo-blocking Regulation's effect on a non-EU seller; Kuwait and Qatar VAT; UK Equality Act duties; other app stores.
+**GCC, added 5 November.** Most sources are secondary. SDAIA, pdp.gov.bh, almeezan, GTA, CITRA, NBR's full pages, mc.gov.sa and legalaffairs did not open or were not fetched. The Saudi e-commerce articles were not read. No fees were researched, and no Arabic rule was established. EUR-Lex and gdpr-info.eu refused my browser on a recheck today; Recitals 8 and 23 come from the raw EUR-Lex read earlier that day, and UK Art. 3(2) was read directly.
+
+**Not researched.** Every other national consumer law; the block or allow rule's effect under the EU Geo-blocking Regulation; Kuwait and Qatar VAT; UK Equality Act duties; other app stores.
 
 **Assumptions.** A web-only launch with no app stores; a host configured as step 9; no fingerprinting. If you add fingerprinting, Copyright Policy section 1 must change, and running it without acting on matches may worsen your position.
