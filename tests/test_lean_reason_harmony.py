@@ -33,7 +33,7 @@ def clash_by_shift(monkeypatch):
     def install(numbers: dict, beats: int = 16, **extra):
         def fake(a, b, b_semitones=0):
             asked.append(b_semitones)
-            return {"clash": numbers[b_semitones], "beats_compared": beats, **extra}
+            return {"clash": numbers[b_semitones], "rub": numbers[b_semitones], "beats_compared": beats, **extra}
         monkeypatch.setattr(h, "clash", fake)
         return asked
     return install

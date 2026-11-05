@@ -6,6 +6,7 @@ against a saved render, recorded in docs/PROGRESS.md.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -18,7 +19,7 @@ BAR_S = 2.0
 LONG = Shape(technique="long_blend", family="long_blend", overlap=8, echo=False, effect=True, fade_beats=1.0, low_out_bars=2, bass_late=True)
 PLAIN_CUT = Shape(technique="quick_cut", family="quick_cut", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False, fade_beats=0.125)
 BIG_GAP = Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, sweep_bars=0, echo=False, effect=False, fade_beats=0.25,
-                low_out_bars=2, stems_out_bars=(4, 2), hold="vocal", tail_beats=1.5)
+                low_out_bars=2, stems_out_bars=(4, 2), hold="vocal")
 BED = {"drums": 0.0, "bass": 0.0, "melody": 0.0}
 
 
@@ -110,9 +111,13 @@ def test_a_gated_pickup_shares_a_bar_without_words_on_words_so_it_passes():
 
 # --------------------------------------------------------------------------- DJAI-058
 def test_a_tail_past_the_one_is_rejected_naming_djai_058():
-    p = P.predict(cut(BIG_GAP), song("a"), song("b"))
-    assert p.effects_end_on_one is False and p.effects_past_one_beats == 1.5
+    p = replace(P.predict(cut(BIG_GAP), song("a"), song("b")), effects_end_on_one=False, effects_past_one_beats=1.5)
     assert any("DJAI-058" in r for r in P.reject(p))
+
+
+def test_no_shape_can_ring_past_the_one():
+    p = P.predict(cut(BIG_GAP), song("a"), song("b"))
+    assert p.effects_end_on_one is True and not any("DJAI-058" in r for r in P.reject(p))
 
 
 def test_effects_that_end_on_the_one_pass():
@@ -176,22 +181,32 @@ def test_chords_a_tritone_apart_clash_more_than_the_same_chords():
 
 
 def test_a_semitone_on_the_incoming_deck_counts_in_the_clash():
-    from dataclasses import replace
     far = P.predict(plan(), song("a"), song("b", chords=chroma(root=11)))
     shifted = P.predict(plan(replace(LONG, semitones=1)), song("a"), song("b", chords=chroma(root=11)))
     assert shifted.chord_clash < far.chord_clash
 
 
 # --------------------------------------------------------------------------- a word cut
-@pytest.mark.parametrize("words, expected", [([(79.5, 80.6, "w", 0.9)], True), ([(78.0, 79.8, "w", 0.9)], False), ([], False)])
-def test_a_word_still_sounding_at_the_exit_is_cut(words, expected):
-    assert P.predict(plan(), song("a", words=words), song("b")).word_cut is expected
+def sung(name="a", last_beats=(0.0, 0.0, 0.0, 0.0)) -> P.Song:
+    """Vocal stem per beat, 4 beats a bar: sung throughout at 0 dB, the exit's bar (39) as given."""
+    beats = np.zeros(BARS * 4)
+    beats[39 * 4:40 * 4] = last_beats
+    return replace(song(name), vocal_beats=beats, beat_of_bar=np.arange(BARS) * 4)
+
+
+@pytest.mark.parametrize("last, expected", [((0.0, 0.0, 0.0, -3.0), True), ((0.0, 0.0, 0.0, -40.0), False)])
+def test_a_voice_still_sounding_at_the_bar_line_is_cut(last, expected):
+    assert P.predict(plan(), sung(last_beats=last), song("b")).word_cut is expected
 
 
 def test_a_pickup_moves_the_cut_to_its_gate():
-    words = [(78.9, 79.6, "w", 0.9)]
-    assert P.predict(plan(), song("a", words=words), song("b")).word_cut is False
-    assert P.predict(plan(pickup_s=0.8), song("a", words=words), song("b")).word_cut is True
+    last = (0.0, 0.0, 0.0, -40.0)
+    assert P.predict(plan(), sung(last_beats=last), song("b")).word_cut is False
+    assert P.predict(plan(pickup_s=0.8), sung(last_beats=last), song("b")).word_cut is True
+
+
+def test_no_saved_vocal_levels_leave_the_cut_unknown():
+    assert P.predict(plan(), song("a"), song("b")).word_cut == P.UNKNOWN
 
 
 # --------------------------------------------------------------------------- low trust is unknown, never confident

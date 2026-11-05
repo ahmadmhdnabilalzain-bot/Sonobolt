@@ -406,8 +406,12 @@ def run_set(args) -> dict:
                                revise=getattr(args, "revise", 0))
     if margs.revise:
         from .revise_loop import revise_render
-        return revise_render(margs)
-    return render_songs(margs)
+        rep = revise_render(margs)
+    else:
+        rep = render_songs(margs)
+    from .reason.explain import after_render
+    after_render(args.out, args.work)
+    return rep
 
 
 def main(argv=None) -> None:
@@ -534,7 +538,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool
         shapes, acct = cache[key]
         return (replay(decks, shapes), shapes), acct
     try:
-        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges)
+        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges, tracks=args.work)
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
         log.exception("transition chooser failed: fixed joins")
         chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
@@ -684,6 +688,8 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     if chooser:
         manifest["transition_chooser"] = chooser
     write_json(args.out / "mix_report.json", rep)
+    from .reason.explain import write_reasons
+    write_reasons(args.out)
     log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
     return rep
 

@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from djai.lean.chooser import BLEND_MAX_GAP_PCT
+from djai.lean.reason.rules import BLEND_MAX_GAP_PCT
 from djai.lean.reason import setlogic as sl
 from djai.lean.setplan import plan_order
 
@@ -148,20 +148,32 @@ def test_key_alone_never_changes_the_order():
 
 # ---------------------------------------------------------------- words
 
-def test_word_link_is_a_preference_and_low_trust_or_absent_words_do_nothing():
+def test_word_link_is_a_preference_and_absent_words_do_nothing(monkeypatch):
     plain = [S("x", 120, 0.50), S("y", 120, 0.50), S("z", 120, 0.50)]
-    assert order(plain) == ["x", "y", "z"]
-    linked = [S("x", 120, 0.50, last_word="Jamming!"), S("y", 120, 0.50), S("z", 120, 0.50, first_word="jamming")]
-    plan = plan_order(linked, energy_shape="build")
+    assert order(plain) == ["x", "y", "z"]         # no harmony, no track folder, no links read
+    monkeypatch.setattr(sl, "word_linked", lambda a, b, memo=None: (a["id"], b["id"]) == ("x", "z"))
+    plan = plan_order(plain, energy_shape="build")
     assert plan["order"].index("z") == plan["order"].index("x") + 1
     p = why(plan, "x", "z")
-    assert term(p, "word_link")["cost"] < 0 and "jamming" not in p["sentence"].lower()       # no lyrics in a report
-    doubtful = [{**s, "word_conf": 0.2} for s in linked]
-    assert order(doubtful) == ["x", "y", "z"]
+    assert term(p, "word_link")["cost"] < 0
 
 
-def test_a_word_link_never_buys_a_big_gap():
-    songs = [S("a", 100, 0.5, last_word="love"), S("b", 101, 0.5), S("far", 130, 0.5, first_word="love")]
+def test_set_word_links_read_where_the_songs_leave_and_arrive(monkeypatch):
+    import djai.lean.reason.words as w
+    seen = {}
+
+    def link(kind="same_word", trusted=True):
+        return w.Link(kind, 0, 0, 99, 8, 10.0, 10.1, 0.1, trusted, "why", "hash")
+    a, b = S("a", 120, 0.5, harmony={"track_dir": "ta", "exit_bar": 100}), S("b", 120, 0.5, harmony={"track_dir": "tb", "entry_bar": 8})
+    monkeypatch.setattr(w, "word_links", lambda x, y: seen.setdefault("args", (x, y)) and [link()])
+    assert sl.word_linked(a, b) and seen["args"] == ("ta", "tb")
+    monkeypatch.setattr(w, "word_links", lambda x, y: [link(trusted=False)])
+    assert not sl.word_linked(a, b)                 # Whisper only or a rhyme: it says nothing
+
+
+def test_a_word_link_never_buys_a_big_gap(monkeypatch):
+    monkeypatch.setattr(sl, "word_linked", lambda a, b, memo=None: (a["id"], b["id"]) == ("a", "far"))
+    songs = [S("a", 100, 0.5), S("b", 101, 0.5), S("far", 130, 0.5)]
     plan = plan_order(songs, energy_shape="build")
     assert sum(term(p, "tempo_step")["big_gap"] for p in plan["reasons"]["pairs"]) == 1
     assert plan["order"][:2] != ["a", "far"]

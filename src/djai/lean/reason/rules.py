@@ -14,8 +14,8 @@ How a decision is made, in order:
 
 A reading that isn't trusted says nothing: ``clash_trusted`` False is no clash, and a doubted line or word counts as the case
 we can't afford to get wrong. Key never blocks alone (study rule 9), and a clash never moves the ranking: a trusted one
-drops the bed's harmony, earns a semitone, or asks the set for another pairing. On the new10 order every join read 43-68, so a
-penalty would only have thinned the blends (PR #177).
+drops the bed's harmony, earns a semitone, or asks the set for another pairing. The scale is ``music.clash``'s ``rub``: the critic's
+``clash`` has a floor of about 40 under any two songs, because its chord part saturates, so on it RUB_CLASH separated nothing.
 
 Limits: scenario tests prove this logic, not that a join sounds good; only the owner's ear can say that. Measured numbers
 come from 5 sets and 181 seams nobody listened to, with no house or techno; literature numbers are mostly 4/4 EDM. Every
@@ -55,10 +55,17 @@ ENTRY_PEAK_DB = 3.0          # Study 3: drop swap lands within 3 dB of its next 
 QUICK_ENTRY_DB = 6.0         # Lund: half of listeners adjust at -6 LU, on abrupt broadcast changes, not DJ sets. Provisional
 STEMS_MIN_DROP_DB = 6.0      # first guess: 3.6-20.8 dB on 6 songs of new10, and a guitar's attacks count too
 BED_COUPLING_DIRTY = 0.3     # ``ears.introcheck``: owner's "not clean" 0.40, fine 0.04. Provisional, 2 songs
-RUB_CLASH = 40.0             # first guess: no listener has rated the ``music.clash`` scale
+RUB_CLASH = 40.0             # first guess on ``rub``: the key's worst chords (22) plus half the chroma part (15) is about here. No listener has rated it
 BED_OUT_CLASH = 50.0         # first guess, same scale
 SHIFT_MIN_DROP = 12.0        # first guess, same scale
 SHIFT_MAX_SEMITONES = 1      # Kim 2020: 94.3 % of transposed tracks moved one semitone; Plan 4
+BASS_IN_BARS = 2             # Study rule 3 reads the incoming bass over its first 2 bars
+BASS_HOLE_DB = 15.0          # first guess: B's low end without its bass this far under the song's: no kick there, so a hole
+BASS_RUN_MAX = 2             # first guess: joins running that hold their bass. The study's 38-72 % of seams, and Study rule 1: the seam changes shape
+HOLD_LEAVE_DB = 1.0          # Study rule 7: zone median 0 to -0.9 LU, so what is held stops this short of the mix it stands in for
+HOLD_LIFT_MAX_DB = 6.0       # first guess: held parts sat 2-8 dB under the mix on new10's stems
+HOOK_TRUST = 0.7             # first guess: the hook reading's 15 of 20 passes, and it must also land in the chorus this edit opens on
+SCRATCH_STYLE = "battle"     # the one kind of set a scratch may play in until the owner approves one by ear (DJAI-155)
 
 # Weights: nothing measures how much one reason is worth against another, so every one of these is a first guess.
 TARGET_WEIGHT = 1.5          # per unit of share away from the target
@@ -91,7 +98,7 @@ class JoinFacts:
     stems_drop_db: float | None    # how much of the percussive level the stems take away; None: no stems
     a_bars: int                    # bars from the outgoing song's cue to its exit
     b_bars: int
-    clash: float | None = None     # ``music.clash`` of the last 8 outgoing bars against the last 8 intro bars
+    clash: float | None = None     # ``music.clash``'s rub of the last 8 outgoing bars against the last 8 intro bars
     clash_shift: tuple[int, float] | None = None   # the best semitones on the incoming side and the clash there
     clash_trusted: bool = False    # ``reason.harmony``
     hook_trusted: bool = False     # ``reason.song``
@@ -102,6 +109,8 @@ class JoinFacts:
     word_link: str | None = None   # ``reason.words``: None, same_word, rhyme or chained
     exit_on_chorus: bool | None = None   # the outgoing song's last bar is in a chorus; None: not known
     bed_coupling: float | None = None    # ``intro.drum_vocal_coupling`` of the incoming bed's donor bars; None: not known
+    b_kick_db: float | None = None       # incoming low end without its bass over its first bars, against with it over the next 8; None: no stem
+    hold_gap_db: float = 0.0             # the outgoing mix over what would be held, last 4 bars
 
 
 @dataclass(frozen=True)
@@ -111,6 +120,7 @@ class SetState:
     total_joins: int | None = None              # None: no cap yet
     want: Mapping[str, float] = field(default_factory=lambda: LONG_PLAY)
     use_bridges: bool = False
+    rejected: tuple[str, ...] = ()              # techniques the dry run (``reason.predict``) said would break an owner rule on this join
 
     def used(self, family: str) -> int:
         return sum(FAMILY.get(t, t) == family for t in self.previous)
@@ -209,6 +219,10 @@ def _always(f: JoinFacts) -> bool:
     return True
 
 
+def bass_waits(f: JoinFacts) -> bool:
+    return f.b_kick_db is not None and f.b_kick_db > -BASS_HOLE_DB
+
+
 # --------------------------------------------------------------------------- what the set says
 def _target_mix(s: SetState) -> dict[str, float]:
     done = len(s.previous)
@@ -217,6 +231,10 @@ def _target_mix(s: SetState) -> dict[str, float]:
 
 def _same_as_last(s: SetState) -> dict[str, float]:
     return {s.last: REPEAT_WEIGHT} if s.last else {}
+
+
+def _dry_run_rejected(s: SetState, open_: list[str]) -> tuple[str, ...]:
+    return tuple(t for t in open_ if t in s.rejected)
 
 
 def _capped(s: SetState, open_: list[str]) -> tuple[str, ...]:
@@ -257,6 +275,11 @@ RULEBOOK: tuple[Rule, ...] = (
          "DJAI-144 notes 2 and 4, DJAI-013; threshold from 2 songs, provisional", OWNER),
     Rule("owner_dirty_bed_no_intro", lambda f: f.bed_coupling is not None and abs(f.bed_coupling) >= BED_COUPLING_DIRTY and not has_line(f),
          Refuse(("filter_fade",)), "The next song would open on its dirty drum loop with no line to land on.", "DJAI-144 note 4, DJAI-013", OWNER),
+    Rule("owner_dry_run_rejected", _always, Refuse(_dry_run_rejected),
+         "Worked through bar by bar on the numbers, the plan would break an owner rule, so the next choice plays.",
+         "Plan 4: plans that double the bass or stack voices are rejected before audio; DJAI-004, DJAI-058", OWNER),
+    Rule("owner_no_scratch_until_heard", _always, Require("no_scratch"),
+         "No scratch plays until the owner has approved one by ear, except in a battle set.", "DJAI-155; docs/SCRATCH-KNOWLEDGE.md", OWNER),
     Rule("owner_effects_end_on_the_one", _always, Require("effects_end_on_the_one"),
          "Any effect ends exactly on the one, so the count of the next section stays clean.", "DJAI-058", OWNER),
     Rule("owner_effects_under_the_music", _always, Require("effects_under_the_music", ("short_blend", "long_blend", "tempo_cut")),
@@ -315,6 +338,15 @@ RULEBOOK: tuple[Rule, ...] = (
          "The outgoing song leaves on its voice, with its low end gone 2 bars before it goes.", "Study rule 2: bass -18 to -33 dB at exit, Plan 4", MEASURED),
     Rule("bass_on_the_handover", _always, Require("bass_on_the_handover", ("short_blend",)),
          "In 4 bars there is no time to cross, so the next song's bass waits for the handover.", "Study rule 3: incoming bass 12+ dB down in 38-72 %", MEASURED),
+    Rule("incoming_bass_waits", bass_waits, Require("incoming_bass_waits", ("big_gap", "quick_cut", "filter_fade", "short_blend")),
+         "The next song's kick takes over at the handover, and its bass stem stays down for 2 bars so two low ends never meet.",
+         "Study rule 3: first 2 bars -7 to -34 dB, 12+ dB down in 38-72 %. Not on 8 bars, where DJAI-055 has the bass crossed by bar 7", MEASURED),
+    Rule("big_gap_hold_comes_up", lambda f: f.hold is not None and f.hold_gap_db > HOLD_LEAVE_DB, Require("hold_comes_up", ("big_gap",)),
+         "As the drums and bass leave, what stays comes up by what it lacks, so the level holds on the way out.",
+         "DJAI-057, DJAI-068, Study rule 7; 6 dB is a first guess", MEASURED),
+    Rule("big_gap_lands_near_the_fall", _always, Require("lands_near_the_fall", ("big_gap",)),
+         "The next song lands at most 3 LU over the last seconds of the fall and comes back slowly, as that fall is what the ear compares it to.",
+         "Study 7: step p90 under 4.8; 35 -> 33 rose 7.8 LU in 4 s with a 0.5 LU step", MEASURED),
     Rule("short_breath_with_nothing_to_hold", lambda f: f.hold is None, Require("short_breath", ("big_gap",)),
          "With nothing to hold across the gap, the breath stays one bar.", "Study 5: 8 of 14 let everything fall; 2 bars of 35 -> 33 measured a 10 LU jump back in", MEASURED),
     # ----------------------------------------------------------------- practitioners
@@ -386,6 +418,14 @@ def _decisive(fired: list[Rule], s: SetState, winner: str) -> Rule:
                 return r
     parts = _choose(fired, s)[2][winner]["parts"]      # nothing else could play: name what spoke loudest for it
     return next(r for r in fired if r.id == max(parts, key=parts.get, default="target_mix"))
+
+
+def scratch_rule(style: str, proposal: dict) -> dict:
+    """Whether ``scratch.scratch_decision``'s proposal plays. Off unless the set is battle style: nobody has heard one and the owner
+    hasn't approved one by ear (DJAI-155). Off still says what it would have chosen, for his ear."""
+    if style == SCRATCH_STYLE:
+        return proposal
+    return {"use": False, "because": BY_ID["owner_no_scratch_until_heard"].because, "would_choose": proposal}
 
 
 def decide(f: JoinFacts, s: SetState = SetState()) -> Decision:

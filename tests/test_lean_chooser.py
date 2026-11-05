@@ -313,7 +313,7 @@ class FakeJoins:
         self.fact_kw = fact_kw
         monkeypatch.setattr(C, "entry_exit_bpm", lambda d, bars, rate: (120.0, 120.0))
         monkeypatch.setattr(C, "join_facts", lambda a, b, bpms, rate: facts(a=a.name, b=b.name, **self.fact_kw))
-        monkeypatch.setattr(C, "measure_clash", lambda a, b: None)
+        monkeypatch.setattr(C, "measure_clash", lambda a, b, tracks=None: None)
 
 
 def test_choosing_renders_nothing():

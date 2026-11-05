@@ -16,6 +16,12 @@ in pitch: mean 16.9 unshifted, about 72 at +-1 semitone, 70 at the tritone, 55 a
 lower than +-1 and the tritone on all 35 songs. That is an easy case. Across 741 song pairs clash
 correlates 0.62 (Spearman) with Camelot distance. No listener has rated these numbers, so treat them
 as a ranking, not a verdict.
+
+``rub`` is the number decisions read; ``clash`` stays the critic's. ``CHORD_SCALE`` saturates: 74 % of pairs of different chords
+read at or over it (a fifth, C against G, 0.167, reads the same 1.0 as a tritone, 0.511), so on real joins the chord part is
+about 1.0 and ``clash`` is 40 + 30 x chroma: a floor of 40 under every pairing of two songs. ``rub`` is the same sum with the chord
+excess over the worst any two chords can reach, so C against Am reads 5 of its 40 points, C against Dm, the worst of the key's own
+chords, 22, a tritone 40. Same limits: no listener has rated it.
 """
 from __future__ import annotations
 
@@ -34,6 +40,7 @@ DEFAULT_STEMS = ("other", "bass", "vocals")
 HARMONIC_STEMS = ("other", "bass")
 PART_WEIGHTS = {"chord": 0.4, "chroma": 0.3, "roughness": 0.3}
 CHORD_SCALE = 0.15      # excess dissonance read as 1.0
+CHORD_WORST = 0.511     # the largest excess of any two chords (C against Gb), for ``rub``: from the table, not fitted
 CHROMA_SCALE = 0.10
 ROUGHNESS_SCALE = 0.10
 N_FFT = 4096
@@ -138,6 +145,7 @@ def clash(a: Passage, b: Passage, b_semitones: int = 0) -> dict:
         raise ValueError("empty passage")
     parts = {k: np.zeros(n) for k in PART_WEIGHTS}
     weight = np.zeros(n)
+    chord_rub = np.zeros(n)
     pairs: dict[str, int] = {}
     for i in range(n):
         audible = min(a.level_db[i], b.level_db[i])
@@ -146,7 +154,9 @@ def clash(a: Passage, b: Passage, b_semitones: int = 0) -> dict:
         weight[i] = 1.0 - audible / SILENT_DB
         sa, sb = int(a.states[i]), int(b.states[i])
         if sa != ch.NO_CHORD and sb != ch.NO_CHORD:
-            parts["chord"][i] = _excess(_chord_vector(sa, 0), _chord_vector(sb, b_semitones)) / CHORD_SCALE
+            excess = _excess(_chord_vector(sa, 0), _chord_vector(sb, b_semitones))
+            parts["chord"][i] = excess / CHORD_SCALE
+            chord_rub[i] = excess / CHORD_WORST
             shifted = ((sb // len(ch.QUALITIES) + b_semitones) % 12) * len(ch.QUALITIES) + sb % len(ch.QUALITIES)
             name = f"{ch.chord_name(sa)}/{ch.chord_name(shifted)}"
             pairs[name] = pairs.get(name, 0) + 1
@@ -157,9 +167,10 @@ def clash(a: Passage, b: Passage, b_semitones: int = 0) -> dict:
         parts["roughness"][i] = rough / ROUGHNESS_SCALE
     per_beat = 100 * sum(PART_WEIGHTS[k] * np.clip(parts[k], 0, 1) for k in parts)
     total = weight.sum() + 1e-9
+    rub = per_beat + 100 * PART_WEIGHTS["chord"] * (np.clip(chord_rub, 0, 1) - np.clip(parts["chord"], 0, 1))
     bars = a.beat_bars[:n]
     per_bar = [round(float((per_beat * weight)[bars == x].sum() / (weight[bars == x].sum() + 1e-9)), 1) for x in np.unique(bars)]
-    out = {"clash": round(float((per_beat * weight).sum() / total), 1), "per_bar": per_bar,
+    out = {"clash": round(float((per_beat * weight).sum() / total), 1), "rub": round(float((rub * weight).sum() / total), 1), "per_bar": per_bar,
            "worst_bar": int(np.argmax(per_bar)), "worst_bar_clash": float(max(per_bar)),
            "clash_bars": int(sum(x >= HIGH_CLASH for x in per_bar)),
            **{k: round(float((np.clip(v, 0, 1) * weight).sum() / total), 3) for k, v in parts.items()},

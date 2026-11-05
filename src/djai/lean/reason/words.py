@@ -262,6 +262,13 @@ def _relations(x: Line, y: Line, english: bool) -> list[tuple[str, bool, str, tu
     return out
 
 
+def link_at(links: list[Link], exit_bar: int, entry_bar: int) -> Link | None:
+    """The trusted link this join can really hand over: A's word in its last 2 bars, B's in its first 2. Rhymes and Whisper-only
+    words stay untrusted, so they can't move a decision."""
+    here = [k for k in links if k.trusted and k.kind != "parallel" and exit_bar - 2 <= k.a_bar < exit_bar and entry_bar <= k.b_bar < entry_bar + 2]
+    return min(here, key=lambda k: abs(k.handover_s), default=None)
+
+
 def word_links(a: str | Path | Track, b: str | Path | Track, then: str | Path | Track | None = None) -> list[Link]:
     """Every link from a line of A into a line of B that passes the handover. With ``then``, the next song in the set,
     a same-word link whose word also carries from a later line of B into ``then`` is ``chained``."""

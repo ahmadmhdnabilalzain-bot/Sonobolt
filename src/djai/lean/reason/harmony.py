@@ -14,9 +14,10 @@ The four measured floors, through ``reading`` below, per clip on GuitarSet:
 The floors were picked on dev, but the search printed test beside it, so test is not a clean hold-out.
 
 Limits: GuitarSet is solo guitar with no drums or singing, so these floors are not measured on the set's songs, and no
-beat-aligned chord truth exists for those. The clash scale has no listener behind it: on the 9 joins of the saved 10-song
-set every clash read 43-71, so PITCH_MIN_CLASH separates nothing there. Passage chords in the clash are decoded fresh
-from the stems while the reading comes from the saved whole-song analysis, so the two can differ.
+beat-aligned chord truth exists for those. The scale has no listener behind it. It reads ``music.clash``'s ``rub``, because the
+critic's ``clash`` has a floor of about 40 under any two songs (its chord part saturates, see that module), which is why
+PITCH_MIN_CLASH separated nothing on it. Passage chords are decoded fresh while the reading comes from the saved whole-song
+analysis, so the two can differ.
 """
 from __future__ import annotations
 
@@ -72,7 +73,7 @@ class HarmonyPassage:
 
 @dataclass(frozen=True)
 class ClashView:
-    value: float | None         # music.clash, 0-100, a ranking and not a verdict; None when not measured
+    value: float | None         # music.clash's rub, 0-100, a ranking and not a verdict; None when not measured
     trusted: bool
     why: str
 
@@ -115,7 +116,7 @@ def clash_view(passage_a: HarmonyPassage, passage_b: HarmonyPassage) -> ClashVie
     if a is None or b is None or not a.states.size or not b.states.size:
         return ClashView(None, False, "no measured clash, and key distance alone never blocks")
     report = clash(a, b)
-    value = report["clash"]
+    value = report["rub"]
     doubts = [f"A: {d}" for d in passage_a.reading.doubts()] + [f"B: {d}" for d in passage_b.reading.doubts()]
     if report["beats_compared"] < MIN_BEATS_COMPARED:
         doubts.append(f"only {report['beats_compared']} beats sound together, under {MIN_BEATS_COMPARED}")
@@ -133,7 +134,7 @@ def shift_decision(a: HarmonyPassage, b: HarmonyPassage) -> tuple[int, str]:
         return 0, f"no shift: {view.why}"
     if not view.rubs:
         return 0, f"no shift: clash {view.value} is under {PITCH_MIN_CLASH}"
-    after = {s: clash(a.audio, b.audio, s)["clash"] for s in (-MAX_SHIFT, MAX_SHIFT)}
+    after = {s: clash(a.audio, b.audio, s)["rub"] for s in (-MAX_SHIFT, MAX_SHIFT)}
     best = min(after, key=after.get)
     drop = round(view.value - after[best], 1)
     if drop < PITCH_MIN_DROP:

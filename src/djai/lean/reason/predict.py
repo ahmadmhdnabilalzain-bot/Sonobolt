@@ -11,8 +11,10 @@ stems in ``structure_features.json``. A level is bar power plus a per-song offse
 
 Limits: bar power is not 3 s K-weighted loudness. No fader boost, limiter, EQ, key-rule mid cut or stretch is modelled.
 A sweep moves only the bass here, and a fade counts 4 beats to the bar. Clash uses the chord and chroma parts of ``music.clash``: no spectrum is saved, so
-roughness is left out and the two parts are rescaled. Saved chroma is other + bass, so a bed without its melody reads as
-if it had one. Stems are HTDemucs readings and no threshold here has been heard. A trust below ``TRUST_MIN`` makes the
+roughness is left out, and nothing is rescaled for it: rescaling is what read 29 points over the render, as roughness is about 0
+on real joins (0.001-0.07 of 1 on 9). What is left of the gap is that saved chroma is other + bass, where the critic's chroma also
+hears the drums and the voice, which flatten it: up to 14 points. A bed without its melody reads as if it had one. A word cut reads
+the vocal stem's level at the bar line, per beat, not ASR word edges: those miss a held note or a tail. Stems are HTDemucs readings and no threshold here has been heard. A trust below ``TRUST_MIN`` makes the
 answer "unknown", and an unknown never rejects a plan. Chords carry their validated root accuracy, words and the grid only
 heuristic numbers (median ASR probability, the grid's bar confidence), which are not probabilities.
 """
@@ -29,7 +31,7 @@ import numpy as np
 from .. import SAMPLE_RATE
 from ..mix.deck import Shape
 from ..music import chords as ch
-from ..music.clash import N_FFT, PART_WEIGHTS, Passage, clash
+from ..music.clash import N_FFT, Passage, clash
 
 UNKNOWN = "unknown"
 PARTS = ("bass", "drums", "vocal", "melody")
@@ -38,6 +40,8 @@ CHORD_ROOT = 0.71          # reason.song.CHORD_ROOT: GuitarSet players 03-05, so
 LAYER_ON_DB = {"melody": 12.0, "drums": 12.0, "bass": 8.0, "vocal": 15.0}    # the critic's, transition_judge.LAYER_ON_DB
 FLOOR_DB = {"melody": -55.0, "drums": -55.0, "bass": -55.0, "vocal": -45.0}  # its absolute floors
 BED_BASS_DB, BED_BASS_LATE_DB = -12.0, -30.0   # overlap.BASS_KNOB_MIN_DB, BASS_LATE_DB
+BASS_HELD_DB = -24.0       # render.BASS_HELD_DB
+LANDING_RISE_LU, LANDING_MAX_DB = 3.0, 5.0     # seams.LANDING_RISE_LU, LANDING_MAX_DB
 FALL_DB = (0.0, -6.0, -18.0)   # overlap.BIG_GAP_LAST_BAR_DB, BIG_GAP_FALL_DB
 SEAM_OUT_S, SEAM_IN_S = 9.5, 11.5   # seams.py: what the ride compares
 RIDE_MIN_LU, RIDE_DEEP_LU = 1.0, 3.0
@@ -49,7 +53,7 @@ LOOK_BARS = 8              # the critic's plain bars each side of a join
 
 BASS_DOUBLE_MAX_BARS = 4
 STEP_P90_LU = 4.8          # docs/TRANSITION-STUDY.md section 7
-WORD_GAP_S = 0.05          # ASR word edges are not sharper than this
+WORD_DB = -18.0            # vocal at the bar line against its own line: still singing (chooser.EXIT_WORD_DB)
 OVERLAP_MIN_S = 0.1        # the 60 ms de-click of a pickup gate is not two voices
 SPILL_DB = 6.0             # ears.fxcheck.SPILL_DB
 NOTHING_DB = -90.0         # mix minus decks under this: nothing was added (a plain cut reads -120, a limiter in play does not)
@@ -76,6 +80,8 @@ class Song:
     words: Fact                    # [(start_s, end_s, word, p)]
     chroma: Fact                   # (bars, 12, beats) of other + bass
     lufs_offset: float = 0.0       # bar power to LUFS, from the song's own loudness
+    vocal_beats: np.ndarray | None = None    # vocal stem dB per beat
+    beat_of_bar: np.ndarray | None = None    # index of each bar's first beat
 
 
 def _power_mean(db) -> float:
@@ -100,7 +106,7 @@ def read_song(track_dir: str | Path) -> Song:
                 Fact(stems, float(align["corr"]) if align.get("applied") else 0.5, f"bar levels of {an['stems']['model']} stems"),
                 Fact(words, trust_w, f"{asr['model']}: median word probability x language probability"),
                 Fact(np.asarray(sf["chroma"], float).reshape(n, -1, 12).transpose(0, 2, 1), CHORD_ROOT, "other + bass chroma per beat, chords decoded from it"),
-                offset)
+                offset, *((np.asarray(sf["beat_db"]["vocals"], float), np.asarray(sf["downbeat_index"], int)) if "beat_db" in sf else ()))
 
 
 # --------------------------------------------------------------------------- the plan
@@ -182,6 +188,9 @@ def _a_gain(s: Shape, t: np.ndarray, unit: int, gate_bars: float) -> dict[str, n
                     g[p] *= fall
             if s.hold != "vocal":
                 g["vocal"] *= fall
+    if s.stems_out_bars and s.hold and s.hold_lift_db:
+        lift = 10 ** (np.interp(t, (-s.stems_out_bars[0] * unit, -unit), (0.0, s.hold_lift_db)) / 20)
+        g["vocal" if s.hold == "vocal" else "melody"] *= lift
     if gate_bars:       # _pickup_gate: any singing over the incoming pickup is faded just before it
         g["vocal"] *= (t < -gate_bars).astype(float)
     return g
@@ -235,6 +244,8 @@ def _b_levels(p: JoinPlan, b: Song, r: int) -> dict[str, float] | None:
         lv = {q: lv[q] + p.bed[q] if q in p.bed else -120.0 for q in PARTS}
     if p.shape.overlap and r < 0:
         lv["bass"] += _bar_db(_bed_bass_gain(p.shape, _sample(r)))
+    if not bed and not (r < 0) and r - (0 if p.shape.overlap else len(p.b_under)) < p.shape.bass_in_bars:     # render._bass_held
+        lv["bass"] += BASS_HELD_DB
     return lv
 
 
@@ -303,7 +314,7 @@ def _clash(a: Song, ab: tuple[int, ...], b: Song, bb: tuple[int, ...], semitones
     if min(a.chroma.confidence, b.chroma.confidence) < TRUST_MIN:
         notes.append(f"chord clash unknown: chord trust {a.chroma.confidence:.2f} on {a.name}, {b.chroma.confidence:.2f} on {b.name}")
         return UNKNOWN
-    return round(float(clash(_passage(a, ab[-n:]), _passage(b, bb[:n]), semitones)["clash"]) / (PART_WEIGHTS["chord"] + PART_WEIGHTS["chroma"]), 1)
+    return round(float(clash(_passage(a, ab[-n:]), _passage(b, bb[:n]), semitones)["clash"]), 1)
 
 
 def _exit_s(p: JoinPlan, a: Song) -> float:
@@ -311,15 +322,21 @@ def _exit_s(p: JoinPlan, a: Song) -> float:
 
 
 def _word_cut(p: JoinPlan, a: Song, gate_s: float, notes: list[str]) -> bool | str:
-    """Is a word still sounding where the outgoing vocal ends: the handover, or a pickup's gate before it."""
-    if a.words.confidence < TRUST_MIN:
-        notes.append(f"word cut unknown: word trust on {a.name} is {a.words.confidence:.2f}")
+    """Is the voice still sounding where the outgoing vocal ends: the handover, or a pickup's gate before it. The stem's level
+    on the beat before that point, against its level over the last 2 bars: ASR word edges fall before held notes and tails."""
+    if a.vocal_beats is None or a.beat_of_bar is None or a.stems.confidence < TRUST_MIN:
+        notes.append(f"word cut unknown: no trusted vocal stem levels on {a.name}")
         return UNKNOWN
     if a.bar_trust[p.a_bars[-1]] < TRUST_MIN:
         notes.append(f"word cut unknown: {a.name}'s grid at bar {p.a_bars[-1]}")
         return UNKNOWN
-    cut = _exit_s(p, a) - gate_s
-    return any(s < cut - WORD_GAP_S and e > cut + WORD_GAP_S for s, e, _, _ in a.words.value)
+    bar = p.a_bars[-1]
+    b0 = int(a.beat_of_bar[bar])
+    b1 = int(a.beat_of_bar[bar + 1]) if bar + 1 < len(a.beat_of_bar) else len(a.vocal_beats)
+    bar_s = float(a.bars_s[bar + 1] - a.bars_s[bar])
+    beat = max(b0, b1 - 1 - int(gate_s / (bar_s / max(1, b1 - b0))))
+    line = a.vocal_beats[int(a.beat_of_bar[max(0, bar - 1)]):b1]
+    return bool(a.vocal_beats[beat] > _power_mean(line) + WORD_DB)
 
 
 def _words_overlap(p: JoinPlan, a: Song, b: Song, gate_s: float, notes: list[str]) -> bool | str:
@@ -398,6 +415,9 @@ def predict(plan: JoinPlan, song_a: Song, song_b: Song) -> Prediction:
         raw = round(float(np.median([b_lufs(i) for i in range(min(len(plan.b_bars), int(math.ceil(SEAM_IN_S / b_bar_s))))])) - ride_a, 2)
         ride = _ride(raw, b_bar_s)
         post = [b_lufs(i) + ride[i] for i in range(min(LOOK_BARS, len(plan.b_bars)))]
+        if s.stems_out_bars and post:      # seams.landing_ride: what lands is measured against the fall, and comes back slowly
+            cut = min(max(0.0, post[0] - a_lufs(-1) - LANDING_RISE_LU), LANDING_MAX_DB)
+            post = [x - max(0.0, cut - i * RIDE_BACK_DB_PER_BAR) for i, x in enumerate(post)]
         if not n and plan.b_under:      # a cut's intro: cut_intro_ride lays the bed at the outgoing level, the body follows
             post = ([ride_a] * len(plan.b_under) + post)[:LOOK_BARS]
         net = round(_power_mean(post) - _power_mean([a_lufs(r) for r in window]), 2)
@@ -411,8 +431,13 @@ def predict(plan: JoinPlan, song_a: Song, song_b: Song) -> Prediction:
     else:
         chord, stacked = None, _clash(a, plan.a_bars[-LOOK_BARS:], b, plan.b_bars[:LOOK_BARS], s.semitones, notes)
     return Prediction(a.name, b.name, s.technique, rows, _tally(rows, "bass"), _tally(rows, "vocal"), _words_overlap(plan, a, b, gate_s, notes),
-                      chord, stacked, raw, net, UNKNOWN if empty_doubt else int(empties), s.tail_beats == 0, float(s.tail_beats),
+                      chord, stacked, raw, net, UNKNOWN if empty_doubt else int(empties), True, 0.0,
                       _word_cut(plan, a, gate_s, notes), plan.step_rule, notes)
+
+
+def summary(p: Prediction) -> dict:
+    """The derived measures, for a manifest. No bars, no words."""
+    return {**{m: getattr(p, m) for m in MEASURES}, "notes": p.notes}
 
 
 # --------------------------------------------------------------------------- the owner's rules
@@ -450,7 +475,7 @@ SUSPECT = {"double_bass_bars": ("rule", "the knob timing read off the Shape, or 
            "raw_step_lu": ("fact", "bar levels and the per-song LUFS offset"),
            "empty_bars": ("rule", "the gains that fall or fade the bars"),
            "effects_end_on_one": ("rule", "the Shape's tail or the mixer's effect placement"),
-           "word_cut": ("fact", "the ASR word edges against the exit")}
+           "word_cut": ("fact", "the vocal stem's per-beat level against the exit")}
 
 
 def compare(prediction: Prediction, measured: dict) -> list[Difference]:
@@ -484,15 +509,22 @@ def plan_from_report(report: dict, k: int) -> JoinPlan:
     """Join ``k`` of a saved mix report as a plan: the Shape from the chooser's saved facts through today's chooser code."""
     from .. import chooser as C
     row = report["manifest"]["transition_chooser"]["joins"][k]
-    facts = {**row["facts"], "clash_shift": tuple(row["facts"]["clash_shift"]) if row["facts"].get("clash_shift") else None}
-    shape = getattr(C, row["chosen"])(C.JoinFacts(**facts))
-    if isinstance(shape, str):
-        raise ValueError(f"join {k}: today's chooser refuses {row['chosen']}: {shape}")
-    shape = replace(shape, semitones=int(row.get("semitones") or 0))
+    if row["chosen"] in C.SHAPES:
+        facts = {**row["facts"], "clash_shift": tuple(row["facts"]["clash_shift"]) if row["facts"].get("clash_shift") else None}
+        shape = C.SHAPES[row["chosen"]](C.JoinFacts(**facts))
+    else:
+        shape = C.TEMPO_CUT
+    shape = replace(shape, semitones=int(row.get("semitones") or 0), bass_in_bars=int(row.get("bass_in_bars") or 0))
     ta, tb, h = report["tracks"][k], report["tracks"][k + 1], report["handovers"][k]
     n = int(shape.overlap or 0)
     a_unit = int(h["overlap_fast_bars"] // h["overlap_native_bars_out"]) if n else 1
     b_unit = int(h["overlap_fast_bars"] // h["overlap_native_bars_in"]) if n else 1
+    return plan_of(shape, ta, tb, a_unit, b_unit, float(ta["trim_db"]), float(tb["trim_db"]), key_rule_out=bool((tb.get("key_rule") or {}).get("other_applied")))
+
+
+def plan_of(shape: Shape, ta: dict, tb: dict, a_unit: int, b_unit: int, a_trim: float, b_trim: float, *, key_rule_out: bool = False) -> JoinPlan:
+    """One join as saved numbers, from the two decks' ``info`` (the same keys the report carries): before audio, or from a report."""
+    n = int(shape.overlap or 0)
     exit_bar = int(ta["exit"]["prepared_bar"])
     a_native = [_source_bar(ta, p) for p in range(max(0, exit_bar - 24), exit_bar)]
     a_bars = tuple(x for x in a_native if x is not None for _ in range(a_unit))
@@ -500,12 +532,11 @@ def plan_from_report(report: dict, k: int) -> JoinPlan:
     b_native = [_source_bar(tb, p) for p in range(first, first + 2 * LOOK_BARS)]
     b_bars = tuple(x for x in b_native if x is not None for _ in range(b_unit))
     policy = {"full": 0.0, "other_down": -12.0, "drums_bass": None}[tb["bed_policy"]]
-    other = -20.0 if (tb.get("key_rule") or {}).get("other_applied") or shape.bed_harmony_out else policy
+    other = -20.0 if key_rule_out or shape.bed_harmony_out else policy
     bed = {"drums": 0.0, "bass": 0.0, **({} if other is None else {"melody": other})}
     native_under = n // b_unit if n else int(shape.intro_bars)
     under = tuple(int(tb["donor_bar"]) + (8 - native_under + i) % 4 for i in range(native_under) for _ in range(b_unit))
-    return JoinPlan(shape, a_bars, b_bars, under, bed, a_unit, float(tb.get("pickup_frames", 0) or 0) / SAMPLE_RATE,
-                    float(ta["trim_db"]), float(tb["trim_db"]))
+    return JoinPlan(shape, a_bars, b_bars, under, bed, a_unit, float(tb.get("pickup_frames", 0) or 0) / SAMPLE_RATE, a_trim, b_trim)
 
 
 def _empty_bars(env, report: dict, seam: dict, spans: dict) -> int:

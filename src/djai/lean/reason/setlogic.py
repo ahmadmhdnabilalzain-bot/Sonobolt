@@ -12,7 +12,8 @@ tempo and the energy shape really trade. The other terms choose among what is le
 Limits. These are reasons, not measurements of quality: no listener has rated these costs, and the weights
 are judgement with the evidence quoted beside them. Study thresholds rest on 5 sets, with no house or
 techno. ``chord_clash`` runs ``music.clash`` on saved other + bass chroma of two 8-bar windows chosen before
-the join is planned: no roughness, no vocal, and the real overlap can differ. Chord roots read 71 % right on
+the join is planned: no roughness (it read under 7 of its 30 points on 9 rendered joins), no vocal or drums in the chroma, and
+the real overlap can differ. It reads ``rub``, not the critic's ``clash``, whose chord part saturates. Chord roots read 71 % right on
 outside data, and that global figure is the only confidence used, because the per-song margins are uncalibrated.
 """
 from __future__ import annotations
@@ -37,7 +38,6 @@ CHORD_ROOT = 0.71       # reason.song.CHORD_ROOT: root right on GuitarSet player
 CHORD_TRUST = 0.5       # first guess (reason.predict.TRUST_MIN agrees): under this the chords are not used at all
 ENERGY_STEP_WEIGHT = 1.0 # the worst small-step reading costs one full tempo step: a preference under the hard limits
 WORD_BONUS = 0.5        # a preference: worth a sixth of a total rub, so it only settles near-ties
-WORD_TRUST = 0.5        # word_conf under this: the link is not used
 WINDOW_BARS = 8         # the last 8 bars of the mix chorus and the first 8 of the chorus that opens the song
 
 RULES = {
@@ -109,6 +109,7 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
             chroma = [np.asarray(f["chroma"][b], float).reshape(bpb, 12) for b in bars]
             return chord_window(np.concatenate(chroma), np.concatenate([harm_db[beat0[b]:beat0[b] + bpb] for b in bars]), bpb)
         return {"exit": window(end - WINDOW_BARS, end), "entry": window(start, start + WINDOW_BARS), "confidence": CHORD_ROOT,
+                "exit_bar": end, "entry_bar": start, "track_dir": str(t),
                 "method": "saved other + bass chroma; chords decoded per beat; confidence is the global root accuracy on outside data"}
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         log.info("no saved harmony for %s: %s", t.name, exc)
@@ -157,8 +158,8 @@ def _passage(w: dict, repeat: int, keep: slice):
 
 def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     """``music.clash`` of A's exit against B's entry, 0-100, or None when the chords can't be trusted. Beat for beat, A's
-    tail on B's head; in half or double time the slower song's beat covers two. No spectrum is saved, so roughness is out
-    and the chord and chroma parts are rescaled to fill the scale, which reads higher than the rendered joins' full clash."""
+    tail on B's head; in half or double time the slower song's beat covers two. No spectrum is saved, so roughness is out,
+    which costs little: it read 0.001-0.07 of 1 on 9 rendered joins. Nothing is rescaled for it."""
     # ponytail: about 50 ms a pair, half an hour at 200 songs. Measure only pairs under the 8 % line if long sets need it
     key = (a["id"], b["id"])
     if memo is not None and key in memo:
@@ -166,14 +167,14 @@ def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     out = None
     ha, hb = a.get("harmony"), b.get("harmony")
     if ha and hb and min(ha["confidence"] or 0.0, hb["confidence"] or 0.0) >= CHORD_TRUST:
-        from ..music.clash import PART_WEIGHTS, clash
+        from ..music.clash import clash
         mode = sp.pair_gap(a, b)[1]
         ra, rb = 2 if mode == "double" else 1, 2 if mode == "half" else 1
         na, nb = len(ha["exit"]["states"]) * ra, len(hb["entry"]["states"]) * rb
         n = min(na, nb)
         r = clash(_passage(ha["exit"], ra, slice(na - n, na)), _passage(hb["entry"], rb, slice(0, n))) if n else None
         if r and r["beats_compared"] >= n / 2:
-            out = {"clash": r["clash"] / (PART_WEIGHTS["chord"] + PART_WEIGHTS["chroma"]),
+            out = {"clash": r["rub"],
                    "common": [c.replace("/", " against ") for c in r["common_chord_pairs"]]}
     if memo is not None:
         memo[key] = out
@@ -200,14 +201,22 @@ def clash_term(a: dict, b: dict, memo: dict | None = None) -> dict:
     return _term("chord_clash", CLASH_WEIGHT * n / 100.0, says, clash=round(n, 1), common=c["common"], trusted=True)
 
 
-def _norm(word) -> str:
-    return "".join(ch for ch in str(word or "").casefold() if ch.isalnum())
-
-
-def word_linked(a: dict, b: dict) -> bool:
-    last, first = _norm(a.get("last_word")), _norm(b.get("first_word"))
-    trusted = min(float(a.get("word_conf", 1.0)), float(b.get("word_conf", 1.0))) >= WORD_TRUST
-    return bool(last) and last == first and trusted
+def word_linked(a: dict, b: dict, memo: dict | None = None) -> bool:
+    """A trusted link (``reason.words``) between where A leaves and where B arrives. Words stay in memory; no report sees one."""
+    key = ("word", a.get("id"), b.get("id"))
+    if memo is not None and key in memo:
+        return memo[key]
+    ha, hb = a.get("harmony") or {}, b.get("harmony") or {}
+    linked = False
+    if ha.get("track_dir") and hb.get("track_dir"):
+        from .words import link_at, word_links
+        try:
+            linked = link_at(word_links(ha["track_dir"], hb["track_dir"]), ha["exit_bar"], hb["entry_bar"]) is not None
+        except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+            log.info("no word links %s -> %s: %s", a.get("id"), b.get("id"), type(exc).__name__)
+    if memo is not None:
+        memo[key] = linked
+    return linked
 
 
 def energy_step_cost(step: float, direction: int, max_drop, max_jump) -> float:
@@ -217,8 +226,9 @@ def energy_step_cost(step: float, direction: int, max_drop, max_jump) -> float:
 
 def pair_cost(a: dict, b: dict, direction: int, cfg: dict) -> float:
     """What this pairing costs before the position terms; ``explain`` breaks the same sum into named terms."""
-    c = chord_clash(a, b, cfg.setdefault("clash_memo", {}))
-    return (tempo_cost(a, b)[0] + (CLASH_WEIGHT * c["clash"] / 100.0 if c else 0.0) - (WORD_BONUS if word_linked(a, b) else 0.0)
+    memo = cfg.setdefault("clash_memo", {})
+    c = chord_clash(a, b, memo)
+    return (tempo_cost(a, b)[0] + (CLASH_WEIGHT * c["clash"] / 100.0 if c else 0.0) - (WORD_BONUS if word_linked(a, b, memo) else 0.0)
             + energy_step_cost(float(b["energy"]) - float(a["energy"]), direction, cfg["max_drop"], cfg["max_jump"]))
 
 
@@ -267,7 +277,7 @@ def explain(ordered: list[dict], shape: str, pr, avoid=None) -> dict:
         tempo["cost"] = round(tempo["cost"] + arc, 3)    # the climb across the set (BPM arc) is tempo's too
         terms = [tempo, clash_term(a, b, pr.cfg.get("clash_memo")), _term("energy_role", role_cost + rule, _energy_says(a, b, role[k], excess),
                                                 role=role[k], energy_step=round(step, 3), rule_excess=round(excess, 3))]
-        if word_linked(a, b):
+        if word_linked(a, b, pr.cfg.get("clash_memo")):
             terms.append(_term("word_link", -WORD_BONUS, "A's last word is B's first", linked=True))
         says = "; ".join(t["says"] for t in sorted(terms, key=lambda t: -abs(t["cost"])))
         pairs.append({"from": a["id"], "to": b["id"], "roles": [role[k - 1], role[k]], "terms": terms,
