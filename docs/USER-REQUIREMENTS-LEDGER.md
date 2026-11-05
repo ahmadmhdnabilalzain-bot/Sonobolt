@@ -231,6 +231,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-145 | (5 Nov 2026) **Delivery checks by the user**: domains bought; Cloudflare token and account ID, RunPod key on GitHub secrets. Hero line and logo-free client credits await his OK. | Recorded. |
 | DJAI-146 | (5 Nov 2026) **The critic standards are too low**: the engine is weak in knowledge, reasoning and logic, and does not check a mix like a professional producer. Raise the standards. | Agent building a knowledge base, a per-transition judge and strict scoring (mix limited by its worst join). User asked for his own DJ sets as the reference. Critic scores are not to be presented as quality until this lands. |
 | DJAI-147 | (5 Nov 2026) **Study two public DJ sets from YouTube as examples of a good set**, then delete them: "We're not going to promote them." The user's own mixes cannot be found for now. Decision taken after he was told of the YouTube terms and copyright risk. | Audio local only, outside git; keep aggregate numbers only; delete after study. |
+| DJAI-148 | (5 Nov 2026) **The focus of the set study is how the music shifts from song 1 to song 2**: scratches, wordplay, Red Bull 3Style style. Not timestamps. Narrows DJAI-147. | Study written in `docs/TRANSITION-STUDY.md`. Nothing from it is in the engine yet; nobody has listened. |
+| DJAI-149 | (5 Nov 2026) **Overnight, carry on working**; he expects major progress by morning. | Standing for that night. Work continues through agents and merged PRs. |
 
 ## Required update workflow
 

@@ -2,7 +2,7 @@
 
 Where the work stands, for every instruction in `docs/USER-REQUIREMENTS-LEDGER.md` (DJAI-131). Checked 5 Nov 2026 against the code on `main` (96a22b7, tests green on CI), open PRs and branches. Where old ledger text disagreed with the code, this file follows the code.
 
-**Counts (143 in all):** 48 done, 50 partly or in progress, 14 not started, 31 superseded.
+**Counts (149 in all):** 48 done, 56 partly or in progress, 14 not started, 31 superseded.
 
 **Marks**
 
@@ -91,6 +91,7 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 ## Critic and ears
 
 - [~] DJAI-147: study 2 example DJ sets, keep only aggregate numbers, delete the audio.
+- [~] DJAI-148 Study how music shifts between songs: scratches, wordplay, 3Style style; not timestamps. Study written. Nothing in the engine, not listened.
 
 - [~] DJAI-146: raise critic standards to producer level; judge each transition; strict scoring. Waiting on your DJ sets as a reference.
 
@@ -188,6 +189,7 @@ Includes track analysis.
 
 ## Hosting and operations
 
+- [~] DJAI-145 Your delivery checks: domains bought, Cloudflare and RunPod keys on GitHub secrets. Hero line and logo-free client credits await your OK.
 - [-] DJAI-035 Work on Ubicloud. Replaced by 051 and 099. GitHub stays the source of truth.
 - [~] DJAI-038 Delete useless local copies safely. Done 16 Oct. About 40 worktrees now on your PC.
 - [-] DJAI-040 No Ubicloud spending limits. Account suspended; replaced by 099.
@@ -203,6 +205,7 @@ Includes track analysis.
 
 ## Code quality
 
+- [~] DJAI-149 Overnight, carry on; major progress expected. PRs landing; your ears have not judged the result.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
