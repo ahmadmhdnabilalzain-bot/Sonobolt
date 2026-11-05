@@ -9374,4 +9374,6 @@ Tests: `tests/test_lean_web_retention.py` lists real folders and uses real `os._
 For the owner: Terms 9.1 still says uploads stay until the 24 hours end. It wasn't changed here; `docs/legal/CHECKLIST.md` section 3 has the replacement line, which also needs the failure case and a new `TERMS_VERSION`. A re-run after a failure, or a review needing more than the mix, now needs a fresh upload.
 
 
+## GPU test on RunPod (5 November 2026)
+
 Full method and limits: `docs/GPU-TEST.md`. Stems on a Secure Cloud RTX A5000 (US$0.27/h, 24 GB): 0.37 minutes per audio minute on song 06, against 20 on the CPU; US$0.10 per audio hour. RTX 2000 Ada (US$0.24/h, 16 GB): 0.75 on three songs. Judge scores match the CPU on the windows and on full 06. Peak VRAM 7.9 GB at batch 4, 2.4 GB at batch 1, with no speed gain from batching. Training a BS-Roformer-sized model runs out of memory at the yaml's 11 s chunk on 24 GB; an estimated 48 GB card is needed. Spent US$0.16 of about US$10. No pods remain. The workflow is manual only. Nobody listened; render and critic were not run on a pod.
