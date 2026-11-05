@@ -314,7 +314,7 @@ def test_onset_is_measured_on_the_vocal_and_within_one_frame_of_a_synthetic_atta
     track = align.analyse_vocal(audio)
     times, measured = align.refine_starts([0.9, 2.1], [1.2, 2.4], track)
     assert all(measured)
-    assert np.abs(np.array(times) - [1.0, 2.2]).max() < 1 / 60
+    assert np.abs(np.array(times) - align.ONSET_BIAS_S - [1.0, 2.2]).max() < 1 / 60
 
 
 def test_a_word_with_nothing_to_measure_keeps_its_estimate_and_says_so():
