@@ -1223,6 +1223,15 @@ def test_clean_bridge_is_judged_as_a_bridge(tmp_path):
     assert sum(b["measured_bpm"] is not None for b in bars) >= BR_BARS - 1
 
 
+def test_generated_kit_is_reported_as_foreign(tmp_path):
+    out = build_bridge_render(tmp_path / "b")
+    rep = json.loads((out / "mix_report.json").read_text())
+    rep["bridges"][0]["bridge"]["kit"] = "library"
+    (out / "mix_report.json").write_text(json.dumps(rep))
+    f, _ = _bridge_codes(out)
+    assert [x.code for x in f if x.code == "bridge_foreign_kit"] == ["bridge_foreign_kit"]
+
+
 def test_bridge_bar_off_the_plan_is_caught(tmp_path):
     f, m = _bridge_codes(build_bridge_render(tmp_path / "b", off_bar=3))
     bad = [x for x in f if x.code == "bridge_tempo_off"]
