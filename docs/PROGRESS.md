@@ -9139,3 +9139,7 @@ evidence. It stays off and advisory. One set of ten songs, nine seams per mix.
 
 CPU with 4 threads on a shared machine: 53 to 79 s per set for 19 windows on a 15-minute, 10-song
 set (2.5 to 4 s per window). Weights 397 MB in the HF cache.
+
+## Transition study (5 November 2026)
+
+Measured 181 seams from 5 recorded DJ sets, plus our `lift_new10_final`, using signal rules and HTDemucs windows. Nobody listened. Findings, label confidence and limits are in `docs/TRANSITION-STUDY.md`; aggregates are in `src/djai/lean/ears/reference_transitions.json`. On joins built from our own songs, cut against blend held well, filter and scratch moderately. Loop, brake and bass swap held weakly, and the vocal-overlap reading failed. No house, techno or trance set is in the sample. Study audio and stems were removed from the working folder after measuring.
