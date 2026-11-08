@@ -8,13 +8,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from .. import compliance, mail, pricing
+from .. import compliance, invoices, mail, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import client_ip
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
-from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, delivery_statement
+from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -34,6 +34,7 @@ class QuoteIn(BaseModel):
 
 def public_config(ctx: AppContext) -> dict:
     settings = ctx.settings
+    shown = {p: statements.shown(settings.retention_hours, settings.service_area, p) for p in pricing.PRESETS}
     return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "zip_accepted": True, "max_file_mb": settings.max_file_mb,
             "max_total_mb": settings.max_total_mb, "max_files": settings.max_files,
             "min_files": settings.min_files, "min_minutes": settings.min_minutes,
@@ -48,9 +49,13 @@ def public_config(ctx: AppContext) -> dict:
             "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
                               "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
             "retention_hours": settings.retention_hours,
-            "rights_statement": RIGHTS_STATEMENT, "age_statement": AGE_STATEMENT,
+            "rights_statement": shown["dj"]["rights"]["en"], "age_statement": AGE_STATEMENT,
             "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
-            "payment": "unpaid (payment integration pending)"}
+            # B6: the page renders the ticks for the chosen Service from here and sends that hash back
+            "statements": shown, "statements_sha256": {p: statements.sha256(s) for p, s in shown.items()},
+            "payment": "unpaid (payment integration pending)",
+            "operator": invoices.operator(settings),          # B3: the identity block in the page's footer
+            "analytics": settings.analytics}
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -62,17 +67,22 @@ def router(ctx: AppContext) -> APIRouter:
         return FileResponse(STATIC / "index.html", media_type="text/html",
                             headers={"Cache-Control": "no-cache"})
 
+    # B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)
+    fill = {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
+            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
+
     @r.get("/terms", include_in_schema=False)
-    def terms_page():
-        return page(*compliance.legal_page(settings.legal_dir, "terms"))
+    def terms_page(lang: str = "en"):
+        return page(*compliance.legal_page(settings.legal_dir, "terms", fill=fill, lang=lang))
 
     @r.get("/privacy", include_in_schema=False)
-    def privacy_page():
-        return page(*compliance.legal_page(settings.legal_dir, "privacy"))
+    def privacy_page(lang: str = "en"):
+        return page(*compliance.legal_page(settings.legal_dir, "privacy", fill=fill, lang=lang))
 
     @r.get("/copyright", include_in_schema=False)
-    def copyright_page():
-        return page(compliance.legal_page(settings.legal_dir, "copyright", compliance.NOTICE_FORMS)[0])
+    def copyright_page(lang: str = "en"):
+        return page(compliance.legal_page(settings.legal_dir, "copyright", compliance.NOTICE_FORMS, fill=fill,
+                                          lang=lang)[0])
 
     @r.post("/copyright", include_in_schema=False)
     async def copyright_notice(http: Request):

@@ -72,6 +72,7 @@ KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
 YEAR_S = 365.25 * 86400
 RECORD_YEARS = 6          # job folder with attestation.json; takedown and strike records
 INVOICE_YEARS = 7         # after the end of the invoice's year
+ERROR_KIND = re.compile(r"[^(:“\"]{0,80}")          # an error's words up to any detail, quote or colon
 TOO_OLD = "This mix waited too long and could not be made. Nothing is owed for it. Please press Create mix again."
 
 
@@ -152,6 +153,10 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
         raise errors[0]
     for s in job.get("songs") or []:
         s.pop("sha256", None)
+        if s.get("error"):               # C5: the kind of error, not its text ("analysis failed (KeyError)")
+            s["error"] = ERROR_KIND.match(str(s["error"])).group(0).strip() or "error"
+    if job.get("error"):
+        job["error"] = job.get("error_type") or "failed"
     job["log"] = []              # engine output has no place in a record kept for years
     job["audio_deleted_at"] = now
 
