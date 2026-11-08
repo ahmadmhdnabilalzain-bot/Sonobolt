@@ -13,7 +13,8 @@ What changes against ``stemcheck`` (each a stated rule, METHOD-REVERSE section 6
 * **Stereo** (J3). Each stem is read on L, R and side (old: the mono mid only, where a side-only leak cancels);
   the finding uses the worst of the three, each re the stem's mean channel power.
 * **Bass** (J3). A ``bass`` stem, when given, is judged like the others: 12 pairs instead of 6.
-* **Not gameable by a projection de-bleed** (J2). See ``leak``.
+* **Harder to game** (J2): see ``leak``; its limits are in ``LIMITS``. Chance level calibrated on MUSDB18-HQ, two
+  readings (``CHANCE``, ``CHANCE_LOOP``; docs/stems/JUDGE-CALIBRATION.md).
 * **Independent reference** (J2). ``refs={"vocals": ...}``: an estimate from a model that is not in the product
   path, used in place of our own stem as the reference for that source.
 * **Truth gate** (J4). A leak pair counts in ``score_full`` only where its reading tracks truth on the
@@ -61,6 +62,8 @@ POOL = tuple(int(x) for x in np.unique(np.round(np.geomspace(5, 300, 64))))   # 
 #   detected 95 to 100 % at -1.9 to -0.2 dB median bias; sub-bass leaks detected 38 %, median bias -8.5 dB.
 # * loop-safe (``CHANCE_LOOP``, reported as ``loop_safe_db``): sub-bass detected 89 % at -2.1 dB, other types
 #   -0.6 to +0.2 dB, but false leaks 7.5 % (15 % into drums, an upper bound: MUSDB stems carry real mic bleed).
+# Held-out MUSDB test split, read once after the freeze: tonal-safe false leaks 0.3 %, sub-bass detected 53 % at
+# -5.5 dB; loop-safe false leaks 7.3 %, sub-bass -1.8 dB. The target was not met there either.
 CHANCE = {"chance": "q95", "shift_max": 300, "count": 32, "agg": "sum", "min_group_s": 4}
 CHANCE_LOOP = {"chance": "analytic", "shift_max": 300, "count": 16, "agg": "sum", "min_group_s": 4}
 ORDER = ("drums", "bass", "vocals", "melody")
@@ -168,7 +171,7 @@ def leak(target: dict, ref_mid, denom: float, seed: int = 0, par: dict | None = 
 
     What a projection de-bleed (METHOD-REVERSE 5.3; J2) can still do to it, stated plainly. A de-bleed fitted to this
     judge's own bands, groups and cell selection (or finer) nulls this reading whether it removes leak or the
-    stem's own content: measured on oracle-mask stems, a leak truth reads at -31 dB read as -43 dB. In a trial, a
+    stem's own content: measured on oracle-mask stems, a leak truth reads at -31 dB read as -49 dB (loop-safe -37). In a trial, a
     second band grid offset by half a band moved such a case by 0.5 dB, so no second grid is used. No reading taken
     from our own stems can rule this out: truth mode and an independent reference (``refs``) are the checks."""
     par = par or CHANCE
@@ -380,11 +383,14 @@ def judge_full(old_nums: dict, lk: dict, layout: str, table: dict) -> list[Findi
 
 LIMITS = [
     "Heuristic scales, not probabilities; thresholds from the old judge (synthetic bench), not listening tests.",
-    "Without refs, leak is read against our own stems: a de-bleed fitted to this judge's own bands, groups and cell "
-    "selection still nulls it (measured: a leak truth reads at -31 dB read as -43 dB). Truth mode or an independent "
-    "reference is the check.",
-    "A stem that holds copies of the source at many of the 32 chance delays raises the chance level and hides part "
-    "of a leak (bench: 5 copies 0.5 dB, 7 copies 1.3 dB); the delays are fixed (seeded) so results repeat.",
+    "Without refs, leak is read against our own stems: a de-bleed fitted to this judge's own bands and groups still "
+    "nulls it (bench: a leak truth reads at -31 dB read -49 dB tonal-safe, -37 dB loop-safe), and a projection "
+    "de-bleed run below 150 Hz (outside METHOD-REVERSE 5.3) reads 5 dB (tonal-safe) and 2 dB (loop-safe) cleaner "
+    "than truth. Truth mode is the check; an independent reference (refs) helps but was itself 3 to 4 dB off on "
+    "the bench.",
+    "The chance delays are drawn per pair from a hash of the audio, so they cannot be aimed at; but a stem holding "
+    "many delayed copies of the source still raises the tonal-safe chance level (MUSDB test: median drop 0.4 to "
+    "2.3 dB for 7 to 16 copies, worst clips to the floor). loop_safe_db uses no delays (worst 2.3 dB).",
     "Chance level trade-off (MUSDB18-HQ train, docs/stems/JUDGE-CALIBRATION.md): no single level kept false leaks "
     "<= 5 % and read sub-bass leaks. Findings use the tonal-safe reading (false leaks 0.6 %), which misses most "
     "sub-bass leaks at warn + 6 dB (detected 38 %, median -8.5 dB); loop_safe_db reads them (89 %, -2.1 dB) but "

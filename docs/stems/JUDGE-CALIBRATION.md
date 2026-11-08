@@ -60,3 +60,52 @@ Not tuned: warn lines and severities (the old judge's), band edges, STFT size. T
 spread: an injected leak passes where its bias lies within the train median +- 2 sigma (sigma = 1.4826 x MAD).
 
 Script: `tools/qa/stembench/calibrate_judge.py`.
+
+## Results (added after the freeze, commit a54e7cce)
+
+**The target was not met.** No grid point detects 95 % of sub-bass leaks (best: 92 %, analytic chance level),
+and every point whose clean false-leak rate is 5 % or less reads sub-bass leaks at least 3 dB low and detects at
+most 71 % of them. On the other four injection types, 188 of 196 points meet both detection and bias.
+
+**Deviation, disclosed.** The plan did not say what to do when no point reaches 95 % detection for a type. Sub-bass
+was dropped from the detection filter, because no point reaches it. The filter was applied to the other four
+types, and sub-bass is reported as unmet. This changed neither chosen point.
+
+So the rule keeps two readings (`stemcheck_full.CHANCE`, `CHANCE_LOOP`; numbers in `stemcheck_calibration.json`):
+
+| Reading | Chance level | Role |
+|---|---|---|
+| Tonal-safe | 95th percentile of 32 delays (0.1 to 7 s) drawn per call from an audio hash; sum then clip; 4 s groups | findings and `score_full` |
+| Loop-safe | analytic (sum \|A\|^2 \|R\|^2 / sum \|R\|^2); 4 s groups | reported as `loop_safe_db`, never scored |
+
+| Split | Reading | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|---|---|
+| Train (100) | tonal-safe | 1.7 / 0.2 / 0.6 % | 97 %, -1.1 ± 1.0 | 97 %, -1.9 ± 1.4 | 38 %, -8.5 ± 8.4 | 100 %, -0.2 ± 0.2 | 95 %, -1.4 ± 1.1 |
+| Train (100) | loop-safe | 15.3 / 4.9 / 7.5 % | 99 %, 0.0 ± 0.6 | 100 %, -0.6 ± 1.2 | 89 %, -2.1 ± 2.0 | 100 %, +0.2 ± 0.3 | 99 %, -0.5 ± 0.6 |
+| **Test (50)** | tonal-safe | **0.0 / 0.4 / 0.3 %** | 100 %, -0.8 ± 0.7 | 92 %, -2.3 ± 1.3 | 53 %, -5.5 ± 5.1 | 100 %, -0.2 ± 0.2 | 98 %, -1.2 ± 0.9 |
+| **Test (50)** | loop-safe | 11.3 / 6.0 / 7.3 % | 100 %, -0.2 ± 0.6 | 100 %, -1.0 ± 1.2 | 100 % (n 15), -1.8 ± 0.6 | 100 %, +0.1 ± 0.2 | 97 %, -0.6 ± 0.6 |
+
+Each injected cell gives the detection rate at warn + 6 dB, then the median bias ± sigma in dB (sigma = 1.4826 x
+MAD). The n per cell varies, because a clip counts only where the clean reading of that pair is 10 dB under the
+injected level. The loop-safe reading's own clean readings exclude many sub-bass clips that way (n 15 on test).
+
+**By tempo (test, tonal-safe).** False leaks were 0 % under 100 BPM (10 clips), 0.6 % at 100 to 125 BPM (26
+clips) and 0 % above 125 BPM (14 clips). Melody>drums detection was 70 % under 100 BPM. Sub-bass median bias was
+-3.6, -5.5 and -13.9 dB in the same three bands.
+
+**Delayed copies (test).** The attack adds the -32 dB vocal leak plus copies at k random delays inside 7 s. The
+table gives the drop of the reading in dB:
+
+| Copies | 7 | 9 | 12 | 16 |
+|---|---|---|---|---|
+| Tonal-safe: median, worst | 0.4, 8.1 | 0.5, 53.8 | 1.6, 58.0 | 2.3, 57.6 |
+| Loop-safe: median, worst | 0.0, 0.9 | 0.0, 2.3 | 0.0, 1.7 | 0.1, 1.5 |
+
+The per-audio delays stop copies from being aimed at the delays the judge uses. But on some clips, many copies
+still raise the 95th percentile enough to read the leak at the floor. The analytic level uses no delays, so it
+resists copies.
+
+**What this means.**
+- Use the tonal-safe reading to rank and flag. It does not see sub-bass leaks reliably.
+- Read sub-bass from `loop_safe_db`, and never trust a clean `score_full` on an 808-heavy genre without truth mode.
+- MUSDB stems carry real mic bleed, so every false-leak rate here is an upper bound.
