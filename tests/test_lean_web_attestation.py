@@ -80,7 +80,7 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "statements": statements.shown(24),
             "statements_sha256": SHOWN,
             "location": {"ip_country": None, "source": "CF-IPCountry", "residence_confirmed": True,
-                         "service_area": "dubai"},
+                         "service_area": "AE"},
             "files_sha256": [hashlib.sha256(d).hexdigest() for _, d in files],
         }
         assert rec["ip_hash"] not in client.get(f"/api/jobs/{jid}").text          # stored, never served
@@ -179,7 +179,7 @@ def test_order_from_the_uae_records_the_country(tmp_path):
         jid = r.json()["id"]
         rec = json.loads((mgr.job_dir(jid) / retention.ATTESTATION_FILE).read_text(encoding="utf-8"))
         assert rec["location"] == {"ip_country": "AE", "source": "CF-IPCountry", "residence_confirmed": True,
-                                   "service_area": "dubai"}
+                                   "service_area": "AE"}
         assert rec["statements"]["residence"]["en"] == statements.RESIDENCE_STATEMENT
         assert mgr._jobs[jid]["order"]["location"]["ip_country"] == "AE"
 

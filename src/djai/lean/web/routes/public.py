@@ -69,8 +69,7 @@ def router(ctx: AppContext) -> APIRouter:
 
     # B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)
     fill = {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
-            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country,
-            "[STREET ADDRESS]": settings.operator_address}
+            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
 
     @r.get("/terms", include_in_schema=False)
     def terms_page(lang: str = "en"):

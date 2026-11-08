@@ -42,7 +42,8 @@ def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
     for words in ("Quotesdone Technologies (كوتس دن للتكنولوجيا)", "Sonobolt, a service of Quotesdone Technologies",
                   "Sole Establishment", "مؤسسة فردية", "E Trader (Professional) licence no. 1633275",
                   "Department of Economy and Tourism", "register no. 2883503", "رخصة تاجر إلكتروني",
-                  "Dubai, United Arab Emirates", "+971 56 791 8605", "support@sonobolt.com",
+                  "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates", "قرية جميرا الدائرية",
+                  "+971 56 791 8605", "support@sonobolt.com",
                   "Invoice", "فاتورة", "AED", "Date delivered", "تاريخ التسليم", "Date of issue"):
         assert words in page, words
     assert "Tax Invoice" not in page and "VAT" not in page and "US$" not in page and "DJAI Mix" not in page
@@ -168,22 +169,23 @@ def test_after_the_purge_only_the_kind_of_error_stays(tmp_path):
 
 # ---------------------------------------------------------------- B5 region setting
 
-def test_dubai_residence_tick_by_default_and_uae_behind_the_switch(tmp_path):
-    """B5: Terms 4.5 (PR #215) serves Dubai residents until DET answers; the UAE-wide wording is one setting
-    away. The address check stays at country level in both."""
+def test_uae_residence_tick_by_default_and_dubai_behind_the_switch(tmp_path):
+    """B5: the owner chose the whole UAE (8 Nov 2026); Dubai only is one setting away. The address check stays
+    at country level in both, as an IP address cannot tell the emirates apart."""
     from djai.lean.web import statements
     with make(tmp_path) as client:
         cfg = client.get("/api/config").json()
+        assert cfg["statements"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
+                                                         "and I am not named on a sanctions list.")
+    with make(tmp_path / "dubai", service_area="AE-DU") as client:
+        cfg = client.get("/api/config").json()
         assert cfg["statements"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
         assert "إمارة دبي" in cfg["statements"]["residence"]["ar"]
-    with make(tmp_path / "uae", service_area="uae") as client:
-        cfg = client.get("/api/config").json()
-        assert cfg["statements"]["residence"] == statements.RESIDENCE["uae"]
-        uae_hash = statements.sha256(statements.shown(24, "uae"))
-        assert cfg["statements_sha256"] == uae_hash != ORDER["statements_sha256"]
+        dubai_hash = statements.sha256(statements.shown(24, "AE-DU"))
+        assert cfg["statements_sha256"] == dubai_hash != ORDER["statements_sha256"]
         files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
         assert client.post("/api/jobs", data={"hours": "1", **ORDER}, files=files).status_code == 409
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER, "statements_sha256": uae_hash},
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER, "statements_sha256": dubai_hash},
                         headers={"CF-IPCountry": "AE"}, files=files)
         assert r.status_code == 201, r.text
     with pytest.raises(ValueError):
@@ -196,15 +198,14 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
     monkeypatch.setenv("DJAI_PRODUCTION", "1")
     with pytest.raises(RuntimeError) as err:
         create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
-    for name in ("DJAI_OPERATOR_ADDRESS", "DJAI_OPERATOR_ADDRESS_AR", "DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY",
-                 "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY", "DJAI_SMTP_HOST"):
+    for name in ("DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY", "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY",
+                 "DJAI_SMTP_HOST"):
         assert name in str(err.value), name
     assert not (tmp_path / "data" / "worker.lock").exists()
 
 
 def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path, monkeypatch):
-    values = {"DJAI_PRODUCTION": "1", "DJAI_OPERATOR_ADDRESS": "Unit 9, Example Street, Dubai",
-              "DJAI_OPERATOR_ADDRESS_AR": "وحدة 9، شارع المثال، دبي", "DJAI_HOSTING_PROVIDER": "Host Co",
+    values = {"DJAI_PRODUCTION": "1", "DJAI_HOSTING_PROVIDER": "Host Co",
               "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
               "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}
     for k, v in values.items():

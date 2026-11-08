@@ -35,9 +35,8 @@ from .util import atomic_write_json
 STATUS_UNPAID = "unpaid"
 STATUS_NOTE = "unpaid (payment integration pending)"
 SELLER = "Quotesdone Technologies (كوتس دن للتكنولوجيا)"
-# B2/B3: the Operator of Terms 1.1, as on the trade licence. The licence holds no street address: that is the
-# owner's to give (Settings.operator_address); until then the page says what Terms 1.1 says, and a production
-# start refuses.
+# B2/B3: the Operator of Terms 1.1, as on the trade licence. The licence holds no street address; the address is
+# the one the owner gave on 8 Nov 2026 (Settings.operator_address replaces it).
 OPERATOR = {"name": SELLER,
             "service": "Sonobolt, a service of Quotesdone Technologies",
             "service_ar": "Sonobolt، خدمة تقدّمها كوتس دن للتكنولوجيا",
@@ -49,7 +48,9 @@ OPERATOR = {"name": SELLER,
                           "رقم السجل 2883503",
             # back-translation: "E-trader licence (professional) no. 1633275, issued by the Department of Economy
             # and Tourism in Dubai, register no. 2883503"
-            "address": "Dubai, United Arab Emirates", "address_ar": "دبي، الإمارات العربية المتحدة",
+            "address": "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates",
+            "address_ar": "بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة",
+            # back-translation: "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates"
             "phone": "+971 56 791 8605", "email": "support@sonobolt.com", "general_email": "info@sonobolt.com"}
 PRESET_AR = {"dj": "مزيج دي جي", "full": "أغانٍ كاملة", "clean": "مزيج نظيف"}   # DJ mix, full songs, clean mix
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "

@@ -45,21 +45,21 @@ AGE_STATEMENT = "I confirm that I am 18 or older, or the age of majority where I
 # if it is higher."
 AGE_STATEMENT_AR = "أؤكد أن عمري 18 عاماً أو أكثر، أو سن الرشد في المكان الذي أقيم فيه إن كان أعلى."
 
-# Terms 4.4 and 4.5 (B5). The service area is ``Settings.service_area``: Dubai residents until DET answers on
-# licence instruction 12 (Terms 4.5 as of PR #215), the whole UAE behind the same switch.
-RESIDENCE_STATEMENT = ("I live in the Emirate of Dubai and I am in the UAE now, and I am not named on a "
+# Terms 4.4 and 4.5 (B5). The service area is ``Settings.service_area``: the whole UAE ("AE", the owner's
+# decision of 8 Nov 2026), or Dubai residents in the UAE ("AE-DU") behind the same switch.
+RESIDENCE_STATEMENT = ("I live in the United Arab Emirates and I am there now, and I am not named on a "
                        "sanctions list.")
-# Back-translation: "I live in the Emirate of Dubai and I am present in the United Arab Emirates now, and I am
-# not named on any sanctions list."
-RESIDENCE_STATEMENT_AR = ("أقيم في إمارة دبي وأوجد في دولة الإمارات العربية المتحدة الآن، ولست مدرجاً في أي "
-                          "قائمة عقوبات.")
-RESIDENCE_STATEMENT_UAE = ("I live in the United Arab Emirates and I am there now, and I am not named on a "
-                           "sanctions list.")
 # Back-translation: "I live in the United Arab Emirates and I am present there now, and I am not named on any
 # sanctions list."
-RESIDENCE_STATEMENT_UAE_AR = "أقيم في دولة الإمارات العربية المتحدة وأوجد فيها الآن، ولست مدرجاً في أي قائمة عقوبات."
-RESIDENCE = {"dubai": {"en": RESIDENCE_STATEMENT, "ar": RESIDENCE_STATEMENT_AR},
-             "uae": {"en": RESIDENCE_STATEMENT_UAE, "ar": RESIDENCE_STATEMENT_UAE_AR}}
+RESIDENCE_STATEMENT_AR = "أقيم في دولة الإمارات العربية المتحدة وأوجد فيها الآن، ولست مدرجاً في أي قائمة عقوبات."
+RESIDENCE_STATEMENT_DUBAI = ("I live in the Emirate of Dubai and I am in the UAE now, and I am not named on a "
+                             "sanctions list.")
+# Back-translation: "I live in the Emirate of Dubai and I am present in the United Arab Emirates now, and I am
+# not named on any sanctions list."
+RESIDENCE_STATEMENT_DUBAI_AR = ("أقيم في إمارة دبي وأوجد في دولة الإمارات العربية المتحدة الآن، ولست مدرجاً في "
+                                "أي قائمة عقوبات.")
+RESIDENCE = {"AE": {"en": RESIDENCE_STATEMENT, "ar": RESIDENCE_STATEMENT_AR},
+             "AE-DU": {"en": RESIDENCE_STATEMENT_DUBAI, "ar": RESIDENCE_STATEMENT_DUBAI_AR}}
 
 # Terms 1.2. Separate from the ticks above, which Terms 6.1 requires to stay separate.
 TERMS_STATEMENT = f"I accept the Terms of Service (version {TERMS_VERSION}) and have read the Privacy Policy."
@@ -84,9 +84,9 @@ def delivery_statement_ar(hours: float) -> str:
             "ولذلك فإن أي مزيج آخر يُعدّ طلباً جديداً. وإذا كان الخطأ من جانبنا، نرسله مرة أخرى دون أي مقابل.")
 
 
-def shown(retention_hours: float, area: str = "dubai") -> dict:
+def shown(retention_hours: float, area: str = "AE") -> dict:
     """Every statement the order page shows, in both languages: what it renders and what each job records.
-    ``area``: the service area of Terms 4.5, ``dubai`` or ``uae``."""
+    ``area``: the service area of Terms 4.5, a key of ``RESIDENCE``."""
     return {"rights": {"en": RIGHTS_STATEMENT, "ar": RIGHTS_STATEMENT_AR},
             "age": {"en": AGE_STATEMENT, "ar": AGE_STATEMENT_AR},
             "residence": RESIDENCE[area],
