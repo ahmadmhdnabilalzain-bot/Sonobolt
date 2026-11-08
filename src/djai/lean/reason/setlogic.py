@@ -28,7 +28,6 @@ from .. import setplan as sp
 from ..djedit import choose_copy, full_choruses
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
-from .words import edge_words, link_at, word_links
 
 log = logging.getLogger("djai.lean.reason.setlogic")
 
@@ -111,6 +110,7 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
             chroma = [np.asarray(f["chroma"][b], float).reshape(bpb, 12) for b in bars]
             return chord_window(np.concatenate(chroma), np.concatenate([harm_db[beat0[b]:beat0[b] + bpb] for b in bars]), bpb)
         try:
+            from .words import edge_words      # deferred: bound at call time, so a patched words.* is the one used
             exit_words, entry_words = edge_words(t, end, start)
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
             log.info("no words for %s: %s", t.name, type(exc).__name__)
@@ -214,6 +214,7 @@ def word_linked(a: dict, b: dict, memo: dict | None = None) -> bool:
     ha, hb = a.get("harmony") or {}, b.get("harmony") or {}
     linked = False
     if ha.get("track_dir") and hb.get("track_dir") and set(ha.get("exit_words") or ()) & set(hb.get("entry_words") or ()):
+        from .words import link_at, word_links      # deferred: bound at call time, so a patched words.word_links is the one used
         try:
             linked = link_at(word_links(ha["track_dir"], hb["track_dir"]), ha["exit_bar"], hb["entry_bar"]) is not None
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
