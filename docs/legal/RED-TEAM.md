@@ -2,13 +2,15 @@
 
 8 November 2026. Reviewed: `TERMS.md`, `PRIVACY.md`, `COPYRIGHT.md` at version 2026-11-05, the product on this branch after merging `origin/main` (`src/djai/lean/web/`, `deploy/`, `site-v3/`), and the served copies in `site-v3/src/legal/`. The text has changed, but the version line stays 2026-11-05 until the code PR bumps `TERMS_VERSION` with it (`tests/test_lean_web_compliance.py` ties the two, and this branch may not edit `src/djai/lean/`). Nothing has been accepted in production yet, so no customer holds the old wording. The 4 November review this file replaces is in git history (commit `8519fef9`).
 
+Section 9 (second review, same day) covers the owner's account sign-up model, the deletion proof, the app stores and the trade-licence facts; it supersedes anything earlier that it contradicts.
+
 No lawyer has reviewed this, and the owner has decided there will be none for the UAE. This review is the only legal check. Every UAE conclusion below rests on article text read on the official portal, uaelegislation.gov.ae, in its English translation; the portal says the Arabic text prevails. Where a point rests on anything else it says so. This file is not privileged: a claimant could ask for it.
 
 Skills used: `legal:compliance-check`, `legal:legal-risk-assessment` (likelihood × severity, 1–5 each), `legal:review-contract`, `agentic-council:guardian-compliance-review`, `agentic-council:skeptic-threat-model`, `anthropic-skills:deep-research` (four parallel researchers and one code auditor), `ponytail:ponytail` (plain, short clauses).
 
 ## 1. Verdict
 
-**Blockers must be fixed before launch.** The documents are now as strong as wording can make them, but the product does not yet do what UAE law requires of it, and no wording removes the copyright exposure of making the copies ourselves. The blockers are B1 to B12 in `CODE-CHANGES.md`. The ones that matter most:
+**Blockers must be fixed before launch.** The documents are now as strong as wording can make them, but the product does not yet do what UAE law requires of it, and no wording removes the copyright exposure of making the copies ourselves. The blockers are B1 to B12, A1 to A9 (accounts) and D1 to D11 (deletion proof) in `CODE-CHANGES.md`, and M1 to M10 before the mobile apps ship. The ones that matter most:
 
 1. **Arabic** (B1). The Terms, policies, order page and invoice must be in Arabic. Consumer Protection Law 15/2020 Arts 8(4), 25(1) and 26; Art 30 makes a breach a crime (up to 6 months, AED 3,000 to 200,000).
 2. **Invoice and identity block** (B2, B3). The invoice says "DJAI Mix" with no licence, address or phone. Cabinet Resolution 66/2023 Art 6(1); Decree-Law 14/2023 Arts 5(8), 6(9).
@@ -42,7 +44,7 @@ Arabic: Law 15/2020 Arts 8(4), 25(1) and 26 are the only federal Arabic duties f
 
 | Body or rule | Finding | Source |
 |---|---|---|
-| Dubai DET | Online selling on the mainland needs a licence with an e-commerce activity and a TDRA no-objection certificate. The owner has said the licence activity is handled, so it is not listed as a risk. DET is a competent authority for consumer complaints (Terms 18.4) | [dubai.ae, official](https://www.dubai.ae/investing/starting-a-business/ecommerce); [u.ae, official](https://u.ae/en/information-and-services/business/Managing-and-growing-your-business/ecommerce) |
+| Dubai DET | Online selling on the mainland needs a licence with an e-commerce activity and a TDRA no-objection certificate. The licence is an E-Trader (Professional) licence with the activities "Portal" and software design, which the owner says DET confirmed cover the platform, so the activity is not a risk. Its instruction 12 limits activities to Dubai (section 9.1). DET is a competent authority for consumer complaints (Terms 18.4) | [dubai.ae, official](https://www.dubai.ae/investing/starting-a-business/ecommerce); [u.ae, official](https://u.ae/en/information-and-services/business/Managing-and-growing-your-business/ecommerce) |
 | TDRA | The e-activity NOC page says a website "must use a national .ae domain name". The Internet Access Management policy lets TDRA have sites blocked; IFPI's first UAE blocking order (y2mate, Oct 2024) went through it. TDRA does not license an audio tool as such. It is the authority under the Child Digital Safety law | [TDRA NOC, official](https://tdra.gov.ae/en/Services/noc-for-practicing-e-activity); IIPA 2025 (secondary) |
 | Collecting societies | Two music CMOs hold Ministry licences under Decree-Law 38/2021: EMRA (April 2025; secondary: CISAC, Hadef) and Music Nation ([2 June 2025, official](https://www.moet.gov.ae/en/-/ministry-of-economy-awards-second-collective-music-management-license-to-music-nation-)). Sources describe their rights as public performance and broadcast. The 2026 tariff guide (Ministerial Resolution 136/2026, fees from Dec 2026; secondary) targets venues and broadcasters. "EMRS" appears only as a 2004 industry initiative, not a licensed body. No source shows a licence that would cover making private mixes | As listed |
 | IFPI and labels | MoU with the Ministry of Economy (May 2022); stream-ripping is the enforcement focus | IIPA 2025 (secondary) |
@@ -82,7 +84,7 @@ The owner asked for the structure that keeps responsibility for uploaded music o
 
 1. **We are the direct actor.** Copyright Art 1 counts even temporary electronic storage as reproduction, and Art 7 reserves modification and alteration to the right holder. Our servers do both. Civil Transactions Law Art 247(2)–(3): direct harm is compensated "without any condition", and where a direct actor and a causer combine, liability goes to the direct actor. Art 251(1): an act is attributed to the person who did it, "not to the person who ordered it". So a rights holder can sue us, not only the customer, and acting on the customer's instructions is no defence.
 2. **The rights holder is not bound by our contract.** Nothing the customer signs limits what a label or publisher can claim from us. Art 257 voids any clause excluding or reducing liability for a harmful act.
-3. **Criminal liability is personal.** Copyright Art 39 punishes "any Person" who infringes without written permission, and its selling-or-trading limb multiplies per work. A contract cannot transfer a criminal penalty. A sole establishment has no legal personality apart from its owner (secondary: company-formation firms; `CHECKLIST.md` section 1), so this falls on the owner personally.
+3. **Criminal liability is personal.** Copyright Art 39 punishes "any Person" who infringes without written permission, and its selling-or-trading limb multiplies per work. A contract cannot transfer a criminal penalty. It falls on the owner personally (section 7, fact F1).
 4. **Private use is not our defence.** Art 22(1) permits one copy for the personal, non-commercial use "of the copier". We are paid, we make several copies (stems), we modify, and Art 22 has no modification exception. Art 22(9)–(11) covers transient technical copies only as part of a lawful transmission or process. Private framing lowers the chance of a claim, not the law.
 5. **No safe harbour.** The UAE copyright law has no notice-and-takedown protection for service providers. Our takedown policy shows good faith and limits damage, but gives no immunity.
 6. **Consumer limits on the indemnity.** Law 15/2020 Art 21 and Reg Art 34(8) void terms that harm the consumer or impose disproportionate compensation, and Civil Art 223 lets a court rewrite unfair adhesion terms. A consumer's duty must stay fault-based and limited to our actual loss (Terms 16.2), and in practice it is worth what a consumer can pay.
@@ -244,7 +246,6 @@ The full list is in `CODE-CHANGES.md`. True today and checked in code: delete at
 | # | Risk | L×S | Owner | Action that removes or reduces it |
 |---|---|---|---|---|
 | 1 | Direct civil and criminal copyright liability for copies our servers make (Copyright Arts 7, 39; Civil Arts 247, 251) | 3×5=15 | Owner | Licences from labels and publishers, or limiting the service to music customers own or commission. Wording cannot remove it |
-| 2 | Personal liability: a sole establishment has no separate personality (secondary) | 3×4=12 | Owner | Move the business into a limited liability company and take media and IP liability insurance |
 | 3 | Stripe may refuse or close the account (prohibited: music without authorisation) | 3×4=12 | Owner | Describe the service accurately to Stripe and ask for approval before launch; have a second payment provider ready |
 | 4 | The customer indemnity is worth only what a customer can pay, and is capped for consumers (Law 15/2020 Art 21, Reg Art 34(8), Civil Art 223) | 4×2=8 | Owner | Accept, or sell to business customers who hold venue and mix licences |
 | 5 | Model-weight licences for stem separation (accepted by the owner; notices in `third_party/`) | 2×3=6 | Owner | Replace with weights whose licences permit commercial use |
@@ -252,6 +253,11 @@ The full list is in `CODE-CHANGES.md`. True today and checked in code: delete at
 | 7 | Child Digital Safety classification may require stronger age checks from 1 Jan 2027 | 2×3=6 | Owner, then code | Check before 1 Jan 2027 |
 | 8 | Arabic translation errors would control (Terms 21.6) | 2×3=6 | Code (Claude) | Translate, translate back and compare clause by clause |
 | 9 | Foreign users through VPNs | 2×2=4 | Code | B5 tick plus IP check; the residence confirmation puts the breach on the user |
+| 10 | Selling outside Dubai may breach E-Trader licence instruction 12 (unclear, section 9.1) | 2×3=6 | Owner | Dubai residents only until DET confirms in writing |
+| 11 | Public address shows only the area (Decree-Law 14/2023 Art 6(9), section 9.2) | 2×2=4 | Owner | Area at least; full address via DET |
+| 12 | App Review rejects the payment model or the required phone number | 3×2=6 | Owner, code | M1, M10 |
+
+**Fact F1.** Quotesdone Technologies is a sole establishment, and its owner is personally and fully liable for its debts and judgments; dubai.ae says so of the E-Trader licence ([official](https://www.dubai.ae/investing/starting-a-business/ecommerce)). Media and IP liability insurance is an option; disclose the product honestly when asking for cover.
 
 ## 8. Not verified
 
@@ -260,5 +266,146 @@ The full list is in `CODE-CHANGES.md`. True today and checked in code: delete at
 - EMRA's licence date (10 or 15 April 2025) and the exact rights EMRA and Music Nation manage.
 - Mastercard dispute time limits; Visa's 120-day figure (secondary).
 - Saudi PDPL Art 2 official text; the new Saudi copyright law's decree number.
-- Whether a sole establishment's owner is personally liable (secondary, consistent across firms).
+- Whether E-Trader instruction 12 limits customers or only the place of business (section 9.1): no official text found; DET's FAQ and invest.dubai.ae did not open.
+- The App Store and Google Play pages were read through a summarising fetch; Apple's external-link storefront list and Google's user-choice billing page were not read.
+- Whether Cloudflare's visitor-location headers are enabled on the plan the owner chooses (A3).
 - ICO guidance (blocked).
+
+## 9. Sign-up model, deletion proof and app stores (8 November 2026, second review)
+
+The owner decided on 8 November 2026: accounts with name, mobile number, email, date of birth and an email one-time code; clickwrap at sign-up logged with version, text hash, time, IP and approximate location; Terms and Privacy as protective as the law allows; no copies or backups of songs, stems or mixes; mobile apps on the App Store and Google Play. He also shared the trade licence facts (below). This section records the law behind the changes and four red-team rounds. Code gaps are in `CODE-CHANGES.md` sections 5 to 8; the procedure is `DELETION-PROOF.md`.
+
+New official texts read on uaelegislation.gov.ae on 8 November 2026: Copyright Decree-Law 38/2021 Arts 9, 12, 13, 15; PDPL Decree-Law 45/2021 Arts 4 to 7, 15, 16; Decree-Law 14/2023 Arts 2, 5, 6, 7. The independent reviewer in round 10 also checked PDPL Arts 13, 22, 23 and Civil Transactions Law Arts 84, 246, 258 against the portal.
+
+### 9.1 Where we may sell: the E-Trader licence
+
+**Facts (owner, 8 Nov 2026; the PDF is not in the repository).** QUOTESDONE TECHNOLOGIES (كوتس دن للتكنولوجيا), sole establishment, E Trader (Professional) licence 1633275, Dubai DET, register 2883503, issued 25 Jun 2026, expires 24 Jun 2027, owner 100 per cent, DE@AE Tier 1. Activities: "Portal" and "Computer Systems & Communication Equipment Software Design"; the owner says DET confirmed they cover the platform, so the activity is not treated as a risk. Licence instruction 12: "E-Trader License activities are only permitted to practice within the Emirate of Dubai."
+
+**Finding: unclear.** No official text says whether instruction 12 limits where the licensee works or where its customers live.
+
+- dubai.ae calls the E-Trader licence a home-based licence run from the owner's residence in Dubai, a sole proprietorship whose owner is fully liable ([official](https://www.dubai.ae/investing/starting-a-business/ecommerce)). That frames the limit around the place of business.
+- Dubai Law 13/2011 Arts 6, 17, 18 tie licensed activity and premises to the Emirate ([official](https://dlp.dubai.gov.ae/Legislation%20Reference/2011/Law%20No.%20(13)%20of%202011.html)). Nothing there speaks of remote customers.
+- Decree-Law 14/2023 Art 2(1)(b) applies to whoever trades by modern technology "inside the State", and Art 5(2) asks for the licences of "the competent authority", federal or local (Art 1). It neither extends a Dubai licence to other emirates nor limits it.
+- u.ae says mainland e-commerce licences come from the seller's emirate and tells sellers to confirm inter-emirate rules with the authority ([official](https://u.ae/en/information-and-services/business/Managing-and-growing-your-business/ecommerce)).
+- Consultants say "Dubai only" without citing a rule (secondary, not relied on). DET's FAQ and invest.dubai.ae did not open (certificate error, 403).
+
+**Decision in the documents: Dubai residents only**, until DET answers in writing. A printed licence condition is the only direct text, and breaching it risks the licence itself; the cost of caution is a smaller market for a few weeks. Terms 4.5, the summary, Privacy 1 and 2 and Copyright Policy say "the Emirate of Dubai". **Code impact:** the B5 tick says Dubai; the IP check stays at country level (AE), because an IP address cannot tell Dubai from Sharjah reliably; the approximate region is logged as a fraud signal only. **If DET says yes:** change those lines back to "the United Arab Emirates" (wording in `CHECKLIST.md` section 0) and the tick, bump the version, nothing else.
+
+### 9.2 What the public identity must show
+
+Decree-Law 14/2023 Art 6(9) gives the consumer the right to "the data ... regarding the digital trader license from the competent authority, its address, contact numbers, details of its physical address and its website". The licence number, DET as issuer, "Dubai" and the phone and emails meet everything except the physical address. The licence itself shows none (area, Makani and villa blank), but the law does not depend on what the licence prints. So "Dubai, United Arab Emirates" alone does not meet Art 6(9). Because the licence is home-based, the physical address is the owner's residence. The documents now carry `[AREA]` (Terms 1.1, Privacy 1, Copyright 2), which keeps the draft banner on. Minimum: the area or community, which identifies the place without publishing a villa number. Fuller compliance: ask DET to add the address to the licence (instruction 10) and publish it, or move to a licence with a business address. L×S for area only: 2×2=4.
+
+"Sonobolt" is not on the licence. The documents present it as "Sonobolt, a service of Quotesdone Technologies"; registering the mark is an owner action (instruction 7).
+
+### 9.3 The DET instructions printed on the licence
+
+| # | Instruction | Where the pack meets it |
+|---|---|---|
+| 1 | No counterfeit goods | No goods sold; uploads covered by Terms 6 and 11 |
+| 2 | No sales, promotions or offers without permission | P6 |
+| 3 | Issue a purchase invoice | B2 |
+| 4 | Clear prices and technical descriptions | Terms 2, 10; B9 |
+| 5 | Publish the sales policy, including returns and exchange | Terms 9 and 10 are that policy; a "Refunds" link beside the price is an owner action (`CODE-CHANGES.md` 8) |
+| 6 | Data in Arabic and another language, prices in AED | B1; prices are AED (Terms 10.1) |
+| 10 | No change to registration data without DET | Trade name and address (9.2) |
+| 12 | Activities only within Dubai | 9.1 |
+
+### 9.4 Per-upload confirmation and future features
+
+**Why a confirmation at every upload beats a one-time blanket at sign-up.**
+
+1. *Form of the licence.* Copyright Art 9(1): a licence takes effect only "in writing and specifying the right in question, along with indicating the purpose of and the utilization duration and place". A sign-up tick cannot name files that do not exist yet. The upload tick names the files (by hash), the Service, and so the acts, purpose, duration and place (Terms 6.6).
+2. *Anything unnamed stays with the author.* Art 9(2): "The Author shall be the owner of all rights not expressly assigned by him." A blanket "everything the Service does now or later" names nothing, so a court could read it as granting nothing.
+3. *Rights change.* A customer's licence can expire or be revoked. A tick at the moment of upload states the position on that day for those files.
+4. *Evidence and fault.* A specific, recent statement about specific files is better evidence (Electronic Transactions Decree-Law 46/2021 Arts 6, 18) and makes a false one plainly deliberate, which matters for the deceiver's joint liability (Civil Art 247) and the customer's duty to compensate (Terms 16).
+5. *Consumer fairness.* A term buried in a sign-up contract is what Civil Art 223 lets a court rewrite. A plain tick at the point of use is hard to call a surprise.
+
+**Future features: the structure.** (Terms 2.2, 2.6, 6.1, 6.6, 6.8; code A4.)
+
+- The sign-up acceptance is a framework. It licenses nothing by itself (6.8).
+- Each Service has a row in the table in Terms 2.2: what it does and the acts it needs.
+- Each upload tick names one Service. That tick is the written licence, for those files, for the acts in that row, for the purpose of that job, until deletion under 9.1, on our servers in the named country and by email delivery (6.6).
+- A new feature gets a new row (a Terms change under 19.1, "a change to the Service that we describe"). The App shows the row before first use and records acceptance, and the feature works only through its own named tick.
+- So no act of ours ever rests on a licence for features that did not exist when the customer agreed.
+
+Art 15 (an author's disposal of all future works is void) concerns future *works*, not future *uses*, so it does not apply directly; it shows the same caution in the law. None of this helps when the customer holds no rights at all: Terms 6.6 licenses only "to the extent of the rights you hold". That stays residual risk 1.
+
+### 9.5 App stores
+
+Read on 8 Nov 2026: Apple App Review Guidelines (page dated 16 Oct 2026), Apple's account-deletion guidance, App Privacy Details, the standard EULA and the minimum EULA terms; Google Play Payments and User Data policy pages. A delegated researcher read them through a summarising fetch, so exact wording must be rechecked before submission.
+
+| Rule | Requirement | In the pack |
+|---|---|---|
+| Apple 3.1.1, 3.1.1(a), 3.1.3(b) | Digital services bought in the app use In-App Purchase; no link or call to action to buy elsewhere outside the storefronts with an entitlement (the UAE is not shown among them, not confirmed); content bought on the web may be used in the app only if it is also sold by IAP | Terms 10.4 (store payments, store refunds first, our refund if the store does not pay); M1 owner decision |
+| Apple 5.1.1(i) | Privacy policy linked in App Store Connect and in the app; explains collection, use, retention and deletion | Privacy 2, 4, 5; M3 |
+| Apple 5.1.1(iii), (x) | Ask only for data relevant to the core function | Date of birth (age gate) and IP (fraud, evidence) justified in Privacy 2; phone kept by owner's decision, fallback M10 |
+| Apple 5.1.1(v) | Account deletion inside the app, of the whole account record; legally required retention may be explained | Terms 5.5; Privacy 5; A5, M2 |
+| Apple 5.1.2, App Privacy Details | Disclose data and recipients; label data types | Privacy 2, 3; label list M4 |
+| Apple 5.2.1, 5.2.3 | No use of others' protected material; no saving or converting media from third-party sources without authorisation | Terms 6, 11; files only through the document picker, M5 |
+| Apple 2.1 | Demo account for login-gated apps | M7 |
+| Apple 4.8 | Sign in with Apple only if third-party sign-in is used | None used; M8 |
+| Apple minimum EULA terms | Ten terms: acknowledgement, licence scope, support, warranty, product claims, IP claims, legal compliance, developer name and address, third-party terms, Apple as third-party beneficiary | Terms 22.1, 22.2(a)–(i); Terms is the custom EULA (M3). Apple's standard EULA was not chosen: its law and liability terms clash with Terms 17 and 20 |
+| Apple age ratings | Ratings 4+ to 18+; adult confirmation required in listed countries (not the UAE) | Date-of-birth gate; M6 |
+| Google Payments | Play Billing for in-app digital goods and services; UAE has no alternative billing | Terms 10.4; M1 |
+| Google User Data | Policy link in the app and the console; account deletion in the app and by a web link; prominent disclosure; Data safety form | Privacy 5, 11; A5, A8, M2, M4 |
+| Google IP policy | Apps may not induce infringement | Terms 6, 11; M5 |
+
+Copyright Art 12 adds a point for us: the licence terms shown when software is installed bind its user, which supports Terms 22 as the App's licence.
+
+### 9.6 The sign-up data under the PDPL
+
+| Data | Purpose | Basis (Art 4) | Minimisation and retention |
+|---|---|---|---|
+| Name, email, mobile | Account, delivery, contact, one account per person | 4(9) | Deleted 30 days after closure; name and email stay in the sign-up record |
+| Date of birth | 18+ gate; proof that we checked (a guardian may annul a minor's disposition, Civil Art 148(2)) | 4(9), 4(3) | Under-18 attempts: not kept. Otherwise in the sign-up record, 6 years after closure |
+| One-time code | Proves the email is the customer's | 4(9) | Hash only; 10 minutes or until used |
+| IP and approximate location | Fraud prevention, service-area check, evidence of acceptance | 4(9) (security of the service is part of providing it), 4(3) | Raw IP 2 years, then a keyed hash; location kept with the record; approximate and labelled so; never device GPS |
+| Sign-up record | Proof of acceptance | 4(9), 4(3) | 6 years after closure; erasure refused under Art 15(3)(b) |
+| Deletion log | Proof of deletion | 4(9), 4(3) | 6 years; no audio, no file names |
+
+Art 5(7) (no retention after the purpose) is answered by the periods above; Art 15(3)(b) and (c) let us refuse erasure of records needed to claim or defend rights or required by other law (Privacy 5 now cites it); Art 13 information is given at sign-up (A8) and in Privacy.
+
+### 9.7 Rounds
+
+#### Round 9: my own attack on the new text
+
+| # | Adversary | Finding | L×S | Fix |
+|---|---|---|---|---|
+| 62 | Data Office | The sign-up record kept a date of birth and IP but no name or email, so after account deletion it could prove nothing | 3×2=6 | Terms 5.3 and Privacy 2 add name and email |
+| 63 | Label's counsel | New 6.9 began "We do not choose, check or approve what you upload", the wilful-blindness wording row 37 removed | 3×3=9 | Sentence cut; 6.9 keeps only the allocation between customer and us, with the mandatory-law caveat |
+| 64 | Consumer inspector | Terms 10.3 says we charge no VAT; an app store may charge VAT on its own sale | 2×2=4 | Terms 10.4: a store's tax is the store's charge, in its price |
+| 65 | Consumer inspector | Deleting the account deletes an undownloaded paid mix | 2×2=4 | Terms 5.5 says so; A5 warns before deletion |
+| 66 | Data Office | Is the raw IP needed for 6 years? | 2×3=6 | Raw for 2 years, then keyed hash (Terms 6.4, 9.6(b); Privacy 4; A3) |
+| 67 | Data Office | Is fraud prevention a lawful basis? PDPL Art 4 has no legitimate-interest case | 2×3=6 | Basis stated as 4(9), securing the contracted service, with 4(3); recorded in 9.6 |
+| 68 | Apple | Minimum EULA terms missing; developer address blank | 3×3=9 | Terms 22; address is B10 |
+| 69 | Apple, Google | No in-app deletion; no web deletion link | 4×3=12 | Terms 5.5, Privacy 5; A5, M2 |
+| 70 | Apple | Importing from the Music library or a URL would breach 5.2.3 | 2×3=6 | M5, C10 |
+
+#### Round 10: fresh eyes (independent reviewer)
+
+A separate agent, given the diff and the full documents but not this section until it had written its findings, attacked as the Data Office, a consumer inspector, a label's counsel and Apple and Google review. It confirmed the PDPL, Civil Arts 84, 246, 258 and Copyright Art 22 citations it checked. New findings and decisions:
+
+| # | Adversary | Finding | L×S | Decision |
+|---|---|---|---|---|
+| 71 | Data Office, consumer inspector | Privacy 4 said account details "including your date of birth" are deleted in 30 days, while the sign-up record keeps the date for 6 years | 3×4=12 | Fixed: Privacy 2, 4 and 5 say name, email and date of birth stay in the sign-up record for its period |
+| 72 | Label's counsel | The future-features structure was only in prose: 6.6(a) listed acts for the two current Services and the 2.2 table had no acts column, so a new Service's acts would not be in writing; CODE-CHANGES section 4 said to edit 6.6(a) | 3×4=12 | Fixed: 2.2 has an "Acts you license" column; 6.6(a) points to it; 2.6 requires the acts for a new row; 6.6(d) names the country (from Privacy 3); section 4 updated |
+| 73 | Consumer inspector, label's counsel | 19.1 says a new version applies after acceptance, but no re-acceptance step existed | 3×3=9 | Fixed: 19.2 describes it; A9 |
+| 74 | Label's counsel | Terms 12.3 and Copyright 8.1 called personal-use uploaders infringers, an admission against Copyright Art 22(1) | 2×2=4 | Fixed: "upload without the rights in clause 6, even if they never share a mix" |
+| 75 | Data Office | A unique-phone rule in A7 rests on an unverified number | 3×2=6 | Fixed: a phone match is a signal for human review, not proof |
+| 76 | Data Office | The job link shows status and invoice for 6 to 7 years | 3×3=9 | Already decided in round 1 (no name or email shown); A10 recommends serving it only to the signed-in owner once accounts exist |
+| 77 | Apple, Data Office | Phone not needed for the core function | 4×3=12 | Owner's decision stands; purposes in Privacy 2; fallback M10 |
+| — | Label's counsel, Data Office | LRCLIB lyrics lookup should be a blocker | 3×4=12 | Repeat of row 42 and C14; left to the owner, not new |
+| — | Data Office | 6-year retention of titles and requests | 3×4=12 | Repeat of rows 27 and 37; decision stands |
+| — | Consumer inspector | 24-hour expiry without a reminder | 3×3=9 | Repeat of row 17; the confirmed email (A1) lowers the risk; P4 stays |
+| — | Label's counsel | A buyer of a song holds no rights to license | 4×5=20 | Residual risk 1; structural, not a wording issue |
+| — | Consistency | Privacy 7 "left out of every backup" against DELETION-PROOF 5 (host replication, swap, core dumps) | 3×3=9 | Kept: replication of the live volume is not a backup, and swap and core dumps are D7 blockers, so Privacy 7 is true at launch |
+| — | Apple | Terms 10.4 names web checkout inside the app's EULA | 2×2=4 | Kept: a neutral description is not a call to action. If App Review objects, serve the app a copy of 10.4 that names only the store |
+| — | Consistency | CODE-CHANGES cited RED-TEAM section 9, which did not exist yet | — | This section |
+
+#### Round 11: re-read of the round-10 fixes
+
+I re-read every changed clause against the rest of the pack. "Acts you license" in 2.2 matches 6.6(a), 2.6 and 6.8 and the B7 tick; the sign-up record fields agree in Terms 5.3, Privacy 2, 4, 5 and A2; the 2-year IP rule agrees in Terms 6.4, 9.6(b), Privacy 4 and A3; the deletion log is described the same way in Terms 9.4, Privacy 2, 4, 7 and `DELETION-PROOF.md` 2.1; "the Emirate of Dubai" appears in Terms summary, 4.5, Privacy 1, 2 and Copyright Policy introduction and nowhere says "only the UAE". No new material issue.
+
+#### Round 12: final consistency pass (cap reached)
+
+Clause numbers referenced from the new text exist (1.2, 2.2, 2.6, 5.1–5.5, 6.1, 6.4, 6.6, 6.8, 6.9, 9.4, 9.6(d), 10.4, 12.3, 19.2, 21.4, 22.2(i)); served copies in `site-v3/src/legal/` equal the sources without comments. No new material issue. Round 10 shows that an independent reader still finds what my own reading misses, so the next change to these documents should get another independent read before the owner relies on it.

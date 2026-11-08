@@ -55,7 +55,7 @@
 
 ## 4. If PR #195 (lyric video) merges
 
-It is not in this tree. If it merges, it is a new Service, so it follows Terms 2.6 and 6.8: add a "Lyric video" row to the table in Terms 2.2 ("Renders a video of the lyrics found for your songs over a background picture you may upload"), add "render a lyric video and display the lyrics" to the acts in 6.6(a) for that Service, show the description in the App before first use and record its acceptance (A4), and name it in the rights tick. Add to Privacy section 2 a row "Background picture you upload for a lyric video | You | To make the video | Contract", with the picture deleted with the mix. Lyrics are literary works: clause 6.2(a) already makes the customer promise the lyric rights, and B7's statement names them.
+It is not in this tree. If it merges, it is a new Service, so it follows Terms 2.6 and 6.8: add a "Lyric video" row to the table in Terms 2.2 ("Renders a video of the lyrics found for your songs over a background picture you may upload"), list its acts in that row's "Acts you license" column (6.6(a) refers to it), show the description in the App before first use and record its acceptance (A4), and name it in the rights tick. Add to Privacy section 2 a row "Background picture you upload for a lyric video | You | To make the video | Contract", with the picture deleted with the mix. Lyrics are literary works: clause 6.2(a) already makes the customer promise the lyric rights, and B7's statement names them.
 
 ## 5. Accounts and sign-up (owner's model, 8 Nov 2026)
 
@@ -69,8 +69,10 @@ Today there are no accounts: `W/auth.py` is a fail-closed stub, the order form t
 | A4 | A Service list in code (`services.py`): id, name, the acts it needs, purpose, the Terms clause and the version that added it. The rights tick names the chosen Service and lists the files' SHA-256 hashes; record the statement text and its hash. A new Service cannot be chosen until the account has accepted its description; record that acceptance | `W/statements.py`, `W/routes/orders.py` | Terms 2.6, 6.1, 6.6, 6.8; Copyright Decree-Law 38/2021 Art 9(1) and (2) (`RED-TEAM.md` section 9.4) |
 | A5 | Account deletion in the web app and in both mobile apps, plus a public web page for requests (Google requires the web link). Confirm with a fresh code, and warn first if a mix is still waiting to be downloaded. On confirm: cancel unfinished jobs and refund (Terms 10.5), purge all audio and the mix, cancel tokens, end sessions, delete account details within 30 days, keep the records Privacy 4 lists | `W/routes/account.py`, apps | Terms 5.5; Privacy 5; Apple 5.1.1(v); Google Play User Data policy |
 | A6 | Sessions: `HttpOnly`, `Secure`, `SameSite=Lax` cookie on the web; token in Keychain or Android Keystore in the apps; sign-out; expiry | `W/auth.py`, apps | Privacy 11; PDPL Art 20 |
-| A7 | One account per person: unique email and unique phone; keyed hashes of both in the strike records so the repeat-infringer policy spans accounts | `W/compliance.py` | Terms 5.4, 12.3; Copyright Policy 8.4 |
+| A7 | One account per person: unique email; keyed hashes of the email and the phone in the strike records so the repeat-infringer policy spans accounts. The phone is not verified, so treat a phone match as a signal for a person to review, never as automatic proof | `W/compliance.py` | Terms 5.4, 12.3; Copyright Policy 8.4 |
 | A8 | At sign-up, before the fields, one plain line: "We record your IP address and approximate location when you sign up and order, to prevent fraud and as evidence. Details in our Privacy Policy." | Sign-up screen | PDPL Art 13 (information before processing); Google Play prominent-disclosure rule |
+| A9 | Re-acceptance: when `TERMS_VERSION` changes, block the next order until the account opens and ticks the new version; record it like A2 | `W/routes/orders.py`, `W/auth.py` | Terms 1.3, 19.1, 19.2 |
+| A10 | Recommended: once accounts exist, serve the job page and invoice only to the signed-in owner; an old job link then shows only "expired" | `W/routes/views.py`, `W/routes/mixes.py` | Terms 3.3; PDPL Art 5(6) |
 
 ## 6. Deletion proof (`DELETION-PROOF.md`)
 

@@ -17,7 +17,7 @@ The last column gives the basis in Article 4 of the UAE law: performing your con
 | What | Where it comes from | Why we use it | Legal basis |
 |---|---|---|---|
 | Account details: name, mobile number, email address and an account number we assign | You | To run your account, send your download links and service messages, contact you about an order, and keep one account per person so that suspensions and our repeat-infringer policy work | Contract |
-| Date of birth | You | To check that you are 18 or over. If you are under 18 we refuse the sign-up and do not keep it | Contract; legal claims |
+| Date of birth | You | To check that you are 18 or over, and to show later that we checked. If you are under 18 we refuse the sign-up and do not keep it | Contract; legal claims |
 | One-time code sent to your email | Our software | To confirm that the email address is yours. We store only a hash of the code | Contract |
 | Sign-up record: the versions of our Terms and this policy, a SHA-256 hash of the exact text shown to you, the words of the box you ticked, your name and email address, the date of birth you gave, the time, your IP address and approximate location, and whether you used the website or the App | You, our software | To show that you accepted our Terms, and to bring or defend legal claims | Contract; legal claims |
 | IP address and approximate location when you sign up and when you order. The location is a country and a city or emirate that our network provider works out from the IP address. It is approximate and often wrong, for example behind a VPN or on a mobile network. We never use your device's GPS or ask for location permission | Your connection, our network provider | To prevent fraud (fake or bulk sign-ups, stolen cards, people evading a suspension), to check that orders come from our service area, and as evidence of who accepted what | Contract (keeping the Service secure and within its area is part of providing it); legal claims |
@@ -90,7 +90,7 @@ We do not send your audio to any outside stem-separation provider.
 | Block-list hash of a file named in a valid copyright notice | 6 years from the notice |
 | Invoice | 7 years after the end of the calendar year it belongs to, for tax and accounting law |
 | Takedown notices, counter-notices and strike records | 6 years from the last event in the case |
-| Account details, including your date of birth | Until you delete your account or it is closed, then deleted within 30 days. After that we keep only the other records in this table |
+| Account details | Until you delete your account or it is closed, then deleted within 30 days. After that we keep only the other records in this table. Your name, email and date of birth stay in the sign-up record for its period |
 | Audio we must keep under a legal requirement or for a specific legal claim | Only for that purpose, until it ends |
 | Server logs | Up to 30 days |
 | Analytics events from PostHog | 12 months, then deleted |
@@ -101,7 +101,7 @@ We do not send your audio to any outside stem-separation provider.
 
 ## 5. Deleting your account
 
-You can delete your account in the App's account settings, on our website, or by writing to support@sonobolt.com. Deleting it cancels unfinished jobs, deletes all audio we still hold for you, including a mix you have not downloaded, and cancels every download link at once. We delete your account details within 30 days. We keep the sign-up record, evidence record, order record, deletion log and invoice for the periods above, because the law requires it or because we need them to bring or defend claims (Article 15(3)(b) and (c) of the UAE law). This is the main limit on the right to erasure in our Service, and we want you to know it before you order.
+You can delete your account in the App's account settings, on our website, or by writing to support@sonobolt.com. Deleting it cancels unfinished jobs, deletes all audio we still hold for you, including a mix you have not downloaded, and cancels every download link at once. We delete your account details within 30 days. We keep the sign-up record (which holds your name, email and date of birth), evidence record, order record, deletion log and invoice for the periods above, because the law requires it or because we need them to bring or defend claims (Article 15(3)(b) and (c) of the UAE law). This is the main limit on the right to erasure in our Service, and we want you to know it before you order.
 
 ## 6. Transfers outside the UAE
 

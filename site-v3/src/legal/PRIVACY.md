@@ -4,9 +4,9 @@ Version 2026-11-05. Effective from the day it is published in the App.
 
 ## 1. Who we are
 
-Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
+Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E-Trader licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is [AREA], Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 
-We are based in the United Arab Emirates and offer the Service only to people who live there. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
+We are based in the United Arab Emirates and offer the Service only to people who live in the Emirate of Dubai. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
 
 ## 2. What we collect, why, and our legal basis
 
@@ -14,17 +14,22 @@ The last column gives the basis in Article 4 of the UAE law: performing your con
 
 | What | Where it comes from | Why we use it | Legal basis |
 |---|---|---|---|
-| Account details, if the App offers accounts: name, email, and an identifier from your sign-in provider | You and your sign-in provider | To run your account | Contract |
+| Account details: name, mobile number, email address and an account number we assign | You | To run your account, send your download links and service messages, contact you about an order, and keep one account per person so that suspensions and our repeat-infringer policy work | Contract |
+| Date of birth | You | To check that you are 18 or over, and to show later that we checked. If you are under 18 we refuse the sign-up and do not keep it | Contract; legal claims |
+| One-time code sent to your email | Our software | To confirm that the email address is yours. We store only a hash of the code | Contract |
+| Sign-up record: the versions of our Terms and this policy, a SHA-256 hash of the exact text shown to you, the words of the box you ticked, your name and email address, the date of birth you gave, the time, your IP address and approximate location, and whether you used the website or the App | You, our software | To show that you accepted our Terms, and to bring or defend legal claims | Contract; legal claims |
+| IP address and approximate location when you sign up and when you order. The location is a country and a city or emirate that our network provider works out from the IP address. It is approximate and often wrong, for example behind a VPN or on a mobile network. We never use your device's GPS or ask for location permission | Your connection, our network provider | To prevent fraud (fake or bulk sign-ups, stolen cards, people evading a suspension), to check that orders come from our service area, and as evidence of who accepted what | Contract (keeping the Service secure and within its area is part of providing it); legal claims |
 | Order details: name, email, preset, length, any request you type, quote | You | To make the mix, email you its download link and bill for it | Contract |
 | Audio files you upload, with their file names and tags. These may contain voices and any personal data in the recording | You | To make the mix | Contract |
 | Working files made from your audio: stems, transcribed words, lyrics fetched from LRCLIB, analysis and quality reports | Our software, LRCLIB | To make and check the mix | Contract |
-| Evidence record for each job: time, your account (or name and email), keyed hash of your IP address, the exact wording of the statements shown to you (rights, age and Terms ticks, and the delivery notice), the Terms version, and a SHA-256 hash of each upload | You, our software | To show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims | Contract (Terms 6.4 and 12); legal claims |
-| Order record: name, email, keyed hash of your IP address, song titles, file names, any request you typed, tracklist with times, tempo, key and energy values, quality-check result, mix reports, any error message, whether you withdrew | You, our software | To support your order, answer questions and complaints, and bring or defend claims | Contract, then legal claims |
+| Evidence record for each job: time, your account, IP address and approximate location, the Service you chose, the exact wording of each statement you ticked or were shown, the Terms version, and a SHA-256 hash of each upload | You, our software | To show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims | Contract (Terms 6.4 and 12); legal claims |
+| Order record: name, email, IP address, song titles, file names, any request you typed, tracklist with times, tempo, key and energy values, quality-check result, mix reports, any error message, whether you withdrew | You, our software | To support your order, answer questions and complaints, and bring or defend claims | Contract, then legal claims |
 | Invoice: name, email, order number, length, amounts, status | You, our software | To bill you and keep the records UAE law requires | Contract; UAE law |
-| Payment status from Stripe, once online payment is switched on. We do not receive your full card number | Stripe | To record that you paid or were refunded | Contract; UAE law |
+| Payment status from Stripe once online payment is switched on, or from Apple or Google if you pay in the App. We do not receive your full card number | Stripe, Apple, Google | To record that you paid or were refunded | Contract; UAE law |
 | Your IP address and request details in server logs | Your browser | To run and secure the App | Contract: keeping the App working and secure is part of providing it |
 | Job reference stored in your browser (section 11) | Our page | To bring you back to your job | Contract. Cookie rules require no consent because it is strictly necessary for what you asked for |
-| Your confirmation that you live in the UAE, and, if we check it, your country from your IP address or billing address and your billing name against public sanctions lists | You, Stripe, public lists | To serve only the UAE and avoid people and places that sanctions laws or our payment provider bar | Contract; UAE law where it applies |
+| Deletion log: job number, kind of file, SHA-256 hash, size and time of each file we delete. No audio and no file names | Our software | To prove that we deleted your audio when we said we would | Contract; legal claims |
+| Your confirmation that you live in the Emirate of Dubai, and, if we check it, your country from your IP address or billing address and your billing name against public sanctions lists | You, Stripe, public lists | To serve only our service area and avoid people and places that sanctions laws or our payment provider bar | Contract; UAE law where it applies |
 | Messages, complaints, takedown notices and counter-notices, including names, addresses and phone numbers | You, or the person complaining | To answer them and handle complaints properly | Contract; legal claims |
 | SHA-256 hash of a file named in a valid copyright notice, on a block list | Our software | To refuse that identical file in later jobs | Legal claims |
 | Usage data, only if you accept analytics: pages and screens viewed, clicks, device, browser, approximate location from your IP address, errors, and recordings of your session on our website with every typed field and on-screen text masked | PostHog, on our pages | To see how the website and App are used, find faults and improve them | Your consent, which you can withdraw at any time (section 11) |
@@ -33,7 +38,7 @@ If you opt in to anything optional, such as a feature the order page asks you to
 
 If you do not give us the details an order requires, we cannot make the mix.
 
-We do not sell your personal data, share it for advertising, or show advertising. We do not use your audio, stems or mixes to train machine-learning models or to build a catalogue.
+We claim no ownership of the music you upload, and we keep no backup of it. We do not sell your personal data, share it for advertising, or show advertising. We do not use your audio, stems or mixes to train machine-learning models or to build a catalogue.
 
 A keyed hash of an IP address cannot be reversed without our secret key, but we treat it as personal data. The SHA-256 hash of a file can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music.
 
@@ -50,9 +55,9 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Our hosting provider | Everything stored on or passing through our servers, including audio while we hold it | [HOSTING PROVIDER], processor, acting on our instructions | [SERVER COUNTRY] |
 | Cloudflare, which serves our website sonobolt.com | Your IP address and request details when you visit the website | Processor | United States and its global network |
 | Stripe, when checkout is active | Payment details you give at checkout, order amount | Processor for payments. It also acts as a controller for its own purposes such as fraud prevention. See stripe.com/privacy | United States and other countries, using the safeguards in its policy |
-| Apple or Google, if you sign in with them | The fact that you signed in to the App | Independent controllers under their own policies | United States and other countries |
+| Apple or Google, if you get the App or pay in it through their stores | What their store needs to deliver the App and take payment. Not your audio, date of birth or mobile number | Independent controllers under their own policies | United States and other countries |
 | LRCLIB, a free lyrics database | Title and artist from the file's tags and the song's length, sent from our server. If a file has no title tag, nothing is sent for it. Not your name, email, IP address or audio | Independent third party | LRCLIB does not publish its operator or country |
-| Our email provider, [EMAIL PROVIDER], when we send you email | Your email address and the message | Processor | [EMAIL PROVIDER COUNTRY] |
+| Our email provider, [EMAIL PROVIDER], when we send you email | Your email address and the message, including one-time codes and download links | Processor | [EMAIL PROVIDER COUNTRY] |
 | The people who run the Service | Order details and, for held mixes, the mix itself | Bound to confidentiality | Where we work |
 | PostHog, only if you accept analytics | The usage data in section 2. Never your audio, file names, song titles, email address or download links | Processor | [POSTHOG REGION] |
 | The other party to a copyright notice or counter-notice | The notice or counter-notice, including its sender's name and contact details (Copyright Policy 5 and 6) | Independent | Depends on the party |
@@ -73,12 +78,17 @@ We do not send your audio to any outside stem-separation provider.
 | Mix whose download link we cannot send | Held for up to 72 hours while we keep trying, then deleted |
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than 24 hours |
 | The error file for a job that failed (no audio) | 24 hours. A short description of the error stays in the order record |
+| Sign-up record | 6 years after your account is deleted or closed, for the reason given for the evidence record below |
+| IP address in the sign-up, evidence and order records | 2 years from when it was recorded, then replaced by a keyed hash for the rest of that record's period. The approximate location stays with the record |
+| One-time code | Until used, or 10 minutes |
+| Date of birth of someone under 18 who tries to sign up | Not kept |
+| Deletion log | 6 years from the deletion |
 | Evidence record | 6 years from the date of the job, then deleted. Why 6 years: under UAE law a claim for harm can be brought up to 3 years after the claimant learns of it (Civil Transactions Law, Article 258), rights holders often learn late, and we need the record while a claim over the job is likely. If a claim or criminal case is pending when the 6 years end, we keep the record for it until it is over |
 | Order record, including song titles, file names and the hashed IP address | 6 years from the date of the job, then deleted, for the same reason |
 | Block-list hash of a file named in a valid copyright notice | 6 years from the notice |
 | Invoice | 7 years after the end of the calendar year it belongs to, for tax and accounting law |
 | Takedown notices, counter-notices and strike records | 6 years from the last event in the case |
-| Account details | Until you delete your account or it is closed. After that we keep only the records listed above |
+| Account details | Until you delete your account or it is closed, then deleted within 30 days. After that we keep only the other records in this table. Your name, email and date of birth stay in the sign-up record for its period |
 | Audio we must keep under a legal requirement or for a specific legal claim | Only for that purpose, until it ends |
 | Server logs | Up to 30 days |
 | Analytics events from PostHog | 12 months, then deleted |
@@ -89,7 +99,7 @@ We do not send your audio to any outside stem-separation provider.
 
 ## 5. Deleting your account
 
-You can ask us to delete your account by writing to support@sonobolt.com, or in your account settings once the App offers them. We delete your account details within 30 days. Any audio still held follows the Audio deletion rule. We keep the evidence record, order record and invoice for the periods above because the law requires it or because we need them to bring or defend claims. This is the main limit on the right to erasure in our Service, and we want you to know it before you order.
+You can delete your account in the App's account settings, on our website, or by writing to support@sonobolt.com. Deleting it cancels unfinished jobs, deletes all audio we still hold for you, including a mix you have not downloaded, and cancels every download link at once. We delete your account details within 30 days. We keep the sign-up record (which holds your name, email and date of birth), evidence record, order record, deletion log and invoice for the periods above, because the law requires it or because we need them to bring or defend claims (Article 15(3)(b) and (c) of the UAE law). This is the main limit on the right to erasure in our Service, and we want you to know it before you order.
 
 ## 6. Transfers outside the UAE
 
@@ -103,16 +113,19 @@ Here is what we do and what we do not do.
 
 - Traffic between your browser and the App is encrypted with HTTPS.
 - Each job has its own storage folder. No files are shared between jobs.
-- Each job has a long random reference, and each emailed download link has its own long random token. Anyone who has either link can open your mix until it is deleted. After that, the job link still shows the job's status and invoice, without your name or email, until those records are deleted. Treat both links like a password.
+- Each job has a long random reference, and each emailed download link has its own long random token. When the mix is deleted we cancel its token. Anyone who has either link can open your mix until it is deleted. After that, the job link still shows the job's status and invoice, without your name or email, until those records are deleted. Treat both links like a password.
 - Audio is stored as ordinary files on the server's disk. The App adds no encryption of its own to files at rest.
 - Deletion removes files from storage. It does not overwrite the disk.
-- We do not back up audio.
+- We keep no backup or snapshot of audio, stems or mixes. The storage that holds them is left out of every backup and snapshot.
+- A deletion log records each file we delete. It holds no audio and no file names.
+- Our logs hold no audio, no lyrics and no file names.
+- Records that contain no audio (section 4) may also be kept in an encrypted backup, which follows the same periods.
 
 No system is fully secure. If a breach is likely to put your rights at risk, we will tell you and the relevant authorities as the law requires.
 
 ## 8. Your rights
 
-To use any right below, write to support@sonobolt.com. We may need to confirm that the request is yours. There is no charge unless a request is plainly excessive. Rights are not absolute: for example, we can refuse to erase the evidence record while we need it to bring or defend claims.
+To use any right below, write to support@sonobolt.com. You can also delete your account yourself (section 5). We may need to confirm that the request is yours. There is no charge unless a request is plainly excessive. Rights are not absolute: for example, we can refuse to erase the evidence record while we need it to bring or defend claims.
 
 UAE (Federal Decree-Law No. 45 of 2021, Articles 13 to 18). You can ask for information about how we process your data, access and a portable copy, correction, erasure, restriction and stopping of processing, and you can object to automated decisions. You can complain to the UAE Data Office, or the authority that replaces it (Article 24). If you deal with us from the DIFC or ADGM and their data laws apply, you have the rights those laws give.
 
@@ -120,20 +133,22 @@ If you are elsewhere. The Service is not offered outside the UAE. If a foreign p
 
 ## 9. Children
 
-The Service is for adults: 18 or older, the age of majority under UAE law. We ask you to confirm this for every job. We do not aim the Service at children and do not knowingly collect data from them. If we learn that someone under age has used it, we will close the account and delete the data we can delete. If you think this has happened, write to support@sonobolt.com.
+The Service is for adults: 18 or older, the age of majority under UAE law. We ask for your date of birth when you sign up and refuse the sign-up if you are under 18, without keeping that date. We do not aim the Service at children and do not knowingly collect data from them. If we learn that someone under age has used it, we will close the account and delete the data we can delete. If you think this has happened, write to support@sonobolt.com.
 
 ## 10. Marketing
 
 We send service messages about your orders and account. We send marketing only if you have agreed to it, and you can opt out at any time (Federal Decree-Law No. 14 of 2023, Article 6(4)).
 
-## 11. Cookies and browser storage
+## 11. Cookies, browser storage and app permissions
 
 We use no advertising cookies, and no third party tracks you across other websites through our pages. Without your consent, our pages use only what is strictly needed for what you ask them to do:
 
 - a job reference kept in your browser's local storage and shown in the page address, so that you can come back to your job, which you can clear by starting a new mix in the App or in your browser settings; and
-- when you have an account, a session cookie that keeps you signed in.
+- when you are signed in, a session cookie on the website, or a sign-in token kept in your device's secure storage in the App, that keeps you signed in.
 
-Strictly necessary storage does not require consent. A sign-in provider or Stripe sets its own cookies on its own pages when you sign in or pay.
+The App asks for no access to your location, contacts, camera or microphone. It reads only the audio files you pick to upload.
+
+Strictly necessary storage does not require consent. Stripe sets its own cookies on its own pages when you pay.
 
 Analytics are off until you accept them. Our banner asks first, with "Accept" and "Reject" given equal weight. Only if you accept do our pages load PostHog, which stores an identifier in a cookie and in local storage and sends the usage data in section 2. Session recordings mask everything you type and all on-screen text, and never capture your audio, file names, email address or download links. You can withdraw at any time through the "Cookie settings" link at the foot of every page, and we then stop. We treat a "Do Not Track" or Global Privacy Control signal as a refusal.
 

@@ -38,12 +38,12 @@ In brief, and without replacing the clauses below:
 - changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
 - checks the mix automatically and delivers it by emailing you a private download link.
 
-2.2 The Services. For each job you choose one of these services ("Services"). Each uses the steps in clause 2.1.
+2.2 The Services. For each job you choose one of these services ("Services"). The last column lists the acts each Service needs, which are the acts you license to us for it (clause 6.6).
 
-| Service | What it does with your files |
-|---|---|
-| DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material |
-| Full songs | Plays each song whole and joins the songs into one mix, with transitions and any Added Material |
+| Service | What it does with your files | Acts you license |
+|---|---|---|
+| DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material | Copy (including temporary electronic storage), analyse, separate into stems, transcribe, alter tempo and pitch, cut, rearrange, combine, render and deliver your audio and the mix, and look up and use the lyrics of your songs |
+| Full songs | Plays each song whole and joins the songs into one mix, with transitions and any Added Material | The same as DJ mix |
 
 2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Anything built from the stems of your own songs, such as an intro looped from a song's own bars, is not Added Material: it is part of your mix and is covered by clauses 6, 7 and 16 like the rest of your audio.
 
@@ -51,7 +51,7 @@ In brief, and without replacing the clauses below:
 
 2.5 We do not supply music, and we give you no rights in the music you upload.
 
-2.6 New Services. We may add a Service. Before you can choose it, we add it to the table in clause 2.2 with a description of what it does with your files, and the App shows you that description. You can use it only after accepting that description and confirming your rights for it under clause 6.1. Clause 6.8 explains why.
+2.6 New Services. We may add a Service. Before you can choose it, we add it to the table in clause 2.2 with a description of what it does with your files and the acts it needs, and the App shows you that description. You can use it only after accepting that description and confirming your rights for it under clause 6.1. Clause 6.8 explains why.
 
 ## 3. A private tool
 
@@ -119,13 +119,13 @@ In brief, and without replacing the clauses below:
 
 6.6 Your licence to us. You keep whatever rights you have. Each time you tick the rights box for a job, you give us, in writing, a non-exclusive and royalty-free licence for the files in that job, to the extent of the rights you hold, on these terms:
 
-(a) the rights: the acts that the Service named in the box needs, as described in clause 2. For the DJ mix and Full songs Services these are to copy (including temporary electronic storage), analyse, separate, transcribe, alter, cut, rearrange, combine, render and deliver your audio, your mix and the lyrics we look up for your songs, and to let our service providers do so on our instructions;
+(a) the rights: the acts listed in clause 2.2 for the Service named in the box, done to the files in that job, to your mix and to the lyrics we look up for your songs, and the right to let our service providers do them on our instructions;
 
 (b) the purpose: only to provide that Service and deliver your mix for that job, including the quality check and any handling of a refund or complaint about it, and not for any use for ourselves or anyone else;
 
 (c) the duration: from upload until the audio and mix are deleted under clause 9; and
 
-(d) the place: the servers that run the App and delivery to you by email.
+(d) the place: the servers that run the App, in the country named in our Privacy Policy, and delivery to you by email.
 
 6.7 If your confirmation is false, you are responsible to us for the harm that follows, under clause 16, and we may refuse further jobs from you.
 
@@ -234,7 +234,7 @@ You may not:
 
 12.2 On a valid notice we may stop a job, delete the material and disable a link. We will tell you, unless the law prevents it, and give you our reasons and your options.
 
-12.3 We terminate, in appropriate circumstances, the accounts of users who repeatedly infringe, including users who upload only for personal use.
+12.3 We terminate, in appropriate circumstances, the accounts of users who repeatedly upload without the rights in clause 6, even if they never share a mix.
 
 12.4 A person decides on each notice. If you disagree with a decision, write to support@sonobolt.com. A person will review it and tell you the outcome.
 
@@ -288,7 +288,7 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 19.1 We may change these Terms only for one of these reasons: a change in the law or in what a regulator, payment provider or app store requires; a change to the Service that we describe when we make it; a security need; or correcting a mistake. A new version applies only to jobs you place after accepting it. A job already placed stays under the version you accepted for it.
 
-19.2 For your account in general, we will give you at least 30 days' notice of a material change by email or in the App. If you do not accept a new version, you may stop using the Service and delete your account, and we will refund anything you have paid for a job we have not delivered.
+19.2 For your account in general, we will give you at least 30 days' notice of a material change by email or in the App. Before your next order under a new version, the App asks you to open it and tick to accept it, and we record that acceptance as in clause 5.3. If you do not accept a new version, you may stop using the Service and delete your account, and we will refund anything you have paid for a job we have not delivered.
 
 19.3 We may change or withdraw features of the Service for the same reasons, or because we are ending the Service. We will not reduce what you have already paid for without refunding it.
 

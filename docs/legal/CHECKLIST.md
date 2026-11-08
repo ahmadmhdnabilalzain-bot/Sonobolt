@@ -8,25 +8,37 @@ Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to
 
 `TERMS.md`, `PRIVACY.md` and `COPYRIGHT.md` are the customer documents. The app shows a "Draft" banner on each page until its blanks are filled.
 
+## 0. Second update, 8 November 2026: accounts, deletion proof, app stores
+
+What changed and what you must decide. Reasons and law: `RED-TEAM.md` section 9. Code: `CODE-CHANGES.md` sections 5 to 8. Procedure: `DELETION-PROOF.md`.
+
+- **Accounts** (your model): name, mobile, email, date of birth, email code; the Terms and Privacy must be opened and ticked before the account exists; IP and approximate location recorded. Terms 5, Privacy 2, 4, 5, 9. Code A1 to A10.
+- **Rights at every upload**, naming the service chosen; new features only through their own row in Terms 2.2 and their own tick (Terms 2.6, 6.1, 6.6, 6.8). Why: `RED-TEAM.md` 9.4.
+- **No backups of audio, provable**: deletion log, cancelled links, host backups off, daily and monthly audits (`DELETION-PROOF.md`; code D1 to D11). Until the code ships, the Terms and Privacy describe evidence that does not exist yet: do not launch before it does.
+- **Apps**: Terms 22 holds Apple's minimum EULA terms; Terms 10.4 covers store payments. **Your decision:** in-app payment by Apple and Google billing, or no buying in the apps (M1).
+- **Where you sell: Dubai residents only for now.** Your licence says E-Trader activities are permitted only within Dubai, and no official text says whether that limits your customers or only your place of business (`RED-TEAM.md` 9.1). Ask DET in writing. If they confirm all emirates, replace "the Emirate of Dubai" with "the United Arab Emirates" in the Terms summary, Terms 4.5 ("live in the United Arab Emirates and are there when they order"), Privacy 1 and 2 and the Copyright Policy introduction, and change the B5 tick to "I live in the United Arab Emirates and I am there now".
+- **Name and address**: the documents say "Sonobolt, a service of Quotesdone Technologies" and show `[AREA]` for the address. Fill in at least the area (community) of the licensed address (`RED-TEAM.md` 9.2). Register Sonobolt as a trademark (licence instruction 7).
+- **Publish the refund policy** beside the price (licence instruction 5).
+
 ## 1. Blanks and the operator
 
 | Blank | Means | Where | Who |
 |---|---|---|---|
-| Address | Owner's decision (5 Nov 2026): "UAE, Dubai only", as his e-trader licence requires no office. Published as Dubai, United Arab Emirates. This rules out the DMCA directory, which needs a street address, so the US stays closed unless he gives one. EU and UK distance selling and California online sales also ask for a geographic address | `COPYRIGHT.md`, `TERMS.md` | Decided |
+| Address | Changed 8 Nov 2026: the law asks for the physical address (Decree-Law 14/2023 Art 6(9)), so the documents show `[AREA]`, Dubai; fill in at least the area (`RED-TEAM.md` 9.2). Earlier decision (5 Nov 2026): "UAE, Dubai only", published as Dubai, United Arab Emirates. This rules out the DMCA directory, which needs a street address, so the US stays closed unless he gives one. EU and UK distance selling and California online sales also ask for a geographic address | `COPYRIGHT.md`, `TERMS.md` | Decided |
 | Phone | +971 56 791 8605, given by the owner on 5 Nov 2026 and public in the legal documents | `COPYRIGHT.md`, `TERMS.md` | Filled |
-| `[SERVICE AREA]` | Filled: "the United Arab Emirates" (DJAI-176, UAE first). Nothing to do unless he widens it | `TERMS.md` 4.5 | Done |
+| `[SERVICE AREA]` | Now "the Emirate of Dubai" until DET confirms the licence covers customers in all emirates (section 0) | `TERMS.md` 4.5 | Waiting on DET |
 | `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
 | `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
 
 No blank at launch: EU, UK and DSA representatives. `PRIVACY.md` 1 and `COPYRIGHT.md` 4 say their details appear if appointed. Add them then (5.8).
 
-Filled: app name Sonobolt; operator quotesdone technologies; licence 1633275; support@sonobolt.com for everything a customer raises (orders, refunds, privacy, withdrawal); info@sonobolt.com for the copyright agent, DSA authorities and general use. I could not confirm that either mailbox works: a DNS lookup for sonobolt.com failed from here. Test both.
+Filled: app name Sonobolt; operator Quotesdone Technologies; E-Trader licence 1633275; support@sonobolt.com for everything a customer raises (orders, refunds, privacy, withdrawal); info@sonobolt.com for the copyright agent, DSA authorities and general use. I could not confirm that either mailbox works: a DNS lookup for sonobolt.com failed from here. Test both.
 
-**The operator, per the licence.** quotesdone technologies, Dubai, UAE. Trade licence 1633275, Department of Economy and Tourism, Dubai. Issued 25 June 2026, expires 24 June 2027: put the renewal in your calendar. Form: **sole establishment, single owner, you.** Licensed activities: software design and portal. These facts come from your message. I have not seen the PDF, and it must never go in the repo. Do not call it a limited-liability company anywhere; nothing in this pack does.
+**The operator, per the licence.** QUOTESDONE TECHNOLOGIES (كوتس دن للتكنولوجيا), Dubai, UAE. E Trader (Professional) licence 1633275, Department of Economy and Tourism, Dubai; register 2883503. Issued 25 June 2026, expires 24 June 2027: put the renewal in your calendar. Form: **sole establishment, single owner, you.** Licensed activities: "Portal" and "Computer Systems & Communication Equipment Software Design", which you say DET confirmed cover the platform. These facts come from your message of 8 Nov 2026. I have not seen the PDF, and it must never go in the repo. Do not call it a limited-liability company anywhere; nothing in this pack does.
 
-**What a sole establishment means for you.** Company-formation firms consistently say it has no legal personality apart from its owner and that the owner's liability is unlimited, so personal assets are exposed. I found no official DET page saying so ([example](https://www.sovereigngroup.com/dubai/establishment-or-sole-proprietorship/)), so confirm with DET. If that is right, a claim against Sonobolt is a claim against you and everything else under that licence, including your other app. This is a stronger reason than before to weigh a separate company, which is the decision you have left for later.
+**Liability.** Stated once, in `RED-TEAM.md` section 7, fact F1.
 
-**To change the entity later.** The customer documents use one defined term, "the Operator". Edit these three lines and nothing else; `grep -n quotesdone docs/legal/TERMS.md docs/legal/PRIVACY.md docs/legal/COPYRIGHT.md` must show exactly them (the EU model-form Annex was removed on 8 Nov 2026 because the Service is UAE-only; see `RED-TEAM.md` section 6):
+**To change the entity later.** The customer documents use one defined term, "the Operator". Edit these three lines and nothing else; `grep -in quotesdone docs/legal/TERMS.md docs/legal/PRIVACY.md docs/legal/COPYRIGHT.md` must show exactly them (the EU model-form Annex was removed on 8 Nov 2026 because the Service is UAE-only; see `RED-TEAM.md` section 6):
 
 1. `TERMS.md` clause 1.1, marked `OPERATOR`
 2. `PRIVACY.md` section 1, marked `OPERATOR`
@@ -38,10 +50,10 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 
 | Decision | My recommendation | If you choose otherwise |
 |---|---|---|
-| **Which company carries this app** (later, DJAI-156) | Decide before real money flows. See section 1 | Staying as you are is cheaper. You accept personal exposure |
 | **The phone** | A separate number for the agent | See `DMCA-AGENT-FILING.md` |
 | **VAT** | Accountant before launch. Section 5.7 | Unresolved. Do not let me resolve it in the Terms |
-| **Where you sell** | Allow list, UAE alone at launch (5.1). You are choosing | Each added place adds its row in 5.2 |
+| **Where you sell** | Dubai residents only until DET confirms in writing that all emirates are allowed (section 0) | Selling UAE-wide before that risks the licence condition |
+| **Payment in the mobile apps** | Apple and Google in-app billing for fixed lengths, Stripe on the web (`CODE-CHANGES.md` M1) | No buying in the apps at all; the apps then only show orders made on the web, with no link or hint to pay there |
 | **Charge for work done if a consumer withdraws mid-job?** | No: charge nothing, as `TERMS.md` 10.10 says and the code does. The law allows a proportionate charge, but it needs more wording and a calculation that holds up | Change 10.10 and the tick box together |
 | **Media liability insurance** | Ask for a quote. Disclose the product honestly, because policies often exclude known risks and non-disclosure can void cover | Without it, a claim is funded from your own pocket |
 | **Evidence record period: 6 years** | Keep it. Reasons in section 8 | A longer period gives more protection and is harder to justify under GDPR Art. 5(1)(e). Change `PRIVACY.md` section 4 and the timer in section 6 together |
@@ -491,7 +503,7 @@ Six years matches the ordinary period in the UK and is longer than the US and Ge
 
 1. **The terms do not bind labels or publishers.** A rights holder can sue you directly. On my reading no safe harbour covers generated stems and mixes, because your servers make the copies and your engine chooses the cuts. US statutory damages run to US$150,000 per work if willful. No case on this exact service was found; absence of a case is not safety.
 2. **UAE criminal exposure, personally.** Copyright law Art. 39 carries imprisonment and fines, and multiplies the penalty by the number of works infringed, and I found no safe harbour in the unofficial translation.
-3. **Personal liability.** As a sole establishment, on secondary sources, nothing stands between a civil judgment and your own assets or your other app. Section 1.
+3. **The licence's Dubai condition.** Selling to other emirates before DET confirms it may breach licence instruction 12 (`RED-TEAM.md` 9.1).
 4. **Your own records can be used against you.** The order record holds chart-song titles for 6 years. The fingerprints prove which file passed through. The engine fetches lyrics by title, and a person may listen to a held mix. A claimant will call this knowledge. The evidence record protects you against the uploader and exposes you to everyone else.
 5. **The indemnity may not pay.** Individuals rarely have the money, and consumer law may cut it back.
 6. **No lawyer has checked any of this.** Clauses could fail where I relied on law-firm summaries or unofficial translations, especially UAE law.

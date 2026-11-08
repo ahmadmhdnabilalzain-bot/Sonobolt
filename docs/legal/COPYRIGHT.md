@@ -67,7 +67,7 @@ A person who knowingly and materially misrepresents that material is infringing,
 
 ## 8. Repeat infringers
 
-8.1 We terminate, in appropriate circumstances, the accounts of users who repeatedly infringe. This covers users who upload or download only for personal use. Sharing is not required for an upload to count.
+8.1 We terminate, in appropriate circumstances, the accounts of users who repeatedly upload material without the rights our Terms require. An upload counts even if the mix is never shared.
 
 8.2 We record each valid notice that is not withdrawn or successfully countered as a strike. Three strikes within any 12 months normally leads to permanent termination. We may terminate sooner, for example for a serious case, for a false confirmation of rights, or where we learn in another way that a user repeatedly infringes.
 
