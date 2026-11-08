@@ -40,7 +40,8 @@
     const show = (tab, focusFirst) => {
       clearTimeout(closeT); clearTimeout(openT);
       const set = sets.find((s) => s.dataset.set === tab.dataset.panel);
-      const left = tab.getBoundingClientRect().left - 8;
+      const r = tab.getBoundingClientRect();
+      const left = root.dir === 'rtl' ? r.right + 8 - set.offsetWidth : r.left - 8;
       dd.classList.toggle('nomorph', !cur);
       dd.style.transform = `translateX(${left}px)`;
       dd.style.transition = cur ? 'transform 220ms cubic-bezier(.16,1,.3,1)' : 'none';

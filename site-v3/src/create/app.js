@@ -1,6 +1,7 @@
 // Create a mix: one screen, real interaction, mock data. Nothing leaves the device. Nothing is charged.
 // Words: docs/brand/copy/v3/APP-MICROCOPY.md. Motion: SITE-V3-BRIEF.md section 7. Process stays hidden.
 import { Bars, Meter, mockShape, reduced, STYLE } from '../ui/parts.js';
+import { MAX_HOURS, aed } from '../limits.js';
 
 const styleEl = document.createElement('style');
 styleEl.textContent = STYLE;
@@ -21,7 +22,7 @@ const hm = (mins) => {
   const h = Math.floor(mins / 60), m = mins % 60;
   return [h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', m ? `${m} minutes` : ''].filter(Boolean).join(' ');
 };
-const money = (mins) => { const t = (mins / 60) * 100; return Number.isInteger(t) ? String(t) : t.toFixed(2); };
+const money = aed;
 
 const state = { tracks: [], mins: 30, style: 'dj', order: 'auto', move: 'Leave it to Sonobolt', request: '', uploading: false, name: '', email: '', cancelled: false, forceEnd: '' };
 const SONGS_PER_HOUR = { dj: 27, full: 17 };
@@ -55,15 +56,15 @@ const V = {
 <p class="small est" data-est hidden>BPM, key and energy are our estimates.</p>
 <form class="opts" id="opts" data-opts hidden novalidate>
 <fieldset class="o"><legend class="lab">How long should it run?</legend>
-<p class="small">Up to 8 hours. Always one file.</p>
-<div class="mz"><canvas data-len-meter aria-hidden="true"></canvas><input type="range" min="15" max="480" step="15" value="${state.mins}" data-len aria-label="Length of the mix"></div>
+<p class="small">Up to ${MAX_HOURS} hours. Always one file.</p>
+<div class="mz"><canvas data-len-meter aria-hidden="true"></canvas><input type="range" min="15" max="${MAX_HOURS * 60}" step="15" value="${state.mins}" data-len aria-label="Length of the mix"></div>
 <p class="mz-out" data-len-out></p>
 <p class="small need" data-need></p>
 <p class="quote" data-quote></p>
 </fieldset>
 <fieldset class="o"><legend class="lab">Style</legend>
 <div class="chips"><label class="chip"><input type="radio" name="style" value="dj" checked><span>DJ mix</span></label><label class="chip"><input type="radio" name="style" value="full"><span>Full songs</span></label></div>
-<p class="small" data-style-d>Songs are shortened and hand over from one to the next, the way a DJ would play them.</p>
+<p class="small" data-style-d>Songs are shortened and joined by transitions, one into the next.</p>
 </fieldset>
 <fieldset class="o"><legend class="lab">Running order</legend>
 <div class="chips"><label class="chip"><input type="radio" name="order" value="auto" checked><span>Choose it for me</span></label><label class="chip"><input type="radio" name="order" value="keep"><span>Keep my order</span></label></div>
@@ -334,7 +335,7 @@ function mountNew() {
   const len = $('[data-len]', app);
   len.addEventListener('input', () => { state.mins = +len.value; refresh(); });
   const desc = {
-    style: { dj: 'Songs are shortened and hand over from one to the next, the way a DJ would play them.', full: 'Every song plays whole, joined to the next.' },
+    style: { dj: 'Songs are shortened and joined by transitions, one into the next.', full: 'Every song plays whole, joined to the next.' },
     order: { auto: 'Sonobolt finds the order.', keep: 'Your songs play as you listed them.' },
   };
   els.opts.addEventListener('change', (e) => {

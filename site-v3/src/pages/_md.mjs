@@ -3,7 +3,7 @@
 // formCss: shared by sign up, sign in and contact.
 import fs from 'node:fs';
 
-const TBC = '(to be confirmed before launch)';
+const TBC = { en: '(to be confirmed before launch)', ar: '(يُحدَّد قبل الإطلاق)' };
 // Facts the owner has already given us. Empty this object and every placeholder becomes TBC.
 export const FILL = {
   'APP NAME': 'Sonobolt',
@@ -13,7 +13,7 @@ export const FILL = {
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'h';
 
 function inline(s) {
   const keep = [];
@@ -28,12 +28,15 @@ function inline(s) {
 const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
 // Returns { html, title, left } where left lists every placeholder that stayed unresolved.
-export function md(src, { alias = {} } = {}) {
+export function md(src, { alias = {}, lang = 'en' } = {}) {
   const left = [];
+  // Drafting notes in <!-- --> are for us, never for a reader (CODE-CHANGES B4).
+  src = src.replace(/<!--[\s\S]*?-->/g, '');
+  if (src.includes('<!--')) throw new Error('unclosed <!-- in a legal document');
   src = src.replace(/\[([A-Z][A-Z ]{2,})\]/g, (m, k) => {
     if (FILL[k]) return FILL[k];
     left.push(m);
-    return TBC;
+    return TBC[lang];
   });
   const lines = src.replace(/\r/g, '').split('\n');
   const out = [];
@@ -57,7 +60,7 @@ export function md(src, { alias = {} } = {}) {
       const rows = [];
       while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
       const [head, , ...body] = rows;
-      out.push(`<div class="tw" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      out.push(`<div class="tw" tabindex="0" role="region" aria-label="${lang === 'ar' ? 'جدول' : 'Table'}"><table><thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
     } else if (/^[-*]\s/.test(l)) {
       const it = [];
       while (i < lines.length && /^[-*]\s/.test(lines[i])) it.push(lines[i++].replace(/^[-*]\s+/, ''));
@@ -82,23 +85,42 @@ export function md(src, { alias = {} } = {}) {
   return { html: out.join('\n'), title, left };
 }
 
+const UI = {
+  en: { draft: '<b>Draft.</b> Pending final legal review before launch.', other: 'ar', name: 'العربية', read: 'اقرأ هذه الصفحة بالعربية' },
+  ar: { draft: '<b>مسودة.</b> بانتظار المراجعة القانونية النهائية قبل الإطلاق.', other: 'en', name: 'English', read: 'Read this page in English' },
+};
+
 // One legal page from one document. The reader sees the draft note while the documents are unreviewed.
-export function legal(file, opts) {
+// opts.lang: 'en' or 'ar'; opts.alt: the same document in the other language.
+export function legal(file, opts = {}) {
+  const lang = opts.lang || 'en', ui = UI[lang];
   const { html, title, left } = md(fs.readFileSync(file, 'utf8'), opts);
   if (left.length) console.warn(`${file}: unresolved placeholders -> ${[...new Set(left)].join(' ')}`);
+  const sw = opts.alt ? `<p class="lang-sw"><a class="link" href="${opts.alt}" hreflang="${ui.other}" lang="${ui.other}" aria-label="${ui.read}">${ui.name}</a></p>` : '';
   return `<div class="page"><div class="wrap-md">
-<h1 class="h2 page-h">${inline(title)}</h1>
-<p class="preview"><span><b>Draft.</b> Pending final legal review before launch.</span></p>
+${sw}<h1 class="h2 page-h">${inline(title)}</h1>
+<p class="preview"><span>${ui.draft}</span></p>
 <div class="prose legal">
 ${html}
 </div></div></div>`;
 }
 
+// Each legal document in English and Arabic: [{ path: name, ... }, { path: 'ar/' + name, ... }].
+export function legalPages(name, file, meta, opts = {}) {
+  const en = '/' + name + '/', ar = '/ar/' + name + '/';
+  return [
+    { path: name, ...meta.en, legal: true, css: legalCss, alt: ar, body: legal(`src/legal/${file}.md`, { ...opts, lang: 'en', alt: ar }) },
+    { path: 'ar/' + name, ...meta.ar, lang: 'ar', legal: true, css: legalCss, alt: en, body: legal(`src/legal/${file}.ar.md`, { ...opts, lang: 'ar', alt: en }) },
+  ];
+}
+
 export const legalCss = `.legal{margin-top:40px;max-width:68ch}
+.lang-sw{font-size:15px;margin:-12px 0 8px}
+.lang-sw a{display:inline-flex;align-items:center;min-height:44px}
 .legal h2{scroll-margin-top:calc(var(--head) + 16px)}
 .legal .tw{overflow-x:auto;margin:0 0 20px;border-radius:4px}
 .legal table{display:table;min-width:560px;margin:0}
-.legal blockquote{margin:0 0 14px;padding-left:16px;border-left:1px solid #3A3A3D}
+.legal blockquote{margin:0 0 14px;padding-inline-start:16px;border-inline-start:1px solid #3A3A3D}
 .legal blockquote p{margin:0}
 .legal hr{border:0;border-top:1px solid var(--line);margin:32px 0}
 .legal a{text-decoration-color:#55555A}`;

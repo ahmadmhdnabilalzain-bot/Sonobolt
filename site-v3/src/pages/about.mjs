@@ -38,7 +38,7 @@ export default {
 <h2 class="h3" id="story">The story</h2>
 <div class="body">
 <p>On stage, a DJ brings the energy and reads the crowd. Ahmad knows that room, and it stays as it is.</p>
-<p>Sonobolt is for the hours outside it. The private party, where nobody wants to look for a DJ, buy equipment or rent a mixer. The long drive, where nobody wants the whole song, so the phone gets passed around and the music keeps breaking.</p>
+<p>Sonobolt is for the hours outside it, and for music that is yours to use: your own recordings and compositions, and tracks you have commissioned or licensed.</p>
 <p>You bring the songs. They come back as one continuous mix, in one file.</p>
 </div>
 </section>
@@ -47,7 +47,7 @@ export default {
 <h2 class="h3" id="note">A note from the founder</h2>
 <div class="body">
 <p>I'm a DJ, so I know what people think when they hear what this does. A DJ on stage still brings the energy and still reads the crowd. Nothing here changes that.</p>
-<p>I started Sonobolt for the hours when there's no DJ. The party at home, when nobody wants to go looking for a DJ, buy equipment or rent a mixer. The long drive, when nobody wants the whole song and the phone keeps going round.</p>
+<p>I started Sonobolt for the hours when there's no DJ, and for people with music of their own: artists and producers, and anyone with tracks they made, commissioned or licensed. Sonobolt joins those songs into one continuous mix with transitions.</p>
 <p>You bring the songs. We'll play the set.</p>
 <p class="ab-sign">Ahmad Al Zain, DJ Zaino</p>
 </div>
