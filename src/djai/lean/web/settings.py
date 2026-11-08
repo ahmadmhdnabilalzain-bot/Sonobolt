@@ -53,6 +53,9 @@ class Settings:
     # B5, Terms 4.5: who may order. "AE" (UAE residents, the owner's decision of 8 Nov 2026) or "AE-DU" (Dubai
     # residents in the UAE). It sets the residence tick; the address check stays at country level (AE) either
     # way, since an IP address cannot tell the emirates apart.
+    # B5: how the order's country is known (geo.py). One of the two is needed in production.
+    behind_cloudflare: bool = field(default_factory=lambda: os.environ.get("DJAI_BEHIND_CLOUDFLARE") == "1")
+    geoip_db: str = field(default_factory=lambda: os.environ.get("DJAI_GEOIP_DB", "").strip())
     service_area: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_AREA", "AE").strip().upper())
     # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
     # B11 must exist before anything reads it as on.

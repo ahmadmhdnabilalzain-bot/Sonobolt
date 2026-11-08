@@ -47,6 +47,7 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -64,6 +65,8 @@ def refuse_unready_production(settings: Settings) -> None:
     if not settings.production:
         return
     missing = settings.owner_values_missing()
+    if not settings.behind_cloudflare and not (settings.geoip_db and Path(settings.geoip_db).is_file()):
+        missing.append("DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB (an existing file), for the country check (B5)")
     if settings.mail_dryrun or not mail.configured(settings):
         missing.append("DJAI_SMTP_HOST, DJAI_MAIL_FROM, DJAI_MAIL_REPLY_TO and DJAI_PUBLIC_URL (no DJAI_MAIL_DRYRUN)")
     if missing:

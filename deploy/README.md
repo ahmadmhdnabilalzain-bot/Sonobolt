@@ -35,8 +35,10 @@ Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.
   so in its result note.
 * **Ticks:** rights, age, residence (`DJAI_SERVICE_AREA`) and Terms (Terms 4.5, 6.1). The page renders their words, English
   and Arabic, from `/api/config` (`statements.py`) and sends back `statements_sha256`; a stale hash is 409.
-  Behind Cloudflare, `CF-IPCountry` other than AE is 403; with no header the order record
-  says the country was not checked. `job.json` and `attestation.json` store the statements,
+  The order's country comes from `geo.py`: Cloudflare's `CF-IPCountry`, believed only with
+  `DJAI_BEHIND_CLOUDFLARE=1` and from Cloudflare's own addresses, or a local GeoIP table (`DJAI_GEOIP_DB`).
+  A country other than AE is 403; in production an unknown one is 403 too. The record says which source
+  decided, or `unverified` (development only). `job.json` and `attestation.json` store the statements,
   their version and hash, the country, the time and an HMAC-SHA256 of the client IP (secret in
   `DATA_DIR/ip_salt.key` or `DJAI_IP_SALT`; the raw IP is not stored, the hash is never
   served by the API).
@@ -133,6 +135,9 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_HOSTING_PROVIDER` `DJAI_SERVER_COUNTRY` `DJAI_EMAIL_PROVIDER` `DJAI_EMAIL_PROVIDER_COUNTRY` | (owner) | Fill the placeholders of Privacy section 3 on `/privacy`. |
 | `DJAI_MAX_MINUTES` | `240` | Longest mix offered. Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |
 | `DJAI_SERVICE_AREA` | `AE` | Who may order (Terms 4.5): `AE` (UAE residents) or `AE-DU` (Dubai residents in the UAE). Sets the residence tick; the address check stays at country level (AE). |
+| `DJAI_BEHIND_CLOUDFLARE` | unset | `1` when Cloudflare proxies the engine: `CF-IPCountry` is then believed from the addresses in `src/djai/lean/web/cloudflare_ips.txt` (its header says how to refresh it). Needs `DJAI_TRUST_PROXY=1` behind Caddy. |
+| `DJAI_GEOIP_DB` | unset | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. |
+| `DJAI_LYRICS_LOOKUP` | off in production | `1` lets the structure step ask LRCLIB for lyrics; off, the engine uses the transcribed words only (AGENTS.md: no API calls in the analysis path). |
 | `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
 | `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |
@@ -221,9 +226,8 @@ The page is one static file; the browser uploads straight to the engine, so noth
    `-e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev,https://www.example.com -e DJAI_TRUST_PROXY=1`.
    GPU: build with `--build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124`, run with `--gpus all`.
    Keep that DNS record **DNS only** (grey cloud): Cloudflare's proxy limits a request body to 100 MB on the
-   free and Pro plans. Then no `CF-IPCountry` header reaches the engine, so the country check (B5) is not done
-   and each order record says so; the residence tick still applies. Proxied, accept requests only from
-   Cloudflare's addresses, or a client can send the header itself.
+   free and Pro plans. Then no `CF-IPCountry` header reaches the engine: set `DJAI_GEOIP_DB` for the country
+   check (B5), or a production start refuses.
 2. **Website:** a Pages project holding a copy of `src/djai/lean/web/static/index.html` as `index.html`, with
    `<meta name="djai-api" content="https://engine.example.com">`, and this `_redirects` beside it, as the legal
    pages and the notice form stay on the engine:

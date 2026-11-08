@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from .. import pricing, retention, zipsafe
+from .. import geo, pricing, retention, zipsafe
 from ..compliance import EMAIL_RE, blocked_hashes, clean_text
 from ..context import AppContext, quote_for
 from ..guards import client_ip
@@ -26,7 +26,7 @@ from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
 from ..request_parse import parse_request
 from .. import statements
-from ..statements import RIGHTS_STATEMENT, TERMS_VERSION
+from ..statements import TERMS_VERSION
 
 CHUNK = 1 << 20
 TRUE = ("1", "true", "on", "yes")
@@ -43,6 +43,7 @@ class CheckedOrder:
     preset: str
     clean: bool
     customer: dict
+    location: dict          # B5: country, its source, the service area
 
 
 def _unique_name(name: str, used: set[str]) -> str:
@@ -155,7 +156,8 @@ def _check_quote(ctx: AppContext, minutes, hours, request, preset, clean) -> tup
     return q, text, preset, want_clean
 
 
-def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_hours: float, area: str) -> None:
+def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_hours: float, area: str,
+                         preset: str) -> None:
     if (rights or "").strip().lower() not in TRUE:
         raise HTTPException(400, "Please confirm that you own these songs or are licensed to use them.")
     if (age or "").strip().lower() not in TRUE:
@@ -166,25 +168,28 @@ def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_
     if (residence or "").strip().lower() not in TRUE:
         raise HTTPException(400, "Please confirm where you live, that you are in the United Arab Emirates now, "
                                  "and that you are not named on a sanctions list.")
-    if (shown_sha256 or "").strip() != statements.sha256(statements.shown(retention_hours, area)):
+    if (shown_sha256 or "").strip() != statements.sha256(statements.shown(retention_hours, area, preset)):
         raise HTTPException(409, "The wording of the confirmations has changed. Please reload the page and "
                                  "tick them again.")
 
 
-def ip_country(http: Request) -> str | None:
-    """Cloudflare's country for the client address (B5); None when no Cloudflare proxy is in front."""
-    return (http.headers.get("cf-ipcountry") or "").strip().upper() or None
-
-
-def _check_country(http: Request) -> None:
-    """Terms 4.5: refuse an order from an address outside the UAE. Country level for either service area: an
-    address cannot tell the emirates apart. The tick stays the main rule, because residents abroad and
-    travellers break an address check; with no header the order record says so."""
-    country = ip_country(http)
+def _check_country(ctx: AppContext, http: Request) -> dict:
+    """Terms 4.5: the order's country from a source the client cannot type (``geo.origin``), at country level
+    for either service area, as an address cannot tell the emirates apart. Refused outside the UAE, and in
+    production when the country cannot be determined. The tick stays the main rule: residents abroad and
+    travellers break an address check. Returns what the order records."""
+    settings = ctx.settings
+    country, source = geo.origin(client_ip(http, settings.trust_proxy), http.headers.get("cf-ipcountry"),
+                                 settings, SERVICE_COUNTRY)
+    if country is None and settings.production:
+        raise HTTPException(403, "We could not confirm that your connection comes from the United Arab Emirates. "
+                                 "If you live in the UAE and are there now, turn off any VPN and try again.")
     if country is not None and country != SERVICE_COUNTRY:
         raise HTTPException(403, "We offer this service only to people in the United Arab Emirates, and your "
                                  "connection does not come from there. If you live in the UAE and are there "
                                  "now, turn off any VPN and try again.")
+    return {"ip_country": country, "source": source, "residence_confirmed": True,
+            "service_area": settings.service_area}
 
 
 def _check_customer(ctx: AppContext, name, email) -> dict:
@@ -206,8 +211,8 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
     q, text, preset, want_clean = _check_quote(ctx, form["minutes"], form["hours"], form["request"],
                                                form["preset"], form["clean"])
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
-                         ctx.settings.retention_hours, ctx.settings.service_area)
-    _check_country(http)
+                         ctx.settings.retention_hours, ctx.settings.service_area, preset)
+    location = _check_country(ctx, http)
     customer = _check_customer(ctx, form["name"], form["email"])
     for f in files:
         ext = os.path.splitext(f.filename or "")[1].lower()
@@ -216,7 +221,7 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
                                      f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
     if ctx.manager.queue_full():
         raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
-    return CheckedOrder(q, text, preset, want_clean, customer)
+    return CheckedOrder(q, text, preset, want_clean, customer, location)
 
 
 async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str], total: int) -> dict:
@@ -273,9 +278,8 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
     settings, manager = ctx.settings, ctx.manager
     now = manager.clock()
     client_hash = retention.ip_hash(client_ip(http, settings.trust_proxy), manager.data)
-    shown = statements.shown(settings.retention_hours, settings.service_area)
-    location = {"ip_country": ip_country(http), "source": "CF-IPCountry", "residence_confirmed": True,
-                "service_area": settings.service_area}
+    shown = statements.shown(settings.retention_hours, settings.service_area, order.preset)
+    location = order.location
     # DJAI-106: evidence that this uploader confirmed their rights. Written before the
     # job starts, so no job runs without it; a failed write leaves only a stray upload.
     retention.write_attestation(jd, {
@@ -286,7 +290,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
     placed = {"customer": order.customer,
               "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
                          "ip_hash": client_hash,
-                         "statement": RIGHTS_STATEMENT, "statement_version": TERMS_VERSION,
+                         "statement": shown["rights"]["en"], "statement_version": TERMS_VERSION,
                          "statements_sha256": statements.sha256(shown)},
               "location": location,
               "quote": q,
