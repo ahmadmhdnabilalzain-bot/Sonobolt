@@ -111,7 +111,7 @@ from .seams import (cut_intro_ride, INTRO_LIMIT_MAX_DB, SEAM_IN_S, _seam_lufs, S
                     SEAM_RIDE_MAX_DB, SEAM_RIDE_MAX_GR_DB, SEAM_RIDE_MIN_LU, SEAM_RIDE_PEAK_DBFS,
                     _seam_shape)
 from .overlap import (_active, BASS_KNOB_MIN_DB, CROSSOVER_HZ, CUT_FADE_IN_S, _deck_mix, INTRO_BOOST_MAX_DB,
-                      INTRO_TARGET_DB, overlap_ride, RIDE_ALLOW_DB, RIDE_PEAK_HEADROOM_DB, _smooth,
+                      INTRO_TARGET_DB, overlap_ride, RIDE_ALLOW_DB, RIDE_PEAK_HEADROOM_DB,
                       split_bands)
 from .report import (_handover_row, HANDOVER_TOL_MS, song_loudness, vocal_overlap, vocal_overlap_spans)
 from .plan import (add_outro, chorus_end_native, _join_units, plan, _span)
@@ -131,7 +131,7 @@ __all__ = [
     "SEAM_RIDE_MAX_DB", "SEAM_RIDE_MAX_GR_DB", "SEAM_RIDE_MIN_LU", "SEAM_RIDE_PEAK_DBFS",
     "SIGNALS_F32_MAX_MIN", "STREAM_CHUNK", "WAV_KEEP_MAX_S", "WavBuffer", "_active", "_deck_mix",
     "_grid_beats", "_handover_row", "_join_units", "_last_sounding", "_lift_guard", "_lufs", "_mel_band_db",
-    "_mel_stft", "_novelty", "_onset_env", "_place_riser", "_seam_lufs", "_seam_shape", "_smooth", "_span",
+    "_mel_stft", "_novelty", "_onset_env", "_place_riser", "_seam_lufs", "_seam_shape", "_span",
     "_wav_header", "add_outro", "bar_beats", "bar_bpm", "bar_scale", "chorus_end_native", "cue_bar",
     "cut_intro_ride", "deck_grid_phase", "double_bars", "echo_out", "entry_exit_bpm", "first_section_bars",
     "grid_phase_ms", "hp_sweep", "join_relation", "key_rule", "melody_dips", "native_tempo", "onset_lag_ms",
