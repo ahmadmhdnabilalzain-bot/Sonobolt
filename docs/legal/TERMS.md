@@ -14,12 +14,12 @@ In brief, and without replacing the clauses below:
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
 - We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays for the 24 hours of its link, then it is deleted and the link stops working. A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
 - Your mix reaches you as a private download link sent to your account's email address. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
-- The Service is for people who live in the Emirate of Dubai. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
+- The Service is for people who live in the United Arab Emirates. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
 
 ## 1. Who we are and how this contract works
 
 <!-- OPERATOR. This line defines "the Operator". Nothing else in the Terms names the legal entity. CHECKLIST.md section 1 lists every line to change if the entity changes. -->
-1.1 Sonobolt ("the App" or "the Service") is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E-Trader licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is [AREA], Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
+1.1 Sonobolt ("the App" or "the Service") is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"). Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
 <!-- END OPERATOR -->
 
 1.2 You accept these Terms when you sign up, by opening them and ticking the acceptance box (clause 5). For every job you also confirm your rights for that job (clause 6.1). These Terms are also the end-user licence agreement for the App. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
@@ -78,7 +78,7 @@ In brief, and without replacing the clauses below:
 4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it. We do not offer the Service to anyone located in, or acting for someone located in, Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk, Luhansk, Kherson or Zaporizhzhia regions. When you order, you confirm that this does not apply to you and that you are not named on a sanctions list. We may check your country and billing name, and we may hold or refuse a job while we do.
 
 <!-- SERVICE AREA. The owner's choice, CHECKLIST.md section 5.1. Keep the sign-up block and this line the same. -->
-4.5 We offer the Service only to people who live in the Emirate of Dubai and are in the United Arab Emirates when they order. You confirm this for every job. We may check your location and refuse orders from elsewhere. If you use the Service from outside this area, for example with a VPN or false details, you breach these Terms, and we may refuse or stop your job. Clause 10.5 applies to a job stopped before delivery, and any consumer rights you have under clause 18 still apply.
+4.5 We offer the Service only to people who live in the United Arab Emirates and are there when they order. You confirm this for every job. We may check your location and refuse orders from elsewhere. If you use the Service from outside the UAE, for example with a VPN or false details, you breach these Terms, and we may refuse or stop your job. Clause 10.5 applies to a job stopped before delivery, and any consumer rights you have under clause 18 still apply.
 <!-- END SERVICE AREA -->
 
 ## 5. Your account
@@ -192,9 +192,9 @@ These contain no audio, and they are designed not to contain lyrics.
 
 ## 10. Price, payment and refunds
 
-10.1 The price is AED 100 per hour of mix, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers, up to 8 hours. A mix is always one MP3 file. We charge in UAE dirhams; if your card is in another currency, your bank sets the exchange rate and may add its own fee.
+10.1 The price is AED 99 per hour of mix, on our website and in the App, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers: up to 8 hours, or the lower maximum shown on the order page. A mix is always one MP3 file. We charge in UAE dirhams; if your card is in another currency, your bank sets the exchange rate and may add its own fee.
 
-10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at AED 300.00, and a mix delivered at 2 hours 52 minutes costs AED 286.67.
+10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at AED 297.00, and a mix delivered at 2 hours 52 minutes costs AED 283.80.
 
 <!-- VAT: the owner is not VAT-registered (below the AED 375,000 threshold, Cabinet Resolution 52/2017 Art 7(1)). Do not describe any amount as tax: Federal Decree-Law 8/2017 Art 65(4). Change this clause on registration. -->
 10.3 We are not registered for VAT and charge no VAT. The price shown is the total you pay, including card fees, and nothing is added at checkout.
@@ -282,7 +282,7 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 18.2 United Arab Emirates. Federal Law No. 15 of 2020 on Consumer Protection and its Executive Regulation (Cabinet Resolution No. 66 of 2023), Federal Decree-Law No. 14 of 2023 on Modern Technology-Based Trade and the Civil Transactions Law (Federal Decree-Law No. 25 of 2025) apply to you where they cover this contract. Any term of these Terms is void, or may be changed by a court, to the extent those laws provide. You may complain to us first, and to the Ministry of Economy and Tourism or the Department of Economy and Tourism in Dubai.
 
-18.3 Elsewhere. The Service is not offered outside the Emirate of Dubai. If a foreign law still gives you a consumer right that cannot be given up, you keep it.
+18.3 Elsewhere. The Service is not offered outside the UAE. If a foreign law still gives you a consumer right that cannot be given up, you keep it.
 
 ## 19. Changes
 
