@@ -1,7 +1,6 @@
 """One connected analysis record per track (DJAI-046), cached in a work dir."""
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import sys
@@ -12,19 +11,12 @@ import numpy as np
 from . import SAMPLE_RATE
 from .audio_io import load, save_wav, write_json
 from .ears.stemcheck import stem_check_record
+from .filehash import sha256_file
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
 from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
 
 STEMS = ("drums", "bass", "other", "vocals")
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 MVSEP_PARTS = {"drums": ("drums",), "bass": ("bass",), "vocals": ("vocals",),
@@ -259,7 +251,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
     chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
     record = {
-        "source": {"path": str(path), "sha256": sha256(path), "frames": len(mix),
+        "source": {"path": str(path), "sha256": sha256_file(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},
         "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()},
                   "check": stem_check_record(mix, stems, rate, asr["words"])},

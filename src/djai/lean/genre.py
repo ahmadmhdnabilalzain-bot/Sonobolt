@@ -9,7 +9,7 @@ Local only. Independent readings, joined by the table in ``genre_rules.json``:
 * **Language** (optional): the language Whisper already found in the song's analysis. A weak hint
   for Arabic and Latin, which the tags alone miss.
 * **Tags** (optional): PANNs Cnn14 AudioSet scores over six 10 s windows. Checkpoint CC-BY-4.0,
-  Zenodo 3987831, reused through ``djai.tag_model_cnn14``. Without torch or the checkpoint
+  Zenodo 3987831, run by ``tagger``. Without torch or the checkpoint
   the family comes from rhythm and tempo alone and ``tags_used`` is False.
 
 ``family_score`` is a weighted sum of hand-set weights: a ranking number, not a probability.
@@ -27,6 +27,7 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import find_peaks, stft
 
+from . import tagger
 from .ears.common import resample, to_mono
 
 RULES_PATH = Path(__file__).with_name("genre_rules.json")
@@ -170,8 +171,7 @@ def classify(features: dict, tags: dict | None = None, table: dict | None = None
 
 
 def _panns_dir() -> Path:
-    from .. import tag_model_cnn14
-    return Path(os.environ.get("DJAI_PANNS_DIR", tag_model_cnn14.MODEL_ROOT))
+    return Path(os.environ.get("DJAI_PANNS_DIR", tagger.MODEL_ROOT))
 
 
 def tagger_available() -> bool:
@@ -186,9 +186,7 @@ def tag_scores(x: np.ndarray, rate: int) -> dict[str, float]:
     """Mean Cnn14 score per label over TAG_WINDOWS 10 s windows across the song."""
     global _TAGGER
     if _TAGGER is None:
-        from .. import tag_model_cnn14
-        tag_model_cnn14.MODEL_ROOT = _panns_dir()
-        _TAGGER = tag_model_cnn14.Cnn14Inference()
+        _TAGGER = tagger.Cnn14Inference(_panns_dir())
     y = resample(to_mono(x), rate, TAG_RATE)
     width = int(TAG_WINDOW_S * TAG_RATE)
     span = max(0, len(y) - width)

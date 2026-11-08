@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import hashlib
 import json
 import re
 import shutil
@@ -52,6 +51,8 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+from .filehash import sha256_file
 
 SAMPLE_RATE = 44100
 PEAK_DBFS = -1.0
@@ -230,14 +231,6 @@ def read_manifest(path: str | Path) -> tuple[list[SoundEntry], dict]:
     if doc.get("schema") != SCHEMA:
         raise ValueError(f"{path}: unknown manifest schema {doc.get('schema')!r}")
     return [SoundEntry.from_dict(d) for d in doc["entries"]], doc
-
-
-def sha256_file(path: str | Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 class SoundLibrary:

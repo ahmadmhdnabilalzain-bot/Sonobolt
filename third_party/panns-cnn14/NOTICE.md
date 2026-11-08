@@ -1,6 +1,6 @@
 # PANNs Cnn14 checkpoint: attribution
 
-Used by `src/djai/tag_model_cnn14.py` and `src/djai/lean/genre.py`. The weights are not stored in
+Used by `src/djai/lean/tagger.py` (run by `src/djai/lean/genre.py`). The weights are not stored in
 this repository. The code licence is in `LICENSE.MIT` beside this file.
 
 - Work: Kong, Cao, Iqbal, Wang, Wang, Plumbley, "PANNs: Large-Scale Pretrained Audio Neural

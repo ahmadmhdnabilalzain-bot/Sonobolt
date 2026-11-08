@@ -16,7 +16,6 @@ of a Core Ultra 7 155H shared with other work).
 """
 from __future__ import annotations
 
-import hashlib
 import os
 import time
 import urllib.request
@@ -30,6 +29,7 @@ from scipy.signal import butter, find_peaks, istft, sosfiltfilt, stft
 
 from . import SAMPLE_RATE, ModelError
 from .audio_io import load
+from .filehash import sha256_file
 
 RELEASE = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/"
 # Mega53's two hashes match GitHub's release digests. GitHub has no digest for the v1.0.12 files (API: null), so
@@ -72,13 +72,6 @@ Model = Callable[[np.ndarray], np.ndarray]     # chunks (batch, 2, frames) -> st
 def fetch(url: str, sha256: str, dest: Path) -> Path:
     """``dest`` holding exactly the pinned bytes, downloaded if absent. A stall or a wrong hash is an error and leaves
     nothing."""
-    def digest(p: Path) -> str:
-        h = hashlib.sha256()
-        with open(p, "rb") as f:
-            for block in iter(lambda: f.read(1 << 22), b""):
-                h.update(block)
-        return h.hexdigest()
-
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
@@ -90,7 +83,7 @@ def fetch(url: str, sha256: str, dest: Path) -> Path:
             part.unlink(missing_ok=True)
             raise ModelError(f"{dest.name}: download failed or stalled for {DOWNLOAD_TIMEOUT_S:g} s ({exc})") from exc
         os.replace(part, dest)
-    if digest(dest) != sha256:
+    if sha256_file(dest) != sha256:
         dest.unlink()
         raise ModelError(f"{dest.name}: SHA-256 is not the pinned value; file removed")
     return dest
