@@ -41,6 +41,8 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 * ``GET  /api/admin/strikes``            strikes in force
 * ``POST /api/admin/jobs/{id}/strike``   ``{"notice": "", "note": ""}``: an upheld notice against the job's email
 * ``POST /api/admin/strikes/{id}/remove`` ``{"note": ""}``: counter-notice stands, or notice withdrawn or wrong
+* ``POST /api/admin/jobs/{id}/takedown`` ``{"notice": "", "note": "", "files": []}``: B8, stop the job, delete
+  its audio and mix, end its link, block its files' SHA-256 (``DATA_DIR/blocklist.jsonl``, refused at upload)
 """
 from __future__ import annotations
 
@@ -49,15 +51,28 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compliance
+from . import compliance, mail
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
 from .routes import admin, mixes, orders, public
 
 
+def refuse_unready_production(settings: Settings) -> None:
+    """B10: a production start (``DJAI_PRODUCTION=1``) needs the owner's facts and working email (without it every
+    job fails at ``mail_hold_hours``). Nothing is filled in for him."""
+    if not settings.production:
+        return
+    missing = settings.owner_values_missing()
+    if settings.mail_dryrun or not mail.configured(settings):
+        missing.append("DJAI_SMTP_HOST, DJAI_MAIL_FROM, DJAI_MAIL_REPLY_TO and DJAI_PUBLIC_URL (no DJAI_MAIL_DRYRUN)")
+    if missing:
+        raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
+
+
 def create_app(settings: Settings | None = None, engine=None, clock=None) -> FastAPI:
     settings = settings or Settings()
+    refuse_unready_production(settings)
     manager = JobManager(settings, engine, clock=clock)
     redact_access_log()
 
@@ -69,13 +84,14 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
         finally:
             manager.stop()
 
-    app = FastAPI(title="DJAI mix", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Sonobolt", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.manager = manager
     app.state.settings = settings
     strikes = compliance.Strikes(manager.data)
     ctx = AppContext(settings, manager, notices=compliance.JsonLog(manager.data / "notices.jsonl"), strikes=strikes,
-                     notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour))
-    manager.record_logs = [ctx.notices, strikes.log]
+                     notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour),
+                     blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"))
+    manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
     install_upload_gate(app, ctx)
     if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)

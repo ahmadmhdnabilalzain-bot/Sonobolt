@@ -41,7 +41,7 @@ DRAFT_BANNER = ('<p class="draft" role="status"><b>Draft.</b> This document is n
                 "the items in square brackets are still to be filled in.</p>")
 FOOTER = ('<footer><a href="/">Order page</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · '
           '<a href="/copyright">Copyright</a></footer>')
-PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+PAGE = """<!DOCTYPE html><html {lang}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
 <style>body{{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px;color:#111;background:#fff}}
 table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}}
@@ -51,8 +51,9 @@ input[type=text],input[type=email],input[type=tel],textarea{{width:100%;box-sizi
 .tick{{display:flex;gap:8px;align-items:flex-start}}</style></head><body>{banner}{body}{footer}</body></html>"""
 
 
-def page(title: str, body: str, *, draft: bool = False) -> str:
-    return PAGE.format(title=html.escape(title), body=body, banner=DRAFT_BANNER if draft else "", footer=FOOTER)
+def page(title: str, body: str, *, draft: bool = False, lang: str = "en") -> str:
+    return PAGE.format(title=html.escape(title), body=body, banner=DRAFT_BANNER if draft else "", footer=FOOTER,
+                       lang='lang="ar" dir="rtl"' if lang == "ar" else 'lang="en"')
 
 
 def clean_text(value: str | None, limit: int) -> str:
@@ -103,17 +104,36 @@ def render_markdown(text: str) -> str:
     return "\n".join(out)
 
 
-def legal_page(legal_dir: Path, doc: str, extra: str = "") -> tuple[str, int]:
-    """(html, status). A missing document is 404 with the banner, never a blank or a guess."""
+def legal_page(legal_dir: Path, doc: str, extra: str = "", *, fill: dict | None = None,
+               lang: str = "en") -> tuple[str, int]:
+    """(html, status). A missing document is 404 with the banner, never a blank or a guess. ``lang="ar"`` serves
+    ``<NAME>.ar.md`` when it exists (B1), else the English. ``fill`` puts the owner's values (B10) into their
+    bracketed placeholders; the draft banner stays while any placeholder is left."""
     name, title = LEGAL_DOCS[doc]
+    path = Path(legal_dir) / name
+    arabic = Path(legal_dir) / name.replace(".md", ".ar.md")
+    if lang == "ar" and arabic.is_file():
+        path = arabic
+    else:
+        lang = "en"
     try:
-        text = (Path(legal_dir) / name).read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except OSError:
         return page(title, f"<h1>{title}</h1><p>This document has not been published yet.</p>{extra}", draft=True), 404
-    return page(title, render_markdown(text) + extra, draft=bool(PLACEHOLDER_RE.search(text))), 200
+    for placeholder, value in (fill or {}).items():
+        if value:
+            text = text.replace(placeholder, value)
+    return page(title, render_markdown(text) + extra, draft=bool(PLACEHOLDER_RE.search(text)), lang=lang), 200
 
 
 # ---------------------------------------------------------------- append-only records
+
+def blocked_hashes(blocklist: "JsonLog") -> set[str]:
+    """B8: the SHA-256 on the block list, less any block lifted (a record ``{"removes": id}``, as for strikes)."""
+    records = blocklist.read()
+    gone = {r["removes"] for r in records if "removes" in r}
+    return {r["sha256"] for r in records if r.get("sha256") and r.get("id") not in gone}
+
 
 class JsonLog:
     """One JSON object per line, appended and flushed before the caller reports success."""
