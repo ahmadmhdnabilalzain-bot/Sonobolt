@@ -91,6 +91,7 @@ import numpy as np
 
 from .grid import Grid, played_bpm
 from .intro import prepare_track
+from .loudness import rms_db
 from .lyrics import normalize
 
 INTRO_BARS = 8
@@ -909,8 +910,8 @@ def _bar_beat_idx(grid: Grid, k: int):
 
 
 def _rdb(x: np.ndarray) -> float:
-    x = np.asarray(x, dtype=np.float64)
-    return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
+    x = np.asarray(x)
+    return rms_db(x) if x.size else -120.0
 
 
 def _vocal_floor_db(voc: np.ndarray) -> float:

@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from . import SAMPLE_RATE
+from .loudness import rms_db
 from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar, vbar
 from .mix.tempo import entry_exit_bpm, join_relation
 from .reason.rules import (BASS_IN_BARS, BASS_RUN_MAX, BED_OUT_CLASH, BY_ID, GRID_TRUST, HOLD_LEAVE_DB, HOLD_LIFT_MAX_DB, HOOK_TRUST, TECHNIQUES, Decision,
@@ -81,10 +82,6 @@ SHAPES = {tech.__name__: tech for tech in (big_gap, drop_swap, quick_cut, filter
 
 
 # --------------------------------------------------------------------------- facts
-def _db(x: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
-
-
 def _low(x: np.ndarray, rate: int) -> np.ndarray:
     from scipy.signal import butter, sosfiltfilt
     return sosfiltfilt(butter(4, 150.0, "low", fs=rate, output="sos"), np.asarray(x, np.float64), axis=0)
@@ -110,20 +107,20 @@ def _stems_drop_db(d: Deck, rate: int) -> float | None:
 
     def perc(x):
         return librosa.effects.percussive(resample(x.mean(axis=1), rate, SR).astype(np.float32), margin=2.0)
-    return round(_db(perc(inst)) - _db(perc(inst - st["drums"][:n] - st["bass"][:n])), 1)
+    return round(rms_db(perc(inst)) - rms_db(perc(inst - st["drums"][:n] - st["bass"][:n])), 1)
 
 
 def _hold_of(d: Deck, end: int, bar: int, rate: int) -> str | None:
     """What can carry the big gap: a vocal still singing in the last bar, else a melody, else nothing."""
     a = max(0, end - 2 * bar)
     v, m = np.asarray(d.vocals[a:end]), np.asarray(d.mix[a:end])
-    if _db(np.asarray(d.vocals[end - bar:end])) > _db(m) - HOLD_DB:
+    if rms_db(np.asarray(d.vocals[end - bar:end])) > rms_db(m) - HOLD_DB:
         return "vocal"
     st = d.exit_stems
     if st and a >= st["start"]:
         i = a - st["start"]
         rest = m - st["drums"][i:i + len(m)] - st["bass"][i:i + len(m)] - v
-        if _db(rest) > _db(m) - HOLD_DB:
+        if rms_db(rest) > rms_db(m) - HOLD_DB:
             return "melody"
     return None
 
@@ -137,7 +134,7 @@ def _kick_db(b: Deck, cue: int, rate: int) -> float | None:
     f2 = int(b.bar_frames[min(vbar(b, INTRO_BARS + BASS_IN_BARS + 8), len(b.bar_frames) - 1)])
     if f1 <= f0 or f2 <= f1 or f0 != b.entry_bass["start"]:
         return None
-    return round(_db(_low(np.asarray(b.mix[f0:f1]) - b.entry_bass["bass"][:f1 - f0], rate)) - _db(_low(b.mix[f1:f2], rate)), 1)
+    return round(rms_db(_low(np.asarray(b.mix[f0:f1]) - b.entry_bass["bass"][:f1 - f0], rate)) - rms_db(_low(b.mix[f1:f2], rate)), 1)
 
 
 def _hold_gap_db(d: Deck, end: int, bar: int, hold: str | None) -> float:
@@ -147,9 +144,9 @@ def _hold_gap_db(d: Deck, end: int, bar: int, hold: str | None) -> float:
         return 0.0
     m, v = np.asarray(d.mix[a:end]), np.asarray(d.vocals[a:end])
     if hold == "vocal":
-        return round(_db(m) - _db(v), 1)
+        return round(rms_db(m) - rms_db(v), 1)
     i = a - st["start"]
-    return round(_db(m) - _db(m - st["drums"][i:i + len(m)] - st["bass"][i:i + len(m)] - v), 1)
+    return round(rms_db(m) - rms_db(m - st["drums"][i:i + len(m)] - st["bass"][i:i + len(m)] - v), 1)
 
 
 def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, float]], rate: int = SAMPLE_RATE) -> JoinFacts:
@@ -162,21 +159,21 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
     cue = cue_bar(b)
     cb = int(b.bar_frames[cue])
     bar_b = int(b.bar_frames[cue + 1] - cb)
-    v_line = _db(np.asarray(a.vocals[max(0, ea - 2 * bar_a):ea]))
-    v_end = _db(np.asarray(a.vocals[ea - bar_a // 8:ea]))
+    v_line = rms_db(np.asarray(a.vocals[max(0, ea - 2 * bar_a):ea]))
+    v_end = rms_db(np.asarray(a.vocals[ea - bar_a // 8:ea]))
     head = np.asarray(b.mix[cb:cb + 4 * bar_b])
     tail = np.asarray(a.mix[max(0, ea - 8 * bar_a):ea])
-    nxt = [_db(np.asarray(b.mix[cb + k * bar_b:cb + (k + 1) * bar_b])) for k in range(1, 17) if cb + (k + 1) * bar_b <= len(b.mix)]
-    low_last, low_before = _db(_low(a.mix[ea - bar_a:ea], rate)), _db(_low(a.mix[max(0, ea - 4 * bar_a):ea], rate))
+    nxt = [rms_db(np.asarray(b.mix[cb + k * bar_b:cb + (k + 1) * bar_b])) for k in range(1, 17) if cb + (k + 1) * bar_b <= len(b.mix)]
+    low_last, low_before = rms_db(_low(a.mix[ea - bar_a:ea], rate)), rms_db(_low(a.mix[max(0, ea - 4 * bar_a):ea], rate))
     segs = ((b.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
     first = next((s for s in segs if s.get("kind") != "intro"), {})
     hold = _hold_of(a, ea, bar_a, rate)
     return JoinFacts(a=a.name, b=b.name, gap_pct=round(pct, 2), gap_bpm=round(abs(ao - bi) if mode == "direct" else gap, 2),
                      relation=mode, same_meter=a.beats_per_bar == b.beats_per_bar,
-                     exit_line_clean=v_end < max(v_line + EXIT_WORD_DB, _db(np.asarray(a.mix[ea - bar_a // 8:ea])) - 30.0),
-                     b_has_line=_db(np.asarray(b.vocals[cb:cb + bar_b])) > _db(np.asarray(b.mix[cb:cb + bar_b])) + LINE_DB,
-                     pickup_s=round(float(b.info.get("pickup_frames", 0) or 0) / rate, 3), entry_db=round(_db(head) - _db(tail), 2),
-                     entry_peak_db=round(_db(head) - max(nxt, default=_db(head)), 2),
+                     exit_line_clean=v_end < max(v_line + EXIT_WORD_DB, rms_db(np.asarray(a.mix[ea - bar_a // 8:ea])) - 30.0),
+                     b_has_line=rms_db(np.asarray(b.vocals[cb:cb + bar_b])) > rms_db(np.asarray(b.mix[cb:cb + bar_b])) + LINE_DB,
+                     pickup_s=round(float(b.info.get("pickup_frames", 0) or 0) / rate, 3), entry_db=round(rms_db(head) - rms_db(tail), 2),
+                     entry_peak_db=round(rms_db(head) - max(nxt, default=rms_db(head)), 2),
                      hook_at_entry=first.get("kind") == "chorus_copy" or "chorus" in str(first.get("label", "")).split("->")[0],
                      a_has_kick=low_last > low_before - 6.0 and low_last > -50.0, hold=hold,
                      stems_drop_db=_stems_drop_db(a, rate), a_bars=exit_bar - cue_bar(a), b_bars=len(b.bar_frames) - 1 - cue,

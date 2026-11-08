@@ -7,6 +7,7 @@ import numpy as np
 
 from .. import SAMPLE_RATE
 from ..intro import source_bar_to_prepared
+from ..loudness import rms_db
 from ..transition_fx import FX_TARGET_MARGIN_DB
 from .deck import FIXED_BLEND, INTRO_BARS, TEMPO_CUT, Deck, Shape, bar_beats, bar_scale, cue_bar, vbar
 from .tempo import entry_exit_bpm, native_tempo, tempo_frames
@@ -41,12 +42,10 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     bed = timeline["bed"].astype(np.float32).copy()
     effect = timeline["bed_effect"].astype(np.float32)
     # level-match the outro bed to the last two bars before the cut, without vocals
-    def _rdb(x):
-        return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
     # match the outro to the song as heard (full mix of the last 2 bars) minus 3 dB:
     # the vocal leaves, the groove keeps its energy
     ref = deck.mix[cut - 2 * bar_len:cut]
-    out_gain_db = float(np.clip(_rdb(ref) - 3.0 - _rdb(bed), -15.0, 9.0))
+    out_gain_db = float(np.clip(rms_db(ref) - 3.0 - rms_db(bed), -15.0, 9.0))
     song_peak = float(np.abs(deck.mix[:cut]).max())
     bed_peak = float(np.abs(bed + effect).max())
     if bed_peak > 0:   # the loop may not peak above the original song

@@ -19,6 +19,7 @@ from . import SAMPLE_RATE
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import load, save_wav, write_json
 from .intro import prepare_track, source_bar_to_prepared
+from .loudness import rms_db
 from .manifest import song_versions
 from .mix import Deck, add_outro, plan, render
 
@@ -36,10 +37,6 @@ def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
     n = len(m) // win
     db = 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
     return float(max(np.percentile(db, 95) - 15, -45))
-
-
-def _db(x: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
 
 
 def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
@@ -62,8 +59,8 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     a, b = tl["donor"]["frames"][0], tl["donor"]["frames"][-1]
     q = {"grid_regular": bool(grid.regular), "bpm": float(grid.bpm),
          # what the listener hears: intro bars 5-7 vs the song's first 4 bars (full mix)
-         "intro_join_db": _db(deck.mix[bf[4]:bf[7]]) - _db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
-         "bed_vocal_bleed_db": _db(voc[a:b]) - p95,
+         "intro_join_db": rms_db(deck.mix[bf[4]:bf[7]]) - rms_db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
+         "bed_vocal_bleed_db": rms_db(voc[a:b]) - p95,
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
@@ -76,7 +73,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
         c = o["cut_frame"]
         L = bf[o["cut_prepared_bar"]] - bf[o["cut_prepared_bar"] - 1]
         # outro bed bars 1-3 vs the last 2 song bars before the cut (full mix)
-        q["outro_join_db"] = _db(deck.mix[c:c + 3 * L]) - _db(deck.mix[c - 2 * L:c])
+        q["outro_join_db"] = rms_db(deck.mix[c:c + 3 * L]) - rms_db(deck.mix[c - 2 * L:c])
     return q
 
 
