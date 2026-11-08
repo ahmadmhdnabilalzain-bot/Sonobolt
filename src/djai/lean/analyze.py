@@ -7,8 +7,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import correlate
 
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, structure, upgrade
 from .audio_io import load, save_wav, write_json
 from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
@@ -106,7 +107,6 @@ def align_stems(mix: np.ndarray, stems: dict, rate: int = SAMPLE_RATE, *,
     vocal stem subtracted from the mix (``mix._deck_mix``) missed the vocal. Shifted
     (zero-padded) when the lag is >= 1 ms and the correlation trustworthy.
     Returns (stems, record)."""
-    from scipy.signal import correlate
     n = len(mix)
     w = min(n, 30 * rate)
     a0 = max(0, min(n - w, n // 3))
@@ -187,8 +187,7 @@ def ensure_stem_check(record: dict, path: Path, work: Path) -> dict:
     asr = next((work / n for n in ("asr_mvsep.json", "asr.json") if (work / n).exists()), None)
     words = json.loads(asr.read_text(encoding="utf-8")).get("words") if asr else None
     out = {**record, "stems": {**s, "check": stem_check_record(mix, stems, SAMPLE_RATE, words)}}
-    from .upgrade import _write_json_atomic
-    _write_json_atomic(work / "analysis.json", out)
+    upgrade._write_json_atomic(work / "analysis.json", out)
     return out
 
 
@@ -236,9 +235,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     if asr_path.exists():
         asr = json.loads(asr_path.read_text())
         if shift.get("applied") and not asr.get("stems_aligned"):
-            from .upgrade import _write_json_atomic         # Whisper is expensive: no torn write
             asr = _words_off_the_late_stem(asr, shift["lag_frames"] / rate)
-            _write_json_atomic(asr_path, asr)
+            upgrade._write_json_atomic(asr_path, asr)      # Whisper is expensive: no torn write
     else:
         asr = {**transcribe(str(stem_paths["vocals"]), model_size=asr_model, language=language),
                "stems_aligned": bool(shift.get("applied"))}
@@ -279,14 +277,12 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     if old is not None and int(old.get("version", 1)) >= 2:
         # promoted: stay on the v2 grid. analysis.json stays as it was until promote_v2
         # replaces it, so a crash here is detected and redone
-        from .upgrade import V1_BACKUP, promote_v2, upgrade_analysis
-        write_json(work / V1_BACKUP, record)                # read_v1 prefers this file
-        promote_v2(work, upgrade_analysis(work, mix_path=path, force=True))
+        write_json(work / upgrade.V1_BACKUP, record)        # read_v1 prefers this file
+        upgrade.promote_v2(work, upgrade.upgrade_analysis(work, mix_path=path, force=True))
         record = json.loads(record_path.read_text())
     else:
         write_json(record_path, record)
     if refresh and (work / "structure.json").exists():      # its first-word times moved too
-        from . import structure
         structure.run_track(work, offline=True)
     return record
 
@@ -319,7 +315,7 @@ def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, 
     strongest drum hits within ±80 ms (so cuts land on the actual transient),
     then settle an undecided half-bar downbeat phase by the kick
     (``grid.resolve_half_bar_phase``)."""
-    import librosa
+    import librosa      # deferred: librosa is heavy, only the drum-snap path needs it
 
     sr = 22050
     d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
