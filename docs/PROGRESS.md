@@ -9714,3 +9714,33 @@ Behaviour is meant to be unchanged. The sound hash of the golden render (SHA-256
 **Verified:** the full suite on `tests/` passes 2,074 tests and fails 1 (2,075 in all, up from 2,067 on main: 8 new in `tests/test_lean_architecture.py`). The one failure, `test_twenty_minute_mix_memory_bounded`, needs the POSIX `resource` module and fails the same way on main on this Windows PC; CI's Linux runs it. The golden sound hash is `f09a11e69cf2c9bf` on main and on this branch. `ruff check src/djai/lean` is clean. A first full run caught two mistakes of mine (a local `log` dict that shadowed the new module logger in `revise_loop`; a hoisted import in `ears.loudness` that a test's patch of `energy.score_features` could no longer reach), both fixed in their own commits before this run. Not verified: the 8-hour render, a live uvicorn run with models, and Linux (all as before).
 
 **Left, and why:** the long critic functions (`ears/phrasestart.critique` 206, `upgrade.upgrade_analysis` 187, `ears/loudness.critique` 184, `fills.place_fill` 171 ...) are outside the request for this round; 18 functions are still over 100 lines. The critics reaching into the engine (`ears/bridgecheck`, `fxcheck`, `loudness`, `phrasestart`, `stream`) are unchanged. Two small points found on the way: `ruff` ignores F821 under `mix/` and reports two `DeckPass` annotations that are not imported (`mix/effects.py`, `mix/report.py`, annotations only); `test_twenty_minute_mix_memory_bounded` needs the POSIX `resource` module and fails on Windows (it passes on CI's Linux).
+
+## Website: one home page through Desk, Lock, Driver and Range (8 Nov 2026, DJAI-186)
+
+The home page at `/` of `site-v3` is now one scroll through the four concepts, as the owner decided: Desk hero, a lit channel into Lock, Driver, Range, and a close with "Start a mix". The four separate concept pages are deleted from the tree and kept only in tag `archive/site-v3-concepts-20261108` (made on `origin/main` 4040f0b2 and pushed before the change). The "Under development" mark, `noindex` and the preview-only deploy are unchanged. Code and how it works: `site-v3/README.md`.
+
+**Scene plan, as built.**
+
+| Section | Scene | Job | In and out | Held |
+|---|---|---|---|---|
+| Bring the songs. We'll play the set. / Your songs. One mix. | Desk | The product idea: a mixer moving itself from a real mix's measured levels | First paint is a still of the first frame; the camera settles in over 1.8 s; then it travels down channel 1 to its lit meter, whose column becomes the first cut's line | three.js, Desk, level and band arrays, 40 analyser bands |
+| Then comes the hard part. | Lock | The mix moment: two decks' waveforms with their beat lines meeting | Opens from the point into the now line, rises to look straight down the lanes, returns to the line | Lock, both waveforms |
+| The stage is still yours. | Driver | The sound leaving through a speaker | Opens from the point into the ring of a driver's frame, moves in to the cone, ends on the dust cap's ring | Driver, low-band arrays |
+| Put the phone down. / Bring the songs. | Range | The whole set as a landscape | Opens from the point into the slit of light, rises and pulls back behind the close | Range, the full spectrogram |
+
+Every cut passes through one point of light on ink, so the swap is never seen. Each scene and each measured array is its own chunk. A scene is built 0.35 of a section before its cut and freed 0.4 after; outside a cut exactly one scene is held, and at most two during one. Reduced motion, Save-Data, no WebGL2 or a lost context give a still page with one designed still per section and never fetch three.js (checked: the request list has no engine chunk). Headline: two lines, measured to fit from 320 to 1440 px.
+
+**Measured on this PC only (Intel Arc, headless Chrome, rAF at 120 Hz), full quality pinned (`?level=0`, depth of field on):**
+
+| | Phone 390 x 844, canvas 780 x 1688 | Desktop 1440 x 900 |
+|---|---|---|
+| Each scene at rest, CPU 1x | p50 8.3 ms, p95 8.4 to 8.5, worst 9.1, 0% over 25 ms | p50 8.3, p95 8.4, worst 25.1 (Desk once) |
+| Each scene at rest, CPU 4x | p50 8.3, p95 8.4, worst 16.8, 0% over 25 ms; JS p95 2.6 to 4.8 ms | p50 8.3, p95 8.6 to 9.0, worst 16.6 |
+| Scroll through every cut and back for 16 s, CPU 1x | p95 8.4, p99 16, worst 25, 0% over 25 ms | p95 8.7, p99 25, worst 333, 0.84% over 25 ms |
+| Same, CPU 4x | p95 16.7, p99 91.6, worst 150, 2.35% over 25 ms | p95 16.7, p99 91.6, worst 400, 3.04% over 25 ms |
+
+The long frames are scene builds (shader compiles and texture uploads) while scrolling back and forth through the cuts about eight times; at rest there are none. That is the price of holding one scene at a time. Draws per scene: Desk 10, Lock 3, Driver 5, Range 1. Triangles at most 88,000.
+
+**Lighthouse 12.8.2, local build, no `noindex` headers:** mobile performance 75 (FCP 0.9 s, LCP 1.3 s, TBT 1,340 ms, CLS 0, speed index 1.4 s, 226 KiB); desktop 91 (LCP 0.5 s, TBT 250 ms, CLS 0). Accessibility, best practices and SEO 100. TBT is the Desk build and its shader compile in the hero. Module preloads were tried and removed: they pushed mobile LCP from 1.3 s to 2.2 s.
+
+**Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.

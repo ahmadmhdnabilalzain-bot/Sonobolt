@@ -1,8 +1,15 @@
 // The Driver: a club sub in macro, moved by the low band of a real mix. Cone excursion = measured low-band envelope plus the
 // low-passed signal itself, sampled at the frame. No audio plays; the numbers are measured. Surround, highlights, shadow all follow it.
 import * as THREE from 'three';
-import { app, grainTexture, makeEnv, cameraPath, clamp, lerp } from '../lib/core.js';
-import { sub, subRaw } from '../lib/data.js';
+// In the page: "The stage is still yours." It opens face-on to the wall of drivers, the centre frame on the cut's ring,
+// moves in to the cone at its edge, and ends face-on to the dust cap, whose ring the next cut shrinks to a point.
+import { breathe, grainTexture, makeEnv, cameraPath, disposeScene, clamp, lerp } from '../lib/core.js';
+import { M, at } from '../lib/data.js';
+import subEnv from 'mix:subEnv';
+import subSig from 'mix:subSig';
+
+const sub = (t) => at(subEnv, t * M.lvRate);
+const subRaw = (t) => at(subSig, t * M.lvRate) * 2 - 1;
 
 const SLIT = 'M60 0A48 48 0 0 0 12 48L36 44L60 46ZM36 96A48 48 0 0 0 84 48L60 52L36 50Z';
 const R = { cap: 7.6, cone: 18.6, sur: 21.6, gasket: 22.6, frame: 25.4 };
@@ -45,15 +52,18 @@ function capArt() {
 
 const GRID = (() => { const a = []; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x || y) a.push([x * 60, y * 60]); return a; })().filter(([x, y]) => Math.abs(x) <= 60 || Math.abs(y) <= 60).slice(0, 12);
 
-app(async ({ renderer, scene, camera, state }) => {
-  const grain = grainTexture(256, 26), art = capArt();
-  scene.environment = makeEnv(renderer, [
+export default async function create(renderer) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 4, 800);
+  const grain = grainTexture(256, 26), art = capArt(); await breathe();
+  const envRT = makeEnv(renderer, [
     { at: [-22, 34, 22], w: 40, h: 7, i: 15 },      // key strip, high and left
     { at: [4, 26, 58], w: 70, h: 30, i: 1.5 },      // broad front-top sheet: the conic sheen on the paper
     { at: [38, -10, 16], w: 7, h: 46, i: 7, c: 0xe6ecff },  // thin rim on the right
     { at: [0, -30, 34], w: 44, h: 6, i: .9 },       // low fill
     { at: [0, 0, 60], w: 18, h: 18, i: .22 },
   ]);
+  scene.environment = envRT.texture; await breathe();
+  const own = [envRT, grain, art];
 
   const uX = { value: 0 }, uXn = { value: 0 };
   const coneM = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: .5, dithering: true });
@@ -125,28 +135,28 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z
     fragmentShader: `varying float vA;void main(){vec2 c=gl_PointCoord*2.-1.;float a=exp(-dot(c,c)*3.2)*vA;gl_FragColor=vec4(vec3(.92,.94,1.)*a,1.);}` }));
   dust.material.vertexShader = dust.material.vertexShader.replace('attribute vec4 position4;', ''); dG.setAttribute('position', new THREE.BufferAttribute(dP.filter((_, i) => i % 4 !== 3), 3)); scene.add(dust);
 
+  // Face-on at both ends. Distances put the centre frame (radius 25.4) and the dust cap (7.6) at the cut's ring: 0.26 of the short side.
   const path = cameraPath({
     phone: [
-      { p: [19, -38, 50], t: [2, 7, -4], fov: 38, focus: [60, 34, .009] },
-      { p: [-22, -24, 24], t: [-10, 3, -6], fov: 44, focus: [34, 15, .011] },
-      { p: [26, -31, 15], t: [17.5, -14.5, -1], fov: 36, focus: [22, 12, .012] },
-      { p: [0, -30, 300], t: [0, -32, 0], fov: 32, focus: [300, 200, .0012] },
+      { u: 0, p: [0, 0, 309], t: [0, 0, 0], fov: 38, focus: [309, 220, .0012] },
+      { u: .5, p: [19, -38, 50], t: [2, 7, -4], fov: 38, focus: [60, 34, .009] },
+      { u: 1, p: [0, 0, 92], t: [0, 0, -7], fov: 38, focus: [99, 40, .004] },
     ],
     wide: [
-      { p: [34, -24, 42], t: [-13, 1, -3], fov: 34, focus: [60, 30, .007] },
-      { p: [12, -16, 28], t: [-5, -3, -7], fov: 34, focus: [30, 15, .007] },
-      { p: [37, -28, 19], t: [17, -19, -1], fov: 34, focus: [24, 14, .007] },
-      { p: [0, -6, 250], t: [0, 0, 0], fov: 30, focus: [250, 200, .0008] },
+      { u: 0, p: [0, 0, 142], t: [0, 0, 0], fov: 38, focus: [142, 120, .0012] },
+      { u: .5, p: [34, -24, 42], t: [-13, 1, -3], fov: 34, focus: [60, 30, .007] },
+      { u: 1, p: [0, 0, 42.5], t: [0, 0, -7], fov: 38, focus: [49, 25, .004] },
     ],
   });
 
   // Cone: a fast forward kick from the envelope, and the signal itself on top, as a camera sees a real sub.
   let env = 0;
-  return (s) => {
+  const update = (s, u) => {
     const e = sub(s.t), r = subRaw(s.t);
     env = e > env ? e : Math.max(e, env - s.dt * 3.6);
     uX.value = 2.9 * Math.pow(env, 1.5) + .75 * r * env - .35; uT.value = s.abs; uPx.value = renderer.getPixelRatio();
-    path(camera, s, s.portrait ? .9 : 1.6);
+    path(camera, u, s, s.portrait ? .9 : 1.6);
     scene.environmentRotation.z = -s.px * .22; scene.environmentRotation.x = s.py * .08;
   };
-}, { dof: true, near: 4, far: 800, exposure: 1.1, vignette: .8 });
+  return { scene, camera, exposure: 1.1, vignette: .8, update, own, dispose: () => disposeScene(scene, own) };
+}

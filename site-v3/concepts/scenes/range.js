@@ -1,8 +1,11 @@
 // The Range: the real spectrogram of a mix, cut as a solid mirrored landscape. Lows run down the spine, highs fall away to the sides,
 // every kick is a real ridge across it, and a slit of light is the moment playing now. All 3D from one data texture.
 import * as THREE from 'three';
-import { app, grainTexture, makeEnv, cameraPath, clamp } from '../lib/core.js';
-import { M, spec, beats, DUR } from '../lib/data.js';
+// In the page: "Put the phone down." and the close. It opens on the slit of light (the moment playing now) on the screen's centre,
+// where the last cut's line lands, then rises over the set and pulls back behind the closing call.
+import { breathe, grainTexture, makeEnv, cameraPath, disposeScene } from '../lib/core.js';
+import { M, beats, DUR } from '../lib/data.js';
+import spec from 'mix:spec';
 
 const X = 36, COLS = 88, ROWS = 250, Z0 = 44, Z1 = -150, L = 22; // L: world units per second
 const NOW = -26;
@@ -15,13 +18,16 @@ function dataTexture() {
   const t = new THREE.DataTexture(d, nb, m, THREE.RGFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapT = THREE.RepeatWrapping; t.wrapS = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
 }
 
-app(async ({ renderer, scene, camera, state }) => {
-  scene.environment = makeEnv(renderer, [
+export default async function create(renderer) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 2, 700);
+  const envRT = makeEnv(renderer, [
     { at: [-46, 18, -18], w: 12, h: 70, i: 16 },     // raking strip, left and low: it draws every ridge
     { at: [46, 10, 26], w: 7, h: 60, i: 4, c: 0xdfe6ff },
     { at: [0, 60, -40], w: 70, h: 26, i: 3.2 },
   ]);
-  const tS = dataTexture(), grain = grainTexture(256, 30);
+  scene.environment = envRT.texture; await breathe();
+  const tS = dataTexture(), grain = grainTexture(256, 30); await breathe();
+  const own = [envRT, tS, grain];
   const uT = { value: 0 }, uFrac = { value: 0 };
   const g = new THREE.PlaneGeometry(X * 2, Z0 - Z1, COLS * 2, ROWS); g.rotateX(-Math.PI / 2); g.translate(0, 0, (Z0 + Z1) / 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -50), 300);
   const mat = new THREE.MeshStandardMaterial({ color: 0x55555b, metalness: .55, roughness: .36, dithering: true });
@@ -44,30 +50,28 @@ vec3 band=rb<.2?vec3(.1,.34,1.):rb<.5?mix(vec3(.1,.34,1.),vec3(1.,.52,.14),(rb-.
 float top=smoothstep(.2,8.,vH);
 totalEmissiveRadiance=band*(past*top*top*.9+slit*(.3+5.*top));
 totalEmissiveRadiance+=vec3(.9,.92,1.)*beat*beat*.7*(1.-smoothstep(.0,1.,vH))*(1.-smoothstep(.6,1.,rb));`)
-      .replace('#include <fog_fragment>', `float fogD=length(vViewPosition);float f_=1.-exp(-pow(fogD*.0085,2.4));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.0034),clamp(f_,0.,1.));`);
+      .replace('#include <fog_fragment>', `float fogD=length(vViewPosition);float f_=1.-exp(-pow(fogD*.0085,2.4));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.0034),clamp(f_,0.,1.));gl_FragColor.rgb*=1.-smoothstep(.78,1.,abs(vW.x)/${X.toFixed(1)});`); // the flat margins fade to ink, so the plane has no visible edge
   };
   const land = new THREE.Mesh(g, mat); scene.add(land);
 
   const path = cameraPath({
     phone: [
-      { p: [13, 60, 66], t: [1, 0, -34], fov: 42, focus: [88, 70, .004] },
-      { p: [31, 16, 8], t: [0, 2, -34], fov: 46, focus: [50, 34, .006] },
-      { p: [0, 118, -28], t: [0, 0, -30], fov: 34, focus: [118, 120, .0006] },
-      { p: [-34, 34, 66], t: [8, 2, -60], fov: 34, focus: [100, 70, .002] },
+      { u: 0, p: [0, 26, 34], t: [0, 0, NOW], fov: 42, focus: [63, 70, .003] },
+      { u: .33, p: [13, 60, 66], t: [1, 0, -34], fov: 42, focus: [88, 70, .004] },
+      { u: 1, p: [-34, 34, 66], t: [8, 2, -60], fov: 34, focus: [100, 70, .002] },
     ],
     wide: [
-      { p: [-34, 28, 56], t: [8, 4, -40], fov: 34, focus: [80, 60, .003] },
-      { p: [48, 10, -4], t: [0, 6, -30], fov: 30, focus: [52, 28, .005] },
-      { p: [0, 92, -26], t: [0, 0, -27], fov: 40, focus: [92, 80, .0005] },
-      { p: [58, 30, 54], t: [-8, 2, -60], fov: 30, focus: [110, 80, .002] },
+      { u: 0, p: [0, 22, 30], t: [0, 0, NOW], fov: 34, focus: [60, 60, .003] },
+      { u: .33, p: [-34, 28, 56], t: [8, 4, -40], fov: 34, focus: [80, 60, .003] },
+      { u: 1, p: [58, 30, 54], t: [-8, 2, -60], fov: 30, focus: [110, 80, .002] },
     ],
   });
-  return (s) => {
+  const update = (s, u) => {
     const rowSec = (Z0 - Z1) / ROWS / L; // snap the grid to whole rows, then slide it, so the surface never swims
     const k = Math.floor(s.t / rowSec), frac = s.t / rowSec - k;
     uT.value = k * rowSec; land.position.z = frac * rowSec * L;
-    path(camera, s, s.portrait ? 1.6 : 2.6);
+    path(camera, u, s, s.portrait ? 1.6 : 2.6);
     scene.environmentRotation.y = s.px * .2;
-    void clamp;
   };
-}, { dof: true, near: 2, far: 700, exposure: 1.05, vignette: .7 });
+  return { scene, camera, exposure: 1.05, vignette: .7, update, own, dispose: () => disposeScene(scene, own) };
+}
