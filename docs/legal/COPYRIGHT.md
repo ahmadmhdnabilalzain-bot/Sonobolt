@@ -12,7 +12,7 @@ Sonobolt is a private tool. Users choose and upload their own audio, and our sof
 
 Send notices and counter-notices to our designated agent:
 
-<!-- OPERATOR. The only place in this policy that names the legal entity. It must match the US Copyright Office directory entry exactly: see DMCA-AGENT-FILING.md. -->
+<!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
 > Copyright Agent
 > quotesdone technologies
 > Dubai, United Arab Emirates

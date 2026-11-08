@@ -62,7 +62,7 @@ In brief, and without replacing the clauses below:
 
 4.1 You must be at least 18, or the age of majority where you live if that is higher, and able to enter a binding contract. You confirm this by ticking a box for every job. We rely on your confirmation and do not ask for identity documents.
 
-4.2 We do not offer accounts to anyone younger, and there is no parental-consent route. If we learn that a user is under age, we will close the account, delete any audio we still hold, cancel unfinished jobs and refund anything paid for them. If a guardian tells us within a year that a user under 18 placed an order, we refund that order.
+4.2 We do not offer accounts to anyone younger, and there is no parental-consent route. If we learn that a user is under age, we will close the account, delete any audio we still hold, cancel unfinished jobs and refund anything paid for them. If a guardian tells us that a user under 18 placed an order, we refund that order.
 
 4.3 If you act for a company or other organisation, you confirm that you have authority to bind it, and "you" includes it.
 
