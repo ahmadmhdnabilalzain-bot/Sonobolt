@@ -553,35 +553,60 @@ def _word_across(words: list[dict], t: float) -> bool:
     return any(w["start"] < t - DOWNBEAT_TOL_S and w["end"] > t + 0.1 for w in words)
 
 
-def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
-              words: list[dict] | None = None, max_play_s: float | None = MAX_PLAY_S) -> EditPlan:
-    """Ordered blocks with source bar ranges and the mix-out window in output bars.
+@dataclass
+class _Anchors:
+    """The chorus / verse 1 choices a plan is built around (``_resolve_anchors``)."""
+    choruses: list[dict]
+    verse1: dict | None
+    mixc: dict                      # the chorus the mix goes out in
+    mixs: int                       # ... its start bar
+    mix_end: int                    # ... its end bar, clamped to the grid
+    paste: bool                     # a chorus copy opens the edit (verse 1 comes before chorus 1)
+    copy: dict | None
+    warnings: list[str]
 
-    ``max_play_s`` (DJAI-075, default ``MAX_PLAY_S`` = 120 s; None or <= 0: no limit):
-    the longest a song may be heard (``edit_played_s``). The richest variant that fits
-    is chosen, in order of preference (``EDIT_VARIANTS``):
 
-    1. ``full``: intro -> chorus copy -> verse 1 .. mix chorus.
-    2. ``verse_trim``: verse 1 from its first line for whole 8-bar blocks (or up to a
-       section start), then a cut on the one to a later section start that leads into
-       the mix chorus (pre-chorus / instrumental lead-in; else the mix chorus itself).
-       Without a paste (song starting with its chorus) chorus 1 plays whole first.
-    3. ``skip_verse``: no verse bar: intro -> chorus copy -> [a post-chorus / hook /
-       drop or another high-energy block, or a non-verse section start leading into
-       the chorus] -> mix chorus. A chorus followed straight by a 16-bar mix chorus is
-       redundant (32 bars of one chorus) and is not offered.
-    4. ``mix_chorus_only``: intro -> mix chorus (16-bar mix choruses still mix out in
-       their last 8 bars).
+@dataclass
+class _PlanCtx(_Anchors):
+    """Everything the candidate generator and the evaluator share."""
+    words: list[dict]
+    bars: np.ndarray
+    bar_s: float
+    secs: list[dict]
+    by_start: dict[int, dict]
+    energy: np.ndarray
+    lead: list[tuple]               # the chorus-copy block (empty without a paste)
+    full: list[tuple]               # the untrimmed plan
+    B0: int                         # first source bar of the head block
+    head_sec: dict
+    head_min: int
+    head_name: str
 
-    Within a level: the longest plan (4-bar steps), then a lead-in before the chorus,
-    then cuts that chop no held word, then the highest ``bar_energy``. When nothing
-    fits the shortest plan is used with a warning. Every block starts on a section's
-    first line (structure.json) except the head block, which is verse 1/chorus 1
-    itself; cuts are on source downbeats; pickups are carried by ``render_edit``."""
-    words = words or []
-    bars = grid.bars
-    nb = len(bars)
-    bar_s = float(grid.bar_period)
+    @property
+    def nb(self) -> int:
+        return len(self.bars)
+
+    def sec_at(self, b: int) -> dict | None:
+        inside = [s for s in self.secs if s["start_bar"] <= b < s["end_bar"]]
+        return inside[-1] if inside else None
+
+    def final(self, p: int) -> tuple:
+        """The block from bar ``p`` through the mix chorus."""
+        sec = self.by_start.get(p, self.mixc if p == self.mixs else None)
+        lbl = "mix chorus" if p == self.mixs else f"{_block_name(sec, p)} -> mix chorus"
+        return ("body", lbl, sec, p, self.mix_end)
+
+    def head(self, H: int) -> tuple:
+        """Verse 1 (or chorus 1) from its first line up to bar ``H``."""
+        return ("head", f"{self.head_name} bars {self.B0}-{H}", self.head_sec, self.B0, H)
+
+
+def _block_name(sec: dict | None, b: int) -> str:
+    return f"{(sec or {}).get('label', 'bar')} @{b}"
+
+
+def _resolve_anchors(structure: dict, nb: int) -> _Anchors:
+    """Pick the mix chorus, the chorus to paste and whether the edit pastes one."""
     all_ch = sorted(structure.get("choruses") or [], key=lambda c: c["start_bar"])
     if not all_ch:
         raise ValueError("DJ edit needs at least one chorus (structure has none)")
@@ -612,141 +637,181 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
         warnings.append(f"mix chorus end bar {mixc['end_bar']} beyond the grid; clamped to {mix_end}")
     mixs = int(mixc["start_bar"])
     copy = choose_copy(choruses, mixc) if paste else None
-    secs = _all_sections(structure, choruses, verse1)
+    return _Anchors(choruses, verse1, mixc, mixs, mix_end, paste, copy, warnings)
+
+
+def _plan_context(structure: dict, analysis: dict | None, grid: Grid, words: list[dict]) -> _PlanCtx:
+    """Anchors + sections + bar energy + the head block (verse 1 after a pasted chorus,
+    else chorus 1) and the untrimmed ``full`` plan."""
+    bars = grid.bars
+    nb = len(bars)
+    a = _resolve_anchors(structure, nb)
+    secs = _all_sections(structure, a.choruses, a.verse1)
     by_start = {int(s["start_bar"]): s for s in secs}
     energy = bar_energy(analysis, secs, nb)
-
-    def sec_at(b: int) -> dict | None:
-        inside = [s for s in secs if s["start_bar"] <= b < s["end_bar"]]
-        return inside[-1] if inside else None
-
-    def name(sec: dict | None, b: int) -> str:
-        return f"{(sec or {}).get('label', 'bar')} @{b}"
-
-    def final(p: int) -> tuple:
-        sec = by_start.get(p, mixc if p == mixs else None)
-        lbl = "mix chorus" if p == mixs else f"{name(sec, p)} -> mix chorus"
-        return ("body", lbl, sec, p, mix_end)
-
     lead = []
-    if paste:
+    if a.paste:
+        copy, verse1 = a.copy, a.verse1
         lead = [("chorus_copy", f"chorus {copy.get('index', '?')} (copy)", copy,
                  int(copy["start_bar"]), int(copy["end_bar"]))]
         B0, head_sec = int(verse1["start_bar"]), verse1
-        head_min = min(B0 + TRIM_BLOCK_BARS, int(verse1["end_bar"]), mixs)
-        full = lead + [("body", "verse 1 -> mix chorus", verse1, B0, mix_end)]
+        head_min = min(B0 + TRIM_BLOCK_BARS, int(verse1["end_bar"]), a.mixs)
+        full = lead + [("body", "verse 1 -> mix chorus", verse1, B0, a.mix_end)]
     else:
-        first = choruses[0]
+        first = a.choruses[0]
         B0, head_sec = int(first["start_bar"]), first
-        head_min = int(min(first["end_bar"], mixs))
-        full = [("body", "chorus 1 -> mix chorus", first, B0, mix_end)]
-    head_name = "verse 1" if paste else "chorus 1"
+        head_min = int(min(first["end_bar"], a.mixs))
+        full = [("body", "chorus 1 -> mix chorus", first, B0, a.mix_end)]
+    return _PlanCtx(**vars(a), words=words, bars=bars, bar_s=float(grid.bar_period), secs=secs,
+                    by_start=by_start, energy=energy, lead=lead, full=full, B0=B0, head_sec=head_sec,
+                    head_min=head_min, head_name="verse 1" if a.paste else "chorus 1")
 
-    # ---- candidate plans (blocks)
-    cands: list[list[tuple]] = [full]
-    if B0 < mixs:
-        entries = sorted({int(s["start_bar"]) for s in secs
-                          if B0 < s["start_bar"] < mixs and _lab(s) not in ("outro", "intro")} | {mixs})
-        # head ends: whole 8-bar phrases counted from each section's first line, or the
-        # section's end (never a few bars into the next section)
-        heads = {head_min}
-        for s in secs:
-            a0, e0 = int(s["start_bar"]), int(min(s["end_bar"], mixs))
-            if e0 <= B0 or a0 >= mixs:
-                continue
-            heads |= set(range(a0 + TRIM_BLOCK_BARS, e0, TRIM_BLOCK_BARS)) | {e0}
-        heads = sorted(h for h in heads if head_min <= h < mixs and h > B0)
 
-        def head(H):
-            return ("head", f"{head_name} bars {B0}-{H}", head_sec, B0, H)
+def _head_ends_and_entries(ctx: _PlanCtx) -> tuple[list[int], list[int]]:
+    """(bars the head block may end on, bars the final block may start on)."""
+    B0, mixs = ctx.B0, ctx.mixs
+    entries = sorted({int(s["start_bar"]) for s in ctx.secs
+                      if B0 < s["start_bar"] < mixs and _lab(s) not in ("outro", "intro")} | {mixs})
+    # head ends: whole 8-bar phrases counted from each section's first line, or the
+    # section's end (never a few bars into the next section)
+    heads = {ctx.head_min}
+    for s in ctx.secs:
+        a0, e0 = int(s["start_bar"]), int(min(s["end_bar"], mixs))
+        if e0 <= B0 or a0 >= mixs:
+            continue
+        heads |= set(range(a0 + TRIM_BLOCK_BARS, e0, TRIM_BLOCK_BARS)) | {e0}
+    heads = sorted(h for h in heads if ctx.head_min <= h < mixs and h > B0)
+    return heads, entries
 
-        for H in heads:
-            for p in entries:
-                if p > H:
-                    cands.append(lead + [head(H), final(p)])
-        if paste:
-            # skip verse 1 entirely: a non-verse section start leading into the chorus
-            for p in entries:
-                if p == mixs or _lab(by_start.get(p)) != "verse":
-                    cands.append(lead + [final(p)])
-        # copy (or chorus 1) -> a high-energy block -> mix chorus
-        ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
-        pre = lead if paste else [head(head_min)] if head_min > B0 else []
-        for s in secs:
-            a, b = int(s["start_bar"]), int(s["end_bar"])
-            lab = _lab(s)
-            if not 4 <= b - a <= 16 or b > nb - 1 or not pre:
-                continue
-            if (a < mix_end and b > mixs) or b == mixs:   # overlaps the mix chorus / is a lead-in entry
-                continue
-            if lab in ("chorus", "prechorus", "verse", "intro", "outro", "bridge"):
-                continue
-            if lab not in HIGH_LABELS and float(np.mean(energy[a:b])) < ch_e - X_ENERGY_MARGIN_DB:
-                continue
-            if any(blk[3] < b and a < blk[4] for blk in pre):
-                continue
-            cands.append(pre + [("block", f"{name(s, a)} (high-energy block)", s, a, b), final(mixs)])
-    cands.append([("body", "mix chorus", mixc, mixs, mix_end)])
 
-    # ---- evaluate
-    region = set(range(B0, mixs))
-    verse_bars = {b for b in region if _lab(sec_at(b)) == "verse"}
-    budget = float(max_play_s) if max_play_s and max_play_s > 0 else None
+def _high_energy_candidates(ctx: _PlanCtx) -> list[list[tuple]]:
+    """copy (or chorus 1) -> a high-energy block -> mix chorus."""
+    mixs, mix_end, energy = ctx.mixs, ctx.mix_end, ctx.energy
+    ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
+    pre = ctx.lead if ctx.paste else [ctx.head(ctx.head_min)] if ctx.head_min > ctx.B0 else []
+    cands = []
+    for s in ctx.secs:
+        a, b = int(s["start_bar"]), int(s["end_bar"])
+        lab = _lab(s)
+        if not 4 <= b - a <= 16 or b > ctx.nb - 1 or not pre:
+            continue
+        if (a < mix_end and b > mixs) or b == mixs:   # overlaps the mix chorus / is a lead-in entry
+            continue
+        if lab in ("chorus", "prechorus", "verse", "intro", "outro", "bridge"):
+            continue
+        if lab not in HIGH_LABELS and float(np.mean(energy[a:b])) < ch_e - X_ENERGY_MARGIN_DB:
+            continue
+        if any(blk[3] < b and a < blk[4] for blk in pre):
+            continue
+        cands.append(pre + [("block", f"{_block_name(s, a)} (high-energy block)", s, a, b), ctx.final(mixs)])
+    return cands
+
+
+def _trimmed_candidates(ctx: _PlanCtx) -> list[list[tuple]]:
+    """Plans shorter than ``full``: a trimmed head then a final block, no verse at all,
+    or a high-energy block between the copy and the mix chorus."""
+    heads, entries = _head_ends_and_entries(ctx)
+    cands = []
+    for H in heads:
+        for p in entries:
+            if p > H:
+                cands.append(ctx.lead + [ctx.head(H), ctx.final(p)])
+    if ctx.paste:
+        # skip verse 1 entirely: a non-verse section start leading into the chorus
+        for p in entries:
+            if p == ctx.mixs or _lab(ctx.by_start.get(p)) != "verse":
+                cands.append(ctx.lead + [ctx.final(p)])
+    return cands + _high_energy_candidates(ctx)
+
+
+def _candidate_plans(ctx: _PlanCtx) -> list[list[tuple]]:
+    """``full`` first (the evaluator tests it by identity), the trimmed plans, and the
+    mix chorus alone last."""
+    cands: list[list[tuple]] = [ctx.full]
+    if ctx.B0 < ctx.mixs:
+        cands += _trimmed_candidates(ctx)
+    cands.append([("body", "mix chorus", ctx.mixc, ctx.mixs, ctx.mix_end)])
+    return cands
+
+
+def _is_redundant_chorus_pair(ctx: _PlanCtx, blocks: list[tuple]) -> bool:
+    """A whole chorus cut straight into a 16-bar mix chorus: 32 bars of one chorus, the
+    copy is redundant (mix_chorus_only covers it)."""
+    last = blocks[-1]
+    if len(blocks) >= 2 and last[3] == ctx.mixs and blocks[-2][4] != ctx.mixs and ctx.mix_end - ctx.mixs >= 16:
+        _, _, psec, ps0, pe0 = blocks[-2]
+        return (_lab(psec) == "chorus" and ps0 == int(psec["start_bar"])
+                and pe0 == int(psec["end_bar"]))
+    return False
+
+
+def _evaluate_blocks(ctx: _PlanCtx, blocks: list[tuple], region: set[int], verse_bars: set[int]) -> dict | None:
+    """Segments, played seconds and the ranking inputs of one candidate; None when it is
+    redundant or plays verse bars without verse 1's first line."""
+    if _is_redundant_chorus_pair(ctx, blocks):
+        return None
+    last = blocks[-1]
+    played = set()
+    for _, _, _, s, e in blocks:
+        played |= set(range(s, e))
+    played_r = played & region
+    if ctx.paste and played_r & verse_bars and not any(k == "head" for k, *_ in blocks) \
+            and blocks is not ctx.full:
+        return None         # verse bars without verse 1's first line
+    if blocks is ctx.full:
+        variant = "full"
+    elif len(blocks) == 1:
+        variant = "mix_chorus_only"
+    elif verse_bars and not (played_r & verse_bars):
+        variant = "skip_verse"
+    else:
+        variant = "verse_trim"
+    bars = ctx.bars
+    segs, w = _build_segments(blocks, bars, ctx.bar_s, ctx.words)
+    ps = edit_played_s(segs, bars, ctx.bar_s)
+    src = [b for _, _, _, s, e in blocks for b in range(s, e) if 0 <= b < ctx.nb]
+    cuts = [float(bars[blocks[i][4]]) for i in range(len(blocks) - 1)
+            if blocks[i][4] != blocks[i + 1][3]]
+    return {"variant": variant, "blocks": blocks, "segs": segs, "warnings": w,
+            "played_s": ps, "lead_in": last[3] < ctx.mixs,
+            "clean": not any(_word_across(ctx.words, t) for t in cuts),
+            "energy": float(np.mean(ctx.energy[src])) if src else 0.0,
+            "skipped": sorted(region - played_r)}
+
+
+def _evaluate_candidates(ctx: _PlanCtx, cands: list[list[tuple]]) -> list[dict]:
+    region = set(range(ctx.B0, ctx.mixs))
+    verse_bars = {b for b in region if _lab(ctx.sec_at(b)) == "verse"}
     seen, evals = set(), []
     for blocks in cands:
         key = tuple((k, s, e) for k, _, _, s, e in blocks)
         if key in seen:
             continue
         seen.add(key)
-        last = blocks[-1]
-        if len(blocks) >= 2 and last[3] == mixs and blocks[-2][4] != mixs and mix_end - mixs >= 16:
-            # a whole chorus cut straight into a 16-bar mix chorus: 32 bars of one chorus,
-            # the copy is redundant (mix_chorus_only covers it)
-            pk, _, psec, ps0, pe0 = blocks[-2]
-            if (_lab(psec) == "chorus" and ps0 == int(psec["start_bar"])
-                    and pe0 == int(psec["end_bar"])):
-                continue
-        played = set()
-        for _, _, _, s, e in blocks:
-            played |= set(range(s, e))
-        played_r = played & region
-        if paste and played_r & verse_bars and not any(k == "head" for k, *_ in blocks) \
-                and blocks is not full:
-            continue        # verse bars without verse 1's first line
-        if blocks is full:
-            variant = "full"
-        elif len(blocks) == 1:
-            variant = "mix_chorus_only"
-        elif verse_bars and not (played_r & verse_bars):
-            variant = "skip_verse"
-        else:
-            variant = "verse_trim"
-        segs, w = _build_segments(blocks, bars, bar_s, words)
-        ps = edit_played_s(segs, bars, bar_s)
-        src = [b for _, _, _, s, e in blocks for b in range(s, e) if 0 <= b < nb]
-        cuts = [float(bars[blocks[i][4]]) for i in range(len(blocks) - 1)
-                if blocks[i][4] != blocks[i + 1][3]]
-        evals.append({"variant": variant, "blocks": blocks, "segs": segs, "warnings": w,
-                      "played_s": ps, "lead_in": last[3] < mixs,
-                      "clean": not any(_word_across(words, t) for t in cuts),
-                      "energy": float(np.mean(energy[src])) if src else 0.0,
-                      "skipped": sorted(region - played_r)})
-    full_ev = evals[0]
-    level = {v: i for i, v in enumerate(EDIT_VARIANTS)}
+        ev = _evaluate_blocks(ctx, blocks, region, verse_bars)
+        if ev is not None:
+            evals.append(ev)
+    return evals
+
+
+def _choose_best(evals: list[dict], budget: float | None, bar_s: float) -> tuple[dict, bool]:
+    """(richest evaluated plan within the budget, whether any plan fits it); the shortest
+    plan when none does."""
     if budget is None:
-        best, fits = full_ev, True
-    else:
-        ok = [e for e in evals if e["played_s"] <= budget + PLAY_TOL_S]
-        fits = bool(ok)
-        pool = ok or [min(evals, key=lambda e: e["played_s"])]
-        best = min(pool, key=lambda e: (level[e["variant"]], -round(e["played_s"] / (4 * bar_s)),
-                                        not e["lead_in"], not e["clean"], -e["energy"]))
-    segs = best["segs"]
-    warnings += best["warnings"]
+        return evals[0], True
+    level = {v: i for i, v in enumerate(EDIT_VARIANTS)}
+    ok = [e for e in evals if e["played_s"] <= budget + PLAY_TOL_S]
+    pool = ok or [min(evals, key=lambda e: e["played_s"])]
+    best = min(pool, key=lambda e: (level[e["variant"]], -round(e["played_s"] / (4 * bar_s)),
+                                    not e["lead_in"], not e["clean"], -e["energy"]))
+    return best, bool(ok)
+
+
+def _budget_warnings(best: dict, full_ev: dict, fits: bool, budget: float | None) -> list[str]:
+    warnings = []
     if best is not full_ev:
-        sk = best["skipped"]
         runs = []
-        for b in sk:
+        for b in best["skipped"]:
             if runs and b == runs[-1][1]:
                 runs[-1][1] = b + 1
             else:
@@ -756,6 +821,12 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
                         + (", ".join(f"{a}-{b}" for a, b in runs) or "-"))
     if not fits:
         warnings.append(f"DJAI-075: no plan fits {budget:.0f} s; shortest ({best['played_s']:.0f} s) used")
+    return warnings
+
+
+def _make_edit_plan(ctx: _PlanCtx, structure: dict, best: dict, full_ev: dict, budget: float | None) -> EditPlan:
+    """The EditPlan of the chosen candidate, with its mix-out window in output bars."""
+    segs, warnings, mixs, mix_end = best["segs"], ctx.warnings, ctx.mixs, ctx.mix_end
     body = segs[-1]
     exit_out = body.out_end_bar
     hold = body.out_start_bar + (mixs - body.src_start_bar)
@@ -763,6 +834,7 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
         warnings.append(f"mix chorus is {mix_end - mixs} bars: the 8-bar mix-out window "
                         "starts before it")
     used_copy = any(s.kind == "chorus_copy" for s in segs)
+    copy, mixc = ctx.copy, ctx.mixc
     return EditPlan(segments=segs, paste=used_copy, cue_bar=int(segs[1].src_start_bar),
                     mix_chorus={"start_bar": mixs, "end_bar": mix_end, "index": mixc.get("index")},
                     copy_of=({"start_bar": int(copy["start_bar"]), "end_bar": int(copy["end_bar"]),
@@ -774,6 +846,41 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
                     edit_variant=best["variant"], played_s=round(best["played_s"], 2),
                     budget_s=budget, full_played_s=round(full_ev["played_s"], 2),
                     skipped_bars=[int(b) for b in best["skipped"]])
+
+
+def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
+              words: list[dict] | None = None, max_play_s: float | None = MAX_PLAY_S) -> EditPlan:
+    """Ordered blocks with source bar ranges and the mix-out window in output bars.
+
+    ``max_play_s`` (DJAI-075, default ``MAX_PLAY_S`` = 120 s; None or <= 0: no limit):
+    the longest a song may be heard (``edit_played_s``). The richest variant that fits
+    is chosen, in order of preference (``EDIT_VARIANTS``):
+
+    1. ``full``: intro -> chorus copy -> verse 1 .. mix chorus.
+    2. ``verse_trim``: verse 1 from its first line for whole 8-bar blocks (or up to a
+       section start), then a cut on the one to a later section start that leads into
+       the mix chorus (pre-chorus / instrumental lead-in; else the mix chorus itself).
+       Without a paste (song starting with its chorus) chorus 1 plays whole first.
+    3. ``skip_verse``: no verse bar: intro -> chorus copy -> [a post-chorus / hook /
+       drop or another high-energy block, or a non-verse section start leading into
+       the chorus] -> mix chorus. A chorus followed straight by a 16-bar mix chorus is
+       redundant (32 bars of one chorus) and is not offered.
+    4. ``mix_chorus_only``: intro -> mix chorus (16-bar mix choruses still mix out in
+       their last 8 bars).
+
+    Within a level: the longest plan (4-bar steps), then a lead-in before the chorus,
+    then cuts that chop no held word, then the highest ``bar_energy``. When nothing
+    fits the shortest plan is used with a warning. Every block starts on a section's
+    first line (structure.json) except the head block, which is verse 1/chorus 1
+    itself; cuts are on source downbeats; pickups are carried by ``render_edit``."""
+    ctx = _plan_context(structure, analysis, grid, words or [])
+    evals = _evaluate_candidates(ctx, _candidate_plans(ctx))
+    budget = float(max_play_s) if max_play_s and max_play_s > 0 else None
+    full_ev = evals[0]
+    best, fits = _choose_best(evals, budget, ctx.bar_s)
+    ctx.warnings += best["warnings"]
+    ctx.warnings += _budget_warnings(best, full_ev, fits, budget)
+    return _make_edit_plan(ctx, structure, best, full_ev, budget)
 
 
 # --------------------------------------------------------------------------- #
