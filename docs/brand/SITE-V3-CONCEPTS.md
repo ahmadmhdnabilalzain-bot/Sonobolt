@@ -2,7 +2,7 @@
 
 5 November 2026. Replaces the zip, which the owner rejected after seeing it live and asked to drop entirely. None of its metaphor is reused.
 
-**Scores in this document come from AI models looking at frames. No person has judged any of this, and no real phone has run it.** Only the owner's eye and his phone settle it. The four prototypes are published on the private preview site under `/concepts/desk/`, `/concepts/lock/`, `/concepts/driver/` and `/concepts/range/`, with a plain index at `/`. The site is marked "Under development" on every page.
+**Scores in this document come from AI models looking at frames. No person has judged any of this, and no real phone has run it.** Only the owner's eye and his phone settle it. The four prototypes were published under `/concepts/<name>/` until 8 November 2026, when the combined journey (DJAI-186, PR #207) replaced the index and the separate pages were removed; they live in the tag `archive/site-v3-concepts-20261108`. The site is marked "Under development" on every page.
 
 ## Owner decision, 5 November 2026
 
@@ -22,7 +22,7 @@ Files, all under `site-v3/concepts/`:
 | Contact sheet of all four | `shots/contact-sheet-all-four.jpg` |
 | Lock clip, stills | `finalists/lock-phone-10s-60fps.mp4`, `lock-still-hero.jpg`, `lock-still-screen3.jpg` |
 | Desk clip, stills | `finalists/desk-phone-10s-60fps.mp4`, `desk-still-hero.jpg`, `desk-still-screen2.jpg` |
-| Prototypes | `desk/`, `lock/`, `driver/`, `range/`. Each is a page: serve `site-v3` with `node tools/serve.mjs 4331` from `concepts/`, open `/concepts/<name>/` |
+| Prototypes | Removed 8 Nov 2026; recover with `git show archive/site-v3-concepts-20261108:site-v3/concepts/<name>/...` |
 
 Clips: H.264, 780 x 1688, 60/1 fps, 600 frames in 10.00 s. An ffmpeg `mpdecimate` pass found no duplicate frames (`hi=0:lo=0:frac=0`, 600 of 600 passed). Lock is 6.2 MB, Desk 2.6 MB. Each frame was rendered at a set time and scroll position, so **the clip is a true 60 fps file but does not show that a phone runs at 60**. The thumb in the clips is a scripted flick. There is no sound in the page or the clips.
 

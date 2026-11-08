@@ -2,8 +2,21 @@
 // Fader = deck's measured one-bar level. EQ knobs = deck's measured band levels against that band's own norm. Meter = 30 ms level.
 // Those are honest readings of what the mix did, shown on a desk. The engine itself has no fader.
 import * as THREE from 'three';
-import { app, grainTexture, makeEnv, cameraPath, clamp, lerp, smooth } from '../lib/core.js';
-import { level, ride, specAt, M } from '../lib/data.js';
+// In the page: the hero and "Your songs. One mix.", then the camera drops onto channel 1's lit meter, which becomes the line of the first cut.
+import { breathe, grainTexture, makeEnv, cameraPath, disposeScene, clamp, lerp, smooth } from '../lib/core.js';
+import { M, at } from '../lib/data.js';
+import lvA from 'mix:lvA';
+import lvB from 'mix:lvB';
+import rdA from 'mix:rdA';
+import rdB from 'mix:rdB';
+import spec40 from 'mix:spec40';
+
+// dB in the meter's range, deck 0 or 1.
+const level = (d, t) => at(d ? lvB : lvA, t * M.lvRate) * 60 - 60;
+// One-bar measured level, dB. band 0 full, 1 low, 2 mid, 3 high.
+const ride = (d, band, t) => at(d ? rdB : rdA, t * M.rdRate, 4, band) * 60 - 60;
+// The analyser's 40 bands, 0..1.
+const bridgeAt = (t, c) => { const m = spec40.length / 40 | 0, i = Math.min(m - 1, Math.max(0, t * M.specRate | 0)); return spec40[i * 40 + c] / 255; };
 
 const SLIT = 'M60 0A48 48 0 0 0 12 48L36 44L60 46ZM36 96A48 48 0 0 0 84 48L60 52L36 50Z';
 const CH = [-10.5, -3.5, 3.5, 10.5];
@@ -89,18 +102,20 @@ const addVarying = (shader, decl, vsBody) => {
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${decl}`);
 };
 
-app(async ({ renderer, scene, camera, state }) => {
-  const grain = grainTexture(256, 28);
-  const env = makeEnv(renderer, [
+export default async function create(renderer) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 300);
+  const grain = grainTexture(256, 28); await breathe();
+  const envRT = makeEnv(renderer, [
     { at: [0, 24, -34], w: 56, h: 6, i: 7, c: 0xfffaf4 },       // long softbox behind and above: the sheen on the panel
     { at: [-34, 20, 6], w: 6, h: 40, i: 9, c: 0xfff8f0 },        // strip camera left: edges of caps and chamfers
     { at: [30, 12, 12], w: 6, h: 30, i: 4.2, c: 0xbfd0ff },
     { at: [0, 60, 12], w: 34, h: 18, i: .9 },       // top fill
   ]);
-  scene.environment = env; scene.environmentIntensity = 1;
+  scene.environment = envRT.texture; await breathe(); scene.environmentIntensity = 1;
   scene.environmentRotation.y = 0;
 
   const silk = silkscreen();
+  const own = [grain, envRT, silk];
   const uCaps = { value: new Float32Array(5) };
 
   // Panel: black anodised brushed metal, silkscreen and gloss windows from one texture.
@@ -210,22 +225,21 @@ vec3 lit=vC*(core*1.6+halo)*vOn;vec3 off=vC*core*.06;gl_FragColor=vec4(lit+off,1
   const dbToFader = (db) => db <= -48 ? 0 : clamp(1 - Math.pow(clamp((-db - 6) / 42), .8) * .92);   // 1 at -6 dB, near 0 at -48
   let lastT = -1;
 
+  // Hero, then along channel 1's meter, then straight over that meter: its lit column is the line the cut starts from.
   const path = cameraPath({
     phone: [
-      { p: [-12.6, 4.5, 16.5], t: [-7.9, 1.3, -3.5], fov: 37, focus: [13, 12, .012] },
-      { p: [-2.6, 3.5, 13], t: [-8.8, 1.0, 2.2], fov: 38, focus: [11, 8, .012] },
-      { p: [-8.2, 5.4, 1.5], t: [-2.2, .4, -9.5], fov: 40, focus: [11.5, 8, .010] },
-      { p: [-3, 44, 25], t: [-3, 0, 3.5], fov: 44, focus: [46, 40, .0016] },
+      { u: 0, p: [-12.6, 4.5, 16.5], t: [-7.9, 1.3, -3.5], fov: 37, focus: [13, 12, .012] },
+      { u: .62, p: [-2.6, 3.5, 13], t: [-8.8, 1.0, 2.2], fov: 38, focus: [11, 8, .012] },
+      { u: 1, p: [-7.95, 10.5, 8.4], t: [-7.95, 0, 4.2], fov: 46, focus: [11.3, 7, .008] },
     ],
     wide: [
-      { p: [-16, 6.4, 19], t: [-1, 0, 1.5], fov: 28, focus: [24, 15, .007] },
-      { p: [-1, 2.8, 10.5], t: [-6.6, .9, 2.6], fov: 26, focus: [9, 6, .007] },
-      { p: [-14, 5.5, -2], t: [-3, .5, -11.5], fov: 32, focus: [14, 9, .006] },
-      { p: [34, 40, 40], t: [12, 0, -5], fov: 30, focus: [60, 40, .0008] },
+      { u: 0, p: [-16, 6.4, 19], t: [-1, 0, 1.5], fov: 28, focus: [24, 15, .007] },
+      { u: .62, p: [-1, 2.8, 10.5], t: [-6.6, .9, 2.6], fov: 26, focus: [9, 6, .007] },
+      { u: 1, p: [-7.95, 11, 6.8], t: [-7.95, 0, 4.4], fov: 64, focus: [11.2, 7, .006] },
     ],
   });
 
-  return (s) => {
+  const update = (s, u) => {
     const t = s.t, jump = t < lastT || t - lastT > .5; lastT = t; const dt = jump ? 1 : s.dt;
     // Faders and crossfader
     for (let d = 0; d < 4; d++) {
@@ -259,9 +273,12 @@ vec3 lit=vC*(core*1.6+halo)*vOn;vec3 off=vC*core*.06;gl_FragColor=vec4(lit+off,1
     caps.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = knobs.instanceMatrix.needsUpdate = trims.instanceMatrix.needsUpdate = cues.instanceMatrix.needsUpdate = true;
     cueG.attributes.aOn.needsUpdate = true; ledG.attributes.aOn.needsUpdate = true;
     // Bridge: fast attack, slower fall, like a real analyser.
-    for (let c = 0, i = 0; c < BR.n; c++) { const v2 = specAt(t, Math.min(M.specBands - 1, Math.round(c * (M.specBands - 1) / (BR.n - 1)))); const tg = clamp((v2 - .3) / .62); bLevel[c] = tg > bLevel[c] ? tg : Math.max(tg, bLevel[c] - s.dt * 1.4); for (let k = 0; k < BR.h; k++, i++) bOn[i] = clamp((bLevel[c] - k / (BR.h - 1)) * BR.h + 1); }
+    for (let c = 0, i = 0; c < BR.n; c++) { const v2 = bridgeAt(t, c); const tg = clamp((v2 - .3) / .62); bLevel[c] = tg > bLevel[c] ? tg : Math.max(tg, bLevel[c] - s.dt * 1.4); for (let k = 0; k < BR.h; k++, i++) bOn[i] = clamp((bLevel[c] - k / (BR.h - 1)) * BR.h + 1); }
     bG.attributes.aOn.needsUpdate = true;
-    path(camera, s, s.portrait ? .35 : .9);
+    path(camera, u, s, s.portrait ? .35 : .9);
+    // Arrival: from the first frame the camera settles in from a little further back. A scroll finishes it at once.
+    if (s.arrive < 1) { const e = 1 - smooth(s.arrive); camera.translateZ(e * 5.5); camera.translateY(e * 1.4); }
     scene.environmentRotation.y = s.px * .14;
   };
-}, { dof: true, near: 1, far: 300, exposure: 1.05, vignette: .9 });
+  return { scene, camera, exposure: 1.05, vignette: .9, update, own, dispose: () => disposeScene(scene, own) };
+}

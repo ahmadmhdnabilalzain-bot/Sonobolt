@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import { render } from './src/chrome.mjs';
 
 const DIST = 'dist';
@@ -18,9 +17,30 @@ await build({
   bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'),
   chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning',
 });
+// The home page's scenes (concepts/journey.js): split so each scene, and each measured array it reads, is its own chunk.
+// 'mix:<name>' resolves to one array of concepts/data/mix.js, decoded at load; 'mix:spec40' is the 40 bands Desk's analyser shows.
+const MIX = await import(pathToFileURL(path.resolve('concepts/data/mix.js')).href);
+const spec40 = (() => { const a = Buffer.from(MIX.spec, 'base64'), nb = MIX.META.specBands, m = a.length / nb | 0, o = Buffer.alloc(m * 40); for (let i = 0; i < m; i++) for (let c = 0; c < 40; c++) o[i * 40 + c] = a[i * nb + Math.round(c * (nb - 1) / 39)]; return o.toString('base64'); })();
+const mix = { name: 'mix', setup(b) {
+  b.onResolve({ filter: /^mix:/ }, (a) => ({ path: a.path.slice(4), namespace: 'mix' }));
+  b.onLoad({ filter: /.*/, namespace: 'mix' }, (a) => {
+    const v = a.path === 'spec40' ? spec40 : MIX[a.path];
+    if (v == null) throw new Error('no measured array ' + a.path);
+    return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `export default Uint8Array.from(atob(${JSON.stringify(v)}), (c) => c.charCodeAt(0));` };
+  });
+} };
+const jr = await build({
+  entryPoints: { home: 'concepts/journey.js' }, bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js', 'j'),
+  entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],
+});
+// No module preloads: on a slow line they took bandwidth from the words and the hero still (Lighthouse mobile LCP 2.2 s with, 1.3 s without).
+const outs = jr.metafile.outputs, url = (f) => '/' + path.relative(DIST, f).split(path.sep).join('/');
+const journey = { entry: url(Object.keys(outs).find((f) => outs[f].entryPoint === 'concepts/journey.js')) };
+for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f).size, 'gz', gzipSync(fs.readFileSync(f)).length);
+
 const nav = (await transform(fs.readFileSync('src/nav.js', 'utf8'), { minify: true, target: 'es2019' })).code.trim();
 const css = (await transform(fs.readFileSync('src/css/site.css', 'utf8'), { loader: 'css', minify: true })).code.trim();
-const assets = { nav, css };
+const assets = { nav, css, journey };
 
 fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
@@ -30,7 +50,8 @@ const pagesDir = 'src/pages';
 const files = fs.readdirSync(pagesDir).filter((f) => f.endsWith('.mjs') && !f.startsWith('_'));
 for (const f of files) {
   const mod = await import(pathToFileURL(path.resolve(pagesDir, f)).href);
-  const pages = Array.isArray(mod.default) ? mod.default : [mod.default];
+  const def = typeof mod.default === 'function' ? mod.default(assets) : mod.default;
+  const pages = Array.isArray(def) ? def : [def];
   for (const p of pages) {
     const html = render(p, assets);
     // Nothing in square brackets ever reaches a visitor.
@@ -45,16 +66,7 @@ for (const f of files) {
 }
 fs.copyFileSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
 
-// The four concept prototypes (Desk, Lock, Driver, Range): built by concepts/build.mjs, copied to dist/concepts/<name>/.
-// Only each page and its bundle go to dist. Clips, stills and tools stay in the repo.
-const concepts = ['desk', 'lock', 'driver', 'range'];
-const cb = spawnSync(process.execPath, ['build.mjs', ...concepts], { cwd: 'concepts', stdio: 'inherit' });
-if (cb.status !== 0) throw new Error('concepts build failed');
-for (const n of concepts) {
-  fs.mkdirSync(path.join(DIST, 'concepts', n), { recursive: true });
-  for (const f of ['index.html', 'bundle.js']) fs.copyFileSync(path.join('concepts', n, f), path.join(DIST, 'concepts', n, f));
-}
-console.log('pages', files.length, 'concepts', concepts.length);
+console.log('pages', files.length);
 
 const i = process.argv.indexOf('--serve');
 if (i > 0) {

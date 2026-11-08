@@ -13,7 +13,6 @@ export const NAV = {
   product: [
     ['Start a mix', 'Sample data only, for now.', '/create/'],
     ['Pricing', 'AED 100 per hour of mix.', '/pricing/'],
-    ['Concept prototypes', 'Desk, Lock, Driver and Range.', '/#concepts'],
   ],
   support: [
     ['Questions', 'The mix, the price, your songs.', '/questions/'],
@@ -34,7 +33,7 @@ function header(current) {
 <header class="hd"><div class="hd-in">
 <a class="wm" href="/" aria-label="Sonobolt, home"><svg viewBox="${VIEW}" aria-hidden="true"><path d="${WORDMARK}"/></svg></a>
 <nav class="tabs" aria-label="Main">
-<a class="tab" href="/#concepts" data-panel="product">Product${CARET}</a>
+<a class="tab" href="/create/" data-panel="product">Product${CARET}</a>
 <a class="tab" href="/pricing/"${cur('pricing')}>Pricing</a>
 <a class="tab" href="/questions/" data-panel="support">Support${CARET}</a>
 <a class="tab" href="/about/"${cur('about')}>About</a>
