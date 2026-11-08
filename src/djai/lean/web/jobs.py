@@ -579,7 +579,10 @@ class JobManager:
         with self._lock:
             job = self._jobs[job_id]
             job["takedown"] = {"at": now, "notice": notice, "note": note, "files_sha256": hashes}
-            (job.get("delivery") or {}).pop("token_sha256", None)          # the emailed link stops working
+            if job.get("delivery"):          # the emailed link stops working, and no new one is sent
+                job["delivery"].pop("token_sha256", None)
+                if job["delivery"].get("state") == "pending":
+                    job["delivery"]["state"] = "cancelled"
             if job.get("status") not in retention.FINISHED:
                 self.stop_job(job, TAKEN_DOWN, "stopped after a copyright notice")
             if job.get("status") != "running":

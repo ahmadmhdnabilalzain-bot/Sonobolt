@@ -37,6 +37,16 @@ UNDELIVERED = ("We could not reach your email address with your download link, s
                "Nothing is owed for it.")
 
 
+def songs_ar(n: int) -> str:
+    """"N songs" with Arabic number agreement: 1 and 2 by the noun, 3 to 10 (and x03 to x10) the plural,
+    11 to 99 (and x11 to x99, and 100, 200 ...) the singular."""
+    if n == 1:
+        return "أغنية واحدة"          # one song
+    if n == 2:
+        return "أغنيتان"          # two songs
+    return f"{n} {'أغانٍ' if 3 <= n % 100 <= 10 else 'أغنية'}"
+
+
 def reply_to() -> str:
     """C16: every email answers to support (Terms 9.8, 9.9). Mail does not start without it (``configured``)."""
     return os.environ.get("DJAI_MAIL_REPLY_TO", SUPPORT).strip()
@@ -198,7 +208,7 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
     songs = len(result.get("tracklist") or [])
     return compose(customer["email"], first_name=(customer.get("name") or "").split(" ")[0],
                    summary=f"{result.get('duration', '')} · {songs} songs · one file",
-                   summary_ar=f"{result.get('duration', '')} · {songs} أغنية · ملف واحد",          # songs, one file
+                   summary_ar=f"{result.get('duration', '')} · {songs_ar(songs)} · ملف واحد",          # ..., one file
                    op=invoices.operator(settings),
                    total=pricing.fmt_money(inv["total_amount"]) if inv else "",
                    invoice_url=f"{base}/api/jobs/{job['id']}/invoice.html", link=f"{base}/download/{token}",
@@ -223,7 +233,8 @@ def attempt(manager, job: dict) -> bool:
     """One send, with no lock held during SMTP. Never raises: a failure waits for the next try."""
     with manager._lock:
         d = job.get("delivery") or {}
-        if d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done":
+        if (d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done"
+                or job.get("audio_deleted_at") or job.get("takedown")):          # B8: no link to a mix taken down
             return False
         token = secrets.token_urlsafe(32)
         d["token_sha256"] = token_hash(token)
