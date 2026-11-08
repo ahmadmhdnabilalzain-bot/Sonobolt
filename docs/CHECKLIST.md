@@ -275,3 +275,5 @@ Includes track analysis.
 - [ ] DJAI-065 Wordplay and advanced techniques. Not started. Scratches are in 092.
 - [~] DJAI-195 Stems paused until next week, when he explains how it works. Method: all models' data side by side, each one's method and score, how to raise it. Target: no genre below 8, average 8.5 to 9. Now: EDM 6.7, Metal 7.0, World 7.0; data in `docs/STEM-MODELS-RESEARCH.md`.
 - [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.
+- [x] DJAI-197 Stem method is already in the ledger (DJAI-195); finish code arrangement first, then stems. Applied.
+- [~] DJAI-198 Stems started in parallel with the code-arrangement review. Step 1 (public data and methods): `docs/stems/MODEL-LANDSCAPE.md`. Local measurement in progress.
