@@ -9657,3 +9657,65 @@ The dry run rejected nothing, because the rule had already refused what it would
 - `tempo_trusted` untested, default True. True on both. `_read_songs` set it and no test failed without it. The default was also wrong for an unknown: a join with no grid scores saved counted as vouched for, and a blend on a wrong grid is the top curator mark (15.22 %), while a missing blend costs a cut. Unknown is now not trusted, as hook and clash already were: `JoinFacts.tempo_trusted` defaults False and `_read_songs` trusts only when every bar it locks on scores. New tests: low and missing grid scores reach the facts and no blend plays; a default fact refuses the blends.
 - A blocking finding with a verdict of revise shipped unheld. True. `jobs._check_quality` now holds on any blocking finding as well as on reject (`hold_rejected` still switches both off), stores `blocking` and the reason in the internal review, and shows the customer the same generic line. **Disputed in part:** the 4.2 render (`integrated2_new10`) has `blocking` 0 (worst effective severity 0.462 under the 0.5 line; 11 findings have raw severity 0.5+ but confidence under 1), so this rule would not have held it. Neither integrated2 render is held by it (3.7 was held already, as reject). Across the 42 saved critiques, 16 revise verdicts carry a blocking finding and would now be held. The 4.2 render needs a different rule (worst join rated weak), not made here.
 - A word cut for a pickup got through on blends and the fade. True: `CHOPS` listed the techniques that stop at the bar line, but `mix.overlap._pickup_gate` fades the outgoing voice for the incoming pickup in every move that lands the line on the handover. `rules.cuts_voice` now holds both causes; `owner_no_two_voices` refuses every technique when 34 sings a pickup over a still-singing exit, and `predict.reject` reads the same function with the dry run's `pickup_gated`. The old cut plays an intro first and has no gate, so it is the next choice, recorded as every other move ruled out. From the saved facts only 31 -> 34 changes (short blend -> tempo cut); the other eight joins decide as before.
+
+## Code tidy 1: `create_app` split by route group (5 Nov 2026)
+
+`web/app.py` was one 474-line function. It is now 89 lines of wiring (`create_app` is 36). The routes moved, unchanged, into `web/routes/`: `public.py` (page, legal, notices, health, config, quote, parse), `orders.py` (`POST /api/jobs`, cut into `_check_order`, `_store_uploads`, `_submit`), `mixes.py` (status, withdraw, download, invoices), `admin.py`. Shared state is one `AppContext` (`web/context.py`); the upload gate and the access-log redaction are in `web/guards.py`; the customer's statements are in `web/statements.py`. Three tests now import `statements` and `guards` instead of `app`.
+
+**Verified:** all 349 web tests pass; the golden render's sample hash (`f09a11e69cf2c9bf`, SHA-256 of the 44.1 kHz `mix.wav` samples) is identical before and after, and identical on a repeat run; ruff clean. Same paths, methods, messages and order of checks. Not verified: a live uvicorn run. One test (`test_evidence_survives_expiry_unchanged_and_the_audio_goes`) failed once in the first run and passed on three reruns; cause not traced, it does not touch the routes.
+
+## Code tidy 2: `web/jobs.py` split, the job pipeline in its own module (5 Nov 2026)
+
+`web/jobs.py` was 1,610 lines with `JobManager._run` at 226. It is now about 680 lines (the manager: queue, job state, saves, delivery, review) and `_run` is two lines. The pass through the stages is `pipeline.JobRun` (`prepare`, `check_uploads`, `separate_stems`, `analyse`, `plan`, `render`, `describe`, `check_and_finish`; the longest method is about 40 lines), with the stage code moved, not rewritten. The rest moved to its own module: `settings` (all `DJAI_*` variables), `util` (file names, JSON on disk, time text, the operations log `event`), `engine` (`LeanEngine`), `planning` (set order, tracklist), `quality` (the critic's record and the client summary), `views` (`public_job`). The function-level `from .jobs import ...` in `invoices`, `mail` and `retention` became top-level imports from `util`. `JobError` and `JobStopped` now live in `pipeline`. The pipeline still reaches the manager's `_log`, `_stage`, `_step` and `_lock`: a clearer interface for those is a next step.
+
+**Verified:** 443 tests pass (all web tests, the golden render, the integrated-reasons and transition-judge files); the golden render's sample hash is unchanged (`f09a11e69cf2c9bf`); ruff clean. Tests that imported moved names now import them from their new home; the one test that called `JobManager._refine_analysis` now calls `JobRun.refine_analysis`. Job folders and `job.json` keys are the same. Not verified: a real job through uvicorn with the models (`tools/qa/e2e_job.py`).
+
+## Code tidy: numbers and what is left (5 Nov 2026)
+
+`docs/ARCHITECTURE.md` is new: layers, data flow, the web app, and where to look by symptom.
+
+| Measure (`src/djai`, AST, `bs_roformer` excluded) | Before (`9cd800eb`) | After tidy 1 and 2 |
+| --- | --- | --- |
+| Largest function | `create_app`, 474 lines | `djedit.render_edit`, 230 |
+| Largest file | `web/jobs.py`, 1,610 | `setplan.py`, 1,425 |
+| Functions over 100 lines | 28 | 25 |
+| Function-level imports | 324 | 317 |
+| Imports from `lean/` to outside it | `genre.py` -> `tag_model_cnn14` -> 11 older modules in `src/djai/`; `manifest.py` -> `djai.__version__` | unchanged |
+
+**Left, in the order of the request, each its own pull request** (moved verbatim first, golden render and `structure_lock` unchanged each time):
+3. Cut the functions over 100 lines: `djedit.render_edit` (230) and `plan_edit` (221), `ears/phrasestart.critique` (206), `upgrade.upgrade_analysis` (192), `ears/loudness.critique` (186), `fills.place_fill` (171), `setplan.plan_order` (163, and separate ordering from I/O in the 1,425-line file), then `ears/phrase`, `ears/clashes`, `ears/introcheck`, `ears/bridgecheck`, `intro.select_donor`. A critic's `critique` is a list of independent checks plus a Finding builder; split on those checks.
+4. Duplicates: compare `_mono`, `_rdb`, `_smooth`, `sha256`, `_resolve`, `_rms`, `_onset_env`, `_to_rate`, `bar_db`, `camelot_distance`, `vocal_overlap`, `played_minutes`, `clean_title` by normalised AST first; merge only the identical ones into one home (an `audio` leaf), never two that merely share a name.
+5. Function-level imports (317): the ones in `web/` were removed where they only dodged `jobs`; the rest need a case-by-case look (optional torch and model packages stay). Then `tests/test_lean_architecture.py`: the engine must not import `ears`; critics must not import the engine except an allowlist that may only shrink (`bridgecheck`, `fxcheck`, `loudness`, `phrasestart`, `stream`).
+6. `genre.py` still reaches the older modules through `djai.tag_model_cnn14`. Move `tag_model_cnn14`, `tag_model` and what they use of `audio`, `cache` and `contracts` into `lean/`, delete the rest of `src/djai/*.py`, and test that `lean` imports nothing outside itself.
+7. Logging and errors: `djai.lean` has a logger (`__init__`), but the pipeline's per-song refusals keep only the exception type on purpose; write each traceback to the job folder (not `job.json`) after checking it holds no lyrics. List the remaining blanket `except Exception` blocks with `ruff --select BLE001` and fix those that hide a failure.
+8. The web pipeline still calls the manager's `_log`, `_stage`, `_step`, `_lock`: make them one small public interface.
+
+## Website: one home page through Desk, Lock, Driver and Range (8 Nov 2026, DJAI-186)
+
+The home page at `/` of `site-v3` is now one scroll through the four concepts, as the owner decided: Desk hero, a lit channel into Lock, Driver, Range, and a close with "Start a mix". The four separate concept pages are deleted from the tree and kept only in tag `archive/site-v3-concepts-20261108` (made on `origin/main` 4040f0b2 and pushed before the change). The "Under development" mark, `noindex` and the preview-only deploy are unchanged. Code and how it works: `site-v3/README.md`.
+
+**Scene plan, as built.**
+
+| Section | Scene | Job | In and out | Held |
+|---|---|---|---|---|
+| Bring the songs. We'll play the set. / Your songs. One mix. | Desk | The product idea: a mixer moving itself from a real mix's measured levels | First paint is a still of the first frame; the camera settles in over 1.8 s; then it travels down channel 1 to its lit meter, whose column becomes the first cut's line | three.js, Desk, level and band arrays, 40 analyser bands |
+| Then comes the hard part. | Lock | The mix moment: two decks' waveforms with their beat lines meeting | Opens from the point into the now line, rises to look straight down the lanes, returns to the line | Lock, both waveforms |
+| The stage is still yours. | Driver | The sound leaving through a speaker | Opens from the point into the ring of a driver's frame, moves in to the cone, ends on the dust cap's ring | Driver, low-band arrays |
+| Put the phone down. / Bring the songs. | Range | The whole set as a landscape | Opens from the point into the slit of light, rises and pulls back behind the close | Range, the full spectrogram |
+
+Every cut passes through one point of light on ink, so the swap is never seen. Each scene and each measured array is its own chunk. A scene is built 0.35 of a section before its cut and freed 0.4 after; outside a cut exactly one scene is held, and at most two during one. Reduced motion, Save-Data, no WebGL2 or a lost context give a still page with one designed still per section and never fetch three.js (checked: the request list has no engine chunk). Headline: two lines, measured to fit from 320 to 1440 px.
+
+**Measured on this PC only (Intel Arc, headless Chrome, rAF at 120 Hz), full quality pinned (`?level=0`, depth of field on):**
+
+| | Phone 390 x 844, canvas 780 x 1688 | Desktop 1440 x 900 |
+|---|---|---|
+| Each scene at rest, CPU 1x | p50 8.3 ms, p95 8.4 to 8.5, worst 9.1, 0% over 25 ms | p50 8.3, p95 8.4, worst 25.1 (Desk once) |
+| Each scene at rest, CPU 4x | p50 8.3, p95 8.4, worst 16.8, 0% over 25 ms; JS p95 2.6 to 4.8 ms | p50 8.3, p95 8.6 to 9.0, worst 16.6 |
+| Scroll through every cut and back for 16 s, CPU 1x | p95 8.4, p99 16, worst 25, 0% over 25 ms | p95 8.7, p99 25, worst 333, 0.84% over 25 ms |
+| Same, CPU 4x | p95 16.7, p99 91.6, worst 150, 2.35% over 25 ms | p95 16.7, p99 91.6, worst 400, 3.04% over 25 ms |
+
+The long frames are scene builds (shader compiles and texture uploads) while scrolling back and forth through the cuts about eight times; at rest there are none. That is the price of holding one scene at a time. Draws per scene: Desk 10, Lock 3, Driver 5, Range 1. Triangles at most 88,000.
+
+**Lighthouse 12.8.2, local build, no `noindex` headers:** mobile performance 75 (FCP 0.9 s, LCP 1.3 s, TBT 1,340 ms, CLS 0, speed index 1.4 s, 226 KiB); desktop 91 (LCP 0.5 s, TBT 250 ms, CLS 0). Accessibility, best practices and SEO 100. TBT is the Desk build and its shader compile in the hero. Module preloads were tried and removed: they pushed mobile LCP from 1.3 s to 2.2 s.
+
+**Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.

@@ -2,7 +2,7 @@
 
 Where the work stands, for every instruction in `docs/USER-REQUIREMENTS-LEDGER.md` (DJAI-131). Checked 5 Nov 2026 against the code on `main` (96a22b7, tests green on CI), open PRs and branches. Where old ledger text disagreed with the code, this file follows the code.
 
-**Counts (149 in all):** 48 done, 56 partly or in progress, 14 not started, 31 superseded.
+**Counts:** not recomputed after the 5 Nov evening additions (DJAI-186 to 194). Count the marks below for the current figure.
 
 **Marks**
 
@@ -194,7 +194,7 @@ Includes track analysis.
 - [~] DJAI-038 Delete useless local copies safely. Done 16 Oct. About 40 worktrees now on your PC.
 - [-] DJAI-040 No Ubicloud spending limits. Account suspended; replaced by 099.
 - [-] DJAI-042 Five-day target. Replaced by 128.
-- [x] DJAI-048 Handover on 16 Oct. Done: `CLAUDE_HANDOVER_20261016.md`.
+- [x] DJAI-048 Handover on 16 Oct. Done: `docs/archive/CLAUDE_HANDOVER_20261016.md`; replaced by `HANDOVER.md` (DJAI-187).
 - [-] DJAI-051 Cloud workspace only. Replaced by 099.
 - [x] DJAI-060 No hosting until the app is right. In force: nothing hosted.
 - [-] DJAI-098 Launch 8 Nov. Replaced by 128.
@@ -211,7 +211,7 @@ Includes track analysis.
 - [x] DJAI-152 He can't listen for now, and no cloud session for now. Work continues; independent review clears merges.
 - [~] DJAI-153 Engine upgrades by knowledge, reasoning and logic, not trial and error, with a clear plan. Plan: `docs/ENGINE-PLAN.md`. Building; not listened.
 - [~] DJAI-154 All engine plan targets finish today; no invented dates. Building in parallel.
-- [~] DJAI-155 No MC shouts, ever. Scratches: real study and build from the song. Started; not listened.
+- [~] DJAI-155 No MC shouts, ever. MC shouts code removed (#200). Scratches: real study and build from the song. Started; not listened.
 - [~] DJAI-156 Launch worldwide; company decided later. EU and UK representatives and consumer build still needed.
 - [~] DJAI-157 Delete songs and stems when the mix is ready. Being built.
 - [~] DJAI-158 Entity quotesdone technologies; emails info@ and support@sonobolt.com. Being applied. Address and phone open.
@@ -233,12 +233,12 @@ Includes track analysis.
 - [x] DJAI-174 Phone and Dubai-only address given; applied to legal drafts. Licence activity: you check, AED 200 at most.
 - [x] DJAI-175 No VAT yet, below threshold. Watch AED 375,000 across the business; accountant to confirm once.
 - [~] DJAI-176 Launch in the UAE first; others after about a month. Terms set; country gate to build.
-- [ ] DJAI-177 Stem separator built and trained by us from scratch. Not built. Plan and pipeline started; training needs your budget.
-- [~] DJAI-178 Stems: no third party, deep study, strong code, gate at 8, Arabic later. In progress; no training yet.
-- [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. In progress.
-- [~] DJAI-180 Lyric video at launch. Building; send a test song when you can.
+- [-] DJAI-177 Stem separator built and trained by us from scratch. Replaced by 182 and 185: pretrained models plus our upgrades, no paid training.
+- [-] DJAI-178 Stems: no third party, deep study, strong code, gate at 8, Arabic later. Replaced by 182 and 185.
+- [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. Zip rejected (181); concepts combined (186); combined build not started.
+- [~] DJAI-180 Lyric video at launch. Code in PR #195 (off by default); creative work paused (184).
 - [~] DJAI-182 Pretrained local stems, no paid training. Landing; researching better models.
-- [~] DJAI-183 Website background alive throughout. In concept round.
+- [~] DJAI-183 Website background alive throughout. Prototypes exist; combined build (186) not started.
 - [ ] DJAI-184 Lyric video needs real emotion and story. Paused; stems, website and code arrangement first.
 - [~] DJAI-185 Stems: existing trained models with our upgrades on top. On main; upgrades in progress.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
@@ -257,6 +257,15 @@ Includes track analysis.
 - [~] DJAI-127 Raise the standard, then build the brain. Golden test and structure split merged. Mix split on a branch.
 - [~] DJAI-128 Launch 15 Nov, milestone by 8 Nov. Brand kit done. Stems on 8 genres not done; mix split and real-job proof not merged.
 - [x] DJAI-131 Every instruction in ledger and checklist. This file; rule in `AGENTS.md`.
+- [~] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Built as the home page of `site-v3` on branch `claude/site-journey-20261108` (PR pending review); separate concept pages removed, tag `archive/site-v3-concepts-20261108`. Not run on a real phone; 60 fps on iPhone 13 / S22 not established.
+- [~] DJAI-187 Handover on GitHub as the source of truth; audio by address. `HANDOVER.md` and `docs/SETUP.md`; songs 31 to 40 are in no release.
+- [~] DJAI-188 No open PR left for next week. Changed: four PRs (#186, #195, #196, #204) stay open into next week at his choice; listed in `HANDOVER.md`.
+- [~] DJAI-189 Stems: combine pretrained models with our own filtering; not risk-free. Local stems on main; best-set research running.
+- [ ] DJAI-190 Learning over time in the structure; customer audio excluded. Not built.
+- [ ] DJAI-191 Lyrics checked by browsing; lyric terms and copyright on the legal list. Not built.
+- [ ] DJAI-192 Licence activity, AED 200 at most. Yours to check.
+- [x] DJAI-193 Rejected work is cleaned out at once, kept only in `archive/` tags. Applied; rule in `AGENTS.md`.
+- [x] DJAI-194 Website always on Cloudflare with an "Under development" mark: https://sonobolt-preview.pages.dev/ (verified with curl).
 
 ## Later features
 
@@ -264,3 +273,5 @@ Includes track analysis.
 - [ ] DJAI-045 SuperSimpleDrum as a reference. Research hint; not used.
 - [ ] DJAI-061 Genre remixes. Research only: `docs/REMIX-RESEARCH.md`.
 - [ ] DJAI-065 Wordplay and advanced techniques. Not started. Scratches are in 092.
+- [~] DJAI-195 Stems paused until next week, when he explains how it works. Method: all models' data side by side, each one's method and score, how to raise it. Target: no genre below 8, average 8.5 to 9. Now: EDM 6.7, Metal 7.0, World 7.0; data in `docs/STEM-MODELS-RESEARCH.md`.
+- [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.

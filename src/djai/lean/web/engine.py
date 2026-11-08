@@ -1,0 +1,132 @@
+"""The adapter between a job and ``djai.lean`` (heavy imports happen lazily, in the worker)."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Callable
+
+from . import stems
+from .util import AUDIO_FORMATS
+
+
+class LeanEngine:
+    """Thin adapter over ``djai.lean`` (heavy imports happen lazily, in the worker)."""
+
+    before_local = None     # the job's check, for when MVSEP refuses a song
+
+    def __init__(self, revise_rounds: int = 0):
+        self.revise_rounds = max(0, int(revise_rounds))
+
+    def probe(self, path: Path) -> float:
+        import subprocess
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
+                              "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
+        try:
+            fmt = json.loads(out.stdout)["format"]
+            # ffmpeg trusts the content, not the name: a playlist behind an ID3 header must go no further
+            if not set(fmt["format_name"].split(",")) & AUDIO_FORMATS:
+                raise ValueError
+            return float(fmt["duration"])
+        except (KeyError, ValueError):
+            raise ValueError("not a readable audio file") from None
+
+    def separate(self, source: Path, track_dir: Path, duration_s: float, *,
+                 log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
+        fn = stems.backend()
+        extra = {"before_local": self.before_local} if fn is stems._mvsep and self.before_local else {}
+        return fn(source, track_dir, duration_s, log=log, progress=progress, **extra)
+
+    def stems_seconds(self, audio_s: float, falling_back: bool = False) -> float | None:
+        return stems.seconds_needed(audio_s, falling_back)
+
+    def verify_mix(self, mix: Path, duration_s: float | None) -> None:
+        """Raises ``ValueError`` unless ffprobe reads the delivery file at the length the render reports. The
+        songs are deleted on this answer. ``render`` has already decoded the whole file for its true peak."""
+        got = self.probe(mix)
+        if duration_s is not None and abs(got - float(duration_s)) > max(2.0, 0.01 * float(duration_s)):
+            raise ValueError(f"the mix plays {got:.1f} s, not the {float(duration_s):.1f} s rendered")
+
+    def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
+        from djai.lean.analyze import analyze
+        return analyze(source, track_dir, mvsep_dir=mvsep_dir)
+
+    def upgrade(self, source: Path, track_dir: Path) -> dict:
+        """``upgrade tracks/NN --promote`` (DJAI-062: tempo curve, voted beat 1): v2 becomes
+        the canonical ``analysis.json``, which is returned."""
+        from djai.lean.upgrade import promote_v2, upgrade_analysis
+        promote_v2(track_dir, upgrade_analysis(track_dir, mix_path=source))
+        return json.loads((track_dir / "analysis.json").read_text())
+
+    def structure(self, track_dir: Path) -> dict:
+        """``structure tracks/NN`` (DJAI-070/077/078: LRCLIB lyrics when found, else ASR
+        only). A record the DJ edit cannot plan (no chorus,
+        corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
+        from djai.lean import cli, djedit
+        from djai.lean.structure import run_track
+        path = track_dir / "structure.json"
+        try:
+            if not path.exists():
+                run_track(track_dir)
+            rec = json.loads((track_dir / "analysis.json").read_text())
+            words = djedit.load_words(track_dir, rec)
+            st = djedit.load_structure(track_dir, rec, words)
+            djedit.plan_edit(st, rec, cli.grid_of(rec), words=words)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return st
+
+    def music(self, track_dir: Path) -> Path:
+        from djai.lean.music import ensure_analysis
+        return ensure_analysis(track_dir)
+
+    def profile(self, song_id: str, work_root: Path) -> dict:
+        from djai.lean import setplan
+        return setplan.song_profile(song_id, work_root)
+
+    def played_minutes(self, record: dict, work_dir: Path | None = None) -> float:
+        """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-069:
+        intro + chorus copy + verse 1 .. mix-out chorus, ``cli.played_minutes(style="djedit")``).
+        Falls back to the chorus-2 formula when the edit cannot be planned."""
+        from djai.lean.cli import played_minutes
+        try:
+            return played_minutes(record, style="djedit", work_dir=work_dir)
+        except Exception:                 # noqa: BLE001 - an estimate must not fail the job
+            return played_minutes(record)
+
+    def render(self, songs: list[Path], work: Path, out: Path) -> dict:
+        """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
+        ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
+        higher, so a worse round is never the output; the report on disk is the delivered round's."""
+        from djai.lean import cli
+        cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
+        args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
+                                  mvsep_root=None, revise=self.revise_rounds)
+        if not self.revise_rounds:
+            return cli.render_songs(args)
+        from djai.lean.revise_loop import revise_render
+        revise_render(args)
+        return json.loads((Path(out) / "mix_report.json").read_text())
+
+    def critique(self, out: Path, work_dirs: list[Path]) -> dict:
+        """The engine's ears (``djai.lean.ears.critique``) on the rendered mix; writes
+        ``out/critique.json`` + ``critique.md``."""
+        cj, log, mp3 = Path(out) / "critique.json", Path(out) / "revise_log.json", Path(out) / "mix.mp3"
+        if cj.is_file() and log.is_file() and mp3.is_file() and cj.stat().st_mtime >= mp3.stat().st_mtime:
+            try:      # the revise loop already judged this very render (its best round)
+                return json.loads(cj.read_text())
+            except ValueError:
+                pass
+        from djai.lean.ears import critique
+        return critique(out, work_dirs=[str(w) for w in work_dirs])
+
+    def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
+                          revise: int | None = None) -> dict:
+        """"Full songs" preset (``fullsongs``): whole songs, the first from its own start,
+        the last to its own end, joined through own (clean) or generated intros/outros,
+        with an ending fader ride; ``revise`` self-review rounds (default
+        ``revise_rounds``) through ``revise_loop.revise_render``."""
+        from .fullsongs import render_full_songs
+        n = self.revise_rounds if revise is None else int(revise)
+        return render_full_songs(songs, work, out, revise=max(0, n))

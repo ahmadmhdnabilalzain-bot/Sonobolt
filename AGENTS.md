@@ -29,3 +29,5 @@ workflows) left `main` under DJAI-163 and stays at tag `archive/codex-era-202611
   the combined result.
 - Keep going through routine milestones without asking for permission; stop
   for real blockers or decisions only the user can make.
+- `HANDOVER.md` is the entry point and the source of truth for where the work stands. Update it whenever a PR merges that changes state, and keep its "Latest results" section for the owner. Audio, weights and other files that cannot go in Git are recorded as addresses in `docs/SETUP.md`.
+- Rejected work is cleaned out in the same turn (owner's standing rule, DJAI-193): tag it under `archive/`, remove it from main and open PRs through a PR, close the PR, delete the branch, take it off any preview. Permanent deletion of local files is the owner's, by a command prepared for him.

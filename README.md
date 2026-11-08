@@ -1,6 +1,6 @@
 # Sonobolt engine (code name DJAI)
 
-Turns ordinary recordings into a beat-aligned DJ mix. The code is `src/djai/lean/`; [the pipeline](docs/LEAN-PIPELINE.md) describes each stage, its method and its limits.
+Turns ordinary recordings into a beat-aligned DJ mix. The code is `src/djai/lean/`; [the architecture map](docs/ARCHITECTURE.md) shows the layers, the data flow and where to look for a bug by symptom; [the pipeline](docs/LEAN-PIPELINE.md) describes each stage, its method and its limits.
 
 Tests show what they exercise. Synthetic audio does not establish how a mix sounds; [the ledger](docs/USER-REQUIREMENTS-LEDGER.md) and [the progress log](docs/PROGRESS.md) keep "built", "measured" and "listened to" apart.
 

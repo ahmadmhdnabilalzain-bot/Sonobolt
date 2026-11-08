@@ -1,0 +1,44 @@
+"""What every route group shares: the settings, the job manager and the compliance records."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from fastapi import HTTPException
+from fastapi.responses import HTMLResponse
+
+from . import compliance, pricing
+from .jobs import JobManager, Settings
+
+
+@dataclass
+class AppContext:
+    settings: Settings
+    manager: JobManager
+    notices: compliance.JsonLog
+    strikes: compliance.Strikes
+    notice_limit: compliance.RateLimit        # takedown notices per client
+    job_limit: compliance.RateLimit           # orders per client
+
+
+def page(content: str, status: int = 200) -> HTMLResponse:
+    return HTMLResponse(content, status_code=status, headers=compliance.PAGE_HEADERS)
+
+
+def job_or_404(ctx: AppContext, job_id: str) -> dict:
+    try:
+        ctx.manager.job_dir(job_id)
+    except KeyError:
+        raise HTTPException(404, "No such mix.") from None
+    job = ctx.manager.get(job_id)
+    if job is None:
+        raise HTTPException(404, "No such mix.")
+    return job
+
+
+def quote_for(ctx: AppContext, preset: str, hours, clean: bool) -> dict:
+    """The price of an order; a request the pricing rules refuse becomes a 400."""
+    try:
+        return pricing.quote(preset, pricing.parse_hours(hours), clean,
+                             min_minutes=ctx.settings.min_minutes, max_minutes=ctx.settings.max_minutes)
+    except pricing.PricingError as exc:
+        raise HTTPException(400, str(exc)) from None

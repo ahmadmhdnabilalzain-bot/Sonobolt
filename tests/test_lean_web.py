@@ -18,8 +18,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import mvsep  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
-from djai.lean.web.jobs import (Settings, build_tracklist, display_title, json_safe, plan_set,  # noqa: E402
-                                sanitize_filename, sniff_audio)
+from djai.lean.web.jobs import Settings  # noqa: E402
+from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
+from djai.lean.web.util import display_title, json_safe, sanitize_filename, sniff_audio  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
 
 MP3 = b"ID3\x03\x00\x00\x00\x00\x00\x00"
@@ -133,7 +134,7 @@ def make_client(tmp_path, engine=None, **kw):
 
 
 def detail(client, job_id):
-    """The whole job, as ``GET /api/admin/jobs/{id}`` shows it (customers see ``jobs.public_job``)."""
+    """The whole job, as ``GET /api/admin/jobs/{id}`` shows it (customers see ``views.public_job``)."""
     return client.app.state.manager.get(job_id)
 
 

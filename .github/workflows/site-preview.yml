@@ -1,4 +1,4 @@
-# Test deployment of site-v3 (index, concept prototypes, working pages) to Cloudflare Pages (project: sonobolt-preview).
+# Test deployment of site-v3 (the combined journey index and working pages) to Cloudflare Pages (project: sonobolt-preview).
 # Runs when site-v3 or this file changes on main, or by hand. *.pages.dev is public to anyone holding the link.
 # No custom domain is ever attached here.
 name: site-preview
