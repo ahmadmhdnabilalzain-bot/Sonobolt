@@ -52,14 +52,14 @@ const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
 // Who runs Sonobolt, in English and Arabic on every page (Decree-Law 14/2023 Art 6(7)-(9); Law 15/2020 Art 25(1)).
 // The words follow Terms 1.1 and 20.1; the address is the owner's decision of 8 November 2026 (CODE-CHANGES B10).
 const ID = {
-  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai under trade licence 1633275 issued by the Department of Economy and Tourism. Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
-  ar: `<div lang="ar" dir="rtl"><p>تدير Sonobolt مؤسسةُ quotesdone technologies، وهي مؤسسة فردية مرخّصة في دبي بموجب الرخصة التجارية رقم 1633275 الصادرة عن دائرة الاقتصاد والسياحة. بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة.</p><p><a href="mailto:info@sonobolt.com"><bdi>info@sonobolt.com</bdi></a> · <a href="tel:+971567918605" dir="ltr">+971 56 791 8605</a> · الشكاوى: <a href="mailto:support@sonobolt.com"><bdi>support@sonobolt.com</bdi></a>، ونسعى إلى الرد خلال 14 يوماً.</p></div>`,
+  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment, E Trader licence no. 1633275 (Dubai DET). Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
+  ar: `<div lang="ar" dir="rtl"><p>تدير Sonobolt مؤسسةُ quotesdone technologies، وهي مؤسسة فردية، رخصة تاجر إلكتروني رقم 1633275 (دائرة الاقتصاد والسياحة في دبي). بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة.</p><p><a href="mailto:info@sonobolt.com"><bdi>info@sonobolt.com</bdi></a> · <a href="tel:+971567918605" dir="ltr">+971 56 791 8605</a> · الشكاوى: <a href="mailto:support@sonobolt.com"><bdi>support@sonobolt.com</bdi></a>، ونسعى إلى الرد خلال 14 يوماً.</p></div>`,
 };
 
 // The analytics question (CODE-CHANGES B11). Built only when the build has a PostHog key; without one, nothing of PostHog reaches the page.
 export const CZ = {
-  en: { label: 'Analytics', ask: 'Can we measure how the site is used? Only if you accept, PostHog, a service outside the UAE, records visits and clicks, with what you type and the text on screen masked.', gpc: 'Your browser asks sites not to track you, so analytics stay off.', policy: 'Privacy Policy', href: '/privacy/#11', accept: 'Accept', reject: 'Reject', close: 'Close', on: 'Analytics are on.', off: 'Analytics are off.' },
-  ar: { label: 'التحليلات', ask: 'هل تسمح لنا بقياس طريقة استخدام الموقع؟ إذا قبلت فقط، تسجّل PostHog، وهي خدمة خارج دولة الإمارات، الزيارات والنقرات، مع حجب ما تكتبه والنصوص الظاهرة على الشاشة.', gpc: 'يطلب متصفحك من المواقع عدم تتبّعك، لذلك تبقى التحليلات متوقفة.', policy: 'سياسة الخصوصية', href: '/ar/privacy/#11', accept: 'قبول', reject: 'رفض', close: 'إغلاق', on: 'التحليلات مفعّلة.', off: 'التحليلات متوقفة.' },
+  en: { label: 'Analytics', ask: 'Can we measure how the site is used? Only if you accept, PostHog, a service outside the UAE, counts the pages you visit and the kind of device you use. Nothing you type or click is sent.', gpc: 'Your browser asks sites not to track you, so analytics stay off.', policy: 'Privacy Policy', href: '/privacy/#11', accept: 'Accept', reject: 'Reject', close: 'Close', on: 'Analytics are on.', off: 'Analytics are off.' },
+  ar: { label: 'التحليلات', ask: 'هل تسمح لنا بقياس طريقة استخدام الموقع؟ إذا قبلت فقط، تحصي PostHog، وهي خدمة خارج دولة الإمارات، الصفحات التي تزورها ونوع الجهاز الذي تستخدمه. لا يُرسَل شيء مما تكتبه أو تنقر عليه.', gpc: 'يطلب متصفحك من المواقع عدم تتبّعك، لذلك تبقى التحليلات متوقفة.', policy: 'سياسة الخصوصية', href: '/ar/privacy/#11', accept: 'قبول', reject: 'رفض', close: 'إغلاق', on: 'التحليلات مفعّلة.', off: 'التحليلات متوقفة.' },
 };
 function consentBox(lang) {
   const t = CZ[lang];
@@ -116,7 +116,7 @@ function footer(lang, alt, consent, slim) {
   const sw = alt ? [alt, other === 'ar' ? 'العربية' : 'English'] : ['/ar/terms/', 'الشروط بالعربية'];
   const legal = `<div class="ft-legal">
 <div class="ft-id">${ID[lang]}${ID[other]}</div>
-<p class="ft-base"><span>© 2026 quotesdone technologies</span>${consent ? `<a href="${lx(lang, '/privacy/')}" data-cz-open>${w.cookies}</a>` : ''}<a href="${sw[0]}" hreflang="${other}" lang="${other}">${sw[1]}</a></p>
+<p class="ft-base"><span dir="ltr">© 2026 quotesdone technologies</span>${consent ? `<a href="${lx(lang, '/privacy/')}" data-cz-open>${w.cookies}</a>` : ''}<a href="${sw[0]}" hreflang="${other}" lang="${other}">${sw[1]}</a></p>
 </div>`;
   if (slim) return `<footer class="ft ft-slim"><div class="ft-in">${legal}</div></footer>`;
   const col = (h, items) => `<div><h2>${h}</h2><ul>${items.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`;

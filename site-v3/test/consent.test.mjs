@@ -19,8 +19,17 @@ test('free-text properties never leave: schemeless token, %2Fdownload%2F with a 
   assert.doesNotMatch(JSON.stringify(out), /abc|download|jobs|%/);
 });
 
+test('an allowed key with a value of the wrong type or shape is dropped', () => {
+  const out = pv({
+    $lib: 'web', $lib_version: '1.200.0', $browser: 'Chrome', $screen_width: 1440, $is_identified: false, distinct_id: '0192ab-cd',
+    $os: 'see sonobolt.com/m/abc', $browser_language: 'en-GB; /download/tok', $session_id: 'a/b', $viewport_width: '1440',
+    $timezone: 'Asia/Dubai', $time: 'now', token: 'phc_x/download',
+  });
+  assert.deepEqual(Object.keys(out.properties).sort(), ['$browser', '$current_url', '$host', '$is_identified', '$lib', '$lib_version', '$pathname', '$screen_width', '$timezone', 'distinct_id']);
+});
+
 test('autocapture and every other event are dropped', () => {
-  for (const event of ['$autocapture', '$rageclick', '$dead_click', '$exception', 'custom']) {
+  for (const event of ['$autocapture', '$rageclick', '$dead_click', '$exception', '$snapshot', 'custom']) {
     assert.equal(send({ event, properties: { $current_url: O + '/', $elements_chain: 'a:text="ahmad@example.com"' } }, O + '/'), null, event);
   }
 });

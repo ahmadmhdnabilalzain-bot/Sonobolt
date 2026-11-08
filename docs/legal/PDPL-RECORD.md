@@ -10,7 +10,7 @@ Article 7(4) asks for: the controller's and the data protection officer's detail
 
 | Item | Entry |
 |---|---|
-| Controller | quotesdone technologies, a sole establishment licensed in Dubai under trade licence 1633275 issued by the Department of Economy and Tourism. Trades as Sonobolt |
+| Controller | quotesdone technologies, a sole establishment, E Trader licence no. 1633275 (Dubai DET). Trades as Sonobolt |
 | Owner | Ahmad Al Zain (sole owner) |
 | Address | Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates (owner's decision, 8 November 2026). The Service is offered across the UAE |
 | Contact for data matters | Privacy Officer, support@sonobolt.com; general info@sonobolt.com; +971 56 791 8605 |
@@ -35,7 +35,7 @@ Article 4 numbering is the PDPL's. "Contract" is Art 4(9), "legal claims" Art 4(
 | 10 | Handle messages, complaints, takedown notices and counter-notices | Names, addresses, phone numbers, emails and the content of the message | Customers, complainants, rights holders | Contract; legal claims |
 | 11 | Refuse files named in a valid copyright notice | SHA-256 of the file on a block list | Customers (indirectly) | Legal claims |
 | 12 | Account, if the App offers accounts | Name, email, sign-in provider identifier | Account holders | Contract |
-| 13 | Analytics, only after the visitor accepts | Pages and screens viewed, clicks, device, browser, approximate location from IP, errors; session recordings of the website with every typed field and on-screen text masked; no replay on the order, job and form pages | Visitors who accept | Consent (Art 6); transfer by explicit consent (Art 23(1)(b)) |
+| 13 | Analytics, only after the visitor accepts | Page views and page leaves on the website's own pages (address cut to origin and path), referring site (origin only), browser, operating system, device type, screen and window size, language, time zone, PostHog's random visitor and session identifiers; approximate location PostHog derives from the IP address. No clicks, typed text, errors or session recordings are sent (replay off until a staging check) | Visitors who accept | Consent (Art 6); transfer by explicit consent (Art 23(1)(b)) |
 
 No sensitive personal data is sought. Voices are separated and transcribed only to find edit points; no voiceprints are made and no one is identified (Privacy 2). No solely automated decision with a legal or similarly significant effect is made (Art 18): a held mix is about audio quality.
 
@@ -66,7 +66,7 @@ The source is Privacy 4 and Terms 9. Deletion is by automatic task, retried abou
 | Invoice | 7 years after the end of its calendar year | As above |
 | Account details | Until the account is deleted (within 30 days of a request) | On request |
 | Server logs | Up to 30 days | Log rotation (C8: confirm on the host) |
-| PostHog events / recordings | 12 months / 30 days | PostHog project retention settings (owner sets them when the project is created) |
+| PostHog events (recordings, if ever switched on) | 12 months (30 days) | PostHog project retention settings (owner sets them when the project is created) |
 | Support messages | 2 years after the conversation ends, longer for a pending claim | Manual |
 | Job reference in the browser | Until the visitor clears it or starts a new mix | The visitor |
 
@@ -96,7 +96,7 @@ In place, from Privacy 7 and the code:
 - Long random job reference and per-link download token; job pages show no name or email after the audio is deleted.
 - In the evidence and order records, IP addresses are kept only as a keyed hash; raw addresses appear only in server logs (up to 30 days).
 - Automatic deletion on the schedule in section 4; no audio backups.
-- On sonobolt.com (site-v3), analytics load only after consent (the App's own pages get the same gate in the app's half of B11); Do Not Track and Global Privacy Control treated as refusal; replay masks all inputs and all text and is off on order, job and form pages; email addresses, file names and bearer links (`/download/`, `/jobs/`, `#job=`) are scrubbed or dropped before any event is sent.
+- On sonobolt.com (site-v3), analytics load only after consent (the App's own pages get the same gate in the app's half of B11); Do Not Track and Global Privacy Control treated as refusal; autocapture, session replay, feature flags and surveys are off; an allowlist sends only page views and page leaves from the site's own pages, with listed properties of checked type and shape, URLs cut to origin and path, and drops any event whose referrer is another Sonobolt address.
 - The owner is the only person with server access.
 
 Not yet in place, each tracked in `CODE-CHANGES.md`:

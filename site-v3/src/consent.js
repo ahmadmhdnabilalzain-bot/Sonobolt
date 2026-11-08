@@ -12,11 +12,6 @@ import { makeBeforeSend } from './consent-filter.js';
   const write = (choice) => { try { localStorage.setItem(KEY, JSON.stringify({ choice, v: C.v, at: new Date().toISOString() })); } catch {} };
 
   const beforeSend = makeBeforeSend(C.pages);
-  // Replay only on the site's own pages, never on the order, job and form pages (names, emails, file names),
-  // and never when the address carries a query or fragment, which a recording would keep.
-  const NO_REPLAY = /^\/(ar\/)?(create|my-mixes|sign-in|sign-up|contact)\/$/;
-  const path = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
-  const noReplay = !C.pages.includes(path) || NO_REPLAY.test(path) || Boolean(location.search || location.hash);
 
   const load = () => {
     if (window.posthog) return;
@@ -40,8 +35,10 @@ import { makeBeforeSend } from './consent-filter.js';
       autocapture: false,
       mask_all_text: true,
       mask_all_element_attributes: true,
-      session_recording: { maskAllInputs: true, maskTextSelector: '*' },
-      disable_session_recording: noReplay,
+      // ponytail: replay stays off everywhere until a staging check with a real key shows that its $snapshot events
+      // go through before_send. Then allow $snapshot in consent-filter.js, on the marketing pages only, with
+      // maskAllInputs and maskTextSelector '*', and never when the address has a query or fragment.
+      disable_session_recording: true,
       before_send: beforeSend,
       // Sonobolt uses no flags or surveys: those requests are not made at all.
       advanced_disable_flags: true,
