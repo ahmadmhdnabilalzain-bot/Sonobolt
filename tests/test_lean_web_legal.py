@@ -175,14 +175,14 @@ def test_uae_residence_tick_by_default_and_dubai_behind_the_switch(tmp_path):
     from djai.lean.web import statements
     with make(tmp_path) as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
+        assert cfg["statements"]["dj"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
                                                          "and I am not named on a sanctions list.")
     with make(tmp_path / "dubai", service_area="AE-DU") as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
-        assert "إمارة دبي" in cfg["statements"]["residence"]["ar"]
+        assert cfg["statements"]["dj"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
+        assert "إمارة دبي" in cfg["statements"]["dj"]["residence"]["ar"]
         dubai_hash = statements.sha256(statements.shown(24, "AE-DU"))
-        assert cfg["statements_sha256"] == dubai_hash != ORDER["statements_sha256"]
+        assert cfg["statements_sha256"]["dj"] == dubai_hash != ORDER["statements_sha256"]
         files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
         assert client.post("/api/jobs", data={"hours": "1", **ORDER}, files=files).status_code == 409
         r = client.post("/api/jobs", data={"hours": "1", **ORDER, "statements_sha256": dubai_hash},
@@ -199,13 +199,13 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
     with pytest.raises(RuntimeError) as err:
         create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
     for name in ("DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY", "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY",
-                 "DJAI_SMTP_HOST"):
+                 "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB"):
         assert name in str(err.value), name
     assert not (tmp_path / "data" / "worker.lock").exists()
 
 
 def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path, monkeypatch):
-    values = {"DJAI_PRODUCTION": "1", "DJAI_HOSTING_PROVIDER": "Host Co",
+    values = {"DJAI_PRODUCTION": "1", "DJAI_BEHIND_CLOUDFLARE": "1", "DJAI_HOSTING_PROVIDER": "Host Co",
               "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
               "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}
     for k, v in values.items():
@@ -260,3 +260,96 @@ def test_download_names_say_sonobolt_and_logs_say_aed(tmp_path):
 
 def test_lyrics_lookup_names_the_app_and_a_contact():
     assert "Sonobolt" in lyrics_ref.USER_AGENT and "support@sonobolt.com" in lyrics_ref.USER_AGENT
+
+
+# ---------------------------------------------------------------- review fixes
+
+CF_EDGE = {"X-Forwarded-For": "173.245.48.10"}          # inside Cloudflare's published ranges
+FILES = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
+
+
+def test_a_typed_cf_ipcountry_from_outside_cloudflare_is_not_believed(tmp_path, monkeypatch):
+    """Review blocker 1: the header counts only from Cloudflare's own addresses."""
+    with make(tmp_path, behind_cloudflare=True, trust_proxy=True) as client:
+        spoof = {"CF-IPCountry": "AE", "X-Forwarded-For": "203.0.113.9"}
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=spoof, files=FILES)
+        assert r.status_code == 201          # development: allowed, and recorded as unverified
+        jid = r.json()["id"]
+        rec = json.loads((client.app.state.manager.job_dir(jid) / retention.ATTESTATION_FILE).read_text("utf-8"))
+        assert rec["location"]["source"] == "unverified" and rec["location"]["ip_country"] is None
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"CF-IPCountry": "AE", **CF_EDGE},
+                        files=FILES)
+        assert r.status_code == 201
+        rec = json.loads((client.app.state.manager.job_dir(r.json()["id"]) / retention.ATTESTATION_FILE)
+                         .read_text("utf-8"))
+        assert rec["location"]["source"] == "cloudflare" and rec["location"]["ip_country"] == "AE"
+        client.app.state.settings.production = True          # production: an unknown country is refused
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=spoof, files=FILES)
+        assert r.status_code == 403 and "could not confirm" in r.json()["detail"]
+
+
+def test_local_geoip_table_decides_without_cloudflare(tmp_path):
+    table = tmp_path / "country.csv"
+    table.write_text("1.0.0.0,1.0.0.255,AU\n5.30.0.0,5.31.255.255,AE\n2001:8f8::,2001:8f8:ffff:ffff:ffff:ffff:ffff:ffff,AE\n",
+                     encoding="utf-8")
+    with make(tmp_path, geoip_db=str(table), trust_proxy=True) as client:
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": "5.30.1.2",
+                                                                        "CF-IPCountry": "GB"}, files=FILES)
+        assert r.status_code == 201, r.text
+        rec = json.loads((client.app.state.manager.job_dir(r.json()["id"]) / retention.ATTESTATION_FILE)
+                         .read_text("utf-8"))
+        assert rec["location"]["source"] == "geoip" and rec["location"]["ip_country"] == "AE"
+        for outside in ("1.0.0.7", "8.8.8.8", "2001:4860::1"):
+            r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": outside},
+                            files=FILES)
+            assert r.status_code == 403, outside
+        assert client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": "2001:8f8::5"},
+                           files=FILES).status_code == 201
+
+
+def test_no_new_link_is_sent_for_a_mix_taken_down(tmp_path, monkeypatch):
+    """Review blocker 2: a takedown while the email is still owed must not send "Your mix is ready" later."""
+    real = mail.transport
+
+    def down(*_a):
+        raise OSError("mail server down")
+    monkeypatch.setattr(mail, "transport", down)
+    clock = Clock()
+    with make(tmp_path, clock=clock) as client:
+        manager = client.app.state.manager
+        jid, job = finished(client)
+        assert job["delivery"]["state"] == "pending"
+        assert client.post(f"/api/admin/jobs/{jid}/takedown", json={"notice": "N-3"}, headers=ADMIN).status_code == 200
+        monkeypatch.setattr(mail, "transport", real)
+        clock.t += 7 * 3600
+        mail.process_queue(manager, clock.t)
+        assert not mail.attempt(manager, manager._jobs[jid])
+        assert manager._jobs[jid]["delivery"]["state"] == "cancelled"
+        assert not manager.invoices.get(jid).get("delivered_at")
+    assert not [m for m in emails(tmp_path) if m["subject"].startswith("Your mix is ready")]
+
+
+@pytest.mark.parametrize("n,words", [(1, "أغنية واحدة"), (2, "أغنيتان"), (3, "3 أغانٍ"), (10, "10 أغانٍ"),
+                                     (11, "11 أغنية"), (99, "99 أغنية"), (100, "100 أغنية"), (103, "103 أغانٍ")])
+def test_arabic_song_counts_agree_with_the_number(n, words):
+    assert mail.songs_ar(n) == words
+
+
+def test_lyrics_lookup_is_off_in_production_unless_switched_on(tmp_path, monkeypatch):
+    """C14: no API call in the customer's analysis path by default; transcribed words only."""
+    asked = []
+    monkeypatch.setattr(lyrics_ref, "search_lrclib", lambda *a, **k: asked.append(a) or [])
+    monkeypatch.setattr(lyrics_ref, "track_meta", lambda d: {"title": "Song", "artist": "A", "duration": 200})
+    monkeypatch.delenv("DJAI_LYRICS_LOOKUP", raising=False)
+    monkeypatch.setenv("DJAI_PRODUCTION", "1")
+    assert lyrics_ref.fetch_reference(tmp_path) is None and asked == []
+    monkeypatch.setenv("DJAI_LYRICS_LOOKUP", "1")
+    lyrics_ref.fetch_reference(tmp_path, refresh=True)
+    assert len(asked) == 1
+    monkeypatch.delenv("DJAI_PRODUCTION")
+    monkeypatch.setenv("DJAI_LYRICS_LOOKUP", "0")
+    assert lyrics_ref.fetch_reference(tmp_path, refresh=True) is None and len(asked) == 1
+
+
+def test_trade_name_in_arabic_is_the_licence_text():
+    assert invoices.SELLER == "Quotesdone Technologies (كوتس دن للتكنولوجيا)"
