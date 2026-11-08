@@ -9,7 +9,7 @@
 1. Uploaded songs, stems and working files are deleted as soon as the mix render is ready (Terms 9.1). A job that ends without a mix loses all its audio when it ends.
 2. The finished mix is deleted 24 hours after its link is sent, and the link is cancelled at the same time (Terms 9.2).
 3. No backup or snapshot ever holds audio, stems or mixes (Terms 9.4, Privacy 7).
-4. No log, report or record holds audio, lyrics or file names (Privacy 7).
+4. No log or event holds audio, lyrics or file names (Privacy 7).
 
 Why this matters in law: PDPL Art 5(7) (no retention after the purpose is spent) and Art 7(1) and (4) (security; the record of processing must state "the mechanism for erasing"); Copyright Decree-Law 38/2021 Art 1 (even temporary storage is reproduction, so every hour we keep a copy counts); Electronic Transactions Decree-Law 46/2021 Arts 6 and 18 (a stored electronic record is admissible evidence). All read on uaelegislation.gov.ae; links in `RED-TEAM.md` section 2.
 

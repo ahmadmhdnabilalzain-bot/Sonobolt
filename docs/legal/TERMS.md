@@ -282,7 +282,7 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 18.2 United Arab Emirates. Federal Law No. 15 of 2020 on Consumer Protection and its Executive Regulation (Cabinet Resolution No. 66 of 2023), Federal Decree-Law No. 14 of 2023 on Modern Technology-Based Trade and the Civil Transactions Law (Federal Decree-Law No. 25 of 2025) apply to you where they cover this contract. Any term of these Terms is void, or may be changed by a court, to the extent those laws provide. You may complain to us first, and to the Ministry of Economy and Tourism or the Department of Economy and Tourism in Dubai.
 
-18.3 Elsewhere. The Service is not offered outside the UAE. If a foreign law still gives you a consumer right that cannot be given up, you keep it.
+18.3 Elsewhere. The Service is not offered outside the Emirate of Dubai. If a foreign law still gives you a consumer right that cannot be given up, you keep it.
 
 ## 19. Changes
 
@@ -324,17 +324,17 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 22.2 If you got the App from Apple's App Store:
 
-(a) we give you a non-transferable licence to use the App on any Apple-branded products that you own or control, as the Usage Rules in Apple's Media Services Terms and Conditions allow, except that other accounts linked to the purchaser through Family Sharing or volume purchasing may also use it;
+(a) we give you a non-transferable licence to use the App on any Apple-branded products that you own or control, as the Usage Rules in Apple's Media Services Terms and Conditions allow, except that other accounts linked to the purchaser through Family Sharing, volume purchasing or Legacy Contacts may also use it;
 
 (b) we alone provide maintenance and support for the App, as these Terms say or the law requires. Apple has no duty to provide any;
 
-(c) if the App fails to meet a warranty that applies to it, you may tell Apple, and Apple will refund the price you paid Apple for the App, if any. To the extent the law allows, Apple has no other warranty duty for the App. Any other claim, loss or cost caused by a failure to meet a warranty is ours to deal with under these Terms;
+(c) if the App fails to meet a warranty that applies to it, you may tell Apple, and Apple will refund the price you paid Apple for the App, if any. To the extent the law allows, Apple has no other warranty duty for the App. Any other claim, loss or cost caused by a failure to meet a warranty is ours to deal with under these Terms. We alone are responsible for any product warranties, express or implied by law, to the extent not effectively disclaimed;
 
 (d) we, not Apple, deal with any claim by you or anyone else about the App or your use of it, including product liability claims, claims that the App fails a legal or regulatory requirement, and claims under consumer protection, privacy or similar laws;
 
 (e) if someone claims that the App, or your possession and use of it, infringes their intellectual property rights, we, not Apple, will investigate, defend, settle and discharge that claim. This is between us and Apple. It does not change your promises and responsibility to us under clauses 6 and 16;
 
-(f) you confirm that you are not located in a country that is subject to a US Government embargo or that the US Government has designated as a "terrorist supporting" country, and that you are not on any US Government list of prohibited or restricted parties;
+(f) you confirm that you are not located in a country or region that is subject to a US Government embargo or that the US Government has designated as a "terrorist supporting" country, and that you are not on any US Government list of prohibited or restricted parties;
 
 (g) our name, address and contact details are in clause 1.1. Send any question, complaint or claim about the App there;
 

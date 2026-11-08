@@ -409,3 +409,7 @@ I re-read every changed clause against the rest of the pack. "Acts you license" 
 #### Round 12: final consistency pass (cap reached)
 
 Clause numbers referenced from the new text exist (1.2, 2.2, 2.6, 5.1–5.5, 6.1, 6.4, 6.6, 6.8, 6.9, 9.4, 9.6(d), 10.4, 12.3, 19.2, 21.4, 22.2(i)); served copies in `site-v3/src/legal/` equal the sources without comments. No new material issue. Round 10 shows that an independent reader still finds what my own reading misses, so the next change to these documents should get another independent read before the owner relies on it.
+
+#### After the rounds: independent PR review of 3b5398e0
+
+A separate reviewer confirmed the citations and asked for five fixes, all applied: the "no file names" promise in `DELETION-PROOF.md` 1 and D9 now covers logs and events only, because the order record keeps titles and file names (Terms 9.6(b)); Terms 22.2 now follows Apple's minimum terms of 15 March 2026 (Legacy Contacts, sole responsibility for product warranties not effectively disclaimed, "country or region"); Terms 18.3 and Privacy 8 say "outside the Emirate of Dubai"; Privacy 4 gives the purpose of the 2-year raw IP (fraud, card disputes, evidence) and says the later keyed hash is pseudonymised and kept only for legal claims; line endings restored to LF.

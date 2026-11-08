@@ -79,7 +79,7 @@ We do not send your audio to any outside stem-separation provider.
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than 24 hours |
 | The error file for a job that failed (no audio) | 24 hours. A short description of the error stays in the order record |
 | Sign-up record | 6 years after your account is deleted or closed, for the reason given for the evidence record below |
-| IP address in the sign-up, evidence and order records | 2 years from when it was recorded, then replaced by a keyed hash for the rest of that record's period. The approximate location stays with the record |
+| IP address in the sign-up, evidence and order records | 2 years from when it was recorded, to investigate fraud and card disputes and as evidence while claims about a job are most likely. Then we replace it with a keyed hash, which is pseudonymised and kept only to bring or defend legal claims, for the rest of that record's period. The approximate location stays with the record |
 | One-time code | Until used, or 10 minutes |
 | Date of birth of someone under 18 who tries to sign up | Not kept |
 | Deletion log | 6 years from the deletion |
@@ -129,7 +129,7 @@ To use any right below, write to support@sonobolt.com. You can also delete your 
 
 UAE (Federal Decree-Law No. 45 of 2021, Articles 13 to 18). You can ask for information about how we process your data, access and a portable copy, correction, erasure, restriction and stopping of processing, and you can object to automated decisions. You can complain to the UAE Data Office, or the authority that replaces it (Article 24). If you deal with us from the DIFC or ADGM and their data laws apply, you have the rights those laws give.
 
-If you are elsewhere. The Service is not offered outside the UAE. If a foreign privacy law still applies to you, use the same address and we will honour the rights it gives.
+If you are elsewhere. The Service is not offered outside the Emirate of Dubai. If a foreign privacy law still applies to you, use the same address and we will honour the rights it gives.
 
 ## 9. Children
 
