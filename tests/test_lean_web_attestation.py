@@ -92,7 +92,8 @@ def test_evidence_survives_expiry_unchanged_and_the_audio_goes(tmp_path):
         jid = order(client).json()["id"]
         jd = mgr.job_dir(jid)
         before = (jd / retention.ATTESTATION_FILE).read_bytes()
-        assert wait_for(client, jid, lambda j: j["status"] not in ("queued", "running"))["status"] == "done"
+        j = wait_for(client, jid, lambda j: j["status"] not in ("queued", "running"))
+        assert j["status"] == "done" and j["songs_deleted_at"]          # set in the same step as "done"
         assert (jd / "out" / "mix.mp3").is_file() and not (jd / "uploads").exists()
 
         clock.t += 49 * 3600

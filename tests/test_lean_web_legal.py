@@ -353,3 +353,18 @@ def test_lyrics_lookup_is_off_in_production_unless_switched_on(tmp_path, monkeyp
 
 def test_trade_name_in_arabic_is_the_licence_text():
     assert invoices.SELLER == "Quotesdone Technologies (كوتس دن للتكنولوجيا)"
+
+
+def test_songs_are_gone_before_the_job_reads_ready_or_the_link_is_sent(tmp_path, monkeypatch):
+    """Terms 9.1: the songs go as soon as the mix is ready. Seen at the email, the moment of delivery."""
+    seen = []
+    real = mail.transport
+
+    def look(settings, msg):
+        jd = next((tmp_path / "data" / "jobs").iterdir())
+        seen.append((jd / "uploads").exists() or (jd / "songs").exists())
+        real(settings, msg)
+    monkeypatch.setattr(mail, "transport", look)
+    with make(tmp_path) as client:
+        finished(client)
+    assert seen == [False]

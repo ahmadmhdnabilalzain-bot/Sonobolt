@@ -339,7 +339,7 @@ def test_operations_log_has_no_names_titles_or_engine_text(tmp_path, caplog):
     lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == "djai.jobs"]
     names = [x["event"] for x in lines]
     assert names[0] == "job_queued" and "job_done" in names and "mail_sent" in names and "job_started" in names
-    assert names[-1] == "songs_deleted"
+    assert names.index("songs_deleted") < names.index("job_done") < names.index("mail_sent")          # Terms 9.1
     assert {x["step"] for x in lines if x["event"] == "step"} >= {"probe", "stems", "analysis", "profile", "render", "critic"}
     text = caplog.text
     for private in (ORDER["name"], ORDER["email"], SECRET_WORDS, "Alpha", "Beta", ".mp3"):

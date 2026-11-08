@@ -492,6 +492,7 @@ class JobManager:
                     job["status"] = "review"
                     job["review_requested_at"] = self.clock()
                     self._log(job, "held for an internal quality review before delivery")
+                    retention.delete_songs(self, job)          # in the same step: no reader sees "held" first
             else:
                 self._deliver(job)
         except JobStopped:
@@ -642,6 +643,9 @@ class JobManager:
             else:
                 job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
             self._save(job)
+            # Terms 9.1: the songs go as the mix is ready, in this same locked step, so no reader sees
+            # "ready" and no email leaves while they are on disk. The worker's ``finally`` retries a failure.
+            retention.delete_songs(self, job)
         event("job_done", job=job["id"], seconds=round(job["finished_at"] - job["created_at"], 1),
               delivered_s=(job.get("result") or {}).get("duration_s"))
         mail.attempt(self, job)
