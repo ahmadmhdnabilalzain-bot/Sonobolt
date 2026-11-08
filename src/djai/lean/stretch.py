@@ -25,7 +25,7 @@ VARISPEED_MAX = 0.02 # largest |ratio-1| rendered by resampling instead of Rubbe
 
 def varispeed(pcm: np.ndarray, tempo: float, rate: int) -> np.ndarray:
     """Play ``tempo`` times faster by resampling (pitch follows tempo)."""
-    import soxr
+    import soxr     # deferred: soxr is a lazy native dependency, only varispeed needs it
 
     return soxr.resample(np.ascontiguousarray(pcm, np.float32), rate * tempo, rate,
                          quality="VHQ").astype(np.float32)

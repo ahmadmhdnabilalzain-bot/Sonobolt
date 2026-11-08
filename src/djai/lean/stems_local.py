@@ -103,7 +103,7 @@ def fetch_all(settings: dict | None = None) -> list[Path]:
 
 def pick_device(settings: dict | None = None) -> str:
     """``settings["device"]``, else ``DJAI_STEM_DEVICE``, else the GPU when torch sees one, else the CPU."""
-    import torch
+    import torch     # deferred: torch is optional and heavy, only stem separation needs it
     wanted = (settings or {}).get("device") or os.environ.get("DJAI_STEM_DEVICE", "").strip()
     return wanted or ("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -144,10 +144,10 @@ def load_model(name: str, settings: dict) -> Model:
     spec, root = MODELS[name], _weights_dir(settings)
     ckpt, cfg = (fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
     try:
-        import torch
-        import yaml
+        import torch     # deferred: torch is optional and heavy, only loading a model needs it
+        import yaml     # deferred: yaml is only needed to read the model config
 
-        from .bs_roformer.bs_roformer import BSRoformer
+        from .bs_roformer.bs_roformer import BSRoformer     # deferred: the model code imports torch
 
         class Loader(yaml.SafeLoader):
             pass

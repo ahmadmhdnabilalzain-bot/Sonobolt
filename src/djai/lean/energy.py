@@ -139,7 +139,7 @@ CALIBRATION = {
 def to_rate(x: np.ndarray, rate: int, target: int = ANALYSIS_RATE) -> np.ndarray:
     if int(rate) == target:
         return np.asarray(x, np.float32)
-    from scipy.signal import resample_poly      # deferred: scipy loads only when a song is resampled
+    from scipy.signal import resample_poly      # deferred: scipy is heavy, loads only when a song is resampled
     g = math.gcd(int(rate), int(target))
     return resample_poly(x, target // g, int(rate) // g).astype(np.float32)
 
@@ -169,8 +169,8 @@ def audio_features(mix, stems: dict | None, rate: int, bpm: float | None = None)
     of an HPSS split of the mix stands in; without bass/vocal stems those
     features are ``None`` (dropped and renormalised by the scorer).
     """
-    import librosa
-    import pyloudnorm
+    import librosa      # deferred: librosa and pyloudnorm are heavy, only this path needs them
+    import pyloudnorm   # deferred: see librosa above
 
     m = np.asarray(mix, np.float32)
     m2 = m if m.ndim == 2 else m[:, None]
@@ -308,7 +308,7 @@ def estimate(mix, stems: dict | None, rate: int, bpm: float | None = None) -> di
 # ---------------------------------------------------------------- fitting
 
 def _spearman(a, b) -> float:
-    from scipy.stats import spearmanr
+    from scipy.stats import spearmanr     # deferred: scipy is heavy, only the fitting path needs it
     return float(spearmanr(a, b).statistic)
 
 
@@ -544,7 +544,7 @@ def resolve_path(p: str, work: Path) -> Path:
 def song_features(nn, work_dir: str | Path, *, force: bool = False) -> dict:
     """Features of the played section of analysed song ``nn`` (cached in
     ``tracks/<NN>/energy.json`` by source sha256 + ``ENERGY_VERSION``)."""
-    from .setplan import _read_section, played_section     # deferred: setplan imports this module
+    from .setplan import _read_section, played_section     # deferred: setplan imports this module (cycle)
     work = Path(work_dir)
     nn = f"{int(nn):02d}"
     tdir = work / "tracks" / nn
