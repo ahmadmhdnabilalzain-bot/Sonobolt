@@ -1,7 +1,7 @@
 // Create a mix: one screen, real interaction, mock data. Nothing leaves the device. Nothing is charged.
 // Words: docs/brand/copy/v3/APP-MICROCOPY.md. Motion: SITE-V3-BRIEF.md section 7. Process stays hidden.
 import { Bars, Meter, mockShape, reduced, STYLE } from '../ui/parts.js';
-import { MAX_HOURS } from '../limits.js';
+import { MAX_HOURS, aed } from '../limits.js';
 
 const styleEl = document.createElement('style');
 styleEl.textContent = STYLE;
@@ -22,7 +22,7 @@ const hm = (mins) => {
   const h = Math.floor(mins / 60), m = mins % 60;
   return [h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', m ? `${m} minutes` : ''].filter(Boolean).join(' ');
 };
-const money = (mins) => { const t = (mins / 60) * 100; return Number.isInteger(t) ? String(t) : t.toFixed(2); };
+const money = aed;
 
 const state = { tracks: [], mins: 30, style: 'dj', order: 'auto', move: 'Leave it to Sonobolt', request: '', uploading: false, name: '', email: '', cancelled: false, forceEnd: '' };
 const SONGS_PER_HOUR = { dj: 27, full: 17 };

@@ -1,12 +1,10 @@
-import { MAX_HOURS } from '../limits.js';
-const ROWS = [
-  ['1 hour', '100'], ['2 hours', '200'], ['3 hours', '300'], ['4 hours', '400'], ['6 hours', '600'], ['8 hours', '800'],
-].filter(([l]) => parseInt(l, 10) <= MAX_HOURS);
+import { MAX_HOURS, AED_PER_HOUR, aed } from '../limits.js';
+const ROWS = [1, 2, 3, 4, 6, 8].filter((h) => h <= MAX_HOURS).map((h) => [`${h} ${h === 1 ? 'hour' : 'hours'}`, aed(h * 60)]);
 
 export default {
   path: 'pricing',
   title: 'Pricing',
-  description: `AED 100 per hour of mix. Any length up to ${MAX_HOURS} hours, always one file.`,
+  description: `AED ${AED_PER_HOUR} per hour of mix. Any length up to ${MAX_HOURS} hours, always one file.`,
   current: 'pricing',
   css: `
 .pr-top{display:grid;gap:28px;justify-items:start}
@@ -43,7 +41,7 @@ export default {
 }`,
   body: `<div class="page">
 <div class="pr-top">
-<h1 class="h1"><span>AED 100</span> <span>per hour</span> <span>of mix.</span></h1>
+<h1 class="h1"><span>AED ${AED_PER_HOUR}</span> <span>per hour</span> <span>of mix.</span></h1>
 <p class="lede">Any length up to ${MAX_HOURS} hours. Always one file. No subscription.</p>
 <div class="pr-cta">
 <a class="btn" href="/create/" data-own-cta>Start a mix</a>
@@ -73,7 +71,7 @@ ${ROWS.map(([l, p]) => `<tr><th scope="row">${l}</th><td><span class="aed">AED</
 <h2 class="h3" id="how">How the price is worked out</h2>
 <div class="body">
 <p>You see a quote before you order, and that quote is the most you can pay.</p>
-<p>The final price follows the length we deliver, by the minute. A three-hour order is quoted at AED 300. If the mix arrives at 2 hours 52 minutes, you pay AED 286.67. If it runs longer than you ordered, you still pay AED 300.</p>
+<p>The final price follows the length we deliver, by the minute. A three-hour order is quoted at AED ${aed(180)}. If the mix arrives at 2 hours 52 minutes, you pay AED ${aed(172)}. If it runs longer than you ordered, you still pay AED ${aed(180)}.</p>
 <p>Nothing is added at checkout.</p>
 </div>
 </section>

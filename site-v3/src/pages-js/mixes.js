@@ -1,12 +1,13 @@
+import { aed } from '../limits.js';
 // My mixes, from sample data. The page build imports MIXES and rowHtml to put the rows in the HTML,
 // so the list shows without JS. In the browser this adds Download, the empty-state control and the re-render.
 export const MIXES = [
-  { st: 'Mixing now', sum: ['3 hours', 81, '300'] },
+  { st: 'Mixing now', sum: ['3 hours', 81, aed(180)] },
   { st: 'In line', sum: ['2 hours', 54, '200'] },
   { st: 'One more look', sum: ['4 hours', 108, '400'] },
   { st: 'Open until 21:15 on 6 November', sum: ['2 hours', 52, '200'], btn: 'dl' },
-  { st: 'Closes in 3 hours', sum: ['1 hour', 28, '100'], btn: 'dl' },
-  { st: 'Closed on 3 November', sum: ['2 hours 52 minutes', 77, '286.67'], btn: 'again' },
+  { st: 'Closes in 3 hours', sum: ['1 hour', 28, aed(60)], btn: 'dl' },
+  { st: 'Closed on 3 November', sum: ['2 hours 52 minutes', 77, aed(172)], btn: 'again' },
   { st: 'Not delivered. You owe nothing.', sum: ['3 hours', 80, '0'], btn: 'again' },
 ];
 

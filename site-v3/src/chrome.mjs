@@ -1,3 +1,4 @@
+import { AED_PER_HOUR } from './limits.js';
 // Page shell shared by every page: head, header, dropdown, phone sheet, footer.
 import fs from 'node:fs';
 
@@ -13,7 +14,7 @@ export const NAV = {
   en: {
   product: [
     ['Start a mix', 'Sample data only, for now.', '/create/'],
-    ['Pricing', 'AED 100 per hour of mix.', '/pricing/'],
+    ['Pricing', `AED ${AED_PER_HOUR} per hour of mix.`, '/pricing/'],
   ],
   support: [
     ['Questions', 'The mix, the price, your songs.', '/questions/'],
@@ -27,7 +28,7 @@ export const NAV = {
   ar: {
     product: [
       ['ابدأ مزيجاً', 'ببيانات تجريبية فقط، حالياً.', '/create/'],
-      ['الأسعار', '100 درهم لكل ساعة من المزيج.', '/pricing/'],
+      ['الأسعار', `${AED_PER_HOUR} درهماً لكل ساعة من المزيج.`, '/pricing/'],
     ],
     support: [
       ['الأسئلة', 'المزيج، والسعر، وأغانيك.', '/questions/'],
@@ -42,8 +43,8 @@ export const NAV = {
 
 // Words of the shell. Arabic pages get Arabic chrome and right-to-left layout.
 const W = {
-  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', menus: 'Menus', mixes: 'My mixes', price: 'AED 100 per hour of mix.', dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
-  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مزيجاً', menu: 'فتح القائمة', menus: 'القوائم', mixes: 'مزيجاتي', price: '100 درهم لكل ساعة من المزيج.', dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
+  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
+  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مزيجاً', menu: 'فتح القائمة', menus: 'القوائم', mixes: 'مزيجاتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المزيج.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
 };
 const AR_LEGAL = { '/terms/': '/ar/terms/', '/privacy/': '/ar/privacy/', '/copyright/': '/ar/copyright/', '/terms/#refunds': '/ar/terms/#refunds' };
 const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;

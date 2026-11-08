@@ -1,4 +1,4 @@
-import { MAX_HOURS } from '../limits.js';
+import { MAX_HOURS, AED_PER_HOUR, aed } from '../limits.js';
 // Answers are HTML strings. Internal links carry the trailing slash.
 const MAIL = '<a class="link" href="mailto:support@sonobolt.com">support@sonobolt.com</a>';
 const T = '<a class="link" href="/terms/">Terms</a>';
@@ -26,7 +26,7 @@ const GROUPS = [
     ["I'm a DJ. What's in it for me?", "Bring your own tracks and hear a running order you hadn't tried, at full length, with every transition done and each track's BPM, key and energy listed. Tools for producers and musicians are coming later."],
   ] },
   { id: 'price-and-payment', h: 'Price and payment', q: [
-    ['How much does it cost?', 'AED 100 per hour of mix, worked out by the minute. A three-hour mix is AED 300. There\'s no subscription, and nothing is added at checkout. <a class="link" href="/pricing/">See how pricing works</a>.'],
+    ['How much does it cost?', `AED ${AED_PER_HOUR} per hour of mix, worked out by the minute. A three-hour mix is AED ${aed(180)}. There's no subscription, and nothing is added at checkout. <a class="link" href="/pricing/">See how pricing works</a>.`],
     ['What if the mix comes out shorter than I ordered?', 'You pay for the length delivered. The quote you saw at the start is the most you can pay.'],
     ['What if something is wrong with my mix?', `Tell us at ${MAIL}, ideally before the link closes. If a mix is faulty, we'll run it again at no cost or refund the order, whichever you prefer. A new run needs your songs uploaded again, because we deleted them when the mix was made. A difference in taste isn't a fault. Your consumer rights are always kept: see the ${T}.`],
     ["What if a mix can't be made?", 'You owe nothing, and anything already collected comes back to you.'],

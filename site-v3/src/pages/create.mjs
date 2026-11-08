@@ -1,4 +1,4 @@
-import { MAX_HOURS } from '../limits.js';
+import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
 // Create a mix. The screen is built by src/create/app.js; words from APP-MICROCOPY.md. No WebGL here.
 const css = `
 .app-page{padding-bottom:160px}
@@ -113,7 +113,7 @@ const css = `
 export default {
   path: 'create',
   title: 'Start a mix',
-  description: `Bring your songs. One DJ mix, up to ${MAX_HOURS} hours long, in a single file. AED 100 per hour of mix.`,
+  description: `Bring your songs. One DJ mix, up to ${MAX_HOURS} hours long, in a single file. AED ${AED_PER_HOUR} per hour of mix.`,
   css,
   body: `<div class="page app-page">
 <section class="ap" data-app aria-live="off"><noscript><h1 class="h2">New mix</h1><p class="lede" style="margin-top:12px">This screen needs JavaScript to read your songs.</p></noscript></section>
