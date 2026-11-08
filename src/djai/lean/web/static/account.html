@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d12">
+<meta name="robots" content="noindex">
+<title>Sonobolt — your account</title>
+<style>
+  /* the order page's tokens and components (index.html), so both pages read as one family */
+  :root {
+    --bg: #0b0d12; --panel: #141821; --panel-2: #1a1f2b; --line: #262c3a; --line-2: #323a4c;
+    --text: #e9ecf3; --muted: #9aa3b6; --faint: #6b7489;
+    --accent: #7c5cff; --accent-2: #22d3ee; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+    --radius: 14px; --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif; }
+  body { min-height: 100vh; background:
+    radial-gradient(900px 500px at 85% -10%, rgba(124,92,255,.18), transparent 60%),
+    radial-gradient(700px 400px at -10% 10%, rgba(34,211,238,.10), transparent 60%), var(--bg); }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 80px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; text-decoration: none;
+    background: conic-gradient(from 200deg, var(--accent), var(--accent-2), var(--accent)); box-shadow: var(--shadow); }
+  .logo svg { width: 26px; height: 26px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .2px; }
+  .sub { color: var(--muted); margin: 2px 0 0; font-size: 14px; }
+  .grow { flex: 1; min-width: 0; }
+  .card { background: linear-gradient(180deg, var(--panel), #121620); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 650; }
+  .step { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); flex: none; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line-2); border-radius: 12px;
+    padding: 12px 14px; background: var(--panel-2); transition: border-color .15s, background .15s; }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt .ot { font-weight: 650; display: block; }
+  .opt:has(input:checked) { border-color: var(--accent); background: rgba(124,92,255,.10); }
+  .opt:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .field { display: grid; gap: 4px; }
+  .field label { color: var(--muted); font-size: 13px; }
+  .field .estimate { margin-top: 0; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field.wide { grid-column: 1 / -1; }
+  .txt { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 10px;
+    padding: 10px 12px; font: inherit; outline: none; color-scheme: dark; }
+  .txt:focus { border-color: var(--accent); }
+  .txt:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .txt.code { font-size: 22px; letter-spacing: 6px; text-align: center; font-variant-numeric: tabular-nums; max-width: 220px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+  .check input:disabled + span { color: var(--faint); }
+  .stmt .other { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .estimate { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.07);
+    border: 1px solid rgba(251,191,36,.25); color: #f5d68a; font-size: 13px; }
+  .gone { padding: 12px 14px; border-radius: 10px; background: rgba(248,113,113,.07); border: 1px solid rgba(248,113,113,.3);
+    color: #f6b4b4; font-size: 13.5px; margin-bottom: 12px; }
+  .docs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--line-2); border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 650; }
+  .btn.danger { border-color: rgba(248,113,113,.5); color: var(--bad); }
+  .btn.done::after { content: " ✓"; color: var(--ok); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .go { width: 100%; border: 0; border-radius: 12px; padding: 15px; font: inherit; font-size: 16px; font-weight: 700; margin-top: 16px;
+    color: white; cursor: pointer; background: linear-gradient(90deg, var(--accent), #5b7cff 55%, var(--accent-2));
+    box-shadow: 0 8px 24px rgba(124,92,255,.35); transition: transform .08s, filter .15s; }
+  .go:hover { filter: brightness(1.08); } .go:active { transform: translateY(1px); }
+  .go:disabled { filter: grayscale(.7) brightness(.7); cursor: not-allowed; box-shadow: none; }
+  .err { color: var(--bad); font-size: 13.5px; margin: 10px 2px 0; min-height: 1px; }
+  .ok { color: var(--ok); font-size: 13.5px; margin: 10px 2px 0; }
+  .hidden { display: none !important; }
+  .summary { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .summary td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .summary td.r { text-align: end; overflow-wrap: anywhere; }
+  .summary .muted, .muted { color: var(--muted); }
+  ul.kept { margin: 6px 0 0; padding-inline-start: 18px; color: var(--muted); font-size: 13px; }
+  ul.kept li { margin: 4px 0; }
+  .lang { flex: none; padding: 7px 12px; font-size: 13px; }
+  a { color: var(--accent-2); }
+  footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
+  footer p { margin: 6px 0; }
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 12px 60px; }
+    .presets, .fields { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/" data-t-aria="orderPage">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" fill="white"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>
+    </a>
+    <div class="grow">
+      <h1>Sonobolt</h1>
+      <p class="sub" data-t="sub"></p>
+    </div>
+    <button type="button" class="btn lang" id="lang"></button>
+  </header>
+
+  <!-- signed out: create an account, or sign in -->
+  <section class="card hidden" id="out">
+    <div class="presets" role="radiogroup" data-t-aria="chooseMode">
+      <label class="opt"><input type="radio" name="mode" value="signup" checked><span class="ot" data-t="create"></span></label>
+      <label class="opt"><input type="radio" name="mode" value="signin"><span class="ot" data-t="signIn"></span></label>
+    </div>
+
+    <form id="signup" novalidate>
+      <p class="note" data-t="ipNotice"></p>          <!-- A8: before the fields -->
+      <div class="fields">
+        <div class="field"><label for="name" data-t="name"></label><input class="txt" id="name" maxlength="120" autocomplete="name" dir="auto" required></div>
+        <div class="field"><label for="phone" data-t="phone"></label><input class="txt" id="phone" type="tel" maxlength="40" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567" required aria-describedby="phoneNote">
+          <span class="estimate" id="phoneNote" data-t="phoneNote"></span></div>
+        <div class="field"><label for="email" data-t="email"></label><input class="txt" id="email" type="email" maxlength="254" autocomplete="email" dir="ltr" required></div>
+        <div class="field"><label for="dob" data-t="dob"></label><input class="txt" id="dob" type="date" min="1900-01-01" autocomplete="bday" dir="ltr" required aria-describedby="dobNote">
+          <span class="estimate" id="dobNote" data-t="dobNote"></span></div>
+      </div>
+      <p class="estimate" id="openFirstNote" data-t="openFirst"></p>
+      <div class="docs">
+        <a class="btn" id="openTerms" data-doc="terms" target="_blank" rel="noopener" data-t="openTerms"></a>
+        <a class="btn" id="openPrivacy" data-doc="privacy" target="_blank" rel="noopener" data-t="openPrivacy"></a>
+      </div>
+      <label class="check"><input type="checkbox" id="accept" disabled aria-describedby="openFirstNote"><span class="stmt" data-stmt="terms"></span></label>
+      <button class="go" type="submit" data-t="sendCode"></button>
+      <div class="err" id="signupErr" role="alert"></div>
+    </form>
+
+    <form id="signin" class="hidden" novalidate>
+      <div class="field"><label for="inEmail" data-t="email"></label><input class="txt" id="inEmail" type="email" maxlength="254" autocomplete="email" dir="ltr" required></div>
+      <button class="go" type="submit" data-t="sendCode"></button>
+      <div class="err" id="signinErr" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- the emailed code -->
+  <section class="card hidden" id="codeCard">
+    <h2 tabindex="-1" id="codeTitle"><span class="step">✉</span><span data-t="enterCode"></span></h2>
+    <p class="estimate" id="codeSent" style="margin-top:0"></p>
+    <form id="codeForm" novalidate>
+      <div class="field"><label for="code" data-t="code"></label>
+        <input class="txt code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required aria-describedby="codeSent"></div>
+      <button class="go" type="submit" data-t="confirm"></button>
+      <div class="actions">
+        <button class="btn" type="button" id="resend" data-t="resend"></button>
+        <button class="btn" type="button" id="back" data-t="otherEmail"></button>
+      </div>
+      <div class="err" id="codeErr" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- signed in -->
+  <section class="card hidden" id="in">
+    <h2 tabindex="-1" id="inTitle"><span class="step">✓</span><span data-t="yourAccount"></span></h2>
+    <table class="summary"><tbody id="details"></tbody></table>
+    <div class="hidden" id="reaccept">
+      <p class="note" style="margin-top:14px" data-t="termsChanged"></p>
+      <div class="docs">
+        <a class="btn" data-doc="terms" target="_blank" rel="noopener" data-t="openTerms"></a>
+        <a class="btn" data-doc="privacy" target="_blank" rel="noopener" data-t="openPrivacy"></a>
+      </div>
+      <label class="check"><input type="checkbox" id="reacceptBox" disabled><span class="stmt" data-stmt="terms"></span></label>
+      <button class="btn primary" type="button" id="reacceptGo" style="margin-top:12px" data-t="acceptNew"></button>
+      <div class="err" id="reacceptErr" role="alert"></div>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="/" data-t="toOrder"></a>
+      <button class="btn" type="button" id="signout" data-t="signOut"></button>
+    </div>
+  </section>
+
+  <!-- A5: deletion. Also the public page /account/delete, for people not signed in -->
+  <section class="card hidden" id="delete">
+    <h2><span class="step">✕</span><span data-t="deleteTitle"></span></h2>
+    <p class="estimate" style="margin-top:0" data-t="deleteWhat"></p>
+    <p class="estimate" data-t="keptTitle"></p>
+    <ul class="kept" id="kept"></ul>
+    <p class="estimate hidden" id="deleteOut" data-t="deleteSignedOut"></p>
+    <div id="deleteIn">
+      <button class="btn danger" type="button" id="deleteStart" style="margin-top:14px" data-t="deleteStart"></button>
+      <form id="deleteForm" class="hidden" novalidate style="margin-top:14px">
+        <div class="gone" id="deleteWarn" role="status"></div>
+        <div class="field"><label for="deleteCode" data-t="code"></label>
+          <input class="txt code" id="deleteCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required aria-describedby="deleteWarn"></div>
+        <div class="actions">
+          <button class="btn danger" type="submit" data-t="deleteConfirm"></button>
+          <button class="btn" type="button" id="deleteCancel" data-t="cancel"></button>
+        </div>
+      </form>
+      <div class="err" id="deleteErr" role="alert"></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="deleted">
+    <h2 tabindex="-1" id="deletedTitle"><span class="step">✓</span><span data-t="deletedTitle"></span></h2>
+    <p class="estimate" style="margin-top:0" data-t="deletedText"></p>
+    <div class="actions"><a class="btn" href="/" data-t="toOrder"></a></div>
+  </section>
+
+  <footer>
+    <p id="identity"></p>
+    <p data-t="complaints"></p>
+    <p><a class="doc" data-doc="terms" href="/terms" target="_blank" rel="noopener" data-t="termsShort"></a> · <a class="doc" data-doc="privacy" href="/privacy" target="_blank" rel="noopener" data-t="privacyShort"></a> · <a class="doc" data-doc="copyright" href="/copyright" target="_blank" rel="noopener" data-t="copyrightShort"></a></p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // Every string of this page in English and Arabic, formal register (Terms 21.6: the Arabic prevails). The comment
+  // after an Arabic string is its back-translation where it is not word for word the English. The acceptance tick
+  // comes from the server (statements.py), never from here.
+  const T = {
+    sub: ["Your account", "حسابك"],
+    orderPage: ["Order page", "صفحة الطلب"],
+    langOther: ["العربية", "English"],
+    chooseMode: ["Create an account or sign in", "أنشئ حساباً أو سجّل الدخول"],
+    create: ["Create an account", "إنشاء حساب"],
+    signIn: ["Sign in", "تسجيل الدخول"],
+    ipNotice: ["We record your IP address and approximate location when you sign up and order, to prevent fraud and as evidence. Details in our Privacy Policy.",
+               "نسجّل عنوان IP الخاص بك وموقعك التقريبي عند التسجيل وعند الطلب، لمنع الاحتيال ولاستخدامهما دليلاً. التفاصيل في سياسة الخصوصية."],  // We record your IP address and your approximate location when registering and when ordering, to prevent fraud and to use them as evidence. The details are in the Privacy Policy.
+    name: ["Full name", "الاسم الكامل"],
+    phone: ["Mobile number", "رقم الهاتف المحمول"],
+    phoneNote: ["With its country code. We do not verify it.", "مع رمز الدولة. لا نتحقق منه."],  // With the country code. We do not verify it.
+    email: ["Email — your codes and download links go here", "البريد الإلكتروني — تصل إليه رموزك وروابط التنزيل"],  // Email: your codes and the download links arrive there
+    dob: ["Date of birth", "تاريخ الميلاد"],
+    dobNote: ["Sonobolt is for people aged 18 or over.", "خدمة Sonobolt مخصصة لمن بلغوا 18 عاماً فأكثر."],  // The Sonobolt service is intended for those who have reached 18 years and over.
+    openFirst: ["Open the Terms of Service and the Privacy Policy, then tick the box to accept them.",
+                "افتح شروط الخدمة وسياسة الخصوصية، ثم ضع علامة في المربع لقبولهما."],  // Open the Terms of Service and the Privacy Policy, then put a mark in the box to accept them.
+    openTerms: ["Open the Terms of Service", "افتح شروط الخدمة"],
+    openPrivacy: ["Open the Privacy Policy", "افتح سياسة الخصوصية"],
+    sendCode: ["Email me a code", "أرسل إليّ رمزاً بالبريد الإلكتروني"],  // Send me a code by email
+    enterCode: ["Enter your code", "أدخل الرمز"],  // Enter the code
+    codeSent: [(e) => `If \u2066${e}\u2069 can be used, we have sent it a 6-digit code. It works for 10 minutes.`,
+               (e) => `إذا كان بالإمكان استخدام \u2066${e}\u2069، فقد أرسلنا إليه رمزاً من 6 أرقام، يصلح لمدة 10 دقائق.`],  // If it is possible to use e, we have sent it a code of 6 digits, valid for 10 minutes.
+    code: ["6-digit code", "الرمز المكوّن من 6 أرقام"],  // The code made of 6 digits
+    confirm: ["Confirm", "تأكيد"],
+    resend: ["Send a new code", "أرسل رمزاً جديداً"],
+    otherEmail: ["Use another email", "استخدم بريداً إلكترونياً آخر"],
+    yourAccount: ["Your account", "حسابك"],
+    rName: ["Name", "الاسم"],
+    rEmail: ["Email", "البريد الإلكتروني"],
+    rPhone: ["Mobile", "الهاتف المحمول"],
+    notVerified: ["not verified", "غير متحقَّق منه"],  // not verified
+    rTerms: ["Terms accepted", "الشروط المقبولة"],  // The accepted Terms
+    version: [(v) => `version ${v}`, (v) => `الإصدار ⁦${v}⁩`],  // the date in a left-to-right isolate, as statements.py does
+    termsChanged: ["Our Terms of Service have changed. Open the new version and the Privacy Policy, and tick to accept them before your next order.",
+                   "تغيّرت شروط الخدمة. افتح الإصدار الجديد وسياسة الخصوصية، ثم ضع علامة في المربع لقبولهما قبل طلبك التالي."],  // The Terms of Service have changed. Open the new version and the Privacy Policy, and put a mark to accept them before your next order.
+    acceptNew: ["Accept the new Terms", "اقبل الشروط الجديدة"],
+    toOrder: ["Go to the order page", "انتقل إلى صفحة الطلب"],
+    signOut: ["Sign out", "تسجيل الخروج"],
+    deleteTitle: ["Delete your account", "حذف حسابك"],
+    deleteWhat: ["Deleting your account cancels any unfinished job and refunds it, deletes every song and mix we still hold for you, including a mix you have not downloaded, stops every download link and signs you out everywhere. Your account details are deleted at once. This cannot be undone.",
+                 "يؤدي حذف حسابك إلى إلغاء أي طلب لم يكتمل ورد مبلغه، وحذف كل أغنية ومزيج ما زلنا نحتفظ بهما لك، بما في ذلك مزيج لم تنزّله، وإيقاف كل رابط تنزيل، وتسجيل خروجك من جميع الأجهزة. وتُحذف بيانات حسابك فوراً. ولا يمكن التراجع عن ذلك."],  // Deleting your account leads to cancelling any order not completed and refunding its amount, deleting every song and mix we still keep for you, including a mix you did not download, stopping every download link, and signing you out of all devices. Your account details are deleted immediately. This cannot be undone.
+    keptTitle: ["The law, or our need to answer claims, requires us to keep these records, which hold no audio (Privacy Policy, sections 4 and 5):",
+                "يُلزمنا القانون بالاحتفاظ بالسجلات التالية، أو تقتضي ذلك حاجتنا إلى الرد على المطالبات، وهي لا تحتوي على أي ملف صوتي (سياسة الخصوصية، القسمان 4 و5):"],  // The law obliges us to keep the following records, or our need to respond to claims requires it, and they contain no audio file (Privacy Policy, sections 4 and 5):
+    kept: [["Sign-up record (name, email, date of birth, the Terms you accepted, time, IP address and approximate location): 6 years after the account closes, as evidence of who accepted the Terms.",
+            "Evidence record of each job (the statements you ticked and a fingerprint of each file): 6 years from the job, to answer copyright complaints.",
+            "Order record of each job (name, email, IP address, song titles, tracklist): 6 years from the job, to answer questions and claims.",
+            "Invoices: 7 years after the end of their year, under UAE tax and accounting law.",
+            "Deletion log (fingerprint, size and time of each deleted file, no file names): 6 years, as proof that the audio was deleted."],
+           ["سجل التسجيل (الاسم والبريد الإلكتروني وتاريخ الميلاد والشروط التي قبلتها والوقت وعنوان IP والموقع التقريبي): 6 سنوات بعد إغلاق الحساب، دليلاً على من قبل الشروط.",  // Sign-up record (...): 6 years after closing the account, as evidence of who accepted the Terms.
+            "سجل الإثبات لكل طلب (الإقرارات التي وضعت علامة عليها وبصمة كل ملف): 6 سنوات من تاريخ الطلب، للرد على شكاوى حقوق المؤلف.",  // Evidence record for each order (the statements you marked and the fingerprint of each file): 6 years from the date of the order, to respond to copyright complaints.
+            "سجل الطلب لكل طلب (الاسم والبريد الإلكتروني وعنوان IP وعناوين الأغاني وقائمة المقاطع): 6 سنوات من تاريخ الطلب، للرد على الاستفسارات والمطالبات.",  // Order record for each order (...): 6 years from the date of the order, to respond to enquiries and claims.
+            "الفواتير: 7 سنوات بعد نهاية سنتها، وفقاً لقوانين الضرائب والمحاسبة في دولة الإمارات.",  // Invoices: 7 years after the end of their year, according to the tax and accounting laws of the UAE.
+            "سجل الحذف (بصمة كل ملف محذوف وحجمه ووقت حذفه، دون أسماء الملفات): 6 سنوات، إثباتاً لحذف الملفات الصوتية."]],  // Deletion log (fingerprint of each deleted file, its size and time of deletion, without file names): 6 years, as proof of deleting the audio files.
+    deleteSignedOut: ["To delete your account, sign in above and use this section, or write to support@sonobolt.com from your account's email address.",
+                      "لحذف حسابك، سجّل الدخول أعلاه واستخدم هذا القسم، أو راسلنا على support@sonobolt.com من عنوان البريد الإلكتروني لحسابك."],  // To delete your account, sign in above and use this section, or write to us at ... from your account's email address.
+    deleteStart: ["Delete my account", "احذف حسابي"],
+    deleteWarn: [(u, w) => `We have emailed you a code to confirm.${u ? ` ${u} unfinished job${u === 1 ? "" : "s"} will be cancelled and refunded.` : ""}${w ? ` ${w} mix${w === 1 ? " is" : "es are"} still waiting for you to download: download ${w === 1 ? "it" : "them"} first, as deleting your account deletes ${w === 1 ? "it" : "them"} for good.` : ""}`,
+                 (u, w) => `أرسلنا إليك رمزاً بالبريد الإلكتروني للتأكيد.${u ? (u === 1 ? " سيُلغى طلب واحد غير مكتمل ويُرد مبلغه." : ` عدد الطلبات غير المكتملة التي ستُلغى ويُرد مبلغها: ${u}.`) : ""}${w ? (w === 1 ? " ما زال مزيج واحد بانتظار تنزيلك: نزّله أولاً، فحذف حسابك يحذفه نهائياً." : ` عدد المزيجات التي ما زالت بانتظار تنزيلك: ${w}. نزّلها أولاً، فحذف حسابك يحذفها نهائياً.`) : ""}`],  // We sent you a code by email for confirmation. One unfinished order will be cancelled and its amount refunded (or: The number of unfinished orders that will be cancelled and refunded: N). One mix is still waiting for your download: download it first, as deleting your account deletes it permanently (or: The number of mixes still waiting for your download: N. Download them first ...).
+    deleteConfirm: ["Delete my account permanently", "احذف حسابي نهائياً"],
+    cancel: ["Cancel", "إلغاء"],
+    deletedTitle: ["Your account is deleted", "حُذف حسابك"],  // Your account was deleted
+    deletedText: ["We have deleted your account details and any audio we still held, stopped your download links and signed you out everywhere. The records listed in our Privacy Policy, section 5, stay for their periods.",
+                  "حذفنا بيانات حسابك وأي ملفات صوتية كنا ما زلنا نحتفظ بها، وأوقفنا روابط التنزيل، وسجّلنا خروجك من جميع الأجهزة. وتبقى السجلات المذكورة في القسم 5 من سياسة الخصوصية للمدد المحددة لها."],  // We deleted your account details and any audio files we were still keeping, stopped the download links, and signed you out of all devices. The records mentioned in section 5 of the Privacy Policy remain for the periods set for them.
+    mName: ["Please enter your name.", "يُرجى إدخال اسمك."],
+    mPhone: ["Please enter your mobile number with its country code.", "يُرجى إدخال رقم هاتفك المحمول مع رمز الدولة."],
+    mEmail: ["Please enter a valid email address.", "يُرجى إدخال عنوان بريد إلكتروني صحيح."],
+    mDob: ["Please enter your date of birth.", "يُرجى إدخال تاريخ ميلادك."],
+    mOpen: ["Please open the Terms of Service and the Privacy Policy first.", "يُرجى فتح شروط الخدمة وسياسة الخصوصية أولاً."],
+    mAccept: ["Please tick the box to accept the Terms of Service.", "يُرجى وضع علامة في المربع لقبول شروط الخدمة."],
+    mCode: ["Please enter the 6 digits of your code.", "يُرجى إدخال أرقام الرمز الستة."],  // Please enter the six digits of the code.
+    eUnder18: ["Sonobolt is only for people aged 18 or over, so we cannot create an account for you. We have not kept the date you entered.",
+               "خدمة Sonobolt مخصصة لمن بلغوا 18 عاماً فأكثر، ولذلك لا يمكننا إنشاء حساب لك. ولم نحتفظ بالتاريخ الذي أدخلته."],  // The Sonobolt service is intended for those who have reached 18 years and over, so we cannot create an account for you. We did not keep the date you entered.
+    eCode: ["That code is not right, or it has expired. Ask for a new code and try again.",
+            "هذا الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً وحاول مرة أخرى."],  // This code is incorrect or its validity has ended. Request a new code and try again.
+    eMany: ["Too many tries. Please wait a few minutes and try again.", "عدد المحاولات كبير جداً. يُرجى الانتظار بضع دقائق ثم إعادة المحاولة."],  // The number of attempts is very large. Please wait a few minutes then try again.
+    eReload: ["Please reload the page and try again.", "يُرجى إعادة تحميل الصفحة والمحاولة مرة أخرى."],
+    eNet: ["Network error. Please try again.", "خطأ في الشبكة. يُرجى المحاولة مرة أخرى."],
+    complaints: ["Complaints: write to support@sonobolt.com. We aim to reply within 14 days.",
+                 "الشكاوى: راسلنا على support@sonobolt.com، ونسعى إلى الرد خلال 14 يوماً."],  // Complaints: write to us at support@sonobolt.com, and we aim to reply within 14 days.
+    termsShort: ["Terms", "الشروط"],
+    privacyShort: ["Privacy", "الخصوصية"],
+    copyrightShort: ["Copyright", "حقوق المؤلف"],  // Author's rights
+  };
+  let lang = "en";
+  try { lang = localStorage.getItem("sonobolt_lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en"); } catch (_) {}
+  const L = () => (lang === "ar" ? 1 : 0);
+  const t = (k, ...a) => { const v = T[k][L()]; return typeof v === "function" ? v(...a) : v; };
+  const NEXT = new URLSearchParams(location.search).get("next");          // the server answers with a safe one
+  let me = null, cfg = null, codeEmail = "", codeKind = "signin", opened = {};
+
+  // ---------------------------------------------------------- requests: the CSRF token on every POST (security.py)
+  // digits typed on an Arabic or Persian keyboard, as Western digits
+  const digits = (s) => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776);
+  const csrf = () => (document.cookie.match(/(?:^|;\s*)sb_csrf=([^;]+)/) || [])[1] || "";
+  async function post(path, body) {
+    let r;
+    try {
+      r = await fetch(path, { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: JSON.stringify(body || {}) });
+    } catch (_) { return { ok: false, status: 0, body: { detail: t("eNet") } }; }
+    let b = {}; try { b = await r.json(); } catch (_) {}
+    return { ok: r.ok, status: r.status, body: b };
+  }
+  // the server's refusals, in the language on screen where the page knows them; otherwise the server's words
+  function problem(res, where) {
+    if (res.status === 429) return t("eMany");
+    if (res.status === 403 && where === "signup") return t("eUnder18");          // the one 403 a sign-up gives
+    if (res.status === 403 && where !== "code") return t("eReload");          // CSRF: the page is stale
+    if (res.status === 400 && where === "code") return t("eCode");
+    if (res.status === 409) return t("eReload");
+    return res.body.detail || t("eNet");
+  }
+
+  // ---------------------------------------------------------- language
+  function applyLang() {
+    document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    try { localStorage.setItem("sonobolt_lang", lang); } catch (_) {}
+    document.title = lang === "ar" ? "Sonobolt — حسابك" : "Sonobolt — your account";  // Sonobolt, your account
+    document.querySelectorAll("[data-t]").forEach(n => { n.textContent = t(n.dataset.t); });
+    document.querySelectorAll("[data-t-aria]").forEach(n => n.setAttribute("aria-label", t(n.dataset.tAria)));
+    document.querySelectorAll(".docs a[data-doc]").forEach(a => { a.href = `/api/auth/open/${a.dataset.doc}?lang=${lang}`; });
+    document.querySelectorAll("a.doc").forEach(a => { a.href = "/" + a.dataset.doc + (lang === "ar" ? "?lang=ar" : ""); });
+    $("lang").textContent = t("langOther"); $("lang").lang = lang === "ar" ? "en" : "ar";
+    const kept = $("kept"); kept.replaceChildren(...t("kept").map(x => el("li", null, x)));
+    if (codeEmail) $("codeSent").textContent = t("codeSent", codeEmail);
+    renderStatement(); renderIdentity(); renderAccount();
+  }
+  $("lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); };
+
+  function renderStatement() {
+    const s = me && me.statement && me.statement.terms;
+    document.querySelectorAll("[data-stmt]").forEach(n => {
+      n.replaceChildren(); if (!s) return;
+      const [first, second] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
+      const a = el("span", null, s[first]); a.lang = first;
+      const b = el("span", "other", s[second]); b.lang = second; b.dir = second === "ar" ? "rtl" : "ltr";
+      n.append(a, b);
+    });
+  }
+  function renderIdentity() {
+    const op = cfg && cfg.operator, id = $("identity"); id.replaceChildren(); if (!op) return;
+    const ar = lang === "ar";
+    id.append(el("b", null, ar ? op.service_ar : op.service), el("br"),
+      `${op.name} · ${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`, el("br"),
+      `${ar ? op.address_ar : op.address} · `, Object.assign(el("span", null, op.phone), { dir: "ltr" }),
+      ` · ${op.email} · ${op.general_email}`);
+  }
+  function renderAccount() {
+    const tb = $("details"); tb.replaceChildren();
+    if (!me || !me.signed_in) return;
+    const a = me.account;
+    const row = (k, v, dir) => { const tr = el("tr"); const td = el("td", "r", v); if (dir) td.dir = dir; tr.append(el("td", "muted", t(k)), td); tb.append(tr); };
+    row("rName", a.name, "auto"); row("rEmail", a.email, "ltr");
+    const tr = el("tr"); const td = el("td", "r"); const ph = el("span", null, a.phone); ph.dir = "ltr";
+    td.append(ph, el("span", "muted", ` · ${t("notVerified")}`)); tr.append(el("td", "muted", t("rPhone")), td); tb.append(tr);
+    row("rTerms", t("version", a.terms_version));
+  }
+
+  // ---------------------------------------------------------- what shows
+  function show(view) {
+    const signedIn = !!(me && me.signed_in);
+    $("out").classList.toggle("hidden", view !== "out");
+    $("codeCard").classList.toggle("hidden", view !== "code");
+    $("in").classList.toggle("hidden", view !== "in");
+    $("deleted").classList.toggle("hidden", view !== "deleted");
+    $("delete").classList.toggle("hidden", view === "deleted" || view === "code" || (!signedIn && !location.pathname.endsWith("/delete")));
+    $("deleteIn").classList.toggle("hidden", !signedIn);
+    $("deleteOut").classList.toggle("hidden", signedIn);
+    $("reaccept").classList.toggle("hidden", !(signedIn && me.terms_current === false));
+    renderStatement(); renderAccount();
+  }
+  async function load() {
+    try { me = await (await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })).json(); } catch (_) { me = null; }
+    applyLang(); show(me && me.signed_in ? "in" : "out");
+    if (location.pathname.endsWith("/delete")) $("delete").scrollIntoView({ block: "start" });
+  }
+  fetch("/api/config").then(r => r.ok ? r.json() : null).then(c => { cfg = c; renderIdentity(); }).catch(() => {});
+
+  // ---------------------------------------------------------- sign up / sign in
+  document.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => {
+    const up = r.value === "signup" && r.checked;
+    if (!r.checked) return;
+    $("signup").classList.toggle("hidden", !up); $("signin").classList.toggle("hidden", up);
+  });
+  // A2: the box can be ticked only once both documents were opened (the server checks it too)
+  function watchDocs(box) {
+    return (a) => ["click", "auxclick"].forEach(ev => a.addEventListener(ev, () => {
+      opened[a.dataset.doc] = true; a.classList.add("done");
+      if (opened.terms && opened.privacy) $(box).disabled = false;
+    }));
+  }
+  document.querySelectorAll("#signup .docs a").forEach(watchDocs("accept"));
+  document.querySelectorAll("#reaccept .docs a").forEach(watchDocs("reacceptBox"));
+  const today = new Date(); $("dob").max = today.toISOString().slice(0, 10);
+
+  function signupProblem() {
+    if (!$("name").value.trim()) return [t("mName"), "name"];
+    if (digits($("phone").value).replace(/\D/g, "").length < 8) return [t("mPhone"), "phone"];
+    if (!/^[^@\s]+@[^@\s]+\.[^\s@.]{2,}$/.test($("email").value.trim())) return [t("mEmail"), "email"];
+    if (!$("dob").value) return [t("mDob"), "dob"];
+    if (!(opened.terms && opened.privacy)) return [t("mOpen"), "openTerms"];
+    if (!$("accept").checked) return [t("mAccept"), "accept"];
+    return null;
+  }
+  function toCode(email, kind) {
+    codeEmail = email; codeKind = kind; $("codeSent").textContent = t("codeSent", email);
+    $("code").value = ""; $("codeErr").textContent = ""; show("code");
+    window.scrollTo({ top: 0 }); $("code").focus({ preventScroll: true });
+  }
+  async function sendSignup() {
+    const res = await post("/api/auth/signup", { name: $("name").value.trim(), phone: digits($("phone").value.trim()),
+      email: $("email").value.trim(), dob: $("dob").value, accept: $("accept").checked,
+      statement_sha256: me && me.statement_sha256, platform: "web" });
+    return res;
+  }
+  $("signup").onsubmit = async (e) => {
+    e.preventDefault(); const p = signupProblem();
+    if (p) { $("signupErr").textContent = p[0]; $(p[1]).focus(); return; }
+    $("signupErr").textContent = "";
+    const res = await sendSignup();
+    if (!res.ok) { $("signupErr").textContent = problem(res, "signup"); return; }
+    toCode($("email").value.trim(), "signup");
+  };
+  $("signin").onsubmit = async (e) => {
+    e.preventDefault(); const email = $("inEmail").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^\s@.]{2,}$/.test(email)) { $("signinErr").textContent = t("mEmail"); $("inEmail").focus(); return; }
+    const res = await post("/api/auth/signin", { email });
+    if (!res.ok) { $("signinErr").textContent = problem(res, "signin"); return; }
+    $("signinErr").textContent = ""; toCode(email, "signin");
+  };
+  $("codeForm").onsubmit = async (e) => {
+    e.preventDefault(); const code = digits($("code").value).replace(/\D/g, "");
+    if (code.length !== 6) { $("codeErr").textContent = t("mCode"); $("code").focus(); return; }
+    const res = await post("/api/auth/verify", { email: codeEmail, code, next: NEXT || "/" });
+    if (!res.ok) { $("codeErr").textContent = problem(res, "code"); $("code").select(); return; }
+    me = res.body; codeEmail = "";
+    if (NEXT) { location.assign(res.body.next); return; }          // only an allowlisted local path (security.safe_next)
+    show("in"); window.scrollTo({ top: 0 }); $("inTitle").focus({ preventScroll: true });
+  };
+  $("resend").onclick = async () => {
+    const res = codeKind === "signup" ? await sendSignup() : await post("/api/auth/signin", { email: codeEmail });
+    $("codeErr").textContent = res.ok ? "" : problem(res, "send");
+    if (res.ok) $("code").focus();
+  };
+  $("back").onclick = () => { codeEmail = ""; show("out"); };
+  $("signout").onclick = async () => { await post("/api/auth/signout", {}); me = { ...me, signed_in: false }; show("out"); };
+
+  // ---------------------------------------------------------- A9: a new Terms version
+  $("reacceptGo").onclick = async () => {
+    if (!(opened.terms && opened.privacy)) { $("reacceptErr").textContent = t("mOpen"); return; }
+    if (!$("reacceptBox").checked) { $("reacceptErr").textContent = t("mAccept"); return; }
+    const res = await post("/api/account/accept", { statement_sha256: me.statement_sha256, platform: "web" });
+    if (!res.ok) { $("reacceptErr").textContent = problem(res, "accept"); return; }
+    me = res.body; $("reacceptErr").textContent = ""; show("in");
+  };
+
+  // ---------------------------------------------------------- A5: deletion, confirmed with a fresh code
+  $("deleteStart").onclick = async () => {
+    const res = await post("/api/account/delete/start", {});
+    if (!res.ok) { $("deleteErr").textContent = problem(res, "send"); return; }
+    $("deleteErr").textContent = "";
+    $("deleteWarn").textContent = t("deleteWarn", res.body.unfinished || 0, res.body.waiting || 0);
+    $("deleteForm").classList.remove("hidden"); $("deleteStart").classList.add("hidden"); $("deleteCode").focus();
+  };
+  $("deleteCancel").onclick = () => { $("deleteForm").classList.add("hidden"); $("deleteStart").classList.remove("hidden"); $("deleteErr").textContent = ""; };
+  $("deleteForm").onsubmit = async (e) => {
+    e.preventDefault(); const code = digits($("deleteCode").value).replace(/\D/g, "");
+    if (code.length !== 6) { $("deleteErr").textContent = t("mCode"); $("deleteCode").focus(); return; }
+    const res = await post("/api/account/delete", { code });
+    if (!res.ok) { $("deleteErr").textContent = problem(res, "code"); return; }
+    me = { ...me, signed_in: false }; show("deleted"); window.scrollTo({ top: 0 }); $("deletedTitle").focus({ preventScroll: true });
+  };
+
+  load();
+})();
+</script>
+</body>
+</html>

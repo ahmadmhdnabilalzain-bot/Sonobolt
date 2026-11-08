@@ -2,6 +2,11 @@
 
 Each step is its own function, in the order the request meets them: ``_check_order`` (everything that can
 be refused before a byte is stored), ``_store_uploads`` (files and zips), then ``_submit``.
+
+A1: only a signed-in account orders (``guards`` refuses before the body is read, ``_check_account`` again here),
+and the name and email on the order are the account's, its email confirmed by a code: links and mail go only
+there. A9: an account that has not accepted the current Terms version is sent to accept it first. Each order's
+raw IP and approximate location go to the account's order record (``Accounts.record_order``, A3).
 """
 from __future__ import annotations
 
@@ -17,8 +22,8 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from .. import geo, pricing, retention, zipsafe
-from ..compliance import EMAIL_RE, blocked_hashes, clean_text
+from .. import geo, pricing, retention, services, zipsafe
+from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
 from ..invoices import iso
@@ -33,6 +38,8 @@ TRUE = ("1", "true", "on", "yes")
 PROBE_THREADS = 8
 DISK_FULL = "The server is short of disk space. Please try again later."
 SERVICE_COUNTRY = "AE"          # Terms 4.5
+ACCOUNT_ACTIVE_JOBS = 2         # mixes one account may have queued or in the making
+ACCOUNT_DAILY_ORDERS = 10       # orders one account may place in 24 hours
 
 
 @dataclass
@@ -44,6 +51,7 @@ class CheckedOrder:
     clean: bool
     customer: dict
     location: dict          # B5: country, its source, the service area
+    account: dict           # A1: who ordered
 
 
 def _unique_name(name: str, used: set[str]) -> str:
@@ -192,12 +200,27 @@ def _check_country(ctx: AppContext, http: Request) -> dict:
             "service_area": settings.service_area}
 
 
-def _check_customer(ctx: AppContext, name, email) -> dict:
-    cust_name, cust_email = clean_text(name, 120), clean_text(email, 254)
-    if not cust_name:
-        raise HTTPException(400, "Please enter your name for the invoice.")
-    if not EMAIL_RE.fullmatch(cust_email):
-        raise HTTPException(400, "Please enter a valid email address for the invoice.")
+def _check_account(ctx: AppContext, http: Request, preset: str) -> dict:
+    account = ctx.accounts.account_for(http)
+    if account is None:
+        raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
+    if account.get("terms_version") != TERMS_VERSION or preset not in services.accepted(account["terms_version"]):
+        raise HTTPException(428, "Our Terms of Service have changed. Please open and accept the new version on "
+                                 "your account page (/account) before you order.")
+    # fairness: one account cannot fill the shared queue (max_queue) or the day
+    now, mine = ctx.manager.clock(), ctx.manager.jobs_for(account["email"])
+    if sum(1 for j in mine if j["status"] in ("queued", "running", "delivering")) >= ACCOUNT_ACTIVE_JOBS:
+        raise HTTPException(429, f"You already have {ACCOUNT_ACTIVE_JOBS} mixes being made. Please wait for one "
+                                 "to finish before you order another.")
+    if sum(1 for j in mine if float(j.get("created_at") or 0) > now - 86400) >= ACCOUNT_DAILY_ORDERS:
+        raise HTTPException(429, f"You can place up to {ACCOUNT_DAILY_ORDERS} orders a day. Please try again "
+                                 "tomorrow.")
+    return account
+
+
+def _check_customer(ctx: AppContext, account: dict) -> dict:
+    """The invoice's name and email: the account's, never typed with the order."""
+    cust_name, cust_email = account["name"], account["email"]
     if ctx.strikes.refused(cust_email):
         raise HTTPException(403, "We cannot accept orders from this email address under the repeat-infringer "
                                  "rules in section 8 of our Copyright Policy (/copyright). To challenge "
@@ -210,10 +233,11 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
     _check_files(ctx, files)
     q, text, preset, want_clean = _check_quote(ctx, form["minutes"], form["hours"], form["request"],
                                                form["preset"], form["clean"])
+    account = _check_account(ctx, http, preset)
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
                          ctx.settings.retention_hours, ctx.settings.service_area, preset)
     location = _check_country(ctx, http)
-    customer = _check_customer(ctx, form["name"], form["email"])
+    customer = _check_customer(ctx, account)
     for f in files:
         ext = os.path.splitext(f.filename or "")[1].lower()
         if ext not in ALLOWED_EXTENSIONS and ext != ".zip":
@@ -221,7 +245,7 @@ def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: 
                                      f"({', '.join(ALLOWED_EXTENSIONS)} or .zip).")
     if ctx.manager.queue_full():
         raise HTTPException(503, "The mixer is busy with other mixes. Please try again later.")
-    return CheckedOrder(q, text, preset, want_clean, customer, location)
+    return CheckedOrder(q, text, preset, want_clean, customer, location, account)
 
 
 async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str], total: int) -> dict:
@@ -283,11 +307,13 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
     # DJAI-106: evidence that this uploader confirmed their rights. Written before the
     # job starts, so no job runs without it; a failed write leaves only a stray upload.
     retention.write_attestation(jd, {
-        "job_id": job_id, "time_utc": iso(now), "customer": order.customer, "ip_hash": client_hash,
+        "job_id": job_id, "time_utc": iso(now), "customer": order.customer, "account_id": order.account["id"],
+        "ip_hash": client_hash, "service": order.preset,
         "terms_version": TERMS_VERSION, "statements": shown, "statements_sha256": statements.sha256(shown),
         "location": location, "files_sha256": [s["sha256"] for s in stored]})
     q = order.quote
-    placed = {"customer": order.customer,
+    ctx.accounts.record_order(order.account, job_id, http, location)          # A3: raw IP, kept 2 years
+    placed = {"customer": order.customer, "account_id": order.account["id"],
               "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
                          "ip_hash": client_hash,
                          "statement": shown["rights"]["en"], "statement_version": TERMS_VERSION,
@@ -312,14 +338,13 @@ def router(ctx: AppContext) -> APIRouter:
                          request: str | None = Form(None), preset: str | None = Form("dj"),
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
-                         name: str | None = Form(None), email: str | None = Form(None),
                          song_minutes: str | None = Form(None), residence: str | None = Form(None),
                          statements_sha256: str | None = Form(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
         order = _check_order(ctx, http, files, {
             "minutes": minutes, "hours": hours, "request": request, "preset": preset, "clean": clean,
             "rights": rights, "age": age, "terms": terms, "residence": residence,
-            "statements_sha256": statements_sha256, "name": name, "email": email})
+            "statements_sha256": statements_sha256})
         manager = ctx.manager
         job_id = manager.new_job_id()
         jd = manager.job_dir(job_id)

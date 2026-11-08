@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import app as web_app, compliance, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, wait_for  # noqa: E402
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
@@ -46,10 +46,13 @@ def env(tmp_path):
                                       legal_dir=legal), FakeEngine(), clock=clock)
     with TestClient(app) as client:
         client.mgr, client.clock, client.legal = app.state.manager, clock, legal
+        sign_in(client, name=NAME, email=EMAIL)
         yield client
 
 
 def order(client, **fields):
+    if "name" in fields or "email" in fields:          # A1: whoever orders is the signed-in account
+        sign_in(client, name=fields.pop("name", NAME), email=fields.pop("email", EMAIL))
     return client.post("/api/jobs", data={**ORDER, **fields},
                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
 
@@ -137,11 +140,11 @@ def test_expired_view_applies_on_the_clock_before_the_cleanup_runs(env):
 
 
 def test_named_invoice_needs_the_admin_token_and_escapes(env):
-    jid = done_job(env, name="<script>x</script>")
+    jid = done_job(env, name="<script>x</script>", email="script@example.com")          # a new account, that name
     url = f"/api/admin/jobs/{jid}/invoice.html"
     assert env.get(url).status_code == 403
     page = env.get(url, headers=ADMIN)
-    assert EMAIL in page.text and "<script>x" not in page.text and "&lt;script&gt;x" in page.text
+    assert "script@example.com" in page.text and "<script>x" not in page.text and "&lt;script&gt;x" in page.text
 
 
 # ---------------------------------------------------------------- Terms tick

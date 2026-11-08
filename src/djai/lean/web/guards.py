@@ -73,6 +73,8 @@ def install_upload_gate(app: FastAPI, ctx: AppContext) -> None:
                 event("upload_refused", reason="disk", bytes=int(cl))
                 return JSONResponse({"detail": "The server is short of disk space. Please try again later."},
                                     status_code=507)
+            if ctx.accounts is not None and ctx.accounts.account_for(request) is None:          # A1
+                return JSONResponse({"detail": "Please sign in to order."}, status_code=401)
             if not ctx.job_limit.allow(real_client_ip(request, settings), manager.clock()):
                 return JSONResponse({"detail": "Too many orders from this address. Please try again later."},
                                     status_code=429)

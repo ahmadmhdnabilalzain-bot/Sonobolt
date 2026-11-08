@@ -1,0 +1,485 @@
+"""Accounts (CODE-CHANGES A1-A9, owner's model DJAI-203): sign-up with name, phone, email, date of birth and an
+emailed code; the Terms opened and ticked before the account exists; sessions; CSRF and security headers;
+deletion; the 2-year IP rule. The audio engine is mocked (``FakeEngine``) and the clock is simulated."""
+from __future__ import annotations
+
+import json
+import re
+import time
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from djai.lean.web import accounts as acc  # noqa: E402
+from djai.lean.web import security, statements  # noqa: E402
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.jobs import Settings  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, sign_in, wait_for  # noqa: E402
+
+DAY = 86400.0
+ME = {"name": "Layla Haddad", "phone": "050 123 4567", "email": "Layla@Example.com", "dob": "1990-05-17"}
+
+
+class Clock:
+    def __init__(self, t=1_800_000_000.0):          # 15 Jan 2027
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def env(tmp_path):
+    clock = Clock()
+    settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test")
+    app = create_app(settings, FakeEngine(), clock=clock)
+    with TestClient(app, base_url="https://testserver") as client:
+        client.get("/")          # the page view gives the browser its CSRF cookie
+        client.headers["X-CSRF-Token"] = client.cookies.get(security.CSRF_COOKIE)
+        yield client, app, clock, tmp_path / "mail.jsonl"
+
+
+def signed_in_with(app, token) -> bool:
+    """What a browser holding only this session token sees."""
+    fresh = TestClient(app, base_url="https://testserver", cookies={acc.SESSION_COOKIE: token})
+    return fresh.get("/api/auth/me").json()["signed_in"]
+
+
+def mails(path, to=None, wait=True):
+    for _ in range(200):
+        got = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        got = [m for m in got if to is None or m["to"] == to]
+        if got or not wait:
+            return got
+        time.sleep(0.02)
+    return []
+
+
+def code_in(path, to):
+    return re.search(r"Your code: (\d{6})", mails(path, to)[-1]["text"]).group(1)
+
+
+def open_docs(client, lang="en"):
+    for doc in ("terms", "privacy"):
+        r = client.get(f"/api/auth/open/{doc}?lang={lang}", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == f"/{doc}" + ("?lang=ar" if lang == "ar" else "")
+
+
+def signup(client, **over):
+    body = {**ME, "accept": True, "statement_sha256": client.get("/api/auth/me").json()["statement_sha256"], **over}
+    return client.post("/api/auth/signup", json=body)
+
+
+def sign_up_fully(client, mail, **over):
+    open_docs(client)
+    assert signup(client, **over).status_code == 202
+    email = over.get("email", ME["email"]).casefold()
+    r = client.post("/api/auth/verify", json={"email": email, "code": code_in(mail, email)})
+    assert r.status_code == 200, r.text
+    return r
+
+
+# ---------------------------------------------------------------- A1, A2: sign-up
+def test_sign_up_records_the_acceptance_and_creates_the_account_only_after_the_code(env):
+    client, app, clock, mail = env
+    open_docs(client, "ar")
+    assert signup(client).json()["sent"] is True
+    assert app.state.accounts.by_email("layla@example.com") is None          # not before the code
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
+    me = r.json()
+    assert me["signed_in"] and me["account"]["phone"] == "+971501234567" and me["account"]["phone_verified"] is False
+    cookie = next(h for h in r.headers.get_list("set-cookie") if h.startswith("sb_session="))
+    assert all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=lax"))
+    [record] = app.state.accounts.signups.read()
+    assert record["kind"] == "signup" and record["email"] == "layla@example.com" and record["dob"] == "1990-05-17"
+    assert record["terms_version"] == statements.TERMS_VERSION and record["privacy_version"] == "2026-11-08"
+    assert record["statement"]["terms"]["en"] == statements.TERMS_STATEMENT
+    assert record["statement_sha256"] == statements.sha256(record["statement"])
+    served = client.get("/terms?lang=ar").text
+    assert record["documents"]["terms"]["sha256"] == acc.sha(served) and record["documents"]["terms"]["lang"] == "ar"
+    assert record["terms_opened_at"] and record["accepted_at_utc"] and record["ip"] == "testclient"
+    assert record["location"]["source"] == "unverified" and record["platform"] == "web"
+    assert record["services"] == ["dj", "full"]
+    assert "phone" not in record          # Privacy 2 lists no phone in the sign-up record
+
+
+def test_the_tick_needs_both_documents_opened_and_ticked(env):
+    client, app, _, mail = env
+    assert signup(client).status_code == 400          # nothing opened
+    client.get("/api/auth/open/terms", follow_redirects=False)
+    assert "Privacy" in signup(client).json()["detail"]
+    client.get("/api/auth/open/privacy", follow_redirects=False)
+    assert signup(client, accept=False).status_code == 400          # no pre-ticked box
+    assert signup(client, statement_sha256="old").status_code == 409
+    assert not mails(mail, wait=False)
+
+
+@pytest.mark.parametrize("dob, status", [("2009-01-16", 403), ("2009-01-15", 202), ("2030-01-01", 400), ("x", 400)])
+def test_under_18_is_refused_and_the_date_is_kept_nowhere(env, dob, status):
+    client, app, _, mail = env
+    open_docs(client)
+    r = signup(client, dob=dob)
+    assert r.status_code == status
+    if status != 202:
+        assert not app.state.accounts._codes and not mails(mail, wait=False)
+        assert dob not in (app.state.accounts.dir / "signups.jsonl").read_text() if (
+            app.state.accounts.dir / "signups.jsonl").exists() else True
+
+
+@pytest.mark.parametrize("raw, want", [("050 123 4567", "+971501234567"), ("+44 20 7946 0958", "+442079460958"),
+                                       ("00971-50-123-4567", "+971501234567")])
+def test_phone_is_stored_in_e164(raw, want):
+    assert acc.e164(raw) == want
+
+
+def test_a_bad_phone_is_refused():
+    with pytest.raises(Exception):
+        acc.e164("12")
+
+
+# ---------------------------------------------------------------- one-time codes
+def test_the_code_is_hashed_single_use_and_ends_after_5_tries_or_10_minutes(env):
+    client, app, clock, mail = env
+    open_docs(client)
+    signup(client)
+    email = "layla@example.com"
+    code = code_in(mail, email)
+    assert code not in json.dumps(app.state.accounts._codes, default=str)          # only an HMAC of it
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        assert client.post("/api/auth/verify", json={"email": email, "code": wrong}).status_code == 400
+    assert client.post("/api/auth/verify", json={"email": email, "code": code}).status_code == 400          # gone
+
+    client.cookies.delete(acc.SESSION_COOKIE)
+    signup(client)
+    for _ in range(100):
+        if code_in(mail, email) != code:
+            break
+        time.sleep(0.02)
+    clock.t += acc.CODE_TTL_S
+    assert client.post("/api/auth/verify", json={"email": email, "code": code_in(mail, email)}).status_code == 400
+
+    signup(client)
+    for _ in range(100):
+        fresh = code_in(mail, email)
+        if len(mails(mail, email)) == 3:
+            break
+        time.sleep(0.02)
+    assert client.post("/api/auth/verify", json={"email": email, "code": fresh}).status_code == 200
+    assert client.post("/api/auth/verify", json={"email": email, "code": fresh}).status_code == 400          # used
+
+
+def test_answers_never_say_whether_an_email_has_an_account(env):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    client.post("/api/auth/signout", json={})
+    unknown = client.post("/api/auth/signin", json={"email": "nobody@example.com"})
+    known = client.post("/api/auth/signin", json={"email": "layla@example.com"})
+    assert unknown.status_code == known.status_code == 202 and unknown.json() == known.json()
+    again = signup(client)          # an email with an account: the same answer, a sign-in code by email
+    assert again.status_code == 202 and again.json() == known.json()
+    time.sleep(0.3)
+    assert not mails(mail, "nobody@example.com", wait=False)
+    assert any("already has one" in m["text"] for m in mails(mail, "layla@example.com"))
+    assert len(app.state.accounts._db["accounts"]) == 1
+
+
+def test_code_sends_are_limited_per_email_and_per_ip(env):
+    client, app, _, _ = env
+    for _ in range(3):
+        assert client.post("/api/auth/signin", json={"email": "x@example.com"}).status_code == 202
+    assert client.post("/api/auth/signin", json={"email": "x@example.com"}).status_code == 429
+    statuses = [client.post("/api/auth/signin", json={"email": f"p{i}@example.com"}).status_code for i in range(8)]
+    assert statuses[-1] == 429          # 10 an hour from one address
+
+
+def test_the_code_email_is_in_english_and_arabic(env):
+    client, _, _, mail = env
+    open_docs(client)
+    signup(client)
+    m = mails(mail, "layla@example.com")[-1]
+    assert "أدخل هذا الرمز لتأكيد عنوان بريدك الإلكتروني" in m["text"] and 'dir="rtl"' in m["html"]
+    assert m["reply_to"]
+
+
+def test_review_account_gets_its_fixed_code_without_mail(env, monkeypatch):
+    client, _, _, mail = env
+    monkeypatch.setenv("DJAI_REVIEW_EMAIL", "review@example.com")
+    monkeypatch.setenv("DJAI_REVIEW_CODE", "246810")
+    open_docs(client)
+    signup(client, email="review@example.com")
+    r = client.post("/api/auth/verify", json={"email": "review@example.com", "code": "246810"})
+    assert r.status_code == 200 and not mails(mail, "review@example.com", wait=False)
+
+
+# ---------------------------------------------------------------- sessions (A6)
+def test_sign_in_rotates_the_session_and_sign_out_ends_it_on_the_server(env):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    first = client.cookies.get(acc.SESSION_COOKIE)
+    client.post("/api/auth/signin", json={"email": "layla@example.com"})
+    client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
+    second = client.cookies.get(acc.SESSION_COOKIE)
+    assert first != second
+    assert not signed_in_with(app, first) and signed_in_with(app, second)          # the old one ended
+    assert client.post("/api/auth/signout", json={}).status_code == 200
+    assert not signed_in_with(app, second)          # replayed after sign-out
+
+
+def test_sessions_expire_when_idle_and_after_30_days(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    clock.t += acc.SESSION_IDLE_S - 60
+    assert client.get("/api/auth/me").json()["signed_in"]
+    clock.t += acc.SESSION_IDLE_S - 60          # used a minute before: still alive
+    assert client.get("/api/auth/me").json()["signed_in"]
+    clock.t += acc.SESSION_IDLE_S          # a week unused
+    assert not client.get("/api/auth/me").json()["signed_in"]
+    token = app.state.accounts.open_session(app.state.accounts.by_email("layla@example.com")["id"])
+    for _ in range(5):
+        clock.t += 5 * DAY
+        assert signed_in_with(app, token)
+    clock.t += 5 * DAY
+    assert not signed_in_with(app, token)          # 30 days, however busy
+
+
+# ---------------------------------------------------------------- CSRF, headers, redirects
+def test_csrf_token_and_origin_are_required(env):
+    client, app, _, mail = env
+    token = client.headers.pop("X-CSRF-Token")
+    assert client.post("/api/auth/signin", json={"email": "a@example.com"}).status_code == 403
+    assert client.post("/api/auth/signin", json={"email": "a@example.com"},
+                       headers={"X-CSRF-Token": "forged"}).status_code == 403
+    for header in ({"Origin": "https://evil.example"}, {"Referer": "https://evil.example/page"}):
+        assert client.post("/api/auth/signin", json={"email": "a@example.com"},
+                           headers={"X-CSRF-Token": token, **header}).status_code == 403
+    assert client.post("/api/auth/signin", json={"email": "a@example.com"},
+                       headers={"X-CSRF-Token": token, "Origin": "https://testserver"}).status_code == 202
+    client.headers["X-CSRF-Token"] = token
+    sign_up_fully(client, mail)
+    del client.headers["X-CSRF-Token"]
+    r = client.post("/api/jobs", data={"hours": "1", **ORDER}, files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+    assert r.status_code == 403          # a signed-in POST without the token
+    assert client.post("/api/quote", json={"hours": 1}).status_code == 403          # any POST with the session
+
+
+def test_security_headers_on_every_response(env):
+    client, *_ = env
+    for path in ("/", "/account", "/api/config", "/terms"):
+        h = client.get(path).headers
+        assert h["x-content-type-options"] == "nosniff" and h["referrer-policy"] == "strict-origin-when-cross-origin"
+        assert "frame-ancestors 'none'" in h["content-security-policy"] and h["x-frame-options"] == "DENY"
+        assert "geolocation=()" in h["permissions-policy"] and h["strict-transport-security"].startswith("max-age=")
+    for path in ("/", "/account"):
+        csp = client.get(path).headers["content-security-policy"]
+        script = re.search(r"script-src ([^;]+)", csp).group(1)
+        assert "'sha256-" in script and "unsafe-inline" not in script
+
+
+def test_hsts_only_over_https(tmp_path):
+    app = create_app(Settings(data_dir=tmp_path / "d", cleanup_interval_s=0), FakeEngine())
+    assert "strict-transport-security" not in TestClient(app).get("/api/config").headers
+
+
+@pytest.mark.parametrize("raw, want", [("/account", "/account"), ("/", "/"), ("https://evil.example", "/"),
+                                       ("//evil.example", "/"), ("/\\evil.example", "/"), (None, "/"),
+                                       ("javascript:alert(1)", "/")])
+def test_after_sign_in_only_local_listed_paths(raw, want):
+    assert security.safe_next(raw) == want
+
+
+def test_verify_returns_a_safe_next(env):
+    client, _, _, mail = env
+    open_docs(client)
+    signup(client)
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com"),
+                                              "next": "https://evil.example/x"})
+    assert r.json()["next"] == "/"
+
+
+# ---------------------------------------------------------------- orders (A1, A3, A9)
+def order(client):
+    return client.post("/api/jobs", data={"hours": "1", **ORDER},
+                       files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+
+
+def test_orders_need_an_account_and_carry_its_details(env):
+    client, app, _, mail = env
+    assert order(client).status_code == 401
+    sign_up_fully(client, mail)
+    r = order(client)
+    assert r.status_code == 201, r.text
+    job_id = r.json()["id"]
+    manager = app.state.manager
+    account = app.state.accounts.by_email("layla@example.com")
+    assert manager.invoices.get(job_id)["customer"] == {"name": "Layla Haddad", "email": "layla@example.com"}
+    evidence = json.loads((manager.job_dir(job_id) / "attestation.json").read_text(encoding="utf-8"))
+    assert evidence["account_id"] == account["id"] and evidence["service"] == "dj"
+    [line] = app.state.accounts.orders.read()
+    assert line["job_id"] == job_id and line["ip"] == "testclient" and line["location"]["ip_country"] is None
+    assert [m["mixes"] for m in [client.get("/api/me/mixes").json()]][0][0]["id"] == job_id
+
+
+def test_a_new_terms_version_blocks_orders_until_accepted(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    account_id = app.state.accounts.by_email("layla@example.com")["id"]
+    app.state.accounts._db["accounts"][account_id]["terms_version"] = "2026-01-01"
+    assert order(client).status_code == 428
+    assert client.get("/api/auth/me").json()["terms_current"] is False
+    shown = client.get("/api/auth/me").json()["statement_sha256"]
+    clock.t += acc.OPENED_TTL_S          # the documents opened at sign-up no longer count
+    assert client.post("/api/account/accept", json={"statement_sha256": shown}).status_code == 400          # not opened
+    open_docs(client)
+    assert client.post("/api/account/accept", json={"statement_sha256": shown}).json()["terms_current"] is True
+    assert app.state.accounts.signups.read()[-1]["kind"] == "reaccept"
+    assert order(client).status_code == 201
+
+
+def test_signup_phone_matching_a_strike_is_flagged_for_review(env):
+    client, app, clock, mail = env
+    app.state.manager  # noqa: B018
+    from djai.lean.web.compliance import Strikes
+    Strikes(app.state.manager.data).add("old@example.com", clock(), job_id="x", phone="+971501234567")
+    sign_up_fully(client, mail)
+    assert "review" in app.state.accounts.signups.read()[0]
+
+
+# ---------------------------------------------------------------- deletion (A5)
+def test_deleting_the_account_removes_audio_details_and_every_session(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    other = app.state.accounts.open_session(app.state.accounts.by_email("layla@example.com")["id"])
+    job_id = order(client).json()["id"]
+    manager = app.state.manager
+    wait_for(client, job_id, lambda j: j["status"] == "done")
+    start = client.post("/api/account/delete/start")
+    assert start.json()["waiting"] == 1 and start.json()["kept"]
+    assert client.post("/api/account/delete", json={"code": "000000" if code_in(mail, "layla@example.com") != "000000"
+                                                    else "111111"}).status_code == 400
+    r = client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")})
+    assert r.status_code == 200 and r.json()["deleted"]
+    assert app.state.accounts.by_email("layla@example.com") is None
+    assert not app.state.accounts._db["sessions"]          # signed out everywhere
+    assert not signed_in_with(app, other)
+    job = manager._jobs[job_id]
+    assert job["audio_deleted_at"] and "token_sha256" not in job["delivery"]
+    assert not (manager.job_dir(job_id) / "out" / "mix.mp3").exists()
+    assert app.state.accounts.signups.read()[-1]["kind"] == "closed"
+    assert "Layla" not in (app.state.accounts.dir / "accounts.json").read_text(encoding="utf-8")
+
+
+def test_deletion_cancels_an_unfinished_job(env):
+    client, app, _, mail = env
+    app.state.manager.stop()          # nothing runs: the job stays queued
+    sign_up_fully(client, mail)
+    job_id = order(client).json()["id"]
+    assert client.post("/api/account/delete/start").json()["unfinished"] == 1
+    client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")})
+    job = app.state.manager._jobs[job_id]
+    assert job["status"] == "failed" and job["withdrawn_at"]
+    assert app.state.manager.invoices.get(job_id)["status"] == "void"
+
+
+def test_deletion_needs_a_session_and_a_fresh_code(env):
+    client, *_ = env
+    assert client.post("/api/account/delete/start").status_code == 401
+    assert client.post("/api/account/delete", json={"code": "123456"}).status_code == 401
+
+
+# ---------------------------------------------------------------- retention (Privacy 4)
+def test_raw_ip_becomes_a_keyed_hash_after_2_years_and_records_go_6_years_after_closing(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    accounts = app.state.accounts
+    accounts.sweep(clock.t + acc.RAW_IP_S - DAY)
+    assert accounts.signups.read()[0]["ip"] == "testclient"
+    accounts.sweep(clock.t + acc.RAW_IP_S)
+    record = accounts.signups.read()[0]
+    assert "ip" not in record and len(record["ip_hash"]) == 64 and record["location"]
+    accounts.signups.append({"kind": "closed", "account_id": record["account_id"], "time": clock.t + DAY})
+    accounts.sweep(clock.t + acc.RECORD_S)
+    assert accounts.signups.read()
+    accounts.sweep(clock.t + DAY + acc.RECORD_S)
+    assert not accounts.signups.read()
+
+
+def test_the_account_page_is_bilingual():
+    from djai.lean.web.routes.auth import ACCOUNT_PAGE
+    page = ACCOUNT_PAGE.read_text(encoding="utf-8")
+    assert "We record your IP address and approximate location when you sign up and order" in page          # A8
+    assert "نسجّل عنوان IP" in page and 'dir = lang === "ar" ? "rtl"' in page
+
+
+def test_sign_in_helper_matches_the_real_flow(env):
+    client, app, _, _ = env
+    sign_in(client, name="Helper", email="helper@example.com")
+    assert client.get("/api/auth/me").json()["account"]["email"] == "helper@example.com"
+
+
+# ---------------------------------------------------------------- fairness and production gates
+def test_one_account_cannot_fill_the_queue_or_the_day(env, monkeypatch):
+    client, app, clock, mail = env
+    from djai.lean.web.routes import orders as orders_route
+    app.state.manager.stop()          # nothing runs: every order stays queued
+    sign_up_fully(client, mail)
+    assert order(client).status_code == 201 and order(client).status_code == 201
+    third = order(client)
+    assert third.status_code == 429 and "2 mixes" in third.json()["detail"]
+    sign_in(client, name="Other", email="other@example.com")
+    assert order(client).status_code == 201          # another account still gets a slot
+    monkeypatch.setattr(orders_route, "ACCOUNT_ACTIVE_JOBS", 99)
+    monkeypatch.setattr(orders_route, "ACCOUNT_DAILY_ORDERS", 2)
+    assert order(client).status_code == 201
+    assert "a day" in order(client).json()["detail"]
+    clock.t += DAY + 1
+    assert order(client).status_code == 201
+
+
+def test_the_overall_limit_is_a_safety_net_that_alerts(caplog):
+    from djai.lean.web.compliance import RateLimit
+    limit = RateLimit(per_client=5, overall=3)
+    assert all(limit.allow(f"10.0.0.{i}", 0.0) for i in range(3))
+    with caplog.at_level("ERROR"):
+        assert not limit.allow("10.0.0.9", 1.0) and not limit.allow("10.0.0.10", 2.0)
+    assert sum("ALERT" in r.getMessage() for r in caplog.records) == 1          # once, not per request
+
+
+def test_production_refuses_the_development_sign_in(tmp_path, monkeypatch):
+    from djai.lean.web.app import refuse_unready_production
+    monkeypatch.setenv("DJAI_DEV_AUTH", "1")
+    with pytest.raises(RuntimeError, match="DJAI_DEV_AUTH"):
+        refuse_unready_production(Settings(data_dir=tmp_path, production=True))
+
+
+def test_codes_checked_per_email_across_new_codes(env):
+    client, app, _, mail = env
+    for i in range(12):
+        app.state.accounts.issue("x@example.com", "signin")
+        r = client.post("/api/auth/verify", json={"email": "x@example.com", "code": "000000" if i % 2 else "111111"})
+        if r.status_code == 429:
+            break
+    assert r.status_code == 429 and i == 10          # 10 checks an hour per email, however many codes
+
+
+def test_an_email_with_a_list_separator_is_refused():
+    with pytest.raises(Exception):
+        acc.normal_email("x,y@evil.example")
+
+
+def test_ipv6_clients_are_limited_by_their_64():
+    assert acc.ip_key("2001:db8:1:2:aaaa::1") == acc.ip_key("2001:db8:1:2:bbbb::9") != acc.ip_key("2001:db8:1:3::1")
+    assert acc.ip_key("192.0.2.7") == "192.0.2.7"
+
+
+def test_invoice_page_has_the_headers_and_only_its_print_handler(env):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    job_id = order(client).json()["id"]
+    h = client.get(f"/api/jobs/{job_id}/invoice.html").headers
+    assert "frame-ancestors 'none'" in h["content-security-policy"] and "'unsafe-hashes'" in h["content-security-policy"]
+    assert "unsafe-inline" not in re.search(r"script-src ([^;]+)", h["content-security-policy"]).group(1)
+    assert h["x-frame-options"] == "DENY"

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from .. import compliance, invoices, mail, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
+from ..security import page_csp
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
@@ -58,6 +59,17 @@ def public_config(ctx: AppContext) -> dict:
             "analytics": settings.analytics}
 
 
+def legal_fill(settings) -> dict:
+    """B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)."""
+    return {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
+            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
+
+
+def served_doc(settings, doc: str, lang: str) -> str:
+    """Exactly the page ``/terms`` or ``/privacy`` serves in that language: its hash goes in the sign-up record."""
+    return compliance.legal_page(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0]
+
+
 def router(ctx: AppContext) -> APIRouter:
     settings, manager = ctx.settings, ctx.manager
     r = APIRouter()
@@ -65,11 +77,9 @@ def router(ctx: AppContext) -> APIRouter:
     @r.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html", media_type="text/html",
-                            headers={"Cache-Control": "no-cache"})
+                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": page_csp(STATIC / "index.html")})
 
-    # B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)
-    fill = {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
-            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
+    fill = legal_fill(settings)
 
     @r.get("/terms", include_in_schema=False)
     def terms_page(lang: str = "en"):

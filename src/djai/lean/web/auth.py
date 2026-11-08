@@ -1,25 +1,12 @@
-"""Who is signed in. Accounts are not built yet, so this is a stub that fails closed.
-
-TODO(accounts): replace with Apple and Google sign-in. Needed for real accounts:
-* OAuth apps at Apple and Google (client ids, keys, redirect URLs on the production host), verified
-  id tokens, and a stable ``sub`` as the user id (Apple can hide the email behind a relay address);
-* a users table and a session: an HttpOnly, Secure, SameSite cookie, with CSRF protection on POST and
-  ``allow_credentials`` plus exact origins in the CORS settings;
-* ``user_id`` on each job at ``POST /api/jobs``, and ``JobManager.jobs_for`` matching it instead of the email;
-* account deletion (Privacy 5), and login required for the job, invoice and withdraw routes.
-
-Until then ``DJAI_DEV_AUTH=1`` trusts an ``X-Dev-User`` header on a development server. Never set it in
-production: anyone could then list anyone's mixes.
-"""
+"""Who is signed in: the session cookie of ``accounts.py`` (email one-time code, no passwords, no social sign-in:
+CODE-CHANGES M8). The old ``DJAI_DEV_AUTH`` header is gone: nothing but a server-side session names a user."""
 from __future__ import annotations
-
-import os
 
 from fastapi import Request
 
 
 def current_user(request: Request) -> str | None:
-    """The signed-in user's email, or None."""
-    if os.environ.get("DJAI_DEV_AUTH") == "1":
-        return request.headers.get("x-dev-user", "").strip().casefold() or None
-    return None
+    """The signed-in account's email (the address its orders carry), or None."""
+    accounts = getattr(request.app.state, "accounts", None)
+    account = accounts.account_for(request) if accounts else None
+    return account["email"] if account else None

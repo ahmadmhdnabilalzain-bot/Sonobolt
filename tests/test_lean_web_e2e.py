@@ -19,7 +19,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
-from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, sign_in, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
 YEAR = retention.YEAR_S
@@ -38,7 +38,9 @@ def make(tmp_path, engine=None, clock=None, **kw):
     kw.setdefault("cleanup_interval_s", 0)
     settings = Settings(data_dir=tmp_path / "data", **kw)
     app = create_app(settings, engine or FakeEngine(), clock=clock)
-    return TestClient(app), app.state.manager
+    client = TestClient(app)
+    sign_in(client)
+    return client, app.state.manager
 
 
 def done(j):
@@ -337,7 +339,7 @@ def test_operations_log_has_no_names_titles_or_engine_text(tmp_path, caplog):
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
     assert j["status"] == "done"
     lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == "djai.jobs"]
-    names = [x["event"] for x in lines]
+    names = [x["event"] for x in lines if x["event"] != "account_created"]
     assert names[0] == "job_queued" and "job_done" in names and "mail_sent" in names and "job_started" in names
     assert names.index("songs_deleted") < names.index("job_done") < names.index("mail_sent")          # Terms 9.1
     assert {x["step"] for x in lines if x["event"] == "step"} >= {"probe", "stems", "analysis", "profile", "render", "critic"}

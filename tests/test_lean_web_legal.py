@@ -17,6 +17,15 @@ from djai.lean.web import compliance, invoices, mail, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, wait_for  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _many_orders_from_one_account(monkeypatch):
+    """These tests place many orders from one account to test addresses and countries; the per-account caps are
+    tested in test_lean_web_accounts.py."""
+    from djai.lean.web.routes import orders as orders_route
+    monkeypatch.setattr(orders_route, "ACCOUNT_ACTIVE_JOBS", 1000)
+    monkeypatch.setattr(orders_route, "ACCOUNT_DAILY_ORDERS", 1000)
 from test_lean_web_flow import ADMIN, Clock, emails, finished, link_path, make, order  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "index.html"
@@ -239,7 +248,7 @@ def test_order_page_has_no_analytics_and_the_footer_identity_and_complaints_line
     assert "posthog" not in page.lower() and "<script src" not in page
     assert 'id="identity"' in page and "within 14 days" in page and "خلال 14 يوماً" in page
     assert "DJAI" not in page.split("<script>")[0].replace("djai-api", "")          # C4: the brand is Sonobolt
-    assert 'id="email2"' in page and "your download link goes here" in page          # C15
+    assert 'id="email2"' not in page and 'id="acct"' in page and "only to its confirmed email" in page          # A1 (was C15)
 
 
 def test_config_reports_analytics_off_and_the_operator(tmp_path):

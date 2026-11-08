@@ -1,0 +1,514 @@
+"""Accounts: sign-up, sign-in by an emailed one-time code, sessions, re-acceptance and deletion (CODE-CHANGES A1
+to A9; Terms 4.1, 5, 19.2; Privacy 2, 4, 5, 9, 11). No passwords: the emailed code is the sign-in (ledger DJAI-203).
+
+Stored under ``DATA_DIR/accounts/``:
+
+* ``accounts.json``: each account (id, name, mobile number in E.164, email, the Terms and Privacy versions it
+  accepted) and the sessions, by the SHA-256 of their cookie token, never the token. An account's details go when
+  it is deleted (Privacy 4 allows 30 days; this is at once).
+* ``signups.jsonl``, append-only: the sign-up record of Terms 5.3 (A2), each re-acceptance (A9, Terms 19.2), and a
+  ``closed`` line when the account goes. Only what Privacy 2 lists for the sign-up record: no phone number.
+* ``orders.jsonl``, append-only: the raw IP and approximate location of each order, by job (A3, Privacy 2).
+
+Retention (Privacy 4), run by ``sweep`` on its own thread here: a raw IP older than 2 years is replaced by its
+keyed hash (``retention.ip_hash``), the location stays; sign-up records go 6 years after the account is closed,
+order lines 6 years after the order.
+
+The phone number is not verified: nothing sends it a code, so a match is a signal for a person (A7), never proof.
+The date of birth is checked for 18 or over before anything is kept, and then lives only in the sign-up record;
+a date under 18 is refused and kept nowhere (Terms 4.1, Privacy 9).
+
+One-time codes: 6 digits from ``secrets``; only an HMAC of the code (keyed like the IP hash) is held, for 10
+minutes and 5 tries, and deleted when used. Sends are limited per email and per IP, checks per IP. Sign-up and
+sign-in answer the same whether or not the email has an account (an existing one is sent a sign-in code), so the
+answers name no account. Codes and pending sign-ups live in memory: a restart drops them and the customer asks
+for a new code. ponytail: one process serves the app (deploy/Dockerfile); move them to a shared store if it
+ever runs several.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import threading
+from datetime import date, datetime, timedelta, timezone
+from ipaddress import ip_address, ip_network
+from pathlib import Path
+
+from fastapi import HTTPException, Request
+
+from . import geo, retention, services, statements
+from .compliance import EMAIL_RE, JsonLog, RateLimit, clean_text
+from .guards import client_ip, real_client_ip
+from .security import SESSION_COOKIE
+from .statements import TERMS_VERSION
+from .util import atomic_write_json, event
+
+CODE_TTL_S = 600
+CODE_TRIES = 5
+SESSION_TTL_S = 30 * 86400          # absolute: sign in again after 30 days
+SESSION_IDLE_S = 7 * 86400          # and after 7 days unused
+SESSION_TOUCH_S = 600               # last use is written at most this often
+OPENED_COOKIE = "sb_opened"
+OPENED_TTL_S = 3600                 # an opened document counts for the tick for an hour
+RAW_IP_S = 2 * retention.YEAR_S
+RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
+SWEEP_S = 6 * 3600
+MIN_AGE = 18
+GST = timezone(timedelta(hours=4))
+PHONE_RE = re.compile(r"\+[1-9]\d{7,14}")
+PLATFORMS = ("web", "ios", "android")
+DOCS = ("terms", "privacy")
+WRONG_CODE = "That code is not right, or it has expired. Ask for a new code and try again."
+SENT = "If this email address can be used, we have sent it a 6-digit code. It works for 10 minutes."
+# Privacy 5, what stays after an account is deleted, and why (shown before and after the deletion)
+KEPT = [
+    {"what": "Sign-up record: name, email, date of birth, the Terms you accepted, time, IP and approximate location",
+     "why": "Evidence of who accepted the Terms; kept 6 years after the account closes (Privacy 4)"},
+    {"what": "Evidence record of each job: the statements you ticked and a SHA-256 hash of each file, no audio",
+     "why": "To answer copyright complaints and bring or defend claims; 6 years from the job"},
+    {"what": "Order record of each job: name, email, IP address, song titles, tracklist, no audio",
+     "why": "To answer questions and claims about the job; 6 years from the job"},
+    {"what": "Invoices", "why": "UAE tax and accounting law; 7 years after the end of their year"},
+    {"what": "Deletion log: hash, size and time of each deleted file, no audio and no file names",
+     "why": "Proof that the audio was deleted; 6 years from the deletion"},
+]
+
+
+def iso(t: float) -> str:
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------- what a sign-up form carries
+
+def normal_email(raw: str | None) -> str:
+    email = clean_text(raw, 254).casefold()
+    if not EMAIL_RE.fullmatch(email):
+        raise HTTPException(400, "Please enter a valid email address.")
+    return email
+
+
+def e164(raw: str | None) -> str:
+    """A mobile number in E.164. A UAE number may be typed the local way (050 123 4567)."""
+    p = re.sub(r"[\s\-().]", "", clean_text(raw, 40))
+    if p.startswith("00"):
+        p = "+" + p[2:]
+    elif p.startswith("0"):
+        p = "+971" + p[1:]
+    if not PHONE_RE.fullmatch(p):
+        raise HTTPException(400, "Please enter your mobile number with its country code, for example "
+                                 "+971 50 123 4567.")
+    return p
+
+
+def age_on(born: date, today: date) -> int:
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def check_dob(raw: str | None, now: float) -> str:
+    """Terms 4.1: 18 or over on today's date in the UAE, or refused before the date is kept anywhere."""
+    try:
+        born = date.fromisoformat((raw or "").strip())
+    except ValueError:
+        raise HTTPException(400, "Please enter your date of birth.") from None
+    today = datetime.fromtimestamp(now, GST).date()
+    if born.year < 1900 or born > today:
+        raise HTTPException(400, "Please check your date of birth.")
+    if age_on(born, today) < MIN_AGE:
+        raise HTTPException(403, "Sonobolt is only for people aged 18 or over, so we cannot create an account "
+                                 "for you. We have not kept the date you entered.")
+    return born.isoformat()
+
+
+def approx_location(http: Request, settings) -> dict:
+    """A3: from the network only, never the device. The country as ``geo.origin`` believes it; Cloudflare's
+    visitor-location headers for region and city only when the country came from Cloudflare itself."""
+    country, source = geo.origin(client_ip(http, settings.trust_proxy), http.headers.get("cf-ipcountry"),
+                                 settings, "AE")
+    out = {"country": country, "source": source}
+    if source == "cloudflare":
+        for key, header in (("region", "cf-region"), ("city", "cf-ipcity")):
+            if value := clean_text(http.headers.get(header), 80):
+                out[key] = value
+    return out
+
+
+def signup_statement() -> dict:
+    """The acceptance tick: the same words as the order page's Terms tick (statements.py, one source, B6)."""
+    return {"terms": {"en": statements.TERMS_STATEMENT, "ar": statements.TERMS_STATEMENT_AR}}
+
+
+def _retain(log: JsonLog, change) -> None:
+    """Retention only (Privacy 4), the one change an append-only record may get: ``change(records)`` returns the
+    records to keep, or None for no change. Read, change and replace under the log's lock, so no line appended
+    meanwhile is lost."""
+    with log._lock:
+        try:
+            records = [json.loads(x) for x in log.path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        except FileNotFoundError:
+            return
+        kept = change(records)
+        if kept is not None:
+            tmp = log.path.with_suffix(".tmp")
+            tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept), encoding="utf-8")
+            os.replace(tmp, log.path)
+
+
+def ip_key(ip: str) -> str:
+    """The rate-limit key of an address: IPv6 by its /64, which one client holds whole."""
+    try:
+        addr = ip_address(ip)
+    except ValueError:
+        return ip
+    return str(ip_network(f"{addr}/64", strict=False)) if addr.version == 6 else str(addr)
+
+
+class Accounts:
+    def __init__(self, data_dir: Path, settings, clock, served_doc):
+        """``served_doc(doc, lang)``: the exact page ``/terms`` or ``/privacy`` serves, for its hash."""
+        self.data_dir = Path(data_dir)
+        self.dir = self.data_dir / "accounts"
+        self.settings, self.clock, self.served_doc = settings, clock, served_doc
+        self.signups = JsonLog(self.dir / "signups.jsonl")
+        self.orders = JsonLog(self.dir / "orders.jsonl")
+        self._lock = threading.RLock()
+        self._codes: dict[str, dict] = {}          # email -> the code owed for it
+        self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
+        # no overall cap: one would let anyone stop every sign-in for a day
+        self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)
+        self.sends_per_ip = RateLimit(per_client=10, overall=10 ** 9)
+        self.checks_per_ip = RateLimit(per_client=30, overall=10 ** 9, window_s=900)
+        self.checks_per_email = RateLimit(per_client=10, overall=10 ** 9)          # across new codes too
+        self.opens_per_ip = RateLimit(per_client=120, overall=10 ** 9)
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        try:
+            self._db = json.loads((self.dir / "accounts.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            self._db = {"accounts": {}, "sessions": {}}
+
+    # ------------------------------------------------------------ storage
+    def _save(self) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(self.dir / "accounts.json", self._db)
+
+    def by_email(self, email: str) -> dict | None:
+        with self._lock:
+            return next((dict(a) for a in self._db["accounts"].values() if a["email"] == email), None)
+
+    def get(self, account_id: str) -> dict | None:
+        with self._lock:
+            a = self._db["accounts"].get(account_id)
+            return dict(a) if a else None
+
+    # ------------------------------------------------------------ one-time codes
+    def _code_hash(self, email: str, purpose: str, code: str) -> str:
+        return retention.ip_hash(f"otp:{purpose}:{email}:{code}", self.data_dir)
+
+    def _review_code(self, email: str) -> str | None:
+        """M7: the App Review account receives no mail; its fixed code is in the review notes. Off unless both
+        variables are set; a code of anything but 6 digits is ignored."""
+        review, code = os.environ.get("DJAI_REVIEW_EMAIL", "").strip().casefold(), os.environ.get(
+            "DJAI_REVIEW_CODE", "").strip()
+        return code if review and email == review and re.fullmatch(r"\d{6}", code) else None
+
+    def limit_sends(self, email: str, ip: str) -> None:
+        now = self.clock()
+        if not self.sends_per_ip.allow(ip_key(ip), now) or not self.sends_per_email.allow(email, now):
+            raise HTTPException(429, "Too many codes asked for. Please wait a few minutes and try again.")
+
+    def issue(self, email: str, purpose: str, payload: dict | None = None) -> str | None:
+        """A new code for this email, replacing any earlier one. Returns the code to send, or None for the
+        review account, whose code is fixed and never mailed."""
+        fixed = self._review_code(email)
+        code = fixed or f"{secrets.randbelow(10 ** 6):06d}"
+        now = self.clock()
+        with self._lock:
+            for k in [k for k, c in self._codes.items() if c["expires"] <= now]:
+                del self._codes[k]
+            self._codes[email] = {"purpose": purpose, "hash": self._code_hash(email, purpose, code),
+                                  "expires": now + CODE_TTL_S, "tries": 0, "payload": payload}
+        return None if fixed else code
+
+    def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...]) -> tuple[str, dict]:
+        """(purpose, payload) once the code matches; the code is gone after that or after the 5th miss."""
+        now = self.clock()
+        if not self.checks_per_ip.allow(ip_key(ip), now) or not self.checks_per_email.allow(email, now):
+            raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
+        typed = re.sub(r"\s", "", code or "")[:12]
+        with self._lock:
+            owed = self._codes.get(email)
+            if owed is None or owed["expires"] <= now:
+                self._codes.pop(email, None)
+                raise HTTPException(400, WRONG_CODE)
+            owed["tries"] += 1
+            match = hmac.compare_digest(owed["hash"], self._code_hash(email, owed["purpose"], typed))
+            if not match or owed["purpose"] not in purposes:
+                if owed["tries"] >= CODE_TRIES:
+                    del self._codes[email]
+                raise HTTPException(400, WRONG_CODE)
+            del self._codes[email]
+        return owed["purpose"], owed["payload"] or {}
+
+    # ------------------------------------------------------------ documents opened before the tick (A2)
+    def open_doc(self, http: Request, doc: str, lang: str) -> str:
+        """Record that this browser opened ``doc`` and the hash of exactly what it was served. Returns the cookie
+        value that ties the opening to the browser."""
+        now = self.clock()
+        if not self.opens_per_ip.allow(ip_key(real_client_ip(http, self.settings)), now):
+            raise HTTPException(429, "Too many requests. Please try again later.")
+        token = http.cookies.get(OPENED_COOKIE) or secrets.token_urlsafe(24)
+        text = self.served_doc(doc, lang)
+        version = re.search(r"\d{4}-\d{2}-\d{2}", text)
+        with self._lock:
+            for k in [k for k, v in self._opened.items() if v["_at"] <= now - OPENED_TTL_S]:
+                del self._opened[k]
+            seen = self._opened.setdefault(sha(token), {"_at": now})
+            seen["_at"] = now
+            seen[doc] = {"opened_at": now, "opened_at_utc": iso(now), "lang": lang, "sha256": sha(text),
+                         "version": version.group(0) if version else None}
+        return token
+
+    def opened(self, http: Request) -> dict:
+        """{doc: what was opened} for this browser within the last hour; KeyError names a document not opened."""
+        now = self.clock()
+        with self._lock:
+            seen = self._opened.get(sha(http.cookies.get(OPENED_COOKIE, "")), {})
+            docs = {d: dict(seen[d]) for d in DOCS if d in seen and seen[d]["opened_at"] > now - OPENED_TTL_S}
+        if len(docs) < len(DOCS):
+            raise HTTPException(400, "Please open the Terms of Service and the Privacy Policy before you accept "
+                                     "them.")
+        return docs
+
+    def check_acceptance(self, http: Request, accept: bool, statement_sha256: str | None) -> tuple[dict, dict]:
+        """(documents opened, statement ticked), or refused: no pre-ticked or unseen acceptance (A2)."""
+        shown = signup_statement()
+        if not accept:
+            raise HTTPException(400, "Please tick the box to accept the Terms of Service.")
+        if (statement_sha256 or "") != statements.sha256(shown):
+            raise HTTPException(409, "The wording of the acceptance has changed. Please reload the page and tick "
+                                     "it again.")
+        return self.opened(http), shown
+
+    def _acceptance(self, http: Request, docs: dict, shown: dict, now: float, platform: str,
+                    app_version: str) -> dict:
+        """The fields every acceptance record shares (Terms 5.3)."""
+        return {"time": now, "time_utc": iso(now), "terms_version": TERMS_VERSION,
+                "privacy_version": docs["privacy"]["version"], "documents": docs,
+                "terms_opened_at": docs["terms"]["opened_at_utc"], "statement": shown,
+                "statement_sha256": statements.sha256(shown), "accepted_at": now, "accepted_at_utc": iso(now),
+                "ip": real_client_ip(http, self.settings), "location": approx_location(http, self.settings),
+                "platform": platform if platform in PLATFORMS else "web", "app_version": clean_text(app_version, 40),
+                "services": services.accepted(TERMS_VERSION)}
+
+    # ------------------------------------------------------------ sign-up and sign-in
+    def start_signup(self, http: Request, *, name, phone, email, dob, accept, statement_sha256,
+                     platform="web", app_version="") -> tuple[str, str | None]:
+        """Validate, then owe a code: (email, code to send). An email that already has an account gets a
+        sign-in code and nothing it typed is kept, so the answer is the same either way."""
+        now = self.clock()
+        name = clean_text(name, 120)
+        if not name:
+            raise HTTPException(400, "Please enter your name.")
+        phone, email = e164(phone), normal_email(email)
+        born = check_dob(dob, now)
+        docs, shown = self.check_acceptance(http, accept, statement_sha256)
+        self.limit_sends(email, real_client_ip(http, self.settings))
+        if self.by_email(email):
+            return email, self.issue(email, "signin")
+        pending = {"name": name, "phone": phone, "email": email, "dob": born,
+                   **self._acceptance(http, docs, shown, now, platform, app_version)}
+        return email, self.issue(email, "signup", pending)
+
+    def start_signin(self, http: Request, email) -> tuple[str, str | None]:
+        email = normal_email(email)
+        self.limit_sends(email, real_client_ip(http, self.settings))
+        return email, (self.issue(email, "signin") if self.by_email(email) else None)
+
+    def finish(self, purpose: str, payload: dict, email: str, phone_flag: bool = False) -> dict:
+        """The account a verified code signs into, created now for a sign-up (Terms 5.2: after the tick and the
+        code). A sign-up for an email that gained an account meanwhile signs into that one."""
+        with self._lock:
+            existing = self.by_email(email)
+            if existing or purpose != "signup":
+                if not existing:
+                    raise HTTPException(400, WRONG_CODE)
+                return existing
+            now = self.clock()
+            account_id = "A-" + secrets.token_hex(8)
+            record = {"kind": "signup", "account_id": account_id, **{k: v for k, v in payload.items() if k != "phone"},
+                      "email_confirmed_at_utc": iso(now)}
+            if phone_flag:
+                record["review"] = "phone number matches a repeat-infringer strike (a signal, not proof: A7)"
+            self.signups.append(record)          # first: no account without its record
+            account = {"id": account_id, "name": payload["name"], "phone": payload["phone"], "email": email,
+                       "phone_verified": False, "created_at": now, "terms_version": TERMS_VERSION,
+                       "privacy_version": payload["privacy_version"], "terms_accepted_at": payload["accepted_at"]}
+            self._db["accounts"][account_id] = account
+            self._save()
+        event("account_created", account=account_id, review=phone_flag)
+        return dict(account)
+
+    def reaccept(self, http: Request, account: dict, statement_sha256: str | None, platform="web",
+                 app_version="") -> dict:
+        """A9, Terms 19.2: a new Terms version, opened and ticked, recorded like the sign-up."""
+        docs, shown = self.check_acceptance(http, True, statement_sha256)
+        now = self.clock()
+        record = {"kind": "reaccept", "account_id": account["id"], "name": account["name"],
+                  "email": account["email"], **self._acceptance(http, docs, shown, now, platform, app_version)}
+        with self._lock:
+            self.signups.append(record)
+            stored = self._db["accounts"][account["id"]]
+            stored.update(terms_version=TERMS_VERSION, privacy_version=record["privacy_version"],
+                          terms_accepted_at=now)
+            self._save()
+            return dict(stored)
+
+    # ------------------------------------------------------------ sessions (A6)
+    def open_session(self, account_id: str, previous: str | None = None) -> str:
+        """A new token for a sign-in; the one the browser held before is ended (rotation)."""
+        token, now = secrets.token_urlsafe(32), self.clock()
+        with self._lock:
+            sessions = self._db["sessions"]
+            for k in [k for k, s in sessions.items() if not self._live(s, now)]:
+                del sessions[k]
+            if previous:
+                sessions.pop(sha(previous), None)
+            sessions[sha(token)] = {"account_id": account_id, "created": now, "last_used": now}
+            self._save()
+        return token
+
+    @staticmethod
+    def _live(s: dict, now: float) -> bool:
+        return now < s["created"] + SESSION_TTL_S and now < s["last_used"] + SESSION_IDLE_S
+
+    def account_for(self, http: Request) -> dict | None:
+        """The signed-in account, or None (no cookie, unknown, expired, idle too long, or account deleted)."""
+        token = http.cookies.get(SESSION_COOKIE)
+        if not token:
+            return None
+        now = self.clock()
+        with self._lock:
+            s = self._db["sessions"].get(sha(token))
+            if s is None or not self._live(s, now):
+                return None
+            account = self._db["accounts"].get(s["account_id"])
+            if account and now - s["last_used"] >= SESSION_TOUCH_S:
+                s["last_used"] = now
+                self._save()
+            return dict(account) if account else None
+
+    def end_session(self, token: str | None, *, everywhere: bool = False) -> None:
+        with self._lock:
+            s = self._db["sessions"].pop(sha(token or ""), None)
+            if s and everywhere:
+                self._end_all(s["account_id"])
+            self._save()
+
+    def _end_all(self, account_id: str) -> None:
+        sessions = self._db["sessions"]
+        for k in [k for k, s in sessions.items() if s["account_id"] == account_id]:
+            del sessions[k]
+
+    # ------------------------------------------------------------ orders (A3)
+    def record_order(self, account: dict, job_id: str, http: Request, location: dict) -> None:
+        now = self.clock()
+        self.orders.append({"kind": "order", "account_id": account["id"], "job_id": job_id, "time": now,
+                            "time_utc": iso(now), "ip": real_client_ip(http, self.settings),
+                            "location": {**location, **approx_location(http, self.settings)}})
+
+    # ------------------------------------------------------------ deletion (A5, Terms 5.5, Privacy 5)
+    @staticmethod
+    def holdings(manager, account: dict) -> dict:
+        """What deleting would stop: jobs not finished, and mixes still waiting to be downloaded."""
+        jobs = manager.jobs_for(account["email"])
+        return {"unfinished": sum(1 for j in jobs if j["status"] in ("queued", "running", "delivering", "review")),
+                "waiting": sum(1 for j in jobs if j["status"] == "done" and not j.get("expired"))}
+
+    def delete(self, manager, account: dict) -> dict:
+        """Cancel unfinished jobs (withdrawn: invoice void, refund, audio deleted), delete every mix still held
+        and cancel its link, end every session, delete the account's details, keep the records of ``KEPT``.
+        Audio goes through the job manager's own deletion paths, never here; a mix under legal hold (Terms 9.7)
+        stays until the hold is lifted, as for any job."""
+        now = self.clock()
+        for job in manager.jobs_for(account["email"]):
+            status = job["status"]
+            try:
+                if status == "review":
+                    manager.resolve_review(job["id"], approve=False, note="account deleted")
+                elif status in ("queued", "running", "delivering"):
+                    manager.withdraw(job["id"])
+            except (ValueError, KeyError):          # finished meanwhile: handled below
+                pass
+            with manager._lock:
+                live = manager._jobs.get(job["id"])
+                if live and live.get("status") == "done" and not live.get("audio_deleted_at"):
+                    delivery = live.get("delivery") or {}
+                    delivery.pop("token_sha256", None)          # the emailed link stops now
+                    if delivery.get("state") == "pending":
+                        delivery["state"] = "cancelled"
+                    live["expires_at"] = min(float(live.get("expires_at") or now), now)
+                    live["account_deleted_at"] = now
+                    manager._save(live)
+        manager.cleanup_expired(now)          # the expired mixes go by the usual purge
+        with self._lock:
+            self._end_all(account["id"])
+            self._db["accounts"].pop(account["id"], None)
+            self._codes.pop(account["email"], None)
+            self._save()
+            self.signups.append({"kind": "closed", "account_id": account["id"], "time": now, "time_utc": iso(now),
+                                 "reason": "deleted by the customer"})
+        event("account_deleted", account=account["id"])
+        return {"deleted": True, "kept": KEPT}
+
+    # ------------------------------------------------------------ retention (Privacy 4)
+    def sweep(self, now: float | None = None) -> None:
+        now = self.clock() if now is None else now
+        closed = {r["account_id"]: r["time"] for r in self.signups.read() if r.get("kind") == "closed"}
+        rules = ((self.signups, lambda r: r.get("account_id") not in closed or now < closed[r["account_id"]] + RECORD_S),
+                 (self.orders, lambda r: now < float(r.get("time", now)) + RECORD_S))
+        for log, keep in rules:
+            def change(records, keep=keep):
+                out, changed = [], False
+                for r in records:
+                    if not keep(r):
+                        changed = True
+                        continue
+                    if r.get("ip") is not None and now >= float(r.get("time", now)) + RAW_IP_S:
+                        r = {**r, "ip_hash": retention.ip_hash(r["ip"], self.data_dir)}
+                        del r["ip"]
+                        changed = True
+                    out.append(r)
+                return out if changed else None
+            _retain(log, change)
+
+    def start(self) -> None:
+        if self._review_code(os.environ.get("DJAI_REVIEW_EMAIL", "").strip().casefold()):
+            # M7: a fixed code for the App Review account, usable on the live app (where reviewers sign in). Set it
+            # only while a review is open, then unset it; it is announced at every start.
+            event("review_account_enabled", production=bool(self.settings.production))
+        if self.settings.cleanup_interval_s <= 0:
+            return
+
+        def loop():
+            while True:
+                try:
+                    self.sweep()
+                except Exception as exc:          # noqa: BLE001 - never kill the thread; retried next round
+                    event("accounts_sweep_failed", error=type(exc).__name__)
+                if self._stop.wait(SWEEP_S):
+                    return
+        self._thread = threading.Thread(target=loop, name="djai-accounts", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(5)
