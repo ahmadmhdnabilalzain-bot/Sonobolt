@@ -220,7 +220,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
     tried: set = set()
     retried: set = set()
     best = None
-    log = {"songs": [Path(s).stem for s in args.songs], "max_revisions": rounds, "rounds": []}
+    history = {"songs": [Path(s).stem for s in args.songs], "max_revisions": rounds, "rounds": []}
     for r in range(rounds + 1):
         rd = out / f"round_{r}"
         rargs = argparse.Namespace(**{**vars(args), "out": rd})
@@ -249,7 +249,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
                     tried.add(tuple(a["key"]))
             entry["retry_alone"] = [list(_key(g)) for g in good]
             _strip(rd)
-        log["rounds"].append(entry)
+        history["rounds"].append(entry)
         log.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
                     " (kept)" if improved else " (worse; reverted)")
         if crit["verdict"] == "pass" or r == rounds:
@@ -288,7 +288,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
             shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
         shutil.move(str(p), str(dst))
     bd.rmdir()
-    log.update(best_round=best["round"], best_score=best["score"], best_overrides=best["overrides"],
-               first_score=log["rounds"][0]["score"], output=str(out))
-    (out / "revise_log.json").write_text(json.dumps(log, indent=1, ensure_ascii=False, default=str))
-    return log
+    history.update(best_round=best["round"], best_score=best["score"], best_overrides=best["overrides"],
+               first_score=history["rounds"][0]["score"], output=str(out))
+    (out / "revise_log.json").write_text(json.dumps(history, indent=1, ensure_ascii=False, default=str))
+    return history
