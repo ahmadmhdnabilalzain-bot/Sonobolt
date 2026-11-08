@@ -1,0 +1,155 @@
+{
+ "plan": "docs/stems/JUDGE-CALIBRATION.md",
+ "data": "MUSDB18-HQ train (100 tracks, one 30 s window each)",
+ "target_met": false,
+ "detect_filter_types": [
+  "vocals_drums",
+  "melody_drums",
+  "side_vocals_drums",
+  "vocals_melody"
+ ],
+ "chosen": {
+  "loop_safe": {
+   "chance": "analytic",
+   "shift_max": 300,
+   "count": 16,
+   "agg": "sum",
+   "min_group_s": 4
+  },
+  "tonal_safe": {
+   "chance": "q95",
+   "shift_max": 300,
+   "count": 32,
+   "agg": "sum",
+   "min_group_s": 4
+  }
+ },
+ "train": {
+  "loop_safe": {
+   "false_leak": {
+    "drums": 0.1533,
+    "others": 0.0489
+   },
+   "false_leak_all": 0.075,
+   "pairs": 1200,
+   "inject": {
+    "vocals_drums": {
+     "n": 84,
+     "detect": 0.9881,
+     "bias_median": -0.04,
+     "bias_sigma": 0.55
+    },
+    "melody_drums": {
+     "n": 72,
+     "detect": 1.0,
+     "bias_median": -0.55,
+     "bias_sigma": 1.15
+    },
+    "sub_bass_drums": {
+     "n": 45,
+     "detect": 0.8889,
+     "bias_median": -2.14,
+     "bias_sigma": 2.02
+    },
+    "side_vocals_drums": {
+     "n": 84,
+     "detect": 1.0,
+     "bias_median": 0.24,
+     "bias_sigma": 0.27
+    },
+    "vocals_melody": {
+     "n": 74,
+     "detect": 0.9865,
+     "bias_median": -0.53,
+     "bias_sigma": 0.6
+    }
+   }
+  },
+  "tonal_safe": {
+   "false_leak": {
+    "drums": 0.0167,
+    "others": 0.0022
+   },
+   "false_leak_all": 0.0058,
+   "pairs": 1200,
+   "inject": {
+    "vocals_drums": {
+     "n": 100,
+     "detect": 0.97,
+     "bias_median": -1.07,
+     "bias_sigma": 1.03
+    },
+    "melody_drums": {
+     "n": 95,
+     "detect": 0.9684,
+     "bias_median": -1.89,
+     "bias_sigma": 1.38
+    },
+    "sub_bass_drums": {
+     "n": 80,
+     "detect": 0.375,
+     "bias_median": -8.52,
+     "bias_sigma": 8.37
+    },
+    "side_vocals_drums": {
+     "n": 100,
+     "detect": 1.0,
+     "bias_median": -0.16,
+     "bias_sigma": 0.21
+    },
+    "vocals_melody": {
+     "n": 100,
+     "detect": 0.95,
+     "bias_median": -1.39,
+     "bias_sigma": 1.11
+    }
+   }
+  }
+ },
+ "tolerance_db": {
+  "loop_safe": {
+   "vocals_drums": [
+    -1.14,
+    1.06
+   ],
+   "melody_drums": [
+    -2.85,
+    1.75
+   ],
+   "sub_bass_drums": [
+    -6.18,
+    1.9
+   ],
+   "side_vocals_drums": [
+    -0.3,
+    0.78
+   ],
+   "vocals_melody": [
+    -1.73,
+    0.67
+   ]
+  },
+  "tonal_safe": {
+   "vocals_drums": [
+    -3.13,
+    0.99
+   ],
+   "melody_drums": [
+    -4.65,
+    0.87
+   ],
+   "sub_bass_drums": [
+    -25.26,
+    8.22
+   ],
+   "side_vocals_drums": [
+    -0.58,
+    0.26
+   ],
+   "vocals_melody": [
+    -3.61,
+    0.83
+   ]
+  }
+ }
+}

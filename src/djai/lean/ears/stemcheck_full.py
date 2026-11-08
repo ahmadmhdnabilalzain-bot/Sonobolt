@@ -32,6 +32,7 @@ Both are heuristic scales, not probabilities, and neither has been checked by li
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -48,19 +49,20 @@ N_FFT, HOP = 4096, 1024              # 93 ms / 23 ms, the old judge's resolution
 FPS = SR / HOP
 EDGES_HZ = (30, 60, 100, 150, 250, 400, 650, 1000, 1600, 2500, 4000, 6300, 10000, 16000)   # >= 3 bins each
 BANDS = {"below_150": (30, 150), "150_to_2k": (150, 2000), "above_2k": (2000, 16000)}
-GROUP_S = 2.0                        # shortest group of frames; a band's group is longer until it has GROUP_CELLS
-GROUP_CELLS = 8192                   # cells, so a narrow low band averages tonal coincidence as a wide one does
-# Chance level: the reference shifted in time by 32 shifts drawn once from 5 to 300 frames (0.1 to 7 s) with a
-# fixed seed, so every run reads the same. A band and group counts only what exceeds the 75th percentile of the 32
-# chance readings, not their mean. Two reasons: (1) in-key parts and tuned kicks share partials, and in a band of 3
-# bins below 100 Hz that coincidence has few independent cells; on the bench's true stems the median left two pairs
-# up to 2 dB over the warn line, the 75th percentile kept every pair at least 4 dB under it (tests); (2) a stem
-# holding copies of the source at some of these delays raises the chance level only at those shifts, and the 75th
-# percentile is set by the other shifts: on the bench, copies at 5 of the 32 delays moved a -24 dB leak by 0.5 dB,
-# at 7 by 1.3 dB (the old judge's 4 fixed shifts and their mean let 4 copies hide it by about 10 dB). Cost, stated: a looped source repeats inside its own shifted copies, so its leak reads low; a -20 dB
-# 808 leak (one note every half bar) reads about -24 dB. That bias is toward clean, so truth mode stays the check.
-SHIFTS = tuple(int(x) for x in np.sort(np.random.default_rng(20261108).choice(np.arange(5, 301), 32, replace=False)))
-CHANCE_Q = 75
+BASE = 43                            # frames (1 s): groups are whole numbers of these
+POOL = tuple(int(x) for x in np.unique(np.round(np.geomspace(5, 300, 64))))   # candidate delays, frames
+# The chance level and its free parameters, chosen on MUSDB18-HQ train by the pre-registered rule
+# (docs/stems/JUDGE-CALIBRATION.md, numbers in stemcheck_calibration.json): chance "q<N>" (N-th percentile of the
+# shifted readings), "analytic" (sum |A|^2 |R|^2 / sum |R|^2) or "max"; shift_max (frames) and count (delays drawn
+# per call); agg "sum" (sum then clip) or "clip" (clip each group); min_group_s (seconds; 4096 cells per second).
+# No single point met the target (false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on every injected
+# type: none detects 95 % of sub-bass leaks), so both readings the rule names are kept:
+# * tonal-safe (``CHANCE``, drives findings and score_full): train false leaks 0.6 %; vocal, melody and side leaks
+#   detected 95 to 100 % at -1.9 to -0.2 dB median bias; sub-bass leaks detected 38 %, median bias -8.5 dB.
+# * loop-safe (``CHANCE_LOOP``, reported as ``loop_safe_db``): sub-bass detected 89 % at -2.1 dB, other types
+#   -0.6 to +0.2 dB, but false leaks 7.5 % (15 % into drums, an upper bound: MUSDB stems carry real mic bleed).
+CHANCE = {"chance": "q95", "shift_max": 300, "count": 32, "agg": "sum", "min_group_s": 4}
+CHANCE_LOOP = {"chance": "analytic", "shift_max": 300, "count": 16, "agg": "sum", "min_group_s": 4}
 ORDER = ("drums", "bass", "vocals", "melody")
 VALIDATION_RHO = 0.6                 # J4; the reason is in ``validated``
 VALIDATION_MIN_N = 10
@@ -89,65 +91,113 @@ def _channels(x) -> dict:
 
 
 _EDGES = np.round(np.array(EDGES_HZ) * N_FFT / SR).astype(int)
-def _group_frames(b: int) -> int:
-    """Frames per group in band ``b``: at least ``GROUP_S``, and long enough for ``GROUP_CELLS`` cells. Rule: an
-    independent source must read as chance. In-key parts share partials at almost the same frequency and stay in
-    phase for seconds, which the squared sum (see ``leak``) counts; longer groups let it average out. Measured on the
-    bench's true stems (exactly in tune, the worst case), 2 s groups of >= 8192 cells read about 17 dB lower
-    chance than 0.5 s groups of >= 2048, and every leak and de-bleed case the same within 1 dB. A 3-bin band at
-    30 Hz therefore takes the whole window as one group."""
-    return max(int(GROUP_S * FPS), int(np.ceil(GROUP_CELLS / (_EDGES[b + 1] - _EDGES[b]))))
 
 
-def _band_group(c) -> list:
-    """Per band of ``EDGES_HZ``: sums of a (bins, frames) array over the band, per group of ``_group_frames``."""
-    return [np.add.reduceat(c[lo:hi].sum(axis=0), np.arange(0, c.shape[1], _group_frames(b)))
-            for b, (lo, hi) in enumerate(zip(_EDGES[:-1], _EDGES[1:]))]
+def _group_units(b: int, min_group_s: float) -> int:
+    """Base groups (1 s) per group in band ``b``: at least ``min_group_s``, and long enough for 4096 cells per second
+    of it. Rule: an independent source must read as chance. In-key parts share partials at almost the same frequency
+    and stay in phase for seconds; longer groups let that average out, and a 3-bin band at 30 Hz takes a whole
+    30 s window as one group."""
+    frames = np.ceil(4096 * min_group_s / (_EDGES[b + 1] - _EDGES[b]))
+    return int(max(min_group_s, np.ceil(frames / BASE)))
 
 
-def _explained(A, PA, Rf, PR, floor) -> list:
-    """Power of A explained by R per band and group: |sum of A R*|^2 / sum |R|^2 over the cells where R is the louder
-    of the two. The magnitude of the complex sum, so neither its sign nor its phase can hide it (see ``leak``)."""
+def _base_sums(x) -> np.ndarray:
+    """(bands, base groups) sums of a (bins, frames) array."""
+    x = np.add.reduceat(x[_EDGES[0]:_EDGES[-1]], _EDGES[:-1] - _EDGES[0], axis=0)
+    return np.add.reduceat(x, np.arange(0, x.shape[1], BASE), axis=1)
+
+
+def sums(A, PA, Rf, PR, floor) -> tuple:
+    """Base-group sums over the cells where R is the louder: complex sum of A R*, sum of |R|^2, and sum of
+    |A|^2 |R|^2 (the analytic chance numerator)."""
     sel = (PR > PA) & (PR > floor)
-    return [np.abs(c) ** 2 / (p + 1e-20) for c, p in zip(_band_group(A * np.conj(Rf) * sel), _band_group(PR * sel))]
+    return _base_sums(A * np.conj(Rf) * sel), _base_sums(PR * sel), _base_sums(PA * PR * sel)
 
 
-def leak(target: dict, ref_mid, denom: float) -> dict:
+def _merge(x, units):
+    return np.add.reduceat(x, np.arange(0, len(x), units))
+
+
+def reading(s0, shifted: list, par: dict) -> list:
+    """Per band, per group: the explained power of the unshifted sums ``s0`` minus the chance level, from the sums of
+    the shifted references ``shifted`` (a list of the same tuples). Explained power is |sum of A R*|^2 / sum |R|^2:
+    the magnitude, so neither a sign flip nor a phase turn of the leaked copy hides it."""
+    out = []
+    for b in range(len(EDGES_HZ) - 1):
+        u = _group_units(b, par["min_group_s"])
+        pb = _merge(s0[1][b], u) + 1e-20
+        e = np.abs(_merge(s0[0][b], u)) ** 2 / pb
+        an = _merge(s0[2][b], u) / pb
+        nl = np.array([np.abs(_merge(c[b], u)) ** 2 / (_merge(p[b], u) + 1e-20) for c, p, _ in shifted])
+        ch = par["chance"]
+        if ch == "analytic":
+            chance = an
+        elif ch == "max":
+            chance = np.maximum(an, np.percentile(nl, 50, axis=0))
+        else:
+            chance = np.percentile(nl, float(ch[1:]), axis=0)
+        d = e - chance
+        out.append(np.maximum(d, 0.0) if par["agg"] == "clip" else d)
+    return out
+
+
+def draw_shifts(seed: int, par: dict) -> list[int]:
+    """Delays for one pair, drawn from ``POOL`` (up to ``shift_max``) with a seed from that pair's audio: the same
+    song reads the same, but the delays cannot be known from the code, so copies of a source cannot be placed at
+    them in advance."""
+    pool = [s for s in POOL if s <= par["shift_max"]]
+    return sorted(int(x) for x in np.random.default_rng(seed).choice(pool, min(par["count"], len(pool)), replace=False))
+
+
+def audio_seed(*xs) -> int:
+    h = hashlib.blake2b(digest_size=8)
+    for x in xs:
+        h.update(np.ascontiguousarray(x, np.float32).tobytes())
+    return int.from_bytes(h.digest(), "little")
+
+
+def leak(target: dict, ref_mid, denom: float, seed: int = 0, par: dict | None = None) -> dict:
     """How much of a source (``ref_mid``, its reference's mid-channel STFT) is inside a stem (``target``: its L, R,
     side STFTs), as a level re ``denom`` (the stem's mean channel power), worst channel, with per-band levels.
 
-    The statistic: per band and group, the magnitude of the complex sum of A R*, squared, minus the chance level
-    (``SHIFTS``). Never clipped, never only the real part, so a sign-flipped copy of the source and a copy turned
-    by any angle both count. The old ``coherent_leak`` squared the real part clipped at zero: an over-subtracting
-    de-bleed read as no leak, and a 90 degree Hilbert turn of the stem hid a -24 dB leak as -50 dB.
+    The statistic: per band and group, the magnitude of the complex sum of A R*, squared, minus a chance level
+    (``CHANCE``; delays per ``draw_shifts``). Never only the real part and never clipped before the chance level:
+    the old ``coherent_leak`` squared the real part clipped at zero, so an over-subtracting de-bleed read as no
+    leak and a 90 degree Hilbert turn of the stem hid a -24 dB leak as -50 dB.
 
-    What a projection de-bleed (METHOD-REVERSE 5.3; J2) can still do to it, stated plainly. The de-bleed subtracts
-    alpha x reference per band and block. A de-bleed fitted to this judge's own bands, groups and cell selection (or
-    finer) nulls this reading whether it removes leak or the stem's own content: measured on oracle-mask stems, a
-    leak truth reads at -31 dB read as -43 dB. In a trial, reading it again on a second band grid offset by half a
-    band moved such a case by 0.5 dB, so no second grid is used. No reading taken from our own stems can rule this out: truth mode
-    and an independent reference (``refs``) are the checks, and the reason a lever counts only when truth agrees."""
+    What a projection de-bleed (METHOD-REVERSE 5.3; J2) can still do to it, stated plainly. A de-bleed fitted to this
+    judge's own bands, groups and cell selection (or finer) nulls this reading whether it removes leak or the
+    stem's own content: measured on oracle-mask stems, a leak truth reads at -31 dB read as -43 dB. In a trial, a
+    second band grid offset by half a band moved such a case by 0.5 dB, so no second grid is used. No reading taken
+    from our own stems can rule this out: truth mode and an independent reference (``refs``) are the checks."""
+    par = par or CHANCE
+    shifts = draw_shifts(seed, par)
     ref_mid = ref_mid[:_EDGES[-1]]                       # nothing above 16 kHz is read
     PR = np.abs(ref_mid) ** 2
     floor = np.percentile(PR, 99.9) * 1e-5
-    by = {}
+    by, loop = {}, {}
     for ch in ("L", "R", "S"):
         A = target[ch][:_EDGES[-1]]
         PA = np.abs(A) ** 2
-        e = _explained(A, PA, ref_mid, PR, floor)
-        nulls = [_explained(A, PA, np.roll(ref_mid, s, axis=1), np.roll(PR, s, axis=1), floor) for s in SHIFTS]
-        by[ch] = [eb - np.percentile([nl[b] for nl in nulls], CHANCE_Q, axis=0) for b, eb in enumerate(e)]
+        s0 = sums(A, PA, ref_mid, PR, floor)
+        by[ch] = reading(s0, [sums(A, PA, np.roll(ref_mid, s, axis=1), np.roll(PR, s, axis=1), floor) for s in shifts], par)
+        loop[ch] = reading(s0, [], CHANCE_LOOP)        # analytic: needs no shifted reference
+    return {**level(by, denom, par), "loop_safe_db": level(loop, denom, CHANCE_LOOP)["re_stem_db"]}
+
+
+def level(by: dict, denom: float, par: dict) -> dict:
+    """The reading of ``leak`` from its per-channel, per-band, per-group values."""
     tot = {ch: sum(float(v.sum()) for v in w) for ch, w in by.items()}
     worst = max(tot, key=tot.get)
     w = by[worst]
-    bands = {}
-    for name, (lo, hi) in BANDS.items():
-        bands[name] = _db(max(sum(float(w[k].sum()) for k in range(len(w)) if lo <= EDGES_HZ[k] < hi), 0.0) / denom, 1e-9)
+    bands = {name: _db(max(sum(float(w[k].sum()) for k in range(len(w)) if lo <= EDGES_HZ[k] < hi), 0.0) / denom, 1e-9)
+             for name, (lo, hi) in BANDS.items()}
     b = int(np.argmax([v.sum() for v in w]))
     return {"re_stem_db": _db(max(tot[worst], 0.0) / denom, 1e-9),
             "by_channel_db": {ch: _db(max(v, 0.0) / denom, 1e-9) for ch, v in tot.items()},
             "by_band_db": bands, "worst_channel": {"L": "left", "R": "right", "S": "side"}[worst],
-            "time_s": float(np.argmax(w[b]) * _group_frames(b) / FPS)}
+            "time_s": float(np.argmax(w[b]) * _group_units(b, par["min_group_s"]) * BASE / FPS)}
 
 
 def _layout(stems: dict) -> dict:
@@ -163,14 +213,16 @@ def leaks(stems: dict, rate: int = SAMPLE_RATE, refs: dict | None = None) -> dic
     """Every ordered pair ``{src}_in_{dst}``. ``refs``: independent estimates of a source, used as its reference."""
     st = _layout(stems)
     n = min(len(v) for v in st.values())
-    X = {k: _channels(_stereo(v[:n], rate)) for k, v in st.items()}
-    refm = {k: _channels(_stereo(np.asarray(refs[k])[:n], rate))["M"] if refs and k in refs else X[k]["M"] for k in st}
+    raw = {k: _stereo(v[:n], rate) for k, v in st.items()}
+    rraw = {k: _stereo(np.asarray(refs[k])[:n], rate) if refs and k in refs else raw[k] for k in st}
+    X = {k: _channels(v) for k, v in raw.items()}
+    refm = {k: _channels(rraw[k])["M"] if refs and k in refs else X[k]["M"] for k in st}
     out = {}
     for dst in st:
         denom = float(np.mean([np.sum(np.abs(X[dst][c]) ** 2) for c in ("L", "R")])) + 1e-20
         for src in st:
             if src != dst:
-                out[f"{src}_in_{dst}"] = {**leak(X[dst], refm[src], denom),
+                out[f"{src}_in_{dst}"] = {**leak(X[dst], refm[src], denom, audio_seed(raw[dst], rraw[src])),
                                           "reference": "independent" if refs and src in refs else "own"}
     return out
 
@@ -333,8 +385,11 @@ LIMITS = [
     "reference is the check.",
     "A stem that holds copies of the source at many of the 32 chance delays raises the chance level and hides part "
     "of a leak (bench: 5 copies 0.5 dB, 7 copies 1.3 dB); the delays are fixed (seeded) so results repeat.",
-    "A looped source repeats inside the time-shifted chance reference, so its leak reads low (bench: a -20 dB 808 "
-    "leak reads about -24 dB).",
+    "Chance level trade-off (MUSDB18-HQ train, docs/stems/JUDGE-CALIBRATION.md): no single level kept false leaks "
+    "<= 5 % and read sub-bass leaks. Findings use the tonal-safe reading (false leaks 0.6 %), which misses most "
+    "sub-bass leaks at warn + 6 dB (detected 38 %, median -8.5 dB); loop_safe_db reads them (89 %, -2.1 dB) but "
+    "over-reads clean stems 7.5 % of the time, so it is reported and never scored. Truth mode decides where truth "
+    "exists.",
     "A leak pair counts only where the validation table says it tracks truth; that table is synthetic "
     "(tools/qa/stembench/validate_judge.py) until it is rebuilt on MUSDB18-HQ clips.",
     "The reference is the source's mid channel: a source that exists only in its own side channel is not read.",
