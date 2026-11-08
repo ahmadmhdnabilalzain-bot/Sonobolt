@@ -53,12 +53,14 @@ test("an allowed page keeps origin and path only; someone else's referrer keeps 
 test('$browser, $os, $device_type and $timezone are enumerations: known values pass, any other word is dropped', () => {
   const ok = pv({ $browser: 'Mobile Safari', $os: 'Mac OS X', $device_type: 'Tablet', $timezone: 'America/Argentina/Buenos_Aires' }).properties;
   assert.deepEqual([ok.$browser, ok.$os, ok.$device_type, ok.$timezone], ['Mobile Safari', 'Mac OS X', 'Tablet', 'America/Argentina/Buenos_Aires']);
+  for (const l of ['en', 'en-GB', 'ar', 'ar-AE', 'fil']) assert.equal(pv({ $browser_language: l }).properties.$browser_language, l, l);
   for (const tz of ['UTC', 'Asia/Dubai', 'Etc/GMT+3', 'America/Port-au-Prince']) assert.equal(pv({ $timezone: tz }).properties.$timezone, tz, tz);
   const bad = {
     $browser: ['ahmad', 'Chrome 120', 'chrome', 'Chrome/../x', 'sonobolt.com', 'a'.repeat(41), '', 7],
     $os: ['ahmad', 'Windows 11 Pro', 'windows', 'Ubuntu 24.04', 'x'],
     $device_type: ['ahmad', 'Phone 12', 'desktop', 'iPhone'],
-    $timezone: ['ahmad', 'Dubai', 'Asia', 'Asia/', '/Asia/Dubai', 'Mars/Olympus', 'asia/dubai', 'Asia/Dubai/A/B', 'Asia/Dubai;x', 'Asia/Du bai', 'UTC/'],
+    $browser_language: ['ahmad', 'EN', 'en-gb', 'en-GB-x-tok', 'en-GBR', 'en_GB', 'e', 'abcd', 'zh-Hans-CN', 'en-GB; x'],
+    $timezone: ['Etc/SECRETTOKENabcdefghijklmn123/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz', 'Asia/SECRETTOKEN', 'Europe/Zzzzz', 'America/Argentina/Buenos_Aires/' + 'x'.repeat(30), 'ahmad', 'Dubai', 'Asia', 'Asia/', '/Asia/Dubai', 'Mars/Olympus', 'asia/dubai', 'Asia/Dubai/A/B', 'Asia/Dubai;x', 'Asia/Du bai', 'UTC/'],
   };
   for (const [k, values] of Object.entries(bad)) {
     for (const v of values) assert.ok(!(k in pv({ [k]: v }).properties), `${k}=${v}`);

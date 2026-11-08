@@ -559,6 +559,31 @@ def test_a_job_held_back_by_a_failing_deletion_can_still_be_withdrawn(tmp_path, 
         assert not (mgr.job_dir(jid) / "uploads").exists() and not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
 
 
+def test_a_deletion_that_never_works_alerts_the_operator_once_and_fails_the_job_at_the_age_limit(
+        tmp_path, monkeypatch, caplog):
+    real = retention._remove
+    monkeypatch.setattr(retention, "_remove", lambda p: (_ for _ in ()).throw(PermissionError(13, "in use"))
+                        if p.name == "uploads" else real(p))
+    client, mgr, clock = make(tmp_path)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "delivering")
+        worker_done(client, jid)
+        for _ in range(retention.ALERT_AFTER_FAILURES + 3):          # more runs than the alert needs
+            mgr.cleanup_expired()
+        alerts = [r for r in caplog.records if r.levelno == logging.ERROR and "ALERT" in r.getMessage()]
+        assert len(alerts) == 1 and jid in alerts[0].getMessage() and "PermissionError" in alerts[0].getMessage()
+        assert mgr._jobs[jid]["status"] == "delivering"          # inside the age limit: still held back
+
+        clock.t += (mgr.settings.max_job_age_hours + 1) * H
+        mgr.cleanup_expired()
+        assert mgr._jobs[jid]["status"] == "failed" and mgr.invoices.get(jid)["status"] == "void"
+        assert client.get(f"/api/jobs/{jid}").json()["state"] == "failed"
+        monkeypatch.setattr(retention, "_remove", real)
+        mgr.cleanup_expired()
+        assert not (mgr.job_dir(jid) / "uploads").exists()
+
+
 def test_a_failure_at_the_24_hour_deletion_is_logged_too(tmp_path, monkeypatch, caplog):
     caplog.set_level(logging.INFO, logger="djai.jobs")
     client, mgr, clock = make(tmp_path)

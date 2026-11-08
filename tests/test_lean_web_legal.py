@@ -357,15 +357,18 @@ def test_trade_name_in_arabic_is_the_licence_text():
 
 def test_licence_wording_is_the_same_in_the_app_and_in_terms_1_1():
     """The invoice, the footer (/api/config) and the emails carry the licence as Terms 1.1 does, in both languages."""
-    en, ar = "E Trader (Professional) licence no. 1633275 (Dubai DET)", "رخصة تاجر (مهنية) رقم 1633275"
+    en = "E Trader (Professional) licence no. 1633275 (Dubai DET)"
+    ar = "رخصة تاجر (مهنية) رقم 1633275 (دائرة الاقتصاد والسياحة في دبي)"
     legal = Path(__file__).resolve().parents[1] / "docs" / "legal"
     assert en in (legal / "TERMS.md").read_text(encoding="utf-8")
     assert ar in (legal / "TERMS.ar.md").read_text(encoding="utf-8")
     op = invoices.OPERATOR
-    assert op["licence"].startswith(en) and op["licence_ar"].startswith(ar)
+    # the licence phrase itself equals Terms 1.1; the invoice then adds the register number, which Terms 1.1 lacks
+    assert op["licence"].split("; register no.")[0] == en and op["licence_ar"].split("، رقم السجل")[0] == ar
+    assert op["licence"].endswith("register no. 2883503") and op["licence_ar"].endswith("رقم السجل 2883503")
     assert "إلكتروني (مهنية)" not in op["licence_ar"] and "issued by" not in op["licence"]
-    for text in mail.identity(op):
-        assert en in text or ar in text
+    for text, phrase in zip(mail.identity(op), (en, ar)):
+        assert phrase in text
 
 
 def test_songs_are_gone_before_the_job_reads_ready_or_the_link_is_sent(tmp_path, monkeypatch):

@@ -15,9 +15,13 @@ const browser = oneOf('Chrome', 'Chrome iOS', 'Firefox', 'Firefox iOS', 'Safari'
   'Facebook Mobile', 'Konqueror', 'BlackBerry', 'Mozilla', 'Brave', 'DuckDuckGo', 'Vivaldi');
 const os = oneOf('Windows', 'Mac OS X', 'macOS', 'Linux', 'Android', 'iOS', 'Chrome OS', 'Windows Phone', 'BlackBerry');
 const device = oneOf('Desktop', 'Mobile', 'Tablet', 'Watch', 'Console', 'Wearable');
-// An IANA zone: a known area and one or two place names ('Asia/Dubai', 'America/Argentina/Buenos_Aires'), or UTC.
-const zone = (v) => typeof v === 'string' && (v === 'UTC' ||
-  /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)(\/[A-Za-z0-9_+-]{1,30}){1,2}$/.test(v));
+// An IANA zone: a known area and one or two place names ('Asia/Dubai', 'America/Argentina/Buenos_Aires'), or UTC,
+// that the runtime itself knows. The shape alone lets a token ride in a place name; the zone must be real.
+// (Not compared with resolvedOptions().timeZone: engines rewrite some names, which are still real.)
+const zoneKnown = (v) => { try { new Intl.DateTimeFormat('en', { timeZone: v }); return true; } catch { return false; } };
+const zone = (v) => typeof v === 'string' && v.length <= 40 && (v === 'UTC' ||
+  /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)(\/[A-Za-z0-9_+-]{1,30}){1,2}$/.test(v)) &&
+  zoneKnown(v);
 const ver = (v) => num(v) || (typeof v === 'string' && /^[0-9][0-9.]{0,19}$/.test(v));
 const KEEP = {
   token: (v) => typeof v === 'string' && /^phc_[A-Za-z0-9]{1,64}$/.test(v),
@@ -26,7 +30,7 @@ const KEEP = {
   $lib: (v) => typeof v === 'string' && /^[a-z-]{1,20}$/.test(v),
   $lib_version: (v) => typeof v === 'string' && /^\d+\.\d+\.\d+(-[A-Za-z0-9.]{1,20})?$/.test(v),
   $browser: browser, $os: os, $device_type: device, $browser_version: ver, $os_version: ver, $timezone: zone,
-  $browser_language: (v) => typeof v === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/.test(v),
+  $browser_language: (v) => typeof v === 'string' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(v),
   $screen_width: num, $screen_height: num, $viewport_width: num, $viewport_height: num,
   $is_identified: bool, $process_person_profile: bool, $configured_session_timeout_ms: num,
   $prev_pageview_duration: num, $prev_pageview_max_scroll_percentage: num, $prev_pageview_last_scroll_percentage: num,

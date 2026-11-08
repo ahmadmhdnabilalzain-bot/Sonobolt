@@ -8,7 +8,8 @@ everything goes except the records below, ``error.txt`` until the expiry, and ``
 
 * delivering, then done: the mix waits for its link. ``_run`` has verified it; ``status`` turns "done" (what a
   customer sees as ready, and when the email is owed) only when the songs are gone, in the same step. A job whose
-  deletion fails stays "delivering", reads as still composing, and sends nothing until a retry succeeds.
+  deletion fails stays "delivering", reads as still composing, and sends nothing until a retry succeeds; after
+  ``ALERT_AFTER_FAILURES`` failures an ERROR is logged once, and after ``max_job_age_hours`` the job fails (invoice void).
 * review (held by the critic): the mix waits for the reviewer, who needs only the mix and
   ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
   ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
@@ -67,6 +68,7 @@ log = logging.getLogger(__name__)
 
 FINISHED = ("done", "failed")
 SETTLED = (*FINISHED, "review", "delivering")          # no audio will be read from the job's working files again
+ALERT_AFTER_FAILURES = 5          # failed deletions of one job before the operator is alerted (an ERROR log, once)
 DELIVERY_FILE = "mix.mp3"
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
@@ -149,6 +151,11 @@ def delete_songs(manager, job: dict) -> bool:
         except OSError as exc:
             errors = [exc]
         event("delete_failed", job=job["id"], what="songs", paths=len(errors), error=type(errors[0]).__name__)
+        job["delete_failures"] = n = int(job.get("delete_failures") or 0) + 1
+        if n == ALERT_AFTER_FAILURES:          # once per job: the operator must look at the disk
+            log.error("ALERT: the songs of job %s could not be deleted %d times (%s); it stays unfinished and its "
+                      "customer is not notified until they go. Check the disk and permissions of its folder.",
+                      job["id"], n, type(errors[0]).__name__)
         return False
 
 
@@ -216,7 +223,7 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
             if job.get("audio_deleted_at") or job.get("legal_hold"):
                 continue
             try:
-                if job.get("status") in ("queued", "running") and \
+                if job.get("status") in ("queued", "running", "delivering") and \
                         now >= float(job.get("created_at") or now) + manager.settings.max_job_age_hours * 3600:
                     manager.stop_job(job, TOO_OLD, "the mix could not be made")
                 if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
