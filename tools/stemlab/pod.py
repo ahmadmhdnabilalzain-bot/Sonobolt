@@ -279,6 +279,21 @@ def judge_job(cid, dsrc, vsrc, truth):
     return row
 
 
+def judge_workers():
+    """The container's own CPUs and memory, not the host's: os.cpu_count() said 128 on the pod and 127 judges ran it out
+    of memory. One judge of a 60 s window peaks near 2.5 GB."""
+    def read(p):
+        try:
+            return Path(p).read_text().split()
+        except OSError:
+            return None
+    q = read("/sys/fs/cgroup/cpu.max")
+    cpus = int(q[0]) // int(q[1]) if q and q[0] != "max" else int(os.environ.get("RUNPOD_CPU_COUNT") or min(os.cpu_count() or 2, 8))
+    m = read("/sys/fs/cgroup/memory.max")
+    mem_gb = int(m[0]) / 2 ** 30 if m and m[0] != "max" else 24
+    return max(1, min(cpus - 1, int(mem_gb // 3)))
+
+
 # ------------------------------------------------------------------ orchestrator, under /v
 class Run:
     def __init__(self):
@@ -370,7 +385,13 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
         key = f"{dsrc}|{vsrc}"
         if key in self.futures or not all(has(dsrc, c["id"], "drums") and has(vsrc, c["id"], "vocals") for c in self.clips):
             return
-        self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] == "musdb") for c in self.clips}
+        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures.process import BrokenProcessPool
+        try:
+            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] == "musdb") for c in self.clips}
+        except BrokenProcessPool:       # a worker died (memory): its queued rows are lost and recorded as errors; go on
+            self.pool = ProcessPoolExecutor(self.res["judge_workers"])
+            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] == "musdb") for c in self.clips}
 
     def collect(self, wait=False):
         for key, fs in self.futures.items():
@@ -435,7 +456,8 @@ rm {z}"""):
         from concurrent.futures import ProcessPoolExecutor
         os.environ["PYTHONPATH"] = str(ROOT / "src")
         sys.path.insert(0, str(ROOT / "src"))
-        self.pool = ProcessPoolExecutor(max(1, (os.cpu_count() or 2) - 1))
+        self.res["judge_workers"] = judge_workers()
+        self.pool = ProcessPoolExecutor(self.res["judge_workers"])
         self.res["combos"] = {}
         for mid in REHEARSE if SHORT else RUN:
             if self.deadline - time.time() < JUDGE_RESERVE_S and not SHORT:
