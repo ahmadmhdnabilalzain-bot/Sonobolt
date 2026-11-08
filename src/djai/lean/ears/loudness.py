@@ -47,7 +47,7 @@ import json
 import numpy as np
 from scipy.ndimage import median_filter
 
-from ..energy import score_features
+from .. import energy
 from .common import ENV_RATE, SR, Finding, db, ramp, short_term_lufs
 from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
 
@@ -337,7 +337,7 @@ def _energy_flow(ctx, env) -> list[Finding]:
             f = q / "energy.json"
             if f.exists():
                 try:
-                    e = float(score_features(json.loads(f.read_text())["features"])["energy"])
+                    e = float(energy.score_features(json.loads(f.read_text())["features"])["energy"])
                 except Exception:   # noqa: BLE001 - a broken cache must not stop the review
                     e = None
                 if e is not None:
