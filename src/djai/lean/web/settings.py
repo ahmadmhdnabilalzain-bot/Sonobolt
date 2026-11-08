@@ -50,9 +50,10 @@ class Settings:
     admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
     legal_dir: Path = field(default_factory=lambda: Path(
         os.environ.get("DJAI_LEGAL_DIR") or Path(__file__).resolve().parents[4] / "docs" / "legal"))
-    # B5, Terms 4.5: where orders may come from. "AE" checks Cloudflare's CF-IPCountry; "AE-DU" (Dubai only) also
-    # checks its cf-region-code, which needs Cloudflare's visitor location headers turned on.
-    service_region: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_REGION", "AE").strip().upper())
+    # B5, Terms 4.5: who may order. "dubai" (Dubai residents in the UAE, until DET answers on licence instruction
+    # 12) or "uae". It sets the residence tick; the address check stays at country level (AE) either way, since
+    # an IP address cannot tell the emirates apart.
+    service_area: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_AREA", "dubai").strip().lower())
     # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
     # B11 must exist before anything reads it as on.
     analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
@@ -66,6 +67,10 @@ class Settings:
     email_provider: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER", "").strip())
     email_provider_country: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER_COUNTRY",
                                                                                "").strip())
+
+    def __post_init__(self):
+        if self.service_area not in ("dubai", "uae"):
+            raise ValueError(f"DJAI_SERVICE_AREA={self.service_area!r} is not dubai or uae")
 
     def owner_values_missing(self) -> list[str]:
         """The B10 variables still empty: the street address (Decree-Law 14/2023 Art 6(9)), and the hosting and

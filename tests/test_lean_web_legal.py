@@ -168,14 +168,26 @@ def test_after_the_purge_only_the_kind_of_error_stays(tmp_path):
 
 # ---------------------------------------------------------------- B5 region setting
 
-@pytest.mark.parametrize("headers,status", [({"CF-IPCountry": "AE", "CF-Region-Code": "DU"}, 201),
-                                            ({"CF-IPCountry": "AE", "CF-Region-Code": "AZ"}, 403),
-                                            ({"CF-IPCountry": "AE"}, 403), ({"CF-IPCountry": "OM"}, 403)])
-def test_region_can_narrow_to_dubai_without_new_code(tmp_path, headers, status):
-    with make(tmp_path, service_region="AE-DU") as client:
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers,
-                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
-        assert r.status_code == status, r.text
+def test_dubai_residence_tick_by_default_and_uae_behind_the_switch(tmp_path):
+    """B5: Terms 4.5 (PR #215) serves Dubai residents until DET answers; the UAE-wide wording is one setting
+    away. The address check stays at country level in both."""
+    from djai.lean.web import statements
+    with make(tmp_path) as client:
+        cfg = client.get("/api/config").json()
+        assert cfg["statements"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
+        assert "إمارة دبي" in cfg["statements"]["residence"]["ar"]
+    with make(tmp_path / "uae", service_area="uae") as client:
+        cfg = client.get("/api/config").json()
+        assert cfg["statements"]["residence"] == statements.RESIDENCE["uae"]
+        uae_hash = statements.sha256(statements.shown(24, "uae"))
+        assert cfg["statements_sha256"] == uae_hash != ORDER["statements_sha256"]
+        files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
+        assert client.post("/api/jobs", data={"hours": "1", **ORDER}, files=files).status_code == 409
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER, "statements_sha256": uae_hash},
+                        headers={"CF-IPCountry": "AE"}, files=files)
+        assert r.status_code == 201, r.text
+    with pytest.raises(ValueError):
+        Settings(data_dir=tmp_path, service_area="abu dhabi")
 
 
 # ---------------------------------------------------------------- B10 the owner's values

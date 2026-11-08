@@ -226,7 +226,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
     assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
-    assert s.service_region == "AE" and s.analytics is False and s.production is False
+    assert s.service_area == "dubai" and s.analytics is False and s.production is False
 
 
 def test_link_works_24_hours_from_the_email_then_410(tmp_path):

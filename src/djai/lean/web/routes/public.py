@@ -34,7 +34,7 @@ class QuoteIn(BaseModel):
 
 def public_config(ctx: AppContext) -> dict:
     settings = ctx.settings
-    shown = statements.shown(settings.retention_hours)
+    shown = statements.shown(settings.retention_hours, settings.service_area)
     return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "zip_accepted": True, "max_file_mb": settings.max_file_mb,
             "max_total_mb": settings.max_total_mb, "max_files": settings.max_files,
             "min_files": settings.min_files, "min_minutes": settings.min_minutes,
