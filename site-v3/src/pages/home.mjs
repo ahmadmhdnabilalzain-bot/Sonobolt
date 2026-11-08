@@ -1,3 +1,4 @@
+import { MAX_HOURS } from '../limits.js';
 // Home: one canvas behind the words, four scenes in a row (Desk, Lock, Driver, Range), then the close.
 // The scenes run from concepts/journey.js. With reduced motion, Save-Data or no WebGL2, each section shows a still instead.
 // Words are real text in normal flow: they paint first and scroll with the page whatever the canvas does.
@@ -61,7 +62,7 @@ export default (assets) => ({
 </div></section>
 <section data-s><div class="words">
 <h2 class="h2">Then comes the hard part.</h2>
-<p class="body">Two songs, one room, a few bars to share it. Done badly, everyone hears it. Done well, nobody does.</p>
+<p class="body">Two songs, one room, a few bars to share it. Sonobolt sets the tempo and builds the transition between them.</p>
 </div></section>
 <section data-s class="low"><div class="words">
 <h2 class="h2">The stage is still yours.</h2>
@@ -69,7 +70,7 @@ export default (assets) => ({
 </div></section>
 <section data-s><div class="words">
 <h2 class="h2">Put the phone down.</h2>
-<p class="body">One file, up to 8 hours long. It plays straight through.</p>
+<p class="body">One file, up to ${MAX_HOURS} hours long. It plays straight through.</p>
 </div></section>
 <section data-s class="jr-close"><div class="words">
 <h2 class="h2">Bring the songs.</h2>

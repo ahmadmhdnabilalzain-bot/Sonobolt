@@ -1,11 +1,12 @@
+import { MAX_HOURS } from '../limits.js';
 const ROWS = [
   ['1 hour', '100'], ['2 hours', '200'], ['3 hours', '300'], ['4 hours', '400'], ['6 hours', '600'], ['8 hours', '800'],
-];
+].filter(([l]) => parseInt(l, 10) <= MAX_HOURS);
 
 export default {
   path: 'pricing',
   title: 'Pricing',
-  description: 'AED 100 per hour of mix. Any length up to 8 hours, always one file.',
+  description: `AED 100 per hour of mix. Any length up to ${MAX_HOURS} hours, always one file.`,
   current: 'pricing',
   css: `
 .pr-top{display:grid;gap:28px;justify-items:start}
@@ -43,7 +44,7 @@ export default {
   body: `<div class="page">
 <div class="pr-top">
 <h1 class="h1"><span>AED 100</span> <span>per hour</span> <span>of mix.</span></h1>
-<p class="lede">Any length up to 8 hours. Always one file. No subscription.</p>
+<p class="lede">Any length up to ${MAX_HOURS} hours. Always one file. No subscription.</p>
 <div class="pr-cta">
 <a class="btn" href="/create/" data-own-cta>Start a mix</a>
 </div>

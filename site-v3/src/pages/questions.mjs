@@ -1,3 +1,4 @@
+import { MAX_HOURS } from '../limits.js';
 // Answers are HTML strings. Internal links carry the trailing slash.
 const MAIL = '<a class="link" href="mailto:support@sonobolt.com">support@sonobolt.com</a>';
 const T = '<a class="link" href="/terms/">Terms</a>';
@@ -6,9 +7,9 @@ const P = '<a class="link" href="/privacy/">Privacy Policy</a>';
 const GROUPS = [
   { id: 'the-mix', h: 'The mix', q: [
     ['What do I get?', 'One continuous audio file, however long the mix is, as an MP3. It is never split into parts. You also get a tracklist showing the BPM, key and energy of each song. Those three figures are our estimates.'],
-    ['How long can a mix be?', 'Up to 8 hours. You choose the length, and the price follows it.'],
+    ['How long can a mix be?', `Up to ${MAX_HOURS} hours. You choose the length, and the price follows it.`],
     ['How many songs do I need?', 'About 27 songs for each hour of DJ mix, and about 17 for each hour of full songs. As you choose a length, we show you how many you need. The minimum is 2.'],
-    ["What's the difference between DJ mix and Full songs?", 'In a DJ mix, songs are shortened and hand over from one to the next, the way a DJ would play them. In Full songs, every song plays whole, joined to the next.'],
+    ["What's the difference between DJ mix and Full songs?", 'In a DJ mix, songs are shortened and joined by transitions, one into the next. In Full songs, every song plays whole, joined to the next.'],
     ['Can I use a playlist from a streaming app?', "No. Sonobolt works from audio files you have the rights to use, and a streaming subscription doesn't give those rights. Your own recordings, and music you have licensed or commissioned, all work."],
     ['Can I skip ahead?', 'Yes. The mix is one audio file, so you move through it in your player like any long recording. The tracklist shows where each song starts.'],
     ['Can I set the order?', 'Yes. Keep your own order, or let Sonobolt choose. You can also set how the mix moves, such as building to a peak, and add a request in your own words.'],
@@ -21,7 +22,7 @@ const GROUPS = [
   ] },
   { id: 'djs', h: 'DJs', q: [
     ['Does this replace DJs?', 'No. On stage, a DJ brings the energy and reads the crowd. Sonobolt was started by a DJ, for the hours with no DJ.'],
-    ['How is this different from automix?', 'Automix runs live in an app, and someone has to keep it running. Sonobolt returns a finished mix in one file, checked before it reaches you, that plays with nobody minding it.'],
+    ['How is this different from automix?', 'Automix runs live in an app, and someone has to keep it running. Sonobolt returns your songs joined into one continuous mix with transitions, in one file, checked by software before it reaches you.'],
     ["I'm a DJ. What's in it for me?", "Bring your own tracks and hear a running order you hadn't tried, at full length, with every transition done and each track's BPM, key and energy listed. Tools for producers and musicians are coming later."],
   ] },
   { id: 'price-and-payment', h: 'Price and payment', q: [
@@ -31,9 +32,9 @@ const GROUPS = [
     ["What if a mix can't be made?", 'You owe nothing, and anything already collected comes back to you.'],
   ] },
   { id: 'your-songs-and-your-mix', h: 'Your songs and your mix', q: [
-    ['How long do you keep my songs?', "Your songs and everything made from them while mixing are deleted as soon as your mix is ready. We don't back them up."],
+    ['How long do you keep my songs?', `Your songs and everything made from them while mixing are deleted as soon as your mix is ready. We don't back them up. Your order, the confirmations you ticked and your invoice, none of which contain audio, are kept for the periods in the ${P}.`],
     ['How long is my mix kept?', 'For 24 hours from the moment we send your link. Then it\'s deleted. We keep no backup, so this link is the only copy. Please download it in time and keep your own copy.'],
-    ['What if I miss the 24 hours?', "The mix can't be restored, and we can't be responsible for a mix that wasn't downloaded in time. To have it again, you would upload your songs and pay for a new mix."],
+    ['What if I miss the 24 hours?', "The mix can't be restored. Unless the fault is ours, we can't be responsible for a mix that wasn't downloaded in time. To have it again, you would upload your songs and pay for a new mix."],
     ['What if the link never arrives?', "Then the 24 hours don't start. We keep the mix and keep trying for up to 72 hours. If we still can't reach you, the mix is deleted and you owe nothing. If your link doesn't work because of a fault on our side, tell us and we'll send a new one at no charge."],
     ['Who can hear my music?', `Nobody, as a rule. There are no public pages, feeds or sharing, and your music is never used to train anything or to build a catalogue. Your mix sits behind a private link, so treat that link like a password: anyone holding it can open the mix. One of our team reviews a mix only if our check has flagged it, as above. The ${P} has the full detail.`],
     ['What do you keep after the music has gone?', `Your order, your invoice, the confirmations you ticked and a fingerprint of each uploaded file. None of it contains audio, and audio can't be rebuilt from it. The ${P} says for how long and why.`],

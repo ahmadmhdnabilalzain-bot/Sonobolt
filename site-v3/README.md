@@ -19,7 +19,10 @@ node tools/serve.mjs 4320                  # http://localhost:4320/   add ?hud f
 | `src/pages/*.mjs` | One module per page: home (`home.mjs`), create, pricing, questions, about, contact, terms, privacy, copyright, sign-in, sign-up, my-mixes, 404 |
 | `src/chrome.mjs`, `src/nav.js`, `src/css/site.css` | Header, dropdown, phone sheet, footer, tokens, and the "Under development" mark |
 | `src/create/app.js`, `src/ui/parts.js` | Create a mix. A plain progress/range line and loudness bars on canvas 2D |
-| `src/legal/` | Terms, Privacy and Copyright texts, rendered as written |
+| `src/legal/` | Terms, Privacy and Copyright texts, rendered as written; `<!-- -->` notes are stripped and the build fails if one reaches a page. `*.ar.md` are the Arabic copies at `/ar/terms/`, `/ar/privacy/`, `/ar/copyright/` (right to left, Arabic chrome, language switch); for now short placeholders until the English text is final |
+| `src/consent.js` | The analytics question (PostHog). Built only when `SONOBOLT_POSTHOG_KEY` (`phc_...`) and `SONOBOLT_POSTHOG_HOST` (`https://eu.i.posthog.com` or `https://us.i.posthog.com`) are set at build time. Without them no banner, no script and nothing of PostHog reaches a page. With them: nothing loads until Accept; Reject, Do Not Track and Global Privacy Control send nothing; "Cookie settings" in the footer withdraws; replay masked and off on the order, job and form pages; emails, file names and bearer links scrubbed or dropped |
+| `src/limits.js` | `MAX_HOURS`, the longest mix every page and the order screen offer. Must equal the app's cap |
+| `test/` | `npm test`: the legal renderer |
 | `src/pages-js/` | Forms and My mixes behaviour |
 | `concepts/journey.js` | The home page's runtime: one renderer, scroll to scene, loading and freeing scenes, the cuts, the quality ladder, `?hud` |
 | `concepts/scenes/` | `desk.js`, `lock.js`, `driver.js`, `range.js`. Each builds its own scene and camera path and frees them on request |

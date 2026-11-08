@@ -1,0 +1,122 @@
+# Record of processing (UAE PDPL Article 7(4))
+
+Kept by the controller under Federal Decree-Law No. 45 of 2021 on Personal Data Protection, Article 7(4), and given to the UAE Data Office (or the authority that replaces it) when it asks. Internal: not published on the site.
+
+Prepared 8 November 2026 from `PRIVACY.md` and `TERMS.md` as merged in PR #186 (version 2026-11-05 text, changed on 8 November) and the product they describe. Review it whenever either document or the product changes, and at least once a year. Owner: the controller below.
+
+Article 7(4) asks for: the controller's and the data protection officer's details; the categories of personal data; who is allowed to access them; the periods, limits and scope of processing; how data is erased, changed or processed; the purpose; transfers across borders; and the technical and organisational security measures. Each has a section below.
+
+## 1. Controller and contact
+
+| Item | Entry |
+|---|---|
+| Controller | quotesdone technologies, a sole establishment licensed in Dubai under trade licence 1633275 issued by the Department of Economy and Tourism. Trades as Sonobolt |
+| Owner | Ahmad Al Zain (sole owner) |
+| Address | Dubai, United Arab Emirates. No street address is published (owner's decision, `CHECKLIST.md` section 1); the regulator can be given the licence address on request |
+| Contact for data matters | Privacy Officer, support@sonobolt.com; general info@sonobolt.com; +971 56 791 8605 |
+| Data protection officer (Art 10) | None appointed. Art 10 requires one for large-scale processing, sensitive data at scale or systematic monitoring; Sonobolt does none of these. The owner acts as Privacy Officer. Recheck if the Executive Regulation sets thresholds |
+| Supervisory authority | UAE Data Office (Art 24), or the Federal Authority for AI and Data announced on 14 June 2026 once it takes over |
+
+## 2. Activities, purposes, data, people, basis
+
+Article 4 numbering is the PDPL's. "Contract" is Art 4(9), "legal claims" Art 4(3), "UAE law" Art 4(10), "consent" Arts 4 and 6.
+
+| # | Activity and purpose | Personal data | Whose | Basis |
+|---|---|---|---|---|
+| 1 | Take an order and make the mix | Name, email, preset, length, typed request, quote; audio files with their file names and tags (may contain voices and any personal data in the recording) | Customers; people heard in or named in uploads | Contract |
+| 2 | Analyse, separate and check the audio | Stems, transcribed words, lyrics fetched from LRCLIB, analysis and quality reports | As 1 | Contract |
+| 3 | Deliver the mix | Email address, the email, the download link | Customers | Contract |
+| 4 | Keep proof of the customer's confirmations (rights, age, Terms, delivery notice) | Time, account or name and email, keyed hash of the IP address, exact wording shown, Terms version, SHA-256 of each upload | Customers | Contract (Terms 6.4, 12); legal claims |
+| 5 | Keep the order record for support, complaints and claims | Name, email, keyed IP hash, song titles, file names, typed request, tracklist with times, tempo, key and energy values, quality result, mix reports, error message, withdrawal | Customers | Contract, then legal claims |
+| 6 | Bill and keep accounting records | Invoice: name, email, order number, length, amounts, status. Payment status from Stripe once checkout is live (no full card number) | Customers | Contract; UAE law |
+| 7 | Run and secure the App | IP address and request details in server logs | Visitors and customers | Contract |
+| 8 | Bring a customer back to their job | Job reference in the browser's local storage and page address | Customers | Contract (strictly necessary storage) |
+| 9 | Serve only the UAE and respect sanctions | The UAE-residence confirmation; if checked, country from IP or billing address, billing name against public sanctions lists | Customers | Contract; UAE law where it applies |
+| 10 | Handle messages, complaints, takedown notices and counter-notices | Names, addresses, phone numbers, emails and the content of the message | Customers, complainants, rights holders | Contract; legal claims |
+| 11 | Refuse files named in a valid copyright notice | SHA-256 of the file on a block list | Customers (indirectly) | Legal claims |
+| 12 | Account, if the App offers accounts | Name, email, sign-in provider identifier | Account holders | Contract |
+| 13 | Analytics, only after the visitor accepts | Pages and screens viewed, clicks, device, browser, approximate location from IP, errors; session recordings of the website with every typed field and on-screen text masked; no replay on the order, job and form pages | Visitors who accept | Consent (Art 6); transfer by explicit consent (Art 23(1)(b)) |
+
+No sensitive personal data is sought. Voices are separated and transcribed only to find edit points; no voiceprints are made and no one is identified (Privacy 2). No solely automated decision with a legal or similarly significant effect is made (Art 18): a held mix is about audio quality.
+
+## 3. Who may access the data
+
+| Who | What | Why |
+|---|---|---|
+| The owner (only person running the Service today) | Everything above, including held mixes | To operate the Service, judge held mixes, answer complaints and notices |
+| Any future staff or contractor | Only what their task needs | Bound to confidentiality in writing before access |
+| Processors in section 5 | As listed there | On the controller's instructions |
+| Courts, authorities, claimants | Records held, where the law requires it or a claim needs it | Privacy 3 |
+
+Access to the server is by the owner's own credentials. Keep a list of anyone else given access, with the date given and withdrawn, beside this record.
+
+## 4. Periods, limits and how data is erased
+
+The source is Privacy 4 and Terms 9. Deletion is by automatic task, retried about every 10 minutes; it removes files from storage and does not overwrite the disk. No audio is backed up.
+
+| Data | Kept | Erased by |
+|---|---|---|
+| Uploads, stems, working files, reports that quote lyrics | Until the mix render and its check are ready; if a job fails, is withdrawn or stopped, until it ends; a job not finished in 96 hours fails | Automatic task |
+| Finished mix | 24 hours from its latest download link; held up to 24 hours for review; up to 72 hours if the link cannot be sent | Automatic task |
+| Interrupted uploads, quality-check temporary files | Older than 24 hours | Automatic task |
+| Error file of a failed job (no audio) | 24 hours; a short description stays in the order record | Automatic task |
+| Evidence record, order record | 6 years from the job (Civil Transactions Law Art 258: 3 years from knowledge of the harm; rights holders learn late); longer only while a claim or criminal case is pending | Manual review each year until automated |
+| Block-list hash | 6 years from the notice | As above |
+| Takedown notices, counter-notices, strikes | 6 years from the last event in the case | As above |
+| Invoice | 7 years after the end of its calendar year | As above |
+| Account details | Until the account is deleted (within 30 days of a request) | On request |
+| Server logs | Up to 30 days | Log rotation (C8: confirm on the host) |
+| PostHog events / recordings | 12 months / 30 days | PostHog project retention settings (owner sets them when the project is created) |
+| Support messages | 2 years after the conversation ends, longer for a pending claim | Manual |
+| Job reference in the browser | Until the visitor clears it or starts a new mix | The visitor |
+
+Correction and other rights (Arts 13–18) are handled on request at support@sonobolt.com, after confirming the requester's identity. Log each request with its date, type, answer and date answered.
+
+## 5. Recipients and transfers across borders (Arts 22, 23)
+
+| Recipient | Role | Data | Country | Safeguard |
+|---|---|---|---|---|
+| Hosting provider: [HOSTING PROVIDER] | Processor | Everything stored on or passing through the servers, audio while held | [SERVER COUNTRY] | Processor contract (Art 23(1)(a)) or necessity for the contract (Art 23(1)(d)) |
+| Cloudflare (serves sonobolt.com) | Processor | IP address and request details of website visits | United States and global network | Cloudflare's data processing terms; Art 23(1)(d) |
+| Email provider: [EMAIL PROVIDER] | Processor | Email address and message | [EMAIL PROVIDER COUNTRY] | Processor contract; Art 23(1)(d) |
+| Stripe, once checkout is live | Processor for payments; controller for its own fraud purposes | Payment details given at checkout, order amount | United States and others | Stripe's terms and DPA; Art 23(1)(d) |
+| Apple, Google, if sign-in is offered | Independent controllers | The fact of signing in | United States and others | Their own policies |
+| LRCLIB | Independent third party | Title and artist tags and song length only; nothing if a file has no title tag | Not published | None possible; data minimised (Privacy 6) |
+| PostHog, only after Accept | Processor | Usage data in row 13 | [POSTHOG REGION] (EU or US cloud) | PostHog DPA signed before the key is set (B12); explicit consent (Art 23(1)(b)) |
+| The other party to a notice or counter-notice | Independent | The notice and its sender's contact details | Depends | Copyright Policy 5, 6 |
+
+Beat This!, Whisper and BS-Roformer run on the App's own servers; no audio goes to their makers or to any outside stem-separation provider.
+
+## 6. Security measures (Art 20)
+
+In place, from Privacy 7 and the code:
+
+- HTTPS between browser and App; Cloudflare in front of the website.
+- One storage folder per job; no files shared between jobs.
+- Long random job reference and per-link download token; job pages show no name or email after the audio is deleted.
+- In the evidence and order records, IP addresses are kept only as a keyed hash; raw addresses appear only in server logs (up to 30 days).
+- Automatic deletion on the schedule in section 4; no audio backups.
+- On sonobolt.com (site-v3), analytics load only after consent (the App's own pages get the same gate in the app's half of B11); Do Not Track and Global Privacy Control treated as refusal; replay masks all inputs and all text and is off on order, job and form pages; email addresses, file names and bearer links (`/download/`, `/jobs/`, `#job=`) are scrubbed or dropped before any event is sent.
+- The owner is the only person with server access.
+
+Not yet in place, each tracked in `CODE-CHANGES.md`:
+
+| Gap | Item |
+|---|---|
+| IP-hash key stored on the data volume | C7: set `DJAI_IP_SALT` from the environment |
+| Proxy and host log rotation not confirmed at 30 days | C8 |
+| No disk encryption at rest | C13 |
+| Processor names and countries not filled | B10 |
+| Mistyped email sends the link and name to a stranger | C15: ask for the email twice |
+
+Breaches (Art 9): on learning of a breach likely to affect privacy, assess it, notify the Data Office and, where the data subject's rights are at risk, the people affected, as the Executive Regulation sets out when issued. Record each breach here with date, facts, effects and action taken.
+
+## 7. Pending change
+
+On 8 November 2026 the owner decided an account sign-up model: name, phone, email, date of birth, an email one-time code, and the IP address and location logged, with the Terms accepted at sign-up. The Privacy Policy is being revised for it (branch `claude/legal-signup-20261108`). When that lands, add the new categories (phone, date of birth, one-time codes, location) to section 2 with their purpose, basis and period, and update sections 4 and 5. Until then this record describes the 2026-11-05 text.
+
+## 8. Change log
+
+| Date | Change | By |
+|---|---|---|
+| 2026-11-08 | First record | Prepared for the owner |

@@ -40,7 +40,20 @@ for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f)
 
 const nav = (await transform(fs.readFileSync('src/nav.js', 'utf8'), { minify: true, target: 'es2019' })).code.trim();
 const css = (await transform(fs.readFileSync('src/css/site.css', 'utf8'), { loader: 'css', minify: true })).code.trim();
-const assets = { nav, css, journey };
+// PostHog (CODE-CHANGES B11, B12): only with a project key at build time. Without one, no banner, no script, nothing of PostHog on any page.
+// The consent is stored with the Privacy Policy version, so a new version asks again.
+const PH_KEY = process.env.SONOBOLT_POSTHOG_KEY || '', PH_HOST = process.env.SONOBOLT_POSTHOG_HOST || '';
+let consent = '';
+if (PH_KEY) {
+  if (!/^phc_[A-Za-z0-9]+$/.test(PH_KEY)) throw new Error('SONOBOLT_POSTHOG_KEY must look like phc_...');
+  if (!/^https:\/\/(eu|us)\.i\.posthog\.com$/.test(PH_HOST)) throw new Error('SONOBOLT_POSTHOG_HOST must be https://eu.i.posthog.com or https://us.i.posthog.com, the region the DPA names');
+  const v = (fs.readFileSync('src/legal/PRIVACY.md', 'utf8').match(/^Version (\S+?)\.?\s/m) || [])[1];
+  if (!v) throw new Error('no Version line in src/legal/PRIVACY.md');
+  const src = fs.readFileSync('src/consent.js', 'utf8').replace(/__CZ__/g, () => JSON.stringify({ key: PH_KEY, host: PH_HOST, v }));
+  consent = (await transform(src, { minify: true, target: 'es2019' })).code.trim();
+}
+console.log('posthog', PH_KEY ? `on, ${PH_HOST}` : 'off (no key)');
+const assets = { nav, css, journey, consent };
 
 fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
@@ -59,6 +72,10 @@ for (const f of files) {
     if (brackets) throw new Error(`placeholder in ${p.path}: ${brackets.join(' ')}`);
     const banned = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').match(/\b(seamless|magic|journey|stems?)\b/gi);
     if (banned && !p.legal) throw new Error(`banned word in ${p.path}: ${banned.join(' ')}`);
+    // Drafting notes never reach a reader (CODE-CHANGES B4). md() strips them; this catches any other route.
+    const visible = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '');
+    if (/<!--|&lt;!--/.test(visible)) throw new Error(`HTML comment in ${p.path}`);
+    if (!PH_KEY && /posthog/i.test(visible.replace(/<main[\s\S]*?<\/main>/, ''))) throw new Error(`PostHog outside the page text in ${p.path} without a key`);
     const out = path.join(DIST, p.path, 'index.html');
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, html);

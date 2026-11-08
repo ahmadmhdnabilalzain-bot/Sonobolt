@@ -1,10 +1,6 @@
-import { legal, legalCss } from './_md.mjs';
+import { legalPages } from './_md.mjs';
 
-export default {
-  path: 'copyright',
-  title: 'Copyright Policy',
-  description: 'How to send Sonobolt a copyright notice, and what happens next.',
-  legal: true,
-  css: legalCss,
-  body: legal('src/legal/COPYRIGHT.md'),
-};
+export default legalPages('copyright', 'COPYRIGHT', {
+  en: {"title":"Copyright Policy","description":"How to send Sonobolt a copyright notice, and what happens next."},
+  ar: {"title":"سياسة حقوق المؤلف","description":"كيف ترسل إلى Sonobolt إشعاراً بشأن حقوق المؤلف، وما الذي يحدث بعد ذلك."},
+});
