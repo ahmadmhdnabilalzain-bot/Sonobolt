@@ -257,7 +257,7 @@ Includes track analysis.
 - [~] DJAI-127 Raise the standard, then build the brain. Golden test and structure split merged. Mix split on a branch.
 - [~] DJAI-128 Launch 15 Nov, milestone by 8 Nov. Brand kit done. Stems on 8 genres not done; mix split and real-job proof not merged.
 - [x] DJAI-131 Every instruction in ledger and checklist. This file; rule in `AGENTS.md`.
-- [~] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Decided; combined build not started.
+- [~] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Built as the home page of `site-v3` on branch `claude/site-journey-20261108` (PR pending review); separate concept pages removed, tag `archive/site-v3-concepts-20261108`. Not run on a real phone; 60 fps on iPhone 13 / S22 not established.
 - [~] DJAI-187 Handover on GitHub as the source of truth; audio by address. `HANDOVER.md` and `docs/SETUP.md`; songs 31 to 40 are in no release.
 - [~] DJAI-188 No open PR left for next week. Changed: four PRs (#186, #195, #196, #204) stay open into next week at his choice; listed in `HANDOVER.md`.
 - [~] DJAI-189 Stems: combine pretrained models with our own filtering; not risk-free. Local stems on main; best-set research running.

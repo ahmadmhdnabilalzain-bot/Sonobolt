@@ -3,8 +3,11 @@
 // One plane, one waveform read per pixel, crisp at any distance.
 // Numbers on the glass are the run's own: bar count, meeting tempo, measured beat offset.
 import * as THREE from 'three';
-import { app, makeEnv, cameraPath, grainTexture } from '../lib/core.js';
-import { wfA, wfB, beats, M, DUR } from '../lib/data.js';
+// In the page: "Then comes the hard part." It opens on the now line, rises to look straight down the lanes, and ends back on the line.
+import { breathe, makeEnv, cameraPath, grainTexture, disposeScene } from '../lib/core.js';
+import { beats, M, DUR } from '../lib/data.js';
+import wfA from 'mix:wfA';
+import wfB from 'mix:wfB';
 
 const S2Z = 32, NOW = 30, LW = 7.4, GAP = 1.5; // S2Z world units per second; LW half width of a lane; H tallest terrace
 const LANES = 2 * LW + GAP + .4;
@@ -21,10 +24,12 @@ function glassText(lines, w, h) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
 }
 
-app(async ({ renderer, scene, camera, state }) => {
+export default async function create(renderer) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 2, 800);
   await document.fonts.load('500 40px "Martian Mono"').catch(() => {});
-  scene.environment = makeEnv(renderer, [{ at: [0, 30, -70], w: 90, h: 6, i: 1.5 }, { at: [-50, 16, 10], w: 4, h: 60, i: .5 }]);
-  const tW = wfTexture(), grain = grainTexture(256, 40), uT = { value: 0 };
+  const envRT = makeEnv(renderer, [{ at: [0, 30, -70], w: 90, h: 6, i: 1.5 }, { at: [-50, 16, 10], w: 4, h: 60, i: .5 }]);
+  scene.environment = envRT.texture; await breathe();
+  const tW = wfTexture(), grain = grainTexture(256, 40), uT = { value: 0 }; await breathe();
   const g = new THREE.PlaneGeometry(420, 640); g.rotateX(-Math.PI / 2); g.translate(0, 0, -230);
   const mat = new THREE.MeshStandardMaterial({ color: 0x060607, metalness: .3, roughness: .2, dithering: true });
   mat.onBeforeCompile = (s) => {
@@ -66,25 +71,26 @@ totalEmissiveRadiance=(c*past+tick*(zd>0.?.3:1.))*far+vec3(.95,.97,1.)*nowL*(1.-
   const facts = glassText((c) => { c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.font = '500 58px "Martian Mono", "Host Grotesk", monospace'; c.textAlign = 'left'; c.fillText(M.meetBpm.toFixed(2), 16, 56); const w1 = c.measureText(M.meetBpm.toFixed(2)).width; c.textAlign = 'right'; const s2 = M.alignMs.toFixed(1); c.fillText(s2, 930, 56); c.font = '500 34px "Host Grotesk"'; c.textAlign = 'left'; c.fillText('BPM', 28 + w1, 60); c.fillText('ms', 944, 60); }, 1024, 112);
   const factQ = new THREE.Mesh(new THREE.PlaneGeometry(15, 1.66).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { t: { value: facts } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 vU;void main(){float m=texture2D(t,vU).r;vec2 e=abs(vU-.5)*2.;float pl=(1.-smoothstep(.86,1.,e.x))*(1.-smoothstep(.6,1.,e.y));gl_FragColor=vec4(vec3(.95)*m,max(m,pl*.72));}' })); factQ.position.set(0, .06, NOW - 3.4); scene.add(factQ);
 
+  const own = [envRT, tW, grain, atlas, facts];
+  // The now line sits on the screen's centre at both ends, where the cut's line takes over.
   const path = cameraPath({
     phone: [
-      { p: [0, 25, 70], t: [0, 0, -4], fov: 47, focus: [56, 110, .0022] },
-      { p: [13, 13, 50], t: [-2, 0, 2], fov: 50, focus: [36, 44, .005] },
-      { p: [0, 104, 0], t: [0, 0, -3], fov: 34, focus: [104, 90, .0003] },
-      { p: [-20, 28, 66], t: [4, 0, -14], fov: 46, focus: [66, 100, .002] },
+      { u: 0, p: [0, 13, 58], t: [0, 0, NOW], fov: 44, focus: [31, 60, .003] },
+      { u: .5, p: [0, 104, 0], t: [0, 0, -3], fov: 34, focus: [104, 90, .0003] },
+      { u: 1, p: [0, 9, 44], t: [0, 0, NOW], fov: 50, focus: [17, 40, .004] },
     ],
     wide: [
-      { p: [-16, 24, 60], t: [8, 0, -10], fov: 40, focus: [60, 100, .0018] },
-      { p: [26, 7, 46], t: [-10, 2, 14], fov: 36, focus: [40, 26, .005] },
-      { p: [0, 46, 3], t: [0, 0, 2], fov: 46, focus: [46, 90, .0002] },
-      { p: [42, 30, 60], t: [-8, 0, -24], fov: 38, focus: [80, 100, .0018] },
+      { u: 0, p: [0, 13, 58], t: [0, 0, NOW], fov: 36, focus: [31, 60, .002] },
+      { u: .5, p: [0, 46, 3], t: [0, 0, 2], fov: 46, focus: [46, 90, .0002] },
+      { u: 1, p: [0, 7, 46], t: [0, 0, NOW], fov: 40, focus: [17, 40, .003] },
     ],
   });
-  return (s) => {
+  const update = (s, u) => {
     uT.value = s.t;
     for (let i = 0; i < nBars; i++) qZ[i * 2] = NOW - (M.bars[i] - s.t) * S2Z;
     qG.attributes.aI.needsUpdate = true;
-    path(camera, s, s.portrait ? .9 : 1.6);
+    path(camera, u, s, s.portrait ? .9 : 1.6);
     scene.environmentRotation.y = s.px * .2;
   };
-}, { dof: true, near: 2, far: 800, exposure: 1, vignette: .7 });
+  return { scene, camera, exposure: 1, vignette: .7, update, own, dispose: () => disposeScene(scene, own) };
+}
