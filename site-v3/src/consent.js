@@ -40,6 +40,9 @@ import { makeBeforeSend, BEARER } from './consent-filter.js';
       session_recording: { maskAllInputs: true, maskTextSelector: '*' },
       disable_session_recording: noReplay,
       before_send: beforeSend,
+      // Sonobolt uses no flags or surveys: those requests are not made at all.
+      advanced_disable_flags: true,
+      disable_surveys: true,
     });
   };
   const forget = () => {
