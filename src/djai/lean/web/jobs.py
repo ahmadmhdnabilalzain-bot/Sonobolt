@@ -512,6 +512,8 @@ class JobManager:
                 self._router.sinks.pop(tid, None)
                 self._router.buf.pop(tid, None)
             retention.delete_songs(self, job)          # here: the failed step's traceback no longer holds its files
+            if job.get("status") == "done" and (job.get("delivery") or {}).get("attempts") == 0:
+                mail.attempt(self, job)          # published just now, by this retry: its first send
             with self._lock:
                 self.current = None
                 if job_id in self._pending:
@@ -544,7 +546,7 @@ class JobManager:
             if job.get("status") == "running":
                 job["stop"] = {"message": message, "reason": reason}
                 self._save(job)
-            else:
+            else:          # includes "delivering": not ready yet, so it fails now
                 self._fail(job, message, reason)
 
     def withdraw(self, job_id: str) -> dict:
@@ -635,20 +637,29 @@ class JobManager:
             raise JobStopped
         self._finalize_invoice(job)          # final before the job reports "done"
         with self._lock:
-            job["status"] = "done"
-            job["finished_at"] = self.clock()
-            # ponytail: sent on completion; once checkout exists, queue this when the invoice is paid
-            if ((job.get("order") or {}).get("customer") or {}).get("email"):
-                mail.queue(job, job["finished_at"])
-            else:
-                job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+            # Terms 9.1: the songs go as the mix is ready. Until they are gone the job is "delivering", which
+            # a customer sees as "composing", and no email is owed. ``delete_songs`` makes it "done" in the same
+            # locked step when it succeeds; if it fails, the worker's ``finally``, the next start and every
+            # cleanup run try again and publish it then.
+            job["status"] = "delivering"
             self._save(job)
-            # Terms 9.1: the songs go as the mix is ready, in this same locked step, so no reader sees
-            # "ready" and no email leaves while they are on disk. The worker's ``finally`` retries a failure.
             retention.delete_songs(self, job)
+        if job["status"] == "done":
+            mail.attempt(self, job)
+
+    def _publish(self, job: dict) -> None:
+        """The songs are gone: now, and not before, the mix is ready and its link is owed (caller holds the
+        lock; only ``retention.delete_songs`` calls this)."""
+        job["status"] = "done"
+        job["finished_at"] = self.clock()
+        # ponytail: sent on completion; once checkout exists, queue this when the invoice is paid
+        if ((job.get("order") or {}).get("customer") or {}).get("email"):
+            mail.queue(job, job["finished_at"])
+        else:
+            job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+        self._save(job)
         event("job_done", job=job["id"], seconds=round(job["finished_at"] - job["created_at"], 1),
               delivered_s=(job.get("result") or {}).get("duration_s"))
-        mail.attempt(self, job)
 
     # ---------------------------------------------------------- quality gate
 

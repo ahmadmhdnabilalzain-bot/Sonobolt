@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import logging
 import re
+from ipaddress import ip_address
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from . import geo
 from .context import AppContext
 from .util import event
 
@@ -38,6 +40,21 @@ def client_ip(request: Request, trust_proxy: bool) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def real_client_ip(request: Request, settings) -> str:
+    """The visitor's own address, for the IP hash, rate limits and order records. Behind Cloudflare
+    (``DJAI_BEHIND_CLOUDFLARE=1``) that is ``CF-Connecting-IP``, but only when the connecting address is one of
+    Cloudflare's published ranges (``geo.cloudflare_networks``): from anywhere else the header is typed by the
+    client and never believed. Not for ``geo.origin``, which needs the connecting address itself."""
+    peer = client_ip(request, settings.trust_proxy)
+    if settings.behind_cloudflare:
+        try:
+            if any(ip_address(peer) in n for n in geo.cloudflare_networks()):
+                return str(ip_address(request.headers.get("cf-connecting-ip", "").strip()))
+        except ValueError:          # the peer or the header is no address: the connecting one stays
+            pass
+    return peer
+
+
 def install_upload_gate(app: FastAPI, ctx: AppContext) -> None:
     """Refuse an oversized, unsized or unaffordable order before its body is read."""
     settings, manager = ctx.settings, ctx.manager
@@ -56,7 +73,7 @@ def install_upload_gate(app: FastAPI, ctx: AppContext) -> None:
                 event("upload_refused", reason="disk", bytes=int(cl))
                 return JSONResponse({"detail": "The server is short of disk space. Please try again later."},
                                     status_code=507)
-            if not ctx.job_limit.allow(client_ip(request, settings.trust_proxy), manager.clock()):
+            if not ctx.job_limit.allow(real_client_ip(request, settings), manager.clock()):
                 return JSONResponse({"detail": "Too many orders from this address. Please try again later."},
                                     status_code=429)
         return await call_next(request)

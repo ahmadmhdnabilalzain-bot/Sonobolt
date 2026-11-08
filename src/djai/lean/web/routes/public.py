@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from .. import compliance, invoices, mail, pricing, statements
 from ..context import AppContext, page, quote_for
-from ..guards import client_ip
+from ..guards import real_client_ip
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
@@ -89,7 +89,7 @@ def router(ctx: AppContext) -> APIRouter:
         def answer(heading: str, text: str, status: int) -> HTMLResponse:
             return page(compliance.page(heading, f"<h1>{heading}</h1><p>{html.escape(text)}</p>"), status)
 
-        if not ctx.notice_limit.allow(client_ip(http, settings.trust_proxy), manager.clock()):
+        if not ctx.notice_limit.allow(real_client_ip(http, settings), manager.clock()):
             return answer("Too many notices", "Please try again later, or write to the address on the "
                                               "Copyright Policy page.", 429)
         body = b""

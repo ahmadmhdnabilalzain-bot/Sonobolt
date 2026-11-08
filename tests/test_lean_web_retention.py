@@ -26,6 +26,7 @@ from djai.lean.web import jobs, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import JobManager, LeanEngine, Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, critic_report, detail, post, wait_for  # noqa: E402
+from test_lean_web_flow import emails, link_path  # noqa: E402
 
 H = 3600.0
 TOKEN = "s3cret"
@@ -488,7 +489,7 @@ def test_kill_during_the_deletion_is_finished_by_the_restart_and_renders_nothing
     killed_run(data, "delete")
     jd = data / "jobs" / ("a" * 32)
     disk = json.loads((jd / "job.json").read_text(encoding="utf-8"))
-    assert disk["status"] == "done" and not disk.get("songs_deleted_at")
+    assert disk["status"] == "delivering" and not disk.get("songs_deleted_at")          # not "done" before the songs go
     assert listing(jd) != READY                            # really interrupted
     assert (jd / "out" / "mix.mp3").is_file()
 
@@ -513,21 +514,74 @@ def test_a_deletion_failure_is_logged_retried_and_spares_nothing_else(tmp_path, 
         real(p)
 
     monkeypatch.setattr(retention, "_remove", locked_uploads)
-    client, mgr, _ = make(tmp_path)
+    client, mgr, _ = make(tmp_path, public_url="https://mix.example.test")
     with client:
-        jid, j = run_to_end(client)
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "delivering")
+        worker_done(client, jid)
         jd = mgr.job_dir(jid)
-        assert j["status"] == "done" and (jd / "uploads").is_dir()
+        assert mgr._jobs[jid]["status"] == "delivering" and (jd / "uploads").is_dir()
         assert not (jd / "work").exists() and not (jd / "songs").exists() and not (jd / "out" / "decks").exists()
         assert not mgr._jobs[jid].get("songs_deleted_at")
         failed = [json.loads(r.getMessage()) for r in caplog.records if "delete_failed" in r.getMessage()]
         assert failed and failed[0]["job"] == jid and failed[0]["error"] == "PermissionError"
-        assert client.get(j["result"]["download_url"]).status_code == 200          # the customer is not affected
+        # Terms 9.1: with the songs on disk the mix is not ready, nothing is sent, and nothing can be downloaded
+        page = client.get(f"/api/jobs/{jid}").json()
+        assert page["state"] == "composing" and page["mix"] is None and not page["emailed"]
+        assert mgr.mix_path(jid) is None and "delivery" not in mgr._jobs[jid] and not emails(tmp_path)
+        mgr.cleanup_expired()                          # the disk is still failing: still held back
+        assert mgr._jobs[jid]["status"] == "delivering" and not emails(tmp_path)
 
         monkeypatch.setattr(retention, "_remove", real)
-        mgr.cleanup_expired()
-        assert listing(jd) == READY and mgr._jobs[jid]["songs_deleted_at"]
+        mgr.cleanup_expired()          # the retry: the deletion works, the job is ready, and its email goes
+        assert listing(jd) == READY and mgr._jobs[jid]["songs_deleted_at"] and mgr._jobs[jid]["status"] == "done"
+        assert client.get(f"/api/jobs/{jid}").json()["state"] == "ready"
+        sent = emails(tmp_path)
+        assert len(sent) == 1 and mgr._jobs[jid]["delivery"]["state"] == "sent"
+        assert client.get(link_path(sent[0])).status_code == 200
     assert SECRET_NAME not in caplog.text and ".mp3" not in caplog.text            # no file names in the log
+
+
+def test_a_job_held_back_by_a_failing_deletion_can_still_be_withdrawn(tmp_path, monkeypatch):
+    """Not ready, so Terms 10.10 applies: the customer withdraws, owes nothing, and the songs go with the failure."""
+    real = retention._remove
+    monkeypatch.setattr(retention, "_remove", lambda p: (_ for _ in ()).throw(PermissionError(13, "in use"))
+                        if p.name == "uploads" else real(p))
+    client, mgr, _ = make(tmp_path)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "delivering")
+        worker_done(client, jid)
+        assert client.post(f"/api/jobs/{jid}/withdraw").status_code == 200
+        assert mgr._jobs[jid]["status"] == "failed" and mgr._jobs[jid]["error"] == jobs.WITHDRAWN
+        monkeypatch.setattr(retention, "_remove", real)
+        mgr.cleanup_expired()
+        assert not (mgr.job_dir(jid) / "uploads").exists() and not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
+
+
+def test_a_deletion_that_never_works_alerts_the_operator_once_and_fails_the_job_at_the_age_limit(
+        tmp_path, monkeypatch, caplog):
+    real = retention._remove
+    monkeypatch.setattr(retention, "_remove", lambda p: (_ for _ in ()).throw(PermissionError(13, "in use"))
+                        if p.name == "uploads" else real(p))
+    client, mgr, clock = make(tmp_path)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "delivering")
+        worker_done(client, jid)
+        for _ in range(retention.ALERT_AFTER_FAILURES + 3):          # more runs than the alert needs
+            mgr.cleanup_expired()
+        alerts = [r for r in caplog.records if r.levelno == logging.ERROR and "ALERT" in r.getMessage()]
+        assert len(alerts) == 1 and jid in alerts[0].getMessage() and "PermissionError" in alerts[0].getMessage()
+        assert mgr._jobs[jid]["status"] == "delivering"          # inside the age limit: still held back
+
+        clock.t += (mgr.settings.max_job_age_hours + 1) * H
+        mgr.cleanup_expired()
+        assert mgr._jobs[jid]["status"] == "failed" and mgr.invoices.get(jid)["status"] == "void"
+        assert client.get(f"/api/jobs/{jid}").json()["state"] == "failed"
+        monkeypatch.setattr(retention, "_remove", real)
+        mgr.cleanup_expired()
+        assert not (mgr.job_dir(jid) / "uploads").exists()
 
 
 def test_a_failure_at_the_24_hour_deletion_is_logged_too(tmp_path, monkeypatch, caplog):

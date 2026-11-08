@@ -19,7 +19,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
-from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, post, detail, wait_for  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
 YEAR = retention.YEAR_S
@@ -95,7 +95,7 @@ def test_one_corrupt_file_is_refused_and_the_mix_still_completes(tmp_path):
 
 def test_killed_job_resumes_at_the_first_unfinished_song_and_is_delivered(tmp_path, monkeypatch):
     with monkeypatch.context() as m:          # not ``monkeypatch.undo``: that also undoes conftest's disk and mail patches
-        m.setattr(retention, "delete_songs", lambda manager, job: False)           # as a kill leaves it: all files there
+        m.setattr(retention, "delete_songs", keep_songs)           # as a kill leaves it: all files there
         client, _ = make(tmp_path)
         with client:
             jid = post(client, THREE).json()["id"]

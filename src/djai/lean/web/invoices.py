@@ -42,12 +42,10 @@ OPERATOR = {"name": SELLER,
             "service_ar": "Sonobolt، خدمة تقدّمها كوتس دن للتكنولوجيا",
             # back-translation: "Sonobolt, a service provided by Quotesdone Technologies"
             "legal_form": "Sole Establishment", "legal_form_ar": "مؤسسة فردية",
-            "licence": "E Trader (Professional) licence no. 1633275, issued by the Department of Economy and "
-                       "Tourism, Dubai; register no. 2883503",
-            "licence_ar": "رخصة تاجر إلكتروني (مهنية) رقم 1633275، صادرة عن دائرة الاقتصاد والسياحة في دبي، "
-                          "رقم السجل 2883503",
-            # back-translation: "E-trader licence (professional) no. 1633275, issued by the Department of Economy
-            # and Tourism in Dubai, register no. 2883503"
+            "licence": "E Trader (Professional) licence no. 1633275 (Dubai DET); register no. 2883503",
+            "licence_ar": "رخصة تاجر (مهنية) رقم 1633275 (دائرة الاقتصاد والسياحة في دبي)، رقم السجل 2883503",
+            # back-translation: "Trader licence (professional) no. 1633275 (Department of Economy and Tourism in
+            # Dubai), register no. 2883503". The words of Terms 1.1 (docs/legal) and of the site footer.
             "address": "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates",
             "address_ar": "بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة",
             # back-translation: "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates"

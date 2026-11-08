@@ -40,8 +40,8 @@ def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
         page = client.get(f"/api/jobs/{jid}/invoice.html").text
         inv = client.app.state.manager.invoices.get(jid)
     for words in ("Quotesdone Technologies (كوتس دن للتكنولوجيا)", "Sonobolt, a service of Quotesdone Technologies",
-                  "Sole Establishment", "مؤسسة فردية", "E Trader (Professional) licence no. 1633275",
-                  "Department of Economy and Tourism", "register no. 2883503", "رخصة تاجر إلكتروني",
+                  "Sole Establishment", "مؤسسة فردية", "E Trader (Professional) licence no. 1633275 (Dubai DET)",
+                  "register no. 2883503", "رخصة تاجر (مهنية) رقم 1633275",
                   "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates", "قرية جميرا الدائرية",
                   "+971 56 791 8605", "support@sonobolt.com",
                   "Invoice", "فاتورة", "AED", "Date delivered", "تاريخ التسليم", "Date of issue"):
@@ -355,6 +355,22 @@ def test_trade_name_in_arabic_is_the_licence_text():
     assert invoices.SELLER == "Quotesdone Technologies (كوتس دن للتكنولوجيا)"
 
 
+def test_licence_wording_is_the_same_in_the_app_and_in_terms_1_1():
+    """The invoice, the footer (/api/config) and the emails carry the licence as Terms 1.1 does, in both languages."""
+    en = "E Trader (Professional) licence no. 1633275 (Dubai DET)"
+    ar = "رخصة تاجر (مهنية) رقم 1633275 (دائرة الاقتصاد والسياحة في دبي)"
+    legal = Path(__file__).resolve().parents[1] / "docs" / "legal"
+    assert en in (legal / "TERMS.md").read_text(encoding="utf-8")
+    assert ar in (legal / "TERMS.ar.md").read_text(encoding="utf-8")
+    op = invoices.OPERATOR
+    # the licence phrase itself equals Terms 1.1; the invoice then adds the register number, which Terms 1.1 lacks
+    assert op["licence"].split("; register no.")[0] == en and op["licence_ar"].split("، رقم السجل")[0] == ar
+    assert op["licence"].endswith("register no. 2883503") and op["licence_ar"].endswith("رقم السجل 2883503")
+    assert "إلكتروني (مهنية)" not in op["licence_ar"] and "issued by" not in op["licence"]
+    for text, phrase in zip(mail.identity(op), (en, ar)):
+        assert phrase in text
+
+
 def test_songs_are_gone_before_the_job_reads_ready_or_the_link_is_sent(tmp_path, monkeypatch):
     """Terms 9.1: the songs go as soon as the mix is ready. Seen at the email, the moment of delivery."""
     seen = []
@@ -368,3 +384,47 @@ def test_songs_are_gone_before_the_job_reads_ready_or_the_link_is_sent(tmp_path,
     with make(tmp_path) as client:
         finished(client)
     assert seen == [False]
+
+
+# ---------------------------------------------------------------- the visitor's own address behind Cloudflare
+
+def stored_hash(client, response):
+    mgr = client.app.state.manager
+    return json.loads((mgr.job_dir(response.json()["id"]) / retention.ATTESTATION_FILE).read_text("utf-8"))["ip_hash"]
+
+
+def test_cf_connecting_ip_is_the_client_address_only_from_a_cloudflare_peer(tmp_path):
+    """The IP hash of the order record is the visitor's, not Cloudflare's, and a typed header is never believed."""
+    with make(tmp_path, behind_cloudflare=True, trust_proxy=True) as client:
+        data = client.app.state.manager.data
+        post = lambda headers: client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers, files=FILES)
+        via_cf = post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE})
+        assert via_cf.status_code == 201 and stored_hash(client, via_cf) == retention.ip_hash("5.30.1.2", data)
+        v6 = post({"CF-Connecting-IP": "2001:8f8::5", **CF_EDGE})
+        assert stored_hash(client, v6) == retention.ip_hash("2001:8f8::5", data)
+        # spoofed: the peer is not Cloudflare (a typed header, or a direct hit on the origin)
+        spoof = post({"CF-Connecting-IP": "5.30.1.2", "X-Forwarded-For": "203.0.113.9"})
+        assert stored_hash(client, spoof) == retention.ip_hash("203.0.113.9", data)
+        # a Cloudflare peer with a missing or malformed header keeps the connecting address
+        for header in ({}, {"CF-Connecting-IP": "not-an-address"}, {"CF-Connecting-IP": "5.30.1.2, 8.8.8.8"}):
+            r = post({**header, **CF_EDGE})
+            assert stored_hash(client, r) == retention.ip_hash("173.245.48.10", data), header
+
+
+def test_cf_connecting_ip_is_ignored_unless_behind_cloudflare_is_on(tmp_path):
+    with make(tmp_path, behind_cloudflare=False, trust_proxy=True) as client:
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, files=FILES,
+                        headers={"CF-Connecting-IP": "5.30.1.2", **CF_EDGE})
+        assert r.status_code == 201
+        assert stored_hash(client, r) == retention.ip_hash("173.245.48.10", client.app.state.manager.data)
+
+
+def test_rate_limit_counts_the_real_client_behind_cloudflare_and_not_a_typed_header(tmp_path):
+    with make(tmp_path, behind_cloudflare=True, trust_proxy=True, jobs_per_hour=1) as client:
+        post = lambda headers: client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers, files=FILES)
+        assert post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE}).status_code == 201
+        assert post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE}).status_code == 429          # the same visitor
+        assert post({"CF-Connecting-IP": "5.30.1.3", **CF_EDGE}).status_code == 201          # another one, same edge
+        for typed in ("9.9.9.1", "9.9.9.2"):          # not from Cloudflare: the header cannot make a fresh client
+            r = post({"CF-Connecting-IP": typed, "X-Forwarded-For": "203.0.113.9"})
+            assert r.status_code == (201 if typed == "9.9.9.1" else 429)

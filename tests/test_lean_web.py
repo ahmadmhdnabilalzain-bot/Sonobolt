@@ -138,6 +138,13 @@ def detail(client, job_id):
     return client.app.state.manager.get(job_id)
 
 
+def keep_songs(manager, job):
+    """A stand-in for ``retention.delete_songs`` that leaves every file on disk but lets the job be ready."""
+    if job["status"] == "delivering":
+        manager._publish(job)
+    return False
+
+
 def wait_for(client, job_id, pred, timeout=30.0):          # a ceiling, not a wait: a loaded runner is slow
     t0 = time.time()
     while time.time() - t0 < timeout:
