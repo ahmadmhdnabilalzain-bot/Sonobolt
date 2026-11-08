@@ -1,1 +1,1 @@
-{ "name": "sonobolt-concepts", "private": true, "type": "module", "scripts": { "build": "node build.mjs" }, "dependencies": { "three": "0.187.0" } }
+{ "name": "sonobolt-concepts", "private": true, "type": "module", "dependencies": { "three": "0.187.0" } }
