@@ -1097,88 +1097,117 @@ def verse_lift(out_m: np.ndarray, out_v: np.ndarray, J: int, bar_len: int, drop_
             "hold_bars": hold, "back_by_bar": back, "peak_cap_db": round(cap, 2)}
 
 
-def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
-                words: list[dict] | None = None, seed: int = 0, fills: bool = True,
-                overrides: dict | None = None) -> tuple[dict, dict]:
-    """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
-    ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
-    plus ``edit`` (plan with output seconds) and ``joins``."""
+@dataclass
+class _RenderState:
+    """What the render steps share: inputs, the output buffers and the join log."""
+    mix: np.ndarray
+    stems: dict
+    grid: Grid
+    rate: int
+    words: list[dict]
+    seed: int
+    fills: bool
+    ov: dict                        # per-deck revise-loop overrides
+    segs: list[Segment]             # the plan's blocks after the intro
+    voc: np.ndarray
+    bars: np.ndarray
+    bar_len: int
+    beat: int
+    floor: float                    # vocal-stem activity floor (dB)
+    out_m: np.ndarray | None = None
+    out_v: np.ndarray | None = None
+    spans: list[tuple[int, int]] = field(default_factory=list)   # source frames [a, b) of each block
+    offs: list[int] = field(default_factory=list)                # output frame of each block's one
+    joins: list[dict] = field(default_factory=list)
+    mute_notes: dict[int, dict] = field(default_factory=dict)
+    prev_fill: str | None = None    # no join repeats the kind of the join before it (DJAI-090)
+
+
+def _pickup_frames(rc: _RenderState, k: int) -> tuple[int, bool]:
+    """Pickup frames for block k (0 when the vocal stem is silent there)."""
+    s = rc.segs[k]
+    a = _f(rc.bars, s.src_start_bar, rc.rate)
+    P = int(min(round(s.pickup_s * rc.rate), rc.bar_len, a))
+    if P and float(_rms_db_frames(rc.voc[a - P:a], int(0.02 * rc.rate)).max()) <= rc.floor:
+        return 0, True
+    return P, False
+
+
+def _render_intro(rc: _RenderState) -> tuple[dict, dict, int, bool]:
+    """The 8-bar intro from the song's own stems, handing over to the first block:
+    (intro pcm, its timeline, the first block's pickup frames, pickup dropped as silent)."""
     from .intro import prepare_track
 
-    words = words or []
-    ov = overrides or {}
-    bars = grid.bars
-    voc = stems["vocals"]
-    bar_len = int(round(grid.bar_period * rate))
-    beat = bar_len // grid.beats_per_bar
-    segs = [s for s in ep.segments if s.kind != "intro"]
-    floor = _vocal_floor_db(voc)
-
-    def _pickup(k: int) -> tuple[int, bool]:
-        """Pickup frames for block k (0 when the vocal stem is silent there)."""
-        s = segs[k]
-        a = _f(bars, s.src_start_bar, rate)
-        P = int(min(round(s.pickup_s * rate), bar_len, a))
-        if P and float(_rms_db_frames(voc[a - P:a], int(0.02 * rate)).max()) <= floor:
-            return 0, True
-        return P, False
-
-    s0 = segs[0]
-    p0, p0_silent = _pickup(0)
+    s0 = rc.segs[0]
+    p0, p0_silent = _pickup_frames(rc, 0)
+    ov = rc.ov
     intro_ov = {k: ov[k] for k in ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats")
                 if k in ov}
-    pcm0, tl = prepare_track(mix, stems, grid, s0.src_start_bar, rate,
+    pcm0, tl = prepare_track(rc.mix, rc.stems, rc.grid, s0.src_start_bar, rc.rate,
                              donor_phase_bar=s0.src_start_bar, pickup_frames=p0,
                              **({"overrides": intro_ov} if intro_ov else {}))
-    plen = tl["prefix_frames"]
-    spans = []
-    for k, s in enumerate(segs):
-        a = _f(bars, s.src_start_bar, rate)
-        b = len(mix) if k == len(segs) - 1 else _f(bars, s.src_end_bar, rate)
-        spans.append((a, b))
-    total = plen + sum(b - a for a, b in spans)
-    out_m = np.zeros((total, 2), np.float32)
-    out_v = np.zeros((total, 2), np.float32)
-    out_m[:plen] = pcm0["mix"][:plen]
-    out_v[:plen] = pcm0["vocals"][:plen]
-    del pcm0
-    offs, o = [], plen
-    for a, b in spans:
-        out_m[o:o + b - a] = mix[a:b]
-        out_v[o:o + b - a] = voc[a:b]
-        offs.append(o)
+    return pcm0, tl, p0, p0_silent
+
+
+def _alloc_output(rc: _RenderState, pcm0: dict, plen: int) -> None:
+    """Block spans in the source, the output buffers and the intro written into them."""
+    for k, s in enumerate(rc.segs):
+        a = _f(rc.bars, s.src_start_bar, rc.rate)
+        b = len(rc.mix) if k == len(rc.segs) - 1 else _f(rc.bars, s.src_end_bar, rc.rate)
+        rc.spans.append((a, b))
+    total = plen + sum(b - a for a, b in rc.spans)
+    rc.out_m = np.zeros((total, 2), np.float32)
+    rc.out_v = np.zeros((total, 2), np.float32)
+    rc.out_m[:plen] = pcm0["mix"][:plen]
+    rc.out_v[:plen] = pcm0["vocals"][:plen]
+
+
+def _copy_source_blocks(rc: _RenderState, plen: int) -> None:
+    """Each block's source audio after the intro, and the 3 ms fade-in of the first."""
+    o = plen
+    for a, b in rc.spans:
+        rc.out_m[o:o + b - a] = rc.mix[a:b]
+        rc.out_v[o:o + b - a] = rc.voc[a:b]
+        rc.offs.append(o)
         o += b - a
-    fin = int(FADE_IN_S * rate)
+    fin = int(FADE_IN_S * rc.rate)
     r = np.linspace(0, 1, fin, dtype=np.float32)[:, None]
-    out_m[offs[0]:offs[0] + fin] *= r
-    out_v[offs[0]:offs[0] + fin] *= r
-    joins = [{"kind": f"intro->{s0.kind}", "out_frame": int(offs[0]), "src_bar": int(s0.src_start_bar),
-              "src_frame": int(spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
-              **({"pickup_dropped_silent": True} if p0_silent else {}),
-              "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}}]
-    prev_fill = None        # no join repeats the kind of the join before it (DJAI-090)
-    if fills:
+    rc.out_m[rc.offs[0]:rc.offs[0] + fin] *= r
+    rc.out_v[rc.offs[0]:rc.offs[0] + fin] *= r
+
+
+def _cue_join(rc: _RenderState, tl: dict, p0: int, p0_silent: bool) -> None:
+    """Log the intro -> first block join and lay the cue fill over the intro's own roll."""
+    s0, ov = rc.segs[0], rc.ov
+    rc.joins.append({"kind": f"intro->{s0.kind}", "out_frame": int(rc.offs[0]), "src_bar": int(s0.src_start_bar),
+                     "src_frame": int(rc.spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
+                     **({"pickup_dropped_silent": True} if p0_silent else {}),
+                     "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}})
+    if rc.fills:
         # the intro already ends in its own drum roll/lift; add the fill bank's
         # intro_end fill on top when fills.py is present (no fx fallback here)
-        f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                             seed, context="intro_end", energy=0.6, fallback=False,
+        f0 = place_join_fill(rc.out_m, rc.offs[0], rc.bar_len, rc.grid.beats_per_bar, rc.rate, float(rc.grid.bpm),
+                             rc.seed, context="intro_end", energy=0.6, fallback=False,
                              fill_db=float(ov.get("fill_db", 0.0)), avoid=ov.get("cue_fill_avoid"))
-        prev_fill = f0.get("kind")
+        rc.prev_fill = f0.get("kind")
         if f0.get("source"):
-            joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
+            rc.joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
         elif f0.get("fills_error"):
-            joins[0]["fill"]["fills_error"] = f0["fills_error"]
-    # previous-line word tails at block starts: mute the vocal up to the gap before
-    # the block's own first word
-    mute_notes: dict[int, dict] = {}
-    for k, s in enumerate(segs):
-        a = spans[k][0]
+            rc.joins[0]["fill"]["fills_error"] = f0["fills_error"]
+
+
+def _mute_block_starts(rc: _RenderState) -> None:
+    """Previous-line word tails at block starts: mute the vocal up to the gap before the
+    block's own first word (or ramp it in when singing crosses the one with no word)."""
+    voc, rate, floor = rc.voc, rc.rate, rc.floor
+    for k, s in enumerate(rc.segs):
+        a = rc.spans[k][0]
         if s.tail_mute_until_s is None:
             # sung across the one with no word for the ASR to mute, and no pickup: no splice
             e = int(ENTRY_FADE_S * rate)
             if not s.pickup_s and a >= e and float(_rms_db_frames(voc[a - e:a], e).max()) > floor:
-                _vocal_gain(out_m, out_v, offs[k], np.linspace(0, 1, e, dtype=np.float32))
-                mute_notes[k] = {"entry_fade_s": ENTRY_FADE_S}
+                _vocal_gain(rc.out_m, rc.out_v, rc.offs[k], np.linspace(0, 1, e, dtype=np.float32))
+                rc.mute_notes[k] = {"entry_fade_s": ENTRY_FADE_S}
             continue
         t_end = int(round(s.tail_mute_until_s * rate))
         fw = int(round((s.first_word_s if s.first_word_s is not None else s.tail_mute_until_s) * rate))
@@ -1188,124 +1217,163 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
         nf = min(int(MUTE_FADE_S * rate), L)
         # vocal silent from the block's one, back to full exactly at `cut`
         g = np.concatenate((np.zeros(L - nf, np.float32), np.linspace(0, 1, nf, dtype=np.float32)))
-        _vocal_gain(out_m, out_v, offs[k], g)
-        mute_notes[k] = {"muted_tail_s": round(L / rate, 3)}
-    joins[0].update(mute_notes.get(0, {}))
-    n = int(XFADE_S * rate)
+        _vocal_gain(rc.out_m, rc.out_v, rc.offs[k], g)
+        rc.mute_notes[k] = {"muted_tail_s": round(L / rate, 3)}
+    rc.joins[0].update(rc.mute_notes.get(0, {}))
+
+
+def _outgoing_tail_frames(rc: _RenderState, k: int, n: int, info: dict) -> int:
+    """Frames of the outgoing word tail carried across join ``k`` (0: none). Without
+    room for a tail the line is stopped in the gap before it (``lead_out_muted_s``)."""
+    voc, rate, words, floor = rc.voc, rc.rate, rc.words, rc.floor
+    J, a, prev_end = rc.offs[k], rc.spans[k][0], rc.spans[k - 1][1]
+    act = _rms_db_frames(voc[prev_end - int(0.05 * rate):prev_end], int(0.05 * rate))
+    if float(act.max()) <= floor:
+        return 0
+    T = int(VOCAL_TAIL_BEATS * rc.beat)
+    nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
+    if nxt:
+        T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
+    if T < DUCK_S * rate:
+        # no room for a tail: the line runs on past the cut, stop in the gap before it
+        L = prev_end - _lead_out_cut(voc, words, prev_end, float(rc.grid.bar_period), rate)
+        nf = min(int(MUTE_FADE_S * rate), L)
+        _vocal_gain(rc.out_m, rc.out_v, J - L, np.concatenate((np.linspace(1, 0, nf, dtype=np.float32),
+                                                               np.zeros(L - nf, np.float32))))
+        info["lead_out_muted_s"] = round(L / rate, 3)
+        T = 0
+    # one lead at a time: the tail is gone before the incoming block's first word
+    own = [w["start"] for w in words
+           if w["start"] >= max(a / rate, rc.segs[k].first_word_s or 0.0) - DOWNBEAT_TOL_S]
+    if own:
+        T = min(T, int((own[0] - a / rate - 0.02) * rate))
+    return T if T > n else 0
+
+
+def _stitch_seam(rc: _RenderState, k: int, P: int, T: int, n: int, fo: np.ndarray, fi: np.ndarray) -> None:
+    """Equal-power crossfade into block k ending on its downbeat, the incoming pickup
+    vocal (``P`` frames) and the outgoing word tail (``T`` frames) laid over it."""
+    out_m, out_v, voc, mix = rc.out_m, rc.out_v, rc.voc, rc.mix
+    J, a, prev_end = rc.offs[k], rc.spans[k][0], rc.spans[k - 1][1]
+    if P:
+        d = int(DUCK_S * rc.rate)
+        g = np.concatenate((np.linspace(1, 0, d, dtype=np.float32), np.zeros(P, np.float32)))
+        _vocal_gain(out_m, out_v, J - P - d, g)
+    # equal-power crossfade ending on the downbeat; the outgoing vocal keeps
+    # sounding when its tail is carried, the incoming pre-roll is instrumental
+    # when its pickup vocal is overlaid separately
+    old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
+    # (also when the block's start is muted: that vocal must not blip in the pre-roll)
+    no_pre = P or k in rc.mute_notes
+    pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
+    pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
+    if T:
+        out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
+        out_v[J - n:J] = old_v + pre_v * fi
+    else:
+        out_m[J - n:J] = old_m * fo + pre_m * fi
+        out_v[J - n:J] = old_v * fo + pre_v * fi
+    if P:
+        pk = voc[a - P:a].astype(np.float32, copy=True)
+        h = min(128, P)
+        pk[:h] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, h)))[:, None].astype(np.float32)
+        out_m[J - P:J] += pk
+        out_v[J - P:J] += pk
+    if T:
+        tail = voc[prev_end:prev_end + T].astype(np.float32, copy=True)
+        tail *= np.cos(np.linspace(0, np.pi / 2, len(tail))).astype(np.float32)[:, None]
+        out_m[J:J + len(tail)] += tail
+        out_v[J:J + len(tail)] += tail
+
+
+def _carry_chorus_into_verse(rc: _RenderState, k: int, info: dict) -> None:
+    """Join after a chorus copy: the chorus energy rides into the verse's downbeat
+    (drum carry) and a big level drop gets a gentle fader lift."""
+    segs, bars, rate, ov, grid = rc.segs, rc.bars, rc.rate, rc.ov, rc.grid
+    out_m, J, bar_len = rc.out_m, rc.offs[k], rc.bar_len
+    e_bar = segs[k - 1].src_end_bar
+    s_bar = segs[k].src_start_bar
+    if not (segs[k - 1].kind == "chorus_copy" and e_bar - 2 >= segs[k - 1].src_start_bar
+            and s_bar + 1 < len(bars)):
+        return
+    # the chorus energy rides into the verse's downbeat and eases off; the
+    # carried bar must be as long as the verse bar it plays under (tempo curve)
+    groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
+    target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
+    # beat-by-beat placement (the grid may follow a tempo curve)
+    # beats from the grid's own downbeats: re-barred songs have 3/5/6-beat bars
+    # at phase shifts; the carry needs a groove bar and a verse bar of equal beats
+    bt = np.asarray(grid.beats, float)
+    src_beats = dst_beats = None
+    ib0, ib1 = _bar_beat_idx(grid, e_bar - 2), _bar_beat_idx(grid, s_bar)
+    if (ib0 is not None and ib1 is not None and len(ib0) == len(ib1) >= 2
+            and ib0[-1] + 1 < len(bt) and ib1[-1] + 1 < len(bt)):
+        src_beats = [int(round(bt[q] * rate)) for q in list(ib0) + [ib0[-1] + 1]]
+        t0 = int(round(bt[ib1[0]] * rate))
+        dst_beats = [int(round(bt[q] * rate)) - t0 for q in list(ib1) + [ib1[-1] + 1]]
+    same_tempo = (src_beats is not None
+                  or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
+    drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])
+    info["level_drop_db"] = round(drop, 2)
+    if (drop > CARRY_MIN_DROP_DB or "carry_db" in ov) and same_tempo:
+        info["drum_carry"] = carry_drums(out_m, rc.stems["drums"], J, groove, bar_len, rate,
+                                         gain_db=float(ov.get("carry_db", CARRY_DB)),
+                                         bars=int(ov.get("carry_bars", CARRY_BARS)),
+                                         src_beats=src_beats, dst_beats=dst_beats)
+    if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
+        info["verse_lift"] = verse_lift(out_m, rc.out_v, J, bar_len, drop, rate)
+
+
+def _place_seam_fill(rc: _RenderState, k: int, info: dict) -> None:
+    """The fill ending on join k's downbeat; a repeat of the previous kind beats a fill
+    nobody hears."""
+    J, out_m, ov = rc.offs[k], rc.out_m, rc.ov
+
+    def _fill(avoid):
+        return place_join_fill(out_m, J, rc.bar_len, rc.grid.beats_per_bar, rc.rate, float(rc.grid.bpm),
+                               rc.seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
+    dry = np.array(out_m[max(0, J - rc.bar_len):J])
+    info["fill"] = _fill(rc.prev_fill)
+    if rc.prev_fill and not info["fill"].get("audible"):
+        # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
+        out_m[max(0, J - rc.bar_len):J] = dry
+        info["fill"] = _fill(None)
+    rc.prev_fill = info["fill"].get("kind")
+
+
+def _join_blocks(rc: _RenderState) -> None:
+    """Stitch every block onto the one before it and log the join."""
+    n = int(XFADE_S * rc.rate)
     th = (np.arange(n) + 0.5) / n * (np.pi / 2)
     fo = np.cos(th).astype(np.float32)[:, None]
     fi = np.sin(th).astype(np.float32)[:, None]
+    segs = rc.segs
     for k in range(1, len(segs)):
-        J = offs[k]
-        a = spans[k][0]
-        prev_end = spans[k - 1][1]
-        P, silent = _pickup(k)
+        J = rc.offs[k]
+        P, silent = _pickup_frames(rc, k)
         info = {"kind": f"{segs[k - 1].kind}->{segs[k].kind}", "out_frame": int(J),
-                "src_bar": int(segs[k].src_start_bar), "src_frame": int(a),
+                "src_bar": int(segs[k].src_start_bar), "src_frame": int(rc.spans[k][0]),
                 "prev_src_end_bar": int(segs[k - 1].src_end_bar), "pickup_frames": P,
                 **({"pickup_dropped_silent": True} if silent else {})}
-        info.update(mute_notes.get(k, {}))
+        info.update(rc.mute_notes.get(k, {}))
         # outgoing word tail carried across the join (only without an incoming pickup)
-        T = 0
-        if not P:
-            act = _rms_db_frames(voc[prev_end - int(0.05 * rate):prev_end], int(0.05 * rate))
-            if float(act.max()) > floor:
-                T = int(VOCAL_TAIL_BEATS * beat)
-                nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
-                if nxt:
-                    T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
-                if T < DUCK_S * rate:
-                    # no room for a tail: the line runs on past the cut, stop in the gap before it
-                    L = prev_end - _lead_out_cut(voc, words, prev_end, float(grid.bar_period), rate)
-                    nf = min(int(MUTE_FADE_S * rate), L)
-                    _vocal_gain(out_m, out_v, J - L, np.concatenate((np.linspace(1, 0, nf, dtype=np.float32),
-                                                                     np.zeros(L - nf, np.float32))))
-                    info["lead_out_muted_s"] = round(L / rate, 3)
-                    T = 0
-                # one lead at a time: the tail is gone before the incoming block's first word
-                own = [w["start"] for w in words
-                       if w["start"] >= max(a / rate, segs[k].first_word_s or 0.0) - DOWNBEAT_TOL_S]
-                if own:
-                    T = min(T, int((own[0] - a / rate - 0.02) * rate))
-                T = T if T > n else 0
-        if P:
-            d = int(DUCK_S * rate)
-            g = np.concatenate((np.linspace(1, 0, d, dtype=np.float32), np.zeros(P, np.float32)))
-            _vocal_gain(out_m, out_v, J - P - d, g)
-        # equal-power crossfade ending on the downbeat; the outgoing vocal keeps
-        # sounding when its tail is carried, the incoming pre-roll is instrumental
-        # when its pickup vocal is overlaid separately
-        old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
-        # (also when the block's start is muted: that vocal must not blip in the pre-roll)
-        no_pre = P or k in mute_notes
-        pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
-        pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
-        if T:
-            out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
-            out_v[J - n:J] = old_v + pre_v * fi
-        else:
-            out_m[J - n:J] = old_m * fo + pre_m * fi
-            out_v[J - n:J] = old_v * fo + pre_v * fi
-        if P:
-            pk = voc[a - P:a].astype(np.float32, copy=True)
-            h = min(128, P)
-            pk[:h] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, h)))[:, None].astype(np.float32)
-            out_m[J - P:J] += pk
-            out_v[J - P:J] += pk
-        if T:
-            tail = voc[prev_end:prev_end + T].astype(np.float32, copy=True)
-            tail *= np.cos(np.linspace(0, np.pi / 2, len(tail))).astype(np.float32)[:, None]
-            out_m[J:J + len(tail)] += tail
-            out_v[J:J + len(tail)] += tail
+        T = 0 if P else _outgoing_tail_frames(rc, k, n, info)
+        _stitch_seam(rc, k, P, T, n, fo, fi)
         info["vocal_tail_frames"] = int(T)
-        e_bar = segs[k - 1].src_end_bar
-        s_bar = segs[k].src_start_bar
-        if (segs[k - 1].kind == "chorus_copy" and e_bar - 2 >= segs[k - 1].src_start_bar
-                and s_bar + 1 < len(bars)):
-            # the chorus energy rides into the verse's downbeat and eases off; the
-            # carried bar must be as long as the verse bar it plays under (tempo curve)
-            groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
-            target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
-            # beat-by-beat placement (the grid may follow a tempo curve)
-            # beats from the grid's own downbeats: re-barred songs have 3/5/6-beat bars
-            # at phase shifts; the carry needs a groove bar and a verse bar of equal beats
-            bt = np.asarray(grid.beats, float)
-            src_beats = dst_beats = None
-            ib0, ib1 = _bar_beat_idx(grid, e_bar - 2), _bar_beat_idx(grid, s_bar)
-            if (ib0 is not None and ib1 is not None and len(ib0) == len(ib1) >= 2
-                    and ib0[-1] + 1 < len(bt) and ib1[-1] + 1 < len(bt)):
-                src_beats = [int(round(bt[q] * rate)) for q in list(ib0) + [ib0[-1] + 1]]
-                t0 = int(round(bt[ib1[0]] * rate))
-                dst_beats = [int(round(bt[q] * rate)) - t0 for q in list(ib1) + [ib1[-1] + 1]]
-            same_tempo = (src_beats is not None
-                          or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
-            drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])
-            info["level_drop_db"] = round(drop, 2)
-            if (drop > CARRY_MIN_DROP_DB or "carry_db" in ov) and same_tempo:
-                info["drum_carry"] = carry_drums(out_m, stems["drums"], J, groove, bar_len, rate,
-                                                 gain_db=float(ov.get("carry_db", CARRY_DB)),
-                                                 bars=int(ov.get("carry_bars", CARRY_BARS)),
-                                                 src_beats=src_beats, dst_beats=dst_beats)
-            if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
-                info["verse_lift"] = verse_lift(out_m, out_v, J, bar_len, drop, rate)
-        if fills:
-            def _fill(avoid):
-                return place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                                       seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
-            dry = np.array(out_m[max(0, J - bar_len):J])
-            info["fill"] = _fill(prev_fill)
-            if prev_fill and not info["fill"].get("audible"):
-                # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
-                out_m[max(0, J - bar_len):J] = dry
-                info["fill"] = _fill(None)
-            prev_fill = info["fill"].get("kind")
-        joins.append(info)
-    # prepared timeline
-    intro_bars = list(tl["bar_frames"][:INTRO_BARS])
-    bf = list(intro_bars)
-    for k, s in enumerate(segs):
+        _carry_chorus_into_verse(rc, k, info)
+        if rc.fills:
+            _place_seam_fill(rc, k, info)
+        rc.joins.append(info)
+
+
+def _prepared_timeline(rc: _RenderState, tl: dict, ep: EditPlan) -> dict:
+    """The intro's timeline extended with the blocks' bar frames, the plan and the joins
+    in output seconds (shaped like ``intro.prepare_track``)."""
+    bars, rate, offs, spans = rc.bars, rc.rate, rc.offs, rc.spans
+    bf = list(tl["bar_frames"][:INTRO_BARS])
+    for k, s in enumerate(rc.segs):
         a, b = spans[k]
-        last = len(bars) - 1 if k == len(segs) - 1 else s.src_end_bar - 1
+        last = len(bars) - 1 if k == len(rc.segs) - 1 else s.src_end_bar - 1
         for j in range(s.src_start_bar, last + 1):
             fr = offs[k] + _f(bars, j, rate) - a
             if fr - offs[k] < b - a:
@@ -1315,18 +1383,41 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
     for sj in ej["segments"]:
         i0, i1 = sj["out_start_bar"], sj["out_end_bar"]
         sj["out_start_s"] = round(bf[i0] / rate, 3) if i0 < len(bf) else None
-        sj["out_end_s"] = round(bf[i1] / rate, 3) if i1 < len(bf) else round(total / rate, 3)
+        sj["out_end_s"] = round(bf[i1] / rate, 3) if i1 < len(bf) else round(len(rc.out_m) / rate, 3)
         if sj["src_start_bar"] is not None:
             sj["src_start_s"] = round(float(bars[sj["src_start_bar"]]), 3)
             sj["src_end_s"] = round(float(bars[min(sj["src_end_bar"], len(bars) - 1)]), 3)
-    for jn in joins:
+    for jn in rc.joins:
         jn["out_s"] = round(jn["out_frame"] / rate, 4)
         # source-grid rounding of the cut (the join itself is an exact frame)
         jn["src_grid_err_ms"] = round((jn["src_frame"] / rate - float(bars[jn["src_bar"]])) * 1000, 4)
     tl = dict(tl)
-    tl.update(bar_frames=bf, cue_bar_source=int(s0.src_start_bar), edit=_py(ej), joins=_py(joins),
+    tl.update(bar_frames=bf, cue_bar_source=int(rc.segs[0].src_start_bar), edit=_py(ej), joins=_py(rc.joins),
               segment_out_frames=[int(x) for x in offs], segment_src_frames=[list(map(int, s)) for s in spans])
-    return {"mix": out_m, "vocals": out_v}, tl
+    return tl
+
+
+def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
+                words: list[dict] | None = None, seed: int = 0, fills: bool = True,
+                overrides: dict | None = None) -> tuple[dict, dict]:
+    """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
+    ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
+    plus ``edit`` (plan with output seconds) and ``joins``."""
+    voc = stems["vocals"]
+    bar_len = int(round(grid.bar_period * rate))
+    rc = _RenderState(mix=mix, stems=stems, grid=grid, rate=rate, words=words or [], seed=seed, fills=fills,
+                      ov=overrides or {}, segs=[s for s in ep.segments if s.kind != "intro"], voc=voc,
+                      bars=grid.bars, bar_len=bar_len, beat=bar_len // grid.beats_per_bar,
+                      floor=_vocal_floor_db(voc))
+    pcm0, tl, p0, p0_silent = _render_intro(rc)
+    plen = tl["prefix_frames"]
+    _alloc_output(rc, pcm0, plen)
+    del pcm0
+    _copy_source_blocks(rc, plen)
+    _cue_join(rc, tl, p0, p0_silent)
+    _mute_block_starts(rc)
+    _join_blocks(rc)
+    return {"mix": rc.out_m, "vocals": rc.out_v}, _prepared_timeline(rc, tl, ep)
 
 
 def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int,
