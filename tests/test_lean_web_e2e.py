@@ -320,7 +320,8 @@ def test_health(tmp_path):
     client, manager = make(tmp_path)
     with client:
         h = client.get("/health").json()
-        assert h == {"ok": True, "running": False, "queued": 0, "disk_ok": True, "mail_ok": True}
+        assert h == {"ok": True, "running": False, "queued": 0, "disk_ok": True, "mail_ok": True,          # needs ffmpeg on PATH
+                     "checks": {"worker": True, "data_dir_writable": True, "ffmpeg": True, "queue": True}}
         assert client.get("/api/health").json() == h
     assert client.get("/health").status_code == 503          # the worker is gone
 

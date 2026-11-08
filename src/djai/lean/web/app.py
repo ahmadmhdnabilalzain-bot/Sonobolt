@@ -59,9 +59,13 @@ from .jobs import JobManager, Settings
 from .routes import admin, mixes, orders, public
 
 
+ADMIN_TOKEN_MIN = 32
+
+
 def refuse_unready_production(settings: Settings) -> None:
     """B10: a production start (``DJAI_PRODUCTION=1``) needs the owner's facts and working email (without it every
-    job fails at ``mail_hold_hours``). Nothing is filled in for him."""
+    job fails at ``mail_hold_hours``). Nothing is filled in for him. It also needs a strong admin token, the proxy
+    header trusted and an https public URL."""
     if not settings.production:
         return
     missing = settings.owner_values_missing()
@@ -69,6 +73,13 @@ def refuse_unready_production(settings: Settings) -> None:
         missing.append("DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB (an existing file), for the country check (B5)")
     if settings.mail_dryrun or not mail.configured(settings):
         missing.append("DJAI_SMTP_HOST, DJAI_MAIL_FROM, DJAI_MAIL_REPLY_TO and DJAI_PUBLIC_URL (no DJAI_MAIL_DRYRUN)")
+    if len(settings.admin_token) < ADMIN_TOKEN_MIN:          # unset fails too: production needs the admin routes
+        missing.append(f"DJAI_ADMIN_TOKEN of at least {ADMIN_TOKEN_MIN} characters (it guards names, emails and takedowns)")
+    if not settings.trust_proxy:
+        missing.append("DJAI_TRUST_PROXY=1 (behind Caddy every visitor is the proxy's address: one rate-limit bucket, "
+                       "every country check fails)")
+    if not settings.public_url.startswith("https://"):
+        missing.append("DJAI_PUBLIC_URL starting with https:// (emailed links and downloads)")
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 

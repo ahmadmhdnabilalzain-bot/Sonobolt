@@ -2,7 +2,10 @@
 #
 #   docker build -f deploy/Dockerfile -t djai-web .
 #   docker run -d --name djai --restart unless-stopped -p 127.0.0.1:8000:8000 -v djai-data:/data \
-#       -e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev djai-web
+#       --env-file /etc/djai.env djai-web
+# The image sets DJAI_PRODUCTION=1, which refuses to start until the env file holds the owner's facts, SMTP, an
+# https DJAI_PUBLIC_URL, DJAI_TRUST_PROXY=1 and a DJAI_ADMIN_TOKEN of 32+ characters (deploy/README.md). Caddy
+# in front of it: deploy/Caddyfile. Smoke test without those: -e DJAI_PRODUCTION=0 and curl :8000/health.
 #
 # On a GPU server: --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124, run with --gpus all.
 # Only the stem separator (BS-Roformer, stems_local.py) uses the GPU; beat tracking and Whisper stay on the CPU.
@@ -43,9 +46,10 @@ RUN apt-get update \
 RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
 # Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11).
-# demucs serves only DJAI_STEMS_BACKEND=htdemucs; the default separator is BS-Roformer (stems_local.py).
+# No demucs: the default separator is BS-Roformer (stems_local.py), so this image cannot run
+# DJAI_STEMS_BACKEND=htdemucs. Add "demucs==4.1.0" here if that backend is ever wanted.
 RUN pip install \
-      "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
+      "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
       "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \
       "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" "pyyaml==6.0.3" \
       "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
@@ -67,4 +71,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 # would stop at worker.lock). No access log: it would hold client addresses. DJAI_TRUST_PROXY reads the
 # proxy's header itself, so uvicorn must not believe that header from anyone.
 ENTRYPOINT ["tini", "--"]
-CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--no-proxy-headers"]
+CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--no-proxy-headers", "--no-server-header"]

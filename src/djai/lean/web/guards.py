@@ -1,8 +1,12 @@
 """Checks made before a request is read: the client's address, the access-log redaction, the upload gate."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import re
+import threading
+from collections import defaultdict, deque
 from ipaddress import ip_address
 
 from fastapi import FastAPI, Request
@@ -12,6 +16,7 @@ from . import geo
 from .context import AppContext
 from .util import event
 
+JSON_BODY_MAX = 64 * 1024          # every request except the upload: forms, JSON, notices are all far smaller
 TOKEN_PATH = re.compile(r"/download/[^\s?]+")
 
 
@@ -55,13 +60,69 @@ def real_client_ip(request: Request, settings) -> str:
     return peer
 
 
+def tokens_equal(given: str, expected: str) -> bool:
+    """Constant-time token compare. Both sides are hashed first, so the length of the secret does not leak either."""
+    return hmac.compare_digest(hashlib.sha256(given.encode()).digest(), hashlib.sha256(expected.encode()).digest())
+
+
+class FailureLockout:
+    """``limit`` failures from one client within ``window_s`` lock that client out for ``lockout_s``; a success
+    clears its count. ``locked`` answers with the seconds left. In memory, so a restart forgets (as ``RateLimit``).
+    ponytail: one process serves the app; a second would need shared state."""
+
+    def __init__(self, limit: int = 5, window_s: float = 900.0, lockout_s: float = 900.0):
+        self.limit, self.window_s, self.lockout_s = limit, window_s, lockout_s
+        self._fails: dict[str, deque] = defaultdict(deque)
+        self._until: dict[str, float] = {}
+        self._lock = threading.Lock()
+
+    def locked(self, client: str, now: float) -> float:
+        with self._lock:
+            until = self._until.get(client, 0.0)
+            if until <= now:
+                self._until.pop(client, None)
+                return 0.0
+            return until - now
+
+    def fail(self, client: str, now: float) -> bool:
+        """Count one failure; True when this one locks the client."""
+        with self._lock:
+            for key in list(self._fails):          # idle clients go, so the table stays bounded
+                q = self._fails[key]
+                while q and q[0] <= now - self.window_s:
+                    q.popleft()
+                if not q:
+                    del self._fails[key]
+            for key in [k for k, u in self._until.items() if u <= now]:
+                del self._until[key]
+            q = self._fails[client]
+            q.append(now)
+            if len(q) < self.limit:
+                return False
+            del self._fails[client]
+            self._until[client] = now + self.lockout_s
+            return True
+
+    def succeed(self, client: str) -> None:
+        with self._lock:
+            self._fails.pop(client, None)
+
+
 def install_upload_gate(app: FastAPI, ctx: AppContext) -> None:
-    """Refuse an oversized, unsized or unaffordable order before its body is read."""
+    """Refuse an oversized, unsized or unaffordable order before its body is read, and any other request body
+    over ``JSON_BODY_MAX`` (the audit's 20 MB ``titles`` cost 14 s of CPU and 221 MB)."""
     settings, manager = ctx.settings, ctx.manager
 
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
-        if request.method == "POST" and request.url.path == "/api/jobs":
+        upload = request.method == "POST" and request.url.path == "/api/jobs"
+        if not upload and request.method not in ("GET", "HEAD", "OPTIONS"):
+            cl = request.headers.get("content-length", "")
+            if cl.isdigit() and int(cl) > JSON_BODY_MAX:
+                return JSONResponse({"detail": "Request too large."}, status_code=413)
+            if not cl.isdigit() and "transfer-encoding" in request.headers:          # no length to check first
+                return JSONResponse({"detail": "Request length required."}, status_code=411)
+        if upload:
             # all before the body is read: parsing it spools the whole upload to disk
             cl = request.headers.get("content-length", "")
             if not cl.isdigit():
