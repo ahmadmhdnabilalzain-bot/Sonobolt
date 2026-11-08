@@ -94,8 +94,8 @@ Notes: "physical signature" is rendered «الخطي» (handwritten), judged equ
 
 ## Open points
 
-- **Ministry name.** The English says "Ministry of Economy and Tourism"; the Consumer Protection Law's Arabic says «وزارة الاقتصاد». The Arabic follows the English («وزارة الاقتصاد والسياحة»). Confirm the ministry's current official Arabic name.
-- **E Trader licence.** «رخصة تاجر إلكتروني» is a literal rendering; confirm it against the Arabic on the licence.
+- **Ministry name, settled.** «وزارة الاقتصاد والسياحة», as the ministry's own site titles itself (moet.gov.ae/ar, read 8 November 2026; moec.gov.ae redirects there). The Consumer Protection Law of 2020 still says «وزارة الاقتصاد», the name at the time.
+- **Licence wording, settled.** From the owner's licence, used in all three documents: licence type «رخصة تاجر (مهنية)» (E Trader (Professional) License), trade name «كوتس دن للتكنولوجيا» (Quotesdone Technologies, kept in Latin in brackets so it matches the English and the invoice), legal form «مؤسسة فردية», issuer «دائرة الاقتصاد والسياحة في دبي», licence no. 1633275. Copyright 2's agent block reads «كوتس دن للتكنولوجيا (Quotesdone Technologies)، Sonobolt».
 - **Apple clause 22.** Apple feature names stay in English in brackets after the Arabic (Usage Rules, Media Services Terms and Conditions, Family Sharing, Legacy Contacts); the Arabic for Legacy Contacts is coined here.
 - **Copyright 1.** The English "the mix when its download period ends, when its download link is cancelled" has no "or"; the Arabic keeps the same list. If the English gains "or", add «أو».
 - **US law.** "section 512 of the US Copyright Act" is «المادة 512 من قانون حق المؤلف الأمريكي»; it has no official Arabic title.

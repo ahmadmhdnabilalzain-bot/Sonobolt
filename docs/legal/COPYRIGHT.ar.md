@@ -14,7 +14,7 @@ Sonobolt أداة خاصة. يختار المستخدمون ملفاتهم ال�
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
 > وكيل حقوق المؤلف
-> Quotesdone Technologies (Sonobolt)
+> كوتس دن للتكنولوجيا (Quotesdone Technologies)، Sonobolt
 > بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة
 > البريد الإلكتروني: info@sonobolt.com
 > الهاتف: +971 56 791 8605
