@@ -1,0 +1,181 @@
+"""The full-range stem judge (``ears.stemcheck_full``) on bench songs whose true stems are known.
+
+Each test names the rule it proves (docs/stems/METHOD-REVERSE.md section 6, J1 to J4). Synthetic audio only: these
+establish the measurements and their relation to truth on the bench, not musical quality on real recordings.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "qa" / "stembench"))
+import bench as B  # noqa: E402
+import validate_judge as V  # noqa: E402
+
+from djai.lean.ears import stemcheck as C  # noqa: E402
+from djai.lean.ears import stemcheck_full as F  # noqa: E402
+
+RATE = B.RATE
+PAIRS = [f"{a}_in_{b}" for a in F.ORDER for b in F.ORDER if a != b]
+TRUST_ALL = {"pairs": {lay: {p: {"rho": 1.0, "n": 99} for p in PAIRS} for lay in "34"}}
+
+
+@pytest.fixture(scope="module")
+def song():
+    return V.with_bass(B.build_song(0, dur=20.0, lib=None))
+
+
+def full(song, st, **kw):
+    return F.check_full(song["mix"], st, RATE, song["words"], table=kw.pop("table", TRUST_ALL), **kw)
+
+
+def truth_leak(rep, src, dst):
+    return rep["truth"][dst]["interference_db"][src]
+
+
+def test_true_stems_read_clean_in_every_pair(song):
+    """Rule: independent sources read as chance. True stems read under the warn line in all 12 pairs (the bench's
+    parts are exactly in tune, the worst case for chance coherence), and truth mode reads no interference."""
+    rep = full(song, song["stems"], truth=song["stems"])
+    assert rep["layout"] == "4"
+    assert not [f for f in rep["findings"] if f["code"] in PAIRS], rep["findings"]
+    for p, v in rep["leak"].items():
+        assert v["re_stem_db"] < F._limits_db(p.split("_in_")[1])[0], (p, v)
+    assert rep["score_full"] == rep["score"] >= 9.5           # only the old non-leak findings remain, in both
+    assert all(v < -60 for t in rep["truth"].values() for v in t["interference_db"].values())
+
+
+def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
+    """Rule J3: leaks are read from 30 Hz and the bass stem is judged. A 42 Hz 808 leaked into the drums at -20 dB
+    reads at its level, in the band below 150 Hz, and costs score_full; the old judge (60 Hz up, bass inside its
+    melody) stays under its warn line and keeps its score."""
+    st = B.inject(song["stems"], "bass", "drums", -20)
+    rep = full(song, st, truth=song["stems"])
+    lk = rep["leak"]["bass_in_drums"]
+    assert truth_leak(rep, "bass", "drums") == pytest.approx(-20, abs=1)
+    assert lk["re_stem_db"] == pytest.approx(-20, abs=3)
+    assert lk["by_band_db"]["below_150"] == pytest.approx(lk["re_stem_db"], abs=0.5)
+    assert "bass_in_drums" in {f["code"] for f in rep["findings"]}
+    assert rep["old"]["leak"]["melody_in_drums"]["re_stem_db"] < C.THRESHOLDS["melody_in_drums_db"][0]
+    assert rep["score"] >= 9.5 and rep["score_full"] <= rep["score"] - 1
+
+
+def test_side_only_leak_is_read_and_the_old_judge_missed_it(song):
+    """Rule J3: stems are read on L, R and side. A vocal leaked into the drums in anti-phase (side only, the mid
+    untouched) reads at its level on the side channel; the old judge, mono mid only, reads nothing."""
+    T = song["stems"]
+    g = B.level_gain(T["vocals"], T["drums"], -24)
+    x = T["vocals"][:, 0] * g
+    st = {**T, "drums": (T["drums"] + np.column_stack((x, -x))).astype(np.float32)}
+    rep = full(song, st, truth=T)
+    lk = rep["leak"]["vocals_in_drums"]
+    assert truth_leak(rep, "vocals", "drums") == pytest.approx(-24, abs=1.5)
+    assert lk["re_stem_db"] == pytest.approx(-24, abs=3) and lk["by_channel_db"]["S"] == pytest.approx(-24, abs=3)
+    assert rep["old"]["leak"]["vocals_in_drums"]["re_stem_db"] < C.THRESHOLDS["vocals_in_drums_db"][0]
+    assert rep["score"] >= 9.5 and rep["score_full"] <= rep["score"] - 1 and rep["verdict"] != "pass"
+
+
+@pytest.fixture(scope="module")
+def masked(song):
+    return B.mask_separator(song["stems"], song["mix"], leak=0.15)
+
+
+@pytest.mark.parametrize("k,lo,gap", [(1.0, 150.0, 2.0), (1.0, 60.0, 10.0), (2.0, 150.0, 10.0)],
+                         ids=["as-specified", "from-60-hz", "over-subtracting"])
+def test_projection_debleed_cannot_game_the_leak_reading(song, masked, k, lo, gap):
+    """Rule J2: a projection de-bleed (METHOD-REVERSE 5.3) must not pass for a cleaner stem than truth shows. On
+    mask-separated stems it moves the old judge's vocals-in-drums below truth (the old reading is the sum it nulls,
+    clipped at zero): by over 2 dB as specified, by over 10 dB when run from 60 Hz or over-subtracting. This
+    judge's reading stays within 3 dB of truth in all three."""
+    st = V.projection_debleed(masked, song["mix"], k=k, lo=lo)
+    rep = full(song, st, truth=song["stems"])
+    t = truth_leak(rep, "vocals", "drums")
+    assert rep["old"]["leak"]["vocals_in_drums"]["re_stem_db"] < t - gap
+    assert rep["leak"]["vocals_in_drums"]["re_stem_db"] == pytest.approx(t, abs=3)
+
+
+def test_a_debleed_that_removes_a_real_leak_is_credited(song):
+    """Rule J2, other side: where the leak really is a scaled copy of the source, removing it is right, and the
+    reading falls with truth, under the warn line."""
+    st = B.inject(song["stems"], "vocals", "drums", -24)
+    clean = V.projection_debleed(st, song["mix"])
+    rep = full(song, clean, truth=song["stems"])
+    assert truth_leak(rep, "vocals", "drums") < -38
+    assert rep["leak"]["vocals_in_drums"]["re_stem_db"] < C.THRESHOLDS["vocals_in_drums_db"][0]
+
+
+def test_an_independent_reference_is_used_and_labelled(song, masked):
+    """Rule J2: ``refs`` replaces our own stem as the reference for that source, and the report says so."""
+    st = V.projection_debleed(masked, song["mix"])
+    ref = B.mask_separator(song["stems"], song["mix"], leak=0.02, n=1024)["vocals"]
+    lk = F.leaks(st, RATE, refs={"vocals": ref})
+    assert lk["vocals_in_drums"]["reference"] == "independent" and lk["drums_in_vocals"]["reference"] == "own"
+    t = F.truth_scores(st, song["stems"], RATE)["drums"]["interference_db"]["vocals"]
+    assert lk["vocals_in_drums"]["re_stem_db"] == pytest.approx(t, abs=3)
+
+
+def test_truth_mode_numbers_on_known_errors():
+    """Rule J1: truth mode reads known errors exactly. Half gain: SDR 6.0 dB, SI-SDR unbounded, nothing in excess
+    (bleedless 100), something missing (fullness < 100, missing -6 dB). A source added at -20 dB: interference
+    -20 dB, bleedless < 100."""
+    rng = np.random.default_rng(0)
+    a, b = (rng.standard_normal((4 * RATE, 2)).astype(np.float32) * 0.1 for _ in range(2))
+    t = F.truth_scores({"vocals": 0.5 * a, "drums": b}, {"vocals": a, "drums": b}, RATE)["vocals"]
+    assert t["sdr_db"] == pytest.approx(6.02, abs=0.05) and t["si_sdr_db"] > 60
+    assert t["bleedless"] == pytest.approx(100.0) and t["fullness"] < 30
+    assert t["missing_db"] == pytest.approx(-6.02, abs=0.1)
+    t = F.truth_scores({"vocals": a + 0.1 * b, "drums": b}, {"vocals": a, "drums": b}, RATE)["vocals"]
+    assert t["interference_db"]["drums"] == pytest.approx(-20.0, abs=0.3)
+    assert t["bleedless"] < 100 and t["sdr_db"] == pytest.approx(20.0, abs=0.3)
+
+
+def test_an_unvalidated_pair_is_reported_but_carries_no_finding(song):
+    """Rule J4: a pair whose reading does not track truth on the validation set (rho < 0.6, or under 10
+    separations) is reported, marked unvalidated, and does not move score_full."""
+    st = B.inject(song["stems"], "vocals", "drums", -22)
+    weak = {"pairs": {"4": {**TRUST_ALL["pairs"]["4"], "vocals_in_drums": {"rho": 0.5, "n": 40}}}}
+    rep = full(song, st, table=weak)
+    assert rep["leak"]["vocals_in_drums"]["validated"] is False
+    assert rep["leak"]["vocals_in_drums"]["re_stem_db"] == pytest.approx(-22, abs=3)
+    assert "vocals_in_drums" not in {f["code"] for f in rep["findings"]}
+    assert not F.validated({"pairs": {"4": {"x": {"rho": 0.9, "n": 9}}}}, "4", "x")
+    assert F.spearman([1, 2, 3, 4], [10, 20, 25, 40]) == pytest.approx(1.0)
+    assert F.spearman([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1.0)
+
+
+def test_shipped_validation_table_backs_the_pairs_it_names():
+    """Rule J4: the judge ships with its validation table; every pair it lists has a rho and its n, and only the
+    pairs at rho >= 0.6 over >= 10 separations count."""
+    tab = F.load_validation()
+    assert tab["threshold_rho"] == F.VALIDATION_RHO
+    for lay in "34":
+        rows = tab["pairs"][lay]
+        assert set(rows) == {p for p in PAIRS if lay == "4" or "bass" not in p}
+        for p, r in rows.items():
+            assert r["n"] >= F.VALIDATION_MIN_N
+            assert F.validated(tab, lay, p) == (r["rho"] is not None and r["rho"] >= 0.6)
+
+
+def test_the_old_score_is_kept_under_its_old_name(song):
+    """Rule: earlier numbers stay interpretable. ``score`` in the full report is exactly ``stemcheck.check``'s score
+    on the same input (bass summed into the melody, as the engine's record does)."""
+    st = B.inject(song["stems"], "melody", "drums", -26)
+    rep = full(song, st)
+    T = st
+    assert rep["score"] == C.check(song["mix"], T["drums"], T["vocals"], T["melody"] + T["bass"], RATE, song["words"])["score"]
+
+
+def test_three_windows_report_mean_minimum_and_spread(song):
+    """Rule J4: three windows instead of one. A leak in the last third only shows in that window, so the spread
+    is wide and the mean lies between the windows."""
+    T = song["stems"]
+    n = len(song["mix"])
+    late = B.inject(T, "vocals", "drums", -20)
+    st = {k: np.concatenate((T[k][:2 * n // 3], late[k][2 * n // 3:])) for k in T}
+    rep = F.check_windows(song["mix"], st, RATE, song["words"], n=3, dur_s=6.0, table=TRUST_ALL)
+    sc = [w["score_full"] for w in rep["windows"]]
+    assert len(sc) == 3 and sc[0] > sc[2]
+    assert rep["windows"][2]["leak"]["vocals_in_drums"]["re_stem_db"] > -26 > rep["windows"][0]["leak"]["vocals_in_drums"]["re_stem_db"]
+    assert rep["score_full_min"] == min(sc) and rep["score_full_spread"] == pytest.approx(max(sc) - min(sc), abs=0.01)
+    assert rep["score_full_mean"] == pytest.approx(np.mean(sc), abs=0.01)
