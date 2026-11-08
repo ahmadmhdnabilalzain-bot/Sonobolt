@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 from scipy.signal import butter, sosfilt
 
 from .mixer import MASTER, Arrangement
@@ -52,7 +53,6 @@ class RenderResult:
         return (np.arange(n) + 0.5) * self.env_block / self.rate
 
     def write_wav(self, path: str | Path) -> Path:
-        import soundfile as sf
         path = Path(path)
         with sf.SoundFile(str(path), "w", self.rate, 2, subtype="FLOAT") as f:
             for a in range(0, len(self.audio), CHUNK):
