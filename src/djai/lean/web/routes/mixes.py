@@ -75,6 +75,31 @@ def router(ctx: AppContext) -> APIRouter:
         return FileResponse(p, media_type="audio/mpeg", filename=f"djai-mix-{job_id[:8]}.mp3",
                             content_disposition_type="attachment" if download else "inline")
 
+    @r.get("/api/jobs/{job_id}/lyric_video.mp4")
+    def job_video(job_id: str, request: Request, download: int = 0):
+        job = job_or_404(ctx, job_id)
+        if job.get("expired"):
+            return _gone(ctx, job, request)
+        p = manager.video_path(job_id)
+        if p is None:
+            raise HTTPException(409, "There is no lyric video for this mix yet.")
+        return FileResponse(p, media_type="video/mp4", filename=f"lyric-video-{job_id[:8]}.mp4",
+                            content_disposition_type="attachment" if download else "inline")
+
+    @r.get("/download/{token}/video", include_in_schema=False)
+    def download_video(token: str, request: Request):
+        job = manager.job_for_token(token)
+        if job is None:
+            raise HTTPException(404, "No video at this link. Check that the link is complete.")
+        if job.get("expired"):
+            return _gone(ctx, job, request)
+        p = manager.video_path(job["id"])
+        if p is None:
+            raise HTTPException(404, "No video at this link. Check that the link is complete.")
+        return FileResponse(p, media_type="video/mp4", filename=f"lyric-video-{job['id'][:8]}.mp4",
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                     "X-Robots-Tag": "noindex"})
+
     @r.get("/download/{token}", include_in_schema=False)
     def download(token: str, request: Request):
         job = manager.job_for_token(token)

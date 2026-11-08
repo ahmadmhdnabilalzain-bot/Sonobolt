@@ -63,6 +63,7 @@ from .util import event
 FINISHED = ("done", "failed")
 SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
 DELIVERY_FILE = "mix.mp3"
+DELIVERY_VIDEO = "lyric_video.mp4"     # asked for separately; goes with the mix
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
 KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
@@ -123,7 +124,7 @@ def delete_songs(manager, job: dict) -> bool:
                 or job.get("legal_hold")):
             return False
         jd = manager.job_dir(job["id"])
-        kept_out = KEPT_IN_OUT if job["status"] == "failed" else (*KEPT_IN_OUT, DELIVERY_FILE)
+        kept_out = KEPT_IN_OUT if job["status"] == "failed" else (*KEPT_IN_OUT, DELIVERY_FILE, DELIVERY_VIDEO)
         rules = [(jd, (*KEPT_IN_JOB, "error.txt"))]
         if not manager.settings.keep_intermediate:
             rules.append((jd / "out", kept_out))

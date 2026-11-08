@@ -6,6 +6,7 @@ be refused before a byte is stored), ``_store_uploads`` (files and zips), then `
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import shutil
 import zipfile
@@ -22,6 +23,7 @@ from ..compliance import EMAIL_RE, clean_text
 from ..context import AppContext, quote_for
 from ..guards import client_ip
 from ..invoices import iso
+from ..jobs import LYRIC_SOURCES
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
 from ..request_parse import parse_request
@@ -30,6 +32,9 @@ from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, TERMS
 CHUNK = 1 << 20
 TRUE = ("1", "true", "on", "yes")
 PROBE_THREADS = 8
+IMAGE_KINDS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+MAX_IMAGE_BYTES = 20 * 2 ** 20
+MAX_IMAGE_PIXELS = 50_000_000
 DISK_FULL = "The server is short of disk space. Please try again later."
 
 
@@ -241,8 +246,28 @@ async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path, quo
     return stored
 
 
+def _store_image(f: UploadFile, jd: Path) -> str:
+    """The client's background picture, by content and size. It lives in the job's folder, so the songs' deletion
+    takes it, and only its pixels reach the video."""
+    from PIL import Image
+    data = f.file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, f"The picture is larger than {MAX_IMAGE_BYTES // 2 ** 20} MB.")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            kind = im.format
+            if kind not in IMAGE_KINDS or im.width * im.height > MAX_IMAGE_PIXELS:
+                raise ValueError
+            im.verify()
+    except Exception:                 # noqa: BLE001 - whatever Pillow makes of a bad file, the answer is the same
+        raise HTTPException(415, "The picture must be a JPEG, PNG or WebP photo.") from None
+    name = "lyric_image" + IMAGE_KINDS[kind]
+    (jd / name).write_bytes(data)
+    return name
+
+
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
-            song_minutes: str | None) -> dict:
+            song_minutes: str | None, video: dict | None = None) -> dict:
     """Record the customer's confirmations, then queue the job."""
     settings, manager = ctx.settings, ctx.manager
     now = manager.clock()
@@ -265,7 +290,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
                                                  _parse_song_minutes(song_minutes) or None),
               "payment": {"status": "unpaid", "note": "payment integration pending"}}
     job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=order.text,
-                         preset=order.preset, clean=order.clean, order=placed)
+                         preset=order.preset, clean=order.clean, order=placed, lyric_video=video)
     return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": public_job(job),
             "quote": q, "estimate": placed["estimate"], "invoice": job.get("invoice")}
 
@@ -280,11 +305,16 @@ def router(ctx: AppContext) -> APIRouter:
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          name: str | None = Form(None), email: str | None = Form(None),
-                         song_minutes: str | None = Form(None)):
+                         song_minutes: str | None = Form(None), lyric_video: str | None = Form(None),
+                         lyric_source: str | None = Form(None), lyric_image: UploadFile | None = File(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
         order = _check_order(ctx, files, {"minutes": minutes, "hours": hours, "request": request, "preset": preset,
                                           "clean": clean, "rights": rights, "age": age, "terms": terms,
                                           "name": name, "email": email})
+        want_video = (lyric_video or "").strip().lower() in TRUE
+        source_mode = (lyric_source or "reference").strip().lower()
+        if want_video and source_mode not in LYRIC_SOURCES:
+            raise HTTPException(400, "Lyric source must be reference or listen.")
         manager = ctx.manager
         job_id = manager.new_job_id()
         jd = manager.job_dir(job_id)
@@ -301,6 +331,15 @@ def router(ctx: AppContext) -> APIRouter:
         if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
             shutil.rmtree(jd, ignore_errors=True)
             raise HTTPException(400, "These files are the same song; add at least two different songs.")
-        return _submit(ctx, http, job_id, jd, stored, order, song_minutes)
+        video = None
+        if want_video:
+            video = {"source": source_mode, "image": None}
+            if lyric_image is not None and (lyric_image.filename or "").strip():
+                try:
+                    video["image"] = await run_in_threadpool(_store_image, lyric_image, jd)
+                except HTTPException:
+                    shutil.rmtree(jd, ignore_errors=True)
+                    raise
+        return _submit(ctx, http, job_id, jd, stored, order, song_minutes, video)
 
     return r

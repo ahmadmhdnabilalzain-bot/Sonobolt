@@ -77,10 +77,12 @@ from .quality import quality_summary
 from .request_parse import parse_request
 from .settings import Settings
 from .util import LOG, atomic_write_json, display_title, event, json_safe
+from .views import VIDEO_FILE, job_stages
 
 STAGES = ("upload", "stems", "analysis", "planning", "rendering")
 STAGE_LABELS = {"upload": "Upload", "stems": "Stems", "analysis": "Analysis",
-                "planning": "Planning", "rendering": "Rendering"}
+                "planning": "Planning", "rendering": "Rendering", "video": "Lyric video"}
+LYRIC_SOURCES = ("reference", "listen")
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
 LOG_LIMIT = 400
 MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
@@ -302,7 +304,8 @@ class JobManager:
             return len(self._pending) >= self.settings.max_queue
 
     def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
-               preset: str = "dj", clean: bool = False, order: dict | None = None) -> dict:
+               preset: str = "dj", clean: bool = False, order: dict | None = None,
+               lyric_video: dict | None = None) -> dict:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
         ``order``: {"customer": {name, email}, "rights": {...}, "quote": pricing.quote(...),
@@ -331,6 +334,9 @@ class JobManager:
                "request": parsed, "songs": songs,
                "stages": {s: {"state": "pending", "progress": 0.0, "detail": ""} for s in STAGES},
                "log": [], "result": None, "error": None}
+        if lyric_video:
+            job["lyric_video"] = {"requested": True, "status": "requested", **lyric_video}
+            job["stages"]["video"] = {"state": "pending", "progress": 0.0, "detail": ""}
         job["stages"]["upload"] = {"state": "done", "progress": 1.0,
                                    "detail": f"{len(songs)} song(s) received"}
         line = f"received {len(songs)} song(s)" + (f" ({dup} duplicate upload(s) ignored)" if dup else "")
@@ -383,10 +389,11 @@ class JobManager:
             if out["expired"]:
                 return {k: out.get(k) for k in EXPIRED_VIEW}
             blank = {"state": "pending", "progress": 0.0, "detail": ""}
-            stages = {s: {**blank, **((out.get("stages") or {}).get(s) or {})} for s in STAGES}
+            names = job_stages(out)
+            stages = {s: {**blank, **((out.get("stages") or {}).get(s) or {})} for s in names}
             out["stages"] = stages
-            out["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in STAGES]
-            out["progress"] = round(sum(float(stages[s]["progress"] or 0) for s in STAGES) / len(STAGES), 4)
+            out["stage_list"] = [{"name": s, "label": STAGE_LABELS[s], **stages[s]} for s in names]
+            out["progress"] = round(sum(float(stages[s]["progress"] or 0) for s in names) / len(names), 4)
             return out
 
     def job_for_token(self, token: str) -> dict | None:
@@ -416,6 +423,13 @@ class JobManager:
         if not job or job.get("status") != "done" or self.is_expired(job_id):
             return None
         p = self.job_dir(job_id) / "out" / "mix.mp3"
+        return p if p.is_file() else None
+
+    def video_path(self, job_id: str) -> Path | None:
+        """The lyric video of a delivered mix: it goes with the mix, at the same moment."""
+        if self.mix_path(job_id) is None:
+            return None
+        p = self.job_dir(job_id) / "out" / VIDEO_FILE
         return p if p.is_file() else None
 
     # ---------------------------------------------------------- state updates

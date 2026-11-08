@@ -19,7 +19,7 @@ from .. import ModelError
 from . import pricing
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
-from .util import atomic_write_json, event, link_or_copy
+from .util import atomic_write_json, event, json_safe, link_or_copy
 from .views import left_out_notes
 
 STEMS_SHARE_OF_AGE = 0.9        # of the job age limit; the rest is for analysis to delivery. Provisional
@@ -375,6 +375,38 @@ class JobRun:
             self.job["quality"] = quality_summary(review, self.settings)
         self.stage("rendering", state="done", progress=1.0, detail=result["duration"])
         self.log(f"mix ready: {result['duration']}, {len(self.order)} songs")
+        self.make_video()
+
+    def make_video(self) -> None:
+        """Off unless asked for, and it never costs the customer the mix: a failure is noted and the mix still goes.
+        The words stay in memory; only counts reach the job record, which outlives the audio."""
+        video = self.job.get("lyric_video") or {}
+        make = getattr(self.eng, "lyric_video", None)
+        if not video.get("requested") or self.job.get("stop"):
+            return
+        if not callable(make):
+            video["status"] = "failed"
+            return
+        self.stage("video", state="running", progress=0.0)
+        image = video.get("image")
+        try:
+            report = make(self.out, self.tracks, mode=video.get("source") or "reference",
+                          image=self.jd / image if image else None,
+                          titles={sid: s["title"] for sid, s in self.by_id.items()},
+                          progress=lambda f: self.stage("video", progress=f),
+                          should_stop=lambda: bool(self.job.get("stop")))
+        except Exception as exc:          # noqa: BLE001 - the mix is done: this can't be allowed to fail it
+            with self.mgr._lock:
+                video["status"] = "failed"
+            self.stage("video", state="failed")
+            self.log(f"lyric video failed ({type(exc).__name__})")
+            event("video_failed", job=self.job["id"], error=type(exc).__name__)
+            return
+        with self.mgr._lock:
+            video["status"] = "ready"
+            video["report"] = json_safe(report)
+        self.stage("video", state="done", progress=1.0)
+        self.log(f"lyric video ready: {report.get('words_on_screen')} words on screen")
 
     def check_quality(self) -> dict:
         """Run the engine's ears on the render; decide whether the mix is held."""

@@ -121,6 +121,14 @@ class LeanEngine:
         from djai.lean.ears import critique
         return critique(out, work_dirs=[str(w) for w in work_dirs])
 
+    def lyric_video(self, out: Path, tracks: Path, *, mode: str, image: Path | None, titles: dict[str, str],
+                    progress: Callable[[float], None], should_stop: Callable[[], bool]) -> dict:
+        """The lyric video of the finished mix; returns its counts-only report (no lyric text)."""
+        from djai.lean.lyric_video import make_lyric_video
+        from .views import VIDEO_FILE
+        return make_lyric_video(out, tracks, mode=mode, image=image, titles=titles, output=out / VIDEO_FILE,
+                                progress=progress, should_stop=should_stop)
+
     def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
                           revise: int | None = None) -> dict:
         """"Full songs" preset (``fullsongs``): whole songs, the first from its own start,

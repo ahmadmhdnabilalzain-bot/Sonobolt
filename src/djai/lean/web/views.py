@@ -7,6 +7,16 @@ import re
 # Owner, 5 Nov 2026: the process stays private. State and overall percent only; the detail is for admins.
 # Stage shares are the time a real job spends in each (5 Nov e2e, DJ mix and full songs averaged).
 STAGE_SHARE = {"upload": 0.01, "stems": 0.20, "analysis": 0.57, "planning": 0.01, "rendering": 0.21}
+VIDEO_SHARE = 0.25         # of a job that asked for a lyric video: the other stages shrink to make room
+VIDEO_FILE = "lyric_video.mp4"
+BASE_STAGES = ("upload", "stems", "analysis", "planning", "rendering")
+
+
+def job_stages(job: dict) -> tuple:
+    """A lyric video is one more stage, only on the jobs that asked for it."""
+    return (*BASE_STAGES, "video") if (job.get("lyric_video") or {}).get("requested") else BASE_STAGES
+
+
 MACHINERY = re.compile(r"stem|model|critic|render|analy[sz]|demucs|whisper|mvsep|separat|profil|plann|\w*(?:Error|"
                        r"Exception|Timeout)\b|traceback|\.py\b|\.mp3\b", re.I)
 GENERIC_FAILURE = "Something went wrong on our side. Your invoice is void and you owe nothing."
@@ -53,8 +63,11 @@ def public_job(job: dict) -> dict:
         return out
     if state != "ready":
         stages = job.get("stages") or {}
+        with_video = "video" in job_stages(job)
+        shares = {k: share * (1 - VIDEO_SHARE) for k, share in STAGE_SHARE.items()} | {"video": VIDEO_SHARE} \
+            if with_video else STAGE_SHARE
         out["percent"] = min(99, round(100 * sum(share * float((stages.get(k) or {}).get("progress") or 0)
-                                                 for k, share in STAGE_SHARE.items())))
+                                                 for k, share in shares.items())))
     out["tracks"] = public_tracks(job)
     result = job.get("result") or {}
     notes = [result["length_note"]] if result.get("length_note") else []
@@ -67,4 +80,9 @@ def public_job(job: dict) -> dict:
     elif state == "ready":
         out["mix"] = {"duration": result.get("duration"), "duration_s": result.get("duration_s"),
                       "url": result.get("download_url")}
+        video = job.get("lyric_video") or {}
+        if video.get("status") == "ready":
+            out["video"] = {"url": f"/api/jobs/{job['id']}/{VIDEO_FILE}"}
+        elif video.get("status") == "failed":
+            out["notes"] = [*out["notes"], "The lyric video could not be made this time. Your mix is ready."]
     return out
