@@ -335,7 +335,7 @@ python3 -m uv venv -q --python 3.11 /v
 python3 -m uv pip install -q --python {VPY} --index-url https://download.pytorch.org/whl/{idx} torch=={ver} torchaudio
 grep -vE '^(torch|torchaudio)==' {ROOT}/constraints-lean.txt > /tmp/c.txt
 python3 -m uv pip install -q --python {VPY} -c /tmp/c.txt numpy scipy soundfile soxr librosa pyyaml einops tqdm \
-  rotary-embedding-torch==0.3.5 beartype==0.14.1 ml_collections omegaconf==2.2.3 julius lameenc PoPE-pytorch
+  rotary-embedding-torch beartype==0.14.1 ml_collections omegaconf==2.2.3 julius lameenc PoPE-pytorch
 python3 -m uv pip install -q --python {VPY} --no-deps demucs==4.0.0 openunmix==1.3.0
 # demucs imports diffq for quantised weights only; none here are, so an empty name stands in for the compiled package
 echo "DiffQuantizer = UniformQuantizer = restore_quantized_state = None" > $({VPY} -c 'import site; print(site.getsitepackages()[0])')/diffq.py
