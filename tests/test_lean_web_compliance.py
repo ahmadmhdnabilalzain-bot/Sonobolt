@@ -313,4 +313,5 @@ def test_the_real_documents_render_and_match_the_recorded_version():
     assert f"Version {statements.TERMS_VERSION}" in (DOCS / "TERMS.md").read_text(encoding="utf-8")
     for doc in compliance.LEGAL_DOCS:
         html, status = compliance.legal_page(DOCS, doc)
-        assert status == 200 and "[COMPANY]" in html and 'class="draft"' in html and "<!--" not in html
+        assert status == 200 and "<!--" not in html
+        assert ('class="draft"' in html) == bool(compliance.PLACEHOLDER_RE.search(html))

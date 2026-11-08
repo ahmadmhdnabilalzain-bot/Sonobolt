@@ -1,20 +1,24 @@
-# [APP NAME] Copyright Policy
+# Sonobolt Copyright Policy
 
-Version 2026-11-04. This policy forms part of our Terms of Service.
+Version 2026-11-05. This policy forms part of our Terms of Service.
 
-[COMPANY] respects copyright and related rights, and we act on valid complaints. This policy applies worldwide. It follows the notice-and-takedown process in section 512 of the US Copyright Act and also gives people in other countries, including the EU, a way to report material.
+The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only in the United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
 
 ## 1. How the Service works
 
-[APP NAME] is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms, so material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
 
 ## 2. Our copyright agent
 
 Send notices and counter-notices to our designated agent:
 
-> Copyright Agent, [COMPANY], [ADDRESS]
-> Email: [EMAIL]
-> [AGENT DETAILS]
+<!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
+> Copyright Agent
+> quotesdone technologies
+> Dubai, United Arab Emirates
+> Email: info@sonobolt.com
+> Telephone: +971 56 791 8605
+<!-- END OPERATOR -->
 
 ## 3. How to send a notice
 
@@ -25,24 +29,24 @@ Your notice must be in writing and must include all of the following:
 3. The material you say is infringing, and enough information for us to find it: the order number or download link if you have it, and otherwise the title, the artist, the date, and how you came to know of it.
 4. Your name, address, telephone number and email.
 5. A statement that you believe in good faith that the use is not authorised by the owner, its agent or the law.
-6. A statement that the information in the notice is accurate and, under penalty of perjury, that you are authorised to act for the owner.
+6. A statement that the information in the notice is accurate and that you are authorised to act for the owner.
 
 If your notice is incomplete, we may ask you to complete it.
 
-## 4. People in the EU, and other illegal content
+## 4. Other illegal content
 
-Anyone in the EU, and anyone reporting content they consider illegal for reasons other than copyright, can write to [EMAIL], or use a notice form if the App shows one. Please give:
+Anyone reporting content they consider illegal for reasons other than copyright can write to info@sonobolt.com, or use a notice form if the App shows one. Please give:
 
 - an explanation of why you consider the content illegal;
 - its exact location, such as the link or order number, or as much detail as you have;
 - your name and email; and
 - a statement that you believe in good faith that the information and allegations are accurate and complete.
 
-We will confirm receipt without undue delay, handle your notice in a timely, careful and objective way, tell you our decision and how to challenge it, and say whether we used automated tools to reach it.
+We will confirm receipt without undue delay, handle your notice in a timely, careful and objective way and tell you our decision and how to challenge it.
 
 ## 5. What we do when we receive a valid notice
 
-We act quickly. We stop any running job for the material, disable access to it and disable the download link. The material is then deleted under the Audio deletion rule, unless we must keep it for a specific legal claim (clause 9.7 of our Terms). We promptly tell the user and give them a copy or summary of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
+We act quickly. We stop any running job for the material, disable access to it and disable the download link. The material is then deleted under the Audio deletion rule, unless we must keep it for a specific legal claim (clause 9.7 of our Terms). We put the SHA-256 hash of each file named in the notice on a block list, so that the identical file is refused in later jobs. We promptly tell the user and give them a copy or summary of the notice unless the law prevents it, along with our reasons and how they can challenge the decision. We record the notice against the account. We may keep the evidence record and order record for the job, as our Privacy Policy explains.
 
 ## 6. Counter-notice
 
@@ -50,8 +54,8 @@ If you believe your material was removed by mistake or misidentification, send o
 
 1. Your physical or electronic signature.
 2. The material removed and where it was before removal, such as the order number.
-3. A statement, under penalty of perjury, that you believe in good faith the material was removed by mistake or misidentification.
-4. Your name, address and telephone number; your consent to the jurisdiction of the US federal district court for the district where your address is or, if your address is outside the US, any district in which we may be found; and your agreement to accept service of process from the person who sent the original notice.
+3. A statement that the information is true and that you believe in good faith the material was removed by mistake or misidentification.
+4. Your name, address, telephone number and email, and your consent to the jurisdiction of the courts of the Emirate of Dubai in any claim by the person who sent the notice.
 
 We will promptly send a copy to the person who sent the notice and tell them we will restore the material in 10 business days. We will restore it not less than 10 and not more than 14 business days after we receive the counter-notice, unless our agent first receives notice that they have filed a court action to restrain the alleged infringement.
 
@@ -59,7 +63,7 @@ Because audio is deleted on a schedule, we may no longer hold the material. We c
 
 ## 7. False statements
 
-A person who knowingly and materially misrepresents that material is infringing, or that material was removed by mistake or misidentification, can be liable for damages, including costs and legal fees, under section 512(f) of the US Copyright Act. Other countries have similar rules. We may stop acting on notices from anyone who repeatedly sends notices that are plainly unfounded.
+A person who knowingly and materially misrepresents that material is infringing, or that material was removed by mistake or misidentification, must compensate the harm it causes (Civil Transactions Law, Article 246). US law has a similar rule in section 512(f) of the Copyright Act. We may stop acting on notices from anyone who repeatedly sends notices that are plainly unfounded.
 
 ## 8. Repeat infringers
 
@@ -75,8 +79,8 @@ A person who knowingly and materially misrepresents that material is infringing,
 
 ## 9. Requests from courts and authorities
 
-We respond to valid court orders, subpoenas and requests from authorities. We may disclose the account, order and evidence records we hold as the law requires. We do not give out personal data to a person who makes a complaint unless the law requires it or we need to do so to bring or defend a claim.
+Rights holders can also go to the UAE courts, which may order the measures in Article 35 of Federal Decree-Law No. 38 of 2021. We comply with court orders and with orders of the competent UAE authorities, and we respond to other valid court orders, subpoenas and requests from authorities. We may disclose the account, order and evidence records we hold as the law requires. Apart from passing a notice to the user concerned and a counter-notice to the person who sent the notice (sections 5 and 6), we do not give out personal data to a person who makes a complaint unless the law requires it or we need to do so to bring or defend a claim.
 
 ## 10. Questions
 
-Write to [EMAIL].
+Write to info@sonobolt.com.
