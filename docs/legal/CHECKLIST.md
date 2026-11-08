@@ -16,17 +16,17 @@ What changed and what you must decide. Reasons and law: `RED-TEAM.md` section 9.
 - **Rights at every upload**, naming the service chosen; new features only through their own row in Terms 2.2 and their own tick (Terms 2.6, 6.1, 6.6, 6.8). Why: `RED-TEAM.md` 9.4.
 - **No backups of audio, provable**: deletion log, cancelled links, host backups off, daily and monthly audits (`DELETION-PROOF.md`; code D1 to D11). Until the code ships, the Terms and Privacy describe evidence that does not exist yet: do not launch before it does.
 - **Apps**: Terms 22 holds Apple's minimum EULA terms; Terms 10.4 covers store payments. **Your decision:** in-app payment by Apple and Google billing, or no buying in the apps (M1).
-- **Where you sell: Dubai residents only for now.** Your licence says E-Trader activities are permitted only within Dubai, and no official text says whether that limits your customers or only your place of business (`RED-TEAM.md` 9.1). Ask DET in writing. If they confirm all emirates, replace "the Emirate of Dubai" with "the United Arab Emirates" in the Terms summary, Terms 4.5 ("live in the United Arab Emirates and are there when they order"), Privacy 1 and 2 and the Copyright Policy introduction, and change the B5 tick to "I live in the United Arab Emirates and I am there now".
-- **Name and address**: the documents say "Sonobolt, a service of Quotesdone Technologies" and show `[AREA]` for the address. Fill in at least the area (community) of the licensed address (`RED-TEAM.md` 9.2). Register Sonobolt as a trademark (licence instruction 7).
+- **Where you sell: the whole UAE** (your decision, 8 Nov 2026). Your reasoning: a Dubai licence lets an online business serve the whole UAE, and licence instruction 12 is about where a home-based e-trader operates, which is Dubai. No official text settles it either way (`RED-TEAM.md` 9.1). Optional: written confirmation from DET.
+- **Name and address**: "Sonobolt, a service of Quotesdone Technologies", at Botanica, Jumeirah Village Circle (JVC), Dubai, your home address, published at your instruction. Register Sonobolt as a trademark (licence instruction 7).
 - **Publish the refund policy** beside the price (licence instruction 5).
 
 ## 1. Blanks and the operator
 
 | Blank | Means | Where | Who |
 |---|---|---|---|
-| Address | Changed 8 Nov 2026: the law asks for the physical address (Decree-Law 14/2023 Art 6(9)), so the documents show `[AREA]`, Dubai; fill in at least the area (`RED-TEAM.md` 9.2). Earlier decision (5 Nov 2026): "UAE, Dubai only", published as Dubai, United Arab Emirates. This rules out the DMCA directory, which needs a street address, so the US stays closed unless he gives one. EU and UK distance selling and California online sales also ask for a geographic address | `COPYRIGHT.md`, `TERMS.md` | Decided |
+| Address | Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates: your home address, published at your instruction (8 Nov 2026) | `TERMS.md` 1.1, `PRIVACY.md` 1, `COPYRIGHT.md` 2 | Filled |
 | Phone | +971 56 791 8605, given by the owner on 5 Nov 2026 and public in the legal documents | `COPYRIGHT.md`, `TERMS.md` | Filled |
-| `[SERVICE AREA]` | Now "the Emirate of Dubai" until DET confirms the licence covers customers in all emirates (section 0) | `TERMS.md` 4.5 | Waiting on DET |
+| `[SERVICE AREA]` | "the United Arab Emirates" (your decision, 8 Nov 2026) | `TERMS.md` 4.5 | Done |
 | `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
 | `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
 
@@ -52,7 +52,7 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 |---|---|---|
 | **The phone** | A separate number for the agent | See `DMCA-AGENT-FILING.md` |
 | **VAT** | Accountant before launch. Section 5.7 | Unresolved. Do not let me resolve it in the Terms |
-| **Where you sell** | Dubai residents only until DET confirms in writing that all emirates are allowed (section 0) | Selling UAE-wide before that risks the licence condition |
+| **Where you sell** | The whole UAE (decided 8 Nov 2026) | Optional DET confirmation (section 0) |
 | **Payment in the mobile apps** | Apple and Google in-app billing for fixed lengths, Stripe on the web (`CODE-CHANGES.md` M1) | No buying in the apps at all; the apps then only show orders made on the web, with no link or hint to pay there |
 | **Charge for work done if a consumer withdraws mid-job?** | No: charge nothing, as `TERMS.md` 10.10 says and the code does. The law allows a proportionate charge, but it needs more wording and a calculation that holds up | Change 10.10 and the tick box together |
 | **Media liability insurance** | Ask for a quote. Disclose the product honestly, because policies often exclude known risks and non-disclosure can void cover | Without it, a claim is funded from your own pocket |
@@ -61,7 +61,7 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 | **Launching with third-party commercial recordings at all** | Launch to rights-holding customers first (LEGAL-BRIEF 1.6). You have decided: responsibility stays on uploaders, and no lawyer | Section 9, risk 1 |
 | **What the order record keeps for 6 years** | Keep titles and file names only as long as you can justify. Tempo, key, energy and mix reports do little for a legal claim, so drop them after a year or two | Keep it all. `PRIVACY.md` section 4 stays as written, and a regulator can challenge it |
 
-Decided and applied: deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 100 per hour, 8-hour limit, one file (DJAI-137, 138).
+Decided and applied: deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 99 per hour (DJAI-208, replacing AED 100), up to 8 hours or the lower cap the order page shows, one file (DJAI-137, 138).
 
 ## 3. The retention rule
 
@@ -289,7 +289,7 @@ Before the order, on the page or one click away. Mapped from CRD Art. 6(1), UK C
 
 ### 5.7 VAT: a conflict for your accountant
 
-I have not resolved this. `TERMS.md` 10.3 does not say whether VAT is due. It does commit to inclusive pricing, so any VAT comes out of your AED 100 (17 to 27% in the EU). Your accountant must check that wording too.
+I have not resolved this. `TERMS.md` 10.3 does not say whether VAT is due. It does commit to inclusive pricing, so any VAT comes out of your AED 99 (17 to 27% in the EU). Your accountant must check that wording too.
 
 **The conflict.**
 
@@ -298,7 +298,7 @@ I have not resolved this. `TERMS.md` 10.3 does not say whether VAT is due. It do
 
 **What the FTA says, read today** ([FTA](https://tax.gov.ae/en/taxes/Vat/Vat.Topics/registration.for.vat.aspx)): a business must register if its taxable supplies and imports exceeded **AED 375,000** over the previous 12 months, or are expected to in the next 30 days. It may register voluntarily above **AED 187,500**, also counting taxable expenses. The threshold does not apply to foreign businesses.
 
-**For scale.** At AED 100 per hour, AED 375,000 is 3,750 mix hours in 12 months, from this app alone.
+**For scale.** At AED 99 per hour, AED 375,000 is about 3,788 mix hours in 12 months, from this app alone.
 
 **Owner, 5 Nov 2026:** not registered, because he has not reached the threshold. That agrees with the FTA rule above: no mandatory registration below AED 375,000. So no VAT is charged at launch. Two things to watch: the AED 375,000 counts all taxable supplies of the business, so QuotesDone's revenue under the same licence counts too, as I read it; and the licence's printed conditions still say otherwise, so an accountant should confirm once.
 
@@ -306,7 +306,7 @@ I have not resolved this. `TERMS.md` 10.3 does not say whether VAT is due. It do
 
 1. Does the licence's condition require registration below the threshold, or is it a standard printed reminder? You need a written answer, ideally from DET or the FTA.
 2. A sole establishment is, on secondary sources, the same legal person as you. Does the threshold count all your taxable business, including the other app under the same licence? I think so, but have not verified it. Do zero-rated exports to customers abroad count? (General knowledge says yes; not verified today.)
-3. If registered or required: is AED 100 inclusive (AED 95.24 to you and AED 4.76 to the FTA), with a tax invoice showing the VAT? "No VAT on invoices" would not survive that.
+3. If registered or required: is AED 99 inclusive (AED 94.29 to you and AED 4.71 to the FTA), with a tax invoice showing the VAT? "No VAT on invoices" would not survive that.
 4. Is displayed pricing without VAT lawful while unregistered, given the licence wording?
 5. Do you need a VAT number on the footer and invoices if registered?
 
@@ -322,7 +322,7 @@ Several of those rest on secondary sources. Your accountant should confirm befor
 
 - **Register where needed.** [Stripe Tax](https://stripe.com/tax/pricing) calculates at 0.5% or AED 2 per transaction, with no filing. Its Complete plan starts at AED 330 a month on a one-year contract, and handles EU OSS itself.
 - **Block no-threshold countries** until registered. Simple, and not quite "worldwide".
-- **Merchant of record.** Paddle and Lemon Squeezy publish 5% plus 50 cents and take the tax role (about AED 6.84 on AED 100). This may make the UAE worse: a foreign seller of record has no UAE threshold, so your UAE buyers would likely pay VAT (my inference). Stripe's own version does not list the UAE. Each must also accept the service, and rights in uploads are the likely problem.
+- **Merchant of record.** Paddle and Lemon Squeezy publish 5% plus 50 cents and take the tax role (about AED 6.79 on AED 99). This may make the UAE worse: a foreign seller of record has no UAE threshold, so your UAE buyers would likely pay VAT (my inference). Stripe's own version does not list the UAE. Each must also accept the service, and rights in uploads are the likely problem.
 
 ### 5.8 Before marketing in Europe, or if European users grow large
 
@@ -447,8 +447,8 @@ Read on `origin/main` 3467ec9, 5 November 2026.
 
 | Statement | Code |
 |---|---|
-| AED 100 per hour, per minute, nearest minute, 1 min to 8 h, one flat total, one MP3 | `pricing.py`; `jobs.py` `Settings.max_minutes` 480; `app.py` `job_mix`. 8 hours has not been rendered |
-| Quote is the maximum; billed on delivered length; example 172 min = AED 286.67 | `pricing.bill_delivered`; `invoices.finalize` |
+| AED 99 per hour (code still AED 100 until the web PR changes it), per minute, nearest minute, 1 min to 8 h, one flat total, one MP3 | `pricing.py`; `jobs.py` `Settings.max_minutes` 480; `app.py` `job_mix`. 8 hours has not been rendered |
+| Quote is the maximum; billed on delivered length; example 172 min = AED 283.80 | `pricing.bill_delivered`; `invoices.finalize` |
 | Failed or declined job: invoice void, nothing owed | `jobs.py`; `invoices.void` |
 | Held for review, a person may listen, declined and deleted if undecided 24 hours after the hold | `jobs.py` `_check_quality`; `retention.cleanup_expired` |
 | Mix deleted 24 h after the link is emailed; held up to 72 h if it cannot be sent, then void; task every 600 s, retries; strays swept at 24 h | `retention.py`, `mail.py`, `Settings` |
@@ -503,7 +503,7 @@ Six years matches the ordinary period in the UK and is longer than the US and Ge
 
 1. **The terms do not bind labels or publishers.** A rights holder can sue you directly. On my reading no safe harbour covers generated stems and mixes, because your servers make the copies and your engine chooses the cuts. US statutory damages run to US$150,000 per work if willful. No case on this exact service was found; absence of a case is not safety.
 2. **UAE criminal exposure, personally.** Copyright law Art. 39 carries imprisonment and fines, and multiplies the penalty by the number of works infringed, and I found no safe harbour in the unofficial translation.
-3. **The licence's Dubai condition.** Selling to other emirates before DET confirms it may breach licence instruction 12 (`RED-TEAM.md` 9.1).
+3. **The licence's Dubai condition.** You serve the whole UAE on your reading of licence instruction 12; no official text confirms it (`RED-TEAM.md` 9.1).
 4. **Your own records can be used against you.** The order record holds chart-song titles for 6 years. The fingerprints prove which file passed through. The engine fetches lyrics by title, and a person may listen to a held mix. A claimant will call this knowledge. The evidence record protects you against the uploader and exposes you to everyone else.
 5. **The indemnity may not pay.** Individuals rarely have the money, and consumer law may cut it back.
 6. **No lawyer has checked any of this.** Clauses could fail where I relied on law-firm summaries or unofficial translations, especially UAE law.

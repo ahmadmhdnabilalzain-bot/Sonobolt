@@ -2,7 +2,7 @@
 
 Version 2026-11-05. This policy forms part of our Terms of Service.
 
-The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only to people who live in the Emirate of Dubai, United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
+The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only in the United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
 
 ## 1. How the Service works
 
@@ -15,7 +15,7 @@ Send notices and counter-notices to our designated agent:
 <!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
 > Copyright Agent
 > Quotesdone Technologies (Sonobolt)
-> [AREA], Dubai, United Arab Emirates
+> Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates
 > Email: info@sonobolt.com
 > Telephone: +971 56 791 8605
 <!-- END OPERATOR -->
