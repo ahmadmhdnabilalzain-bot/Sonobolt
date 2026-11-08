@@ -17,14 +17,21 @@ import time
 from dataclasses import asdict, replace
 from pathlib import Path
 
+import librosa      # no deferral: the reason and music imports below already load librosa
 import numpy as np
+from scipy.signal import butter, sosfiltfilt
 
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, stretch
 from .loudness import rms_db
 from .mix.deck import CUT_INTRO_BARS, INTRO_BARS, TEMPO_CUT, Deck, Shape, cue_bar, vbar
 from .mix.tempo import entry_exit_bpm, join_relation
+from .music.clash import clash, from_deck, resample
+from .music.track import SR, music_path
+from .reason.harmony import HarmonyPassage, clash_view, reading
 from .reason.rules import (BASS_IN_BARS, BASS_RUN_MAX, BED_OUT_CLASH, BY_ID, GRID_TRUST, HOLD_LEAVE_DB, HOLD_LIFT_MAX_DB, HOOK_TRUST, TECHNIQUES, Decision,
                            JoinFacts, SetState, bed_out, decide, has_line)
+from .reason.song import trust, understand
+from .reason.words import link_at, word_links
 
 log = logging.getLogger("djai.lean.chooser")
 
@@ -83,7 +90,6 @@ SHAPES = {tech.__name__: tech for tech in (big_gap, drop_swap, quick_cut, filter
 
 # --------------------------------------------------------------------------- facts
 def _low(x: np.ndarray, rate: int) -> np.ndarray:
-    from scipy.signal import butter, sosfiltfilt
     return sosfiltfilt(butter(4, 150.0, "low", fs=rate, output="sos"), np.asarray(x, np.float64), axis=0)
 
 
@@ -91,10 +97,6 @@ def _stems_drop_db(d: Deck, rate: int) -> float | None:
     """Percussive level of the outgoing instruments with and without their drums and bass, vocal left out on both sides
     (its consonants read as percussion): did the stems really take the drums out? Leftover hits are what the ear catches.
     Measured on the first 6 songs of new10: 3.6-20.8 dB. A guitar's attacks count too, so it can refuse a clean stem."""
-    import librosa
-
-    from .music.clash import resample
-    from .music.track import SR
     st = d.exit_stems
     if not st:
         return None
@@ -183,15 +185,12 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
 
 def _passage(d: Deck, b0: int, b1: int):
     """``music.clash`` passage of prepared bars [b0, b1), from the deck's own audio."""
-    from .music.clash import from_deck
     fa, fb = int(d.bar_frames[b0]), int(d.bar_frames[b1])
     return from_deck(d.mix[fa:fb], d.vocals[fa:fb], SAMPLE_RATE, 60.0 / max(float(d.bpm), 1.0), d.beats_per_bar)
 
 
 def _reading(tracks: Path | None, d: Deck, start: int, end: int):
     """How far the song's saved chords can be believed over source bars [start, end). None: nothing saved to say."""
-    from .music.track import music_path
-    from .reason.harmony import reading
     if tracks is None:
         return None
     try:
@@ -204,15 +203,13 @@ def _reading(tracks: Path | None, d: Deck, start: int, end: int):
 
 
 def _source_bar(d: Deck, prepared: int) -> int | None:
-    from .reason.predict import _source_bar as read
+    from .reason.predict import _source_bar as read      # deferred: reason.predict imports this module (cycle)
     return read(d.info, prepared) if (d.info.get("djedit") or {}).get("plan") else None
 
 
 def measure_clash(a: Deck, b: Deck, tracks: Path | None = None) -> tuple[float, tuple[int, float], bool, str] | None:
     """``rub`` of the outgoing song's last 8 bars with the intro bars under them, the same with the intro up or down a semitone,
     and from ``harmony.clash_view`` whether that may drive a decision, and why. Audio as it plays; trust from the saved analysis."""
-    from .music.clash import clash
-    from .reason.harmony import HarmonyPassage, clash_view
     try:
         e = int(a.exit_bar)
         pa, pb = _passage(a, max(0, e - 8), e), _passage(b, max(0, cue_bar(b) - 8), cue_bar(b))
@@ -233,7 +230,6 @@ def measure_clash(a: Deck, b: Deck, tracks: Path | None = None) -> tuple[float, 
 
 def _hook_agrees(song, start: int, bars: int) -> bool:
     """The hook reading and the lyric chorus this edit opens on point at the same bars: two readings that don't lean on each other."""
-    from .reason.song import trust
     if song.hook.value is None or not trust(song.hook, HOOK_TRUST):
         return False
     h = song.hook.value
@@ -265,8 +261,6 @@ def _grid_sure(song, start: int | None, end: int | None) -> bool | None:
 def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path, songs: dict, read: dict) -> list[str]:
     """What the saved analysis says about this join's readings, written onto ``f``. Returns what it could not say: a missing
     fact stays out in the open, and leaves the reading as the deck measured it. ``read``: which classes of fact this join had."""
-    from .reason.song import understand
-    from .reason.words import link_at, word_links
     sa = songs.setdefault(a.name, understand(tracks / a.name))
     sb = songs.setdefault(b.name, understand(tracks / b.name))
     plan = ((b.info.get("djedit") or {}).get("plan") or {}).get("segments") or []
@@ -303,7 +297,7 @@ def _read_songs(f: JoinFacts, a: Deck, b: Deck, then: Deck | None, tracks: Path,
 
 def _dry_run(shape: Shape, f: JoinFacts, a: Deck, b: Deck, tracks: Path, saved: dict):
     """``reason.predict`` on this plan. None: the saved numbers it needs aren't there, and it says so in the log."""
-    from .reason.predict import plan_of, predict, read_song
+    from .reason.predict import plan_of, predict, read_song      # deferred: reason.predict imports this module (cycle)
     try:
         sa = saved.setdefault(a.name, read_song(tracks / a.name))
         sb = saved.setdefault(b.name, read_song(tracks / b.name))
@@ -320,7 +314,6 @@ def _dry_run(shape: Shape, f: JoinFacts, a: Deck, b: Deck, tracks: Path, saved: 
 # --------------------------------------------------------------------------- a pitch shift, when it earns it
 def pitch_quality(orig: np.ndarray, shifted: np.ndarray, rate: int) -> dict:
     """Measured damage of a pitch shift on a passage: attacks, onset pattern, peaks. Passing says no gross damage."""
-    import librosa
     a, b = np.asarray(orig, np.float32).mean(axis=1), np.asarray(shifted, np.float32).mean(axis=1)
     n = min(len(a), len(b))
     ea = librosa.onset.onset_strength(y=a[:n], sr=rate, hop_length=512)
@@ -334,13 +327,12 @@ def pitch_quality(orig: np.ndarray, shifted: np.ndarray, rate: int) -> dict:
 
 def pitched(d: Deck, semitones: int, rate: int = SAMPLE_RATE) -> Deck:
     """The deck played ``semitones`` off through Rubber Band, every bar line where it was."""
-    from .stretch import rubberband
     ratio = 2.0 ** (semitones / 12.0)
 
     def shift(x):
         if x is None:
             return None
-        y = rubberband(np.asarray(x, np.float32), 1.0, rate, pitch=ratio)
+        y = stretch.rubberband(np.asarray(x, np.float32), 1.0, rate, pitch=ratio)
         return np.pad(y, ((0, max(0, len(x) - len(y))), (0, 0)))[:len(x)].astype(np.float32)
     stems = d.exit_stems and {"start": d.exit_stems["start"], "drums": shift(d.exit_stems["drums"]), "bass": shift(d.exit_stems["bass"])}
     entry = d.entry_bass and {"start": d.entry_bass["start"], "bass": shift(d.entry_bass["bass"])}
@@ -432,7 +424,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
             read["dry_run"] = seen is not None
             if seen is None:
                 break
-            from .reason.predict import reject, summary
+            from .reason.predict import reject, summary      # deferred: reason.predict imports this module (cycle)
             why = reject(seen)
             if not why or old_cut:      # nothing is left to fall to: it plays, and the manifest says what it breaks
                 break
