@@ -73,7 +73,9 @@ def main(argv=None):
     for g, t, how in jobs:
         st = {k: read(z, t, k) for k in STEMS}
         start, lv = best_window(st, a.seconds)
-        row = {"track": t, "genre": g, "assigned": how, "start_s": start, "seconds": a.seconds, "level_re_mix_db": lv, "stems": st}
+        cut = slice(start * 44100, (start + a.seconds) * 44100)     # keep the window only: 53 whole tracks overflow a 7 GB runner
+        row = {"track": t, "genre": g, "assigned": how, "start_s": start, "seconds": a.seconds, "level_re_mix_db": lv,
+               "stems": {k: x[cut] for k, x in st.items()}}
         (pop if g == POP else rows).append(row)
     rows += sorted(pop, key=lambda r: r["level_re_mix_db"]["drums"])[:3]
     meta = []
@@ -81,11 +83,10 @@ def main(argv=None):
         cid = f"m{i:02d}"
         d = out / cid
         d.mkdir(parents=True, exist_ok=True)
-        s0, s1 = r["start_s"] * 44100, (r["start_s"] + r["seconds"]) * 44100
-        mix = read(z, r["track"], "mixture")[s0:s1]
+        mix = read(z, r["track"], "mixture")[r["start_s"] * 44100:(r["start_s"] + r["seconds"]) * 44100]
         sf.write(d / "mixture.flac", mix, 44100, subtype="PCM_16")
         for k, x in r.pop("stems").items():
-            sf.write(d / f"{k}.flac", x[s0:s1], 44100, subtype="PCM_16")
+            sf.write(d / f"{k}.flac", x, 44100, subtype="PCM_16")
         meta.append({"id": cid, **r})
     (out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     for m in meta:
