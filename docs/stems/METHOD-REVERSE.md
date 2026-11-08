@@ -8,24 +8,24 @@ This document reads the actual model code and configs, not only the papers. It e
 
 - **Data, not design, sets the drum score.** Three things explain the top scores.
   1. The drum leader whose weights circulate, BS-Roformer SW, uses the **same 62-band layout, the same 2048-point STFT and the same loss** as our ep_17. Its backbone is even slightly smaller. So its +2.75 dB drums lead is training data and training length, not design.
-  2. Every top model **multiplies a complex mask onto the mixture**, and that is why they are clean (high bleedless). Direct-output models (SCNet, MDX23C) are fuller but leakier.
-  3. The leaderboard tops are **specialisation plus combination**: per-stem models or heads, then routed or averaged per stem. That raises SDR by 0.1 to 0.5 dB, but in every published pair it lowered bleedless.
+  2. Every top model **multiplies a complex mask onto the mixture**, and that is a large part of why they are clean (high bleedless). Direct-output models (SCNet, MDX23C) are fuller but leakier.
+  3. The leaderboard tops are **specialisation plus combination**: per-stem models or heads, then routed or averaged per stem. Averaging raises SDR by 0.0 to 0.5 dB over the best single model [C], and in every MVSEP pair we checked (three) it lowered bleedless.
 - **Our five strongest no-training levers**, in order:
   1. SW drums.
   2. Vocals-first cascade for drums.
   3. A projection de-bleed filter that removes the part of a stem that is in phase with another stem's estimate.
   4. Per-band combination weights solved in closed form against truth, with a leak penalty.
   5. Guitar-first for metal, with a stereo (multichannel) Wiener filter.
-- **What the five levers are predicted to do** (each prediction is pinned to a check):
+- **What the levers are predicted to do** [I, unchecked]. Each prediction is pinned to a check in §5.4, and the arithmetic is shown there. Two columns, because the de-bleed gain on the judge is partly the judge reading its own projection and counts only once the truth check agrees:
 
-| Genre | Today | Predicted (range) | Reaches 8? |
-|---|---|---|---|
-| EDM | 6.7 | about 8.3 (7.9 to 8.7) | Yes, at the middle of the range |
-| Metal | 7.0 | about 7.9 (7.5 to 8.3) | Only at the top of the range |
-| World | 7.0 | about 7.5 (7.2 to 8.0) | Only at the top; lowest confidence |
-| Mean of seven | | about 8.8 | |
+| Genre | Today [U] | Predicted without de-bleed: mid (range) | Predicted with de-bleed, unchecked: mid (range) | Reaches 8? |
+|---|---|---|---|---|
+| EDM | 6.7 | 7.7 (7.2 to 8.1) | 8.5 (7.8 to 9.0) | Without de-bleed only at the top of the range |
+| Metal | 7.0 | 7.5 (7.1 to 7.9) | 7.9 (7.4 to 8.3) | Only with de-bleed, at the top of the range |
+| World | 7.0 | 7.4 (7.0 to 7.9) | 7.5 (7.2 to 8.0) | Only at the top; no leak table, lowest confidence |
+| Mean of seven | 8.34 | 8.6 (8.4 to 8.8) | 8.8 (8.6 to 9.0) | |
 
-  The honest reading is that inference alone probably clears the mean but not the floor.
+  The honest reading: inference alone probably reaches the mean of 8.5. At the middle of the ranges no hard genre reaches the floor of 8 without de-bleed, and with it only EDM does.
 - **Small fine-tuning is the option that targets the floor**, not a new model. Fine-tune SW on limiter-augmented, genre-matched material: about 2 to 8 GPU-hours, roughly US$5 to US$20 a run. The published gains are +0.2 to +1.0 dB, with no genre-specific evidence and no guarantee.
 - **The judge must change before "our numbers" are honest.** It is mono, it reads leak only between 60 Hz and 8 kHz, so 808 sub-bass is invisible to it, and it uses the same projection that our best de-bleed lever removes.
 
@@ -88,7 +88,8 @@ Every BS- and Mel-Roformer computes per-band complex masks and multiplies them o
 Two consequences follow:
 
 - **Clean but thin.** A mask can only reweight and rotate energy that is in the mix at that time-frequency cell. Where the target is quiet and another source is loud, the best a mask can do is a small value. So these models leak little (high bleedless) and lose some of the target under louder sources (lower fullness).
-- **Full but leaky.** SCNet (`models/scnet/scnet.py`, decoder output straight to `torch.istft`) and MDX23C (`final_conv` to `stft.inverse`) output the spectrogram directly [R]. Nothing ties them to the mix, so they can rebuild a kick under a bass, and they can also synthesise leaks.
+- **Full but leaky.** SCNet in `models/scnet/scnet.py` (decoder output straight to `torch.istft`; the repo also has a masked variant, `scnet_masked.py`) and MDX23C (`final_conv` to `stft.inverse`) output the spectrogram directly [R]. MDX23C does see the mix at its last layer: `mdx23c_tfc_tdf_v3.py` line 231 concatenates the mix into `final_conv` [R]. Nothing constrains either output to be a reweighting of the mix, so they can rebuild a kick under a bass, and they can also synthesise leaks.
+- **Mask is not the whole story.** Masked SCNet XL IHF still reads drums bleedless 23.36 on MS [M], as leaky as the direct SCNet. SCNet's 16x-compressed top band and MUSDB-only data matter too [I].
 
 The published pattern matches: on MS drums, BS-Roformer and BS Conformer read bleedless 37 to 38, SCNet variants 23 to 26 [M]. Our own pattern matches too. SCNet XL drums were +2.1 dB closer to truth on our bench and lost on the judge [U].
 
@@ -96,7 +97,7 @@ Phase is already handled. A complex mask rotates phase, so "mixture phase vs mod
 
 ### 1.3 Specialisation plus combination is how the leaderboard tops are built
 
-- **Ensembles top every stem board.** The top of MS drums and bass are MVSEP ensembles of SW with SCNet XL and MelBand, at 14.35 drums and 14.87 bass [C], against SW alone at 14.11 and 14.62. MDX23's published recipe (arXiv 2305.07489) is vocals first, then four Demucs variants on mix minus vocals, with hand-set per-stem weights. Examples are bass 19/4/5/8 and drums 18/2/4/9 [C via summariser]. It beat the best single Demucs by +0.27 to +0.83 dB per stem on MS [C].
+- **Ensembles top every stem board.** The top of MS drums and bass are MVSEP ensembles of SW with SCNet XL and MelBand, at 14.35 drums and 14.87 bass [C], against SW alone at 14.11 and 14.62. MDX23's published recipe (arXiv 2305.07489) is vocals first, then four Demucs variants on mix minus vocals, with hand-set per-stem weights. Examples are bass 19/4/5/8 and drums 18/2/4/9 [C via summariser]. Cascade plus ensemble beat the best single Demucs by +0.29 drums, +0.26 bass and +0.79 other on MS [C] (as read in `MODEL-LANDSCAPE.md` §3; the two effects are not separated).
 - **The cost is leak.** Bleedless was lower for the ensemble than for its best member in every MVSEP pair checked: drums 39.74 against SW's 43.71, bass 36.52 against 39.70 [C]. TTA, which is an average of three passes, lowered BS-Roformer keys bleedless from 33.81 to 29.86 for +0.03 dB SDR (MSST paper arXiv 2607.23395 Table 3 [C via summariser]).
 
 The mechanism [I]:
@@ -177,7 +178,7 @@ What the table explains:
 | Per-band routing | Take each band from the model that resolves it (§2.1) | Not published [NOT FOUND]. Our bench: Mega53 bass beat ep_17 by 10 to 17 dB below 120 Hz [U] | EDM (kick and 808), rap, reggaeton |
 | Cascade: vocals first | Drum mask applied to X - V̂ sees less vocal energy, so less can leak | MDX23 +0.29 drums, +0.26 bass, confounded with ensembling [C] | EDM (vocals in drums -24 dB) |
 | Cascade: guitar or bass first | Same, for the source that leaks | No number published; MVSEP's own advice [C] | Metal (guitar), EDM (808) |
-| Weighted ensemble, weights in closed form | Least squares per stem and band against truth, NNLS so weights stay non-negative; optional leak penalty (§5.2) | Equal-weight averages +0.1 to +0.5 dB [C]; optimal weights are at least as good as best single in-sample by construction; out of sample unknown | Mostly SDR; with the leak penalty, leak too |
+| Weighted ensemble, weights in closed form | Least squares per stem and band against truth, NNLS so weights stay non-negative; optional leak penalty (§5.2) | Averages +0.0 to +0.5 dB over the best single [C]; optimal weights are at least as good as best single in-sample by construction; out of sample unknown | Mostly SDR; with the leak penalty, leak too |
 | Phase | Complex masks already rotate phase | Not a lever for Roformers [I]; +0.45 to +0.93 dB was for magnitude masks [C] | None |
 | Residual consistency | Stems sum to the mix | Ours already exact: melody = mix - drums - vocals [U]. Wisdom et al. +0.7 dB combined with other constraints, speech, not separable [C] | For bass: spread the residual by power, not into melody alone |
 | Multichannel Wiener post-filter | Re-estimates each source with its 2x2 stereo spatial covariance, so a hard-panned guitar and a centred kick separate by position even where the masks confuse them | Oracle MWF +0.11 dB over oracle soft mask on MoisesDB [M]; hurt Hybrid Demucs [C]; nothing on Roformers [NOT FOUND] | Metal (double-tracked guitars panned hard left and right, kick and snare centred) [I] |
@@ -226,7 +227,7 @@ The owner declined paid training without a guarantee (DJAI-182). This is an opti
 
 ### 5.1 The judge, written as a formula
 
-On the two hard windows that have leak tables, the judge score is fully explained by the six leak numbers. I rebuilt stemcheck's score from its code [R]: `THRESHOLDS`, `_sev`, a confidence of 0.8 for the six leak findings, and `score_of` = 10 x Π(1 - 0.35 x (severity x confidence)²). From the leak tables alone it gives:
+stemcheck emits about 19 kinds of finding (`stemcheck.py` lines 478 to 566), all multiplied into the score (`report.py` lines 108 to 112) [R]. On the two hard windows that have leak tables, the six leak findings alone reproduce the measured score, so the other findings cost almost nothing there. I rebuilt stemcheck's score from its code [R]: `THRESHOLDS`, `_sev`, a confidence of 0.8 for the six leak findings, and `score_of` = 10 x Π(1 - 0.35 x (severity x confidence)²). From the leak tables alone it gives:
 
 | Window | Score from the six leaks alone | Measured [U] |
 |---|---|---|
@@ -240,7 +241,12 @@ So any leak prediction converts to a score prediction. The factor each leak mult
 | Into drums (warn -38, fail -28) | 1.000 | 0.959 | 0.939 | 0.917 | 0.890 | 0.871 | 0.860 | 0.849 | 0.827 | 0.802 |
 | Into vocals or melody (warn -30, fail -20) | 1.000 | 1.000 | 1.000 | 0.986 | 0.974 | 0.959 | 0.949 | 0.939 | 0.917 | 0.890 |
 
-A leak into drums costs about 2.5 times what the same leak elsewhere costs. **EDM (6.7) is two drum leaks at -24 and -25 dB; metal (7.0) is one drum leak at -25 and three other leaks at -25.** To reach 8.0, EDM needs both drum leaks at about -30 or below. Metal needs melody in drums at about -30 and the three others at about -28. Anyone can reproduce the table from `THRESHOLDS`, `_sev` and `score_of`; the numbers are the reconstruction's output, not a new judge. World's leak table was never recorded, so world has no formula yet (step 0 below).
+A leak into drums costs about 2.5 times what the same leak elsewhere costs.
+
+- **EDM (6.7)** is two drum leaks at -24 and -25 dB, plus drums in vocals at -24 and drums in melody at -28 (`STEM-MODELS-RESEARCH.md` leak table). With those two unchanged, both drum leaks at -30 give 7.7 and at -32 give 8.1. So EDM needs about -32 on both. With perfectly clean drums EDM caps at 9.15, held there by drums in vocals.
+- **Metal (7.0)** is vocals in drums at -33 and melody in drums at -25, plus three other leaks at -25 (vocals in melody, drums in melody, melody in vocals) and drums in vocals at -31. With perfectly clean drums metal caps at 8.56, because of those three. Melody in drums at -30 with the three others at -28 gives 8.0; melody in drums at -32 with the others unchanged gives only 7.6. So metal's floor needs the three non-drum leaks lowered as well, and none of our levers targets them directly.
+
+Anyone can reproduce these figures from `THRESHOLDS`, `_sev` and `score_of`; they are the reconstruction's output, not a new judge. World's leak table was never recorded, so world has no formula yet (step 0 below).
 
 ### 5.2 The pipeline
 
@@ -285,7 +291,7 @@ Nothing here retrains a model, and every weight in it is solved, not chosen.
 - A mask separator's leak is in phase with its source. This is the same premise stemcheck's `coherent_leak` rests on [R].
 - Independent sources have near-zero complex correlation over a block of thousands of cells. So the projection estimates the leak coefficient without bias from the true drums.
 
-**Its bound.** If B carries some of A's true signal (drums in vocals, -24 dB on EDM [U]), α picks up a spurious part. The energy wrongly removed from A is at most B's own A-leak level relative to A, about -24 dB. That is small, and smaller after stage 3 cleans B.
+**Its bound.** Write A = d + (leak) and B = v + ε, where ε is the part of the true drums d that leaked into the vocal estimate B (drums in vocals, -24 dB re the vocal on EDM [U]). The spurious part of α is Re⟨d, ε⟩ / ⟨B, B⟩, and the drum energy it wrongly removes is |⟨d, ε⟩|² / ⟨B, B⟩ ≤ ‖d‖² · ‖ε‖² / ‖B‖² (Cauchy-Schwarz). So the true-drum energy lost, **as a fraction of the true drums**, is at most ‖ε‖² / ‖B‖², the drum leak **in B measured re B**: about -24 dB on EDM. That is small, and smaller after stage 3 cleans B.
 
 **Where it is wrong.** Below 150 Hz in EDM, the "kick" is often an 808 by design. Projecting the bass out of the drums there is a musical decision, not a correction. Rule: no de-bleed below 150 Hz; that band is settled by stage 5's routing.
 
@@ -307,7 +313,7 @@ Each rule follows the owner's format, with a prediction fixed now. "Agent §n" m
 
 | # | When | Do | Because | Source | Predicted effect | Check |
 |---|---|---|---|---|---|---|
-| L1 | A hard window fails on a leak into drums | Use SW drums in place of ep_17 | Same layout, STFT and loss, with better data and training, so the lead is in the weights (§1.1); highest MS drum bleedless among runnable weights | MS [M] E10847 vs E7762; configs [R] | MUSDB drums SDR +1.5 to +3.0 dB mean over the 20 clips (smaller than MS's +2.75, because ep_17 is in-domain on MUSDB). Each drum leak on our windows 2 to 6 dB lower. EDM 6.7 to 7.7 (7.2 to 8.2). Metal 7.0 to 7.4 (7.0 to 7.6). World +0.3 to +0.8 | Agent §1 row `jarredou-bsrofo-sw-6stem` vs `msst-bsroformer-4stem-ep17`; §2 Electronic and Heavy Metal rows; §4 SW drums with Mega53 vocals on EDM, metal and world |
+| L1 | A hard window fails on a leak into drums | Use SW drums in place of ep_17 | Same layout, STFT and loss, with better data and training, so the lead is in the weights (§1.1); highest MS drum bleedless among runnable weights | MS [M] E10847 vs E7762; configs [R] | MUSDB drums SDR +1.5 to +3.0 dB mean over the 20 clips (smaller than MS's +2.75, because ep_17 is in-domain on MUSDB). Each drum leak on our windows 2 to 6 dB lower (mid 4) on EDM, 0 to 4 (mid 2) on metal. EDM 6.7 to 7.4 (7.0 to 7.8). Metal 7.0 to 7.3 (7.0 to 7.6). World 7.0 to 7.3 (7.0 to 7.8) | Agent §1 row `jarredou-bsrofo-sw-6stem` vs `msst-bsroformer-4stem-ep17`; §2 Electronic and Heavy Metal rows; §4 SW drums with Mega53 vocals on EDM, metal and world |
 | L1-test | L1 lands | Read metal's melody in drums first | If data sets the leak, a model trained on other data moves it; four MUSDB-scale models did not | [U] | Data hypothesis: -25 to -28 dB or lower. If it stays at -24 to -25, the cause is not data alone. Then a model swap cannot fix metal, and L4, L5 and section 4 carry it | Agent §6-style leak row for SW on metal |
 | L2 | Vocals leak into drums (EDM -24 dB) | Drums from SW on X - V̂ (stage 3) | Less voice in the input means less to leak; this is MDX23's documented order | [C] arXiv 2305.07489 | Drums SDR +0.0 to +0.4 dB. Truth vocals-in-drums interference 2 to 6 dB lower on clips with singing. EDM vocals in drums a further 2 to 4 dB lower than after L1 | Agent §3 "best cascade" column (its family `casc`); follow-up truth interference |
 | L3 | Any "X in drums" leak above the fail line remains after L1 and L2 | Projection de-bleed, above 150 Hz (§5.3) | Masked leak is coherent with its source; the damage is bounded by the reference's own leak | Code premise [R]; bound [I] | Truth interference of that source in drums 3 to 6 dB lower where it was above -30 dB. Drums SDR within ±0.2 dB. Judge leak reads near its null, partly by construction, so the judge gain is **not counted** until J1/J2 | Follow-up on MUSDB clips: truth interference before and after, SDR before and after |
@@ -317,19 +323,33 @@ Each rule follows the owner's format, with a prediction fixed now. "Agent §n" m
 | L6 | GPU or CPU budget allows | Overlap 2 to 4; no TTA | Measured +0.02 to +0.19 dB; TTA +0.00 to +0.06 and can cost bleedless | [M/C] §2.2 | +0.05 to +0.2 dB SDR, judge ±0.1 | Agent §1 rerun at overlap 4, if run; otherwise our CPU bench |
 | L7 | Any change moves an easy genre (ballad, rap, R&B, reggaeton) down by more than 0.2 | Route that genre back to the old recipe for that stem | The floor rule must not be bought with the easy genres | Owner target | Easy four hold 9.1 to 9.6 | Agent §4 matrix, all seven windows |
 
-**Predicted outcome (judge windows), mid value and range:**
+**Predicted outcome (judge windows) [I, unchecked].** The EDM and metal rows are the §5.1 formula applied to these leak changes, as low / mid / high. Only the drum leaks move; the four others stay at today's values, because no lever targets them.
 
-| Window | Today [U] | After L1 | After L1 + L2 + L4 | After all, incl. L3 and L5 |
+| Step | EDM leak change, dB (vocals in drums, melody in drums) | Metal leak change, dB (vocals in drums, melody in drums) |
+|---|---|---|
+| L1 (SW drums) | both -2 / -4 / -6 | both 0 / -2 / -4 |
+| L2 (vocals first, EDM) or L5 (guitar first + Wiener, metal) | vocals in drums a further -2 / -3 / -4 | melody in drums a further -1 / -2 / -3 |
+| L3 (de-bleed, unchecked) | both a further -3 / -4.5 / -6 | both a further -2 / -3 / -4 |
+
+L4 is an SDR lever. It acts mostly below 150 Hz, where the judge's leak matrix does not look, so its predicted judge change is 0.
+
+| Window | Today [U] | After L1: mid (range) | + L2 or L5, the "without de-bleed" figure | + L3, unchecked |
 |---|---|---|---|---|
-| EDM | 6.7 | 7.7 (7.2 to 8.2) | 8.0 (7.6 to 8.4) | 8.3 (7.9 to 8.7) |
-| Metal | 7.0 | 7.4 (7.0 to 7.6) | 7.6 (7.2 to 7.9) | 7.9 (7.5 to 8.3) |
-| Funk/world | 7.0 | 7.3 (7.0 to 7.8) | 7.4 (7.1 to 7.9) | 7.5 (7.2 to 8.0) |
+| EDM | 6.7 (leaks -24, -25) | 7.4 (7.0 to 7.8): leaks -28, -29 at mid | 7.7 (7.2 to 8.1): -31, -29 | 8.5 (7.8 to 9.0): -35.5, -33.5 |
+| Metal | 7.0 (leaks -33, -25) | 7.3 (7.0 to 7.6): -35, -27 | 7.5 (7.1 to 7.9): -35, -29 | 7.9 (7.4 to 8.3): -38, -32 |
+| Funk/world | 7.0, no leak table | 7.3 (7.0 to 7.8) | 7.4 (7.0 to 7.9) | 7.5 (7.2 to 8.0) |
 | Ballad / rap / R&B / reggaeton | 9.1 / 9.6 / 9.6 / 9.4 | hold | hold | hold (L7) |
-| Mean of 7 | 8.34 | 8.6 | 8.7 | 8.8 |
+| Mean of 7 | 8.34 | 8.5 (8.4 to 8.7) | 8.6 (8.4 to 8.8) | 8.8 (8.6 to 9.0) |
 
-The EDM and metal values come from the §5.1 formula, with leak changes inside the stated ranges; world has no leak table, so its row is a judgement [I]. The L3 contribution in the last column is partly the judge reading its own projection; it stands only if the truth check in L3 agrees.
+How the arithmetic works:
 
-**The honest answer to the target.** The mean of 8.5 to 9 is predicted to be reachable by inference alone. The floor of 8 is predicted for EDM, but for metal and world only at the top of their ranges. If L1-test shows metal's leak does not move with data, metal's prediction drops to about 7.5 and section 4 becomes the only lever left for it.
+- **The mean** is (EDM + metal + world + 37.7) / 7, where 37.7 is the sum of the four easy windows.
+- **World's row** has no leak table, so it is a judgement [I], not the formula.
+- **L3's column** is partly the judge reading its own projection. It stands only if L3's truth check agrees.
+
+**The honest answer to the target.** The mean of 8.5 is predicted to be reachable by inference alone: 8.6 without de-bleed. The floor of 8 is not reached by any hard genre at the middle of its range without de-bleed. EDM gets there only at the top of its range (8.1). With de-bleed, still unchecked against truth, EDM reaches 8.5 at mid; metal and world reach 8 only at the top of their ranges.
+
+Metal has a ceiling of 8.56 even with perfectly clean drums, because of its three non-drum leaks (§5.1). If L1-test shows metal's leak does not move with data, metal stays near 7.0 to 7.4, and section 4 becomes the only lever left for it.
 
 ### 5.5 Our genre gaps and the lever for each
 
@@ -352,7 +372,7 @@ So it rewards roughly what bleedless rewards (low interference), plus some fulln
 
 1. **Band limits.** Mono mid channel only, resampled to 22.05 kHz. The leak matrix covers 60 Hz to 8 kHz (`np.geomspace(60, 8000, 10)`).
    - The 808 and sub-kick region below 60 Hz, the most-cited EDM failure, is invisible.
-   - So is everything above 8 kHz: cymbal and sibilance leak.
+   - Above 8 kHz the leak matrix is blind. Only two hit-timed checks look there: melody and vocal energy on drum hits, 6 to 10.5 kHz (`stemcheck.py` lines 418 and 429). Nothing reads above about 11 kHz.
    - So is side-only leak.
 2. **No truth.** Leak is measured against our own estimates of the other stems. A leak counts only if the other estimate captured the same signal; a source lost by every stem shows only in the sum check.
 3. **Circularity with our best lever.** Projection de-bleed (L3) removes the same quantity the judge measures. Optimising against it would be teaching to the test.
