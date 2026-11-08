@@ -3,5 +3,5 @@ import { legalPages } from './_md.mjs';
 
 export default legalPages('terms', 'TERMS', {
   en: {"title":"Terms of Service","description":"The Sonobolt Terms of Service, in full."},
-  ar: {"title":"شروط الخدمة","description":"شروط خدمة Sonobolt كاملةً."},
+  ar: {"title":"شروط الخدمة","description":"شروط خدمة Sonobolt."},
 }, { alias: { 10: 'refunds' } });

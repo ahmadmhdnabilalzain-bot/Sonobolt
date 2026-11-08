@@ -108,8 +108,16 @@ ${acc('support', w.support, nav.support, 2)}
 </div>`;
 }
 
-function footer(lang, alt, consent) {
+// slim: only who runs Sonobolt, cookie settings and the language, for screens that keep the full footer away (create a mix).
+function footer(lang, alt, consent, slim) {
   const w = W[lang], other = lang === 'ar' ? 'en' : 'ar';
+  // A page with no copy in the other language links to the Arabic Terms, and says so.
+  const sw = alt ? [alt, other === 'ar' ? 'العربية' : 'English'] : ['/ar/terms/', 'الشروط بالعربية'];
+  const legal = `<div class="ft-legal">
+<div class="ft-id">${ID[lang]}${ID[other]}</div>
+<p class="ft-base"><span>© 2026 quotesdone technologies</span>${consent ? `<a href="${lx(lang, '/privacy/')}" data-cz-open>${w.cookies}</a>` : ''}<a href="${sw[0]}" hreflang="${other}" lang="${other}">${sw[1]}</a></p>
+</div>`;
+  if (slim) return `<footer class="ft ft-slim"><div class="ft-in">${legal}</div></footer>`;
   const col = (h, items) => `<div><h2>${h}</h2><ul>${items.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`;
   return `<footer class="ft"><div class="ft-in">
 <div class="ft-mark"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="${SLIT}"/></svg><span lang="en" dir="ltr">Sonobolt. Sound, finished.</span></div>
@@ -118,14 +126,11 @@ ${col(w.product, [[w.start, '/create/'], [w.pricing, '/pricing/'], [w.mixes, '/m
 ${col(w.support, [[w.questions, '/questions/'], [w.contact, '/contact/'], [w.about, '/about/']])}
 ${col(w.legal, [[w.terms, lx(lang, '/terms/')], [w.privacy, lx(lang, '/privacy/')], [w.copyright, lx(lang, '/copyright/')], [w.refunds, lx(lang, '/terms/#refunds')]])}
 </div>
-<div class="ft-legal">
-<div class="ft-id">${ID[lang]}${ID[other]}</div>
-<p class="ft-base"><span>© 2026 quotesdone technologies</span>${consent ? `<a href="${lx(lang, '/privacy/')}" data-cz-open>${w.cookies}</a>` : ''}<a href="${alt || (lang === 'ar' ? '/terms/' : '/ar/terms/')}" hreflang="${other}" lang="${other}">${other === 'ar' ? 'العربية' : 'English'}</a></p>
-</div>
+${legal}
 </div></footer>`;
 }
 
-// page: { path, title, description, current, body, css, script, head, noFooter, lang, alt }
+// page: { path, title, description, current, body, css, script, head, noFooter (slim footer only), lang, alt }
 // lang 'ar' renders right to left with Arabic chrome; alt is the same page in the other language.
 export function render(page, assets) {
   const lang = page.lang || 'en', other = lang === 'ar' ? 'en' : 'ar';
@@ -143,7 +148,7 @@ export function render(page, assets) {
 <meta property="og:description" content="${page.description}">
 <meta property="og:type" content="website">
 <link rel="icon" href="${fav}" type="image/svg+xml">
-${page.alt ? `<link rel="alternate" hreflang="${other}" href="${page.alt}">` : ''}
+${page.alt ? `<link rel="alternate" hreflang="${lang}" href="/${page.path ? page.path + '/' : ''}"><link rel="alternate" hreflang="${other}" href="${page.alt}"><link rel="alternate" hreflang="x-default" href="${lang === 'en' ? '/' + page.path + '/' : page.alt}">` : ''}
 <link rel="preload" href="/assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 ${page.head || ''}
 <style>${assets.css}${page.css || ''}</style>
@@ -154,7 +159,7 @@ ${header(page.current, lang)}
 <main id="main" tabindex="-1">
 ${page.body}
 </main>
-${page.noFooter ? '' : footer(lang, page.alt, consent)}
+${footer(lang, page.alt, consent, page.noFooter)}
 ${consent ? consentBox(lang) : ''}
 <script>${assets.nav}</script>
 ${consent ? `<script>${assets.consent}</script>` : ''}

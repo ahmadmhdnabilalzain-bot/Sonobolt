@@ -129,6 +129,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .ft-legal a{color:inherit;text-decoration-color:#55555A}
 .ft-legal a:hover{color:var(--soft)}
 .ft-id{display:grid;gap:16px}
+.ft-slim{padding-top:32px}
 .ft-id>div{display:grid;gap:4px;max-width:62ch;text-wrap:pretty}
 .ft-base{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;border-top:1px solid var(--line);padding-top:8px}
 .ft-base a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}

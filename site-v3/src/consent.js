@@ -1,6 +1,8 @@
 // Inlined on every page, only when the build has a PostHog key (CODE-CHANGES B11, B12).
 // Nothing from PostHog loads, and no PostHog cookie is set, until the visitor presses Accept.
 // No answer, Reject, Do Not Track or Global Privacy Control: nothing is sent. The build fills in the key, host and policy version.
+import { makeBeforeSend, BEARER } from './consent-filter.js';
+
 (() => {
   const C = __CZ__, d = document, KEY = 'sb-consent';
   const box = d.querySelector('[data-cz]');
@@ -9,29 +11,10 @@
   const read = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === C.v ? s.choice : null; } catch { return null; } };
   const write = (choice) => { try { localStorage.setItem(KEY, JSON.stringify({ choice, v: C.v, at: new Date().toISOString() })); } catch {} };
 
-  // Bearer links and anything that names a person or a file never leave the page.
-  const MAIL = /[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}/gi;
-  // ponytail: takes only the last word of a file name ("My Song (final).mp3" leaves "My Song"). The site sends no file names
-  // today; widen this before the order page is wired to real uploads.
-  const FILE = /[^\s/\\"'<>]+\.(mp3|wav|flac|m4a|aac|ogg|opus|aiff?|alac|wma)\b/gi;
-  const BEARER = /\/(download|jobs)\//;
-  const clean = (v, depth) => {
-    if (typeof v === 'string') {
-      if (/^https?:\/\//.test(v)) v = v.replace(/#.*$/, '');
-      return v.replace(MAIL, '[email]').replace(FILE, '[file]');
-    }
-    if (!v || typeof v !== 'object' || depth > 8) return v;
-    for (const k of Object.keys(v)) v[k] = clean(v[k], depth + 1);
-    return v;
-  };
-  const beforeSend = (e) => {
-    if (!e) return e;
-    const p = e.properties || {};
-    if ([p.$current_url, p.$pathname, location.pathname].some((u) => typeof u === 'string' && BEARER.test(u))) return null;
-    return clean(e, 0);
-  };
-  // Order, job and form pages carry names, emails and file names: no session replay there.
-  const NO_REPLAY = /^\/(ar\/)?(create|my-mixes|sign-in|sign-up|contact|jobs|download)(\/|$)/;
+  const beforeSend = makeBeforeSend(C.pages);
+  // Order, job, form and token pages carry names, emails, file names or tokens: no session replay there.
+  const NO_REPLAY = /^\/(ar\/)?(create|my-mixes|sign-in|sign-up|contact)(\/|$)/;
+  const noReplay = NO_REPLAY.test(location.pathname) || BEARER.test(location.pathname);
 
   const load = () => {
     if (window.posthog) return;
@@ -55,7 +38,7 @@
       mask_all_text: true,
       mask_all_element_attributes: true,
       session_recording: { maskAllInputs: true, maskTextSelector: '*' },
-      disable_session_recording: NO_REPLAY.test(location.pathname),
+      disable_session_recording: noReplay,
       before_send: beforeSend,
     });
   };
