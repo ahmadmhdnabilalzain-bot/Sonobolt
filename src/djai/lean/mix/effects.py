@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
+from ..fills import AUDIBLE_MIN_DB, novelty_audibility
 from ..transition_fx import effect_for, place_join_effect
 from .buffer import _last_sounding
 from .deck import bar_beats
@@ -26,8 +28,6 @@ def echo_out(x: np.ndarray, delay: int, rate: int, feedback: float = 0.5, repeat
     """Feedback delay ("echo out"): repeats of ``x`` every ``delay`` frames, each
     ``feedback`` quieter, high-passed at 250 Hz so the repeats don't muddy the
     incoming bass. Output length = len(x) + tail."""
-    from scipy.signal import butter, sosfilt
-
     hp = sosfilt(butter(2, 250, "high", fs=rate, output="sos"), x.astype(np.float64), axis=0)
     out = np.zeros((len(x) + tail, 2))
     for k in range(1, repeats + 1):
@@ -73,7 +73,6 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
 def _novelty(out: np.ndarray, end: int, win: int, bar_n: int, rate: int) -> dict | None:
     """``ears.fxcheck``'s estimate of what a join window adds over the groove: the
     window [end - win, end) against the same window one and two bars earlier."""
-    from ..fills import novelty_audibility
     if end - 2 * bar_n - win < 0 or win < 256:
         return None
     exp = [np.array(out[end - k * bar_n - win:end - k * bar_n]) for k in (1, 2)]
@@ -95,7 +94,6 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     take away what the riser's audibility leaned on (it was placed over the deck's own lift): its
     head, before the last half beat, then comes back up as far as the limit allows. Judged after
     the overlap ride, whose release rises under this very window."""
-    from ..fills import AUDIBLE_MIN_DB
     beat = max(256, bar_n // max(1, bpb))
     half = max(256, beat // 2)
     wins = (beat, half)
