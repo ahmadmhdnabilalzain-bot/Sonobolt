@@ -277,7 +277,13 @@ Includes track analysis.
 - [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.
 - [x] DJAI-197 Stem method is already in the ledger (DJAI-195); finish code arrangement first, then stems. Applied.
 - [~] DJAI-198 Stems started in parallel with the code-arrangement review. Step 1 (public data and methods): `docs/stems/MODEL-LANDSCAPE.md`. Local measurement in progress.
-- [~] DJAI-199 Legal pack finalized by plan + red-team, UAE and international (PR #186). Running.
+- [~] DJAI-199 Legal pack finalized by plan + red-team, UAE and international. Merged (PR #186, #215); launch code fixes in progress (PR #212, #214).
 - [x] DJAI-200 No lawyer (agent studies UAE law itself); trade-licence activity dropped; music responsibility on the customer is the legal agent's core task. Applied.
 - [x] DJAI-201 Ponytail, browser tools and Agent Reach in all work. Applied; Agent Reach installed by the owner 8 Nov.
 - [~] DJAI-202 PostHog added. Consent banner, masking and privacy coverage before any tracking (legal agent).
+- [~] DJAI-203 Account sign-up: name, phone, email, date of birth, email code, IP and approximate location; Terms accepted at sign-up; rights confirmed per upload; no copies kept. Documents done (PR #215); code A1 to A10, D1 to D11 open.
+- [x] DJAI-204 E-trader licence (software house and portal) covers the platform; no LLC. Applied in the legal pack.
+- [ ] DJAI-205 Payments: Stripe first, alternatives if refused; Claude drafts, owner approves any message to Stripe; mobile app with in-app purchase. Not started.
+- [~] DJAI-206 Whole UAE, not Dubai-only; address Botanica, JVC, Dubai. Legal documents on `claude/legal-followup-20261108`.
+- [x] DJAI-207 No VAT until registered. Terms 10.3; invoices without VAT (B2).
+- [~] DJAI-208 AED 99 per hour, website and app. Legal documents on `claude/legal-followup-20261108`; code and site copy open.

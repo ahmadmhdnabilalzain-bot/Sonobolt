@@ -6,7 +6,7 @@ The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), res
 
 ## 1. How the Service works
 
-Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms at every upload that they hold the rights for the service they chose, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends, when its download link is cancelled. We keep no backup of any of them. A deletion log, which holds no audio, shows when each file was deleted. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
 
 ## 2. Our copyright agent
 
@@ -14,8 +14,8 @@ Send notices and counter-notices to our designated agent:
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
 > Copyright Agent
-> quotesdone technologies
-> Dubai, United Arab Emirates
+> Quotesdone Technologies (Sonobolt)
+> Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates
 > Email: info@sonobolt.com
 > Telephone: +971 56 791 8605
 <!-- END OPERATOR -->
@@ -67,7 +67,7 @@ A person who knowingly and materially misrepresents that material is infringing,
 
 ## 8. Repeat infringers
 
-8.1 We terminate, in appropriate circumstances, the accounts of users who repeatedly infringe. This covers users who upload or download only for personal use. Sharing is not required for an upload to count.
+8.1 We terminate, in appropriate circumstances, the accounts of users who repeatedly upload material without the rights our Terms require. An upload counts even if the mix is never shared.
 
 8.2 We record each valid notice that is not withdrawn or successfully countered as a strike. Three strikes within any 12 months normally leads to permanent termination. We may terminate sooner, for example for a serious case, for a false confirmation of rights, or where we learn in another way that a user repeatedly infringes.
 
