@@ -29,6 +29,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
+from ..audio_io import to_mono  # noqa: F401 - the critics import it from here
 from ..loudness import db, k_filters, k_weight, short_term_lufs  # noqa: F401
 
 SR = 22050                 # analysis rate for most critics
@@ -139,11 +140,6 @@ def ramp(value: float, lo: float, hi: float, s_lo: float = 0.2, s_hi: float = 1.
 
 
 # --------------------------------------------------------------------------- DSP
-
-
-def to_mono(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x.mean(axis=1) if x.ndim == 2 else x
 
 
 def resample(x: np.ndarray, rate: int, target: int) -> np.ndarray:

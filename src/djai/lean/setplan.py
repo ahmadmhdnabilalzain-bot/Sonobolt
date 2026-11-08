@@ -54,6 +54,7 @@ from pathlib import Path
 import numpy as np
 
 from . import energy as en
+from .audio_io import to_mono
 
 log = logging.getLogger("djai.lean.setplan")     # not __name__: under python -m that is __main__
 
@@ -129,23 +130,6 @@ KEY_RELATION_SCORE = {"same": 1.0, "adjacent": 0.85, "relative": 0.8, "diagonal"
 
 # ---------------------------------------------------------------- audio helpers
 
-def _mono(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x.mean(axis=1) if x.ndim == 2 else x
-
-
-def _to_rate(x: np.ndarray, rate: int, target: int = ANALYSIS_RATE) -> np.ndarray:
-    if rate == target:
-        return x
-    from scipy.signal import resample_poly      # deferred: scipy loads only when a song is resampled
-    g = math.gcd(int(rate), int(target))
-    return resample_poly(x, target // g, int(rate) // g).astype(np.float32)
-
-
-def _db(x: float) -> float:
-    return float(10 * np.log10(x + 1e-12))
-
-
 # ---------------------------------------------------------------- key
 
 def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
@@ -168,10 +152,10 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
         if not parts:
             parts = list(stems_or_mix.values())
         n = min(len(p) for p in parts)
-        y = sum(_mono(p)[:n] for p in parts)
+        y = sum(to_mono(p)[:n] for p in parts)
     else:
-        y = _mono(stems_or_mix)
-    y = _to_rate(np.asarray(y, np.float32), rate)
+        y = to_mono(stems_or_mix)
+    y = en.to_rate(np.asarray(y, np.float32), rate)
     chroma = librosa.feature.chroma_cqt(y=y, sr=ANALYSIS_RATE, hop_length=max(512, hop_length),
                                         bins_per_octave=36, norm=None)
     vec = chroma.sum(axis=1)
@@ -326,7 +310,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
 
     m = np.asarray(mix, np.float32)
     m2 = m if m.ndim == 2 else m[:, None]
-    m2 = np.stack([_to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
+    m2 = np.stack([en.to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
     lufs = float(pyloudnorm.Meter(ANALYSIS_RATE).integrated_loudness(m2.astype(np.float64)))
     y = m2.mean(axis=1)
     seconds = len(y) / ANALYSIS_RATE
@@ -340,7 +324,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
 
     onset_rate, drums_rel = None, None
     if stems and "drums" in stems:
-        d = _to_rate(_mono(stems["drums"]), rate)
+        d = en.to_rate(to_mono(stems["drums"]), rate)
         dhop = 512
         env = librosa.onset.onset_strength(y=d, sr=ANALYSIS_RATE, hop_length=dhop)
         on = librosa.onset.onset_detect(onset_envelope=env, sr=ANALYSIS_RATE, hop_length=dhop)
@@ -348,7 +332,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
         gate = mix_rms * 10 ** (-30 / 20)          # ignore separation bleed 30 dB below the mix
         on = [i for i in on if i < len(frame_rms) and frame_rms[i] > gate]
         onset_rate = len(on) / max(seconds, 1e-6)
-        drums_rel = _db(float(np.mean(d.astype(np.float64) ** 2))) - _db(mix_rms ** 2)
+        drums_rel = en.power_db(float(np.mean(d.astype(np.float64) ** 2))) - en.power_db(mix_rms ** 2)
 
     comps = {"loudness_lufs": round(lufs, 2),
              "onset_rate": None if onset_rate is None else round(onset_rate, 3),
@@ -376,11 +360,6 @@ def _title(nn: str, work: Path) -> str:
     except (OSError, ValueError, KeyError):
         pass
     return str(nn)
-
-
-def _resolve(p: str, work: Path) -> Path:
-    q = Path(p)
-    return q if q.is_absolute() else work / q
 
 
 def _read_section(path: Path, t0: float, t1: float) -> tuple[np.ndarray, int]:
@@ -420,7 +399,7 @@ def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force
     artist = None
     if provider is not None:
         rec = json.loads((work / "tracks" / nn / "analysis.json").read_text())
-        artist = _artist(_resolve(rec["source"]["path"], work))
+        artist = _artist(en.resolve_path(rec["source"]["path"], work))
     try:
         e = en.song_energy(nn, work, title=prof.get("title"), artist=artist, provider=provider,
                            force=force)
@@ -470,9 +449,9 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
     paths = record["stems"]["paths"]
     stems, srate = {}, None
     for k in ("drums", "bass", "other"):
-        x, srate = _read_section(_resolve(paths[k], work), t0, t1)
-        stems[k] = _to_rate(_mono(x), srate)
-    mix, mrate = _read_section(_resolve(record["source"]["path"], work), t0, t1)
+        x, srate = _read_section(en.resolve_path(paths[k], work), t0, t1)
+        stems[k] = en.to_rate(to_mono(x), srate)
+    mix, mrate = _read_section(en.resolve_path(record["source"]["path"], work), t0, t1)
     key = estimate_key({"other": stems["other"], "bass": stems["bass"]}, ANALYSIS_RATE)
     est = estimate_energy(record, mix, stems, mrate)
     prof = {"id": nn, "title": _title(nn, work), "bpm": section_bpm(record, _read_structure(tdir)),
