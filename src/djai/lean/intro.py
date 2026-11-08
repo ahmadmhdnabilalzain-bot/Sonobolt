@@ -30,8 +30,9 @@ heuristically, not judged by ear.
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import stft
 
-from .intro_audio import assemble_prefix, make_intro
+from .intro_audio import _mid_weights, assemble_prefix, make_intro, restrain_accompaniment
 
 from .grid import Grid
 from .loudness import rms_db
@@ -83,7 +84,6 @@ def drum_vocal_coupling(drums: np.ndarray, vocals: np.ndarray, frames, rate: int
     one that eats the hats while the voice sings reads negative. Either way the loop's top changes with a singer
     who is no longer there, which the kit alone would never do. Song 35's donor measured -0.40 (the owner: "the
     drum loop didn't feel clean"), song 34's +0.04 (fine). A heuristic from those two, not a probability."""
-    from scipy.signal import stft
     F = [int(f) for f in frames]
     if len(F) < 3 or F[-1] <= F[0] or len(drums) < F[-1] or len(vocals) < F[-1]:
         return None
@@ -176,7 +176,7 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
     # so the intro's chords lead straight into the verse the vocal enters on
     harm = None
     if cue_bar is not None and cue_bar + 4 < nb:
-        import librosa
+        import librosa      # deferred: librosa is heavy, only the harmonic-fit chroma needs it
         sr = 22050
         y = librosa.resample((stems["other"] + stems["bass"]).mean(axis=1), orig_sr=rate,
                              target_sr=sr)
@@ -359,7 +359,6 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
         o_pre = stems["other"][a - xf:a].astype(np.float64) * other_gain
         mg = float(info["accompaniment_treatment"].get("mid_gain", 1.0))
         if mg < 1.0 and xf > 64:
-            from .intro_audio import _mid_weights
             mid = np.fft.irfft(np.fft.rfft(o_pre, axis=0) * _mid_weights(xf, rate)[:, None], n=xf, axis=0)
             o_pre = o_pre - (1.0 - mg) * mid
         pre = ((stems["drums"][a - xf:a].astype(np.float64) + stems["bass"][a - xf:a] + o_pre)
@@ -369,7 +368,6 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     # harmony out of the intro while it plays under a song in a clashing key
     # (mix.render key rule); same processing as make_intro (linear, so bed - this =
     # drums + bass + effect)
-    from .intro_audio import restrain_accompaniment
     shaped, _ = restrain_accompaniment(other, (stems["drums"][a:b].astype(np.float64)
                                                + stems["bass"][a:b]), rate)
     ph_o = (shaped.astype(np.float64) * float(info["intro_gain"])).astype(np.float32)
