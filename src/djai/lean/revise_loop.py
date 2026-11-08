@@ -34,6 +34,10 @@ from pathlib import Path
 
 import numpy as np
 
+from . import ears
+from .ears import revise as ears_revise
+from .ears.revise import _target
+
 logger = logging.getLogger(__name__)
 
 MAX_TRIM_STEP_DB = 3.0
@@ -167,8 +171,6 @@ def apply_actions(overrides: dict, actions: list[dict], crit: dict, report: dict
 
 def _helped(action: dict, before: dict, after: dict) -> bool:
     """Did the finding this action targeted get better (gone or >= 0.05 less severe)?"""
-    from .ears.revise import _target
-
     def sev(c):
         v = [f["severity"] for f in c.get("findings", [])
              if f["code"] == action["code"]
@@ -198,14 +200,11 @@ def _strip(d: Path) -> None:
 def revise_render(args, *, critique=None, render=None) -> dict:
     """Run the loop (see module doc); ``critique``/``render`` are injectable for tests
     (defaults: ``ears.critique`` and ``cli.render_songs``)."""
-    from . import cli
-    from .ears import revise as ears_revise
+    from . import cli      # deferred: cli imports this module (cycle)
 
     if critique is None:
-        from .ears import critique as _crit
-
         def critique(out_dir):
-            return _crit(out_dir, work_dirs=[str(args.work)])
+            return ears.critique(out_dir, work_dirs=[str(args.work)])
     render = render or cli.render_songs
     rounds = int(max(0, args.revise))
     out = Path(args.out)
