@@ -84,12 +84,14 @@ import json
 import math
 import zlib
 from dataclasses import asdict, dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import numpy as np
 
-from .grid import played_bpm
-from .grid import Grid
+from .grid import Grid, played_bpm
+from .intro import prepare_track
+from .lyrics import normalize
 
 INTRO_BARS = 8
 MIX_WINDOW_BARS = 8
@@ -165,7 +167,6 @@ def load_words(work_dir: str | Path, analysis: dict | None = None) -> list[dict]
 
 
 def _norm(word: str) -> str:
-    from .lyrics import normalize
     return normalize(word)
 
 
@@ -173,7 +174,6 @@ def _similar(a: str, b: str) -> bool:
     a, b = _norm(a), _norm(b)
     if not a or not b:
         return False
-    from difflib import SequenceMatcher
     return SequenceMatcher(None, a, b).ratio() >= 0.65
 
 
@@ -954,7 +954,7 @@ def _vocal_gain(out_m: np.ndarray, out_v: np.ndarray, a: int, g: np.ndarray) -> 
 
 def _fills_module():
     try:
-        from . import fills
+        from . import fills     # optional module: absent -> the fx fallback in place_join_fill
         return fills
     except ImportError:
         return None
@@ -973,7 +973,7 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     full-band cap ``fills.JOIN_FULLBAND_MAX_DB``; ``fill_db`` (revise loop) raises
     the target and the floor by that much (negative: lowers them and the cap).
     ``avoid``: a fill kind not to pick (``fills.choose_fill``)."""
-    from .fx import sweep_for
+    from .fx import sweep_for       # imports scipy.signal: kept off the module import path
 
     ref = np.array(out_m[max(0, end - bar_len):end])
     info = {"end_frame": int(end), "context": context}
@@ -1031,7 +1031,7 @@ def carry_drums(out_m: np.ndarray, drums: np.ndarray, J: int, groove: tuple[int,
     ``dst_beats`` (offsets from ``J`` of the target bar's beats + its end): each
     beat is placed on the target beat (2 ms edge fades), so a tempo-curve grid's
     bar-to-bar jitter does not smear the carried hits against the verse's own."""
-    from scipy.signal import butter, sosfiltfilt
+    from scipy.signal import butter, sosfiltfilt    # heavy import, only the drum carry needs it
 
     a, b = groove
     L = min(b - a, bar_len)
@@ -1136,8 +1136,6 @@ def _pickup_frames(rc: _RenderState, k: int) -> tuple[int, bool]:
 def _render_intro(rc: _RenderState) -> tuple[dict, dict, int, bool]:
     """The 8-bar intro from the song's own stems, handing over to the first block:
     (intro pcm, its timeline, the first block's pickup frames, pickup dropped as silent)."""
-    from .intro import prepare_track
-
     s0 = rc.segs[0]
     p0, p0_silent = _pickup_frames(rc, 0)
     ov = rc.ov
@@ -1481,6 +1479,7 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
     """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``).
     ``overrides``: per-deck revise-loop parameters (see the module doc);
     ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off)."""
+    # the mix package pulls in scipy and the whole mixer: imported when a deck is built
     from .mix import Deck, add_outro
     from .mix.deck import entry_bass_of, exit_stems_of
 
