@@ -9,7 +9,7 @@ recipes. The judge is `djai.lean.ears.stemcheck` unchanged, on stems_local's own
 
 `python3 pod.py` (stdlib) installs /v and re-runs itself under it. Checkpoints load with torch's weights_only loader;
 a pickled class it refuses is replaced by an inert stand-in that holds data and runs nothing.
-Env: SONGS_DIR (NN-*.mp3, musdb/<id>/*.flac, musdb/clips.json) RESULT_PATH POD_DEADLINE_S. SHORT=n: rehearsal, n seconds,
+Env: SONGS_DIR (NN-*.mp3; musdb/ is cut here by clips.py unless present) RESULT_PATH POD_EXPIRES_AT. SHORT=n: rehearsal, n seconds,
 two clips, the REHEARSE models. FORCE_TORCH_INDEX: the GPU install on a machine without a GPU.
 """
 import hashlib
@@ -50,6 +50,8 @@ POST = {"pas-bleed-suppressor-v1": "instrumental", "gabox-denoise-debleed": "ins
 REHEARSE = ["msst-dttnet-drums", "demucs-htdemucs-4stem", "demucs-htdemucs-ft-vocals"]     # small: CPU rehearsal
 NAMES = {"vocals": "vocals", "vocal": "vocals", "drums": "drums", "bass": "bass", "other": "other", "instrumental": "instrumental",
          "restored": "restored"}
+# MUSDB18-HQ (Zenodo 3338373, research use only). Fetched and cut here: two GitHub runners died holding the 22.7 GB zip
+MUSDB_URL, MUSDB_MD5 = "https://zenodo.org/api/records/3338373/files/musdb18hq.zip/content", "12d4f2ecd55245a4688754dd76363103"
 JUDGE_RESERVE_S = 60 * 60       # kept back from separation for cascades, post-models and the judge matrix
 
 
@@ -339,10 +341,14 @@ python3 -m uv pip install -q --python {VPY} --no-deps demucs==4.0.0 openunmix==1
 echo "DiffQuantizer = UniformQuantizer = restore_quantized_state = None" > $({VPY} -c 'import site; print(site.getsitepackages()[0])')/diffq.py
 git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/msst && git -C {W}/msst checkout -q {MSST_SHA}
 """
+        return self.shell("install", script, torch_index=idx)
+
+    def shell(self, key, script, **rec):
         t = time.time()
         r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
-        self.res["steps"]["install"] = {"step_s": round(time.time() - t, 1), "rc": r.returncode, "torch_index": idx,
-                                        **({"error": (r.stdout + r.stderr)[-1500:]} if r.returncode else {})}
+        self.res["steps"][key] = {"step_s": round(time.time() - t, 1), "rc": r.returncode, **rec,
+                                  **({"error": (r.stdout + r.stderr)[-1500:]} if r.returncode else {})}
+        print(key, self.res["steps"][key], flush=True)
         self.upload()
         return r.returncode == 0
 
@@ -412,6 +418,15 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
         W.mkdir(parents=True, exist_ok=True)
         if not self.step("env", "env", {}):
             return "failed"
+        z = W / "musdb18hq.zip"
+        if not (IN / "musdb" / "clips.json").exists() and not self.shell("musdb", f"""set -e
+until [ -f {z}.done ]; do [ -f {z}.fail ] && exit 1; sleep 5; done
+echo '{MUSDB_MD5}  {z}' | md5sum -c --quiet
+{sys.executable} {ROOT}/tools/stemlab/clips.py {z} {IN}/musdb > /dev/null
+rm {z}"""):
+            return "failed"
+        if os.path.exists(f"{z}.done"):
+            self.res["steps"]["musdb"]["download_s"] = round(os.path.getmtime(f"{z}.done") - os.path.getmtime(f"{z}.start"))
         p = self.step("prep", "prep", {})
         if not p:
             return "failed"
@@ -491,6 +506,10 @@ if __name__ == "__main__":
     elif sys.executable != VPY and not os.environ.get("STEMLAB_LOCAL"):      # stdlib python: install, then run under /v
         r = Run()
         W.mkdir(parents=True, exist_ok=True)
+        z = W / "musdb18hq.zip"         # the download runs alongside the install; main() waits for it
+        if not (IN / "musdb" / "clips.json").exists():
+            subprocess.Popen(["bash", "-c", f"touch {z}.start; curl -fsSL --retry 10 --retry-delay 15 --speed-limit 100000 --speed-time 120 -o {z} '{MUSDB_URL}' "
+                                            f"&& touch {z}.done || touch {z}.fail"], start_new_session=True)
         if not r.install():
             r.res["state"] = "failed"
             r.upload()

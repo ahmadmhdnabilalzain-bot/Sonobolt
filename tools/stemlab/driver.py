@@ -2,11 +2,10 @@
 """Stem benchmark, the GitHub-runner side: tools/qa/gpu_test/driver.py (its safety rules unchanged: Secure Cloud,
 no GitHub token on the pod, throwaway SSH key, self-deletion, cleanup by name) with this run's limits and inputs.
 
-Commands as there: dryrun, rehearse (CPU, no RunPod call), run (paid), cleanup. MUSDB_DIR holds clips.py's output.
+Commands: dryrun, run (paid), cleanup. The pod fetches MUSDB18-HQ from Zenodo itself (tools/stemlab/pod.py).
 """
 import importlib.util
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -18,7 +17,7 @@ _spec.loader.exec_module(D)
 
 D.POD_NAME = "sonobolt-stem-bench"         # cleanup touches this name only
 D.MAX_PRICE = 0.50
-# worst case 5 h x (0.27 + 0.02) = US$1.45, inside the US$3 cap; shorter when the MUSDB download ate into the 6 h job
+# worst case 5 h x (0.27 + 0.02) = US$1.45, inside the US$3 cap; never past this GitHub job's own 6 h
 D.POD_LIMIT_S = int(min(5 * 3600, 340 * 60 - (time.time() - int(os.environ.get("JOB_T0") or time.time())) - 15 * 60))
 D.SPEND_CAP = 3.0                           # owner's cap for the whole task, from BASELINE_BALANCE
 D.DISK_USD_PER_HR = 0.02                    # 120 GB container disk
@@ -37,11 +36,10 @@ def rest(method, path, body=None):
 
 
 def prepare():
-    """The gpu_test inputs plus tools/stemlab, the windows file and the MUSDB clips under songs/musdb."""
+    """The gpu_test inputs plus tools/stemlab and the windows file."""
     k = _prepare()
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", "code.tgz", "HEAD", "constraints-lean.txt", "tools/qa/gpu_test",
                     "tools/stemlab", "docs/stems-lab/s9/final/windows.json", "src/djai/__init__.py", "src/djai/lean"], check=True)
-    shutil.copytree(os.environ["MUSDB_DIR"], "songs/musdb", dirs_exist_ok=True)
     return k
 
 
@@ -57,4 +55,4 @@ def run():
 
 
 if __name__ == "__main__":
-    sys.exit({"dryrun": D.dryrun, "rehearse": D.rehearse, "run": run, "cleanup": D.cleanup}[sys.argv[1]]())
+    sys.exit({"dryrun": D.dryrun, "run": run, "cleanup": D.cleanup}[sys.argv[1]]())
