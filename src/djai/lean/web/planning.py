@@ -5,12 +5,12 @@ from .util import fmt_time
 
 
 def _plan_order(profiles, **kw):
-    from djai.lean import setplan
+    from djai.lean import setplan      # deferred: the web layer must not load the audio stack at import
     return setplan.plan_order(profiles, **kw)
 
 
 def _bpm_ok(a: dict, b: dict) -> bool:
-    from djai.lean.setplan import bpm_feasible
+    from djai.lean.setplan import bpm_feasible      # deferred: same reason
     return bpm_feasible(float(a["bpm"]), float(b["bpm"]))
 
 
@@ -64,7 +64,7 @@ def plan_shape(profiles: list[dict], *, shape: str, start: str | None, end: str 
 def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
     """Plain-language client notes for the render's tempo cuts (``mix_report.tempo_cuts``):
     songs too far apart in tempo to blend, joined by an echo-out and a clean drop."""
-    from ..mix.report import CLIENT_WORDS
+    from ..mix.report import CLIENT_WORDS      # deferred: mix loads scipy and soundfile, which the web layer does not at import
     out = []
     for c in report.get("tempo_cuts") or []:
         a = (by_id.get(c["from"]) or {}).get("title", c["from"])

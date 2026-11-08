@@ -34,7 +34,11 @@ from pathlib import Path
 
 import numpy as np
 
-logger = logging.getLogger(__name__)
+from . import ears
+from .ears import revise as ears_revise
+from .ears.revise import _target
+
+log = logging.getLogger(__name__)
 
 MAX_TRIM_STEP_DB = 3.0
 MAX_TRIM_DB = 6.0
@@ -167,8 +171,6 @@ def apply_actions(overrides: dict, actions: list[dict], crit: dict, report: dict
 
 def _helped(action: dict, before: dict, after: dict) -> bool:
     """Did the finding this action targeted get better (gone or >= 0.05 less severe)?"""
-    from .ears.revise import _target
-
     def sev(c):
         v = [f["severity"] for f in c.get("findings", [])
              if f["code"] == action["code"]
@@ -198,14 +200,11 @@ def _strip(d: Path) -> None:
 def revise_render(args, *, critique=None, render=None) -> dict:
     """Run the loop (see module doc); ``critique``/``render`` are injectable for tests
     (defaults: ``ears.critique`` and ``cli.render_songs``)."""
-    from . import cli
-    from .ears import revise as ears_revise
+    from . import cli      # deferred: cli imports this module (cycle)
 
     if critique is None:
-        from .ears import critique as _crit
-
         def critique(out_dir):
-            return _crit(out_dir, work_dirs=[str(args.work)])
+            return ears.critique(out_dir, work_dirs=[str(args.work)])
     render = render or cli.render_songs
     rounds = int(max(0, args.revise))
     out = Path(args.out)
@@ -221,7 +220,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
     tried: set = set()
     retried: set = set()
     best = None
-    log = {"songs": [Path(s).stem for s in args.songs], "max_revisions": rounds, "rounds": []}
+    history = {"songs": [Path(s).stem for s in args.songs], "max_revisions": rounds, "rounds": []}
     for r in range(rounds + 1):
         rd = out / f"round_{r}"
         rargs = argparse.Namespace(**{**vars(args), "out": rd})
@@ -250,8 +249,8 @@ def revise_render(args, *, critique=None, render=None) -> dict:
                     tried.add(tuple(a["key"]))
             entry["retry_alone"] = [list(_key(g)) for g in good]
             _strip(rd)
-        log["rounds"].append(entry)
-        logger.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
+        history["rounds"].append(entry)
+        log.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
                     " (kept)" if improved else " (worse; reverted)")
         if crit["verdict"] == "pass" or r == rounds:
             break
@@ -289,7 +288,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
             shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
         shutil.move(str(p), str(dst))
     bd.rmdir()
-    log.update(best_round=best["round"], best_score=best["score"], best_overrides=best["overrides"],
-               first_score=log["rounds"][0]["score"], output=str(out))
-    (out / "revise_log.json").write_text(json.dumps(log, indent=1, ensure_ascii=False, default=str))
-    return log
+    history.update(best_round=best["round"], best_score=best["score"], best_overrides=best["overrides"],
+               first_score=history["rounds"][0]["score"], output=str(out))
+    (out / "revise_log.json").write_text(json.dumps(history, indent=1, ensure_ascii=False, default=str))
+    return history

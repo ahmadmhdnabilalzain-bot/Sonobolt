@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -159,7 +160,6 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
         try:
             findings += fn()
         except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
-            import traceback
             errors[name] = f"{type(exc).__name__}: {exc}"
             errors[name + "_trace"] = traceback.format_exc(limit=4)
         timing[name] = round(time.time() - t0, 2)
@@ -169,7 +169,6 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
         for f in reference.critique(ctx):
             (findings if f.code in reference.BLOCKING_CODES else advisory).append(f)
     except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
-        import traceback
         errors["producer"] = f"{type(exc).__name__}: {exc}"
         errors["producer_trace"] = traceback.format_exc(limit=4)
     timing["producer"] = round(time.time() - t0, 2)
@@ -180,7 +179,6 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     try:
         judged = transition_judge.judge(ctx, fd)
     except Exception as exc:     # noqa: BLE001 - one broken critic must not hide the others
-        import traceback
         errors["transition"] = f"{type(exc).__name__}: {exc}"
         errors["transition_trace"] = traceback.format_exc(limit=4)
     timing["transition"] = round(time.time() - t0, 2)

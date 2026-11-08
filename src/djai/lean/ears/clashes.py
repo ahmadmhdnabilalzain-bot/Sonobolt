@@ -33,8 +33,10 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import stft
 
-from .common import SR, Finding, band, camelot_distance, chroma, cross_dissonance, db, key_of, ramp
+from .common import SR, Finding, band, camelot_distance, chroma, cross_dissonance, db, key_of, ramp, resample
+from .stream import vocal_overlap      # = mix.vocal_overlap, refs as 50 ms dB rows
 
 BASS_ON_DB = 8.0
 BASS_GRACE_BARS = 1.25
@@ -80,7 +82,6 @@ def _bandpow(x, lo, hi):
 def band_collision(a: np.ndarray, b: np.ndarray, rate: int, bars_s) -> dict | None:
     """Peak band energy collision of two output-aligned mono decks (see module doc):
     ``a`` outgoing, ``b`` incoming, ``bars_s`` bar edges in seconds from their start."""
-    from scipy.signal import stft
     n = min(len(a), len(b))
     if n < 4096:
         return None
@@ -152,7 +153,6 @@ def critique(ctx) -> list[Finding]:
                     {"action": "tighten_bass_swap", "param": "mix.BASS_KNOB_MIN_DB / swap bars"}, where, confidence=0.5))   # mix-only: low-band sum, not per deck
         # ---- two vocals
         if ctx.vocals is not None:
-            from .stream import vocal_overlap      # = mix.vocal_overlap, refs as 50 ms dB rows
             va = ctx.deck_signal(s["out_index"], t0, t1 + bar, kind="vocal")
             vb = ctx.deck_signal(s["in_index"], t0, t1 + bar, kind="vocal")
             da, dbk = tl.decks[s["out_index"]], tl.decks[s["in_index"]]
@@ -185,7 +185,6 @@ def critique(ctx) -> list[Finding]:
         a_sig = ctx.deck_signal(s["out_index"], t0, tl.bar_time(g + ov - 1))
         b_sig = ctx.deck_signal(s["in_index"], t0, tl.bar_time(g + ov - 1))
         if a_sig is not None and b_sig is not None and len(a_sig) > ctx.rate:
-            from .common import resample
             ca, cb = chroma(resample(a_sig, ctx.rate, SR), SR), chroma(resample(b_sig, ctx.rate, SR), SR)
             meth = "per-deck chroma in the overlap"
         else:

@@ -31,6 +31,7 @@ offset of 0 the map is a constant shift (normally 0).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -40,10 +41,18 @@ import numpy as np
 
 from . import SAMPLE_RATE
 from . import downbeat as D
+from . import waveform as W
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, phase_segments,
                    refine_grid, _nearest)
+from .lyrics import bar_tokens
+from .lyrics_ref import reference_lines
+from .phrases import bar_db, label_phrases, phrase_cues
+from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+from .setplan import estimate_key
+from .structure.alignment import align_lines
+from .structure.bars import snap_start
 from .structure.features import _resolve, _stem_paths
 
 log = logging.getLogger("djai.lean.upgrade")     # not __name__: under python -m that is __main__
@@ -63,7 +72,7 @@ def snap_offset(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
     """Whole-grid shift to the median offset of the strongest drum hits within
     +-80 ms (same rule as ``analyze.snap_grid_to_drums``, without the kick
     half-bar override -- the phase vote replaces it)."""
-    import librosa
+    import librosa      # deferred: librosa is heavy, only the drum-snap path needs it
 
     sr = 22050
     d = librosa.resample(drums.mean(axis=1), orig_sr=rate, target_sr=sr)
@@ -315,8 +324,6 @@ def _lyric_lines(work_dir: Path, words: list[dict], duration: float) -> tuple[np
     ref = work_dir / "lyrics_ref.json"
     if ref.exists() and words:
         try:
-            from .lyrics_ref import reference_lines
-            from .structure.alignment import align_lines
             lines, _ = align_lines(reference_lines(json.loads(ref.read_text())), words, duration)
             times += [float(ln["onset"]) for ln in lines if ln.get("source") == "asr" and ln.get("onset") is not None]
         except Exception:                              # lyric alignment is optional evidence
@@ -348,10 +355,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     ``alt_beats``: second tracker (Beat This ``small0``) as ``{"beats", "downbeats"}``
     or a JSON path (``{"small0_min": {...}}`` accepted); default
     ``work_dir/beats_small0.json`` when present. Returns the v2 record."""
-    from .analyze import refine_entry
-    from .lyrics import bar_tokens
-    from .phrases import bar_db, label_phrases, phrase_cues
-    from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
+    from .analyze import refine_entry      # deferred: analyze imports this module (cycle)
 
     work_dir = Path(work_dir)
     out_path = work_dir / "analysis_v2.json"
@@ -449,7 +453,6 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
             key = {"key": p["key"], "camelot": p.get("camelot"), "confidence": p.get("key_conf"),
                    "method": "profile.json (setplan.estimate_key, Krumhansl on OTHER+BASS)"}
     if key is None:
-        from .setplan import estimate_key
         k = estimate_key({"other": stems["other"], "bass": stems["bass"]}, rate)
         key = {kk: k.get(kk) for kk in ("key", "camelot", "confidence", "method")}
 
@@ -471,7 +474,6 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
 
     wf_rel = None
     if waveform:
-        from . import waveform as W
         wf = W.compute_waveform(mix, rate)
         rec = W.to_json(wf, beats=g.beats, bars=g.bars, phrases=phrases, cues=cues["hot"],
                         meta={"bpm": round(g.bpm, 3), "key": key.get("key"), "camelot": key.get("camelot")})
@@ -565,8 +567,6 @@ def remap_structure(st: dict, v1_grid: Grid, v2_grid: Grid, bar_map: list[int],
     when the bar phase changed (``offset_beats`` != 0) lyric sections are
     re-snapped from their first-word time (``structure.snap_start``) and the
     others go to the v2 bar starting nearest their v1 start."""
-    from .structure.bars import snap_start
-
     bars2 = v2_grid.bars
     bpb = v2_grid.beats_per_bar
     nb2 = len(bars2) - 1
@@ -661,8 +661,6 @@ def promote_v2(work_dir: str | Path, record: dict | None = None) -> dict:
 
 
 def main(argv=None) -> None:
-    import argparse
-
     ap = argparse.ArgumentParser(prog="djai.lean.upgrade", description="write analysis_v2.json per track dir")
     ap.add_argument("dirs", nargs="+", type=Path)
     ap.add_argument("--alt-beats", default=None, help="small0 beats JSON ({dir} is replaced by the dir name)")

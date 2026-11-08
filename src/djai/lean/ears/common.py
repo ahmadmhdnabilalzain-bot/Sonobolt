@@ -29,6 +29,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
 
+from .. import SAMPLE_RATE
+from ..audio_io import to_mono  # noqa: F401 - the critics import it from here
 from ..loudness import db, k_filters, k_weight, short_term_lufs  # noqa: F401
 
 SR = 22050                 # analysis rate for most critics
@@ -141,11 +143,6 @@ def ramp(value: float, lo: float, hi: float, s_lo: float = 0.2, s_hi: float = 1.
 # --------------------------------------------------------------------------- DSP
 
 
-def to_mono(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x.mean(axis=1) if x.ndim == 2 else x
-
-
 def resample(x: np.ndarray, rate: int, target: int) -> np.ndarray:
     if rate == target:
         return np.asarray(x, np.float32)
@@ -243,7 +240,7 @@ def peaks_of(profile: np.ndarray, min_sep: int = 6, k: int = 2):
 
 def chroma(x: np.ndarray, rate: int) -> np.ndarray:
     """12-bin pitch-class energy (harmonic band 80 Hz - 5 kHz), sum-normalised."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     y = to_mono(x)
     if len(y) < 2048:
         return np.zeros(12)
@@ -542,7 +539,7 @@ class MixContext:
     streaming pass, ``measures()``, run on first use."""
 
     def __init__(self, out_dir: str | Path, work_dirs: list[str | Path] | None = None):
-        from . import stream
+        from . import stream  # deferred: stream imports this module (cycle)
         self.out_dir = Path(out_dir)
         rp = self.out_dir / "mix_report.json"
         self.report = json.loads(rp.read_text()) if rp.exists() else {}
@@ -552,7 +549,6 @@ class MixContext:
             self.audio = stream.WavFrames(wav)
             self.source = "mix.wav"
         elif mp3.exists():
-            from .. import SAMPLE_RATE
             self.audio, self._tmp = stream.decoded_wav(mp3, SAMPLE_RATE)
             self.source = "mix.mp3"
         else:
@@ -577,7 +573,7 @@ class MixContext:
     # whole-mix measures (one streaming pass)
     def measures(self):
         if self._measures is None:
-            from .stream import measure
+            from .stream import measure  # deferred: stream imports this module (cycle)
             self._measures = measure(self)
         return self._measures
 
@@ -614,7 +610,7 @@ class MixContext:
                     step: int = 1) -> np.ndarray | None:
         """Output-aligned mono signal of deck ``k`` (``deck_tracks`` or ``vocal_tracks``)
         at the render rate (every ``step``-th sample), or None when not stored."""
-        from .stream import NATIVE_CHUNK, rows
+        from .stream import NATIVE_CHUNK, rows  # deferred: stream imports this module (cycle)
         arr = self._deck_arr(k, kind)
         if arr is None:
             return None
@@ -628,7 +624,7 @@ class MixContext:
     def deck_window_db(self, k: int, t0: float, t1: float, kind: str = "vocal",
                        win_s: float = 0.05) -> np.ndarray | None:
         """50 ms dB rows of ``deck_signal(k, t0, t1, kind)``, read in chunks."""
-        from .stream import rows, window_db
+        from .stream import rows, window_db  # deferred: stream imports this module (cycle)
         arr = self._deck_arr(k, kind)
         if arr is None:
             return None

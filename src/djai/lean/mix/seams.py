@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..limiter import gain_curve
 from ..loudness import _lufs, short_term_lufs
 from .deck import Deck, bar_beats, bar_scale, cue_bar, first_section_bars
 from .state import DeckPass, RenderState
@@ -107,7 +108,6 @@ def seam_ride(out_ref: np.ndarray, y: np.ndarray, local: np.ndarray, overlap: in
     if gain_db > 0:
         # songs already peak at -3 dBTP: a lift goes through the transparent per-song
         # limiter (as the channel trims do), backed off until it needs <= SEAM_RIDE_MAX_GR_DB
-        from ..limiter import gain_curve
         ceil = 10 ** (SEAM_RIDE_PEAK_DBFS / 20)
         for _ in range(4):
             G = 10 ** (gain_db / 20)
@@ -194,7 +194,6 @@ def cut_intro_ride(out_ref: np.ndarray, y: np.ndarray, body: np.ndarray | None, 
         gain_db = float(np.clip(l_out - l_in, -SEAM_RIDE_MAX_DB, SEAM_RIDE_PEAK_DBFS + INTRO_LIMIT_MAX_DB - peak_db))
     if body is None and abs(gain_db) < 0.05:
         return None
-    from ..limiter import gain_curve
     G = 10 ** (gain_db / 20)
     # the ride never makes a bar quieter than it was
     lim = np.maximum(gain_curve(np.asarray(y[:hc]) * G, 10 ** (SEAM_RIDE_PEAK_DBFS / 20), rate), min(1.0, 1.0 / G))
@@ -271,7 +270,7 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
     if bridge_bars:
         # the bridge sits in the bars before this drop, leveled to what it hands over
         # from (the outgoing song's last full bars) and to (this intro)
-        from ..bridge import level_bridge
+        from ..bridge import level_bridge      # deferred: bridge imports mix.deck, so importing it at module level is a cycle
         pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
         a0 = int(bounds[g0 - bridge_bars])
         out[a0:a0 + len(pcm)] += pcm

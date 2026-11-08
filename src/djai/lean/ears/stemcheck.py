@@ -29,6 +29,7 @@ from scipy.ndimage import binary_dilation, binary_opening, maximum_filter, unifo
 from scipy.signal import find_peaks, stft
 
 from .. import SAMPLE_RATE
+from ..audio_io import load
 from .common import SR, Finding, band, resample, to_mono
 from .report import BLOCK, effective, score_of
 
@@ -604,7 +605,6 @@ def check(mix, drums, vocals, melody, rate: int = SAMPLE_RATE, words=None) -> di
 
 
 def _load_sum(paths, rate: int) -> np.ndarray:
-    from ..audio_io import load
     parts = [load(p, rate) for p in ([paths] if isinstance(paths, (str, Path)) else paths)]
     n = min(len(p) for p in parts)
     return sum(p[:n] for p in parts)

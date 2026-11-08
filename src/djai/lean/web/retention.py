@@ -47,6 +47,7 @@ import gc
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
@@ -59,6 +60,8 @@ from pathlib import Path
 
 from . import mail
 from .util import event
+
+log = logging.getLogger(__name__)
 
 FINISHED = ("done", "failed")
 SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
@@ -166,7 +169,7 @@ def _sweep_strays(manager) -> None:
             if p.exists() and p.stat().st_mtime < limit:
                 _remove(p)
         except OSError as exc:
-            print(f"cleanup: could not delete {p.name} ({type(exc).__name__}); will retry", flush=True)
+            log.warning("cleanup: could not delete %s (%s); will retry", p.name, type(exc).__name__)
 
 
 def purge_old_records(manager, now: float) -> None:
@@ -217,7 +220,7 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
         try:
             purge_old_records(manager, now)
         except OSError as exc:
-            print(f"cleanup: old records not fully deleted ({type(exc).__name__}); will retry", flush=True)
+            log.warning("cleanup: old records not fully deleted (%s); will retry", type(exc).__name__)
     return purged
 
 
@@ -240,7 +243,7 @@ class CleanupThread:
                 self.manager.check_stall()
                 cleanup_expired(self.manager)
             except Exception as exc:          # never kill the thread; report and retry
-                print(f"cleanup failed: {type(exc).__name__}", flush=True)          # its text can name a song's file
+                log.warning("cleanup failed: %s", type(exc).__name__)          # its text can name a song's file
             if self._stop.wait(self.interval_s):
                 return
 

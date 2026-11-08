@@ -17,6 +17,8 @@ import argparse
 import json
 from pathlib import Path
 
+from .report import critique
+
 PATH = Path(__file__).with_name("calibration.json")
 
 
@@ -76,7 +78,6 @@ def main(argv=None) -> int:
     if a.report:
         rep = json.loads(Path(a.report).read_text())
     else:
-        from .report import critique
         s = cal["sets"][a.set]
         rep = critique(s["out_dir"], work_dirs=s.get("work_dirs"), write=False)
     r = check(rep, a.set, cal)

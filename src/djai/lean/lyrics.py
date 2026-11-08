@@ -21,9 +21,9 @@ def transcribe(vocals_path: str, model_size: str = "large-v3-turbo", language: s
     loop, or Whisper going silent) cannot wipe out the rest of the song. Windows
     whose vocal stem is near-silent are skipped. Words in window overlaps are
     kept from the window where they are furthest from an edge."""
-    from faster_whisper import WhisperModel
+    from faster_whisper import WhisperModel     # deferred: faster_whisper is heavy, only transcription needs it
 
-    from .audio_io import load
+    from .audio_io import load     # deferred: audio_io imports soundfile; the text helpers here are used by light modules
 
     rate = 16000
     audio = load(vocals_path, rate=rate).mean(axis=1).astype(np.float32)

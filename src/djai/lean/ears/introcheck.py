@@ -41,7 +41,9 @@ import numpy as np
 import soundfile as sf
 
 from .. import SAMPLE_RATE
+from ..intro import drum_vocal_coupling
 from .common import SR, Finding, band, db, power_env, ramp, resample, to_mono
+from .stream import WavFrames
 
 BLEED_LOUD_DB = -15.0      # donor vocal stem re drums
 BLEED_FAINT_DB = -25.0
@@ -92,7 +94,6 @@ def _source(ctx, k: int):
         return mix, voc, SAMPLE_RATE, "decks/*.npy (prepared timeline)"
     p = ctx.out_dir / f"prepared_{k + 1}_{name}.wav"
     if p.exists():
-        from .stream import WavFrames
         x = WavFrames(p, stereo=False)          # slices are partial reads
         return x, None, x.rate, p.name
     return None, None, None, None
@@ -110,7 +111,7 @@ def _intro_span(ctx, k: int):
 
 
 def _bar_features(x: np.ndarray, bars: list[float]):
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     m = librosa.feature.melspectrogram(y=x.astype(np.float32), sr=SR, n_fft=1024, hop_length=256,
                                        n_mels=40)
     lm = np.log10(m + 1e-8)
@@ -129,7 +130,6 @@ def _bar_features(x: np.ndarray, bars: list[float]):
 def _donor_coupling(ctx, track: dict) -> float | None:
     """``intro.drum_vocal_coupling`` of the donor bars, from the song's aligned stems (``--work``), else the
     number the render reported (None: neither)."""
-    from ..intro import drum_vocal_coupling
     bar = track.get("donor_bar")
     for q in ctx.track_dirs(track.get("name")) if bar is not None else []:
         rec, dr, vo = q / "analysis.json", q / "stems" / "aligned" / "drums.wav", q / "stems" / "aligned" / "vocals.wav"

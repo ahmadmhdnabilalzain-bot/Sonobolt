@@ -18,6 +18,7 @@ bars, not verified against labelled lyrics.
 from __future__ import annotations
 
 from collections import Counter
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -26,7 +27,7 @@ from .grid import Grid
 
 def bar_features(mix: np.ndarray, harmonic: np.ndarray, vocals: np.ndarray, grid: Grid,
                  rate: int) -> dict:
-    import librosa
+    import librosa     # deferred: librosa is heavy, only the feature extraction needs it
 
     hop = 512
     mono = harmonic.mean(axis=1)
@@ -185,8 +186,6 @@ def _jaccard(a: list[str], b: list[str]) -> float:
 def _fuzzy(a: list[str], b: list[str]) -> float:
     """Character-level similarity of two bars' words (ASR spelling varies
     between repeats of the same line, especially in Arabic)."""
-    from difflib import SequenceMatcher
-
     sa, sb = " ".join(a), " ".join(b)
     if len(sa) < 6 or len(sb) < 6:
         return 0.0
@@ -342,7 +341,7 @@ def boundary_features(mix: np.ndarray, stems: dict, grid: Grid, rate: int, sr: i
     beat-synchronous chroma of other+bass, 13 MFCCs (c1..c13, bar mean) of the
     instrumental sum, and the mean-square level (dB) of every stem and the mix
     per beat (``beat_db``) and per bar (``db``). Resampled to ``sr`` mono."""
-    import librosa
+    import librosa     # deferred: librosa is heavy, only the feature extraction needs it
 
     def mono(x):
         x = x.mean(axis=1) if x.ndim == 2 else x

@@ -14,15 +14,22 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+import importlib.util
 import json
 import os
 import re
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import librosa  # hoisted: the chords import below already loads librosa
 import numpy as np
+from scipy.stats import spearmanr
 
+from ..setplan import camelot_distance, estimate_key
 from . import chords as ch
+from . import melody as mel
+from .clash import clash, passage
+from .hook import WEIGHTS
 
 WORK = Path(os.environ.get("DJAI_WORK", "."))
 DATA = WORK / "datasets"
@@ -34,7 +41,6 @@ _MINOR_LIKE = ("min", "min7", "min6", "minmaj7", "min9")
 
 
 def _load(path, sr=ch.SR):
-    import librosa
     return librosa.load(str(path), sr=sr, mono=True)[0]
 
 
@@ -163,7 +169,6 @@ def eval_item(item: dict, baseline_key: bool = True) -> dict:
     res["key_changes"] = key["key_changes"]
     res["truth_changes"] = sum(a != b for a, b in zip(item["keys"][:-1], item["keys"][1:]))
     if baseline_key:
-        from ..setplan import estimate_key
         res["ks_key"] = estimate_key(item["audio"], ch.SR)["key"]
     res["id"] = item["id"]
     # reliability of the confidence number
@@ -271,7 +276,6 @@ def load_aam_melody(song: str) -> dict:
 
 
 def _melody_item(song: str) -> dict:
-    from . import melody as mel
     item = load_aam_melody(song)
     edges = mel.step_edges(item["beats"], item["end"])
     idx = np.clip(np.searchsorted(edges, np.array([t for t, _ in item["notes"]]) + 0.03) - 1, 0, len(edges) - 2)
@@ -317,7 +321,6 @@ def melody_report(split: str = "test") -> dict:
 
 
 def _import_tool(*parts: str):
-    import importlib.util
     path = Path(__file__).resolve().parents[4].joinpath("tools", "qa", *parts)
     spec = importlib.util.spec_from_file_location(parts[-1].replace(".py", "") + "_tool", path)
     mod = importlib.util.module_from_spec(spec)
@@ -361,7 +364,6 @@ def _rescored(rows: list[dict], weights: dict) -> list[dict]:
 def hooks_report(_split: str = "all", weights: dict | None = None) -> dict:
     """Does the top passage land in the labelled chorus? Against plain alternatives and chance.
     ``no_lyric_part`` matters most on 31-40: gt_chorus is defined as the most repeated lyric block."""
-    from .hook import WEIGHTS
     weights = weights or WEIGHTS
     variants = {"hook": weights, "no_lyric_part": {k: v for k, v in weights.items() if k != "lyric_repeat"}}
     truth = chorus_truth()
@@ -405,7 +407,6 @@ def _chorus_bars(nn: str) -> list:
 
 
 def _self_clash(nn: str) -> dict | None:
-    from .clash import clash, passage
     spans = _chorus_bars(nn)
     if len(spans) < 2:
         return None
@@ -416,17 +417,12 @@ def _self_clash(nn: str) -> dict | None:
 
 
 def _song_passage(nn: str):
-    from .clash import passage
     spans = _chorus_bars(nn)
     return (nn, passage(WORK / "tracks" / nn, spans[0][0], spans[0][0] + 8, ("other", "bass"))) if spans else None
 
 
 def clash_report(_split: str = "all") -> dict:
     """Self-check only: a chorus against the song's later chorus, shifted. No listener rated any of this."""
-    from scipy.stats import spearmanr
-
-    from ..setplan import camelot_distance
-    from .clash import clash
     nns = sorted(p.name for p in (WORK / "tracks").iterdir())
     with ProcessPoolExecutor(THREADS) as ex:
         selfs = [r for r in ex.map(_self_clash, nns) if r]

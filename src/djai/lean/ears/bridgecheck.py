@@ -67,7 +67,7 @@ def _rows(ctx) -> list[tuple[dict, dict]]:
 
 def _pattern(row: dict, k: int, bpb: int) -> tuple[np.ndarray, np.ndarray] | None:
     """(bar fraction, gain) of the drum hits of bridge bar ``k``, None for an unknown style."""
-    from ..bridge import STYLES
+    from ..bridge import STYLES  # deferred: the bridge module is the engine (pulls the whole mix package); keeps the critics importable without it
     info = row.get("bridge") or {}
     spec = STYLES.get(info.get("style"))
     sec = info.get("sections") or {}
@@ -113,7 +113,7 @@ def _bar_tempo(env: np.ndarray, t0: float, length: float, frac: np.ndarray, gain
 
 def riff_vs_kit_db(x: np.ndarray) -> float | None:
     """Harmonic minus percussive level (HPSS) of a mono signal."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     if len(x) < 4096:
         return None
     h, p = librosa.effects.hpss(np.asarray(x, np.float32))
@@ -204,7 +204,7 @@ def critique(ctx) -> list[Finding]:
                 {"kit": info.get("kit"), "style": info.get("style"), "bars": bars, "bars_without_a_song": no_riff},
                 {"action": "use_tempo_cut", "param": "mix.plan use_bridges"}, where))
         if sec.get("head") and sec.get("tail") and (info.get("riff") or {}).get("outgoing"):
-            import librosa
+            import librosa  # deferred: librosa is heavy and only this path needs it
             ka, kb = (key_of(chroma(librosa.effects.hpss(np.asarray(ctx.seg(a, b), np.float32), margin=3.0)[0], SR))
                       for a, b in ((tl.bar_time(g0), tl.bar_time(g0 + int(sec["head"]))),
                                    (tl.bar_time(g1 - int(sec["tail"])), tl.bar_time(g1))))

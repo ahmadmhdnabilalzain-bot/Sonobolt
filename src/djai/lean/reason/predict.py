@@ -22,13 +22,16 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+import soundfile as sf
 
 from .. import SAMPLE_RATE
+from .. import chooser as C
 from ..mix import effects as mix_effects
 from ..mix.deck import Shape
 from ..music import chords as ch
@@ -514,7 +517,6 @@ def _source_bar(track: dict, prepared: int) -> int | None:
 
 def plan_from_report(report: dict, k: int) -> JoinPlan:
     """Join ``k`` of a saved mix report as a plan: the Shape from the chooser's saved facts through today's chooser code."""
-    from .. import chooser as C
     row = report["manifest"]["transition_chooser"]["joins"][k]
     if row["chosen"] in C.SHAPES:
         facts = {**row["facts"], "clash_shift": tuple(row["facts"]["clash_shift"]) if row["facts"].get("clash_shift") else None}
@@ -569,7 +571,6 @@ def _empty_bars(env, report: dict, seam: dict, spans: dict) -> int:
 def _tail_past_one(out_dir: Path, spans: dict, seam: dict, beat_s: float) -> dict:
     """Mix minus decks over 1.5 beats after the handover: an echo that rings on lives only there (``_big_gap_tail``), so the
     critic's deck signals can't hear it. In dB, with the same difference just before the handover beside it."""
-    import soundfile as sf
     rate, ho = spans["rate"], float(seam["handover_s"])
     n = int(1.5 * beat_s * rate)
     out = {}
@@ -651,5 +652,4 @@ def main(out_dir: str, tracks_dir: str) -> None:
 
 
 if __name__ == "__main__":
-    import sys
     main(*sys.argv[1:3])

@@ -14,9 +14,17 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
-from ..audio_io import write_json
+import numpy as np
 
-log = logging.getLogger("djai.lean.reason.explain")
+from ..audio_io import load, write_json
+from ..ears.stemcheck import measure
+from ..music.track import Track
+from ..scratch import SR, choose_sample, hits_of, scratch_decision
+from .predict import run_saved
+from .rules import scratch_rule
+from .song import understand
+
+log = logging.getLogger(__name__)
 
 
 def _load(path: Path) -> dict | None:
@@ -103,7 +111,6 @@ def write_reasons(out_dir: str | Path, *, comparison: dict | None = None, scratc
 
 def compare_render(out_dir: str | Path, tracks: str | Path) -> dict:
     """Every disagreement between the dry run and the one render. A failure here says so and costs nothing else."""
-    from .predict import run_saved
     try:
         rows = run_saved(out_dir, tracks)
     except Exception as exc:     # noqa: BLE001 - the mix is done; a report that can't be made must not lose it
@@ -117,12 +124,6 @@ def _sample_of(track: Path, cache: dict):
     """The song's scratch sample: a clean word, else a clean hit. Timings only reach the sample chooser, never a word."""
     if track.name in cache:
         return cache[track.name]
-    import numpy as np
-
-    from ..audio_io import load
-    from ..ears.stemcheck import measure
-    from ..music.track import Track
-    from ..scratch import SR, choose_sample, hits_of
     t = Track.open(track)
     stems = {n: load(t.stem_path(n)).astype(np.float32) for n in ("vocals", "drums", "bass", "other")}
     mono = {k: v.mean(axis=1) for k, v in stems.items()}
@@ -137,9 +138,6 @@ def _sample_of(track: Path, cache: dict):
 
 def scratch_report(report: dict, tracks: str | Path) -> list[dict]:
     """What ``scratch.scratch_decision`` would choose on each join, through ``rules.scratch_rule``: off here, as a report."""
-    from ..scratch import scratch_decision
-    from .rules import scratch_rule
-    from .song import understand
     rows, cache, last_at, last_join, last_tech = [], {}, None, None, None
     tracks = Path(tracks)
     for k, (r, h) in enumerate(zip(report["manifest"]["transition_chooser"]["joins"], report["handovers"])):
@@ -164,7 +162,7 @@ def after_render(out_dir: str | Path, tracks: str | Path) -> None:
     judged, mp3 = out / "critique.json", out / "mix.mp3"
     try:
         if not (judged.is_file() and mp3.is_file() and judged.stat().st_mtime >= mp3.stat().st_mtime):
-            from ..ears import critique
+            from ..ears import critique      # deferred: inside the guard, so a critic that will not load cannot lose the mix
             critique(out, work_dirs=[str(tracks)])
     except Exception as exc:     # noqa: BLE001 - the mix is done; a critic failure must not lose it
         log.exception("critic failed")

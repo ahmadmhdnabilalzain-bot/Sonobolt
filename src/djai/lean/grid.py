@@ -19,9 +19,10 @@ modelled — a stated limitation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 
 @dataclass
@@ -97,7 +98,7 @@ class Grid:
 
 
 def estimate_beats(path: str, checkpoint: str = "final0") -> tuple[np.ndarray, np.ndarray]:
-    from beat_this.inference import File2Beats
+    from beat_this.inference import File2Beats     # deferred: beat_this pulls in torch, only beat tracking needs it
 
     model = File2Beats(checkpoint_path=checkpoint, device="cpu", dbn=False)
     beats, downbeats = model(str(path))
@@ -386,7 +387,6 @@ def drum_onsets(drums: np.ndarray, rate: int, hop_s: float = 0.005,
         prev = mag[-1:]
     w = max(1, int(round(1.0 / hop_s)) // 2)
     pad = np.pad(flux, w, mode="edge")
-    from numpy.lib.stride_tricks import sliding_window_view
     med = np.median(sliding_window_view(pad, 2 * w + 1)[::1], axis=1)[:nfr] \
         if nfr < 200_000 else np.full(nfr, np.median(flux))
     thr = med + delta * flux.std()
@@ -661,8 +661,6 @@ def refine_grid(grid: Grid, beats: np.ndarray, downbeats: np.ndarray, *,
     only if it brings the onset spread below ``arbiter_gain`` x the input grid's.
     ``"curve"`` always uses the curve; ``"keep"`` never (only adds the
     confidence/phase metadata). Returns (new grid, info)."""
-    from dataclasses import replace
-
     beats = np.asarray(beats, float)
     downbeats = np.asarray(downbeats, float)
     gb = np.asarray(grid.beats, float)

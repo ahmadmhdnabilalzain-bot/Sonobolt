@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
+from scipy.signal import butter, sosfiltfilt
 
 BANDS = ("low", "mid", "high")
 EDGES_HZ = (150.0, 2500.0)
@@ -72,8 +74,6 @@ class Waveform:
 
 def split_bands(x: np.ndarray, rate: int, edges=EDGES_HZ, order: int = 4) -> dict:
     """Mono signal -> {low, mid, high} zero-phase band signals (float32)."""
-    from scipy.signal import butter, sosfiltfilt
-
     x = np.asarray(x, np.float64)
     lo, hi = edges
     nyq = rate / 2
@@ -125,12 +125,10 @@ def compute_waveform(x: np.ndarray, rate: int, *, overview_cols: int = 1200,
 
 
 def waveform_from_file(path: str | Path, **kw) -> Waveform:
-    import soundfile as sf
-
     try:
         x, rate = sf.read(str(path), dtype="float32", always_2d=True)
     except Exception:                                   # MP3 without libsndfile support
-        import librosa
+        import librosa     # deferred: librosa is heavy, only the fallback decoder needs it
         y, rate = librosa.load(str(path), sr=None, mono=False)
         x = np.atleast_2d(y).T
     return compute_waveform(x, int(rate), **kw)
@@ -239,9 +237,9 @@ def render_png(wf: Waveform, path: str | Path, *, beats=None, bars=None, phrases
     detail panel per ``zooms`` window (beat lines thin, bar lines thick with bar
     numbers, phrase strip, cues). ``bar_confidence`` (one value per bar) tints
     bar lines red where the grid is uncertain."""
-    import matplotlib
+    import matplotlib     # deferred: matplotlib is heavy, only the PNG overview needs it
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt     # deferred: same reason (matplotlib)
 
     zooms = list(zooms or [])
     n_panels = 1 + len(zooms)
