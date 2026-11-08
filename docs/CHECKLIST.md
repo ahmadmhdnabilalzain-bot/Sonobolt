@@ -274,3 +274,4 @@ Includes track analysis.
 - [ ] DJAI-061 Genre remixes. Research only: `docs/REMIX-RESEARCH.md`.
 - [ ] DJAI-065 Wordplay and advanced techniques. Not started. Scratches are in 092.
 - [~] DJAI-195 Stems paused until next week, when he explains how it works. Method: all models' data side by side, each one's method and score, how to raise it. Target: no genre below 8, average 8.5 to 9. Now: EDM 6.7, Metal 7.0, World 7.0; data in `docs/STEM-MODELS-RESEARCH.md`.
+- [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.
