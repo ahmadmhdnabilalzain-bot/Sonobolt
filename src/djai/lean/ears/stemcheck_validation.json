@@ -4,77 +4,77 @@
  "pairs": {
   "3": {
    "vocals_in_drums": {
-    "rho": 0.914,
+    "rho": 0.966,
     "n": 36
    },
    "melody_in_drums": {
-    "rho": 0.95,
+    "rho": 0.938,
     "n": 36
    },
    "drums_in_vocals": {
-    "rho": 0.884,
+    "rho": 0.877,
     "n": 36
    },
    "melody_in_vocals": {
-    "rho": 0.875,
+    "rho": 0.974,
     "n": 36
    },
    "drums_in_melody": {
-    "rho": 0.907,
+    "rho": 0.938,
     "n": 36
    },
    "vocals_in_melody": {
-    "rho": 0.978,
+    "rho": 0.963,
     "n": 36
    }
   },
   "4": {
    "bass_in_drums": {
-    "rho": 0.892,
+    "rho": 0.88,
     "n": 36
    },
    "vocals_in_drums": {
-    "rho": 0.925,
+    "rho": 0.987,
     "n": 36
    },
    "melody_in_drums": {
-    "rho": 0.959,
+    "rho": 0.946,
     "n": 36
    },
    "drums_in_bass": {
-    "rho": 0.92,
+    "rho": 0.961,
     "n": 36
    },
    "vocals_in_bass": {
-    "rho": 0.98,
+    "rho": 0.922,
     "n": 36
    },
    "melody_in_bass": {
-    "rho": 0.964,
+    "rho": 0.911,
     "n": 36
    },
    "drums_in_vocals": {
-    "rho": 0.884,
+    "rho": 0.877,
     "n": 36
    },
    "bass_in_vocals": {
-    "rho": 0.899,
+    "rho": 0.918,
     "n": 36
    },
    "melody_in_vocals": {
-    "rho": 0.874,
+    "rho": 0.971,
     "n": 36
    },
    "drums_in_melody": {
-    "rho": 0.921,
+    "rho": 0.975,
     "n": 36
    },
    "bass_in_melody": {
-    "rho": 0.935,
+    "rho": 0.891,
     "n": 36
    },
    "vocals_in_melody": {
-    "rho": 0.961,
+    "rho": 0.918,
     "n": 36
    }
   }
@@ -86,18 +86,18 @@
    "separation": "truth",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -76.8,
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -65.2,
+    "bass_in_drums": -78.7,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -52.6,
-    "drums_in_vocals": -60.1,
-    "bass_in_vocals": -75.5,
-    "melody_in_vocals": -50.8,
-    "drums_in_melody": -61.6,
-    "bass_in_melody": -60.5,
-    "vocals_in_melody": -54.9
+    "melody_in_bass": -57.6,
+    "drums_in_vocals": -60.9,
+    "bass_in_vocals": -84.4,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "bass_in_melody": -90.0,
+    "vocals_in_melody": -36.7
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -119,12 +119,12 @@
    "separation": "truth",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -64.0,
-    "drums_in_vocals": -60.1,
-    "melody_in_vocals": -50.8,
-    "drums_in_melody": -63.4,
-    "vocals_in_melody": -56.7
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
+    "drums_in_vocals": -60.9,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "vocals_in_melody": -38.4
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -140,18 +140,18 @@
    "separation": "mask 0.05",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -21.9,
-    "vocals_in_drums": -32.5,
-    "melody_in_drums": -25.4,
-    "drums_in_bass": -18.0,
-    "vocals_in_bass": -30.5,
+    "bass_in_drums": -24.0,
+    "vocals_in_drums": -32.6,
+    "melody_in_drums": -25.2,
+    "drums_in_bass": -18.8,
+    "vocals_in_bass": -30.4,
     "melody_in_bass": -18.5,
-    "drums_in_vocals": -31.5,
-    "bass_in_vocals": -34.2,
-    "melody_in_vocals": -31.8,
+    "drums_in_vocals": -31.6,
+    "bass_in_vocals": -35.1,
+    "melody_in_vocals": -31.7,
     "drums_in_melody": -19.4,
-    "bass_in_melody": -25.3,
-    "vocals_in_melody": -30.1
+    "bass_in_melody": -26.9,
+    "vocals_in_melody": -34.3
    },
    "truth_db": {
     "bass_in_drums": -19.5,
@@ -173,12 +173,12 @@
    "separation": "mask 0.05",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -32.5,
-    "melody_in_drums": -19.9,
-    "drums_in_vocals": -31.5,
-    "melody_in_vocals": -30.8,
-    "drums_in_melody": -17.8,
-    "vocals_in_melody": -28.5
+    "vocals_in_drums": -32.6,
+    "melody_in_drums": -21.1,
+    "drums_in_vocals": -31.6,
+    "melody_in_vocals": -31.1,
+    "drums_in_melody": -18.1,
+    "vocals_in_melody": -30.0
    },
    "truth_db": {
     "vocals_in_drums": -28.0,
@@ -194,18 +194,18 @@
    "separation": "mask 0.12",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -19.9,
+    "bass_in_drums": -21.8,
     "vocals_in_drums": -26.1,
-    "melody_in_drums": -21.8,
-    "drums_in_bass": -15.6,
-    "vocals_in_bass": -22.1,
+    "melody_in_drums": -21.6,
+    "drums_in_bass": -16.2,
+    "vocals_in_bass": -22.0,
     "melody_in_bass": -16.3,
-    "drums_in_vocals": -24.2,
-    "bass_in_vocals": -25.4,
-    "melody_in_vocals": -24.6,
+    "drums_in_vocals": -24.3,
+    "bass_in_vocals": -26.2,
+    "melody_in_vocals": -24.4,
     "drums_in_melody": -17.1,
-    "bass_in_melody": -22.1,
-    "vocals_in_melody": -24.3
+    "bass_in_melody": -23.6,
+    "vocals_in_melody": -25.1
    },
    "truth_db": {
     "bass_in_drums": -18.3,
@@ -228,11 +228,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -26.1,
-    "melody_in_drums": -17.3,
-    "drums_in_vocals": -24.2,
-    "melody_in_vocals": -23.3,
-    "drums_in_melody": -15.6,
-    "vocals_in_melody": -22.2
+    "melody_in_drums": -18.3,
+    "drums_in_vocals": -24.3,
+    "melody_in_vocals": -23.6,
+    "drums_in_melody": -15.8,
+    "vocals_in_melody": -22.4
    },
    "truth_db": {
     "vocals_in_drums": -24.6,
@@ -248,18 +248,18 @@
    "separation": "mask 0.25",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -16.2,
+    "bass_in_drums": -17.7,
     "vocals_in_drums": -19.1,
-    "melody_in_drums": -16.7,
-    "drums_in_bass": -11.5,
+    "melody_in_drums": -16.5,
+    "drums_in_bass": -11.8,
     "vocals_in_bass": -14.5,
-    "melody_in_bass": -12.2,
-    "drums_in_vocals": -16.6,
-    "bass_in_vocals": -17.2,
-    "melody_in_vocals": -16.8,
+    "melody_in_bass": -12.1,
+    "drums_in_vocals": -16.7,
+    "bass_in_vocals": -17.9,
+    "melody_in_vocals": -16.7,
     "drums_in_melody": -13.4,
-    "bass_in_melody": -17.2,
-    "vocals_in_melody": -17.7
+    "bass_in_melody": -18.4,
+    "vocals_in_melody": -17.9
    },
    "truth_db": {
     "bass_in_drums": -16.1,
@@ -282,10 +282,10 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -19.1,
-    "melody_in_drums": -12.8,
-    "drums_in_vocals": -16.6,
-    "melody_in_vocals": -15.5,
-    "drums_in_melody": -12.3,
+    "melody_in_drums": -13.4,
+    "drums_in_vocals": -16.7,
+    "melody_in_vocals": -15.8,
+    "drums_in_melody": -12.4,
     "vocals_in_melody": -16.0
    },
    "truth_db": {
@@ -302,18 +302,18 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.0,
-    "vocals_in_drums": -31.2,
-    "melody_in_drums": -22.4,
-    "drums_in_bass": -15.7,
-    "vocals_in_bass": -22.1,
+    "bass_in_drums": -22.1,
+    "vocals_in_drums": -31.5,
+    "melody_in_drums": -22.1,
+    "drums_in_bass": -16.3,
+    "vocals_in_bass": -22.0,
     "melody_in_bass": -16.2,
-    "drums_in_vocals": -24.4,
-    "bass_in_vocals": -25.4,
-    "melody_in_vocals": -24.2,
+    "drums_in_vocals": -24.5,
+    "bass_in_vocals": -26.2,
+    "melody_in_vocals": -24.1,
     "drums_in_melody": -17.1,
-    "bass_in_melody": -22.4,
-    "vocals_in_melody": -18.7
+    "bass_in_melody": -24.1,
+    "vocals_in_melody": -18.9
    },
    "truth_db": {
     "bass_in_drums": -18.3,
@@ -335,11 +335,11 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -31.2,
-    "melody_in_drums": -17.6,
-    "drums_in_vocals": -24.4,
-    "melody_in_vocals": -22.9,
-    "drums_in_melody": -15.6,
+    "vocals_in_drums": -31.5,
+    "melody_in_drums": -18.7,
+    "drums_in_vocals": -24.5,
+    "melody_in_vocals": -23.3,
+    "drums_in_melody": -15.8,
     "vocals_in_melody": -18.5
    },
    "truth_db": {
@@ -356,17 +356,17 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.0,
+    "bass_in_drums": -22.1,
     "vocals_in_drums": -23.5,
-    "melody_in_drums": -21.9,
-    "drums_in_bass": -15.7,
-    "vocals_in_bass": -22.1,
+    "melody_in_drums": -21.7,
+    "drums_in_bass": -16.3,
+    "vocals_in_bass": -22.0,
     "melody_in_bass": -16.1,
-    "drums_in_vocals": -24.5,
-    "bass_in_vocals": -25.4,
-    "melody_in_vocals": -23.1,
+    "drums_in_vocals": -24.6,
+    "bass_in_vocals": -26.2,
+    "melody_in_vocals": -23.0,
     "drums_in_melody": -17.2,
-    "bass_in_melody": -22.6,
+    "bass_in_melody": -24.2,
     "vocals_in_melody": -15.7
    },
    "truth_db": {
@@ -390,11 +390,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -23.5,
-    "melody_in_drums": -17.4,
-    "drums_in_vocals": -24.5,
-    "melody_in_vocals": -21.9,
-    "drums_in_melody": -15.6,
-    "vocals_in_melody": -16.1
+    "melody_in_drums": -18.5,
+    "drums_in_vocals": -24.6,
+    "melody_in_vocals": -22.1,
+    "drums_in_melody": -15.8,
+    "vocals_in_melody": -16.0
    },
    "truth_db": {
     "vocals_in_drums": -22.5,
@@ -410,18 +410,18 @@
    "separation": "inject melody>bass -39",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -72.2,
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -65.3,
+    "bass_in_drums": -65.3,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
-    "vocals_in_bass": -90.0,
+    "vocals_in_bass": -86.7,
     "melody_in_bass": -38.6,
-    "drums_in_vocals": -60.1,
-    "bass_in_vocals": -77.7,
-    "melody_in_vocals": -50.9,
-    "drums_in_melody": -62.0,
-    "bass_in_melody": -61.4,
-    "vocals_in_melody": -54.9
+    "drums_in_vocals": -60.9,
+    "bass_in_vocals": -83.4,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "bass_in_melody": -73.6,
+    "vocals_in_melody": -36.7
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -443,12 +443,12 @@
    "separation": "inject melody>bass -39",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -64.0,
-    "drums_in_vocals": -60.1,
-    "melody_in_vocals": -50.8,
-    "drums_in_melody": -63.4,
-    "vocals_in_melody": -56.7
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
+    "drums_in_vocals": -60.9,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "vocals_in_melody": -38.4
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -464,18 +464,18 @@
    "separation": "inject bass>drums -20",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -21.4,
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -65.2,
-    "drums_in_bass": -32.6,
+    "bass_in_drums": -23.9,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
+    "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -53.0,
-    "drums_in_vocals": -60.1,
-    "bass_in_vocals": -76.7,
-    "melody_in_vocals": -50.8,
-    "drums_in_melody": -61.3,
-    "bass_in_melody": -56.2,
-    "vocals_in_melody": -54.9
+    "melody_in_bass": -58.4,
+    "drums_in_vocals": -61.2,
+    "bass_in_vocals": -80.8,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "bass_in_melody": -52.5,
+    "vocals_in_melody": -36.7
    },
    "truth_db": {
     "bass_in_drums": -19.7,
@@ -497,12 +497,12 @@
    "separation": "inject bass>drums -20",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -78.8,
-    "melody_in_drums": -22.9,
-    "drums_in_vocals": -60.1,
-    "melody_in_vocals": -50.8,
-    "drums_in_melody": -39.3,
-    "vocals_in_melody": -56.2
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -25.8,
+    "drums_in_vocals": -61.2,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "vocals_in_melody": -38.0
    },
    "truth_db": {
     "vocals_in_drums": -50.2,
@@ -520,16 +520,16 @@
    "judge_db": {
     "bass_in_drums": -90.0,
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -65.2,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
-    "vocals_in_bass": -22.2,
-    "melody_in_bass": -58.8,
+    "vocals_in_bass": -22.1,
+    "melody_in_bass": -47.1,
     "drums_in_vocals": -59.2,
-    "bass_in_vocals": -54.6,
-    "melody_in_vocals": -49.3,
-    "drums_in_melody": -61.6,
-    "bass_in_melody": -49.2,
-    "vocals_in_melody": -55.3
+    "bass_in_vocals": -50.7,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "bass_in_melody": -45.2,
+    "vocals_in_melody": -36.6
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -552,11 +552,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -64.1,
+    "melody_in_drums": -90.0,
     "drums_in_vocals": -59.2,
-    "melody_in_vocals": -45.8,
-    "drums_in_melody": -62.1,
-    "vocals_in_melody": -28.1
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -90.0,
+    "vocals_in_melody": -27.3
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -572,18 +572,18 @@
    "separation": "truth",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -62.7,
-    "vocals_in_drums": -67.8,
-    "melody_in_drums": -58.4,
+    "bass_in_drums": -52.7,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -67.3,
     "drums_in_bass": -90.0,
-    "vocals_in_bass": -90.0,
-    "melody_in_bass": -90.0,
-    "drums_in_vocals": -60.3,
-    "bass_in_vocals": -65.7,
+    "vocals_in_bass": -77.2,
+    "melody_in_bass": -42.9,
+    "drums_in_vocals": -58.3,
+    "bass_in_vocals": -63.7,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -49.9,
-    "vocals_in_melody": -59.0
+    "bass_in_melody": -41.9,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -605,12 +605,12 @@
    "separation": "truth",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -67.8,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -60.3,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -42.2,
+    "drums_in_vocals": -58.3,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "vocals_in_melody": -60.9
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -626,18 +626,18 @@
    "separation": "mask 0.05",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -19.0,
+    "bass_in_drums": -19.7,
     "vocals_in_drums": -33.5,
-    "melody_in_drums": -22.5,
-    "drums_in_bass": -18.5,
-    "vocals_in_bass": -31.0,
-    "melody_in_bass": -12.2,
-    "drums_in_vocals": -31.7,
-    "bass_in_vocals": -33.2,
+    "melody_in_drums": -22.9,
+    "drums_in_bass": -19.1,
+    "vocals_in_bass": -30.8,
+    "melody_in_bass": -13.1,
+    "drums_in_vocals": -31.8,
+    "bass_in_vocals": -33.9,
     "melody_in_vocals": -32.1,
-    "drums_in_melody": -17.4,
-    "bass_in_melody": -24.1,
-    "vocals_in_melody": -33.9
+    "drums_in_melody": -17.6,
+    "bass_in_melody": -27.4,
+    "vocals_in_melody": -34.5
    },
    "truth_db": {
     "bass_in_drums": -18.0,
@@ -660,10 +660,10 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -33.5,
-    "melody_in_drums": -17.2,
-    "drums_in_vocals": -31.7,
-    "melody_in_vocals": -31.0,
-    "drums_in_melody": -17.4,
+    "melody_in_drums": -17.8,
+    "drums_in_vocals": -31.8,
+    "melody_in_vocals": -31.4,
+    "drums_in_melody": -17.5,
     "vocals_in_melody": -31.0
    },
    "truth_db": {
@@ -680,17 +680,17 @@
    "separation": "mask 0.12",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -17.4,
-    "vocals_in_drums": -26.2,
-    "melody_in_drums": -19.6,
-    "drums_in_bass": -16.1,
-    "vocals_in_bass": -22.5,
-    "melody_in_bass": -11.4,
-    "drums_in_vocals": -24.1,
-    "bass_in_vocals": -24.4,
+    "bass_in_drums": -18.1,
+    "vocals_in_drums": -26.1,
+    "melody_in_drums": -19.8,
+    "drums_in_bass": -16.3,
+    "vocals_in_bass": -22.3,
+    "melody_in_bass": -12.1,
+    "drums_in_vocals": -24.2,
+    "bass_in_vocals": -25.0,
     "melody_in_vocals": -24.1,
-    "drums_in_melody": -15.8,
-    "bass_in_melody": -21.3,
+    "drums_in_melody": -15.9,
+    "bass_in_melody": -23.6,
     "vocals_in_melody": -26.6
    },
    "truth_db": {
@@ -713,12 +713,12 @@
    "separation": "mask 0.12",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -26.2,
-    "melody_in_drums": -15.0,
-    "drums_in_vocals": -24.1,
-    "melody_in_vocals": -22.9,
-    "drums_in_melody": -15.6,
-    "vocals_in_melody": -23.6
+    "vocals_in_drums": -26.1,
+    "melody_in_drums": -15.5,
+    "drums_in_vocals": -24.2,
+    "melody_in_vocals": -23.3,
+    "drums_in_melody": -15.7,
+    "vocals_in_melody": -23.4
    },
    "truth_db": {
     "vocals_in_drums": -24.8,
@@ -734,18 +734,18 @@
    "separation": "mask 0.25",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -14.4,
+    "bass_in_drums": -14.9,
     "vocals_in_drums": -18.8,
-    "melody_in_drums": -15.2,
-    "drums_in_bass": -11.8,
+    "melody_in_drums": -15.3,
+    "drums_in_bass": -11.9,
     "vocals_in_bass": -15.0,
-    "melody_in_bass": -9.3,
-    "drums_in_vocals": -16.2,
-    "bass_in_vocals": -16.3,
-    "melody_in_vocals": -16.0,
-    "drums_in_melody": -12.8,
-    "bass_in_melody": -16.9,
-    "vocals_in_melody": -19.3
+    "melody_in_bass": -9.8,
+    "drums_in_vocals": -16.3,
+    "bass_in_vocals": -16.8,
+    "melody_in_vocals": -16.1,
+    "drums_in_melody": -12.9,
+    "bass_in_melody": -18.2,
+    "vocals_in_melody": -19.2
    },
    "truth_db": {
     "bass_in_drums": -15.0,
@@ -768,11 +768,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -18.8,
-    "melody_in_drums": -11.2,
-    "drums_in_vocals": -16.2,
-    "melody_in_vocals": -15.0,
-    "drums_in_melody": -12.7,
-    "vocals_in_melody": -16.8
+    "melody_in_drums": -11.6,
+    "drums_in_vocals": -16.3,
+    "melody_in_vocals": -15.3,
+    "drums_in_melody": -12.8,
+    "vocals_in_melody": -16.6
    },
    "truth_db": {
     "vocals_in_drums": -19.0,
@@ -788,18 +788,18 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -17.4,
-    "vocals_in_drums": -31.9,
-    "melody_in_drums": -20.0,
-    "drums_in_bass": -16.2,
-    "vocals_in_bass": -22.5,
-    "melody_in_bass": -11.3,
-    "drums_in_vocals": -24.2,
-    "bass_in_vocals": -24.4,
-    "melody_in_vocals": -23.8,
-    "drums_in_melody": -15.9,
-    "bass_in_melody": -21.7,
-    "vocals_in_melody": -20.5
+    "bass_in_drums": -18.2,
+    "vocals_in_drums": -32.6,
+    "melody_in_drums": -20.3,
+    "drums_in_bass": -16.4,
+    "vocals_in_bass": -22.3,
+    "melody_in_bass": -12.1,
+    "drums_in_vocals": -24.3,
+    "bass_in_vocals": -25.0,
+    "melody_in_vocals": -23.9,
+    "drums_in_melody": -16.0,
+    "bass_in_melody": -24.1,
+    "vocals_in_melody": -20.4
    },
    "truth_db": {
     "bass_in_drums": -16.9,
@@ -821,12 +821,12 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -31.9,
-    "melody_in_drums": -15.2,
-    "drums_in_vocals": -24.2,
-    "melody_in_vocals": -22.7,
-    "drums_in_melody": -15.6,
-    "vocals_in_melody": -19.9
+    "vocals_in_drums": -32.6,
+    "melody_in_drums": -15.7,
+    "drums_in_vocals": -24.3,
+    "melody_in_vocals": -23.0,
+    "drums_in_melody": -15.7,
+    "vocals_in_melody": -19.7
    },
    "truth_db": {
     "vocals_in_drums": -29.8,
@@ -842,18 +842,18 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -17.4,
-    "vocals_in_drums": -24.4,
-    "melody_in_drums": -19.7,
-    "drums_in_bass": -16.2,
-    "vocals_in_bass": -22.5,
-    "melody_in_bass": -11.3,
-    "drums_in_vocals": -24.2,
-    "bass_in_vocals": -24.4,
+    "bass_in_drums": -18.2,
+    "vocals_in_drums": -24.3,
+    "melody_in_drums": -20.0,
+    "drums_in_bass": -16.4,
+    "vocals_in_bass": -22.3,
+    "melody_in_bass": -12.0,
+    "drums_in_vocals": -24.3,
+    "bass_in_vocals": -25.0,
     "melody_in_vocals": -23.6,
-    "drums_in_melody": -15.9,
-    "bass_in_melody": -21.8,
-    "vocals_in_melody": -17.1
+    "drums_in_melody": -16.0,
+    "bass_in_melody": -24.2,
+    "vocals_in_melody": -16.9
    },
    "truth_db": {
     "bass_in_drums": -16.9,
@@ -875,12 +875,12 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -24.4,
-    "melody_in_drums": -15.1,
-    "drums_in_vocals": -24.2,
-    "melody_in_vocals": -22.5,
-    "drums_in_melody": -15.6,
-    "vocals_in_melody": -17.3
+    "vocals_in_drums": -24.3,
+    "melody_in_drums": -15.6,
+    "drums_in_vocals": -24.3,
+    "melody_in_vocals": -22.8,
+    "drums_in_melody": -15.8,
+    "vocals_in_melody": -17.1
    },
    "truth_db": {
     "vocals_in_drums": -23.5,
@@ -896,18 +896,18 @@
    "separation": "inject vocals>melody -36",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -62.7,
-    "vocals_in_drums": -68.0,
-    "melody_in_drums": -58.3,
+    "bass_in_drums": -52.7,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -66.8,
     "drums_in_bass": -90.0,
-    "vocals_in_bass": -90.0,
-    "melody_in_bass": -90.0,
-    "drums_in_vocals": -60.5,
-    "bass_in_vocals": -65.6,
+    "vocals_in_bass": -76.6,
+    "melody_in_bass": -42.8,
+    "drums_in_vocals": -58.5,
+    "bass_in_vocals": -63.7,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -49.9,
-    "vocals_in_melody": -36.7
+    "bass_in_melody": -41.9,
+    "vocals_in_melody": -37.4
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -929,12 +929,12 @@
    "separation": "inject vocals>melody -36",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -68.0,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -60.5,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -42.2,
+    "drums_in_vocals": -58.5,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "vocals_in_melody": -38.5
+    "vocals_in_melody": -39.1
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -950,18 +950,18 @@
    "separation": "inject melody>bass -32",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -65.0,
-    "vocals_in_drums": -67.8,
-    "melody_in_drums": -58.4,
-    "drums_in_bass": -68.0,
+    "bass_in_drums": -52.9,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -67.6,
+    "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -33.5,
-    "drums_in_vocals": -60.3,
-    "bass_in_vocals": -68.2,
+    "melody_in_bass": -31.8,
+    "drums_in_vocals": -58.3,
+    "bass_in_vocals": -65.2,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -90.0,
-    "vocals_in_melody": -57.3
+    "bass_in_melody": -44.6,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -983,12 +983,12 @@
    "separation": "inject melody>bass -32",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -67.8,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -60.3,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -42.2,
+    "drums_in_vocals": -58.3,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "vocals_in_melody": -60.9
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1004,17 +1004,17 @@
    "separation": "inject vocals>melody -30",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -62.7,
-    "vocals_in_drums": -71.1,
-    "melody_in_drums": -58.4,
+    "bass_in_drums": -52.7,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -66.8,
     "drums_in_bass": -90.0,
-    "vocals_in_bass": -90.0,
-    "melody_in_bass": -90.0,
-    "drums_in_vocals": -60.5,
-    "bass_in_vocals": -65.5,
+    "vocals_in_bass": -77.8,
+    "melody_in_bass": -42.8,
+    "drums_in_vocals": -59.6,
+    "bass_in_vocals": -63.6,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -49.9,
+    "bass_in_melody": -41.9,
     "vocals_in_melody": -30.1
    },
    "truth_db": {
@@ -1037,9 +1037,9 @@
    "separation": "inject vocals>melody -30",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -71.1,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -60.5,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -42.2,
+    "drums_in_vocals": -59.6,
     "melody_in_vocals": -90.0,
     "drums_in_melody": -90.0,
     "vocals_in_melody": -31.8
@@ -1059,17 +1059,17 @@
    "layout": "4",
    "judge_db": {
     "bass_in_drums": -90.0,
-    "vocals_in_drums": -59.0,
-    "melody_in_drums": -57.2,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -29.5,
-    "drums_in_vocals": -52.9,
-    "bass_in_vocals": -90.0,
-    "melody_in_vocals": -63.8,
-    "drums_in_melody": -37.1,
-    "bass_in_melody": -54.6,
-    "vocals_in_melody": -64.8
+    "melody_in_bass": -34.3,
+    "drums_in_vocals": -59.5,
+    "bass_in_vocals": -71.0,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -41.6,
+    "bass_in_melody": -90.0,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1091,12 +1091,12 @@
    "separation": "truth",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -59.0,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -52.9,
-    "melody_in_vocals": -64.1,
-    "drums_in_melody": -37.5,
-    "vocals_in_melody": -66.4
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -56.3,
+    "drums_in_vocals": -59.5,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -44.9,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1112,18 +1112,18 @@
    "separation": "mask 0.05",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -23.1,
-    "vocals_in_drums": -33.1,
-    "melody_in_drums": -22.7,
-    "drums_in_bass": -18.6,
+    "bass_in_drums": -24.3,
+    "vocals_in_drums": -33.3,
+    "melody_in_drums": -22.9,
+    "drums_in_bass": -18.9,
     "vocals_in_bass": -30.1,
-    "melody_in_bass": -9.7,
-    "drums_in_vocals": -31.8,
-    "bass_in_vocals": -33.4,
+    "melody_in_bass": -10.0,
+    "drums_in_vocals": -31.9,
+    "bass_in_vocals": -34.1,
     "melody_in_vocals": -30.7,
     "drums_in_melody": -17.5,
-    "bass_in_melody": -19.8,
-    "vocals_in_melody": -30.3
+    "bass_in_melody": -22.0,
+    "vocals_in_melody": -30.7
    },
    "truth_db": {
     "bass_in_drums": -20.9,
@@ -1145,12 +1145,12 @@
    "separation": "mask 0.05",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -33.1,
-    "melody_in_drums": -18.7,
-    "drums_in_vocals": -31.8,
-    "melody_in_vocals": -30.1,
-    "drums_in_melody": -18.1,
-    "vocals_in_melody": -29.0
+    "vocals_in_drums": -33.3,
+    "melody_in_drums": -19.2,
+    "drums_in_vocals": -31.9,
+    "melody_in_vocals": -30.3,
+    "drums_in_melody": -18.0,
+    "vocals_in_melody": -29.1
    },
    "truth_db": {
     "vocals_in_drums": -28.1,
@@ -1166,18 +1166,18 @@
    "separation": "mask 0.12",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.4,
+    "bass_in_drums": -21.4,
     "vocals_in_drums": -26.2,
-    "melody_in_drums": -19.8,
-    "drums_in_bass": -15.7,
+    "melody_in_drums": -19.9,
+    "drums_in_bass": -15.9,
     "vocals_in_bass": -21.8,
-    "melody_in_bass": -8.9,
+    "melody_in_bass": -9.2,
     "drums_in_vocals": -24.1,
-    "bass_in_vocals": -24.7,
+    "bass_in_vocals": -25.3,
     "melody_in_vocals": -23.7,
     "drums_in_melody": -15.6,
-    "bass_in_melody": -18.2,
-    "vocals_in_melody": -24.6
+    "bass_in_melody": -19.9,
+    "vocals_in_melody": -24.7
    },
    "truth_db": {
     "bass_in_drums": -19.4,
@@ -1200,9 +1200,9 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -26.2,
-    "melody_in_drums": -16.4,
+    "melody_in_drums": -16.7,
     "drums_in_vocals": -24.1,
-    "melody_in_vocals": -23.0,
+    "melody_in_vocals": -23.2,
     "drums_in_melody": -15.9,
     "vocals_in_melody": -22.5
    },
@@ -1220,17 +1220,17 @@
    "separation": "mask 0.25",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -16.0,
+    "bass_in_drums": -16.7,
     "vocals_in_drums": -18.9,
     "melody_in_drums": -15.3,
     "drums_in_bass": -11.3,
-    "vocals_in_bass": -14.6,
-    "melody_in_bass": -7.3,
+    "vocals_in_bass": -14.5,
+    "melody_in_bass": -7.4,
     "drums_in_vocals": -16.3,
-    "bass_in_vocals": -16.7,
+    "bass_in_vocals": -17.2,
     "melody_in_vocals": -16.1,
     "drums_in_melody": -12.5,
-    "bass_in_melody": -15.2,
+    "bass_in_melody": -16.3,
     "vocals_in_melody": -18.2
    },
    "truth_db": {
@@ -1254,11 +1254,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -18.9,
-    "melody_in_drums": -12.2,
+    "melody_in_drums": -12.4,
     "drums_in_vocals": -16.3,
-    "melody_in_vocals": -15.2,
+    "melody_in_vocals": -15.4,
     "drums_in_melody": -12.7,
-    "vocals_in_melody": -16.3
+    "vocals_in_melody": -16.2
    },
    "truth_db": {
     "vocals_in_drums": -18.9,
@@ -1274,18 +1274,18 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.6,
+    "bass_in_drums": -21.6,
     "vocals_in_drums": -30.3,
-    "melody_in_drums": -19.8,
-    "drums_in_bass": -15.8,
+    "melody_in_drums": -19.9,
+    "drums_in_bass": -16.0,
     "vocals_in_bass": -21.8,
-    "melody_in_bass": -8.9,
+    "melody_in_bass": -9.1,
     "drums_in_vocals": -24.3,
-    "bass_in_vocals": -24.7,
-    "melody_in_vocals": -23.2,
+    "bass_in_vocals": -25.3,
+    "melody_in_vocals": -23.1,
     "drums_in_melody": -15.6,
-    "bass_in_melody": -18.4,
-    "vocals_in_melody": -18.7
+    "bass_in_melody": -20.2,
+    "vocals_in_melody": -18.6
    },
    "truth_db": {
     "bass_in_drums": -19.3,
@@ -1308,11 +1308,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -30.3,
-    "melody_in_drums": -16.5,
+    "melody_in_drums": -16.8,
     "drums_in_vocals": -24.3,
-    "melody_in_vocals": -22.4,
+    "melody_in_vocals": -22.6,
     "drums_in_melody": -15.8,
-    "vocals_in_melody": -18.8
+    "vocals_in_melody": -18.7
    },
    "truth_db": {
     "vocals_in_drums": -28.3,
@@ -1328,17 +1328,17 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.5,
-    "vocals_in_drums": -23.0,
-    "melody_in_drums": -19.4,
-    "drums_in_bass": -15.9,
+    "bass_in_drums": -21.5,
+    "vocals_in_drums": -22.9,
+    "melody_in_drums": -19.5,
+    "drums_in_bass": -16.1,
     "vocals_in_bass": -21.8,
-    "melody_in_bass": -8.9,
+    "melody_in_bass": -9.1,
     "drums_in_vocals": -24.3,
-    "bass_in_vocals": -24.7,
+    "bass_in_vocals": -25.3,
     "melody_in_vocals": -22.2,
     "drums_in_melody": -15.7,
-    "bass_in_melody": -18.5,
+    "bass_in_melody": -20.3,
     "vocals_in_melody": -15.5
    },
    "truth_db": {
@@ -1361,12 +1361,12 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -23.0,
-    "melody_in_drums": -16.3,
+    "vocals_in_drums": -22.9,
+    "melody_in_drums": -16.6,
     "drums_in_vocals": -24.3,
-    "melody_in_vocals": -21.4,
+    "melody_in_vocals": -21.6,
     "drums_in_melody": -15.9,
-    "vocals_in_melody": -16.4
+    "vocals_in_melody": -16.3
    },
    "truth_db": {
     "vocals_in_drums": -21.9,
@@ -1383,17 +1383,17 @@
    "layout": "4",
    "judge_db": {
     "bass_in_drums": -90.0,
-    "vocals_in_drums": -53.4,
-    "melody_in_drums": -59.8,
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -29.5,
-    "drums_in_vocals": -54.1,
-    "bass_in_vocals": -81.6,
-    "melody_in_vocals": -90.0,
-    "drums_in_melody": -37.1,
-    "bass_in_melody": -52.5,
-    "vocals_in_melody": -20.2
+    "melody_in_bass": -34.2,
+    "drums_in_vocals": -60.7,
+    "bass_in_vocals": -69.7,
+    "melody_in_vocals": -51.5,
+    "drums_in_melody": -41.9,
+    "bass_in_melody": -90.0,
+    "vocals_in_melody": -20.1
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1415,12 +1415,12 @@
    "separation": "inject vocals>melody -20",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -53.4,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -54.1,
-    "melody_in_vocals": -90.0,
-    "drums_in_melody": -37.6,
-    "vocals_in_melody": -21.8
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -56.5,
+    "drums_in_vocals": -60.7,
+    "melody_in_vocals": -51.5,
+    "drums_in_melody": -45.4,
+    "vocals_in_melody": -21.7
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1437,17 +1437,17 @@
    "layout": "4",
    "judge_db": {
     "bass_in_drums": -90.0,
-    "vocals_in_drums": -25.5,
-    "melody_in_drums": -58.7,
+    "vocals_in_drums": -25.4,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -29.5,
-    "drums_in_vocals": -56.8,
-    "bass_in_vocals": -79.6,
-    "melody_in_vocals": -60.6,
-    "drums_in_melody": -37.1,
-    "bass_in_melody": -54.6,
-    "vocals_in_melody": -62.6
+    "melody_in_bass": -34.3,
+    "drums_in_vocals": -90.0,
+    "bass_in_vocals": -69.8,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -41.9,
+    "bass_in_melody": -90.0,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1469,12 +1469,12 @@
    "separation": "inject vocals>drums -25",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -25.5,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -56.8,
-    "melody_in_vocals": -60.7,
-    "drums_in_melody": -37.5,
-    "vocals_in_melody": -64.3
+    "vocals_in_drums": -25.4,
+    "melody_in_drums": -56.6,
+    "drums_in_vocals": -90.0,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -45.5,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -25.0,
@@ -1491,17 +1491,17 @@
    "layout": "4",
    "judge_db": {
     "bass_in_drums": -90.0,
-    "vocals_in_drums": -59.0,
+    "vocals_in_drums": -90.0,
     "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -30.8,
-    "drums_in_vocals": -52.9,
-    "bass_in_vocals": -90.0,
+    "melody_in_bass": -62.2,
+    "drums_in_vocals": -59.5,
+    "bass_in_vocals": -72.4,
     "melody_in_vocals": -90.0,
-    "drums_in_melody": -37.2,
+    "drums_in_melody": -42.8,
     "bass_in_melody": -90.0,
-    "vocals_in_melody": -67.6
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1523,12 +1523,12 @@
    "separation": "inject melody>bass -39",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -59.0,
-    "melody_in_drums": -90.0,
-    "drums_in_vocals": -52.9,
-    "melody_in_vocals": -64.1,
-    "drums_in_melody": -37.5,
-    "vocals_in_melody": -66.4
+    "vocals_in_drums": -90.0,
+    "melody_in_drums": -56.3,
+    "drums_in_vocals": -59.5,
+    "melody_in_vocals": -90.0,
+    "drums_in_melody": -44.9,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1546,16 +1546,16 @@
    "judge_db": {
     "bass_in_drums": -90.0,
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -57.6,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -47.7,
-    "drums_in_vocals": -60.7,
-    "bass_in_vocals": -69.0,
+    "melody_in_bass": -90.0,
+    "drums_in_vocals": -90.0,
+    "bass_in_vocals": -68.5,
     "melody_in_vocals": -53.9,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -44.3,
-    "vocals_in_melody": -53.9
+    "bass_in_melody": -44.4,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1578,11 +1578,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -58.8,
-    "drums_in_vocals": -60.7,
+    "melody_in_drums": -90.0,
+    "drums_in_vocals": -90.0,
     "melody_in_vocals": -53.8,
     "drums_in_melody": -90.0,
-    "vocals_in_melody": -56.1
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1598,17 +1598,17 @@
    "separation": "mask 0.05",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -23.2,
+    "bass_in_drums": -25.8,
     "vocals_in_drums": -32.1,
-    "melody_in_drums": -26.7,
-    "drums_in_bass": -18.2,
-    "vocals_in_bass": -29.7,
+    "melody_in_drums": -26.6,
+    "drums_in_bass": -18.9,
+    "vocals_in_bass": -29.6,
     "melody_in_bass": -24.0,
-    "drums_in_vocals": -32.7,
-    "bass_in_vocals": -34.4,
-    "melody_in_vocals": -32.1,
-    "drums_in_melody": -21.4,
-    "bass_in_melody": -31.1,
+    "drums_in_vocals": -32.8,
+    "bass_in_vocals": -35.0,
+    "melody_in_vocals": -32.0,
+    "drums_in_melody": -21.5,
+    "bass_in_melody": -32.4,
     "vocals_in_melody": -30.6
    },
    "truth_db": {
@@ -1632,11 +1632,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -32.1,
-    "melody_in_drums": -20.9,
-    "drums_in_vocals": -32.7,
-    "melody_in_vocals": -31.1,
-    "drums_in_melody": -19.1,
-    "vocals_in_melody": -28.6
+    "melody_in_drums": -22.2,
+    "drums_in_vocals": -32.8,
+    "melody_in_vocals": -31.3,
+    "drums_in_melody": -19.4,
+    "vocals_in_melody": -28.5
    },
    "truth_db": {
     "vocals_in_drums": -27.0,
@@ -1652,17 +1652,17 @@
    "separation": "mask 0.12",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.7,
+    "bass_in_drums": -22.5,
     "vocals_in_drums": -24.9,
-    "melody_in_drums": -22.7,
-    "drums_in_bass": -15.9,
-    "vocals_in_bass": -21.3,
-    "melody_in_bass": -19.8,
+    "melody_in_drums": -22.5,
+    "drums_in_bass": -16.3,
+    "vocals_in_bass": -21.2,
+    "melody_in_bass": -19.7,
     "drums_in_vocals": -25.2,
-    "bass_in_vocals": -25.6,
-    "melody_in_vocals": -25.3,
+    "bass_in_vocals": -26.1,
+    "melody_in_vocals": -25.1,
     "drums_in_melody": -18.8,
-    "bass_in_melody": -25.1,
+    "bass_in_melody": -26.1,
     "vocals_in_melody": -24.1
    },
    "truth_db": {
@@ -1686,11 +1686,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -24.9,
-    "melody_in_drums": -18.0,
+    "melody_in_drums": -18.8,
     "drums_in_vocals": -25.2,
-    "melody_in_vocals": -23.9,
-    "drums_in_melody": -16.5,
-    "vocals_in_melody": -21.8
+    "melody_in_vocals": -24.1,
+    "drums_in_melody": -16.7,
+    "vocals_in_melody": -21.7
    },
    "truth_db": {
     "vocals_in_drums": -24.0,
@@ -1706,18 +1706,18 @@
    "separation": "mask 0.25",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -16.4,
-    "vocals_in_drums": -17.6,
-    "melody_in_drums": -17.1,
-    "drums_in_bass": -11.6,
-    "vocals_in_bass": -13.9,
-    "melody_in_bass": -13.7,
+    "bass_in_drums": -17.4,
+    "vocals_in_drums": -17.5,
+    "melody_in_drums": -16.8,
+    "drums_in_bass": -11.8,
+    "vocals_in_bass": -13.8,
+    "melody_in_bass": -13.6,
     "drums_in_vocals": -17.4,
-    "bass_in_vocals": -17.5,
-    "melody_in_vocals": -17.5,
+    "bass_in_vocals": -18.0,
+    "melody_in_vocals": -17.4,
     "drums_in_melody": -14.3,
-    "bass_in_melody": -18.2,
-    "vocals_in_melody": -17.1
+    "bass_in_melody": -18.9,
+    "vocals_in_melody": -17.0
    },
    "truth_db": {
     "bass_in_drums": -16.1,
@@ -1739,12 +1739,12 @@
    "separation": "mask 0.25",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -17.6,
-    "melody_in_drums": -13.2,
+    "vocals_in_drums": -17.5,
+    "melody_in_drums": -13.6,
     "drums_in_vocals": -17.4,
-    "melody_in_vocals": -16.2,
-    "drums_in_melody": -12.9,
-    "vocals_in_melody": -15.4
+    "melody_in_vocals": -16.4,
+    "drums_in_melody": -13.0,
+    "vocals_in_melody": -15.3
    },
    "truth_db": {
     "vocals_in_drums": -18.4,
@@ -1760,18 +1760,18 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -21.1,
-    "vocals_in_drums": -30.1,
-    "melody_in_drums": -23.4,
-    "drums_in_bass": -16.0,
-    "vocals_in_bass": -21.3,
+    "bass_in_drums": -23.1,
+    "vocals_in_drums": -30.2,
+    "melody_in_drums": -23.2,
+    "drums_in_bass": -16.5,
+    "vocals_in_bass": -21.2,
     "melody_in_bass": -19.3,
-    "drums_in_vocals": -25.3,
-    "bass_in_vocals": -25.6,
-    "melody_in_vocals": -24.8,
+    "drums_in_vocals": -25.4,
+    "bass_in_vocals": -26.1,
+    "melody_in_vocals": -24.7,
     "drums_in_melody": -18.8,
-    "bass_in_melody": -26.4,
-    "vocals_in_melody": -18.8
+    "bass_in_melody": -27.7,
+    "vocals_in_melody": -18.7
    },
    "truth_db": {
     "bass_in_drums": -18.3,
@@ -1793,12 +1793,12 @@
    "separation": "mask 0.12 debleed k1",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -30.1,
-    "melody_in_drums": -18.4,
-    "drums_in_vocals": -25.3,
-    "melody_in_vocals": -23.4,
-    "drums_in_melody": -16.5,
-    "vocals_in_melody": -18.2
+    "vocals_in_drums": -30.2,
+    "melody_in_drums": -19.3,
+    "drums_in_vocals": -25.4,
+    "melody_in_vocals": -23.6,
+    "drums_in_melody": -16.7,
+    "vocals_in_melody": -18.1
    },
    "truth_db": {
     "vocals_in_drums": -27.9,
@@ -1814,18 +1814,18 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "4",
    "judge_db": {
-    "bass_in_drums": -20.9,
-    "vocals_in_drums": -23.1,
-    "melody_in_drums": -23.1,
-    "drums_in_bass": -16.0,
-    "vocals_in_bass": -21.3,
+    "bass_in_drums": -22.8,
+    "vocals_in_drums": -23.0,
+    "melody_in_drums": -22.9,
+    "drums_in_bass": -16.5,
+    "vocals_in_bass": -21.2,
     "melody_in_bass": -19.0,
     "drums_in_vocals": -25.4,
-    "bass_in_vocals": -25.6,
-    "melody_in_vocals": -24.1,
+    "bass_in_vocals": -26.1,
+    "melody_in_vocals": -24.0,
     "drums_in_melody": -18.9,
-    "bass_in_melody": -26.5,
-    "vocals_in_melody": -15.6
+    "bass_in_melody": -27.8,
+    "vocals_in_melody": -15.5
    },
    "truth_db": {
     "bass_in_drums": -18.3,
@@ -1847,12 +1847,12 @@
    "separation": "mask 0.12 debleed k2",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -23.1,
-    "melody_in_drums": -18.3,
+    "vocals_in_drums": -23.0,
+    "melody_in_drums": -19.1,
     "drums_in_vocals": -25.4,
-    "melody_in_vocals": -22.8,
-    "drums_in_melody": -16.6,
-    "vocals_in_melody": -15.8
+    "melody_in_vocals": -22.9,
+    "drums_in_melody": -16.7,
+    "vocals_in_melody": -15.7
    },
    "truth_db": {
     "vocals_in_drums": -22.1,
@@ -1870,16 +1870,16 @@
    "judge_db": {
     "bass_in_drums": -90.0,
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -44.4,
+    "melody_in_drums": -52.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -48.2,
-    "drums_in_vocals": -60.6,
-    "bass_in_vocals": -69.0,
-    "melody_in_vocals": -54.0,
-    "drums_in_melody": -20.9,
-    "bass_in_melody": -45.6,
-    "vocals_in_melody": -53.7
+    "melody_in_bass": -90.0,
+    "drums_in_vocals": -90.0,
+    "bass_in_vocals": -68.5,
+    "melody_in_vocals": -53.9,
+    "drums_in_melody": -21.0,
+    "bass_in_melody": -45.3,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1902,11 +1902,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -38.7,
-    "drums_in_vocals": -60.6,
+    "melody_in_drums": -40.3,
+    "drums_in_vocals": -90.0,
     "melody_in_vocals": -53.9,
-    "drums_in_melody": -23.2,
-    "vocals_in_melody": -55.8
+    "drums_in_melody": -23.3,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1924,16 +1924,16 @@
    "judge_db": {
     "bass_in_drums": -90.0,
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -55.0,
-    "drums_in_bass": -37.6,
-    "vocals_in_bass": -90.0,
-    "melody_in_bass": -47.6,
-    "drums_in_vocals": -64.6,
-    "bass_in_vocals": -69.1,
+    "melody_in_drums": -90.0,
+    "drums_in_bass": -37.7,
+    "vocals_in_bass": -80.9,
+    "melody_in_bass": -90.0,
+    "drums_in_vocals": -90.0,
+    "bass_in_vocals": -68.0,
     "melody_in_vocals": -53.9,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -44.3,
-    "vocals_in_melody": -53.9
+    "bass_in_melody": -44.5,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -1956,11 +1956,11 @@
    "layout": "3",
    "judge_db": {
     "vocals_in_drums": -90.0,
-    "melody_in_drums": -64.8,
-    "drums_in_vocals": -64.6,
-    "melody_in_vocals": -53.8,
-    "drums_in_melody": -71.3,
-    "vocals_in_melody": -56.1
+    "melody_in_drums": -90.0,
+    "drums_in_vocals": -90.0,
+    "melody_in_vocals": -53.9,
+    "drums_in_melody": -90.0,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,
@@ -1977,17 +1977,17 @@
    "layout": "4",
    "judge_db": {
     "bass_in_drums": -90.0,
-    "vocals_in_drums": -61.5,
-    "melody_in_drums": -54.5,
+    "vocals_in_drums": -59.9,
+    "melody_in_drums": -90.0,
     "drums_in_bass": -90.0,
     "vocals_in_bass": -90.0,
-    "melody_in_bass": -47.7,
-    "drums_in_vocals": -36.2,
-    "bass_in_vocals": -69.9,
-    "melody_in_vocals": -53.8,
+    "melody_in_bass": -90.0,
+    "drums_in_vocals": -36.3,
+    "bass_in_vocals": -68.7,
+    "melody_in_vocals": -53.6,
     "drums_in_melody": -90.0,
-    "bass_in_melody": -44.3,
-    "vocals_in_melody": -53.9
+    "bass_in_melody": -44.4,
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "bass_in_drums": -120.0,
@@ -2009,12 +2009,12 @@
    "separation": "inject drums>vocals -36",
    "layout": "3",
    "judge_db": {
-    "vocals_in_drums": -61.5,
-    "melody_in_drums": -55.6,
-    "drums_in_vocals": -36.2,
-    "melody_in_vocals": -53.7,
+    "vocals_in_drums": -59.9,
+    "melody_in_drums": -90.0,
+    "drums_in_vocals": -36.3,
+    "melody_in_vocals": -53.5,
     "drums_in_melody": -90.0,
-    "vocals_in_melody": -56.1
+    "vocals_in_melody": -90.0
    },
    "truth_db": {
     "vocals_in_drums": -120.0,

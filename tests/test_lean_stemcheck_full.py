@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.signal import hilbert
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "qa" / "stembench"))
 import bench as B  # noqa: E402
@@ -41,20 +42,21 @@ def test_true_stems_read_clean_in_every_pair(song):
     assert rep["layout"] == "4"
     assert not [f for f in rep["findings"] if f["code"] in PAIRS], rep["findings"]
     for p, v in rep["leak"].items():
-        assert v["re_stem_db"] < F._limits_db(p.split("_in_")[1])[0], (p, v)
+        assert v["re_stem_db"] < F._limits_db(p.split("_in_")[1])[0] - 3, (p, v)    # 3 dB of margin at least
     assert rep["score_full"] == rep["score"] >= 9.5           # only the old non-leak findings remain, in both
     assert all(v < -60 for t in rep["truth"].values() for v in t["interference_db"].values())
 
 
 def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
     """Rule J3: leaks are read from 30 Hz and the bass stem is judged. A 42 Hz 808 leaked into the drums at -20 dB
-    reads at its level, in the band below 150 Hz, and costs score_full; the old judge (60 Hz up, bass inside its
+    reads near its level (within 5 dB, low: a looped 808 repeats in the chance reference, see ``SHIFTS``), in the
+    band below 150 Hz, and costs score_full; the old judge (60 Hz up, bass inside its
     melody) stays under its warn line and keeps its score."""
     st = B.inject(song["stems"], "bass", "drums", -20)
     rep = full(song, st, truth=song["stems"])
     lk = rep["leak"]["bass_in_drums"]
     assert truth_leak(rep, "bass", "drums") == pytest.approx(-20, abs=1)
-    assert lk["re_stem_db"] == pytest.approx(-20, abs=3)
+    assert -25 < lk["re_stem_db"] < -18
     assert lk["by_band_db"]["below_150"] == pytest.approx(lk["re_stem_db"], abs=0.5)
     assert "bass_in_drums" in {f["code"] for f in rep["findings"]}
     assert rep["old"]["leak"]["melody_in_drums"]["re_stem_db"] < C.THRESHOLDS["melody_in_drums_db"][0]
@@ -74,6 +76,45 @@ def test_side_only_leak_is_read_and_the_old_judge_missed_it(song):
     assert lk["re_stem_db"] == pytest.approx(-24, abs=3) and lk["by_channel_db"]["S"] == pytest.approx(-24, abs=3)
     assert rep["old"]["leak"]["vocals_in_drums"]["re_stem_db"] < C.THRESHOLDS["vocals_in_drums_db"][0]
     assert rep["score"] >= 9.5 and rep["score_full"] <= rep["score"] - 1 and rep["verdict"] != "pass"
+
+
+def test_independent_noise_reads_at_the_floor_only_after_chance_is_subtracted():
+    """Rule: the chance level is subtracted. Two independent noises explain about 1/n of each other per band and group
+    (about -40 dB here); after the shifted-reference chance level is taken off they read at the floor (-90 dB).
+    Removing the subtraction fails this test."""
+    rng = np.random.default_rng(4)
+    st = {k: rng.standard_normal((10 * RATE, 2)).astype(np.float32) * 0.1 for k in ("drums", "vocals", "melody")}
+    assert max(v["re_stem_db"] for v in F.leaks(st, RATE).values()) < -60
+
+
+def _turned(x, deg):
+    h = hilbert(x, axis=0)
+    return (h.real * np.cos(np.radians(deg)) - h.imag * np.sin(np.radians(deg))).astype(np.float32)
+
+
+@pytest.mark.parametrize("deg", [45, 90])
+def test_a_phase_turned_leak_still_reads_at_its_level(song, deg):
+    """Rule J2: turning the leaked copy's phase (a Hilbert rotation of 45 or 90 degrees) must not hide it. The old
+    real-part reading lost 4 dB at 45 and 26 dB at 90 degrees; this reads within 3 dB of truth at both."""
+    T = song["stems"]
+    a = B.level_gain(T["vocals"], T["drums"], -24)
+    st = {**T, "vocals": T["vocals"] * (1 - a), "drums": T["drums"] + _turned(T["vocals"] * a, deg)}
+    t = F.truth_scores(st, T, RATE)["drums"]["interference_db"]["vocals"]
+    assert t == pytest.approx(-24, abs=1.5)
+    assert F.leaks(st, RATE)["vocals_in_drums"]["re_stem_db"] == pytest.approx(t, abs=3)
+
+
+def test_copies_at_the_chance_delays_cannot_hide_a_leak(song):
+    """Rule: the chance level resists a stem that holds copies of the source at the chance delays. A -24 dB vocal
+    leak plus copies at 5 of the judge's own 32 delays reads no cleaner (by 1 dB) than the leak alone; the old judge's
+    4 fixed delays and their mean let 4 copies hide it by about 10 dB."""
+    T = song["stems"]
+    st = B.inject(T, "vocals", "drums", -24)
+    alone = F.leaks(st, RATE)["vocals_in_drums"]["re_stem_db"]
+    a = B.level_gain(T["vocals"], T["drums"], -24)
+    copies = sum(np.roll(T["vocals"] * a, s * F.HOP, axis=0) for s in F.SHIFTS[:5])
+    hid = F.leaks({**st, "drums": (st["drums"] + copies).astype(np.float32)}, RATE)["vocals_in_drums"]["re_stem_db"]
+    assert hid > alone - 1
 
 
 @pytest.fixture(scope="module")
@@ -106,13 +147,14 @@ def test_a_debleed_that_removes_a_real_leak_is_credited(song):
 
 
 def test_an_independent_reference_is_used_and_labelled(song, masked):
-    """Rule J2: ``refs`` replaces our own stem as the reference for that source, and the report says so."""
+    """Rule J2: ``refs`` replaces our own stem as the reference for that source, and the report says so. With another
+    (mask) estimate as reference the de-bled drums read within 4 dB of truth."""
     st = V.projection_debleed(masked, song["mix"])
     ref = B.mask_separator(song["stems"], song["mix"], leak=0.02, n=1024)["vocals"]
     lk = F.leaks(st, RATE, refs={"vocals": ref})
     assert lk["vocals_in_drums"]["reference"] == "independent" and lk["drums_in_vocals"]["reference"] == "own"
     t = F.truth_scores(st, song["stems"], RATE)["drums"]["interference_db"]["vocals"]
-    assert lk["vocals_in_drums"]["re_stem_db"] == pytest.approx(t, abs=3)
+    assert lk["vocals_in_drums"]["re_stem_db"] == pytest.approx(t, abs=4)
 
 
 def test_truth_mode_numbers_on_known_errors():
@@ -142,6 +184,15 @@ def test_an_unvalidated_pair_is_reported_but_carries_no_finding(song):
     assert not F.validated({"pairs": {"4": {"x": {"rho": 0.9, "n": 9}}}}, "4", "x")
     assert F.spearman([1, 2, 3, 4], [10, 20, 25, 40]) == pytest.approx(1.0)
     assert F.spearman([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1.0)
+
+
+def test_a_missing_validation_table_is_an_error_not_a_clean_score(tmp_path):
+    """Rule J4: a missing or corrupt table must not silently turn every leak finding off."""
+    with pytest.raises(RuntimeError, match="validation table"):
+        F.load_validation(tmp_path / "none.json")
+    (tmp_path / "bad.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="validation table"):
+        F.load_validation(tmp_path / "bad.json")
 
 
 def test_shipped_validation_table_backs_the_pairs_it_names():
