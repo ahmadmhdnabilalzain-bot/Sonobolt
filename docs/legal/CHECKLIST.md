@@ -1,5 +1,7 @@
 # Legal launch checklist (internal, do not publish)
 
+**8 November 2026.** The red-team of that date (`RED-TEAM.md`) supersedes the status columns below, and `CODE-CHANGES.md` is the current list of product work. The Terms changed: DIFC law and courts were replaced by UAE law and Dubai courts, the EU, UK and US consumer clauses (old 17.5, 18.2, 18.3, 18.5, 20.5, 20.6) and the EU model-form Annex were removed, and the old 18.4 is now 18.2. Clause numbers cited below may be out of date.
+
 Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to 106, 134, 142, 156 to 159, 170, 171. I am not a lawyer, and this is not legal advice. No lawyer has reviewed these documents (DJAI-105). Nothing here is legally certain, and every risk below stays with you. `RED-TEAM.md` has the hostile review.
 
 **This file, `LEGAL-BRIEF.md`, `RED-TEAM.md`, `DMCA-AGENT-FILING.md` and the ledger are not privileged, because no lawyer is involved.** A claimant can ask for them in a lawsuit. Write every future note as if a claimant will read it. Once a claim or notice is in view, do not delete or alter anything about it.
@@ -24,12 +26,11 @@ Filled: app name Sonobolt; operator quotesdone technologies; licence 1633275; su
 
 **What a sole establishment means for you.** Company-formation firms consistently say it has no legal personality apart from its owner and that the owner's liability is unlimited, so personal assets are exposed. I found no official DET page saying so ([example](https://www.sovereigngroup.com/dubai/establishment-or-sole-proprietorship/)), so confirm with DET. If that is right, a claim against Sonobolt is a claim against you and everything else under that licence, including your other app. This is a stronger reason than before to weigh a separate company, which is the decision you have left for later.
 
-**To change the entity later.** The customer documents use one defined term, "the Operator". Edit these four lines and nothing else; `grep -n quotesdone docs/legal/TERMS.md docs/legal/PRIVACY.md docs/legal/COPYRIGHT.md` must show exactly them:
+**To change the entity later.** The customer documents use one defined term, "the Operator". Edit these three lines and nothing else; `grep -n quotesdone docs/legal/TERMS.md docs/legal/PRIVACY.md docs/legal/COPYRIGHT.md` must show exactly them (the EU model-form Annex was removed on 8 Nov 2026 because the Service is UAE-only; see `RED-TEAM.md` section 6):
 
 1. `TERMS.md` clause 1.1, marked `OPERATOR`
-2. `TERMS.md` Annex, the "To:" line (the EU model form needs the trader's actual name)
-3. `PRIVACY.md` section 1, marked `OPERATOR`
-4. `COPYRIGHT.md` section 2, marked `OPERATOR`
+2. `PRIVACY.md` section 1, marked `OPERATOR`
+3. `COPYRIGHT.md` section 2, marked `OPERATOR`
 
 Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA designation for the new entity (US$6), new Stripe account, new representative mandates, new licence activity, and bump `TERMS_VERSION`. A customer contract moves to a new entity under `TERMS.md` 21.2.
 
@@ -267,7 +268,7 @@ Before the order, on the page or one click away. Mapped from CRD Art. 6(1), UK C
 | What the service is, MP3, one file | `TERMS.md` 2, 10.1, order page | Done |
 | Total price, tax-inclusive, nothing added | `TERMS.md` 10.2, 10.3, order page | Wording done; tax position open (5.7). Tax-inclusive display is also required by UK drip-pricing rules (DMCC Act s.230) |
 | Currency | `TERMS.md` 10.1 | Done |
-| Withdrawal: conditions, form, function, loss | `TERMS.md` 10.10, Annex | Code part open |
+| Withdrawal before delivery | `TERMS.md` 10.10 | Matches the code (8 Nov 2026). EU/UK version: `RED-TEAM.md` section 6 |
 | Key items directly above the button; button wording | Order page | Not built |
 | Confirmation on durable medium before start | Email | Not built |
 | Complaints | `TERMS.md` 20.1 | Done |
