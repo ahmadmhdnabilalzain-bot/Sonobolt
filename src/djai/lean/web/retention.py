@@ -3,10 +3,12 @@ the mix is ready; the finished mix stays for its link. Two deletions, each by al
 nobody thought of goes too.
 
 ``delete_songs``, once job.json says the job is settled and no audio will be read from its working
-files again (``status`` done, review or failed; a job that may still resume is ``running``):
+files again (``status`` delivering, done, review or failed; a job that may still resume is ``running``):
 everything goes except the records below, ``error.txt`` until the expiry, and ``out/mix.mp3``:
 
-* done: the mix waits for its link. ``status`` turns "done" only after ``_run`` has verified it.
+* delivering, then done: the mix waits for its link. ``_run`` has verified it; ``status`` turns "done" (what a
+  customer sees as ready, and when the email is owed) only when the songs are gone, in the same step. A job whose
+  deletion fails stays "delivering", reads as still composing, and sends nothing until a retry succeeds.
 * review (held by the critic): the mix waits for the reviewer, who needs only the mix and
   ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
   ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
@@ -64,7 +66,7 @@ from .util import event
 log = logging.getLogger(__name__)
 
 FINISHED = ("done", "failed")
-SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
+SETTLED = (*FINISHED, "review", "delivering")          # no audio will be read from the job's working files again
 DELIVERY_FILE = "mix.mp3"
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
@@ -123,6 +125,9 @@ def delete_songs(manager, job: dict) -> bool:
     """DJAI-157, see the module doc. Safe to call at any time and to repeat; never raises for a file, as it
     runs in the worker's ``finally``. Logs the error's type only: an OSError's text names the customer's file."""
     with manager._lock:
+        if job.get("status") == "delivering" and (job.get("songs_deleted_at") or job.get("legal_hold")):
+            manager._publish(job)          # songs gone already (held for review, or a kill); or a hold keeps them
+            return False
         if (job.get("status") not in SETTLED or job.get("songs_deleted_at") or job.get("audio_deleted_at")
                 or job.get("legal_hold")):
             return False
@@ -138,6 +143,8 @@ def delete_songs(manager, job: dict) -> bool:
                 job["songs_deleted_at"] = manager.clock()
                 manager._log(job, "songs, stems and working files deleted")
                 event("songs_deleted", job=job["id"], status=job["status"])
+                if job["status"] == "delivering":          # a kill before this is finished by the guard above
+                    manager._publish(job)          # Terms 9.1: the mix is ready only now, the songs gone
                 return True
         except OSError as exc:
             errors = [exc]
@@ -199,6 +206,10 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
+    with manager._lock:
+        for job in list(manager._jobs.values()):
+            if job.get("status") == "delivering":
+                delete_songs(manager, job)          # not ready until this works; then its email is owed
     mail.process_queue(manager, now)          # first, and outside the lock: SMTP can take a while
     with manager._lock:
         for job in list(manager._jobs.values()):

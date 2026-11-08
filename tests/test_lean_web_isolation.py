@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import mvsep, retention, stems  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, FakeSession, critic_report, post, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, FakeSession, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 
 H = 3600.0
 SONGS = THREE[:2]
@@ -73,7 +73,7 @@ def files_of(job_dir: Path) -> list[Path]:
 
 
 def test_two_jobs_with_the_same_song_share_no_files(tmp_path, monkeypatch):
-    monkeypatch.setattr(retention, "delete_songs", lambda manager, job: False)     # compare the working files
+    monkeypatch.setattr(retention, "delete_songs", keep_songs)     # compare the working files
     eng = ArtefactEngine()
     client, mgr, _ = make(tmp_path, eng)
     with client:

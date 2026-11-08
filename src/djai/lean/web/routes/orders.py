@@ -20,7 +20,7 @@ from fastapi.concurrency import run_in_threadpool
 from .. import geo, pricing, retention, zipsafe
 from ..compliance import EMAIL_RE, blocked_hashes, clean_text
 from ..context import AppContext, quote_for
-from ..guards import client_ip
+from ..guards import client_ip, real_client_ip
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
@@ -277,7 +277,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
     """Record the customer's confirmations, then queue the job."""
     settings, manager = ctx.settings, ctx.manager
     now = manager.clock()
-    client_hash = retention.ip_hash(client_ip(http, settings.trust_proxy), manager.data)
+    client_hash = retention.ip_hash(real_client_ip(http, settings), manager.data)
     shown = statements.shown(settings.retention_hours, settings.service_area, order.preset)
     location = order.location
     # DJAI-106: evidence that this uploader confirmed their rights. Written before the

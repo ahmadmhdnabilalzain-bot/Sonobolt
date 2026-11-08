@@ -7,7 +7,17 @@ const EVENTS = new Set(['$pageview', '$pageleave']);
 const id = (v) => typeof v === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(v);
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const bool = (v) => typeof v === 'boolean';
-const word = (v) => typeof v === 'string' && /^[A-Za-z0-9 ._-]{1,40}$/.test(v);
+// Enumerations: PostHog's own names for browsers, systems and devices. Anything else (a bare word a script typed,
+// a new browser we have not listed) is dropped, never passed on.
+const oneOf = (...names) => { const set = new Set(names); return (v) => typeof v === 'string' && set.has(v); };
+const browser = oneOf('Chrome', 'Chrome iOS', 'Firefox', 'Firefox iOS', 'Safari', 'Mobile Safari', 'Microsoft Edge', 'Edge',
+  'Edge iOS', 'Opera', 'Opera Mini', 'Samsung Internet', 'Android Mobile', 'Internet Explorer', 'UC Browser',
+  'Facebook Mobile', 'Konqueror', 'BlackBerry', 'Mozilla', 'Brave', 'DuckDuckGo', 'Vivaldi');
+const os = oneOf('Windows', 'Mac OS X', 'macOS', 'Linux', 'Android', 'iOS', 'Chrome OS', 'Windows Phone', 'BlackBerry');
+const device = oneOf('Desktop', 'Mobile', 'Tablet', 'Watch', 'Console', 'Wearable');
+// An IANA zone: a known area and one or two place names ('Asia/Dubai', 'America/Argentina/Buenos_Aires'), or UTC.
+const zone = (v) => typeof v === 'string' && (v === 'UTC' ||
+  /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)(\/[A-Za-z0-9_+-]{1,30}){1,2}$/.test(v));
 const ver = (v) => num(v) || (typeof v === 'string' && /^[0-9][0-9.]{0,19}$/.test(v));
 const KEEP = {
   token: (v) => typeof v === 'string' && /^phc_[A-Za-z0-9]{1,64}$/.test(v),
@@ -15,8 +25,7 @@ const KEEP = {
   $time: num,
   $lib: (v) => typeof v === 'string' && /^[a-z-]{1,20}$/.test(v),
   $lib_version: (v) => typeof v === 'string' && /^\d+\.\d+\.\d+(-[A-Za-z0-9.]{1,20})?$/.test(v),
-  $browser: word, $os: word, $device_type: word, $browser_version: ver, $os_version: ver,
-  $timezone: (v) => typeof v === 'string' && /^[A-Za-z_]{1,30}(\/[A-Za-z0-9_+-]{1,30}){0,2}$/.test(v),
+  $browser: browser, $os: os, $device_type: device, $browser_version: ver, $os_version: ver, $timezone: zone,
   $browser_language: (v) => typeof v === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/.test(v),
   $screen_width: num, $screen_height: num, $viewport_width: num, $viewport_height: num,
   $is_identified: bool, $process_person_profile: bool, $configured_session_timeout_ms: num,

@@ -261,7 +261,7 @@ def test_email_says_what_the_owner_asked_and_only_goes_to_the_customer(tmp_path)
         for words in ("24 hours", "only copy", "no backup", "cannot be restored", "cannot be responsible", "new order",
                       "at no charge", "Gulf Standard Time", "Hello Test", "AED", "unless the fault is ours",
                       "write to support@sonobolt.com", "مزيجك جاهز", "ما لم يكن الخطأ من جانبنا",
-                      "E Trader (Professional) licence no. 1633275", "رخصة تاجر إلكتروني"):
+                      "E Trader (Professional) licence no. 1633275 (Dubai DET)", "رخصة تاجر (مهنية) رقم 1633275"):
             assert words in part, words
         assert "reply to this email" not in part
     assert not SECRET_WORDS.search(message["text"])
