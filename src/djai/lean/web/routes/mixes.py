@@ -1,7 +1,7 @@
 """What a customer does with a job once it exists: watch it, withdraw it, download the mix, read the invoice."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from .. import auth
@@ -9,8 +9,10 @@ from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
 
-# D8: no shared cache, CDN or proxy may keep a copy of a mix (CDNs cache ".mp3" by extension), and none may transcode it
-NO_STORE = {"Cache-Control": "private, no-store, no-transform"}
+# D8: no shared cache, CDN or proxy may keep a copy of a mix (CDNs cache ".mp3" by extension), and none may transcode it.
+# The job id and the emailed token are bearer links, so every response that carries one gets this, not only the audio.
+# ``CDN-Cache-Control`` is the header Cloudflare and other CDNs read before ``Cache-Control``.
+NO_STORE = {"Cache-Control": "private, no-store, no-transform", "CDN-Cache-Control": "no-store"}
 GONE_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Mix no longer available</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;background:#0b0d12;color:#e9ecf3;display:grid;place-items:center;
@@ -48,7 +50,8 @@ def router(ctx: AppContext) -> APIRouter:
     r = APIRouter()
 
     @r.get("/api/jobs/{job_id}")
-    def job_status(job_id: str):
+    def job_status(job_id: str, response: Response):
+        response.headers.update(NO_STORE)
         return public_job(job_or_404(ctx, job_id))
 
     @r.get("/api/me/mixes")
@@ -57,10 +60,11 @@ def router(ctx: AppContext) -> APIRouter:
         if not user:
             raise HTTPException(401, "Please sign in.")
         return JSONResponse({"mixes": [public_job(j) for j in manager.jobs_for(user)]},
-                            headers={"Cache-Control": "no-store"})
+                            headers={**NO_STORE, "Cache-Control": "no-store"})
 
     @r.post("/api/jobs/{job_id}/withdraw")
-    def job_withdraw(job_id: str):
+    def job_withdraw(job_id: str, response: Response):
+        response.headers.update(NO_STORE)
         job_or_404(ctx, job_id)
         try:
             return public_job(manager.withdraw(job_id))
@@ -92,12 +96,13 @@ def router(ctx: AppContext) -> APIRouter:
                             headers={**NO_STORE, "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
 
     @r.get("/api/jobs/{job_id}/invoice")
-    def job_invoice(job_id: str):
+    def job_invoice(job_id: str, response: Response):
+        response.headers.update(NO_STORE)
         return _invoice_or_404(ctx, job_id)
 
     @r.get("/api/jobs/{job_id}/invoice.html", include_in_schema=False)
     def job_invoice_html(job_id: str):
         return HTMLResponse(render_html(_invoice_or_404(ctx, job_id), settings.retention_hours),
-                            headers={"Cache-Control": "no-cache"})
+                            headers=NO_STORE)
 
     return r

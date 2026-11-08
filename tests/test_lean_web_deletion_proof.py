@@ -29,7 +29,7 @@ from test_lean_web_retention import (  # noqa: E402
 NAMES = ("Alpha", "Beta", "Gamma", "Song", "Track", "Official", ".mp3", ".wav", "mix.mp3", "uploads/", "songs/")
 FIELDS = {"seq", "at", "prev", "op", "job", "kind", "sha256", "bytes", "created", "method", "reason", "hash_error",
           "since", "audio_files", "found", "deleted", "chain_ok"}
-HEADERS = {"Cache-Control": "private, no-store, no-transform"}
+HEADERS = {"Cache-Control": "private, no-store, no-transform", "CDN-Cache-Control": "no-store"}
 admin = {"X-Admin-Token": TOKEN}
 
 
@@ -220,17 +220,29 @@ def test_a_takedown_cancels_the_token_and_logs_it(tmp_path):
         assert lines(mgr, kind="mix")[0]["reason"] == "takedown"
 
 
-def test_mix_downloads_are_never_cached_or_transformed(tmp_path):
+def no_store(r, url):
+    assert all(r.headers.get(k.lower()) == v for k, v in HEADERS.items()), (url, dict(r.headers))
+
+
+def test_every_response_that_carries_a_link_is_never_cached_or_transformed(tmp_path):
     with delivered(tmp_path) as (client, mgr, clock, jid, link):
         for url in (f"/api/jobs/{jid}/mix.mp3", f"/api/jobs/{jid}/mix.mp3?download=1", link):
             r = client.get(url)
-            assert r.status_code == 200 and r.headers["cache-control"] == HEADERS["Cache-Control"], url
+            assert r.status_code == 200, url
+            no_store(r, url)
             r = client.get(url, headers={"Range": "bytes=0-9"})
-            assert r.status_code == 206 and r.headers["cache-control"] == HEADERS["Cache-Control"], url
+            assert r.status_code == 206, url
+            no_store(r, url)
+        for url in (f"/api/jobs/{jid}", f"/api/jobs/{jid}/invoice", f"/api/jobs/{jid}/invoice.html"):          # the job id is a bearer link
+            r = client.get(url)
+            assert r.status_code == 200, url
+            no_store(r, url)
         clock.t += 25 * H
         for url in (f"/api/jobs/{jid}/mix.mp3", link):
             r = client.get(url)
-            assert r.status_code == 410 and r.headers["cache-control"] == HEADERS["Cache-Control"], url
+            assert r.status_code == 410, url
+            no_store(r, url)
+            no_store(client.get(url, headers={"accept": "text/html"}), url)
 
 
 # ---------------------------------------------------------------- D6: temp files inside the job
