@@ -467,7 +467,7 @@
   // B6: the ticks and the delivery notice, as /api/config gives them, the language on screen first and the
   // other below it. Both are shown, and both are what the order records.
   function renderStatements() {
-    const s = cfg.statements;
+    const s = cfg.statements && cfg.statements[preset()];          // the rights tick names the chosen Service
     document.querySelectorAll("[data-stmt]").forEach(n => {
       n.replaceChildren();
       if (!s) return;
@@ -557,6 +557,7 @@
   range.oninput = () => { hours.value = range.value; scheduleQuote(); };
   hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
   document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
+    if (r.name === "preset") { $("rights").checked = false; renderStatements(); updateGo(); }          // its words changed
     showClean(); scheduleQuote(); });
   ["name", "email", "email2"].forEach(id => $(id).oninput = updateGo);
   ["rights", "age", "residence", "terms"].forEach(id => $(id).onchange = updateGo);
@@ -595,7 +596,7 @@
   const sameEmail = () => $("email").value.trim().toLowerCase() === $("email2").value.trim().toLowerCase();
   function missing() {
     const m = [];
-    if (!cfgLoaded || !cfg.statements_sha256) m.push(t("mReload"));
+    if (!cfgLoaded || !cfg.statements_sha256 || !cfg.statements_sha256[preset()]) m.push(t("mReload"));
     if (files.length < (cfg.min_files || 2) && !files.some(f => ext(f.name) === ".zip")) m.push(t("mSongs"));
     if (!quoteState) m.push(t("mLength"));
     if (!$("name").value.trim()) m.push(t("mName"));
@@ -642,7 +643,7 @@
     files.forEach(f => fd.append("files", f, f.name));
     fd.append("preset", preset()); fd.append("hours", hours.value); fd.append("clean", clean() ? "1" : "");
     fd.append("rights", "1"); fd.append("age", "1"); fd.append("residence", "1"); fd.append("terms", "1");
-    fd.append("statements_sha256", cfg.statements_sha256);          // B6: the words this page showed
+    fd.append("statements_sha256", cfg.statements_sha256[preset()]);          // B6: the words this page showed
     fd.append("name", $("name").value.trim()); fd.append("email", $("email").value.trim());
     fd.append("song_minutes", songMinutes().join(","));
     fd.append("request", req.value.trim());

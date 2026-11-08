@@ -77,6 +77,8 @@ def order(client, files=THREE, **fields):
     data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
+    if "statements_sha256" not in fields and data["preset"] in ("dj", "full"):          # the tick names the Service
+        data["statements_sha256"] = _sha(_shown(24, "AE", data["preset"]))
     for k in [k for k, v in fields.items() if v is None]:
         data.pop(k, None)
     return client.post("/api/jobs", data=data,

@@ -15,25 +15,28 @@ from __future__ import annotations
 import hashlib
 import json
 
+from .pricing import PRESETS          # the Services of Terms 2.2: "DJ mix", "Full songs"
+
 TERMS_VERSION = "2026-11-08"          # recorded with each job; change it when the wording below changes
 
 # Terms 6.2(a)-(f), 6.3 and 6.6 (B7: Copyright Decree-Law 38/2021 Art 9(1), a licence states right, purpose,
 # duration and place).
+# ``{service}`` is the Service chosen for the job (Terms 2.2), as CODE-CHANGES B7 and A4 ask.
 RIGHTS_STATEMENT = ("For every file in this job, I own or hold written licences for every right needed, in the "
-                    "composition, the lyrics, the recording and the performances, for this service to copy, "
+                    "composition, the lyrics, the recording and the performances, for the {service} service to copy, "
                     "separate, alter, cut, rearrange and combine it on my instructions to make my mix, and for my "
                     "own use of the mix. The authors and performers do not object to these edits. Buying, "
                     "downloading or streaming a song does not by itself give me these rights. I give Sonobolt the "
                     "licence in Terms 6.6, only to make and deliver this mix, until it is deleted under Terms 9.1, "
                     "on the App's servers and by email delivery.")
 # Back-translation: "For every file in this order, I own every right needed, or hold written licences for it, in
-# the musical work, the lyrics, the sound recording and the performances, for this service to copy, separate,
+# the musical work, the lyrics, the sound recording and the performances, for the "{service}" service to copy, separate,
 # alter, cut, rearrange and combine it on my instructions to make my mix, and for my own use of the mix. The
 # authors and performers do not object to these edits. Buying, downloading or streaming a song does not by itself
 # give me these rights. I give Sonobolt the licence in clause 6.6 of the Terms, only to make and deliver this
 # mix, until it is deleted under clause 9.1 of the Terms, on the App's servers and by delivery by email."
 RIGHTS_STATEMENT_AR = ("لكل ملف في هذا الطلب، أملك كل حق لازم، أو أحوز تراخيص مكتوبة به، في المصنَّف الموسيقي "
-                       "وكلمات الأغنية والتسجيل الصوتي والأداءات، لكي تنسخه هذه الخدمة وتفصله وتعدّله وتقتطعه "
+                       "وكلمات الأغنية والتسجيل الصوتي والأداءات، لكي تنسخه خدمة «{service}» وتفصله وتعدّله وتقتطعه "
                        "وتعيد ترتيبه وتدمجه بناءً على تعليماتي لإعداد مزيجي، ولاستعمالي الخاص للمزيج. ولا يعترض "
                        "المؤلفون وفنانو الأداء على هذه التعديلات. ولا يمنحني شراء أغنية أو تنزيلها أو الاستماع "
                        "إليها بالبث هذه الحقوق بحد ذاته. وأمنح Sonobolt الترخيص الوارد في البند 6.6 من الشروط، "
@@ -84,10 +87,12 @@ def delivery_statement_ar(hours: float) -> str:
             "ولذلك فإن أي مزيج آخر يُعدّ طلباً جديداً. وإذا كان الخطأ من جانبنا، نرسله مرة أخرى دون أي مقابل.")
 
 
-def shown(retention_hours: float, area: str = "AE") -> dict:
+def shown(retention_hours: float, area: str = "AE", preset: str = "dj") -> dict:
     """Every statement the order page shows, in both languages: what it renders and what each job records.
-    ``area``: the service area of Terms 4.5, a key of ``RESIDENCE``."""
-    return {"rights": {"en": RIGHTS_STATEMENT, "ar": RIGHTS_STATEMENT_AR},
+    ``area``: the service area of Terms 4.5, a key of ``RESIDENCE``; ``preset``: the Service of Terms 2.2."""
+    service = PRESETS[preset]
+    return {"rights": {"en": RIGHTS_STATEMENT.format(service=service["label"]),
+                       "ar": RIGHTS_STATEMENT_AR.format(service=service["label_ar"])},
             "age": {"en": AGE_STATEMENT, "ar": AGE_STATEMENT_AR},
             "residence": RESIDENCE[area],
             "terms": {"en": TERMS_STATEMENT, "ar": TERMS_STATEMENT_AR},

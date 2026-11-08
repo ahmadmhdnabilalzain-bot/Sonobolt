@@ -52,7 +52,7 @@ OPERATOR = {"name": SELLER,
             "address_ar": "بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة",
             # back-translation: "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates"
             "phone": "+971 56 791 8605", "email": "support@sonobolt.com", "general_email": "info@sonobolt.com"}
-PRESET_AR = {"dj": "مزيج دي جي", "full": "أغانٍ كاملة", "clean": "مزيج نظيف"}   # DJ mix, full songs, clean mix
+PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مزيج نظيف"}   # ..., clean mix
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "
                   "mix length when the mix is ready, never more than this quote")
 BILLING_FINAL = "billed for the delivered mix length (pro-rata per minute, at most the quote)"

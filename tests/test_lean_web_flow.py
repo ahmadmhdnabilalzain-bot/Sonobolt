@@ -474,7 +474,11 @@ def test_customer_sees_state_and_percent_only(tmp_path):
         assert job["state"] == "ready" and job["percent"] == 100 and job["mix"]["url"] == f"/api/jobs/{jid}/mix.mp3"
         assert not SECRET_WORDS.search(public_text(client, jid))
         config = client.get("/api/config").text
-        assert not SECRET_WORDS.search(config.replace(json.loads(config)["rights_statement"], ""))
+        cfg = json.loads(config)
+        legal = [both["en"] for s in cfg["statements"].values() for both in s.values()] + [cfg["rights_statement"]]
+        for words in legal:          # the legal wording names separating; the process is not described
+            config = config.replace(json.dumps(words)[1:-1], "")
+        assert not SECRET_WORDS.search(config)
         admin = client.get(f"/api/admin/jobs/{jid}", headers=ADMIN).json()          # the owner keeps the detail
         assert admin["status"] == "done" and admin["stages"]["stems"]["state"] == "done" and admin["log"] and admin["quality"]
         assert client.get(f"/api/admin/jobs/{jid}").status_code == 403
