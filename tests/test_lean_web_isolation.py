@@ -97,6 +97,7 @@ def test_expiring_one_job_leaves_no_trace_of_its_audio_while_the_other_still_wor
         clock.t += 12 * H
         new = run_job(client)
         old_dir, new_dir = mgr.job_dir(old), mgr.job_dir(new)
+        wait_for(client, new, lambda j: j.get("songs_deleted_at"))          # "done" comes a moment before it
         (old_dir / "error.txt").write_text(LYRIC)
         before = {p.relative_to(new_dir) for p in files_of(new_dir)}
 
