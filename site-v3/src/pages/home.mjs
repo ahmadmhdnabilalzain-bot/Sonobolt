@@ -1,3 +1,4 @@
+import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
 // Home: one canvas behind the words, four scenes in a row (Desk, Lock, Driver, Range), then the close.
 // The scenes run from concepts/journey.js. With reduced motion, Save-Data or no WebGL2, each section shows a still instead.
 // Words are real text in normal flow: they paint first and scroll with the page whatever the canvas does.
@@ -12,7 +13,7 @@ const still = (n, i) => {
 export default (assets) => ({
   path: '',
   title: 'Sonobolt. Bring the songs. We’ll play the set.',
-  description: 'One continuous DJ mix, made from your music. AED 100 per hour of mix.',
+  description: `One continuous DJ mix, made from your music. AED ${AED_PER_HOUR} per hour of mix.`,
   head: [
     '<link rel="preload" as="image" href="/assets/scenes/desk-hero-phone.webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high">',
     '<link rel="preload" as="image" href="/assets/scenes/desk-hero-wide.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">',
@@ -53,7 +54,7 @@ export default (assets) => ({
 <h1 class="h1"><span>Bring the songs.</span><span>We’ll play the set.</span></h1>
 <p class="lede">One continuous DJ mix, made from your music.</p>
 <a class="btn" href="/create/" data-own-cta>Start a mix</a>
-<p class="small">AED 100 per hour of mix.</p>
+<p class="small">AED ${AED_PER_HOUR} per hour of mix.</p>
 </div></section>
 <section data-s class="low"><div class="words">
 <h2 class="h2">Your songs. One mix.</h2>
@@ -61,7 +62,7 @@ export default (assets) => ({
 </div></section>
 <section data-s><div class="words">
 <h2 class="h2">Then comes the hard part.</h2>
-<p class="body">Two songs, one room, a few bars to share it. Done badly, everyone hears it. Done well, nobody does.</p>
+<p class="body">Two songs, one room, a few bars to share it. Sonobolt sets the tempo and builds the transition between them.</p>
 </div></section>
 <section data-s class="low"><div class="words">
 <h2 class="h2">The stage is still yours.</h2>
@@ -69,12 +70,12 @@ export default (assets) => ({
 </div></section>
 <section data-s><div class="words">
 <h2 class="h2">Put the phone down.</h2>
-<p class="body">One file, up to 8 hours long. It plays straight through.</p>
+<p class="body">One file, up to ${MAX_HOURS} hours long. It plays straight through.</p>
 </div></section>
 <section data-s class="jr-close"><div class="words">
 <h2 class="h2">Bring the songs.</h2>
 <a class="btn" href="/create/" data-own-cta>Start a mix</a>
-<p class="small">AED 100 per hour of mix.</p>
+<p class="small">AED ${AED_PER_HOUR} per hour of mix.</p>
 </div></section>
 </div>`,
   script: `<script type="module" src="${assets.journey.entry}"></script>`,
