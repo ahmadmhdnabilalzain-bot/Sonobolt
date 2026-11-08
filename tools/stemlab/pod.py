@@ -168,7 +168,9 @@ def safe_load(path):
             if not m or m.group(1) in stubs:
                 raise
             name = m.group(1)
-            if "." not in name:         # a builtin container type, e.g. dict: harmless, so the real one
+            if name in ("collections.defaultdict", "collections.OrderedDict"):     # SETITEMS needs a real dict
+                torch.serialization.add_safe_globals([(lambda *a, **k: {}, name)])
+            elif "." not in name:         # a builtin container type, e.g. dict: harmless, so the real one
                 if name not in ("dict", "list", "set", "frozenset", "tuple", "slice", "complex", "int", "float", "str", "bool", "bytes"):
                     raise
                 torch.serialization.add_safe_globals([__builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)])
