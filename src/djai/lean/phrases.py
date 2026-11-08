@@ -49,6 +49,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .grid import Grid
+
 LABELS = ("Intro", "Verse", "Chorus", "Bridge", "Up", "Down", "Outro")
 CUE_COLOURS = {"Intro": "#30d5c8", "Verse": "#33ff66", "Chorus": "#ff3b3b", "Bridge": "#b07fe0",
                "Up": "#ffd21f", "Down": "#5b8cff", "Outro": "#30d5c8"}
@@ -233,8 +235,6 @@ def label_phrases(bars: np.ndarray, mix_db: np.ndarray, vocal_active: np.ndarray
 def phrases_from_record(record: dict, *, drum_db: np.ndarray | None = None,
                         bar_confidence: list | None = None) -> list[dict]:
     """``label_phrases`` on an ``analyze`` record (analysis.json)."""
-    from .grid import Grid
-
     grid = Grid.from_json(record["grid"])
     b = record["bars"]
     return label_phrases(grid.bars, np.asarray(b["mix_db"]), np.asarray(b["vocal_active"]),

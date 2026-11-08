@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import find_peaks, stft
 
@@ -176,6 +177,7 @@ def _panns_dir() -> Path:
 
 def tagger_available() -> bool:
     try:
+        # deferred: torch is optional and heavy, only its availability is probed here
         import torch  # noqa: F401
     except ImportError:
         return False
@@ -208,7 +210,6 @@ def bar_starts(beats, downbeats, grid_bpm: float, beats_per_bar: int) -> np.ndar
 
 
 def _sound(track: Path, relative: str) -> tuple[np.ndarray, int]:
-    import soundfile as sf
     return sf.read(str(track.parent.parent / relative.replace(chr(92), "/")), dtype="float32", always_2d=True)
 
 
