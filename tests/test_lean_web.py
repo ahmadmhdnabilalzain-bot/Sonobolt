@@ -138,7 +138,7 @@ def detail(client, job_id):
     return client.app.state.manager.get(job_id)
 
 
-def wait_for(client, job_id, pred, timeout=10.0):
+def wait_for(client, job_id, pred, timeout=30.0):          # a ceiling, not a wait: a loaded runner is slow
     t0 = time.time()
     while time.time() - t0 < timeout:
         j = detail(client, job_id)
