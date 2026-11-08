@@ -148,6 +148,45 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAX_QUEUE` | `10` | Waiting + running jobs; beyond that `POST /api/jobs` answers 503. |
 | `DJAI_KEEP_INTERMEDIATE` | unset | `1` keeps `mix.wav`, prepared decks and diagnostics in `out/`. |
 | `TORCH_HOME`, `HF_HOME` | library defaults | Where model weights are downloaded on first use (set to the volume in the Docker image). |
+| `TMPDIR` | `/data/djai/tmp` in the image | Every temporary file goes here (D6). The app sets it itself at start and, in production, refuses to start when temp files would land outside `DJAI_DATA`. |
+| `DJAI_AUDIT_EMAIL` | `management@quotesdone.com` | Where the daily deletion-log anchor and any self-audit alert go (needs working email). |
+| `DJAI_SWAP_ENCRYPTED` | unset | `1` states that the host's swap is encrypted. With swap on and this unset, start-up logs a warning (Terms 9.4). |
+
+## Deletion proof (docs/legal/DELETION-PROOF.md, CODE-CHANGES D1 to D11)
+
+What the code does, and what only the host can do. Terms 9.4 and Privacy 7 promise both.
+
+**In the code (tested in `tests/test_lean_web_deletion_proof.py`):**
+
+* `DATA_DIR/deletions.jsonl`: an append-only, hash-chained line for every file deleted (SHA-256, size, path class,
+  created, deleted, method, reason; never a name or title), for the token cancelled when a mix is deleted, legal holds
+  set and lifted, record purges and each daily audit. Check it:
+  `docker exec djai python -m djai.lean.web.deletion_log verify`.
+* The evidence pack for a regulator: `... deletion_log report --job JOB_ID` or `report --from 2026-11-01 --to 2026-11-30`
+  (JSON: attestation hashes, the job's lines, the checks, the chain result, the daily audits, what the folder holds now).
+* Once a day (`self_audit.run_daily`, from the cleanup thread): scan `DJAI_DATA` for audio by extension and signature,
+  delete strays through the logged path, check the chain, write `audits/YYYY-MM-DD.json`, and email the latest log line
+  number and hash to `DJAI_AUDIT_EMAIL` (the anchor; keep these emails 6 years). Findings log an ERROR and are emailed.
+* Temp files: `TMPDIR=/data/djai/tmp` (Dockerfile), also set by the app. While a job runs, child processes get `TMPDIR`
+  inside the job's `work/tmp`, which is deleted with its songs.
+* Core dumps: the app sets `RLIMIT_CORE` to 0 and reads it back. At start it also warns when swap is on. With
+  `DJAI_PRODUCTION=1` it refuses to start if core dumps cannot be switched off or temp files are outside `DJAI_DATA`.
+* Mix downloads (`/api/jobs/{id}/mix.mp3`, `/download/{token}`): `Cache-Control: private, no-store, no-transform`.
+  The CDN in front of the app must also bypass its cache for `/api/*` and `/download/*`.
+* No access log (`--no-access-log`); no file names or titles in events or logs (a test fails if one appears).
+
+**At the host (the code cannot see these; save the evidence monthly, DELETION-PROOF.md 2.3 and 3):**
+
+1. Automatic server backups off, and no scheduled snapshots of the data volume, at the provider. Save the provider's
+   API or CLI output for the server and the volume (for Hetzner: `hcloud server describe <name> -o json` and
+   `hcloud volume describe <name> -o json`) and a dated control-panel screenshot, once at launch and then each month,
+   with the monthly audit.
+2. Any backup tool copies record files only, by name (`signups.jsonl`, `deletions.jsonl`, `notices.jsonl`,
+   `strikes.jsonl`, `blocklist.jsonl`, `invoices/`, each job's `job.json` and `attestation.json`), never
+   `jobs/*/uploads`, `songs`, `work` or `out`, and never `tmp/` or `cache/` (R1, optional).
+3. `--ulimit core=0` on the container, and no core-dump handler on the host (`sysctl kernel.core_pattern` set to `|/bin/false`).
+4. Swap off (`swapoff -a`, and remove it from `/etc/fstab`), or encrypted swap with `DJAI_SWAP_ENCRYPTED=1`.
+5. The data volume's mount point is outside every path the host's own backup agent includes.
 
 ## API
 
@@ -180,7 +219,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
    docker volume create djai-data
    docker run -d --name djai --restart unless-stopped \
      -p 127.0.0.1:8000:8000 -v djai-data:/data \
-     --memory 7g --cpus 4 \
+     --memory 7g --cpus 4 --ulimit core=0 \
      -e DJAI_TRUST_PROXY=1 \
      djai-web
    ```

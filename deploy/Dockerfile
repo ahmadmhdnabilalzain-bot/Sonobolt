@@ -55,8 +55,13 @@ COPY src /app/src
 COPY docs/legal /app/docs/legal
 
 RUN useradd --create-home --uid 1000 djai \
- && mkdir -p /data && chown -R djai:djai /data
+ && mkdir -p /data/djai/tmp && chown -R djai:djai /data
 USER djai
+# D6 (docs/legal/DELETION-PROOF.md 2.3): every temporary file goes to the data volume, which the backups leave out and
+# the deletion sweep and the daily self-audit cover. Set after the build steps above, which need the system /tmp. The
+# app also sets it at start (jobs.py ``_own_tempdir``) and refuses to start in production if it is outside DJAI_DATA.
+# D7: run with ``--ulimit core=0`` (deploy/README.md); the app also switches core dumps off and checks it.
+ENV TMPDIR=/data/djai/tmp
 VOLUME ["/data"]
 EXPOSE 8000
 

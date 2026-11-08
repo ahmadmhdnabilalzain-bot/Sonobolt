@@ -54,6 +54,7 @@ issued with the quote and finalized for the delivered mix length when the job is
 from __future__ import annotations
 
 import io
+import contextlib
 import json
 import hmac
 import logging
@@ -62,6 +63,7 @@ import queue
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -69,7 +71,9 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from . import mail, pricing, retention, stems
+from . import mail, pricing, retention, self_audit, stems
+from .deletion_log import LOG_FILE, DeletionLog
+from .deletion_log import iso as deletion_iso
 from .engine import LeanEngine
 from .invoices import InvoiceStore, operator, public_summary
 from .pipeline import JobError, JobRun, JobStopped
@@ -83,6 +87,7 @@ STAGES = ("upload", "stems", "analysis", "planning", "rendering")
 STAGE_LABELS = {"upload": "Upload", "stems": "Stems", "analysis": "Analysis",
                 "planning": "Planning", "rendering": "Rendering"}
 JOB_ID_RE = re.compile(r"[0-9a-f]{32}")
+log = logging.getLogger(__name__)          # not "djai.jobs": that one is the JSON operations log
 LOG_LIMIT = 400
 MAX_ATTEMPTS = 2                               # the first run and one resume after a restart
 DISK_PER_UPLOAD_BYTE = 30                      # stems (WAV) and mix per byte of MP3, measured on real songs
@@ -155,6 +160,8 @@ class JobManager:
         self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
+        self.deletions = DeletionLog(self.data / LOG_FILE, clock=lambda: self.clock())          # D1: the evidence
+        self._saved_tmp: tuple | None = None
         self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock(), seller=operator(self.settings))
         self._cleanup: retention.CleanupThread | None = None
         self._jobs: dict[str, dict] = {}
@@ -201,6 +208,50 @@ class JobManager:
         mine.mkdir(parents=True, exist_ok=True)
         os.environ["NUMBA_CACHE_DIR"] = str(mine)
 
+    def _own_tempdir(self) -> None:
+        """D6: every temporary file of this process lands in ``DATA_DIR/tmp``: on the volume the backups leave out, and
+        in reach of the sweep and the self-audit. Undone by ``stop``."""
+        tmp = self.data / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        self._saved_tmp = (tempfile.tempdir, {k: os.environ.get(k) for k in self_audit.TMP_VARS})
+        tempfile.tempdir = str(tmp)
+        os.environ.update({k: str(tmp) for k in self_audit.TMP_VARS})
+
+    def _restore_tempdir(self) -> None:
+        if self._saved_tmp is not None:
+            tempfile.tempdir, env = self._saved_tmp
+            for k, v in env.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+            self._saved_tmp = None
+
+    def _check_runtime(self) -> None:
+        """D6, D7: check what the code can check about where audio may land. Development warns; production refuses."""
+        blocking, warnings = self_audit.runtime_problems(self.data)
+        for w in warnings:
+            log.warning("deletion proof: %s", w)
+        if blocking and self.settings.production:
+            raise RuntimeError("DJAI_PRODUCTION=1, but audio could be kept outside the deletion sweep: "
+                               + "; ".join(blocking))
+        for b in blocking:
+            log.warning("deletion proof (refused in production): %s", b)
+
+    @contextlib.contextmanager
+    def _job_tmp(self, job: dict):
+        """D6: while a job runs, child processes (separator, FFmpeg) get ``TMPDIR`` inside the job's own ``work/``,
+        which ``delete_songs`` removes with the rest. ``tempfile`` in this process stays on ``DATA_DIR/tmp``: its
+        directory is shared with the web threads, whose uploads must not land in one customer's job folder.
+        ponytail: a Python-level temp file of the worker (the critic's decoded mix) is covered by the sweep and
+        the audit, not by the job folder."""
+        tmp = self.job_dir(job["id"]) / "work" / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        saved = {k: os.environ.get(k) for k in self_audit.TMP_VARS}
+        os.environ.update({k: str(tmp) for k in saved})
+        try:
+            yield tmp
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
     def alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
@@ -225,6 +276,12 @@ class JobManager:
             LOG.addHandler(handler)
             LOG.setLevel(logging.INFO)
         stems.backend()
+        self._own_tempdir()
+        try:
+            self._check_runtime()
+        except RuntimeError:          # production refuses to start: leave nothing changed
+            self._restore_tempdir()
+            raise
         self._own_data_dir()
         self._own_numba_cache()
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
@@ -250,6 +307,7 @@ class JobManager:
         self._queue.put(None)
         if self._thread:
             self._thread.join(timeout)
+        self._restore_tempdir()
         if self._data_lock is not None:
             self._data_lock.close()
             self._data_lock = None
@@ -366,7 +424,8 @@ class JobManager:
                 for k in [k for k in s if k.startswith("_")]:
                     s.pop(k)
             out.pop("review", None)                  # internal critic record, never served
-            (out.get("delivery") or {}).pop("token_sha256", None)
+            for k in ("token_sha256", "token_cancelled_marker"):
+                (out.get("delivery") or {}).pop(k, None)
             rights = (out.get("order") or {}).get("rights")
             if isinstance(rights, dict):
                 rights.pop("ip_hash", None)          # stored, never served
@@ -397,8 +456,10 @@ class JobManager:
         h = mail.token_hash(token)
         with self._lock:
             for job in self._jobs.values():
-                known = (job.get("delivery") or {}).get("token_sha256", "")
-                if known and hmac.compare_digest(known, h):
+                d = job.get("delivery") or {}
+                known, cancelled = d.get("token_sha256", ""), d.get("token_cancelled_marker", "")
+                if (known and hmac.compare_digest(known, h)) or (
+                        cancelled and hmac.compare_digest(cancelled, retention.cancelled_marker(h))):
                     return self.get(job["id"])
         return None
 
@@ -482,7 +543,8 @@ class JobManager:
             self._router.sinks[tid] = lambda line, j=job: self._on_output(j, line)
         try:
             try:
-                self._run(job)
+                with self._job_tmp(job):
+                    self._run(job)
             finally:                      # a failed revise round leaves reports too
                 self._park_lyric_text(job)
             if job.get("stop"):
@@ -582,8 +644,8 @@ class JobManager:
         with self._lock:
             job = self._jobs[job_id]
             job["takedown"] = {"at": now, "notice": notice, "note": note, "files_sha256": hashes}
-            if job.get("delivery"):          # the emailed link stops working, and no new one is sent
-                job["delivery"].pop("token_sha256", None)
+            if job.get("delivery"):          # the emailed link stops working, and no new one is sent (D3)
+                retention.cancel_token(self, job, now, "takedown")
                 if job["delivery"].get("state") == "pending":
                     job["delivery"]["state"] = "cancelled"
             if job.get("status") not in retention.FINISHED:
@@ -603,8 +665,9 @@ class JobManager:
             job = self._jobs[job_id]
             if hold:
                 job["legal_hold"] = {"at": self.clock(), "note": note}
-            else:
-                job.pop("legal_hold", None)
+                self.deletions.event("hold_set", job_id)          # D11: why audio may outlive its time (no note: free text)
+            elif (held := job.pop("legal_hold", None)):
+                self.deletions.event("hold_lifted", job_id, since=deletion_iso(held.get("at") or 0))
             self._save(job)
             return job.get("legal_hold")
 
@@ -705,7 +768,7 @@ class JobManager:
         try:
             inv = self.invoices.finalize(job["id"], float(dur))
         except Exception as exc:              # reported, never silent
-            self._log(job, f"invoice could not be finalized ({type(exc).__name__}: {exc}); it keeps the quote")
+            self._log(job, f"invoice could not be finalized ({type(exc).__name__}); it keeps the quote")          # D9: no text
             return
         if inv and inv.get("billing") == "final":
             with self._lock:

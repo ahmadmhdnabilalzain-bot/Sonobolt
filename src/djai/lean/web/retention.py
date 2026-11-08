@@ -42,6 +42,12 @@ and strike records 6 years after the case's last event. ``job["legal_hold"]`` (T
 both deletions and the job's timers until an admin lifts it. ``DJAI_KEEP_INTERMEDIATE=1``, for
 debugging only, leaves ``out/`` to the expiry; the songs and stems go all the same.
 
+Deletion proof (``deletion_log.py``, ``self_audit.py``, docs/legal/DELETION-PROOF.md): every deletion above, the
+record purges and the stray sweep write one line per file to ``DATA_DIR/deletions.jsonl`` (hash and size taken before,
+line written after, only for files really gone). Deleting a mix, or a failed job's files, or a takedown, also cancels
+the emailed link's token. A deletion is never held up by the log: a file that cannot be hashed is deleted unhashed, and
+a log that cannot be written is an ERROR.
+
 Also here: the salted IP hash stored with the rights acceptance.
 """
 from __future__ import annotations
@@ -61,7 +67,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import mail
+from . import deletion_log, mail
 from .util import event
 
 log = logging.getLogger(__name__)
@@ -73,6 +79,7 @@ DELIVERY_FILE = "mix.mp3"
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
 KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
+JOB_ID = re.compile(r"[0-9a-f]{32}")
 YEAR_S = 365.25 * 86400
 RECORD_YEARS = 6          # job folder with attestation.json; takedown and strike records
 INVOICE_YEARS = 7         # after the end of the invoice's year
@@ -109,7 +116,21 @@ def _remove(p: Path) -> None:
         p.unlink(missing_ok=True)
 
 
-def _delete_except(*rules: tuple[Path, tuple]) -> list[OSError]:
+def _delete_logged(manager, p: Path, *, reason: str, job_id: str | None, base: Path | None = None,
+                   kind: str | None = None, op: str = "deleted") -> None:
+    """``_remove`` ``p`` and write one deletion-log line for each file really gone (D1, D2): hashed first, logged
+    after, so a file that would not go is never claimed. Raises what ``_remove`` raises.
+    ponytail: hashes run under the manager lock, about a minute for an 8 h job's tens of GB; move the hashing out of
+    the lock if status polls ever stall at the end of a job."""
+    entries = deletion_log.inventory(p, base, kind)
+    method = "rmtree" if p.is_dir() and not p.is_symlink() else "unlink"
+    try:
+        _remove(p)
+    finally:
+        manager.deletions.record_deleted(entries, job=job_id, reason=reason, method=method, op=op)
+
+
+def _delete_except(manager, jd: Path, job_id: str, reason: str, *rules: tuple[Path, tuple]) -> list[OSError]:
     """Everything in each folder but the names kept, trying every path. Returns what went wrong."""
     gc.collect()                      # Windows cannot delete a file that a dropped memory map still holds
     errors = []
@@ -117,10 +138,37 @@ def _delete_except(*rules: tuple[Path, tuple]) -> list[OSError]:
         for p in folder.glob("*"):
             if p.name not in kept:
                 try:
-                    _remove(p)
+                    _delete_logged(manager, p, reason=reason, job_id=job_id, base=jd)
                 except OSError as exc:
                     errors.append(exc)
     return errors
+
+
+def deletion_reason(job: dict, default: str) -> str:
+    """Why a job's files go, for the deletion log: a takedown or a withdrawal, a failure, or the normal ``default``."""
+    if job.get("takedown"):
+        return "takedown"
+    if job.get("withdrawn_at"):
+        return "withdrawn"
+    return "job_failed" if job.get("status") == "failed" else default
+
+
+def cancelled_marker(token_hash: str) -> str:
+    """What stays of a cancelled link: a hash of its hash, which opens nothing. It lets the link answer "expired"
+    (``JobManager.job_for_token``) instead of "no such link"."""
+    return hashlib.sha256(b"cancelled:" + token_hash.encode()).hexdigest()
+
+
+def cancel_token(manager, job: dict, now: float, reason: str) -> None:
+    """D3: end the emailed link. The stored token hash is removed, ``token_cancelled_at`` says when, and the log says
+    it. Except after a takedown (the link then answers as if it never existed, as before), a marker that opens
+    nothing lets it answer "expired". Caller holds the lock and saves the job."""
+    d = job.get("delivery")
+    if d and (known := d.pop("token_sha256", None)):
+        d["token_cancelled_at"] = now
+        if reason != "takedown":
+            d["token_cancelled_marker"] = cancelled_marker(known)
+        manager.deletions.event("token_cancelled", job["id"], reason=reason)
 
 
 def delete_songs(manager, job: dict) -> bool:
@@ -140,8 +188,10 @@ def delete_songs(manager, job: dict) -> bool:
             rules.append((jd / "out", kept_out))
         try:
             manager._save(job)        # on disk first: a restart must never resume into deleted files
-            errors = _delete_except(*rules)
+            errors = _delete_except(manager, jd, job["id"], deletion_reason(job, "render_ready"), *rules)
             if not errors:
+                if job["status"] == "failed":          # no mix, so no link to it either
+                    cancel_token(manager, job, manager.clock(), deletion_reason(job, "job_failed"))
                 job["songs_deleted_at"] = manager.clock()
                 manager._log(job, "songs, stems and working files deleted")
                 event("songs_deleted", job=job["id"], status=job["status"])
@@ -162,9 +212,11 @@ def delete_songs(manager, job: dict) -> bool:
 def purge_job_audio(manager, job: dict, now: float) -> None:
     """Delete one job's audio, the mix included (caller holds ``manager._lock``)."""
     jd = manager.job_dir(job["id"])
-    errors = _delete_except((jd, KEPT_IN_JOB), (jd / "out", KEPT_IN_OUT))
+    reason = deletion_reason(job, "link_expired")
+    errors = _delete_except(manager, jd, job["id"], reason, (jd, KEPT_IN_JOB), (jd / "out", KEPT_IN_OUT))
     if errors:
         raise errors[0]
+    cancel_token(manager, job, now, reason)          # the mix is gone, and so is the link
     for s in job.get("songs") or []:
         s.pop("sha256", None)
         if s.get("error"):               # C5: the kind of error, not its text ("analysis failed (KeyError)")
@@ -180,13 +232,15 @@ def _sweep_strays(manager) -> None:
     shared ``cache/`` of earlier versions, the decoded mix of a killed critic, the upload
     copy of a killed MVSEP step. Their timestamps are real, so this compares with the real clock."""
     limit = time.time() - manager.settings.retention_hours * 3600
-    strays = [d for d in manager.jobs_dir.glob("*") if d.name not in manager._jobs]
+    strays = [(d, d.name, d) for d in manager.jobs_dir.glob("*") if d.name not in manager._jobs]
     temp = Path(tempfile.gettempdir())
-    strays += [manager.data / "cache", *temp.glob("ears_*"), *temp.glob("mvsep_*")]
-    for p in strays:
+    strays += [(p, None, None) for p in (manager.data / "cache", *temp.glob("ears_*"), *temp.glob("mvsep_*"))]
+    for p, job_id, base in strays:
         try:
             if p.exists() and p.stat().st_mtime < limit:
-                _remove(p)
+                _delete_logged(manager, p, reason="stray_24h", base=base,
+                               job_id=job_id if job_id and JOB_ID.fullmatch(job_id) else None,
+                               kind=None if base else "temp")
         except OSError as exc:
             log.warning("cleanup: could not delete %s (%s); will retry", p.name, type(exc).__name__)
 
@@ -196,13 +250,14 @@ def purge_old_records(manager, now: float) -> None:
     limit = now - RECORD_YEARS * YEAR_S
     for job in list(manager._jobs.values()):
         if float(job.get("created_at") or now) < limit and job.get("status") in FINISHED and not job.get("legal_hold"):
-            shutil.rmtree(manager.job_dir(job["id"]))
+            _delete_logged(manager, manager.job_dir(job["id"]), reason="record_expired", job_id=job["id"],
+                           base=manager.job_dir(job["id"]), kind="record", op="record_purged")
             del manager._jobs[job["id"]]
     for p in manager.invoices.root.glob("*.json"):
         if p.stem not in manager._jobs and (m := re.match(r"DJAI-(\d{4})-", json.loads(p.read_text()).get("number", ""))):
             year_end = datetime(int(m.group(1)) + 1, 1, 1, tzinfo=timezone.utc).timestamp()
             if now >= year_end + INVOICE_YEARS * YEAR_S:
-                p.unlink()
+                _delete_logged(manager, p, reason="record_expired", job_id=p.stem, kind="invoice", op="record_purged")
     for log in manager.record_logs:
         log.drop_cases_before(limit)
 
@@ -265,6 +320,8 @@ class CleanupThread:
             try:
                 self.manager.check_stall()
                 cleanup_expired(self.manager)
+                from . import self_audit          # deferred: it imports this module
+                self_audit.run_daily(self.manager)          # D10, D4: once a day, never raises
             except Exception as exc:          # never kill the thread; report and retry
                 log.warning("cleanup failed: %s", type(exc).__name__)          # its text can name a song's file
             if self._stop.wait(self.interval_s):

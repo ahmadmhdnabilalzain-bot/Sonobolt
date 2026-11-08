@@ -9,6 +9,8 @@ from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
 
+# D8: no shared cache, CDN or proxy may keep a copy of a mix (CDNs cache ".mp3" by extension), and none may transcode it
+NO_STORE = {"Cache-Control": "private, no-store, no-transform"}
 GONE_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Mix no longer available</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;background:#0b0d12;color:#e9ecf3;display:grid;place-items:center;
@@ -36,8 +38,9 @@ def _gone(ctx: AppContext, job: dict, request: Request):
     msg = (f"The {ctx.settings.retention_hours:g} hours have passed and the mix has been deleted. We keep no "
            "backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.")
     if "text/html" in request.headers.get("accept", ""):
-        return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job["id"]), status_code=410)
-    return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")}, status_code=410)
+        return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job["id"]), status_code=410, headers=NO_STORE)
+    return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")}, status_code=410,
+                        headers=NO_STORE)
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -73,21 +76,20 @@ def router(ctx: AppContext) -> APIRouter:
         if p is None:
             raise HTTPException(409, "The mix is not ready yet.")
         return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job_id[:8]}.mp3",
-                            content_disposition_type="attachment" if download else "inline")
+                            content_disposition_type="attachment" if download else "inline", headers=NO_STORE)
 
     @r.get("/download/{token}", include_in_schema=False)
     def download(token: str, request: Request):
         job = manager.job_for_token(token)
         if job is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
-        if job.get("expired"):
+        if job.get("expired") or (job.get("delivery") or {}).get("token_cancelled_at"):          # D3: a cancelled link
             return _gone(ctx, job, request)
         p = manager.mix_path(job["id"])
         if p is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
         return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job['id'][:8]}.mp3",
-                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
-                                     "X-Robots-Tag": "noindex"})
+                            headers={**NO_STORE, "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
 
     @r.get("/api/jobs/{job_id}/invoice")
     def job_invoice(job_id: str):
