@@ -38,7 +38,9 @@ class Settings:
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    max_minutes: float = 480.0          # always one file, never segments
+    # B9: always one file, never segments. 4 h by default: on a CPU, ``pipeline.refuse_if_too_slow`` fails a job
+    # with more than about 4.3 hours of songs. Raise it only on a host measured to render more (Terms 10.1: 8 h)
+    max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
     # (or that could not be checked) is held for an internal review instead of delivered
@@ -48,6 +50,29 @@ class Settings:
     admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
     legal_dir: Path = field(default_factory=lambda: Path(
         os.environ.get("DJAI_LEGAL_DIR") or Path(__file__).resolve().parents[4] / "docs" / "legal"))
+    # B5, Terms 4.5: where orders may come from. "AE" checks Cloudflare's CF-IPCountry; "AE-DU" (Dubai only) also
+    # checks its cf-region-code, which needs Cloudflare's visitor location headers turned on.
+    service_region: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_REGION", "AE").strip().upper())
+    # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
+    # B11 must exist before anything reads it as on.
+    analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
+    # B10: facts only the owner can give. ``DJAI_PRODUCTION=1`` (set in deploy/Dockerfile) refuses to start
+    # while any is empty (``owner_values_missing``); nothing here is guessed.
+    production: bool = field(default_factory=lambda: os.environ.get("DJAI_PRODUCTION") == "1")
+    operator_address: str = field(default_factory=lambda: os.environ.get("DJAI_OPERATOR_ADDRESS", "").strip())
+    operator_address_ar: str = field(default_factory=lambda: os.environ.get("DJAI_OPERATOR_ADDRESS_AR", "").strip())
+    hosting_provider: str = field(default_factory=lambda: os.environ.get("DJAI_HOSTING_PROVIDER", "").strip())
+    server_country: str = field(default_factory=lambda: os.environ.get("DJAI_SERVER_COUNTRY", "").strip())
+    email_provider: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER", "").strip())
+    email_provider_country: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER_COUNTRY",
+                                                                               "").strip())
+
+    def owner_values_missing(self) -> list[str]:
+        """The B10 variables still empty: the street address (Decree-Law 14/2023 Art 6(9)), and the hosting and
+        email providers with their countries (Privacy 3, PDPL Art 13(2))."""
+        return [f"DJAI_{name.upper()}" for name in ("operator_address", "operator_address_ar", "hosting_provider",
+                                                     "server_country", "email_provider", "email_provider_country")
+                if not getattr(self, name)]
 
     @property
     def max_file_bytes(self) -> int:

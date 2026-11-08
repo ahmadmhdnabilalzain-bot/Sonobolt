@@ -16,8 +16,10 @@ from djai.lean.web import app as web_app, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
 
+from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
+SHOWN = _sha(_shown(24))
 BASE = {"preset": "dj", "hours": "1", "name": "Ahmad Test", "email": "a@example.com"}
-TICKS = {"rights": "1", "age": "1", "terms": "1"}
+TICKS = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
 NOW = 1_800_000_000.0          # 2027-01-15T08:00:00Z
 
 
@@ -75,9 +77,9 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "customer": {"name": "Ahmad Test", "email": "a@example.com"},
             "ip_hash": retention.ip_hash("testclient", mgr.data),
             "terms_version": statements.TERMS_VERSION,
-            "statements": {"rights": statements.RIGHTS_STATEMENT, "age": statements.AGE_STATEMENT,
-                           "terms": statements.TERMS_STATEMENT,
-                           "delivery": statements.delivery_statement(24)},
+            "statements": statements.shown(24),
+            "statements_sha256": SHOWN,
+            "location": {"ip_country": None, "source": "CF-IPCountry", "residence_confirmed": True},
             "files_sha256": [hashlib.sha256(d).hexdigest() for _, d in files],
         }
         assert rec["ip_hash"] not in client.get(f"/api/jobs/{jid}").text          # stored, never served
@@ -124,13 +126,65 @@ def test_job_is_not_started_when_the_evidence_cannot_be_written(tmp_path, monkey
     assert mgr._jobs == {} and engine.separated == []
 
 
-def test_page_ticks_start_unticked_and_show_the_recorded_wording(tmp_path):
+def test_page_ticks_start_unticked_and_render_the_recorded_wording(tmp_path):
+    """B6: one source. The page holds no copy of the wording; it renders the ticks from /api/config and sends
+    back the hash of what it rendered, which the evidence record keeps with the words."""
     client, _, _, _ = make(tmp_path)
     with client:
         page = client.get("/").text
         cfg = client.get("/api/config").json()
-    for box, statement in (("rights", statements.RIGHTS_STATEMENT), ("age", statements.AGE_STATEMENT)):
+    for box in ("rights", "age", "terms", "residence"):
         tag = re.search(rf'<input type="checkbox" id="{box}"[^>]*>', page).group(0)
-        assert "checked" not in tag and statement in page
-        assert f'$("{box}").checked' in page and f'fd.append("{box}", "1")' in page
-    assert cfg["rights_statement"] == statements.RIGHTS_STATEMENT and cfg["age_statement"] == statements.AGE_STATEMENT
+        assert "checked" not in tag and f'fd.append("{box}", "1")' in page
+        assert statements.shown(24)[box]["en"] not in page          # rendered from config only
+    assert 'fd.append("statements_sha256", cfg.statements_sha256)' in page
+    assert cfg["statements"] == statements.shown(24) and cfg["statements_sha256"] == SHOWN
+    assert "2026-11-05" not in page
+
+
+def test_order_with_the_hash_of_other_wording_is_refused(tmp_path):
+    client, mgr, _, _ = make(tmp_path)
+    with client:
+        r = order(client, {**TICKS, "statements_sha256": "0" * 64})
+        assert r.status_code == 409 and "reload" in r.json()["detail"]
+        assert mgr._jobs == {} and list(mgr.jobs_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize("ticks", [{k: v for k, v in TICKS.items() if k != "residence"}, {**TICKS, "residence": ""}],
+                         ids=["absent", "blank"])
+def test_residence_tick_is_required(tmp_path, ticks):
+    client, mgr, _, _ = make(tmp_path)
+    with client:
+        r = order(client, ticks)
+        assert r.status_code == 400 and "United Arab Emirates" in r.json()["detail"] and mgr._jobs == {}
+
+
+@pytest.mark.parametrize("country", ["GB", "US", "XX", "T1", "sa"])
+def test_order_from_outside_the_uae_is_refused(tmp_path, country):
+    client, mgr, _, _ = make(tmp_path)
+    with client:
+        r = client.post("/api/jobs", data={**BASE, **TICKS}, headers={"CF-IPCountry": country},
+                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+        assert r.status_code == 403 and "United Arab Emirates" in r.json()["detail"]
+        assert mgr._jobs == {} and list(mgr.jobs_dir.iterdir()) == []
+
+
+def test_order_from_the_uae_records_the_country(tmp_path):
+    client, mgr, _, _ = make(tmp_path)
+    with client:
+        r = client.post("/api/jobs", data={**BASE, **TICKS}, headers={"CF-IPCountry": "AE"},
+                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+        assert r.status_code == 201
+        jid = r.json()["id"]
+        rec = json.loads((mgr.job_dir(jid) / retention.ATTESTATION_FILE).read_text(encoding="utf-8"))
+        assert rec["location"] == {"ip_country": "AE", "source": "CF-IPCountry", "residence_confirmed": True}
+        assert rec["statements"]["residence"]["en"] == statements.RESIDENCE_STATEMENT
+        assert mgr._jobs[jid]["order"]["location"]["ip_country"] == "AE"
+
+
+def test_every_statement_has_its_arabic_and_the_version_is_in_both():
+    for key, both in statements.shown(24).items():
+        assert both["en"] and any("؀" <= c <= "ۿ" for c in both["ar"]), key
+    assert statements.TERMS_VERSION in statements.TERMS_STATEMENT_AR
+    assert "Sonobolt" in statements.RIGHTS_STATEMENT_AR and "6.6" in statements.RIGHTS_STATEMENT_AR
+    assert "9.1" in statements.RIGHTS_STATEMENT_AR and "24" in statements.delivery_statement_ar(24)

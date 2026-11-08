@@ -71,8 +71,10 @@ def make(tmp_path, engine=None, clock=None, **kw):
     return TestClient(app), app
 
 
+from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
+SHOWN = _sha(_shown(24))
 def order(client, files=THREE, **fields):
-    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1", "name": "Ahmad Test", "email": "a@example.com",
+    data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
     for k in [k for k, v in fields.items() if v is None]:

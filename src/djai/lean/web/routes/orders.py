@@ -18,14 +18,15 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from .. import pricing, retention, zipsafe
-from ..compliance import EMAIL_RE, clean_text
+from ..compliance import EMAIL_RE, blocked_hashes, clean_text
 from ..context import AppContext, quote_for
 from ..guards import client_ip
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
 from ..request_parse import parse_request
-from ..statements import AGE_STATEMENT, RIGHTS_STATEMENT, TERMS_STATEMENT, TERMS_VERSION, delivery_statement
+from .. import statements
+from ..statements import RIGHTS_STATEMENT, TERMS_VERSION
 
 CHUNK = 1 << 20
 TRUE = ("1", "true", "on", "yes")
@@ -153,7 +154,7 @@ def _check_quote(ctx: AppContext, minutes, hours, request, preset, clean) -> tup
     return q, text, preset, want_clean
 
 
-def _check_confirmations(rights, age, terms) -> None:
+def _check_confirmations(rights, age, terms, residence, shown_sha256, retention_hours: float) -> None:
     if (rights or "").strip().lower() not in TRUE:
         raise HTTPException(400, "Please confirm that you own these songs or are licensed to use them.")
     if (age or "").strip().lower() not in TRUE:
@@ -161,6 +162,31 @@ def _check_confirmations(rights, age, terms) -> None:
                                  "where you live if that is higher.")
     if (terms or "").strip().lower() not in TRUE:
         raise HTTPException(400, "Please accept the Terms of Service.")
+    if (residence or "").strip().lower() not in TRUE:
+        raise HTTPException(400, "Please confirm that you live in the United Arab Emirates and are there now, "
+                                 "and that you are not named on a sanctions list.")
+    if (shown_sha256 or "").strip() != statements.sha256(statements.shown(retention_hours)):
+        raise HTTPException(409, "The wording of the confirmations has changed. Please reload the page and "
+                                 "tick them again.")
+
+
+def ip_country(http: Request) -> str | None:
+    """Cloudflare's country for the client address (B5), with its region when Cloudflare sends one ("AE-DU");
+    None when no Cloudflare proxy is in front."""
+    country = (http.headers.get("cf-ipcountry") or "").strip().upper()
+    region = (http.headers.get("cf-region-code") or "").strip().upper()
+    return (f"{country}-{region}" if region else country) if country else None
+
+
+def _check_country(http: Request, allowed: str) -> None:
+    """Terms 4.5: refuse an order from an address outside ``Settings.service_region``. The tick stays the main
+    rule, because residents abroad and travellers break an address check; with no header the order record says
+    so. A region ("AE-DU") is compared only when the setting names one."""
+    country = ip_country(http)
+    if country is not None and not (country + "-").startswith(allowed + "-"):
+        raise HTTPException(403, "We offer this service only to people in the United Arab Emirates, and your "
+                                 "connection does not come from there. If you live in the UAE and are there "
+                                 "now, turn off any VPN and try again.")
 
 
 def _check_customer(ctx: AppContext, name, email) -> dict:
@@ -176,12 +202,14 @@ def _check_customer(ctx: AppContext, name, email) -> dict:
     return {"name": cust_name, "email": cust_email}
 
 
-def _check_order(ctx: AppContext, files: list[UploadFile], form: dict) -> CheckedOrder:
+def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: dict) -> CheckedOrder:
     """Everything that can be refused before a byte is stored, in the order a customer meets it."""
     _check_files(ctx, files)
     q, text, preset, want_clean = _check_quote(ctx, form["minutes"], form["hours"], form["request"],
                                                form["preset"], form["clean"])
-    _check_confirmations(form["rights"], form["age"], form["terms"])
+    _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
+                         ctx.settings.retention_hours)
+    _check_country(http, ctx.settings.service_region)
     customer = _check_customer(ctx, form["name"], form["email"])
     for f in files:
         ext = os.path.splitext(f.filename or "")[1].lower()
@@ -247,19 +275,21 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
     settings, manager = ctx.settings, ctx.manager
     now = manager.clock()
     client_hash = retention.ip_hash(client_ip(http, settings.trust_proxy), manager.data)
+    shown = statements.shown(settings.retention_hours)
+    location = {"ip_country": ip_country(http), "source": "CF-IPCountry", "residence_confirmed": True}
     # DJAI-106: evidence that this uploader confirmed their rights. Written before the
     # job starts, so no job runs without it; a failed write leaves only a stray upload.
     retention.write_attestation(jd, {
         "job_id": job_id, "time_utc": iso(now), "customer": order.customer, "ip_hash": client_hash,
-        "terms_version": TERMS_VERSION, "statements": {"rights": RIGHTS_STATEMENT, "age": AGE_STATEMENT,
-                                                   "terms": TERMS_STATEMENT,
-                                                   "delivery": delivery_statement(settings.retention_hours)},
-        "files_sha256": [s["sha256"] for s in stored]})
+        "terms_version": TERMS_VERSION, "statements": shown, "statements_sha256": statements.sha256(shown),
+        "location": location, "files_sha256": [s["sha256"] for s in stored]})
     q = order.quote
     placed = {"customer": order.customer,
               "rights": {"accepted": True, "accepted_at": now, "accepted_at_iso": iso(now),
                          "ip_hash": client_hash,
-                         "statement": RIGHTS_STATEMENT, "statement_version": TERMS_VERSION},
+                         "statement": RIGHTS_STATEMENT, "statement_version": TERMS_VERSION,
+                         "statements_sha256": statements.sha256(shown)},
+              "location": location,
               "quote": q,
               "estimate": pricing.estimate_songs(order.preset, q["minutes"], len({s["sha256"] for s in stored}),
                                                  _parse_song_minutes(song_minutes) or None),
@@ -280,11 +310,13 @@ def router(ctx: AppContext) -> APIRouter:
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          name: str | None = Form(None), email: str | None = Form(None),
-                         song_minutes: str | None = Form(None)):
+                         song_minutes: str | None = Form(None), residence: str | None = Form(None),
+                         statements_sha256: str | None = Form(None)):
         files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
-        order = _check_order(ctx, files, {"minutes": minutes, "hours": hours, "request": request, "preset": preset,
-                                          "clean": clean, "rights": rights, "age": age, "terms": terms,
-                                          "name": name, "email": email})
+        order = _check_order(ctx, http, files, {
+            "minutes": minutes, "hours": hours, "request": request, "preset": preset, "clean": clean,
+            "rights": rights, "age": age, "terms": terms, "residence": residence,
+            "statements_sha256": statements_sha256, "name": name, "email": email})
         manager = ctx.manager
         job_id = manager.new_job_id()
         jd = manager.job_dir(job_id)
@@ -292,6 +324,11 @@ def router(ctx: AppContext) -> APIRouter:
         up.mkdir(parents=True, exist_ok=True)
         try:
             stored = await _store_uploads(ctx, files, up, order.quote)
+            blocked = blocked_hashes(ctx.blocklist)
+            if any(s["sha256"] in blocked for s in stored):          # B8, Terms 6.4
+                event("upload_refused", reason="blocklist")
+                raise HTTPException(451, "One of these files is the subject of a copyright notice, so we cannot "
+                                         "accept it. Write to support@sonobolt.com if you think this is wrong.")
         except BaseException:
             shutil.rmtree(jd, ignore_errors=True)
             raise
