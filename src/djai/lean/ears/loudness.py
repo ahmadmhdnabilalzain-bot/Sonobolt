@@ -45,8 +45,11 @@ from __future__ import annotations
 import json
 
 import numpy as np
+from scipy.ndimage import median_filter
 
+from ..energy import score_features
 from .common import ENV_RATE, SR, Finding, db, ramp, short_term_lufs
+from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
 
 SEAM_LU = 1.5
 JOIN_LU = 3.0
@@ -233,7 +236,6 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
                      "delta_db": float(np.clip(-dev, -6, 6))}, {"deck": name}))
     ctx.song_lufs = songs
     # ---- true peak, limiter, PLR
-    from .stream import true_peak_db           # = levels.true_peak_db, read chunk by chunk
     master = ctx.report.get("master") or {}
     ceiling = float(master.get("ceiling_dbtp", -1.0))
     tp = true_peak_db(ctx.audio)
@@ -300,7 +302,6 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
             {"start_s": round(a, 2), "end_s": round(b, 2)},
             {"action": "close_gap", "param": "overlap / deck spans", "time_s": a}))
     if len(st) > 80:
-        from scipy.ndimage import median_filter
         loc = median_filter(st, size=41, mode="nearest")
         hole = (st < loc - 10.0) & (t_st > 2) & (t_st < ctx.duration - 2)
         for run in _runs(hole)[:5]:
@@ -336,7 +337,6 @@ def _energy_flow(ctx, env) -> list[Finding]:
             f = q / "energy.json"
             if f.exists():
                 try:
-                    from ..energy import score_features
                     e = float(score_features(json.loads(f.read_text())["features"])["energy"])
                 except Exception:   # noqa: BLE001 - a broken cache must not stop the review
                     e = None

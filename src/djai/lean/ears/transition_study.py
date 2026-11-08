@@ -75,7 +75,7 @@ def pick_peaks(curve: np.ndarray, min_sep: int, min_height: float) -> np.ndarray
 def mel_power(x: np.ndarray, rate: int = RATE, n_fft: int = 2048, hop: int = 512, bands: int = 64,
               fmin: float = 30.0, fmax: float = 11000.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(frames x bands power, frame times, band centres)."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     S = np.abs(librosa.stft(x.astype(np.float32), n_fft=n_fft, hop_length=hop, center=True)) ** 2
     fb = librosa.filters.mel(sr=rate, n_fft=n_fft, n_mels=bands, fmin=fmin, fmax=fmax)
     centres = librosa.mel_frequencies(bands + 2, fmin=fmin, fmax=fmax)[1:-1]
@@ -85,7 +85,7 @@ def mel_power(x: np.ndarray, rate: int = RATE, n_fft: int = 2048, hop: int = 512
 def logfreq_power(x: np.ndarray, rate: int = RATE, fmin: float = 40.0, fmax: float = 8000.0, per_oct: int = 36,
                   n_fft: int = 4096, hop: int = 512) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(frames x bins power, frame times, bin frequencies), fine enough to separate notes."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     S = np.abs(librosa.stft(x.astype(np.float32), n_fft=n_fft, hop_length=hop)) ** 2
     f = librosa.fft_frequencies(sr=rate, n_fft=n_fft)
     n = int(np.log2(fmax / fmin) * per_oct)

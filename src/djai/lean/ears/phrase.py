@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .beats import PROM_MIN, deck_phase, hf_env
 from .common import ENV_RATE, Finding, db, fold, power_env, prominence_confidence, ramp
 
 ENTRY_MS = 20.0
@@ -119,7 +120,6 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
     if ctx.vocals is None:
         ctx.notes.append("vocal_tracks.npy missing: chopped-word and vocal-entry checks skipped")
     hp = ctx.hp4k        # band(mix mono, rate, 4 kHz high-pass, order 2), read by window
-    from .beats import PROM_MIN, deck_phase, hf_env
     hf = hf_env(ctx)
     phases = {k: deck_phase(ctx, hf, k)[0] for k in range(len(tl.decks))}
     accents = {}
