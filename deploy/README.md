@@ -15,7 +15,7 @@ Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.
 
 ## Orders (ledger DJAI-064)
 
-* **Price:** AED 100 per hour of mix, pro-rata to the minute (length rounded to the
+* **Price:** AED 99 per hour of mix (`pricing.RATE_PER_HOUR`), pro-rata to the minute (length rounded to the
   nearest minute), at most `DJAI_MAX_MINUTES` (4 h by default: on a CPU a job with more than about
   4.3 hours of songs fails). DJ mix only: clean = +AED 20 per hour, hidden until priced. `POST /api/quote`
   gives the quote before ordering; the page shows it live.
@@ -129,10 +129,10 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAIL_FROM` | (required) | Sender. |
 | `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |
 | `DJAI_PRODUCTION` | `1` in the image | Refuses to start while any owner value below, or real email, is missing. |
-| `DJAI_OPERATOR_ADDRESS` `DJAI_OPERATOR_ADDRESS_AR` | (owner) | Street address in English and Arabic, for the invoice, the emails and the page footer (Decree-Law 14/2023 Art 6(9)). |
+| `DJAI_OPERATOR_ADDRESS` `DJAI_OPERATOR_ADDRESS_AR` | the owner's address | Replace the business address of `invoices.OPERATOR` (Botanica, JVC, Dubai) on the invoice, the emails and the page footer. |
 | `DJAI_HOSTING_PROVIDER` `DJAI_SERVER_COUNTRY` `DJAI_EMAIL_PROVIDER` `DJAI_EMAIL_PROVIDER_COUNTRY` | (owner) | Fill the placeholders of Privacy section 3 on `/privacy`. |
 | `DJAI_MAX_MINUTES` | `240` | Longest mix offered. Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |
-| `DJAI_SERVICE_AREA` | `dubai` | Who may order (Terms 4.5): `dubai` (Dubai residents in the UAE, until DET answers on licence instruction 12) or `uae`. Sets the residence tick; the address check stays at country level (AE). |
+| `DJAI_SERVICE_AREA` | `AE` | Who may order (Terms 4.5): `AE` (UAE residents) or `AE-DU` (Dubai residents in the UAE). Sets the residence tick; the address check stays at country level (AE). |
 | `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
 | `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |

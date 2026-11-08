@@ -1,7 +1,7 @@
 """Prices, presets and song-count estimates for mix orders (ledger DJAI-064, DJAI-067).
 
-* AED 100 per hour of mix, pro-rata to the minute (a length is rounded to the nearest
-  whole minute and every minute costs 100/60 dirhams). One flat total: card fees are
+* ``RATE_PER_HOUR`` (AED 99, the owner's price of 8 Nov 2026) per hour of mix, pro-rata to the minute (a
+  length is rounded to the nearest whole minute and every minute costs a sixtieth of it). One flat total: card fees are
   ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (4 h by default, B9), always one file.
 * Billing is by the ACTUAL delivered length (DJAI-067): the order shows a quote for
   the requested hours; when the mix is ready the invoice is finalized for the real
@@ -27,7 +27,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 
 CURRENCY = "AED"
-RATE_PER_HOUR = Decimal("100")
+RATE_PER_HOUR = Decimal("99")          # the only place the price is written
 CLEAN_PER_HOUR = Decimal("20")          # the old share of the base rate; hidden, so never charged
 CLEAN_AVAILABLE = False          # DJAI-067: hidden until clean processing exists
 CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available yet."

@@ -226,7 +226,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
     assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
-    assert s.service_area == "dubai" and s.analytics is False and s.production is False
+    assert s.service_area == "AE" and s.analytics is False and s.production is False
 
 
 def test_link_works_24_hours_from_the_email_then_410(tmp_path):
@@ -559,9 +559,9 @@ def test_my_mixes_is_closed_until_accounts_exist(tmp_path, monkeypatch):
 
 def test_quote_is_aed_with_one_flat_total():
     q = pricing.quote("dj", 3)
-    assert q["currency"] == "AED" and q["total_amount"] == "300.00" and q["total"] == "AED 300.00" and len(q["lines"]) == 1
-    assert pricing.bill_delivered(q, 172 * 60)["total_amount"] == "286.67"
-    assert pricing.quote("full", 8)["total_amount"] == "800.00"
+    assert q["currency"] == "AED" and q["total_amount"] == "297.00" and q["total"] == "AED 297.00" and len(q["lines"]) == 1
+    assert pricing.bill_delivered(q, 172 * 60)["total_amount"] == "283.80"
+    assert pricing.quote("full", 8)["total_amount"] == "792.00"
 
 
 @pytest.mark.parametrize("hours", ["4.02", "5", "8"])

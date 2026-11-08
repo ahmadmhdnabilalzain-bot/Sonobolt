@@ -329,8 +329,8 @@
   // the identity come from the server (statements.py, invoices.OPERATOR), never from here (B6).
   // Server messages (refusals, the request preview) stay in English for now.
   const T = {
-    sub: ["Upload your songs and pick a length: we join them into one continuous mix with transitions. AED 100 per hour.",
-          "حمّل أغانيك واختر المدة: نجمعها في مزيج واحد متصل بانتقالات بينها. 100 درهم للساعة."],  // ...we gather them into one continuous mix with transitions between them. 100 dirhams per hour.
+    sub: ["Upload your songs and pick a length: we join them into one continuous mix with transitions.",
+          "حمّل أغانيك واختر المدة: نجمعها في مزيج واحد متصل بانتقالات بينها."],  // Upload your songs and choose the length: we gather them into one continuous mix with transitions between them.
     langOther: ["العربية", "English"],
     songs: ["Songs", "الأغاني"],
     limits: [(n, mb) => `up to ${n} files · ${mb} MB each`, (n, mb) => `حتى ${n} ملف · ${mb} ميغابايت لكل ملف`],  // up to n files, mb megabytes for each file
@@ -491,7 +491,7 @@
   // B11/B12: no analytics on this page. cfg.analytics stays false until the consent banner exists.
   function renderLimits() {
     $("limits").textContent = t("limits", cfg.max_files, cfg.max_file_mb);
-    $("rate").textContent = t("rate", cfg.pricing ? cfg.pricing.mix_per_hour.replace(/\.00$/, "") : "100");
+    $("rate").textContent = cfg.pricing ? t("rate", cfg.pricing.mix_per_hour.replace(/\.00$/, "")) : "";          // the price comes from the server only
     const max = cfg.pricing ? cfg.pricing.max_hours : 4;          // B9: what this server renders
     range.max = max; hours.max = max;
     $("maxNote").textContent = t("maxNote", max);
