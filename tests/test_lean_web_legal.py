@@ -1,0 +1,249 @@
+"""The legal launch fixes in the web app (docs/legal/CODE-CHANGES.md B1-B12 app half, C items). Engine mocked."""
+from __future__ import annotations
+
+import json
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from djai.lean import lyrics_ref  # noqa: E402
+from djai.lean.web import compliance, invoices, mail, retention  # noqa: E402
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.jobs import Settings  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, wait_for  # noqa: E402
+from test_lean_web_flow import ADMIN, Clock, emails, finished, link_path, make, order  # noqa: E402
+
+STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "index.html"
+
+
+def wait_until(pred, timeout=5.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if pred():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+# ---------------------------------------------------------------- B2 invoice
+
+def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
+    with make(tmp_path) as client:
+        jid, job = finished(client)
+        assert job["status"] == "done"
+        page = client.get(f"/api/jobs/{jid}/invoice.html").text
+        inv = client.app.state.manager.invoices.get(jid)
+    for words in ("Quotesdone Technologies (كوتس دن للتكنولوجيا)", "Sonobolt, a service of Quotesdone Technologies",
+                  "Sole Establishment", "مؤسسة فردية", "E Trader (Professional) licence no. 1633275",
+                  "Department of Economy and Tourism", "register no. 2883503", "رخصة تاجر إلكتروني",
+                  "Dubai, United Arab Emirates", "+971 56 791 8605", "support@sonobolt.com",
+                  "Invoice", "فاتورة", "AED", "Date delivered", "تاريخ التسليم", "Date of issue"):
+        assert words in page, words
+    assert "Tax Invoice" not in page and "VAT" not in page and "US$" not in page and "DJAI Mix" not in page
+    assert inv["delivered_at"] == inv["finalized_at"] and inv["seller"] == invoices.SELLER
+    assert inv["seller_details"]["licence"].startswith("E Trader")
+
+
+def test_invoice_carries_the_owners_address_once_given(tmp_path):
+    with make(tmp_path, operator_address="Office 1, Building 2, Street 3, Dubai",
+              operator_address_ar="مكتب 1، مبنى 2، شارع 3، دبي") as client:
+        jid, _ = finished(client)
+        page = client.get(f"/api/jobs/{jid}/invoice.html").text
+        assert "Office 1, Building 2, Street 3, Dubai" in page and "مكتب 1، مبنى 2، شارع 3، دبي" in page
+        assert client.get("/api/config").json()["operator"]["address"].startswith("Office 1")
+
+
+# ---------------------------------------------------------------- B1 / C16 / C6 email
+
+def test_reply_to_is_always_support_and_mail_will_not_start_without_it(tmp_path, monkeypatch):
+    msg = mail.compose("to@example.test", first_name="", summary="", total="", invoice_url="", link="https://x",
+                       hours=24, expires_at=0)
+    assert msg["Reply-To"] == "support@sonobolt.com"
+    monkeypatch.setenv("DJAI_MAIL_REPLY_TO", "")
+    assert not mail.configured(Settings(data_dir=tmp_path, mail_dryrun=tmp_path / "m.jsonl"))
+    with pytest.raises(RuntimeError, match="REPLY_TO"):
+        mail.compose("to@example.test", first_name="", summary="", total="", invoice_url="", link="https://x",
+                     hours=24, expires_at=0)
+
+
+def test_withdrawal_is_confirmed_by_email_in_both_languages(tmp_path):
+    gate = threading.Event()
+    with make(tmp_path, FakeEngine(gate=gate)) as client:
+        jid = order(client, *THREE).json()["id"]
+        r = client.post(f"/api/jobs/{jid}/withdraw")
+        assert r.status_code == 200 and r.json()["withdrawn"] is True
+        gate.set()
+        assert wait_until(lambda: any("withdrawn" in m["subject"] for m in emails(tmp_path)))
+    [m] = [m for m in emails(tmp_path) if "withdrawn" in m["subject"]]
+    assert m["subject"] == "Your order is withdrawn · تم سحب طلبك" and m["reply_to"] == "support@sonobolt.com"
+    for words in ("You withdrew from order DJAI-", "refunded within 14 days", "لقد انسحبت من الطلب", "خلال 14 يوماً"):
+        assert words in m["text"], words
+
+
+# ---------------------------------------------------------------- C12 ready and withdrawal never diverge
+
+def test_withdrawal_ends_exactly_when_the_page_shows_ready(tmp_path, monkeypatch):
+    def no_mail(*_a):
+        raise OSError("mail server down")
+    monkeypatch.setattr(mail, "transport", no_mail)          # the email is still pending
+    with make(tmp_path) as client:
+        jid, job = finished(client)
+        assert job["status"] == "done" and (job.get("delivery") or {}).get("state") == "pending"
+        assert client.get(f"/api/jobs/{jid}").json()["state"] == "ready"
+        r = client.post(f"/api/jobs/{jid}/withdraw")
+        assert r.status_code == 409 and "ready" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- B8 takedown and block list
+
+def test_takedown_deletes_the_mix_ends_the_link_and_blocks_the_files(tmp_path):
+    with make(tmp_path) as client:
+        manager = client.app.state.manager
+        jid, _ = finished(client)
+        path = link_path(emails(tmp_path)[0])
+        assert client.get(path).status_code == 200
+        r = client.post(f"/api/admin/jobs/{jid}/takedown", json={"notice": "N-1", "note": "upheld"}, headers=ADMIN)
+        assert r.status_code == 200 and r.json()["takedown"]["notice"] == "N-1"
+        assert client.get(path).status_code == 404
+        assert client.get(f"/api/jobs/{jid}").json()["expired"] is True
+        assert not list((manager.job_dir(jid)).rglob("*.mp3"))
+        blocks = client.get("/api/admin/blocks", headers=ADMIN).json()["blocks"]
+        assert len(blocks) == 3 and {b["job_id"] for b in blocks} == {jid} and blocks[0]["notice"] == "N-1"
+        again = order(client, *THREE)
+        assert again.status_code == 451 and "copyright notice" in again.json()["detail"]
+        assert len(manager._jobs) == 1
+        for b in blocks:
+            assert client.post(f"/api/admin/blocks/{b['id']}/remove", json={"note": "counter-notice"},
+                               headers=ADMIN).status_code == 200
+        assert order(client, *THREE).status_code == 201
+
+
+def test_takedown_of_a_queued_job_stops_it_and_can_name_one_file(tmp_path):
+    gate = threading.Event()
+    with make(tmp_path, FakeEngine(gate=gate)) as client:
+        first = order(client, *THREE).json()["id"]
+        second = order(client, *THREE[:2], ("other.mp3", THREE[2][1] + b"x")).json()["id"]
+        rec = json.loads((client.app.state.manager.job_dir(second) / retention.ATTESTATION_FILE).read_text("utf-8"))
+        one = rec["files_sha256"][0]
+        assert client.post(f"/api/admin/jobs/{second}/takedown", json={"files": ["0" * 64]},
+                           headers=ADMIN).status_code == 409
+        r = client.post(f"/api/admin/jobs/{second}/takedown", json={"notice": "N-2", "files": [one]}, headers=ADMIN)
+        assert r.status_code == 200 and r.json()["status"] == "failed"
+        gate.set()
+        wait_for(client, first, lambda j: j["status"] in ("done", "failed"))
+        blocks = client.get("/api/admin/blocks", headers=ADMIN).json()["blocks"]
+        assert [b["sha256"] for b in blocks] == [one]
+        assert client.get(f"/api/jobs/{second}/invoice").json()["status"] == "void"
+
+
+def test_takedown_needs_the_admin_token(tmp_path):
+    with make(tmp_path) as client:
+        jid, _ = finished(client)
+        assert client.post(f"/api/admin/jobs/{jid}/takedown", json={}).status_code == 403
+
+
+# ---------------------------------------------------------------- C5 only the kind of error stays
+
+def test_after_the_purge_only_the_kind_of_error_stays(tmp_path):
+    clock = Clock()
+    with make(tmp_path, clock=clock) as client:
+        manager = client.app.state.manager
+        jid, _ = finished(client)
+        job = manager._jobs[jid]
+        job["songs"][0].update(status="refused", error="analysis failed (KeyError: 'Secret Title.mp3')")
+        job["songs"][1].update(error="renderer: could not open “Private Song”")
+        job["error"], job["error_type"] = "Engine said: C:/Users/x/Private Song.mp3", "the mix could not be made"
+        clock.t += 49 * 3600
+        assert manager.cleanup_expired() == [jid]
+        kept = json.loads((manager.job_dir(jid) / "job.json").read_text(encoding="utf-8"))
+    assert [s.get("error") for s in kept["songs"][:2]] == ["analysis failed", "renderer"]
+    assert kept["error"] == "the mix could not be made" and "Private" not in json.dumps(kept)
+
+
+# ---------------------------------------------------------------- B5 region setting
+
+@pytest.mark.parametrize("headers,status", [({"CF-IPCountry": "AE", "CF-Region-Code": "DU"}, 201),
+                                            ({"CF-IPCountry": "AE", "CF-Region-Code": "AZ"}, 403),
+                                            ({"CF-IPCountry": "AE"}, 403), ({"CF-IPCountry": "OM"}, 403)])
+def test_region_can_narrow_to_dubai_without_new_code(tmp_path, headers, status):
+    with make(tmp_path, service_region="AE-DU") as client:
+        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers,
+                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+        assert r.status_code == status, r.text
+
+
+# ---------------------------------------------------------------- B10 the owner's values
+
+def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCTION", "1")
+    with pytest.raises(RuntimeError) as err:
+        create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
+    for name in ("DJAI_OPERATOR_ADDRESS", "DJAI_OPERATOR_ADDRESS_AR", "DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY",
+                 "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY", "DJAI_SMTP_HOST"):
+        assert name in str(err.value), name
+    assert not (tmp_path / "data" / "worker.lock").exists()
+
+
+def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path, monkeypatch):
+    values = {"DJAI_PRODUCTION": "1", "DJAI_OPERATOR_ADDRESS": "Unit 9, Example Street, Dubai",
+              "DJAI_OPERATOR_ADDRESS_AR": "وحدة 9، شارع المثال، دبي", "DJAI_HOSTING_PROVIDER": "Host Co",
+              "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
+              "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}
+    for k, v in values.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
+    legal = tmp_path / "legal"
+    legal.mkdir()
+    (legal / "PRIVACY.md").write_text("# Privacy\n\n| [HOSTING PROVIDER] | [SERVER COUNTRY] | [EMAIL PROVIDER] "
+                                      "| [EMAIL PROVIDER COUNTRY] |\n", encoding="utf-8")
+    settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test",
+                        legal_dir=legal)
+    with TestClient(create_app(settings, FakeEngine())) as client:
+        page = client.get("/privacy").text
+    assert "Host Co" in page and "Hostland" in page and "Mail Co" in page and "Mailland" in page
+    assert 'class="draft"' not in page
+
+
+def test_arabic_document_is_served_right_to_left_when_it_exists(tmp_path):
+    (tmp_path / "TERMS.md").write_text("# Terms\n\nEnglish.\n", encoding="utf-8")
+    html, _ = compliance.legal_page(tmp_path, "terms", lang="ar")
+    assert "English." in html and 'lang="en"' in html          # no Arabic file yet: the English
+    (tmp_path / "TERMS.ar.md").write_text("# الشروط\n\nنص عربي.\n", encoding="utf-8")
+    html, status = compliance.legal_page(tmp_path, "terms", lang="ar")
+    assert status == 200 and "نص عربي." in html and 'lang="ar" dir="rtl"' in html
+
+
+# ---------------------------------------------------------------- B3 B11 C4 C9 C3
+
+def test_order_page_has_no_analytics_and_the_footer_identity_and_complaints_line():
+    page = STATIC.read_text(encoding="utf-8")
+    assert "posthog" not in page.lower() and "<script src" not in page
+    assert 'id="identity"' in page and "within 14 days" in page and "خلال 14 يوماً" in page
+    assert "DJAI" not in page.split("<script>")[0].replace("djai-api", "")          # C4: the brand is Sonobolt
+    assert 'id="email2"' in page and "your download link goes here" in page          # C15
+
+
+def test_config_reports_analytics_off_and_the_operator(tmp_path):
+    with make(tmp_path) as client:
+        cfg = client.get("/api/config").json()
+    assert cfg["analytics"] is False and cfg["operator"]["phone"] == "+971 56 791 8605"
+
+
+def test_download_names_say_sonobolt_and_logs_say_aed(tmp_path):
+    with make(tmp_path) as client:
+        jid, job = finished(client)
+        r = client.get(f"/api/jobs/{jid}/mix.mp3?download=1")
+        assert f'sonobolt-mix-{jid[:8]}.mp3' in r.headers["content-disposition"]
+        assert client.get(link_path(emails(tmp_path)[0])).headers["content-disposition"].count("sonobolt-mix-") == 1
+        log = client.get(f"/api/admin/jobs/{jid}", headers=ADMIN).json()["log"]
+    assert any("AED" in line for line in log) and not any("US$" in line for line in log)
+
+
+def test_lyrics_lookup_names_the_app_and_a_contact():
+    assert "Sonobolt" in lyrics_ref.USER_AGENT and "support@sonobolt.com" in lyrics_ref.USER_AGENT

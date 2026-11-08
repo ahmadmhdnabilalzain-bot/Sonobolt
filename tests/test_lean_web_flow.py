@@ -225,7 +225,8 @@ def test_utf8_names_without_the_flag_keep_their_script():
 
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
-    assert s.retention_hours == 24 and s.max_minutes == 480 and s.mail_hold_hours == 72 and s.revise_rounds == 0
+    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
+    assert s.service_region == "AE" and s.analytics is False and s.production is False
 
 
 def test_link_works_24_hours_from_the_email_then_410(tmp_path):
@@ -254,11 +255,15 @@ def test_email_says_what_the_owner_asked_and_only_goes_to_the_customer(tmp_path)
     with make(tmp_path) as client:
         finished(client)
     message = emails(tmp_path)[0]
-    assert message["to"] == ORDER["email"] and message["subject"] == "Your mix is ready"
+    assert message["to"] == ORDER["email"] and message["subject"] == "Your mix is ready · مزيجك جاهز"
+    assert message["reply_to"] == "support@sonobolt.com"          # C16: always
     for part in (message["text"], message["html"]):
         for words in ("24 hours", "only copy", "no backup", "cannot be restored", "cannot be responsible", "new order",
-                      "at no charge", "Gulf Standard Time", "Hello Test", "AED"):
+                      "at no charge", "Gulf Standard Time", "Hello Test", "AED", "unless the fault is ours",
+                      "write to support@sonobolt.com", "مزيجك جاهز", "ما لم يكن الخطأ من جانبنا",
+                      "E Trader (Professional) licence no. 1633275", "رخصة تاجر إلكتروني"):
             assert words in part, words
+        assert "reply to this email" not in part
     assert not SECRET_WORDS.search(message["text"])
 
 
@@ -559,9 +564,20 @@ def test_quote_is_aed_with_one_flat_total():
     assert pricing.quote("full", 8)["total_amount"] == "800.00"
 
 
+@pytest.mark.parametrize("hours", ["4.02", "5", "8"])
+def test_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, hours):
+    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default."""
+    with make(tmp_path) as client:
+        assert client.get("/api/config").json()["pricing"]["max_hours"] == 4
+        r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
+        assert r.status_code == 400 and "4 h" in r.json()["detail"]
+        assert order(client, *THREE, hours=hours).status_code == 400
+    assert not list((tmp_path / "data" / "jobs").iterdir())
+
+
 @pytest.mark.parametrize("hours", ["8.02", "9", "100"])
 def test_longer_than_8_hours_is_refused_at_quote_and_order(tmp_path, hours):
-    with make(tmp_path) as client:
+    with make(tmp_path, max_minutes=480) as client:
         r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
         assert r.status_code == 400 and "8 h" in r.json()["detail"]
         assert order(client, *THREE, hours=hours).status_code == 400
@@ -584,6 +600,7 @@ def test_eight_hour_job_is_refused_when_the_disk_cannot_hold_it(tmp_path, monkey
         manager = client.app.state.manager
         assert manager.disk_ok(songs=3, minutes=60)
         assert not manager.disk_ok(songs=220, minutes=480)
+        manager.settings.max_minutes = 480          # a host measured to render 8 hours
         many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(220)]
         r = order(client, *many, hours="8")
         assert r.status_code == 507 and not list((tmp_path / "data" / "jobs").iterdir())

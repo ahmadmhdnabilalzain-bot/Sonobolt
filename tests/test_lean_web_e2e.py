@@ -490,7 +490,7 @@ def test_a_delivered_or_failed_order_cannot_be_withdrawn(tmp_path):
         jid = post(client, THREE[:2]).json()["id"]
         wait_for(client, jid, done)
         r = client.post(f"/api/jobs/{jid}/withdraw")
-        assert r.status_code == 409 and "delivered" in r.json()["detail"]
+        assert r.status_code == 409 and "ready" in r.json()["detail"]
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
         assert client.post("/api/jobs/" + "a" * 32 + "/withdraw").status_code == 404
         assert client.post("/api/jobs/not-an-id/withdraw").status_code == 404
