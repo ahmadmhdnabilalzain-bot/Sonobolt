@@ -72,7 +72,7 @@ def router(ctx: AppContext) -> APIRouter:
         p = manager.mix_path(job_id)
         if p is None:
             raise HTTPException(409, "The mix is not ready yet.")
-        return FileResponse(p, media_type="audio/mpeg", filename=f"djai-mix-{job_id[:8]}.mp3",
+        return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job_id[:8]}.mp3",
                             content_disposition_type="attachment" if download else "inline")
 
     @r.get("/download/{token}", include_in_schema=False)
@@ -85,7 +85,7 @@ def router(ctx: AppContext) -> APIRouter:
         p = manager.mix_path(job["id"])
         if p is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
-        return FileResponse(p, media_type="audio/mpeg", filename=f"mix-{job['id'][:8]}.mp3",
+        return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job['id'][:8]}.mp3",
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                                      "X-Robots-Tag": "noindex"})
 

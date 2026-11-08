@@ -1,13 +1,13 @@
-# DJAI mix web app: FastAPI + the lean engine (djai.lean), CPU only.
+# Sonobolt web app (code name DJAI): FastAPI + the lean engine (djai.lean), CPU only.
 #
 #   docker build -f deploy/Dockerfile -t djai-web .
 #   docker run -d --name djai --restart unless-stopped -p 127.0.0.1:8000:8000 -v djai-data:/data \
 #       -e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev djai-web
 #
 # On a GPU server: --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124, run with --gpus all.
-# Only HTDemucs uses the GPU; beat tracking and Whisper stay on the CPU (cli.py, grid.py, lyrics.py).
+# Only the stem separator (BS-Roformer, stems_local.py) uses the GPU; beat tracking and Whisper stay on the CPU.
 #
-# Model weights (HTDemucs, Beat This! final0, faster-whisper large-v3-turbo,
+# Model weights (Beat This! final0, faster-whisper large-v3-turbo,
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The local stem weights
 # (1.9 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
@@ -25,7 +25,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/data/models/huggingface \
     DJAI_STEM_WEIGHTS=/data/models/stems \
     XDG_CACHE_HOME=/data/models/cache \
-    OMP_NUM_THREADS=4
+    OMP_NUM_THREADS=4 \
+    DJAI_PRODUCTION=1
 
 # Every pip install below, dependencies of dependencies included, uses CI's exact versions
 COPY constraints-lean.txt /tmp/constraints-lean.txt
@@ -41,7 +42,8 @@ RUN apt-get update \
 # CPU-only PyTorch by default (avoids pulling the multi-GB CUDA wheels)
 RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
-# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11)
+# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11).
+# demucs serves only DJAI_STEMS_BACKEND=htdemucs; the default separator is BS-Roformer (stems_local.py).
 RUN pip install \
       "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
       "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \

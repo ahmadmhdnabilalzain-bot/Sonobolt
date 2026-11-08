@@ -38,7 +38,9 @@ class Settings:
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    max_minutes: float = 480.0          # always one file, never segments
+    # B9: always one file, never segments. 4 h by default: on a CPU, ``pipeline.refuse_if_too_slow`` fails a job
+    # with more than about 4.3 hours of songs. Raise it only on a host measured to render more (Terms 10.1: 8 h)
+    max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
     # (or that could not be checked) is held for an internal review instead of delivered
@@ -48,6 +50,38 @@ class Settings:
     admin_token: str = field(default_factory=lambda: os.environ.get("DJAI_ADMIN_TOKEN", ""))
     legal_dir: Path = field(default_factory=lambda: Path(
         os.environ.get("DJAI_LEGAL_DIR") or Path(__file__).resolve().parents[4] / "docs" / "legal"))
+    # B5, Terms 4.5: who may order. "AE" (UAE residents, the owner's decision of 8 Nov 2026) or "AE-DU" (Dubai
+    # residents in the UAE). It sets the residence tick; the address check stays at country level (AE) either
+    # way, since an IP address cannot tell the emirates apart.
+    # B5: how the order's country is known (geo.py). One of the two is needed in production.
+    behind_cloudflare: bool = field(default_factory=lambda: os.environ.get("DJAI_BEHIND_CLOUDFLARE") == "1")
+    geoip_db: str = field(default_factory=lambda: os.environ.get("DJAI_GEOIP_DB", "").strip())
+    service_area: str = field(default_factory=lambda: os.environ.get("DJAI_SERVICE_AREA", "AE").strip().upper())
+    # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
+    # B11 must exist before anything reads it as on.
+    analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
+    # B10: facts only the owner can give. ``DJAI_PRODUCTION=1`` (set in deploy/Dockerfile) refuses to start
+    # while any is empty (``owner_values_missing``); nothing here is guessed. The address he gave on 8 Nov 2026
+    # is in ``invoices.OPERATOR``; ``DJAI_OPERATOR_ADDRESS`` (and ``_AR``) only replace it.
+    production: bool = field(default_factory=lambda: os.environ.get("DJAI_PRODUCTION") == "1")
+    operator_address: str = field(default_factory=lambda: os.environ.get("DJAI_OPERATOR_ADDRESS", "").strip())
+    operator_address_ar: str = field(default_factory=lambda: os.environ.get("DJAI_OPERATOR_ADDRESS_AR", "").strip())
+    hosting_provider: str = field(default_factory=lambda: os.environ.get("DJAI_HOSTING_PROVIDER", "").strip())
+    server_country: str = field(default_factory=lambda: os.environ.get("DJAI_SERVER_COUNTRY", "").strip())
+    email_provider: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER", "").strip())
+    email_provider_country: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER_COUNTRY",
+                                                                               "").strip())
+
+    def __post_init__(self):
+        if self.service_area not in ("AE", "AE-DU"):
+            raise ValueError(f"DJAI_SERVICE_AREA={self.service_area!r} is not AE or AE-DU")
+
+    def owner_values_missing(self) -> list[str]:
+        """The B10 variables still empty: the hosting and email providers with their countries (Privacy 3, PDPL
+        Art 13(2))."""
+        return [f"DJAI_{name.upper()}" for name in ("hosting_provider", "server_country", "email_provider",
+                                                     "email_provider_country")
+                if not getattr(self, name)]
 
     @property
     def max_file_bytes(self) -> int:

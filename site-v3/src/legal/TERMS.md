@@ -1,6 +1,6 @@
 # Sonobolt Terms of Service
 
-Version 2026-11-05
+Version 2026-11-08
 
 These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
 

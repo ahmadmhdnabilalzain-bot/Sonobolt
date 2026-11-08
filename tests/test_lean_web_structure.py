@@ -172,7 +172,7 @@ def test_lyrics_stay_in_working_data_and_go_with_the_audio(tmp_path):
     data = tmp_path / "data"
     with client:
         jid, j = finish(client)
-        assert j["status"] == "done"
+        assert j["status"] == "done" and j["songs_deleted_at"]          # set in the same step as "done"
         jd = data / "jobs" / jid
         kept_for_good = _files_quoting(jd / "out") + _files_quoting(jd / "uploads")
         assert kept_for_good == [] and LYRIC not in (jd / "job.json").read_text()
