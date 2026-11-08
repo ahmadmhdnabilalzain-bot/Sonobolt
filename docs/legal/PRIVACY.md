@@ -5,10 +5,10 @@ Version 2026-11-05. Effective from the day it is published in the App.
 ## 1. Who we are
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. See CHECKLIST.md section 1. -->
-Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E-Trader licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is [AREA], Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
+Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 <!-- END OPERATOR -->
 
-We are based in the United Arab Emirates and offer the Service only to people who live in the Emirate of Dubai. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
+We are based in the United Arab Emirates and offer the Service only to people who live there. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
 
 ## 2. What we collect, why, and our legal basis
 
@@ -31,7 +31,7 @@ The last column gives the basis in Article 4 of the UAE law: performing your con
 | Your IP address and request details in server logs | Your browser | To run and secure the App | Contract: keeping the App working and secure is part of providing it |
 | Job reference stored in your browser (section 11) | Our page | To bring you back to your job | Contract. Cookie rules require no consent because it is strictly necessary for what you asked for |
 | Deletion log: job number, kind of file, SHA-256 hash, size and time of each file we delete. No audio and no file names | Our software | To prove that we deleted your audio when we said we would | Contract; legal claims |
-| Your confirmation that you live in the Emirate of Dubai, and, if we check it, your country from your IP address or billing address and your billing name against public sanctions lists | You, Stripe, public lists | To serve only our service area and avoid people and places that sanctions laws or our payment provider bar | Contract; UAE law where it applies |
+| Your confirmation that you live in the UAE, and, if we check it, your country from your IP address or billing address and your billing name against public sanctions lists | You, Stripe, public lists | To serve only our service area and avoid people and places that sanctions laws or our payment provider bar | Contract; UAE law where it applies |
 | Messages, complaints, takedown notices and counter-notices, including names, addresses and phone numbers | You, or the person complaining | To answer them and handle complaints properly | Contract; legal claims |
 | SHA-256 hash of a file named in a valid copyright notice, on a block list | Our software | To refuse that identical file in later jobs | Legal claims |
 | Usage data, only if you accept analytics: pages and screens viewed, clicks, device, browser, approximate location from your IP address, errors, and recordings of your session on our website with every typed field and on-screen text masked | PostHog, on our pages | To see how the website and App are used, find faults and improve them | Your consent, which you can withdraw at any time (section 11) |
@@ -131,7 +131,7 @@ To use any right below, write to support@sonobolt.com. You can also delete your 
 
 UAE (Federal Decree-Law No. 45 of 2021, Articles 13 to 18). You can ask for information about how we process your data, access and a portable copy, correction, erasure, restriction and stopping of processing, and you can object to automated decisions. You can complain to the UAE Data Office, or the authority that replaces it (Article 24). If you deal with us from the DIFC or ADGM and their data laws apply, you have the rights those laws give.
 
-If you are elsewhere. The Service is not offered outside the Emirate of Dubai. If a foreign privacy law still applies to you, use the same address and we will honour the rights it gives.
+If you are elsewhere. The Service is not offered outside the UAE. If a foreign privacy law still applies to you, use the same address and we will honour the rights it gives.
 
 ## 9. Children
 
