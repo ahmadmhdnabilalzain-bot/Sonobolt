@@ -12,7 +12,7 @@ Article 7(4) asks for: the controller's and the data protection officer's detail
 |---|---|
 | Controller | quotesdone technologies, a sole establishment licensed in Dubai under trade licence 1633275 issued by the Department of Economy and Tourism. Trades as Sonobolt |
 | Owner | Ahmad Al Zain (sole owner) |
-| Address | Dubai, United Arab Emirates. No street address is published (owner's decision, `CHECKLIST.md` section 1); the regulator can be given the licence address on request |
+| Address | Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates (owner's decision, 8 November 2026). The Service is offered across the UAE |
 | Contact for data matters | Privacy Officer, support@sonobolt.com; general info@sonobolt.com; +971 56 791 8605 |
 | Data protection officer (Art 10) | None appointed. Art 10 requires one for large-scale processing, sensitive data at scale or systematic monitoring; Sonobolt does none of these. The owner acts as Privacy Officer. Recheck if the Executive Regulation sets thresholds |
 | Supervisory authority | UAE Data Office (Art 24), or the Federal Authority for AI and Data announced on 14 June 2026 once it takes over |

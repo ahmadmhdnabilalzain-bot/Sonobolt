@@ -49,10 +49,10 @@ const AR_LEGAL = { '/terms/': '/ar/terms/', '/privacy/': '/ar/privacy/', '/copyr
 const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
 
 // Who runs Sonobolt, in English and Arabic on every page (Decree-Law 14/2023 Art 6(7)-(9); Law 15/2020 Art 25(1)).
-// The words follow Terms 1.1 and 20.1. ponytail: "Dubai, United Arab Emirates" is the published address until the owner gives a street address (CODE-CHANGES B10).
+// The words follow Terms 1.1 and 20.1; the address is the owner's decision of 8 November 2026 (CODE-CHANGES B10).
 const ID = {
-  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment in Dubai, United Arab Emirates, under trade licence 1633275 issued by the Department of Economy and Tourism.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
-  ar: `<div lang="ar" dir="rtl"><p>تدير Sonobolt مؤسسةُ quotesdone technologies، وهي مؤسسة فردية في دبي، الإمارات العربية المتحدة، بموجب الرخصة التجارية رقم 1633275 الصادرة عن دائرة الاقتصاد والسياحة.</p><p><a href="mailto:info@sonobolt.com"><bdi>info@sonobolt.com</bdi></a> · <a href="tel:+971567918605" dir="ltr">+971 56 791 8605</a> · الشكاوى: <a href="mailto:support@sonobolt.com"><bdi>support@sonobolt.com</bdi></a>، ونسعى إلى الرد خلال 14 يوماً.</p></div>`,
+  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment licensed in Dubai under trade licence 1633275 issued by the Department of Economy and Tourism. Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
+  ar: `<div lang="ar" dir="rtl"><p>تدير Sonobolt مؤسسةُ quotesdone technologies، وهي مؤسسة فردية مرخّصة في دبي بموجب الرخصة التجارية رقم 1633275 الصادرة عن دائرة الاقتصاد والسياحة. بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة.</p><p><a href="mailto:info@sonobolt.com"><bdi>info@sonobolt.com</bdi></a> · <a href="tel:+971567918605" dir="ltr">+971 56 791 8605</a> · الشكاوى: <a href="mailto:support@sonobolt.com"><bdi>support@sonobolt.com</bdi></a>، ونسعى إلى الرد خلال 14 يوماً.</p></div>`,
 };
 
 // The analytics question (CODE-CHANGES B11). Built only when the build has a PostHog key; without one, nothing of PostHog reaches the page.

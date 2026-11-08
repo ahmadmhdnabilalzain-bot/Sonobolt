@@ -47,7 +47,7 @@ const GROUPS = [
   { id: 'about-sonobolt', h: 'About Sonobolt', q: [
     ['Where is Sonobolt available?', "In the United Arab Emirates. We don't offer the service in other countries."],
     ['Who can order?', 'Anyone aged 18 or over, or the age of majority where you live if that is higher. We ask you to confirm this with each order.'],
-    ['Who runs Sonobolt?', `quotesdone technologies, Dubai, UAE. It was founded by Ahmad Al Zain, known on stage as DJ Zaino. <a class="link" href="/about/">Read his story</a>. You can reach us at ${MAIL} or <a class="link" href="tel:+971567918605">+971 56 791 8605</a>.`],
+    ['Who runs Sonobolt?', `quotesdone technologies, a sole establishment in Jumeirah Village Circle, Dubai, serving customers across the UAE. It was founded by Ahmad Al Zain, known on stage as DJ Zaino. <a class="link" href="/about/">Read his story</a>. You can reach us at ${MAIL} or <a class="link" href="tel:+971567918605">+971 56 791 8605</a>.`],
   ] },
 ];
 
