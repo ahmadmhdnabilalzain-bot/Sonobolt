@@ -24,7 +24,7 @@ from .predict import run_saved
 from .rules import scratch_rule
 from .song import understand
 
-log = logging.getLogger("djai.lean.reason.explain")
+log = logging.getLogger(__name__)
 
 
 def _load(path: Path) -> dict | None:

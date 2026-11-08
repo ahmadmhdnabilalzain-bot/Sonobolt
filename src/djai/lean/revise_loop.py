@@ -38,7 +38,7 @@ from . import ears
 from .ears import revise as ears_revise
 from .ears.revise import _target
 
-logger = logging.getLogger(__name__)
+log = logging.getLogger(__name__)
 
 MAX_TRIM_STEP_DB = 3.0
 MAX_TRIM_DB = 6.0
@@ -250,7 +250,7 @@ def revise_render(args, *, critique=None, render=None) -> dict:
             entry["retry_alone"] = [list(_key(g)) for g in good]
             _strip(rd)
         log["rounds"].append(entry)
-        logger.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
+        log.info("revise round %d: score %s %s%s", r, crit["score"], crit["verdict"],
                     " (kept)" if improved else " (worse; reverted)")
         if crit["verdict"] == "pass" or r == rounds:
             break

@@ -29,7 +29,7 @@ from ..djedit import choose_copy, full_choruses
 from ..music import chords as ch
 from ..music.clash import N_FFT, Passage, clash
 
-log = logging.getLogger("djai.lean.reason.setlogic")
+log = logging.getLogger(__name__)
 
 FLAT_PCT = 3.0          # a step this small holds flat: no cost
 BIG_PCT = 8.0           # over this the beat lets go (same line as chooser.BLEND_MAX_GAP_PCT)

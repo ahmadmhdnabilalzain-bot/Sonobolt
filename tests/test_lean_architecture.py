@@ -86,3 +86,28 @@ def test_tagger_refuses_a_checkpoint_with_the_wrong_layers():
             self.shape = shape
     with pytest.raises(ValueError, match="layout mismatch"):
         tagger.validate_state({"fc1.weight": Shaped(1, 1)})
+
+
+def _stray_prints():
+    """``print`` calls outside a command line's ``main`` (or ``__main__`` block): library code logs instead."""
+    for path in sorted(LEAN.rglob("*.py")):
+        if VENDORED in path.parts:
+            continue
+
+        def walk(node, allowed):
+            for child in ast.iter_child_nodes(node):
+                ok = allowed
+                if isinstance(child, ast.FunctionDef) and child.name in ("main", "emit"):
+                    ok = True       # emit: the log handler that writes where print would
+                if (isinstance(child, ast.If) and isinstance(child.test, ast.Compare)
+                        and getattr(child.test.left, "id", None) == "__name__"):
+                    ok = True
+                if isinstance(child, ast.Call) and getattr(child.func, "id", None) == "print" and not allowed:
+                    yield f"{path.relative_to(LEAN)}:{child.lineno}"
+                yield from walk(child, ok)
+
+        yield from walk(ast.parse(path.read_text(encoding="utf-8")), False)
+
+
+def test_library_code_logs_instead_of_printing():
+    assert list(_stray_prints()) == []

@@ -13,7 +13,7 @@ from .build import build_structure
 from .features import load_or_compute_features
 from .onsets import vocal_envelope
 
-log = logging.getLogger("djai.lean.structure")     # not __name__: under python -m that is __main__
+log = logging.getLogger("djai.lean.structure.run")     # not __name__: under python -m that is __main__
 
 DESCRIPTION = "Song structure (verse 1, every chorus) from reference lyrics aligned to this file."
 

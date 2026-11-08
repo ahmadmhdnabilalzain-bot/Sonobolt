@@ -33,7 +33,7 @@ from .reason.rules import (BASS_IN_BARS, BASS_RUN_MAX, BED_OUT_CLASH, BY_ID, GRI
 from .reason.song import trust, understand
 from .reason.words import link_at, word_links
 
-log = logging.getLogger("djai.lean.chooser")
+log = logging.getLogger(__name__)
 
 EXIT_WORD_DB = -18.0       # outgoing vocal in the last eighth of a bar, against its own line: still singing
 LINE_DB = -30.0            # incoming vocal in its first bar under this, against the deck: no first line
