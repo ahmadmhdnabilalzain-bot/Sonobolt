@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 
 import numpy as np
 
-from ..lyrics import drop_hallucinations
+from ..lyrics import clean_asr_words, drop_hallucinations
 from .chorus import line_classes
 from .onsets import calibrated_onset, onset_refiner
 from .repeats import repeat_alignments, repeat_family
@@ -64,8 +64,6 @@ def asr_tokens(words: list[dict], env: tuple | None = None) -> tuple[list[dict],
     """Folded tokens of the cleaned Whisper words (``lyrics.clean_asr_words``) with
     line-start cues (capitalised word - not "I" -, sentence end before, pause) and
     vocable runs collapsed to one token."""
-    from ..lyrics import clean_asr_words
-
     ws, info = clean_asr_words(words, env)
     toks = []
     for wi, w in enumerate(ws):

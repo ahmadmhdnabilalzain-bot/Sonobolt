@@ -6,6 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import SAMPLE_RATE
+from ..grid import Grid
+from ..sections import FEATURE_VERSION, boundary_features
+
 FEATURES_FILE = "structure_features.json"
 
 
@@ -35,9 +39,6 @@ def load_or_compute_features(track_dir: str | Path, record: dict | None = None, 
     """Per-bar boundary evidence (``sections.boundary_features``) on the record's
     grid, cached in ``structure_features.json`` (recomputed when the grid's bars
     changed). None when the audio/stems cannot be found."""
-    from ..grid import Grid
-    from ..sections import boundary_features
-
     track_dir = Path(track_dir)
     record = record or json.loads((track_dir / "analysis.json").read_text())
     try:
@@ -48,15 +49,12 @@ def load_or_compute_features(track_dir: str | Path, record: dict | None = None, 
     cache = track_dir / FEATURES_FILE
     if cache.exists():
         f = json.loads(cache.read_text())
-        from ..sections import FEATURE_VERSION
-
         if (f.get("version") == FEATURE_VERSION and f.get("nbars") == len(bars) - 1
                 and abs(f.get("bars_first_s", -1) - bars[0]) < 0.002
                 and abs(f.get("bars_last_s", -1) - bars[-1]) < 0.002):
             return f
     try:
-        from .. import SAMPLE_RATE
-        from ..audio_io import load
+        from ..audio_io import load  # deferred: audio_io imports soundfile; the structure package is otherwise numpy-only
 
         mix = load(_resolve(record["source"]["path"], track_dir))
         stems = {}

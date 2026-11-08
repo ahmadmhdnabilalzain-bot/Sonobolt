@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..lyrics_ref import fetch_reference, load_section_reference
+from ..lyrics_ref import fetch_reference, import_section_reference, load_section_reference
 from .build import build_structure
 from .features import load_or_compute_features
 from .onsets import vocal_envelope
@@ -105,8 +105,6 @@ def main(argv: list[str] | None = None) -> int:
     if a.all:
         dirs += sorted(p for p in Path(a.all).iterdir() if (p / "analysis.json").exists())
     if a.import_sections:
-        from ..lyrics_ref import import_section_reference
-
         roots = {d.parent for d in dirs}
         for root in roots:
             print("section labels imported:", " ".join(import_section_reference(a.import_sections, root)))

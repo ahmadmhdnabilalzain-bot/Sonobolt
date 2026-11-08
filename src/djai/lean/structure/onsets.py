@@ -14,7 +14,7 @@ ONSET_WINDOW_S = 0.35     # a vocal-stem onset this close to that estimate is th
 def vocal_envelope(path: str | Path, hop_s: float = 0.01) -> tuple[np.ndarray, float] | None:
     """10 ms mean-square envelope (dB) of the vocal stem, streamed (low memory)."""
     try:
-        import soundfile as sf
+        import soundfile as sf  # deferred: soundfile is only needed when a vocal stem is read; the structure package is otherwise numpy-only
 
         sr = sf.info(str(path)).samplerate
         hop = int(sr * hop_s)
