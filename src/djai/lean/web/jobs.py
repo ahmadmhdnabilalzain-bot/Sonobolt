@@ -71,11 +71,12 @@ from typing import Callable
 
 from . import mail, pricing, retention, stems
 from .engine import LeanEngine
-from .invoices import InvoiceStore, public_summary
+from .invoices import InvoiceStore, operator, public_summary
 from .pipeline import JobError, JobRun, JobStopped
 from .quality import quality_summary
 from .request_parse import parse_request
 from .settings import Settings
+from .views import customer_state
 from .util import LOG, atomic_write_json, display_title, event, json_safe
 
 STAGES = ("upload", "stems", "analysis", "planning", "rendering")
@@ -90,6 +91,8 @@ DISK_PER_MIX_MINUTE = 120 * 1024 ** 2          # mix.wav 21 MB, decks about 42, 
 RESTARTED = ("The server restarted twice while this mix was being made, so we stopped trying. Nothing is "
              "owed for it. Please press Create mix again.")
 WITHDRAWN = "You withdrew this order. Nothing is owed for it."
+TAKEN_DOWN = ("We stopped this job after a copyright notice (Terms 12.2). Nothing is owed for it. Write to "
+              "support@sonobolt.com about it.")
 # All a job link serves once the audio is gone. The rest stays on disk as the order record.
 EXPIRED_VIEW = ("id", "status", "created_at", "finished_at", "expires_at", "expired", "audio_deleted",
                 "retention_hours", "invoice")
@@ -152,7 +155,7 @@ class JobManager:
         self.clock = clock or time.time
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
-        self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock())
+        self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock(), seller=operator(self.settings))
         self._cleanup: retention.CleanupThread | None = None
         self._jobs: dict[str, dict] = {}
         self._lock = threading.RLock()
@@ -343,7 +346,7 @@ class JobManager:
             inv = self.invoices.create(job_id, customer=order.get("customer") or {}, quote=order["quote"])
             job["invoice"] = public_summary(inv)
             job["log"].append(f"{time.strftime('%H:%M:%S')} invoice {inv['number']}: "
-                              f"US${inv['total_amount']}, {inv['status_note']}")
+                              f"AED {inv['total_amount']}, {inv['status_note']}")
         with self._lock:
             self._jobs[job_id] = job
             self._save(job)
@@ -520,6 +523,7 @@ class JobManager:
             job["status"] = "failed"
             job.pop("songs_deleted_at", None)          # the mix they left behind goes now
             job["error"] = msg
+            job["error_type"] = void_reason          # all of the error ``purge_job_audio`` keeps (C5)
             job["finished_at"] = self.clock()
             job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
             (job.get("stages") or {}).get(job.get("stage"), {})["state"] = "failed"
@@ -543,17 +547,49 @@ class JobManager:
                 self._fail(job, message, reason)
 
     def withdraw(self, job_id: str) -> dict:
-        """Terms 10.10: until delivery the customer can withdraw, and owes nothing."""
+        """Terms 10.10: until the mix is ready, as its page shows it (C12: the same ``customer_state``), the
+        customer can withdraw and owes nothing. A confirmation email follows (C6)."""
         with self._lock:
             job = self._jobs[job_id]
-            if job.get("status") == "done":
-                raise ValueError("This mix has been delivered, so it can no longer be withdrawn.")
+            if customer_state(job) == "ready":
+                raise ValueError("This mix is ready, so it can no longer be withdrawn.")
             if job.get("status") != "failed":
                 job["withdrawn_at"] = self.clock()
                 self.stop_job(job, WITHDRAWN, "withdrawn by the customer")
             elif not job.get("withdrawn_at"):
                 raise ValueError("This mix has already stopped, and nothing is owed for it.")
+            else:
+                return self.get(job_id)          # withdrawn before: no second email
         event("job_withdrawn", job=job_id)
+        threading.Thread(target=mail.send_withdrawn, args=(self, job), daemon=True).start()
+        return self.get(job_id)
+
+    def take_down(self, job_id: str, *, notice: str, note: str, files: list[str] | None, blocklist) -> dict:
+        """B8, Copyright Policy 5, Terms 12.2: on a valid notice, stop the job, delete its audio and mix, end its
+        download link, link the notice, and put the named files' SHA-256 on the block list (all the job's files
+        unless ``files`` names some). The hashes come from ``attestation.json``, which keeps them."""
+        evidence = json.loads((self.job_dir(job_id) / retention.ATTESTATION_FILE).read_text(encoding="utf-8"))
+        hashes = list(dict.fromkeys(evidence.get("files_sha256") or []))
+        if files:
+            unknown = [h for h in files if h not in hashes]
+            if unknown:
+                raise ValueError(f"{len(unknown)} of these hashes are not files of this job.")
+            hashes = list(dict.fromkeys(files))
+        now = self.clock()
+        with self._lock:
+            job = self._jobs[job_id]
+            job["takedown"] = {"at": now, "notice": notice, "note": note, "files_sha256": hashes}
+            (job.get("delivery") or {}).pop("token_sha256", None)          # the emailed link stops working
+            if job.get("status") not in retention.FINISHED:
+                self.stop_job(job, TAKEN_DOWN, "stopped after a copyright notice")
+            if job.get("status") != "running":
+                job["expires_at"] = min(float(job.get("expires_at") or now), now)
+                retention.purge_job_audio(self, job, now)
+            self._save(job)
+        for h in hashes:
+            blocklist.append({"id": "B-" + uuid.uuid4().hex[:16], "time_utc": time.strftime(
+                "%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "sha256": h, "job_id": job_id, "notice": notice})
+        event("job_taken_down", job=job_id, files=len(hashes))
         return self.get(job_id)
 
     def set_hold(self, job_id: str, hold: bool, note: str = "") -> dict | None:
@@ -657,7 +693,7 @@ class JobManager:
             with self._lock:
                 job["invoice"] = public_summary(inv)
             self._log(job, f"invoice {inv['number']} finalized for {inv['delivered']['length']} delivered: "
-                           f"US${inv['total_amount']} (quoted US${inv['quoted_total']}), {inv['status_note']}")
+                           f"AED {inv['total_amount']} (quoted AED {inv['quoted_total']}), {inv['status_note']}")
 
     def _on_output(self, job: dict, line: str) -> None:
         line = line.strip()

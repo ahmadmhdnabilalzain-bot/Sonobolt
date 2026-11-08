@@ -2,7 +2,7 @@
 
 * AED 100 per hour of mix, pro-rata to the minute (a length is rounded to the nearest
   whole minute and every minute costs 100/60 dirhams). One flat total: card fees are
-  ours and no line is added at checkout. At most 8 hours per mix, always one file.
+  ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (4 h by default, B9), always one file.
 * Billing is by the ACTUAL delivered length (DJAI-067): the order shows a quote for
   the requested hours; when the mix is ready the invoice is finalized for the real
   mix duration (``bill_delivered``), capped at the requested length, so the final
@@ -37,7 +37,7 @@ CENT = Decimal("0.01")
 
 PRESETS = {
     "dj": {"id": "dj", "label": "DJ mix", "clean_allowed": True,
-           "description": "Songs are shortened and flow from one to the next, the way a DJ would play them."},
+           "description": "Songs are shortened and joined into one continuous mix with transitions."},
     "full": {"id": "full", "label": "Full songs", "clean_allowed": False,
              "description": "Every song plays whole, joined to the next."},
 }

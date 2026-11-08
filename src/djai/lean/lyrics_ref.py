@@ -24,7 +24,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 API = "https://lrclib.net/api"
-USER_AGENT = "djai-engine lean"
+USER_AGENT = "Sonobolt/1.0 (https://sonobolt.com; support@sonobolt.com)"          # C9: who is asking, and how to reach us
 CACHE_NAME = "lyrics_ref.json"
 
 _LRC_TIME = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
