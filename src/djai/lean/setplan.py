@@ -145,7 +145,7 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
     (relative major/minor and fifth neighbours are inherently close), not a
     probability.
     """
-    import librosa
+    import librosa     # deferred: librosa is heavy, only key detection needs it
 
     if isinstance(stems_or_mix, dict):
         parts = [stems_or_mix[k] for k in ("other", "bass") if k in stems_or_mix]
@@ -306,7 +306,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
     Heuristic: no perceptual or listener validation.
     """
     import librosa                  # deferred: audio libraries load only when a song is profiled
-    import pyloudnorm
+    import pyloudnorm               # deferred: same reason (heavy, only profiling needs it)
 
     m = np.asarray(mix, np.float32)
     m2 = m if m.ndim == 2 else m[:, None]

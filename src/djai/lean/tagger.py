@@ -72,7 +72,7 @@ def validate_state(state) -> dict:
 
 
 def conv_block(x, state, prefix, pool):
-    import torch.nn.functional as f     # torch is optional and heavy: only the tagger needs it
+    import torch.nn.functional as f     # deferred: torch is optional and heavy, only the tagger needs it
     for index in (1, 2):
         x = f.conv2d(x, state[f"{prefix}.conv{index}.weight"], padding=1)
         key = f"{prefix}.bn{index}"
@@ -88,7 +88,7 @@ class Cnn14Inference:
         self.manifest = installed_manifest(root)
         if self.manifest is None:
             raise ValueError("Cnn14 missing; install it explicitly.")
-        import torch     # optional and heavy: only the tagger needs it
+        import torch     # deferred: torch is optional and heavy, only the tagger needs it
         torch.set_num_threads(2)
         self.state = torch.load(root / "checkpoint.pth", map_location="cpu", weights_only=True)["model"]
         validate_state(self.state)
@@ -98,8 +98,8 @@ class Cnn14Inference:
             raise ValueError("Cnn14 vocabulary order mismatch.")
 
     def __call__(self, waveform):
-        import torch
-        import torch.nn.functional as f
+        import torch     # deferred: torch is optional and heavy, only the tagger needs it
+        import torch.nn.functional as f     # deferred: same reason (torch)
         s = self.state
         x = torch.as_tensor(waveform, dtype=torch.float32)
         if x.ndim != 1 or not 32000 <= x.numel() <= 32000 * 10 or not torch.isfinite(x).all():

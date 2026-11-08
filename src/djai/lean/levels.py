@@ -140,7 +140,7 @@ def song_peak_trims(decks, rate: int, target_dbtp: float = SONG_PEAK_DBTP, *,
     loudness (LUFS) is reported, not matched: the DJ's rule is peak matching
     (DJAI-068); songs far from the median loudness are flagged.
     """
-    import pyloudnorm
+    import pyloudnorm     # deferred: pyloudnorm is heavy, only the loudness report needs it
     meter = pyloudnorm.Meter(rate)
     rows = []
     for d in decks:

@@ -169,7 +169,7 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
                   session=None, retries: int = 1) -> list[dict]:
     """All candidates from get + search queries (deduplicated by id). Raises
     ``ConnectionError`` only when every query failed (one 5xx is tolerated)."""
-    import requests
+    import requests     # deferred: requests is only needed when LRCLIB is queried
 
     s = session or requests.Session()
     t, a = clean_title(title), primary_artist(artist)
@@ -310,7 +310,8 @@ def load_section_reference(track_dir: str | Path, ref: dict | None = None) -> di
 
 
 def _same_count(ref: dict, rec: dict) -> bool:
-    from .structure.tokens import tokenize     # same line filter as structure.align_lines
+    # deferred: structure imports this module (cycle); same line filter as structure.align_lines
+    from .structure.tokens import tokenize
 
     return len([r for r in reference_lines(ref) if tokenize(r.get("text", ""))]) == rec["n_lines"]
 
