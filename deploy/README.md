@@ -1,4 +1,4 @@
-# DJAI mix — customer web app
+# Sonobolt — customer web app (code name DJAI)
 
 One web page: the client uploads ordinary songs (MP3, WAV, M4A, FLAC), picks a
 style (**DJ mix** or **Full songs**), a length in hours (live price quote), answers
@@ -10,14 +10,15 @@ time), opens the invoice and sees the tracklist with transition times.
 
 Code: `src/djai/lean/web/` (`app.py` HTTP, `jobs.py` queue + engine adapter (incl. the
 Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.py`,
-`retention.py` 48 h audio deletion + IP hash, `stems.py` the stem separator switch, `mvsep.py` optional cloud stems,
+`retention.py` audio deletion (songs when the mix is ready, the mix 24 h after its email) + IP hash, `stems.py` the stem separator switch, `mvsep.py` optional cloud stems,
 `request_parse.py` request text, `static/index.html`).
 
 ## Orders (ledger DJAI-064)
 
-* **Price:** US$50 per hour of mix, pro-rata to the minute (length rounded to the
-  nearest minute). DJ mix only: clean = +US$10 per hour. `POST /api/quote` gives the
-  quote before ordering; the page shows it live.
+* **Price:** AED 100 per hour of mix, pro-rata to the minute (length rounded to the
+  nearest minute), at most `DJAI_MAX_MINUTES` (4 h by default: on a CPU a job with more than about
+  4.3 hours of songs fails). DJ mix only: clean = +AED 20 per hour, hidden until priced. `POST /api/quote`
+  gives the quote before ordering; the page shows it live.
 * **Presets:** `dj` = trimmed songs, switch after chorus 2 (`cli.render_songs`, style
   `chorus`). `full` = every song from its first bar to its end, joined through a
   generated 8-bar intro under the previous song's generated 8-bar outro
@@ -32,22 +33,27 @@ Full-songs deck adapter), `pricing.py` prices/presets/song estimates, `invoices.
   browser reads them; 3.5 min assumed when unknown). The page says "upload ≈N more
   songs" when too few are uploaded; the order is still accepted, and a short mix says
   so in its result note.
-* **Rights:** the order needs the rights checkbox; `job.json` stores the statement,
-  its version, the time and an HMAC-SHA256 of the client IP (secret in
+* **Ticks:** rights, age, UAE residence and Terms (Terms 4.5, 6.1). The page renders their words, English
+  and Arabic, from `/api/config` (`statements.py`) and sends back `statements_sha256`; a stale hash is 409.
+  Behind Cloudflare, `CF-IPCountry` outside `DJAI_SERVICE_REGION` is 403; with no header the order record
+  says the country was not checked. `job.json` and `attestation.json` store the statements,
+  their version and hash, the country, the time and an HMAC-SHA256 of the client IP (secret in
   `DATA_DIR/ip_salt.key` or `DJAI_IP_SALT`; the raw IP is not stored, the hash is never
   served by the API).
-* **Delivery:** the mix is available for `DJAI_RETENTION_HOURS` (24) from the moment its email is sent;
-  then `GET …/mix.mp3` answers **410 Gone** (friendly HTML page for browsers, JSON
-  otherwise) and a cleanup thread (every `DJAI_CLEANUP_INTERVAL_S`, and at start)
-  deletes the audio permanently: `uploads/`, `songs/`, `work/`, all audio in `out/`, and
-  `cache/<sha256>/` of each song unless a job whose audio is still kept uses it. Failed
-  jobs follow the same clock. Kept: `job.json`, `set_plan.json`, `mix_report.json`,
-  invoices. (So the analysis cache now lives at most 48 h after the last job using a song.)
+* **Delivery:** the songs, stems and working files go as soon as the mix is ready. The mix is available for
+  `DJAI_RETENTION_HOURS` (24) from the moment its email is sent; then `GET …/mix.mp3` answers **410 Gone**
+  (friendly HTML page for browsers, JSON otherwise) and a cleanup thread (every `DJAI_CLEANUP_INTERVAL_S`, and
+  at start) deletes it. A failed job's audio, mix included, goes at once; only its status page stays for the
+  period. Kept: `job.json` (with only the kind of any error), `attestation.json`, `set_plan.json`,
+  `mix_report.json`, invoices.
 * **Invoice:** issued with the order in `DATA_DIR/invoices/<job id>.json`, sequential
-  number `DJAI-<year>-<NNNNNN>`, customer name/email, preset, hours, clean flag, unit
-  prices, lines, total USD, job id; status **unpaid (payment integration pending)**, or
-  **void** when the mix could not be made. Printable page: `/api/jobs/{id}/invoice.html`.
-  No tax lines yet.
+  number `DJAI-<year>-<NNNNNN>`, the seller (Quotesdone Technologies, licence, address, phone, email),
+  customer name/email, preset, hours, clean flag, unit prices, lines, total AED, job id, the date the link was
+  emailed; status **unpaid (payment integration pending)**, or **void** when the mix could not be made.
+  Printable page in English and Arabic: `/api/jobs/{id}/invoice.html`. Titled "Invoice", no VAT line (not
+  VAT-registered).
+* **Takedown (B8):** `POST /api/admin/jobs/{id}/takedown` stops the job, deletes its audio and mix, ends its
+  link and puts the files' SHA-256 in `DATA_DIR/blocklist.jsonl`; an upload of an identical file is 451.
 
 ## Run locally
 
@@ -105,13 +111,13 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_STEM_WEIGHTS` | `~/.cache/djai/stem_weights` | Where `local` keeps its 1.9 GB of pinned weights. Download them at setup with `python -m djai.lean.stems_local --fetch`; otherwise the first job does. |
 | `DJAI_STEM_DEVICE` | unset | `cpu` or `cuda` for `local`. Unset: the GPU when torch sees one, else the CPU. A GPU needs the image built with `--build-arg TORCH_INDEX=` a CUDA wheel index and `docker run --gpus all`; its speed is not measured yet. |
 | `DJAI_STEM_CPU_RATE` | `20` | Minutes per audio minute for `local` on a CPU, measured on one shared laptop. On a CPU a job whose songs would take over 90% of `DJAI_MAX_JOB_AGE_HOURS` fails at once with a void invoice, so about 4.3 hours of songs at the defaults. Three times this rate, ten minutes at the least, is the hard limit on one song on any device. Set it after measuring your server. |
-| `DJAI_JOB_STALL_S` | `3600` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
+| `DJAI_JOB_STALL_S` | `7200` | A running job silent this long makes the process exit (checked with the cleanup, so needs `DJAI_CLEANUP_INTERVAL_S` > 0). |
 | `DJAI_MAX_JOB_AGE_HOURS` | `96` | A job still queued or running after this fails, with a void invoice. |
 | `DJAI_MIN_FREE_GB` | `5` | Disk to keep free, see Reliability. |
 | `DJAI_JOBS_PER_HOUR` | `20` | Orders per client address per hour (429 beyond it). |
 | `MVSEP_ENABLED` | unset | `1` plus `MVSEP_API_KEY` turns MVSEP on. Off for customers (DJAI-110, 114; Terms 9.5). |
-| `MVSEP_API_KEY` | unset | With `MVSEP_ENABLED=1`, stems come from MVSEP (BS-RoFormer SW 6-stem, model 63, MP3 output); otherwise HTDemucs runs locally. Never logged or stored. |
-| `MVSEP_MAX_USD_PER_SONG` | `0.10` | Cost guard. MVSEP charges `max(1, floor(seconds/60))` credits; at $10/600 credits the default allows ≤ 6 credits (songs under 7 min). Longer songs (and anything over 10 min) use local HTDemucs instead. |
+| `MVSEP_API_KEY` | unset | With `MVSEP_ENABLED=1`, stems come from MVSEP (BS-RoFormer SW 6-stem, model 63, MP3 output); otherwise the local BS-Roformer separator runs. Never logged or stored. |
+| `MVSEP_MAX_USD_PER_SONG` | `0.10` | Cost guard. MVSEP charges `max(1, floor(seconds/60))` credits; at $10/600 credits the default allows ≤ 6 credits (songs under 7 min). Longer songs (and anything over 10 min) use the local separator instead. |
 | `MVSEP_ORIGIN` | `https://de2.mvsep.com` | API host (the one the repo's acquisition client uses). |
 | `DJAI_MAX_UPLOAD_MB` | `100` | Per-file limit. |
 | `DJAI_MAX_TOTAL_MB` | `8000` | Per-request limit (also checked from `Content-Length`). |
@@ -120,7 +126,14 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAIL_HOLD_HOURS` | `72` | How long a mix waits for its email before the order goes void. |
 | `DJAI_PUBLIC_URL` | (required) | The host in the emailed link, for example `https://app.example.com`. |
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
-| `DJAI_MAIL_FROM` `DJAI_MAIL_REPLY_TO` `DJAI_MAIL_FOOTER` `DJAI_BRAND` | | Sender (required), reply address, company footer, brand name. |
+| `DJAI_MAIL_FROM` | (required) | Sender. |
+| `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |
+| `DJAI_PRODUCTION` | `1` in the image | Refuses to start while any owner value below, or real email, is missing. |
+| `DJAI_OPERATOR_ADDRESS` `DJAI_OPERATOR_ADDRESS_AR` | (owner) | Street address in English and Arabic, for the invoice, the emails and the page footer (Decree-Law 14/2023 Art 6(9)). |
+| `DJAI_HOSTING_PROVIDER` `DJAI_SERVER_COUNTRY` `DJAI_EMAIL_PROVIDER` `DJAI_EMAIL_PROVIDER_COUNTRY` | (owner) | Fill the placeholders of Privacy section 3 on `/privacy`. |
+| `DJAI_MAX_MINUTES` | `240` | Longest mix offered. Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |
+| `DJAI_SERVICE_REGION` | `AE` | Where orders may come from (Terms 4.5): a country, or `AE-DU` for Dubai only (needs Cloudflare's visitor location headers). |
+| `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
 | `DJAI_REVISE_ROUNDS` | `0` | One render by default: the critic checks and does not steer (engine plan section 2). A rejected mix is held for a person, and the customer sees that a team member is reviewing it. Rounds above 0 re-render on the critic's advice. |
 | `DJAI_CLEANUP_INTERVAL_S` | `600` | How often the cleanup runs (`0` disables the thread, for tests). |
@@ -139,7 +152,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `GET` | `/api/config` | limits, allowed types, stage names, `mvsep_enabled` |
 | `POST` | `/api/parse` | `{"text", "titles": [filenames]}` → what the request means (live preview) |
 | `POST` | `/api/quote` | `{"preset", "hours", "clean", "uploaded", "song_minutes"}` → `{"quote", "estimate"}`; 400 for clean + Full songs or a bad length |
-| `POST` | `/api/jobs` | multipart: `files` (repeat), `preset` (`dj`/`full`), `hours` (or `minutes`), `clean`, `rights` (required), `name`, `email`, `request`, `song_minutes` → `201 {"id", "status_url", "job", "quote", "estimate", "invoice"}`; 400/413/415/503 with `{"detail"}` |
+| `POST` | `/api/jobs` | multipart: `files` (repeat), `preset` (`dj`/`full`), `hours` (or `minutes`), `clean`, `rights` `age` `residence` `terms` (required), `statements_sha256` (from `/api/config`), `name`, `email`, `request`, `song_minutes` → `201 {"id", "status_url", "job", "quote", "estimate", "invoice"}`; 400/403/409/413/415/451/503 with `{"detail"}` |
 | `GET` | `/api/jobs/{id}` | `status` (queued/running/done/failed), `stage`, `stages{…}` / `stage_list[…]` with progress 0–1, `progress`, `queue_position`, `log`, `songs`, `request` (understood), `preset`, `clean`, `order`, `invoice`, `expires_at`, `expired`, `audio_deleted`, `result` |
 | `POST` | `/api/jobs/{id}/withdraw` | until delivery: stops the job, invoice void, nothing owed; 409 once delivered |
 | `GET` | `/health` | also `/api/health`; `{"ok", "running", "queued", "disk_ok"}`, 503 when the worker is dead |
@@ -175,7 +188,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
    mix.example.com {
        encode gzip
        request_body {
-           max_size 4100MB
+           max_size 8100MB
        }
        reverse_proxy 127.0.0.1:8000 {
            transport http {
@@ -193,7 +206,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 
 5. Disk: until it expires each job keeps its originals and the MP3 (~2.4 MB per minute
    at 320 kbps); each analysed song caches stems (~4 × 40 MB WAV for a 4-minute song).
-   The built-in cleanup deletes all of it 48 h after the job finishes; do not add a cron
+   The built-in cleanup deletes the songs when the mix is ready and the mix 24 h after its email; do not add a cron
    job that deletes `jobs/` — `job.json` and `invoices/` must be kept.
 
 There is no login: anyone with the URL can make mixes (limited per address by
@@ -208,7 +221,9 @@ The page is one static file; the browser uploads straight to the engine, so noth
    `-e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev,https://www.example.com -e DJAI_TRUST_PROXY=1`.
    GPU: build with `--build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124`, run with `--gpus all`.
    Keep that DNS record **DNS only** (grey cloud): Cloudflare's proxy limits a request body to 100 MB on the
-   free and Pro plans.
+   free and Pro plans. Then no `CF-IPCountry` header reaches the engine, so the country check (B5) is not done
+   and each order record says so; the residence tick still applies. Proxied, accept requests only from
+   Cloudflare's addresses, or a client can send the header itself.
 2. **Website:** a Pages project holding a copy of `src/djai/lean/web/static/index.html` as `index.html`, with
    `<meta name="djai-api" content="https://engine.example.com">`, and this `_redirects` beside it, as the legal
    pages and the notice form stay on the engine:
@@ -236,7 +251,7 @@ to 31 min under heavier load.
 
 Per **new** song on 4 vCPU — estimates, to be replaced by measurements:
 
-| Step | Local (HTDemucs) | With MVSEP |
+| Step | Local stems | With MVSEP |
 | --- | --- | --- |
 | Stems | 2–5 min | 1–4 min waiting for MVSEP + download |
 | Beats + lyrics (Beat This!, faster-whisper large-v3-turbo) + choruses | 1–3 min | same |
@@ -251,5 +266,5 @@ mixes need more than the 8 GB box above — not yet tested at that length.
 So a first 10-song mix is roughly 30–80 minutes locally (20–60 with MVSEP);
 a mix of songs that were all analysed before only needs the render, about
 5–10 minutes. The first-ever job adds the model downloads. 8 GB RAM fits
-whisper + HTDemucs for one song at a time; very long sets (> 25 songs) may need
+Whisper and the stem model for one song at a time; very long sets (> 25 songs) may need
 more memory during rendering.
