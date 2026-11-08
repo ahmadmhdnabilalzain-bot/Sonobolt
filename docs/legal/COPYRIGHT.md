@@ -2,11 +2,11 @@
 
 Version 2026-11-05. This policy forms part of our Terms of Service.
 
-The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only in the United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
+The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only to people who live in the Emirate of Dubai, United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
 
 ## 1. How the Service works
 
-Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms for every job that they hold the rights, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
+Sonobolt is a private tool. Users choose and upload their own audio, and our software makes a mix for that user. We have no catalogue, no public pages and no sharing between users. We do not review uploads for rights before processing. Each user confirms at every upload that they hold the rights for the service they chose, and we keep a record of that confirmation. Audio is deleted under the Audio deletion rule in clause 9.1 of our Terms: songs and stems as soon as the mix render is ready, and the mix when its download period ends, when its download link is cancelled. We keep no backup of any of them. A deletion log, which holds no audio, shows when each file was deleted. Material may already be gone when your notice reaches us. We will tell you if it is, and we will keep the records we hold.
 
 ## 2. Our copyright agent
 
@@ -14,8 +14,8 @@ Send notices and counter-notices to our designated agent:
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. If the US is ever opened, a DMCA filing must match it exactly (DMCA-AGENT-FILING.md). -->
 > Copyright Agent
-> quotesdone technologies
-> Dubai, United Arab Emirates
+> Quotesdone Technologies (Sonobolt)
+> [AREA], Dubai, United Arab Emirates
 > Email: info@sonobolt.com
 > Telephone: +971 56 791 8605
 <!-- END OPERATOR -->

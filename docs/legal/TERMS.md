@@ -2,25 +2,27 @@
 
 Version 2026-11-05
 
-These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 6, 8, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
+These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
 
 In brief, and without replacing the clauses below:
 
-- You choose and upload every song, and you alone answer for having the rights to it. For every job you confirm that you hold the rights, that you are 18 or older and that you accept these Terms. We keep a record of that confirmation after the audio is gone.
+- You need an account. When you sign up you open these Terms, tick to accept them and give your date of birth: the Service is only for people aged 18 or over. We record that acceptance.
+- You choose and upload every song, and you alone answer for having the rights to it. Each time you upload, you confirm that you hold the rights for the service you chose, such as a DJ mix. We keep a record of that confirmation after the audio is gone.
+- We own no rights in your music, and we get none by processing it.
 - Buying or downloading a song does not by itself give you those rights.
 - We give you no right to play a mix in public. Venues, stores and other businesses need their own licences.
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
-- We delete your songs and stems as soon as your mix render is ready. The finished mix stays for the 24 hours of its link. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
-- Your mix reaches you as a private download link by email. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
-- The Service is for people who live in the United Arab Emirates. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
+- We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays for the 24 hours of its link, then it is deleted and the link stops working. A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
+- Your mix reaches you as a private download link sent to your account's email address. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
+- The Service is for people who live in the Emirate of Dubai. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
 
 ## 1. Who we are and how this contract works
 
 <!-- OPERATOR. This line defines "the Operator". Nothing else in the Terms names the legal entity. CHECKLIST.md section 1 lists every line to change if the entity changes. -->
-1.1 Sonobolt ("the App" or "the Service") is run by quotesdone technologies, a sole establishment licensed in Dubai, United Arab Emirates, under trade licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
+1.1 Sonobolt ("the App" or "the Service") is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E-Trader licence number 1633275 issued by the Department of Economy and Tourism ("the Operator", "we" or "us"). Our address is [AREA], Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
 <!-- END OPERATOR -->
 
-1.2 You accept these Terms by ticking the acceptance box before each order, and again when you sign up if the App offers accounts. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
+1.2 You accept these Terms when you sign up, by opening them and ticking the acceptance box (clause 5). For every job you also confirm your rights for that job (clause 6.1). These Terms are also the end-user licence agreement for the App. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.
 
 1.3 Each mix you order is a "job". Each job is a separate order under the version of these Terms you had accepted when you placed it.
 
@@ -36,13 +38,20 @@ In brief, and without replacing the clauses below:
 - changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
 - checks the mix automatically and delivers it by emailing you a private download link.
 
-2.2 The App offers a "DJ mix", in which songs are trimmed, and a "Full songs" mix, in which songs play whole and are joined together.
+2.2 The Services. For each job you choose one of these services ("Services"). Each uses the steps in clause 2.1.
+
+| Service | What it does with your files |
+|---|---|
+| DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material |
+| Full songs | Plays each song whole and joins the songs into one mix, with transitions and any Added Material |
 
 2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Anything built from the stems of your own songs, such as an intro looped from a song's own bars, is not Added Material: it is part of your mix and is covered by clauses 6, 7 and 16 like the rest of your audio.
 
 2.4 Results are produced by automated software, and they vary. If our automatic check rejects a mix or cannot finish, we hold the mix instead of delivering it, and a member of our team may listen to it before deciding. They hear it only to judge quality.
 
 2.5 We do not supply music, and we give you no rights in the music you upload.
+
+2.6 New Services. We may add a Service. Before you can choose it, we add it to the table in clause 2.2 with a description of what it does with your files, and the App shows you that description. You can use it only after accepting that description and confirming your rights for it under clause 6.1. Clause 6.8 explains why.
 
 ## 3. A private tool
 
@@ -60,7 +69,7 @@ In brief, and without replacing the clauses below:
 
 ## 4. Who may use the Service
 
-4.1 You must be at least 18, or the age of majority where you live if that is higher, and able to enter a binding contract. You confirm this by ticking a box for every job. We rely on your confirmation and do not ask for identity documents.
+4.1 You must be at least 18 and able to enter a binding contract. You give your date of birth when you sign up. If it shows that you are under 18, we refuse the sign-up and do not keep the date. We rely on the date you give and do not ask for identity documents. Giving a false date of birth breaches these Terms.
 
 4.2 We do not offer accounts to anyone younger, and there is no parental-consent route. If we learn that a user is under age, we will close the account, delete any audio we still hold, cancel unfinished jobs and refund anything paid for them. If a guardian tells us that a user under 18 placed an order, we refund that order.
 
@@ -69,22 +78,28 @@ In brief, and without replacing the clauses below:
 4.4 You may not use the Service if the law, or a sanctions list that applies to you or to us, forbids it. We do not offer the Service to anyone located in, or acting for someone located in, Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk, Luhansk, Kherson or Zaporizhzhia regions. When you order, you confirm that this does not apply to you and that you are not named on a sanctions list. We may check your country and billing name, and we may hold or refuse a job while we do.
 
 <!-- SERVICE AREA. The owner's choice, CHECKLIST.md section 5.1. Keep the sign-up block and this line the same. -->
-4.5 We offer the Service only to people who live in the United Arab Emirates and are there when they order. You confirm this for every job. We may check your location and refuse orders from elsewhere. If you use the Service from outside the UAE, for example with a VPN or false details, you breach these Terms, and we may refuse or stop your job. Clause 10.5 applies to a job stopped before delivery, and any consumer rights you have under clause 18 still apply.
+4.5 We offer the Service only to people who live in the Emirate of Dubai and are in the United Arab Emirates when they order. You confirm this for every job. We may check your location and refuse orders from elsewhere. If you use the Service from outside this area, for example with a VPN or false details, you breach these Terms, and we may refuse or stop your job. Clause 10.5 applies to a job stopped before delivery, and any consumer rights you have under clause 18 still apply.
 <!-- END SERVICE AREA -->
 
-## 5. Accounts
+## 5. Your account
 
-5.1 If the App offers accounts, you can sign up through the methods it shows. Keep your details accurate and your access secure. You are responsible for what happens on your account unless it happened without your fault.
+5.1 You need an account to order. To sign up you give your name, mobile number, email address and date of birth. We email you a one-time code, and you confirm your email address by entering it.
 
-5.2 You can delete your account at any time by writing to support@sonobolt.com, or in your account settings once the App offers them. Clause 9.6 and the Privacy Policy explain what we must keep after that.
+5.2 Before your account exists you must open these Terms and our Privacy Policy and tick the box that says you accept them. We create the account only after you have done that and entered the code.
+
+5.3 When you accept, we record the version of these Terms and of the Privacy Policy, a SHA-256 hash of the exact text shown to you, the words of the box you ticked, your name and email address, the date of birth you gave, the time, your IP address, your approximate location worked out from that IP address, and whether you used the website or the App. We keep this record for the period in the Privacy Policy and may use it as evidence, as clause 6.4 describes.
+
+5.4 One account per person. Keep your details accurate and your access secure, and do not let anyone else use your account. You are responsible for what happens on your account unless it happened without your fault.
+
+5.5 You can delete your account at any time in the App's account settings, on our website, or by writing to support@sonobolt.com. When you do, we cancel unfinished jobs and refund them under clause 10.5, delete all audio we still hold for you, including a mix you have not downloaded, and stop every download link. Clause 9.6 and the Privacy Policy explain which records we must keep after that.
 
 ## 6. Your uploads and your responsibility
 
-6.1 Separate ticks for every job. Before each job starts you must tick a separate box for each confirmation the order page asks for, including your rights in everything you upload for that job, your age and your acceptance of these Terms. Without them no job starts.
+6.1 A confirmation for every upload. Each time you upload songs, you choose the Service for that job. Before the job starts you must tick a box confirming your rights for every file in it. That box names the Service you chose. You must also tick a separate box for each other confirmation the order page asks for. Without them no job starts. Accepting these Terms at sign-up does not replace these confirmations.
 
-6.2 For every file in every job, you promise that:
+6.2 For every file in every job, and for the Service you chose for it, you promise that:
 
-(a) you own, or hold written licences for, every right needed for everything described in clause 2 to be done with that file on your instructions, by us and our service providers, covering both the sound recording and the musical composition and lyrics;
+(a) you own, or hold written licences for, every right needed for that Service, as described in clause 2, to be done with that file on your instructions, by us and our service providers, covering both the sound recording and the musical composition and lyrics;
 
 (b) those rights cover copying, separating, altering, cutting and rearranging the audio, and every use you will make of the mix;
 
@@ -98,15 +113,15 @@ In brief, and without replacing the clauses below:
 
 6.3 Buying or downloading a song does not by itself give you these rights. Neither does a streaming subscription, DJ-pool membership or a venue's music licence, unless its terms say so. If you are not sure, do not upload.
 
-6.4 The evidence record. For each job we keep a record of your confirmations after the audio has been deleted. It holds the time, your account (or your name and email if you have no account), a keyed hash of your IP address, the exact wording of each statement shown to you, the version of these Terms, and a SHA-256 hash of each file you uploaded. A hash can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music. If a file is the subject of a valid notice under our Copyright Policy, we may keep its hash on a block list and refuse that identical file in later jobs. The record contains no audio, and audio cannot be rebuilt from it. We keep it so that we can show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims. We keep it for the period stated in the Privacy Policy. We may disclose it to a court, an authority or a claimant where the law requires it or where we reasonably need it to bring or defend a claim.
+6.4 The evidence record. For each job we keep a record of your confirmations after the audio has been deleted. It holds the time, your account, your IP address and approximate location, the Service you chose, the exact wording of each statement shown to you, the version of these Terms, and a SHA-256 hash of each file you uploaded. After 2 years we replace the IP address with a keyed hash of it. A hash can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music. If a file is the subject of a valid notice under our Copyright Policy, we may keep its hash on a block list and refuse that identical file in later jobs. The record contains no audio, and audio cannot be rebuilt from it. We keep it so that we can show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims. We keep it for the period stated in the Privacy Policy. We may disclose it to a court, an authority or a claimant where the law requires it or where we reasonably need it to bring or defend a claim.
 
 6.5 We rely on what you confirm. We do not check rights before processing a job. If we ask, you must promptly give us reasonable evidence of your rights. We may refuse, hold or stop a job until you do.
 
-6.6 Your licence to us. You keep whatever rights you have. By ticking the rights box for a job you give us, in writing, a non-exclusive and royalty-free licence, to the extent of the rights you hold, on these terms:
+6.6 Your licence to us. You keep whatever rights you have. Each time you tick the rights box for a job, you give us, in writing, a non-exclusive and royalty-free licence for the files in that job, to the extent of the rights you hold, on these terms:
 
-(a) the rights: to copy (including temporary electronic storage), analyse, separate, transcribe, alter, cut, rearrange, combine, render and deliver your audio, your mix and the lyrics we look up for your songs, and to let our service providers do so on our instructions;
+(a) the rights: the acts that the Service named in the box needs, as described in clause 2. For the DJ mix and Full songs Services these are to copy (including temporary electronic storage), analyse, separate, transcribe, alter, cut, rearrange, combine, render and deliver your audio, your mix and the lyrics we look up for your songs, and to let our service providers do so on our instructions;
 
-(b) the purpose: only to make and deliver your mix for that job, including the quality check and any handling of a refund or complaint about it, and not for any use for ourselves or anyone else;
+(b) the purpose: only to provide that Service and deliver your mix for that job, including the quality check and any handling of a refund or complaint about it, and not for any use for ourselves or anyone else;
 
 (c) the duration: from upload until the audio and mix are deleted under clause 9; and
 
@@ -114,9 +129,13 @@ In brief, and without replacing the clauses below:
 
 6.7 If your confirmation is false, you are responsible to us for the harm that follows, under clause 16, and we may refuse further jobs from you.
 
+6.8 New Services. Accepting these Terms at sign-up gives us no licence for a Service that is not in clause 2.2 when you tick the rights box. When we add a Service, you license it only by choosing it and ticking the rights box that names it, under clause 6.6. Any right you do not give us in that way stays with you or with whoever holds it.
+
+6.9 Your music is your responsibility. As between you and us, you alone are responsible for the music you upload, for having the rights to it and for what you do with your mix. This does not limit any duty the law places on us that a contract cannot change.
+
 ## 7. Your mix
 
-7.1 We claim no ownership of your songs, and none of your mix apart from the Added Material. Other people may hold rights in the mix.
+7.1 We own no rights in your songs, and we get none by processing them. We claim no ownership of your mix apart from the Added Material. Other people may hold rights in the mix.
 
 7.2 The mix comes with no licence from us for the songs in it. You may use it only as far as your own rights allow.
 
@@ -144,21 +163,23 @@ In brief, and without replacing the clauses below:
 9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix render is ready, including our automatic check of it. We keep the finished mix until 24 hours after we send its download link, and then we delete it. If a job ends without a mix, we delete everything we hold of its audio when it ends.
 <!-- END RETENTION RULE -->
 
-9.2 When your mix is ready we email a private download link to the address you gave with the order. Check that address: we send the link only there. If you mistyped it, tell us at support@sonobolt.com within 24 hours and, while we still hold the mix, we will send a new link to the right address. The link works until the mix is deleted under the Audio deletion rule. This is the only copy: we keep no backup for you and cannot restore a mix once it is deleted. Please download it in time and keep your own copy.
+9.2 When your mix is ready we email a private download link to your account's email address, which you confirmed with a code. The link works for 24 hours from when we send it. When the mix is deleted under the Audio deletion rule, we cancel the link and it stops working for good. This is the only copy: we keep no backup and cannot restore a mix once it is deleted. Please download it in time and keep your own copy.
 
 9.3 A mix is delivered when we send the email with its download link. A job ends without a mix when it fails, when you withdraw from it, when we stop it, or when we decline a held mix. If our automatic check holds a mix for review (clause 2.4), your songs and stems are deleted on the same rule and only the mix remains. A person has up to 24 hours from the hold to decide. If they approve it, we deliver it and the 24 hours in the rule start when we send its link. If they decline it, or nobody decides in time, we delete the mix and clause 10.5 applies.
 
-9.4 Deletion is automatic. If a file cannot be removed at the first attempt, a task retries about every 10 minutes, so deletion can happen shortly after the time stated. Your songs are on our servers while your job waits and is processed. A job not finished within 96 hours fails, and then the rule applies. Files from an upload interrupted before its job started, and temporary files a crash leaves behind during the quality check, are deleted once they are older than 24 hours. Deletion removes the files from the job's storage; we do not overwrite the disk. We do not back up audio.
+9.4 Deletion is automatic. If a file cannot be removed at the first attempt, a task retries about every 10 minutes, so deletion can happen shortly after the time stated. Your songs are on our servers while your job waits and is processed. A job not finished within 96 hours fails, and then the rule applies. Files from an upload interrupted before its job started, and temporary files a crash leaves behind during the quality check, are deleted once they are older than 24 hours. Deletion removes the files from the job's storage; we do not overwrite the disk. We make no backup or snapshot of uploads, stems or mixes. A deletion log records each file we delete by its SHA-256 hash, its size and the time. It holds no audio and no file names, and we can show it to a court or an authority as evidence of deletion.
 
 9.5 We do not send your audio to any outside stem-separation provider.
 
 9.6 What stays after the audio is deleted, for the periods in the Privacy Policy:
 
-(a) the evidence record in clause 6.4;
+(a) the sign-up record in clause 5.3 and the evidence record in clause 6.4;
 
-(b) the order record: your name and email, the hashed IP address, song titles and file names, any request you typed, the tracklist with times, the tempo, key and energy values, the quality-check result, the mix reports, any error message, and whether you withdrew; and
+(b) the order record: your name and email, your IP address (replaced by a keyed hash after 2 years), song titles and file names, any request you typed, the tracklist with times, the tempo, key and energy values, the quality-check result, the mix reports, any error message, and whether you withdrew;
 
-(c) the invoice.
+(c) the invoice; and
+
+(d) the deletion log in clause 9.4.
 
 These contain no audio, and they are designed not to contain lyrics.
 
@@ -178,7 +199,7 @@ These contain no audio, and they are designed not to contain lyrics.
 <!-- VAT: the owner is not VAT-registered (below the AED 375,000 threshold, Cabinet Resolution 52/2017 Art 7(1)). Do not describe any amount as tax: Federal Decree-Law 8/2017 Art 65(4). Change this clause on registration. -->
 10.3 We are not registered for VAT and charge no VAT. The price shown is the total you pay, including card fees, and nothing is added at checkout.
 
-10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Your card statement will show SONOBOLT. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you later buy through an app store, that store's payment and refund rules apply to that purchase, and we will show you any extra terms first.
+10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Your card statement will show SONOBOLT. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you pay in the App through Apple's App Store or Google Play, the price shown there before you pay applies, that store collects the payment, and its refund process applies first. If the store charges VAT or another tax on its sale, that is the store's charge, included in its price. Where these Terms or the law give you a refund that the store does not make, we pay it to you ourselves.
 
 10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it, unless a sanctions law forbids the refund.
 
@@ -223,11 +244,11 @@ You may not:
 
 13.2 You may stop using the Service at any time. We may close an account on 30 days' notice for a valid reason, such as ending the Service, or immediately for a serious or repeated breach.
 
-13.3 After termination we delete remaining audio under clause 9 and keep the records in clause 9.6. Clauses 6, 7, 8, 9.6, 16, 17, 18, 20 and 21 continue to apply.
+13.3 After termination we delete remaining audio under clause 9 and keep the records in clause 9.6. Clauses 6, 7, 8, 9.6, 16, 17, 18, 20, 21 and 22 continue to apply.
 
 ## 14. Third-party services
 
-Sign-in through Apple or Google and payment through Stripe are subject to those companies' own terms. Lyrics from LRCLIB come from a free third-party database. We use them for processing and delete them with the job's working files. We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
+Payment through Stripe, and getting or paying for the App through Apple's App Store or Google Play, are subject to those companies' own terms (clause 22). Lyrics from LRCLIB come from a free third-party database. We use them for processing and delete them with the job's working files. We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
 
 ## 15. Disclaimers
 
@@ -289,10 +310,36 @@ Sign-in through Apple or Google and payment through Stripe are subject to those 
 
 21.3 If we do not enforce a right at once, we have not given it up.
 
-21.4 No one other than you and us may enforce these Terms, except the people named in clause 16.
+21.4 No one other than you and us may enforce these Terms, except the people named in clause 16 and Apple under clause 22.2(i).
 
 21.5 We are not liable for delay or failure caused by events beyond our reasonable control. If a job is affected, clause 10.5 still applies.
 
 21.6 These Terms are published in Arabic and English. If the two differ, the Arabic version prevails.
 
 21.7 These Terms, together with the Copyright Policy, are the whole agreement between us about the Service. This does not limit liability for fraud, or remove anything we told you before you ordered that the law treats as part of the contract. We can send you notices by email or in the App. You can send us notices at support@sonobolt.com or at the address in clause 1.1.
+
+## 22. If you get the App from Apple or Google
+
+22.1 These Terms are between you and us only, not Apple or Google. We, not Apple or Google, are responsible for the App and its content.
+
+22.2 If you got the App from Apple's App Store:
+
+(a) we give you a non-transferable licence to use the App on any Apple-branded products that you own or control, as the Usage Rules in Apple's Media Services Terms and Conditions allow, except that other accounts linked to the purchaser through Family Sharing or volume purchasing may also use it;
+
+(b) we alone provide maintenance and support for the App, as these Terms say or the law requires. Apple has no duty to provide any;
+
+(c) if the App fails to meet a warranty that applies to it, you may tell Apple, and Apple will refund the price you paid Apple for the App, if any. To the extent the law allows, Apple has no other warranty duty for the App. Any other claim, loss or cost caused by a failure to meet a warranty is ours to deal with under these Terms;
+
+(d) we, not Apple, deal with any claim by you or anyone else about the App or your use of it, including product liability claims, claims that the App fails a legal or regulatory requirement, and claims under consumer protection, privacy or similar laws;
+
+(e) if someone claims that the App, or your possession and use of it, infringes their intellectual property rights, we, not Apple, will investigate, defend, settle and discharge that claim. This is between us and Apple. It does not change your promises and responsibility to us under clauses 6 and 16;
+
+(f) you confirm that you are not located in a country that is subject to a US Government embargo or that the US Government has designated as a "terrorist supporting" country, and that you are not on any US Government list of prohibited or restricted parties;
+
+(g) our name, address and contact details are in clause 1.1. Send any question, complaint or claim about the App there;
+
+(h) you must comply with the terms of any third party you use with the App, such as your mobile network; and
+
+(i) Apple and its subsidiaries are third-party beneficiaries of these Terms. Once you accept them, Apple may enforce them against you as a third-party beneficiary.
+
+22.3 If you got the App from Google Play, Google Play's terms also apply to your use of it. Google is not responsible for the App.
