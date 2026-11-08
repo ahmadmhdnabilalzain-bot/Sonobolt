@@ -11,6 +11,8 @@
 
   // Bearer links and anything that names a person or a file never leave the page.
   const MAIL = /[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}/gi;
+  // ponytail: takes only the last word of a file name ("My Song (final).mp3" leaves "My Song"). The site sends no file names
+  // today; widen this before the order page is wired to real uploads.
   const FILE = /[^\s/\\"'<>]+\.(mp3|wav|flac|m4a|aac|ogg|opus|aiff?|alac|wma)\b/gi;
   const BEARER = /\/(download|jobs)\//;
   const clean = (v, depth) => {
