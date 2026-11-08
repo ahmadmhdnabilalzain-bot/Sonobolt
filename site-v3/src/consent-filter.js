@@ -1,48 +1,54 @@
 // What may leave a page for PostHog (CODE-CHANGES B12). Pure, so test/consent.test.mjs can run it.
-// An event is sent only from a page of this site. A URL of ours (this host or *.sonobolt.com) is cut to origin + path,
-// anyone else's to its origin. The event is dropped if any string in it names a bearer route of ours: a download token,
-// a job, the API, admin, or a short mix link, as a URL, a path or inside an error message, encoded or not.
-const ROUTE = '(download|jobs|m|api|admin)';
-export const BEARER = new RegExp(`(^|/)${ROUTE}([/;?#]|$)`, 'i');
-const BEARER_TEXT = new RegExp(`(^|[\\s"'(=:,])(/${ROUTE}[/;?#]|(download|jobs)/)`, 'i');
-const URLS = /https?:\/\/[^\s"'<>]+/gi;
-const PATH_KEY = /(url|referrer|pathname|path|href)$/i;
-const MAIL = /[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}/gi;
-// ponytail: takes only the last word of a file name ("My Song (final).mp3" leaves "My Song"). The site sends no file
-// names today; widen this before the order page is wired to real uploads.
-const FILE = /[^\s/\\"'<>]+\.(mp3|wav|flac|m4a|aac|ogg|opus|aiff?|alac|wma)\b/gi;
-const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+// Closed by default: only three events, only the properties named here, only from a page of this site.
+// Every other event and property is dropped, so nothing typed, clicked, linked or tokened can ride along.
+const EVENTS = new Set(['$pageview', '$pageleave', '$snapshot']);
+const KEEP = [
+  'token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$insert_id', '$time', '$pageview_id',
+  '$lib', '$lib_version', '$browser', '$browser_version', '$os', '$os_version', '$device_type', '$timezone', '$browser_language',
+  '$screen_width', '$screen_height', '$viewport_width', '$viewport_height',
+  '$is_identified', '$process_person_profile', '$configured_session_timeout_ms',
+  '$prev_pageview_duration', '$prev_pageview_max_scroll_percentage', '$prev_pageview_last_scroll_percentage',
+  '$snapshot_data', '$snapshot_bytes', '$snapshot_source',
+];
 
-// pages: the site's own paths, e.g. ['/', '/pricing/']. Returns PostHog's before_send.
-export function makeBeforeSend(pages, host = location.hostname) {
+// pages: the site's own paths, e.g. ['/', '/pricing/']; origin: this site's origin.
+// Returns PostHog's before_send. `href` is the page the event comes from when the event does not say.
+export function makeBeforeSend(pages, origin = location.origin) {
   const allow = new Set(pages);
   const slash = (p) => (p.endsWith('/') ? p : p + '/');
-  const ours = (h) => h === host || h === 'sonobolt.com' || h.endsWith('.sonobolt.com');
-  return (event, here = location.pathname) => {
-    if (!event) return event;
-    if (!allow.has(slash(here))) return null;
-    let drop = false;
-    const url = (u) => {
-      try {
-        const x = new URL(u);
-        if (!ours(x.hostname)) return x.origin;
-        if (BEARER.test(decode(x.pathname))) drop = true;
-        return x.origin + x.pathname;
-      } catch { drop = true; return ''; }
-    };
-    const clean = (v, key, depth) => {
-      if (typeof v === 'string') {
-        v = v.replace(URLS, url);
-        if (PATH_KEY.test(key)) v = v.split(/[?#]/)[0];
-        const d = decode(v);
-        if (BEARER_TEXT.test(d) || (PATH_KEY.test(key) && BEARER.test(d))) drop = true;
-        return v.replace(MAIL, '[email]').replace(FILE, '[file]');
-      }
-      if (!v || typeof v !== 'object' || depth > 40) return v;
-      for (const k of Object.keys(v)) v[k] = clean(v[k], k, depth + 1);
-      return v;
-    };
-    const out = clean(event, '', 0);
-    return drop ? null : out;
+  // A URL of this site, cut to origin + path, only if the path is one of the pages; otherwise null.
+  const page = (u) => {
+    try {
+      const x = new URL(u);
+      return x.origin === origin && allow.has(slash(x.pathname)) ? x.origin + slash(x.pathname) : null;
+    } catch { return null; }
+  };
+  const ours = (h) => h === new URL(origin).hostname || h === 'sonobolt.com' || h.endsWith('.sonobolt.com');
+
+  return (event, href = location.href) => {
+    if (!event || !EVENTS.has(event.event)) return null;
+    const p = event.properties || {};
+    const here = page(p.$current_url || href);
+    if (!here) return null;
+    const out = {};
+    for (const k of KEEP) if (k in p) out[k] = p[k];
+    const u = new URL(here);
+    out.$current_url = here;
+    out.$host = u.host;
+    out.$pathname = u.pathname;
+    const ref = p.$referrer;
+    if (ref === '$direct') {
+      out.$referrer = out.$referring_domain = '$direct';
+    } else if (ref != null) {
+      let r;
+      try { r = new URL(ref); } catch { return null; }
+      if (ours(r.hostname)) {
+        // Our own pages only; anything else of ours (the app, a download, a job) drops the event.
+        out.$referrer = page(ref);
+        if (!out.$referrer) return null;
+      } else out.$referrer = r.origin;
+      out.$referring_domain = r.hostname;
+    }
+    return { uuid: event.uuid, event: event.event, timestamp: event.timestamp, properties: out };
   };
 }

@@ -1,7 +1,7 @@
 // Inlined on every page, only when the build has a PostHog key (CODE-CHANGES B11, B12).
 // Nothing from PostHog loads, and no PostHog cookie is set, until the visitor presses Accept.
 // No answer, Reject, Do Not Track or Global Privacy Control: nothing is sent. The build fills in the key, host and policy version.
-import { makeBeforeSend, BEARER } from './consent-filter.js';
+import { makeBeforeSend } from './consent-filter.js';
 
 (() => {
   const C = __CZ__, d = document, KEY = 'sb-consent';
@@ -12,9 +12,11 @@ import { makeBeforeSend, BEARER } from './consent-filter.js';
   const write = (choice) => { try { localStorage.setItem(KEY, JSON.stringify({ choice, v: C.v, at: new Date().toISOString() })); } catch {} };
 
   const beforeSend = makeBeforeSend(C.pages);
-  // Order, job, form and token pages carry names, emails, file names or tokens: no session replay there.
-  const NO_REPLAY = /^\/(ar\/)?(create|my-mixes|sign-in|sign-up|contact)(\/|$)/;
-  const noReplay = NO_REPLAY.test(location.pathname) || BEARER.test(location.pathname);
+  // Replay only on the site's own pages, never on the order, job and form pages (names, emails, file names),
+  // and never when the address carries a query or fragment, which a recording would keep.
+  const NO_REPLAY = /^\/(ar\/)?(create|my-mixes|sign-in|sign-up|contact)\/$/;
+  const path = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+  const noReplay = !C.pages.includes(path) || NO_REPLAY.test(path) || Boolean(location.search || location.hash);
 
   const load = () => {
     if (window.posthog) return;
@@ -35,6 +37,7 @@ import { makeBeforeSend, BEARER } from './consent-filter.js';
       person_profiles: 'identified_only',
       persistence: 'localStorage+cookie',
       respect_dnt: true,
+      autocapture: false,
       mask_all_text: true,
       mask_all_element_attributes: true,
       session_recording: { maskAllInputs: true, maskTextSelector: '*' },
