@@ -25,6 +25,9 @@ from pathlib import Path
 import numpy as np
 
 from .. import setplan as sp
+from ..djedit import choose_copy, full_choruses
+from ..music import chords as ch
+from ..music.clash import N_FFT, Passage, clash
 
 log = logging.getLogger("djai.lean.reason.setlogic")
 
@@ -75,7 +78,6 @@ def _term(name: str, cost: float, says: str, **measured) -> dict:
 def chord_window(chroma, level_db, beats_per_bar: int) -> dict:
     """One window as plain numbers: other + bass chroma per beat (beats x 12), its level against the song's 95th
     percentile, and the chords ``music.chords`` decodes from them."""
-    from ..music import chords as ch
     harm = np.asarray(chroma, float).T
     level = np.asarray(level_db, float)
     dec = ch.decode_chords({"treble": np.log1p(ch.LOG_GAMMA * harm / (harm.max() + 1e-12)),
@@ -92,7 +94,6 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
     The one place that reads it, so ``reason.song.understand`` can replace the body when it merges. Exit: the last
     ``WINDOW_BARS`` of the mix chorus. Entry: the first of the chorus the edit pastes up front (``djedit.choose_copy``).
     ``structure_features.json`` is written by the structure step; its chroma is other + bass, so no vocal is in it."""
-    from ..djedit import choose_copy, full_choruses
     t = Path(track_dir)
     try:
         f = json.loads((t / "structure_features.json").read_text(encoding="utf-8"))
@@ -109,7 +110,7 @@ def saved_harmony(track_dir: str | Path) -> dict | None:
             chroma = [np.asarray(f["chroma"][b], float).reshape(bpb, 12) for b in bars]
             return chord_window(np.concatenate(chroma), np.concatenate([harm_db[beat0[b]:beat0[b] + bpb] for b in bars]), bpb)
         try:
-            from .words import edge_words
+            from .words import edge_words      # deferred: bound at call time, so a patched words.* is the one used
             exit_words, entry_words = edge_words(t, end, start)
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
             log.info("no words for %s: %s", t.name, type(exc).__name__)
@@ -156,7 +157,6 @@ def tempo_term(a: dict, b: dict) -> dict:
 
 
 def _passage(w: dict, repeat: int, keep: slice):
-    from ..music.clash import N_FFT, Passage
     states = np.repeat(np.asarray(w["states"], int), repeat)[keep]
     return Passage(states, np.repeat(np.asarray(w["chroma"], float).T, repeat, axis=1)[:, keep], np.zeros((N_FFT // 2 + 1, states.size)),
                    np.repeat(np.asarray(w["level_db"], float), repeat)[keep], np.arange(states.size) // w["beats_per_bar"])
@@ -173,7 +173,6 @@ def chord_clash(a: dict, b: dict, memo: dict | None = None) -> dict | None:
     out = None
     ha, hb = a.get("harmony"), b.get("harmony")
     if ha and hb and min(ha["confidence"] or 0.0, hb["confidence"] or 0.0) >= CHORD_TRUST:
-        from ..music.clash import clash
         mode = sp.pair_gap(a, b)[1]
         ra, rb = 2 if mode == "double" else 1, 2 if mode == "half" else 1
         na, nb = len(ha["exit"]["states"]) * ra, len(hb["entry"]["states"]) * rb
@@ -215,7 +214,7 @@ def word_linked(a: dict, b: dict, memo: dict | None = None) -> bool:
     ha, hb = a.get("harmony") or {}, b.get("harmony") or {}
     linked = False
     if ha.get("track_dir") and hb.get("track_dir") and set(ha.get("exit_words") or ()) & set(hb.get("entry_words") or ()):
-        from .words import link_at, word_links
+        from .words import link_at, word_links      # deferred: bound at call time, so a patched words.word_links is the one used
         try:
             linked = link_at(word_links(ha["track_dir"], hb["track_dir"]), ha["exit_bar"], hb["entry_bar"]) is not None
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:

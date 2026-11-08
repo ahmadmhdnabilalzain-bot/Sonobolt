@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import butter
+from scipy.signal import butter, resample_poly, sosfilt
 
 from .state import DeckPass, RenderState
 
@@ -16,8 +16,6 @@ NUDGE_MIN_MS = 2.0        # smaller lags are left alone
 
 def _onset_env(x: np.ndarray, rate: int) -> np.ndarray:
     """2-9 kHz attack envelope at 1 ms resolution (the ears' beat critic uses the same band)."""
-    from scipy.signal import resample_poly, sosfilt
-
     x = np.asarray(x, np.float64)
     x = x.mean(axis=1) if x.ndim == 2 else x
     sr = 22050

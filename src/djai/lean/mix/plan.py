@@ -6,6 +6,8 @@ from dataclasses import replace
 import numpy as np
 
 from .. import SAMPLE_RATE
+from ..fills import AUDIBLE_TARGET_DB, JOIN_FULLBAND_MAX_DB, SWEEP_LEVEL_DB, place_fill
+from ..fx import sweep_for
 from ..intro import source_bar_to_prepared
 from ..loudness import rms_db
 from ..transition_fx import FX_TARGET_MARGIN_DB
@@ -25,8 +27,6 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     vocals = deck.vocals[:cut].copy()
     # sweep in the second half of chorus 3's final bar, from the song's own drums
     # half-bar sweep from the FX bank ending exactly at the cut (DJAI-022/058)
-    from ..fills import AUDIBLE_TARGET_DB, JOIN_FULLBAND_MAX_DB, SWEEP_LEVEL_DB, place_fill
-    from ..fx import sweep_for
     lift, preset = sweep_for("outro_start", bar_len, rate, body[cut - bar_len:cut],
                              seed=len(deck.name), half_bar=True,
                              beats_per_bar=deck.beats_per_bar)
@@ -289,7 +289,7 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     # a bridge that can't be built leaves the tempo cut, with the reason on the join
     bridges: list = [None] * len(cuts)
     if use_bridges and any(cuts):
-        from ..bridge import plan_bridges
+        from ..bridge import plan_bridges      # deferred: bridge imports mix.deck, so importing it at module level is a cycle
         bridges = plan_bridges(decks, joins, [c and s.bridge for c, s in zip(cuts, shapes)], bpms, rate)
     starts = [0]
     for k, n in enumerate(counts[:-1]):
