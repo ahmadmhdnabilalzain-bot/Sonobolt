@@ -1,10 +1,6 @@
-import { legal, legalCss } from './_md.mjs';
+import { legalPages } from './_md.mjs';
 
-export default {
-  path: 'privacy',
-  title: 'Privacy Policy',
-  description: 'What Sonobolt keeps, why, and for how long.',
-  legal: true,
-  css: legalCss,
-  body: legal('src/legal/PRIVACY.md'),
-};
+export default legalPages('privacy', 'PRIVACY', {
+  en: {"title":"Privacy Policy","description":"What Sonobolt keeps, why, and for how long."},
+  ar: {"title":"سياسة الخصوصية","description":"ما تحتفظ به Sonobolt، ولماذا، وإلى متى."},
+});

@@ -1,0 +1,45 @@
+# site-v3 on every pull request, beside the Python tests (its own workflow, so neither waits for the other):
+# the renderer and PostHog filter tests, then the build, once without a PostHog key (the build itself fails if
+# anything of PostHog, a placeholder or a drafting comment reaches a page) and once with a dummy key.
+name: Site tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site-v3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: site-v3/concepts
+      - run: npm test
+      - name: Build with a dummy PostHog key
+        run: node build.mjs
+        env:
+          SONOBOLT_POSTHOG_KEY: phc_CiBuildCheck0
+          SONOBOLT_POSTHOG_HOST: https://eu.i.posthog.com
+      - name: Build without a key (what the preview deploys)
+        run: |
+          node build.mjs
+          if grep -rlE 'data-cz|posthog\.com|array\.js' dist --include='*.html' --include='*.js'; then echo 'PostHog reached dist without a key'; exit 1; fi

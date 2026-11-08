@@ -3,7 +3,7 @@ import { formCss } from './_md.mjs';
 export default {
   path: 'contact',
   title: 'Contact',
-  description: 'support@sonobolt.com or +971 56 791 8605. quotesdone technologies, Dubai, UAE.',
+  description: 'support@sonobolt.com or +971 56 791 8605. quotesdone technologies, Jumeirah Village Circle, Dubai, UAE.',
   css: `${formCss}
 .ct{display:grid;gap:56px;margin-top:48px}
 .ct-form .form{max-width:none}
@@ -31,7 +31,7 @@ export default {
 <dl>
 <div><dt>Email</dt><dd><a class="ct-big link" href="mailto:support@sonobolt.com">support@sonobolt.com</a></dd></div>
 <div><dt>Phone</dt><dd><a class="ct-big num link" href="tel:+971567918605">+971 56 791 8605</a></dd></div>
-<div><dt>Company</dt><dd><p class="body">quotesdone technologies<br>Dubai, UAE</p></dd></div>
+<div><dt>Company</dt><dd><p class="body">quotesdone technologies<br>Botanica, Jumeirah Village Circle (JVC)<br>Dubai, United Arab Emirates</p></dd></div>
 </dl>
 <p class="small">If a mix is faulty, tell us before its link closes. You won't pay twice.</p>
 </div>
