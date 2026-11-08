@@ -19,7 +19,7 @@ In brief, and without replacing the clauses below:
 ## 1. Who we are and how this contract works
 
 <!-- OPERATOR. This line defines "the Operator". Nothing else in the Terms names the legal entity. CHECKLIST.md section 1 lists every line to change if the entity changes. -->
-1.1 Sonobolt ("the App" or "the Service") is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"). Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
+1.1 Sonobolt ("the App" or "the Service") is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader (Professional) licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"). Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For anything about your orders or your account, write to support@sonobolt.com. Our general address is info@sonobolt.com and our telephone number is +971 56 791 8605.
 <!-- END OPERATOR -->
 
 1.2 You accept these Terms when you sign up, by opening them and ticking the acceptance box (clause 5). For every job you also confirm your rights for that job (clause 6.1). These Terms are also the end-user licence agreement for the App. Visiting our website does not commit you to anything. Our Copyright Policy forms part of these Terms. Our Privacy Policy explains how we handle personal data.

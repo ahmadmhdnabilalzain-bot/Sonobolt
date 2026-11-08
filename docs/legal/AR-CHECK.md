@@ -100,3 +100,11 @@ Notes: "physical signature" is rendered «الخطي» (handwritten), judged equ
 - **Copyright 1.** The English "the mix when its download period ends, when its download link is cancelled" has no "or"; the Arabic keeps the same list. If the English gains "or", add «أو».
 - **US law.** "section 512 of the US Copyright Act" is «المادة 512 من قانون حق المؤلف الأمريكي»; it has no official Arabic title.
 - **Version line.** Arabic 2026-11-08; English 2026-11-05 until PR #214 merges. Whichever merges second must leave both on the same date.
+
+## Independent review fixes
+
+| Where | Was | Now | Why |
+|---|---|---|---|
+| Terms 6.4, 9.6(b); Privacy 2, 4 | «بصمة رقمية مشفّرة بمفتاح» (keyed hash, rendered as "encrypted with a key") | «بصمة رقمية مُولَّدة بمفتاح سري» (generated with a secret key) | A keyed hash is not encryption; "encrypted" implies the IP address can be recovered |
+| Privacy 2 | «السلّم الموسيقي» (musical scale) | «المقام الموسيقي» | The Terms use «المقام الموسيقي» for the musical key; one word for one thing |
+| English Terms 1.1, Privacy 1, footer, PDPL record | "E Trader licence no. 1633275 (Dubai DET)" | "E Trader (Professional) licence no. 1633275 (Dubai DET)" | The licence type exactly as on the licence, matching «رخصة تاجر (مهنية)» |

@@ -10,7 +10,7 @@ Article 7(4) asks for: the controller's and the data protection officer's detail
 
 | Item | Entry |
 |---|---|
-| Controller | quotesdone technologies, a sole establishment, E Trader licence no. 1633275 (Dubai DET). Trades as Sonobolt |
+| Controller | quotesdone technologies, a sole establishment, E Trader (Professional) licence no. 1633275 (Dubai DET). Trades as Sonobolt |
 | Owner | Ahmad Al Zain (sole owner) |
 | Address | Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates (owner's decision, 8 November 2026). The Service is offered across the UAE |
 | Contact for data matters | Privacy Officer, support@sonobolt.com; general info@sonobolt.com; +971 56 791 8605 |

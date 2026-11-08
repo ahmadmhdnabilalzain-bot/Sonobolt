@@ -4,7 +4,7 @@ Version 2026-11-05. Effective from the day it is published in the App.
 
 ## 1. Who we are
 
-Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
+Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader (Professional) licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 
 We are based in the United Arab Emirates and offer the Service only to people who live there. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
 

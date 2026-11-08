@@ -52,7 +52,7 @@ const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
 // Who runs Sonobolt, in English and Arabic on every page (Decree-Law 14/2023 Art 6(7)-(9); Law 15/2020 Art 25(1)).
 // The words follow Terms 1.1 and 20.1; the address is the owner's decision of 8 November 2026 (CODE-CHANGES B10).
 const ID = {
-  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment, E Trader licence no. 1633275 (Dubai DET). Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
+  en: `<div lang="en" dir="ltr"><p>Sonobolt is run by quotesdone technologies, a sole establishment, E Trader (Professional) licence no. 1633275 (Dubai DET). Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates.</p><p><a href="mailto:info@sonobolt.com">info@sonobolt.com</a> · <a href="tel:+971567918605">+971 56 791 8605</a> · Complaints: <a href="mailto:support@sonobolt.com">support@sonobolt.com</a>. We aim to reply within 14 days.</p></div>`,
   ar: `<div lang="ar" dir="rtl"><p>تدير Sonobolt مؤسسةُ كوتس دن للتكنولوجيا (quotesdone technologies)، وهي مؤسسة فردية، رخصة تاجر (مهنية) رقم 1633275 (دائرة الاقتصاد والسياحة في دبي). بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة.</p><p><a href="mailto:info@sonobolt.com"><bdi>info@sonobolt.com</bdi></a> · <a href="tel:+971567918605" dir="ltr">+971 56 791 8605</a> · الشكاوى: <a href="mailto:support@sonobolt.com"><bdi>support@sonobolt.com</bdi></a>، ونسعى إلى الرد خلال 14 يوماً.</p></div>`,
 };
 
