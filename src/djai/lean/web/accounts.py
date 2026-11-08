@@ -19,7 +19,10 @@ The date of birth is checked for 18 or over before anything is kept, and then li
 a date under 18 is refused and kept nowhere (Terms 4.1, Privacy 9).
 
 One-time codes: 6 digits from ``secrets``; only an HMAC of the code (keyed like the IP hash) is held, for 10
-minutes and 5 tries, and deleted when used. Sends are limited per email and per IP, checks per IP. Sign-up and
+minutes and 5 tries, and deleted when used. Each code is tied to the browser that asked for it (``sb_pending``, an
+HttpOnly cookie; a deletion code to the signed-in account), and so is a pending sign-up: no other browser can
+replace, burn or verify it, and the sign-up record is the one the verifying browser made. Sends are limited per
+address and per email from that address; wrong codes back off per email and address. Sign-up and
 sign-in answer the same whether or not the email has an account (an existing one is sent a sign-in code), so the
 answers name no account. Codes and pending sign-ups live in memory: a restart drops them and the customer asks
 for a new code. ponytail: one process serves the app (deploy/Dockerfile); move them to a shared store if it
@@ -53,6 +56,7 @@ SESSION_TTL_S = 30 * 86400          # absolute: sign in again after 30 days
 SESSION_IDLE_S = 7 * 86400          # and after 7 days unused
 SESSION_TOUCH_S = 600               # last use is written at most this often
 OPENED_COOKIE = "sb_opened"
+BIND_COOKIE = "sb_pending"          # ties a code, and a pending sign-up, to the browser that asked for it
 OPENED_TTL_S = 3600                 # an opened document counts for the tick for an hour
 RAW_IP_S = 2 * retention.YEAR_S
 RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
@@ -179,13 +183,13 @@ class Accounts:
         self.signups = JsonLog(self.dir / "signups.jsonl")
         self.orders = JsonLog(self.dir / "orders.jsonl")
         self._lock = threading.RLock()
-        self._codes: dict[str, dict] = {}          # email -> the code owed for it
+        self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
+        self._misses: dict[tuple, tuple] = {}      # (email, address) -> (wrong codes in a row, when the last was)
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
         # no overall cap: one would let anyone stop every sign-in for a day
-        self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)
+        self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)          # per email and address
         self.sends_per_ip = RateLimit(per_client=10, overall=10 ** 9)
         self.checks_per_ip = RateLimit(per_client=30, overall=10 ** 9, window_s=900)
-        self.checks_per_email = RateLimit(per_client=10, overall=10 ** 9)          # across new codes too
         self.opens_per_ip = RateLimit(per_client=120, overall=10 ** 9)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -220,42 +224,59 @@ class Accounts:
         return code if review and email == review and re.fullmatch(r"\d{6}", code) else None
 
     def limit_sends(self, email: str, ip: str) -> None:
-        now = self.clock()
-        if not self.sends_per_ip.allow(ip_key(ip), now) or not self.sends_per_email.allow(email, now):
+        """Per address, and per email from that address: traffic from elsewhere cannot use up a customer's sends.
+        ponytail: many addresses can still mail one inbox many codes; add a per-inbox cap with an alert if seen."""
+        now, key = self.clock(), ip_key(ip)
+        if not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now):
             raise HTTPException(429, "Too many codes asked for. Please wait a few minutes and try again.")
 
-    def issue(self, email: str, purpose: str, payload: dict | None = None) -> str | None:
-        """A new code for this email, replacing any earlier one. Returns the code to send, or None for the
-        review account, whose code is fixed and never mailed."""
+    @staticmethod
+    def binding(http: Request) -> tuple[str, bool]:
+        """(the browser's pending-code cookie, whether it is new). Every code is tied to the browser that asked."""
+        token = http.cookies.get(BIND_COOKIE)
+        return (token, False) if token else (secrets.token_urlsafe(24), True)
+
+    def issue(self, email: str, purpose: str, bound_to: str, payload: dict | None = None) -> str | None:
+        """A new code for this email, for this purpose, for this browser (``bound_to``: its cookie, or the account
+        id for a deletion). Codes owed to other browsers stay valid: a request can replace only its own. Returns
+        the code to send, or None for the review account, whose code is fixed and never mailed."""
         fixed = self._review_code(email)
         code = fixed or f"{secrets.randbelow(10 ** 6):06d}"
         now = self.clock()
         with self._lock:
             for k in [k for k, c in self._codes.items() if c["expires"] <= now]:
                 del self._codes[k]
-            self._codes[email] = {"purpose": purpose, "hash": self._code_hash(email, purpose, code),
-                                  "expires": now + CODE_TTL_S, "tries": 0, "payload": payload}
+            self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = {
+                "purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
+                "tries": 0, "payload": payload}
         return None if fixed else code
 
-    def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...]) -> tuple[str, dict]:
-        """(purpose, payload) once the code matches; the code is gone after that or after the 5th miss."""
-        now = self.clock()
-        if not self.checks_per_ip.allow(ip_key(ip), now) or not self.checks_per_email.allow(email, now):
+    def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...],
+                   bound_to: str | None) -> tuple[str, dict]:
+        """(purpose, payload) once a code this browser asked for matches; it is gone after that or after the 5th
+        miss. Misses from one address slow that address down for this email (1, 2, 4 ... seconds from the third,
+        at most 5 minutes), never anyone else."""
+        now, who = self.clock(), (email, ip_key(ip))
+        if not self.checks_per_ip.allow(ip_key(ip), now):
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
         typed = re.sub(r"\s", "", code or "")[:12]
         with self._lock:
-            owed = self._codes.get(email)
-            if owed is None or owed["expires"] <= now:
-                self._codes.pop(email, None)
-                raise HTTPException(400, WRONG_CODE)
-            owed["tries"] += 1
-            match = hmac.compare_digest(owed["hash"], self._code_hash(email, owed["purpose"], typed))
-            if not match or owed["purpose"] not in purposes:
-                if owed["tries"] >= CODE_TRIES:
-                    del self._codes[email]
-                raise HTTPException(400, WRONG_CODE)
-            del self._codes[email]
-        return owed["purpose"], owed["payload"] or {}
+            misses, last = self._misses.get(who, (0, 0.0))
+            if misses >= 3 and now < last + min(300.0, 2.0 ** (misses - 3)):
+                raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
+            keys = [f"{email}|{p}|{sha(bound_to)}" for p in purposes] if bound_to else []
+            owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
+            for k, c in owed:
+                if hmac.compare_digest(c["hash"], self._code_hash(email, c["purpose"], typed)):
+                    del self._codes[k]
+                    self._misses.pop(who, None)
+                    return c["purpose"], c["payload"] or {}
+            for k, c in owed:
+                c["tries"] += 1
+                if c["tries"] >= CODE_TRIES:
+                    del self._codes[k]
+            self._misses[who] = (misses + 1, now)
+        raise HTTPException(400, WRONG_CODE)
 
     # ------------------------------------------------------------ documents opened before the tick (A2)
     def open_doc(self, http: Request, doc: str, lang: str) -> str:
@@ -309,10 +330,11 @@ class Accounts:
                 "services": services.accepted(TERMS_VERSION)}
 
     # ------------------------------------------------------------ sign-up and sign-in
-    def start_signup(self, http: Request, *, name, phone, email, dob, accept, statement_sha256,
+    def start_signup(self, http: Request, bound_to: str, *, name, phone, email, dob, accept, statement_sha256,
                      platform="web", app_version="") -> tuple[str, str | None]:
-        """Validate, then owe a code: (email, code to send). An email that already has an account gets a
-        sign-in code and nothing it typed is kept, so the answer is the same either way."""
+        """Validate, then owe a code to this browser: (email, code to send). The details and the acceptance wait
+        with the code, bound to the browser that gave them, so only that browser can turn them into an account. An
+        email that already has an account gets a sign-in code and nothing it typed is kept: the same answer."""
         now = self.clock()
         name = clean_text(name, 120)
         if not name:
@@ -322,15 +344,15 @@ class Accounts:
         docs, shown = self.check_acceptance(http, accept, statement_sha256)
         self.limit_sends(email, real_client_ip(http, self.settings))
         if self.by_email(email):
-            return email, self.issue(email, "signin")
+            return email, self.issue(email, "signin", bound_to)
         pending = {"name": name, "phone": phone, "email": email, "dob": born,
                    **self._acceptance(http, docs, shown, now, platform, app_version)}
-        return email, self.issue(email, "signup", pending)
+        return email, self.issue(email, "signup", bound_to, pending)
 
-    def start_signin(self, http: Request, email) -> tuple[str, str | None]:
+    def start_signin(self, http: Request, bound_to: str, email) -> tuple[str, str | None]:
         email = normal_email(email)
         self.limit_sends(email, real_client_ip(http, self.settings))
-        return email, (self.issue(email, "signin") if self.by_email(email) else None)
+        return email, (self.issue(email, "signin", bound_to) if self.by_email(email) else None)
 
     def finish(self, purpose: str, payload: dict, email: str, phone_flag: bool = False) -> dict:
         """The account a verified code signs into, created now for a sign-up (Terms 5.2: after the tick and the
@@ -461,7 +483,8 @@ class Accounts:
         with self._lock:
             self._end_all(account["id"])
             self._db["accounts"].pop(account["id"], None)
-            self._codes.pop(account["email"], None)
+            for k in [k for k in self._codes if k.startswith(account["email"] + "|")]:
+                del self._codes[k]
             self._save()
             self.signups.append({"kind": "closed", "account_id": account["id"], "time": now, "time_utc": iso(now),
                                  "reason": "deleted by the customer"})

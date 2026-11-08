@@ -150,10 +150,13 @@ def test_the_code_is_hashed_single_use_and_ends_after_5_tries_or_10_minutes(env)
     assert code not in json.dumps(app.state.accounts._codes, default=str)          # only an HMAC of it
     wrong = "000000" if code != "000000" else "111111"
     for _ in range(5):
+        clock.t += 20          # past each back-off (tested below)
         assert client.post("/api/auth/verify", json={"email": email, "code": wrong}).status_code == 400
+    clock.t += 20
     assert client.post("/api/auth/verify", json={"email": email, "code": code}).status_code == 400          # gone
 
     client.cookies.delete(acc.SESSION_COOKIE)
+    clock.t += 30          # past the back-off of the misses above
     signup(client)
     for _ in range(100):
         if code_in(mail, email) != code:
@@ -168,6 +171,7 @@ def test_the_code_is_hashed_single_use_and_ends_after_5_tries_or_10_minutes(env)
         if len(mails(mail, email)) == 3:
             break
         time.sleep(0.02)
+    clock.t += 20          # past the back-off
     assert client.post("/api/auth/verify", json={"email": email, "code": fresh}).status_code == 200
     assert client.post("/api/auth/verify", json={"email": email, "code": fresh}).status_code == 400          # used
 
@@ -455,14 +459,70 @@ def test_production_refuses_the_development_sign_in(tmp_path, monkeypatch):
         refuse_unready_production(Settings(data_dir=tmp_path, production=True))
 
 
-def test_codes_checked_per_email_across_new_codes(env):
+def test_wrong_codes_slow_down_only_the_address_that_sent_them(env):
+    _, app, clock, _ = env
+    accounts = app.state.accounts
+    code = accounts.issue("victim@example.com", "signin", "victim-browser")
+    for _ in range(3):
+        with pytest.raises(Exception):
+            accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
+    with pytest.raises(Exception) as slowed:
+        accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
+    assert slowed.value.status_code == 429          # backed off: that address, that email
+    clock.t += 1
+    with pytest.raises(Exception) as wrong:
+        accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
+    assert wrong.value.status_code == 400          # 1 second later it may try again; the next wait is 2 s
+    assert accounts.check_code("victim@example.com", code, "203.0.113.5", ("signin",),
+                               "victim-browser")[0] == "signin"          # the victim is not locked out
+
+
+def test_another_browser_cannot_replace_or_burn_a_pending_code(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    client.post("/api/auth/signout", json={})
+    client.post("/api/auth/signin", json={"email": "layla@example.com"})
+    victim_code = code_in(mail, "layla@example.com")
+    attacker = TestClient(app, base_url="https://testserver")
+    attacker.get("/")
+    attacker.headers["X-CSRF-Token"] = attacker.cookies.get(security.CSRF_COOKIE)
+    assert attacker.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
+    for _ in range(5):          # its own code, burnt; the victim's is another browser's
+        clock.t += 20          # one address here: past each back-off (a real attacker's address is its own)
+        attacker.post("/api/auth/verify", json={"email": "layla@example.com", "code": "000000"})
+    clock.t += 20
+    assert attacker.post("/api/auth/verify", json={"email": "layla@example.com", "code": victim_code}).status_code == 400
+    clock.t += 20
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": victim_code})
+    assert r.status_code == 200 and r.json()["signed_in"]
+
+
+def test_a_sign_up_from_one_browser_cannot_be_verified_from_another(env):
     client, app, _, mail = env
-    for i in range(12):
-        app.state.accounts.issue("x@example.com", "signin")
-        r = client.post("/api/auth/verify", json={"email": "x@example.com", "code": "000000" if i % 2 else "111111"})
-        if r.status_code == 429:
-            break
-    assert r.status_code == 429 and i == 10          # 10 checks an hour per email, however many codes
+    attacker = TestClient(app, base_url="https://testserver")
+    attacker.get("/")
+    attacker.headers["X-CSRF-Token"] = attacker.cookies.get(security.CSRF_COOKIE)
+    open_docs(attacker)
+    assert signup(attacker, name="False Name").status_code == 202          # someone else's email, false details
+    code = code_in(mail, "layla@example.com")
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code})          # the real owner
+    assert r.status_code == 400 and app.state.accounts.by_email("layla@example.com") is None
+    sign_up_fully(client, mail)          # the owner's own sign-up makes the account, with the owner's record
+    [record] = app.state.accounts.signups.read()
+    assert record["name"] == ME["name"]
+
+
+def test_the_delete_code_needs_a_session(env):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    other = TestClient(app, base_url="https://testserver")
+    other.get("/")
+    other.headers["X-CSRF-Token"] = other.cookies.get(security.CSRF_COOKIE)
+    assert other.post("/api/account/delete/start").status_code == 401
+    assert other.post("/api/account/delete", json={"code": "123456"}).status_code == 401
+    assert client.post("/api/account/delete/start").status_code == 200
+    key = [k for k in app.state.accounts._codes if "|delete|" in k]
+    assert key and key[0].endswith(acc.sha(app.state.accounts.by_email("layla@example.com")["id"]))
 
 
 def test_an_email_with_a_list_separator_is_refused():

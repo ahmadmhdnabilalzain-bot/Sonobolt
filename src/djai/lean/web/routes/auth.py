@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .. import mail, statements
-from ..accounts import KEPT, OPENED_COOKIE, SENT, SESSION_TTL_S, normal_email, signup_statement
+from ..accounts import BIND_COOKIE, CODE_TTL_S, KEPT, OPENED_COOKIE, SENT, SESSION_TTL_S, normal_email, signup_statement
 from ..context import AppContext
 from ..guards import real_client_ip
 from ..security import SESSION_COOKIE, page_csp, safe_next
@@ -114,23 +114,32 @@ def router(ctx: AppContext) -> APIRouter:
         _cookie(response, OPENED_COOKIE, token, 3600)
         return response
 
+    def sent(token: str, new: bool) -> JSONResponse:
+        """The same answer for every email; a new browser gets the cookie its code is tied to."""
+        response = JSONResponse({"sent": True, "message": SENT}, status_code=202)
+        if new:
+            _cookie(response, BIND_COOKIE, token, 2 * CODE_TTL_S)
+        return response
+
     @r.post("/api/auth/signup", status_code=202)
     def signup(body: SignupIn, http: Request):
-        email, code = accounts.start_signup(http, **body.model_dump())
+        token, new = accounts.binding(http)
+        email, code = accounts.start_signup(http, token, **body.model_dump())
         send(email, code, "signup" if code and not accounts.by_email(email) else "existing")
-        return {"sent": True, "message": SENT}
+        return sent(token, new)
 
     @r.post("/api/auth/signin", status_code=202)
     def signin(body: EmailIn, http: Request):
-        email, code = accounts.start_signin(http, body.email)
+        token, new = accounts.binding(http)
+        email, code = accounts.start_signin(http, token, body.email)
         send(email, code, "signin")
-        return {"sent": True, "message": SENT}
+        return sent(token, new)
 
     @r.post("/api/auth/verify")
     def verify(body: CodeIn, http: Request):
         email = normal_email(body.email)
         purpose, payload = accounts.check_code(email, body.code, real_client_ip(http, settings),
-                                               ("signup", "signin"))
+                                               ("signup", "signin"), http.cookies.get(BIND_COOKIE))
         if ctx.strikes.refused(email):          # COPYRIGHT.md 8: known only once the code proves the address
             raise HTTPException(403, "We cannot open an account for this email address under the repeat-infringer "
                                      "rules in section 8 of our Copyright Policy (/copyright).")
@@ -157,13 +166,13 @@ def router(ctx: AppContext) -> APIRouter:
     def delete_start(http: Request):
         account = signed_in(http)
         accounts.limit_sends(account["email"], real_client_ip(http, settings))
-        send(account["email"], accounts.issue(account["email"], "delete"), "delete")
+        send(account["email"], accounts.issue(account["email"], "delete", account["id"]), "delete")
         return {"sent": True, **accounts.holdings(manager, account), "kept": KEPT}
 
     @r.post("/api/account/delete")
     def delete(body: DeleteIn, http: Request):
         account = signed_in(http)
-        accounts.check_code(account["email"], body.code, real_client_ip(http, settings), ("delete",))
+        accounts.check_code(account["email"], body.code, real_client_ip(http, settings), ("delete",), account["id"])
         result = accounts.delete(manager, account)
         response = JSONResponse(result)
         response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
