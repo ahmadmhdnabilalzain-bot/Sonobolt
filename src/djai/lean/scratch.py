@@ -26,7 +26,11 @@ import numpy as np
 from scipy.signal import butter, lfilter, sosfilt
 
 from . import SAMPLE_RATE as SR
-from .ears.stemcheck import THRESHOLDS, hits_of
+from .audio_io import encode_mp3, load, save_wav
+from .ears.common import resample
+from .ears.stemcheck import THRESHOLDS, hits_of, measure
+from .ears.transition_study import RATE, scratch_events
+from .fx import loudest_window_rms
 
 # --- gesture, Knowledge 2 and 9
 NOMINAL_DEG_S = 200.0   # 33 1/3 rpm: 1 degree is 5 ms of record at nominal
@@ -552,8 +556,6 @@ def scratch_decision(bpm: float, shape: str, a_sings: bool, b_sings: bool, vocal
 # --------------------------------------------------------------------------- demo for the owner's ear, and the check
 def check_events(y: np.ndarray, rate: int = SR) -> dict:
     """``scratch_events`` on a rendered phrase. A check, never the method (Knowledge 9): nothing here feeds back into the data."""
-    from .ears.common import resample
-    from .ears.transition_study import RATE, scratch_events
     ev = scratch_events(resample(y.mean(axis=1), rate, RATE), RATE)
     p = ev["passages"]
     return {"strokes": len(ev["strokes"]), "passages": len(p), "rate_per_s": [round(q["rate_per_s"], 1) for q in p],
@@ -569,10 +571,7 @@ DEMO = ("baby", "forward", "backward", "drag", "tear", "chirp", "stab", "transfo
 def demo(track_dir: str | Path, mix_path: str | Path, out_dir: str | Path, start_s: float = 45.0) -> dict:
     """One short example per technique from one song, MP3 only: a bar of its own drums and bass to set the time, the phrase over
     the next bar, then the one. The level against the backing is a choice (loudest 100 ms matched): no source gives a number."""
-    from .audio_io import encode_mp3, load, save_wav
-    from .ears.stemcheck import measure
-    from .fx import loudest_window_rms
-    from .music.track import Track
+    from .music.track import Track      # deferred: music pulls librosa, only this demo needs it
     T, out = Track.open(track_dir), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stems = {n: load(T.stem_path(n)).astype(np.float64) for n in ("vocals", "drums", "bass", "other") if T.stem_path(n)}

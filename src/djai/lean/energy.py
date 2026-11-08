@@ -61,6 +61,8 @@ from typing import Protocol
 
 import numpy as np
 
+from .audio_io import to_mono
+
 ANALYSIS_RATE = 22050
 ENERGY_VERSION = 2                 # bump when audio_features changes (invalidates caches)
 LOOKUP_CONFIDENCE = 0.5            # below this an online value (if available) is used
@@ -134,20 +136,15 @@ CALIBRATION = {
 
 # ---------------------------------------------------------------- helpers
 
-def _mono(x) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x.mean(axis=1) if x.ndim == 2 else x
-
-
-def _to_rate(x: np.ndarray, rate: int, target: int = ANALYSIS_RATE) -> np.ndarray:
+def to_rate(x: np.ndarray, rate: int, target: int = ANALYSIS_RATE) -> np.ndarray:
     if int(rate) == target:
         return np.asarray(x, np.float32)
-    from scipy.signal import resample_poly
+    from scipy.signal import resample_poly      # deferred: scipy is heavy, loads only when a song is resampled
     g = math.gcd(int(rate), int(target))
     return resample_poly(x, target // g, int(rate) // g).astype(np.float32)
 
 
-def _db(power: float) -> float:
+def power_db(power: float) -> float:
     return float(10 * np.log10(power + 1e-12))
 
 
@@ -158,8 +155,8 @@ def _power(y: np.ndarray) -> float:
 def _windows_db(y: np.ndarray, win: float, hop: float) -> np.ndarray:
     w, h = int(win * ANALYSIS_RATE), int(hop * ANALYSIS_RATE)
     if len(y) < w:
-        return np.array([_db(_power(y))])
-    return np.array([_db(_power(y[i:i + w])) for i in range(0, len(y) - w + 1, h)])
+        return np.array([power_db(_power(y))])
+    return np.array([power_db(_power(y[i:i + w])) for i in range(0, len(y) - w + 1, h)])
 
 
 # ---------------------------------------------------------------- features
@@ -172,18 +169,18 @@ def audio_features(mix, stems: dict | None, rate: int, bpm: float | None = None)
     of an HPSS split of the mix stands in; without bass/vocal stems those
     features are ``None`` (dropped and renormalised by the scorer).
     """
-    import librosa
-    import pyloudnorm
+    import librosa      # deferred: librosa and pyloudnorm are heavy, only this path needs them
+    import pyloudnorm   # deferred: see librosa above
 
     m = np.asarray(mix, np.float32)
     m2 = m if m.ndim == 2 else m[:, None]
-    m2 = np.stack([_to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
+    m2 = np.stack([to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
     y = m2.mean(axis=1)
     seconds = len(y) / ANALYSIS_RATE
     try:
         lufs = float(pyloudnorm.Meter(ANALYSIS_RATE).integrated_loudness(m2.astype(np.float64)))
     except ValueError:                                  # shorter than one 400 ms block
-        lufs = _db(_power(y)) - 0.7
+        lufs = power_db(_power(y)) - 0.7
     if not np.isfinite(lufs):
         lufs = -70.0
     p_mix = _power(y)
@@ -211,7 +208,7 @@ def audio_features(mix, stems: dict | None, rate: int, bpm: float | None = None)
 
     stems = dict(stems or {})
     if "drums" in stems and stems["drums"] is not None:
-        d = _to_rate(_mono(stems["drums"]), rate)[:len(y)]
+        d = to_rate(to_mono(stems["drums"]), rate)[:len(y)]
         drum_src = "stem"
     else:
         d = librosa.istft(librosa.decompose.hpss(librosa.stft(y, n_fft=2048, hop_length=hop))[1],
@@ -226,22 +223,22 @@ def audio_features(mix, stems: dict | None, rate: int, bpm: float | None = None)
     onset_rate = len(on) / max(seconds, 1e-6)
     beat_s = 60.0 / float(bpm) if bpm else None
     d_win = _windows_db(d, 1.0, 0.5)
-    drum_presence = float(np.mean(d_win > _db(p_mix) - 20)) if len(d_win) else 0.0
+    drum_presence = float(np.mean(d_win > power_db(p_mix) - 20)) if len(d_win) else 0.0
     feats = {"lufs": lufs, "st_range_db": st_range, "crest_db": crest, "mix_flux": mix_flux,
              "centroid_hz": centroid, "hf_share": hf_share, "flatness": flatness,
              "low_share": low_share, "bass_rel_db": None,
              "drum_onsets_per_beat": onset_rate * beat_s if beat_s else None,
              "drum_onset_rate": onset_rate, "drum_flux": float(np.mean(d_env)) if p_d > 1e-10 else 0.0,
-             "drums_rel_db": max(-40.0, _db(p_d) - _db(p_mix)), "drum_presence": drum_presence,
+             "drums_rel_db": max(-40.0, power_db(p_d) - power_db(p_mix)), "drum_presence": drum_presence,
              "vocal_rel_db": None, "vocal_flux": None,
              "bpm": float(bpm) if bpm else None}
     if stems.get("bass") is not None:
-        b = _to_rate(_mono(stems["bass"]), rate)[:len(y)]
-        feats["bass_rel_db"] = max(-40.0, _db(_power(b)) - _db(p_mix))
+        b = to_rate(to_mono(stems["bass"]), rate)[:len(y)]
+        feats["bass_rel_db"] = max(-40.0, power_db(_power(b)) - power_db(p_mix))
     if stems.get("vocals") is not None:
-        v = _to_rate(_mono(stems["vocals"]), rate)[:len(y)]
+        v = to_rate(to_mono(stems["vocals"]), rate)[:len(y)]
         p_v = _power(v)
-        feats["vocal_rel_db"] = max(-40.0, _db(p_v) - _db(p_mix))
+        feats["vocal_rel_db"] = max(-40.0, power_db(p_v) - power_db(p_mix))
         feats["vocal_flux"] = (float(np.mean(librosa.onset.onset_strength(y=v, sr=ANALYSIS_RATE,
                                                                           hop_length=hop)))
                                if p_v > 1e-10 else 0.0)
@@ -311,7 +308,7 @@ def estimate(mix, stems: dict | None, rate: int, bpm: float | None = None) -> di
 # ---------------------------------------------------------------- fitting
 
 def _spearman(a, b) -> float:
-    from scipy.stats import spearmanr
+    from scipy.stats import spearmanr     # deferred: scipy is heavy, only the fitting path needs it
     return float(spearmanr(a, b).statistic)
 
 
@@ -539,7 +536,7 @@ def resolve_energy(audio: dict, *, provider=None, sha256: str | None = None,
 
 # ---------------------------------------------------------------- per-song (work dir)
 
-def _resolve_path(p: str, work: Path) -> Path:
+def resolve_path(p: str, work: Path) -> Path:
     q = Path(p)
     return q if q.is_absolute() else work / q
 
@@ -547,7 +544,7 @@ def _resolve_path(p: str, work: Path) -> Path:
 def song_features(nn, work_dir: str | Path, *, force: bool = False) -> dict:
     """Features of the played section of analysed song ``nn`` (cached in
     ``tracks/<NN>/energy.json`` by source sha256 + ``ENERGY_VERSION``)."""
-    from .setplan import _read_section, played_section, _to_rate as _sp_rate
+    from .setplan import _read_section, played_section     # deferred: setplan imports this module (cycle)
     work = Path(work_dir)
     nn = f"{int(nn):02d}"
     tdir = work / "tracks" / nn
@@ -565,11 +562,11 @@ def song_features(nn, work_dir: str | Path, *, force: bool = False) -> dict:
         t1 = min(float(record["source"]["duration_s"]), t0 + 60)
     stems = {}
     for k, p in (record.get("stems", {}).get("paths") or {}).items():
-        path = _resolve_path(p, work)
+        path = resolve_path(p, work)
         if path.exists():
             x, sr = _read_section(path, t0, t1)
-            stems[k] = _sp_rate(_mono(x), sr)
-    mix, mrate = _read_section(_resolve_path(record["source"]["path"], work), t0, t1)
+            stems[k] = to_rate(to_mono(x), sr)
+    mix, mrate = _read_section(resolve_path(record["source"]["path"], work), t0, t1)
     feats = audio_features(mix, stems, mrate, float(record["grid"]["bpm"]))
     c = {"id": nn, "version": ENERGY_VERSION, "source_sha256": sha,
          "duration_s": record["source"]["duration_s"],

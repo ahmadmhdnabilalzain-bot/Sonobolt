@@ -1,6 +1,6 @@
 # Architecture map
 
-One page for someone new. Everything is in `src/djai/lean/`. Checked against the code on 5 Nov 2026; if a
+One page for someone new. Everything is in `src/djai/lean/`. Checked against the code on 8 Nov 2026; if a
 line here is wrong, fix the line. How each stage works and where it is weak: [LEAN-PIPELINE.md](LEAN-PIPELINE.md).
 The audit that drives the tidy-up and its open items: [CODE-AUDIT.md](CODE-AUDIT.md).
 
@@ -8,8 +8,8 @@ The audit that drives the tidy-up and its open items: [CODE-AUDIT.md](CODE-AUDIT
 
 | Layer | Modules | What it does |
 | --- | --- | --- |
-| Audio basics | `audio_io`, `stretch`, `limiter`, `loudness`, `levels`, `manifest` | decode and encode, time-stretch, peak ceiling, per-song levels, the record of what made a mix |
-| Understanding a song | `analyze`, `grid`, `downbeat`, `lyrics`, `lyrics_ref`, `sections`, `upgrade`, `energy`, `phrases`, `waveform`, `structure/`, `music/`, `reason/` | tempo grid and bars, words, choruses, structure, key and chords, energy, and the facts the rules decide on |
+| Audio basics | `audio_io`, `stretch`, `limiter`, `loudness`, `levels`, `filehash`, `manifest` | decode and encode (and `to_mono`), time-stretch, peak ceiling, loudness and `rms_db`, per-song levels, file SHA-256, the record of what made a mix |
+| Understanding a song | `analyze`, `grid`, `downbeat`, `lyrics`, `lyrics_ref`, `sections`, `upgrade`, `energy`, `phrases`, `waveform`, `genre`, `tagger`, `structure/`, `music/`, `reason/` | tempo grid and bars, words, choruses, structure, key and chords, energy, and the facts the rules decide on |
 | Building sound | `sounds`, `fx`, `fills`, `transition_fx`, `bridge`, `scratch`, `intro`, `intro_audio`, `stems_local` | one-shot library, effects, fills, generated bridges, scratches, instrumental intros, local stems |
 | One song's edit | `djedit` | rebuilds a song from blocks cut on its downbeats (intro, chorus copy, verse 1 to mix-out) |
 | Several songs | `setplan` (order), `chooser` + `reason/rules` (which transition per join), `mix/` (plan and render) | `mix.plan` puts every deck bar on a global bar and tempo; `mix.render` warps, mixes and masters on one disk-backed buffer |
@@ -68,4 +68,18 @@ library versions, settings), so a mix can be traced to what made it.
 - `tests/test_lean_golden.py` holds the sound steady; a refactor must leave it untouched.
 - Moved code is moved, not rewritten; one concern per pull request.
 - Known layering breaks (the critics reaching into the engine in `ears/bridgecheck`, `fxcheck`, `loudness`,
-  `phrasestart`, `stream`; `genre.py` reaching the legacy tagger in `src/djai/`) are listed in `docs/PROGRESS.md` as next steps.
+  `phrasestart`, `stream`) are listed in `docs/PROGRESS.md` as next steps.
+- `djai.lean` imports nothing outside itself except `djai.__version__` (`tests/test_lean_architecture.py`). The
+  pre-lean modules in `src/djai/` are gone; the genre tagger they carried is `lean/tagger.py`.
+- One home for each small helper: `audio_io.to_mono`, `loudness.rms_db`, `filehash.sha256_file`, `fx.smoothstep`,
+  `energy.to_rate` / `power_db` / `resolve_path`. Look there before writing another.
+- Imports are at the top of the module. An import inside a function is deliberate and says why in a `# deferred:`
+  comment: a heavy library only one path needs (librosa, pyloudnorm, torch, beat_this, matplotlib ...), an optional
+  one, or a cycle (`energy` -> `setplan`, `chooser` -> `reason.predict`, `revise_loop` -> `cli`, `upgrade` -> `analyze`,
+  `ears.common` -> `ears.stream`). The web layer must stay light: `import djai.lean.web.app` loads no audio library.
+- Logging: `log = logging.getLogger(__name__)` in every module. The four modules that run with `python -m` (`cli`,
+  `setplan`, `upgrade`, `structure.run`) spell their dotted name out, because `__name__` is `__main__` there and the
+  lines would miss the `djai.lean` handler in `__init__`. Library code does not `print`; a command line's `main` may.
+- One edit's steps: `djedit.plan_edit` and `render_edit` are short sequences of named steps (`djedit.py` top to
+  bottom reads in the order the audio is built); `setplan.plan_order` is validate, longest blendable chain, score
+  joints, describe.

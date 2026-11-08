@@ -1,10 +1,13 @@
 """Phrase-consistent section starts and chorus ends (DJAI-063, DJAI-077b)."""
 from __future__ import annotations
 
+import itertools
 from collections import Counter
 
 import numpy as np
 
+from ..phrases import phrase_lattice
+from ..sections import bar_similarity, boundary_strength
 from .bars import PICKUP_BEATS, _bar_of_end, _beat, bar_position
 
 LEADIN_MAX_BARS = 2.5     # a chorus lead-in (one short line) starts at most this far before the chorus line
@@ -139,8 +142,6 @@ def _diag_sim(S: np.ndarray, a: int, b: int, L: int) -> float:
 def _choose_joint(cands: list[dict], S: np.ndarray | None, L: int) -> list[int]:
     """Pick one start per chorus occurrence: own score + similarity consistency
     with the other occurrences (exhaustive when small, else coordinate ascent)."""
-    import itertools
-
     keys = [sorted(c) for c in cands]
     own = [np.array([cands[i][k] for k in keys[i]]) for i in range(len(cands))]
     n = len(cands)
@@ -479,9 +480,6 @@ def phrase_snap(sections: list[dict], lines: list[dict], bars: np.ndarray, bpb: 
     occurrences consistently (bar self-similarity), and re-deriving section
     ends (choruses 8/16 bars when the lyrics allow). Returns (sections, qa,
     warnings); every section gets a ``qa`` dict."""
-    from ..phrases import phrase_lattice
-    from ..sections import bar_similarity, boundary_strength
-
     warnings: list[str] = []
     nb = len(bars) - 1
     if int(feat.get("nbars", -1)) != nb:

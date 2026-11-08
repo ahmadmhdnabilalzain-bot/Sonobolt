@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from typing import Callable
 
@@ -19,7 +20,6 @@ class LeanEngine:
         self.revise_rounds = max(0, int(revise_rounds))
 
     def probe(self, path: Path) -> float:
-        import subprocess
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name",
                               "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
         try:
@@ -48,13 +48,13 @@ class LeanEngine:
             raise ValueError(f"the mix plays {got:.1f} s, not the {float(duration_s):.1f} s rendered")
 
     def analyze(self, source: Path, track_dir: Path, mvsep_dir: Path | None) -> dict:
-        from djai.lean.analyze import analyze
+        from djai.lean.analyze import analyze      # deferred: the web layer must not load the audio stack at import
         return analyze(source, track_dir, mvsep_dir=mvsep_dir)
 
     def upgrade(self, source: Path, track_dir: Path) -> dict:
         """``upgrade tracks/NN --promote`` (DJAI-062: tempo curve, voted beat 1): v2 becomes
         the canonical ``analysis.json``, which is returned."""
-        from djai.lean.upgrade import promote_v2, upgrade_analysis
+        from djai.lean.upgrade import promote_v2, upgrade_analysis      # deferred: the web layer must not load the audio stack at import
         promote_v2(track_dir, upgrade_analysis(track_dir, mix_path=source))
         return json.loads((track_dir / "analysis.json").read_text())
 
@@ -62,8 +62,8 @@ class LeanEngine:
         """``structure tracks/NN`` (DJAI-070/077/078: LRCLIB lyrics when found, else ASR
         only). A record the DJ edit cannot plan (no chorus,
         corrupt file) is removed so that the render uses ``djedit.derive_structure``."""
-        from djai.lean import cli, djedit
-        from djai.lean.structure import run_track
+        from djai.lean import cli, djedit      # deferred: the web layer must not load the audio stack at import
+        from djai.lean.structure import run_track      # deferred: same reason
         path = track_dir / "structure.json"
         try:
             if not path.exists():
@@ -78,18 +78,18 @@ class LeanEngine:
         return st
 
     def music(self, track_dir: Path) -> Path:
-        from djai.lean.music import ensure_analysis
+        from djai.lean.music import ensure_analysis      # deferred: the web layer must not load the audio stack at import
         return ensure_analysis(track_dir)
 
     def profile(self, song_id: str, work_root: Path) -> dict:
-        from djai.lean import setplan
+        from djai.lean import setplan      # deferred: the web layer must not load the audio stack at import
         return setplan.song_profile(song_id, work_root)
 
     def played_minutes(self, record: dict, work_dir: Path | None = None) -> float:
         """Minutes a song occupies in a DJ mix in the DJ-edit format (DJAI-069:
         intro + chorus copy + verse 1 .. mix-out chorus, ``cli.played_minutes(style="djedit")``).
         Falls back to the chorus-2 formula when the edit cannot be planned."""
-        from djai.lean.cli import played_minutes
+        from djai.lean.cli import played_minutes      # deferred: the web layer must not load the audio stack at import
         try:
             return played_minutes(record, style="djedit", work_dir=work_dir)
         except Exception:                 # noqa: BLE001 - an estimate must not fail the job
@@ -99,13 +99,13 @@ class LeanEngine:
         """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
-        from djai.lean import cli
+        from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
         cli.MVSEP_ROOT = None        # analyses exist already; build_deck only reads them
         args = argparse.Namespace(songs=songs, work=work, out=out, overlap=8, style="djedit", ceiling=-3.0,
                                   mvsep_root=None, revise=self.revise_rounds)
         if not self.revise_rounds:
             return cli.render_songs(args)
-        from djai.lean.revise_loop import revise_render
+        from djai.lean.revise_loop import revise_render      # deferred: same reason
         revise_render(args)
         return json.loads((Path(out) / "mix_report.json").read_text())
 
@@ -118,7 +118,7 @@ class LeanEngine:
                 return json.loads(cj.read_text())
             except ValueError:
                 pass
-        from djai.lean.ears import critique
+        from djai.lean.ears import critique      # deferred: the web layer must not load the audio stack at import
         return critique(out, work_dirs=[str(w) for w in work_dirs])
 
     def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
@@ -127,6 +127,6 @@ class LeanEngine:
         the last to its own end, joined through own (clean) or generated intros/outros,
         with an ending fader ride; ``revise`` self-review rounds (default
         ``revise_rounds``) through ``revise_loop.revise_render``."""
-        from .fullsongs import render_full_songs
+        from .fullsongs import render_full_songs      # deferred: fullsongs imports numpy, which the web layer does not load at import
         n = self.revise_rounds if revise is None else int(revise)
         return render_full_songs(songs, work, out, revise=max(0, n))

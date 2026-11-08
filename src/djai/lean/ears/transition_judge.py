@@ -185,7 +185,7 @@ def groove_pattern(env: np.ndarray, tl, t0: float, t1: float, steps_per_bar: int
 
 def harmonic_part(x: np.ndarray, vocal: np.ndarray | None = None) -> np.ndarray:
     """What holds harmony: no vocal when it is known, no drums (HPSS)."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     y = np.asarray(x, np.float32)
     if vocal is not None:
         n = min(len(y), len(vocal))
@@ -195,7 +195,7 @@ def harmonic_part(x: np.ndarray, vocal: np.ndarray | None = None) -> np.ndarray:
 
 def note_profile(x: np.ndarray) -> np.ndarray | None:
     """Which notes sound: 12 values summing to 1 (constant-Q chroma)."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     if len(x) < 4096 or not np.any(x):
         return None
     c = librosa.feature.chroma_cqt(y=np.asarray(x, np.float32), sr=SR, hop_length=1024, fmin=librosa.note_to_hz("C2"),
@@ -206,7 +206,7 @@ def note_profile(x: np.ndarray) -> np.ndarray | None:
 def _clash(a_sig, b_sig, a_harm, b_harm, beats, bpb: int) -> dict | None:
     """``music.clash`` of two aligned passages, None when the music module is not installed."""
     try:
-        from ..music.clash import clash, from_audio
+        from ..music.clash import clash, from_audio  # deferred: the music package loads librosa and imports ears.common (cycle)
     except ImportError:
         return None
     ps = [from_audio(np.asarray(sig, np.float32), np.asarray(h, np.float32), band(sig, SR, None, 150).astype(np.float32),
@@ -216,7 +216,7 @@ def _clash(a_sig, b_sig, a_harm, b_harm, beats, bpb: int) -> dict | None:
 
 def measure_layers(ctx, s: dict, w: dict) -> dict:
     """What is really playing, bar by bar, from the per-deck signals: vocal, harmony, drums, bass per deck."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     if ctx.deck_tracks is None:
         return {}
     tl = ctx.timeline
@@ -311,7 +311,7 @@ def measure_harmony(ctx, s: dict, w: dict, has_overlap: bool) -> dict:
 
 def sound_likeness(pre: np.ndarray, mid: np.ndarray, post: np.ndarray) -> dict:
     """Cosine (mean removed) of the join's average 40-band mel shape with each side's: 1 = same tone colour."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
 
     def mel(x):
         if len(x) < SR:
@@ -353,7 +353,7 @@ def _bar_db(x: np.ndarray, t0: float, edges: np.ndarray, rate: int = SR) -> np.n
 def _split_low(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """(bass, kick): harmonic and percussive parts under 150 Hz. At a low rate, because critique's peak memory is tested.
     A bass note is one or two bins of about 5 Hz and a kick spreads over many, so the frequency kernel is short."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     y = np.asarray(resample(np.asarray(x, np.float32), SR, LOW_RATE), np.float32)
     D = librosa.stft(y, n_fft=512, hop_length=128)
     H, P = librosa.decompose.hpss(D, kernel_size=(31, 9), margin=2.0)
@@ -449,7 +449,7 @@ def measure_instrumental(ctx, s: dict, w: dict) -> dict:
 
 def measure_study(ctx, s: dict, w: dict, m: dict, row: dict | None) -> dict:
     """The numbers the study rules read for one join, with the study's own detectors where they apply."""
-    import librosa
+    import librosa  # deferred: librosa is heavy and only this path needs it
     tl, a, b = ctx.timeline, w["a"], w["b"]
     gs, ge = int(round(tl.bar_at(a))), int(round(tl.bar_at(b)))
     first, last = max(gs - STUDY_BARS, 0), ge + STUDY_BARS

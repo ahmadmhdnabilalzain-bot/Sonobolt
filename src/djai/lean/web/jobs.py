@@ -176,11 +176,11 @@ class JobManager:
         f = open(self.data / "worker.lock", "a+")
         try:
             if os.name == "nt":
-                import msvcrt
+                import msvcrt      # deferred: Windows only; the module does not exist elsewhere
                 f.seek(1 << 30)          # a locked byte past the end: the file itself stays readable
                 msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
             else:
-                import fcntl
+                import fcntl      # deferred: POSIX only; the module does not exist on Windows
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             f.close()

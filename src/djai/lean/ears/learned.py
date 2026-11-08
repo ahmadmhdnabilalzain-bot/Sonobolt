@@ -42,6 +42,7 @@ Apache-2.0 card, already pinned in ``djai.clap_model``) for prompt-based
 from __future__ import annotations
 
 import os
+import sys
 
 import numpy as np
 
@@ -55,7 +56,6 @@ _PRED = None
 def _extend_path() -> None:
     """``DJAI_EARS_PYLIB``: extra import dir (e.g. a ``pip --target --no-deps`` install
     kept outside the main environment)."""
-    import sys
     extra = os.environ.get("DJAI_EARS_PYLIB")
     if extra and extra not in sys.path:
         sys.path.insert(0, extra)
@@ -64,7 +64,7 @@ def _extend_path() -> None:
 def available() -> bool:
     _extend_path()
     try:
-        import audiobox_aesthetics  # noqa: F401
+        import audiobox_aesthetics  # noqa: F401 - deferred: optional model package, probed only when asked for
         return True
     except Exception:   # noqa: BLE001
         return False
@@ -73,14 +73,14 @@ def available() -> bool:
 def _predictor():
     global _PRED
     if _PRED is None:
-        from audiobox_aesthetics.infer import initialize_predictor
+        from audiobox_aesthetics.infer import initialize_predictor  # deferred: optional model package (pulls torch)
         ckpt = os.environ.get("AUDIOBOX_CKPT")
         _PRED = initialize_predictor(ckpt) if ckpt else initialize_predictor()
     return _PRED
 
 
 def score(x: np.ndarray, rate: int) -> dict:
-    import torch
+    import torch  # deferred: torch is heavy and only the learned critic needs it
     y = resample(to_mono(x), rate, 16000)
     wav = torch.from_numpy(np.ascontiguousarray(y, np.float32))[None, :]
     res = _predictor().forward([{"path": wav, "sample_rate": 16000}])[0]

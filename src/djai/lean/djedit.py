@@ -84,12 +84,15 @@ import json
 import math
 import zlib
 from dataclasses import asdict, dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import numpy as np
 
-from .grid import played_bpm
-from .grid import Grid
+from .grid import Grid, played_bpm
+from .intro import prepare_track
+from .loudness import rms_db
+from .lyrics import normalize
 
 INTRO_BARS = 8
 MIX_WINDOW_BARS = 8
@@ -165,7 +168,6 @@ def load_words(work_dir: str | Path, analysis: dict | None = None) -> list[dict]
 
 
 def _norm(word: str) -> str:
-    from .lyrics import normalize
     return normalize(word)
 
 
@@ -173,7 +175,6 @@ def _similar(a: str, b: str) -> bool:
     a, b = _norm(a), _norm(b)
     if not a or not b:
         return False
-    from difflib import SequenceMatcher
     return SequenceMatcher(None, a, b).ratio() >= 0.65
 
 
@@ -553,35 +554,60 @@ def _word_across(words: list[dict], t: float) -> bool:
     return any(w["start"] < t - DOWNBEAT_TOL_S and w["end"] > t + 0.1 for w in words)
 
 
-def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
-              words: list[dict] | None = None, max_play_s: float | None = MAX_PLAY_S) -> EditPlan:
-    """Ordered blocks with source bar ranges and the mix-out window in output bars.
+@dataclass
+class _Anchors:
+    """The chorus / verse 1 choices a plan is built around (``_resolve_anchors``)."""
+    choruses: list[dict]
+    verse1: dict | None
+    mixc: dict                      # the chorus the mix goes out in
+    mixs: int                       # ... its start bar
+    mix_end: int                    # ... its end bar, clamped to the grid
+    paste: bool                     # a chorus copy opens the edit (verse 1 comes before chorus 1)
+    copy: dict | None
+    warnings: list[str]
 
-    ``max_play_s`` (DJAI-075, default ``MAX_PLAY_S`` = 120 s; None or <= 0: no limit):
-    the longest a song may be heard (``edit_played_s``). The richest variant that fits
-    is chosen, in order of preference (``EDIT_VARIANTS``):
 
-    1. ``full``: intro -> chorus copy -> verse 1 .. mix chorus.
-    2. ``verse_trim``: verse 1 from its first line for whole 8-bar blocks (or up to a
-       section start), then a cut on the one to a later section start that leads into
-       the mix chorus (pre-chorus / instrumental lead-in; else the mix chorus itself).
-       Without a paste (song starting with its chorus) chorus 1 plays whole first.
-    3. ``skip_verse``: no verse bar: intro -> chorus copy -> [a post-chorus / hook /
-       drop or another high-energy block, or a non-verse section start leading into
-       the chorus] -> mix chorus. A chorus followed straight by a 16-bar mix chorus is
-       redundant (32 bars of one chorus) and is not offered.
-    4. ``mix_chorus_only``: intro -> mix chorus (16-bar mix choruses still mix out in
-       their last 8 bars).
+@dataclass
+class _PlanCtx(_Anchors):
+    """Everything the candidate generator and the evaluator share."""
+    words: list[dict]
+    bars: np.ndarray
+    bar_s: float
+    secs: list[dict]
+    by_start: dict[int, dict]
+    energy: np.ndarray
+    lead: list[tuple]               # the chorus-copy block (empty without a paste)
+    full: list[tuple]               # the untrimmed plan
+    B0: int                         # first source bar of the head block
+    head_sec: dict
+    head_min: int
+    head_name: str
 
-    Within a level: the longest plan (4-bar steps), then a lead-in before the chorus,
-    then cuts that chop no held word, then the highest ``bar_energy``. When nothing
-    fits the shortest plan is used with a warning. Every block starts on a section's
-    first line (structure.json) except the head block, which is verse 1/chorus 1
-    itself; cuts are on source downbeats; pickups are carried by ``render_edit``."""
-    words = words or []
-    bars = grid.bars
-    nb = len(bars)
-    bar_s = float(grid.bar_period)
+    @property
+    def nb(self) -> int:
+        return len(self.bars)
+
+    def sec_at(self, b: int) -> dict | None:
+        inside = [s for s in self.secs if s["start_bar"] <= b < s["end_bar"]]
+        return inside[-1] if inside else None
+
+    def final(self, p: int) -> tuple:
+        """The block from bar ``p`` through the mix chorus."""
+        sec = self.by_start.get(p, self.mixc if p == self.mixs else None)
+        lbl = "mix chorus" if p == self.mixs else f"{_block_name(sec, p)} -> mix chorus"
+        return ("body", lbl, sec, p, self.mix_end)
+
+    def head(self, H: int) -> tuple:
+        """Verse 1 (or chorus 1) from its first line up to bar ``H``."""
+        return ("head", f"{self.head_name} bars {self.B0}-{H}", self.head_sec, self.B0, H)
+
+
+def _block_name(sec: dict | None, b: int) -> str:
+    return f"{(sec or {}).get('label', 'bar')} @{b}"
+
+
+def _resolve_anchors(structure: dict, nb: int) -> _Anchors:
+    """Pick the mix chorus, the chorus to paste and whether the edit pastes one."""
     all_ch = sorted(structure.get("choruses") or [], key=lambda c: c["start_bar"])
     if not all_ch:
         raise ValueError("DJ edit needs at least one chorus (structure has none)")
@@ -612,141 +638,181 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
         warnings.append(f"mix chorus end bar {mixc['end_bar']} beyond the grid; clamped to {mix_end}")
     mixs = int(mixc["start_bar"])
     copy = choose_copy(choruses, mixc) if paste else None
-    secs = _all_sections(structure, choruses, verse1)
+    return _Anchors(choruses, verse1, mixc, mixs, mix_end, paste, copy, warnings)
+
+
+def _plan_context(structure: dict, analysis: dict | None, grid: Grid, words: list[dict]) -> _PlanCtx:
+    """Anchors + sections + bar energy + the head block (verse 1 after a pasted chorus,
+    else chorus 1) and the untrimmed ``full`` plan."""
+    bars = grid.bars
+    nb = len(bars)
+    a = _resolve_anchors(structure, nb)
+    secs = _all_sections(structure, a.choruses, a.verse1)
     by_start = {int(s["start_bar"]): s for s in secs}
     energy = bar_energy(analysis, secs, nb)
-
-    def sec_at(b: int) -> dict | None:
-        inside = [s for s in secs if s["start_bar"] <= b < s["end_bar"]]
-        return inside[-1] if inside else None
-
-    def name(sec: dict | None, b: int) -> str:
-        return f"{(sec or {}).get('label', 'bar')} @{b}"
-
-    def final(p: int) -> tuple:
-        sec = by_start.get(p, mixc if p == mixs else None)
-        lbl = "mix chorus" if p == mixs else f"{name(sec, p)} -> mix chorus"
-        return ("body", lbl, sec, p, mix_end)
-
     lead = []
-    if paste:
+    if a.paste:
+        copy, verse1 = a.copy, a.verse1
         lead = [("chorus_copy", f"chorus {copy.get('index', '?')} (copy)", copy,
                  int(copy["start_bar"]), int(copy["end_bar"]))]
         B0, head_sec = int(verse1["start_bar"]), verse1
-        head_min = min(B0 + TRIM_BLOCK_BARS, int(verse1["end_bar"]), mixs)
-        full = lead + [("body", "verse 1 -> mix chorus", verse1, B0, mix_end)]
+        head_min = min(B0 + TRIM_BLOCK_BARS, int(verse1["end_bar"]), a.mixs)
+        full = lead + [("body", "verse 1 -> mix chorus", verse1, B0, a.mix_end)]
     else:
-        first = choruses[0]
+        first = a.choruses[0]
         B0, head_sec = int(first["start_bar"]), first
-        head_min = int(min(first["end_bar"], mixs))
-        full = [("body", "chorus 1 -> mix chorus", first, B0, mix_end)]
-    head_name = "verse 1" if paste else "chorus 1"
+        head_min = int(min(first["end_bar"], a.mixs))
+        full = [("body", "chorus 1 -> mix chorus", first, B0, a.mix_end)]
+    return _PlanCtx(**vars(a), words=words, bars=bars, bar_s=float(grid.bar_period), secs=secs,
+                    by_start=by_start, energy=energy, lead=lead, full=full, B0=B0, head_sec=head_sec,
+                    head_min=head_min, head_name="verse 1" if a.paste else "chorus 1")
 
-    # ---- candidate plans (blocks)
-    cands: list[list[tuple]] = [full]
-    if B0 < mixs:
-        entries = sorted({int(s["start_bar"]) for s in secs
-                          if B0 < s["start_bar"] < mixs and _lab(s) not in ("outro", "intro")} | {mixs})
-        # head ends: whole 8-bar phrases counted from each section's first line, or the
-        # section's end (never a few bars into the next section)
-        heads = {head_min}
-        for s in secs:
-            a0, e0 = int(s["start_bar"]), int(min(s["end_bar"], mixs))
-            if e0 <= B0 or a0 >= mixs:
-                continue
-            heads |= set(range(a0 + TRIM_BLOCK_BARS, e0, TRIM_BLOCK_BARS)) | {e0}
-        heads = sorted(h for h in heads if head_min <= h < mixs and h > B0)
 
-        def head(H):
-            return ("head", f"{head_name} bars {B0}-{H}", head_sec, B0, H)
+def _head_ends_and_entries(ctx: _PlanCtx) -> tuple[list[int], list[int]]:
+    """(bars the head block may end on, bars the final block may start on)."""
+    B0, mixs = ctx.B0, ctx.mixs
+    entries = sorted({int(s["start_bar"]) for s in ctx.secs
+                      if B0 < s["start_bar"] < mixs and _lab(s) not in ("outro", "intro")} | {mixs})
+    # head ends: whole 8-bar phrases counted from each section's first line, or the
+    # section's end (never a few bars into the next section)
+    heads = {ctx.head_min}
+    for s in ctx.secs:
+        a0, e0 = int(s["start_bar"]), int(min(s["end_bar"], mixs))
+        if e0 <= B0 or a0 >= mixs:
+            continue
+        heads |= set(range(a0 + TRIM_BLOCK_BARS, e0, TRIM_BLOCK_BARS)) | {e0}
+    heads = sorted(h for h in heads if ctx.head_min <= h < mixs and h > B0)
+    return heads, entries
 
-        for H in heads:
-            for p in entries:
-                if p > H:
-                    cands.append(lead + [head(H), final(p)])
-        if paste:
-            # skip verse 1 entirely: a non-verse section start leading into the chorus
-            for p in entries:
-                if p == mixs or _lab(by_start.get(p)) != "verse":
-                    cands.append(lead + [final(p)])
-        # copy (or chorus 1) -> a high-energy block -> mix chorus
-        ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
-        pre = lead if paste else [head(head_min)] if head_min > B0 else []
-        for s in secs:
-            a, b = int(s["start_bar"]), int(s["end_bar"])
-            lab = _lab(s)
-            if not 4 <= b - a <= 16 or b > nb - 1 or not pre:
-                continue
-            if (a < mix_end and b > mixs) or b == mixs:   # overlaps the mix chorus / is a lead-in entry
-                continue
-            if lab in ("chorus", "prechorus", "verse", "intro", "outro", "bridge"):
-                continue
-            if lab not in HIGH_LABELS and float(np.mean(energy[a:b])) < ch_e - X_ENERGY_MARGIN_DB:
-                continue
-            if any(blk[3] < b and a < blk[4] for blk in pre):
-                continue
-            cands.append(pre + [("block", f"{name(s, a)} (high-energy block)", s, a, b), final(mixs)])
-    cands.append([("body", "mix chorus", mixc, mixs, mix_end)])
 
-    # ---- evaluate
-    region = set(range(B0, mixs))
-    verse_bars = {b for b in region if _lab(sec_at(b)) == "verse"}
-    budget = float(max_play_s) if max_play_s and max_play_s > 0 else None
+def _high_energy_candidates(ctx: _PlanCtx) -> list[list[tuple]]:
+    """copy (or chorus 1) -> a high-energy block -> mix chorus."""
+    mixs, mix_end, energy = ctx.mixs, ctx.mix_end, ctx.energy
+    ch_e = float(np.mean(energy[mixs:mix_end])) if mix_end > mixs else 0.0
+    pre = ctx.lead if ctx.paste else [ctx.head(ctx.head_min)] if ctx.head_min > ctx.B0 else []
+    cands = []
+    for s in ctx.secs:
+        a, b = int(s["start_bar"]), int(s["end_bar"])
+        lab = _lab(s)
+        if not 4 <= b - a <= 16 or b > ctx.nb - 1 or not pre:
+            continue
+        if (a < mix_end and b > mixs) or b == mixs:   # overlaps the mix chorus / is a lead-in entry
+            continue
+        if lab in ("chorus", "prechorus", "verse", "intro", "outro", "bridge"):
+            continue
+        if lab not in HIGH_LABELS and float(np.mean(energy[a:b])) < ch_e - X_ENERGY_MARGIN_DB:
+            continue
+        if any(blk[3] < b and a < blk[4] for blk in pre):
+            continue
+        cands.append(pre + [("block", f"{_block_name(s, a)} (high-energy block)", s, a, b), ctx.final(mixs)])
+    return cands
+
+
+def _trimmed_candidates(ctx: _PlanCtx) -> list[list[tuple]]:
+    """Plans shorter than ``full``: a trimmed head then a final block, no verse at all,
+    or a high-energy block between the copy and the mix chorus."""
+    heads, entries = _head_ends_and_entries(ctx)
+    cands = []
+    for H in heads:
+        for p in entries:
+            if p > H:
+                cands.append(ctx.lead + [ctx.head(H), ctx.final(p)])
+    if ctx.paste:
+        # skip verse 1 entirely: a non-verse section start leading into the chorus
+        for p in entries:
+            if p == ctx.mixs or _lab(ctx.by_start.get(p)) != "verse":
+                cands.append(ctx.lead + [ctx.final(p)])
+    return cands + _high_energy_candidates(ctx)
+
+
+def _candidate_plans(ctx: _PlanCtx) -> list[list[tuple]]:
+    """``full`` first (the evaluator tests it by identity), the trimmed plans, and the
+    mix chorus alone last."""
+    cands: list[list[tuple]] = [ctx.full]
+    if ctx.B0 < ctx.mixs:
+        cands += _trimmed_candidates(ctx)
+    cands.append([("body", "mix chorus", ctx.mixc, ctx.mixs, ctx.mix_end)])
+    return cands
+
+
+def _is_redundant_chorus_pair(ctx: _PlanCtx, blocks: list[tuple]) -> bool:
+    """A whole chorus cut straight into a 16-bar mix chorus: 32 bars of one chorus, the
+    copy is redundant (mix_chorus_only covers it)."""
+    last = blocks[-1]
+    if len(blocks) >= 2 and last[3] == ctx.mixs and blocks[-2][4] != ctx.mixs and ctx.mix_end - ctx.mixs >= 16:
+        _, _, psec, ps0, pe0 = blocks[-2]
+        return (_lab(psec) == "chorus" and ps0 == int(psec["start_bar"])
+                and pe0 == int(psec["end_bar"]))
+    return False
+
+
+def _evaluate_blocks(ctx: _PlanCtx, blocks: list[tuple], region: set[int], verse_bars: set[int]) -> dict | None:
+    """Segments, played seconds and the ranking inputs of one candidate; None when it is
+    redundant or plays verse bars without verse 1's first line."""
+    if _is_redundant_chorus_pair(ctx, blocks):
+        return None
+    last = blocks[-1]
+    played = set()
+    for _, _, _, s, e in blocks:
+        played |= set(range(s, e))
+    played_r = played & region
+    if ctx.paste and played_r & verse_bars and not any(k == "head" for k, *_ in blocks) \
+            and blocks is not ctx.full:
+        return None         # verse bars without verse 1's first line
+    if blocks is ctx.full:
+        variant = "full"
+    elif len(blocks) == 1:
+        variant = "mix_chorus_only"
+    elif verse_bars and not (played_r & verse_bars):
+        variant = "skip_verse"
+    else:
+        variant = "verse_trim"
+    bars = ctx.bars
+    segs, w = _build_segments(blocks, bars, ctx.bar_s, ctx.words)
+    ps = edit_played_s(segs, bars, ctx.bar_s)
+    src = [b for _, _, _, s, e in blocks for b in range(s, e) if 0 <= b < ctx.nb]
+    cuts = [float(bars[blocks[i][4]]) for i in range(len(blocks) - 1)
+            if blocks[i][4] != blocks[i + 1][3]]
+    return {"variant": variant, "blocks": blocks, "segs": segs, "warnings": w,
+            "played_s": ps, "lead_in": last[3] < ctx.mixs,
+            "clean": not any(_word_across(ctx.words, t) for t in cuts),
+            "energy": float(np.mean(ctx.energy[src])) if src else 0.0,
+            "skipped": sorted(region - played_r)}
+
+
+def _evaluate_candidates(ctx: _PlanCtx, cands: list[list[tuple]]) -> list[dict]:
+    region = set(range(ctx.B0, ctx.mixs))
+    verse_bars = {b for b in region if _lab(ctx.sec_at(b)) == "verse"}
     seen, evals = set(), []
     for blocks in cands:
         key = tuple((k, s, e) for k, _, _, s, e in blocks)
         if key in seen:
             continue
         seen.add(key)
-        last = blocks[-1]
-        if len(blocks) >= 2 and last[3] == mixs and blocks[-2][4] != mixs and mix_end - mixs >= 16:
-            # a whole chorus cut straight into a 16-bar mix chorus: 32 bars of one chorus,
-            # the copy is redundant (mix_chorus_only covers it)
-            pk, _, psec, ps0, pe0 = blocks[-2]
-            if (_lab(psec) == "chorus" and ps0 == int(psec["start_bar"])
-                    and pe0 == int(psec["end_bar"])):
-                continue
-        played = set()
-        for _, _, _, s, e in blocks:
-            played |= set(range(s, e))
-        played_r = played & region
-        if paste and played_r & verse_bars and not any(k == "head" for k, *_ in blocks) \
-                and blocks is not full:
-            continue        # verse bars without verse 1's first line
-        if blocks is full:
-            variant = "full"
-        elif len(blocks) == 1:
-            variant = "mix_chorus_only"
-        elif verse_bars and not (played_r & verse_bars):
-            variant = "skip_verse"
-        else:
-            variant = "verse_trim"
-        segs, w = _build_segments(blocks, bars, bar_s, words)
-        ps = edit_played_s(segs, bars, bar_s)
-        src = [b for _, _, _, s, e in blocks for b in range(s, e) if 0 <= b < nb]
-        cuts = [float(bars[blocks[i][4]]) for i in range(len(blocks) - 1)
-                if blocks[i][4] != blocks[i + 1][3]]
-        evals.append({"variant": variant, "blocks": blocks, "segs": segs, "warnings": w,
-                      "played_s": ps, "lead_in": last[3] < mixs,
-                      "clean": not any(_word_across(words, t) for t in cuts),
-                      "energy": float(np.mean(energy[src])) if src else 0.0,
-                      "skipped": sorted(region - played_r)})
-    full_ev = evals[0]
-    level = {v: i for i, v in enumerate(EDIT_VARIANTS)}
+        ev = _evaluate_blocks(ctx, blocks, region, verse_bars)
+        if ev is not None:
+            evals.append(ev)
+    return evals
+
+
+def _choose_best(evals: list[dict], budget: float | None, bar_s: float) -> tuple[dict, bool]:
+    """(richest evaluated plan within the budget, whether any plan fits it); the shortest
+    plan when none does."""
     if budget is None:
-        best, fits = full_ev, True
-    else:
-        ok = [e for e in evals if e["played_s"] <= budget + PLAY_TOL_S]
-        fits = bool(ok)
-        pool = ok or [min(evals, key=lambda e: e["played_s"])]
-        best = min(pool, key=lambda e: (level[e["variant"]], -round(e["played_s"] / (4 * bar_s)),
-                                        not e["lead_in"], not e["clean"], -e["energy"]))
-    segs = best["segs"]
-    warnings += best["warnings"]
+        return evals[0], True
+    level = {v: i for i, v in enumerate(EDIT_VARIANTS)}
+    ok = [e for e in evals if e["played_s"] <= budget + PLAY_TOL_S]
+    pool = ok or [min(evals, key=lambda e: e["played_s"])]
+    best = min(pool, key=lambda e: (level[e["variant"]], -round(e["played_s"] / (4 * bar_s)),
+                                    not e["lead_in"], not e["clean"], -e["energy"]))
+    return best, bool(ok)
+
+
+def _budget_warnings(best: dict, full_ev: dict, fits: bool, budget: float | None) -> list[str]:
+    warnings = []
     if best is not full_ev:
-        sk = best["skipped"]
         runs = []
-        for b in sk:
+        for b in best["skipped"]:
             if runs and b == runs[-1][1]:
                 runs[-1][1] = b + 1
             else:
@@ -756,6 +822,12 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
                         + (", ".join(f"{a}-{b}" for a, b in runs) or "-"))
     if not fits:
         warnings.append(f"DJAI-075: no plan fits {budget:.0f} s; shortest ({best['played_s']:.0f} s) used")
+    return warnings
+
+
+def _make_edit_plan(ctx: _PlanCtx, structure: dict, best: dict, full_ev: dict, budget: float | None) -> EditPlan:
+    """The EditPlan of the chosen candidate, with its mix-out window in output bars."""
+    segs, warnings, mixs, mix_end = best["segs"], ctx.warnings, ctx.mixs, ctx.mix_end
     body = segs[-1]
     exit_out = body.out_end_bar
     hold = body.out_start_bar + (mixs - body.src_start_bar)
@@ -763,6 +835,7 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
         warnings.append(f"mix chorus is {mix_end - mixs} bars: the 8-bar mix-out window "
                         "starts before it")
     used_copy = any(s.kind == "chorus_copy" for s in segs)
+    copy, mixc = ctx.copy, ctx.mixc
     return EditPlan(segments=segs, paste=used_copy, cue_bar=int(segs[1].src_start_bar),
                     mix_chorus={"start_bar": mixs, "end_bar": mix_end, "index": mixc.get("index")},
                     copy_of=({"start_bar": int(copy["start_bar"]), "end_bar": int(copy["end_bar"]),
@@ -774,6 +847,41 @@ def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
                     edit_variant=best["variant"], played_s=round(best["played_s"], 2),
                     budget_s=budget, full_played_s=round(full_ev["played_s"], 2),
                     skipped_bars=[int(b) for b in best["skipped"]])
+
+
+def plan_edit(structure: dict, analysis: dict | None, grid: Grid, *,
+              words: list[dict] | None = None, max_play_s: float | None = MAX_PLAY_S) -> EditPlan:
+    """Ordered blocks with source bar ranges and the mix-out window in output bars.
+
+    ``max_play_s`` (DJAI-075, default ``MAX_PLAY_S`` = 120 s; None or <= 0: no limit):
+    the longest a song may be heard (``edit_played_s``). The richest variant that fits
+    is chosen, in order of preference (``EDIT_VARIANTS``):
+
+    1. ``full``: intro -> chorus copy -> verse 1 .. mix chorus.
+    2. ``verse_trim``: verse 1 from its first line for whole 8-bar blocks (or up to a
+       section start), then a cut on the one to a later section start that leads into
+       the mix chorus (pre-chorus / instrumental lead-in; else the mix chorus itself).
+       Without a paste (song starting with its chorus) chorus 1 plays whole first.
+    3. ``skip_verse``: no verse bar: intro -> chorus copy -> [a post-chorus / hook /
+       drop or another high-energy block, or a non-verse section start leading into
+       the chorus] -> mix chorus. A chorus followed straight by a 16-bar mix chorus is
+       redundant (32 bars of one chorus) and is not offered.
+    4. ``mix_chorus_only``: intro -> mix chorus (16-bar mix choruses still mix out in
+       their last 8 bars).
+
+    Within a level: the longest plan (4-bar steps), then a lead-in before the chorus,
+    then cuts that chop no held word, then the highest ``bar_energy``. When nothing
+    fits the shortest plan is used with a warning. Every block starts on a section's
+    first line (structure.json) except the head block, which is verse 1/chorus 1
+    itself; cuts are on source downbeats; pickups are carried by ``render_edit``."""
+    ctx = _plan_context(structure, analysis, grid, words or [])
+    evals = _evaluate_candidates(ctx, _candidate_plans(ctx))
+    budget = float(max_play_s) if max_play_s and max_play_s > 0 else None
+    full_ev = evals[0]
+    best, fits = _choose_best(evals, budget, ctx.bar_s)
+    ctx.warnings += best["warnings"]
+    ctx.warnings += _budget_warnings(best, full_ev, fits, budget)
+    return _make_edit_plan(ctx, structure, best, full_ev, budget)
 
 
 # --------------------------------------------------------------------------- #
@@ -802,8 +910,8 @@ def _bar_beat_idx(grid: Grid, k: int):
 
 
 def _rdb(x: np.ndarray) -> float:
-    x = np.asarray(x, dtype=np.float64)
-    return float(10 * np.log10(np.mean(x * x) + 1e-12)) if x.size else -120.0
+    x = np.asarray(x)
+    return rms_db(x) if x.size else -120.0
 
 
 def _vocal_floor_db(voc: np.ndarray) -> float:
@@ -847,7 +955,7 @@ def _vocal_gain(out_m: np.ndarray, out_v: np.ndarray, a: int, g: np.ndarray) -> 
 
 def _fills_module():
     try:
-        from . import fills
+        from . import fills     # deferred: optional module, absent -> the fx fallback in place_join_fill
         return fills
     except ImportError:
         return None
@@ -866,7 +974,7 @@ def place_join_fill(out_m: np.ndarray, end: int, bar_len: int, beats_per_bar: in
     full-band cap ``fills.JOIN_FULLBAND_MAX_DB``; ``fill_db`` (revise loop) raises
     the target and the floor by that much (negative: lowers them and the cap).
     ``avoid``: a fill kind not to pick (``fills.choose_fill``)."""
-    from .fx import sweep_for
+    from .fx import sweep_for       # deferred: fx imports scipy.signal, kept off the module import path
 
     ref = np.array(out_m[max(0, end - bar_len):end])
     info = {"end_frame": int(end), "context": context}
@@ -924,7 +1032,7 @@ def carry_drums(out_m: np.ndarray, drums: np.ndarray, J: int, groove: tuple[int,
     ``dst_beats`` (offsets from ``J`` of the target bar's beats + its end): each
     beat is placed on the target beat (2 ms edge fades), so a tempo-curve grid's
     bar-to-bar jitter does not smear the carried hits against the verse's own."""
-    from scipy.signal import butter, sosfiltfilt
+    from scipy.signal import butter, sosfiltfilt    # deferred: scipy is heavy, only the drum carry needs it
 
     a, b = groove
     L = min(b - a, bar_len)
@@ -990,88 +1098,115 @@ def verse_lift(out_m: np.ndarray, out_v: np.ndarray, J: int, bar_len: int, drop_
             "hold_bars": hold, "back_by_bar": back, "peak_cap_db": round(cap, 2)}
 
 
-def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
-                words: list[dict] | None = None, seed: int = 0, fills: bool = True,
-                overrides: dict | None = None) -> tuple[dict, dict]:
-    """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
-    ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
-    plus ``edit`` (plan with output seconds) and ``joins``."""
-    from .intro import prepare_track
+@dataclass
+class _RenderState:
+    """What the render steps share: inputs, the output buffers and the join log."""
+    mix: np.ndarray
+    stems: dict
+    grid: Grid
+    rate: int
+    words: list[dict]
+    seed: int
+    fills: bool
+    ov: dict                        # per-deck revise-loop overrides
+    segs: list[Segment]             # the plan's blocks after the intro
+    voc: np.ndarray
+    bars: np.ndarray
+    bar_len: int
+    beat: int
+    floor: float                    # vocal-stem activity floor (dB)
+    out_m: np.ndarray | None = None
+    out_v: np.ndarray | None = None
+    spans: list[tuple[int, int]] = field(default_factory=list)   # source frames [a, b) of each block
+    offs: list[int] = field(default_factory=list)                # output frame of each block's one
+    joins: list[dict] = field(default_factory=list)
+    mute_notes: dict[int, dict] = field(default_factory=dict)
+    prev_fill: str | None = None    # no join repeats the kind of the join before it (DJAI-090)
 
-    words = words or []
-    ov = overrides or {}
-    bars = grid.bars
-    voc = stems["vocals"]
-    bar_len = int(round(grid.bar_period * rate))
-    beat = bar_len // grid.beats_per_bar
-    segs = [s for s in ep.segments if s.kind != "intro"]
-    floor = _vocal_floor_db(voc)
 
-    def _pickup(k: int) -> tuple[int, bool]:
-        """Pickup frames for block k (0 when the vocal stem is silent there)."""
-        s = segs[k]
-        a = _f(bars, s.src_start_bar, rate)
-        P = int(min(round(s.pickup_s * rate), bar_len, a))
-        if P and float(_rms_db_frames(voc[a - P:a], int(0.02 * rate)).max()) <= floor:
-            return 0, True
-        return P, False
+def _pickup_frames(rc: _RenderState, k: int) -> tuple[int, bool]:
+    """Pickup frames for block k (0 when the vocal stem is silent there)."""
+    s = rc.segs[k]
+    a = _f(rc.bars, s.src_start_bar, rc.rate)
+    P = int(min(round(s.pickup_s * rc.rate), rc.bar_len, a))
+    if P and float(_rms_db_frames(rc.voc[a - P:a], int(0.02 * rc.rate)).max()) <= rc.floor:
+        return 0, True
+    return P, False
 
-    s0 = segs[0]
-    p0, p0_silent = _pickup(0)
+
+def _render_intro(rc: _RenderState) -> tuple[dict, dict, int, bool]:
+    """The 8-bar intro from the song's own stems, handing over to the first block:
+    (intro pcm, its timeline, the first block's pickup frames, pickup dropped as silent)."""
+    s0 = rc.segs[0]
+    p0, p0_silent = _pickup_frames(rc, 0)
+    ov = rc.ov
     intro_ov = {k: ov[k] for k in ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats")
                 if k in ov}
-    pcm0, tl = prepare_track(mix, stems, grid, s0.src_start_bar, rate,
+    pcm0, tl = prepare_track(rc.mix, rc.stems, rc.grid, s0.src_start_bar, rc.rate,
                              donor_phase_bar=s0.src_start_bar, pickup_frames=p0,
                              **({"overrides": intro_ov} if intro_ov else {}))
-    plen = tl["prefix_frames"]
-    spans = []
-    for k, s in enumerate(segs):
-        a = _f(bars, s.src_start_bar, rate)
-        b = len(mix) if k == len(segs) - 1 else _f(bars, s.src_end_bar, rate)
-        spans.append((a, b))
-    total = plen + sum(b - a for a, b in spans)
-    out_m = np.zeros((total, 2), np.float32)
-    out_v = np.zeros((total, 2), np.float32)
-    out_m[:plen] = pcm0["mix"][:plen]
-    out_v[:plen] = pcm0["vocals"][:plen]
-    del pcm0
-    offs, o = [], plen
-    for a, b in spans:
-        out_m[o:o + b - a] = mix[a:b]
-        out_v[o:o + b - a] = voc[a:b]
-        offs.append(o)
+    return pcm0, tl, p0, p0_silent
+
+
+def _alloc_output(rc: _RenderState, pcm0: dict, plen: int) -> None:
+    """Block spans in the source, the output buffers and the intro written into them."""
+    for k, s in enumerate(rc.segs):
+        a = _f(rc.bars, s.src_start_bar, rc.rate)
+        b = len(rc.mix) if k == len(rc.segs) - 1 else _f(rc.bars, s.src_end_bar, rc.rate)
+        rc.spans.append((a, b))
+    total = plen + sum(b - a for a, b in rc.spans)
+    rc.out_m = np.zeros((total, 2), np.float32)
+    rc.out_v = np.zeros((total, 2), np.float32)
+    rc.out_m[:plen] = pcm0["mix"][:plen]
+    rc.out_v[:plen] = pcm0["vocals"][:plen]
+
+
+def _copy_source_blocks(rc: _RenderState, plen: int) -> None:
+    """Each block's source audio after the intro, and the 3 ms fade-in of the first."""
+    o = plen
+    for a, b in rc.spans:
+        rc.out_m[o:o + b - a] = rc.mix[a:b]
+        rc.out_v[o:o + b - a] = rc.voc[a:b]
+        rc.offs.append(o)
         o += b - a
-    fin = int(FADE_IN_S * rate)
+    fin = int(FADE_IN_S * rc.rate)
     r = np.linspace(0, 1, fin, dtype=np.float32)[:, None]
-    out_m[offs[0]:offs[0] + fin] *= r
-    out_v[offs[0]:offs[0] + fin] *= r
-    joins = [{"kind": f"intro->{s0.kind}", "out_frame": int(offs[0]), "src_bar": int(s0.src_start_bar),
-              "src_frame": int(spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
-              **({"pickup_dropped_silent": True} if p0_silent else {}),
-              "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}}]
-    prev_fill = None        # no join repeats the kind of the join before it (DJAI-090)
-    if fills:
+    rc.out_m[rc.offs[0]:rc.offs[0] + fin] *= r
+    rc.out_v[rc.offs[0]:rc.offs[0] + fin] *= r
+
+
+def _cue_join(rc: _RenderState, tl: dict, p0: int, p0_silent: bool) -> None:
+    """Log the intro -> first block join and lay the cue fill over the intro's own roll."""
+    s0, ov = rc.segs[0], rc.ov
+    rc.joins.append({"kind": f"intro->{s0.kind}", "out_frame": int(rc.offs[0]), "src_bar": int(s0.src_start_bar),
+                     "src_frame": int(rc.spans[0][0]), "pickup_frames": int(tl["pickup_frames"]),
+                     **({"pickup_dropped_silent": True} if p0_silent else {}),
+                     "fill": {"source": "intro roll/lift (intro_audio.make_intro)"}})
+    if rc.fills:
         # the intro already ends in its own drum roll/lift; add the fill bank's
         # intro_end fill on top when fills.py is present (no fx fallback here)
-        f0 = place_join_fill(out_m, offs[0], bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                             seed, context="intro_end", energy=0.6, fallback=False,
+        f0 = place_join_fill(rc.out_m, rc.offs[0], rc.bar_len, rc.grid.beats_per_bar, rc.rate, float(rc.grid.bpm),
+                             rc.seed, context="intro_end", energy=0.6, fallback=False,
                              fill_db=float(ov.get("fill_db", 0.0)), avoid=ov.get("cue_fill_avoid"))
-        prev_fill = f0.get("kind")
+        rc.prev_fill = f0.get("kind")
         if f0.get("source"):
-            joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
+            rc.joins[0]["fill"] = {**f0, "plus": "intro roll/lift (intro_audio.make_intro)"}
         elif f0.get("fills_error"):
-            joins[0]["fill"]["fills_error"] = f0["fills_error"]
-    # previous-line word tails at block starts: mute the vocal up to the gap before
-    # the block's own first word
-    mute_notes: dict[int, dict] = {}
-    for k, s in enumerate(segs):
-        a = spans[k][0]
+            rc.joins[0]["fill"]["fills_error"] = f0["fills_error"]
+
+
+def _mute_block_starts(rc: _RenderState) -> None:
+    """Previous-line word tails at block starts: mute the vocal up to the gap before the
+    block's own first word (or ramp it in when singing crosses the one with no word)."""
+    voc, rate, floor = rc.voc, rc.rate, rc.floor
+    for k, s in enumerate(rc.segs):
+        a = rc.spans[k][0]
         if s.tail_mute_until_s is None:
             # sung across the one with no word for the ASR to mute, and no pickup: no splice
             e = int(ENTRY_FADE_S * rate)
             if not s.pickup_s and a >= e and float(_rms_db_frames(voc[a - e:a], e).max()) > floor:
-                _vocal_gain(out_m, out_v, offs[k], np.linspace(0, 1, e, dtype=np.float32))
-                mute_notes[k] = {"entry_fade_s": ENTRY_FADE_S}
+                _vocal_gain(rc.out_m, rc.out_v, rc.offs[k], np.linspace(0, 1, e, dtype=np.float32))
+                rc.mute_notes[k] = {"entry_fade_s": ENTRY_FADE_S}
             continue
         t_end = int(round(s.tail_mute_until_s * rate))
         fw = int(round((s.first_word_s if s.first_word_s is not None else s.tail_mute_until_s) * rate))
@@ -1081,124 +1216,163 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
         nf = min(int(MUTE_FADE_S * rate), L)
         # vocal silent from the block's one, back to full exactly at `cut`
         g = np.concatenate((np.zeros(L - nf, np.float32), np.linspace(0, 1, nf, dtype=np.float32)))
-        _vocal_gain(out_m, out_v, offs[k], g)
-        mute_notes[k] = {"muted_tail_s": round(L / rate, 3)}
-    joins[0].update(mute_notes.get(0, {}))
-    n = int(XFADE_S * rate)
+        _vocal_gain(rc.out_m, rc.out_v, rc.offs[k], g)
+        rc.mute_notes[k] = {"muted_tail_s": round(L / rate, 3)}
+    rc.joins[0].update(rc.mute_notes.get(0, {}))
+
+
+def _outgoing_tail_frames(rc: _RenderState, k: int, n: int, info: dict) -> int:
+    """Frames of the outgoing word tail carried across join ``k`` (0: none). Without
+    room for a tail the line is stopped in the gap before it (``lead_out_muted_s``)."""
+    voc, rate, words, floor = rc.voc, rc.rate, rc.words, rc.floor
+    J, a, prev_end = rc.offs[k], rc.spans[k][0], rc.spans[k - 1][1]
+    act = _rms_db_frames(voc[prev_end - int(0.05 * rate):prev_end], int(0.05 * rate))
+    if float(act.max()) <= floor:
+        return 0
+    T = int(VOCAL_TAIL_BEATS * rc.beat)
+    nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
+    if nxt:
+        T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
+    if T < DUCK_S * rate:
+        # no room for a tail: the line runs on past the cut, stop in the gap before it
+        L = prev_end - _lead_out_cut(voc, words, prev_end, float(rc.grid.bar_period), rate)
+        nf = min(int(MUTE_FADE_S * rate), L)
+        _vocal_gain(rc.out_m, rc.out_v, J - L, np.concatenate((np.linspace(1, 0, nf, dtype=np.float32),
+                                                               np.zeros(L - nf, np.float32))))
+        info["lead_out_muted_s"] = round(L / rate, 3)
+        T = 0
+    # one lead at a time: the tail is gone before the incoming block's first word
+    own = [w["start"] for w in words
+           if w["start"] >= max(a / rate, rc.segs[k].first_word_s or 0.0) - DOWNBEAT_TOL_S]
+    if own:
+        T = min(T, int((own[0] - a / rate - 0.02) * rate))
+    return T if T > n else 0
+
+
+def _stitch_seam(rc: _RenderState, k: int, P: int, T: int, n: int, fo: np.ndarray, fi: np.ndarray) -> None:
+    """Equal-power crossfade into block k ending on its downbeat, the incoming pickup
+    vocal (``P`` frames) and the outgoing word tail (``T`` frames) laid over it."""
+    out_m, out_v, voc, mix = rc.out_m, rc.out_v, rc.voc, rc.mix
+    J, a, prev_end = rc.offs[k], rc.spans[k][0], rc.spans[k - 1][1]
+    if P:
+        d = int(DUCK_S * rc.rate)
+        g = np.concatenate((np.linspace(1, 0, d, dtype=np.float32), np.zeros(P, np.float32)))
+        _vocal_gain(out_m, out_v, J - P - d, g)
+    # equal-power crossfade ending on the downbeat; the outgoing vocal keeps
+    # sounding when its tail is carried, the incoming pre-roll is instrumental
+    # when its pickup vocal is overlaid separately
+    old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
+    # (also when the block's start is muted: that vocal must not blip in the pre-roll)
+    no_pre = P or k in rc.mute_notes
+    pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
+    pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
+    if T:
+        out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
+        out_v[J - n:J] = old_v + pre_v * fi
+    else:
+        out_m[J - n:J] = old_m * fo + pre_m * fi
+        out_v[J - n:J] = old_v * fo + pre_v * fi
+    if P:
+        pk = voc[a - P:a].astype(np.float32, copy=True)
+        h = min(128, P)
+        pk[:h] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, h)))[:, None].astype(np.float32)
+        out_m[J - P:J] += pk
+        out_v[J - P:J] += pk
+    if T:
+        tail = voc[prev_end:prev_end + T].astype(np.float32, copy=True)
+        tail *= np.cos(np.linspace(0, np.pi / 2, len(tail))).astype(np.float32)[:, None]
+        out_m[J:J + len(tail)] += tail
+        out_v[J:J + len(tail)] += tail
+
+
+def _carry_chorus_into_verse(rc: _RenderState, k: int, info: dict) -> None:
+    """Join after a chorus copy: the chorus energy rides into the verse's downbeat
+    (drum carry) and a big level drop gets a gentle fader lift."""
+    segs, bars, rate, ov, grid = rc.segs, rc.bars, rc.rate, rc.ov, rc.grid
+    out_m, J, bar_len = rc.out_m, rc.offs[k], rc.bar_len
+    e_bar = segs[k - 1].src_end_bar
+    s_bar = segs[k].src_start_bar
+    if not (segs[k - 1].kind == "chorus_copy" and e_bar - 2 >= segs[k - 1].src_start_bar
+            and s_bar + 1 < len(bars)):
+        return
+    # the chorus energy rides into the verse's downbeat and eases off; the
+    # carried bar must be as long as the verse bar it plays under (tempo curve)
+    groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
+    target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
+    # beat-by-beat placement (the grid may follow a tempo curve)
+    # beats from the grid's own downbeats: re-barred songs have 3/5/6-beat bars
+    # at phase shifts; the carry needs a groove bar and a verse bar of equal beats
+    bt = np.asarray(grid.beats, float)
+    src_beats = dst_beats = None
+    ib0, ib1 = _bar_beat_idx(grid, e_bar - 2), _bar_beat_idx(grid, s_bar)
+    if (ib0 is not None and ib1 is not None and len(ib0) == len(ib1) >= 2
+            and ib0[-1] + 1 < len(bt) and ib1[-1] + 1 < len(bt)):
+        src_beats = [int(round(bt[q] * rate)) for q in list(ib0) + [ib0[-1] + 1]]
+        t0 = int(round(bt[ib1[0]] * rate))
+        dst_beats = [int(round(bt[q] * rate)) - t0 for q in list(ib1) + [ib1[-1] + 1]]
+    same_tempo = (src_beats is not None
+                  or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
+    drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])
+    info["level_drop_db"] = round(drop, 2)
+    if (drop > CARRY_MIN_DROP_DB or "carry_db" in ov) and same_tempo:
+        info["drum_carry"] = carry_drums(out_m, rc.stems["drums"], J, groove, bar_len, rate,
+                                         gain_db=float(ov.get("carry_db", CARRY_DB)),
+                                         bars=int(ov.get("carry_bars", CARRY_BARS)),
+                                         src_beats=src_beats, dst_beats=dst_beats)
+    if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
+        info["verse_lift"] = verse_lift(out_m, rc.out_v, J, bar_len, drop, rate)
+
+
+def _place_seam_fill(rc: _RenderState, k: int, info: dict) -> None:
+    """The fill ending on join k's downbeat; a repeat of the previous kind beats a fill
+    nobody hears."""
+    J, out_m, ov = rc.offs[k], rc.out_m, rc.ov
+
+    def _fill(avoid):
+        return place_join_fill(out_m, J, rc.bar_len, rc.grid.beats_per_bar, rc.rate, float(rc.grid.bpm),
+                               rc.seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
+    dry = np.array(out_m[max(0, J - rc.bar_len):J])
+    info["fill"] = _fill(rc.prev_fill)
+    if rc.prev_fill and not info["fill"].get("audible"):
+        # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
+        out_m[max(0, J - rc.bar_len):J] = dry
+        info["fill"] = _fill(None)
+    rc.prev_fill = info["fill"].get("kind")
+
+
+def _join_blocks(rc: _RenderState) -> None:
+    """Stitch every block onto the one before it and log the join."""
+    n = int(XFADE_S * rc.rate)
     th = (np.arange(n) + 0.5) / n * (np.pi / 2)
     fo = np.cos(th).astype(np.float32)[:, None]
     fi = np.sin(th).astype(np.float32)[:, None]
+    segs = rc.segs
     for k in range(1, len(segs)):
-        J = offs[k]
-        a = spans[k][0]
-        prev_end = spans[k - 1][1]
-        P, silent = _pickup(k)
+        J = rc.offs[k]
+        P, silent = _pickup_frames(rc, k)
         info = {"kind": f"{segs[k - 1].kind}->{segs[k].kind}", "out_frame": int(J),
-                "src_bar": int(segs[k].src_start_bar), "src_frame": int(a),
+                "src_bar": int(segs[k].src_start_bar), "src_frame": int(rc.spans[k][0]),
                 "prev_src_end_bar": int(segs[k - 1].src_end_bar), "pickup_frames": P,
                 **({"pickup_dropped_silent": True} if silent else {})}
-        info.update(mute_notes.get(k, {}))
+        info.update(rc.mute_notes.get(k, {}))
         # outgoing word tail carried across the join (only without an incoming pickup)
-        T = 0
-        if not P:
-            act = _rms_db_frames(voc[prev_end - int(0.05 * rate):prev_end], int(0.05 * rate))
-            if float(act.max()) > floor:
-                T = int(VOCAL_TAIL_BEATS * beat)
-                nxt = [w["start"] for w in words if w["start"] >= prev_end / rate - DOWNBEAT_TOL_S]
-                if nxt:
-                    T = min(T, int((nxt[0] - prev_end / rate - 0.02) * rate))
-                if T < DUCK_S * rate:
-                    # no room for a tail: the line runs on past the cut, stop in the gap before it
-                    L = prev_end - _lead_out_cut(voc, words, prev_end, float(grid.bar_period), rate)
-                    nf = min(int(MUTE_FADE_S * rate), L)
-                    _vocal_gain(out_m, out_v, J - L, np.concatenate((np.linspace(1, 0, nf, dtype=np.float32),
-                                                                     np.zeros(L - nf, np.float32))))
-                    info["lead_out_muted_s"] = round(L / rate, 3)
-                    T = 0
-                # one lead at a time: the tail is gone before the incoming block's first word
-                own = [w["start"] for w in words
-                       if w["start"] >= max(a / rate, segs[k].first_word_s or 0.0) - DOWNBEAT_TOL_S]
-                if own:
-                    T = min(T, int((own[0] - a / rate - 0.02) * rate))
-                T = T if T > n else 0
-        if P:
-            d = int(DUCK_S * rate)
-            g = np.concatenate((np.linspace(1, 0, d, dtype=np.float32), np.zeros(P, np.float32)))
-            _vocal_gain(out_m, out_v, J - P - d, g)
-        # equal-power crossfade ending on the downbeat; the outgoing vocal keeps
-        # sounding when its tail is carried, the incoming pre-roll is instrumental
-        # when its pickup vocal is overlaid separately
-        old_m, old_v = out_m[J - n:J].copy(), out_v[J - n:J].copy()
-        # (also when the block's start is muted: that vocal must not blip in the pre-roll)
-        no_pre = P or k in mute_notes
-        pre_v = np.zeros_like(old_v) if no_pre else voc[a - n:a]
-        pre_m = mix[a - n:a] - (voc[a - n:a] if no_pre else 0)
-        if T:
-            out_m[J - n:J] = (old_m - old_v) * fo + old_v + pre_m * fi
-            out_v[J - n:J] = old_v + pre_v * fi
-        else:
-            out_m[J - n:J] = old_m * fo + pre_m * fi
-            out_v[J - n:J] = old_v * fo + pre_v * fi
-        if P:
-            pk = voc[a - P:a].astype(np.float32, copy=True)
-            h = min(128, P)
-            pk[:h] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, h)))[:, None].astype(np.float32)
-            out_m[J - P:J] += pk
-            out_v[J - P:J] += pk
-        if T:
-            tail = voc[prev_end:prev_end + T].astype(np.float32, copy=True)
-            tail *= np.cos(np.linspace(0, np.pi / 2, len(tail))).astype(np.float32)[:, None]
-            out_m[J:J + len(tail)] += tail
-            out_v[J:J + len(tail)] += tail
+        T = 0 if P else _outgoing_tail_frames(rc, k, n, info)
+        _stitch_seam(rc, k, P, T, n, fo, fi)
         info["vocal_tail_frames"] = int(T)
-        e_bar = segs[k - 1].src_end_bar
-        s_bar = segs[k].src_start_bar
-        if (segs[k - 1].kind == "chorus_copy" and e_bar - 2 >= segs[k - 1].src_start_bar
-                and s_bar + 1 < len(bars)):
-            # the chorus energy rides into the verse's downbeat and eases off; the
-            # carried bar must be as long as the verse bar it plays under (tempo curve)
-            groove = (_f(bars, e_bar - 2, rate), _f(bars, e_bar - 1, rate))
-            target_len = _f(bars, s_bar + 1, rate) - _f(bars, s_bar, rate)
-            # beat-by-beat placement (the grid may follow a tempo curve)
-            # beats from the grid's own downbeats: re-barred songs have 3/5/6-beat bars
-            # at phase shifts; the carry needs a groove bar and a verse bar of equal beats
-            bt = np.asarray(grid.beats, float)
-            src_beats = dst_beats = None
-            ib0, ib1 = _bar_beat_idx(grid, e_bar - 2), _bar_beat_idx(grid, s_bar)
-            if (ib0 is not None and ib1 is not None and len(ib0) == len(ib1) >= 2
-                    and ib0[-1] + 1 < len(bt) and ib1[-1] + 1 < len(bt)):
-                src_beats = [int(round(bt[q] * rate)) for q in list(ib0) + [ib0[-1] + 1]]
-                t0 = int(round(bt[ib1[0]] * rate))
-                dst_beats = [int(round(bt[q] * rate)) - t0 for q in list(ib1) + [ib1[-1] + 1]]
-            same_tempo = (src_beats is not None
-                          or abs((groove[1] - groove[0]) - target_len) <= 0.003 * target_len)
-            drop = _rdb(out_m[max(0, J - 2 * bar_len):J]) - _rdb(out_m[J:J + 2 * bar_len])
-            info["level_drop_db"] = round(drop, 2)
-            if (drop > CARRY_MIN_DROP_DB or "carry_db" in ov) and same_tempo:
-                info["drum_carry"] = carry_drums(out_m, stems["drums"], J, groove, bar_len, rate,
-                                                 gain_db=float(ov.get("carry_db", CARRY_DB)),
-                                                 bars=int(ov.get("carry_bars", CARRY_BARS)),
-                                                 src_beats=src_beats, dst_beats=dst_beats)
-            if drop > VERSE_LIFT_MIN_DROP_DB and not ov.get("verse_lift") is False:
-                info["verse_lift"] = verse_lift(out_m, out_v, J, bar_len, drop, rate)
-        if fills:
-            def _fill(avoid):
-                return place_join_fill(out_m, J, bar_len, grid.beats_per_bar, rate, float(grid.bpm),
-                                       seed + 17 * k, fill_db=float(ov.get("fill_db", 0.0)), avoid=avoid)
-            dry = np.array(out_m[max(0, J - bar_len):J])
-            info["fill"] = _fill(prev_fill)
-            if prev_fill and not info["fill"].get("audible"):
-                # a repeat beats a fill nobody hears (song 34: tom fill -17.8 dB, snare roll +9 dB)
-                out_m[max(0, J - bar_len):J] = dry
-                info["fill"] = _fill(None)
-            prev_fill = info["fill"].get("kind")
-        joins.append(info)
-    # prepared timeline
-    intro_bars = list(tl["bar_frames"][:INTRO_BARS])
-    bf = list(intro_bars)
-    for k, s in enumerate(segs):
+        _carry_chorus_into_verse(rc, k, info)
+        if rc.fills:
+            _place_seam_fill(rc, k, info)
+        rc.joins.append(info)
+
+
+def _prepared_timeline(rc: _RenderState, tl: dict, ep: EditPlan) -> dict:
+    """The intro's timeline extended with the blocks' bar frames, the plan and the joins
+    in output seconds (shaped like ``intro.prepare_track``)."""
+    bars, rate, offs, spans = rc.bars, rc.rate, rc.offs, rc.spans
+    bf = list(tl["bar_frames"][:INTRO_BARS])
+    for k, s in enumerate(rc.segs):
         a, b = spans[k]
-        last = len(bars) - 1 if k == len(segs) - 1 else s.src_end_bar - 1
+        last = len(bars) - 1 if k == len(rc.segs) - 1 else s.src_end_bar - 1
         for j in range(s.src_start_bar, last + 1):
             fr = offs[k] + _f(bars, j, rate) - a
             if fr - offs[k] < b - a:
@@ -1208,18 +1382,41 @@ def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: in
     for sj in ej["segments"]:
         i0, i1 = sj["out_start_bar"], sj["out_end_bar"]
         sj["out_start_s"] = round(bf[i0] / rate, 3) if i0 < len(bf) else None
-        sj["out_end_s"] = round(bf[i1] / rate, 3) if i1 < len(bf) else round(total / rate, 3)
+        sj["out_end_s"] = round(bf[i1] / rate, 3) if i1 < len(bf) else round(len(rc.out_m) / rate, 3)
         if sj["src_start_bar"] is not None:
             sj["src_start_s"] = round(float(bars[sj["src_start_bar"]]), 3)
             sj["src_end_s"] = round(float(bars[min(sj["src_end_bar"], len(bars) - 1)]), 3)
-    for jn in joins:
+    for jn in rc.joins:
         jn["out_s"] = round(jn["out_frame"] / rate, 4)
         # source-grid rounding of the cut (the join itself is an exact frame)
         jn["src_grid_err_ms"] = round((jn["src_frame"] / rate - float(bars[jn["src_bar"]])) * 1000, 4)
     tl = dict(tl)
-    tl.update(bar_frames=bf, cue_bar_source=int(s0.src_start_bar), edit=_py(ej), joins=_py(joins),
+    tl.update(bar_frames=bf, cue_bar_source=int(rc.segs[0].src_start_bar), edit=_py(ej), joins=_py(rc.joins),
               segment_out_frames=[int(x) for x in offs], segment_src_frames=[list(map(int, s)) for s in spans])
-    return {"mix": out_m, "vocals": out_v}, tl
+    return tl
+
+
+def render_edit(mix: np.ndarray, stems: dict, grid: Grid, ep: EditPlan, rate: int, *,
+                words: list[dict] | None = None, seed: int = 0, fills: bool = True,
+                overrides: dict | None = None) -> tuple[dict, dict]:
+    """Render the edit. Returns ({"mix", "vocals"}, timeline) shaped like
+    ``intro.prepare_track`` (bar_frames, prefix_frames, pickup_frames, donor, bed...)
+    plus ``edit`` (plan with output seconds) and ``joins``."""
+    voc = stems["vocals"]
+    bar_len = int(round(grid.bar_period * rate))
+    rc = _RenderState(mix=mix, stems=stems, grid=grid, rate=rate, words=words or [], seed=seed, fills=fills,
+                      ov=overrides or {}, segs=[s for s in ep.segments if s.kind != "intro"], voc=voc,
+                      bars=grid.bars, bar_len=bar_len, beat=bar_len // grid.beats_per_bar,
+                      floor=_vocal_floor_db(voc))
+    pcm0, tl, p0, p0_silent = _render_intro(rc)
+    plen = tl["prefix_frames"]
+    _alloc_output(rc, pcm0, plen)
+    del pcm0
+    _copy_source_blocks(rc, plen)
+    _cue_join(rc, tl, p0, p0_silent)
+    _mute_block_starts(rc)
+    _join_blocks(rc)
+    return {"mix": rc.out_m, "vocals": rc.out_v}, _prepared_timeline(rc, tl, ep)
 
 
 def word_checks(ep: EditPlan, tl: dict, words: list[dict], grid: Grid, rate: int,
@@ -1283,8 +1480,9 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
     """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``).
     ``overrides``: per-deck revise-loop parameters (see the module doc);
     ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off)."""
+    # deferred: the mix package pulls in scipy and the whole mixer, imported when a deck is built
     from .mix import Deck, add_outro
-    from .mix.deck import entry_bass_of, exit_stems_of
+    from .mix.deck import entry_bass_of, exit_stems_of     # deferred: same reason (mix package)
 
     words = load_words(work_dir, rec)
     st = load_structure(work_dir, rec, words, mode=sections)

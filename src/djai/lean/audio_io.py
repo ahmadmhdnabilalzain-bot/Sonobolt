@@ -11,6 +11,12 @@ import soundfile as sf
 from . import SAMPLE_RATE
 
 
+def to_mono(x: np.ndarray) -> np.ndarray:
+    """Channel mean as float32; a mono signal passes through."""
+    x = np.asarray(x, dtype=np.float32)
+    return x.mean(axis=1) if x.ndim == 2 else x
+
+
 def load(path: str | Path, rate: int = SAMPLE_RATE) -> np.ndarray:
     """Decode any FFmpeg-readable file to float32 stereo (frames, 2)."""
     path = Path(path)

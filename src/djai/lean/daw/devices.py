@@ -30,9 +30,10 @@ loops over blocks.
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import butter, lfilter, sosfilt
+from scipy.signal import butter, firwin, lfilter, oaconvolve, sosfilt
 
 from .. import SAMPLE_RATE
+from ..levels import master_limit
 from .automation import Lane, as_lane, db_to_gain
 from .timeline import TempoMap
 
@@ -146,7 +147,6 @@ class DJEQ3(Device):
     def reset(self):
         r = self.rate
         if self.phase == "linear":
-            from scipy.signal import firwin
             h1 = firwin(self.taps, self.low_hz, window=("kaiser", 8.0), fs=r)
             h2 = firwin(self.taps, self.high_hz, window=("kaiser", 8.0), fs=r)
             self.h = np.stack((h1, h2))                       # (2, taps)
@@ -181,7 +181,6 @@ class DJEQ3(Device):
             rest = self._f("rest", x)
             mid, high = self._f("mid", rest), self._f("hi", rest)
             return low * gl + mid * gm + high * gh
-        from scipy.signal import oaconvolve
         ext = np.concatenate((self.hist, x))
         self.hist = ext[-(self.taps - 1):].copy() if self.taps > 1 else self.hist
         xd = ext[self.latency:self.latency + n]               # delayed dry
@@ -555,5 +554,4 @@ class MasterLimiter(Device):
         raise RuntimeError("MasterLimiter is applied offline by the renderer (Master.limiter)")
 
     def apply(self, out: np.ndarray, rate: int) -> dict:
-        from ..levels import master_limit
         return master_limit(out, rate, self.ceiling_dbtp)

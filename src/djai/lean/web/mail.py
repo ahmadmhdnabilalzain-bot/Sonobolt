@@ -25,6 +25,8 @@ import smtplib
 import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+
+from . import pricing
 from .util import event
 
 RETRY_S = (300, 900, 3600, 3 * 3600, 6 * 3600)
@@ -117,7 +119,6 @@ def queue(job: dict, now: float) -> None:
 
 
 def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
-    from . import pricing
     settings = manager.settings
     base = (settings.public_url or "http://localhost").rstrip("/")
     customer = job["order"]["customer"]

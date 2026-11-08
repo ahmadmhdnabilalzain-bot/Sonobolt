@@ -59,7 +59,12 @@ starting on the "and" of 4 is rounded to the nearer beat).
 """
 from __future__ import annotations
 
+from math import gcd
+
 import numpy as np
+from scipy.signal import resample_poly
+
+from .lyrics import drop_hallucinations
 
 WEIGHTS = {"downbeats": 0.30, "second_tracker": 0.10, "kick": 0.20, "bass": 0.10,
            "harmony": 0.15, "vocals": 0.0, "lyric_lines": 0.0, "phrase": 0.08}
@@ -73,7 +78,6 @@ def _mono_low(x: np.ndarray, rate: int, target: int = LOW_RATE) -> tuple[np.ndar
     x = x.mean(axis=1) if x.ndim == 2 else x
     x = np.asarray(x, np.float32)
     if rate % target == 0 and rate != target:
-        from scipy.signal import resample_poly
         return resample_poly(x, 1, rate // target).astype(np.float32), target
     return x, rate
 
@@ -124,14 +128,12 @@ def chroma_change(x: np.ndarray, rate: int, beats: np.ndarray, span: int = 2) ->
     """Harmonic change at every beat: cosine distance between the mean chroma of
     the ``span`` beats before and the ``span`` beats after it (chroma_stft at
     22.05 kHz, hop 512). Silence gives 0."""
-    import librosa
+    import librosa     # deferred: librosa is heavy, only this path needs it
 
     y = x.mean(axis=1) if x.ndim == 2 else x
     y = np.asarray(y, np.float32)
     sr = 22050
     if rate != sr:
-        from scipy.signal import resample_poly
-        from math import gcd
         g = gcd(rate, sr)
         y = resample_poly(y, sr // g, rate // g).astype(np.float32)
     S = np.abs(librosa.stft(y, n_fft=2048, hop_length=512)) ** 2
@@ -162,8 +164,6 @@ def line_starts(words: list[dict], min_gap_s: float = 0.6, min_p: float = 0.3,
     """Start times (and ASR probabilities) of sung lines: the first word, and
     every word starting >= ``min_gap_s`` after the previous word ended.
     Caption artefacts, low-probability and over-long words are skipped."""
-    from .lyrics import drop_hallucinations
-
     ws = [w for w in drop_hallucinations(words or [])
           if w.get("p", 1.0) >= min_p and 0 <= w["end"] - w["start"] <= max_word_s]
     ws.sort(key=lambda w: w["start"])
@@ -185,8 +185,6 @@ def vocal_phrase_starts(vocals: np.ndarray, rate: int, words: list[dict] | None 
     are taken from the stem; ASR words confirm that a phrase is sung text,
     not a breath or bleed: with ``words`` given, only onsets with a word
     starting within ``word_window`` s are kept, weighted by its probability."""
-    from .lyrics import drop_hallucinations
-
     y, sr = _mono_low(vocals, rate)
     hop = int(0.01 * sr)
     win = 2 * hop
