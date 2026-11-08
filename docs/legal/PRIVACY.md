@@ -5,7 +5,7 @@ Version 2026-11-08. Effective from the day it is published in the App.
 ## 1. Who we are
 
 <!-- OPERATOR. The only place in this policy that names the legal entity. See CHECKLIST.md section 1. -->
-Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
+Sonobolt is a service of Quotesdone Technologies (كوتس دن للتكنولوجيا), a sole establishment licensed in Dubai, United Arab Emirates, under E Trader (Professional) licence no. 1633275 (Dubai DET) ("the Operator", "we" or "us"), which decides how your personal data is used. Our address is Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates. For privacy questions and requests, write to our Privacy Officer at support@sonobolt.com.
 <!-- END OPERATOR -->
 
 We are based in the United Arab Emirates and offer the Service only to people who live there. The UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) applies to what we do.
@@ -34,7 +34,7 @@ The last column gives the basis in Article 4 of the UAE law: performing your con
 | Your confirmation that you live in the UAE, and, if we check it, your country from your IP address or billing address and your billing name against public sanctions lists | You, Stripe, public lists | To serve only our service area and avoid people and places that sanctions laws or our payment provider bar | Contract; UAE law where it applies |
 | Messages, complaints, takedown notices and counter-notices, including names, addresses and phone numbers | You, or the person complaining | To answer them and handle complaints properly | Contract; legal claims |
 | SHA-256 hash of a file named in a valid copyright notice, on a block list | Our software | To refuse that identical file in later jobs | Legal claims |
-| Usage data, only if you accept analytics: pages and screens viewed, clicks, device, browser, approximate location from your IP address, errors, and recordings of your session on our website with every typed field and on-screen text masked | PostHog, on our pages | To see how the website and App are used, find faults and improve them | Your consent, which you can withdraw at any time (section 11) |
+| Usage data, only if you accept analytics: the pages of our website you view (address without anything after the path), the website you came from (its domain only), browser, operating system, device type, screen and window size, language, time zone, random visitor and session identifiers, and approximate location from your IP address. No clicks, typed text, errors or recordings of your session | PostHog, on our pages | To see how the website and App are used, find faults and improve them | Your consent, which you can withdraw at any time (section 11) |
 
 If you opt in to anything optional, such as a feature the order page asks you to agree to, the basis is your consent, and you can withdraw it at any time for future jobs.
 
@@ -94,7 +94,6 @@ We do not send your audio to any outside stem-separation provider.
 | Audio we must keep under a legal requirement or for a specific legal claim | Only for that purpose, until it ends |
 | Server logs | Up to 30 days |
 | Analytics events from PostHog | 12 months, then deleted |
-| Session recordings from PostHog | 30 days, then deleted |
 | Automatic deletion | A task retries about every 10 minutes if a file cannot be removed at the first attempt, so deletion can happen shortly after the times above |
 | Support messages | 2 years after the conversation ends, longer if they relate to a pending claim |
 | Job reference in your browser | Until you clear it or start a new mix in the App |
@@ -152,7 +151,7 @@ The App asks for no access to your location, contacts, camera or microphone. It 
 
 Strictly necessary storage does not require consent. Stripe sets its own cookies on its own pages when you pay.
 
-Analytics are off until you accept them. Our banner asks first, with "Accept" and "Reject" given equal weight. Only if you accept do our pages load PostHog, which stores an identifier in a cookie and in local storage and sends the usage data in section 2. Session recordings mask everything you type and all on-screen text, and never capture your audio, file names, email address or download links. You can withdraw at any time through the "Cookie settings" link at the foot of every page, and we then stop. We treat a "Do Not Track" or Global Privacy Control signal as a refusal.
+Analytics are off until you accept them. Our banner asks first, with "Accept" and "Reject" given equal weight. Only if you accept do our pages load PostHog, which stores an identifier in a cookie and in local storage and sends the usage data in section 2. We make no recordings of your session, and nothing you type or click is sent. Your audio, file names, email address and download links never go to PostHog. You can withdraw at any time through the "Cookie settings" link at the foot of every page, and we then stop. We treat a "Do Not Track" or Global Privacy Control signal as a refusal.
 
 ## 12. Changes to this policy
 
