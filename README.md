@@ -34,7 +34,6 @@ python -m pytest -q tests/test_lean*.py
 | Path | What |
 | --- | --- |
 | `src/djai/lean/` | the product: engine, critic (`ears/`), web app (`web/`) |
-| `src/djai/*.py` | older modules that the optional Cnn14 tagger in `lean/genre.py` still reaches; add nothing here |
 | `tools/qa/` | measurement and corpus tools |
 | `deploy/` | Docker image and server notes |
 | `docs/` | requirements ledger, checklist, engine plan, progress log, legal, brand, studies |

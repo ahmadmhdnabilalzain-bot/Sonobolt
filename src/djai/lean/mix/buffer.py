@@ -1,9 +1,14 @@
 """Disk-backed render buffer: mix.wav memory-mapped, and whole-mix passes in chunks (DJAI-064)."""
 from __future__ import annotations
 
+import mmap
+import struct
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
+
+from ..levels import BLOCK, _chunk_tp, _db, block_gains
 
 # --------------------------------------------------------------------- disk-backed master
 WAV_KEEP_MAX_S = 3600.0   # mix.wav is kept up to this length; longer sets keep mix.mp3 only
@@ -13,7 +18,6 @@ SIGNALS_F32_MAX_MIN = 15  # per-deck diagnostic spans are float32 below this len
 
 def _wav_header(frames: int, rate: int, rf64: bool) -> bytes:
     """Header of a float32 stereo WAV (RF64 when the data passes 4 GB)."""
-    import struct
     data = frames * 8
     fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 3, 2, rate, rate * 8, 8, 32)
     if not rf64:
@@ -40,7 +44,6 @@ class WavBuffer:
         self.data = np.memmap(self.path, dtype="<f4", mode="r+", offset=self.hdr, shape=(frames, 2))
 
     def drop(self) -> None:
-        import mmap
         mm = getattr(self.data, "_mmap", None)
         if mm is None:
             return
@@ -60,7 +63,6 @@ class WavBuffer:
 
 def release_pages(arr) -> None:
     """Release this process's resident pages of a memory-mapped array (no-op otherwise)."""
-    import mmap
     mm = getattr(arr, "_mmap", None)
     if mm is not None:
         try:
@@ -71,7 +73,6 @@ def release_pages(arr) -> None:
 
 def open_wav_frames(path: Path) -> np.ndarray:
     """Read-only memory map of a float32 stereo WAV/RF64 written by ``WavBuffer``."""
-    import soundfile as sf
     info = sf.info(str(path))
     hdr = Path(path).stat().st_size - info.frames * 8
     return np.memmap(path, dtype="<f4", mode="r", offset=hdr, shape=(info.frames, 2))
@@ -79,7 +80,6 @@ def open_wav_frames(path: Path) -> np.ndarray:
 
 def scale_wav(path: Path, gain: float) -> None:
     """Uniform gain on a ``WavBuffer`` WAV in place, chunk by chunk."""
-    import soundfile as sf
     info = sf.info(str(path))
     hdr = Path(path).stat().st_size - info.frames * 8
     mm = np.memmap(path, dtype="<f4", mode="r+", offset=hdr, shape=(info.frames, 2))
@@ -106,7 +106,6 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
                         margin_db: float = 0.1) -> dict:
     """``levels.master_limit(verify=False)`` in chunks, releasing mapped pages after
     each one (same true-peak block gains, same result)."""
-    from ..levels import BLOCK, _chunk_tp, _db, block_gains
     ceiling = float(10 ** ((ceiling_dbtp - margin_db) / 20))
     n = len(out)
     nb = -(-n // BLOCK)

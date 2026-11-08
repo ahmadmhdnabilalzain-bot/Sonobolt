@@ -277,3 +277,7 @@ Includes track analysis.
 - [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.
 - [x] DJAI-197 Stem method is already in the ledger (DJAI-195); finish code arrangement first, then stems. Applied.
 - [~] DJAI-198 Stems started in parallel with the code-arrangement review. Step 1 (public data and methods): `docs/stems/MODEL-LANDSCAPE.md`. Local measurement in progress.
+- [~] DJAI-199 Legal pack finalized by plan + red-team, UAE and international (PR #186). Running.
+- [x] DJAI-200 No lawyer (agent studies UAE law itself); trade-licence activity dropped; music responsibility on the customer is the legal agent's core task. Applied.
+- [x] DJAI-201 Ponytail, browser tools and Agent Reach in all work. Applied; Agent Reach installed by the owner 8 Nov.
+- [~] DJAI-202 PostHog added. Consent banner, masking and privacy coverage before any tracking (legal agent).

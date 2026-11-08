@@ -329,7 +329,7 @@ def _genre(cache: dict, name: str) -> Fact:
     entry = cache.get(name)
     if not entry:
         return Fact(None, None, f"no saved genre features for track {name}")
-    from ..genre import classify     # here, not at the top: it pulls in the ears and scipy, seconds on a cold start
+    from ..genre import classify     # deferred: genre pulls in the ears and scipy, seconds on a cold start
     r = classify(entry["features"], entry.get("tags"))
     rhythm = r["rhythm"]
     return Fact(Genre(r["family"], r["family_score"], r["margin"], tuple(r["alternatives"]), rhythm["pattern"],

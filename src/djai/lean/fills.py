@@ -46,10 +46,12 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import butter, sosfilt
 
 from . import SAMPLE_RATE
 from . import fx as _fx
+from .sounds import SoundLibrary
 
 FILL_KINDS = ("clap_roll", "snare_roll", "tom_fill", "perc_fill", "sweep", "clap_roll+sweep")
 KINDS = FILL_KINDS + ("auto",)
@@ -171,7 +173,6 @@ def _open_library(library):
 
 @lru_cache(maxsize=4)
 def _cached_lib(root: str):
-    from .sounds import SoundLibrary
     return SoundLibrary(root)
 
 
@@ -725,7 +726,6 @@ def tame_peaks(y: np.ndarray, rate: int = SAMPLE_RATE, crest_db: float = CREST_D
     """Transient limiter for a fill: peaks above ``crest_db`` over its loudest
     200 ms RMS are pulled down with a smooth (``TAME_S``) gain, so the fill can be
     made audible without its clicks driving the mix's peak level."""
-    from scipy.ndimage import minimum_filter1d, uniform_filter1d
     y = np.asarray(y, dtype=np.float64)
     rms = _fx.loudest_window_rms(y, rate, FILL_WINDOW_S)
     if rms < 1e-12:
@@ -743,7 +743,6 @@ def sum_limit_envelope(under: np.ndarray, y: np.ndarray, limit: float, rate: int
     sample: the fill ducks only where it would push the music's own peaks (kick
     transients) over ``limit``; smoothed like ``tame_peaks`` (min filter, then a
     shorter moving average, which never exceeds the allowed gain)."""
-    from scipy.ndimage import minimum_filter1d, uniform_filter1d
     u = np.asarray(under, dtype=np.float64)
     yy = np.asarray(y, dtype=np.float64)
     ay = np.maximum(np.abs(yy), 1e-12)

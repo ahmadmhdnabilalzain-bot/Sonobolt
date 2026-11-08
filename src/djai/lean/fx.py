@@ -74,7 +74,7 @@ def _exp_rise(t: np.ndarray, k: float) -> np.ndarray:
     return np.expm1(k * t) / np.expm1(k)
 
 
-def _smooth(x: np.ndarray) -> np.ndarray:
+def smoothstep(x: np.ndarray) -> np.ndarray:
     x = np.clip(x, 0.0, 1.0)
     return x * x * (3 - 2 * x)
 
@@ -227,12 +227,12 @@ def _r_uplifter(p, frames, rate, rng, beats, root_hz):
 def _r_whoosh(p, frames, rate, rng, beats, root_hz):
     t = np.arange(frames) / frames
     x = _noise_sweep(p, frames, rate, rng)
-    x = _width(x, p["w0"] + (p["w1"] - p["w0"]) * _smooth(t))
+    x = _width(x, p["w0"] + (p["w1"] - p["w0"]) * smoothstep(t))
     if p.get("pan_cycles", 0):
         x = _pan(x, p.get("pan_depth", 0.5) * np.sin(2 * np.pi * p["pan_cycles"] * t))
     pk, a, floor = p.get("peak", 1.0), p.get("env", 2.0), p.get("floor", 0.4)
     env = np.where(t < pk, (t / pk) ** a,
-                   1.0 - (1.0 - floor) * _smooth((t - pk) / max(1e-6, 1.0 - pk)))
+                   1.0 - (1.0 - floor) * smoothstep((t - pk) / max(1e-6, 1.0 - pk)))
     return x * env[None]
 
 

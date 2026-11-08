@@ -5,8 +5,10 @@ chorus and renders WAV + MP3 with a JSON report.
 """
 from __future__ import annotations
 
-import gc
 import argparse
+import copy
+import gc
+import hashlib
 import json
 import logging
 from dataclasses import replace
@@ -15,12 +17,15 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE
+from . import SAMPLE_RATE, djedit, ears, levels, revise_loop, setplan, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
-from .audio_io import load, save_wav, write_json
+from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
+from .limiter import limit
+from .loudness import rms_db
 from .manifest import song_versions
 from .mix import Deck, add_outro, plan, render
+from .transition_fx import _cue_fill
 
 
 MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
@@ -36,10 +41,6 @@ def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
     n = len(m) // win
     db = 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
     return float(max(np.percentile(db, 95) - 15, -45))
-
-
-def _db(x: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
 
 
 def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
@@ -62,8 +63,8 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     a, b = tl["donor"]["frames"][0], tl["donor"]["frames"][-1]
     q = {"grid_regular": bool(grid.regular), "bpm": float(grid.bpm),
          # what the listener hears: intro bars 5-7 vs the song's first 4 bars (full mix)
-         "intro_join_db": _db(deck.mix[bf[4]:bf[7]]) - _db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
-         "bed_vocal_bleed_db": _db(voc[a:b]) - p95,
+         "intro_join_db": rms_db(deck.mix[bf[4]:bf[7]]) - rms_db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
+         "bed_vocal_bleed_db": rms_db(voc[a:b]) - p95,
          "pickup_s": tl["pickup_frames"] / rate}
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
@@ -76,7 +77,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
         c = o["cut_frame"]
         L = bf[o["cut_prepared_bar"]] - bf[o["cut_prepared_bar"] - 1]
         # outro bed bars 1-3 vs the last 2 song bars before the cut (full mix)
-        q["outro_join_db"] = _db(deck.mix[c:c + 3 * L]) - _db(deck.mix[c - 2 * L:c])
+        q["outro_join_db"] = rms_db(deck.mix[c:c + 3 * L]) - rms_db(deck.mix[c - 2 * L:c])
     return q
 
 
@@ -88,7 +89,7 @@ def beat_check(deck: Deck, rate: int) -> dict:
     beats must stay regular through the loop and the cue, and a detected downbeat
     must sit on the cue (the intro's end)."""
     global _BEAT_MODEL
-    from beat_this.inference import Audio2Beats
+    from beat_this.inference import Audio2Beats      # deferred: beat_this (torch) is heavy, only this check needs it
 
     if _BEAT_MODEL is None:
         _BEAT_MODEL = Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
@@ -139,10 +140,9 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     stem_align = rec["stems"].get("alignment")      # done once, by analyze
     if style == "djedit":
         # DJ edit: intro -> chorus copy -> verse 1 .. mix chorus (djedit.py)
-        from .djedit import build_edit_deck
-        deck, tl = build_edit_deck(path.stem, rec, mix, stems, grid, work, last=last, rate=rate,
-                                   outro=outro, sections=SECTIONS,
-                                   overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
+        deck, tl = djedit.build_edit_deck(path.stem, rec, mix, stems, grid, work, last=last, rate=rate,
+                                          outro=outro, sections=SECTIONS,
+                                          overrides={k: ov[k] for k in BUILD_KEYS if k in ov})
         deck.info["quality"] = edit_quality(deck, tl, stems, grid, rate)
         deck.info["overrides"] = ov
         deck.info["stem_align"] = stem_align
@@ -261,8 +261,6 @@ def _plan_line(r: dict) -> str:
 
 
 def prepare_all(songs: list[Path], work: Path, out: Path, style: str = "djedit") -> list[dict]:
-    from .audio_io import encode_mp3, true_peak_dbtp
-
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     for s in songs:
@@ -353,10 +351,9 @@ def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
     (``style='djedit'`` with ``work_dir``: intro + chorus copy + verse 1..mix chorus)."""
     bars = rec["grid"]["bars"]
     if style == "djedit" and work_dir is not None:
-        from .djedit import load_structure, load_words, plan_edit
         try:
-            w = load_words(work_dir, rec)
-            ep = plan_edit(load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec), words=w)
+            w = djedit.load_words(work_dir, rec)
+            ep = djedit.plan_edit(djedit.load_structure(work_dir, rec, w, mode=SECTIONS), rec, grid_of(rec), words=w)
             return (ep.exit_out_bar - ov) * (bars[1] - bars[0]) / 60.0
         except (ValueError, KeyError, FileNotFoundError):
             pass
@@ -368,15 +365,13 @@ def played_minutes(rec: dict, ov: int = 8, *, style: str = "chorus",
 def run_set(args) -> dict:
     """Client flow: analyse every song, plan the order, pick songs for the target
     duration, render with the standard transition and report."""
-    from . import setplan
-
     args.out.mkdir(parents=True, exist_ok=True)
     recs, profiles = {}, []
     for s in args.songs:
         recs[s.stem] = analyze(s, args.work / s.stem,
                                mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
         try:
-            from .music import ensure_analysis
+            from .music import ensure_analysis      # deferred: music pulls librosa, only the chooser's facts need it
             ensure_analysis(args.work / s.stem)
         except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:     # the chooser lists it as a missing fact
             log.warning("no music analysis for %s: %s", s.stem, type(exc).__name__)
@@ -411,11 +406,10 @@ def run_set(args) -> dict:
                                ceiling=getattr(args, "ceiling", -3.0), mvsep_root=args.mvsep_root,
                                revise=getattr(args, "revise", 0))
     if margs.revise:
-        from .revise_loop import revise_render
-        rep = revise_render(margs)
+        rep = revise_loop.revise_render(margs)
     else:
         rep = render_songs(margs)
-    from .reason.explain import after_render
+    from .reason.explain import after_render      # deferred: the reason package pulls librosa via music
     after_render(args.out, args.work)
     return rep
 
@@ -440,8 +434,7 @@ def main(argv=None) -> None:
     st.add_argument("songs", nargs="+", type=Path)
     st.add_argument("--work", type=Path, required=True)
     st.add_argument("--out", type=Path, required=True)
-    from .setplan import SHAPES as _SHAPES
-    st.add_argument("--shape", default="build", choices=_SHAPES,
+    st.add_argument("--shape", default="build", choices=setplan.SHAPES,
                     help="energy shape requested by the client (default: build up); start_high, "
                          "peak_end and low_end end with a cool-down of --cooldown songs")
     st.add_argument("--cooldown", type=int, default=None,
@@ -503,8 +496,7 @@ def main(argv=None) -> None:
                         mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
             log.info("%s %s", s.name, json.dumps(r["chorus"]["occurrences"]))
             if args.v2:
-                from .upgrade import upgrade_analysis
-                v2 = upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
+                v2 = upgrade.upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
                 log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
         return
@@ -517,8 +509,7 @@ def main(argv=None) -> None:
         prepare_all(args.songs, args.work, args.out, style=args.style)
         return
     if getattr(args, "revise", 0):
-        from .revise_loop import revise_render
-        revise_render(args)
+        revise_loop.revise_render(args)
     else:
         render_songs(args)
     remove_scratch(args, before)
@@ -549,8 +540,7 @@ def remove_scratch(args, before: dict[Path, int]) -> None:
         if judged.is_file() and judged.stat().st_mtime >= (out / "mix.mp3").stat().st_mtime:
             rep = json.loads(judged.read_text())
         else:
-            from .ears import critique
-            rep = critique(out, work_dirs=[str(args.work)])
+            rep = ears.critique(out, work_dirs=[str(args.work)])
     except Exception as exc:          # noqa: BLE001 - the mix is done; a critic failure must not lose it
         log.warning("scratch kept: the critic could not run (%s)", type(exc).__name__)
         return
@@ -574,7 +564,6 @@ def remove_scratch(args, before: dict[Path, int]) -> None:
 def _cached_deck(cache: dict | None, key, build):
     """build() -> (deck, rec), memoised in ``cache`` by ``key``; the cached deck is
     a pristine copy (render_songs pages its arrays to disk and trims them)."""
-    import copy
     if cache is None:
         return build()
     if key not in cache:
@@ -592,7 +581,7 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool
     and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
     if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
         return None, None
-    from .chooser import plan_transitions, replay
+    from .chooser import plan_transitions, replay      # deferred: chooser pulls librosa, music and reason; only joins need it
     key = ("chooser", tuple(d.name for d in decks), use_bridges)
     if cache is not None and key in cache:
         shapes, acct = cache[key]
@@ -618,8 +607,6 @@ def _disk_cached_deck(cache: dict, key, build):
     """Like ``_cached_deck`` for long sets: the played span of the pristine deck is
     paged to ``cache['_dir']`` once and memory-mapped on every round (no deck is
     held in RAM between rounds, none is rebuilt unless its build overrides change)."""
-    import copy
-    import hashlib
     if key not in cache:
         d, r = build()
         keep = _keep_frames(d)
@@ -648,7 +635,6 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     """Render the mix. ``overrides``: {song stem: {param: value}} from the revise
     loop (``BUILD_KEYS``/``MIX_KEYS``); ``cache``: dict reused across revise rounds
     so decks whose build parameters did not change are not rebuilt."""
-    from .transition_fx import _cue_fill
     overrides = overrides or {}
     args.out.mkdir(parents=True, exist_ok=True)
     decks, recs = [], []
@@ -699,8 +685,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         log.info("prepared %d/%d %s", i + 1, len(args.songs), s.stem)
     # DJAI-068: peak matching. Every song is gained so its played part peaks at
     # -3 dBTP; the master is a -3 dBTP brickwall (mix.render). LUFS is reported only.
-    from .levels import song_peak_trims
-    rows = song_peak_trims(decks, SAMPLE_RATE)
+    rows = levels.song_peak_trims(decks, SAMPLE_RATE)
     for d, r in zip(decks, rows):
         dt = float((d.info.get("overrides") or {}).get("trim_db", 0.0))
         if dt:
@@ -711,7 +696,6 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
             d.trim_db = r["trim_db"]
             d.info["trim_db"] = round(r["trim_db"], 2)
             d.info["trim_override_db"] = dt
-    from .limiter import limit
     for i, (d, r) in enumerate(zip(decks, rows)):
         if r["lift_db"] <= 0:
             continue
@@ -748,7 +732,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     if chooser:
         manifest["transition_chooser"] = chooser
     write_json(args.out / "mix_report.json", rep)
-    from .reason.explain import write_reasons
+    from .reason.explain import write_reasons      # deferred: the reason package pulls librosa via music
     write_reasons(args.out)
     log.info("%s", json.dumps({k: rep[k] for k in ("duration_s", "master", "vocal_overlap")}, indent=1))
     return rep

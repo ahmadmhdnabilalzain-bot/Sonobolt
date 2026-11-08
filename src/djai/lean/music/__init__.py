@@ -11,6 +11,7 @@ Nothing here is wired into the engine yet.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -43,7 +44,6 @@ def hook_inputs(track: Track, melody_steps: np.ndarray, riff_steps: np.ndarray) 
 def ensure_analysis(track_dir: str | Path) -> Path:
     """The song's ``analyze_track`` result, saved beside it once. About a minute a song. Holds no lyrics. Chords, key and hook read
     from it, so without it hook and clash stay untrusted and the moves they unlock don't play."""
-    import json
     t = Path(track_dir)
     path = music_path(t)
     if not path.exists():

@@ -61,6 +61,8 @@ from pathlib import Path
 import numpy as np
 
 from .. import SAMPLE_RATE
+from ..lyrics_ref import reference_lines
+from ..structure import align_lines, best_pattern, line_classes, pseudo_lines
 from .common import Finding, ramp
 
 ALLOW_S = 0.25           # a line starting this much before the cut still counts as heard from its start
@@ -86,8 +88,6 @@ def song(ctx, name: str) -> dict | None:
             continue
         asr = _load(q / "asr_mvsep.json") or _load(q / "asr.json") or {}
         words = asr.get("words") or []
-        from ..lyrics_ref import reference_lines
-        from ..structure import align_lines, best_pattern, line_classes, pseudo_lines
         ref = reference_lines(_load(q / "lyrics_ref.json"))
         if ref and words:
             lines, _ = align_lines(ref, words, (an.get("grid") or {}).get("duration"))

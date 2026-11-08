@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 
 import numpy as np
 
+from ..lyrics_ref import clean_title
 from .tokens import tokenize
 
 LEAD_RULE = True
@@ -160,8 +161,6 @@ def chorus_lines(c: list[int], loud: list[float | None] | None = None,
 
 def title_tokens(title: str | None) -> list[str]:
     """Content words of the song title (``lyrics_ref.clean_title``), folded."""
-    from ..lyrics_ref import clean_title
-
     toks = [t for t in tokenize(clean_title(title or "")) if t not in TITLE_STOP]
     return list(dict.fromkeys(toks))
 

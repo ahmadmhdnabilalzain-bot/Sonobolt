@@ -100,7 +100,7 @@ class MvsepClient:
         self._host = urllib.parse.urlsplit(self.origin).hostname or ""
         self.sleep = sleep
         if session is None:
-            import requests
+            import requests      # deferred: requests is heavy and a caller-supplied session never needs it
             session = requests.Session()
         self.session = session
 

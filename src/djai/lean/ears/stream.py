@@ -33,10 +33,15 @@ import json
 import os
 import subprocess
 import tempfile
+import warnings
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 from scipy.signal import lfilter, resample_poly, sosfilt
+
+from ..levels import CHUNK as TP_CHUNK, OVERSAMPLE, PAD, _db
+from .common import ENV_RATE, SR, band_sos, db, k_filters, k_weight
 
 CHUNK = 1 << 19            # analysis-rate samples per streaming step (~24 s at 22.05 kHz)
 NATIVE_CHUNK = 1 << 20     # render-rate frames per streaming step
@@ -54,7 +59,6 @@ class WavFrames:
     dtype = np.dtype(np.float32)
 
     def __init__(self, path: str | Path, stereo: bool = True):
-        import soundfile as sf
         self.path = str(path)
         info = sf.info(self.path)
         self.rate = int(info.samplerate)
@@ -67,7 +71,6 @@ class WavFrames:
         return self.frames
 
     def read(self, a: int, b: int) -> np.ndarray:
-        import soundfile as sf
         a, b = max(0, int(a)), min(self.frames, int(b))
         if b <= a:
             return np.zeros((0, self.shape[1]), np.float32)
@@ -178,7 +181,6 @@ class HighpassView:
     WARM = 4096
 
     def __init__(self, src: WavFrames, lo: float = 4000.0, order: int = 2):
-        from .common import band_sos
         self.src = src
         self.sos = band_sos(src.rate, lo, None, order)
         self.n = src.frames
@@ -382,7 +384,6 @@ class AttackStream:
     threshold; phases are whole milliseconds)."""
 
     def __init__(self, rate: int, n: int, lo: float, hi: float, smooth_s: float = 0.002):
-        from .common import ENV_RATE, band_sos
         self.sos = band_sos(rate, lo, hi, 4)
         self.zi = np.zeros((self.sos.shape[0], 2))
         hop = rate / ENV_RATE
@@ -418,7 +419,7 @@ class Integrated:
     T_G, OVERLAP = 0.400, 0.75
 
     def __init__(self, i0: int, i1: int, rate: int):
-        import pyloudnorm
+        import pyloudnorm  # deferred: pyloudnorm is heavy and only the integrated-loudness pass needs it
         self.rate, self.i0, self.i1 = rate, int(i0), int(i1)
         self.stages = [(f.b, f.a, f.passband_gain) for f in pyloudnorm.Meter(rate)._filters.values()]
         self.zi = [[np.zeros(max(len(a), len(b)) - 1) for _ in range(2)] for b, a, _ in self.stages]
@@ -457,7 +458,6 @@ class Integrated:
             self.buf, self.base = self.buf[keep - self.base:], keep
 
     def result(self) -> float:
-        import warnings
         z, nb = self.z, self.nb
         G = [1.0, 1.0, 1.0, 1.41, 1.41]
         Gamma_a = -70.0
@@ -496,7 +496,6 @@ ATTACKS = {"full": (150.0, 9000.0, 0.002), "hf": (2000.0, 9000.0, 0.002), "low":
 
 
 def measure(ctx) -> Measures:
-    from .common import SR, k_filters, k_weight
     mono, stereo = ctx.mono, ctx.stereo_sr
     n = mono.n
     att = {k: AttackStream(SR, n, lo, hi, sm) for k, (lo, hi, sm) in ATTACKS.items()}
@@ -534,7 +533,6 @@ def measure(ctx) -> Measures:
     out.dead_air_power = dead.out
     ms = st.out.sum(axis=1)
     out.st_times = (st_starts + ws / 2) / SR
-    from .common import db
     out.st_lufs = -0.691 + db(ms)
     out.integrated_lufs = float(whole.result()) if whole is not None else None
     out.song_lufs = [float(s.result()) if s is not None else None for s in songs]
@@ -545,7 +543,6 @@ def true_peak_db(src: WavFrames) -> float:
     """``levels.true_peak_db(audio)`` (4x oversampled, same chunks and context) read
     chunk by chunk; the per-frame max over channels is skipped -- it does not change
     the overall max, and it was most of the cost."""
-    from ..levels import CHUNK as TP_CHUNK, OVERSAMPLE, PAD, _db
     best, n = 0.0, len(src)
     for a in range(0, n, TP_CHUNK):
         b = min(n, a + TP_CHUNK)

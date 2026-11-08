@@ -42,6 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..audio_io import load
 from .common import Finding, db, k_filters, k_weight, ramp
 
 PROFILE_PATH = Path(__file__).with_name("reference_profile.json")
@@ -233,7 +234,6 @@ def load_sections(track_dir: str | Path) -> list[dict]:
 
 
 def _vocal_stem(track_dir: Path, rate: int) -> np.ndarray | None:
-    from ..audio_io import load
     q = Path(track_dir) / "stems"
     for p in (q / "mvsep" / "vocals.wav", q / "aligned" / "vocals.wav",
               q / "htdemucs" / Path(track_dir).name / "vocals.wav"):
@@ -244,7 +244,6 @@ def _vocal_stem(track_dir: Path, rate: int) -> np.ndarray | None:
 
 def measure_song(audio_path: str | Path, track_dir: str | Path, rate: int = 44100) -> dict:
     """``{"overall": measures, "sections": [{label, t0, t1, measures}], "chorus_lift_lu": x}``."""
-    from ..audio_io import load
     x = load(audio_path, rate)
     v = _vocal_stem(Path(track_dir), rate)
     out = {"overall": measure(x, rate, v), "sections": [], "chorus_lift_lu": None}

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import istft, stft
 
+from ..setplan import camelot_distance
 from ..stretch import warp
 from .deck import Deck
 from .state import DeckPass, RenderState
@@ -30,7 +32,6 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
     ka, kb = outgoing.info.get("camelot"), incoming.info.get("camelot")
     dist = None
     if ka and kb:
-        from ..setplan import camelot_distance
         try:
             dist = int(camelot_distance(ka, kb))
         except (ValueError, TypeError):
@@ -45,7 +46,6 @@ def key_rule(outgoing: "Deck", incoming: "Deck") -> dict:
 
 
 def _mel_stft(x: np.ndarray, rate: int):
-    from scipy.signal import stft
     return stft(np.asarray(x, np.float64).T, rate, nperseg=MEL_NFFT, noverlap=MEL_NFFT * 3 // 4)
 
 
@@ -72,7 +72,6 @@ def melody_dips(mel: np.ndarray, mel_bars, outgoing: np.ndarray, out_bars, dista
 
     ponytail: stationary band levels per bar, no pitch or genre model.
     """
-    from scipy.signal import istft
     mel_bars = np.asarray(mel_bars, np.int64)
     n = int(mel_bars[-1])
     f, t, Zm = _mel_stft(mel[:n], rate)

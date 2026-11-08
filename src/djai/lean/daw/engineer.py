@@ -41,6 +41,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .. import SAMPLE_RATE
+from ..fills import DEFAULT_LEVELS, place_fill
+from ..levels import true_peak_db
 from .automation import KILL_DB, Lane, gain_to_db
 from .clips import SampleClip
 from .devices import Filter, Reverb, TempoDelay
@@ -75,7 +77,6 @@ def song_trim_db(played: np.ndarray, target_dbtp: float = SONG_PEAK_DBTP,
                  limit_db: float = 18.0) -> float:
     """R1 / DJAI-068: static trim putting the played part's true peak at -3 dBTP
     (a song peaking at -6 gets +3 dB). Clipped to +-18 dB like ``levels``."""
-    from ..levels import true_peak_db
     return float(np.clip(target_dbtp - true_peak_db(np.asarray(played, np.float32)),
                          -limit_db, limit_db))
 
@@ -133,7 +134,6 @@ def bars_over(audio: np.ndarray, tempo: TempoMap, first_bar: int = 0, last_bar: 
     """R1/R8 QA on a render *before* the master limiter (``render(limit=False)``):
     bars whose true peak exceeds ``ceiling_dbtp + tolerance_db`` -- the places
     where an effect, fill or overlap, not the songs, would make the limiter work."""
-    from ..levels import true_peak_db
     last = last_bar if last_bar is not None else tempo.n_bars
     out = []
     for k in range(first_bar, last):
@@ -231,7 +231,6 @@ def filter_sweep(tempo: TempoMap, event_bar: float, *, length_bars: float = 1.0,
 
 def fill_level_db(kind: str) -> float:
     """R5 / DJAI-069: fill level re the music's short-term RMS (fills.DEFAULT_LEVELS)."""
-    from ..fills import DEFAULT_LEVELS
     return float(DEFAULT_LEVELS.get(kind, DEFAULT_LEVELS["clap_roll"]))
 
 
@@ -240,7 +239,6 @@ def fill_clip(fill, tempo: TempoMap, event_bar: float, music_ref: np.ndarray, *,
     """R5: a fill (``fills.make_fill`` output or pcm) as a ``SampleClip`` whose
     last sample is the frame before ``event_bar``'s downbeat, high-passed and
     levelled against ``music_ref`` (the music under it) by ``fills.place_fill``."""
-    from ..fills import place_fill
     pcm = fill[0] if isinstance(fill, tuple) else fill
     buf = np.zeros((len(pcm), 2), np.float32)
     info = place_fill(buf, fill, len(buf), level_db, music_ref_segment=music_ref, rate=rate)

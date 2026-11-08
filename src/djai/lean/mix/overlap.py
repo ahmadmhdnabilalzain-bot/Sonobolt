@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import butter, sosfiltfilt
 
+from ..fx import smoothstep
+from ..limiter import gain_curve
 from .buffer import STREAM_CHUNK
 from .deck import Shape, bar_beats, cue_bar
 from .seams import ENV_WINDOW_S, INTRO_LIMIT_MAX_DB
@@ -21,11 +24,6 @@ WEAK_BAR_MAX_DB = 6.0     # ... by at most this
 BASS_LATE_DB = -30.0      # incoming bass knob while it waits for the handover (``Shape.bass_late``)
 BIG_GAP_LAST_BAR_DB = -6.0    # big gap: what falls, at the start of the last bar ...
 BIG_GAP_FALL_DB = -18.0   # ... and at the handover (study: lowest melody bar -24 dB over 8 % gaps; -14 and -24 here jumped 12 LU)
-
-
-def _smooth(x: np.ndarray) -> np.ndarray:
-    x = np.clip(x, 0.0, 1.0)
-    return x * x * (3 - 2 * x)
 
 
 def _active(v: np.ndarray, rate: int, floor_db: float = -40.0) -> float:
@@ -49,7 +47,6 @@ def _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate: int, mid_cut=None, ri
     bass knob (``low_gain``), outgoing release (``rel``/``vrel``) and intro fader
     (``ride``; ``ride_lo`` on the instrument bass, default ``ride``) are applied; ``mid_cut`` = (a, e, depth) subtracts a 300 Hz-3 kHz
     band of the instruments over [a, e) (key rule)."""
-    from scipy.signal import sosfiltfilt
     L = len(m)
     w = int(ENV_WINDOW_S * rate)
     C = max(w, (STREAM_CHUNK // w) * w)
@@ -139,7 +136,6 @@ def overlap_ride(out: np.ndarray, a: int, b: int, ref_a: int, rate: int,
     pk = np.array([float(np.abs(seg[k:k + win]).max(initial=0.0)) for k in starts])
     pk_allow = 10 ** ((ceiling_dbtp + RIDE_PEAK_HEADROOM_DB) / 20)
     g = np.minimum(g, np.minimum(1.0, pk_allow / np.maximum(pk, 1e-9)))
-    from scipy.ndimage import minimum_filter1d, uniform_filter1d
     g = minimum_filter1d(g, size=5, mode="nearest")
     g = uniform_filter1d(g, size=5, mode="nearest")
     g[0] = g[-1] = 1.0                            # start and end of the window at unity
@@ -228,7 +224,7 @@ def _intro_fader(st: RenderState, dk: DeckPass, idx: np.ndarray) -> None:
     # the knob: DJAI-055's bars 5-6, or (``bass_late``) up over the last half beat, full on the one
     hb = int(local[overlap]) - beat_in // 2
     x = np.clip((idx - hb) / max(1, beat_in // 2), 0, 1) if late else np.clip((idx - bar4) / max(1, bar6 - bar4), 0, 1)
-    knob_db = floor_db * (1 - _smooth(x))
+    knob_db = floor_db * (1 - smoothstep(x))
     low_gain *= (10 ** (knob_db / 20)).astype(np.float32)
     dk.ride, dk.ride_lo, dk.intro_limit = ride, ride_lo, intro_limit
 
@@ -371,7 +367,6 @@ def mix_deck_chunks(dk: DeckPass, rate: int) -> None:
     # never the whole set, in RAM; zero-phase band split with 0.5 s context)
     y, env_low, env_full, vv_full = _deck_mix(m, v, low_gain, rel, ride, vrel, trim, rate, mid_cut, ride_lo)
     if intro_limit is not None:
-        from ..limiter import gain_curve
         r_end, ceil = intro_limit
         gl = gain_curve(y[:r_end], float(ceil), rate)
         y[:r_end] *= gl[:, None]

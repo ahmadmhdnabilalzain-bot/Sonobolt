@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 import os
 import re
 import secrets
@@ -25,6 +26,8 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from . import retention
+
+log = logging.getLogger(__name__)
 
 EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[^@\s<>\"']{1,190}\.[A-Za-z]{2,24}$")
 PLACEHOLDER_RE = re.compile(r"\[[A-Z][A-Z ]+\]")
@@ -161,7 +164,7 @@ class JsonLog:
             try:
                 out.append(json.loads(line))
             except ValueError:          # a crash mid-write: keep the rest usable, and say so
-                print(f"{self.path.name}: unreadable line skipped", flush=True)
+                log.warning("%s: unreadable line skipped", self.path.name)
         return out
 
 

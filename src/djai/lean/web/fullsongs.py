@@ -484,8 +484,8 @@ def render_full_songs(songs: list[Path], work: Path, out: Path, *, revise: int =
     returns the best round's ``mix_report.json`` (the loop's log in
     ``out/revise_log.json``)."""
     if cli_mod is None:
-        from djai.lean import cli as cli_mod
-    from djai.lean.mix import add_outro
+        from djai.lean import cli as cli_mod      # deferred: the web layer must not load the audio stack at import
+    from djai.lean.mix import add_outro      # deferred: same reason
     songs = [Path(s) for s in songs]
     cli_mod.MVSEP_ROOT = None        # analyses are cached already; build_deck only reads them
     orig = cli_mod.build_deck
@@ -503,7 +503,7 @@ def render_full_songs(songs: list[Path], work: Path, out: Path, *, revise: int =
         if revise <= 0:
             return cli_mod.render_songs(args)
         if revise_mod is None:
-            from djai.lean import revise_loop as revise_mod
+            from djai.lean import revise_loop as revise_mod      # deferred: same reason
         with _patched(revise_mod, apply_actions=make_apply_actions(revise_mod.apply_actions)):
             log = revise_mod.revise_render(args)
     rp = Path(out) / "mix_report.json"
