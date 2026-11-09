@@ -17,20 +17,25 @@ import sys
 import tarfile
 from pathlib import Path, PurePosixPath
 
-from backup import is_record, looks_like_audio
+from backup import MAX_JSONL, check_record, is_record
 
-MAX_MEMBER = 512 * 1024 * 1024          # a record is kilobytes; this stops a crafted archive from filling the disk
+MAX_MEMBERS = 1_000_000          # invoices, jobs and log files over the years; a crafted archive cannot exceed this
+MAX_TOTAL = 1024 * 1024 * 1024          # all members together: they are held in memory until every one has passed
 
 
 def read_archive(src) -> list[tuple[str, bytes]]:
-    records = []
+    records, total = [], 0
     with tarfile.open(fileobj=src, mode="r|gz") as tar:
         for m in tar:
-            if not m.isreg() or not is_record(m.name) or m.size > MAX_MEMBER:
-                raise SystemExit(f"restore refused: unexpected archive member {m.name!r}; nothing was written")
+            total += m.size
+            if (not m.isreg() or not is_record(m.name) or m.size > MAX_JSONL or len(records) >= MAX_MEMBERS
+                    or total > MAX_TOTAL):
+                raise SystemExit(f"restore refused: unexpected or oversized archive member {m.name!r}; nothing was written")
             blob = tar.extractfile(m).read()
-            if looks_like_audio(m.name, blob):
-                raise SystemExit(f"restore refused: {m.name!r} looks like audio; nothing was written")
+            try:
+                check_record(m.name, blob)
+            except SystemExit as exc:
+                raise SystemExit(f"restore {exc}") from None
             records.append((m.name, blob))
     return records
 
@@ -64,8 +69,11 @@ def restore(src, target: Path, force: bool = False) -> int:
     target.mkdir(parents=True, exist_ok=True)
     target = target.resolve()
     for rel, _ in records:          # every path checked before the first byte is written
-        if _checked_parent(target, rel, create=False).joinpath(PurePosixPath(rel).name).is_symlink():
+        dest = _checked_parent(target, rel, create=False).joinpath(PurePosixPath(rel).name)
+        if dest.is_symlink():
             raise SystemExit(f"restore refused: {rel} is a symbolic link; nothing was written")
+        if dest.is_dir():
+            raise SystemExit(f"restore refused: {rel} exists as a folder; nothing was written")
     for rel, blob in records:
         folder = _checked_parent(target, rel, create=True)
         dest = folder / PurePosixPath(rel).name

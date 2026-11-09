@@ -146,7 +146,7 @@ def test_restore_refuses_a_symlinked_folder_in_the_target(tmp_path):
     out.mkdir()
     _link(out / "invoices", outside)
     with pytest.raises(SystemExit, match="symbolic link"):
-        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE),
+        restore.restore(_tar(("notices.jsonl", b'{"a": 1}\n', tarfile.REGTYPE),
                              ("invoices/a.json", b"{}", tarfile.REGTYPE)), out, force=True)
     assert not list(outside.iterdir())          # nothing written through the link
     assert not (out / "notices.jsonl").exists()          # and nothing else either
@@ -159,7 +159,7 @@ def test_restore_never_writes_through_a_planted_file_link(tmp_path):
     out.mkdir()
     _link(out / "notices.jsonl", victim)
     with pytest.raises(SystemExit, match="symbolic link"):
-        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE)), out, force=True)
+        restore.restore(_tar(("notices.jsonl", b'{"a": 1}\n', tarfile.REGTYPE)), out, force=True)
     assert victim.read_text() == "keep"
 
 
@@ -169,7 +169,7 @@ def test_restore_refuses_a_symlinked_target(tmp_path):
     out = tmp_path / "restored"
     _link(out, real)
     with pytest.raises(SystemExit, match="symbolic link"):
-        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE)), out)
+        restore.restore(_tar(("notices.jsonl", b'{"a": 1}\n', tarfile.REGTYPE)), out)
     assert not list(real.iterdir())
 
 
@@ -177,7 +177,7 @@ def test_restore_refuses_a_symlinked_target(tmp_path):
                                   "invoices//../../x.json", "./../x.jsonl"])
 def test_restore_refuses_separators_drives_and_dotdot(tmp_path, name):
     with pytest.raises(SystemExit, match="refused"):
-        restore.restore(_tar((name, b"x\n", tarfile.REGTYPE)), tmp_path / "restored")
+        restore.restore(_tar((name, b'{"a": 1}\n', tarfile.REGTYPE)), tmp_path / "restored")
     assert not (tmp_path / "x.jsonl").exists()
 
 
@@ -210,7 +210,7 @@ def _tar(*members: tuple[str, bytes, bytes]) -> io.BytesIO:          # (name, co
 
 @pytest.mark.parametrize("name,blob,kind", [
     ("../evil.json", b"{}", tarfile.REGTYPE),
-    ("/etc/cron.d/x.jsonl", b"x\n", tarfile.REGTYPE),
+    ("/etc/cron.d/x.jsonl", b'{"a": 1}\n', tarfile.REGTYPE),
     ("invoices/../../evil.json", b"{}", tarfile.REGTYPE),
     (f"jobs/{JOB}/out/mix.mp3", AUDIO["mp3"], tarfile.REGTYPE),
     (f"jobs/{JOB}/uploads/song.flac", AUDIO["flac"], tarfile.REGTYPE),
@@ -244,3 +244,51 @@ def test_command_line_refuses_audio_and_emits_nothing(data):
     _write(data, f"jobs/{JOB}/attestation.json", AUDIO["wav"])
     r = subprocess.run([sys.executable, str(OPS / "backup.py"), "make", str(data)], capture_output=True)
     assert r.returncode != 0 and r.stdout == b"" and b"looks like audio" in r.stderr
+
+
+def test_a_renamed_song_with_no_known_signature_cannot_pass_as_job_json(data):
+    _write(data, f"jobs/{JOB}/job.json", bytes(range(1, 256)) * 8)          # no ID3, no fLaC: only not-JSON gives it away
+    buf = io.BytesIO()
+    with pytest.raises(SystemExit, match="not valid JSON"):
+        backup.make(data, buf)
+    assert buf.getvalue() == b""
+
+
+def test_a_bad_line_in_a_log_stops_the_backup(data):
+    _write(data, "strikes.jsonl", b'{"a": 1}\nnot json\n')
+    with pytest.raises(SystemExit, match="not valid JSON"):
+        backup.make(data, io.BytesIO())
+
+
+def test_a_record_over_the_size_cap_stops_the_backup(data, monkeypatch):
+    monkeypatch.setattr(backup, "MAX_JSON", 20)
+    with pytest.raises(SystemExit, match="over the cap"):
+        backup.make(data, io.BytesIO())
+
+
+def test_restore_refuses_a_member_that_is_not_json(tmp_path):
+    out = tmp_path / "restored"
+    with pytest.raises(SystemExit, match="not valid JSON"):
+        restore.restore(_tar((f"jobs/{JOB}/job.json", bytes(range(1, 256)) * 8, tarfile.REGTYPE)), out)
+    assert not out.exists()
+
+
+def test_restore_caps_the_member_count_and_the_total_size(tmp_path, monkeypatch):
+    three = [(f"invoices/{i}.json", b"{}", tarfile.REGTYPE) for i in range(3)]
+    monkeypatch.setattr(restore, "MAX_MEMBERS", 2)
+    with pytest.raises(SystemExit, match="oversized"):
+        restore.restore(_tar(*three), tmp_path / "a")
+    monkeypatch.setattr(restore, "MAX_MEMBERS", 10)
+    monkeypatch.setattr(restore, "MAX_TOTAL", 5)
+    with pytest.raises(SystemExit, match="oversized"):
+        restore.restore(_tar(*three), tmp_path / "b")
+    assert not (tmp_path / "a").exists() and not (tmp_path / "b").exists()
+
+
+def test_restore_refuses_when_a_destination_is_a_folder(tmp_path):
+    out = tmp_path / "restored"
+    (out / "notices.jsonl").mkdir(parents=True)
+    with pytest.raises(SystemExit, match="folder"):
+        restore.restore(_tar(("invoices/a.json", b"{}", tarfile.REGTYPE), ("notices.jsonl", b'{"a": 1}\n', tarfile.REGTYPE)),
+                        out, force=True)
+    assert not (out / "invoices").exists()

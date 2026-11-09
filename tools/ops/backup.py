@@ -13,6 +13,7 @@ stem or mix (docs/legal/DELETION-PROOF.md 2.3). restore.py applies the same rule
 from __future__ import annotations
 
 import io
+import json
 import os
 import stat
 import sys
@@ -51,6 +52,29 @@ def is_record(rel: str) -> bool:
     return rel == "accounts/accounts.json"
 
 
+MAX_JSON = 64 * 1024 * 1024          # one record file; real ones are kilobytes (accounts.json grows with accounts)
+MAX_JSONL = 256 * 1024 * 1024
+
+
+def check_record(rel: str, blob: bytes) -> None:
+    """Refuse audio, anything over the size cap, and anything that is not the JSON it is named for. A renamed song or
+    stem has no signature we know of, but it is never valid JSON, so it cannot pass as ``job.json``."""
+    if looks_like_audio(rel, blob):
+        raise SystemExit(f"refused: {rel!r} looks like audio; nothing was written")
+    if len(blob) > (MAX_JSONL if rel.endswith(".jsonl") else MAX_JSON):
+        raise SystemExit(f"refused: {rel!r} is {len(blob)} bytes, over the cap for a record; nothing was written")
+    try:
+        text = blob.decode("utf-8")
+        if rel.endswith(".jsonl"):
+            for line in text.splitlines():
+                if line.strip():
+                    json.loads(line)
+        else:
+            json.loads(text)
+    except (UnicodeDecodeError, ValueError):
+        raise SystemExit(f"refused: {rel!r} is not valid JSON; nothing was written") from None
+
+
 def read_regular(path: Path) -> bytes | None:
     """The bytes of a regular file, or None. Opened without following a link and checked on the open descriptor, so a
     file swapped for a link after we looked is not followed (O_NOFOLLOW; Windows has none, the earlier check stays)."""
@@ -75,10 +99,14 @@ def collect(data: Path) -> list[tuple[str, bytes]]:
             blob = read_regular(path)
             if blob is None:
                 continue
-            if looks_like_audio(rel, blob):
-                raise SystemExit(f"backup refused: a record file looks like audio ({rel}); nothing was written")
+            if looks_like_audio(rel, blob):          # on the raw bytes: cutting a partial line must not hide it
+                raise SystemExit(f"backup refused: {rel!r} looks like audio; nothing was written")
             if rel.endswith(".jsonl"):          # a line still being appended: keep whole lines only
                 blob = blob[:blob.rfind(b"\n") + 1]
+            try:
+                check_record(rel, blob)
+            except SystemExit as exc:
+                raise SystemExit(f"backup {exc}") from None
             out.append((rel, blob))
     return out
 
