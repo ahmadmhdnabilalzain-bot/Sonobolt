@@ -56,13 +56,15 @@ the lows of the playing track come down. They give no number. What the build doe
 
 * The bed's **mids (250 Hz-5 kHz) duck 6 dB** under the phrase, **10 dB** when the outgoing voice is still singing there
   (within 20 dB of its own loud moments). Chosen. The kick's low end and the hats stay: something for the hands to sit on.
-* The duck eases in over 10 ms and holds to the one, back within 2 ms, so the incoming downbeat lands at full level. A
-  10 ms ease-out came first; the beats critic then read a flam just before the downbeat on both renders.
+* The duck eases in over 10 ms and holds to the one, back within 2 ms, so the incoming downbeat lands at full level.
+  (A 10 ms ease-out came first. The beats critic read a flam at the downbeat both with it and without it, so the flam on
+  those joins is not the duck's.)
 * The scratch is **high-passed at 200 Hz** (2nd order). Chosen, as `transition_fx`'s old scratch finish.
-* **Level: in the duck band, its loudest 100 ms is 3 dB over the bed's** over the same window, before the duck, so 9-13 dB
-  over the ducked mids. Chosen. Two tries before it: matched in the full band, where the kick sets the level, the fx critic
-  called it barely audible (+2 dB in its band, 09 -> 36); matched at 0 dB in the band, still barely audible (+3 dB).
-  "Not louder than the track" is the only practitioner guidance.
+* **Level: `fills.place_fill`, the leveller every join effect uses**: a floor 6 dB under the music, raised until it stands
+  +5 dB over the groove the listener has been hearing (the same window one and two bars back) in its best band, capped
+  under dominant. Three hand-set tries before it disagreed with the fx critic: matched to the bed in the full band
+  (barely audible, +2 dB, 09 -> 36), in the duck band at 0 dB (barely audible, +3 dB) and at +3 dB (too loud on 20 -> 01,
+  where the tempo cut's filter sweep thins the bed). "Not louder than the track" is the only practitioner guidance.
 * The echo-out on the outgoing song's last bar stays where the chooser's shape has one; the riser goes.
 
 ## 4. Genres and tempo
@@ -103,7 +105,7 @@ The first that isn't the last one used. `DJAI_SCRATCH_STYLE=<technique>` forces 
 5. **Flag off**: `render` checks the flag and nothing else runs; a test renders twice with the scratch code made to fail
    and compares `mix.wav` byte for byte.
 
-Chosen numbers, each the owner's ear can overrule: duck 6/10 dB and its band, level +3 dB in the band, low cut 200 Hz, noise -36 dB,
+Chosen numbers, each the owner's ear can overrule: duck 6/10 dB and its band, the -6 dB floor under place_fill, low cut 200 Hz, noise -36 dB,
 drive 1.6, the 110 BPM half-time line, the singing threshold -20 dB.
 
 ## 6. What only the owner can settle

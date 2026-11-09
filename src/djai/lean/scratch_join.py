@@ -22,6 +22,7 @@ import numpy as np
 from scipy.signal import butter, sosfilt, sosfiltfilt
 
 from . import scratch as S
+from .fills import place_fill
 from .fx import loudest_window_rms
 
 FLAG = "DJAI_SCRATCH_JOINS"
@@ -35,8 +36,9 @@ DUCK_SINGING_DB = 10.0    # chosen: deeper when the outgoing voice is still sing
 DUCK_BAND_HZ = (250.0, 5000.0)     # where a word and a scratch live; kick and hats stay
 EASE_S = 0.01             # the duck eases in over this ...
 EASE_OUT_S = 0.002        # ... and holds to the one, back within a fader ramp: a 10 ms rise read as a flam before the downbeat
-LEVEL_DB = 3.0            # chosen: in the duck band, the scratch's loudest 100 ms this far over the bed's before the duck.
-                          # "Not louder than the track" (research 3) said 0; the fx critic called 0 barely audible (+3 dB SNR)
+FLOOR_DB = -6.0           # chosen: the scratch's floor under the music; ``fills.place_fill`` raises it until audible and caps
+                          # it under dominant, as every join effect. Matching the bed by hand read barely audible on two joins
+                          # and too loud on a third (research 3)
 HP_HZ = 200.0             # the scratch's low cut: the most repeated EQ rule, no frequency given (research 3)
 NOISE_DB = -36.0          # chosen: groove noise under the sample's loudest 100 ms, 2-6 kHz (KTH wear test band)
 NOISE_HZ = (2000.0, 6000.0)
@@ -193,18 +195,19 @@ def place(st, rows: list[dict | None], riser_levels: list) -> list[dict]:
         y = phrase_audio(parts, r["choice"].sample, bpm, seed=r["join"])
         a = one - len(y)
         sings = _singing(st, r["join"], a, one)
-        band = butter(2, DUCK_BAND_HZ, "bandpass", fs=rate, output="sos")
-        bed = sosfiltfilt(band, np.asarray(out[a:one], np.float64), axis=0)
-        gain = (loudest_window_rms(bed, rate, 0.1) * 10 ** (LEVEL_DB / 20)
-                / max(loudest_window_rms(sosfiltfilt(band, y, axis=0), rate, 0.1), 1e-9))
+        expect = [np.array(out[a - k * bar_n:one - k * bar_n]) for k in (1, 2) if a - k * bar_n >= 0] or None
         duck(out, a, one, DUCK_SINGING_DB if sings else DUCK_DB, rate)
-        out[a:one] += (y * gain).astype(out.dtype)
+        # the join effects' own leveller: audible over the groove the listener has been hearing, never dominant
+        lv = place_fill(out, (y, {"kind": "sweep", "length_beats": int(r["beats"]), "level_db": FLOOR_DB}), one,
+                        rate=rate, hp_hz=0.0, expect=expect)
+        gain = 10 ** (lv["gain_db"] / 20) if np.isfinite(lv["gain_db"]) else 0.0
         name = f"scratch:{r['technique']}"
         row = {"join": r["join"], "from": r["from"], "to": r["to"], "technique": r["technique"], "beats": int(r["beats"]),
                "bpm": round(bpm, 2), "start_s": round(a / rate, 4), "end_s": round(one / rate, 4),
                "sample_from": r["sample_from"], "sample_kind": r["kind"], "sample": r["sample"],
                "duck_db": DUCK_SINGING_DB if sings else DUCK_DB, "outgoing_singing": sings,
-               "gain_db": round(20 * np.log10(gain + 1e-12), 2), "because": r["because"]}
+               "gain_db": round(20 * np.log10(gain + 1e-12), 2), "level_limit": lv.get("limit"),
+               "audible": lv.get("audible"), "because": r["because"]}
         done.append(row)
         st.events.append({"deck": r["from"], "event": "echo_out_and_riser", "riser": name, "output_s": a / rate,
                           "bar_s": len(y) / rate, "scratch": row})
