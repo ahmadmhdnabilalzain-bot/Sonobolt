@@ -50,7 +50,7 @@ outside `ears/stemcheck*` calls it yet; the engine's record still uses the old j
   seed: 4 copies 3.3 dB, 6 copies to the floor). Details: `docs/stems/JUDGE-CALIBRATION.md`.
 - **Range and stereo (J3)**: 30 Hz to 16 kHz at 44.1 kHz, L, R and side, the bass stem judged (12 pairs).
 - **Truth gate and three windows (J4)**: a pair counts only at Spearman rho >= 0.6 over >= 10 separations
-  (`ears/stemcheck_validation.json`, synthetic, rho 0.90 to 1.00, on the reading each pair is scored on); `check_windows` reads three windows. A missing
+  (`ears/stemcheck_validation.json`, synthetic, rho 0.92 to 1.00 on the tonal-safe reading); `check_windows` reads three windows. A missing
   or unreadable table is an error.
 
 `score_full` uses the old formula, lines, severities and non-leak findings; only the leak findings are replaced.
