@@ -71,8 +71,9 @@ def legal_fill(settings) -> dict:
 
 
 def served_doc(settings, doc: str, lang: str) -> str:
-    """Exactly the page ``/terms`` or ``/privacy`` serves in that language: its hash goes in the sign-up record."""
-    return compliance.legal_page(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0]
+    """The text of the document ``/terms`` or ``/privacy`` serves in that language, as written (with the owner's values in),
+    not the page around it: its hash goes in the sign-up record, and stays the same whatever the page looks like."""
+    return compliance.legal_text(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0] or ""
 
 
 def router(ctx: AppContext) -> APIRouter:

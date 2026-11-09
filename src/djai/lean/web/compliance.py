@@ -94,12 +94,11 @@ def render_markdown(text: str) -> str:
     return "\n".join(out)
 
 
-def legal_page(legal_dir: Path, doc: str, extra: str = "", *, fill: dict | None = None,
-               lang: str = "en") -> tuple[str, int]:
-    """(html, status). A missing document is 404 with the banner, never a blank or a guess. ``lang="ar"`` serves
-    ``<NAME>.ar.md`` when it exists (B1), else the English. ``fill`` puts the owner's values (B10) into their
-    bracketed placeholders; the draft banner stays while any placeholder is left."""
-    name, title = LEGAL_DOCS[doc]
+def legal_text(legal_dir: Path, doc: str, *, fill: dict | None = None, lang: str = "en") -> tuple[str | None, str]:
+    """(the document's text with the owner's values put in, the language served), or (None, "en") when it is missing.
+    ``lang="ar"`` is ``<NAME>.ar.md`` when it exists (B1), else the English. This text, and nothing of the page around
+    it, is what the sign-up record hashes as "exactly what was served": a change of design leaves the hash alone."""
+    name = LEGAL_DOCS[doc][0]
     path = Path(legal_dir) / name
     arabic = Path(legal_dir) / name.replace(".md", ".ar.md")
     if lang == "ar" and arabic.is_file():
@@ -109,10 +108,21 @@ def legal_page(legal_dir: Path, doc: str, extra: str = "", *, fill: dict | None 
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
-        return page(title, f"<h1>{title}</h1><p>This document has not been published yet.</p>{extra}", draft=True), 404
+        return None, "en"
     for placeholder, value in (fill or {}).items():
         if value:
             text = text.replace(placeholder, value)
+    return text, lang
+
+
+def legal_page(legal_dir: Path, doc: str, extra: str = "", *, fill: dict | None = None,
+               lang: str = "en") -> tuple[str, int]:
+    """(html, status). A missing document is 404 with the banner, never a blank or a guess. The draft banner stays while
+    any placeholder is left."""
+    title = LEGAL_DOCS[doc][1]
+    text, lang = legal_text(legal_dir, doc, fill=fill, lang=lang)
+    if text is None:
+        return page(title, f"<h1>{title}</h1><p>This document has not been published yet.</p>{extra}", draft=True), 404
     return page(title, render_markdown(text) + extra, draft=bool(PLACEHOLDER_RE.search(text)), lang=lang), 200
 
 
