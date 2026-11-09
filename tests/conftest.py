@@ -9,6 +9,7 @@ def _web_mail_goes_to_a_file(request, tmp_path, monkeypatch):
     if request.module.__name__.startswith("test_lean_web"):
         monkeypatch.setenv("DJAI_MAIL_DRYRUN", str(tmp_path / "mail.jsonl"))
         monkeypatch.delenv("DJAI_SMTP_HOST", raising=False)
+        monkeypatch.delenv("DJAI_CLAMD", raising=False)          # no scanner unless a test starts its own (test_lean_web_avscan.py)
 
 
 @pytest.fixture(autouse=True)
