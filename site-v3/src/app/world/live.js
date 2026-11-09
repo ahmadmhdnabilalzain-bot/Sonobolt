@@ -300,13 +300,15 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
       cutU.uA.value.set(A[0], A[1], .4, 0); cutU.uB.value.set(B[0], B[1], .4, 0);
       renderer.autoClear = false; renderer.render(cutScene, flat); renderer.autoClear = true;
     } else cutAt = -1;
-    if (!shown) { shown = true; root.classList.add('w-live'); }
+    if (!shown) { shown = true; root.classList.add('w-live'); dimmed = -1; dim(); }
   }
 
   // ------------------------------------------------------------ loop, quality ladder, stats
   const log = new Float32Array(240); let logN = 0, last = 0, settle = 0, lastScroll = 0; const all = [], js = [];
   // Phone: the world runs full screen behind the words and quietens as the page scrolls into the reading.
-  const dim = () => root.style.setProperty('--w-dim', String(Math.min(1, scrollY / (innerHeight * .35)).toFixed(3)));
+  // Set on the canvas itself, and only when it changes: a custom property on <html> would restyle the whole page each scroll.
+  let dimmed = -1;
+  const dim = () => { const v = portrait ? Math.round(Math.min(1, scrollY / (innerHeight * .35)) * 40) / 40 : 0; if (v !== dimmed) { dimmed = v; canvas.style.opacity = shown ? String(1 - v * .55) : ''; } };
   addEventListener('scroll', () => { lastScroll = performance.now(); dim(); }, { passive: true });
   addEventListener('pointermove', (e) => { T.px = e.clientX / innerWidth * 2 - 1; }, { passive: true });
   function govern(now) {          // only at rest, one step at a time: a smaller canvas. A steady 30 Hz (Low Power Mode) is left alone.

@@ -211,7 +211,8 @@ function place() {
     let left = p * total;
     const sent = S.files.map((f) => { const v = Math.max(0, Math.min(1, left / f.size)); left -= f.size; return v; });
     world({ sent });          // each lane fills as its own bytes go, and locks when they are all there
-    label.textContent = T.upCount(sent.filter((v) => v >= 1).length, S.files.length);
+    const line = T.upCount(sent.filter((v) => v >= 1).length, S.files.length);
+    if (label.textContent !== line) label.textContent = line;          // only when a song is in: no layout on every tick
   };
   xhr.onerror = () => { checking(false); lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
   xhr.onload = () => {

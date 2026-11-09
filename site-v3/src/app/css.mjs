@@ -4,10 +4,10 @@ import { formCss } from '../pages/_md.mjs';
 
 // The living canvas behind every app page (src/app/world/). The words sit in flow above it; the scrim keeps them on ink.
 // Phone: the world runs full screen behind the words (owner, 9 Nov 2026), quietening as the page scrolls into the reading
-// (--w-dim, set by the world). Desktop: the words own the reading side (left, or right in Arabic), the world the other.
+// (the canvas's opacity, set by the world). Desktop: the words own the reading side (left, or right in Arabic), the world the other.
 // Until the first frame is drawn, and wherever WebGL is missing, the page is the plain ink it was.
 export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:0;pointer-events:none;opacity:0}
-.w-live .world{opacity:calc(1 - var(--w-dim,0) * .55);animation:w-in 300ms var(--out)}
+.w-live .world{opacity:1;animation:w-in 300ms var(--out)}
 @keyframes w-in{from{opacity:0}}
 .world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.62) 0,rgba(11,11,12,.2) calc(var(--head) + 40px),rgba(11,11,12,.32) 38%,rgba(11,11,12,.72) 70%,rgba(11,11,12,.86) 100%)}
 .w-live .world-scrim{display:block}

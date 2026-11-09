@@ -370,11 +370,16 @@ def perf(browser, out, tmp, songs):
                 measure("upload: checking your files", 3.0)
                 measure("your songs are in (page change, then at rest)", 4.0, lambda: (SCAN.set(), page.wait_for_function("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')", timeout=60000)))
 
-                def go():
-                    for e in engine.go.values():
-                        e.set()
-                    page.wait_for_function("() => !!document.querySelector('audio.player') && window.__stats().mix", timeout=60000)
-                measure("ready: the mix's landscape (cut, then at rest)", 5.0, go)
+                # The fake render (the real songs joined by ffmpeg) runs on this same CPU: wait for the server to finish first,
+                # outside the measurement, then measure while the page's own poll finds the mix and cuts to its landscape.
+                for e in engine.go.values():
+                    e.set()
+                jid = page.evaluate("() => (location.hash.match(/job=([0-9a-f]+)/) || [])[1]")
+                for _ in range(300):
+                    if page.evaluate("async (id) => (await (await fetch('/api/jobs/' + id)).json()).state", jid) == "ready":
+                        break
+                    page.wait_for_timeout(1000)
+                measure("ready: the mix's landscape (cut, then at rest)", 6.0)
                 for p in ("sign-up", "my-mixes", "account"):
                     page.goto(f"{base}/{p}/?level=0")
                     page.wait_for_function("() => window.__stats")
