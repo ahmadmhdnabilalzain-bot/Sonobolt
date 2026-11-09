@@ -1,0 +1,1 @@
+var t=new URLSearchParams(location.search),n=document.getElementById("world");function a(){try{return!!document.createElement("canvas").getContext("webgl2")}catch{return!1}}n&&!t.has("still")&&navigator.connection?.saveData!==!0&&a()&&import("./live-EH37MFPL.js").then(e=>e.default(n,t)).catch(e=>{console.error(e),document.documentElement.classList.remove("w-live")});

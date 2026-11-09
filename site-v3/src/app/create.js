@@ -13,6 +13,7 @@ const T = create[LANG];
 const app = $('[data-app]');
 const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
+const STRIPE = /^https:\/\/checkout\.stripe\.com\//;          // the only place an order's payment link may send the browser
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
 const stmt = (s) => { const [a, b] = LANG === 'ar' ? ['ar', 'en'] : ['en', 'ar']; return `<span lang="${a}">${esc(s[a])}</span><span class="other" lang="${b}" dir="${b === 'ar' ? 'rtl' : 'ltr'}">${esc(s[b])}</span>`; };
@@ -21,7 +22,8 @@ const SITE = (document.querySelector('meta[name=site-url]') || {}).content || ''
 const sign = (p) => `${to(p)}?next=/create/`;
 
 function show(html, mount) {
-  const swap = () => { app.innerHTML = html; app.style.opacity = 1; scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); };
+  // scrollTo forces the new screen's layout at once; skip it when the page is already at the top
+  const swap = () => { app.innerHTML = html; app.style.opacity = 1; if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); };
   if (reduced() || !app.firstElementChild || app.querySelector('noscript')) swap(); else { app.style.opacity = 0; setTimeout(swap, 160); }
 }
 
@@ -192,7 +194,7 @@ function confirmView(notice = '') {
 ${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
 </dl>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
-<div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
+<div style="display:grid;gap:8px"><p class="small">${q ? esc(T.pay(q.total)) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
 <div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
@@ -254,7 +256,7 @@ function place() {
     if (xhr.status === 201 && body.id) {
       S.key = null; S.files = [];
       location.hash = `job=${body.id}`;
-      if (/^https:\/\//.test(body.checkout_url || '')) { location.href = body.checkout_url; return; }
+      if (STRIPE.test(body.checkout_url || '')) { location.href = body.checkout_url; return; }
       jobView(body.id);
       return;
     }
@@ -322,7 +324,7 @@ function paint(job) {
       set(T.awaiting, T.awaitingLede); btn(`<button class="btn" type="button" data-pay>${T.payNow}</button>${stop}`);
       $('[data-pay]', app).addEventListener('click', async () => {
         const r = await call(`/api/jobs/${S.id}/pay`, { method: 'POST' });
-        if (r.ok && /^https:\/\//.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
+        if (r.ok && STRIPE.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
       });
       break;
     case 'uploading': case 'composing': set(T.inTitle, T.inLede); btn(stop); break;          // no percent, no stage: the songs are in, the mix is being made

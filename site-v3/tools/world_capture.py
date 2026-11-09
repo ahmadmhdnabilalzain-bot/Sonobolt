@@ -353,7 +353,7 @@ def perf(browser, out, tmp, songs):
 
                 for e in engine.go.values():
                     e.clear()
-                page.goto(f"{base}/create/?level=0")
+                page.goto(f"{base}/create/?level=0&stats")
                 page.wait_for_function("() => window.__stats")
                 page.wait_for_timeout(1500)
                 measure("create, empty")
@@ -381,7 +381,7 @@ def perf(browser, out, tmp, songs):
                     page.wait_for_timeout(1000)
                 measure("ready: the mix's landscape (cut, then at rest)", 6.0)
                 for p in ("sign-up", "my-mixes", "account"):
-                    page.goto(f"{base}/{p}/?level=0")
+                    page.goto(f"{base}/{p}/?level=0&stats")
                     page.wait_for_function("() => window.__stats")
                     page.wait_for_timeout(1500)
                     measure(p)

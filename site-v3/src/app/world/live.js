@@ -295,8 +295,8 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
     if (!shown) { shown = true; root.classList.add('w-live'); dimmed = -1; dim(); }
   }
 
-  // ------------------------------------------------------------ loop, quality ladder, stats
-  const log = new Float32Array(240); let logN = 0, last = 0, settle = 0, lastScroll = 0; const all = [], js = [];
+  // ------------------------------------------------------------ loop and quality ladder
+  const log = new Float32Array(240); let logN = 0, last = 0, settle = 0, lastScroll = 0, probe = null;
   // Phone: the world runs full screen behind the words and quietens as the page scrolls into the reading.
   // Set on the canvas itself, and only when it changes: a custom property on <html> would restyle the whole page each scroll.
   let dimmed = -1;
@@ -311,19 +311,15 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = last ? Math.min(.1, (now - last) / 1000) : 1 / 60;
-    if (last) { const ms = now - last; log[logN++ % log.length] = ms; if (logN > log.length * 2) logN = log.length; all.push(ms); if (all.length > 20000) { all.length = 0; js.length = 0; } }
+    const ms = last ? now - last : 0;
+    if (last) { log[logN++ % log.length] = ms; if (logN > log.length * 2) logN = log.length; }
     last = now; T.dt = dt; T.t += dt;
-    const t0 = performance.now(); draw(false); js.push(performance.now() - t0);
+    const t0 = performance.now(); draw(false);
+    if (probe && ms) probe.frame(ms, performance.now() - t0);
     govern(now);
-    if (hud && (now | 0) % 500 < 17) hud.textContent = statsText();
   }
   document.addEventListener('visibilitychange', () => { last = 0; });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('w-live'); }, { once: true });
-  const pct = (a, x) => +(a[Math.floor(a.length * x)] ?? 0).toFixed(1);
-  window.__stats = () => { const s = [...all].sort((a, b) => a - b), j = [...js].sort((a, b) => a - b); return { frames: s.length, rafHz: s.length ? Math.round(1000 / pct(s, .5)) : 0, p50: pct(s, .5), p95: pct(s, .95), p99: pct(s, .99), worst: +(s[s.length - 1] ?? 0).toFixed(1), over17pct: +(100 * s.filter((v) => v > 17.5).length / (s.length || 1)).toFixed(2), over25pct: +(100 * s.filter((v) => v > 25).length / (s.length || 1)).toFixed(2), jsP50: pct(j, .5), jsP95: pct(j, .95), calls, tris, level, dpr: +renderer.getPixelRatio().toFixed(2), canvas: [canvas.width, canvas.height], station, mix: !!mixTex }; };
-  window.__reset = () => { all.length = 0; js.length = 0; };
-  const hud = q.has('hud') ? Object.assign(document.body.appendChild(document.createElement('pre')), { style: 'position:fixed;left:8px;bottom:8px;z-index:99;font:11px/1.3 monospace;color:#9f9;background:#000a;padding:6px;pointer-events:none;margin:0' }) : null;
-  const statsText = () => { const r = window.__stats(); return `${r.rafHz} Hz  p50 ${r.p50}  p95 ${r.p95}  worst ${r.worst} ms\njs p95 ${r.jsP95} ms  ${r.station}\nlevel ${r.level}  dpr ${r.dpr}  ${r.canvas.join('x')}  draws ${r.calls}  tris ${r.tris}`; };
 
   addEventListener('sbworld', sync);
   addEventListener('resize', resize);
@@ -331,10 +327,11 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
   for (const t of [grain, tW]) renderer.initTexture(t);
   renderer.compile(scene, camera); renderer.compile(cutScene, flat);          // every program now, not at its first cut
   sync();
-  if (capture) {          // deterministic stepping for stills and clips: time is set from outside, one frame per call
-    window.__wseek = async (t) => { T.dt = 1 / 60; T.t = t; draw(false); renderer.getContext().finish(); return window.__stats(); };
-    window.__wready = () => queue.then(() => true);
-  } else if (still) draw(true);
-  else requestAnimationFrame(frame);
-  window.__world = true;
+  if (q.has('hud') || q.has('stats') || capture) {          // measuring and recording tools, only when the address asks
+    import('./debug.js').then((m) => {
+      probe = m.install({ q, renderer, canvas, T, draw, read: () => queue.then(() => true), info: () => ({ calls, tris, level, station, mix: !!mixTex }) });
+    });
+  }
+  if (capture) return;          // the clock is set from outside (debug.js), one frame per call
+  if (still) draw(true); else requestAnimationFrame(frame);
 }

@@ -84,6 +84,8 @@ export const createCss = `.app-page{padding-bottom:96px}
 .tick span span{display:block}
 .doclinks{display:block;margin-top:6px;font-size:14px}
 .sending{display:grid;gap:10px}
+/* Blocks below the first screen are laid out when they come near it: a page change lays out one screen, not the whole form. */
+.opts>*,.tracks li,.sum>div{content-visibility:auto;contain-intrinsic-size:auto 64px}
 .is-sending [data-order]>:not([data-sending]):not([data-order-err]){display:none!important}
 .app-page{min-height:100svh}
 .is-sending [data-who]{display:none}
