@@ -112,11 +112,15 @@ resists copies.
 
 ## Post-freeze changes after review of 2aaad998 (nothing retuned)
 
+> **Superseded for bass pairs.** This section is the record of an intermediate step. The addendum below replaced
+> change 2: bass pairs are now reported with both readings but **not scored** (`bass_scored: false`), and truth
+> mode decides bass leaks. The current meaning of an 8 is in the addendum's results.
+
 1. **Security fix: chance delays.** The judge drew its 32 delays from a public pool of 57, so copies of a source
    placed at pool delays usually hit them (bench: 4 copies read 12 dB clean, 6 copies 60 dB clean). The delays are
    now drawn from the whole 5 to 300 frame range (296 delays), still seeded by the audio. The grid point is
    unchanged.
-2. **Scoring: bass pairs use loop-safe.** Every pair into or out of a bass stem is now scored on the loop-safe
+2. **Scoring: bass pairs use loop-safe** (superseded: bass pairs are not scored, see the addendum). Every pair into or out of a bass stem is now scored on the loop-safe
    reading. Vocal, melody and drums pairs stay on tonal-safe. The tonal-safe reading detected sub-bass leaks
    about half the time, and only a third of the time above 125 BPM.
 
@@ -145,8 +149,8 @@ raise the tonal-safe chance level on some clips by 6 to 10 dB. **Vocal and melod
 by delayed copies of the source.** The loop-safe reading moved at most 1.9 dB, but see the addendum: it is not
 scored.
 
-**What an 8 means now.** `score_full` >= 8 with no blocking finding means no validated pair reads over its warn
-line:
+**What an 8 meant at this step (superseded: the addendum removed bass pairs from the score).** `score_full` >= 8
+with no blocking finding meant no validated pair read over its warn line:
 - **Vocal, melody and drums pairs (tonal-safe):** at warn + 6 dB, vocal and side leaks were caught 100 % of the
   time on test and melody leaks 92 %. Delayed copies can lower these readings.
 - **Bass pairs (loop-safe):** sub-bass leaks were caught 100 % (n 15). About 9 % of clean drums and bass pairs on
