@@ -133,7 +133,8 @@ per run (part C): halving the operations saves about $0.30 a month.
 ## Images and exposure
 
 - **Pinned by digest.** `webImage` and `clamdImage` must contain `@sha256:`: `main.bicep` refuses the deployment otherwise
-  (`@validate`, needs a current Bicep: run `az bicep upgrade`). `clamdImage` defaults to the digest of `clamav/clamav:1.4_base`
+  (an out-of-range `substring` in a module name, so ARM stops the what-if and the deployment before creating anything; CI
+  checks that the guard is in the template). `clamdImage` defaults to the digest of `clamav/clamav:1.4_base`
   read from Docker Hub on 9 Nov 2026. Docker Hub limits anonymous pulls per IP address, and Container Apps pulls from shared
   Azure addresses, so a cold start or the freshclam job can fail with "too many requests". Mirroring the ClamAV image to
   `ghcr.io` (and pointing `clamdImage` there) is a part D task.

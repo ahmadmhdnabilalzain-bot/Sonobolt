@@ -20,13 +20,12 @@ var emailDomainName = 'notify.sonobolt.com'
 @allowed(['uaenorth'])
 param location string = 'uaenorth'
 
-@validate(x => contains(x, '@sha256:'), 'webImage must be pinned by digest (name@sha256:...), not a moving tag.')
+@minLength(1)
 @description('The app image, for example ghcr.io/ahmadmhdnabilalzain-bot/djai-engine@sha256:... (a digest, not a moving tag).')
 param webImage string
 
 // clamav/clamav 1.4_base (no bundled signatures), multi-arch index digest read from Docker Hub on 9 Nov 2026.
 // Docker Hub limits anonymous pulls per IP; mirroring this image to ghcr.io is a part D task.
-@validate(x => contains(x, '@sha256:'), 'clamdImage must be pinned by digest (name@sha256:...), not a moving tag.')
 @description('ClamAV image for the clamd sidecar and the freshclam job, by digest.')
 param clamdImage string = 'docker.io/clamav/clamav@sha256:109477fb9dedf7b4542d0fc7be7f8ef73a55d9d731e9568821347825219407aa'
 
@@ -93,6 +92,10 @@ var modelsContainerName = 'model-weights'
 var backupContainerName = 'records-backup'
 var shareName = 'data'
 
+// Deploy-time guard: Bicep has no fail(). With an unpinned image this substring call is out of range, so ARM stops the
+// deployment (and the what-if) while validating the module name, before anything is created.
+var pinGuard = contains(webImage, '@sha256:') && contains(clamdImage, '@sha256:') ? 'ok' : substring('STOP: webImage and clamdImage must be pinned by digest (name@sha256:...), not a moving tag', 1000)
+
 module identities 'modules/identities.bicep' = {
   name: 'identities'
   scope: rg
@@ -138,7 +141,7 @@ module comms 'modules/comms.bicep' = {
 }
 
 module apps 'modules/apps.bicep' = {
-  name: 'apps'
+  name: 'apps-${pinGuard}'
   scope: rg
   params: {
     location: location
