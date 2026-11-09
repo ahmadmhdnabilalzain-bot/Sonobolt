@@ -606,13 +606,13 @@ def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_pat
         assert j["status"] == "failed" and eng.separated == []
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
         said = views.public_job(j)["message"]             # not swapped for the generic line
-        assert "about 400 hours" in said and "at most 96" in said
+        assert "about 400 hours" in said and "at most 24" in said
 
 
 def test_a_job_that_fits_or_has_no_estimate_runs(tmp_path):
     class Fine(FakeEngine):
         def stems_seconds(self, audio_s):
-            return 0.5 * 96 * 3600.0
+            return 0.5 * 24 * 3600.0
     for eng in (Fine(), type("Gpu", (Fine,), {"stems_seconds": lambda self, s: None})()):
         client, _ = make(tmp_path / type(eng).__name__, eng)
         with client:

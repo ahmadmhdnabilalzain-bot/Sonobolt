@@ -6,6 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+# The owner's rule (9 Nov 2026): an order not finished within 24 hours is a platform failure. It is the hard ceiling of
+# ``Settings.max_job_age_hours``: production refuses to start above it (app.refuse_unready_production).
+MAX_JOB_AGE_LIMIT_H = 24
+ALERT_EMAIL_DEFAULT = "management@quotesdone.com"          # the owner's business inbox, the one the daily anchor goes to
+
+
 def _env_float(name: str, default: float) -> float:
     try:
         return float(os.environ.get(name, default))
@@ -32,15 +38,21 @@ class Settings:
     max_queue: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_QUEUE", 10)))
     jobs_per_hour: int = field(default_factory=lambda: int(_env_float("DJAI_JOBS_PER_HOUR", 20)))
     job_stall_s: float = field(default_factory=lambda: _env_float("DJAI_JOB_STALL_S", 7200))
-    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", 96))
+    # a job still queued or running after this fails (invoice void, hold released, songs deleted); never above 24 in production
+    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", MAX_JOB_AGE_LIMIT_H))
+    # operator alerts by email (alerts.py): a failed, late or nearly-expired job, a failed capture or deletion. Empty
+    # (``DJAI_ALERT_EMAIL=``) turns them off; production requires an address. The loop wakes every ``alert_interval_s``.
+    alert_email: str = field(default_factory=lambda: os.environ.get("DJAI_ALERT_EMAIL", ALERT_EMAIL_DEFAULT).strip())
+    alert_interval_s: float = field(default_factory=lambda: _env_float("DJAI_ALERT_INTERVAL_S", 30))
     min_free_gb: float = field(default_factory=lambda: _env_float("DJAI_MIN_FREE_GB", 5))
     allowed_origins: list[str] = field(default_factory=lambda: [
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    # B9: always one file, never segments. 4 h by default, which needs a GPU host: on a CPU (stems rate 30)
-    # ``pipeline.refuse_if_too_slow`` fails a job with more than about 2.9 hours of SONGS, and a DJ mix uses about
-    # 1.6 times its length in songs, so set about 105 on a CPU host. Never above what the host renders (Terms 10.1: 8 h)
+    # B9: always one file, never segments. 4 h by default, which needs a GPU host: on a CPU (stems rate 30) with the
+    # 24 h age limit ``pipeline.refuse_if_too_slow`` fails a job with more than about 0.7 hours of SONGS, and a DJ mix
+    # uses about 1.6 times its length in songs, so a CPU host could serve about 27 minutes (set 27 there). Never above
+    # what the host renders (Terms 10.1: 8 h)
     max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects

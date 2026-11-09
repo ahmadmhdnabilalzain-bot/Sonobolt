@@ -8,7 +8,7 @@ Authorise, then capture (not charge, then refund)
   no refund, no fee, no statement line. Charge-then-refund would take AED 99/h from the card for an order that may
   fail, then give back the difference "within 14 days" (Terms 10.6), and every refund is a second statement line.
 * Limit: a card hold lasts 7 days (5 for a Visa merchant-initiated one; checkout is customer-initiated), and a job
-  lives at most ``max_job_age_hours`` (96 h), so a hold always outlives its job. ``sweep`` retries a failed capture.
+  lives at most ``max_job_age_hours`` (24 h), so a hold always outlives its job. ``sweep`` retries a failed capture.
 
 Order of events (the job is never queued before step 3)
 1. ``POST /api/jobs`` stores the upload, issues the invoice and makes the job ``awaiting_payment``; a Checkout
@@ -35,6 +35,7 @@ import threading
 import time
 from decimal import Decimal
 
+from . import alerts
 from .util import atomic_write_json, event
 
 log = logging.getLogger(__name__)
@@ -368,6 +369,10 @@ class Payments:
             log.error("ALERT: the payment for job %s could not be captured (%s); it is retried every cleanup run "
                       "and the hold ends 7 days after payment", job_id, exc.code or exc.status)
             event("payment_capture_failed", job=job_id, status=exc.status)
+            if job := self.manager._jobs.get(job_id):          # once per job, whatever the retries
+                alerts.job_alert(self.manager, job, "capture_failed", f"payment not captured (job {job_id[:4]}…)", [
+                    f"The payment for job {job_id} could not be captured ({exc.code or exc.status}).",
+                    "It is retried at every cleanup run; the card hold ends 7 days after payment."])
 
     def release(self, job_id: str) -> None:
         """A void order owes nothing (Terms 10.5, 10.10): end the open session, cancel the hold, or refund what

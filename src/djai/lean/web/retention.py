@@ -9,7 +9,8 @@ everything goes except the records below, ``error.txt`` until the expiry, and ``
 * delivering, then done: the mix waits for its link. ``_run`` has verified it; ``status`` turns "done" (what a
   customer sees as ready, and when the email is owed) only when the songs are gone, in the same step. A job whose
   deletion fails stays "delivering", reads as still composing, and sends nothing until a retry succeeds; after
-  ``ALERT_AFTER_FAILURES`` failures an ERROR is logged once, and after ``max_job_age_hours`` the job fails (invoice void).
+  ``ALERT_AFTER_FAILURES`` failures an ERROR is logged once (and the operator emailed, ``alerts.py``), and after
+  ``max_job_age_hours`` (24 h) the job fails (invoice void).
 * review (held by the critic): the mix waits for the reviewer, who needs only the mix and
   ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
   ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
@@ -35,7 +36,8 @@ failure: everything in the job's folder goes except (for the periods below):
 Outside the job's folder its audio is only in what a killed step leaves in the temp folder, the
 critic's decoded mix (``ears_*``) and MVSEP's upload copy (``mvsep_*``, MVSEP is off by default):
 ``_sweep_strays`` deletes both. The invoice (``DATA_DIR/invoices/``) stays.
-A job still queued or running after ``max_job_age_hours`` fails.
+A job still queued or running after ``max_job_age_hours`` (24 h, the owner's rule) fails: ``stop_job`` voids the
+invoice, releases the card hold (``payments.release``) and deletes the songs with their deletion-log lines.
 
 Privacy 4: job records go 6 years after the job, invoices 7 years after their year, takedown
 and strike records 6 years after the case's last event. ``job["legal_hold"]`` (Terms 9.7) stops
@@ -66,7 +68,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import deletion_log, mail
+from . import alerts, deletion_log, mail
 from .util import event
 
 log = logging.getLogger(__name__)
@@ -217,6 +219,10 @@ def delete_songs(manager, job: dict) -> bool:
             log.error("ALERT: the songs of job %s could not be deleted %d times (%s); it stays unfinished and its "
                       "customer is not notified until they go. Check the disk and permissions of its folder.",
                       job["id"], n, type(errors[0]).__name__)
+            alerts.job_alert(manager, job, "delete_failed", f"songs not deleted (job {job['id'][:4]}…)", [
+                f"The songs of job {job['id']} could not be deleted {n} times ({type(errors[0]).__name__}).",
+                "The job stays unfinished and its customer is not notified until they go.",
+                "Check the disk and the permissions of its folder."])
         return False
 
 
@@ -335,7 +341,7 @@ class CleanupThread:
         while True:
             try:
                 self.manager.check_stall()
-                cleanup_expired(self.manager)
+                self.manager.cleanup_expired()          # the audio, and with Stripe on the payments' reconciliation
                 from . import self_audit          # deferred: it imports this module
                 self_audit.run_daily(self.manager)          # D10, D4: once a day, never raises
             except Exception as exc:          # never kill the thread; report and retry
