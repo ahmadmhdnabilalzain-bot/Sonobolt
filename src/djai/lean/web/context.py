@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
 from . import compliance, pricing
 from .jobs import JobManager, Settings
+
+if TYPE_CHECKING:
+    from .accounts import Accounts
 
 
 @dataclass
@@ -18,6 +22,8 @@ class AppContext:
     strikes: compliance.Strikes
     notice_limit: compliance.RateLimit        # takedown notices per client
     job_limit: compliance.RateLimit           # orders per client
+    blocklist: compliance.JsonLog              # B8: SHA-256 of files named in upheld notices
+    accounts: "Accounts | None" = None          # accounts.py: who is signed in (A1)
 
 
 def page(content: str, status: int = 200) -> HTMLResponse:

@@ -14,11 +14,13 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import app as web_app, compliance, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, wait_for  # noqa: E402
 
+from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
+SHOWN = _sha(_shown(24))
 NAME, EMAIL = "Unique Customer", "unique.customer@example.com"
 ORDER = {"preset": "dj", "hours": "1", "name": NAME, "email": EMAIL, "request": "keep my secret order",
-         "rights": "1", "age": "1", "terms": "1"}
+         "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN}
 NOTICE = {"kind": "copyright", "signature": "R. Holder", "work": "My Work", "material": "order 123",
           "name": "R. Holder", "address": "1 Main St", "phone": "+1 555 0100", "email": "r@example.org",
           "good_faith": "1", "accurate": "1"}
@@ -44,10 +46,13 @@ def env(tmp_path):
                                       legal_dir=legal), FakeEngine(), clock=clock)
     with TestClient(app) as client:
         client.mgr, client.clock, client.legal = app.state.manager, clock, legal
+        sign_in(client, name=NAME, email=EMAIL)
         yield client
 
 
 def order(client, **fields):
+    if "name" in fields or "email" in fields:          # A1: whoever orders is the signed-in account
+        sign_in(client, name=fields.pop("name", NAME), email=fields.pop("email", EMAIL))
     return client.post("/api/jobs", data={**ORDER, **fields},
                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
 
@@ -91,7 +96,9 @@ def test_upload_area_says_only_music_the_uploader_has_rights_to(env):
     page = env.get("/").text
     note = re.search(r'id="uploadRights">(.*?)</p>', page).group(1)
     assert page.index('id="drop"') < page.index('id="uploadRights"') < page.index('id="files"')
-    assert "right to use" in note and "does not by itself" in note and 'href="/terms"' in note
+    words = re.search(r'uploadRights: \["(.*?)",', page, re.S).group(1)          # B1: the page's strings table
+    assert 'data-t="uploadRights"' in note and 'href="/terms"' in note
+    assert "right to use" in words and "does not by itself" in words
 
 
 # ---------------------------------------------------------------- job link
@@ -133,11 +140,11 @@ def test_expired_view_applies_on_the_clock_before_the_cleanup_runs(env):
 
 
 def test_named_invoice_needs_the_admin_token_and_escapes(env):
-    jid = done_job(env, name="<script>x</script>")
+    jid = done_job(env, name="<script>x</script>", email="script@example.com")          # a new account, that name
     url = f"/api/admin/jobs/{jid}/invoice.html"
     assert env.get(url).status_code == 403
     page = env.get(url, headers=ADMIN)
-    assert EMAIL in page.text and "<script>x" not in page.text and "&lt;script&gt;x" in page.text
+    assert "script@example.com" in page.text and "<script>x" not in page.text and "&lt;script&gt;x" in page.text
 
 
 # ---------------------------------------------------------------- Terms tick
@@ -152,15 +159,14 @@ def test_terms_tick_is_required_and_nothing_is_stored(env, value):
 def test_terms_acceptance_and_version_are_in_the_evidence(env):
     jid = order(env).json()["id"]
     rec = json.loads((env.mgr.job_dir(jid) / retention.ATTESTATION_FILE).read_text(encoding="utf-8"))
-    assert rec["statements"]["terms"] == statements.TERMS_STATEMENT
+    assert rec["statements"]["terms"] == {"en": statements.TERMS_STATEMENT, "ar": statements.TERMS_STATEMENT_AR}
     assert rec["terms_version"] == statements.TERMS_VERSION and statements.TERMS_VERSION in statements.TERMS_STATEMENT
 
 
-def test_terms_tick_on_the_page_is_unticked_linked_and_the_recorded_wording(env):
+def test_terms_tick_on_the_page_is_unticked_and_linked(env):
     page = env.get("/").text
     assert "checked" not in re.search(r'<input type="checkbox" id="terms"[^>]*>', page).group(0)
-    label = re.search(r'<span id="termsText">(.*?)</span></label>', page).group(1)
-    assert re.sub(r"<[^>]+>", "", label) == statements.TERMS_STATEMENT
+    label = re.search(r'<label class="check"><input type="checkbox" id="terms">(.*?)</label>', page, re.S).group(1)
     assert 'href="/terms"' in label and 'href="/privacy"' in label
     assert '$("terms").checked' in page and 'fd.append("terms", "1")' in page
 

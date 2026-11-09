@@ -1,17 +1,22 @@
-# DJAI mix web app: FastAPI + the lean engine (djai.lean), CPU only.
+# Sonobolt web app (code name DJAI): FastAPI + the lean engine (djai.lean), CPU only.
 #
 #   docker build -f deploy/Dockerfile -t djai-web .
 #   docker run -d --name djai --restart unless-stopped -p 127.0.0.1:8000:8000 -v djai-data:/data \
-#       -e DJAI_ALLOWED_ORIGINS=https://your-site.pages.dev djai-web
+#       --env-file /etc/djai.env djai-web
+# The image sets DJAI_PRODUCTION=1, which refuses to start until the env file holds the owner's facts, SMTP, an
+# https DJAI_PUBLIC_URL, DJAI_TRUST_PROXY=1 and a DJAI_ADMIN_TOKEN of 32+ characters (deploy/README.md). Caddy
+# in front of it: deploy/Caddyfile. Smoke test without those: -e DJAI_PRODUCTION=0 and curl :8000/health.
 #
 # On a GPU server: --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu124, run with --gpus all.
-# Only HTDemucs uses the GPU; beat tracking and Whisper stay on the CPU (cli.py, grid.py, lyrics.py).
+# Only the stem separator (BS-Roformer, stems_local.py) uses the GPU; beat tracking and Whisper stay on the CPU.
 #
-# Model weights (HTDemucs, Beat This! final0, faster-whisper large-v3-turbo,
+# Model weights (Beat This! final0, faster-whisper large-v3-turbo,
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The local stem weights
 # (1.9 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
-FROM python:3.11-slim
+# Pinned to a patch release, a distro and the multi-arch index digest (2026-11-09). To update: take the digest of the
+# new tag from Docker Hub, build, run the Docker image workflow.
+FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
 
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 
@@ -25,7 +30,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/data/models/huggingface \
     DJAI_STEM_WEIGHTS=/data/models/stems \
     XDG_CACHE_HOME=/data/models/cache \
-    OMP_NUM_THREADS=4
+    OMP_NUM_THREADS=4 \
+    DJAI_PRODUCTION=1
 
 # Every pip install below, dependencies of dependencies included, uses CI's exact versions
 COPY constraints-lean.txt /tmp/constraints-lean.txt
@@ -41,9 +47,11 @@ RUN apt-get update \
 # CPU-only PyTorch by default (avoids pulling the multi-GB CUDA wheels)
 RUN pip install --index-url "$TORCH_INDEX" "torch==2.15.0" "torchaudio==2.11.1"
 
-# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11)
+# Engine + web dependencies: the versions of the real end-to-end job (tools/qa/e2e_job.py, Python 3.11).
+# No demucs: the default separator is BS-Roformer (stems_local.py), so this image cannot run
+# DJAI_STEMS_BACKEND=htdemucs. Add "demucs==4.1.0" here if that backend is ever wanted.
 RUN pip install \
-      "demucs==4.1.0" "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
+      "beat-this==1.1.0" "faster-whisper==1.2.1" "ctranslate2==4.8.5" \
       "librosa==0.11.0" "numba==0.68.1" "soundfile==0.14.0" "soxr==1.1.0" "scipy==1.17.1" "numpy==2.4.6" \
       "matplotlib==3.11.2" "pyloudnorm==0.2.0" "einops==0.8.2" "rotary-embedding-torch==0.9.1" "pyyaml==6.0.3" \
       "requests==2.34.2" "fastapi==0.162.0" "uvicorn==0.54.0" "python-multipart==0.0.33"
@@ -65,4 +73,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 # would stop at worker.lock). No access log: it would hold client addresses. DJAI_TRUST_PROXY reads the
 # proxy's header itself, so uvicorn must not believe that header from anyone.
 ENTRYPOINT ["tini", "--"]
-CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--no-proxy-headers"]
+CMD ["uvicorn", "djai.lean.web.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--no-proxy-headers", "--no-server-header"]

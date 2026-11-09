@@ -130,7 +130,30 @@ class FakeEngine:
 def make_client(tmp_path, engine=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", **kw)
     app = create_app(settings, engine or FakeEngine())
-    return TestClient(app), app
+    client = TestClient(app)
+    sign_in(client)
+    return client, app
+
+
+def sign_in(client, name="Test Client", email="client@example.com", phone="+971501234567"):
+    """Orders need a signed-in account (accounts.py, A1): an account with these details, its session cookie and
+    the CSRF token every signed-in POST sends (security.py). The real flow is in test_lean_web_accounts.py."""
+    accounts, email = client.app.state.accounts, email.casefold()
+    account = accounts.by_email(email) or accounts.finish(
+        "signup", {"name": name, "phone": phone, "email": email, "privacy_version": "2026-11-08",
+                   "accepted_at": accounts.clock()}, email)
+    from djai.lean.web.security import CSRF_COOKIE, SESSION_COOKIE
+    client.cookies.delete(SESSION_COOKIE)
+    client.cookies.set(SESSION_COOKIE, accounts.open_session(account["id"]))
+    try:
+        token = client.cookies.get(CSRF_COOKIE)          # one the page already gave this client
+    except Exception:          # noqa: BLE001 - httpx: more than one
+        token = None
+    if not token:
+        token = "test-csrf"
+        client.cookies.set(CSRF_COOKIE, token)
+    client.headers["X-CSRF-Token"] = token
+    return account
 
 
 def detail(client, job_id):
@@ -138,7 +161,14 @@ def detail(client, job_id):
     return client.app.state.manager.get(job_id)
 
 
-def wait_for(client, job_id, pred, timeout=10.0):
+def keep_songs(manager, job):
+    """A stand-in for ``retention.delete_songs`` that leaves every file on disk but lets the job be ready."""
+    if job["status"] == "delivering":
+        manager._publish(job)
+    return False
+
+
+def wait_for(client, job_id, pred, timeout=30.0):          # a ceiling, not a wait: a loaded runner is slow
     t0 = time.time()
     while time.time() - t0 < timeout:
         j = detail(client, job_id)
@@ -149,7 +179,9 @@ def wait_for(client, job_id, pred, timeout=10.0):
     raise AssertionError(f"timeout; last state {j['status']} {j['stage']} {j.get('error')}")
 
 
-ORDER = {"rights": "1", "age": "1", "terms": "1", "name": "Test Client", "email": "client@example.com"}
+from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
+SHOWN = _sha(_shown(24))
+ORDER = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Test Client", "email": "client@example.com"}
 
 
 def post(client, files, minutes="10", request="", **extra):

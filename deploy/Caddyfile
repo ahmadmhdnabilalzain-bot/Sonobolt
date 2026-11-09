@@ -1,0 +1,82 @@
+# Sonobolt engine host: Caddy 2.8 or newer in front of the app (deploy/Dockerfile, bound to 127.0.0.1:8000).
+#
+#   DJAI_DOMAIN            the engine host's name, e.g. engine.example.com (default localhost: Caddy's own test CA)
+#   DJAI_ADMIN_ALLOW_IPS   who may reach /api/admin/*: space-separated addresses or ranges. The default is a
+#                          documentation address that nobody has, so admin stays shut until you set it.
+#   DJAI_UPSTREAM          the app's address (default 127.0.0.1:8000; with compose, the service name)
+#
+# Run the app with DJAI_TRUST_PROXY=1 (production refuses to start without it): the app then takes the client
+# address from the last X-Forwarded-For entry, the one Caddy wrote. Check with: caddy validate --config deploy/Caddyfile
+#
+# Logs: there is no access log (no `log` in the site block), so no query string, download token or address is
+# written. The global `log` below is Caddy's own error log with the request URI, headers and addresses removed.
+#
+# Body limits: 8100 MiB on POST /api/jobs only (the app's own limit is DJAI_MAX_TOTAL_MB = 8000 MiB plus 1 MiB of
+# form fields, and it answers with a readable message); 64 KiB on every other path (the app enforces the same).
+# Cloudflare refuses a request body over 100 MB on its free and pro plans, so the host that takes uploads stays
+# DNS-only (grey cloud). If it is ever proxied, Cloudflare's addresses below are the only ones believed.
+{
+	servers {
+		# Cloudflare's published ranges, the same list as src/djai/lean/web/cloudflare_ips.txt (a test keeps them equal)
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+			}
+		}
+	}
+}
+
+{$DJAI_DOMAIN:localhost} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# No Content-Security-Policy here on purpose: the app sends its own on every response (script by hash,
+		# frame-ancestors 'none'), and browsers enforce every CSP header they receive, so a second policy
+		# with another hash would block the page. A test asserts this file sets none.
+		-Server
+	}
+
+	# Owner-only routes: answered here for everyone else, so they look absent. The app still checks the token.
+	@admin_denied {
+		path /api/admin /api/admin/*
+		not client_ip {$DJAI_ADMIN_ALLOW_IPS:192.0.2.1/32}
+	}
+	handle @admin_denied {
+		respond "Not found." 404
+	}
+
+	@upload {
+		method POST
+		path /api/jobs
+	}
+	handle @upload {
+		request_body {
+			max_size 8100MiB
+		}
+		reverse_proxy {$DJAI_UPSTREAM:127.0.0.1:8000}
+	}
+
+	handle {
+		request_body {
+			max_size 64KiB
+		}
+		reverse_proxy {$DJAI_UPSTREAM:127.0.0.1:8000}
+	}
+}

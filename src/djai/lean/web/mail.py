@@ -6,7 +6,7 @@ the audio is deleted (Terms 9.9). The queue is ``job["delivery"]`` in ``job.json
 
 Transport, from the environment, standard library only:
 * ``DJAI_SMTP_HOST`` ``DJAI_SMTP_PORT`` (587) ``DJAI_SMTP_USER`` ``DJAI_SMTP_PASSWORD`` ``DJAI_MAIL_FROM``
-  and optional ``DJAI_MAIL_REPLY_TO``. Always encrypted: STARTTLS, or implicit TLS on port 465;
+  and ``DJAI_MAIL_REPLY_TO`` (default support@sonobolt.com, set on every email; empty stops mail). Always encrypted: STARTTLS, or implicit TLS on port 465;
 * ``DJAI_PUBLIC_URL``: the link's host, never taken from a request (host-header injection);
 * ``DJAI_MAIL_DRYRUN=<file>``: append each message to that file as JSON and send nothing (tests only:
   it holds live links).
@@ -26,73 +26,216 @@ import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
-from . import pricing
+from . import invoices, pricing
 from .util import event
 
 RETRY_S = (300, 900, 3600, 3 * 3600, 6 * 3600)
 SMTP_TIMEOUT_S = 30
 GST = timezone(timedelta(hours=4))
+SUPPORT = invoices.OPERATOR["email"]
 UNDELIVERED = ("We could not reach your email address with your download link, so this mix was not delivered. "
                "Nothing is owed for it.")
 
 
+def songs_ar(n: int) -> str:
+    """"N songs" with Arabic number agreement: 1 and 2 by the noun, 3 to 10 (and x03 to x10) the plural,
+    11 to 99 (and x11 to x99, and 100, 200 ...) the singular."""
+    if n == 1:
+        return "أغنية واحدة"          # one song
+    if n == 2:
+        return "أغنيتان"          # two songs
+    return f"{n} {'أغانٍ' if 3 <= n % 100 <= 10 else 'أغنية'}"
+
+
+def reply_to() -> str:
+    """C16: every email answers to support (Terms 9.8, 9.9). Mail does not start without it (``configured``)."""
+    return os.environ.get("DJAI_MAIL_REPLY_TO", SUPPORT).strip()
+
+
 def configured(settings) -> bool:
-    return bool(settings.mail_dryrun or (os.environ.get("DJAI_SMTP_HOST") and os.environ.get("DJAI_MAIL_FROM")
-                                         and settings.public_url))
+    return bool(reply_to()) and bool(settings.mail_dryrun or (
+        os.environ.get("DJAI_SMTP_HOST") and os.environ.get("DJAI_MAIL_FROM") and settings.public_url))
 
 
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: str, link: str, hours: float,
-            expires_at: float, base: str = "", sender: str = "", reply_to: str = "") -> EmailMessage:
-    """Wording: docs/brand/copy/APP-MICROCOPY.md "Delivery email", with the owner's line on responsibility."""
-    brand = os.environ.get("DJAI_BRAND", "Sonobolt")
-    footer = os.environ.get("DJAI_MAIL_FOOTER", "")          # company, address and licence, once they exist
-    until = datetime.fromtimestamp(expires_at, GST)
-    window = (f"Your link is open for {hours:g} hours, until {until:%H:%M}, Gulf Standard Time, on {until:%d %B %Y}. "
-              "Please download your mix before then.")
-    only = ("This is the only copy. We keep no backup, so once the link closes the mix cannot be restored, and we "
-            "cannot be responsible for a mix that was not downloaded in time. A new mix would be a new order.")
-    private = "Anyone with this link can open your mix, so please keep it private."
-    fault = ("If the link does not work or the mix seems faulty, reply to this email, ideally before the link "
-             "closes, and we will put it right at no charge.")
-    hello = f"Hello {first_name}," if first_name else "Hello,"
+def identity(op: dict) -> tuple[str, str]:
+    """B3: who sends this, in English and Arabic (Decree-Law 14/2023 Art 6(7)-(9))."""
+    en = (f"{op['service']}. {op['name']}, {op['legal_form']}, {op['licence']}. {op['address']}. "
+          f"{op['phone']} · {op['email']}")
+    # back-translation: "Sonobolt, a service provided by Quotesdone Technologies. Sole establishment, e-trader
+    # licence ... Address. Phone · email"
+    ar = (f"{op['service_ar']}. {op['legal_form_ar']}، {op['licence_ar']}. {op['address_ar']}. "
+          f"{op['phone']} · {op['email']}")
+    return en, ar
+
+
+def _email(subject: str, to: str, en: list[str], ar: list[str], *, sender: str, button: tuple[str, str] | None = None,
+             base: str = "", op: dict | None = None) -> EmailMessage:
+    """One email, English then Arabic (Consumer Protection Law 15/2020 Art 26), Reply-To always support."""
+    op = op or invoices.OPERATOR
+    answer = reply_to()
+    if not answer:
+        raise RuntimeError("DJAI_MAIL_REPLY_TO is empty; mail does not start without a reply address")
+    foot_en, foot_ar = identity(op)
+    legal = f"Terms: {base}/terms\nPrivacy: {base}/privacy"
     msg = EmailMessage()
-    msg["Subject"] = "Your mix is ready"
-    msg["From"] = sender or f"{brand} <no-reply@example.invalid>"
+    msg["Subject"] = subject
+    msg["From"] = sender or "Sonobolt <no-reply@example.invalid>"
     msg["To"] = to
-    if reply_to:
-        msg["Reply-To"] = reply_to
-    msg.set_content("\n\n".join(x for x in (
-        hello, "Your mix is ready.", summary, f"Download your mix:\n{link}", window, only, private, fault,
-        f"With thanks,\n{brand}", f"{total}. Your invoice: {invoice_url}" if total else "", footer,
-        f"Terms: {base}/terms\nPrivacy: {base}/privacy") if x))
+    msg["Reply-To"] = answer
+    msg.set_content("\n\n".join(x for x in (*en, "—", *ar, foot_en, foot_ar, legal) if x))
     e = html.escape
-    para = "".join(f"<p>{e(x)}</p>" for x in (window, only, private, fault))
     small = "color:#666;font-size:13px"
-    invoice = (f'<p style="{small}">{e(total)}. <a href="{e(invoice_url, quote=True)}">View your invoice</a></p>'
-               if total else "")
-    foot = f'<p style="{small}">{e(footer)}</p>' if footer else ""
+
+    def block(paras, lang):
+        attrs = ' lang="ar" dir="rtl" style="text-align:right"' if lang == "ar" else ' lang="en"'
+        body = "".join(f"<p>{e(x).replace(chr(10), '<br>')}</p>" for x in paras if x)
+        return f"<div{attrs}>{body}</div>"
+    link = (f'<p style="margin:24px 0 28px"><a href="{e(button[0], quote=True)}" style="display:inline-block;'
+            f'background:#111;color:#fff;padding:13px 26px;text-decoration:none;font-weight:600">{e(button[1])}</a></p>'
+            if button else "")
     msg.add_alternative(f"""<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#f6f6f4">
-<span style="display:none">Available to download for {hours:g} hours.</span>
 <div style="max-width:520px;margin:auto;background:#fff;padding:32px;font:15px/1.6 Helvetica,Arial,sans-serif;color:#111">
-<p>{e(hello)}</p><h1 style="font-size:24px;font-weight:600;margin:16px 0 4px">Your mix is ready.</h1>
-<p style="{small}">{e(summary)}</p>
-<p style="margin:24px 0 28px"><a href="{e(link, quote=True)}" style="display:inline-block;background:#111;color:#fff;
-padding:13px 26px;text-decoration:none;font-weight:600">Download your mix</a></p>
-{para}<p style="margin-top:28px">With thanks,<br>{e(brand)}</p>{invoice}{foot}
+{block(en, "en")}{link}<hr style="border:0;border-top:1px solid #ddd;margin:24px 0">{block(ar, "ar")}
+<p style="{small}">{e(foot_en)}</p><p style="{small};text-align:right" lang="ar" dir="rtl">{e(foot_ar)}</p>
 <p style="{small}"><a href="{e(base, quote=True)}/terms">Terms</a> · <a href="{e(base, quote=True)}/privacy">Privacy</a></p>
 </div></body></html>""", subtype="html")
     return msg
+
+
+def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: str, link: str, hours: float,
+            expires_at: float, base: str = "", sender: str = "", summary_ar: str = "",
+            op: dict | None = None) -> EmailMessage:
+    """Wording: docs/brand/copy/APP-MICROCOPY.md "Delivery email", with the owner's line on responsibility and
+    C16 (write to support, "unless the fault is ours"). Each Arabic line's back-translation is beside it."""
+    until = datetime.fromtimestamp(expires_at, GST)
+    en = [f"Hello {first_name}," if first_name else "Hello,", "Your mix is ready.", summary,
+          f"Download your mix:\n{link}",
+          f"Your link is open for {hours:g} hours, until {until:%H:%M}, Gulf Standard Time, on {until:%d %B %Y}. "
+          "Please download your mix before then.",
+          "This is the only copy. We keep no backup, so once the link closes the mix cannot be restored and, "
+          "unless the fault is ours, we cannot be responsible for a mix that was not downloaded in time. A new mix "
+          "would be a new order.",
+          "Anyone with this link can open your mix, so please keep it private.",
+          f"If the link does not work or the mix seems faulty, write to {SUPPORT}, ideally before the link "
+          "closes, and we will put it right at no charge.",
+          "With thanks,\nSonobolt", f"{total}. Your invoice: {invoice_url}" if total else ""]
+    ar = [f"مرحباً {first_name}،" if first_name else "مرحباً،",          # "Hello ...,"
+          "مزيجك جاهز.",          # "Your mix is ready."
+          summary_ar,
+          f"نزّل مزيجك:\n{link}",          # "Download your mix:"
+          # "Your link stays available for N hours, until HH:MM Gulf Standard Time, on DD/MM/YYYY. Please download
+          # your mix before then."
+          f"يبقى رابطك متاحاً لمدة {hours:g} ساعة، حتى الساعة {until:%H:%M} بتوقيت الخليج الرسمي، يوم "
+          f"{until:%d/%m/%Y}. يُرجى تنزيل مزيجك قبل ذلك.",
+          # "This is the only copy. We keep no backup copy, so the mix cannot be restored once the link closes,
+          # and unless the fault is on our side we bear no responsibility for a mix not downloaded in time. Any
+          # new mix is a new order."
+          "هذه هي النسخة الوحيدة. فنحن لا نحتفظ بأي نسخة احتياطية، ولذلك لا يمكن استعادة المزيج بعد إغلاق "
+          "الرابط، وما لم يكن الخطأ من جانبنا، لا نتحمل المسؤولية عن مزيج لم يُنزَّل في الوقت المحدد. وأي مزيج "
+          "جديد يُعدّ طلباً جديداً.",
+          # "Anyone who has this link can open your mix, so please keep it confidential."
+          "يستطيع أي شخص لديه هذا الرابط فتح مزيجك، لذا يُرجى الحفاظ على سريته.",
+          # "If the link does not work or the mix seems faulty, write to us at ..., preferably before the link
+          # closes, and we will put it right at no charge."
+          f"إذا لم يعمل الرابط أو بدا المزيج معيباً، راسلنا على {SUPPORT}، ويُفضَّل أن يكون ذلك قبل إغلاق "
+          "الرابط، وسنعالج الأمر دون أي مقابل.",
+          "مع الشكر،\nSonobolt",          # "With thanks,"
+          f"{total}. فاتورتك: {invoice_url}" if total else ""]          # "Your invoice:"
+    return _email("Your mix is ready · مزيجك جاهز", to, en, ar, sender=sender, base=base, op=op,
+                    button=(link, "Download your mix · نزّل مزيجك"))
+
+
+def compose_withdrawn(to: str, *, first_name: str, reference: str, at: float, base: str = "", sender: str = "",
+                      op: dict | None = None) -> EmailMessage:
+    """C6: the durable record of a withdrawal (Terms 10.10)."""
+    when = datetime.fromtimestamp(at, GST)
+    en = [f"Hello {first_name}," if first_name else "Hello,",
+          f"You withdrew from order {reference} on {when:%d %B %Y} at {when:%H:%M}, Gulf Standard Time.",
+          "We stop the job and delete the audio we hold for it. Nothing is owed for it, and anything already "
+          "collected for it is refunded within 14 days.",
+          f"For any question, write to {SUPPORT}.", "With thanks,\nSonobolt"]
+    ar = [f"مرحباً {first_name}،" if first_name else "مرحباً،",
+          # "You withdrew from order ... on DD/MM/YYYY at HH:MM Gulf Standard Time."
+          f"لقد انسحبت من الطلب {reference} يوم {when:%d/%m/%Y} الساعة {when:%H:%M} بتوقيت الخليج الرسمي.",
+          # "We stop carrying out the order and delete the audio files we hold for it. No amount is owed by you for
+          # it, and any amount already collected for it is returned to you within 14 days."
+          "ونوقف تنفيذ الطلب ونحذف الملفات الصوتية التي نحتفظ بها له. ولا يُستحق عليك أي مبلغ عنه، ويُرد إليك "
+          "أي مبلغ سبق تحصيله عنه خلال 14 يوماً.",
+          f"لأي استفسار، راسلنا على {SUPPORT}.",          # "For any question, write to us at ..."
+          "مع الشكر،\nSonobolt"]
+    return _email("Your order is withdrawn · تم سحب طلبك", to, en, ar, sender=sender, base=base, op=op)
+
+
+# A1: the one-time code (accounts.py). ``kind``: what the code is for; "existing" is a sign-up attempt with an email
+# that already has an account, which gets a sign-in code instead (so the page never says which emails exist).
+CODE_TEXT = {
+    "signup": ("Your Sonobolt sign-up code · رمز التسجيل في Sonobolt",          # Your registration code in Sonobolt
+               "Enter this code to confirm your email address and create your account.",
+               # "Enter this code to confirm your email address and create your account."
+               "أدخل هذا الرمز لتأكيد عنوان بريدك الإلكتروني وإنشاء حسابك."),
+    "signin": ("Your Sonobolt sign-in code · رمز الدخول إلى Sonobolt",          # Your code for entering Sonobolt
+               "Enter this code to sign in to your account.",
+               "أدخل هذا الرمز لتسجيل الدخول إلى حسابك."),          # "Enter this code to sign in to your account."
+    "existing": ("Your Sonobolt sign-in code · رمز الدخول إلى Sonobolt",
+                 "Someone asked to create a Sonobolt account with this email address, which already has one. "
+                 "If it was you, enter this code to sign in to your account. Nothing about your account changed.",
+                 # "Someone asked to create a Sonobolt account with this email address, which already has an
+                 # account. If it was you, enter this code to sign in to your account. Nothing in your account
+                 # has changed."
+                 "طلب أحدهم إنشاء حساب في Sonobolt بعنوان البريد الإلكتروني هذا، وهو مرتبط بحساب قائم. إن كنت "
+                 "أنت من طلب ذلك، فأدخل هذا الرمز لتسجيل الدخول إلى حسابك. ولم يتغير شيء في حسابك."),
+    "delete": ("Confirm deleting your Sonobolt account · تأكيد حذف حسابك في Sonobolt",
+               # "Confirm deleting your account in Sonobolt"
+               "Enter this code to confirm that you want to delete your account. This cannot be undone.",
+               # "Enter this code to confirm that you wish to delete your account. This cannot be undone."
+               "أدخل هذا الرمز لتأكيد رغبتك في حذف حسابك. ولا يمكن التراجع عن ذلك."),
+}
+
+
+def compose_code(to: str, *, code: str, kind: str, minutes: int = 10, base: str = "", sender: str = "",
+                 op: dict | None = None) -> EmailMessage:
+    """The one-time code email, English then Arabic. The code is the only secret in it; it goes in no log."""
+    subject, line_en, line_ar = CODE_TEXT[kind]
+    en = ["Hello,", line_en, f"Your code: {code}", f"It works for {minutes} minutes and only once.",
+          "If you did not ask for this, ignore this email: nothing happens without the code. Never share it.",
+          "Sonobolt"]
+    ar = ["مرحباً،", line_ar, f"رمزك: {code}",          # "Hello," / "Your code:"
+          f"يصلح لمدة {minutes} {'دقائق' if 3 <= minutes <= 10 else 'دقيقة'} ولمرة واحدة فقط.",          # "It is valid for N minutes and for one time only."
+          # "If you did not ask for this, ignore this email: nothing happens without the code. Never share it."
+          "إذا لم تطلب ذلك، فتجاهل هذه الرسالة: فلا يحدث شيء دون الرمز. ولا تُطلع أحداً عليه أبداً.",
+          "Sonobolt"]
+    return _email(subject, to, en, ar, sender=sender, base=base, op=op)
+
+
+def send_code(settings, to: str, code: str | None, kind: str) -> bool:
+    """One attempt, off the request so every answer takes the same time. ``code`` None (an email without an
+    account, or the review account): the message is built all the same and not sent, so both cost the same work.
+    Never raises; logs the error type only."""
+    try:
+        msg = compose_code(to, code=code or "000000", kind=kind,
+                           base=(settings.public_url or "http://localhost").rstrip("/"),
+                           sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(settings))
+        if code is None:
+            msg.as_bytes()          # what the transport would serialise
+            event("mail_skipped", what="code")          # logged like a send, so the work matches
+            return False
+        transport(settings, msg)
+    except Exception as exc:              # noqa: BLE001 - the type only: SMTP errors can quote the address
+        event("mail_failed", what="code", error=type(exc).__name__)
+        return False
+    event("mail_sent", what="code")
+    return True
 
 
 def transport(settings, msg: EmailMessage) -> None:
     """Hand one message over, or raise."""
     if settings.mail_dryrun:
         with open(settings.mail_dryrun, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"to": msg["To"], "subject": msg["Subject"],
+            f.write(json.dumps({"to": msg["To"], "subject": msg["Subject"], "reply_to": msg["Reply-To"],
                                 "text": msg.get_body(("plain",)).get_content(),
                                 "html": msg.get_body(("html",)).get_content()}) + "\n")
         return
@@ -126,10 +269,12 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
     songs = len(result.get("tracklist") or [])
     return compose(customer["email"], first_name=(customer.get("name") or "").split(" ")[0],
                    summary=f"{result.get('duration', '')} · {songs} songs · one file",
+                   summary_ar=f"{result.get('duration', '')} · {songs_ar(songs)} · ملف واحد",          # ..., one file
+                   op=invoices.operator(settings),
                    total=pricing.fmt_money(inv["total_amount"]) if inv else "",
                    invoice_url=f"{base}/api/jobs/{job['id']}/invoice.html", link=f"{base}/download/{token}",
                    hours=settings.retention_hours, expires_at=expires, base=base,
-                   sender=os.environ.get("DJAI_MAIL_FROM", ""), reply_to=os.environ.get("DJAI_MAIL_REPLY_TO", ""))
+                   sender=os.environ.get("DJAI_MAIL_FROM", ""))
 
 
 def _record(manager, job: dict) -> bool:
@@ -149,7 +294,8 @@ def attempt(manager, job: dict) -> bool:
     """One send, with no lock held during SMTP. Never raises: a failure waits for the next try."""
     with manager._lock:
         d = job.get("delivery") or {}
-        if d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done":
+        if (d.get("state") != "pending" or job["id"] in manager._mail_busy or job.get("status") != "done"
+                or job.get("audio_deleted_at") or job.get("takedown")):          # B8: no link to a mix taken down
             return False
         token = secrets.token_urlsafe(32)
         d["token_sha256"] = token_hash(token)
@@ -173,6 +319,7 @@ def attempt(manager, job: dict) -> bool:
             d.pop("last_error", None)
             job["expires_at"] = expires          # the time the email states is the time that holds
             _record(manager, job)
+        manager.invoices.delivered(job["id"], d["sent_at"])          # Terms 9.3: delivered when the link goes
         event("mail_sent", job=job["id"])
         return True
     finally:
@@ -210,3 +357,24 @@ def resend(manager, job_id: str) -> dict:
         manager._save(job)
     attempt(manager, job)
     return manager.get(job_id)
+
+
+def send_withdrawn(manager, job: dict) -> bool:
+    """C6: one attempt at the withdrawal confirmation, off the request (Terms 10.10). Never raises; a failure is
+    logged by type only. ponytail: no retry queue, add one if withdrawals go unconfirmed."""
+    customer = (job.get("order") or {}).get("customer") or {}
+    if not customer.get("email"):
+        return False
+    settings = manager.settings
+    inv = manager.invoices.get(job["id"]) or {}
+    try:
+        transport(settings, compose_withdrawn(
+            customer["email"], first_name=(customer.get("name") or "").split(" ")[0],
+            reference=inv.get("number") or job["id"][:8], at=job.get("withdrawn_at") or manager.clock(),
+            base=(settings.public_url or "http://localhost").rstrip("/"), sender=os.environ.get("DJAI_MAIL_FROM", ""),
+            op=invoices.operator(settings)))
+    except Exception as exc:              # noqa: BLE001 - the type only: SMTP errors can quote the address
+        event("mail_failed", job=job["id"], what="withdrawn", error=type(exc).__name__)
+        return False
+    event("mail_sent", job=job["id"], what="withdrawn")
+    return True

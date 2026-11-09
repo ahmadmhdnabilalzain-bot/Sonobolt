@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0d12">
-<title>DJAI — Automatic DJ mix</title>
+<title>Sonobolt — your songs in one mix</title>
 <style>
   :root {
     --bg: #0b0d12; --panel: #141821; --panel-2: #1a1f2b; --line: #262c3a; --line-2: #323a4c;
@@ -32,7 +32,7 @@
   .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 650; }
   .step { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px;
     background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted); flex: none; }
-  .hint { color: var(--faint); font-size: 13px; font-weight: 400; margin-left: auto; }
+  .hint { color: var(--faint); font-size: 13px; font-weight: 400; margin-inline-start: auto; }
   .drop { border: 1.5px dashed var(--line-2); border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer;
     transition: border-color .15s, background .15s; background: rgba(255,255,255,.015); }
   .drop:hover, .drop:focus-visible { border-color: var(--accent); outline: none; }
@@ -43,7 +43,7 @@
   .files { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
   .files li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel-2);
     border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
-  .files .n { color: var(--faint); font-variant-numeric: tabular-nums; width: 22px; text-align: right; flex: none; font-size: 13px; }
+  .files .n { color: var(--faint); font-variant-numeric: tabular-nums; width: 22px; text-align: end; flex: none; font-size: 13px; }
   .files .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .files .s { color: var(--faint); font-size: 12px; flex: none; }
   .x { background: none; border: 0; color: var(--faint); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
@@ -87,7 +87,7 @@
   .quality .qh b { font-size: 15px; }
   .quality .qr { color: var(--ok); font-weight: 650; font-variant-numeric: tabular-nums; }
   .quality p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
-  .quality ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .quality ul { margin: 6px 0 0; padding-inline-start: 18px; color: var(--muted); font-size: 13px; }
   .quality .qm { color: var(--faint); font-size: 12px; }
   .quality.in_review { border-color: rgba(251,191,36,.4); }
   .bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
@@ -104,7 +104,7 @@
   .stage.failed .ic { background: var(--bad); border-color: var(--bad); color: #300; }
   .stage .lb { font-weight: 600; font-size: 14px; }
   .stage .dt { grid-column: 3 / 5; color: var(--faint); font-size: 12px; margin-top: -8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stage .pc { text-align: right; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .stage .pc { text-align: end; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .stage.pending .lb { color: var(--faint); }
   @keyframes spin { to { transform: rotate(360deg); } }
   details { margin-top: 14px; }
@@ -119,7 +119,7 @@
   .btn:hover { border-color: var(--accent); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 650; }
   .tl { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .tl th { text-align: left; color: var(--faint); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+  .tl th { text-align: start; color: var(--faint); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
     padding: 6px 8px; border-bottom: 1px solid var(--line); }
   .tl td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .tl tr:last-child td { border-bottom: 0; }
@@ -158,7 +158,7 @@
   .estimate.short { color: var(--warn); }
   .summary { width: 100%; border-collapse: collapse; font-size: 14px; }
   .summary td { padding: 6px 0; border-bottom: 1px solid var(--line); }
-  .summary td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .summary td.r { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .summary tr.total td { border-bottom: 0; font-weight: 750; font-size: 17px; padding-top: 10px; }
   .badge { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(251,191,36,.4);
     color: var(--warn); }
@@ -170,6 +170,13 @@
   .check a, footer a, #uploadRights a { color: var(--accent-2); }
   .why { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 8px; min-height: 1px; }
   footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
+  footer p { margin: 6px 0; }
+  footer b, footer .line { display: block; }
+  .grow { flex: 1; min-width: 0; }
+  .lang { flex: none; padding: 7px 12px; font-size: 13px; }
+  .stmt .other { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .doclinks { white-space: nowrap; }
+  .field.wide { grid-column: 1 / -1; }
   @media (max-width: 560px) {
     .wrap { padding: 18px 12px 60px; }
     .stage { grid-template-columns: 22px 84px 1fr 40px; gap: 8px; }
@@ -185,99 +192,102 @@
     <div class="logo" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" fill="white"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>
     </div>
-    <div>
-      <h1>DJAI Mix</h1>
-      <p class="sub">Upload your songs, pick a length — get a beat-matched mix. AED 100 per hour.</p>
+    <div class="grow">
+      <h1>Sonobolt</h1>
+      <p class="sub" data-t="sub"></p>
     </div>
+    <button type="button" class="btn lang" id="lang"></button>
   </header>
 
   <form id="form" autocomplete="off">
     <section class="card">
-      <h2><span class="step">1</span>Songs <span class="hint" id="limits"></span></h2>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add songs">
+      <h2><span class="step">1</span><span data-t="songs"></span> <span class="hint" id="limits"></span></h2>
+      <div class="drop" id="drop" tabindex="0" role="button" data-t-aria="addSongs">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-        <div class="big">Drop songs here or tap to choose</div>
-        <div class="small">MP3, WAV, M4A or FLAC · at least 2 songs</div>
+        <div class="big" data-t="dropBig"></div>
+        <div class="small" data-t="dropSmall"></div>
       </div>
-      <p class="estimate" id="uploadRights">Upload only music you have the right to use this way, such as your own recordings and compositions, or music licensed or commissioned for it. Buying or downloading a song does not by itself give you those rights. See the <a href="/terms" target="_blank" rel="noopener">Terms</a>.</p>
+      <p class="estimate" id="uploadRights"><span data-t="uploadRights"></span> <a class="doc" data-doc="terms" href="/terms" target="_blank" rel="noopener" data-t="seeTerms"></a></p>
       <input type="file" id="file" multiple accept=".mp3,.wav,.m4a,.flac,.zip,audio/*" class="hidden">
       <ul class="files" id="files"></ul>
-      <div class="meta hidden" id="filemeta"><span id="count"></span><button type="button" class="x" id="clear" style="font-size:13px">Clear all</button></div>
+      <div class="meta hidden" id="filemeta"><span id="count"></span><button type="button" class="x" id="clear" style="font-size:13px" data-t="clearAll"></button></div>
     </section>
 
     <section class="card">
-      <h2><span class="step">2</span>Style</h2>
-      <div class="presets" role="radiogroup" aria-label="Preset">
+      <h2><span class="step">2</span><span data-t="style"></span></h2>
+      <div class="presets" role="radiogroup" data-t-aria="style">
         <label class="opt"><input type="radio" name="preset" value="dj" checked>
-          <span class="ot">DJ mix</span><span class="od">Trimmed songs — each hands over to the next after its 2nd chorus.</span></label>
+          <span class="ot" data-t="dj"></span><span class="od" data-t="djDesc"></span></label>
         <label class="opt"><input type="radio" name="preset" value="full">
-          <span class="ot">Full songs</span><span class="od">Every song plays in full, joined by 8-bar intros/outros.</span></label>
+          <span class="ot" data-t="full"></span><span class="od" data-t="fullDesc"></span></label>
       </div>
       <div id="cleanBox" class="hidden" style="margin-top:14px">
-        <div class="meta" style="margin:0 0 6px"><span>Clean mix? <span class="muted">(+AED 20 per hour)</span></span></div>
-        <div class="yn" role="radiogroup" aria-label="Clean mix">
-          <label class="opt"><input type="radio" name="clean" value="0" checked><span class="ot">No</span></label>
-          <label class="opt"><input type="radio" name="clean" value="1"><span class="ot">Yes, clean</span></label>
+        <div class="meta" style="margin:0 0 6px"><span><span data-t="cleanQ"></span> <span class="muted" data-t="cleanPrice"></span></span></div>
+        <div class="yn" role="radiogroup" data-t-aria="cleanQ">
+          <label class="opt"><input type="radio" name="clean" value="0" checked><span class="ot" data-t="no"></span></label>
+          <label class="opt"><input type="radio" name="clean" value="1"><span class="ot" data-t="yesClean"></span></label>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <h2><span class="step">3</span>Mix length <span class="hint" id="rate">AED 100 / hour · billed per minute</span></h2>
+      <h2><span class="step">3</span><span data-t="length"></span> <span class="hint" id="rate"></span></h2>
       <div class="row">
-        <input type="range" id="range" min="0.5" max="8" step="0.25" value="1" aria-label="Hours">
-        <label class="num"><input type="number" id="hours" min="0.25" max="8" step="0.25" value="1" inputmode="decimal"><span>hours</span></label>
+        <input type="range" id="range" min="0.5" max="4" step="0.25" value="1" data-t-aria="hoursAria">
+        <label class="num"><input type="number" id="hours" min="0.25" max="4" step="0.25" value="1" inputmode="decimal"><span data-t="hours"></span></label>
       </div>
+      <div class="estimate" id="maxNote"></div>
       <div class="estimate" id="estimate"></div>
     </section>
 
     <section class="card">
-      <h2><span class="step">4</span>Your request <span class="hint">optional</span></h2>
-      <textarea id="request" maxlength="1000" placeholder="e.g. start high energy, end calm · keep my order"></textarea>
-      <div class="chips" id="chips">
+      <h2><span class="step">4</span><span data-t="request"></span> <span class="hint" data-t="optional"></span></h2>
+      <textarea id="request" maxlength="1000" dir="ltr" placeholder="e.g. start high energy, end calm · keep my order"></textarea>
+      <div class="chips" id="chips" dir="ltr">
         <button type="button" class="chip">Build up the energy</button>
         <button type="button" class="chip">Start high energy, end calm</button>
         <button type="button" class="chip">End with a peak</button>
         <button type="button" class="chip">Warm up, peak, then cool down</button>
         <button type="button" class="chip">Keep my order</button>
       </div>
-      <div class="understood" id="understood"></div>
+      <div class="estimate" data-t="requestNote"></div>
+      <div class="understood" id="understood" dir="ltr"></div>
     </section>
 
     <section class="card">
-      <h2><span class="step">5</span>Your details <span class="hint">for the invoice</span></h2>
-      <div class="fields">
-        <div class="field"><label for="name">Name</label><input class="txt" id="name" maxlength="120" autocomplete="name"></div>
-        <div class="field"><label for="email">Email</label><input class="txt" id="email" type="email" maxlength="254" autocomplete="email"></div>
-      </div>
-      <label class="check"><input type="checkbox" id="rights"><span id="rightsText">For every file in this job, I own or hold licences for all rights needed for it to be copied, separated, altered and combined on my instructions by this service, and for my planned use of the mix, in both the recording and the composition. Buying or downloading a song does not by itself give me these rights.</span></label>
-      <label class="check"><input type="checkbox" id="age"><span id="ageText">I confirm that I am 18 or older, or the age of majority where I live if that is higher.</span></label>
-      <label class="check"><input type="checkbox" id="terms"><span id="termsText">I accept the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> (version 2026-11-05) and have read the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <h2><span class="step">5</span><span data-t="details"></span> <span class="hint" data-t="detailsHint"></span></h2>
+      <p class="estimate" id="acct" style="margin-top:0" aria-live="polite"></p>
+      <a class="btn" id="acctLink" href="/account?next=/"></a>
+      <label class="check"><input type="checkbox" id="rights"><span class="stmt" data-stmt="rights"></span></label>
+      <label class="check"><input type="checkbox" id="age"><span class="stmt" data-stmt="age"></span></label>
+      <label class="check"><input type="checkbox" id="residence"><span class="stmt" data-stmt="residence"></span></label>
+      <label class="check"><input type="checkbox" id="terms"><span><span class="stmt" data-stmt="terms"></span> <span class="doclinks"><a class="doc" data-doc="terms" href="/terms" target="_blank" rel="noopener" data-t="termsDoc"></a> · <a class="doc" data-doc="privacy" href="/privacy" target="_blank" rel="noopener" data-t="privacyDoc"></a></span></span></label>
     </section>
 
     <section class="card" id="summaryCard">
-      <h2><span class="step">6</span>Order summary <span class="hint"><span class="badge">unpaid · payment integration pending</span></span></h2>
-      <table class="summary"><tbody id="summary"><tr><td class="muted">Choose a length to see the price.</td></tr></tbody></table>
+      <h2><span class="step">6</span><span data-t="summary"></span> <span class="hint"><span class="badge" data-t="unpaid"></span></span></h2>
+      <table class="summary"><tbody id="summary"></tbody></table>
+      <p class="estimate stmt" data-stmt="delivery"></p>
     </section>
 
-    <button class="go" id="go" type="submit" disabled>Create mix</button>
+    <button class="go" id="go" type="submit" disabled></button>
     <div class="why" id="why"></div>
     <div class="err" id="err" role="alert"></div>
   </form>
 
   <section class="card hidden" id="progress" aria-live="polite">
     <div class="overall">
-      <h2 style="margin:0"><span class="step">♪</span><span id="ptitle">Making your mix</span></h2>
-      <span class="status-pill" id="pill">queued</span>
+      <h2 style="margin:0"><span class="step">♪</span><span id="ptitle"></span></h2>
+      <span class="status-pill" id="pill"></span>
     </div>
     <div class="overall" style="margin:6px 0 8px"><span class="pct" id="pct">0%</span><span class="muted" id="elapsed"></span></div>
     <div class="bar"><i id="obar"></i></div>
-    <button type="button" class="hidden" id="withdraw">Withdraw from contract here</button>
+    <button type="button" class="btn hidden" id="withdraw" style="margin-top:14px" data-t="withdraw"></button>
     <div class="err" id="jerr"></div>
   </section>
 
   <section class="card hidden" id="result">
-    <h2><span class="step">✓</span>Your mix <span class="hint" id="rdur"></span></h2>
+    <h2><span class="step">✓</span><span data-t="yourMix"></span> <span class="hint" id="rdur"></span></h2>
     <div class="gone hidden" id="gone"></div>
     <div id="live">
     <audio id="player" controls preload="metadata"></audio>
@@ -286,19 +296,23 @@
     <div class="actions">
       <a class="btn primary" id="dl" download>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>
-        Download MP3</a>
-      <a class="btn" id="invoice" target="_blank" rel="noopener">Invoice</a>
-      <button class="btn" type="button" id="again">Make another mix</button>
+        <span data-t="download"></span></a>
+      <a class="btn" id="invoice" target="_blank" rel="noopener" data-t="invoice"></a>
+      <button class="btn" type="button" id="again" data-t="again"></button>
     </div>
     <table class="tl">
-      <thead><tr><th>Song</th><th>BPM</th><th>Key</th><th>Energy</th></tr></thead>
+      <thead><tr><th data-t="thSong"></th><th data-t="thBpm"></th><th data-t="thKey"></th><th data-t="thEnergy"></th></tr></thead>
       <tbody id="tracks"></tbody>
     </table>
-    <div class="note hidden" id="rnote"></div>
+    <div class="note hidden" id="rnote" dir="auto"></div>
     <div class="skipped hidden" id="skipped"></div>
   </section>
 
-  <footer>Mixes are made automatically and tempo-matched. Your download link comes by email and is open for <span id="ret">24</span> hours. It is the only copy: we keep no backup, and a new mix is a new order.<br><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/copyright" target="_blank" rel="noopener">Copyright</a></footer>
+  <footer>
+    <p id="identity"></p>
+    <p data-t="complaints"></p>
+    <p><a class="doc" data-doc="terms" href="/terms" target="_blank" rel="noopener" data-t="termsShort"></a> · <a class="doc" data-doc="privacy" href="/privacy" target="_blank" rel="noopener" data-t="privacyShort"></a> · <a class="doc" data-doc="copyright" href="/copyright" target="_blank" rel="noopener" data-t="copyrightShort"></a></p>
+  </footer>
 </div>
 
 <script>
@@ -308,27 +322,194 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  let cfg = { allowed_extensions: [".mp3", ".wav", ".m4a", ".flac"], max_file_mb: 100, max_total_mb: 1500, max_files: 40, min_files: 2,
-              stages: [["upload","Upload"],["stems","Stems"],["analysis","Analysis"],["planning","Planning"],["rendering","Rendering"]].map(([name,label]) => ({name,label})) };
+  // B1: every string of this page in English and Arabic (Terms 21.6: the Arabic prevails). The comment after an
+  // Arabic string is its back-translation where it is not word for word the English. The legal statements and
+  // the identity come from the server (statements.py, invoices.OPERATOR), never from here (B6).
+  // Server messages (refusals, the request preview) stay in English for now.
+  const T = {
+    sub: ["Upload your songs and pick a length: we join them into one continuous mix with transitions.",
+          "حمّل أغانيك واختر المدة: نجمعها في مزيج واحد متصل بانتقالات بينها."],  // Upload your songs and choose the length: we gather them into one continuous mix with transitions between them.
+    langOther: ["العربية", "English"],
+    songs: ["Songs", "الأغاني"],
+    limits: [(n, mb) => `up to ${n} files · ${mb} MB each`, (n, mb) => `حتى ${n} ملف · ${mb} ميغابايت لكل ملف`],  // up to n files, mb megabytes for each file
+    addSongs: ["Add songs", "أضف أغاني"],
+    dropBig: ["Drop songs here or tap to choose", "أفلت الأغاني هنا أو اضغط للاختيار"],  // Drop the songs here or press to choose
+    dropSmall: ["MP3, WAV, M4A or FLAC · at least 2 songs", "MP3 أو WAV أو M4A أو FLAC · أغنيتان على الأقل"],  // ... at least two songs
+    uploadRights: ["Upload only music you have the right to use this way, such as your own recordings and compositions, or music licensed or commissioned for it. Buying or downloading a song does not by itself give you those rights.",
+                   "لا تحمّل إلا موسيقى يحق لك استعمالها على هذا النحو، مثل تسجيلاتك ومؤلفاتك الخاصة، أو موسيقى مرخّصة أو مُكلَّف بإعدادها لهذا الغرض. ولا يمنحك شراء أغنية أو تنزيلها هذه الحقوق بحد ذاته."],  // Upload only music you have the right to use in this way, such as your own recordings and compositions, or music licensed or commissioned for this purpose. Buying or downloading a song does not by itself give you these rights.
+    seeTerms: ["See the Terms.", "راجع الشروط."],  // Review the Terms.
+    clearAll: ["Clear all", "مسح الكل"],
+    remove: ["Remove ", "إزالة "],
+    style: ["Style", "النوع"],  // Type
+    dj: ["DJ mix", "مزيج دي جي"],
+    djDesc: ["Trimmed songs — each hands over to the next after its 2nd chorus.", "أغانٍ مختصرة — تنتقل كل أغنية إلى التالية بعد لازمتها الثانية."],  // Shortened songs: each song passes to the next after its second chorus.
+    full: ["Full songs", "أغانٍ كاملة"],
+    fullDesc: ["Every song plays in full, joined by 8-bar intros/outros.", "تُعزف كل أغنية كاملة، وتُوصل بالتالية بمقدمات وخواتيم من 8 مازورات."],  // Every song plays in full and is joined to the next by intros and endings of 8 bars.
+    cleanQ: ["Clean mix?", "مزيج نظيف؟"],
+    cleanPrice: ["(+AED 20 per hour)", "(+20 درهم للساعة)"],
+    no: ["No", "لا"],
+    yesClean: ["Yes, clean", "نعم، نظيف"],
+    length: ["Mix length", "مدة المزيج"],
+    rate: [(p) => `AED ${p} / hour · billed per minute delivered`, (p) => `${p} درهم للساعة · تُحتسب بالدقيقة المسلَّمة`],  // p dirhams per hour, charged by the minute delivered
+    hours: ["hours", "ساعة"],  // hour(s): the unit after a number
+    hoursAria: ["Hours", "الساعات"],
+    maxNote: [(h) => `Up to ${h} hours per mix on this server.`, (h) => `حتى ${h} ساعات للمزيج الواحد على هذا الخادم.`],  // Up to h hours for one mix on this server.
+    request: ["Your request", "طلبك"],
+    optional: ["optional", "اختياري"],
+    requestNote: ["", "اكتب طلبك بالإنجليزية، فهي اللغة التي نفهمها حالياً."],  // Write your request in English, the language we understand for now.
+    details: ["Your account", "حسابك"],
+    detailsHint: ["the download link and the invoice go to its email", "يصل رابط التنزيل والفاتورة إلى بريده الإلكتروني"],  // the download link and the invoice arrive at its email
+    signedAs: [(n, e) => `Signed in as \u2068${n}\u2069 · \u2066${e}\u2069`, (n, e) => `مسجَّل الدخول باسم \u2068${n}\u2069 · \u2066${e}\u2069`],  // names and emails in isolates  // Signed in under the name n, e
+    notSigned: ["To order, sign in or create an account. Your download link goes only to its confirmed email.",
+                "للطلب، سجّل الدخول أو أنشئ حساباً. يصل رابط التنزيل إلى بريده الإلكتروني المؤكَّد فقط."],  // To order, sign in or create an account. The download link arrives only at its confirmed email.
+    acctOpen: ["Account", "الحساب"],
+    acctSignIn: ["Sign in or create an account", "سجّل الدخول أو أنشئ حساباً"],
+    newTerms: ["Our Terms have changed: accept the new version on your account page before you order.",
+               "تغيّرت الشروط: اقبل الإصدار الجديد في صفحة حسابك قبل الطلب."],  // The Terms have changed: accept the new version on your account page before ordering.
+    termsDoc: ["Terms of Service", "شروط الخدمة"],
+    privacyDoc: ["Privacy Policy", "سياسة الخصوصية"],
+    summary: ["Order summary", "ملخص الطلب"],
+    unpaid: ["unpaid · payment integration pending", "غير مدفوع · لم يُفعَّل الدفع بعد"],  // unpaid, payment not yet switched on
+    choose: ["Choose a length to see the price.", "اختر المدة لترى السعر."],
+    sumStyle: ["Style", "النوع"],
+    sumClean: ["Clean mix", "مزيج نظيف"],
+    requested: ["requested", "مطلوب"],
+    quotedTotal: ["Quoted total (maximum)", "إجمالي عرض السعر (الحد الأقصى)"],  // Total of the price quote (the maximum)
+    billNote: ["You are billed for the delivered mix length, pro-rata per minute, never more than this quote.",
+               "تُحتسب الفاتورة وفق مدة المزيج المسلَّمة، بالتناسب مع كل دقيقة، ولا تتجاوز عرض السعر هذا أبداً."],  // The invoice is calculated by the length of the delivered mix, in proportion to each minute, and never exceeds this quote.
+    perHour: ["/h", "/ساعة"],
+    estNeed: [(n, len) => `≈${n} songs needed for ${len}.`, (n, len) => `تحتاج إلى نحو ${songsAr(n)} لمدة ${len}.`],  // You need about n songs for len.
+    estEnough: [(n, len, u) => `≈${n} songs are enough for ${len}; you uploaded ${u}.`, (n, len, u) => `نحو ${songsAr(n)} تكفي لمدة ${len}؛ وقد حمّلت ${u}.`],  // About n songs are enough for len; and you uploaded u.
+    estShort: [(n, len, u, more) => `A ${len} mix needs ≈${n} songs; you uploaded ${u} — upload ≈${more} more.`,
+               (n, len, u, more) => `يحتاج مزيج مدته ${len} إلى نحو ${songsAr(n)}؛ وقد حمّلت ${u}، فحمّل نحو ${more} أخرى.`],  // A mix of length len needs about n songs; you uploaded u, so upload about more others.
+    go: ["Create mix", "أنشئ المزيج"],
+    toOrder: ["To order: ", "لإتمام الطلب: "],  // To complete the order:
+    sep: [", ", "، "],
+    mSongs: ["add at least 2 songs", "أضف أغنيتين على الأقل"],  // add at least two songs
+    mLength: ["choose a valid length", "اختر مدة صالحة"],
+    mSignIn: ["sign in", "سجّل الدخول"],
+    mNewTerms: ["accept the new Terms on your account page", "اقبل الشروط الجديدة في صفحة حسابك"],  // accept the new Terms in your account page
+    mRights: ["confirm the rights to your songs", "أكّد حقوقك في أغانيك"],  // confirm your rights in your songs
+    mAge: ["confirm your age", "أكّد عمرك"],
+    mResidence: ["confirm where you live", "أكّد مكان إقامتك"],  // confirm your place of residence
+    mTerms: ["accept the Terms", "اقبل الشروط"],
+    mReload: ["reload the page", "أعد تحميل الصفحة"],
+    sUploading: ["uploading", "جارٍ التحميل"],
+    sComposing: ["composing", "قيد الإعداد"],  // being prepared
+    sReady: ["ready", "جاهز"],
+    sHeld: ["held", "قيد المراجعة"],  // under review
+    sFailed: ["failed", "تعذّر"],  // could not be done
+    tMaking: ["Your mix is under way", "مزيجك قيد الإعداد"],  // Your mix is being prepared
+    tReady: ["Your mix is ready", "مزيجك جاهز"],
+    tFailed: ["The mix could not be made", "تعذّر إعداد المزيج"],
+    tHeld: ["One more listen", "استماع إضافي قبل التسليم"],  // An additional listen before delivery
+    withdraw: ["Withdraw from contract here", "انسحب من العقد هنا"],
+    confirmWithdraw: ["Confirm withdrawal", "أكّد الانسحاب"],
+    yourMix: ["Your mix", "مزيجك"],
+    download: ["Download MP3", "نزّل MP3"],
+    invoice: ["Invoice", "الفاتورة"],
+    invoiceN: [(n) => `Invoice ${n}`, (n) => `الفاتورة ${n}`],
+    again: ["Make another mix", "أنشئ مزيجاً آخر"],
+    thSong: ["Song", "الأغنية"],
+    thBpm: ["BPM", "الإيقاع (BPM)"],  // Tempo (BPM)
+    thKey: ["Key", "المقام"],
+    thEnergy: ["Energy", "الطاقة"],
+    openUntil: [(w) => `Your link is open until ${w}. This is the only copy.`, (w) => `رابطك متاح حتى ${w}. هذه هي النسخة الوحيدة.`],  // Your link is available until w. This is the only copy.
+    onTheWay: ["Your download link is on its way by email.", "رابط التنزيل في طريقه إليك بالبريد الإلكتروني."],  // The download link is on its way to you by email.
+    gone: [(w, h) => `This mix expired${w ? " on " + w : ""}: download links are open for ${h} hours, then the mix is deleted. Your songs were deleted when it was ready. Your invoice is kept.`,
+           (w, h) => `انتهت صلاحية هذا المزيج${w ? " في " + w : ""}: تبقى روابط التنزيل متاحة لمدة ${h} ساعة، ثم يُحذف المزيج. وقد حُذفت أغانيك عند جاهزيته. وتُحفظ فاتورتك.`],  // This mix expired on w: download links stay available for h hours, then the mix is deleted. Your songs were deleted when it was ready. Your invoice is kept.
+    notType: [(n) => `${n}: not an audio type we accept`, (n) => `${n}: ليس نوع ملف صوتي نقبله`],  // n: not an audio file type we accept
+    tooBig: [(n, mb) => `${n}: larger than ${mb} MB`, (n, mb) => `${n}: أكبر من ${mb} ميغابايت`],
+    tooMany: [(m) => `at most ${m} files`, (m) => `${m} ملف كحد أقصى`],  // m files at most
+    uploadFailed: [(s) => `Upload failed (HTTP ${s}).`, (s) => `تعذّر التحميل (HTTP ${s}).`],  // The upload could not be done
+    netErr: ["Network error while uploading. Please try again.", "خطأ في الشبكة أثناء التحميل. يُرجى المحاولة مرة أخرى."],
+    complaints: ["Complaints: write to support@sonobolt.com. We aim to reply within 14 days.",
+                 "الشكاوى: راسلنا على support@sonobolt.com، ونسعى إلى الرد خلال 14 يوماً."],  // Complaints: write to us at support@sonobolt.com, and we aim to reply within 14 days.
+    termsShort: ["Terms", "الشروط"],
+    privacyShort: ["Privacy", "الخصوصية"],
+    copyrightShort: ["Copyright", "حقوق المؤلف"],  // Author's rights
+  };
+  const PRESET_AR = { dj: "مزيج دي جي", full: "أغانٍ كاملة", clean: "مزيج نظيف" };
+  let lang = "en";
+  try { lang = localStorage.getItem("sonobolt_lang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en"); } catch (_) {}
+  const L = () => (lang === "ar" ? 1 : 0);
+  const t = (k, ...a) => { const v = T[k][L()]; return typeof v === "function" ? v(...a) : v; };
+  // Arabic counts of songs: 1 أغنية واحدة, 2 أغنيتان, 3-10 أغانٍ, 11+ أغنية (Intl.PluralRules("ar"))
+  const songsAr = (n) => ({ one: "أغنية واحدة", two: "أغنيتين" }[new Intl.PluralRules("ar").select(n)] ||
+                           `${n} ${new Intl.PluralRules("ar").select(n) === "few" ? "أغانٍ" : "أغنية"}`);
+  const lengthAr = (mins) => { const h = Math.floor(mins / 60), m = mins % 60;
+    return [h ? `${h} ساعة` : "", m ? `${m} دقيقة` : ""].filter(Boolean).join(" و") || "0 دقيقة"; };  // h hours and m minutes
+  const locale = () => (lang === "ar" ? "ar-AE-u-nu-latn" : undefined);
+
+  // A1: orders need a signed-in account (accounts.py); every POST carries the CSRF token (security.py)
+  let me = null;
+  const csrf = () => (document.cookie.match(/(?:^|;\s*)__Host-sb_csrf=([^;]+)/) || [])[1] || "";
+  const JSON_POST = () => ({ "Content-Type": "application/json", "X-CSRF-Token": csrf() });
+  function renderAccount() {
+    const signed = !!(me && me.signed_in);
+    $("acct").textContent = !me ? "" : signed ? (me.terms_current === false ? t("newTerms") : t("signedAs", me.account.name, me.account.email)) : t("notSigned");
+    $("acctLink").textContent = signed ? t("acctOpen") : t("acctSignIn");
+    $("acctLink").href = API + (signed ? "/account" : "/account?next=/");
+  }
+  fetch(API + "/api/auth/me", { credentials: "same-origin", cache: "no-store" }).then(r => r.ok ? r.json() : null)
+    .then(m => { me = m; renderAccount(); updateGo(); }).catch(() => {});
+
+  let cfg = { allowed_extensions: [".mp3", ".wav", ".m4a", ".flac"], max_file_mb: 100, max_total_mb: 1500, max_files: 40, min_files: 2 };
+  let cfgLoaded = false;
   let files = [];
-  let jobId = null, pollTimer = null, startedAt = null, uploadFrac = 0;
+  let jobId = null, jobState = null, pollTimer = null, startedAt = null, uploadFrac = 0, lastJob = null;
 
   const fmtSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
-  const fmtTime = (s) => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
-    return h ? `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}` : `${m}:${String(x).padStart(2,"0")}`; };
   const ext = (n) => { const i = n.lastIndexOf("."); return i < 0 ? "" : n.slice(i).toLowerCase(); };
   const titleOf = (n) => n.replace(/\.[^.]+$/, "").replace(/_/g, " ").replace(/^\s*\d{1,3}\s*[.\-)_:]\s*/, "").trim() || n;
+  const fmtWhen = (ts) => new Date(ts * 1000).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-  fetch(API + "/api/config").then(r => r.ok ? r.json() : null).then(c => { if (c) { cfg = c; } renderLimits(); }).catch(renderLimits);
-  function renderLimits() {
-    $("limits").textContent = `up to ${cfg.max_files} files · ${cfg.max_file_mb} MB each`;
-    if (cfg.rights_statement) $("rightsText").textContent = cfg.rights_statement;
-    if (cfg.age_statement) $("ageText").textContent = cfg.age_statement;
-    if (cfg.retention_hours) $("ret").textContent = cfg.retention_hours;
-    if (cfg.pricing) $("rate").textContent = `AED ${cfg.pricing.mix_per_hour.replace(/\.00$/, "")} / hour · billed per minute delivered`;
-    showClean(); scheduleQuote();          // after config: clean option only if clean_available
+  // ---------------------------------------------------------- language
+  function applyLang() {
+    document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    try { localStorage.setItem("sonobolt_lang", lang); } catch (_) {}
+    document.title = lang === "ar" ? "Sonobolt — أغانيك في مزيج واحد" : "Sonobolt — your songs in one mix";  // Sonobolt, your songs in one mix
+    document.querySelectorAll("[data-t]").forEach(n => { n.textContent = t(n.dataset.t); });
+    document.querySelectorAll("[data-t-aria]").forEach(n => n.setAttribute("aria-label", t(n.dataset.tAria)));
+    document.querySelectorAll("a.doc").forEach(a => { a.href = API + "/" + a.dataset.doc + (lang === "ar" ? "?lang=ar" : ""); });
+    $("lang").textContent = t("langOther"); $("lang").lang = lang === "ar" ? "en" : "ar";
+    renderStatements(); renderLimits(); renderFiles(); renderSummary(quoteState, quoteError); renderAccount();
+    if (lastJob) { delete $("result").dataset.job; showJob(lastJob); }
   }
-  const fmtWhen = (ts) => new Date(ts * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); };
+
+  // B6: the ticks and the delivery notice, as /api/config gives them, the language on screen first and the
+  // other below it. Both are shown, and both are what the order records.
+  function renderStatements() {
+    const s = cfg.statements && cfg.statements[preset()];          // the rights tick names the chosen Service
+    document.querySelectorAll("[data-stmt]").forEach(n => {
+      n.replaceChildren();
+      if (!s) return;
+      const both = s[n.dataset.stmt], [first, second] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
+      const a = el("span", null, both[first]); a.lang = first;
+      const b = el("span", "other", both[second]); b.lang = second; b.dir = second === "ar" ? "rtl" : "ltr";
+      n.append(a, b);
+    });
+    const op = cfg.operator, id = $("identity"); id.replaceChildren();
+    if (op) {
+      const ar = lang === "ar";
+      id.append(el("b", null, ar ? op.service_ar : op.service),
+        el("span", "line", `${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`),
+        el("span", "line", `${ar ? op.address_ar : op.address} · `));
+      id.lastChild.append(Object.assign(el("span", null, op.phone), { dir: "ltr" }), ` · ${op.email} · ${op.general_email}`);
+    }
+  }
+
+  fetch(API + "/api/config").then(r => r.ok ? r.json() : null).then(c => { if (c) { cfg = c; cfgLoaded = true; } applyLang(); showClean(); scheduleQuote(); })
+    .catch(() => applyLang());
+  // B11/B12: no analytics on this page. cfg.analytics stays false until the consent banner exists.
+  function renderLimits() {
+    $("limits").textContent = t("limits", cfg.max_files, cfg.max_file_mb);
+    $("rate").textContent = cfg.pricing ? t("rate", cfg.pricing.mix_per_hour.replace(/\.00$/, "")) : "";          // the price comes from the server only
+    const max = cfg.pricing ? cfg.pricing.max_hours : 4;          // B9: what this server renders
+    range.max = max; hours.max = max;
+    $("maxNote").textContent = t("maxNote", max);
+  }
 
   // ---------------------------------------------------------- files
   const durations = new WeakMap();          // File -> minutes (browser metadata; estimate only)
@@ -346,10 +527,10 @@
     const errs = [];
     for (const f of list) {
       const isZip = ext(f.name) === ".zip";
-      if (!isZip && !cfg.allowed_extensions.includes(ext(f.name))) { errs.push(`${f.name}: not an audio type we accept`); continue; }
-      if (!isZip && f.size > cfg.max_file_mb * 1048576) { errs.push(`${f.name}: larger than ${cfg.max_file_mb} MB`); continue; }
+      if (!isZip && !cfg.allowed_extensions.includes(ext(f.name))) { errs.push(t("notType", f.name)); continue; }
+      if (!isZip && f.size > cfg.max_file_mb * 1048576) { errs.push(t("tooBig", f.name, cfg.max_file_mb)); continue; }
       if (files.some(g => g.name === f.name && g.size === f.size)) continue;
-      if (files.length >= cfg.max_files) { errs.push(`at most ${cfg.max_files} files`); break; }
+      if (files.length >= cfg.max_files) { errs.push(t("tooMany", cfg.max_files)); break; }
       files.push(f); if (!isZip) readDuration(f);
     }
     $("err").textContent = errs.join(" · ");
@@ -359,22 +540,22 @@
     const ul = $("files"); ul.replaceChildren();
     files.forEach((f, i) => {
       const li = el("li"); li.append(el("span", "n", String(i + 1)), el("span", "t", titleOf(f.name)), el("span", "s", fmtSize(f.size)));
-      li.querySelector(".t").title = f.name;
-      const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove " + f.name);
+      li.querySelector(".t").title = f.name; li.querySelector(".t").dir = "auto";
+      const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", t("remove") + f.name);
       x.onclick = () => { files.splice(i, 1); renderFiles(); preview(); scheduleQuote(); };
       li.append(x); ul.append(li);
     });
     const total = files.reduce((a, f) => a + f.size, 0);
     $("filemeta").classList.toggle("hidden", !files.length);
-    $("count").textContent = `${files.length} song${files.length === 1 ? "" : "s"} · ${fmtSize(total)}`;
+    $("count").textContent = (lang === "ar" ? songsAr(files.length) : `${files.length} song${files.length === 1 ? "" : "s"}`) + ` · ${fmtSize(total)}`;
     updateGo();
   }
   const drop = $("drop"), input = $("file");
   drop.onclick = () => input.click();
   drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
   input.onchange = () => { addFiles(input.files); input.value = ""; };
-  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
-  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  ["dragenter", "dragover"].forEach(ty => drop.addEventListener(ty, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ty => drop.addEventListener(ty, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => { e.stopPropagation(); addFiles(e.dataTransfer.files); });
   window.addEventListener("dragover", e => e.preventDefault());
   window.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
@@ -390,53 +571,57 @@
   range.oninput = () => { hours.value = range.value; scheduleQuote(); };
   hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
   document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
+    if (r.name === "preset") { $("rights").checked = false; renderStatements(); updateGo(); }          // its words changed
     showClean(); scheduleQuote(); });
-  ["name", "email"].forEach(id => $(id).oninput = updateGo);
-  $("rights").onchange = updateGo;
-  $("age").onchange = updateGo;
-  $("terms").onchange = updateGo;
-  let quoteState = null, qTimer = null, qSeq = 0;
+  ["rights", "age", "residence", "terms"].forEach(id => $(id).onchange = updateGo);
+  let quoteState = null, quoteError = null, qTimer = null, qSeq = 0;
   function scheduleQuote() { clearTimeout(qTimer); qTimer = setTimeout(fetchQuote, 150); }
   function songMinutes() { return files.map(f => durations.get(f)).filter(Boolean).map(m => +m.toFixed(2)); }
   function fetchQuote() {
     const seq = ++qSeq;
     const body = { preset: preset(), hours: hours.value || "0", clean: clean(), uploaded: files.length,
                    song_minutes: preset() === "full" ? songMinutes() : [] };
-    fetch(API + "/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    fetch(API + "/api/quote", { method: "POST", headers: JSON_POST(), body: JSON.stringify(body) })
       .then(r => r.json().then(b => ({ ok: r.ok, b }))).then(({ ok, b }) => {
         if (seq !== qSeq) return;
-        quoteState = ok ? b : null; renderSummary(ok ? b : null, ok ? null : (b.detail || "Invalid length")); updateGo();
+        quoteState = ok ? b : null; quoteError = ok ? null : (b.detail || "Invalid length");
+        renderSummary(quoteState, quoteError); updateGo();
       }).catch(() => {});
   }
   function renderSummary(q, error) {
     const tb = $("summary"); tb.replaceChildren(); const est = $("estimate");
-    if (!q) { const tr = el("tr"); tr.append(el("td", "muted", error || "Choose a length to see the price.")); tb.append(tr);
-      est.textContent = ""; return; }
+    if (!q) { const tr = el("tr"); tr.append(el("td", "muted", error || t("choose"))); tb.append(tr);
+      est.textContent = ""; $("go").textContent = t("go"); return; }
+    const ar = lang === "ar";
     const add = (a, b, cls) => { const tr = el("tr", cls); tr.append(el("td", null, a), el("td", "r", b)); tb.append(tr); };
-    add("Style", q.quote.preset_label);
-    if (cleanOn() && preset() === "dj") add("Clean mix", q.quote.clean ? "requested" : "no");
-    q.quote.lines.forEach(l => add(`${l.description} · AED ${l.unit_price}/h`, `AED ${l.amount}`));
-    add("Quoted total (maximum)", q.quote.total, "total");
-    const n = el("tr"); n.append(el("td", "muted", "You are billed for the delivered mix length, pro-rata per minute, never more than this quote."));
+    add(t("sumStyle"), ar ? PRESET_AR[q.quote.preset] : q.quote.preset_label);
+    if (cleanOn() && preset() === "dj") add(t("sumClean"), q.quote.clean ? t("requested") : t("no"));
+    q.quote.lines.forEach(l => add(`${ar ? PRESET_AR[l.code.replace(/^mix_/, "")] + " — " + lengthAr(l.minutes) : l.description} · AED ${l.unit_price}${t("perHour")}`, `AED ${l.amount}`));
+    add(t("quotedTotal"), q.quote.total, "total");
+    const n = el("tr"); n.append(el("td", "muted", t("billNote")));
     n.firstChild.colSpan = 2; tb.append(n);
-    $("go").textContent = `Create mix · ${q.quote.total}`;
-    if (!files.length) { est.className = "estimate"; est.textContent = `≈${q.estimate.needed} songs needed for ${q.quote.length}.`; }
-    else { est.className = "estimate" + (q.estimate.enough ? "" : " short"); est.textContent = q.estimate.message; }
+    $("go").textContent = `${t("go")} · ${q.quote.total}`;
+    const len = ar ? lengthAr(q.quote.minutes) : q.quote.length, e = q.estimate;
+    if (!files.length) { est.className = "estimate"; est.textContent = t("estNeed", e.needed, len); }
+    else { est.className = "estimate" + (e.enough ? "" : " short");
+      est.textContent = e.enough ? t("estEnough", e.needed, len, e.uploaded) : t("estShort", e.needed, len, e.uploaded, e.more); }
   }
   function missing() {
     const m = [];
-    if (files.length < (cfg.min_files || 2) && !files.some(f => ext(f.name) === ".zip")) m.push("add at least 2 songs");
-    if (!quoteState) m.push("choose a valid length");
-    if (!$("name").value.trim()) m.push("enter your name");
-    if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test($("email").value.trim())) m.push("enter your email");
-    if (!$("rights").checked) m.push("confirm the rights to your songs");
-    if (!$("age").checked) m.push("confirm your age");
-    if (!$("terms").checked) m.push("accept the Terms");
+    if (!cfgLoaded || !cfg.statements_sha256 || !cfg.statements_sha256[preset()]) m.push(t("mReload"));
+    if (files.length < (cfg.min_files || 2) && !files.some(f => ext(f.name) === ".zip")) m.push(t("mSongs"));
+    if (!quoteState) m.push(t("mLength"));
+    if (!me || !me.signed_in) m.push(t("mSignIn"));          // A1: the link goes only to the account's confirmed email
+    else if (me.terms_current === false) m.push(t("mNewTerms"));          // A9
+    if (!$("rights").checked) m.push(t("mRights"));
+    if (!$("age").checked) m.push(t("mAge"));
+    if (!$("residence").checked) m.push(t("mResidence"));
+    if (!$("terms").checked) m.push(t("mTerms"));
     return m;
   }
   function updateGo() {
     const m = missing(); $("go").disabled = m.length > 0 || !!jobRunning();
-    $("why").textContent = m.length && !jobRunning() ? "To order: " + m.join(", ") + "." : "";
+    $("why").textContent = m.length && !jobRunning() ? t("toOrder") + m.join(t("sep")) + "." : "";
   }
 
   // ---------------------------------------------------------- request preview
@@ -450,7 +635,7 @@
   function preview() {
     const text = req.value.trim(), box = $("understood");
     if (!text) { box.replaceChildren(); return; }
-    fetch(API + "/api/parse", { method: "POST", headers: { "Content-Type": "application/json" },
+    fetch(API + "/api/parse", { method: "POST", headers: JSON_POST(),
       body: JSON.stringify({ text, titles: files.map(f => f.name) }) })
       .then(r => r.ok ? r.json() : null).then(p => { if (p) showUnderstood(box, p); }).catch(() => {});
   }
@@ -461,39 +646,44 @@
   }
 
   // ---------------------------------------------------------- submit
-  const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["ready", "failed", "held"].includes($("pill").textContent);
+  const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["ready", "failed", "held"].includes(jobState);
   $("form").onsubmit = (e) => {
     e.preventDefault();
-    const m = missing(); if (m.length) { $("err").textContent = "To order: " + m.join(", ") + "."; return; }
+    const m = missing(); if (m.length) { $("err").textContent = t("toOrder") + m.join(t("sep")) + "."; return; }
     const fd = new FormData();
     files.forEach(f => fd.append("files", f, f.name));
     fd.append("preset", preset()); fd.append("hours", hours.value); fd.append("clean", clean() ? "1" : "");
-    fd.append("rights", "1"); fd.append("age", "1"); fd.append("terms", "1"); fd.append("name", $("name").value.trim()); fd.append("email", $("email").value.trim());
+    fd.append("rights", "1"); fd.append("age", "1"); fd.append("residence", "1"); fd.append("terms", "1");
+    fd.append("statements_sha256", cfg.statements_sha256[preset()]);          // B6: the words this page showed
     fd.append("song_minutes", songMinutes().join(","));
     fd.append("request", req.value.trim());
     $("err").textContent = ""; $("go").disabled = true;
     showProgress(); startedAt = Date.now(); uploadFrac = 0;
-    $("pill").textContent = "uploading"; $("pill").className = "status-pill running";
+    setPill("uploading");
     const xhr = new XMLHttpRequest();
     xhr.open("POST", API + "/api/jobs");
+    xhr.setRequestHeader("X-CSRF-Token", csrf());
     xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { uploadFrac = ev.loaded / ev.total;
       setOverall(uploadFrac); } };
     xhr.onload = () => {
       let body = {}; try { body = JSON.parse(xhr.responseText); } catch (_) {}
-      if (xhr.status === 201 && body.id) { $("rights").checked = $("age").checked = $("terms").checked = false; setJob(body.id); poll(); }          // confirmed per job
-      else { failUpload(body.detail || `Upload failed (HTTP ${xhr.status}).`); }
+      if (xhr.status === 201 && body.id) { ["rights", "age", "residence", "terms"].forEach(id => { $(id).checked = false; }); setJob(body.id); poll(); }          // confirmed per job
+      else { failUpload(body.detail || t("uploadFailed", xhr.status)); }
     };
-    xhr.onerror = () => failUpload("Network error while uploading. Please try again.");
+    xhr.onerror = () => failUpload(t("netErr"));
     xhr.send(fd);
   };
   function failUpload(msg) {
     $("progress").classList.add("hidden"); $("err").textContent = typeof msg === "string" ? msg : JSON.stringify(msg);
-    jobId = null; updateGo();
+    jobId = null; jobState = null; updateGo();
   }
 
   // ---------------------------------------------------------- progress
+  const STATE_KEY = { uploading: "sUploading", composing: "sComposing", ready: "sReady", held: "sHeld", failed: "sFailed" };
+  function setPill(state) { jobState = state; const pill = $("pill"); pill.textContent = t(STATE_KEY[state] || "sComposing");
+    pill.className = "status-pill " + (state === "ready" ? "done" : state === "failed" ? "failed" : "running"); }
   function showProgress() { $("progress").classList.remove("hidden"); $("result").classList.add("hidden"); $("jerr").textContent = "";
-    $("progress").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    $("ptitle").textContent = t("tMaking"); $("progress").scrollIntoView({ behavior: "smooth", block: "start" }); }
   function setJob(id) { jobId = id; try { localStorage.setItem("djai_job", id); } catch (_) {} history.replaceState(null, "", "#job=" + id); }
   function setOverall(f) { const p = Math.round(Math.min(1, Math.max(0, f)) * 100); $("pct").textContent = p + "%"; $("obar").style.width = p + "%"; }
   function poll() {
@@ -514,18 +704,19 @@
     $("progress").classList.add("hidden"); $("result").classList.remove("hidden");
     ["live", "dl"].forEach(id => $(id).classList.add("hidden")); $("result").querySelector(".tl").classList.add("hidden");
     $("gone").classList.remove("hidden");
-    $("gone").textContent = `This mix expired ${job.expires_at ? "on " + fmtWhen(job.expires_at) : ""}: download links are open for ${job.retention_hours || 24} hours, then the mix is deleted. Your songs were deleted when it was ready. Your invoice is kept.`;
+    $("gone").textContent = t("gone", job.expires_at ? fmtWhen(job.expires_at) : "", job.retention_hours || 24);
     $("invoice").classList.toggle("hidden", !job.invoice);
-    if (job.invoice) { $("invoice").href = API + job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number}`; }
+    if (job.invoice) { $("invoice").href = API + job.invoice.html_url; $("invoice").textContent = t("invoiceN", job.invoice.number); }
   }
+  // C12: "ready" shows only for the state the server calls ready, the same one that ends withdrawal (Terms 10.10)
   function showJob(job) {
+    lastJob = job;
     if (job.expired) { showGone(job); return; }
     $("progress").classList.remove("hidden");
-    const pill = $("pill"); pill.textContent = job.state; pill.className = "status-pill " + (job.state === "ready" ? "done" : job.state === "failed" ? "failed" : "running");
+    setPill(job.state);
     setOverall(job.percent / 100);
     $("elapsed").textContent = "";
-    $("ptitle").textContent = job.state === "ready" ? "Your mix is ready" : job.state === "failed" ? "The mix could not be made"
-      : job.state === "held" ? "One more listen" : "Your mix is under way";
+    $("ptitle").textContent = t(job.state === "ready" ? "tReady" : job.state === "failed" ? "tFailed" : job.state === "held" ? "tHeld" : "tMaking");
     $("jerr").textContent = job.message || "";
     $("withdraw").classList.toggle("hidden", !["uploading", "composing", "held"].includes(job.state));
     if (job.state === "ready" && job.mix) showResult(job);
@@ -539,16 +730,15 @@
     $("gone").classList.add("hidden");
     $("player").src = API + job.mix.url; $("dl").href = API + job.mix.url + "?download=1";
     const ex = $("expiry"); ex.replaceChildren();
-    ex.append(job.expires_at ? el("span", null, `Your link is open until ${fmtWhen(job.expires_at)}. This is the only copy.`)
-                             : el("span", null, "Your download link is on its way by email."));
-    if (job.invoice) { $("invoice").href = API + job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number} · AED ${job.invoice.total_amount}`; }
+    ex.append(el("span", null, job.expires_at ? t("openUntil", fmtWhen(job.expires_at)) : t("onTheWay")));
+    if (job.invoice) { $("invoice").href = API + job.invoice.html_url; $("invoice").textContent = t("invoiceN", job.invoice.number) + ` · AED ${job.invoice.total_amount}`; }
     else $("invoice").classList.add("hidden");
-    $("rdur").textContent = `${job.mix.duration} · ${job.tracks.length} songs`;
+    $("rdur").textContent = `${job.mix.duration} · ` + (lang === "ar" ? songsAr(job.tracks.length) : `${job.tracks.length} songs`);
     const tb = $("tracks"); tb.replaceChildren();
-    job.tracks.forEach(t => {
-      const tr = el("tr");
-      tr.append(el("td", "ttl", t.title), el("td", "tag", t.bpm != null ? String(Math.round(t.bpm)) : "–"),
-                el("td", "tag", t.camelot || "–"), el("td", "tag", t.energy != null ? t.energy.toFixed(2) : "–"));
+    job.tracks.forEach(tr0 => {
+      const tr = el("tr"); const ttl = el("td", "ttl", tr0.title); ttl.dir = "auto";
+      tr.append(ttl, el("td", "tag", tr0.bpm != null ? String(Math.round(tr0.bpm)) : "–"),
+                el("td", "tag", tr0.camelot || "–"), el("td", "tag", tr0.energy != null ? tr0.energy.toFixed(2) : "–"));
       tb.append(tr);
     });
     $("rnote").classList.toggle("hidden", !job.notes.length); $("rnote").textContent = job.notes.join(" ");
@@ -557,11 +747,11 @@
   }
   $("withdraw").onclick = () => {          // two steps: Terms 10.10, "confirm withdrawal"
     const b = $("withdraw");
-    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm withdrawal"; return; }
-    b.dataset.armed = ""; b.textContent = "Withdraw from contract here";
-    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST" }).then(r => r.json()).then(job => { showJob(job); poll(); });
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = t("confirmWithdraw"); return; }
+    b.dataset.armed = ""; b.textContent = t("withdraw");
+    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST", headers: { "X-CSRF-Token": csrf() } }).then(r => r.json()).then(job => { if (job.id) showJob(job); else $("jerr").textContent = job.detail || ""; poll(); });          // A10: only the ordering account
   };
-  function forget() { jobId = null; try { localStorage.removeItem("djai_job"); } catch (_) {} history.replaceState(null, "", location.pathname); $("progress").classList.add("hidden"); }
+  function forget() { jobId = null; jobState = null; lastJob = null; try { localStorage.removeItem("djai_job"); } catch (_) {} history.replaceState(null, "", location.pathname); $("progress").classList.add("hidden"); }
   $("again").onclick = () => { forget(); $("result").classList.add("hidden"); delete $("result").dataset.job; $("player").pause();
     window.scrollTo({ top: 0, behavior: "smooth" }); renderFiles(); };
 
@@ -569,8 +759,8 @@
   const m = location.hash.match(/job=([0-9a-f]{32})/);
   let saved = null; try { saved = localStorage.getItem("djai_job"); } catch (_) {}
   const resume = m ? m[1] : saved;
+  applyLang();
   if (resume && /^[0-9a-f]{32}$/.test(resume)) { jobId = resume; poll(); }
-  renderFiles(); scheduleQuote();
 })();
 </script>
 </body>

@@ -1,0 +1,6 @@
+# Only what deploy/Dockerfile copies goes into the build context.
+*
+!constraints-lean.txt
+!src
+!docs/legal
+**/__pycache__

@@ -6,9 +6,9 @@
 * ``parse_notice``: the required fields of COPYRIGHT.md section 3 (copyright) or 4 (EU and other
   illegal content). Stored as JSON and only ever served as JSON to the admin; no page echoes them.
 * ``Strikes``: COPYRIGHT.md section 8, three upheld notices within 12 months and the email is
-  refused for good. No accounts exist yet, so a strike is held against a keyed hash of the email
-  the job carries. With accounts: key on the account id, refuse at sign-in, and apply section 8.4
-  (one person, several accounts), which an email hash cannot see.
+  refused for good. A strike is held against a keyed hash of the account's email (refused at sign-up,
+  sign-in and order) and of its phone (A7: section 8.4, one person behind several accounts). Phones are
+  not verified, so a phone match only flags a new sign-up for a person to review.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from . import retention
 
 log = logging.getLogger(__name__)
 
-EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[^@\s<>\"']{1,190}\.[A-Za-z]{2,24}$")
+EMAIL_RE = re.compile(r"^[^@\s<>\"',;()\[\]\\]{1,64}@[^@\s<>\"',;()\[\]\\]{1,190}\.[A-Za-z]{2,24}$")          # no list separators
 PLACEHOLDER_RE = re.compile(r"\[[A-Z][A-Z ]+\]")
 LEGAL_DOCS = {"terms": ("TERMS.md", "Terms of Service"), "privacy": ("PRIVACY.md", "Privacy Policy"),
               "copyright": ("COPYRIGHT.md", "Copyright Policy")}
@@ -41,7 +41,7 @@ DRAFT_BANNER = ('<p class="draft" role="status"><b>Draft.</b> This document is n
                 "the items in square brackets are still to be filled in.</p>")
 FOOTER = ('<footer><a href="/">Order page</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · '
           '<a href="/copyright">Copyright</a></footer>')
-PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+PAGE = """<!DOCTYPE html><html {lang}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
 <style>body{{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px;color:#111;background:#fff}}
 table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}}
@@ -51,8 +51,9 @@ input[type=text],input[type=email],input[type=tel],textarea{{width:100%;box-sizi
 .tick{{display:flex;gap:8px;align-items:flex-start}}</style></head><body>{banner}{body}{footer}</body></html>"""
 
 
-def page(title: str, body: str, *, draft: bool = False) -> str:
-    return PAGE.format(title=html.escape(title), body=body, banner=DRAFT_BANNER if draft else "", footer=FOOTER)
+def page(title: str, body: str, *, draft: bool = False, lang: str = "en") -> str:
+    return PAGE.format(title=html.escape(title), body=body, banner=DRAFT_BANNER if draft else "", footer=FOOTER,
+                       lang='lang="ar" dir="rtl"' if lang == "ar" else 'lang="en"')
 
 
 def clean_text(value: str | None, limit: int) -> str:
@@ -103,17 +104,36 @@ def render_markdown(text: str) -> str:
     return "\n".join(out)
 
 
-def legal_page(legal_dir: Path, doc: str, extra: str = "") -> tuple[str, int]:
-    """(html, status). A missing document is 404 with the banner, never a blank or a guess."""
+def legal_page(legal_dir: Path, doc: str, extra: str = "", *, fill: dict | None = None,
+               lang: str = "en") -> tuple[str, int]:
+    """(html, status). A missing document is 404 with the banner, never a blank or a guess. ``lang="ar"`` serves
+    ``<NAME>.ar.md`` when it exists (B1), else the English. ``fill`` puts the owner's values (B10) into their
+    bracketed placeholders; the draft banner stays while any placeholder is left."""
     name, title = LEGAL_DOCS[doc]
+    path = Path(legal_dir) / name
+    arabic = Path(legal_dir) / name.replace(".md", ".ar.md")
+    if lang == "ar" and arabic.is_file():
+        path = arabic
+    else:
+        lang = "en"
     try:
-        text = (Path(legal_dir) / name).read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except OSError:
         return page(title, f"<h1>{title}</h1><p>This document has not been published yet.</p>{extra}", draft=True), 404
-    return page(title, render_markdown(text) + extra, draft=bool(PLACEHOLDER_RE.search(text))), 200
+    for placeholder, value in (fill or {}).items():
+        if value:
+            text = text.replace(placeholder, value)
+    return page(title, render_markdown(text) + extra, draft=bool(PLACEHOLDER_RE.search(text)), lang=lang), 200
 
 
 # ---------------------------------------------------------------- append-only records
+
+def blocked_hashes(blocklist: "JsonLog") -> set[str]:
+    """B8: the SHA-256 on the block list, less any block lifted (a record ``{"removes": id}``, as for strikes)."""
+    records = blocklist.read()
+    gone = {r["removes"] for r in records if "removes" in r}
+    return {r["sha256"] for r in records if r.get("sha256") and r.get("id") not in gone}
+
 
 class JsonLog:
     """One JSON object per line, appended and flushed before the caller reports success."""
@@ -255,10 +275,17 @@ class RateLimit:
         self._hits: dict[str, deque] = defaultdict(deque)
         self._all: deque = deque()
         self._lock = threading.Lock()
+        self._alerted = False
+        self._next_sweep = 0.0
 
     def allow(self, client: str, now: float) -> bool:
         with self._lock:
-            for key in list(self._hits):          # dropping idle clients keeps this bounded
+            # this client's own record on every call, idle clients at most once a minute: a call costs the same
+            # however many other clients there are, and the record stays bounded
+            sweep = now >= self._next_sweep
+            if sweep:
+                self._next_sweep = now + 60.0
+            for key in list(self._hits) if sweep else [client] if client in self._hits else []:
                 q = self._hits[key]
                 while q and q[0] <= now - self.window_s:
                     q.popleft()
@@ -266,7 +293,14 @@ class RateLimit:
                     del self._hits[key]
             while self._all and self._all[0] <= now - self.overall_s:
                 self._all.popleft()
-            if len(self._hits.get(client, ())) >= self.per_client or len(self._all) >= self.overall:
+            if len(self._all) >= self.overall:          # the safety net: an operator must look
+                if not self._alerted:
+                    log.error("ALERT: the overall limit of %d per %.0f s was reached; requests are refused until it "
+                              "clears. Check for abuse.", self.overall, self.overall_s)
+                    self._alerted = True
+                return False
+            self._alerted = False
+            if len(self._hits.get(client, ())) >= self.per_client:
                 return False
             self._hits[client].append(now)
             self._all.append(now)
@@ -285,6 +319,11 @@ def email_hash(email: str, data_dir: Path) -> str:
     return retention.ip_hash("email:" + norm, data_dir)
 
 
+def phone_hash(phone: str, data_dir: Path) -> str:
+    """Keyed like ``email_hash``; ``phone`` is E.164 (accounts.e164)."""
+    return retention.ip_hash("phone:" + phone, data_dir)
+
+
 class Strikes:
     """Append-only (a claim in view must not lose its history): removal is a later record."""
 
@@ -292,10 +331,12 @@ class Strikes:
         self.data = Path(data_dir)
         self.log = JsonLog(self.data / "strikes.jsonl")
 
-    def add(self, email: str, now: float, *, job_id: str, notice: str = "", note: str = "") -> dict:
+    def add(self, email: str, now: float, *, job_id: str, notice: str = "", note: str = "", phone: str = "") -> dict:
         record = {"id": "S-" + secrets.token_hex(8), "time": now,
                   "time_utc": datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                   "email_hash": email_hash(email, self.data), "job_id": job_id, "notice": notice, "note": note}
+        if phone:          # A7: the account's phone, so section 8.4 can see one person behind several accounts
+            record["phone_hash"] = phone_hash(phone, self.data)
         self.log.append(record)
         return record
 
@@ -310,6 +351,12 @@ class Strikes:
         records = self.log.read()
         gone = {r["removes"] for r in records if "removes" in r}
         return [r for r in records if "id" in r and r["id"] not in gone]
+
+    def phone_matches(self, phone: str) -> bool:
+        """A7: a strike in force against this phone number. Phones are not verified: a signal for a person to
+        review (section 8.4), never a refusal by itself."""
+        key = phone_hash(phone, self.data) if phone else None
+        return bool(key) and any(s.get("phone_hash") == key for s in self.active())
 
     def refused(self, email: str) -> bool:
         """Three within ANY 12 months, not the last 12: termination does not wear off with time."""

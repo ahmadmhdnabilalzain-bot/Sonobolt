@@ -1,5 +1,27 @@
 # Implementation and verification record
 
+## 9 November 2026 — Accounts: sign-up with an email code, Terms acceptance, deletion (CODE-CHANGES A1–A10, DJAI-203)
+
+`web/accounts.py`, `web/routes/auth.py`, `web/security.py`, `web/services.py`, `web/static/account.html` (`/account`,
+public deletion page `/account/delete`). Orders now need a signed-in account; the invoice name and email are the
+account's, the email confirmed by a code. Verified by `tests/test_lean_web_accounts.py` (sign-up record fields, 18+
+refusal with nothing kept, code hashing, 10 min, 5 tries, single use, per-email and per-IP limits, identical answers
+for known and unknown emails, session rotation, idle and absolute expiry, server-side sign-out, CSRF token and
+Origin, security headers and script hashes, allowlisted redirects, re-acceptance, per-account fairness caps,
+deletion, the 2-year IP rule) and the web suite, updated to sign in. Checked by hand at 390 px in English and Arabic
+(sign-up, code, account, deletion) in the built-in browser against a local server with mail to a file.
+
+Review rounds (same day) added: codes and pending sign-ups bound to the requesting browser (`__Host-` cookies,
+rotated at sign-in, cleared at sign-out); at most 20 wrong codes an hour per email from strangers and 10 from the
+owner's browsers, reserved atomically; 5 codes an hour and 20 a day per inbox; decoy codes and equal work for
+emails without an account (median sign-in time within 1 ms, tested); withdrawal only by the ordering account;
+jobs matched by account id; security headers on 500s.
+
+Limits: codes and pending sign-ups live in memory (one process; a restart asks for a new code). The phone is not
+verified. Location is country only unless Cloudflare's visitor-location headers are on. Deleting an account marks
+its held mixes expired and lets the usual purge delete them; the deletion log (D1) is a separate change. Mobile
+apps, payments and the store consoles (M1, M4, M5) are not part of this.
+
 ## 8 November 2026 — Stem judge: truth mode, full range and stereo, leaks harder to game (METHOD-REVERSE J1 to J4)
 
 New `ears/stemcheck_full.py` beside the unchanged `ears/stemcheck.py`. `check_full` reports `score_full` (new) and
@@ -9704,6 +9726,13 @@ The dry run rejected nothing, because the rule had already refused what it would
 - A blocking finding with a verdict of revise shipped unheld. True. `jobs._check_quality` now holds on any blocking finding as well as on reject (`hold_rejected` still switches both off), stores `blocking` and the reason in the internal review, and shows the customer the same generic line. **Disputed in part:** the 4.2 render (`integrated2_new10`) has `blocking` 0 (worst effective severity 0.462 under the 0.5 line; 11 findings have raw severity 0.5+ but confidence under 1), so this rule would not have held it. Neither integrated2 render is held by it (3.7 was held already, as reject). Across the 42 saved critiques, 16 revise verdicts carry a blocking finding and would now be held. The 4.2 render needs a different rule (worst join rated weak), not made here.
 - A word cut for a pickup got through on blends and the fade. True: `CHOPS` listed the techniques that stop at the bar line, but `mix.overlap._pickup_gate` fades the outgoing voice for the incoming pickup in every move that lands the line on the handover. `rules.cuts_voice` now holds both causes; `owner_no_two_voices` refuses every technique when 34 sings a pickup over a still-singing exit, and `predict.reject` reads the same function with the dry run's `pickup_gated`. The old cut plays an intro first and has no gate, so it is the next choice, recorded as every other move ruled out. From the saved facts only 31 -> 34 changes (short blend -> tempo cut); the other eight joins decide as before.
 
+## Stem models research, 5 November 2026
+
+`docs/STEM-MODELS-RESEARCH.md`: who trains what (42 products), every openly available separation checkpoint we could find with its licence as written, and measurements on our songs. No training, no spending. BS-Roformer SW was not measured.
+
+**Measured, 60 s windows, unchanged `stemcheck`, known-stem bench songs 0 and 1.** SCNet XL IHF, Huge-SCNet, BS Conformer and Mel-Band Roformer against today's set. No drum swap raised EDM and metal together. Metal's melody-in-drums reads -24 to -25 dB for every drum model that ran it cleanly.
+
+**Proposed, not changed here: `vocal_blend` 0.25 to 0, vocals Mega53 alone.** The change was taken out of PR #204 on 9 November; the stems upgrade PR owns `stems_local.py`. The figures it rests on: EDM 6.1 to 6.7, metal 7.0, funk/world 6.7 to 7.0, ballad 9.3 to 9.1, rap 9.4 to 9.6, R&B 9.6, reggaeton 9.4, mean of 7 from 8.21 to 8.34. Known-stem vocals 19.9 to 19.5 dB, melody 17.8 to 17.5 dB. No verdict changes and nobody has listened. Mel-Band vocals read 8.40 but would add a third model and an estimated 40-50% more CPU time: left as an owner option.
 ## Code tidy 1: `create_app` split by route group (5 Nov 2026)
 
 `web/app.py` was one 474-line function. It is now 89 lines of wiring (`create_app` is 36). The routes moved, unchanged, into `web/routes/`: `public.py` (page, legal, notices, health, config, quote, parse), `orders.py` (`POST /api/jobs`, cut into `_check_order`, `_store_uploads`, `_submit`), `mixes.py` (status, withdraw, download, invoices), `admin.py`. Shared state is one `AppContext` (`web/context.py`); the upload gate and the access-log redaction are in `web/guards.py`; the customer's statements are in `web/statements.py`. Three tests now import `statements` and `guards` instead of `app`.

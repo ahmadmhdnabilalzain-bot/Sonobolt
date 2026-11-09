@@ -11,6 +11,11 @@ ready ``finalize`` re-prices it for the delivered mix duration (pro-rata per min
 capped at the quote) and sets ``billing: "final"``. Both lengths are kept:
 ``requested`` and ``delivered``. No VAT line.
 
+The page is in English and Arabic (Consumer Protection Law 15/2020 Art 8(4)); each Arabic label's
+back-translation is beside it. It names the seller as Cabinet Resolution 66/2023 Art 6(1) asks, is titled
+"Invoice", never "Tax Invoice", and has no VAT line: the seller is not VAT-registered (VAT Decree-Law 8/2017
+Art 65(4)). ``delivered_at`` is when the download link was emailed (Terms 9.3).
+
 Payment integration is not built: every invoice is ``unpaid`` with the note
 "payment integration pending". If the mix cannot be made the invoice is marked
 ``void`` (nothing is owed); it is never deleted.
@@ -29,10 +34,32 @@ from .util import atomic_write_json
 
 STATUS_UNPAID = "unpaid"
 STATUS_NOTE = "unpaid (payment integration pending)"
-SELLER = "DJAI Mix"
+SELLER = "Quotesdone Technologies (كوتس دن للتكنولوجيا)"
+# B2/B3: the Operator of Terms 1.1, as on the trade licence. The licence holds no street address; the address is
+# the one the owner gave on 8 Nov 2026 (Settings.operator_address replaces it).
+OPERATOR = {"name": SELLER,
+            "service": "Sonobolt, a service of Quotesdone Technologies",
+            "service_ar": "Sonobolt، خدمة تقدّمها كوتس دن للتكنولوجيا",
+            # back-translation: "Sonobolt, a service provided by Quotesdone Technologies"
+            "legal_form": "Sole Establishment", "legal_form_ar": "مؤسسة فردية",
+            "licence": "E Trader (Professional) licence no. 1633275 (Dubai DET); register no. 2883503",
+            "licence_ar": "رخصة تاجر (مهنية) رقم 1633275 (دائرة الاقتصاد والسياحة في دبي)، رقم السجل 2883503",
+            # back-translation: "Trader licence (professional) no. 1633275 (Department of Economy and Tourism in
+            # Dubai), register no. 2883503". The words of Terms 1.1 (docs/legal) and of the site footer.
+            "address": "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates",
+            "address_ar": "بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة",
+            # back-translation: "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates"
+            "phone": "+971 56 791 8605", "email": "support@sonobolt.com", "general_email": "info@sonobolt.com"}
+PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مزيج نظيف"}   # ..., clean mix
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "
                   "mix length when the mix is ready, never more than this quote")
 BILLING_FINAL = "billed for the delivered mix length (pro-rata per minute, at most the quote)"
+
+
+def operator(settings) -> dict:
+    """The Operator's details with the owner's address once given."""
+    return {**OPERATOR, **({"address": settings.operator_address} if settings.operator_address else {}),
+            **({"address_ar": settings.operator_address_ar} if settings.operator_address_ar else {})}
 
 
 def iso(ts: float) -> str:
@@ -40,9 +67,10 @@ def iso(ts: float) -> str:
 
 
 class InvoiceStore:
-    def __init__(self, root: Path, clock=time.time):
+    def __init__(self, root: Path, clock=time.time, seller: dict | None = None):
         self.root = Path(root)
         self.clock = clock
+        self.seller = seller or OPERATOR
         self._lock = threading.Lock()
 
     def path(self, job_id: str) -> Path:
@@ -70,7 +98,7 @@ class InvoiceStore:
             if quote["clean"]:
                 unit["clean_per_hour"] = pricing.money(pricing.CLEAN_PER_HOUR)
             inv = {"number": number, "issued_at": now, "issued_at_iso": iso(now),
-                   "seller": SELLER, "job_id": job_id,
+                   "seller": SELLER, "seller_details": self.seller, "job_id": job_id,
                    "customer": {"name": customer.get("name", ""), "email": customer.get("email", "")},
                    "preset": quote["preset"], "preset_label": quote["preset_label"],
                    # billed length (= requested until the invoice is finalized)
@@ -125,6 +153,14 @@ class InvoiceStore:
             atomic_write_json(self.path(job_id), inv)
             return inv
 
+    def delivered(self, job_id: str, at: float) -> None:
+        """The first send of the download link (Terms 9.3): the delivery date the invoice shows."""
+        with self._lock:
+            inv = self.get(job_id)
+            if inv is not None and not inv.get("delivered_at"):
+                inv["delivered_at"] = at
+                atomic_write_json(self.path(job_id), inv)
+
     def void(self, job_id: str, reason: str) -> dict | None:
         with self._lock:
             inv = self.get(job_id)
@@ -147,68 +183,123 @@ def public_summary(inv: dict) -> dict:
             "url": f"/api/jobs/{inv['job_id']}/invoice", "html_url": f"/api/jobs/{inv['job_id']}/invoice.html"}
 
 
+def _length_ar(minutes) -> str:
+    """"2 h 52 min" in Arabic: "2 ساعة و52 دقيقة" (2 hours and 52 minutes)."""
+    h, m = divmod(int(minutes), 60)
+    return " و".join(x for x in (f"{h} ساعة" if h else "", f"{m} دقيقة" if m else "") if x) or "0 دقيقة"
+
+
 def render_html(inv: dict, retention_hours: float = 24) -> str:
-    """Self-contained printable page (white, A4-friendly; "Print / Save as PDF")."""
+    """Self-contained printable page in English and Arabic (white, A4-friendly; "Print / Save as PDF").
+    Each Arabic text is followed by its back-translation in a comment."""
     e = lambda x: html.escape(str(x if x is not None else ""))       # noqa: E731
-    CUR = e(inv["currency"])
+
+    def bi(en, ar) -> str:
+        return f'{e(en)}<span class="ar" lang="ar" dir="rtl">{e(ar)}</span>'
+
+    cur = inv["currency"]
     rows = "".join(
-        f"<tr><td>{e(line['description'])}</td><td class=r>{line['quantity_hours']:g} h</td>"
-        f"<td class=r>{CUR} {e(line['unit_price'])} / h</td><td class=r>{CUR} {e(line['amount'])}</td></tr>"
+        f"<tr><td>{bi(line['description'], PRESET_AR.get(line['code'].removeprefix('mix_'), '') + ' — ' + _length_ar(line['minutes']))}</td>"
+        f"<td class=r>{line['quantity_hours']:g} h</td>"
+        f"<td class=r>{e(cur)} {e(line['unit_price'])} / h</td><td class=r>{e(cur)} {e(line['amount'])}</td></tr>"
         for line in inv["lines"])
-    req = inv.get("requested") or {"length": inv["length"], "hours": inv["hours"]}
+    req = inv.get("requested") or {"length": inv["length"], "hours": inv["hours"], "minutes": inv["minutes"]}
     dlv = inv.get("delivered")
+    capped = inv.get("capped_at_quote")
+    maximum = f"{cur} {inv.get('quoted_total', inv['total_amount'])}"
     if dlv:
-        delivered = f"{dlv['length']}" + (" (billed at the quoted length)" if inv.get("capped_at_quote") else "")
+        delivered = bi(dlv["length"] + (" (billed at the quoted length)" if capped else ""),
+                       _length_ar(dlv["minutes"]) + (" (احتُسبت بالمدة الواردة في عرض السعر)" if capped else ""))
+        # "(charged at the length stated in the quote)"
     elif inv.get("status") == "void":
-        delivered = "none — the mix could not be made"
+        delivered = bi("none — the mix could not be made", "لا شيء — تعذّر إعداد المزيج")
+        # "nothing, the mix could not be made"
     else:
-        delivered = (f"pending — the final amount is set from the delivered length when the mix is ready, "
-                     f"at most {CUR} {inv.get('quoted_total', inv['total_amount'])}")
-    clean_row = ("<dt>Clean mix</dt><dd>yes — requested (clean processing is a later feature)</dd>"
-                 if inv["clean"] else "")
-    total_label = "Total" if inv.get("billing", "final") == "final" else "Quoted total (maximum)"
-    quote_note = (f"<p class=\"muted\">Quoted for the requested length: {CUR} {e(inv['quoted_total'])}. "
-                  f"Billed for the delivered length, never more than the quote.</p>"
-                  if inv.get("billing") == "final" and inv.get("quoted_total") else "")
-    issued = datetime.fromtimestamp(inv["issued_at"], timezone.utc).strftime("%d %B %Y, %H:%M UTC")
+        delivered = bi(f"pending — the final amount is set from the delivered length when the mix is ready, "
+                       f"at most {maximum}",
+                       f"قيد الانتظار — يُحدَّد المبلغ النهائي وفق المدة المسلَّمة عند جاهزية المزيج، بحد أقصى {maximum}")
+        # "pending: the final amount is set by the delivered length when the mix is ready, at most ..."
+    clean_row = (f"<dt>{bi('Clean mix', 'مزيج نظيف')}</dt><dd>"
+                 f"{bi('yes — requested (clean processing is a later feature)', 'نعم — مطلوب (المعالجة النظيفة ميزة لاحقة)')}</dd>"
+                 if inv["clean"] else "")          # "yes, requested (clean processing is a later feature)"
+    final = inv.get("billing", "final") == "final"
+    total_label = bi(f"Total ({cur})" if final else f"Quoted total (maximum) ({cur})",
+                     "الإجمالي (درهم إماراتي)" if final else "إجمالي عرض السعر (الحد الأقصى) (درهم إماراتي)")
+    # "Total (UAE dirham)" / "Total of the quote (the maximum) (UAE dirham)"
+    quoted = f"{cur} {inv.get('quoted_total')}"
+    quote_note = ("<p class=\"muted\">" + bi(
+        f"Quoted for the requested length: {quoted}. Billed for the delivered length, never more than the quote.",
+        f"عرض السعر للمدة المطلوبة: {quoted}. تُحتسب الفاتورة وفق المدة المسلَّمة، ولا تتجاوز عرض السعر أبداً.")
+        + "</p>" if inv.get("billing") == "final" and inv.get("quoted_total") else "")
+    # "Price quote for the requested length: ... The invoice is calculated by the delivered length, and never
+    # exceeds the quote."
+
+    def when(ts):
+        return datetime.fromtimestamp(ts, timezone.utc).strftime("%d %B %Y, %H:%M UTC")
+    delivered_at = (f"<dt>{bi('Date delivered', 'تاريخ التسليم')}</dt><dd>{e(when(inv['delivered_at']))}</dd>"
+                    if inv.get("delivered_at") else "")
+    if inv.get("status") == "void":
+        status = bi(inv["status_note"], "ملغاة — لا يُستحق أي مبلغ")          # "void, no amount is owed"
+    elif inv.get("status") == "unpaid":
+        status = bi(inv["status_note"], "غير مدفوعة (لم يُفعَّل الدفع الإلكتروني بعد)")
+        # "unpaid (online payment is not yet switched on)"
+    else:
+        status = e(inv["status_note"])
     who = inv.get("customer")
     billed = (f"{e(who['name'])}<br>{e(who['email'])}" if who
-              else "The name and email given with the order (on file, not shown on this link)")
+              else bi("The name and email given with the order (on file, not shown on this link)",
+                      "الاسم والبريد الإلكتروني المقدَّمان مع الطلب (محفوظان لدينا، ولا يظهران في هذا الرابط)"))
+    # "The name and email given with the order (kept by us, and not shown on this link)"
+    s = {**OPERATOR, **(inv.get("seller_details") or {})}
+    seller = (f"<b>{e(s['name'])}</b>{bi(s['service'], s['service_ar'])}{bi(s['legal_form'], s['legal_form_ar'])}{bi(s['licence'], s['licence_ar'])}"
+              f"{bi(s['address'], s['address_ar'])}{e(s['phone'])} · {e(s['email'])}")
+    notes = bi(f"Prices are pro-rata to the minute of the delivered mix. Payment is not collected online yet. "
+               f"The mix audio is deleted {retention_hours:g} hours after its download link is emailed; "
+               "this invoice is kept.",
+               "تُحتسب الأسعار بالتناسب مع كل دقيقة من المزيج المسلَّم. لا يُحصَّل الدفع إلكترونياً بعد. يُحذف "
+               f"الملف الصوتي للمزيج بعد {retention_hours:g} ساعة من إرسال رابط تنزيله بالبريد الإلكتروني، "
+               "وتُحفظ هذه الفاتورة.")
+    # "Prices are calculated in proportion to each minute of the delivered mix. Payment is not yet collected
+    # online. The mix's audio file is deleted N hours after its download link is sent by email, and this invoice
+    # is kept."
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice {e(inv['number'])}</title>
 <style>
- body {{ font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #111; background: #fff;
-        max-width: 760px; margin: 32px auto; padding: 0 20px; }}
- h1 {{ font-size: 24px; margin: 0; }} .muted {{ color: #555; }}
- .head {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }}
+ body {{ font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; color: #111;
+        background: #fff; max-width: 760px; margin: 32px auto; padding: 0 20px; }}
+ h1 {{ font-size: 24px; margin: 0; }} .muted {{ color: #555; }} .ar {{ display: block; text-align: right; }}
+ .head {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }}
  table {{ width: 100%; border-collapse: collapse; margin: 18px 0; }}
  th, td {{ padding: 8px 6px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }}
- th {{ font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #555; }}
+ th {{ font-size: 12px; letter-spacing: .5px; color: #555; }}
  .r {{ text-align: right; white-space: nowrap; }} .total td {{ font-weight: 700; font-size: 16px; border-bottom: 0; }}
- .status {{ display: inline-block; padding: 3px 10px; border: 1px solid #b45309; color: #b45309; border-radius: 99px; font-size: 12px; }}
- dl {{ display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; margin: 0; }} dt {{ color: #555; }} dd {{ margin: 0; }}
+ .status {{ display: inline-block; padding: 3px 10px; border: 1px solid #b45309; color: #b45309; border-radius: 12px; font-size: 12px; }}
+ dl {{ display: grid; grid-template-columns: 180px 1fr; gap: 6px 12px; margin: 0; }} dt {{ color: #555; }} dd {{ margin: 0; }}
  .print {{ margin-top: 24px; }} @media print {{ .print {{ display: none; }} body {{ margin: 0 auto; }} }}
+ @media (max-width: 520px) {{ dl {{ grid-template-columns: 1fr; }} dd {{ margin-bottom: 8px; }} }}
 </style></head><body>
 <div class="head">
- <div><h1>Invoice</h1><div class="muted">{e(inv['seller'])}</div></div>
- <div style="text-align:right"><div><b>{e(inv['number'])}</b></div><div class="muted">{e(issued)}</div>
-  <div style="margin-top:6px"><span class="status" id="status">{e(inv['status_note'])}</span></div></div>
+ <div><h1>{bi('Invoice', 'فاتورة')}</h1><div class="muted" style="margin-top:8px">{seller}</div></div>
+ <div style="text-align:right"><div><b>{e(inv['number'])}</b></div><div class="muted">{e(when(inv['issued_at']))}</div>
+  <div style="margin-top:6px"><span class="status" id="status">{status}</span></div></div>
 </div>
 <dl>
- <dt>Billed to</dt><dd>{billed}</dd>
- <dt>Order (job id)</dt><dd><code>{e(inv['job_id'])}</code></dd>
- <dt>Preset</dt><dd>{e(inv['preset_label'])}</dd>
- <dt>Requested length</dt><dd>{e(req['length'])} ({req['hours']:g} h)</dd>
- <dt>Delivered length</dt><dd>{e(delivered)}</dd>
+ <dt>{bi('Invoice number', 'رقم الفاتورة')}</dt><dd>{e(inv['number'])}</dd>
+ <dt>{bi('Date of issue', 'تاريخ الإصدار')}</dt><dd>{e(when(inv['issued_at']))}</dd>
+ {delivered_at}
+ <dt>{bi('Billed to', 'العميل')}</dt><dd>{billed}</dd>
+ <dt>{bi('Order (job id)', 'رقم الطلب')}</dt><dd><code>{e(inv['job_id'])}</code></dd>
+ <dt>{bi('Style', 'النوع')}</dt><dd>{bi(inv['preset_label'], PRESET_AR.get(inv['preset'], ''))}</dd>
+ <dt>{bi('Requested length', 'المدة المطلوبة')}</dt><dd>{bi(f"{req['length']} ({req['hours']:g} h)", _length_ar(req.get('minutes', round(req['hours'] * 60))))}</dd>
+ <dt>{bi('Delivered length', 'المدة المسلَّمة')}</dt><dd>{delivered}</dd>
  {clean_row}
 </dl>
 <table>
- <thead><tr><th>Item</th><th class=r>Quantity</th><th class=r>Unit price</th><th class=r>Amount</th></tr></thead>
+ <thead><tr><th>{bi('Item', 'البند')}</th><th class=r>{bi('Quantity', 'الكمية')}</th><th class=r>{bi('Unit price', 'سعر الوحدة')}</th><th class=r>{bi('Amount', 'المبلغ')}</th></tr></thead>
  <tbody>{rows}
- <tr class="total"><td colspan=3>{total_label} ({e(inv['currency'])})</td><td class=r>{CUR} {e(inv['total_amount'])}</td></tr></tbody>
+ <tr class="total"><td colspan=3>{total_label}</td><td class=r>{e(cur)} {e(inv['total_amount'])}</td></tr></tbody>
 </table>
-{quote_note}<p class="muted">Prices are pro-rata to the minute of the delivered mix. Payment is not collected online yet.
-The mix audio is deleted {retention_hours:g} hours after its download link is emailed; this invoice is kept.</p>
-<button class="print" onclick="window.print()">Print / Save as PDF</button>
+{quote_note}<p class="muted">{notes}</p>
+<button class="print" onclick="window.print()">Print / Save as PDF · طباعة / حفظ بصيغة PDF</button>
 </body></html>"""
