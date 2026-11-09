@@ -33,9 +33,10 @@ HIT = ("stab", "chirp", "forward")
 DUCK_DB = 6.0             # chosen: the bed's mids under the scratch. No source gives a number (research 3)
 DUCK_SINGING_DB = 10.0    # chosen: deeper when the outgoing voice is still singing there
 DUCK_BAND_HZ = (250.0, 5000.0)     # where a word and a scratch live; kick and hats stay
-EASE_S = 0.01             # the duck eases in and is gone exactly on the one: a step there clicks
-LEVEL_DB = 0.0            # chosen: in the duck band, loudest 100 ms of the scratch = the bed's before the duck. "Not louder
-                          # than the track" (research 3); against the full band a kick-heavy bed hid it (09 -> 36: barely audible)
+EASE_S = 0.01             # the duck eases in over this ...
+EASE_OUT_S = 0.002        # ... and holds to the one, back within a fader ramp: a 10 ms rise read as a flam before the downbeat
+LEVEL_DB = 3.0            # chosen: in the duck band, the scratch's loudest 100 ms this far over the bed's before the duck.
+                          # "Not louder than the track" (research 3) said 0; the fx critic called 0 barely audible (+3 dB SNR)
 HP_HZ = 200.0             # the scratch's low cut: the most repeated EQ rule, no frequency given (research 3)
 NOISE_DB = -36.0          # chosen: groove noise under the sample's loudest 100 ms, 2-6 kHz (KTH wear test band)
 NOISE_HZ = (2000.0, 6000.0)
@@ -151,10 +152,10 @@ def duck(out: np.ndarray, a: int, one: int, depth_db: float, rate: int) -> None:
     ctx = min(a, int(0.05 * rate))
     seg = np.asarray(out[a - ctx:one], np.float64)
     mids = sosfiltfilt(butter(2, DUCK_BAND_HZ, "bandpass", fs=rate, output="sos"), seg, axis=0)[ctx:]
-    e = min(n // 2, int(EASE_S * rate))
+    e, q = min(n // 2, int(EASE_S * rate)), min(n // 2, int(EASE_OUT_S * rate))
     g = np.full(n, 1.0 - 10 ** (-depth_db / 20))
     g[:e] *= np.linspace(0.0, 1.0, e)
-    g[n - e:] *= np.linspace(1.0, 0.0, e)
+    g[n - q:] *= np.linspace(1.0, 0.0, q)
     out[a:one] -= (mids * g[:, None]).astype(out.dtype)
 
 
