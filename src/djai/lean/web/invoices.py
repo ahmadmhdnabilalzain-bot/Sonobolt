@@ -299,19 +299,24 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice {e(inv['number'])}</title>
 <style>
- body {{ font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; color: #111;
-        background: #fff; max-width: 760px; margin: 32px auto; padding: 0 20px; }}
- h1 {{ font-size: 24px; margin: 0; }} .muted {{ color: #555; }} .ar {{ display: block; text-align: right; }}
- .head {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }}
- table {{ width: 100%; border-collapse: collapse; margin: 18px 0; }}
- th, td {{ padding: 8px 6px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }}
- th {{ font-size: 12px; letter-spacing: .5px; color: #555; }}
- .r {{ text-align: right; white-space: nowrap; }} .total td {{ font-weight: 700; font-size: 16px; border-bottom: 0; }}
- .status {{ display: inline-block; padding: 3px 10px; border: 1px solid #b45309; color: #b45309; border-radius: 12px; font-size: 12px; }}
- dl {{ display: grid; grid-template-columns: 180px 1fr; gap: 6px 12px; margin: 0; }} dt {{ color: #555; }} dd {{ margin: 0; }}
- .print {{ margin-top: 24px; }} @media print {{ .print {{ display: none; }} body {{ margin: 0 auto; }} }}
- @media (max-width: 520px) {{ dl {{ grid-template-columns: 1fr; }} dd {{ margin-bottom: 8px; }} }}
+ @font-face {{ font-family: "Host Grotesk"; src: url(/assets/fonts/host-grotesk.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }}
+ body {{ font: 400 15px/1.5 "Host Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; color: #0B0B0C;
+        background: #fff; max-width: 780px; margin: 0 auto; padding: 40px 20px 64px; -webkit-font-smoothing: antialiased; }}
+ .wm {{ display: block; height: 22px; width: auto; margin-bottom: 40px; }}
+ h1 {{ font-size: 34px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; margin: 0; }} .muted {{ color: #5E5E60; }} .ar {{ display: block; text-align: right; }}
+ .head {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }}
+ table {{ width: 100%; border-collapse: collapse; margin: 24px 0; }}
+ th, td {{ padding: 12px 8px 12px 0; border-bottom: 1px solid #D8D8D6; text-align: left; vertical-align: top; }}
+ th {{ font-size: 12px; font-weight: 500; letter-spacing: .04em; color: #5E5E60; }}
+ .r {{ text-align: right; white-space: nowrap; padding-right: 0; }} .total td {{ font-weight: 500; font-size: 18px; border-bottom: 0; }}
+ .status {{ display: inline-block; padding: 4px 12px; border: 1px solid #0B0B0C; border-radius: 999px; font-size: 12px; font-weight: 500; }}
+ dl {{ display: grid; grid-template-columns: 190px 1fr; gap: 8px 16px; margin: 0; }} dt {{ color: #5E5E60; }} dd {{ margin: 0; }}
+ code {{ font-size: 13px; overflow-wrap: anywhere; }}
+ .print {{ margin-top: 32px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 999px; background: #0B0B0C; color: #F4F4F2; font: 500 16px "Host Grotesk", system-ui, sans-serif; cursor: pointer; }}
+ @media print {{ .print {{ display: none; }} body {{ padding: 0; }} }}
+ @media (max-width: 520px) {{ dl {{ grid-template-columns: 1fr; gap: 2px; }} dd {{ margin-bottom: 12px; }} h1 {{ font-size: 28px; }} }}
 </style></head><body>
+<img class="wm" src="/assets/wordmark-ink.svg" alt="Sonobolt" width="113" height="22">
 <div class="head">
  <div><h1>{bi('Invoice', 'فاتورة')}</h1><div class="muted" style="margin-top:8px">{seller}</div></div>
  <div style="text-align:right"><div><b>{e(inv['number'])}</b></div><div class="muted">{e(when(inv['issued_at']))}</div>
