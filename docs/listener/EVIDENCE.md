@@ -66,6 +66,21 @@ after each window, up to the next one, is identical.
 - A: 203.1 s before, then 83.3 s and 108.7 s after the two windows.
 - B: 104.4 s before, 143.5 s after.
 
+`splice` checks this on every run and raises if it ever fails.
+
+True peak in each repaired window (4x oversampled), against the -3 dBTP ceiling:
+
+| Window | Repaired | Original |
+|---|---|---|
+| A, 35 -> 33 | -3.54 dBTP | -3.73 dBTP |
+| A, 33 -> 38 | -3.81 dBTP | -3.59 dBTP |
+| B, 39 -> 31 | -3.25 dBTP | -3.25 dBTP |
+
+The local peak ride had nothing to do on these joins: its dip was 0.0 dB.
+
+These figures are from the final code: a linear crossfade at the splice points, and the true peak measured
+again after each splice. The kept shapes, scores and windows are the same as in the earlier runs.
+
 ### Splice quality
 
 The residual at the splice points was -20.7 dB to -120 dB. A's first window, at -20.7 dB, is just inside the
@@ -91,7 +106,8 @@ The residual at the splice points was -20.7 dB to -120 dB. A's first window, at 
 | Listener | under 3 s | under 1 s |
 | Repair | 751 s (about 6 min per weak join) | 323 s |
 
-The two sets ran at the same time on one machine, so each figure is an upper bound.
+The two sets ran at the same time on one machine, so each figure is an upper bound. Later reruns under heavier load
+took up to 1.5x longer (repair 711-1020 s).
 
 A repair costs one baseline plus up to five alternative renders of two songs, each judged by the critic. That
 is about 1 CPU-minute per alternative.
