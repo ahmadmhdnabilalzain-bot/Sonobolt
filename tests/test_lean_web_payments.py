@@ -10,6 +10,7 @@ import hmac
 import json
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -74,12 +75,12 @@ class FakeGateway:
         """The customer paid on Stripe's page: the PaymentIntent now holds the quote."""
         quote = pay.fils(job["order"]["quote"]["total_amount"])
         self.intents[intent] = {"id": intent, "status": "requires_capture", "currency": "aed",
-                                "amount_capturable": quote, "metadata": {"job_id": job["id"]}}
+                                "amount_capturable": quote, "metadata": {"job_id": job["id"], "app": "sonobolt"}}
 
 
-def shop(tmp_path, engine=None, gateway=None, **kw):
+def shop(tmp_path, engine=None, gateway=None, key=KEY, **kw):
     gw = gateway or FakeGateway()
-    settings = Settings(data_dir=tmp_path / "data", stripe_secret_key=KEY, stripe_webhook_secret=WHSEC,
+    settings = Settings(data_dir=tmp_path / "data", stripe_secret_key=key, stripe_webhook_secret=WHSEC,
                         cleanup_interval_s=0, **kw)
     app = create_app(settings, engine or FakeEngine(), gateway=gw)
     app.state.manager.payments.background = lambda fn, *a: fn(*a)          # release at once, not on a thread
@@ -105,13 +106,14 @@ def send(app, event, **kw):
 
 
 def intent_event(eid, job_id, intent="pi_test_1", kind="payment_intent.amount_capturable_updated"):
-    return {"id": eid, "type": kind, "data": {"object": {"id": intent, "object": "payment_intent",
-                                                         "metadata": {"job_id": job_id}}}}
+    return {"id": eid, "type": kind, "livemode": False,
+            "data": {"object": {"id": intent, "object": "payment_intent", "metadata": {"job_id": job_id}}}}
 
 
 def session_event(eid, job_id, session, kind="checkout.session.expired"):
-    return {"id": eid, "type": kind, "data": {"object": {"id": session, "object": "checkout.session",
-                                                         "client_reference_id": job_id, "metadata": {"job_id": job_id}}}}
+    return {"id": eid, "type": kind, "livemode": False,
+            "data": {"object": {"id": session, "object": "checkout.session", "client_reference_id": job_id,
+                                "metadata": {"job_id": job_id}}}}
 
 
 def upload(client, key=None):
@@ -121,8 +123,8 @@ def upload(client, key=None):
                        headers={"Idempotency-Key": key} if key else {})
 
 
-def order(client, **kw):
-    r = post(client, THREE, minutes="10", **kw)
+def order(client):
+    r = upload(client, str(uuid.uuid4()))
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -169,7 +171,8 @@ def test_the_checkout_session_is_a_manual_capture_hold_for_the_quote(tmp_path):
         assert idem == f"checkout-{body['id']}"
         assert params["mode"] == "payment" and "payment_method_types" not in params
         assert params["payment_intent_data"]["capture_method"] == "manual"
-        assert params["payment_intent_data"]["metadata"] == {"job_id": body["id"]}
+        assert params["payment_intent_data"]["metadata"] == {"job_id": body["id"], "app": "sonobolt"}
+        assert params["payment_intent_data"]["statement_descriptor_suffix"] == "SONOBOLT"          # "QUOTESDONE* SONOBOLT"
         item = params["line_items"][0]["price_data"]
         assert item["currency"] == "aed" and item["unit_amount"] == pay.fils(body["quote"]["total_amount"]) == 1650
         assert params["customer_email"] == "client@example.com" and params["client_reference_id"] == body["id"]
@@ -309,6 +312,58 @@ def test_out_of_order_events(tmp_path):
         assert detail(client, jid3)["status"] == "awaiting_payment" and ("cancel", "pi_test_3", "cancel-pi_test_3") in gw.calls
 
 
+def test_a_hold_of_ours_for_an_unknown_job_is_released_and_recorded(tmp_path):
+    client, app, gw = shop(tmp_path)
+    with client:
+        ghost = "e" * 32
+        gw.intents["pi_ghost"] = {"id": "pi_ghost", "status": "requires_capture", "metadata": {"job_id": ghost, "app": "sonobolt"}}
+        assert send(app, intent_event("evt_ghost", ghost, "pi_ghost")).status_code == 200
+        assert gw.names("cancel") == [("cancel", "pi_ghost", "cancel-pi_ghost")] and gw.intents["pi_ghost"]["status"] == "canceled"
+        assert (tmp_path / "data" / "payments" / "events" / "evt_ghost.json").exists()
+        assert send(app, intent_event("evt_ghost", ghost, "pi_ghost")).json()["duplicate"] is True          # replay: no second cancel
+        assert len(gw.names("cancel")) == 1
+
+
+def test_another_business_payment_on_the_shared_account_is_left_alone(tmp_path):
+    client, app, gw = shop(tmp_path)
+    with client:
+        # same shape of event, a job-like id, but no ``app`` tag: not ours
+        gw.intents["pi_other"] = {"id": "pi_other", "status": "requires_capture", "metadata": {"job_id": "d" * 32}}
+        assert send(app, intent_event("evt_o1", "d" * 32, "pi_other")).status_code == 200
+        # no job id at all: not even looked up
+        other = {"id": "evt_o2", "type": "payment_intent.amount_capturable_updated", "livemode": False,
+                 "data": {"object": {"id": "pi_other2", "metadata": {"order": "1234"}}}}
+        assert send(app, other).status_code == 200
+        assert gw.names("cancel") == [] and gw.names("retrieve_intent") == [("retrieve_intent", "pi_other")]
+        assert gw.intents["pi_other"]["status"] == "requires_capture"
+
+
+def test_events_of_the_other_mode_are_ignored(tmp_path):
+    client, app, gw = shop(tmp_path)          # a test key
+    with client:
+        jid = order(client)["id"]
+        gw.hold("pi_test_1", app.state.manager._jobs[jid])
+        live = {**intent_event("evt_live", jid), "livemode": True}
+        assert send(app, live).json() == {"received": True, "ignored": "livemode"}
+        assert detail(client, jid)["status"] == "awaiting_payment" and gw.names("retrieve_intent") == []
+        assert not (tmp_path / "data" / "payments" / "events" / "evt_live.json").exists()
+    client2, app2, gw2 = shop(tmp_path / "live", key="sk_live_" + "t" * 24)
+    with client2:
+        jid2 = order(client2)["id"]
+        gw2.hold("pi_test_1", app2.state.manager._jobs[jid2])
+        assert send(app2, intent_event("evt_test", jid2)).json()["ignored"] == "livemode"          # livemode False at a live key
+        assert send(app2, {**intent_event("evt_live2", jid2), "livemode": True}).json() == {"received": True}
+        wait_for(client2, jid2, lambda j: j["status"] == "done")
+
+
+def test_the_signature_window_uses_the_payments_clock(tmp_path):
+    client, app, gw = shop(tmp_path)
+    with client:
+        jid = order(client)["id"]
+        app.state.manager.payments.now = lambda: time.time() + 3600
+        assert send(app, intent_event("evt_late", jid)).status_code == 400          # stamped now, an hour "old" by that clock
+
+
 def test_a_hold_that_arrives_after_the_order_was_withdrawn_is_released(tmp_path):
     client, app, gw = shop(tmp_path)
     with client:
@@ -367,7 +422,7 @@ def test_stripe_down_at_order_time_places_no_order(tmp_path):
     client, app, gw = shop(tmp_path)
     gw.fail["create_checkout"] = pay.StripeError(0, "ConnectionError")
     with client:
-        r = post(client, THREE, minutes="10")
+        r = upload(client, OFF)
         assert r.status_code == 503 and "nothing was charged" in r.json()["detail"]
         (job,) = app.state.manager._jobs.values()
         assert job["status"] == "failed" and app.state.manager.invoices.get(job["id"])["status"] == "void"
@@ -443,6 +498,18 @@ def test_a_failed_order_does_not_hold_its_key(tmp_path):
         client.post(f"/api/jobs/{a.json()['id']}/withdraw")
         b = upload(client, OFF)
         assert b.status_code == 201 and b.json()["id"] != a.json()["id"] and "Idempotent-Replayed" not in b.headers
+
+
+def test_the_order_key_is_required_when_stripe_is_on_and_optional_without(tmp_path):
+    client, app, gw = shop(tmp_path)
+    with client:
+        r = upload(client)
+        assert r.status_code == 400 and "Idempotency-Key is required" in r.json()["detail"]
+        assert app.state.manager._jobs == {} and gw.calls == []
+    dev = TestClient(create_app(Settings(data_dir=tmp_path / "dev", cleanup_interval_s=0), FakeEngine()))
+    sign_in(dev)
+    with dev:
+        assert upload(dev).status_code == 201
 
 
 # ------------------------------------------------------------------ the way back to checkout

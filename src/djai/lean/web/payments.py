@@ -49,6 +49,9 @@ CURRENCY = "aed"
 EVENT_ID = re.compile(r"evt_[A-Za-z0-9_]{1,200}")
 JOB_ID = re.compile(r"[0-9a-f]{32}")
 LIVE_KEY = ("sk_live_", "rk_live_")          # a restricted key is what the Stripe docs advise
+DESCRIPTOR_SUFFIX = "SONOBOLT"
+APP = "sonobolt"          # metadata.app on every hold we make: the Stripe account is shared with another business
+CARD_HOLD_HOURS = 168          # a card authorisation lasts 7 days (customer-initiated; Visa merchant-initiated 5)
 UNPAID = ("The payment was not completed, so this order was cancelled. Nothing was charged and nothing is owed.")
 HOLD_CANCELLED = "The hold on your card was cancelled, so this order was stopped. Nothing is owed."
 SUBMIT_NOTE = ("This is a hold for the most you can pay. You are charged only for the length of the mix we "
@@ -84,6 +87,15 @@ def key_problems(settings) -> list[str]:
     if not whsec.startswith("whsec_"):
         out.append("DJAI_STRIPE_WEBHOOK_SECRET (the endpoint's signing secret, whsec_...)")
     return out
+
+
+def hold_window_problems(settings) -> list[str]:
+    """A hold is captured when the mix is delivered or its review ends: at the latest ``max_job_age_hours`` after the
+    order plus the review hold (``retention_hours``). Past the card hold's 7 days the money could not be taken."""
+    if settings.max_job_age_hours + settings.retention_hours <= CARD_HOLD_HOURS:
+        return []
+    return [f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_RETENTION_HOURS "
+            f"({settings.retention_hours:g}) must be at most {CARD_HOLD_HOURS} (a card hold lasts 7 days)"]
 
 
 def fils(amount) -> int:
@@ -178,6 +190,7 @@ class Payments:
     def __init__(self, settings, manager, gateway, now=time.time, background=_background):
         self.settings, self.manager, self.gateway = settings, manager, gateway
         self.now, self.background = now, background
+        self.live = settings.stripe_secret_key.startswith(LIVE_KEY)
         self._events = manager.data / "payments" / "events"
         self._lock = threading.Lock()          # one webhook at a time: a replay never overlaps its original
         self.checkout_s = int(min(CHECKOUT_MAX_S, max(CHECKOUT_MIN_S, settings.checkout_minutes * 60)))
@@ -215,9 +228,12 @@ class Payments:
             "line_items": [{"quantity": 1, "price_data": {
                 "currency": CURRENCY, "unit_amount": fils(quote["total_amount"]),
                 "product_data": {"name": f"Sonobolt mix, up to {quote['length']} (maximum price)"}}}],
-            "payment_intent_data": {"capture_method": "manual", "metadata": {"job_id": job_id},
+            # the account is the owner's QuotesDone one (its descriptor QUOTESDONE): the suffix makes the statement
+            # read "QUOTESDONE* SONOBOLT"; ``app`` marks our holds among the other business's
+            "payment_intent_data": {"capture_method": "manual", "statement_descriptor_suffix": DESCRIPTOR_SUFFIX,
+                                    "metadata": {"job_id": job_id, "app": APP},
                                     "description": f"Sonobolt mix {job.get('invoice', {}).get('number', '')}".strip()},
-            "metadata": {"job_id": job_id}, "custom_text": {"submit": {"message": SUBMIT_NOTE}}}
+            "metadata": {"job_id": job_id, "app": APP}, "custom_text": {"submit": {"message": SUBMIT_NOTE}}}
         session = self.gateway.create_checkout(params, f"checkout-{job_id}")
         self._set(job_id, status=AWAITING, session=session["id"], checkout_url=session["url"],
                   session_expires_at=params["expires_at"])
@@ -234,11 +250,14 @@ class Payments:
     def handle(self, payload: bytes, header: str) -> dict:
         """Verify, then act once per event id. Raises ``SignatureError``; any other exception means "not handled"
         (the route answers 500 and Stripe retries, and the event id is not recorded)."""
-        verify_signature(payload, header, self.settings.stripe_webhook_secret, time.time())
+        verify_signature(payload, header, self.settings.stripe_webhook_secret, self.now())
         evt = json.loads(payload)
         eid = str(evt.get("id", ""))
         if not EVENT_ID.fullmatch(eid):
             raise SignatureError("event without a valid id")
+        if bool(evt.get("livemode")) != self.live:          # a test event at a live key, or the reverse
+            event("payment_event_wrong_mode")
+            return {"received": True, "ignored": "livemode"}
         with self._lock:
             marker = self._events / f"{eid}.json"
             if marker.exists():
@@ -262,12 +281,12 @@ class Payments:
         """The hold is in place: the order may start. Anything but the one expected first authorisation of an
         order still waiting for it is released at once (a late hold on a withdrawn order, a second hold)."""
         job = self._job(pi)
-        if job is None:
-            return
-        jid, pay = job["id"], self.payment(job["id"])
         intent = str(pi.get("id", ""))
         if not re.fullmatch(r"pi_[A-Za-z0-9_]{1,200}", intent):
             return
+        if job is None:
+            return self._release_orphan(pi, intent)
+        jid, pay = job["id"], self.payment(job["id"])
         if pay.get("intent") == intent and pay.get("status") in (AUTHORIZED, CAPTURED):
             return          # the same hold again
         waiting = job.get("status") == "awaiting_payment" and not (pay.get("intent") and pay["intent"] != intent)
@@ -283,6 +302,17 @@ class Payments:
             return
         self._set(jid, status=AUTHORIZED, intent=intent)
         self.manager.begin(jid)
+
+    def _release_orphan(self, pi: dict, intent: str) -> None:
+        """A hold of ours for a job this server does not know (its data was lost, say) must not stay on a customer's
+        card. Only a hold we made is touched: it names a job id AND carries ``app`` (the Stripe account is shared with
+        another business, whose payments also reach this endpoint and are none of our business)."""
+        if not JOB_ID.fullmatch(str((pi.get("metadata") or {}).get("job_id") or "")):
+            return
+        live = self.gateway.retrieve_intent(intent)
+        if live.get("status") == "requires_capture" and (live.get("metadata") or {}).get("app") == APP:
+            event("payment_orphan_hold_released")
+            self._cancel_intent(intent, f"cancel-{intent}")
 
     def _expired(self, session: dict) -> None:
         job = self._job(session)

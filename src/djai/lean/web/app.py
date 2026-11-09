@@ -101,7 +101,7 @@ def refuse_unready_production(settings: Settings) -> None:
                        "every country check fails)")
     if not settings.public_url.startswith("https://"):
         missing.append("DJAI_PUBLIC_URL starting with https:// (emailed links and downloads)")
-    missing += payments.key_problems(settings)          # no order without payment, and no test key in production
+    missing += payments.key_problems(settings) + payments.hold_window_problems(settings)          # no test key; a hold must outlast its job
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 

@@ -324,10 +324,14 @@ def _body(ctx: AppContext, job: dict) -> dict:
 
 
 def _order_key(ctx: AppContext, http: Request) -> str | None:
-    """The order's idempotency fingerprint: the account and its ``Idempotency-Key`` header, hashed. None without the
-    header; a malformed one is refused. Keys are per account, so nobody can replay or block another's."""
+    """The order's idempotency fingerprint: the account and its ``Idempotency-Key`` header, hashed. A malformed key is
+    refused, and with payment on a missing one too (a retried upload must never mean a second charge). Without payment
+    (development) it stays optional. Keys are per account, so nobody can replay or block another's."""
     raw = http.headers.get("idempotency-key")
     if raw is None:
+        if ctx.manager.payments is not None:
+            raise HTTPException(400, "Idempotency-Key is required: send one new UUID per order, and the same one "
+                                     "when you retry it.")
         return None
     if not IDEMPOTENCY_KEY.fullmatch(raw):
         raise HTTPException(400, "Idempotency-Key must be 16 to 128 letters, digits or . _ : - (a UUID is fine).")
