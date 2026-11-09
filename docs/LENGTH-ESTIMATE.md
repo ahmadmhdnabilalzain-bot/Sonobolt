@@ -9,7 +9,7 @@ delivered length (per minute at AED 99/hour), never more than the hold.
 Everything below is implemented in `routes/public.py`, `routes/orders.py` and `pricing.py`. There is no `hours`,
 `minutes` or `song_minutes` any more (a client that still sends them is ignored; the length is never taken from the client).
 
-### `POST /api/quote` (no sign-in needed, a preview)
+### `POST /api/quote` (a preview; no sign-in needed, but a signed-in session must send its `X-CSRF-Token` header like every POST)
 
 Request (JSON):
 
