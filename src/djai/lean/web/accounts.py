@@ -243,7 +243,7 @@ def ip_key(ip: str) -> str:
 
 class Accounts:
     def __init__(self, data_dir: Path, settings, clock, served_doc):
-        """``served_doc(doc, lang)``: the exact page ``/terms`` or ``/privacy`` serves, for its hash."""
+        """``served_doc(doc, lang)``: the text of the document ``/terms`` or ``/privacy`` serves (not the page around it), for its hash."""
         self.data_dir = Path(data_dir)
         self.dir = self.data_dir / "accounts"
         self.settings, self.clock, self.served_doc = settings, clock, served_doc

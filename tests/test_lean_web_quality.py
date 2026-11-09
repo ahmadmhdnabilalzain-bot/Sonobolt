@@ -20,7 +20,7 @@ from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import opener_hook, plan_set, plan_shape  # noqa: E402
 from djai.lean.web.quality import quality_summary  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
-from test_lean_web import THREE, FakeEngine, sign_in, critic_report, post, song, detail, wait_for  # noqa: E402
+from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, critic_report, post, song, detail, wait_for  # noqa: E402
 
 TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jamais", "04": "Blinding Lights"}
 JARGON = ("flam", "severity", "reject", "verdict", "critic", "revise", "double_bass", "ramp_step", "seam_step", "finding")
@@ -362,7 +362,7 @@ def test_quality_summary_without_review():
 def test_index_shows_state_and_percent_and_no_stages(tmp_path):
     client, _ = make(tmp_path)
     with client:
-        html = client.get("/").text
-        assert 'job.state === "held"' in html and "job.percent" in html
-        for gone in ("job.quality", "job.stages", "job.log", 'id="stages"'):
+        html = CREATE_JS.read_text(encoding="utf-8")          # the order page's script (site-v3/src/app)
+        assert "case 'held'" in html and "job.percent" in html
+        for gone in ("job.quality", "job.stages", "job.log", 'data-stages'):
             assert gone not in html

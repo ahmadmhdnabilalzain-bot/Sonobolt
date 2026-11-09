@@ -34,6 +34,10 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: site-v3/concepts
       - run: npm test
+      - name: The app's pages are the committed build of this source
+        run: |
+          node build.mjs --app
+          if [ -n "$(git status --porcelain -- ../src/djai/lean/web/static/site)" ]; then git status --short -- ../src/djai/lean/web/static/site; echo 'static/site is out of date: run node build.mjs --app in site-v3 and commit it'; exit 1; fi
       - name: Build with a dummy PostHog key
         run: node build.mjs
         env:
