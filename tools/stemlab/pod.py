@@ -51,7 +51,9 @@ REHEARSE = ["msst-dttnet-drums", "demucs-htdemucs-4stem", "demucs-htdemucs-ft-vo
 NAMES = {"vocals": "vocals", "vocal": "vocals", "drums": "drums", "bass": "bass", "other": "other", "instrumental": "instrumental",
          "restored": "restored"}
 # MUSDB18-HQ (Zenodo 3338373, research use only). Fetched and cut here: two GitHub runners died holding the 22.7 GB zip
-MUSDB_URL, MUSDB_MD5 = "https://zenodo.org/api/records/3338373/files/musdb18hq.zip/content", "12d4f2ecd55245a4688754dd76363103"
+MUSDB_URL = "https://zenodo.org/api/records/3338373/files/musdb18hq.zip/content"
+MUSDB_MD5 = "12d4f2ecd55245a4688754dd76363103"      # Zenodo's published checksum
+MUSDB_SHA256 = "baac80d0483c61d74b2e5f3be75fa557eec52898339e6aa45c1fa48833c5d21d"   # ours, of a copy that matched the MD5
 JUDGE_RESERVE_S = 60 * 60       # kept back from separation for cascades, post-models and the judge matrix
 
 
@@ -445,6 +447,7 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
         if not (IN / "musdb" / "clips.json").exists() and not self.shell("musdb", f"""set -e
 until [ -f {z}.done ]; do [ -f {z}.fail ] && exit 1; sleep 5; done
 echo '{MUSDB_MD5}  {z}' | md5sum -c --quiet
+echo '{MUSDB_SHA256}  {z}' | sha256sum -c --quiet
 {sys.executable} {ROOT}/tools/stemlab/clips.py {z} {IN}/musdb > /dev/null
 rm {z}"""):
             return "failed"

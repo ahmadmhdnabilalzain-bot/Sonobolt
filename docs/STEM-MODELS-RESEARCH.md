@@ -6,7 +6,16 @@ Written 5 November 2026. The owner decided not to pay for training with no guara
 
 ## 8 November 2026: every downloadable model against real stems (DJAI-195)
 
-**In one paragraph.** 45 separators, 5 cascades and 3 post-models ran on one RTX A5000 against real stems. **The owner's target is not reached by any combination:** world/funk and metal stay at 7.0 to 7.7 on the judge whatever is combined. The best judged recipe raises the mean of the seven windows from 8.36 to **8.74**, mostly by fixing EDM (6.8 to 9.0). It runs gilliaan's BS-Roformer drums on the mix minus the best vocals and keeps Mega53's vocals. Truth-based SDR picks other winners: BS-Roformer SW for drums (12.39 dB against ep_17's 11.22) and anvuew's ft1 for vocals (11.95 against Mega53's 11.14). Averaging, band mixing, genre routing and post-models were computed as rules. Only cascading helped on both measures. **The judge agrees with SDR on the order of single models** (Spearman 0.79 drums, 0.60 vocals), **but it disagrees on ensembles:** averaging adds 0.3 to 0.4 dB and the judge marks it down. On the true MUSDB stems the judge itself scores only 9.07 on average, so a 9 mean is close to its ceiling. Spend: **US$1.23 of the US$3.00**.
+**In one paragraph.** 45 separators, 5 cascades and 3 post-models ran on one RTX A5000 against real stems. **The owner's target is not reached by any combination:** world/funk and metal stay at 7.0 to 7.7 on the judge whatever is combined. **On the 20 MUSDB clips, which no recipe was chosen on, the gains over today's launch set (judge 8.29) are small:**
+
+| Recipe | MUSDB judge | Change |
+|---|---|---|
+| ep_17 drums, SYH Mel-Band Big v1 vocals | **8.44** | +0.15, the best recipe here |
+| ep_17, unwa Revive v1 | 8.41 | +0.12 |
+| gilliaan drums on mix minus vocals, Mega53 vocals | 8.37 | +0.08 |
+| SW, unwa Revive v1 | 8.19 | below the launch set |
+
+That last recipe reads 8.74 on our seven windows, but the recipes were ranked on those same windows, so 8.74 is an optimistic figure, and its EDM gain from 6.8 to 9.0 is one song. Truth-based SDR picks other winners: BS-Roformer SW for drums (12.39 dB against ep_17's 11.22) and anvuew's ft1 for vocals (11.95 against Mega53's 11.14). Of the ways to combine, only running drums on the mix minus vocals helped on both measures. **The judge agrees with SDR on the order of single models** (Spearman 0.79 drums, 0.60 vocals), **but it disagrees on ensembles:** averaging adds 0.3 to 0.4 dB (in-sample) and the judge marks it down. On the true MUSDB stems the judge itself scores only 9.07 on average, so a 9 mean is close to its ceiling. Spend: **US$1.23 of the US$3.00**.
 
 ### Spend
 
@@ -96,15 +105,15 @@ All in dB SDR, mean of the 20 MUSDB clips.
 | Bass | Mega53 10.99 | 10.54 | 10.27 | 10.99 | **11.34** | 11.03 | 11.01 (SW on mix minus vocals) |
 | Other | SubRoformer 8.34 | 6.41 | 8.34 | 8.35 | 8.19 | | |
 
-1. **(a) Don't route by genre.** Chosen on the other clips of the genre, the routed model loses to one model for everything: drums 10.54 against 12.39, vocals 11.41 against 11.56, other 6.41 against 8.34. Bass is the only exception (10.54 against 10.27). With two to five clips per genre, the pick follows noise. This could change with MoisesDB's larger genre counts.
-2. **(b) Averaging raises SDR and lowers the judge.** Top 2 adds 0.40 dB on vocals and 0.28 on drums; top 3 adds 0.35 on bass. Mean of SubRoformer and anvuew vocals with gilliaan drums: judge 8.17 on our windows, against 8.51 with anvuew alone. EDM falls from 8.3 to 6.9. Each model leaks something different, so their average carries both models' leaks. That matches the landscape research: averaging lowers bleedless. Rule: average for fidelity only. It does not help a stem played solo.
+1. **(a) Don't route by genre.** Chosen on the other clips of the genre, the routed model loses to one model for everything: drums 10.54 against 12.39, vocals 11.41 against 11.56, other 6.41 against 8.34. Bass is the only exception (10.54 against 10.27). With two to five clips per genre, the pick follows noise. Even one model for everything, chosen leave one out, loses against the in-sample best: −0.39 dB on vocals (11.56 against 11.95) and −0.72 on bass (10.27 against 10.99). The "best single" column is therefore optimistic too. This could change with MoisesDB's larger genre counts.
+2. **(b) Averaging raises SDR and lowers the judge.** Top 2 adds 0.40 dB on vocals and 0.28 on drums; top 3 adds 0.35 on bass. These gains are **in-sample**: the top 2 and top 3 were picked on the same clips. Mean of SubRoformer and anvuew vocals with gilliaan drums: judge 8.17 on our windows, against 8.51 with anvuew alone. EDM falls from 8.3 to 6.9. Each model leaks something different, so their average carries both models' leaks. That matches the landscape research: averaging lowers bleedless. Rule: average for fidelity only. It does not help a stem played solo.
 3. **(c) Band mixing adds almost nothing.** The best is 0.05 dB on drums (SW above 300 Hz, gilliaan below) and 0.04 on bass (Mega53 below 150 Hz, SW above). Rule: not worth the extra model run.
-4. **Cascading: run drums on the mix minus the best vocals. This is the one rule both measures support.** "Best vocals" here was the top source by SDR, which was the average of anvuew ft1 and SubRoformer; "and bass" took out the top-3 bass average as well. gilliaan's drums go from 12.07 to 12.46 dB, and SW's from 12.39 to 12.65. Taking bass out as well gives 12.66 for SW. Judge, gilliaan cascade with Mega53 vocals: 8.74 on our windows, the best of all 93 recipes, and EDM 9.0. The landscape research's published +0.3 dB holds here (+0.26 to +0.39).
+4. **Cascading: run drums on the mix minus the best vocals. This is the one rule both measures support.** "Best vocals" here was the top source by SDR, which was the average of anvuew ft1 and SubRoformer; "and bass" took out the top-3 bass average as well. gilliaan's drums go from 12.07 to 12.46 dB, and SW's from 12.39 to 12.65. Taking bass out as well gives 12.66 for SW. Judge, gilliaan cascade with Mega53 vocals: 8.74 on our windows, but only 8.37 on the MUSDB clips (+0.08 over the launch set), and its EDM 9.0 is one song. The landscape research's published +0.3 dB holds here (+0.26 to +0.39).
 5. **Post-models lower SDR.** Bleed suppressor on anvuew's instrumental: −0.42 dB (18.81 to 18.39). Gabox denoise-debleed: −0.30. Apollo on the averaged vocals: −2.0 (12.35 to 10.33). Nobody has listened, and these models target artefacts SDR may not count. On these numbers, rule them out.
 
 ### Judge on our seven windows: the best recipes
 
-93 drums × vocals recipes, all of them in `docs/stems-lab/s11/tables.md`. Drums SDR here is after stems_local's cleanup. Melody is mix minus drums minus vocals, scored against bass plus other.
+93 drums × vocals recipes, all of them in `docs/stems-lab/s11/tables.md`. **These rows are ranked on the same seven windows they are reported on, so the top of this table is optimistic. The MUSDB judge column is the held-out figure:** no recipe was chosen on it. Each genre is one song. Drums SDR here is after stems_local's cleanup. Melody is mix minus drums minus vocals, scored against bass plus other.
 
 | Recipe: drums / vocals | Ballad | Rap | R&B | World/funk | Metal | Reggaeton | EDM | Mean | Lowest | MUSDB judge | Drums / vocals / melody SDR |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -112,12 +121,13 @@ All in dB SDR, mean of the 20 MUSDB clips.
 | SW / unwa Revive | 9.0 | 9.8 | 9.7 | 7.6 | 7.1 | 9.6 | 6.9 | 8.53 | 6.9 | 8.19 | 12.31 / 11.42 / 11.79 |
 | gilliaan / anvuew | 9.0 | 8.9 | 9.9 | 7.5 | 6.9 | 9.1 | 8.3 | 8.51 | 6.9 | 8.36 | 12.02 / 11.95 / 12.31 |
 | ep_17 / unwa Revive | 9.3 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.50 | 6.7 | 8.41 | 11.16 / 11.42 / 11.14 |
+| ep_17 / SYH Mel-Band Big v1 | 9.2 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.49 | 6.7 | **8.44**, best held out | 11.16 / 10.84 / 10.97 |
 | gilliaan / Mega53 | 9.0 | 9.0 | 9.9 | 6.9 | 6.8 | 9.1 | 8.6 | 8.47 | 6.8 | 8.32 | 12.02 / 11.14 / 12.15 |
 | SW on mix−vocals / Mega53 | 9.1 | 10.0 | 9.8 | 6.8 | 7.0 | 9.6 | 6.7 | 8.43 | 6.7 | 8.20 | 12.56 / 11.14 / 11.80 |
 | SW / SW | 9.1 | 10.0 | 9.7 | 6.6 | 7.1 | 9.4 | 6.7 | 8.37 | 6.6 | 8.15 | 12.31 / 11.17 / 11.86 |
 | **ep_17 / Mega53 (launch set)** | 9.3 | 9.6 | 9.6 | 6.9 | 6.8 | 9.5 | 6.8 | **8.36** | 6.8 | 8.29 | 11.16 / 11.14 / 11.13 |
 
-- **Is the target reached? No.** No recipe has every window at 8 or above. The best mean is 8.74, inside the 8.5 to 9 band, but two windows sit at 7.0. Taking each window's best recipe after the fact gives a mean of 8.99. That pick is tuned on the windows it scores, so it is a ceiling, not a result: ballad 9.4, rap 10.0, R&B 9.9, **world/funk 7.7**, **metal 7.2**, reggaeton 9.7, EDM 9.0.
+- **Is the target reached? No.** No recipe has every window at 8 or above. The best mean on our windows is 8.74, but that figure is optimistic, and two windows sit at 7.0. On held-out MUSDB, no recipe passes 8.44, and metal stays at 7.5 to 7.7 for every recipe. Taking each window's best recipe after the fact gives a mean of 8.99. That pick is tuned on the windows it scores, so it is a ceiling, not a result: ballad 9.4, rap 10.0, R&B 9.9, **world/funk 7.7**, **metal 7.2**, reggaeton 9.7, EDM 9.0.
 - **The gap per genre.** Best recipe, then the best any recipe reached:
 
   | Genre | Best recipe | Gap to 8 | Best any recipe | Gap to 8 |
@@ -162,54 +172,48 @@ All p < 0.001. **They agree on which single model is better, strongly for drums 
 
 **What we'd change in the judge, and why. Not edited here, per instruction.** (1) Recalibrate `drums_sustained_partials` and `chopped_hits` on MUSDB truth, so true stems sit near 10. World/funk's 8.43 on perfect stems means part of that window's gap is the judge's floor, not the separator. (2) Add an SDR column where truth exists, since the judge cannot see fidelity. (3) Treat any per-genre target above about 9 as unreachable on this judge, because the true stems themselves average 9.07.
 
-### Licences of the winners, as written
+### Licences, and the best recipes without non-commercial models (Sonobolt is paid)
 
-| Model | Licence as written | Note |
-|---|---|---|
-| gilliaan drums | **CC BY-NC-SA 4.0** | Non-commercial, which is narrower than the licence risk the owner accepted: it says no paid use |
-| anvuew ft1 | GPL-3.0 | |
-| SW | `unknown` on the mirror the run used | The original uploader's account is gone |
-| SubRoformer | MIT | ZFTurbo's repository |
-| Mega53, ep_17 | MIT | As before |
+Licences are quoted as written at the source, at the commit the run used. **A code licence is not a weight licence.** The owner accepted general weight-licence risk (DJAI-182, 185). An explicit non-commercial licence is a direct prohibition, so those models are excluded. Nobody has read any of this as a lawyer.
 
-These are recorded, not judged. No lawyer has read them.
-
-### Without non-commercial models (Sonobolt is paid)
-
-**Licences of the top models.** Each is quoted as written at its source, at the commit the run used. "Unstated" means no licence was found. It counts as allowed below, but is flagged.
-
-| Model | Where it wins | As written | Commercial use |
+| Model | Where it wins | Weights, as written | Tier |
 |---|---|---|---|
-| BS-Roformer SW 6-stem | drums 12.39 | [`unknown` on the mirror](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/blob/a443a2985534b3bc815ef54a5d446c6a0390f974/README.md); the uploader's account is gone | unstated |
-| gilliaan BS-Roformer drums v1 | judge's best drums | [CC BY-NC-SA 4.0](https://huggingface.co/gilliaan/Stem-Separation-Models/blob/62fe7d8e363e7285d1d24aaaab87351ebc566bae/LICENSE) | **non-commercial: excluded** |
+| gilliaan BS-Roformer drums v1 | judge's drums | [CC BY-NC-SA 4.0](https://huggingface.co/gilliaan/Stem-Separation-Models/blob/62fe7d8e363e7285d1d24aaaab87351ebc566bae/LICENSE) | **non-commercial: excluded** |
 | becruily deux | vocals 11.41 | [CC BY-NC 4.0](https://huggingface.co/becruily/mel-band-roformer-deux/blob/402dd9a19baaed8c6f1b54458ce6ae2ae19f354e/README.md) | **non-commercial: excluded** |
-| anvuew BS-Roformer ft1 | vocals 11.95 | [GPL-3.0](https://huggingface.co/anvuew/BS-RoFormer/blob/24988f47270cb3529b62c4f3bbb8234f4586de9b/README.md) | allowed, with copyleft conditions |
-| Mega53 | bass 10.99, vocals in use | [MIT](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/ab30c8d8f1d7579161ad097ba3a7c26a63329859/LICENSE), and the author's own comment that commercial use is at your own risk | allowed |
-| SubRoformer base 4-stem | other 8.34 | [MIT](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/ab30c8d8f1d7579161ad097ba3a7c26a63329859/LICENSE) (repository) | allowed |
-| ep_17 BS-Roformer 4-stem | drums in use | [MIT](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/ab30c8d8f1d7579161ad097ba3a7c26a63329859/LICENSE) | allowed |
-| KimberleyJSN Mel-Band | vocals 11.05 | [`mit`](https://huggingface.co/KimberleyJSN/melbandroformer/blob/ac9b0614ab3cd7f77219e18ba494dfd93956c348/README.md) | allowed |
-| SYH Mel-Band Big v1 | vocals 10.84 | `mit` tag (`tools/stemlab/models.json`) | allowed |
-| unwa BS Revive v1, BS Leap | vocals 11.42, 11.60 | [none found](https://huggingface.co/pcunwa/BS-Roformer-Revive/tree/3f912884cdf9cbe8549297ce465f86a38572236c) | unstated |
+| anvuew BS-Roformer ft1 | vocals 11.95 | [GPL-3.0](https://huggingface.co/anvuew/BS-RoFormer/blob/24988f47270cb3529b62c4f3bbb8234f4586de9b/README.md) | weight licence allows commercial use, with copyleft conditions |
+| KimberleyJSN Mel-Band | vocals 11.05 | [`mit`](https://huggingface.co/KimberleyJSN/melbandroformer/blob/ac9b0614ab3cd7f77219e18ba494dfd93956c348/README.md), maker's tag | weight licence allows |
+| SYH Mel-Band Big v1 | vocals 10.84 | `mit`, maker's tag (`tools/stemlab/models.json`) | weight licence allows |
+| SYH / Aname 4-stem Mel-Band large | | `apache-2.0` tags | weight licence allows |
+| ep_17 BS-Roformer 4-stem | drums in use | **No licence stated.** The repository code is [MIT](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/ab30c8d8f1d7579161ad097ba3a7c26a63329859/LICENSE), and the author called the file MIT in an issue comment (#254). It was **trained on MUSDB18-HQ, which is research-only data** | no weight licence |
+| Mega53 | vocals and bass in use | **No licence stated.** The code is MIT; the author's issue comment says commercial use is at your own risk; the data is undisclosed | no weight licence |
+| SubRoformer base 4-stem | other 8.34 | **No licence stated.** The code is MIT | no weight licence |
+| BS-Roformer SW 6-stem | drums 12.39 | [`unknown` on the mirror](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/blob/a443a2985534b3bc815ef54a5d446c6a0390f974/README.md); the uploader's account is gone | no weight licence |
+| unwa BS Revive v1, BS Leap | vocals 11.42, 11.60 | [none found](https://huggingface.co/pcunwa/BS-Roformer-Revive/tree/3f912884cdf9cbe8549297ce465f86a38572236c) | no weight licence |
+| noblebarkrr Mega53 bass (the bass winner, the same numbers as Mega53) | bass 10.99 | [none found](https://huggingface.co/noblebarkrr/BS-Roformer-MVSep-Mega-53-stems/tree/0677941f9cdfd891a6bc3336229244e197035327) | no weight licence |
 
-**The best recipes again, from the same numbers, with no new run.** A recipe counts only if none of the models it uses, including those inside its cascade or average, is non-commercial. 48 of the 93 recipes use only models whose licence is stated and allows commercial use. The first row is from the same run as the table above.
+**The best recipes per tier, from the same run, with no new spend.** A recipe's tier is that of its weakest part, including the models inside a cascade or an average. The MUSDB judge column is held out; the seven windows are where the rows were ranked.
 
-| Recipe: drums / vocals | Licences | Ballad | Rap | R&B | World/funk | Metal | Reggaeton | EDM | Mean | Lowest | Drums / vocals / melody SDR |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| gilliaan on mix−vocals / Mega53 (**excluded**) | NC | 9.3 | 9.7 | 9.9 | 7.0 | 7.0 | 9.3 | 9.0 | 8.74 | 7.0 | 12.39 / 11.14 / 12.21 |
-| **SW / unwa Revive v1** | unstated, unstated | 9.0 | 9.8 | 9.7 | 7.6 | 7.1 | 9.6 | 6.9 | **8.53** | 6.9 | 12.31 / 11.42 / 11.79 |
-| **ep_17 / SYH Mel-Band Big v1** | MIT, `mit` | 9.2 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | **8.49** | 6.7 | 11.16 / 10.84 / 10.97 |
-| ep_17 on mix−vocals / Mega53 | MIT, GPL-3.0 (in the vocal subtraction) | 9.1 | 9.6 | 9.7 | 6.9 | 6.9 | 9.3 | 7.4 | 8.41 | 6.9 | 11.32 / 11.14 / 11.13 |
-| Best by SDR: SW on mix−vocals−bass / anvuew | unstated, GPL-3.0 | 9.1 | 10.0 | 9.9 | 7.2 | 6.7 | 9.6 | 6.2 | 8.39 | 6.2 | **12.58 / 11.95 / 12.37** |
-| ep_17 / Mega53 (launch set) | MIT | 9.3 | 9.6 | 9.6 | 6.9 | 6.8 | 9.5 | 6.8 | 8.36 | 6.8 | 11.16 / 11.14 / 11.13 |
+| Recipe: drums / vocals | Tier | Ballad | Rap | R&B | World/funk | Metal | Reggaeton | EDM | Windows mean | Lowest | **MUSDB judge** | Drums / vocals / melody SDR |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gilliaan on mix−vocals / Mega53 | **excluded** | 9.3 | 9.7 | 9.9 | 7.0 | 7.0 | 9.3 | 9.0 | 8.74 | 7.0 | 8.37 | 12.39 / 11.14 / 12.21 |
+| **ep_17 / SYH Mel-Band Big v1** | no weight licence (ep_17) | 9.2 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.49 | 6.7 | **8.44** | 11.16 / 10.84 / 10.97 |
+| ep_17 / unwa Revive v1 | no weight licence | 9.3 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.50 | 6.7 | 8.41 | 11.16 / 11.42 / 11.14 |
+| SW / unwa Revive v1 | no weight licence | 9.0 | 9.8 | 9.7 | 7.6 | 7.1 | 9.6 | 6.9 | 8.53 | 6.9 | 8.19 | 12.31 / 11.42 / 11.79 |
+| Best SDR: SW on mix−vocals−bass / anvuew | no weight licence (SW) | 9.1 | 10.0 | 9.9 | 7.2 | 6.7 | 9.6 | 6.2 | 8.39 | 6.2 | 8.26 | **12.58 / 11.95 / 12.37** |
+| SYH Mel-Band 4-stem large, both stems | **weight licence allows** | 8.6 | 9.3 | 9.2 | 6.4 | 6.3 | 9.4 | 6.9 | 8.01 | 6.3 | 8.15 | 10.17 / 9.77 / 10.05 |
+| ep_17 / Mega53 (launch set) | no weight licence | 9.3 | 9.6 | 9.6 | 6.9 | 6.8 | 9.5 | 6.8 | 8.36 | 6.8 | 8.29 | 11.16 / 11.14 / 11.13 |
 
-- **What is lost without gilliaan:** judge mean 8.74 becomes **8.53**, with unstated licences, or **8.49** with stated licences only. **EDM falls from 9.0 to 6.9 or 6.7**, the only window that moves much. No other drums model fixes EDM's leaks. The best non-NC EDM score from any recipe is 7.8 (SubRoformer drums with Mega53 vocals).
-- **On SDR, nothing is lost.** The best non-NC sources match or beat gilliaan's: drums 12.66 (SW on mix minus vocals and bass), vocals 12.35 (average of anvuew and SubRoformer), bass 11.34 (top-3 average), other 8.35.
-- **Gap to the target, without non-commercial models.** Best recipe SW / Revive: mean 8.53, inside 8.5–9. Lowest window **6.9** (EDM), with **world/funk 7.6, metal 7.1, EDM 6.9**, so the gaps to 8 are 0.4, 0.9 and 1.1. Best per window after the fact, also non-NC: mean 8.81, but world/funk 7.7, metal 7.2 and EDM 7.8.
+- **What dropping gilliaan costs.**
+  - **On the held-out MUSDB judge: nothing.** ep_17 with SYH Big v1 scores 8.44, above gilliaan's cascade at 8.37 and the launch set at 8.29.
+  - **On our windows:** 8.74 falls to 8.49. All of that is EDM, which falls from 9.0 to 6.7, and EDM is one song.
+  - **On SDR: nothing.** The non-NC best are drums 12.66, vocals 12.35 and bass 11.34, against 12.46 for gilliaan's cascade drums.
+- **Every part with a stated weight licence:** the best is SYH's Mel-Band 4-stem large on both stems. It scores 8.15 on MUSDB and 8.01 on the windows, **below today's launch set**. Our current models themselves have no weight licence.
+- **Gap to the target, without non-commercial models.** Best held-out recipe, ep_17 with SYH Big v1: the windows mean is 8.49, just under 8.5. The lowest window is EDM at 6.7. Gaps to 8: world/funk 0.3 (7.7), metal 1.0 (7.0), EDM 1.3 (6.7).
 
 ### What this changes, and what it doesn't
 
-- **No change made to `stems_local.py` in this round.** `src/djai/lean/` is under review in #209 and was not touched.
-- **Strongest candidate without non-commercial models:** SW drums (licence unstated) with unwa Revive vocals (unstated): judge 8.53. With stated licences only, ep_17 drums and SYH Big v1 vocals: judge 8.49. gilliaan's 8.74 is off the table for a paid service, because it is CC BY-NC-SA. The owner's ear decides between the remaining two.
+- **This PR no longer changes `stems_local.py`.** The 5 November `vocal_blend` 0.25 to 0 change described below was taken out of this PR on 9 November; the stems upgrade PR owns `stems_local.py` now. `src/djai/lean/` is otherwise untouched.
+- **Strongest candidate on held-out data without non-commercial models:** ep_17 drums with SYH Mel-Band Big v1 vocals. It scores 8.44 on MUSDB against 8.29 for the launch set, which is +0.15 and small. That would swap Mega53's vocals for a `mit`-tagged model. gilliaan is out for a paid service.
 - **Not settled:** world/funk and metal. Every model and combination leaves them under 8.
 
 ### How it was measured
@@ -227,7 +231,7 @@ These are recorded, not judged. No lawyer has read them.
 
 ## 5 November 2026: the short answer
 
-**The best set among models with a stated licence is what we already run, minus the vocal blend, with the data caveats in the risk table below. Nothing we were allowed to measure beat it clearly.** One setting changed in `stems_local.py`: `vocal_blend` from 0.25 to 0. No new model, no new licence, no added time.
+**The best set among models with a stated licence is what we already run, minus the vocal blend, with the data caveats in the risk table below. Nothing we were allowed to measure beat it clearly.** The proposed setting is `vocal_blend` from 0.25 to 0 in `stems_local.py`. (On 9 November that change was taken out of this PR; the stems upgrade PR owns `stems_local.py`.) No new model, no new licence, no added time.
 
 | Stem | Launch set | Trained by |
 |---|---|---|
@@ -435,7 +439,7 @@ No GPU was used, and nothing here is a GPU figure.
 
 ## Recommended set for launch
 
-The table at the top. **Changed in `stems_local.py`:** `vocal_blend` 0.25 to 0, with a test. Real weights through the changed module on the EDM window: judge 6.8 REVISE (the lab read 6.7 from cached outputs), stems sum to the mix within 1.2e-7, 783 s wall on 7 threads for the 60 s window. The BS-Roformer `vocals` head still runs, a small cost we did not time, so the setting can be turned back.
+The table at the top. **Proposed for `stems_local.py`, and no longer in this PR (see above):** `vocal_blend` 0.25 to 0, with a test. Real weights through the changed module on the EDM window: judge 6.8 REVISE (the lab read 6.7 from cached outputs), stems sum to the mix within 1.2e-7, 783 s wall on 7 threads for the 60 s window. The BS-Roformer `vocals` head still runs, a small cost we did not time, so the setting can be turned back.
 
 A full song measured slower on CPU: 20 minutes per audio minute (song 06, 4683 s for 3:54, 7 shared threads). Use that figure for planning, and the 60 s window figure only to compare recipes.
 

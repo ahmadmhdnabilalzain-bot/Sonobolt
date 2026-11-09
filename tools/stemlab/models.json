@@ -4712,8 +4712,8 @@
    "tier": "extended",
    "ckpt_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.1/model_mdx23c_ep_168_sdr_7.0207.ckpt",
    "ckpt_bytes": 448119834,
-   "ckpt_sha256": null,
-   "ckpt_sha256_source": null,
+   "ckpt_sha256": "c1d31e3c47a98e8cdb12b3382a1a313c1a95c835da4310dd6350e7e1892f821c",
+   "ckpt_sha256_source": "computed by us on 9 Nov 2026 from the release asset (no published digest; size matched)",
    "config_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.1/config_musdb18_mdx23c.yaml",
    "instruments": [
     "vocals",
@@ -5399,8 +5399,8 @@
    "tier": "extended",
    "ckpt_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.8/model_scnet_sdr_9.3244.ckpt",
    "ckpt_bytes": 168868194,
-   "ckpt_sha256": null,
-   "ckpt_sha256_source": null,
+   "ckpt_sha256": "fe550315a76e8f4aed8475d7d5952137504a3b6c63b3adcef2443bfe73aac540",
+   "ckpt_sha256_source": "computed by us on 9 Nov 2026 from the release asset (no published digest; size matched)",
    "config_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.8/config_musdb18_scnet_large.yaml",
    "instruments": [
     "drums",
@@ -5741,8 +5741,8 @@
    "tier": "extended",
    "ckpt_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.13/model_scnet_ep_54_sdr_9.8051.ckpt",
    "ckpt_bytes": 216189106,
-   "ckpt_sha256": null,
-   "ckpt_sha256_source": null,
+   "ckpt_sha256": "fd889cc1d97619ccac59280ecc859c190cd3cc1b1557fbe3a19b1610bb67e410",
+   "ckpt_sha256_source": "computed by us on 9 Nov 2026 from the release asset (no published digest; size matched)",
    "config_url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.13/config_musdb18_scnet_xl.yaml",
    "instruments": [
     "drums",

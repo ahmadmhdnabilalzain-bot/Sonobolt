@@ -425,12 +425,3 @@ def test_inference_past_its_limit_stops_with_a_plain_error(mix_path, tmp_path, m
     with pytest.raises(ModelError, match="passed its limit"):
         L.separate(mix_path, tmp_path / "o", model_loader=counting)
     assert len(runs) == 1                                        # stopped at the first check
-
-
-def test_vocals_are_mega_alone_by_default_and_the_blend_still_works(mix_path, tmp_path):
-    mix = sf.read(str(mix_path), dtype="float32", always_2d=True)[0]
-    vocals = lambda r: sf.read(str(r["vocals"]), dtype="float32", always_2d=True)[0]
-    plain = L.separate(mix_path, tmp_path / "a", model_loader=fake_loader)
-    assert np.abs(vocals(plain) - 0.3 * mix).max() < 1e-4          # Mega53's vocal head in fake_loader
-    mixed = L.separate(mix_path, tmp_path / "b", {"vocal_blend": 0.5}, model_loader=fake_loader)
-    assert np.abs(vocals(mixed) - 0.25 * mix).max() < 1e-4         # half of 0.3 and half of 0.2

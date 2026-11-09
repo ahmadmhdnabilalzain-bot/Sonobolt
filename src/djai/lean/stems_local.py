@@ -2,7 +2,7 @@
 
 ``separate(mix_path, out_dir, settings=None) -> dict``; everything tunable is in ``SETTINGS``.
 
-* Drums: BS-Roformer 4-stem. Vocals and bass: Mega53 BS-Roformer.
+* Drums: BS-Roformer 4-stem. Vocals: Mega53 BS-Roformer blended with BS-Roformer 4-stem. Bass: Mega53.
 * Weights come from pinned release URLs, checked by SHA-256 and loaded with ``weights_only=True``.
 * Clean-up moves energy between stems and never changes their sum: long stable partials that the melody also
   holds leave the drums (``tonal_cut``), and the run-up to each drum attack above 3 kHz leaves the drums
@@ -54,8 +54,7 @@ SETTINGS = {
     "overlap": 2.0,
     "tta": ((0, False, False),),   # (grid shift in samples, polarity flip, stereo swap), averaged. One run: a
     # second doubled the time for +0.1-0.2 dB SDR and no judge gain on the tuning songs
-    "vocal_blend": 0.0,         # share of BS-Roformer 4-stem in the vocals. Against 0.25: judge +0.13 over 7 windows
-    # (EDM +0.6, ballad -0.2) and known-stem vocals -0.4 dB. docs/STEM-MODELS-RESEARCH.md
+    "vocal_blend": 0.25,        # share of BS-Roformer 4-stem in the vocals
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,

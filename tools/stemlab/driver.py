@@ -2,9 +2,11 @@
 """Stem benchmark, the GitHub-runner side: tools/qa/gpu_test/driver.py (its safety rules unchanged: Secure Cloud,
 no GitHub token on the pod, throwaway SSH key, self-deletion, cleanup by name) with this run's limits and inputs.
 
-Commands: dryrun, run (paid), cleanup. The pod fetches MUSDB18-HQ from Zenodo itself (tools/stemlab/pod.py).
+Commands: dryrun, run (paid), cleanup. The US$3 cap is cumulative across dispatches: spend.json holds what earlier
+runs spent (by the RunPod balance) and must be updated by hand after each paid run, before the next. The pod fetches MUSDB18-HQ from Zenodo itself (tools/stemlab/pod.py).
 """
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -19,7 +21,8 @@ D.POD_NAME = "sonobolt-stem-bench"         # cleanup touches this name only
 D.MAX_PRICE = 0.50
 # worst case 5 h x (0.27 + 0.02) = US$1.45, inside the US$3 cap; never past this GitHub job's own 6 h
 D.POD_LIMIT_S = int(min(5 * 3600, 340 * 60 - (time.time() - int(os.environ.get("JOB_T0") or time.time())) - 15 * 60))
-D.SPEND_CAP = 3.0                           # owner's cap for the whole task, from BASELINE_BALANCE
+LEDGER = json.loads((Path(__file__).parent / "spend.json").read_text(encoding="utf-8"))
+D.SPEND_CAP = LEDGER["cap_usd"] - LEDGER["spent_usd"]   # what is left of the owner's US$3, counted from BASELINE_BALANCE
 D.DISK_USD_PER_HR = 0.02                    # 120 GB container disk
 D.SONGS = ("05", "14", "18", "25", "26", "28", "30")
 D.BOOT = D.BOOT.replace("tools/qa/gpu_test/pod.py", "tools/stemlab/pod.py")
@@ -48,6 +51,10 @@ _run = D.run
 
 
 def run():
+    typed, opening = float(os.environ["BASELINE_BALANCE"]), D.balance()
+    if abs(typed - opening) > 0.01:     # a stale baseline would hide earlier spend from the cap
+        print(f"STOP: typed baseline {typed:.4f} is not the balance {opening:.4f}")
+        return 1
     if D.POD_LIMIT_S < 3600:
         print(f"STOP: only {D.POD_LIMIT_S} s of job time left for a pod")
         return 1

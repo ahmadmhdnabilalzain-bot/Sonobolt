@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/qa/gpu_test/driver.py rehearse
       - name: Paid run
-        if: inputs.mode == 'paid'
+        if: inputs.mode == 'paid' && github.ref == 'refs/heads/main'   # a branch could carry changed code to the secret
         timeout-minutes: 195
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,7 +54,7 @@ jobs:
           BASELINE_BALANCE: '15.00'   # the dry run's reading, before any pod
         run: python3 tools/qa/gpu_test/driver.py run
       - name: Stem benchmark, paid
-        if: inputs.mode == 'stemlab-paid' && inputs.baseline != ''
+        if: inputs.mode == 'stemlab-paid' && inputs.baseline != '' && github.ref == 'refs/heads/main'
         timeout-minutes: 330
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,6 +72,8 @@ jobs:
         if: always()
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
-        run: |
-          python3 tools/stemlab/driver.py cleanup
-          python3 tools/qa/gpu_test/driver.py cleanup
+        run: |   # both always run; the step fails if either did
+          a=0
+          python3 tools/stemlab/driver.py cleanup || a=1
+          python3 tools/qa/gpu_test/driver.py cleanup || a=1
+          exit $a
