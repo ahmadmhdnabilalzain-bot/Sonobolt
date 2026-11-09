@@ -58,8 +58,9 @@ the lows of the playing track come down. They give no number. What the build doe
   (within 20 dB of its own loud moments). Chosen. The kick's low end and the hats stay: something for the hands to sit on.
 * The duck eases in over 10 ms and is gone exactly on the one, so the incoming downbeat lands at full level.
 * The scratch is **high-passed at 200 Hz** (2nd order). Chosen, as `transition_fx`'s old scratch finish.
-* **Level: its loudest 100 ms equals the bed's loudest 100 ms** over the same window, before the duck. Chosen: "not
-  louder than the track". With the duck that puts it about 6 dB over the bed's mids.
+* **Level: in the duck band, its loudest 100 ms equals the bed's loudest 100 ms** over the same window, before the duck.
+  Chosen: "not louder than the track". With the duck that puts it 6-10 dB over the bed's mids. The first try matched the
+  full band, where the kick sets the level: on 09 -> 36 the fx critic called it barely audible (+2 dB in its band).
 * The echo-out on the outgoing song's last bar stays where the chooser's shape has one; the riser goes.
 
 ## 4. Genres and tempo

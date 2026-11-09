@@ -34,7 +34,8 @@ DUCK_DB = 6.0             # chosen: the bed's mids under the scratch. No source 
 DUCK_SINGING_DB = 10.0    # chosen: deeper when the outgoing voice is still singing there
 DUCK_BAND_HZ = (250.0, 5000.0)     # where a word and a scratch live; kick and hats stay
 EASE_S = 0.01             # the duck eases in and is gone exactly on the one: a step there clicks
-LEVEL_DB = 0.0            # chosen: loudest 100 ms of the scratch = the bed's. "Not louder than the track" (research 3)
+LEVEL_DB = 0.0            # chosen: in the duck band, loudest 100 ms of the scratch = the bed's before the duck. "Not louder
+                          # than the track" (research 3); against the full band a kick-heavy bed hid it (09 -> 36: barely audible)
 HP_HZ = 200.0             # the scratch's low cut: the most repeated EQ rule, no frequency given (research 3)
 NOISE_DB = -36.0          # chosen: groove noise under the sample's loudest 100 ms, 2-6 kHz (KTH wear test band)
 NOISE_HZ = (2000.0, 6000.0)
@@ -191,8 +192,10 @@ def place(st, rows: list[dict | None], riser_levels: list) -> list[dict]:
         y = phrase_audio(parts, r["choice"].sample, bpm, seed=r["join"])
         a = one - len(y)
         sings = _singing(st, r["join"], a, one)
-        bed = np.asarray(out[a:one], np.float64)
-        gain = loudest_window_rms(bed, rate, 0.1) * 10 ** (LEVEL_DB / 20) / max(loudest_window_rms(y, rate, 0.1), 1e-9)
+        band = butter(2, DUCK_BAND_HZ, "bandpass", fs=rate, output="sos")
+        bed = sosfiltfilt(band, np.asarray(out[a:one], np.float64), axis=0)
+        gain = (loudest_window_rms(bed, rate, 0.1) * 10 ** (LEVEL_DB / 20)
+                / max(loudest_window_rms(sosfiltfilt(band, y, axis=0), rate, 0.1), 1e-9))
         duck(out, a, one, DUCK_SINGING_DB if sings else DUCK_DB, rate)
         out[a:one] += (y * gain).astype(out.dtype)
         name = f"scratch:{r['technique']}"
