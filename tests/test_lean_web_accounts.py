@@ -459,22 +459,58 @@ def test_production_refuses_the_development_sign_in(tmp_path, monkeypatch):
         refuse_unready_production(Settings(data_dir=tmp_path, production=True))
 
 
-def test_wrong_codes_slow_down_only_the_address_that_sent_them(env):
+def test_distributed_guessing_is_capped_at_20_an_hour_per_email(env, caplog):
     _, app, clock, _ = env
     accounts = app.state.accounts
-    code = accounts.issue("victim@example.com", "signin", "victim-browser")
-    for _ in range(3):
+    statuses = []
+    with caplog.at_level("ERROR"):
+        for i in range(30):          # a new address and a new browser for every guess
+            accounts.issue("victim@example.com", "signin", f"attacker-{i}")
+            try:
+                accounts.check_code("victim@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
+            except Exception as exc:          # noqa: BLE001
+                statuses.append(exc.status_code)
+    assert statuses.count(400) == acc.WRONG_PER_EMAIL_HOUR and set(statuses[acc.WRONG_PER_EMAIL_HOUR:]) == {429}
+    assert sum("ALERT" in r.getMessage() for r in caplog.records) == 1
+    clock.t += 3600
+    with pytest.raises(Exception) as again:
+        accounts.check_code("victim@example.com", "000000", "198.51.99.7", ("signin",), "attacker-99")
+    assert again.value.status_code == 400          # the hour has passed
+
+
+def test_the_owners_browser_still_signs_in_during_an_attack(env):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)          # this browser is now known to the account
+    client.post("/api/auth/signout", json={})
+    accounts = app.state.accounts
+    for i in range(acc.WRONG_PER_EMAIL_HOUR):          # strangers use up the hour, and the inbox
+        accounts.issue("layla@example.com", "signin", f"attacker-{i}")
         with pytest.raises(Exception):
-            accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
-    with pytest.raises(Exception) as slowed:
-        accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
-    assert slowed.value.status_code == 429          # backed off: that address, that email
-    clock.t += 1
-    with pytest.raises(Exception) as wrong:
-        accounts.check_code("victim@example.com", "000000", "198.51.100.7", ("signin",), "attacker-browser")
-    assert wrong.value.status_code == 400          # 1 second later it may try again; the next wait is 2 s
-    assert accounts.check_code("victim@example.com", code, "203.0.113.5", ("signin",),
-                               "victim-browser")[0] == "signin"          # the victim is not locked out
+            accounts.check_code("layla@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
+    for i in range(acc.INBOX_PER_HOUR):
+        accounts.inbox_hour.add("layla@example.com", accounts.clock())
+    stranger = TestClient(app, base_url="https://testserver")
+    stranger.get("/")
+    stranger.headers["X-CSRF-Token"] = stranger.cookies.get(security.CSRF_COOKIE)
+    assert stranger.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 429          # inbox
+    assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
+    assert r.status_code == 200 and r.json()["signed_in"]
+
+
+def test_limit_state_stays_within_its_window(env):
+    _, app, clock, _ = env
+    accounts = app.state.accounts
+    for i in range(3000):
+        try:
+            accounts.check_code(f"u{i}@example.com", "000000", f"10.{i // 250}.{i % 250}.1", ("signin",), f"b{i}")
+        except Exception:          # noqa: BLE001
+            pass
+    assert len(accounts.wrong_per_email._events) == 3000
+    clock.t += 3601
+    accounts.wrong_per_email.count("x@example.com", clock.t)
+    accounts.checks_per_ip.allow("10.0.0.9", clock.t)
+    assert not accounts.wrong_per_email._events and len(accounts.checks_per_ip._hits) == 1
 
 
 def test_another_browser_cannot_replace_or_burn_a_pending_code(env):

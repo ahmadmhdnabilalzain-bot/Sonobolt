@@ -22,12 +22,13 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .. import mail, statements
-from ..accounts import BIND_COOKIE, CODE_TTL_S, KEPT, OPENED_COOKIE, SENT, SESSION_TTL_S, normal_email, signup_statement
+from ..accounts import BIND_COOKIE, KEPT, OPENED_COOKIE, SENT, SESSION_TTL_S, normal_email, signup_statement
 from ..context import AppContext
 from ..guards import real_client_ip
 from ..security import SESSION_COOKIE, page_csp, safe_next
 from ..statements import TERMS_VERSION
 
+BIND_TTL_S = 180 * 86400
 ACCOUNT_PAGE = Path(__file__).resolve().parent.parent / "static" / "account.html"
 
 
@@ -118,7 +119,7 @@ def router(ctx: AppContext) -> APIRouter:
         """The same answer for every email; a new browser gets the cookie its code is tied to."""
         response = JSONResponse({"sent": True, "message": SENT}, status_code=202)
         if new:
-            _cookie(response, BIND_COOKIE, token, 2 * CODE_TTL_S)
+            _cookie(response, BIND_COOKIE, token, BIND_TTL_S)          # long-lived: a known browser (accounts.py)
         return response
 
     @r.post("/api/auth/signup", status_code=202)
@@ -138,13 +139,15 @@ def router(ctx: AppContext) -> APIRouter:
     @r.post("/api/auth/verify")
     def verify(body: CodeIn, http: Request):
         email = normal_email(body.email)
+        bound_to = http.cookies.get(BIND_COOKIE)
         purpose, payload = accounts.check_code(email, body.code, real_client_ip(http, settings),
-                                               ("signup", "signin"), http.cookies.get(BIND_COOKIE))
+                                               ("signup", "signin"), bound_to, accounts.known_browser(email, bound_to))
         if ctx.strikes.refused(email):          # COPYRIGHT.md 8: known only once the code proves the address
             raise HTTPException(403, "We cannot open an account for this email address under the repeat-infringer "
                                      "rules in section 8 of our Copyright Policy (/copyright).")
         flag = purpose == "signup" and ctx.strikes.phone_matches(payload.get("phone", ""))
         account = accounts.finish(purpose, payload, email, flag)
+        accounts.remember_browser(account["id"], bound_to)
         token = accounts.open_session(account["id"], http.cookies.get(SESSION_COOKIE))
         response = JSONResponse({**me(account), "next": safe_next(body.next)}, headers={"Cache-Control": "no-store"})
         _cookie(response, SESSION_COOKIE, token, SESSION_TTL_S)
@@ -165,14 +168,15 @@ def router(ctx: AppContext) -> APIRouter:
     @r.post("/api/account/delete/start")
     def delete_start(http: Request):
         account = signed_in(http)
-        accounts.limit_sends(account["email"], real_client_ip(http, settings))
+        accounts.limit_sends(account["email"], real_client_ip(http, settings), known=True)          # signed in
         send(account["email"], accounts.issue(account["email"], "delete", account["id"]), "delete")
         return {"sent": True, **accounts.holdings(manager, account), "kept": KEPT}
 
     @r.post("/api/account/delete")
     def delete(body: DeleteIn, http: Request):
         account = signed_in(http)
-        accounts.check_code(account["email"], body.code, real_client_ip(http, settings), ("delete",), account["id"])
+        accounts.check_code(account["email"], body.code, real_client_ip(http, settings), ("delete",), account["id"],
+                            known=True)
         result = accounts.delete(manager, account)
         response = JSONResponse(result)
         response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")

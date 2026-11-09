@@ -22,7 +22,8 @@ One-time codes: 6 digits from ``secrets``; only an HMAC of the code (keyed like 
 minutes and 5 tries, and deleted when used. Each code is tied to the browser that asked for it (``sb_pending``, an
 HttpOnly cookie; a deletion code to the signed-in account), and so is a pending sign-up: no other browser can
 replace, burn or verify it, and the sign-up record is the one the verifying browser made. Sends are limited per
-address and per email from that address; wrong codes back off per email and address. Sign-up and
+address, per email from that address and per inbox (5 an hour, 20 a day); wrong codes are capped at 20 an
+hour per email from all strangers together, while a browser that signed in before keeps its own allowance. Sign-up and
 sign-in answer the same whether or not the email has an account (an existing one is sent a sign-in code), so the
 answers name no account. Codes and pending sign-ups live in memory: a restart drops them and the customer asks
 for a new code. ponytail: one process serves the app (deploy/Dockerfile); move them to a shared store if it
@@ -33,10 +34,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
 import threading
+from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from ipaddress import ip_address, ip_network
 from pathlib import Path
@@ -50,8 +53,12 @@ from .security import SESSION_COOKIE
 from .statements import TERMS_VERSION
 from .util import atomic_write_json, event
 
+log = logging.getLogger(__name__)
+
 CODE_TTL_S = 600
-CODE_TRIES = 5
+CODE_TRIES = 5                      # wrong tries per code, then it is dead
+WRONG_PER_EMAIL_HOUR = 20           # wrong codes per email per hour from strangers: odds of a guess <= 20 / 10**6
+INBOX_PER_HOUR, INBOX_PER_DAY = 5, 20          # codes mailed to one inbox
 SESSION_TTL_S = 30 * 86400          # absolute: sign in again after 30 days
 SESSION_IDLE_S = 7 * 86400          # and after 7 days unused
 SESSION_TOUCH_S = 600               # last use is written at most this often
@@ -165,6 +172,34 @@ def _retain(log: JsonLog, change) -> None:
             os.replace(tmp, log.path)
 
 
+class Window:
+    """Events per key within ``span_s``. Every call drops everything older, so it never holds more than one
+    window's events. ponytail: a scan per call, fine at sign-in rates; a heap of expiries if that ever shows."""
+
+    def __init__(self, span_s: float):
+        self.span_s = span_s
+        self._events: dict[str, deque] = {}
+        self._lock = threading.Lock()
+
+    def _prune(self, now: float) -> None:
+        for key in list(self._events):
+            q = self._events[key]
+            while q and q[0] <= now - self.span_s:
+                q.popleft()
+            if not q:
+                del self._events[key]
+
+    def count(self, key: str, now: float) -> int:
+        with self._lock:
+            self._prune(now)
+            return len(self._events.get(key, ()))
+
+    def add(self, key: str, now: float) -> None:
+        with self._lock:
+            self._prune(now)
+            self._events.setdefault(key, deque()).append(now)
+
+
 def ip_key(ip: str) -> str:
     """The rate-limit key of an address: IPv6 by its /64, which one client holds whole."""
     try:
@@ -184,8 +219,9 @@ class Accounts:
         self.orders = JsonLog(self.dir / "orders.jsonl")
         self._lock = threading.RLock()
         self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
-        self._misses: dict[tuple, tuple] = {}      # (email, address) -> (wrong codes in a row, when the last was)
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
+        self.wrong_per_email = Window(3600)
+        self.inbox_hour, self.inbox_day = Window(3600), Window(86400)
         # no overall cap: one would let anyone stop every sign-in for a day
         self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)          # per email and address
         self.sends_per_ip = RateLimit(per_client=10, overall=10 ** 9)
@@ -223,12 +259,24 @@ class Accounts:
             "DJAI_REVIEW_CODE", "").strip()
         return code if review and email == review and re.fullmatch(r"\d{6}", code) else None
 
-    def limit_sends(self, email: str, ip: str) -> None:
-        """Per address, and per email from that address: traffic from elsewhere cannot use up a customer's sends.
-        ponytail: many addresses can still mail one inbox many codes; add a per-inbox cap with an alert if seen."""
+    def known_browser(self, email: str, bound_to: str | None) -> bool:
+        """A browser that has signed in to this email's account before (its ``sb_pending`` cookie is HttpOnly, so
+        nobody else can present it). It keeps its own allowance while strangers exhaust theirs."""
+        account = self.by_email(email)
+        return bool(account and bound_to and sha(bound_to) in account.get("browsers", ()))
+
+    def limit_sends(self, email: str, ip: str, known: bool = False) -> None:
+        """Per address, per email from that address, and per inbox (5 an hour, 20 a day, counted for every send
+        so a 429 never says whether the email has an account); a known browser is not held by the inbox cap."""
         now, key = self.clock(), ip_key(ip)
-        if not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now):
+        refused = not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now)
+        if not refused and not known and (self.inbox_hour.count(email, now) >= INBOX_PER_HOUR
+                                          or self.inbox_day.count(email, now) >= INBOX_PER_DAY):
+            refused = True
+        if refused:
             raise HTTPException(429, "Too many codes asked for. Please wait a few minutes and try again.")
+        self.inbox_hour.add(email, now)
+        self.inbox_day.add(email, now)
 
     @staticmethod
     def binding(http: Request) -> tuple[str, bool]:
@@ -252,31 +300,47 @@ class Accounts:
         return None if fixed else code
 
     def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...],
-                   bound_to: str | None) -> tuple[str, dict]:
-        """(purpose, payload) once a code this browser asked for matches; it is gone after that or after the 5th
-        miss. Misses from one address slow that address down for this email (1, 2, 4 ... seconds from the third,
-        at most 5 minutes), never anyone else."""
-        now, who = self.clock(), (email, ip_key(ip))
+                   bound_to: str | None, known: bool = False) -> tuple[str, dict]:
+        """(purpose, payload) once a code this browser asked for matches; it is gone after that or after its 5th
+        miss. Guessing, from anywhere: at most ``WRONG_PER_EMAIL_HOUR`` (20) wrong codes an hour per email, across
+        every address, browser and code, so the odds of guessing a 6-digit code stay under 20 in 1,000,000 an hour
+        (and the inbox cap allows only 5 codes an hour of 5 tries each, 25 at most, even before that). ``known``
+        (a browser that signed in before, or a signed-in deletion): its misses do not count towards that cap and
+        the cap does not stop it, so an attack cannot lock the owner out of their own browser."""
+        now = self.clock()
         if not self.checks_per_ip.allow(ip_key(ip), now):
+            raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
+        if not known and self.wrong_per_email.count(email, now) >= WRONG_PER_EMAIL_HOUR:
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
         typed = re.sub(r"\s", "", code or "")[:12]
         with self._lock:
-            misses, last = self._misses.get(who, (0, 0.0))
-            if misses >= 3 and now < last + min(300.0, 2.0 ** (misses - 3)):
-                raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
             keys = [f"{email}|{p}|{sha(bound_to)}" for p in purposes] if bound_to else []
             owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
             for k, c in owed:
                 if hmac.compare_digest(c["hash"], self._code_hash(email, c["purpose"], typed)):
                     del self._codes[k]
-                    self._misses.pop(who, None)
                     return c["purpose"], c["payload"] or {}
             for k, c in owed:
                 c["tries"] += 1
                 if c["tries"] >= CODE_TRIES:
                     del self._codes[k]
-            self._misses[who] = (misses + 1, now)
+        if not known:
+            self.wrong_per_email.add(email, now)
+            if self.wrong_per_email.count(email, now) == WRONG_PER_EMAIL_HOUR:          # once, as it trips
+                log.error("ALERT: %d wrong sign-in codes in an hour for one email (account %s); further guesses "
+                          "are refused for an hour.", WRONG_PER_EMAIL_HOUR, (self.by_email(email) or {}).get("id"))
         raise HTTPException(400, WRONG_CODE)
+
+    def remember_browser(self, account_id: str, bound_to: str | None) -> None:
+        """After a verified code: this browser is the owner's (the last 5 kept)."""
+        if not bound_to:
+            return
+        with self._lock:
+            account = self._db["accounts"].get(account_id)
+            if account is not None:
+                seen = [b for b in account.get("browsers", []) if b != sha(bound_to)]
+                account["browsers"] = (seen + [sha(bound_to)])[-5:]
+                self._save()
 
     # ------------------------------------------------------------ documents opened before the tick (A2)
     def open_doc(self, http: Request, doc: str, lang: str) -> str:
@@ -342,7 +406,7 @@ class Accounts:
         phone, email = e164(phone), normal_email(email)
         born = check_dob(dob, now)
         docs, shown = self.check_acceptance(http, accept, statement_sha256)
-        self.limit_sends(email, real_client_ip(http, self.settings))
+        self.limit_sends(email, real_client_ip(http, self.settings), self.known_browser(email, bound_to))
         if self.by_email(email):
             return email, self.issue(email, "signin", bound_to)
         pending = {"name": name, "phone": phone, "email": email, "dob": born,
@@ -351,7 +415,7 @@ class Accounts:
 
     def start_signin(self, http: Request, bound_to: str, email) -> tuple[str, str | None]:
         email = normal_email(email)
-        self.limit_sends(email, real_client_ip(http, self.settings))
+        self.limit_sends(email, real_client_ip(http, self.settings), self.known_browser(email, bound_to))
         return email, (self.issue(email, "signin", bound_to) if self.by_email(email) else None)
 
     def finish(self, purpose: str, payload: dict, email: str, phone_flag: bool = False) -> dict:
