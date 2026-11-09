@@ -307,8 +307,9 @@ def test_legal_page_carries_a_draft_banner_until_the_placeholders_are_filled(env
     (env.legal / name).write_text("# Title\n\nRun by Acme.\n", encoding="utf-8")
     page = env.get(path)
     assert 'class="draft"' not in page.text
-    for link in ('href="/terms"', 'href="/privacy"', 'href="/copyright"'):
-        assert link in page.text
+    for doc in ("terms", "privacy", "copyright"):          # the page is the site's own template: its footer links the documents
+        assert f'href="https://sonobolt.com/{doc}/"' in page.text
+    assert "<h1>Title</h1>" in page.text and "Host Grotesk" in page.text and "location.replace" not in page.text
 
 
 def test_order_page_links_the_documents_in_its_footer(env):

@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from . import retention
+from . import retention, sitepage
 
 log = logging.getLogger(__name__)
 
@@ -33,27 +33,17 @@ EMAIL_RE = re.compile(r"^[^@\s<>\"',;()\[\]\\]{1,64}@[^@\s<>\"',;()\[\]\\]{1,190
 PLACEHOLDER_RE = re.compile(r"\[[A-Z][A-Z ]+\]")
 LEGAL_DOCS = {"terms": ("TERMS.md", "Terms of Service"), "privacy": ("PRIVACY.md", "Privacy Policy"),
               "copyright": ("COPYRIGHT.md", "Copyright Policy")}
-# no script at all on these pages, and they post only to themselves
-PAGE_HEADERS = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
-                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
-                                           "base-uri 'none'; frame-ancestors 'none'"}
-DRAFT_BANNER = ('<p class="draft" role="status"><b>Draft.</b> This document is not final: '
-                "the items in square brackets are still to be filled in.</p>")
-FOOTER = ('<footer><a href="/">Order page</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · '
-          '<a href="/copyright">Copyright</a></footer>')
-PAGE = """<!DOCTYPE html><html {lang}><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
-<style>body{{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px;color:#111;background:#fff}}
-table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}}
-blockquote{{margin:12px 0;padding-left:14px;border-left:3px solid #ccc}}footer{{margin-top:32px;color:#555}}
-.draft{{padding:10px 14px;background:#fff3cd;border:1px solid #b45309}}label{{display:block;margin:12px 0 4px}}
-input[type=text],input[type=email],input[type=tel],textarea{{width:100%;box-sizing:border-box;padding:8px;font:inherit}}
-.tick{{display:flex;gap:8px;align-items:flex-start}}</style></head><body>{banner}{body}{footer}</body></html>"""
+# These pages are the site's doc template (static/site/doc, built from site-v3) with the text put in; its one script, the menu,
+# is allowed by its hash (sitepage.csp), and the pages post only to themselves.
+PAGE_HEADERS = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+DRAFT_BANNER = ('<p class="draft" role="status"><span><b>Draft.</b> This document is not final: '
+                'the items in square brackets are still to be filled in.</span></p>')
 
 
 def page(title: str, body: str, *, draft: bool = False, lang: str = "en") -> str:
-    return PAGE.format(title=html.escape(title), body=body, banner=DRAFT_BANNER if draft else "", footer=FOOTER,
-                       lang='lang="ar" dir="rtl"' if lang == "ar" else 'lang="en"')
+    return sitepage.fill(sitepage.read("doc"), {"DOC_TITLE": title}, {
+        "DOC_ATTRS": 'lang="ar" dir="rtl"' if lang == "ar" else 'lang="en"', "DOC_DRAFT": DRAFT_BANNER if draft else "",
+        "DOC_BODY": body})
 
 
 def clean_text(value: str | None, limit: int) -> str:

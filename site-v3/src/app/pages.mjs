@@ -3,7 +3,7 @@
 // serves them on the app's own host, so every call the page script makes is same-origin.
 import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
 import { common, auth, create, mixes, account } from './copy.mjs';
-import { auth as authCss, createCss, mixesCss, accountCss } from './css.mjs';
+import { auth as authCss, createCss, mixesCss, accountCss, docCss } from './css.mjs';
 
 const NEXT = '?next=';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,6 +98,16 @@ const expiredPage = () => ({
 </div></div>`,
 });
 
+// The template for a legal document (compliance.page fills {{DOC_TITLE}}, {{DOC_ATTRS}}, {{DOC_DRAFT}}, {{DOC_BODY}}).
+const docPage = () => ({
+  path: 'doc', lang: 'en', app: true, title: '{{DOC_TITLE}}', description: 'Sonobolt',
+  css: docCss, head: '<meta name="robots" content="noindex">', script: '',
+  body: `<div class="page"><div class="wrap-md">
+{{DOC_DRAFT}}<article class="prose legal" {{DOC_ATTRS}}>
+{{DOC_BODY}}
+</article></div></div>`,
+});
+
 const accountBody = (L) => {
   const A = account[L], Cm = common[L], p = (x) => (L === 'ar' ? '/ar' : '') + x;
   return `<div class="page" data-account-page>
@@ -138,7 +148,7 @@ const accountBody = (L) => {
 // scripts: { signup, signin, create, mixes, account } as built JS. Every script is inline: the app's CSP allows only the page's own
 // inline scripts, by hash (security.page_csp), so nothing is loaded from a file.
 export default function appPages(scripts) {
-  const out = [expiredPage()];
+  const out = [expiredPage(), docPage()];
   for (const L of ['en', 'ar']) {
     const pre = L === 'ar' ? 'ar/' : '', other = L === 'ar' ? '' : '/ar';
     const page = (name, key, body, css, extra = {}) => ({

@@ -21,7 +21,7 @@ html[dir=rtl] .auth .field input.input{text-align:right}
 .auth .name-input{direction:ltr}
 .auth [hidden]{display:none}`;
 
-export const createCss = `.app-page{padding-bottom:160px}
+export const createCss = `.app-page{padding-bottom:96px}
 .ap{max-width:640px;transition:opacity 160ms linear}
 .ap-head{display:grid;gap:14px;margin-bottom:28px}
 .prog{width:calc(100% + 2*var(--m));margin:6px calc(-1*var(--m)) 0;height:28px}
@@ -45,7 +45,8 @@ export const createCss = `.app-page{padding-bottom:160px}
 .row-x::after{transform:rotate(-45deg)}
 .row-x:hover{color:var(--paper)}
 .rows-all{display:block;font-size:15px;min-height:44px;margin-top:4px}
-.stick{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--ink);border-top:1px solid var(--line);padding:10px var(--m) max(10px,env(safe-area-inset-bottom));animation:trin 240ms var(--out)}
+/* Sticks to the bottom of the screen while the form is on screen, and rests above the footer at the end of the page, so it never covers a field or the footer. */
+.stick{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--ink);border-top:1px solid var(--line);margin:32px calc(-1*var(--m)) 0;padding:10px var(--m) max(10px,env(safe-area-inset-bottom));animation:trin 240ms var(--out)}
 .stick-s{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
 .opts{display:grid;gap:30px;margin-top:40px}
 .o{display:grid;gap:10px}
@@ -81,7 +82,7 @@ html[dir=rtl] .row-t,html[dir=rtl] .tr-n{text-align:start}
   .prog{width:100%;margin:6px 0 0}
   .row-b{grid-template-columns:minmax(0,1fr) 140px 32px;gap:16px}
   .tracks li{grid-template-columns:1fr auto;align-items:baseline}
-  .stick{padding-inline:max(var(--m),calc((100vw - 1440px)/2 + var(--m)))}
+  .stick{margin-inline:0;padding-inline:0}
 }`;
 
 export const accountCss = `${formCss}
@@ -103,6 +104,24 @@ export const accountCss = `${formCss}
 .go2 .link{min-height:44px;display:inline-flex;align-items:center}
 .ac .form{max-width:440px;width:100%;margin-top:14px}
 .ac [data-delete-in]{display:grid;gap:14px;justify-items:start;width:100%}`;
+
+// The template of every document the app serves as a page of its own: the Terms, Privacy and Copyright texts, and the
+// receipts of a takedown notice. The app (compliance.page) puts the text in; same design as the site's own legal pages.
+export const docCss = `.legal{margin-top:40px;max-width:68ch}
+.legal h1{font-weight:500;font-size:clamp(2rem,8vw,3.2rem);line-height:1.08;letter-spacing:-.015em;margin:0 0 8px}
+.legal h2{scroll-margin-top:calc(var(--head) + 16px)}
+.legal blockquote{margin:0 0 14px;padding-inline-start:16px;border-inline-start:1px solid #3A3A3D;color:var(--soft)}
+.legal a{text-decoration-color:#55555A}
+.legal form{display:grid;gap:14px;max-width:560px;margin:0 0 28px}
+.legal label{font-size:15px;font-weight:500;color:var(--paper)}
+.legal label.tick{font-weight:400;color:var(--soft)}
+.legal input[type=text],.legal input[type=email],.legal input[type=tel],.legal textarea{width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid #2E2E31;background:var(--raise);font-size:17px;color:var(--paper)}
+.legal textarea{padding:14px 16px;min-height:112px;resize:vertical;line-height:1.4}
+.legal input:focus,.legal textarea:focus{outline:none;border-color:var(--paper);box-shadow:0 0 0 1px var(--paper)}
+.legal button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;background:var(--paper);color:var(--ink);font-weight:500;font-size:17px}
+.legal button:active{transform:scale(.96)}
+.draft{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--raise);max-width:65ch;margin:0 0 28px}
+.draft b{font-weight:500;color:var(--paper);flex:none}`;
 
 export const mixesCss =`.mx-top{display:grid;gap:24px;justify-items:start}
 .mx-acct{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px;color:var(--soft)}

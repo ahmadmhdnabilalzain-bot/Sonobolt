@@ -32,6 +32,7 @@ for (const p of pages) {
     assert.match(html, p.startsWith('ar/') ? /<html lang="ar" dir="rtl">/ : /<html lang="en-GB" dir="ltr">/);
     assert.ok(!/href="\/(pricing|questions|about|terms|privacy|copyright|contact)\//.test(html), 'a marketing page is linked by the token, not by a path of this host');
     assert.ok(html.includes('{{SITE_URL}}/pricing/'));
+    assert.ok(!/Under development|قيد التطوير/.test(html), 'no "under development" mark on the app pages (SONOBOLT_DEV_MARK=1 adds it to a preview build)');
     assert.ok(!/posthog|data-cz/i.test(html), 'no analytics on the pages that carry a customer\'s files and name');
   });
 }

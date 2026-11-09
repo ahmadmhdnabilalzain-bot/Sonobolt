@@ -8,7 +8,7 @@ from ..accounts import jobs_of
 from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
-from .public import SITE, site_page
+from ..sitepage import SITE, site_page
 
 def named_invoice(ctx: AppContext, job_id: str) -> dict:
     """The invoice with the customer's name and email; only the admin routes may show it."""

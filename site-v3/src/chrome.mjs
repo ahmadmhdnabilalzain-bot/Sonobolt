@@ -171,7 +171,7 @@ ${page.head || ''}
 </head>
 <body>
 ${fix(header(page.current, lang))}
-<div class="dev"><div class="dev-in"><p class="dev-chip"><i aria-hidden="true"></i>${W[lang].dev}</p></div></div>
+${page.app && process.env.SONOBOLT_DEV_MARK !== '1' ? '' : `<div class="dev"><div class="dev-in"><p class="dev-chip"><i aria-hidden="true"></i>${W[lang].dev}</p></div></div>`}
 <main id="main" tabindex="-1">
 ${page.body}
 </main>

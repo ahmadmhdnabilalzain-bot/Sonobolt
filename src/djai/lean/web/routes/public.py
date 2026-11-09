@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import html
-import os
-import re
 from pathlib import Path
 from typing import Annotated
 
@@ -14,37 +12,15 @@ from pydantic import BaseModel, Field
 from .. import compliance, health, invoices, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
-from ..security import page_csp
+from ..sitepage import SITE, site_page
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
 from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-# The site's own pages (site-v3, ``node build.mjs --app``), committed under static/site/ and served on this host, so the
-# cookies, the CSRF token and the page CSP of security.py apply to them unchanged. Each is a self-contained page whose
-# only script is inline (allowed by its hash); the one token in them is the marketing site's address.
-SITE = STATIC / "site"
-SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")
-SITE_TOKEN = "{{SITE_URL}}"
+SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")          # the site's own pages (sitepage.py)
 MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
-
-
-def site_url() -> str:
-    """The marketing site the pages link back to: ``DJAI_SITE_URL`` (an origin), else the production site."""
-    url = os.environ.get("DJAI_SITE_URL", "").strip().rstrip("/")
-    return url if re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d+)?", url) else "https://sonobolt.com"
-
-
-def site_page(file: Path, status: int = 200, **fill) -> HTMLResponse:
-    """A built page with the marketing address filled in, and any ``{{NAME}}`` in ``fill`` (never inside a script)."""
-    if not file.is_file():
-        raise HTTPException(404, "Not found.")
-    text = file.read_text(encoding="utf-8").replace(SITE_TOKEN, site_url())
-    for key, value in fill.items():
-        text = text.replace("{{%s}}" % key, html.escape(str(value)))
-    return HTMLResponse(text, status_code=status,
-                        headers={"Cache-Control": "no-store", "Content-Security-Policy": page_csp(file)})
 
 
 class ParseIn(BaseModel):
