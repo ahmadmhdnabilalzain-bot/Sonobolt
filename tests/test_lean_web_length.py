@@ -215,3 +215,83 @@ def test_capture_is_the_delivered_length_and_never_above_the_hold(tmp_path, deli
         (_, intent, amount, _), = gw.names("capture")
         assert amount == pay.fils(f"{billed_min * 99 / 60:.2f}") and amount <= 990
         assert payment(app, jid)["status"] == "captured"
+
+
+# ---------------------------------------------------------------- the set stays inside what was priced and held
+
+def test_played_minutes_per_mix_minute_never_exceeded_in_the_recorded_renders():
+    assert max(sum(r["played_seconds"]) / r["mix_seconds"] for r in DATA) <= pricing.PLAYED_PER_MIX
+
+
+class Greedy(FakeEngine):
+    """Every song claims to play 10 minutes: far more than the estimate priced."""
+
+    def played_minutes(self, record, work_dir=None):
+        return 10.0
+
+
+def test_the_planner_never_builds_a_set_longer_than_the_hold(tmp_path):
+    client, _ = make(tmp_path, Greedy())
+    with client:
+        r = order(client, files=ten(10))          # priced for about 15 min, held up to 17
+        assert r.status_code == 201
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        used = j["result"]["tracklist"]
+        assert 2 <= len(used) < 10 and len(used) * 10 <= 17 * pricing.PLAYED_PER_MIX + 10
+        assert any("not needed for the requested" in (s["reason"] or "") for s in j["result"]["skipped"])
+
+
+class LyingHeader(FakeEngine):
+    """The probe says 150 s for every file; the decoder finds 10 minutes in the ones named liar."""
+
+    def decoded_seconds(self, path):
+        return 600.0 if "liar" in Path(path).name or b"liar" in Path(path).read_bytes() else self.probe(path)
+
+
+def test_a_song_whose_audio_is_longer_than_its_header_is_refused_before_any_work(tmp_path):
+    eng = LyingHeader()
+    client, _ = make(tmp_path, eng)
+    with client:
+        files = ten(3, dur=150) + [("liar.mp3", song(100, dur=150, tag="liar"))]
+        r = order(client, files=files)
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        (skipped,) = j["result"]["skipped"]
+        assert skipped["title"] == "liar" and "longer than its file says" in skipped["reason"]
+        assert "liar" not in {t["title"] for t in j["result"]["tracklist"]}
+        liar_id = next(s["id"] for s in j["songs"] if s["title"] == "liar")
+        assert liar_id not in eng.separated          # refused before the expensive work
+
+
+def test_an_order_of_only_lying_songs_fails_and_voids_the_invoice(tmp_path):
+    client, app = make(tmp_path, LyingHeader())
+    with client:
+        r = order(client, files=[(f"liar{i}.mp3", song(100 + i, dur=150, tag=f"liar{i}")) for i in range(3)])
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "usable songs" in j["error"]
+        assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
+
+
+def test_the_decoded_length_is_what_the_song_limit_applies_to(tmp_path):
+    class Long(FakeEngine):
+        def decoded_seconds(self, path):
+            return 1000.0          # inside the 5% + 2 s tolerance of a probe of 960, but over a 16 min limit
+
+    client, _ = make(tmp_path, Long(), max_song_minutes=16)
+    with client:
+        r = order(client, files=ten(3, dur=960))
+        assert r.status_code == 201
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "usable songs" in j["error"]
+
+
+def test_lean_engine_reads_the_decoded_length_from_ffmpegs_progress(monkeypatch):
+    from types import SimpleNamespace
+    from djai.lean.web import engine as eng_mod
+    out = SimpleNamespace(returncode=0, stdout="out_time_us=1000000\nout_time_us=600500000\nprogress=end\n")
+    monkeypatch.setattr(eng_mod.subprocess, "run", lambda *a, **k: out)
+    assert eng_mod.LeanEngine().decoded_seconds(Path("x.mp3")) == pytest.approx(600.5)
+    monkeypatch.setattr(eng_mod.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout=""))
+    with pytest.raises(ValueError):
+        eng_mod.LeanEngine().decoded_seconds(Path("x.mp3"))

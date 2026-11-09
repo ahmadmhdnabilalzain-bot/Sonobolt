@@ -35,7 +35,6 @@ from ..invoices import iso
 from ..pipeline import MIN_SONG_SECONDS
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
-from ..request_parse import parse_request
 from .. import statements
 from ..statements import TERMS_VERSION
 

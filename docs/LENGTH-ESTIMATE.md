@@ -40,6 +40,12 @@ Response 200:
 }
 ```
 
+* Units and rounding: lengths in the request are **seconds** (numbers, any decimals). Every `*_minutes` field is a
+  whole number of minutes: `minutes` is the estimate to the nearest minute, `low_minutes` is rounded down, `high_minutes`
+  rounded up, so `low_minutes <= minutes <= high_minutes` and all are at least 1. `*_length` is the same as text
+  (`"1 h 12 min"`, `"45 min"`, `"2 h"`). Money is a string with two decimals in AED (`total_amount` `"118.80"`, `total`
+  `"AED 118.80"`); the price is `minutes x 99 / 60` rounded half up to the fils. The band is wider for more songs
+  (about +-2 x 12.6 s x sqrt(songs) for a DJ mix, +-7% for Full songs).
 * `estimate.price` is the amount at the estimated length (what the customer should expect to pay).
 * `quote` is **the most the customer can pay**: the price at the top of the band (`estimate.high_minutes`), never
   above the longest mix (`config.max_minutes`, 240 by default). It is the card hold and the cap on the final bill
@@ -137,11 +143,22 @@ on the PC would give the first real error).
 * Rendering code changes move the length (±2.3% seen); rerun `tests/test_lean_web_length.py` after adding renders
   to `docs/length-calibration.json`, and update the constants in `pricing.py` to the refit it prints on failure.
 
-## Billing
+## Billing, and what keeps the work inside what was priced
 
 `pricing.bill_delivered` is unchanged: the delivered duration rounded to the nearest minute, at AED 99/60 per minute,
-capped at the quote's minutes. The job's planner is no longer limited to the hold (it was dropping songs that fit,
-because played minutes are counted before the overlaps); it is limited to the longest mix only.
+capped at the quote's minutes.
+
+* **The planner is bound to the hold.** `plan_set` gets `hold minutes x PLAYED_PER_MIX` (1.19) as its ceiling,
+  because it counts played minutes before the overlaps; the 9 recorded renders had at most 1.19 played minutes per
+  mix minute (tested). Songs that would push the set past it are left out with the reason "not needed for the
+  requested N minutes". It was briefly bound to the site maximum, which let a cheap quote become a long render.
+* **A header cannot lie about the length.** Before any stem work the job decodes each song to nothing
+  (`LeanEngine.decoded_seconds`, ffmpeg, 2 minute limit) and refuses a song whose decoded length exceeds the probed one
+  by more than 5% + 2 s ("its audio is longer than its file says, so it cannot be priced or used"; the event
+  `length_mismatch` is logged). The song limit (`max_song_minutes`) applies to the decoded length. With fewer than 2
+  usable songs left the job fails and the invoice is void (the hold is released, as for any failed job).
+  Remaining gap: the price is quoted from the probed lengths, so a lying file lowers the quote only for a song that
+  is then refused and never rendered; the cost is one decode.
 
 ## Terms sentences that need the separate legal pass
 

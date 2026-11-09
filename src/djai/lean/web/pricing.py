@@ -40,6 +40,7 @@ DJ_FIXED_SECONDS = 46.0          # intro and tail of the whole mix
 DJ_SECONDS_PER_SONG = 85.6       # what one more song adds to the mix
 DJ_SIGMA_SECONDS = 12.6          # leave-one-set-out error, per sqrt(song)
 BAND_K = 2.0
+PLAYED_PER_MIX = 1.19            # played minutes (before the overlaps) per minute of mix: the planner's ceiling on a held order
 FULL_BAND = 0.07                 # Full songs: ±7%, the tempo rule's bound (one real render, +3.8%)
 CENT = Decimal("0.01")
 

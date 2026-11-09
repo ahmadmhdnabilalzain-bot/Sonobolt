@@ -91,7 +91,7 @@ class FakeEngine:
 
     def played_minutes(self, record, work_dir=None):
         self.played_dirs.append(work_dir)
-        return 3.0
+        return 1.7          # a real song plays 1.7 min on average before the overlaps (docs/length-calibration.json)
 
     def critique(self, out, work_dirs):
         # the critic runs before the intermediates are deleted

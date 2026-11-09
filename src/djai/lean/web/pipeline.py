@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from .. import ModelError
+from . import pricing
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
@@ -22,6 +23,7 @@ from .views import left_out_notes
 
 STEMS_SHARE_OF_AGE = 0.9        # of the job age limit; the rest is for analysis to delivery. Provisional
 MIN_SONG_SECONDS = 45
+DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may exceed the probed one by 5% and 2 s
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
 
 
@@ -119,6 +121,18 @@ class JobRun:
             except Exception as exc:          # the type only, unless it is the engine's plain verdict
                 self.refuse(s, f"could not read the audio ({exc if isinstance(exc, ValueError) else type(exc).__name__})")
                 continue
+            decoded = getattr(self.eng, "decoded_seconds", None)
+            if callable(decoded):          # a header can under-report: what the decoder really yields is what costs and plays
+                try:
+                    real = float(self.step("decode", decoded, upload, song=s["id"]))
+                except Exception as exc:          # noqa: BLE001 - the type only
+                    self.refuse(s, f"could not decode the audio ({type(exc).__name__})")
+                    continue
+                if real > duration * DECODE_TOLERANCE + DECODE_SLACK_S:
+                    event("length_mismatch", job=self.job["id"], song=s["id"], header_s=round(duration), decoded_s=round(real))
+                    self.refuse(s, "its audio is longer than its file says, so it cannot be priced or used")
+                    continue
+                duration = max(duration, real)
             s["duration_s"] = round(duration, 2)
             if duration > self.settings.max_song_minutes * 60:
                 self.refuse(s, f"longer than {self.settings.max_song_minutes:g} minutes")
@@ -262,11 +276,12 @@ class JobRun:
 
     def choose_order(self) -> None:
         req, by_id = self.req, self.by_id
-        # Every usable song is used: the length was estimated from them, so the planner is only held to the longest mix
-        # (the order's hold, ``self.minutes``, caps the BILL, not the songs; the played minutes are counted before the
-        # overlaps, so planning to the hold would drop songs that fit).
+        # The set is bound to what was priced and held (``self.minutes``, the top of the estimate's band). The planner
+        # counts played minutes before the overlaps, which run up to ``PLAYED_PER_MIX`` times the mix (measured on the 9
+        # renders), so that is its ceiling: songs that fit are kept, and no set can outgrow the hold.
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
-                           end=self.end, minutes=self.settings.max_minutes, open_high=bool(req.get("open_high")))
+                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX,
+                           open_high=bool(req.get("open_high")))
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
