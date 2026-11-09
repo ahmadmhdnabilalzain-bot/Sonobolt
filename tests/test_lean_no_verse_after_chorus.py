@@ -21,12 +21,11 @@ the handover); a tempo cut renders no extra bar. The last song ends on its mix c
 """
 import json
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from djai.lean.djedit import END_FADE_BARS, _last_song_exit_bar, build_edit_deck, plan_edit
+from djai.lean.djedit import END_FADE_BARS, build_edit_deck, plan_edit
 from djai.lean.mix import overlap, plan, render, report
 from djai.lean.mix.buffer import open_wav_frames
 from djai.lean.mix.plan import chorus_end_native
@@ -254,9 +253,3 @@ def test_the_last_song_whose_mix_chorus_ends_with_the_song(tmp, outro, audio_pas
         assert d.exit_bar == exit_bar and len(d.mix) == d.bar_frames[exit_bar]
     assert _tone_amp(d.mix[d.bar_frames[exit_bar] + int(OUTRO_TAIL_S * RATE):, 0], s.hz) < LEAK_MAX
 
-
-def test_a_chorus_end_past_the_last_bar_line_ends_with_the_song_not_on_an_earlier_bar():
-    deck = SimpleNamespace(bar_frames=[0, 10, 20, 25], info={"djedit": {"warnings": []}})
-    assert _last_song_exit_bar(deck, 3) == 3 and not deck.info["djedit"]["warnings"]
-    assert _last_song_exit_bar(deck, 5) == 3
-    assert "ends with the song" in deck.info["djedit"]["warnings"][0]

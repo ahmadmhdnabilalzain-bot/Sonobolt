@@ -1538,8 +1538,9 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
         deck.exit_stems = exit_stems_of(len(deck.mix), stems, tl["segment_out_frames"][-1], tl["segment_src_frames"][-1][0],
                                         bars, ep.exit_out_bar)
     else:
-        exit_bar = _last_song_exit_bar(deck, ep.exit_out_bar)
-        exit_info.update(prepared_bar=exit_bar, window_out_bars=[exit_bar - MIX_WINDOW_BARS, exit_bar])
+        exit_bar = ep.exit_out_bar
+        assert exit_bar < len(deck.bar_frames), \
+            f"mix chorus end bar {exit_bar} is past the deck's last bar line {len(deck.bar_frames) - 1}"
         if outro:
             # 8-bar outro from the intro bed right after the edit's mix chorus.
             # add_outro maps a source bar via the timeline's cue (8 + bar - cue); passing
@@ -1550,17 +1551,6 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
             _fade_out_on_chorus_end(deck, exit_bar)
             deck.info["exit"] = {**exit_info, "fade_bars": END_FADE_BARS}
     return deck, tl
-
-
-def _last_song_exit_bar(deck, planned: int) -> int:
-    """Prepared bar the last song's mix chorus ends on. The deck's last bar line is the end of its audio: a chorus
-    the grid ends at or past it ends with the song (the bar line ``planned`` does not exist), never on an earlier bar."""
-    last = len(deck.bar_frames) - 1
-    if planned <= last:
-        return planned
-    deck.info["djedit"]["warnings"].append(
-        f"mix chorus ends at bar {planned}, past the audio's last bar line {last}: it ends with the song")
-    return last
 
 
 def _fade_out_on_chorus_end(deck, exit_bar: int) -> None:
