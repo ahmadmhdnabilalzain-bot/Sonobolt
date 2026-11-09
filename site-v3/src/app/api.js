@@ -4,6 +4,8 @@ import { common } from './copy.mjs';
 
 export const LANG = document.documentElement.lang === 'ar' ? 'ar' : 'en';
 export const C = common[LANG];
+// The date formatters are made while the browser is idle, not in the frame that first shows a date.
+(window.requestIdleCallback || setTimeout)(() => C.when(new Date()));
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const to = (p) => (LANG === 'ar' ? '/ar' : '') + p;

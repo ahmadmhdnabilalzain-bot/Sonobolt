@@ -11,7 +11,7 @@ export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:10
 @keyframes w-in{from{opacity:0}}
 .world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.62) 0,rgba(11,11,12,.2) calc(var(--head) + 40px),rgba(11,11,12,.32) 38%,rgba(11,11,12,.72) 70%,rgba(11,11,12,.86) 100%)}
 .w-live .world-scrim{display:block}
-.w-hero .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.66) 0,rgba(11,11,12,.42) 36%,rgba(11,11,12,.08) 58%,rgba(11,11,12,.3) 100%)}
+.world-scrim.hero{background:linear-gradient(180deg,rgba(11,11,12,.66) 0,rgba(11,11,12,.42) 36%,rgba(11,11,12,.08) 58%,rgba(11,11,12,.3) 100%)}
 main{position:relative;z-index:1}
 .w-live .ap-head h1,.w-live .auth h1,.w-live .mx-top h1{text-shadow:0 1px 24px rgba(11,11,12,.6)}
 @media (min-width:900px){

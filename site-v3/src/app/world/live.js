@@ -18,7 +18,7 @@ const ZIP_BPS = 40000;          // bytes per second used to draw a sealed .zip's
 const keyOf = (f) => `${f.name}\u0000${f.size}\u0000${f.lastModified}`;
 
 export default function live(canvas, q) {
-  const root = document.documentElement, capture = q.has('capture');
+  const root = document.documentElement, scrim = document.querySelector('.world-scrim'), capture = q.has('capture');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches && !capture;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: capture }); } catch { return; }
@@ -42,7 +42,8 @@ export default function live(canvas, q) {
   function sync() {
     const s = window.__sbw || {};
     view = s.view || 'calm'; job = s.job || null; sent = s.sent || []; checking = !!s.checking && view === 'upload';
-    root.classList.toggle('w-hero', view === 'upload' || (view === 'job' && job?.state !== 'ready'));          // a lighter scrim: the world is the subject
+    // On the scrim itself, not on <html>: a class change on the root restyles the whole page, which cost a long frame on Ready
+    scrim?.classList.toggle('hero', view === 'upload' || (view === 'job' && job?.state !== 'ready'));          // a lighter scrim: the world is the subject
     if (s.files) lanes.splice(0, lanes.length, ...s.files.slice(0, MAXL).map(laneFor));
     if (view !== 'upload') for (const l of lanes) l.lockAt = view === 'job' ? -9 : -1;          // after the upload every lane stays locked
     else lanes.forEach((l, i) => { if ((sent[i] ?? 0) >= 1 && l.lockAt === -1) l.lockAt = T.t; });
@@ -88,6 +89,7 @@ export default function live(canvas, q) {
   function want() {
     const s = (view === 'create' || view === 'confirm' || view === 'upload' || (view === 'job' && lanes.length && !ready())) ? 'lanes' : 'range';
     if (s === 'range') { loadRef(); if (ready() && mixFor !== job.id) loadMix(job.id); }
+    else if (view === 'job') (window.requestIdleCallback || setTimeout)(loadRef);          // made while idle, not in the frames that open Ready
     if (s !== station) { if (station && !still) { cutFrom = station; cutAt = T.t; } station = s; }
   }
 

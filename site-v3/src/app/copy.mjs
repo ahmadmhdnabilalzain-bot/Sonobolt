@@ -6,6 +6,13 @@
 
 const LRI = '⁦', PDI = '⁩';
 const iso = (s) => `${LRI}${s}${PDI}`;
+const formats = new Map();
+const dateFormat = (locale, opts) => {
+  const key = locale + JSON.stringify(opts);
+  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, opts));
+  return formats.get(key);
+};
+const TIME = { hour: '2-digit', minute: '2-digit' }, DAY = { day: 'numeric', month: 'long' };
 const arSongs = (n) => ({ one: 'أغنية واحدة', two: 'أغنيتان' }[new Intl.PluralRules('ar').select(n)] || `${n} ${new Intl.PluralRules('ar').select(n) === 'few' ? 'أغانٍ' : 'أغنية'}`);
 const arLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} س` : '', mins % 60 ? `${mins % 60} د` : ''].filter(Boolean).join(' ') || '0 د';
 const enLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} h` : '', mins % 60 ? `${mins % 60} min` : ''].filter(Boolean).join(' ') || '0 min';          // "1 h 20 min" / "1 س 20 د" everywhere
@@ -26,8 +33,8 @@ export const common = {
     startMix: 'Start a mix', loading: 'Loading', retry: 'Try again', signedAs: (n, e) => `Signed in as ⁨${n}⁩ · ${iso(e)}`,
     len: enLen, songs: enSongs,
     hm: (s) => { const h = /(\d+) h/.exec(s), m = /(\d+) min/.exec(s); return enLen((h ? +h[1] : 0) * 60 + (m ? +m[1] : 0)); },
-    when: (d) => `${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
-    day: (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
+    when: (d) => `${dateFormat('en-GB', TIME).format(d)} on ${dateFormat('en-GB', DAY).format(d)}`,
+    day: (d) => dateFormat('en-GB', DAY).format(d),
   },
   ar: {
     net: 'خطأ في الشبكة. يُرجى المحاولة مرة أخرى.',
@@ -43,8 +50,8 @@ export const common = {
     startMix: 'ابدأ مكس', loading: 'جارٍ التحميل', retry: 'حاول مرة أخرى', signedAs: (n, e) => `مسجَّل الدخول باسم ⁨${n}⁩ · ${iso(e)}`,
     len: arLen, songs: arSongs,
     hm: (s) => { const h = /(\d+) h/.exec(s), m = /(\d+) min/.exec(s); return arLen((h ? +h[1] : 0) * 60 + (m ? +m[1] : 0)); },
-    when: (d) => `${d.toLocaleTimeString('ar-AE-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}، ${d.toLocaleDateString('ar-AE-u-nu-latn', { day: 'numeric', month: 'long' })}`,
-    day: (d) => d.toLocaleDateString('ar-AE-u-nu-latn', { day: 'numeric', month: 'long' }),
+    when: (d) => `${dateFormat('ar-AE-u-nu-latn', TIME).format(d)}، ${dateFormat('ar-AE-u-nu-latn', DAY).format(d)}`,
+    day: (d) => dateFormat('ar-AE-u-nu-latn', DAY).format(d),
   },
 };
 

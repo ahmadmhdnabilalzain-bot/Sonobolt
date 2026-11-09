@@ -86,7 +86,7 @@ function readDuration(f) {
   S.queue = S.queue.then(() => new Promise((res) => {
     const url = URL.createObjectURL(f), a = new Audio();
     let fin = false;
-    const done = () => { if (fin) return; fin = true; clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); S.pend--; res(); refresh(); };
+    const done = () => { if (fin) return; fin = true; clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); S.pend--; res(); requote(); };
     const t = setTimeout(done, 8000);
     a.preload = 'metadata';
     a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0 && a.duration < 3600) S.dur.set(f, a.duration); done(); };
@@ -96,16 +96,16 @@ function readDuration(f) {
 }
 
 function rows() {
-  const list = $('[data-rows]', app), clip = S.files.length > 5 && !S.all;
-  list.replaceChildren();
+  const list = $('[data-rows]', app), clip = S.files.length > 5 && !S.all, rowsOut = document.createDocumentFragment();
   S.files.forEach((f, i) => {
     if (clip && i >= 5) return;
     const li = document.createElement('li');
     li.className = 'row';
     li.innerHTML = `<div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">${isZip(f) ? T.zip : ''} ${size(f.size)}</span><button class="row-x" type="button" aria-label="${esc(T.remove(f.name))}"></button></div>`;
     li.querySelector('.row-x').addEventListener('click', () => { S.files.splice(S.files.indexOf(f), 1); refresh(); });
-    list.append(li);
+    rowsOut.append(li);
   });
+  list.replaceChildren(rowsOut);
   const all = $('[data-all]', app);
   all.hidden = S.files.length <= 5;
   all.textContent = S.all ? T.fewer : T.all(S.files.length);
@@ -125,6 +125,12 @@ function refresh() {
   $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
   $('[data-stick]', app).hidden = !n;
   $('[data-est]', app).hidden = !n;
+  requote();
+}
+
+// The songs or their lengths changed: the old price no longer stands, and a new one is asked for shortly.
+function requote() {
+  if (!$('[data-opts]', app)) return;
   S.qt = null; S.qkey = '';
   describe();
   clearTimeout(S.qtimer);
@@ -345,10 +351,10 @@ function ready(job) {
   const m = job.mix || {};
   $('[data-actions]', app).innerHTML = `<a class="btn" href="${esc(m.url)}?download=1" download>${T.dl}</a><a class="btn btn-line" href="${to('/my-mixes/')}">${T.mixes}</a>`;
   const tracks = (job.tracks || []).map((t, i) => `<li style="--i:${i}"><span class="tr-n" dir="auto">${esc(t.title)}</span><span class="num tr-f">${esc(T.tr(t.bpm, t.camelot, t.energy))}</span></li>`).join('');
-  $('[data-after]', app).innerHTML = `<div class="done"><audio class="player" controls preload="none" src="${esc(m.url)}"></audio>
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (S.id === job.id) $('[data-after]', app).innerHTML = `<div class="done"><audio class="player" controls preload="none" src="${esc(m.url)}"></audio>
 ${job.invoice ? invoiceLink(job.invoice) : ''}
 ${tracks ? `<h2 class="h3 sectm">${T.track}</h2><ul class="tracks">${tracks}</ul><p class="small">${T.estimates}</p>` : ''}
-${(job.notes || []).length ? `<h2 class="h3 sectm">${T.notes}</h2><p class="small" dir="auto">${esc(job.notes.join(' '))}</p>` : ''}</div>`;
+${(job.notes || []).length ? `<h2 class="h3 sectm">${T.notes}</h2><p class="small" dir="auto">${esc(job.notes.join(' '))}</p>` : ''}</div>`; }));
 }
 
 // --------------------------------------------------------------- start

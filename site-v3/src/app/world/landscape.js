@@ -15,7 +15,8 @@ const texture = (data, bands, rows, dur) => {
 // The shape answer: bands x columns of 0..255. Each band is stretched between its own quiet and loud parts, so the
 // landscape shows the mix's shape, not its loudness. Percentiles by histogram.
 export function mixTexture(shape) {
-  const { bands, columns } = shape, raw = Uint8Array.from(atob(shape.data), (ch) => ch.charCodeAt(0)), d = new Uint8Array(bands * columns * 2);
+  const { bands, columns } = shape, b64 = atob(shape.data), raw = new Uint8Array(b64.length), d = new Uint8Array(bands * columns * 2);
+  for (let i = 0; i < b64.length; i++) raw[i] = b64.charCodeAt(i);
   for (let b = 0; b < bands; b++) {
     const hist = new Uint32Array(256); for (let c = 0; c < columns; c++) hist[raw[c * bands + b]]++;
     const at = (q) => { let n = 0; for (let k = 0; k < 256; k++) { n += hist[k]; if (n > columns * q) return k; } return 255; };

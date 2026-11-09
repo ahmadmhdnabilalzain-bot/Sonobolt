@@ -28,7 +28,7 @@ const mix = { name: 'mix', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'mix' }, (a) => {
     const v = a.path === 'spec40' ? spec40 : MIX[a.path];
     if (v == null) throw new Error('no measured array ' + a.path);
-    return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `export default Uint8Array.from(atob(${JSON.stringify(v)}), (c) => c.charCodeAt(0));` };
+    return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `const s = atob(${JSON.stringify(v)}), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); export default a;` };
   });
 } };
 if (process.argv.includes('--app')) {
