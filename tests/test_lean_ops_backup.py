@@ -5,6 +5,7 @@ folder holds and whatever an archive claims (docs/legal/DELETION-PROOF.md 2.3; T
 written independently of the tool: its own list of extensions and signatures, applied to every byte of every member.
 """
 import io
+import json
 import os
 import subprocess
 import sys
@@ -292,3 +293,15 @@ def test_restore_refuses_when_a_destination_is_a_folder(tmp_path):
         restore.restore(_tar(("invoices/a.json", b"{}", tarfile.REGTYPE), ("notices.jsonl", b'{"a": 1}\n', tarfile.REGTYPE)),
                         out, force=True)
     assert not (out / "invoices").exists()
+
+
+def test_line_separator_characters_inside_a_json_string_do_not_stop_the_backup(data, tmp_path):
+    odd = "a b c\x0bd\x0ce\x1cf\x1dg\x1eh\x85i"          # str.splitlines() would cut a line at each of these
+    line = (json.dumps({"title": odd}, ensure_ascii=False) + "\n").encode("utf-8")
+    _write(data, "notices.jsonl", line + line)
+    _write(data, f"jobs/{JOB}/job.json", json.dumps({"title": odd}, ensure_ascii=False).encode("utf-8"))
+    got = _members(_archive(data))
+    assert got["notices.jsonl"] == line + line
+    out = tmp_path / "restored"
+    restore.restore(io.BytesIO(_archive(data)), out)
+    assert (out / "notices.jsonl").read_bytes() == line + line

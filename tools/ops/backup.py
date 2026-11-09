@@ -64,13 +64,12 @@ def check_record(rel: str, blob: bytes) -> None:
     if len(blob) > (MAX_JSONL if rel.endswith(".jsonl") else MAX_JSON):
         raise SystemExit(f"refused: {rel!r} is {len(blob)} bytes, over the cap for a record; nothing was written")
     try:
-        text = blob.decode("utf-8")
-        if rel.endswith(".jsonl"):
-            for line in text.splitlines():
+        if rel.endswith(".jsonl"):          # lines end at "\n" only, as the app writes and reads them (a title may hold U+2028)
+            for line in blob.split(b"\n"):
                 if line.strip():
-                    json.loads(line)
+                    json.loads(line.decode("utf-8"))
         else:
-            json.loads(text)
+            json.loads(blob.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise SystemExit(f"refused: {rel!r} is not valid JSON; nothing was written") from None
 
