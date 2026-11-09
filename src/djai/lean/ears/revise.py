@@ -69,7 +69,7 @@ REVISE_MAP: dict[str, dict] = {
                          "where": "djedit / structure"},
     "song_loudness": {"param": "deck.trim_db", "change": "trim += -deviation", "where": "cli.render_songs / levels"},
     "true_peak_over": {"param": "gainride.SAFETY_DB", "change": "widen the margin by the "
-                       "overshoot (the ride, not a whole-file trim, brings a peak down)", "where": "gainride.stream_gain_ride"},
+                       "overshoot (the ride, not a whole-file trim, brings a peak down)", "where": "gainride.plan_ride"},
     "true_peak_over_mp3": {"param": "master gain", "change": "lower by the overshoot", "where": "mix.render"},
     "limiter_squash": {"param": "pre-limiter level (all trims / loudness target)", "change": "lower by GR - 1.5 dB",
                        "where": "cli.render_songs / levels.song_peak_trims"},

@@ -153,18 +153,24 @@ def ride_row(env: np.ndarray, rate: int) -> dict:
             "n_rides": len(rides), "rides": rides[:REPORT_MAX_RIDES]}
 
 
-def stream_gain_ride(out: np.ndarray, rate: int, ceiling_dbtp: float, buf=None) -> dict:
-    """Plan and apply the master gain ride on ``out`` in place.  Returns the report row."""
+def plan_ride(out: np.ndarray, rate: int, ceiling_dbtp: float, buf=None) -> tuple[np.ndarray, dict]:
+    """The master gain ride for ``out`` (not applied): its envelope (dB per hop) and the report row.
+
+    Planned before the join lift guard so the guard can judge each join as it will be delivered
+    (``gain_at``); ``apply_envelope`` then applies this same envelope."""
     peaks, ms = measure(out, buf)
     target = ceiling_dbtp - SAFETY_DB
     env = plan_envelope(peaks, ms, rate, target)
-    apply_envelope(out, env, buf)
-    if buf is not None:
-        buf.drop()
     in_db = _db(float(peaks.max(initial=0.0)))
-    return {"ceiling_dbtp": ceiling_dbtp, "ride_target_dbtp": round(target, 2),
-            "input_true_peak_dbtp": round(in_db, 2), "needed_db_over_ceiling": round(max(0.0, in_db - ceiling_dbtp), 2),
-            **ride_row(env, rate), "ramp_in_s": RIDE_IN_S, "ramp_out_s": RIDE_OUT_S, "shape": "raised cosine in dB"}
+    return env, {"ceiling_dbtp": ceiling_dbtp, "ride_target_dbtp": round(target, 2),
+                 "input_true_peak_dbtp": round(in_db, 2),
+                 "needed_db_over_ceiling": round(max(0.0, in_db - ceiling_dbtp), 2),
+                 **ride_row(env, rate), "ramp_in_s": RIDE_IN_S, "ramp_out_s": RIDE_OUT_S, "shape": "raised cosine in dB"}
+
+
+def gain_at(env: np.ndarray, frame: int) -> float:
+    """Linear gain the ride puts on ``frame``."""
+    return float(10.0 ** (-np.interp((frame + 0.5) / HOP - 0.5, np.arange(len(env)), env) / 20.0))
 
 
 def plan_encoder_correction(decoded: np.ndarray, rate: int, ceiling_dbtp: float) -> tuple[np.ndarray, float]:

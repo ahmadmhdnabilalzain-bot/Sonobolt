@@ -9,7 +9,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from .. import SAMPLE_RATE
 from ..audio_io import decode_to_wav, encode_mp3, true_peak_dbtp, write_json
-from ..gainride import plan_encoder_correction, ride_row, stream_gain_ride
+from ..gainride import apply_envelope, plan_encoder_correction, ride_row
 from ..manifest import run_manifest
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
@@ -28,6 +28,7 @@ from .tempo import build_bar_map
 
 log = logging.getLogger(__name__)
 
+ENCODER_PASSES = 2        # corrections of the MP3's overshoot before the whole-file trim fallback
 BASS_HELD_DB = -24.0      # incoming bass stem while it waits (study: -7 to -34 dB in its first 2 bars)
 
 
@@ -67,10 +68,13 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
 
 
 def _ride_and_clamp(st: RenderState) -> dict:
-    """The master on the render buffer: the gain ride (owner rule 9 Nov 2026: ease the gain down over ~10 s before
-    a loud peak and back up after it; no compression, no brickwall), then the true-peak clamp as last resort.
-    DJAI-068: songs arrive peak-normalised to -3 dBTP, so there is no make-up gain. Returns the limiter row."""
-    ride = stream_gain_ride(st.out, st.rate, st.ceiling_dbtp, st.buf)
+    """The master on the render buffer: the gain ride planned in ``place_join_effects`` (owner rule 9 Nov 2026: ease
+    the gain down over ~10 s before a loud peak and back up after it; no compression, no brickwall), then the
+    true-peak clamp as last resort. DJAI-068: songs arrive peak-normalised to -3 dBTP, so there is no make-up gain.
+    Returns the limiter row."""
+    env, ride = st.ride
+    apply_envelope(st.out, env, st.buf)
+    st.buf.drop()
     clamp = stream_master_limit(st.out, st.rate, st.ceiling_dbtp, st.buf)
     return {"mode": "gain_ride", "ceiling_dbtp": st.ceiling_dbtp, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
             "output_true_peak_dbtp_estimate": clamp["output_true_peak_dbtp_estimate"],
@@ -82,18 +86,24 @@ def _ride_and_clamp(st: RenderState) -> dict:
 
 def encode_within_ceiling(wav: Path, mp3: Path, rate: int, ceiling_dbtp: float) -> dict:
     """Encode ``mp3`` from ``wav``; where the decoded MP3 peaks over the ceiling (encoder overshoot), ride that
-    part of ``wav`` down (``gainride.plan_encoder_correction``) and encode again. Returns the correction's row."""
+    part of ``wav`` down (``gainride.plan_encoder_correction``) and encode again, at most ``ENCODER_PASSES`` times
+    (a re-encode moves a peak by a little). Returns the first pass's row, with the number of corrections made."""
     encode_mp3(wav, mp3)
-    decoded = mp3.with_suffix(".decoded.wav")
-    decode_to_wav(mp3, decoded)
-    frames = open_wav_frames(decoded)
-    env, mp3_peak = plan_encoder_correction(frames, rate, ceiling_dbtp)
-    del frames
-    decoded.unlink()
-    if env.any():
+    first, corrections = None, 0
+    for _ in range(ENCODER_PASSES):
+        decoded = mp3.with_suffix(".decoded.wav")
+        decode_to_wav(mp3, decoded)
+        frames = open_wav_frames(decoded)
+        env, mp3_peak = plan_encoder_correction(frames, rate, ceiling_dbtp)
+        del frames
+        decoded.unlink()
+        first = first or {"mp3_true_peak_before_dbtp": round(mp3_peak, 2), **ride_row(env, rate)}
+        if not env.any():
+            break
         ride_wav(wav, env)
         encode_mp3(wav, mp3)
-    return {"mp3_true_peak_before_dbtp": round(mp3_peak, 2), **ride_row(env, rate)}
+        corrections += 1
+    return {**first, "corrections": corrections}
 
 
 def _master_files(st: RenderState) -> tuple:

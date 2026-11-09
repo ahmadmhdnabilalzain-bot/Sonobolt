@@ -43,10 +43,17 @@ def t_of(h):
     return h * gr.HOP / RATE
 
 
+def master_ride(pcm):
+    """The master stage's ride on ``pcm`` in place: plan, apply. Returns the report row."""
+    env, row = gr.plan_ride(pcm, RATE, CEIL)
+    gr.apply_envelope(pcm, env)
+    return row
+
+
 def test_quiet_mix_is_untouched_bit_for_bit():
     pcm = bed(30, -16)
     ref = pcm.copy()
-    rep = gr.stream_gain_ride(pcm, RATE, CEIL)
+    rep = master_ride(pcm)
     assert np.array_equal(pcm, ref) and rep["n_rides"] == 0 and rep["max_gain_reduction_db"] == 0
 
 
@@ -89,6 +96,17 @@ def test_overlapping_rides_merge_without_extra_depth():
     assert rides[0]["reduction_db"] <= need + 0.02             # the deepest dip, not the sum
 
 
+def test_gain_at_is_the_gain_the_ride_applies():
+    pcm = put_peak(bed(60), 30.0, -1.0)
+    ref = pcm.copy()
+    env, _ = gr.plan_ride(pcm, RATE, CEIL)
+    gr.apply_envelope(pcm, env)
+    for frame in (0, int(25 * RATE), int(29.9 * RATE), int(30 * RATE), int(36 * RATE)):
+        a, b = frame, frame + 2000
+        applied = float(np.abs(pcm[a:b]).max() / np.abs(ref[a:b]).max())
+        assert gr.gain_at(env, frame + 1000) == pytest.approx(applied, abs=0.01)
+
+
 def test_long_peak_is_held_through():
     pcm = bed(80)
     pcm[int(40 * RATE):int(44 * RATE)] *= 1.6                  # a 4 s section 4 dB hotter
@@ -121,7 +139,7 @@ def test_ride_then_clamp_holds_ceiling_and_clamp_touches_nothing():
     pcm = bed(120, seed=3)
     for at, db in ((20, -0.8), (21.5, -1.5), (70, -0.2), (95, -2.0)):
         put_peak(pcm, at, db, 0.08)
-    rep = gr.stream_gain_ride(pcm, RATE, CEIL)
+    rep = master_ride(pcm)
     clamp = stream_master_limit(pcm, RATE, CEIL)
     assert clamp["frames_clamped"] == 0 and clamp["fraction_limited"] == 0
     assert levels.true_peak_db(pcm) <= CEIL
@@ -147,7 +165,7 @@ def test_mp3_320_round_trip_stays_under_ceiling_without_a_whole_file_trim(tmp_pa
     for at, db in ((15, -0.5), (45, -1.0), (70, -2.0)):
         put_peak(pcm, at, db, 0.08)
         put_peak(pcm, at + 8, -3.3, 0.08)                      # peaks the encoder can push over the ceiling
-    gr.stream_gain_ride(pcm, RATE, CEIL)
+    master_ride(pcm)
     assert stream_master_limit(pcm, RATE, CEIL)["frames_clamped"] == 0
     wav, mp3 = tmp_path / "m.wav", tmp_path / "m.mp3"
     save_wav(wav, pcm, RATE)
