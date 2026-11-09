@@ -1,6 +1,6 @@
 # Sonobolt Privacy Policy
 
-Version 2026-11-08. Effective from the day it is published in the App.
+Version 2026-11-09. Effective from the day it is published in the App.
 
 ## 1. Who we are
 
