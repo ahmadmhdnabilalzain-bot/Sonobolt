@@ -14,12 +14,9 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
-import numpy as np
-
-from ..audio_io import load, write_json
-from ..ears.stemcheck import measure
-from ..music.track import Track
-from ..scratch import SR, choose_sample, hits_of, scratch_decision
+from ..audio_io import write_json
+from ..scratch import scratch_decision
+from ..scratch_join import song_choice
 from .predict import run_saved
 from .rules import scratch_rule
 from .song import understand
@@ -120,25 +117,9 @@ def compare_render(out_dir: str | Path, tracks: str | Path) -> dict:
                        "dry_run_says": r["rejected"]} for r in rows]}
 
 
-def _sample_of(track: Path, cache: dict):
-    """The song's scratch sample: a clean word, else a clean hit. Timings only reach the sample chooser, never a word."""
-    if track.name in cache:
-        return cache[track.name]
-    t = Track.open(track)
-    stems = {n: load(t.stem_path(n)).astype(np.float32) for n in ("vocals", "drums", "bass", "other")}
-    mono = {k: v.mean(axis=1) for k, v in stems.items()}
-    rest = mono["bass"] + mono["other"]
-    words = [{"start": w.get("start"), "end": w.get("end")} for w in t.words()]
-    mix = sum(mono.values())
-    numbers = measure(mix, mono["drums"], mono["vocals"], rest, words=words)
-    word = choose_sample(stems["vocals"], "word", numbers, words=words, drum_hits_s=hits_of(mono["drums"], SR) / SR)
-    cache[track.name] = word if word.ok else choose_sample(stems["drums"], "hit", numbers)
-    return cache[track.name]
-
-
 def scratch_report(report: dict, tracks: str | Path) -> list[dict]:
     """What ``scratch.scratch_decision`` would choose on each join, through ``rules.scratch_rule``: off here, as a report."""
-    rows, cache, last_at, last_join, last_tech = [], {}, None, None, None
+    rows, last_at, last_join, last_tech = [], None, None, None
     tracks = Path(tracks)
     for k, (r, h) in enumerate(zip(report["manifest"]["transition_chooser"]["joins"], report["handovers"])):
         f, a, b = r.get("facts") or {}, tracks / r["from"], tracks / r["to"]
@@ -149,7 +130,7 @@ def scratch_report(report: dict, tracks: str | Path) -> list[dict]:
         proposal = scratch_decision(float(report["tracks"][k + 1]["bpm"]), step, f.get("hold") == "vocal" or not f.get("exit_line_clean", True),
                                     bool(f.get("b_has_line")), all(c is not None and c.clean for c in clean),
                                     None if last_at is None else at - last_at, None if last_join is None else k - last_join, last_tech,
-                                    _sample_of(a, cache), _sample_of(b, cache))
+                                    song_choice(a), song_choice(b))
         if proposal.get("use"):
             last_at, last_join, last_tech = at, k, proposal["technique"]
         rows.append({"from": r["from"], "to": r["to"], **scratch_rule("long_play", proposal)})
