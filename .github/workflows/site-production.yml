@@ -1,0 +1,112 @@
+# Production deployment of site-v3 to its own Cloudflare Pages project. Manual only: nothing here runs on a push.
+# The same build as site-preview.yml, except: indexable (the build's own _headers and robots.txt are kept), and the
+# PostHog client key and host from repository variables reach the build (the preview never gets them, so preview
+# traffic is not counted). Secrets are referenced by name only (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; put them
+# in the "production" environment so they can differ from the preview's). Rollback: run it again with `ref` set to an
+# earlier commit or tag. Attaching the custom domain is a dashboard step for the owner, not done here.
+#
+# First deploy that carries a PostHog key: PostHog's data processing agreement must be signed first (PostHog >
+# Organization > Legal documents, status "signed"); tick `posthog_dpa_signed` to say so.
+name: site-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy (an earlier one is a rollback)
+        default: main
+        required: true
+      confirm:
+        description: Type deploy-production to confirm
+        required: true
+      posthog_dpa_signed:
+        description: PostHog DPA shows "signed" (needed whenever SONOBOLT_POSTHOG_KEY is set)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-production
+  cancel-in-progress: false
+
+env:
+  WRANGLER: wrangler@4.158.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    defaults:
+      run:
+        working-directory: site-v3
+    env:
+      PROJECT: ${{ vars.CF_PAGES_PROJECT_PRODUCTION || 'sonobolt-site' }}
+      CONFIRM: ${{ inputs.confirm }}
+      DPA_SIGNED: ${{ inputs.posthog_dpa_signed }}
+    steps:
+      - name: Guards
+        env:
+          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+        run: |
+          [ "$CONFIRM" = "deploy-production" ] || { echo "confirm must be deploy-production"; exit 1; }
+          if [ -n "$POSTHOG_KEY" ] && [ "$DPA_SIGNED" != "true" ]; then
+            echo "SONOBOLT_POSTHOG_KEY is set: tick posthog_dpa_signed once PostHog's DPA shows signed"; exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: site-v3/concepts
+      - run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          SONOBOLT_POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+          SONOBOLT_POSTHOG_HOST: ${{ vars.SONOBOLT_POSTHOG_HOST }}
+
+      - name: Check dist (no audio, no secrets)
+        run: |
+          bad=$(find dist \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '.env*' -o -iname '*.pem' -o -iname '*.key' \))
+          if [ -n "$bad" ]; then echo "forbidden files in dist:"; echo "$bad"; exit 1; fi
+          if grep -rIlE 'CLOUDFLARE_API_TOKEN|AKIA[0-9A-Z]{16}|gh[ops]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY' dist; then echo "secret-like text in dist"; exit 1; fi
+          du -sh dist
+          cat dist/_headers dist/robots.txt
+
+      - name: Create Pages project if absent (free plan)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if npx --yes "$WRANGLER" pages project list | grep -qw "$PROJECT"; then
+            echo "project exists"
+          else
+            npx --yes "$WRANGLER" pages project create "$PROJECT" --production-branch=main
+          fi
+
+      - name: Deploy dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true --commit-message="production $(git rev-parse --short HEAD)"
+
+      - name: Record what went out
+        env:
+          REF: ${{ inputs.ref }}
+          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+        run: |
+          {
+            echo "### Production deploy"
+            echo "- project: \`$PROJECT\`"
+            echo "- commit: \`$(git rev-parse HEAD)\` (ref \`$REF\`)"
+            echo "- PostHog key in the build: $([ -n "$POSTHOG_KEY" ] && echo yes || echo no)"
+          } >> "$GITHUB_STEP_SUMMARY"
