@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 
 from . import ears
+from .discard import discard
 from .ears import revise as ears_revise
 from .ears.revise import _target
 
@@ -191,10 +192,7 @@ def _strip(d: Path) -> None:
     for p in d.iterdir():
         if p.name in KEEP_FILES:
             continue
-        if p.is_dir():
-            shutil.rmtree(p, ignore_errors=True)
-        else:
-            p.unlink(missing_ok=True)
+        discard(p)
 
 
 def revise_render(args, *, critique=None, render=None) -> dict:
@@ -281,11 +279,11 @@ def revise_render(args, *, critique=None, render=None) -> dict:
                 if target.exists():
                     shutil.move(str(target), str(f))
     if "_dir" in cache:
-        shutil.rmtree(cache["_dir"], ignore_errors=True)
+        discard(cache["_dir"])
     for p in bd.iterdir():
         dst = out / p.name
         if dst.exists():
-            shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
+            discard(dst, ignore_errors=False)          # replaced by the best round's file
         shutil.move(str(p), str(dst))
     bd.rmdir()
     history.update(best_round=best["round"], best_score=best["score"], best_overrides=best["overrides"],

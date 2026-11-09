@@ -692,3 +692,62 @@ def test_production_refuses_a_tmpdir_outside_the_data_volume_and_starts_with_one
         assert prod.alive()
     finally:
         prod.stop()
+
+
+# ---------------------------------------------------------------- engine temp files go through the log too
+
+def active_log(tmp_path, monkeypatch):
+    log = deletion_log.DeletionLog(tmp_path / "deletions.jsonl")
+    monkeypatch.setattr(deletion_log, "ACTIVE", log)
+    return log
+
+
+def test_the_engines_scratch_folder_is_logged_when_it_is_dropped(tmp_path, monkeypatch):
+    import gc
+    from djai.lean.discard import ScratchDir
+    log = active_log(tmp_path, monkeypatch)
+    scratch = ScratchDir("ears_")
+    folder = Path(scratch.name)
+    (folder / "mix.wav").write_bytes(b"RIFF\0\0\0\0WAVE" + b"x" * 100)
+    del scratch
+    gc.collect()
+    assert not folder.exists()
+    (line,) = log.read()
+    assert line["kind"] == "temp" and line["reason"] == "temp_discarded" and line["bytes"] == 112 and line["sha256"] is None
+    monkeypatch.setattr(deletion_log, "ACTIVE", None)          # outside the web app: a plain delete
+    other = ScratchDir("ears_")
+    path = Path(other.name)
+    other.cleanup()
+    assert not path.exists() and len(log.read()) == 1
+
+
+def test_the_critics_decoded_mix_is_discarded_through_the_log(tmp_path, monkeypatch):
+    import gc
+    import numpy as np
+    import soundfile as sf
+    from djai.lean.ears import stream
+    log = active_log(tmp_path, monkeypatch)
+    monkeypatch.setattr(stream.subprocess, "run", lambda cmd, check: sf.write(
+        cmd[-1], np.zeros((4410, 2), np.float32), 22050, subtype="FLOAT"))
+    wav, tmp = stream.decoded_wav(tmp_path / "mix.mp3", 22050)
+    folder = Path(tmp.name)
+    assert folder.name.startswith("ears_") and folder.exists()
+    del wav, tmp
+    gc.collect()
+    assert not folder.exists()
+    (line,) = log.read()
+    assert line["kind"] == "temp" and line["reason"] == "temp_discarded" and line["bytes"] > 0
+
+
+def test_a_revise_rounds_audio_is_discarded_through_the_log(tmp_path, monkeypatch):
+    from djai.lean import revise_loop
+    log = active_log(tmp_path, monkeypatch)
+    rd = tmp_path / "round_1"
+    (rd / "decks").mkdir(parents=True)
+    (rd / "decks" / "01.npy").write_bytes(b"\x93NUMPY" + b"0" * 40)
+    (rd / "prepared_1.wav").write_bytes(b"RIFF\0\0\0\0WAVE")
+    keep = next(iter(revise_loop.KEEP_FILES))
+    (rd / keep).write_text("{}")
+    revise_loop._strip(rd)
+    assert [p.name for p in rd.iterdir()] == [keep]
+    assert sorted(x["bytes"] for x in log.read()) == [12, 46] and {x["reason"] for x in log.read()} == {"temp_discarded"}

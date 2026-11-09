@@ -32,7 +32,6 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import tempfile
 import warnings
 from pathlib import Path
 
@@ -40,6 +39,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import lfilter, resample_poly, sosfilt
 
+from ..discard import ScratchDir
 from ..levels import CHUNK as TP_CHUNK, OVERSAMPLE, PAD, _db
 from .common import ENV_RATE, SR, band_sos, db, k_filters, k_weight
 
@@ -101,10 +101,11 @@ class WavFrames:
         return x.astype(dtype) if dtype is not None else x
 
 
-def decoded_wav(src: Path, rate: int) -> tuple[WavFrames, tempfile.TemporaryDirectory]:
+def decoded_wav(src: Path, rate: int) -> tuple[WavFrames, ScratchDir]:
     """Decode an MP3 (or anything FFmpeg reads) to a temporary float WAV on disk,
-    exactly as ``audio_io.load`` decodes it (stereo, ``rate``), without holding it."""
-    tmp = tempfile.TemporaryDirectory(prefix="ears_")
+    exactly as ``audio_io.load`` decodes it (stereo, ``rate``), without holding it. The folder goes when the returned
+    object is dropped, through the deletion log if the web app is running (``discard.py``)."""
+    tmp = ScratchDir("ears_")
     dst = Path(tmp.name) / "mix.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-acodec", "pcm_f32le",
                     "-ac", "2", "-ar", str(rate), "-rf64", "auto", str(dst)], check=True)
