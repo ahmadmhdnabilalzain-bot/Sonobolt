@@ -188,7 +188,7 @@ function confirmView(notice = '') {
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
 <div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
-<p class="small" data-tempo role="status" hidden>${T.tempoOurs}</p>
+<p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
 <div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
@@ -201,7 +201,7 @@ ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence'
 
 function mountConfirm(notice = '') {
   call('/api/parse', { json: { text: requestText(), titles: S.files.map((f) => f.name) } })
-    .then((r) => { if (r.ok && r.body.tempo_ours) $('[data-tempo]', app).hidden = false; });
+    .then((r) => { const el = $('[data-tempo]', app); if (el && r.ok && r.body.tempo_ours) el.style.visibility = 'visible'; });
   $('[data-order-err]', app).textContent = notice;
   $('[data-who]', app).textContent = S.me ? T.toEmail(S.me.account.email) : '';
   $('[data-back]', app).addEventListener('click', newView);

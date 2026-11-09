@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import json
 import random
-
-import numpy as np
-from scipy.stats import spearmanr
 from pathlib import Path
 
+import numpy as np
 import pytest
+from scipy.stats import spearmanr
 
 from djai.lean import setplan
 from djai.lean.web.request_parse import SHAPE_TEXT, parse_request

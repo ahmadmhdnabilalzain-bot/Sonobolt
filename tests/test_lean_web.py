@@ -17,7 +17,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import mvsep  # noqa: E402
-from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.app import READS_PER_HOUR, create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
 from djai.lean.web.util import display_title, json_safe, sanitize_filename, sniff_audio  # noqa: E402
@@ -520,6 +520,17 @@ def test_parse_endpoint_and_a_length_in_the_text_does_not_set_the_length(tmp_pat
         assert tempo["tempo_ours"] is True and any("sets the tempo" in w for w in tempo["warnings"])
         r = post(client, THREE[:2], request="about 20 minutes")          # the length comes from the songs, not the text
         assert r.status_code == 201 and r.json()["quote"]["minutes"] != 20
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/parse", {"text": "low to high", "titles": []}),
+    ("/api/quote", {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}),
+])
+def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
+    client, _ = make_client(tmp_path)
+    with client:
+        answers = [client.post(path, json=body).status_code for _ in range(READS_PER_HOUR + 1)]
+        assert answers[:READS_PER_HOUR] == [200] * READS_PER_HOUR and answers[-1] == 429
 
 
 # ---------------------------------------------------------------- MVSEP client (fake HTTP)

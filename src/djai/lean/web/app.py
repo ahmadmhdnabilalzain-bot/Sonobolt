@@ -78,6 +78,10 @@ from .routes import payments as payment_routes
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
 # is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
 ORDERS_SAFETY_NET = 2000
+# Quote and parse answers are cheap but unauthenticated, and the page asks for them as it goes (every song change, every
+# Confirm step): a generous limit per address and a flood net for everyone together.
+READS_PER_HOUR = 600
+READS_SAFETY_NET = 100_000
 
 
 ADMIN_TOKEN_MIN = 32
@@ -141,6 +145,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     ctx = AppContext(settings, manager, notices=compliance.JsonLog(manager.data / "notices.jsonl"), strikes=strikes,
                      notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour,
                                                                     overall=ORDERS_SAFETY_NET),
+                     read_limit=compliance.RateLimit(per_client=READS_PER_HOUR, overall=READS_SAFETY_NET),
                      blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"), accounts=accounts)
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
