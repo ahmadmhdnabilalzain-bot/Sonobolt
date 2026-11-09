@@ -5,21 +5,21 @@
 
 Fails (exit 1) when the definition drifts from docs/OPS-PER-USE.md: something adopted would be created, the audio
 store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly.
-Resources are addressed as "<module symbol>/<resource symbol>", for example "storage/audio".
+The compiled template lists resources without symbolic names, so each is found by type and by a fragment of its name.
 """
 import json
 import pathlib
 import re
 import sys
 
+STORAGE = "Microsoft.Storage/storageAccounts"
 
-def walk(template, prefix, found):
-    res = template.get("resources", {})
-    items = res.items() if isinstance(res, dict) else enumerate(res)
-    for key, r in items:
-        found.append((prefix + str(key), r, template))
+
+def walk(template, found):
+    for r in template.get("resources", []):
+        found.append((r, template))
         if r.get("type") == "Microsoft.Resources/deployments" and r.get("properties", {}).get("template"):
-            walk(r["properties"]["template"], prefix + str(key) + "/", found)
+            walk(r["properties"]["template"], found)
 
 
 def resolve(tpl, v):
@@ -41,57 +41,56 @@ def resolve(tpl, v):
 
 def main():
     found = []
-    walk(json.load(sys.stdin), "", found)
-    by_key = {k: (r, t) for k, r, t in found}
+    walk(json.load(sys.stdin), found)
     errors = []
 
     def need(cond, msg):
         if not cond:
             errors.append(msg)
 
-    def get(key):
-        r, t = by_key.get(key, (None, None))
-        need(r is not None, f"resource {key} is missing")
-        return resolve(t, r) if r else {"properties": {}, "sku": {}}
+    def get(rtype, name_has):
+        """The one resource of this type whose name contains the fragment."""
+        hits = [resolve(t, r) for r, t in found if r.get("type") == rtype and name_has in json.dumps(r.get("name"))]
+        need(len(hits) == 1, f"expected exactly one {rtype} with '{name_has}' in its name, found {len(hits)}")
+        return hits[0] if hits else {"properties": {}, "sku": {}}
 
-    # 1. adopted, never created
-    never = ("Microsoft.Resources/resourceGroups", "Microsoft.Consumption/budgets",
-             "Microsoft.Communication/emailServices")
-    for k, r, _ in found:
-        if r.get("type", "").startswith(never):
-            need(r.get("existing") is True, f"{k} ({r['type']}) must be `existing`, not created")
-    # Unreferenced `existing` resources are not emitted in the compiled template, so adoption is checked in the source.
+    # 1. adopted, never created. Unreferenced `existing` resources are not in the compiled template, so adoption is
+    # checked in the source, and creation is checked in the output.
+    never = ("Microsoft.Resources/resourceGroups", "Microsoft.Consumption/budgets", "Microsoft.Communication/emailServices")
+    for r, _ in found:
+        need(not r.get("type", "").startswith(never), f"{r['type']} would be created; it must stay `existing`")
     root = pathlib.Path(__file__).resolve().parent.parent
     src = "\n".join(f.read_text(encoding="utf-8") for f in root.rglob("*.bicep") if f.name != "gpu-worker.bicep")
     for decl in (r"'Microsoft\.Resources/resourceGroups@[\d-]+' existing", r"'Microsoft\.Consumption/budgets@[\d-]+' existing",
                  r"'Microsoft\.Communication/emailServices@[\d-]+' existing",
                  r"'Microsoft\.Communication/emailServices/domains@[\d-]+' existing"):
         need(re.search(decl, src), f"not declared `existing`: {decl}")
-    print("resources found:", ", ".join(sorted(k for k, _, _ in found)))
 
     # 2. audio store: write-once, no second copy, no soft delete
-    a = get("storage/audio")
-    need(a["properties"].get("allowSharedKeyAccess") is False, "audio: shared-key access must be off")
-    need(a["properties"].get("allowBlobPublicAccess") is False, "audio: public access must be off")
-    need(a["sku"].get("name") == "Standard_LRS", "audio: no geo-replication")
-    for acct in ("storage/audioBlob", "storage/backupBlob"):
-        b = get(acct)["properties"]
-        need(b.get("deleteRetentionPolicy", {}).get("enabled") is False, f"{acct}: blob soft delete must be off")
-        need(b.get("containerDeleteRetentionPolicy", {}).get("enabled") is False, f"{acct}: container soft delete must be off")
-        need(b.get("isVersioningEnabled") is False, f"{acct}: versioning must be off")
-        need(b.get("changeFeed", {}).get("enabled") is False, f"{acct}: change feed must be off")
-        need(b.get("restorePolicy", {}).get("enabled") is False, f"{acct}: point-in-time restore must be off")
-    bk = get("storage/backup")
-    need(bk["properties"].get("allowSharedKeyAccess") is False, "backup: shared-key access must be off")
-    need(bk["sku"].get("name") == "Standard_GRS", "backup: must be geo-redundant")
-    for c in ("audioContainer", "modelsContainer", "backupContainer"):
-        need(get("storage/" + c)["properties"].get("publicAccess") == "None", f"{c}: public access must be None")
-    rule = get("storage/audioPolicy")["properties"].get("policy", {}).get("rules", [{}])[0]
+    audio = get(STORAGE, "sbaud")
+    need(audio["properties"].get("allowSharedKeyAccess") is False, "audio: shared-key access must be off")
+    need(audio["properties"].get("allowBlobPublicAccess") is False, "audio: public access must be off")
+    need(audio["sku"].get("name") == "Standard_LRS", "audio: no geo-replication")
+    backup = get(STORAGE, "sbbak")
+    need(backup["properties"].get("allowSharedKeyAccess") is False, "backup: shared-key access must be off")
+    need(backup["sku"].get("name") == "Standard_GRS", "backup: must be geo-redundant")
+    for frag in ("sbaud", "sbbak"):
+        b = get(STORAGE + "/blobServices", frag)["properties"]
+        need(b.get("deleteRetentionPolicy", {}).get("enabled") is False, f"{frag}: blob soft delete must be off")
+        need(b.get("containerDeleteRetentionPolicy", {}).get("enabled") is False, f"{frag}: container soft delete must be off")
+        need(b.get("isVersioningEnabled") is False, f"{frag}: versioning must be off")
+        need(b.get("changeFeed", {}).get("enabled") is False, f"{frag}: change feed must be off")
+        need(b.get("restorePolicy", {}).get("enabled") is False, f"{frag}: point-in-time restore must be off")
+    containers = [resolve(t, r) for r, t in found if r.get("type") == STORAGE + "/blobServices/containers"]
+    need(len(containers) == 3, f"expected 3 blob containers, found {len(containers)}")
+    for c in containers:
+        need(c["properties"].get("publicAccess") == "None", "a blob container allows public access")
+    rule = get(STORAGE + "/managementPolicies", "sbaud")["properties"].get("policy", {}).get("rules", [{}])[0]
     days = rule.get("definition", {}).get("actions", {}).get("baseBlob", {}).get("delete", {}).get("daysAfterCreationGreaterThan")
     need(days == 2, f"audio lifecycle backstop must delete after 2 days, is {days}")
 
     # 3. the web app
-    web = get("apps/web")["properties"]
+    web = get("Microsoft.App/containerApps", "sonobolt-web")["properties"]
     scale = web.get("template", {}).get("scale", {})
     need(scale.get("minReplicas") == 0 and scale.get("maxReplicas") == 1, "web: min 0, max 1 replica")
     need("cooldownPeriod" not in scale and "rules" not in scale, "web: scale-down delay and rule stay at their defaults")
@@ -106,16 +105,17 @@ def main():
     # 4. the jobs: schedules, same image and share, never calling the web app
     web_image = cs.get("web", {}).get("image")
     for key, cron in (("tick", "*/10 * * * *"), ("backup", "30 2 * * *"), ("freshclam", "17 3 * * *")):
-        j = get("apps/" + key)["properties"]
-        need(j["configuration"]["triggerType"] == "Schedule", f"{key}: must be a schedule job")
-        need(j["configuration"]["scheduleTriggerConfig"]["cronExpression"] == cron, f"{key}: schedule changed")
-        jc = j["template"]["containers"][0]
-        need(key == "freshclam" or jc["image"] == web_image, f"{key}: must use the web image")
-        need(any(v["volumeName"] == "data" for v in jc["volumeMounts"]), f"{key}: must mount the records share")
+        j = get("Microsoft.App/jobs", "sonobolt-" + key)["properties"]
+        conf = j.get("configuration", {})
+        need(conf.get("triggerType") == "Schedule", f"{key}: must be a schedule job")
+        need(conf.get("scheduleTriggerConfig", {}).get("cronExpression") == cron, f"{key}: schedule changed")
+        jc = j.get("template", {}).get("containers", [{}])[0]
+        need(key == "freshclam" or jc.get("image") == web_image, f"{key}: must use the web image")
+        need(any(v.get("volumeName") == "data" for v in jc.get("volumeMounts", [])), f"{key}: must mount the records share")
         need("sonobolt-web" not in json.dumps(jc) and "fqdn" not in json.dumps(jc), f"{key}: must not reference the web app")
 
     # 5. no secret as a literal
-    text = json.dumps([r for _, r, _ in found])
+    text = json.dumps([r for r, _ in found])
     for pat in (r"AccountKey=", r"rk_live", r"sk_live", r"whsec_", r"BEGIN [A-Z ]*PRIVATE KEY", r"SharedAccessSignature"):
         need(not re.search(pat, text), f"a literal secret matching {pat} is in the template")
 
@@ -126,8 +126,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyError as e:
-        print(f"FAIL: expected property missing from the compiled template: {e}")
-        sys.exit(1)
+    main()
