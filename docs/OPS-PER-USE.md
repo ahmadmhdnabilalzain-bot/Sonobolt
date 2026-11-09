@@ -124,6 +124,12 @@ For the legal agent. Nothing in them says audio leaves the UAE.
 
 Environment names shared by A, B and C: `DJAI_BLOB_ACCOUNT`, `DJAI_BLOB_CONTAINER_AUDIO`, `DJAI_BLOB_CONTAINER_MODELS`, `DJAI_GPU_PROVIDER` (`aws` or `azure`), `DJAI_WORKER_RECEIPT_KEY`. Sign-in codes, pending sign-ups and the sign-in counters move off memory (part F), so the scale-down delay stays at the default and the app can sleep. Invoices, mail, compliance and admin code do not change.
 
+## Site: production deploy (part D)
+
+`.github/workflows/site-production.yml`: manual only, its own Pages project (`vars.CF_PAGES_PROJECT_PRODUCTION`, default `sonobolt-site`), the preview's build and checks, no noindex rewrite, secrets by name only (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, in the `production` environment). It passes `SONOBOLT_POSTHOG_KEY` and `SONOBOLT_POSTHOG_HOST` from repository variables to the build (the key is PostHog's public client key); `site-preview.yml` does not, so preview traffic is not counted. Rollback is the same workflow with `ref` set to an earlier commit or tag.
+
+**First-deploy check:** PostHog's DPA must show "signed" (PostHog, Organization, Legal documents) before the first production deploy that carries the key. The workflow refuses to run with the key set unless `posthog_dpa_signed` is ticked. Pointing the custom domain at the project is a dashboard step for the owner.
+
 ## Not verified
 
 Boot-to-ready time on either cloud; CUDA on the Azure A10 vGPU; whether Put Block works under a Create-only link; the Container Apps mount's lock behaviour and rename semantics; the Container Apps ingress limit; whether the small Blackwell sizes are sold in UAE North; GPU stock and quota approval on both clouds; per-second billing granularity on both clouds today; the relative GPU speeds (estimates); the whole-job times (extrapolated from one 10-song run); an 8 GiB CPU job being enough for a 4 h mix.
