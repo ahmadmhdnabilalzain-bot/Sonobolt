@@ -3,26 +3,23 @@
 import { formCss } from '../pages/_md.mjs';
 
 // The living canvas behind every app page (src/app/world/). The words sit in flow above it; the scrim keeps them on ink.
-// Phone: the world shows through a window at the top and runs under the words. Desktop: the words own the reading side
-// (left, or right in Arabic) and the world the other. Calm pages (sign up, account, documents) dim it further.
+// Phone: the world runs full screen behind the words (owner, 9 Nov 2026), quietening as the page scrolls into the reading
+// (--w-dim, set by the world). Desktop: the words own the reading side (left, or right in Arabic), the world the other.
 // Until the first frame is drawn, and wherever WebGL is missing, the page is the plain ink it was.
-export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:0;pointer-events:none;opacity:0;transition:opacity 300ms var(--out)}
-.w-live .world{opacity:1}
-.world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.6) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(180deg,rgba(11,11,12,0) 0,rgba(11,11,12,.1) var(--w-open),rgba(11,11,12,.86) calc(var(--w-open) + 12svh),rgba(11,11,12,.93) calc(var(--w-open) + 30svh))}
+export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:0;pointer-events:none;opacity:0}
+.w-live .world{opacity:calc(1 - var(--w-dim,0) * .55);animation:w-in 300ms var(--out)}
+@keyframes w-in{from{opacity:0}}
+.world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.62) 0,rgba(11,11,12,.2) calc(var(--head) + 40px),rgba(11,11,12,.32) 38%,rgba(11,11,12,.72) 70%,rgba(11,11,12,.86) 100%)}
 .w-live .world-scrim{display:block}
+.w-hero .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.66) 0,rgba(11,11,12,.42) 36%,rgba(11,11,12,.08) 58%,rgba(11,11,12,.3) 100%)}
 main{position:relative;z-index:1}
-:root{--w-open:22svh}
-.w-calm{--w-open:9svh}
-.w-calm.w-live .world{opacity:.85}
-.w-live.w-window .app-page{padding-top:calc(var(--head) + 24svh)}
+.w-live .ap-head h1,.w-live .auth h1,.w-live .mx-top h1{text-shadow:0 1px 24px rgba(11,11,12,.6)}
 @media (min-width:900px){
+  .w-live .world{opacity:1}
   .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(90deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
   html[dir=rtl] .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(270deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
-  .w-calm .world-scrim{background:linear-gradient(90deg,rgba(11,11,12,.94) 0,rgba(11,11,12,.88) 720px,rgba(11,11,12,.25) 1200px)}
-  html[dir=rtl].w-calm .world-scrim{background:linear-gradient(270deg,rgba(11,11,12,.94) 0,rgba(11,11,12,.88) 720px,rgba(11,11,12,.25) 1200px)}
-  .w-live.w-window .app-page{padding-top:calc(var(--head) + 96px)}
 }
-@media (prefers-reduced-motion:reduce){.world{transition:none}}
+@media (prefers-reduced-motion:reduce){.w-live .world{animation:none}}
 `;
 
 export const auth = `${formCss}
@@ -87,7 +84,11 @@ export const createCss = `.app-page{padding-bottom:96px}
 .stmt .other,.tick .other{display:block;margin-top:6px;color:var(--mute);font-size:14px}
 .tick span span{display:block}
 .doclinks{display:block;margin-top:6px;font-size:14px}
-.sending{display:grid;gap:6px}
+.sending{display:grid;gap:10px}
+.is-sending [data-order]>:not([data-sending]):not([data-order-err]){display:none!important}
+.app-page{min-height:100svh}
+.is-sending [data-who]{display:none}
+.is-sending [data-sending-t]{font-size:19px;font-weight:500;color:var(--paper);font-variant-numeric:tabular-nums}
 .done{display:grid;gap:18px;justify-items:start}
 .player{width:100%;max-width:560px;height:44px}
 .sectm{margin-top:18px}

@@ -165,7 +165,7 @@ ${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => 
 <div style="display:grid;gap:8px"><p class="small">${T.pay(q.total)}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
-<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p><ul class="rows" data-send-rows></ul></div>
+<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
 <div class="go2"><button class="btn" type="submit" data-place>${T.place}</button><button class="link" type="button" data-back>${T.back}</button></div>
 <p class="err" data-order-err role="alert"></p>
 </form>`, mountConfirm);
@@ -190,27 +190,32 @@ function place() {
   fd.append('request', requestText());
   S.key = S.key || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}0000000000`);          // one key per attempt; a retry reuses it
   const sending = $('[data-sending]', app), meter = new Meter($('[data-prog]', app), { p: 0, pad: 4 }), label = $('[data-sending-t]', app);
-  const lock = (on) => { form.querySelectorAll('input,button').forEach((n) => { n.disabled = on; }); sending.hidden = !on; };
-  err.textContent = ''; lock(true); label.textContent = T.upPct(0);
+  const head = $('.ap-head h1', app), checkH = head.textContent;
+  // While the songs travel, the screen is the upload alone: the title, one line and the world. The form comes back on a refusal.
+  const lock = (on) => { form.querySelectorAll('input,button').forEach((n) => { n.disabled = on; }); sending.hidden = !on; app.classList.toggle('is-sending', on); head.textContent = on ? T.uploading : checkH; if (on) scrollTo({ top: 0, behavior: 'instant' }); world({ view: on ? 'upload' : 'confirm', sent: [] }); };
+  err.textContent = ''; lock(true); label.textContent = T.upCount(0, S.files.length);
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/jobs');
   xhr.setRequestHeader('X-CSRF-Token', csrf());
   xhr.setRequestHeader('Idempotency-Key', S.key);
   // The files travel in one request, in order: each file's share is read from the bytes sent so far.
-  const sendRows = $('[data-send-rows]', app), total = S.files.reduce((a, f) => a + f.size, 0);
-  sendRows.innerHTML = S.files.map((f) => `<li class="row"><div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">0%</span><span></span></div></li>`).join('');
+  const total = S.files.reduce((a, f) => a + f.size, 0);
+  // Every byte sent, the answer not yet back: the server is checking the files (the malware scan, up to ~90 s on a cold start).
+  const checking = (on) => { world({ checking: on }); if (on) { meter.set(1); label.textContent = T.checking; } };
+  xhr.upload.onload = () => checking(true);
   xhr.upload.onprogress = (ev) => {
     if (!ev.lengthComputable) return;
     const p = ev.loaded / ev.total;
+    if (p >= 1) { checking(true); return; }
     meter.set(p);
-    label.textContent = T.upPct(Math.round(p * 100));
-    let sent = p * total;
     let left = p * total;
-    world({ sent: S.files.map((f) => { const v = Math.max(0, Math.min(1, left / f.size)); left -= f.size; return v; }) });          // each lane fills as its bytes go
-    sendRows.querySelectorAll('.row-f').forEach((n, i) => { n.textContent = T.sent(Math.round(Math.max(0, Math.min(1, sent / S.files[i].size)) * 100)); sent -= S.files[i].size; });
+    const sent = S.files.map((f) => { const v = Math.max(0, Math.min(1, left / f.size)); left -= f.size; return v; });
+    world({ sent });          // each lane fills as its own bytes go, and locks when they are all there
+    label.textContent = T.upCount(sent.filter((v) => v >= 1).length, S.files.length);
   };
-  xhr.onerror = () => { lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
+  xhr.onerror = () => { checking(false); lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
   xhr.onload = () => {
+    checking(false);
     let body = {};
     try { body = JSON.parse(xhr.responseText); } catch (_) { /* not JSON */ }
     if (xhr.status === 201 && body.id) {
@@ -226,17 +231,16 @@ function place() {
     if (xhr.status === 401) err.insertAdjacentHTML('beforeend', ` <a class="link" href="${sign('/sign-in/')}">${C.signIn}</a>`);
     if (xhr.status === 428) err.insertAdjacentHTML('beforeend', ' <a class="link" href="/account">' + T.termsGo + '</a>');
   };
-  xhr.send(fd);
+  requestAnimationFrame(() => setTimeout(() => xhr.send(fd)));          // the upload screen paints first; packing the files takes a moment
 }
 
 // --------------------------------------------------------------- following a job
 function jobView(id) {
   S.id = id;
-  world({ view: 'job', job: null, sent: [] });
-  show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p><canvas class="prog" data-prog aria-hidden="true"></canvas></div>
+  world({ view: 'job', job: null, sent: [], checking: false });
+  show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p></div>
 <div class="go2" data-actions></div><div class="after" data-after></div>
 <dialog class="dlg" data-dlg><h2 class="h3">${T.withdrawQ}</h2><p class="small">${T.withdrawD}</p><div class="go2"><button class="btn" type="button" data-dlg-yes>${T.withdrawYes}</button><button class="btn btn-line" type="button" data-dlg-no>${T.withdrawNo}</button></div></dialog>`, () => {
-    S.meter = new Meter($('[data-prog]', app), { p: 0.02, pad: 4 });
     $('[data-dlg-no]', app).addEventListener('click', () => $('[data-dlg]', app).close());
     $('[data-dlg-yes]', app).addEventListener('click', withdraw);
     poll();
@@ -263,33 +267,32 @@ async function withdraw() {
 }
 
 function paint(job) {
-  world({ job });          // the world moves only on what this answer says: state, percent, tracks
+  world({ job });          // state only: the world shows the songs locked in, then the finished mix; never a progress meter
   const title = $('[data-title]', app), lede = $('[data-lede]', app), act = $('[data-actions]', app), after = $('[data-after]', app);
-  const set = (t, l, p) => { title.textContent = t; lede.textContent = l || ''; S.meter.to(p, 300); };
+  const set = (t, l) => { title.textContent = t; lede.textContent = l || ''; };
   const btn = (html) => { act.innerHTML = html; };
   const again = `<a class="btn btn-line" href="${to('/create/')}">${T.another}</a><a class="link" href="${to('/my-mixes/')}">${T.mixes}</a>`;
   btn(''); after.replaceChildren();
-  if (!job) { set(T.notFound, '', 0); btn(again); return; }
+  if (!job) { set(T.notFound, ''); btn(again); return; }
   if (job.expired) {
-    set(T.goneT, T.gone(job.expires_at ? C.day(new Date(job.expires_at * 1000)) : '', job.retention_hours || 24), 1);
+    set(T.goneT, T.gone(job.expires_at ? C.day(new Date(job.expires_at * 1000)) : '', job.retention_hours || 24));
     if (job.invoice) after.innerHTML = invoiceLink(job.invoice);
     btn(again); return;
   }
   const stop = `<button class="link" type="button" data-withdraw>${T.withdraw}</button>`;
   switch (job.state) {
     case 'awaiting_payment':
-      set(T.awaiting, T.awaitingLede, 0.1); btn(`<button class="btn" type="button" data-pay>${T.payNow}</button>${stop}`);
+      set(T.awaiting, T.awaitingLede); btn(`<button class="btn" type="button" data-pay>${T.payNow}</button>${stop}`);
       $('[data-pay]', app).addEventListener('click', async () => {
         const r = await call(`/api/jobs/${S.id}/pay`, { method: 'POST' });
         if (r.ok && /^https:\/\//.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
       });
       break;
-    case 'uploading': set(T.making, T.queued, 0.04); btn(stop); break;
-    case 'composing': set(T.making, T.comp(job.percent), Math.max(0.05, job.percent / 100)); btn(stop); break;
-    case 'held': set(T.held, T.heldLede, 0.97); btn(stop); break;
-    case 'failed': set(job.withdrawn ? T.withdrawn : T.failed, job.withdrawn ? '' : `${job.message || ''} ${T.failedLede}`.trim(), 1); S.meter.partTo_(1, 400); btn(again); break;
+    case 'uploading': case 'composing': set(T.inTitle, T.inLede); btn(stop); break;          // no percent, no stage: the songs are in, the mix is being made
+    case 'held': set(T.held, T.heldLede); btn(stop); break;
+    case 'failed': set(job.withdrawn ? T.withdrawn : T.failed, job.withdrawn ? '' : `${job.message || ''} ${T.failedLede}`.trim()); btn(again); break;
     case 'ready': ready(job); return;
-    default: set(T.making, '', 0.05);
+    default: set(T.inTitle, T.inLede);
   }
   const w = $('[data-withdraw]', app);
   if (w) w.addEventListener('click', () => $('[data-dlg]', app).showModal());
@@ -300,7 +303,6 @@ function ready(job) {
   const lede = job.expires_at ? T.readyLede(C.when(new Date(job.expires_at * 1000))) : T.readyMail;
   $('[data-title]', app).textContent = T.ready;
   $('[data-lede]', app).textContent = lede;
-  S.meter.to(1, 400);
   const m = job.mix || {};
   $('[data-actions]', app).innerHTML = `<a class="btn" href="${esc(m.url)}?download=1" download>${T.dl}</a><a class="btn btn-line" href="${to('/my-mixes/')}">${T.mixes}</a>`;
   const tracks = (job.tracks || []).map((t, i) => `<li style="--i:${i}"><span class="tr-n" dir="auto">${esc(t.title)}</span><span class="num tr-f">${esc(T.tr(t.bpm, t.camelot, t.energy))}</span></li>`).join('');

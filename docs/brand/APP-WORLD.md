@@ -1,150 +1,88 @@
 # The app pages in the Sonobolt world (design for owner approval)
 
-9 November 2026. Branch `claude/app-world-design-20261109`, draft PR "Design: app pages in the Sonobolt world (for owner approval)". **Nothing here is merged or live.** It is a working prototype on the real app pages (PR #235), rendered against the real app with the fake engine, for the owner to judge before the build is finished.
+9 November 2026, second version. Branch `claude/app-world-design-20261109`, draft PR #239. **Nothing here is merged or live.** It is a working prototype on the real app pages, rendered against the real app with a staged fake engine, for the owner to judge.
 
-Owner, 9 November: the app pages are "practical, but very basic, extremely basic … I want the whole web app to look like someone is diving into the future of music, technology, something really, really advanced", and every motion at 60 frames a second ("I don't want anything slow").
+## What the owner asked
 
-## The idea
+- 9 Nov, first brief: the app pages are "practical, but very basic, extremely basic … I want the whole web app to look like someone is diving into the future of music, technology, something really, really advanced." Every motion at 60 frames a second.
+- 9 Nov, on the first prototype: drop the mix-progress experience. "When he's uploading, there should be a type of animation showing how your songs are being uploaded, get ready for your mix … elegant, in a very professional language … But after that, songs upload completed, and that's it. I don't want to show him how I'm analyzing and a percentage for the progress … no one will stay 1 hour waiting."
+- Coordinator, same day: the world full screen behind the words on phones; no long frames during upload, song reading and page changes; build the proposed `/shape` answer so the Ready page shows the actual mix.
 
-The home page's four scenes (Desk, Lock, Driver, Range) stop being a show about a mix that someone else made. **The customer's own order travels through the same world.** One canvas sits behind the words on every app page; the words stay in normal page flow above it, on ink, never on top of the brightest part of the picture.
-
-- Phone: the world shows through a window at the top of the page, under the header, and runs on under the words behind a scrim.
-- Desktop: the words keep their side (left; right in Arabic) and the world takes the other half of the screen.
-- Arabic: the world moves to the left of the screen and the cut's light follows it. Same scenes, same motion.
+So the first version's tour of the job (Desk, Lock, Driver, Range driven by the job's percent) is gone, with every percentage and stage on the customer's pages. **The upload is the hero.**
 
 ## Page by page
 
-| Page | Station | What moves, and what drives it | What it does not claim |
+| Page | The world | What drives it | Limits |
 |---|---|---|---|
-| Create, empty | Lock: empty glass and the now line | Nothing yet: the line waits | |
-| Create, adding songs | Lock: one lane per song | Each song's waveform in the trade's colours (blue lows, amber mids, white highs), **read in the customer's browser from the file they picked** (WebAudio decode, `src/app/world/peaks.js`). The lane's length is the song's real length. While a song is being read its lane is a thin line with light running along it; when it is read, the waveform is drawn out from the now line in 0.45 s. The camera pulls back as lanes are added, so the stack visibly grows with the estimate beside it | The bands are a one-pole split at 200 Hz and 2.5 kHz (6 dB per octave): a picture of the song, not an engineer's measurement. Nothing is uploaded by this code; the order uploads the files as before |
-| Create, a .zip | Lock: a sealed slab | The zip is not opened in the browser. Its lane is a closed slab with a lit outline whose length comes from its size (40 kB a second) | Says less on purpose: no waveform for songs the page has not read |
-| Confirm | Lock, from above | The whole set at once. While the order uploads, each lane fills white along its length as its own bytes go (the page's real upload progress) | |
-| Order progress | Desk → Lock → Driver → Range | **Only `GET /api/jobs/{id}`**: state and overall percent (`views.public_job`). Up to 21 % (upload and the first part of the work): Desk, one channel per song. 21 to 79 %: Lock, the lanes again, with the server's own tempo for each song drawn as phrase lines once it is known. 79 % and over: Driver. "Held for a listen": Driver, still, dimmed. Ready: Range. The bands come from `views.STAGE_SHARE`, so the camera moves when the work really moves on. Each change passes through the home page's point of light (0.62 s) | Stage names are never shown (the owner keeps the process private). The Desk's meters show each song's own measured level from the browser read, one song at a time for 6 s; the faders sit at the server's energy for each song once it is known. **The engine has no faders**: as on the home page, this is a reading shown on a desk, not what the engine did. The Driver's cone moves with the current song's measured low band from the same read |
-| Ready / download | Range | The finished set as a landscape: the songs end to end, each by its real length, ridges of light where one song meets the next, the slit of light running through the whole set in 60 s | **It is not the finished mix.** The API exposes no signal of the mix itself, so this is the customer's songs as read in their browser. Sped up, and said so here. See "Proposed API addition" |
-| My mixes, sign up, sign in, account, Terms, Privacy, the expired-link page | Range, calm | The home page's measured mix (`concepts/data/mix.js`, numbers only, no audio), seen low from the side, dimmer, behind a heavier scrim | It is the home page's reference mix, not the customer's |
+| Create, empty | The Lock glass and its now line | Nothing yet | |
+| Create, adding songs | One lane per song, the waveform in the trade's colours (blue lows, amber mids, white highs), drawn out from the now line in 0.45 s when the song has been read | **The customer's own files, read in their browser** (WebAudio, decoded at 11 kHz, `src/app/world/peaks.js`); the lane's length is the song's real length. The camera pulls back as lanes are added | The bands are a one-pole split at 200 Hz and 2.5 kHz: a picture of the song, not a measurement. Nothing is uploaded by this code |
+| Create, a .zip | A sealed slab with a lit outline | Its length from its size (40 kB a second) | The zip is not opened in the browser: it says less on purpose |
+| Confirm | The whole set from above | | |
+| **Upload (the hero)** | The screen clears to the title "Sending your songs", one line ("2 of 5 in") and the world. Each lane fills with light along its length as its own bytes go, a bright edge at the front; when every byte of a song is there, the lane locks with a flash and rests brighter, sealed at both ends. The camera rises from the glass to above the set with the share of bytes sent | **The browser's real upload progress** (`xhr.upload`), per file in the order they travel | |
+| Upload, checking | "All in. Checking your files. This can take up to a minute and a half." One line of light scans every lane together | All bytes sent, the answer not yet back: the server's malware check (up to about 90 s when the scanner starts cold) | The scan line is a sign of work going on, not progress: nothing is known about how far the check is |
+| Your songs are in | "Your songs are in." / "We're making your mix now. You can close this page: we'll email you the moment it's ready." The locked lanes rest, a slow light moving down them | The order answer | **No percent, no stage, no tracklist while it is made.** After a reload the page has no songs read, so it shows the calm landscape |
+| Ready / download | **The finished mix as a landscape**: its own band levels, lows down the spine, about 150 s of it in view, the slit of light running through the whole mix in 60 s | `GET /api/jobs/{id}/shape` (built in this version, below) | Sped up, and said so here. If the shape cannot be read, the calm landscape stays |
+| My mixes | Calm landscape. Each mix says "Being made", "Ready …" or that it has expired, with no percent | The account's own mixes | |
+| Sign up, sign in, account, Terms, Privacy, expired link | Calm landscape: the home page's measured mix (`concepts/data/mix.js`, numbers only) | | It is the home page's reference mix, not the customer's |
 
-If the page was reloaded or came back from Stripe, the browser read is gone: the lanes become plain lines from the server's track list (tempo and energy only, drawn at equal length because the API gives no length per song), the meters stay dark and the cone stays still. **The motion says less; it never makes numbers up.**
+Desk and Driver stay on the home page; on the app pages they would have needed numbers the app does not give the customer without showing the process.
+
+Phone: the world runs full screen behind the words, its centre a little below the middle, so the title and the line sit above the lanes. A scrim keeps the words on ink; while the page scrolls into reading, the world quietens (`--w-dim`). On the upload and "songs are in" screens the scrim is lighter, because the world is the subject there. Desktop: the words keep their side (left; right in Arabic), the world the other half. Arabic: the first song's lane is on the right.
 
 ## When it does not run
 
 | Case | What the customer gets |
 |---|---|
-| `prefers-reduced-motion: reduce` | The same world as still frames: drawn once on each change (a song read, a stage reached), no camera drift, no reveal, no cut |
-| No WebGL2, Save-Data, `?still`, or a lost context | three.js is never fetched. The page is the plain ink it is today |
-| The module fails to load | Nothing: the page scripts post their state to `window.__sbw` and never wait for an answer (`ui/parts.js` `world`) |
+| `prefers-reduced-motion: reduce` | The same world as still frames, drawn once per change (a song read, a lane locked, the check started): no drift, no reveal, no scan movement, no cut. The words always say the state too |
+| No WebGL2, Save-Data, `?still`, a lost context | three.js is never fetched; the page is plain ink |
+| The module fails | Nothing: page scripts post their state to `window.__sbw` and never wait for an answer |
 
-The form never waits on the world. Song reading is time-sliced (4 ms of work, then a frame) and runs one song at a time; files over 80 MB are not read here and get a sealed lane.
+## The `/shape` answer (built)
+
+`GET /api/jobs/{id}/shape` (`src/djai/lean/web/shape.py`, route in `routes/mixes.py`):
+
+- Only for the signed-in account that placed the order. Not signed in: 401. Anyone else: the same 404 as a mix that does not exist. Expired: 410. Not ready: 409.
+- Body: `{"bands": 24, "columns": 1024, "duration_s": …, "data": "<base64, 24 x 1024 bytes>"}`: band levels from 40 Hz to 4 kHz (log spaced), -60 to 0 dB as 0 to 255, each column the mean of up to 8 short spectra in its stretch of the mix. 24 numbers per 1/1024 of the mix: no audio, nothing that could rebuild it, no title.
+- Made from `mix.mp3` with ffmpeg (mono, 8 kHz) the first time it is asked, kept in memory only (16 mixes), so nothing stays on disk after the mix is deleted. `Cache-Control: private, no-store`.
+- Tests: `tests/test_lean_web_shape.py` (the levels follow where the energy is; only the owner gets it; a mix that is not audio gets 409).
+- Ceiling: the whole mix is decoded into memory once (about 170 MB for a four-hour mix); marked `ponytail:` in the code with the upgrade path.
 
 ## Performance, measured on this PC
 
-**No phone was tested.** These numbers are Microsoft Edge (Chromium) on this PC's Intel Arc, headless with the GPU on (`--use-angle=d3d11`), `?level=0` (quality ladder off, so the full cost). A 390 x 844 phone viewport at device scale 2 is emulated, which tests the canvas size and layout, not a phone's GPU, Safari, heat or Low Power Mode. CPU throttling slows JavaScript only.
-
-Each row: about 5 s of frames in the page's live mode (`site-v3/tools/world_capture.py perf`), the real app with the fake engine, 5 synthetic songs. The browser ran the display at 120 Hz, so 8.3 ms is a full-rate frame.
-
-| Page, moment | View | CPU | Frames | rAF Hz | p50 / p95 / p99 / worst ms | Over 17.5 ms | JS p95 ms | Draws | Triangles | Canvas |
-|---|---|---|---|---|---|---|---|---|---|---|
-| create, empty | phone | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 0.5 | 1 | 2 | 780x1688 |
-| create, adding 5 songs (decoding in this browser) | phone | 1x | 960 | 120 | 8.3 / 8.4 / 8.6 / 25 | 0.1% | 0.4 | 1 | 2 | 780x1688 |
-| create, 5 lanes at rest | phone | 1x | 601 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 0.3 | 1 | 2 | 780x1688 |
-| create, scrolling | phone | 1x | 592 | 120 | 8.3 / 8.4 / 8.5 / 91.6 | 0.17% | 0.4 | 1 | 2 | 780x1688 |
-| create -> confirm (transition) | phone | 1x | 366 | 120 | 8.3 / 8.4 / 8.6 / 8.7 | 0% | 0.4 | 1 | 2 | 780x1688 |
-| confirm -> order placed, upload (transition) | phone | 1x | 560 | 120 | 8.3 / 8.4 / 8.5 / 16.6 | 0% | 0.7 | 4 | 1082 | 780x1688 |
-| progress: Desk | phone | 1x | 482 | 120 | 8.3 / 8.4 / 8.5 / 8.8 | 0% | 0.4 | 4 | 1082 | 780x1688 |
-| progress: cut into Lanes, then at rest | phone | 1x | 724 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.5 | 1 | 2 | 780x1688 |
-| progress: cut into Driver, then at rest | phone | 1x | 724 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.4 | 2 | 9792 | 780x1688 |
-| progress: cut into Range, then at rest | phone | 1x | 725 | 120 | 8.3 / 8.4 / 8.5 / 24.9 | 0.14% | 0.4 | 1 | 88000 | 780x1688 |
-| sign-up | phone | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.4 | 1 | 88000 | 780x1688 |
-| my-mixes | phone | 1x | 601 | 120 | 8.3 / 8.4 / 8.6 / 8.7 | 0% | 0.4 | 1 | 88000 | 780x1688 |
-| account | phone | 1x | 600 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.3 | 1 | 88000 | 780x1688 |
-| create, empty | phone | 4x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 2.6 | 1 | 2 | 780x1688 |
-| create, adding 5 songs (decoding in this browser) | phone | 4x | 939 | 120 | 8.3 / 8.5 / 16.6 / 58.3 | 0.75% | 1.9 | 1 | 2 | 780x1688 |
-| create, 5 lanes at rest | phone | 4x | 598 | 120 | 8.3 / 8.4 / 8.5 / 41.6 | 0.17% | 2 | 1 | 2 | 780x1688 |
-| create, scrolling | phone | 4x | 603 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 1.9 | 1 | 2 | 780x1688 |
-| create -> confirm (transition) | phone | 4x | 369 | 120 | 8.3 / 8.4 / 8.5 / 33.3 | 0.27% | 2.3 | 1 | 2 | 780x1688 |
-| confirm -> order placed, upload (transition) | phone | 4x | 563 | 120 | 8.3 / 16.6 / 25 / 58.3 | 1.24% | 5.1 | 4 | 1082 | 780x1688 |
-| progress: Desk | phone | 4x | 481 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 3 | 4 | 1082 | 780x1688 |
-| progress: cut into Lanes, then at rest | phone | 4x | 492 | 120 | 8.3 / 8.4 / 8.6 / 8.7 | 0% | 2 | 1 | 2 | 780x1688 |
-| progress: cut into Driver, then at rest | phone | 4x | 727 | 120 | 8.3 / 8.4 / 8.5 / 16.9 | 0% | 3.1 | 2 | 9792 | 780x1688 |
-| progress: cut into Range, then at rest | phone | 4x | 724 | 120 | 8.3 / 8.4 / 8.5 / 83.3 | 0.28% | 2.6 | 1 | 88000 | 780x1688 |
-| sign-up | phone | 4x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 2.1 | 1 | 88000 | 780x1688 |
-| my-mixes | phone | 4x | 601 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 1.2 | 1 | 88000 | 780x1688 |
-| account | phone | 4x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 1.6 | 1 | 88000 | 780x1688 |
-| create, empty | desktop | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create, adding 5 songs (decoding in this browser) | desktop | 1x | 966 | 120 | 8.3 / 8.4 / 8.5 / 16.6 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create, 5 lanes at rest | desktop | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create, scrolling | desktop | 1x | 603 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create -> confirm (transition) | desktop | 1x | 358 | 120 | 8.3 / 8.4 / 16.7 / 33.3 | 0.84% | 0.5 | 1 | 2 | 1440x900 |
-| confirm -> order placed, upload (transition) | desktop | 1x | 569 | 120 | 8.3 / 8.4 / 8.5 / 8.8 | 0% | 0.6 | 4 | 1082 | 1440x900 |
-| progress: Desk | desktop | 1x | 481 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.5 | 4 | 1082 | 1440x900 |
-| progress: cut into Lanes, then at rest | desktop | 1x | 723 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.5 | 1 | 2 | 1440x900 |
-| progress: cut into Driver, then at rest | desktop | 1x | 725 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.5 | 2 | 9792 | 1440x900 |
-| progress: cut into Range, then at rest | desktop | 1x | 724 | 120 | 8.3 / 8.4 / 8.5 / 41.6 | 0.14% | 0.4 | 1 | 88000 | 1440x900 |
-| sign-up | desktop | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| my-mixes | desktop | 1x | 603 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| account | desktop | 1x | 601 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| create, empty | desktop | 4x | 600 | 120 | 8.3 / 8.4 / 8.5 / 16.6 | 0% | 2.7 | 1 | 2 | 1440x900 |
-| create, adding 5 songs (decoding in this browser) | desktop | 4x | 863 | 120 | 8.3 / 16.7 / 41.5 / 108.3 | 1.51% | 3.3 | 1 | 2 | 1440x900 |
-| create, 5 lanes at rest | desktop | 4x | 597 | 120 | 8.3 / 8.4 / 16.6 / 16.7 | 0% | 2.7 | 1 | 2 | 1440x900 |
-| create, scrolling | desktop | 4x | 589 | 120 | 8.3 / 8.4 / 16.7 / 33.3 | 0.34% | 2.1 | 1 | 2 | 1440x900 |
-| create -> confirm (transition) | desktop | 4x | 376 | 120 | 8.3 / 8.4 / 16.7 / 41.7 | 0.53% | 2.1 | 1 | 2 | 1440x900 |
-| confirm -> order placed, upload (transition) | desktop | 4x | 590 | 120 | 8.3 / 8.6 / 33.3 / 58.3 | 1.86% | 4 | 4 | 1082 | 1440x900 |
-| progress: Desk | desktop | 4x | 472 | 120 | 8.3 / 8.4 / 16.7 / 16.8 | 0% | 4.2 | 4 | 1082 | 1440x900 |
-| progress: cut into Lanes, then at rest | desktop | 4x | 723 | 120 | 8.3 / 8.4 / 8.6 / 16.7 | 0% | 2.6 | 1 | 2 | 1440x900 |
-| progress: cut into Driver, then at rest | desktop | 4x | 691 | 120 | 8.3 / 16.6 / 16.8 / 33.4 | 0.87% | 4.3 | 2 | 9792 | 1440x900 |
-| progress: cut into Range, then at rest | desktop | 4x | 721 | 120 | 8.3 / 8.4 / 8.5 / 41.8 | 0.14% | 2 | 1 | 88000 | 1440x900 |
-| sign-up | desktop | 4x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 2.4 | 1 | 88000 | 1440x900 |
-| my-mixes | desktop | 4x | 593 | 120 | 8.3 / 8.4 / 16.7 / 16.9 | 0% | 2.9 | 1 | 88000 | 1440x900 |
-| account | desktop | 4x | 598 | 120 | 8.3 / 8.4 / 8.8 / 16.7 | 0% | 2.6 | 1 | 88000 | 1440x900 |
-
-**Against the owner's floor (p95 at or under 16.7 ms):** met in every row, phone and desktop, at normal and at 4x slower CPU. The worst p95 is 16.7 ms (desktop, 4x CPU, while songs are being read).
-
-**Not yet met: "no long frames".** Single frames over 25 ms remain at four moments, worst under 4x CPU:
-- while a song is being read (the browser's own decode and the copy of its samples; up to 58 ms on the phone at 4x, 108 ms on the desktop at 4x, 25 ms at normal speed),
-- when the order starts uploading (the browser packing the files into one request; up to 58 ms at 4x),
-- the first frame of the Range cut (the set's landscape is built then; up to 83 ms at 4x, 25 to 42 ms at normal speed),
-- one frame of some page swaps (the page script replacing the form; up to 42 ms at 4x).
-A single long frame at a cut falls under the point of light, where the picture is ink, but it is still a dropped frame. Fixes for the build: build the Range landscape a few rows per frame while the job is in the Driver; read songs one slice per frame from a worker after the browser decodes them; start the upload on the frame after the click.
-
-Before the fixes in this branch (all programs compiled when the page opens, the landscape built without sorting, one texture reused) the first Desk frame took 58 ms and the Range cut up to 158 ms.
-
-Budget against the home page's: one render pass (no depth of field on these pages), draws and triangles as in the table, three.js 145 kB gzip fetched once and cached (`/assets/w/live-*.js`), the calm pages' reference data 72 kB gzip, the entry module under 1 kB. The quality ladder is the home page's (a smaller canvas at rest when the 90th percentile frame is over 18.5 ms; a steady 30 Hz is left alone).
+PERF_V2
 
 ## Content-Security-Policy
 
-One change, in `security.page_csp` and `sitepage.csp`: `script-src` is now `'self'` plus the page's own inline script hashes. That allows the self-hosted world modules under `/assets/w/` (served as `text/javascript`, with `nosniff`). Nothing else changes: no `unsafe-inline`, no `unsafe-eval`, no other host, `connect-src 'self'` as before. `'self'` would also allow any other script file this host served; the host serves only these modules, its own fonts and SVGs, JSON, and audio, and `nosniff` stops a non-script type from running. `tests/test_lean_web_site_pages.py` now checks the exact `script-src` and that the module is served as JavaScript.
+One change, in `security.page_csp` and `sitepage.csp`: `script-src` is `'self'` plus the page's own inline script hashes, for the self-hosted world modules under `/assets/w/` (served as `text/javascript` with `nosniff`). No `unsafe-*`, no other host, `connect-src 'self'` as before (the shape is fetched from the same origin). `tests/test_lean_web_site_pages.py` checks the exact `script-src`.
 
-## Proposed API addition (not built)
+## With the length estimate (PR #236)
 
-For the Ready page to show **the finished mix itself** rather than the customer's songs end to end:
-
-`GET /api/jobs/{id}/shape`, same owner check as `GET /api/jobs/{id}`, only when the state is `ready`: `{"bands": 24, "columns": 1024, "duration_s": …, "data": "<base64, 24 x 1024 bytes>"}`, the finished mix's band levels (dB, 0 to 255) across its whole length, written once when the mix is rendered. About 33 kB as base64, no audio, nothing about how the mix was made. Optionally a `start_s` per track in the same answer, so the landscape can mark where each song comes in. Until the owner says yes, it is not built.
+PR #236 quotes the mix from each song's length read in the browser (`song_seconds`) and holds the top of the band. The world already reads every song's real length when it draws its lane, so the build should read each file once and give both the quote and the lane the same length (today the world reads it only when it runs, and #236 must work without it: the page reads the length, the world takes it). The confirm and upload screens keep #236's words for the hold ("the most you can pay") and the exact-length bill; a zip is confirmed when the songs arrive, as #236 says.
 
 ## Open questions only the owner can answer
 
-1. On the phone, is the window onto the world at the top of each page the right size, or should the world run full screen behind the words (harder to read)?
-2. Order progress: should the camera visit all four stations, or stay in the Lock and only change light, which is calmer?
-3. The calm pages (sign up, account, legal) show the home page's reference landscape. Keep it, or make those pages plain ink?
-4. The Ready landscape is the customer's songs, not the mix. Build the proposed `/shape` answer so it is the mix?
+1. "We'll email you the moment it's ready": should it name a usual time ("usually within N hours")? Only a measured figure from real orders should go there.
+2. Calm pages: keep the home page's reference landscape behind sign up, account and the documents, or plain ink?
+3. Phone: is the world behind the words now strong enough on Create and Confirm, where the scrim has to keep a long form readable?
 
 ## How to see it
 
 ```
 cd site-v3 && npm ci --ignore-scripts && (cd concepts && npm ci --ignore-scripts) && node build.mjs --app
-python site-v3/tools/world_capture.py OUT_DIR stills clips perf     # the app with the fake engine; Edge; ffmpeg on PATH or FFMPEG=
+python site-v3/tools/world_capture.py OUT_DIR stills clips perf     # the app with a staged fake engine; Edge; FFMPEG=path to ffmpeg
 python site-v3/tools/world_sheet.py OUT_DIR                         # contact-sheet.jpg
 ```
 
-Any app page takes `?hud` for a live frame readout and `?still` to see the page without the world. `world_capture.py` holds the fake engine at each step so a still can be taken at each stage; its songs are synthetic (ffmpeg tones and noise in a dance pattern at five tempos), not anyone's music. Clips are rendered frame by frame at exact 1/60 s steps (`?capture`), with the page's CSS animations stepped on the same clock, so they are true 60 fps files; they do not show that a phone draws 60 frames a second.
+Any app page takes `?hud` for a live frame readout and `?still` for the page without the world. The capture's songs are synthetic (ffmpeg tones and noise in a dance pattern at five tempos); its fake engine's mix is those songs end to end, a real file, so the Ready landscape is read by the real `/shape`. The upload is throttled so it can be seen, and each clip frame waits for its share of the real bytes. Clips are stepped at exact 1/60 s with the page's CSS animations on the same clock: true 60 fps files, which do not show that a phone draws 60 frames a second.
 
 ## Skills used
 
 | Skill | What it changed |
 |---|---|
-| `frontend-design:frontend-design` | One memorable thing per page (the customer's own lanes, then their set) and everything else quiet; the subject's own vernacular (trade waveform colours, desk, cone) instead of decoration; the plan-then-review pass that moved the world out from under the words |
-| `vectorlab-ux-skills:motion` | Only transform, opacity and the canvas animate; no bounce; durations kept short (reveal 0.45 s, cut 0.62 s, camera settles in about 0.4 s) and no motion waits on the customer |
-| `vectorlab-ux-skills:reduced-motion` | Reduced motion gets still frames, redrawn on each change, never a camera drift, reveal or cut; the state is always in the words too (title, percent, the list), never in motion alone |
-| `ecc:make-interfaces-feel-better` | Tabular figures where numbers change (already in place), scoped transitions, nothing blocks input during a fade |
-| `ecc:motion-advanced` | Loaded; it is written for React and the `motion` library, so only its rule that loops pause in a hidden tab applied (rAF does that here) |
+| `frontend-design:frontend-design` | One memorable thing per page (the customer's own lanes; the upload); everything else quiet; the subject's own vernacular |
+| `vectorlab-ux-skills:motion` | Only transform, opacity and the canvas animate; no bounce; short durations (reveal 0.45 s, lock flash 0.2 s, cut 0.62 s); nothing waits on an animation |
+| `vectorlab-ux-skills:reduced-motion` | Still frames under reduced motion; the state always in the words too |
+| `ecc:make-interfaces-feel-better` | Tabular figures on the counts, scoped transitions, no input blocked by a fade |
+| `ecc:motion-advanced` | Written for React; only its rule that loops pause in a hidden tab applied (rAF does that) |
 
-Asked for but not loaded in this phase, for lack of time: `ui-consistency:design` and `finding-patterns`, `impeccable:impeccable`, `design-skills:design-critique`, `ecc:motion-foundations`, `ecc:motion-patterns`, `ecc:motion-ui`, the `animatedwebs` skills, `design-skills:design-elevation` and `interaction-design`, `vectorlab-ux-skills:transitions`, `superdesign`, `21st:21st-ui-explore`. No critic has judged these frames: the owner's eye is the first.
+Not loaded in this phase: `ui-consistency`, `impeccable`, `design-critique`, the other `ecc:motion-*`, `animatedwebs`, `design-elevation`, `interaction-design`, `transitions`, `superdesign`, `21st-ui-explore`. No critic has judged these frames.

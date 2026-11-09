@@ -5,8 +5,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-PAGES = ["create-empty", "create-5-songs", "create-zip", "confirm", "progress-1-desk", "progress-2-lanes", "progress-3-driver",
-         "ready", "my-mixes", "signup", "terms"]
+PAGES = ["create-empty", "create-5-songs", "create-zip", "confirm", "upload", "upload-checking", "songs-in", "ready", "my-mixes",
+         "signup", "terms"]
 out = Path(sys.argv[1])
 pat = sys.argv[2] if len(sys.argv) > 2 else ""
 H = 560

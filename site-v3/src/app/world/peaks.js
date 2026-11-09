@@ -13,7 +13,7 @@ const slice = () => new Promise((r) => setTimeout(r, 0));
 export const decodable = (f) => !/\.zip$/i.test(f.name) && f.size <= MAX_BYTES;
 
 export async function peaks(file) {
-  ctx ||= new OfflineAudioContext(1, 1, 44100);
+  ctx ||= new OfflineAudioContext(1, 1, 11025);          // decoded straight to 11 kHz by the browser: a quarter of the memory and the work
   const buf = await ctx.decodeAudioData(await file.arrayBuffer());
   const sr = buf.sampleRate, n = buf.length;
   const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a;
@@ -21,9 +21,9 @@ export async function peaks(file) {
   const lo = new Uint8Array(m), mid = new Uint8Array(m), hi = new Uint8Array(m);
   const k1 = 1 - Math.exp(-2 * Math.PI * 200 / sr), k2 = 1 - Math.exp(-2 * Math.PI * 2500 / sr);
   let l1 = 0, l2 = 0, j = 0;
-  // Time-sliced: about 4 ms of work, then the page draws a frame. A ten-minute song is ~26 M samples.
+  // Time-sliced: about 3 ms of work, then the page draws a frame. A ten-minute song is ~6.6 M samples at 11 kHz.
   while (j < m) {
-    const until = performance.now() + 4;
+    const until = performance.now() + 3;
     for (; j < m && performance.now() < until; j++) {
       let pl = 0, pm = 0, ph = 0;
       for (let i = j * hop, e = Math.min(n, i + hop); i < e; i++) {

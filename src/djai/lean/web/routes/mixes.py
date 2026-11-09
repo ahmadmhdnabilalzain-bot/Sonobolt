@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from .. import shape
 from ..accounts import jobs_of
 from ..context import AppContext, job_or_404
 from ..invoices import render_html
@@ -43,6 +44,26 @@ def router(ctx: AppContext) -> APIRouter:
     @r.get("/api/jobs/{job_id}")
     def job_status(job_id: str):
         return public_job(job_or_404(ctx, job_id))
+
+    @r.get("/api/jobs/{job_id}/shape")
+    def job_shape(job_id: str, http: Request):
+        """The finished mix's coarse band levels for the Ready page (``shape.py``): only to the account that placed the
+        order (anyone else gets the same 404 as a job that does not exist), only while the mix is there. No audio."""
+        job = job_or_404(ctx, job_id)
+        account = ctx.accounts.account_for(http)
+        if account is None:
+            raise HTTPException(401, "Please sign in.")
+        if (job.get("order") or {}).get("account_id") != account["id"]:
+            raise HTTPException(404, "No such mix.")
+        if job.get("expired"):
+            raise HTTPException(410, "This mix is no longer available.")
+        p = manager.mix_path(job_id)
+        if p is None:
+            raise HTTPException(409, "The mix is not ready yet.")
+        try:
+            return JSONResponse(shape.of(p), headers={"Cache-Control": "private, no-store"})
+        except ValueError:
+            raise HTTPException(409, "The shape of this mix is not available.") from None
 
     @r.get("/api/me/mixes")
     def my_mixes(http: Request):

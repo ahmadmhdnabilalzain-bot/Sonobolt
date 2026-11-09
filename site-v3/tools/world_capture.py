@@ -5,14 +5,19 @@ change: the fake engine waits at each step until this script lets it go, so a st
 Songs are synthetic (ffmpeg tones and noise in a dance pattern, five tempos), each with the fake engine's marker appended;
 the browser decodes the real audio in them, the fake engine reads the marker. Nothing here is the owner's music.
 
+The upload is slowed (the server reads the order's body at a set rate) so it can be seen, and each frame waits for its share of the real bytes, so
+the clip shows the browser's real upload progress sped up into 10 s. The Ready page's landscape is the real shape of a real mix
+file (the five songs end to end).
+
 Frames for clips are rendered in the page's capture mode (?capture): the world's clock is set from outside, one 1/60 s step
 per frame, and the page's CSS animations are stepped to the same clock. So a clip is a true 60 fps file, but it does not
 show that a phone draws 60 frames a second; `perf` measures that, on this PC only.
 
-  python site-v3/tools/world_capture.py OUT_DIR [stills] [clips] [perf]
+  python site-v3/tools/world_capture.py OUT_DIR [stills] [clips] [perf]      ONLY=phone-en (phone|desktop)-(en|ar) for one
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import contextlib
 import json
@@ -38,8 +43,16 @@ sys.stdout.reconfigure(encoding="utf-8"); sys.stderr.reconfigure(encoding="utf-8
 from djai.lean.web.app import create_app
 from djai.lean.web.jobs import Settings
 from test_lean_web import FakeEngine
+import djai.lean.web.avscan as avscan
+
+SCAN = threading.Event()          # the upload's malware check, held open so the "checking your files" state can be seen
+SCAN.set()
+SLOW = {"bps": 0}
+avscan.scan = lambda path, production=False: SCAN.wait(120) and None          # no clamd here: the fake check passes
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
+if os.path.dirname(FFMPEG):          # the app calls plain "ffmpeg" (shape.py): the same one, on PATH
+    os.environ["PATH"] = os.path.dirname(FFMPEG) + os.pathsep + os.environ.get("PATH", "")
 PHONE = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 2, "is_mobile": True, "has_touch": True}
 DESK = {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 1}
 ARGS = ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--autoplay-policy=no-user-gesture-required"]
@@ -90,7 +103,16 @@ def serving(tmp: Path, engine):
     real = shutil.disk_usage
     shutil.disk_usage = lambda p: real(p)._replace(free=10 ** 15)          # as conftest: the disk guard sees a large disk
     app = create_app(Settings(data_dir=tmp / "data", cleanup_interval_s=0), engine)
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+
+    async def slow(scope, receive, send):          # the server reads an order's body at SLOW bytes a second, so the upload can be seen
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/api/jobs" and SLOW["bps"]:
+            async def paced():
+                m = await receive()
+                await asyncio.sleep(len(m.get("body", b"")) / SLOW["bps"])
+                return m
+            return await app(scope, paced, send)
+        return await app(scope, receive, send)
+    srv = uvicorn.Server(uvicorn.Config(slow, host="127.0.0.1", port=port, log_level="warning"))
     th = threading.Thread(target=srv.run, daemon=True)
     th.start()
     while not srv.started:
@@ -164,40 +186,55 @@ def run(out: Path, what: set[str]):
         with zipfile.ZipFile(zp, "w") as z:
             for p in songs:
                 z.write(p, p.name)
+    only = os.environ.get("ONLY", "")
+    combos = [(lang, vname, view) for lang in ("", "ar/") for vname, view in (("phone", PHONE), ("desktop", DESK))
+              if not only or only == f"{vname}-{lang[:2] or 'en'}"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.environ.get("CHANNEL", "msedge"), args=ARGS)
         try:
-            if "stills" in what:
-                for lang in ("", "ar/"):
-                    for vname, view in (("phone", PHONE), ("desktop", DESK)):
-                        if os.environ.get("ONLY") and os.environ["ONLY"] != f"{vname}-{lang[:2] or 'en'}":
-                            continue
-                        stills(browser, out, tmp / f"s-{vname}-{lang[:2] or 'en'}", lang, vname, view, songs, zp)
-            if "clips" in what:
-                for lang in ("", "ar/"):
-                    clips(browser, out, tmp / f"c-{lang[:2] or 'en'}", lang, songs)
+            for lang, vname, view in combos:
+                if "stills" in what or "clips" in what:
+                    session(browser, out, tmp / f"{vname}-{lang[:2] or 'en'}", lang, vname, view, songs, zp, what)
             if "perf" in what:
                 perf(browser, out, tmp / "p", songs)
         finally:
             browser.close()
 
 
-def stills(browser, out, tmp, lang, vname, view, songs, zp):
+class RealMixEngine(StagedEngine):
+    """The staged fake engine, but its mix.mp3 is real audio: the customer's songs end to end (ffmpeg), so the Ready page's
+    landscape (GET /api/jobs/{id}/shape) is read from a real file."""
+
+    def render(self, songs, work, out):
+        rep = super().render(songs, work, out)
+        srcs = [str(p) for p in songs]
+        args = [FFMPEG, "-y", "-loglevel", "error"]
+        for s in srcs:
+            args += ["-i", s]
+        args += ["-filter_complex", "".join(f"[{i}:a]" for i in range(len(srcs))) + f"concat=n={len(srcs)}:v=0:a=1", "-ac", "1", "-b:a", "96k", str(out / "mix.mp3")]
+        subprocess.run(args, check=True)
+        return rep
+
+
+def session(browser, out, tmp, lang, vname, view, songs, zp, what):
+    """One customer, one language, one screen size: the pages, the upload and the Ready page, as stills and (with clips) 10 s
+    clips of the upload and of the Ready page."""
     tmp = tmp / str(time.time_ns())          # a fresh server each run: no account left from the last one
     tmp.mkdir(parents=True, exist_ok=True)
-    engine = StagedEngine()
+    engine = RealMixEngine()
     L = lang[:2] or "en"
     with serving(tmp, engine) as base:
         ctx = browser.new_context(**view)
         page = ctx.new_page()
+        cdp = ctx.new_cdp_session(page)
         page.on("pageerror", lambda e: print("PAGEERROR", e))
         page.on("console", lambda m: print("CONSOLE", m.text) if m.type == "error" else None)
-        shot = lambda name, t: frame(page, t, out / f"{name}-{L}-{vname}.jpg")
+        shot = lambda name, t: frame(page, t, out / f"{name}-{L}-{vname}.jpg") if "stills" in what else frame(page, t)
+        page.goto(f"{base}/{lang}sign-up/?capture")
+        world_ready(page)
+        page.wait_for_timeout(1200)
+        shot("signup", 4.0)
         if L == "en":
-            page.goto(f"{base}/sign-up/?capture")
-            world_ready(page)
-            page.wait_for_timeout(1500)
-            shot("signup", 4.0)
             page.goto(f"{base}/terms?capture")
             world_ready(page)
             page.wait_for_timeout(800)
@@ -207,123 +244,85 @@ def stills(browser, out, tmp, lang, vname, view, songs, zp):
         world_ready(page)
         page.wait_for_selector("[data-drop]")
         shot("create-empty", 2.0)
-        add(page, songs)
-        page.evaluate("() => window.__wready()")
-        page.wait_for_function("() => /\\d/.test(document.querySelector('[data-est-line]').textContent)")
-        for t in (2.5, 3.0, 4.0, 6.0):
-            frame(page, t)
-        shot("create-5-songs", 8.0)
         page.goto(f"{base}/{lang}create/?capture")
         world_ready(page)
         page.wait_for_selector("[data-drop]")
         add(page, [zp])
         page.wait_for_function("() => /\\d/.test(document.querySelector('[data-est-line]').textContent)")
         shot("create-zip", 8.0)
-        # the order: five songs, the four ticks, placed
         page.goto(f"{base}/{lang}create/?capture")
         world_ready(page)
         page.wait_for_selector("[data-drop]")
         add(page, songs)
         page.evaluate("() => window.__wready()")
         page.wait_for_function("() => !document.querySelector('[data-continue]').disabled")
-        frame(page, 3.0)
+        for t in (2.5, 3.0, 4.0, 6.0):
+            frame(page, t)
+        shot("create-5-songs", 8.0)
         page.click("[data-continue]")
         page.wait_for_selector("[data-order]")
-        for t in (3.2, 3.6, 4.2, 5.0):
+        for t in (8.2, 8.6, 9.2, 10.0):
             frame(page, t)
-        shot("confirm", 6.0)
-        place(page)
-        t = 7.0
-        for t in (7.0, 7.5, 8.0, 9.0):
-            frame(page, t)
-        shot("progress-1-desk", 10.0)
-        engine.go["stems"].set()
-        wait_station(page, "lanes", 11.0)
-        shot("progress-2-lanes", 13.0)
-        engine.go["analysis"].set()
-        wait_station(page, "driver", 14.0)
-        shot("progress-3-driver", 16.3)
-        engine.go["render"].set()
-        wait_station(page, "range", 17.0)
-        page.wait_for_selector("audio.player")
-        frame(page, 18.5)
-        shot("ready", 20.0)
-        if L == "en":
-            page.goto(f"{base}/{lang}my-mixes/?capture")
-            world_ready(page)
-            page.wait_for_selector("[data-list]:not([hidden])")
-            shot("my-mixes", 4.0)
-        ctx.close()
+        shot("confirm", 11.0)
+        for k in ("rights", "age", "residence", "terms"):
+            page.check(f"[data-t={k}]")
+        # The upload, slowed so it can be seen (this PC sends to itself instantly); frames are stepped at 1/60 s and wait
+        # for the real bytes, so the lanes fill exactly as the browser reports them, sped up into 10 s.
+        SLOW["bps"] = 1_200_000
+        SCAN.clear()
+        fdir = tmp / "upload"
+        fdir.mkdir(exist_ok=True)
+        clip = "clips" in what
+        t0, n = 12.0, 600
+        sent = lambda: page.evaluate("() => { const s = (window.__sbw || {}).sent || []; return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; }")
+        shots = {150: "upload", 420: "upload-checking", 590: "songs-in"}
+        for i in range(n):
+            if i == 20:
+                page.click("[data-place]")
+            if 20 < i < 360:          # the upload: 340 frames, each waits for its share of the real bytes
+                for _ in range(200):
+                    if sent() >= (i - 20) / 340 * .999 or page.evaluate("() => !!(window.__sbw || {}).checking"):
+                        break
+                    page.wait_for_timeout(15)
+            if i == 360:
+                page.wait_for_function("() => !!(window.__sbw || {}).checking", timeout=60000)
+            if i == 470:
+                SCAN.set()
+                page.wait_for_function("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')", timeout=60000)
+            t = t0 + i / 60
+            if i in shots and "stills" in what:
+                frame(page, t, out / f"{shots[i]}-{L}-{vname}.jpg")
+            if clip:
+                frame(page, t, fdir / f"{i:04d}.png")
+            elif i not in shots:
+                frame(page, t)
+        if clip:
+            encode(fdir, out / f"clip-upload-{L}-{vname}.mp4")
+        SLOW["bps"] = 0
+        # the mix is made off screen; then the Ready page
         for e in engine.go.values():
             e.set()
-
-
-def place(page):
-    """Places the order on the confirm screen; the page then follows the job."""
-    for k in ("rights", "age", "residence", "terms"):
-        page.check(f"[data-t={k}]")
-    page.click("[data-place]")
-    for _ in range(600):
-        frame(page, 6.0)          # the page's own fades run on the stepped clock too
-        if page.evaluate("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')"):
-            break
-        err = page.evaluate("() => (document.querySelector('[data-order-err]') || {}).textContent || ''")
-        if err:
-            raise AssertionError(f"order refused: {err}")
-        page.wait_for_timeout(100)
-    page.wait_for_timeout(2500)
-
-
-def wait_station(page, name, t, limit=40):
-    """Steps the world clock until the station the page's job asks for is on screen (the page polls every 2 s)."""
-    for _ in range(limit * 10):
-        frame(page, t)
-        if page.evaluate("() => window.__stats().station") == name:
-            for k in range(50):          # through the cut
-                frame(page, t + k / 60)
-            return
-        page.wait_for_timeout(100)
-    raise AssertionError(f"station {name} never came")
-
-
-def clips(browser, out, tmp, lang, songs):
-    tmp = tmp / str(time.time_ns())          # a fresh server each run: no account left from the last one
-    tmp.mkdir(parents=True, exist_ok=True)
-    engine = StagedEngine()
-    L = lang[:2] or "en"
-    with serving(tmp, engine) as base:
-        ctx = browser.new_context(**PHONE)
-        page = ctx.new_page()
-        page.on("pageerror", lambda e: print("PAGEERROR", e))
-        sign_up(ctx, page, base, tmp, "omar@example.com")
-        page.goto(f"{base}/{lang}create/?capture")
+        for _ in range(300):
+            frame(page, 30.0)
+            if page.evaluate("() => !!document.querySelector('audio.player') && !!(window.__stats && window.__stats().mix)"):
+                break
+            page.wait_for_timeout(200)
+        fdir = tmp / "ready"
+        fdir.mkdir(exist_ok=True)
+        for i in range(40):          # through the cut
+            frame(page, 30 + i / 60)
+        shot("ready", 31.5)
+        if clip and vname == "phone" or clip and L == "en":
+            for i in range(600):
+                frame(page, 32 + i / 60, fdir / f"{i:04d}.png")
+            encode(fdir, out / f"clip-ready-{L}-{vname}.mp4")
+        page.goto(f"{base}/{lang}my-mixes/?capture")
         world_ready(page)
-        page.wait_for_selector("[data-drop]")
-        fdir = tmp / "create"
-        fdir.mkdir(exist_ok=True)
-        at = {40: 0, 130: 1, 220: 2, 300: 3, 380: 4}          # frame -> song added (a person adding songs one by one)
-        for i in range(600):
-            if i in at:
-                add(page, [songs[at[i]]])
-            frame(page, i / 60, fdir / f"{i:04d}.png")
-        encode(fdir, out / f"clip-create-{L}-phone.mp4")
-        # progress: place the order, then let the fake engine go step by step
-        page.wait_for_function("() => !document.querySelector('[data-continue]').disabled")
-        page.click("[data-continue]")
-        page.wait_for_selector("[data-order]")
-        place(page)
-        fdir = tmp / "progress"
-        fdir.mkdir(exist_ok=True)
-        release = {60: "stems", 230: "analysis", 400: "render"}
-        t0 = 30.0
-        for i in range(600):
-            if i in release:
-                engine.go[release[i]].set()
-            frame(page, t0 + i / 60, fdir / f"{i:04d}.png")
-            if i % 6 == 0:
-                page.wait_for_timeout(120)          # real time for the page's 2 s poll to happen inside the clip
-        encode(fdir, out / f"clip-progress-{L}-phone.mp4")
+        page.wait_for_selector("[data-list]:not([hidden])")
+        page.wait_for_timeout(800)
+        shot("my-mixes", 4.0)
         ctx.close()
+        SCAN.set()
 
 
 def encode(fdir: Path, dst: Path):
@@ -334,9 +333,9 @@ def encode(fdir: Path, dst: Path):
 
 def perf(browser, out, tmp, songs):
     """Frame times in the page's own live mode (no ?capture), per page and phone/desktop, CPU 1x and 4x, on this PC."""
-    tmp = tmp / str(time.time_ns())          # a fresh server each run: no account left from the last one
+    tmp = tmp / str(time.time_ns())
     tmp.mkdir(parents=True, exist_ok=True)
-    engine = StagedEngine()
+    engine = RealMixEngine()
     rows = []
     with serving(tmp, engine) as base:
         for vname, view in (("phone", PHONE), ("desktop", DESK)):
@@ -357,38 +356,39 @@ def perf(browser, out, tmp, songs):
                     rows.append(r)
                     print(json.dumps(r))
 
+                for e in engine.go.values():
+                    e.clear()
                 page.goto(f"{base}/create/?level=0")
                 page.wait_for_function("() => window.__stats")
                 page.wait_for_timeout(1500)
                 measure("create, empty")
-                measure("create, adding 5 songs (decoding in this browser)", 8.0, lambda: add(page, songs))
+                measure("create, adding 5 songs (read in this browser)", 8.0, lambda: add(page, songs))
                 measure("create, 5 lanes at rest")
                 measure("create, scrolling", 5.0, lambda: page.evaluate("() => { let y = 0, d = 1; const id = setInterval(() => { y += d * 40; if (y > 900 || y < 0) d = -d; scrollTo(0, y); }, 16); setTimeout(() => clearInterval(id), 4800); }"))
                 page.wait_for_function("() => !document.querySelector('[data-continue]').disabled")
-                measure("create -> confirm (transition)", 3.0, lambda: page.click("[data-continue]"))
-                for e in engine.go.values():
-                    e.clear()
+                measure("create -> confirm (page change)", 3.0, lambda: page.click("[data-continue]"))
+                for k in ("rights", "age", "residence", "terms"):
+                    page.check(f"[data-t={k}]")
+                SLOW["bps"] = 4_000_000
+                SCAN.clear()
+                measure("upload: songs travelling (4 MB/s)", 4.0, lambda: page.click("[data-place]"))
+                page.wait_for_function("() => !!(window.__sbw || {}).checking", timeout=60000)
+                measure("upload: checking your files", 3.0)
+                SLOW["bps"] = 0
+                measure("your songs are in (page change, then at rest)", 4.0, lambda: (SCAN.set(), page.wait_for_function("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')", timeout=60000)))
 
-                def order():
-                    for k in ("rights", "age", "residence", "terms"):
-                        page.check(f"[data-t={k}]")
-                    page.click("[data-place]")
-                    page.wait_for_function("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')")
-                measure("confirm -> order placed, upload (transition)", 4.0, order)
-                measure("progress: Desk", 4.0)
-                for step, station in (("stems", "lanes"), ("analysis", "driver"), ("render", "range")):
-                    def go(step=step, station=station):
-                        engine.go[step].set()
-                        page.wait_for_function(f"() => window.__stats().station === '{station}'", timeout=30000)
-                    measure(f"progress: cut into {station.capitalize()}, then at rest", 4.0, go)
+                def go():
+                    for e in engine.go.values():
+                        e.set()
+                    page.wait_for_function("() => !!document.querySelector('audio.player') && window.__stats().mix", timeout=60000)
+                measure("ready: the mix's landscape (cut, then at rest)", 5.0, go)
                 for p in ("sign-up", "my-mixes", "account"):
                     page.goto(f"{base}/{p}/?level=0")
                     page.wait_for_function("() => window.__stats")
                     page.wait_for_timeout(1500)
                     measure(p)
             ctx.close()
-    for e in engine.go.values():
-        e.set()
+    SCAN.set()
     (out / "perf.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
 
 
