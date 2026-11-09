@@ -176,7 +176,8 @@ def decode_level(rec: dict, level: str) -> np.ndarray:
     return np.frombuffer(raw, np.uint8).reshape(-1, 6)
 
 
-def write_json(rec: dict, path: str | Path) -> None:
+def write_json(path: str | Path, rec: dict) -> None:
+    """Compact (no whitespace) JSON for the web player; same argument order as ``audio_io.write_json``."""
     Path(path).write_text(json.dumps(rec, separators=(",", ":")))
 
 
