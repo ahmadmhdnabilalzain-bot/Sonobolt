@@ -14,7 +14,9 @@ none can be created again.
 | Email Communication Service | `sonobolt-email`, domain `notify.sonobolt.com` (referenced in `modules/comms.bicep`) |
 
 The budget `sonobolt-monthly` ($20, billing account `AzureSignup`) is **not referenced by this template**: ARM does not
-check it and nothing here can change it. CI fails if the template ever creates a budget. Check it by hand (step 1 below).
+check it and nothing here can change it. CI fails if `main.bicep` ever creates a budget. The subscription budget
+`sonobolt-subscription-monthly` (US$50, alerts only) is its own file, `budget.bicep`, deployed and checked separately; see
+`docs/DEPLOY-FIRST.md`, which is also the runbook for the first deploy.
 
 ## Created, all in `sonobolt-uae`, UAE North
 

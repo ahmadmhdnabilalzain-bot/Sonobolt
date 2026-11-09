@@ -2,6 +2,7 @@
 """Offline checks on the compiled template (no Azure login). Usage:
 
     az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+    az bicep build --file infra/budget.bicep --stdout | python3 infra/tests/check_template.py budget
 
 Fails (exit 1) when the definition drifts from docs/OPS-PER-USE.md: something adopted would be created, the audio
 store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly.
@@ -39,7 +40,31 @@ def resolve(tpl, v):
     return v
 
 
+def check_budget(template):
+    """budget.bicep: one US$50 monthly budget, alerts to management@quotesdone.com at 80% actual and 100% forecast."""
+    budgets = [r for r in template.get("resources", []) if r.get("type") == "Microsoft.Consumption/budgets"]
+    errors = [] if len(budgets) == 1 else [f"expected exactly one budget, found {len(budgets)}"]
+    if budgets:
+        p = budgets[0]["properties"]
+
+        def default(name):
+            return template["parameters"][name]["defaultValue"]
+
+        if default("amount") != 50 or p.get("timeGrain") != "Monthly":
+            errors.append("the budget must be US$50 per month")
+        if default("contactEmails") != ["management@quotesdone.com"]:
+            errors.append("budget alerts must go to management@quotesdone.com")
+        got = {(n["thresholdType"], n["threshold"]) for n in p["notifications"].values() if n.get("enabled")}
+        if got != {("Actual", 80), ("Forecasted", 100)}:
+            errors.append(f"budget alerts must be 80% actual and 100% forecast, are {sorted(got)}")
+    return errors
+
+
 def main():
+    if sys.argv[1:] == ["budget"]:
+        errors = check_budget(json.load(sys.stdin))
+        print("\n".join("FAIL: " + e for e in errors) if errors else "ok: budget")
+        sys.exit(1 if errors else 0)
     found = []
     walk(json.load(sys.stdin), found)
     errors = []

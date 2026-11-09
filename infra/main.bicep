@@ -5,6 +5,7 @@
 // (modules/comms.bicep). Everything else is created inside the group sonobolt-uae.
 // The budget sonobolt-monthly lives on the billing account (AzureSignup): this template does not reference, create
 // or change it, and ARM does not check it. infra/tests/check_template.py fails if a budget is ever created here.
+// The US$50 subscription budget is the separate file infra/budget.bicep (docs/DEPLOY-FIRST.md).
 targetScope = 'subscription'
 
 // ---- adopted, never created

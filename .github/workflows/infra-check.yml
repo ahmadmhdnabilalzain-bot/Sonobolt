@@ -46,7 +46,9 @@ jobs:
           DJAI_WORKER_RECEIPT_KEY: placeholder
         run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
       - name: Check the compiled template against the design
-        run: az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+        run: |
+          az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+          az bicep build --file infra/budget.bicep --stdout | python3 infra/tests/check_template.py budget
       - name: No secrets in infra/
         run: |
           if grep -rEn --exclude-dir=tests 'AccountKey=|rk_live_|sk_live_|whsec_|BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY' infra; then
