@@ -8,7 +8,6 @@ SITE_E2E_SHOTS=<folder> saves 390 px screenshots of sign up, create and My mixes
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import re
 import socket
@@ -25,6 +24,7 @@ pytest.importorskip("uvicorn")
 sync_api = pytest.importorskip("playwright.sync_api")
 import uvicorn  # noqa: E402
 
+from djai.lean.web import mail  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine  # noqa: E402
@@ -61,9 +61,7 @@ def server(tmp_path):
 
 def mails(tmp_path, to):
     path = tmp_path / "mail.jsonl"
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
-    done = text[:text.rfind("\n") + 1]      # a mail the server's thread is still writing has no newline yet
-    return [m for m in map(json.loads, done.splitlines()) if m["to"] == to]
+    return [m for m in mail.read_dryrun(path) if m["to"] == to]
 
 
 def next_code(tmp_path, to, before):
