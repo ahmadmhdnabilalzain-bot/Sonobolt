@@ -281,7 +281,7 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
     seller = (f"<b>{e(s['name'])}</b>{bi(s['service'], s['service_ar'])}{bi(s['legal_form'], s['legal_form_ar'])}{bi(s['licence'], s['licence_ar'])}"
               f"{bi(s['address'], s['address_ar'])}{e(s['phone'])} · {e(s['email'])}")
     online = bool(inv.get("payment"))
-    notes = bi(f"Prices are pro-rata to the minute of the delivered mix. "
+    notes = bi("Prices are pro-rata to the minute of the delivered mix. "
                + ("You pay by card through Stripe: the quote is held on your card and only the final amount is "
                   "charged. " if online else "Payment is not collected online yet. ")
                + f"The mix audio is deleted {retention_hours:g} hours after its download link is emailed; "
