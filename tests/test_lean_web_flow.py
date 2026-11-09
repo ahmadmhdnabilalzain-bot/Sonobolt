@@ -257,12 +257,12 @@ def test_email_says_what_the_owner_asked_and_only_goes_to_the_customer(tmp_path)
     with make(tmp_path) as client:
         finished(client)
     message = emails(tmp_path)[0]
-    assert message["to"] == ORDER["email"] and message["subject"] == "Your mix is ready · مزيجك جاهز"
+    assert message["to"] == ORDER["email"] and message["subject"] == "Your mix is ready · مكسك جاهز"
     assert message["reply_to"] == "support@sonobolt.com"          # C16: always
     for part in (message["text"], message["html"]):
         for words in ("24 hours", "only copy", "no backup", "cannot be restored", "cannot be responsible", "new order",
                       "at no charge", "Gulf Standard Time", "Hello Test", "AED", "unless the fault is ours",
-                      "write to support@sonobolt.com", "مزيجك جاهز", "ما لم يكن الخطأ من جانبنا",
+                      "write to support@sonobolt.com", "مكسك جاهز", "ما لم يكن الخطأ من جانبنا",
                       "E Trader (Professional) licence no. 1633275 (Dubai DET)", "رخصة تاجر (مهنية) رقم 1633275"):
             assert words in part, words
         assert "reply to this email" not in part

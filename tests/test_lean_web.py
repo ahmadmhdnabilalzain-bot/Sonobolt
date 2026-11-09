@@ -141,7 +141,7 @@ def sign_in(client, name="Test Client", email="client@example.com", phone="+9715
     the CSRF token every signed-in POST sends (security.py). The real flow is in test_lean_web_accounts.py."""
     accounts, email = client.app.state.accounts, email.casefold()
     account = accounts.by_email(email) or accounts.finish(
-        "signup", {"name": name, "phone": phone, "email": email, "privacy_version": "2026-11-08",
+        "signup", {"name": name, "phone": phone, "email": email, "privacy_version": "2026-11-09",
                    "accepted_at": accounts.clock()}, email)
     from djai.lean.web.security import CSRF_COOKIE, SESSION_COOKIE
     client.cookies.delete(SESSION_COOKIE)
