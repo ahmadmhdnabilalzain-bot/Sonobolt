@@ -2,8 +2,8 @@
 // same shell as the marketing pages. build.mjs --app writes them into src/djai/lean/web/static/site/, where routes/public.py
 // serves them on the app's own host, so every call the page script makes is same-origin.
 import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
-import { common, auth, create, mixes } from './copy.mjs';
-import { auth as authCss, createCss, mixesCss } from './css.mjs';
+import { common, auth, create, mixes, account } from './copy.mjs';
+import { auth as authCss, createCss, mixesCss, accountCss } from './css.mjs';
 
 const NEXT = '?next=';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -14,6 +14,7 @@ const META = {
     signin: ['Sign in', 'Sign in to Sonobolt.'],
     create: ['Start a mix', `Bring your songs. One mix, up to ${MAX_HOURS} hours long, in a single file. AED ${AED_PER_HOUR} per hour of mix.`],
     mixes: ['My mixes', 'Your mixes, and when each link closes.'],
+    account: ['Your account', 'Your details, the Terms you accepted, and deleting your account.'],
     js: 'This screen needs JavaScript to read your songs.',
   },
   ar: {
@@ -21,6 +22,7 @@ const META = {
     signin: ['تسجيل الدخول', 'سجّل الدخول إلى Sonobolt.'],
     create: ['ابدأ مكس', `أحضِر أغانيك. مكس واحد حتى ${MAX_HOURS} ساعات في ملف واحد. ${AED_PER_HOUR} درهماً لكل ساعة من المكس.`],
     mixes: ['مكساتي', 'مكساتك، ومتى يُغلق رابط كل منها.'],
+    account: ['حسابك', 'بياناتك، والشروط التي قبلتها، وحذف حسابك.'],
     js: 'تحتاج هذه الشاشة إلى JavaScript لقراءة أغانيك.',
   },
 };
@@ -77,10 +79,66 @@ const mixesBody = (L) => {
 </div>`;
 };
 
-// scripts: { signup, signin, create, mixes } as built JS. Every script is inline: the app's CSP allows only the page's own
+// What a browser gets (with status 410) from an expired mix's link. Not a route of its own: routes/mixes.py reads it and
+// fills {{HOURS}} and {{JOB}}. Both languages, no script.
+const expiredPage = () => ({
+  path: 'expired', lang: 'en', app: true, title: 'This mix is no longer available', description: 'This mix is no longer available.',
+  css: `${authCss}\n.go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}\n.go2 .link{min-height:44px;display:inline-flex;align-items:center}\n.auth hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}`,
+  head: '<meta name="robots" content="noindex">', script: '',
+  body: `<div class="page"><div class="auth">
+<h1 class="h2">This mix is no longer available</h1>
+<p class="lede">The {{HOURS}} hours have passed and the mix has been deleted. We keep no backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.</p>
+<div class="go2"><a class="btn" href="/create/">Make a new mix</a><a class="link" href="/api/jobs/{{JOB}}/invoice.html">View the invoice</a></div>
+<hr>
+<div lang="ar" dir="rtl" style="display:grid;gap:20px;justify-items:start">
+<h2 class="h2">لم يعد هذا المكس متاحاً</h2>
+<p class="lede">مرّت {{HOURS}} ساعة وحُذف المكس. لا نحتفظ بنسخة احتياطية، ولذلك لا يمكن استعادته. والمكس الجديد طلب جديد. وتُحفظ فاتورتك.</p>
+<div class="go2"><a class="btn" href="/ar/create/">ابدأ مكس</a><a class="link" href="/api/jobs/{{JOB}}/invoice.html">عرض الفاتورة</a></div>
+</div>
+</div></div>`,
+});
+
+const accountBody = (L) => {
+  const A = account[L], Cm = common[L], p = (x) => (L === 'ar' ? '/ar' : '') + x;
+  return `<div class="page" data-account-page>
+<h1 class="h1"><span>${A.title}</span></h1>
+<p class="small" data-loading style="margin-top:24px">${Cm.loading}</p>
+<section class="ac" data-gate hidden><p class="lede">${A.gate}</p><div class="go2"><a class="btn" href="${p('/sign-in/')}${NEXT}/account">${Cm.signIn}</a><a class="btn btn-line" href="${p('/sign-up/')}${NEXT}/account">${Cm.signUp}</a></div></section>
+<section class="ac" data-in hidden>
+<dl class="sum" data-details></dl>
+<div class="ac-re" data-reaccept hidden>
+<p class="small">${A.termsChanged}</p>
+<div class="docs"><a class="btn btn-line btn-sm" data-doc="terms" target="_blank" rel="noopener" href="/api/auth/open/terms?lang=${L}">${A.openTerms}</a><a class="btn btn-line btn-sm" data-doc="privacy" target="_blank" rel="noopener" href="/api/auth/open/privacy?lang=${L}">${A.openPrivacy}</a></div>
+<label class="tick"><input type="checkbox" data-accept-box disabled><span class="stmt" data-stmt></span></label>
+<div class="go2"><button class="btn" type="button" data-accept-go>${A.acceptNew}</button></div>
+<p class="err" data-accept-err role="alert"></p>
+</div>
+<div class="go2"><a class="btn" href="${p('/create/')}">${Cm.startMix}</a><a class="btn btn-line" href="${p('/my-mixes/')}">${Cm.myMixes}</a><button class="link" type="button" data-signout>${Cm.signOut}</button></div>
+</section>
+<section class="ac" data-delete hidden>
+<h2 class="h3">${A.deleteTitle}</h2>
+<p class="small">${A.deleteWhat}</p>
+<p class="small">${A.keptTitle}</p>
+<ul class="kept">${A.kept.map((k) => `<li class="small">${k}</li>`).join('')}</ul>
+<p class="small" data-out hidden>${A.deleteOut}</p>
+<div data-delete-in>
+<button class="btn btn-line" type="button" data-delete-start>${A.deleteStart}</button>
+<form class="form" data-delete-form novalidate hidden>
+<p class="small" data-warn role="status"></p>
+<div class="field"><label for="f-dcode">${A.code}</label><input class="input code" id="f-dcode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required></div>
+<div class="go2"><button class="btn" type="submit">${A.deleteConfirm}</button><button class="link" type="button" data-delete-cancel>${A.cancel}</button></div>
+</form>
+<p class="err" data-delete-err role="alert"></p>
+</div>
+</section>
+<section class="ac" data-deleted hidden><h2 class="h3">${A.deletedTitle}</h2><p class="small">${A.deletedText}</p><div class="go2"><a class="btn" href="${p('/create/')}">${Cm.startMix}</a></div></section>
+</div>`;
+};
+
+// scripts: { signup, signin, create, mixes, account } as built JS. Every script is inline: the app's CSP allows only the page's own
 // inline scripts, by hash (security.page_csp), so nothing is loaded from a file.
 export default function appPages(scripts) {
-  const out = [];
+  const out = [expiredPage()];
   for (const L of ['en', 'ar']) {
     const pre = L === 'ar' ? 'ar/' : '', other = L === 'ar' ? '' : '/ar';
     const page = (name, key, body, css, extra = {}) => ({
@@ -91,7 +149,9 @@ export default function appPages(scripts) {
     });
     out.push(page('sign-up', 'signup', authBody(L, 'signup'), authCss));
     out.push(page('sign-in', 'signin', authBody(L, 'signin'), authCss, { current: 'signin' }));
-    out.push(page('create', 'create', createBody(L), createCss, { noFooter: true }));
+    // The full footer on the order page too: the Terms, Privacy and Copyright links belong on the screen where an order is placed.
+    out.push(page('create', 'create', createBody(L), createCss));
+    out.push(page('account', 'account', accountBody(L), accountCss));
     out.push(page('my-mixes', 'mixes', mixesBody(L), mixesCss));
   }
   return out;

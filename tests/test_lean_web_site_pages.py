@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
+from pathlib import Path
 
 import pytest
 
@@ -17,7 +18,7 @@ from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import FakeEngine  # noqa: E402
 
-PAGES = [f"/{lang}{name}{slash}" for lang in ("", "ar/") for name in ("create", "sign-in", "sign-up", "my-mixes") for slash in ("", "/")]
+PAGES = [f"/{lang}{name}{slash}" for lang in ("", "ar/") for name in ("create", "sign-in", "sign-up", "my-mixes", "account") for slash in ("", "/")]
 
 
 @pytest.fixture
@@ -59,6 +60,17 @@ def test_the_pages_set_the_csrf_cookie_the_page_script_reads(client):
     assert client.cookies.get("__Host-sb_csrf")
 
 
-def test_the_older_order_page_forwards_a_stripe_return_to_create(client):
-    page = client.get("/").text
-    assert "location.replace" in page and "/create/" in page and "job=" in page
+def test_the_front_door_is_create_and_the_old_plain_pages_are_gone(client):
+    r = client.get("/", follow_redirects=False)          # a browser keeps the #job=… of Stripe's return across this
+    assert r.status_code == 307 and r.headers["location"] == "/create/"
+    assert client.get("/account/delete").status_code == 200          # the public deletion page Google Play asks for
+    assert "data-delete" in client.get("/account/delete").text
+    static = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static"
+    assert sorted(p.name for p in static.iterdir()) == ["site"]
+
+
+def test_an_expired_link_answers_410_with_a_page_of_the_site(client):
+    from djai.lean.web.routes.public import SITE, site_page
+    r = site_page(SITE / "expired" / "index.html", 410, HOURS="24", JOB="a" * 32)
+    assert r.status_code == 410 and "no longer available" in r.body.decode() and f"/api/jobs/{'a' * 32}/invoice.html" in r.body.decode()
+    assert "{{" not in r.body.decode() and "script-src" in r.headers["content-security-policy"]

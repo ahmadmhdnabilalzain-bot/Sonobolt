@@ -14,7 +14,7 @@ let me = null, codeEmail = '';
 const opened = {};
 
 // Where the visitor goes after the code: only these, in the page's language.
-const NEXT = ['/create/', '/my-mixes/'];
+const NEXT = ['/create/', '/my-mixes/', '/account'];
 const next = () => { const n = new URLSearchParams(location.search).get('next'); return to(NEXT.includes(n) ? n : mode === 'signup' ? '/create/' : '/my-mixes/'); };
 
 function view(which) {

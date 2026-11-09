@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ def _many_orders_from_one_account(monkeypatch):
     monkeypatch.setattr(orders_route, "ACCOUNT_DAILY_ORDERS", 1000)
 from test_lean_web_flow import ADMIN, Clock, emails, finished, link_path, make, order  # noqa: E402
 
-STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "index.html"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "site"          # the site's own pages, built from site-v3
 
 
 def wait_until(pred, timeout=5.0):
@@ -248,11 +249,14 @@ def test_arabic_document_is_served_right_to_left_when_it_exists(tmp_path):
 # ---------------------------------------------------------------- B3 B11 C4 C9 C3
 
 def test_order_page_has_no_analytics_and_the_footer_identity_and_complaints_line():
-    page = STATIC.read_text(encoding="utf-8")
-    assert "posthog" not in page.lower() and "<script src" not in page
-    assert 'id="identity"' in page and "within 14 days" in page and "خلال 14 يوماً" in page
-    assert "DJAI" not in page.split("<script>")[0].replace("djai-api", "")          # C4: the brand is Sonobolt
-    assert 'id="email2"' not in page and 'id="acct"' in page and "only to its confirmed email" in page          # A1 (was C15)
+    for name in ("create", "ar/create"):
+        page = (STATIC / name / "index.html").read_text(encoding="utf-8")
+        assert "posthog" not in page.lower() and "<script src" not in page
+        assert 'class="ft-id"' in page and "licence no. 1633275" in page and "within 14 days" in page and "خلال 14 يوماً" in page          # B3, in both languages
+        assert "DJAI" not in re.sub(r"<script>.*?</script>", "", page, flags=re.S)          # C4: the brand is Sonobolt
+        assert 'id="email2"' not in page
+    copy = (STATIC.parents[5] / "site-v3" / "src" / "app" / "copy.mjs").read_text(encoding="utf-8")
+    assert "Your download link goes only to the email of your account." in copy          # A1 (was C15)
 
 
 def test_config_reports_analytics_off_and_the_operator(tmp_path):

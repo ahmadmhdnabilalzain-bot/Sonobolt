@@ -16,7 +16,7 @@ test('every English string has an Arabic one of the same kind, and the other way
   }
 });
 
-const pages = ['sign-up', 'sign-in', 'create', 'my-mixes'].flatMap((n) => [n, `ar/${n}`]);
+const pages = ['sign-up', 'sign-in', 'create', 'my-mixes', 'account'].flatMap((n) => [n, `ar/${n}`]);
 for (const p of pages) {
   test(`built page ${p} runs under the app's CSP and points the right way`, () => {
     const file = path.join(OUT, p, 'index.html');

@@ -437,10 +437,13 @@ def test_raw_ip_becomes_a_keyed_hash_after_2_years_and_records_go_6_years_after_
 
 
 def test_the_account_page_is_bilingual():
-    from djai.lean.web.routes.auth import ACCOUNT_PAGE
-    page = ACCOUNT_PAGE.read_text(encoding="utf-8")
-    assert "We record your IP address and approximate location when you sign up and order" in page          # A8
-    assert "نسجّل عنوان IP" in page and 'dir = lang === "ar" ? "rtl"' in page
+    """The sign-up screen carries the A8 line before the fields, in both languages, on the site's own pages."""
+    from djai.lean.web.routes.public import SITE
+    en = (SITE / "sign-up" / "index.html").read_text(encoding="utf-8")
+    ar = (SITE / "ar" / "sign-up" / "index.html").read_text(encoding="utf-8")
+    assert "We record your IP address and approximate location when you sign up and order" in en          # A8
+    assert en.index("We record your IP address") < en.index('name="name"')
+    assert "نسجّل عنوان IP" in ar and 'dir="rtl"' in ar and ar.index("نسجّل عنوان IP") < ar.index('name="name"')
 
 
 def test_sign_in_helper_matches_the_real_flow(env):

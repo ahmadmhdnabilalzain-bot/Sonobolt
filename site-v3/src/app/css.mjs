@@ -96,7 +96,27 @@ html[dir=rtl] .row-t,html[dir=rtl] .tr-n{text-align:start}
   .stick{padding-inline:max(var(--m),calc((100vw - 1440px)/2 + var(--m)))}
 }`;
 
-export const mixesCss = `.mx-top{display:grid;gap:24px;justify-items:start}
+export const accountCss = `${formCss}
+.ac{margin-top:40px;max-width:640px;display:grid;gap:20px;justify-items:start}
+.ac[hidden],.ac [hidden]{display:none}
+.ac .sum{width:100%;display:grid;border-top:1px solid var(--line)}
+.ac .sum>div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px}
+.ac .sum dt{color:var(--mute)}
+.ac-re{display:grid;gap:14px;justify-items:start;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--raise)}
+.docs{display:flex;flex-wrap:wrap;gap:10px}
+.docs a{cursor:pointer}
+.docs a.done{box-shadow:inset 0 0 0 1px var(--paper)}
+.stmt span{display:block}
+.stmt .other{margin-top:6px;color:var(--mute);font-size:14px}
+.tick input:disabled{opacity:.4;cursor:not-allowed}
+.kept{display:grid;gap:8px;padding-inline-start:18px;list-style:disc}
+.code{letter-spacing:.4em;font-family:var(--mono);font-size:22px}
+.go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.go2 .link{min-height:44px;display:inline-flex;align-items:center}
+.ac .form{max-width:440px;width:100%;margin-top:14px}
+.ac [data-delete-in]{display:grid;gap:14px;justify-items:start;width:100%}`;
+
+export const mixesCss =`.mx-top{display:grid;gap:24px;justify-items:start}
 .mx-acct{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px;color:var(--soft)}
 .mx-acct .link{min-height:44px;display:inline-flex;align-items:center}
 .mx-acct[hidden]{display:none}

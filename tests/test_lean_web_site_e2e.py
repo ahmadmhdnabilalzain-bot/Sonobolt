@@ -14,6 +14,7 @@ import re
 import socket
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -82,11 +83,14 @@ def launch(p):
 def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
     base, tmp_path = server
     email = "layla@example.com"
-    songs = []
-    for name, data in THREE:
-        f = tmp_path / name.replace(" ", "_")
-        f.write_bytes(data)
-        songs.append(str(f))
+    songs = []          # one .zip with two songs and one loose song, in the same order
+    with zipfile.ZipFile(tmp_path / "two-songs.zip", "w") as z:
+        for name, data in THREE[:2]:
+            z.writestr(name.replace(" ", "_"), data)
+    songs.append(str(tmp_path / "two-songs.zip"))
+    loose = tmp_path / THREE[2][0].replace(" ", "_")
+    loose.write_bytes(THREE[2][1])
+    songs.append(str(loose))
     shots = Path(os.environ["SITE_E2E_SHOTS"]) if os.environ.get("SITE_E2E_SHOTS") else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -125,8 +129,14 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
 
         # ---- create: three songs, 15 minutes, the four ticks
         expect(page.locator(".signin")).to_have_text("My mixes")
+        expect(page.locator(".drop-b .btn")).to_have_text("Add songs or a .zip")
         page.set_input_files("[data-file]", songs)
-        expect(page.locator(".row")).to_have_count(3)
+        expect(page.locator(".row")).to_have_count(2)
+        expect(page.locator(".row").first).to_contain_text("zip")
+        (tmp_path / "notes.txt").write_text("not a song")
+        page.set_input_files("[data-file]", str(tmp_path / "notes.txt"))
+        expect(page.locator("[data-note]")).to_contain_text("MP3, WAV, M4A or FLAC")          # a file we cannot use is said so, and not added
+        expect(page.locator(".row")).to_have_count(2)
         page.locator("[data-len]").fill("15")
         expect(page.locator("[data-quote]")).to_contain_text("AED")
         if shots:
@@ -173,11 +183,23 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         assert page.get_attribute("html", "dir") == "rtl"
         expect(page.locator("h1")).to_have_text("مكساتي")
         expect(page.locator(".mx-st")).to_contain_text("متاح حتى")
+
+        # one order only: the key made at the first click was kept for the whole attempt
+        assert len(list((tmp_path / "data" / "jobs").glob("*/job.json"))) == 1
+
+        # ---- the account page: details, then deletion with a fresh emailed code
+        page.goto(f"{base}/account")
+        expect(page.locator("[data-details]")).to_contain_text(email)
+        before = len(mails(tmp_path, email))          # the sign-up, sign-in and download mails
+        page.click("[data-delete-start]")
+        page.fill("#f-dcode", next_code(tmp_path, email, before))
+        page.click("[data-delete-form] button[type=submit]")
+        expect(page.locator("[data-deleted]")).to_be_visible()
+        page.goto(f"{base}/my-mixes/")
+        expect(page.locator("[data-gate]")).to_be_visible()
         browser.close()
 
     assert not problems, problems
-    # one order only: the key made at the first click was kept for the whole attempt
-    assert len(list((tmp_path / "data" / "jobs").glob("*/job.json"))) == 1
 
 
 def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(tmp_path):

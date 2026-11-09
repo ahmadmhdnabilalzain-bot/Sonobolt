@@ -21,7 +21,7 @@ const minifyShell = async () => ({
 
 if (process.argv.includes('--app')) {
   const built = await build({
-    entryPoints: { auth: 'src/app/auth.js', create: 'src/app/create.js', mixes: 'src/app/mixes.js' },
+    entryPoints: { auth: 'src/app/auth.js', create: 'src/app/create.js', mixes: 'src/app/mixes.js', account: 'src/app/account.js' },
     bundle: true, format: 'iife', minify: true, write: false, outdir: 'out', target: 'es2021', legalComments: 'none', logLevel: 'warning',
   });
   const js = Object.fromEntries(built.outputFiles.map((f) => [path.basename(f.path, '.js'), f.text.trim()]));
@@ -31,7 +31,7 @@ if (process.argv.includes('--app')) {
   fs.mkdirSync(path.join(APP_OUT, 'assets', 'fonts'), { recursive: true });
   for (const f of ['host-grotesk.woff2', 'martian-mono.woff2']) fs.copyFileSync(path.join('assets/fonts', f), path.join(APP_OUT, 'assets/fonts', f));
   fs.copyFileSync('assets/favicon.svg', path.join(APP_OUT, 'assets/favicon.svg'));
-  for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes })) {
+  for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes, account: js.account })) {
     const html = retarget(render(p, assets), 'app');
     if ([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].some((m) => m[1].includes('{{SITE_URL}}'))) throw new Error(`site token inside a script of ${p.path}: the CSP hash would not match`);
     if (/<!--/.test(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''))) throw new Error(`HTML comment in ${p.path}`);

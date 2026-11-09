@@ -36,8 +36,8 @@ function newView() {
 <div class="drop-meter"><canvas data-drop-meter aria-hidden="true"></canvas></div>
 <p class="drop-t" data-drop-t>${matchMedia('(hover:none)').matches ? T.dropTouch : T.drop}</p>
 <div class="drop-b"><label class="btn" tabindex="0" data-choose>${T.choose}<input class="sr" tabindex="-1" type="file" multiple accept=".mp3,.wav,.m4a,.flac,.zip,audio/*" data-file></label></div>
-<p class="small">${T.limits(c.max_file_mb, c.max_files)}</p>
-<p class="small">${T.rights} <a class="link" href="${SITE}/questions/#rights">${T.rightsLink}</a></p>
+<p class="small">${T.limits(c.max_file_mb, c.max_files, c.max_total_mb)}</p>
+<p class="small">${T.rights} <a class="link" href="${SITE}${LANG === 'ar' ? '/ar' : ''}/terms/#6">${T.rightsLink}</a></p>
 </div>
 <p class="note-line" data-note hidden role="status"></p>
 <div class="list-h" data-list-h hidden><p data-count></p></div>
@@ -71,6 +71,7 @@ function addFiles(list) {
     if (f.size > c.max_file_mb * 1048576) { notes.push(T.tooBig(f.name, c.max_file_mb)); continue; }
     if (S.files.some((x) => x.name === f.name && x.size === f.size)) { notes.push(T.dup(f.name)); continue; }
     if (S.files.length >= c.max_files) { notes.push(T.tooMany(c.max_files)); break; }
+    if (S.files.reduce((a, x) => a + x.size, f.size) > c.max_total_mb * 1048576) { notes.push(T.overTotal(c.max_total_mb)); continue; }
     S.files.push(f);
   }
   say(notes);
@@ -161,7 +162,7 @@ ${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => 
 <div style="display:grid;gap:8px"><p class="small">${T.pay}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
-<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
+<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p><ul class="rows" data-send-rows></ul></div>
 <div class="go2"><button class="btn" type="submit" data-place>${T.place}</button><button class="link" type="button" data-back>${T.back}</button></div>
 <p class="err" data-order-err role="alert"></p>
 </form>`, mountConfirm);
@@ -192,7 +193,17 @@ function place() {
   xhr.open('POST', '/api/jobs');
   xhr.setRequestHeader('X-CSRF-Token', csrf());
   xhr.setRequestHeader('Idempotency-Key', S.key);
-  xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { const p = ev.loaded / ev.total; meter.set(p); label.textContent = T.upPct(Math.round(p * 100)); } };
+  // The files travel in one request, in order: each file's share is read from the bytes sent so far.
+  const sendRows = $('[data-send-rows]', app), total = S.files.reduce((a, f) => a + f.size, 0);
+  sendRows.innerHTML = S.files.map((f) => `<li class="row"><div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">0%</span><span></span></div></li>`).join('');
+  xhr.upload.onprogress = (ev) => {
+    if (!ev.lengthComputable) return;
+    const p = ev.loaded / ev.total;
+    meter.set(p);
+    label.textContent = T.upPct(Math.round(p * 100));
+    let sent = p * total;
+    sendRows.querySelectorAll('.row-f').forEach((n, i) => { n.textContent = T.sent(Math.round(Math.max(0, Math.min(1, sent / S.files[i].size)) * 100)); sent -= S.files[i].size; });
+  };
   xhr.onerror = () => { lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
   xhr.onload = () => {
     let body = {};

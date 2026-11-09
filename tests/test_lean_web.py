@@ -24,6 +24,7 @@ from djai.lean.web.util import display_title, json_safe, sanitize_filename, snif
 from djai.lean.web.request_parse import parse_request  # noqa: E402
 
 MP3 = b"ID3\x03\x00\x00\x00\x00\x00\x00"
+CREATE_JS = Path(__file__).resolve().parents[1] / "site-v3" / "src" / "app" / "create.js"          # the order page's script (site-v3; built into static/site/)
 
 
 def song(bpm=120, dur=200, energy=0.5, tag="", chorus=2) -> bytes:
@@ -200,8 +201,10 @@ THREE = [("01. Alpha_-_Song (Official Video).mp3", song(118, energy=0.3, tag="a"
 def test_index_and_config(tmp_path):
     client, _ = make_client(tmp_path)
     with client:
-        r = client.get("/")
-        assert r.status_code == 200 and "Create mix" in r.text and "text/html" in r.headers["content-type"]
+        r = client.get("/", follow_redirects=False)          # the front door is the site's Create page (Stripe returns to /#job=…)
+        assert r.status_code == 307 and r.headers["location"] == "/create/"
+        r = client.get("/create/")
+        assert r.status_code == 200 and "Start a mix" in r.text and "text/html" in r.headers["content-type"]
         c = client.get("/api/config").json()
         assert c["allowed_extensions"] == [".mp3", ".wav", ".m4a", ".flac"]
         assert c["zip_accepted"] is True and "stages" not in c and "mvsep_enabled" not in c

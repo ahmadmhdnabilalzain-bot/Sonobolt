@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from .. import compliance, health, invoices, pricing, statements
@@ -25,7 +25,7 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 # cookies, the CSRF token and the page CSP of security.py apply to them unchanged. Each is a self-contained page whose
 # only script is inline (allowed by its hash); the one token in them is the marketing site's address.
 SITE = STATIC / "site"
-SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes")
+SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")
 SITE_TOKEN = "{{SITE_URL}}"
 MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
 
@@ -36,10 +36,14 @@ def site_url() -> str:
     return url if re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d+)?", url) else "https://sonobolt.com"
 
 
-def site_page(file: Path) -> HTMLResponse:
+def site_page(file: Path, status: int = 200, **fill) -> HTMLResponse:
+    """A built page with the marketing address filled in, and any ``{{NAME}}`` in ``fill`` (never inside a script)."""
     if not file.is_file():
         raise HTTPException(404, "Not found.")
-    return HTMLResponse(file.read_text(encoding="utf-8").replace(SITE_TOKEN, site_url()),
+    text = file.read_text(encoding="utf-8").replace(SITE_TOKEN, site_url())
+    for key, value in fill.items():
+        text = text.replace("{{%s}}" % key, html.escape(str(value)))
+    return HTMLResponse(text, status_code=status,
                         headers={"Cache-Control": "no-store", "Content-Security-Policy": page_csp(file)})
 
 
@@ -102,8 +106,13 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html", media_type="text/html",
-                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": page_csp(STATIC / "index.html")})
+        """The app host's front door is the Create page. A redirect keeps the URL's fragment, so Stripe's return to
+        ``/#job=…`` lands on ``/create/#job=…``."""
+        return RedirectResponse("/create/", status_code=307)
+
+    @r.get("/account/delete", include_in_schema=False)          # the public deletion page that Google Play asks for
+    def account_delete_page():
+        return site_page(SITE / "account" / "index.html")
 
     for lang in ("", "ar/"):
         for name in SITE_PAGES:
