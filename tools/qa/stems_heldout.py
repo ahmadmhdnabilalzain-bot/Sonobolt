@@ -1,48 +1,43 @@
-"""Old vs new stem recipe on MUSDB18-HQ **test** tracks that PR #204 never used: the recipe was chosen on our 7
-windows and 20 test clips (``USED_BY_PR204``), and ep_17-class and Mel-Band models were trained on the train split,
-which flatters every recipe. CPU, no network, no audio leaves the machine.
+"""Old vs new stem recipe on licence-safe tracks that no recipe was ever chosen on (DJAI-212: MUSDB18 is research-only
+and is no longer used for any stems scoring). CPU, no network, no audio leaves the machine, nothing is paid.
 
-usage: PYTHONPATH=src python tools/qa/stems_heldout.py MUSDB18HQ.ZIP OUT_DIR [--every 3] [--seconds 20]
+usage: PYTHONPATH=src python tools/qa/stems_heldout.py OUT_DIR [--root LICENCE_SAFE_DIR] [--every 2] [--seconds 20]
 
-Clips: every ``--every``-th unused test track in name order, cut to the window whose quietest true stem is loudest
-(the rule of tools/stemlab/clips.py, fixed before any model runs). Arms, all through the real ``stems_local.separate``
-with its clean-up: ``launch`` (4 Nov recipe); the two candidates the research's held-out MUSDB test judge put on top,
-ep_17 drums with SYH Mel-Band Big v1 vocals (8.44) or with unwa BS-Roformer Revive v1 vocals (8.41), each as the
-vocals-first cascade (``cascade``, ``cascade_revive``) and with drums on the plain mix (``plain_syh``,
-``plain_revive``); and ``syh_blend`` (``plain_syh`` with launch's 25% BS-Roformer vocal blend). Each model pass is
-computed once per clip and shared between arms, so six arms cost six passes.
+Clips: every ``--every``-th track of ``tools/qa/stembench/licence_safe_index.json`` in id order, cut to the window whose
+quietest present true stem is loudest (the rule fixed before any model runs). The reference mix is the sum of the true
+stems. The earlier recipe choice (PR #204: 7 song windows and 20 MUSDB test clips) never saw these tracks. Arms, all
+through the real ``stems_local.separate`` with its clean-up: ``launch`` (4 Nov recipe); the two candidates the
+research's held-out judge put on top, ep_17 drums with SYH Mel-Band Big v1 vocals or with unwa BS-Roformer Revive v1
+vocals, each as the vocals-first cascade (``cascade``, ``cascade_revive``) and with drums on the plain mix
+(``plain_syh``, ``plain_revive``); and ``syh_blend`` (``plain_syh`` with launch's 25% BS-Roformer vocal blend). Each
+model pass is computed once per clip and shared between arms, so six arms cost six passes.
 
-Scores: global SDR, 10*log10(sum s^2 / sum (s - est)^2) over both channels (MDX "uSDR", as the research), melody
-against bass + other; and ``ears.stemcheck`` without word timings. Speed: seconds per chunk of each pass, and the
-full-song rate that implies (a chunk every half chunk), plus each model's load. The MUSDB18-HQ licence is research
-only: the clips stay in OUT_DIR and are never committed.
+Scores: global SDR, 10*log10(sum s^2 / sum (s - est)^2) over both channels (MDX "uSDR"), melody against bass + other;
+a stem a track does not have (vocals in an instrumental, bass in a song with none) gets no SDR and is left out of that
+mean (n is printed); and ``ears.stemcheck`` without word timings. Speed: seconds per chunk of each pass, and the
+full-song rate that implies, plus each model's load. This tool scores the separators only on CC0 and CC BY music. The
+clips stay in OUT_DIR and are never committed.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import os
+import sys
 import time
-import zipfile
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from djai.lean import stems_local as L
-from djai.lean.ears.stemcheck import check_files
+sys.path.insert(0, str(Path(__file__).resolve().parent / "stembench"))
+import licence_safe as LS  # noqa: E402
 
-TRUTH = ("vocals", "drums", "bass", "other")
-USED_BY_PR204 = {   # docs/stems-lab/s11/clips.json on claude/stem-models-research-20261105
-    "Girls Under Glass - We Feel Alright", "PR - Happy Daze", "PR - Oh No", "Skelpolu - Resurrection",
-    "Hollow Ground - Ill Fate", "James Elder & Mark M Thompson - The English Actor", "Timboz - Pony",
-    "We Fell From The Sky - Not You", "Angels In Amplifiers - I'm Alright", "Little Chicago's Finest - My Own",
-    "M.E.R.C. Music - Knockout", "Side Effects Project - Sing With Me", "Arise - Run Run Run",
-    "The Sunshine Garcia Band - For I Am The Moon", "Sambasevam Shanmugam - Kaathaadi",
-    "Enda Reilly - Cur An Long Ag Seol", "Moosmusic - Big Dummy Shake", "Motor Tapes - Shore",
-    "Triviul feat. The Fiend - Widow", "Secretariat - Borderline"}
+from djai.lean import stems_local as L  # noqa: E402
+from djai.lean.ears.stemcheck import check_files  # noqa: E402
+
+TRUTH = ("vocals", "drums", "bass", "melody")        # the licence-safe index's roles; melody = everything else
 REVIVE = "https://huggingface.co/pcunwa/BS-Roformer-Revive/resolve/3f912884cdf9cbe8549297ce465f86a38572236c/"
 L.MODELS.setdefault("revive", {"heads": ("vocals",), "chunk": 485100,       # licence: none found (research doc)
                                "ckpt": (REVIVE + "bs_roformer_revive.ckpt",
@@ -71,22 +66,20 @@ def best_window(stems: dict, seconds: int, sr: int = 44100) -> int:
     return int(np.argmax(np.min(np.stack(lv), 0)))
 
 
-def cut_clips(zip_path: str, out: Path, every: int, seconds: int) -> list[dict]:
-    z = zipfile.ZipFile(zip_path)
-    tracks = sorted({p.split("/")[1] for p in z.namelist() if p.startswith("test/") and p.endswith("/mixture.wav")})
-    unused = [t for t in tracks if t not in USED_BY_PR204]
-    assert len(tracks) == 50 and len(unused) == 30, (len(tracks), len(unused))
-    read = lambda t, k: sf.read(io.BytesIO(z.read(f"test/{t}/{k}.wav")), dtype="float32", always_2d=True)[0]
+def cut_clips(root: Path, out: Path, every: int, seconds: int) -> list[dict]:
+    tracks = sorted(LS.load_index(), key=lambda t: t["id"])
     clips = []
-    for i, t in enumerate(unused[::every]):
+    for i, t in enumerate(tracks[::every]):
         d = out / "clips" / f"u{i:02d}"
-        if not (d / "mixture.wav").exists():
-            st = {k: read(t, k) for k in TRUTH}
-            s = best_window(st, seconds) * 44100
+        meta = d / "track.json"
+        if not meta.exists():
+            st = LS.read_track(t, root)
+            s = best_window(st, seconds) * LS.RATE
             d.mkdir(parents=True, exist_ok=True)
-            for k, x in {**st, "mixture": read(t, "mixture")}.items():
-                sf.write(str(d / f"{k}.wav"), x[s:s + seconds * 44100], 44100, subtype="FLOAT")
-        clips.append({"id": d.name, "track": t, "dir": d})
+            for k, x in {**st, "mixture": sum(st.values())}.items():
+                sf.write(str(d / f"{k}.wav"), x[s:s + seconds * LS.RATE], LS.RATE, subtype="FLOAT")
+            meta.write_text(json.dumps({"track": t["id"], "has": sorted(st)}), encoding="utf-8")
+        clips.append({"id": d.name, "track": t["id"], "dir": d, "has": json.loads(meta.read_text(encoding="utf-8"))["has"]})
     return clips
 
 
@@ -118,27 +111,34 @@ def sdr(ref: np.ndarray, est: np.ndarray) -> float:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("zip")
     ap.add_argument("out")
-    ap.add_argument("--every", type=int, default=3)
+    ap.add_argument("--root", default=None, help="licence-safe folder (default $DJAI_LICENCE_SAFE)")
+    ap.add_argument("--every", type=int, default=2)
     ap.add_argument("--seconds", type=int, default=20)
+    ap.add_argument("legacy", nargs="*", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    LS.refuse_restricted(a.out, a.root or "", *a.legacy)       # a MUSDB zip or folder is refused with a clear message
+    if a.legacy or str(a.out).lower().endswith(".zip"):
+        raise SystemExit("usage: stems_heldout.py OUT_DIR [--root LICENCE_SAFE_DIR]: the zip argument is gone (DJAI-212)")
     os.environ.setdefault("DJAI_STEM_CPU_RATE", "1000")     # a shared CPU must not trip the per-song time limit
     out = Path(a.out)
-    clips = cut_clips(a.zip, out, a.every, a.seconds)
+    clips = cut_clips(LS.root_dir(a.root), out, a.every, a.seconds)
     L.RECIPES.update({k: v for k, v in ARMS.items() if k not in L.RECIPES})
     rows = []
     for c in clips:
         loader = Cached()          # per clip, so the cache never outgrows one clip's chunks
-        truth = {k: sf.read(str(c["dir"] / f"{k}.wav"), dtype="float32", always_2d=True)[0] for k in TRUTH}
+        truth = {k: sf.read(str(c["dir"] / f"{k}.wav"), dtype="float32", always_2d=True)[0] for k in TRUTH if k in c["has"]}
+        silent = np.zeros_like(truth["drums"])
         for arm in ARMS:
             o = out / "stems" / c["id"] / arm
             r = L.separate(c["dir"] / "mixture.wav", o, {"recipe": arm}, model_loader=loader)
             est = {k: sf.read(str(r[k]), dtype="float32", always_2d=True)[0] for k in ("drums", "vocals", "melody", "bass")}
             judge = check_files(str(c["dir"] / "mixture.wav"), str(r["drums"]), str(r["vocals"]), [str(r["melody"])])
             row = {"clip": c["id"], "track": c["track"], "arm": arm, "judge": judge["score"], "verdict": judge["verdict"],
-                   "sdr": {"drums": sdr(truth["drums"], est["drums"]), "vocals": sdr(truth["vocals"], est["vocals"]),
-                           "melody": sdr(truth["bass"] + truth["other"], est["melody"]), "bass": sdr(truth["bass"], est["bass"])}}
+                   "sdr": {"drums": sdr(truth["drums"], est["drums"]),
+                           "vocals": sdr(truth["vocals"], est["vocals"]) if "vocals" in truth else None,
+                           "melody": sdr(truth.get("bass", silent) + truth["melody"], est["melody"]),
+                           "bass": sdr(truth["bass"], est["bass"]) if "bass" in truth else None}}
             rows.append(row)
             print(json.dumps(row), flush=True)
         rows.append({"clip": c["id"], "speed": {"load_s": loader.load_s, "chunk_s": loader.chunk_s}})
@@ -151,8 +151,9 @@ def summarize(rows: list[dict]) -> None:
     for arm in ARMS:
         rs = [r for r in scored if r["arm"] == arm]
         mean = lambda f: np.mean([f(r) for r in rs])
+        part = lambda k: [r["sdr"][k] for r in rs if r["sdr"][k] is not None]
         print(f"{arm:10s} judge {mean(lambda r: r['judge']):.2f}  " + "  ".join(
-            f"{k} {mean(lambda r, k=k: r['sdr'][k]):.2f}" for k in ("drums", "vocals", "melody", "bass")) + f"  (n={len(rs)})")
+            f"{k} {np.mean(part(k)):.2f} (n={len(part(k))})" for k in ("drums", "vocals", "melody", "bass")) + f"  (clips={len(rs)})")
     chunk = {}
     for r in rows:
         for name, ts in r.get("speed", {}).get("chunk_s", {}).items():
