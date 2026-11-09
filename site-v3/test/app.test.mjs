@@ -16,6 +16,12 @@ test('every English string has an Arabic one of the same kind, and the other way
   }
 });
 
+test('the Create page offers exactly two movements, and both languages send the same two values', () => {
+  const values = (lang) => copy.create[lang].moves.map(([v]) => v);
+  assert.deepEqual(values('en'), ['Low to high', 'High to low']);
+  assert.deepEqual(values('ar'), values('en'));
+});
+
 const pages = ['sign-up', 'sign-in', 'create', 'my-mixes', 'account'].flatMap((n) => [n, `ar/${n}`]);
 for (const p of pages) {
   test(`built page ${p} runs under the app's CSP and points the right way`, () => {

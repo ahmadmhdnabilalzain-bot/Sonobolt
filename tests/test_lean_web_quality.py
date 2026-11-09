@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.engine import LeanEngine  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
+from djai.lean.web import planning  # noqa: E402
 from djai.lean.web.planning import plan_set  # noqa: E402
 from djai.lean.web.quality import quality_summary  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
@@ -79,15 +80,15 @@ def _profiles(*spec):
 SIX = _profiles((118, 0.2), (119, 0.35), (120, 0.5), (121, 0.65), (122, 0.8), (123, 0.95))
 
 
-def test_plan_set_passes_client_shape_to_planner():
+def test_plan_set_passes_client_shape_to_planner(monkeypatch):
     calls = []
 
     def fake(profiles, *, energy_shape, start, end):
         calls.append((energy_shape, start, end))
         return {"order": [p["id"] for p in profiles], "unplaced": []}
+    monkeypatch.setattr(planning, "_plan_order", fake)
     for shape in ("descend", "build"):
-        plan_set(SIX, {p["id"]: 3.0 for p in SIX}, shape=shape, start=None, end="02", minutes=None,
-                 plan_order=fake)
+        plan_set(SIX, {p["id"]: 3.0 for p in SIX}, shape=shape, start=None, end="02", minutes=None)
         assert calls[-1] == (shape, None, "02")
 
 

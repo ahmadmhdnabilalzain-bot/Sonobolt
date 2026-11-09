@@ -2,8 +2,8 @@
 
 Profiles are the set-plan numbers (BPM, energy, key) of 40 analysed songs, no titles or audio
 (tests/golden/set_profiles.json). They establish the behaviour of the planner on these sets: that the
-BPM co-key (``BPM_SHAPE_WEIGHT``) does not cost neighbour gaps or the energy trend, not that the
-order sounds good."""
+BPM co-key (``BPM_SHAPE_WEIGHT``) does not cost neighbour gaps or the energy trend, and that the
+customer's direction holds even when a tempo gap cannot be avoided, not that the order sounds good."""
 from __future__ import annotations
 
 import json
@@ -34,6 +34,11 @@ SETS = _sets()
 def _plan(songs: list[dict], shape: str, weight: float) -> list[dict]:
     by = {p["id"]: p for p in songs}
     return [by[i] for i in setplan.plan_order(songs, energy_shape=shape, bpm_shape_weight=weight)["order"]]
+
+
+# Eight songs in two tempo groups (97-100 and 117-120 BPM); one song ramps 103 to 111 BPM and is the only link
+# between them, so high to low cannot avoid one gap over 10 BPM. It used to be planned low to high instead.
+ONE_WAY_BRIDGE = ["19", "28", "21", "16", "13", "18", "23", "37"]
 
 
 def _gaps(order: list[dict]) -> list[float]:
@@ -89,6 +94,21 @@ def test_the_second_half_is_higher_for_low_to_high_and_lower_for_high_to_low(pla
         assert (second > first) if shape == "build" else (first > second), (name, e)
 
 
+def test_high_to_low_holds_its_direction_and_accepts_the_one_gap_it_cannot_avoid():
+    songs = [p for p in PROFILES if p["id"] in ONE_WAY_BRIDGE]
+    order = _plan(songs, "descend", setplan.BPM_SHAPE_WEIGHT)
+    energy = [p["energy"] for p in order]
+    assert _trend(energy, "descend") >= 0.5
+    assert sum(energy[:4]) > sum(energy[4:])
+    assert sum(g > 10 for g in _gaps(order)) == 1        # accepted, not traded for a rising order
+    assert _trend([p["energy"] for p in _plan(songs, "build", setplan.BPM_SHAPE_WEIGHT)], "build") >= 0.5
+
+
+def test_the_planned_shape_is_the_requested_shape():
+    songs = [p for p in PROFILES if p["id"] in ONE_WAY_BRIDGE]
+    assert setplan.plan_order(songs, energy_shape="descend")["energy_shape"] == "descend"
+
+
 # ---------------------------------------------------------------- the customer's two choices
 
 @pytest.mark.parametrize("text,shape", [
@@ -101,11 +121,28 @@ def test_the_second_half_is_higher_for_low_to_high_and_lower_for_high_to_low(pla
     ("peak in the middle", "build"),
     ("start high, end calm", "descend"),
     ("end with a peak", "build"),
+    ("من الأعلى إلى الأدنى", "descend"),
+    ("من الأعلى إلى الأدنى: ابدأ بقوة وانتهِ هادئاً", "descend"),     # the Arabic label of high to low
+    ("ابدأ بقوة", "descend"),
+    ("انتهِ هادئاً", "descend"),
+    ("من الأدنى إلى الأعلى", "build"),
+    ("من الأدنى إلى الأعلى: تصاعد في الطاقة وانتهِ بذروة", "build"),   # the Arabic label of low to high
+    ("تصاعد", "build"),
+    ("انتهِ بذروة", "build"),
+    ("upbeat start, calm ending", "descend"),                          # energy words set the direction
+    ("chill to energetic", "build"),
 ])
 def test_request_text_gives_one_of_two_shapes(text, shape):
     r = parse_request(text, {})
     assert r["shape"] == shape and r["shape_text"] == SHAPE_TEXT[shape]
     assert "open_high" not in r and set(SHAPE_TEXT) == {"build", "descend"}
+
+
+@pytest.mark.parametrize("text", ["start fast", "make it slower", "128 BPM please", "slow start, fast ending", "higher tempo"])
+def test_tempo_words_never_set_the_direction_and_are_declined(text):
+    r = parse_request(text, {})
+    assert r["shape"] == "build" and r["shape_source"] == "default"
+    assert any("sets the tempo" in w for w in r["warnings"])
 
 
 def test_both_directions_in_one_request_keep_the_default_and_warn():

@@ -5,8 +5,9 @@ Understood:
 * energy shape (the customer picks one of two, ``setplan`` shapes ``build`` and ``descend``):
   ``build`` (default): low energy to high, the mix ends on a peak ("build up", "low to high",
   "end with a peak", "warm up"); ``descend``: high energy to low, it starts strong and ends calm
-  ("high to low", "start high", "end calm", "descending"). Songs are ordered by energy and BPM together
-  (``setplan.plan_order``);
+  ("high to low", "start high", "end calm", "descending"), also in Arabic (the page's own labels).
+  Songs are ordered by energy and BPM together (``setplan.plan_order``); the tempo is Sonobolt's, so
+  tempo words ("fast", "slow", "bpm") set nothing and are declined with a warning;
 * a fixed first / last song: "start with <title>", "end with <title>",
   "<title> last", "song 3 first" -- matched fuzzily against the uploaded titles;
 * an optional duration ("45 minutes", "1 hour") used only when the form leaves
@@ -38,8 +39,8 @@ _ENERGY_WORDS = {
     "climax", "bangin", "banging", "high-energy", "wind", "winding", "cool", "cooling", "it",
 }
 
-_HIGH = r"(?:high(?:[ -]energy)?|hard|strong|big|loud|energetic|intense|hype|fast|banger|bang(?:ing|in)?|upbeat|powerful)"
-_LOW = r"(?:low|calm|chill|chilled|slow|soft|quiet|mellow|relaxed|relaxing|gentle|low-?key|down)"
+_HIGH = r"(?:high(?:[ -]energy)?|hard|strong|big|loud|energetic|intense|hype|banger|bang(?:ing|in)?|upbeat|powerful)"
+_LOW = r"(?:low|calm|chill|chilled|soft|quiet|mellow|relaxed|relaxing|gentle|low-?key|down)"
 _ART = r"(?:a |an |the |something |very |really )?"
 _END = r"(?:end|ending|finish|finishing|close|closing|wrap(?:ping)? up)(?:s)?"
 _START = r"(?:start(?:ing|s)?|open(?:ing|s)?|begin(?:ning|s)?|kick(?: it)? off)"
@@ -47,25 +48,29 @@ _START = r"(?:start(?:ing|s)?|open(?:ing|s)?|begin(?:ning|s)?|kick(?: it)? off)"
 # a steady fall over the whole set
 _DESCEND = (
     r"\bdescend(?:ing)?\b", r"\bdecreasing energy\b", r"\bgo(?:ing)? down in energy\b",
-    r"\bhigh (?:energy )?to (?:low|calm|chill)\b", r"\b(?:energetic|hard|fast|loud) to (?:calm|chill|slow|soft|quiet)\b",
-    r"\b(?:get|getting|keep|keeps) (?:calmer|slower|softer|quieter)\b", r"\ball the way down\b",
+    r"\bhigh (?:energy )?to (?:low|calm|chill)\b", r"\b(?:energetic|hard|loud) to (?:calm|chill|soft|quiet)\b",
+    r"\b(?:get|getting|keep|keeps) (?:calmer|softer|quieter)\b", r"\ball the way down\b",
+    r"من ال[أا]على إلى ال[أا]دنى", r"من العالي إلى (?:المنخفض|الهادئ)",
     r"\bstrongest (?:songs? )?first\b",
 )
 _START_HIGH = (
+    r"ابد[أا][\u064B-\u0652]*\s+بقوة",
     rf"\b{_START} (?:off |out )?(?:with |on |at )?{_ART}{_HIGH}\b",
     rf"\b{_HIGH} (?:start|opening|opener|intro)\b", r"\bstart[ _]high\b", r"\bopen with a bang\b",
 )
 _START_LOW = (
     rf"\b{_START} (?:off |out )?(?:with |on |at )?{_ART}{_LOW}\b",
-    r"\b(?:calm|chill|slow|soft|quiet|mellow|gentle) (?:start|opening|opener)\b",
+    r"\b(?:calm|chill|soft|quiet|mellow|gentle) (?:start|opening|opener)\b",
 )
 _END_LOW = (
+    r"انته[\u064B-\u0652]*\s+هادئ",
     rf"\b{_END} (?:with |on |at )?{_ART}{_LOW}\b",
-    r"\b(?:calm|chill|chilled|slow|soft|quiet|mellow|relaxed|gentle) (?:ending|end|finish|outro|close)\b",
+    r"\b(?:calm|chill|chilled|soft|quiet|mellow|relaxed|gentle) (?:ending|end|finish|outro|close)\b",
     r"\bwind(?:s|ing)? (?:it )?down\b", r"\bcool(?:s|ing)? (?:it )?down\b", r"\bcalm(?:s|ing)? (?:it )?down\b",
     r"\bbring (?:it|the energy) down\b", r"\bcome down at the end\b", r"\blow[ _]end\b",
 )
 _END_PEAK = (
+    r"انته[\u064B-\u0652]*\s+بذروة",
     rf"\b{_END} (?:with |on |at )?{_ART}(?:peak|climax)\b",
     r"\bpeak(?:s|ing)? (?:at|near|towards?|before|by) the end\b", r"\bclimax (?:at|near|towards?) the end\b",
     r"\bpeak[ _]end\b",
@@ -75,10 +80,14 @@ _END_HIGH = (
     r"\bhighest (?:energy )?(?:songs? )?last\b",
 )
 _BUILD = (
+    r"من ال[أا]دنى إلى ال[أا]على", r"من (?:المنخفض|الهادئ) إلى العالي", r"\bتصاعد",
     r"\bbuild(?:s|ing)?(?: (?:it )?up)?\b", r"\bwarm(?:s|ing)?(?: it)? up\b", r"\bcrescendo\b", r"\bramp(?:s|ing)? up\b",
-    r"\blow (?:energy )?to high\b", r"\b(?:calm|chill|slow|soft) to (?:energetic|hard|fast|loud|high)\b",
+    r"\blow (?:energy )?to high\b", r"\b(?:calm|chill|soft) to (?:energetic|hard|loud|high)\b",
     r"\bincreasing energy\b", r"\bgo(?:ing)? up in energy\b",
 )
+
+# Tempo is ours: these words never pick a direction, and the page is told so
+_TEMPO = r"\b(?:tempo|bpm|speed|fast(?:er)?|slow(?:er)?)\b"
 
 _START_KW = r"(?:start(?:ing)?|open(?:ing)?|begin(?:ning)?|kick(?: it)? off) (?:the (?:mix|set) )?(?:with|on|by playing|using)"
 _END_KW = r"(?:end(?:ing)?|finish(?:ing)?|close(?:ing)?|clos(?:e|ing)|wrap(?: it)? up) (?:the (?:mix|set) )?(?:with|on|by playing|using)"
@@ -246,6 +255,9 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
         t_energy = t_energy.replace(phrase, " ")
 
     # ---- energy shape
+    if re.search(_TEMPO, t_energy, flags=re.I):
+        res["warnings"].append("Sonobolt sets the tempo and the BPM order of the mix; "
+                               "only the energy direction is yours to choose.")
     shape, why = _shape(t_energy, res["warnings"])
     if shape is not None:
         text = SHAPE_TEXT[shape]

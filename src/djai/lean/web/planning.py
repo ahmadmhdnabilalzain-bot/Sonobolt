@@ -42,8 +42,15 @@ def _even_pick(order: list[str], played: dict[str, float], minutes: float) -> li
     return list(order)
 
 
+def _plan(profiles: list[dict], shape: str, start: str | None, end: str | None) -> dict:
+    """``setplan.plan_order`` for these songs; a fixed first/last song that is not among them is ignored."""
+    ids = {p["id"] for p in profiles}
+    return _plan_order(profiles, energy_shape=shape, start=start if start in ids else None,
+                       end=end if end in ids else None)
+
+
 def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, start: str | None,
-             end: str | None, minutes: float | None, plan_order=_plan_order) -> dict:
+             end: str | None, minutes: float | None) -> dict:
     """``cli.run_set`` planning step as a function: order by setplan for the client's
     shape (``build`` low to high, ``descend`` high to low; songs ordered by energy and BPM
     together), then, when ``minutes`` needs fewer songs, keep a subset spread evenly over
@@ -53,18 +60,14 @@ def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, star
 
     Returns ``{"order", "plan", "dropped", "estimated_minutes"}``."""
     profs = list(profiles)
-
-    def run(ps, s, e):
-        ids = {p["id"] for p in ps}
-        return plan_order(ps, energy_shape=shape, start=s if s in ids else None, end=e if e in ids else None)
-    res = run(profs, start, end)
+    res = _plan(profs, shape, start, end)
     order = list(res["order"])
     dropped = []
     if minutes and sum(played[s] for s in order) > minutes:
         chosen = None
         pick = _even_pick(order, played, minutes)
         if len(pick) < len(order):
-            res2 = run([p for p in profs if p["id"] in set(pick)], start, end)
+            res2 = _plan([p for p in profs if p["id"] in set(pick)], shape, start, end)
             if len(res2["order"]) == len(pick):
                 res, chosen = res2, list(res2["order"])
         if chosen is None:
@@ -77,7 +80,7 @@ def plan_set(profiles: list[dict], played: dict[str, float], *, shape: str, star
             if end and end in order and end not in chosen and len(chosen) >= 2:
                 # keep the requested closer: replan the shortened set with it fixed last
                 sub = [p for p in profs if p["id"] in set(chosen[:-1]) | {end}]
-                res2 = run(sub, start, end)
+                res2 = _plan(sub, shape, start, end)
                 if len(res2["order"]) >= 2:
                     res, chosen = res2, list(res2["order"])
             elif len(chosen) < len(order):
