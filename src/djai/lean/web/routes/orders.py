@@ -358,6 +358,8 @@ def router(ctx: AppContext) -> APIRouter:
                 raise HTTPException(451, "One of these files is the subject of a copyright notice, so we cannot "
                                          "accept it. Write to support@sonobolt.com if you think this is wrong.")
         except BaseException:
+            # TODO(deletion-log, PR #222): once deletion_log.py is on main, log every upload deleted here and below
+            # (path class only, no names), with a test. Not imported before #222 merges.
             shutil.rmtree(jd, ignore_errors=True)
             raise
         finally:
