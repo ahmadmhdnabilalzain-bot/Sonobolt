@@ -3,10 +3,13 @@ the mix is ready; the finished mix stays for its link. Two deletions, each by al
 nobody thought of goes too.
 
 ``delete_songs``, once job.json says the job is settled and no audio will be read from its working
-files again (``status`` done, review or failed; a job that may still resume is ``running``):
+files again (``status`` delivering, done, review or failed; a job that may still resume is ``running``):
 everything goes except the records below, ``error.txt`` until the expiry, and ``out/mix.mp3``:
 
-* done: the mix waits for its link. ``status`` turns "done" only after ``_run`` has verified it.
+* delivering, then done: the mix waits for its link. ``_run`` has verified it; ``status`` turns "done" (what a
+  customer sees as ready, and when the email is owed) only when the songs are gone, in the same step. A job whose
+  deletion fails stays "delivering", reads as still composing, and sends nothing until a retry succeeds; after
+  ``ALERT_AFTER_FAILURES`` failures an ERROR is logged once, and after ``max_job_age_hours`` the job fails (invoice void).
 * review (held by the critic): the mix waits for the reviewer, who needs only the mix and
   ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
   ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
@@ -47,6 +50,7 @@ import gc
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
@@ -60,8 +64,11 @@ from pathlib import Path
 from . import mail
 from .util import event
 
+log = logging.getLogger(__name__)
+
 FINISHED = ("done", "failed")
-SETTLED = (*FINISHED, "review")                # no audio will be read from the job's working files again
+SETTLED = (*FINISHED, "review", "delivering")          # no audio will be read from the job's working files again
+ALERT_AFTER_FAILURES = 5          # failed deletions of one job before the operator is alerted (an ERROR log, once)
 DELIVERY_FILE = "mix.mp3"
 ATTESTATION_FILE = "attestation.json"          # DJAI-106: outlives the audio, see write_attestation
 KEPT_IN_JOB = ("job.json", ATTESTATION_FILE, "out")
@@ -69,6 +76,7 @@ KEPT_IN_OUT = ("set_plan.json", "mix_report.json")
 YEAR_S = 365.25 * 86400
 RECORD_YEARS = 6          # job folder with attestation.json; takedown and strike records
 INVOICE_YEARS = 7         # after the end of the invoice's year
+ERROR_KIND = re.compile(r"[^(:“\"]{0,80}")          # an error's words up to any detail, quote or colon
 TOO_OLD = "This mix waited too long and could not be made. Nothing is owed for it. Please press Create mix again."
 
 
@@ -119,6 +127,9 @@ def delete_songs(manager, job: dict) -> bool:
     """DJAI-157, see the module doc. Safe to call at any time and to repeat; never raises for a file, as it
     runs in the worker's ``finally``. Logs the error's type only: an OSError's text names the customer's file."""
     with manager._lock:
+        if job.get("status") == "delivering" and (job.get("songs_deleted_at") or job.get("legal_hold")):
+            manager._publish(job)          # songs gone already (held for review, or a kill); or a hold keeps them
+            return False
         if (job.get("status") not in SETTLED or job.get("songs_deleted_at") or job.get("audio_deleted_at")
                 or job.get("legal_hold")):
             return False
@@ -134,10 +145,17 @@ def delete_songs(manager, job: dict) -> bool:
                 job["songs_deleted_at"] = manager.clock()
                 manager._log(job, "songs, stems and working files deleted")
                 event("songs_deleted", job=job["id"], status=job["status"])
+                if job["status"] == "delivering":          # a kill before this is finished by the guard above
+                    manager._publish(job)          # Terms 9.1: the mix is ready only now, the songs gone
                 return True
         except OSError as exc:
             errors = [exc]
         event("delete_failed", job=job["id"], what="songs", paths=len(errors), error=type(errors[0]).__name__)
+        job["delete_failures"] = n = int(job.get("delete_failures") or 0) + 1
+        if n == ALERT_AFTER_FAILURES:          # once per job: the operator must look at the disk
+            log.error("ALERT: the songs of job %s could not be deleted %d times (%s); it stays unfinished and its "
+                      "customer is not notified until they go. Check the disk and permissions of its folder.",
+                      job["id"], n, type(errors[0]).__name__)
         return False
 
 
@@ -149,6 +167,10 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
         raise errors[0]
     for s in job.get("songs") or []:
         s.pop("sha256", None)
+        if s.get("error"):               # C5: the kind of error, not its text ("analysis failed (KeyError)")
+            s["error"] = ERROR_KIND.match(str(s["error"])).group(0).strip() or "error"
+    if job.get("error"):
+        job["error"] = job.get("error_type") or "failed"
     job["log"] = []              # engine output has no place in a record kept for years
     job["audio_deleted_at"] = now
 
@@ -166,7 +188,7 @@ def _sweep_strays(manager) -> None:
             if p.exists() and p.stat().st_mtime < limit:
                 _remove(p)
         except OSError as exc:
-            print(f"cleanup: could not delete {p.name} ({type(exc).__name__}); will retry", flush=True)
+            log.warning("cleanup: could not delete %s (%s); will retry", p.name, type(exc).__name__)
 
 
 def purge_old_records(manager, now: float) -> None:
@@ -191,13 +213,17 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
     now = manager.clock() if now is None else now
     hours = manager.settings.retention_hours
     purged = []
+    with manager._lock:
+        for job in list(manager._jobs.values()):
+            if job.get("status") == "delivering":
+                delete_songs(manager, job)          # not ready until this works; then its email is owed
     mail.process_queue(manager, now)          # first, and outside the lock: SMTP can take a while
     with manager._lock:
         for job in list(manager._jobs.values()):
             if job.get("audio_deleted_at") or job.get("legal_hold"):
                 continue
             try:
-                if job.get("status") in ("queued", "running") and \
+                if job.get("status") in ("queued", "running", "delivering") and \
                         now >= float(job.get("created_at") or now) + manager.settings.max_job_age_hours * 3600:
                     manager.stop_job(job, TOO_OLD, "the mix could not be made")
                 if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
@@ -217,7 +243,7 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
         try:
             purge_old_records(manager, now)
         except OSError as exc:
-            print(f"cleanup: old records not fully deleted ({type(exc).__name__}); will retry", flush=True)
+            log.warning("cleanup: old records not fully deleted (%s); will retry", type(exc).__name__)
     return purged
 
 
@@ -240,7 +266,7 @@ class CleanupThread:
                 self.manager.check_stall()
                 cleanup_expired(self.manager)
             except Exception as exc:          # never kill the thread; report and retry
-                print(f"cleanup failed: {type(exc).__name__}", flush=True)          # its text can name a song's file
+                log.warning("cleanup failed: %s", type(exc).__name__)          # its text can name a song's file
             if self._stop.wait(self.interval_s):
                 return
 

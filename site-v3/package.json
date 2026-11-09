@@ -2,6 +2,6 @@
   "name": "sonobolt-site-v3",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "dev": "node build.mjs --serve 4320" },
+  "scripts": { "build": "node build.mjs", "dev": "node build.mjs --serve 4320", "test": "node --test test/*.test.mjs" },
   "devDependencies": { "esbuild": "0.28.2", "subset-font": "2.4.0" }
 }

@@ -24,8 +24,11 @@ from pathlib import Path
 from typing import Callable
 
 import numpy as np
+import soundfile as sf
 
 from .. import SAMPLE_RATE
+from ..sounds import SoundLibrary
+from ..stretch import PAD_S, XFADE, varispeed as _vs, warp as _warp
 from .timeline import Position, TempoMap, TimeSpec
 
 FADE_SHAPES = ("linear", "equal_power", "scurve", "exp")
@@ -87,7 +90,6 @@ class WavSource(Source):
     """File-backed source (any soundfile format); reads only what is played."""
 
     def __init__(self, path: str | Path):
-        import soundfile as sf
         self.path = str(path)
         info = sf.info(self.path)
         self.rate, self._n = info.samplerate, info.frames
@@ -97,7 +99,6 @@ class WavSource(Source):
         return self._n
 
     def _read(self, a, b):
-        import soundfile as sf
         if self._f is None:
             self._f = sf.SoundFile(self.path)
         self._f.seek(a)
@@ -278,7 +279,6 @@ class AudioClip:
         bounds, lens = sb.copy(), out_lens.copy()
 
         def factory():
-            from ..stretch import PAD_S, XFADE, warp as _warp
             pad = int(PAD_S * rate) + XFADE
             a0 = max(0, int(bounds[0]) - pad)
             region = src.read(a0, int(bounds[-1]) + pad).astype(np.float32)
@@ -298,7 +298,6 @@ class AudioClip:
         n_out = int(round(n_src / ratio))
 
         def factory():
-            from ..stretch import varispeed as _vs
             y = _vs(src.read(src_start, src_start + n_src).astype(np.float32), ratio, rate)
             out = np.zeros((n_out, 2), np.float32)
             out[:min(n_out, len(y))] = y[:n_out]
@@ -321,7 +320,6 @@ class SampleClip(AudioClip):
                      ) -> "SampleClip":
         """Deterministic pick from ``sounds.SoundLibrary`` (``library.find``)."""
         if not hasattr(library, "find"):
-            from ..sounds import SoundLibrary
             library = SoundLibrary(library)
         entry = library.find(category, genre=genre, brightness=brightness, seed=seed)
         clip = cls(library.load(entry, rate), at, gain_db=gain_db, anchor=anchor,

@@ -10,9 +10,14 @@ def db(p: float | np.ndarray, floor: float = 1e-12):
     return 10.0 * np.log10(np.maximum(p, floor))
 
 
+def rms_db(x: np.ndarray) -> float:
+    """Mean-square level of a signal in dB (10 log10 of the mean power, +1e-12 so silence reads -120)."""
+    return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))
+
+
 def _lufs(x: np.ndarray, rate: int) -> float | None:
     """BS.1770 loudness of a stereo segment (None when shorter than 0.4 s or silent)."""
-    import pyloudnorm
+    import pyloudnorm     # deferred: pyloudnorm is heavy, only the integrated-loudness path needs it
     x = np.asarray(x, np.float64)
     if len(x) < int(0.4 * rate):
         return None
@@ -22,7 +27,7 @@ def _lufs(x: np.ndarray, rate: int) -> float | None:
 
 def k_filters(rate: int) -> list[tuple]:
     """BS.1770 K-weighting as (b, a, gain) stages (pyloudnorm's high shelf + high pass)."""
-    import pyloudnorm
+    import pyloudnorm     # deferred: pyloudnorm is heavy, only building the K filters needs it
     if rate not in _K_FILTERS:
         _K_FILTERS[rate] = [(f.b, f.a, f.passband_gain) for f in pyloudnorm.Meter(rate)._filters.values()]
     return _K_FILTERS[rate]
@@ -39,7 +44,7 @@ def k_weight(x: np.ndarray, rate: int, zi: list | None = None):
     each frame, not along time -- so the short-term curve was close to
     unweighted. Fixed here; integrated loudness (pyloudnorm per channel) was
     always right."""
-    from scipy.signal import lfilter
+    from scipy.signal import lfilter     # deferred: scipy is heavy, this module is otherwise numpy only
     y = np.asarray(x, np.float64)
     for k, (b, a, g) in enumerate(k_filters(rate)):
         if zi is None:

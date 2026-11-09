@@ -1,6 +1,7 @@
 """Tempo relations of a set: half/double-time frames and each song's entry and exit tempo (DJAI-053, 076)."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
@@ -29,7 +30,6 @@ def double_bars(d: "Deck", intro_scale: int, body_scale: int) -> "Deck":
     (beat 3 of a 4-beat bar), so each half holds as many fast beats as the native
     bar has slow beats (``bar_beats``). Audio arrays and the ``info`` dict are shared
     with ``d`` (render's info writes reach the caller)."""
-    from dataclasses import replace
     bf = [int(b) for b in d.bar_frames]
     frames, scale, bmap = [], [], []
     for k in range(len(bf) - 1):

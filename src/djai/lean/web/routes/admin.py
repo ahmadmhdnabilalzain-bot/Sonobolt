@@ -29,6 +29,12 @@ class StrikeIn(BaseModel):
     note: str = ""
 
 
+class TakedownIn(BaseModel):
+    notice: str = ""
+    note: str = ""
+    files: list[str] = []          # SHA-256 of the files the notice names; empty = every file of the job
+
+
 def _require_admin(ctx: AppContext, request: Request) -> None:
     token = ctx.settings.admin_token
     if not token:
@@ -102,6 +108,31 @@ def router(ctx: AppContext) -> APIRouter:
         if not strikes.remove(strike_id, manager.clock(), clean_text(body.note, 500)):
             raise HTTPException(404, "No such strike.")
         return {"removed": strike_id}
+
+    @r.post("/api/admin/jobs/{job_id}/takedown", include_in_schema=False)
+    def admin_takedown(job_id: str, body: TakedownIn, request: Request):
+        admin(request)
+        job_or_404(ctx, job_id)
+        try:
+            job = manager.take_down(job_id, notice=clean_text(body.notice, 40), note=clean_text(body.note, 500),
+                                    files=[clean_text(h, 64).lower() for h in body.files[:500]],
+                                    blocklist=ctx.blocklist)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return {"takedown": manager._jobs[job_id].get("takedown"), "status": job.get("status")}
+
+    @r.get("/api/admin/blocks", include_in_schema=False)
+    def admin_blocks(request: Request):
+        admin(request)
+        return {"blocks": ctx.blocklist.read()}
+
+    @r.post("/api/admin/blocks/{block_id}/remove", include_in_schema=False)
+    def admin_block_remove(block_id: str, body: StrikeIn, request: Request):
+        admin(request)
+        if block_id not in {r.get("id") for r in ctx.blocklist.read()}:
+            raise HTTPException(404, "No such block.")
+        ctx.blocklist.append({"removes": block_id, "time": manager.clock(), "note": clean_text(body.note, 500)})
+        return {"removed": block_id}
 
     @r.post("/api/admin/jobs/{job_id}/review", include_in_schema=False)
     def admin_review(job_id: str, body: ReviewIn, request: Request):

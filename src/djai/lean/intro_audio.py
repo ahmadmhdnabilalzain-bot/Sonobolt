@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 
 def _pcm(value, label, *, empty=False):
@@ -83,7 +84,6 @@ def source_drum_sweep(drums, rate, output_frames, final_bar_start):
     sweep = np.zeros((frames, 2), dtype=np.float32)
     texture = drums[-width:].astype(np.float64)
     texture -= np.mean(texture, axis=0)
-    from scipy.signal import butter, sosfilt
     band = sosfilt(butter(2, [min(1500., .18*rate), min(9000., .45*rate)],
                           btype='bandpass', fs=rate, output='sos'), texture, axis=0)
     source_rms = float(np.sqrt(np.mean(texture*texture)))

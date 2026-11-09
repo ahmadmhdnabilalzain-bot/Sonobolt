@@ -18,6 +18,7 @@ class AppContext:
     strikes: compliance.Strikes
     notice_limit: compliance.RateLimit        # takedown notices per client
     job_limit: compliance.RateLimit           # orders per client
+    blocklist: compliance.JsonLog              # B8: SHA-256 of files named in upheld notices
 
 
 def page(content: str, status: int = 200) -> HTMLResponse:

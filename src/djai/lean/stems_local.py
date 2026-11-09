@@ -16,7 +16,6 @@ of a Core Ultra 7 155H shared with other work).
 """
 from __future__ import annotations
 
-import hashlib
 import os
 import time
 import urllib.request
@@ -30,6 +29,7 @@ from scipy.signal import butter, find_peaks, istft, sosfiltfilt, stft
 
 from . import SAMPLE_RATE, ModelError
 from .audio_io import load
+from .filehash import sha256_file
 
 RELEASE = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/"
 # Mega53's two hashes match GitHub's release digests. GitHub has no digest for the v1.0.12 files (API: null), so
@@ -72,13 +72,6 @@ Model = Callable[[np.ndarray], np.ndarray]     # chunks (batch, 2, frames) -> st
 def fetch(url: str, sha256: str, dest: Path) -> Path:
     """``dest`` holding exactly the pinned bytes, downloaded if absent. A stall or a wrong hash is an error and leaves
     nothing."""
-    def digest(p: Path) -> str:
-        h = hashlib.sha256()
-        with open(p, "rb") as f:
-            for block in iter(lambda: f.read(1 << 22), b""):
-                h.update(block)
-        return h.hexdigest()
-
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
@@ -90,7 +83,7 @@ def fetch(url: str, sha256: str, dest: Path) -> Path:
             part.unlink(missing_ok=True)
             raise ModelError(f"{dest.name}: download failed or stalled for {DOWNLOAD_TIMEOUT_S:g} s ({exc})") from exc
         os.replace(part, dest)
-    if digest(dest) != sha256:
+    if sha256_file(dest) != sha256:
         dest.unlink()
         raise ModelError(f"{dest.name}: SHA-256 is not the pinned value; file removed")
     return dest
@@ -110,7 +103,7 @@ def fetch_all(settings: dict | None = None) -> list[Path]:
 
 def pick_device(settings: dict | None = None) -> str:
     """``settings["device"]``, else ``DJAI_STEM_DEVICE``, else the GPU when torch sees one, else the CPU."""
-    import torch
+    import torch     # deferred: torch is optional and heavy, only stem separation needs it
     wanted = (settings or {}).get("device") or os.environ.get("DJAI_STEM_DEVICE", "").strip()
     return wanted or ("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -151,10 +144,10 @@ def load_model(name: str, settings: dict) -> Model:
     spec, root = MODELS[name], _weights_dir(settings)
     ckpt, cfg = (fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
     try:
-        import torch
-        import yaml
+        import torch     # deferred: torch is optional and heavy, only loading a model needs it
+        import yaml     # deferred: yaml is only needed to read the model config
 
-        from .bs_roformer.bs_roformer import BSRoformer
+        from .bs_roformer.bs_roformer import BSRoformer     # deferred: the model code imports torch
 
         class Loader(yaml.SafeLoader):
             pass

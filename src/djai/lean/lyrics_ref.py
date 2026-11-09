@@ -12,10 +12,15 @@ Limits: LRCLIB is crowd-sourced; line times are typically within ~0.5 s but
 can belong to another edit of the song (the alignment step in ``structure``
 re-times every line on this file's own Whisper words). Offline / no match ->
 ``None`` (callers fall back to ASR-only structure).
+
+Switch (AGENTS.md: no API calls in the analysis path; CODE-CHANGES C14): ``DJAI_LYRICS_LOOKUP=1`` allows the
+LRCLIB request, ``0`` forbids it. Unset, it is off when ``DJAI_PRODUCTION=1`` (the customer app) and on
+elsewhere (research runs). Off, nothing is sent and the structure and word timing use the transcribed words only.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -24,8 +29,14 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 API = "https://lrclib.net/api"
-USER_AGENT = "djai-engine lean"
+USER_AGENT = "Sonobolt/1.0 (https://sonobolt.com; support@sonobolt.com)"          # C9: who is asking, and how to reach us
 CACHE_NAME = "lyrics_ref.json"
+
+def lookup_allowed() -> bool:
+    """Whether this process may ask LRCLIB (module doc). Read at each call."""
+    value = os.environ.get("DJAI_LYRICS_LOOKUP", "").strip()
+    return value == "1" if value else os.environ.get("DJAI_PRODUCTION") != "1"
+
 
 _LRC_TIME = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
 
@@ -169,7 +180,7 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
                   session=None, retries: int = 1) -> list[dict]:
     """All candidates from get + search queries (deduplicated by id). Raises
     ``ConnectionError`` only when every query failed (one 5xx is tolerated)."""
-    import requests
+    import requests     # deferred: requests is only needed when LRCLIB is queried
 
     s = session or requests.Session()
     t, a = clean_title(title), primary_artist(artist)
@@ -223,7 +234,7 @@ def fetch_reference(track_dir: str | Path, *, refresh: bool = False, offline: bo
             return ref if ref.get("found") else None
         except (OSError, ValueError):
             pass
-    if offline:
+    if offline or not lookup_allowed():
         return None
     meta = track_meta(track_dir)
     if not meta.get("title"):
@@ -310,7 +321,8 @@ def load_section_reference(track_dir: str | Path, ref: dict | None = None) -> di
 
 
 def _same_count(ref: dict, rec: dict) -> bool:
-    from .structure.tokens import tokenize     # same line filter as structure.align_lines
+    # deferred: structure imports this module (cycle); same line filter as structure.align_lines
+    from .structure.tokens import tokenize
 
     return len([r for r in reference_lines(ref) if tokenize(r.get("text", ""))]) == rec["n_lines"]
 

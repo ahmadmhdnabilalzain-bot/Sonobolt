@@ -22,7 +22,7 @@ Progress = Callable[[float], None]
 
 
 def htdemucs(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
-    from djai.lean.analyze import separate
+    from djai.lean.analyze import separate      # deferred: the web layer must not load the audio stack at import
     log("HTDemucs separation (local)")
     separate(source, track_dir)
     progress(1.0)
@@ -46,8 +46,8 @@ def _mvsep(source: Path, track_dir: Path, duration_s: float, *, log: Log, progre
 def local(source: Path, track_dir: Path, duration_s: float, *, log: Log, progress: Progress) -> dict:
     """The default: stems_local. The weights' licence risk is the owner's (third_party/bs-roformer/NOTICE.md).
     ``DJAI_STEMS_BACKEND=htdemucs`` goes back to Demucs."""
-    from djai.lean import stems_local
-    import soundfile as sf
+    from djai.lean import stems_local      # deferred: the web layer must not load the audio stack at import
+    import soundfile as sf      # deferred: same reason
     folder = track_dir / "stems" / "htdemucs" / "local"
     if not all((folder / f"{k}.wav").exists() for k in ("drums", "bass", "other", "vocals")):
         log("Local stem separation")
@@ -71,7 +71,7 @@ def seconds_needed(audio_s: float, falling_back: bool = False) -> float | None:
     MVSEP has refused, so the time is local's."""
     fn = backend()
     if fn is local or (fn is _mvsep and (falling_back or not mvsep.api_key())):
-        from djai.lean import stems_local
+        from djai.lean import stems_local      # deferred: the web layer must not load the audio stack at import
         return stems_local.seconds_needed(audio_s)
     return None
 

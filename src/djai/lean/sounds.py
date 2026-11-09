@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import hashlib
 import json
 import re
 import shutil
@@ -52,6 +51,10 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import butter, lfilter, sosfilt
+
+from . import fx
+from .filehash import sha256_file
 
 SAMPLE_RATE = 44100
 PEAK_DBFS = -1.0
@@ -232,14 +235,6 @@ def read_manifest(path: str | Path) -> tuple[list[SoundEntry], dict]:
     return [SoundEntry.from_dict(d) for d in doc["entries"]], doc
 
 
-def sha256_file(path: str | Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 class SoundLibrary:
     """Index over a normalized library directory (``LIB/<category>/*.wav``).
 
@@ -367,7 +362,7 @@ def _to_stereo(x: np.ndarray) -> np.ndarray:
 def _resample(x: np.ndarray, sr: int, rate: int) -> np.ndarray:
     if sr == rate:
         return x
-    import soxr
+    import soxr     # deferred: soxr is a lazy native dependency, only resampling needs it
     return soxr.resample(np.asarray(x, dtype=np.float64), sr, rate, quality="VHQ")
 
 
@@ -734,7 +729,6 @@ def fetch(raw: str | Path, only: list[str] | None = None, keep_git: bool = False
 # --------------------------------------------------------------------------- #
 
 def _sos_filter(x, kind, hz, rate, order=2):
-    from scipy.signal import butter, sosfilt
     hz = np.clip(np.asarray(hz, dtype=float), 20.0, rate * 0.45)
     return sosfilt(butter(order, hz, btype=kind, fs=rate, output="sos"), x)
 
@@ -813,7 +807,6 @@ _VOWELS = {"ah": (800, 1150, 2900), "oh": (450, 800, 2830), "eh": (530, 1840, 24
 
 def _vox(rate, rng, vowel, f0, dur, glide=0.0, vib=5.5):
     """Formant-filtered pulse train: a synthetic 'ah/oh/ee' vocal chop."""
-    from scipy.signal import lfilter
     n = int(dur * rate)
     t = np.arange(n) / rate
     f = f0 * 2 ** ((glide * t / dur) / 12) * (1 + 0.012 * np.sin(2 * np.pi * vib * t))
@@ -902,7 +895,6 @@ def synthesize(out_dir: str | Path, seed: int = 0, categories: tuple | list | No
             k += 1
 
     if want & {"riser", "sweep", "downlifter", "reverse", "roll_fill"}:
-        from . import fx
         fam_cat = {"uplifter": "riser", "tonal_riser": "riser", "combo": "riser", "whoosh": "sweep",
                    "sucker": "sweep", "downlifter": "downlifter", "reverse_swell": "reverse", "roll": "roll_fill"}
         lengths = {"riser": (8, 16), "sweep": (2, 4, 8), "downlifter": (4, 8), "reverse": (4, 8),

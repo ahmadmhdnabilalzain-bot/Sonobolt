@@ -30,10 +30,12 @@ heuristically, not judged by ear.
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import stft
 
-from .intro_audio import assemble_prefix, make_intro
+from .intro_audio import _mid_weights, assemble_prefix, make_intro, restrain_accompaniment
 
 from .grid import Grid
+from .loudness import rms_db
 
 # generated loops stay this far below the original song's sample peak, so that a
 # loop summed with another song in an overlap does not set the master gain
@@ -50,10 +52,6 @@ LOOP_XFADE_BEATS = 0.25        # loop restart crossfade: 1/16 bar in 4/4
 EDGE_S = 0.03                  # level-jump window either side of a bar line (as ears.introcheck)
 COUPLING_OK = 0.15             # |drum_vocal_coupling| up to this is no evidence (see that function)
 COUPLING_WEIGHT = 5.0          # score lost per unit over it: a sung donor's drums must not breathe with the voice
-
-
-def _rms_db(x: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
 
 
 def _onset_env(drums: np.ndarray, rate: int, hop: int = 441) -> np.ndarray:
@@ -86,7 +84,6 @@ def drum_vocal_coupling(drums: np.ndarray, vocals: np.ndarray, frames, rate: int
     one that eats the hats while the voice sings reads negative. Either way the loop's top changes with a singer
     who is no longer there, which the kit alone would never do. Song 35's donor measured -0.40 (the owner: "the
     drum loop didn't feel clean"), song 34's +0.04 (fine). A heuristic from those two, not a probability."""
-    from scipy.signal import stft
     F = [int(f) for f in frames]
     if len(F) < 3 or F[-1] <= F[0] or len(drums) < F[-1] or len(vocals) < F[-1]:
         return None
@@ -124,7 +121,7 @@ def loop_seam(bed: np.ndarray, frames: list[int], rate: int) -> dict:
     pre = jump(F[0], F[0]) if F[0] >= n else 1e9
     direct = jump(F[4], F[0])
     mode = "preroll" if pre <= direct else "direct"
-    bar_db = [_rms_db(bed[a:b]) for a, b in zip(F, F[1:])]
+    bar_db = [rms_db(bed[a:b]) for a, b in zip(F, F[1:])]
     return {"mode": mode, "preroll_jump_db": round(pre, 2) if pre < 1e8 else None,
             "direct_jump_db": round(direct, 2), "internal_jump_db": round(internal, 2),
             "seam_excess_db": round(min(pre, direct) - internal, 2),
@@ -158,8 +155,8 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
         if odd & set(range(k, k + 4)):
             continue          # a loop of 3/5/6-beat bars (re-barred phase shift) would not repeat
         frames = [int(round(bars[k + q] * rate)) for q in range(5)]
-        d_db = [_rms_db(drums[a:b]) for a, b in zip(frames, frames[1:])]
-        v_db = _rms_db(vocals[frames[0]:frames[-1]])
+        d_db = [rms_db(drums[a:b]) for a, b in zip(frames, frames[1:])]
+        v_db = rms_db(vocals[frames[0]:frames[-1]])
         # rhythmic repetition: correlation of drum onset envelopes bar to bar
         envs = [_onset_env(drums[a:b], rate) for a, b in zip(frames, frames[1:])]
         m = min(len(e) for e in envs)
@@ -179,7 +176,7 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
     # so the intro's chords lead straight into the verse the vocal enters on
     harm = None
     if cue_bar is not None and cue_bar + 4 < nb:
-        import librosa
+        import librosa      # deferred: librosa is heavy, only the harmonic-fit chroma needs it
         sr = 22050
         y = librosa.resample((stems["other"] + stems["bass"]).mean(axis=1), orig_sr=rate,
                              target_sr=sr)
@@ -362,7 +359,6 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
         o_pre = stems["other"][a - xf:a].astype(np.float64) * other_gain
         mg = float(info["accompaniment_treatment"].get("mid_gain", 1.0))
         if mg < 1.0 and xf > 64:
-            from .intro_audio import _mid_weights
             mid = np.fft.irfft(np.fft.rfft(o_pre, axis=0) * _mid_weights(xf, rate)[:, None], n=xf, axis=0)
             o_pre = o_pre - (1.0 - mg) * mid
         pre = ((stems["drums"][a - xf:a].astype(np.float64) + stems["bass"][a - xf:a] + o_pre)
@@ -372,7 +368,6 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     # harmony out of the intro while it plays under a song in a clashing key
     # (mix.render key rule); same processing as make_intro (linear, so bed - this =
     # drums + bass + effect)
-    from .intro_audio import restrain_accompaniment
     shaped, _ = restrain_accompaniment(other, (stems["drums"][a:b].astype(np.float64)
                                                + stems["bass"][a:b]), rate)
     ph_o = (shaped.astype(np.float64) * float(info["intro_gain"])).astype(np.float32)
@@ -388,15 +383,15 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     # bar level of its instrumental (mix minus vocals) -- not at a soft verse opening,
     # so it is clearly heard under the outgoing chorus in a mix
     inst = mix - stems["vocals"]
-    bar_db = [_rms_db(inst[int(bars[k] * rate):int(bars[k + 1] * rate)])
+    bar_db = [rms_db(inst[int(bars[k] * rate):int(bars[k + 1] * rate)])
               for k in range(len(bars) - 1)]
-    groove_db = float(np.percentile(bar_db, 75)) if bar_db else _rms_db(base)
+    groove_db = float(np.percentile(bar_db, 75)) if bar_db else rms_db(base)
     # ...but never more than 4 dB above the verse it leads into, so the cue does not
     # drop; in a mix the fader ride (mix.render) lifts the intro under the outgoing song
     verse = inst[cue:int(round(bars[min(cue_bar + 2, len(bars) - 1)] * rate))]
-    verse_db = _rms_db(verse) if len(verse) else groove_db
+    verse_db = rms_db(verse) if len(verse) else groove_db
     ref_db = min(groove_db, verse_db + 4.0)
-    bed_gain_db = float(np.clip(ref_db - _rms_db(base) + float(ov.get("intro_gain_db", 0.0)), -15.0, 9.0))
+    bed_gain_db = float(np.clip(ref_db - rms_db(base) + float(ov.get("intro_gain_db", 0.0)), -15.0, 9.0))
     # ...but never let the generated bed peak above the original song, so the
     # single master gain stays set by the song itself, not by our loop
     song_peak = float(np.abs(mix).max())

@@ -76,7 +76,7 @@ def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.nda
                   rate: int) -> dict:
     """Integrated loudness (BS.1770) of each song's solo part of the finished mix
     (between overlaps) -- the check that no song dominates another (DJAI-057)."""
-    import pyloudnorm
+    import pyloudnorm      # deferred: pyloudnorm is heavy and only this check needs it
 
     meter = pyloudnorm.Meter(rate)
     res = {}

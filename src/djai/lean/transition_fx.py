@@ -36,6 +36,9 @@ import numpy as np
 from . import fills as F
 from . import fx as FX
 from . import sounds
+from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, _band_power, burst_db, place_fill
+from .fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
+from .setplan import camelot_distance
 
 # --- the producer's table -------------------------------------------------- #
 # Weights = how readily a producer reaches for it on that kind of handover.
@@ -113,7 +116,6 @@ def _key_distance(a, b) -> int | None:
     ka, kb = a.info.get("camelot"), b.info.get("camelot")
     if not ka or not kb:
         return None
-    from .setplan import camelot_distance
     try:
         return int(camelot_distance(ka, kb))
     except (ValueError, TypeError):
@@ -271,8 +273,6 @@ def _cap_burst(out: np.ndarray, a0: int, end: int, added: np.ndarray, bar: int, 
     """Audible is not enough: pull a placed effect (``added``, already in ``out[a0:end]``) back until it no longer
     bursts out of the bars before it (``fills.burst_db``), nor, with the cue fill already under it, takes the last half
     beat over ``fills.FULLBAND_MAX_DB`` as ``ears.fxcheck`` hears it. Returns the effect as left in ``out`` and the dB taken."""
-    from .fills import FULLBAND_MAX_DB, _band_power, burst_db
-
     def fullband(x: np.ndarray) -> float:
         n = bar // 8
         pw, pr = _band_power(x[-n:], rate), np.mean([_band_power(x[-n - k * bar:-k * bar], rate) for k in (1, 2)], axis=0)
@@ -302,8 +302,6 @@ def _place_riser(out: np.ndarray, rz: dict, rate: int) -> dict:
     tried on a copy of the last bars; the first audible one is placed, else the one
     with the best novelty SNR. Returns the riser report row (``added`` = the placed
     pcm, for the lift guard)."""
-    from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
-    from .fx import CONTEXT_FAMILIES, PRESET_BY_NAME, PRESETS, place_fx, render_fx
     end, bpb, rdb = rz["end"], rz["bpb"], rz["rdb"]
     bar_n, beat = rz["grid_bar"], rz["grid_bar"] / rz["grid_beats"]
     n = len(rz["pcm"])
@@ -350,7 +348,6 @@ def _place_effect(out: np.ndarray, rz: dict, rate: int) -> dict:
     """``_place_riser``'s rule for the effects outside its preset families: the chosen
     effect, then ``FALLBACKS`` that do not repeat a neighbour, each tried on a copy of the
     last bars; the first audible one is placed, else the one with the best novelty SNR."""
-    from .fills import AUDIBLE_TARGET_DB, FULLBAND_MAX_DB, place_fill
     end, bar_n, bpb, rdb, row = rz["end"], rz["bar_n"], rz["bpb"], rz["rdb"], rz["fx"]
     kw = dict(rate=rate, target_db=float(np.clip(AUDIBLE_TARGET_DB + FX_TARGET_MARGIN_DB + rdb, 0, 12)),
               fullband_max_db=FULLBAND_MAX_DB + min(0.0, rdb))

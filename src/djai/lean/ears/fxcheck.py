@@ -59,8 +59,12 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import SAMPLE_RATE
 from .. import fills as F
-from .common import SR, Finding, db, ramp
+from ..transition_fx import effect_type
+from .common import SR, Finding, band, db, ramp
+from .phrase import _deck_vocal_ref
+from .stream import WavFrames, rows
 
 SPILL_DB = 6.0
 AFTER_ONE_S = (0.02, 0.15)
@@ -79,7 +83,6 @@ def _bands(x: np.ndarray, phone: bool) -> np.ndarray:
 def _region_power(x: np.ndarray, lo: float, hi: float, rate: int = SR) -> float:
     if len(x) < 64:
         return 0.0
-    from .common import band
     return float(np.mean(np.square(band(x, rate, lo, hi), dtype=np.float64)))
 
 
@@ -121,7 +124,6 @@ def _vocal_in_window(ctx, end: float, win: float, bar: float) -> list[dict] | No
     or two bars earlier (None: no vocal stems)."""
     if ctx.vocals is None:
         return None
-    from .phrase import _deck_vocal_ref
     refs = ctx.__dict__.setdefault("_vocal_p95", {})
     hits = []
 
@@ -146,7 +148,6 @@ def _vocal_in_window(ctx, end: float, win: float, bar: float) -> list[dict] | No
 def _source_excess(ctx, loc: dict, lo: float, hi: float) -> float | None:
     """The song's own downbeat: dB of the span after the block's first bar line over the same
     span one played bar later, in the song's aligned stems (None: no stems, or no block in the source)."""
-    from .stream import WavFrames
     seg = loc.get("segment") or {}
     t, t1 = seg.get("src_start_s"), seg.get("src_end_s")
     bars = (seg.get("src_end_bar") or 0) - (seg.get("src_start_bar") or 0)
@@ -170,7 +171,6 @@ def _source_excess(ctx, loc: dict, lo: float, hi: float) -> float | None:
 def _added_after_one(ctx, loc: dict, end: float, bar: float, lo: float, hi: float, fx_ends: list[float]) -> dict:
     """What the effect adds, in dB over the music without it, 20-150 ms after the one (module
     doc): ``added_db``, ``method`` and, where the music is estimated, ``confidence``."""
-    from .stream import rows
     tl = ctx.timeline
     t0, t1 = end + AFTER_ONE_S[0], end + AFTER_ONE_S[1]
     stems = ctx.deck_tracks is not None
@@ -236,7 +236,6 @@ def _locations(ctx) -> list[dict]:
         prep_bar = 60.0 * tl.bpb / (d["bpm"] or 120.0)        # one native bar, prepared seconds
         kb = float(j.get("prepared_bar", 8)) - 1                  # the native bar the fill sits in
         scale = tl.bar_len(int(tl.bar_at(j["time_s"])) - 1) * tl.native_bar_scale(j["deck_index"], kb) / prep_bar
-        from .. import SAMPLE_RATE
         length = (f["end_frame"] - f["start_frame"]) / SAMPLE_RATE * scale
         kind = f.get("kind") or f.get("source") or "fill"
         locs.append({"kind": f"{kind} fill ({j['kind']})", "end_s": j["time_s"], "length_s": length,
@@ -251,7 +250,6 @@ def _monotony(ctx) -> list[Finding]:
     """The same effect type back to back, or on too many joins (read from the report's
     join events, which hold the effect actually placed; a preset counts as its family),
     and the same for the fill on each song's cue."""
-    from ..transition_fx import effect_type
     events = ctx.report.get("events", [])
     ev = sorted((e for e in events if e.get("event") == "echo_out_and_riser"), key=lambda e: float(e["output_s"]))
     entered = {e["deck"]: float(e["output_s"]) for e in events if e.get("event") == "enter"}

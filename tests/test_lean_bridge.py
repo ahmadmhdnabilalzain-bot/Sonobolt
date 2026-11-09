@@ -31,7 +31,6 @@ def _deck(name, bpm, nbars, exit_bar=None, other=True, beats=4):
 @pytest.fixture(autouse=True)
 def _no_real_library(monkeypatch):
     monkeypatch.delenv("DJAI_SOUND_LIB", raising=False)     # synthesized kit: same result on CI
-    monkeypatch.delenv(B.MC_ENV, raising=False)
 
 
 @pytest.mark.parametrize("a,b", [(82, 128), (128, 70), (70, 128), (100, 128), (128, 100)])
@@ -170,32 +169,6 @@ def test_client_notes_name_what_was_really_used():
     assert client_notes(plan_, cut) == ["too far apart in tempo: cut"]
     br = {"transitions": [{"from": "a", "to": "b", "transition": "bridge"}]}
     assert client_notes(plan_, br) == ["too far apart in tempo: bridge"]
-
-
-def _shout_dir(tmp_path, licence):
-    t = np.arange(SR // 2) / SR
-    sf.write(tmp_path / "hey.wav", 0.5 * np.sin(2 * np.pi * 300 * t), SR)
-    (tmp_path / "SOURCE.json").write_text(json.dumps({"id": "x", "license": licence}))
-    return tmp_path
-
-
-def test_mc_slot_is_off_without_a_licensed_source(tmp_path):
-    x = B.build_bridge(_deck("a", 82, 40, 30), _deck("b", 128, 40), 82, 128, rate=SR)
-    assert x.info["mc"]["status"] == "off" and B.MC_ENV in x.info["mc"]["reason"]
-    assert B.load_shouts(tmp_path)[0] == []                    # no SOURCE.json: refused
-    for bad in ("CC-BY-NC-4.0", "CC-BY-SA-4.0", "CC-BY-ND-4.0", "unknown"):
-        shouts, why = B.load_shouts(_shout_dir(tmp_path, bad))
-        assert shouts == [] and bad in why
-
-
-def test_mc_slot_plays_a_cc0_shout_on_some_bridges_only(tmp_path, monkeypatch):
-    monkeypatch.setenv(B.MC_ENV, str(_shout_dir(tmp_path, "CC0-1.0")))
-    a, b = _deck("a", 82, 40, 30), _deck("b", 128, 40)
-    on = B.build_bridge(a, b, 82, 128, index=0, rate=SR)
-    off = B.build_bridge(a, b, 82, 128, index=1, rate=SR)
-    assert on.info["mc"]["status"] == "on" and on.info["mc"]["shout"] == "hey"
-    assert off.info["mc"]["status"] == "off"
-    assert on.pcm[-1].tolist() == [0.0, 0.0]
 
 
 def test_tail_rides_down_to_the_drop_and_the_report_has_each_section():

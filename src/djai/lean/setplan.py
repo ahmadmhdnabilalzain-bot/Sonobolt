@@ -47,10 +47,14 @@ import argparse
 import json
 import logging
 import math
+import random
 import subprocess
 from pathlib import Path
 
 import numpy as np
+
+from . import energy as en
+from .audio_io import to_mono
 
 log = logging.getLogger("djai.lean.setplan")     # not __name__: under python -m that is __main__
 
@@ -126,23 +130,6 @@ KEY_RELATION_SCORE = {"same": 1.0, "adjacent": 0.85, "relative": 0.8, "diagonal"
 
 # ---------------------------------------------------------------- audio helpers
 
-def _mono(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x.mean(axis=1) if x.ndim == 2 else x
-
-
-def _to_rate(x: np.ndarray, rate: int, target: int = ANALYSIS_RATE) -> np.ndarray:
-    if rate == target:
-        return x
-    from scipy.signal import resample_poly
-    g = math.gcd(int(rate), int(target))
-    return resample_poly(x, target // g, int(rate) // g).astype(np.float32)
-
-
-def _db(x: float) -> float:
-    return float(10 * np.log10(x + 1e-12))
-
-
 # ---------------------------------------------------------------- key
 
 def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
@@ -158,17 +145,17 @@ def estimate_key(stems_or_mix, rate: int, *, profile: str = "krumhansl",
     (relative major/minor and fifth neighbours are inherently close), not a
     probability.
     """
-    import librosa
+    import librosa     # deferred: librosa is heavy, only key detection needs it
 
     if isinstance(stems_or_mix, dict):
         parts = [stems_or_mix[k] for k in ("other", "bass") if k in stems_or_mix]
         if not parts:
             parts = list(stems_or_mix.values())
         n = min(len(p) for p in parts)
-        y = sum(_mono(p)[:n] for p in parts)
+        y = sum(to_mono(p)[:n] for p in parts)
     else:
-        y = _mono(stems_or_mix)
-    y = _to_rate(np.asarray(y, np.float32), rate)
+        y = to_mono(stems_or_mix)
+    y = en.to_rate(np.asarray(y, np.float32), rate)
     chroma = librosa.feature.chroma_cqt(y=y, sr=ANALYSIS_RATE, hop_length=max(512, hop_length),
                                         bins_per_octave=36, norm=None)
     vec = chroma.sum(axis=1)
@@ -318,12 +305,12 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
     rate 0.25, spectral centroid 0.15, BPM 0.20, chorus-vs-verse lift 0.10.
     Heuristic: no perceptual or listener validation.
     """
-    import librosa
-    import pyloudnorm
+    import librosa                  # deferred: audio libraries load only when a song is profiled
+    import pyloudnorm               # deferred: same reason (heavy, only profiling needs it)
 
     m = np.asarray(mix, np.float32)
     m2 = m if m.ndim == 2 else m[:, None]
-    m2 = np.stack([_to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
+    m2 = np.stack([en.to_rate(m2[:, c], rate) for c in range(m2.shape[1])], axis=1)
     lufs = float(pyloudnorm.Meter(ANALYSIS_RATE).integrated_loudness(m2.astype(np.float64)))
     y = m2.mean(axis=1)
     seconds = len(y) / ANALYSIS_RATE
@@ -337,7 +324,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
 
     onset_rate, drums_rel = None, None
     if stems and "drums" in stems:
-        d = _to_rate(_mono(stems["drums"]), rate)
+        d = en.to_rate(to_mono(stems["drums"]), rate)
         dhop = 512
         env = librosa.onset.onset_strength(y=d, sr=ANALYSIS_RATE, hop_length=dhop)
         on = librosa.onset.onset_detect(onset_envelope=env, sr=ANALYSIS_RATE, hop_length=dhop)
@@ -345,7 +332,7 @@ def estimate_energy(record: dict, mix: np.ndarray, stems: dict, rate: int) -> di
         gate = mix_rms * 10 ** (-30 / 20)          # ignore separation bleed 30 dB below the mix
         on = [i for i in on if i < len(frame_rms) and frame_rms[i] > gate]
         onset_rate = len(on) / max(seconds, 1e-6)
-        drums_rel = _db(float(np.mean(d.astype(np.float64) ** 2))) - _db(mix_rms ** 2)
+        drums_rel = en.power_db(float(np.mean(d.astype(np.float64) ** 2))) - en.power_db(mix_rms ** 2)
 
     comps = {"loudness_lufs": round(lufs, 2),
              "onset_rate": None if onset_rate is None else round(onset_rate, 3),
@@ -375,16 +362,11 @@ def _title(nn: str, work: Path) -> str:
     return str(nn)
 
 
-def _resolve(p: str, work: Path) -> Path:
-    q = Path(p)
-    return q if q.is_absolute() else work / q
-
-
 def _read_section(path: Path, t0: float, t1: float) -> tuple[np.ndarray, int]:
     """Read [t0, t1) seconds. WAV via soundfile (partial read); anything else via
     FFmpeg decoded straight to 22.05 kHz stereo."""
     if path.suffix.lower() == ".wav":
-        import soundfile as sf
+        import soundfile as sf      # deferred: audio library, loaded only when a WAV is read
         info = sf.info(str(path))
         a, b = int(t0 * info.samplerate), int(t1 * info.samplerate)
         x, sr = sf.read(str(path), start=a, stop=b, dtype="float32", always_2d=True)
@@ -408,17 +390,16 @@ def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force
     """Keep the old heuristic as ``energy_heuristic``; with ``energy='audio'``
     replace ``energy`` by ``djai.lean.energy.song_energy`` (+ lookup). Also attaches the song's
     saved exit and entry chords (``setlogic.saved_harmony``), read fresh, not cached in profile.json."""
-    from .reason.setlogic import saved_harmony
+    from .reason.setlogic import saved_harmony      # deferred: reason.setlogic imports this module (cycle)
     prof["harmony"] = saved_harmony(work / "tracks" / nn)
     prof["energy_heuristic"] = prof["energy"]
     if energy == "heuristic":
         prof["energy_source"], prof["energy_conf"] = "heuristic_v1", None
         return prof
-    from . import energy as en
     artist = None
     if provider is not None:
         rec = json.loads((work / "tracks" / nn / "analysis.json").read_text())
-        artist = _artist(_resolve(rec["source"]["path"], work))
+        artist = _artist(en.resolve_path(rec["source"]["path"], work))
     try:
         e = en.song_energy(nn, work, title=prof.get("title"), artist=artist, provider=provider,
                            force=force)
@@ -468,17 +449,17 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
     paths = record["stems"]["paths"]
     stems, srate = {}, None
     for k in ("drums", "bass", "other"):
-        x, srate = _read_section(_resolve(paths[k], work), t0, t1)
-        stems[k] = _to_rate(_mono(x), srate)
-    mix, mrate = _read_section(_resolve(record["source"]["path"], work), t0, t1)
+        x, srate = _read_section(en.resolve_path(paths[k], work), t0, t1)
+        stems[k] = en.to_rate(to_mono(x), srate)
+    mix, mrate = _read_section(en.resolve_path(record["source"]["path"], work), t0, t1)
     key = estimate_key({"other": stems["other"], "bass": stems["bass"]}, ANALYSIS_RATE)
-    en = estimate_energy(record, mix, stems, mrate)
+    est = estimate_energy(record, mix, stems, mrate)
     prof = {"id": nn, "title": _title(nn, work), "bpm": section_bpm(record, _read_structure(tdir)),
             "beats_per_bar": int(record["grid"].get("beats_per_bar") or 4),
             **dict(zip(("bpm_in", "bpm_out"), entry_exit_bpm(record, _read_structure(tdir)))),
             "key": key["key"], "camelot": key["camelot"], "key_conf": key["confidence"],
-            "energy": en["energy"], "components": en["components"],
-            "normalised": en["normalised"], "extra": en["extra"],
+            "energy": est["energy"], "components": est["components"],
+            "normalised": est["normalised"], "extra": est["extra"],
             "key_detail": {k: key[k] for k in ("correlation", "runner_up", "method")},
             "section": {"first_bar": first, "end_bar": end, "start_s": round(t0, 3),
                         "end_s": round(t1, 3)},
@@ -757,7 +738,7 @@ def running_cost(energies, dirs, max_drop=MAX_RUNNING_DROP, window=RUNNING_WINDO
 
 class _Problem:
     def __init__(self, profiles: list[dict], shape: str, cfg: dict):
-        from .reason import setlogic
+        from .reason import setlogic      # deferred: reason.setlogic imports this module (cycle)
         self.p = profiles
         self.n = len(profiles)
         self.cfg = cfg
@@ -914,7 +895,6 @@ def _anneal(pr: _Problem, o: list[int], ok, *, iters: int, seed: int = 0,
             t0: float = 4.0, t1: float = 0.02) -> tuple[list[int], float]:
     """Seeded simulated annealing on the full objective (block moves of any
     length, segment reversals, swaps); returns the best order seen."""
-    import random
     rng = random.Random(seed)
     n = len(o)
     cur, cur_v = list(o), pr.objective(o)
@@ -1022,7 +1002,7 @@ def _reasons(chosen: list[dict], shape: str, start, end, cfg: dict) -> dict | No
     """``setlogic.explain`` of the final order, with what avoiding its worst pair would cost."""
     if not chosen:
         return None
-    from .reason import setlogic
+    from .reason import setlogic      # deferred: reason.setlogic imports this module (cycle)
     pr = _Problem(chosen, shape, cfg)
     ids = [p["id"] for p in chosen]
 
@@ -1073,7 +1053,7 @@ def set_metrics(ordered: list[dict], energy_shape: str = "build", *,
     peak (whole rising stretch) and below the peak of the last
     ``RUNNING_WINDOW`` songs, adjacent-rule violations, BPM gaps/step-downs and
     key clashes (Camelot relation 'clash+N')."""
-    from scipy.stats import spearmanr
+    from scipy.stats import spearmanr      # deferred: scipy loads only when metrics are computed
     e = [float(p["energy"]) for p in ordered]
     n = len(e)
     shape = energy_shape if energy_shape != "as_given" else "build"
@@ -1147,6 +1127,138 @@ def client_notes(plan: dict, report: dict | None = None) -> list[str]:
     return notes
 
 
+def _validated_profiles(profiles, energy_shape: str, start, end) -> list[dict]:
+    """The profiles as a list, after the request's checks: a known ``energy_shape``, unique song ids,
+    fixed ``start``/``end`` songs that are in the set and differ."""
+    if energy_shape not in SHAPES:
+        raise ValueError(f"energy_shape must be one of {SHAPES}")
+    profiles = list(profiles)
+    if not profiles:
+        return profiles
+    ids = [p["id"] for p in profiles]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate song ids")
+    for s in (start, end):
+        if s is not None and s not in ids:
+            raise ValueError(f"fixed song {s!r} not in the set")
+    if start is not None and start == end and len(profiles) > 1:
+        raise ValueError("start and end must differ")
+    return profiles
+
+
+def _longest_blendable_chain(segs: list[list[dict]], profiles: list[dict], energy_shape: str, start, end,
+                             cfg: dict, method: str) -> tuple[list[dict], str, list[str]]:
+    """Legacy ``require_feasible``: the blend-connected chain that holds the fixed start/end songs
+    (else the longest), re-planned on its own. Returns (chain, method, notes on fixed songs left out)."""
+    notes = []
+
+    def rank(seg):
+        has = sum(x is not None and any(p["id"] == x for p in seg) for x in (start, end))
+        return (has, len(seg), -segs.index(seg))
+    chosen = max(segs, key=rank)
+    cids = {p["id"] for p in chosen}
+    s2 = start if start in cids else None
+    e2 = end if end in cids else None
+    for name, fixed in (("start", start), ("end", end)):
+        if fixed is not None and fixed not in cids:
+            notes.append(f"fixed {name} {fixed} could not be kept in a feasible chain")
+    if energy_shape != "as_given":
+        sub = [p for p in profiles if p["id"] in cids]
+        sidx, method = _solve(sub, energy_shape, s2, e2, cfg)
+        chosen = [sub[i] for i in sidx]
+        if len(_split(chosen)) > 1:        # fixed endpoints forced a break inside the chain
+            parts = _split(chosen)
+            chosen = max(parts, key=lambda s: (any(p["id"] in (s2, e2) for p in s), len(s)))
+    return chosen, method, notes
+
+
+def _score_joints(chosen: list[dict], energy_shape: str, cfg: dict
+                  ) -> tuple[list[dict], list[int], list[dict], list[dict], float]:
+    """Score every joint of the final order: (transitions, per-position energy directions, tempo cuts,
+    adjacent energy-rule violations, summed energy-rule penalty)."""
+    max_energy_drop, max_energy_jump = cfg["max_drop"], cfg["max_jump"]
+    if energy_shape == "as_given":
+        dirs = [0] * len(chosen)
+    else:
+        _, dirs = _targets([float(p["energy"]) for p in chosen], energy_shape, cfg["cooldown"])
+    by_id = {p["id"]: p for p in chosen}
+    transitions = [transition_score(a, b, dirs[k + 1], max_energy_drop=max_energy_drop,
+                                    max_energy_jump=max_energy_jump)
+                   for k, (a, b) in enumerate(zip(chosen, chosen[1:]))]
+    for t in transitions:
+        t["transition"] = BLEND if t["feasible"] else TEMPO_CUT
+    cuts = [_tempo_cut_row(t, by_id) for t in transitions if not t["feasible"]]
+    violations = [{"from": t["from"], "to": t["to"], "energy_step": t["energy_step"],
+                   "excess": t["energy_rule_excess"]} for t in transitions if not t["energy_rule_ok"]]
+    rule_pen = sum(energy_rule_cost(t["energy_step"], d, max_energy_drop, max_energy_jump)
+                   for t, d in zip(transitions, dirs[1:]))
+    return transitions, dirs, cuts, violations, rule_pen
+
+
+def _shape_report(chosen: list[dict], dirs: list[int], energy_shape: str, cfg: dict
+                  ) -> tuple[float, float, list[dict]]:
+    """How far the order sits from the energy/BPM shape and its running-drop rules:
+    (shape penalty, running penalty, songs that break a running rule)."""
+    if energy_shape == "as_given":
+        return 0.0, 0.0, []
+    energies = [float(p["energy"]) for p in chosen]
+    cooldown, window = cfg["cooldown"], cfg["run_window"]
+    max_running_drop, max_window_drop = cfg["run_drop"], cfg["win_drop"]
+    tg, _ = _targets(energies, energy_shape, cooldown)
+    bt = _bpm_targets([float(p["bpm"]) for p in chosen], energy_shape)
+    rt = _rank_targets(energies, energy_shape, cooldown)
+    shape_pen = sum(cfg["shape_weight"] * abs(float(p["energy"]) - tg[k])
+                    + cfg["rank_weight"] * ((rt[k] - k) / max(1, len(chosen) - 1)) ** 2
+                    + cfg["bpm_weight"] * abs(float(p["bpm"]) - bt[k]) / 10.0
+                    for k, p in enumerate(chosen))
+    run_pen = (running_cost(energies, dirs, max_running_drop, None)
+               + running_cost(energies, dirs, max_window_drop, window)
+               + decline_cost(energies, dirs, cfg["decline_weight"]))
+    rd = running_drops(energies, dirs, None)
+    wd = running_drops(energies, dirs, window)
+    run_list = [{"id": chosen[k]["id"], "below_running_peak": round(d, 3),
+                 f"below_peak_of_last_{window}": round(w, 3)}
+                for k, (d, w) in enumerate(zip(rd, wd))
+                if (max_running_drop is not None and d > max_running_drop + 1e-9)
+                or (max_window_drop is not None and w > max_window_drop + 1e-9)]
+    return shape_pen, run_pen, run_list
+
+
+def _describe_order(chosen: list[dict], profiles: list[dict], segs: list[list[dict]], energy_shape: str,
+                    start, end, require_feasible: bool, cfg: dict, method: str, notes: list[str]) -> dict:
+    """The plan dict for a finished order: joints, penalties, reasons, metrics, unplaced songs, notes."""
+    by_id = {p["id"]: p for p in profiles}
+    order_ids = [p["id"] for p in chosen]
+    transitions, dirs, cuts, violations, rule_pen = _score_joints(chosen, energy_shape, cfg)
+    unplaced = [{"id": p["id"], "title": p.get("title"), "bpm": p["bpm"],
+                 "reason": _reason(p, chosen, profiles, start, end)}
+                for p in profiles if p["id"] not in order_ids] if require_feasible else []
+    tsum = sum(t["score"] for t in transitions if t["feasible"])
+    shape_pen, run_pen, run_list = _shape_report(chosen, dirs, energy_shape, cfg)
+    breaks = sum(not t["feasible"] for t in transitions)
+    return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
+            "energy_shape": energy_shape, "method": method, "start": start, "end": end,
+            "feasible": len(segs) == 1, "breaks": breaks,
+            "reasons": _reasons(chosen, energy_shape, start, end, cfg),
+            "transitions": transitions, "tempo_cuts": cuts,
+            "transition_types": {BLEND: len(transitions) - len(cuts), TEMPO_CUT: len(cuts)},
+            "max_energy_drop": cfg["max_drop"], "max_energy_jump": cfg["max_jump"],
+            "max_running_drop": cfg["run_drop"], "max_window_drop": cfg["win_drop"],
+            "running_window": cfg["run_window"],
+            "energy_violations": violations, "energy_rule_penalty": round(rule_pen, 4),
+            "running_violations": run_list, "running_penalty": round(run_pen, 4),
+            "metrics": set_metrics(chosen, energy_shape, max_energy_drop=cfg["max_drop"],
+                                   max_energy_jump=cfg["max_jump"], cooldown=cfg["cooldown"]),
+            "segments": [[p["id"] for p in s] for s in segs],
+            "unplaced": unplaced,
+            "transition_score_sum": round(tsum, 4), "shape_penalty": round(shape_pen, 4),
+            "total_score": round(tsum - shape_pen - rule_pen - run_pen - BREAK_PENALTY * breaks, 4),
+            "client_notes": client_notes({"tempo_cuts": cuts, "unplaced": unplaced}),
+            "notes": notes + ["Heuristic: scores rank options; they do not certify a musical result.",
+                              "Half/double-time joints are blended in the fast song's frame "
+                              "(mix.tempo_frames: one slow bar = two fast bars)."]}
+
+
 def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str | None = None,
                end: str | None = None, require_feasible: bool = False,
                max_energy_drop: float | None = MAX_ENERGY_DROP,
@@ -1206,110 +1318,20 @@ def plan_order(profiles: list[dict], *, energy_shape: str = "build", start: str 
     ``transitions`` scores, ``transition_score_sum`` and ``total_score`` are reported only: the
     order comes from the costs in ``reasons``.
     """
-    if energy_shape not in SHAPES:
-        raise ValueError(f"energy_shape must be one of {SHAPES}")
-    profiles = list(profiles)
+    profiles = _validated_profiles(profiles, energy_shape, start, end)
     if not profiles:
         return {"order": [], "transitions": [], "segments": [], "unplaced": [], "total_score": 0.0}
-    ids = [p["id"] for p in profiles]
-    if len(set(ids)) != len(ids):
-        raise ValueError("duplicate song ids")
-    for s in (start, end):
-        if s is not None and s not in ids:
-            raise ValueError(f"fixed song {s!r} not in the set")
-    if start is not None and start == end and len(profiles) > 1:
-        raise ValueError("start and end must differ")
-    by_id = {p["id"]: p for p in profiles}
     cfg = {"rank_weight": rank_weight, "max_drop": max_energy_drop, "max_jump": max_energy_jump, "run_drop": max_running_drop,
            "win_drop": max_window_drop, "run_window": running_window,
            "decline_weight": decline_run_weight, "shape_weight": shape_weight,
            "bpm_weight": bpm_shape_weight, "cooldown": cooldown, "kicks": kicks}
     idx, method = _solve(profiles, energy_shape, start, end, cfg)
-    full = [profiles[i] for i in idx]
-    segs = _split(full)
+    chosen = [profiles[i] for i in idx]
+    segs = _split(chosen)
     notes = []
-    chosen = full
     if len(segs) > 1 and require_feasible:
-        def rank(seg):
-            has = sum(x is not None and any(p["id"] == x for p in seg) for x in (start, end))
-            return (has, len(seg), -segs.index(seg))
-        chosen = max(segs, key=rank)
-        cids = {p["id"] for p in chosen}
-        s2 = start if start in cids else None
-        e2 = end if end in cids else None
-        for name, fixed in (("start", start), ("end", end)):
-            if fixed is not None and fixed not in cids:
-                notes.append(f"fixed {name} {fixed} could not be kept in a feasible chain")
-        if energy_shape != "as_given":
-            sub = [p for p in profiles if p["id"] in cids]
-            sidx, method = _solve(sub, energy_shape, s2, e2, cfg)
-            chosen = [sub[i] for i in sidx]
-            if len(_split(chosen)) > 1:        # fixed endpoints forced a break inside the chain
-                parts = _split(chosen)
-                chosen = max(parts, key=lambda s: (any(p["id"] in (s2, e2) for p in s), len(s)))
-    order_ids = [p["id"] for p in chosen]
-    if energy_shape == "as_given":
-        dirs = [0] * len(chosen)
-    else:
-        _, dirs = _targets([float(p["energy"]) for p in chosen], energy_shape, cooldown)
-    transitions = [transition_score(a, b, dirs[k + 1], max_energy_drop=max_energy_drop,
-                                    max_energy_jump=max_energy_jump)
-                   for k, (a, b) in enumerate(zip(chosen, chosen[1:]))]
-    for t in transitions:
-        t["transition"] = BLEND if t["feasible"] else TEMPO_CUT
-    cuts = [_tempo_cut_row(t, by_id) for t in transitions if not t["feasible"]]
-    violations = [{"from": t["from"], "to": t["to"], "energy_step": t["energy_step"],
-                   "excess": t["energy_rule_excess"]} for t in transitions if not t["energy_rule_ok"]]
-    rule_pen = sum(energy_rule_cost(t["energy_step"], d, max_energy_drop, max_energy_jump)
-                   for t, d in zip(transitions, dirs[1:]))
-    unplaced = [{"id": p["id"], "title": p.get("title"), "bpm": p["bpm"],
-                 "reason": _reason(p, chosen, profiles, start, end)}
-                for p in profiles if p["id"] not in order_ids] if require_feasible else []
-    tsum = sum(t["score"] for t in transitions if t["feasible"])
-    energies = [float(p["energy"]) for p in chosen]
-    if energy_shape == "as_given":
-        shape_pen = run_pen = 0.0
-        run_list = []
-    else:
-        tg, _ = _targets(energies, energy_shape, cooldown)
-        bt = _bpm_targets([float(p["bpm"]) for p in chosen], energy_shape)
-        rt = _rank_targets(energies, energy_shape, cooldown)
-        shape_pen = sum(shape_weight * abs(float(p["energy"]) - tg[k])
-                        + rank_weight * ((rt[k] - k) / max(1, len(chosen) - 1)) ** 2
-                        + bpm_shape_weight * abs(float(p["bpm"]) - bt[k]) / 10.0
-                        for k, p in enumerate(chosen))
-        run_pen = (running_cost(energies, dirs, max_running_drop, None)
-                   + running_cost(energies, dirs, max_window_drop, running_window)
-                   + decline_cost(energies, dirs, decline_run_weight))
-        rd = running_drops(energies, dirs, None)
-        wd = running_drops(energies, dirs, running_window)
-        run_list = [{"id": chosen[k]["id"], "below_running_peak": round(d, 3),
-                     f"below_peak_of_last_{running_window}": round(w, 3)}
-                    for k, (d, w) in enumerate(zip(rd, wd))
-                    if (max_running_drop is not None and d > max_running_drop + 1e-9)
-                    or (max_window_drop is not None and w > max_window_drop + 1e-9)]
-    breaks = sum(not t["feasible"] for t in transitions)
-    return {"order": order_ids, "titles": [by_id[i].get("title") for i in order_ids],
-            "energy_shape": energy_shape, "method": method, "start": start, "end": end,
-            "feasible": len(segs) == 1, "breaks": breaks,
-            "reasons": _reasons(chosen, energy_shape, start, end, cfg),
-            "transitions": transitions, "tempo_cuts": cuts,
-            "transition_types": {BLEND: len(transitions) - len(cuts), TEMPO_CUT: len(cuts)},
-            "max_energy_drop": max_energy_drop, "max_energy_jump": max_energy_jump,
-            "max_running_drop": max_running_drop, "max_window_drop": max_window_drop,
-            "running_window": running_window,
-            "energy_violations": violations, "energy_rule_penalty": round(rule_pen, 4),
-            "running_violations": run_list, "running_penalty": round(run_pen, 4),
-            "metrics": set_metrics(chosen, energy_shape, max_energy_drop=max_energy_drop,
-                                   max_energy_jump=max_energy_jump, cooldown=cooldown),
-            "segments": [[p["id"] for p in s] for s in segs],
-            "unplaced": unplaced,
-            "transition_score_sum": round(tsum, 4), "shape_penalty": round(shape_pen, 4),
-            "total_score": round(tsum - shape_pen - rule_pen - run_pen - BREAK_PENALTY * breaks, 4),
-            "client_notes": client_notes({"tempo_cuts": cuts, "unplaced": unplaced}),
-            "notes": notes + ["Heuristic: scores rank options; they do not certify a musical result.",
-                              "Half/double-time joints are blended in the fast song's frame "
-                              "(mix.tempo_frames: one slow bar = two fast bars)."]}
+        chosen, method, notes = _longest_blendable_chain(segs, profiles, energy_shape, start, end, cfg, method)
+    return _describe_order(chosen, profiles, segs, energy_shape, start, end, require_feasible, cfg, method, notes)
 
 
 # ---------------------------------------------------------------- CLI
@@ -1398,8 +1420,7 @@ def main(argv=None) -> None:
     songs = args.songs or sorted(p.parent.name for p in (work / "tracks").glob("*/analysis.json"))
     provider = None
     if args.lookup == "reccobeats":
-        from .energy import ReccoBeatsProvider
-        provider = ReccoBeatsProvider()
+        provider = en.ReccoBeatsProvider()
     profiles = []
     for s in songs:
         nn = f"{int(s):02d}"
