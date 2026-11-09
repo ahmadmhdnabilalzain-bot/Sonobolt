@@ -296,7 +296,7 @@ def test_disk_guard_refuses_before_the_upload_is_read(tmp_path):
 def test_low_disk_fails_a_waiting_job_with_a_void_invoice(tmp_path, monkeypatch):
     client, manager = make(tmp_path)
     with client:
-        allowed = iter([True, True])          # the two checks of the upload; then the job's own
+        allowed = iter([True, True, True])          # the three checks of the upload (stored, priced, submitted); then the job's own
         monkeypatch.setattr(manager, "disk_ok", lambda *a, **k: next(allowed, False))
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
         assert j["status"] == "failed" and "disk space" in j["error"]

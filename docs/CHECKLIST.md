@@ -294,3 +294,4 @@ Includes track analysis.
 - [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged.
 - [~] DJAI-214 Stripe on his existing Quotesdone Technologies account, as a separate Sonobolt account under the same login. Code in progress (test mode).
 - [x] DJAI-215 Supabase offered; not needed (decision recorded).
+- [~] DJAI-216 Quote the mix from the uploaded songs (estimate, band, hold at the top, bill the exact delivered minutes) instead of customer-chosen hours. Server done in PR claude/length-estimate-20261109; Create page and Terms 10.1/10.2 wording pending.

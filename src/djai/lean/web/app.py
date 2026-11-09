@@ -7,10 +7,13 @@ Endpoints
 * ``GET  /api/config``            upload limits, allowed extensions, clean_available
 * ``POST /api/parse``             preview what a request text means ({text, titles})
 * ``POST /api/jobs/{id}/withdraw`` stop the order until delivery; the invoice goes void (Terms 10.10)
-* ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
+* ``POST /api/quote``             mix-length estimate + price from the songs' lengths ({preset, clean, song_seconds});
+                                  the answer is {estimate, quote} (docs/LENGTH-ESTIMATE.md, "API");
                                   clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
-* ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``, ``hours`` (or ``minutes``),
-                                  ``clean``, ``rights``, ``age``, ``terms``, ``name``, ``email``, ``request`` -> job id;
+* ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``,
+                                  ``clean``, ``rights``, ``age``, ``terms``, ``request``, optional ``quote_total`` (the maximum
+                                  price the customer was shown; a different one -> 409) -> job id; the server reads the
+                                  songs' lengths itself, estimates the mix, holds the top of the band (``quote``);
                                   400 without all ticks, one evidence record per job (DJAI-106);
                                   403 for a repeat infringer's email (COPYRIGHT.md 8). Header ``Idempotency-Key``
                                   (16-128 chars, optional): a retry with the same key returns the first order.

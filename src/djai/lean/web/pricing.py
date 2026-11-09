@@ -3,23 +3,26 @@
 * ``RATE_PER_HOUR`` (AED 99, the owner's price of 8 Nov 2026) per hour of mix, pro-rata to the minute (a
   length is rounded to the nearest whole minute and every minute costs a sixtieth of it). One flat total: card fees are
   ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (4 h by default, B9), always one file.
-* Billing is by the ACTUAL delivered length (DJAI-067): the order shows a quote for
-  the requested hours; when the mix is ready the invoice is finalized for the real
-  mix duration (``bill_delivered``), capped at the requested length, so the final
-  amount is never more than the quote. No VAT line.
+* The customer uploads songs and we ESTIMATE the length of the mix from them (``estimate_length``, calibrated on
+  real renders, ``docs/LENGTH-ESTIMATE.md``). The price at the estimate is shown with a low/high band. The card
+  hold ("the quote", ``order_quote``) is the price at the HIGH end of the band, never more than ``max_minutes``.
+* Billing is by the ACTUAL delivered length (DJAI-067): when the mix is ready the invoice is finalized for the
+  real mix duration (``bill_delivered``), capped at the quote's minutes, so the final amount is never more than
+  the hold. No VAT line.
 * "Clean mix?" (DJ-mix preset only, +AED 20 per hour, same pro-rata rule; not priced by the owner yet) is hidden
   while ``CLEAN_AVAILABLE`` is False: ``quote(clean=True)`` is refused ("coming
   soon"). The code path is kept; setting the flag to True re-enables the option.
 * Amounts are ``Decimal`` rounded half-up to the cent per line; total = sum of lines.
 
-Song-count estimates (method and limits)
-* DJ mix before analysis: a song occupies ≈ ``DJ_AVG_SONG_MINUTES`` (2.2 min) of the
-  mix (intro + first vocal to the end of chorus 2, minus the overlap). This is a fixed
-  average, not measured on the client's songs; after analysis the job uses
-  ``cli.played_minutes`` per song instead.
-* Full songs: the sum of the song durations (the 8-bar intro of each song overlaps the
-  8-bar outro of the previous one, so a set is ≈ the sum of its songs). When the
-  durations are not known yet, ``FULL_AVG_SONG_MINUTES`` (3.5 min) is assumed.
+Length estimate (method and limits; numbers and error are in ``docs/LENGTH-ESTIMATE.md``)
+* DJ mix: ``DJ_FIXED_SECONDS + sum(min(DJ_SECONDS_PER_SONG, song))``. In 9 real renders (8 distinct song sets, 3 to
+  28 songs) the mix length followed the NUMBER of songs, not their durations (correlation of a song's duration with
+  the time it plays: -0.04), because every song plays at most 120 s (``djedit.MAX_PLAY_S``). The ``min`` with the
+  song's own length is a physical bound, not measured (no song shorter than 134 s was in the data).
+* Full songs: the sum of the durations, ±``FULL_BAND``. One real render (3 songs, +3.8%) backs it; the band is the
+  tempo rule's bound (songs more than 10 BPM apart are not joined), not a measured error.
+* The band is ±``BAND_K`` standard deviations of the leave-one-set-out error: a heuristic, not a probability. 8 of
+  the 9 renders fell inside it. A mix that comes out longer than the hold is billed at the hold.
 """
 from __future__ import annotations
 
@@ -31,8 +34,13 @@ RATE_PER_HOUR = Decimal("99")          # the only place the price is written
 CLEAN_PER_HOUR = Decimal("20")          # the old share of the base rate; hidden, so never charged
 CLEAN_AVAILABLE = False          # DJAI-067: hidden until clean processing exists
 CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available yet."
-DJ_AVG_SONG_MINUTES = 2.2
-FULL_AVG_SONG_MINUTES = 3.5
+# Length estimate, fitted 9 Nov 2026 on 9 real renders (docs/LENGTH-ESTIMATE.md); tests/test_lean_web_length.py
+# re-fits DJ_* from docs/length-calibration.json and fails if these drift from the data.
+DJ_FIXED_SECONDS = 46.0          # intro and tail of the whole mix
+DJ_SECONDS_PER_SONG = 85.6       # what one more song adds to the mix
+DJ_SIGMA_SECONDS = 12.6          # leave-one-set-out error, per sqrt(song)
+BAND_K = 2.0
+FULL_BAND = 0.07                 # Full songs: ±7%, the tempo rule's bound (one real render, +3.8%)
 CENT = Decimal("0.01")
 
 PRESETS = {
@@ -69,16 +77,6 @@ def fmt_length(minutes: int) -> str:
     if h and m:
         return f"{h} h {m} min"
     return f"{h} h" if h else f"{m} min"
-
-
-def parse_hours(value) -> float:
-    try:
-        h = float(str(value).strip().replace(",", "."))
-    except (TypeError, ValueError):
-        raise PricingError("Length must be a number of hours (for example 3.5).") from None
-    if not math.isfinite(h):
-        raise PricingError("Length must be a number of hours (for example 3.5).")
-    return h
 
 
 def billed_minutes(hours: float) -> int:
@@ -152,35 +150,38 @@ def bill_delivered(quote: dict, delivered_seconds: float) -> dict:
             "quoted_total": money(quoted)}
 
 
-def estimate_songs(preset: str, minutes: float, uploaded: int, song_minutes: list[float] | None = None,
-                   *, per_song: float | None = None) -> dict:
-    """How many songs a mix of ``minutes`` needs, and whether ``uploaded`` is enough.
+def estimate_length(preset: str, song_seconds) -> dict:
+    """The mix length for these songs (seconds each, as ffprobe reads them): the estimate in whole minutes and a
+    low/high band. Method and error: the module docstring and ``docs/LENGTH-ESTIMATE.md``."""
+    if preset not in PRESETS:
+        raise PricingError(f"Unknown preset “{preset}” (choose DJ mix or Full songs).")
+    secs = [float(s) for s in song_seconds if math.isfinite(float(s)) and float(s) > 0]
+    n = len(secs)
+    if preset == "dj":
+        mid = DJ_FIXED_SECONDS + sum(min(DJ_SECONDS_PER_SONG, s) for s in secs)
+        half = BAND_K * DJ_SIGMA_SECONDS * math.sqrt(n)
+        method = (f"{n} songs × ≈{DJ_SECONDS_PER_SONG / 60:.1f} min of mix each (every song is shortened to its best "
+                  "part, so the length follows the number of songs, not how long they are), plus the intro")
+    else:
+        mid, half = sum(secs), sum(secs) * FULL_BAND
+        method = f"the songs' own lengths added up, ±{FULL_BAND:.0%} for the tempo changes between songs"
+    minutes = max(1, seconds_to_minutes(mid))
+    low, high = max(1, math.floor((mid - half) / 60)), max(minutes, math.ceil((mid + half) / 60))
+    return {"songs": n, "minutes": minutes, "length": fmt_length(minutes),
+            "low_minutes": min(low, minutes), "low_length": fmt_length(min(low, minutes)),
+            "high_minutes": high, "high_length": fmt_length(high), "method": method}
 
-    ``song_minutes``: known per-song lengths (Full songs: durations; DJ mix: played
-    minutes after analysis). ``per_song`` overrides the default average."""
-    known = [float(m) for m in (song_minutes or []) if m and m > 0]
-    if per_song is None:
-        if known:
-            per_song = sum(known) / len(known)
-        else:
-            per_song = DJ_AVG_SONG_MINUTES if preset == "dj" else FULL_AVG_SONG_MINUTES
-    method = ("(from the lengths of your songs)" if known else
-              f"at ≈{per_song:g} min per song (average before analysis)")
-    if known and len(known) >= uploaded:
-        covered = sum(known[:uploaded]) if uploaded else 0.0
-    else:
-        covered = sum(known) + per_song * max(0, uploaded - len(known))
-    needed = max(2, math.ceil(minutes / per_song - 1e-9))
-    short = max(0.0, minutes - covered)
-    more = math.ceil(short / per_song - 1e-9) if short > 0 else 0
-    if uploaded < 2:
-        more = max(more, 2 - uploaded)
-    length = fmt_length(round(minutes))
-    if more:
-        msg = (f"A {length} mix needs ≈{needed} songs {method}; you uploaded {uploaded} — "
-               f"upload ≈{more} more song{'s' if more != 1 else ''}.")
-    else:
-        msg = f"≈{needed} songs are enough for {length}; you uploaded {uploaded}."
-    return {"needed": needed, "uploaded": uploaded, "more": more, "enough": more == 0,
-            "covered_minutes": round(covered, 1), "per_song_minutes": round(per_song, 2),
-            "method": method, "message": msg}
+
+def order_quote(preset: str, song_seconds, clean: bool = False, *, min_minutes: float = 1.0,
+                max_minutes: float = 480.0) -> dict:
+    """What an order for these songs costs: ``estimate`` (with ``price``, the amount at the estimated length) and
+    ``quote``, the most the customer can pay (the price at the high end of the band, at most ``max_minutes``): the
+    card hold, and the cap ``bill_delivered`` applies. Refused when even the estimate is over ``max_minutes``."""
+    est = estimate_length(preset, song_seconds)
+    if est["minutes"] > max_minutes:
+        raise PricingError(f"These songs make a mix of about {est['length']}; the longest we make is "
+                           f"{fmt_length(int(max_minutes))}. Please remove some songs.")
+    at = quote(preset, est["minutes"] / 60, clean, min_minutes=min_minutes, max_minutes=max_minutes)
+    hold = quote(preset, min(est["high_minutes"], int(max_minutes)) / 60, clean, min_minutes=min_minutes,
+                 max_minutes=max_minutes)
+    return {"estimate": {**est, "price": {k: at[k] for k in ("total_amount", "total", "currency")}}, "quote": hold}

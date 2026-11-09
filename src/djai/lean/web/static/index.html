@@ -49,14 +49,7 @@
   .x { background: none; border: 0; color: var(--faint); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
   .x:hover { color: var(--bad); background: rgba(248,113,113,.1); }
   .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-top: 8px; }
-  .row { display: flex; align-items: center; gap: 14px; }
-  input[type=range] { flex: 1; accent-color: var(--accent); height: 28px; }
-  .num { display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--line-2);
-    border-radius: 10px; padding: 4px 10px; }
-  .num input { width: 56px; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 18px;
-    font-weight: 650; text-align: right; outline: none; -moz-appearance: textfield; }
-  .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .num span { color: var(--muted); font-size: 13px; }
+  .estbig { font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; }
   textarea { width: 100%; min-height: 74px; resize: vertical; background: var(--panel-2); color: var(--text);
     border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; font: inherit; outline: none; }
   textarea:focus { border-color: var(--accent); }
@@ -232,12 +225,7 @@
 
     <section class="card">
       <h2><span class="step">3</span><span data-t="length"></span> <span class="hint" id="rate"></span></h2>
-      <div class="row">
-        <input type="range" id="range" min="0.5" max="4" step="0.25" value="1" data-t-aria="hoursAria">
-        <label class="num"><input type="number" id="hours" min="0.25" max="4" step="0.25" value="1" inputmode="decimal"><span data-t="hours"></span></label>
-      </div>
-      <div class="estimate" id="maxNote"></div>
-      <div class="estimate" id="estimate"></div>
+      <div id="estimate" aria-live="polite"></div>
     </section>
 
     <section class="card">
@@ -328,8 +316,8 @@
   // the identity come from the server (statements.py, invoices.OPERATOR), never from here (B6).
   // Server messages (refusals, the request preview) stay in English for now.
   const T = {
-    sub: ["Upload your songs and pick a length: we join them into one continuous mix with transitions.",
-          "حمّل أغانيك واختر المدة: نجمعها في مزيج واحد متصل بانتقالات بينها."],  // Upload your songs and choose the length: we gather them into one continuous mix with transitions between them.
+    sub: ["Upload your songs: we join them into one continuous mix with transitions, and show the length and price before you pay.",
+          "حمّل أغانيك: نجمعها في مزيج واحد متصل بانتقالات بينها، ونعرض لك المدة والسعر قبل الدفع."],  // Upload your songs: we gather them into one continuous mix with transitions between them, and show you the length and the price before payment.
     langOther: ["العربية", "English"],
     songs: ["Songs", "الأغاني"],
     limits: [(n, mb) => `up to ${n} files · ${mb} MB each`, (n, mb) => `حتى ${n} ملف · ${mb} ميغابايت لكل ملف`],  // up to n files, mb megabytes for each file
@@ -350,11 +338,15 @@
     cleanPrice: ["(+AED 20 per hour)", "(+20 درهم للساعة)"],
     no: ["No", "لا"],
     yesClean: ["Yes, clean", "نعم، نظيف"],
-    length: ["Mix length", "مدة المزيج"],
+    length: ["Estimated mix length", "المدة المقدَّرة للمزيج"],
     rate: [(p) => `AED ${p} / hour · billed per minute delivered`, (p) => `${p} درهم للساعة · تُحتسب بالدقيقة المسلَّمة`],  // p dirhams per hour, charged by the minute delivered
-    hours: ["hours", "ساعة"],  // hour(s): the unit after a number
-    hoursAria: ["Hours", "الساعات"],
-    maxNote: [(h) => `Up to ${h} hours per mix on this server.`, (h) => `حتى ${h} ساعات للمزيج الواحد على هذا الخادم.`],  // Up to h hours for one mix on this server.
+    estAbout: [(len) => `About ${len}`, (len) => `نحو ${len}`],  // About len
+    estRange: [(a, b) => `between ${a} and ${b}`, (a, b) => `بين ${a} و${b}`],  // between a and b
+    estPrice: [(p) => `Estimated price ${p}`, (p) => `السعر المقدَّر ⁦${p}⁩`],  // The estimated price p
+    estCap: [(p) => `You are never charged more than ${p} (the most you can pay); you pay only for the exact length we deliver.`,
+             (p) => `لن يُخصم منك أكثر من ⁦${p}⁩ (أقصى ما قد تدفعه)؛ وتدفع فقط عن المدة الدقيقة التي نسلّمها.`],  // You will never be charged more than p (the most you may pay); and you pay only for the exact length that we deliver.
+    estUnknown: ["We cannot read the length of every song here, so the estimate will be confirmed when your songs arrive.",
+                 "لا يمكننا قراءة مدة كل الأغاني هنا، لذلك سنؤكّد التقدير عند وصول أغانيك."],  // We cannot read the duration of all the songs here, so we will confirm the estimate when your songs arrive.
     request: ["Your request", "طلبك"],
     optional: ["optional", "اختياري"],
     requestNote: ["", "اكتب طلبك بالإنجليزية، فهي اللغة التي نفهمها حالياً."],  // Write your request in English, the language we understand for now.
@@ -371,7 +363,7 @@
     privacyDoc: ["Privacy Policy", "سياسة الخصوصية"],
     summary: ["Order summary", "ملخص الطلب"],
     unpaid: ["unpaid · payment integration pending", "غير مدفوع · لم يُفعَّل الدفع بعد"],  // unpaid, payment not yet switched on
-    choose: ["Choose a length to see the price.", "اختر المدة لترى السعر."],
+    choose: ["Add at least 2 songs to see the estimated length and price.", "أضف أغنيتين على الأقل لترى المدة المقدَّرة والسعر."],  // Add at least two songs to see the estimated duration and the price.
     sumStyle: ["Style", "النوع"],
     sumClean: ["Clean mix", "مزيج نظيف"],
     requested: ["requested", "مطلوب"],
@@ -379,15 +371,11 @@
     billNote: ["You are billed for the delivered mix length, pro-rata per minute, never more than this quote.",
                "تُحتسب الفاتورة وفق مدة المزيج المسلَّمة، بالتناسب مع كل دقيقة، ولا تتجاوز عرض السعر هذا أبداً."],  // The invoice is calculated by the length of the delivered mix, in proportion to each minute, and never exceeds this quote.
     perHour: ["/h", "/ساعة"],
-    estNeed: [(n, len) => `≈${n} songs needed for ${len}.`, (n, len) => `تحتاج إلى نحو ${songsAr(n)} لمدة ${len}.`],  // You need about n songs for len.
-    estEnough: [(n, len, u) => `≈${n} songs are enough for ${len}; you uploaded ${u}.`, (n, len, u) => `نحو ${songsAr(n)} تكفي لمدة ${len}؛ وقد حمّلت ${u}.`],  // About n songs are enough for len; and you uploaded u.
-    estShort: [(n, len, u, more) => `A ${len} mix needs ≈${n} songs; you uploaded ${u} — upload ≈${more} more.`,
-               (n, len, u, more) => `يحتاج مزيج مدته ${len} إلى نحو ${songsAr(n)}؛ وقد حمّلت ${u}، فحمّل نحو ${more} أخرى.`],  // A mix of length len needs about n songs; you uploaded u, so upload about more others.
     go: ["Create mix", "أنشئ المزيج"],
     toOrder: ["To order: ", "لإتمام الطلب: "],  // To complete the order:
     sep: [", ", "، "],
     mSongs: ["add at least 2 songs", "أضف أغنيتين على الأقل"],  // add at least two songs
-    mLength: ["choose a valid length", "اختر مدة صالحة"],
+    mLength: ["remove some songs (the mix would be too long)", "احذف بعض الأغاني (سيكون المزيج أطول من اللازم)"],  // remove some songs (the mix would be longer than necessary)
     mSignIn: ["sign in", "سجّل الدخول"],
     mNewTerms: ["accept the new Terms on your account page", "اقبل الشروط الجديدة في صفحة حسابك"],  // accept the new Terms in your account page
     mRights: ["confirm the rights to your songs", "أكّد حقوقك في أغانيك"],  // confirm your rights in your songs
@@ -509,20 +497,19 @@
   function renderLimits() {
     $("limits").textContent = t("limits", cfg.max_files, cfg.max_file_mb);
     $("rate").textContent = cfg.pricing ? t("rate", cfg.pricing.mix_per_hour.replace(/\.00$/, "")) : "";          // the price comes from the server only
-    const max = cfg.pricing ? cfg.pricing.max_hours : 4;          // B9: what this server renders
-    range.max = max; hours.max = max;
-    $("maxNote").textContent = t("maxNote", max);
   }
 
   // ---------------------------------------------------------- files
   const durations = new WeakMap();          // File -> minutes (browser metadata; estimate only)
-  let durQueue = Promise.resolve();
+  let durQueue = Promise.resolve(), durPending = 0;
   function readDuration(f) {
+    durPending++;
     durQueue = durQueue.then(() => new Promise(res => {
       const a = new Audio(), url = URL.createObjectURL(f);
-      const done = () => { URL.revokeObjectURL(url); res(); };
+      let fin = false;
+      const done = () => { if (fin) return; fin = true; URL.revokeObjectURL(url); durPending--; res(); scheduleQuote(); };
       a.preload = "metadata";
-      a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) durations.set(f, a.duration / 60); done(); scheduleQuote(); };
+      a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) durations.set(f, a.duration / 60); done(); };
       a.onerror = done; setTimeout(done, 8000); a.src = url;
     }));
   }
@@ -562,39 +549,44 @@
   drop.addEventListener("drop", e => { e.stopPropagation(); addFiles(e.dataTransfer.files); });
   window.addEventListener("dragover", e => e.preventDefault());
   window.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
-  $("clear").onclick = () => { files = []; renderFiles(); preview(); };
+  $("clear").onclick = () => { files = []; renderFiles(); preview(); scheduleQuote(); };
 
   // ---------------------------------------------------------- preset, length, quote
-  const range = $("range"), hours = $("hours");
   const preset = () => document.querySelector('input[name="preset"]:checked').value;
   // DJAI-067: the clean option is hidden until the server reports clean_available
   const cleanOn = () => cfg.clean_available === true;
   const clean = () => cleanOn() && preset() === "dj" && document.querySelector('input[name="clean"]:checked').value === "1";
   const showClean = () => $("cleanBox").classList.toggle("hidden", !(cleanOn() && preset() === "dj"));
-  range.oninput = () => { hours.value = range.value; scheduleQuote(); };
-  hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
   document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
     if (r.name === "preset") { $("rights").checked = false; renderStatements(); updateGo(); }          // its words changed
     showClean(); scheduleQuote(); });
   ["rights", "age", "residence", "terms"].forEach(id => $(id).onchange = updateGo);
-  let quoteState = null, quoteError = null, qTimer = null, qSeq = 0;
+  let quoteState = null, quoteError = null, quoteKey = null, qTimer = null, qSeq = 0;
   function scheduleQuote() { clearTimeout(qTimer); qTimer = setTimeout(fetchQuote, 150); }
-  function songMinutes() { return files.map(f => durations.get(f)).filter(Boolean).map(m => +m.toFixed(2)); }
+  // each song's length in seconds as the browser read it; a zip, an unreadable file or one of an hour or more has none
+  const secondsOf = (f) => { const m = durations.get(f), s = m && m * 60; return s > 0 && s < 3600 ? +s.toFixed(1) : null; };
+  const songSeconds = () => files.map(secondsOf).filter(Boolean);
+  const complete = () => files.length > 0 && files.every(f => secondsOf(f));          // every file's length is known here
+  const qkey = () => JSON.stringify([preset(), clean(), songSeconds()]);
   function fetchQuote() {
-    const seq = ++qSeq;
-    const body = { preset: preset(), hours: hours.value || "0", clean: clean(), uploaded: files.length,
-                   song_minutes: preset() === "full" ? songMinutes() : [] };
-    fetch(API + "/api/quote", { method: "POST", headers: JSON_POST(), body: JSON.stringify(body) })
+    const seq = ++qSeq, key = qkey(), secs = songSeconds();
+    if (secs.length < 2) { quoteState = null; quoteError = null; quoteKey = null; renderSummary(null, null); updateGo(); return; }
+    fetch(API + "/api/quote", { method: "POST", headers: JSON_POST(), body: JSON.stringify({ preset: preset(), clean: clean(), song_seconds: secs }) })
       .then(r => r.json().then(b => ({ ok: r.ok, b }))).then(({ ok, b }) => {
         if (seq !== qSeq) return;
-        quoteState = ok ? b : null; quoteError = ok ? null : (b.detail || "Invalid length");
+        quoteState = ok ? b : null; quoteKey = ok ? key : null;
+        quoteError = ok ? null : (typeof b.detail === "string" ? b.detail : t("estUnknown"));
         renderSummary(quoteState, quoteError); updateGo();
       }).catch(() => {});
   }
   function renderSummary(q, error) {
-    const tb = $("summary"); tb.replaceChildren(); const est = $("estimate");
-    if (!q) { const tr = el("tr"); tr.append(el("td", "muted", error || t("choose"))); tb.append(tr);
-      est.textContent = ""; $("go").textContent = t("go"); return; }
+    const tb = $("summary"), est = $("estimate"); tb.replaceChildren(); est.replaceChildren();
+    const unknown = files.length > 0 && !durPending && !complete();          // some length cannot be read here
+    const note = (txt, cls) => est.append(el("div", cls || "estimate", txt));
+    if (!q) {
+      const why = error || (unknown ? t("estUnknown") : files.length < 2 ? t("choose") : "");
+      if (why) { const tr = el("tr"); tr.append(el("td", "muted", why)); tb.append(tr); note(why, error ? "estimate short" : "estimate"); }
+      $("go").textContent = t("go"); return; }
     const ar = lang === "ar";
     const add = (a, b, cls) => { const tr = el("tr", cls); tr.append(el("td", null, a), el("td", "r", b)); tb.append(tr); };
     add(t("sumStyle"), ar ? PRESET_AR[q.quote.preset] : q.quote.preset_label);
@@ -604,16 +596,19 @@
     const n = el("tr"); n.append(el("td", "muted", t("billNote")));
     n.firstChild.colSpan = 2; tb.append(n);
     $("go").textContent = `${t("go")} · ${q.quote.total}`;
-    const len = ar ? lengthAr(q.quote.minutes) : q.quote.length, e = q.estimate;
-    if (!files.length) { est.className = "estimate"; est.textContent = t("estNeed", e.needed, len); }
-    else { est.className = "estimate" + (e.enough ? "" : " short");
-      est.textContent = e.enough ? t("estEnough", e.needed, len, e.uploaded) : t("estShort", e.needed, len, e.uploaded, e.more); }
+    const e = q.estimate, len = (m, s) => ar ? lengthAr(m) : s;
+    est.append(el("div", "estbig", t("estAbout", len(e.minutes, e.length))),
+      el("div", "estimate", t("estRange", len(e.low_minutes, e.low_length), len(e.high_minutes, e.high_length))),
+      el("div", "estimate", t("estPrice", e.price.total)));
+    note(t("estCap", q.quote.total));
+    if (e.method) { const m = el("div", "estimate", e.method); m.lang = "en"; m.dir = "ltr"; est.append(m); }          // the server's plain sentence, English for now
+    if (unknown) note(t("estUnknown"), "estimate short");
   }
   function missing() {
     const m = [];
     if (!cfgLoaded || !cfg.statements_sha256 || !cfg.statements_sha256[preset()]) m.push(t("mReload"));
     if (files.length < (cfg.min_files || 2) && !files.some(f => ext(f.name) === ".zip")) m.push(t("mSongs"));
-    if (!quoteState) m.push(t("mLength"));
+    if (quoteError) m.push(t("mLength"));          // the server prices what really arrives; only a refused (too long) mix stops the order here
     if (!me || !me.signed_in) m.push(t("mSignIn"));          // A1: the link goes only to the account's confirmed email
     else if (me.terms_current === false) m.push(t("mNewTerms"));          // A9
     if (!$("rights").checked) m.push(t("mRights"));
@@ -649,6 +644,7 @@
   }
 
   // ---------------------------------------------------------- submit
+  let orderQt = "";
   let orderKey = null;          // the Idempotency-Key of the order being sent; kept across a network error, dropped once answered
   const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["ready", "failed", "held"].includes(jobState);
   $("form").onsubmit = (e) => {
@@ -656,10 +652,14 @@
     const m = missing(); if (m.length) { $("err").textContent = t("toOrder") + m.join(t("sep")) + "."; return; }
     const fd = new FormData();
     files.forEach(f => fd.append("files", f, f.name));
-    fd.append("preset", preset()); fd.append("hours", hours.value); fd.append("clean", clean() ? "1" : "");
+    fd.append("preset", preset()); fd.append("clean", clean() ? "1" : "");
     fd.append("rights", "1"); fd.append("age", "1"); fd.append("residence", "1"); fd.append("terms", "1");
     fd.append("statements_sha256", cfg.statements_sha256[preset()]);          // B6: the words this page showed
-    fd.append("song_minutes", songMinutes().join(","));
+    // the price shown, only when the server's last answer is for exactly this file list (and every length was known)
+    const qt = quoteState && quoteKey === qkey() && complete() ? quoteState.quote.total_amount : "";
+    if (qt) fd.append("quote_total", qt);
+    if (qt !== orderQt) orderKey = null;          // another price is another order: not a retry of the earlier one
+    orderQt = qt;
     fd.append("request", req.value.trim());
     $("err").textContent = ""; $("go").disabled = true;
     showProgress(); startedAt = Date.now(); uploadFrac = 0;
@@ -676,7 +676,8 @@
       if (xhr.status === 201 && body.id) { orderKey = null; ["rights", "age", "residence", "terms"].forEach(id => { $(id).checked = false; }); setJob(body.id);
         if (body.checkout_url) { location.href = body.checkout_url; return; }          // Stripe's page; it returns to #job=…
         poll(); }          // confirmed per job
-      else { if (xhr.status !== 409 && xhr.status < 500) orderKey = null; failUpload(body.detail || t("uploadFailed", xhr.status)); }
+      else { if (xhr.status !== 409 && xhr.status < 500) orderKey = null; failUpload(body.detail || t("uploadFailed", xhr.status));
+        if (xhr.status === 409) fetchQuote(); }          // a changed price: the detail says so; show the current quote
     };
     xhr.onerror = () => failUpload(t("netErr"));
     xhr.send(fd);

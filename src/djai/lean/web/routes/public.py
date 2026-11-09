@@ -5,7 +5,7 @@ import html
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -29,11 +29,11 @@ class ParseIn(BaseModel):
 
 
 class QuoteIn(BaseModel):
+    """The songs the customer chose: each one's length in seconds, as the browser reads it (a preview only; an order
+    is priced from the lengths the server reads itself)."""
     preset: str = "dj"
-    hours: float | str = 1
     clean: bool = False
-    uploaded: int = 0
-    song_minutes: list[float] = []
+    song_seconds: list[Annotated[float, Field(gt=0, lt=3600)]] = Field([], max_length=500)
 
 
 def public_config(ctx: AppContext) -> dict:
@@ -49,9 +49,10 @@ def public_config(ctx: AppContext) -> dict:
                         **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
                            if pricing.clean_available() else {}),
                         "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
-                        "billing": "delivered length (the quote for the requested length is the maximum)"},
-            "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
-                              "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
+                        "billing": "delivered length (the quote, the price at the top of the estimate's band, is "
+                                   "the maximum)"},
+            "length_estimate": {"dj_seconds_per_song": pricing.DJ_SECONDS_PER_SONG,
+                                "dj_fixed_seconds": pricing.DJ_FIXED_SECONDS, "full_band": pricing.FULL_BAND},
             "retention_hours": settings.retention_hours,
             "rights_statement": shown["dj"]["rights"]["en"], "age_statement": AGE_STATEMENT,
             "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
@@ -132,10 +133,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/quote")
     def quote(body: QuoteIn):
-        q = quote_for(ctx, body.preset, body.hours, body.clean)
-        est = pricing.estimate_songs(body.preset, q["minutes"], max(0, int(body.uploaded)),
-                                     [m for m in body.song_minutes[:500] if 0 < m < 60] or None)
-        return {"quote": q, "estimate": est}
+        if len(body.song_seconds) < ctx.settings.min_files:
+            raise HTTPException(400, f"Add at least {ctx.settings.min_files} songs; a mix blends songs together.")
+        return quote_for(ctx, body.preset, body.song_seconds, body.clean)
 
     @r.post("/api/parse")
     def parse(body: ParseIn):

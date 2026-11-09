@@ -41,10 +41,11 @@ def job_or_404(ctx: AppContext, job_id: str) -> dict:
     return job
 
 
-def quote_for(ctx: AppContext, preset: str, hours, clean: bool) -> dict:
-    """The price of an order; a request the pricing rules refuse becomes a 400."""
+def quote_for(ctx: AppContext, preset: str, song_seconds, clean: bool) -> dict:
+    """``pricing.order_quote`` for these songs (``estimate`` and ``quote``); a request the pricing rules refuse
+    (unknown preset, clean while hidden, a mix over the longest we make) becomes a 400."""
     try:
-        return pricing.quote(preset, pricing.parse_hours(hours), clean,
-                             min_minutes=ctx.settings.min_minutes, max_minutes=ctx.settings.max_minutes)
+        return pricing.order_quote(preset, song_seconds, clean, min_minutes=ctx.settings.min_minutes,
+                                   max_minutes=ctx.settings.max_minutes)
     except pricing.PricingError as exc:
         raise HTTPException(400, str(exc)) from None

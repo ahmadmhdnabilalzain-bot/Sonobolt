@@ -11,12 +11,10 @@ outlives the audio): the type of the exception, or the engine's plain ``ValueErr
 from __future__ import annotations
 
 import json
-import math
 import re
 from pathlib import Path
 
 from .. import ModelError
-from . import pricing
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
@@ -257,18 +255,18 @@ class JobRun:
             # DJ-edit lengths (DJAI-069): intro + chorus copy + verse 1 .. mix-out chorus
             self.played = {sid: float(self.eng.played_minutes(self.recs[sid], work_dir=self.tracks / sid))
                            for sid in ids}
-        if self.minutes:
-            est = pricing.estimate_songs(self.job.get("preset", "dj"), self.minutes, len(ids),
-                                         list(self.played.values()))
-            self.job["estimate_after_analysis"] = est
-            if not est["enough"]:
-                self.log(f"the usable songs cover ≈{est['covered_minutes']:.0f} of {self.minutes:g} min: "
-                         f"upload ≈{est['more']} more songs for the full length")
+        est = (self.job.get("order") or {}).get("estimate")
+        if est:          # for the owner: how the songs' analysed length compares with the estimate the customer was quoted
+            self.log(f"the songs play {sum(self.played.values()):.0f} min before overlaps; the order estimated a mix "
+                     f"of {est['length']} ({est['low_length']} to {est['high_length']})")
 
     def choose_order(self) -> None:
         req, by_id = self.req, self.by_id
+        # Every usable song is used: the length was estimated from them, so the planner is only held to the longest mix
+        # (the order's hold, ``self.minutes``, caps the BILL, not the songs; the played minutes are counted before the
+        # overlaps, so planning to the hold would drop songs that fit).
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
-                           end=self.end, minutes=self.minutes, open_high=bool(req.get("open_high")))
+                           end=self.end, minutes=self.settings.max_minutes, open_high=bool(req.get("open_high")))
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
@@ -350,13 +348,6 @@ class JobRun:
         notes = tempo_cut_notes(report, self.by_id)
         notes += left_out_notes(self.songs)
         result["transition_notes"] = notes
-        if minutes and result["duration_s"] < minutes * 60 * 0.85:
-            per = (sum(self.played[s] for s in order) / len(order)) if order else None
-            more = math.ceil((minutes - result["duration_s"] / 60) / per) if per else None
-            result["length_note"] = (f"The mix is {result['duration']} long, shorter than the requested "
-                                     f"{minutes:g} minutes: every usable song is in it. Upload "
-                                     + (f"≈{more} more songs" if more else "more songs") + " for a longer mix.")
-            result["note"] = result["length_note"]
         if result.get("transition_notes"):
             result["note"] = " ".join(x for x in [result.get("note")] + result["transition_notes"] if x)
         if (self.out / "revise_log.json").is_file():          # for the owner; the customer view leaves it out

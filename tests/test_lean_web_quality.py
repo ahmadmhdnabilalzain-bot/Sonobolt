@@ -177,7 +177,7 @@ def test_pipeline_uses_djedit_lengths_and_client_shape(tmp_path, monkeypatch):
     eng = FakeEngine()
     client, _ = make(tmp_path, eng)
     with client:
-        jid = post(client, THREE, minutes="30", request="end with a peak").json()["id"]
+        jid = post(client, THREE, request="end with a peak").json()["id"]
         j = finished(client, jid)
         assert j["status"] == "done", j.get("error")
         assert shapes and set(shapes) == {"peak_end"}
@@ -195,7 +195,7 @@ def test_pipeline_start_high_end_calm_opens_with_hook(tmp_path):
     files = [(f"Song {k}.mp3", song(118 + k, energy=e, tag=str(k))) for k, e in enumerate((0.2, 0.4, 0.6, 0.8, 0.95))]
     client, _ = make(tmp_path)
     with client:
-        jid = post(client, files, minutes="60", request="start high energy, end calm").json()["id"]
+        jid = post(client, files, request="start high energy, end calm").json()["id"]
         j = finished(client, jid)
         assert j["status"] == "done", j.get("error")
         assert j["request"]["shape"] == "low_end" and j["request"]["open_high"] is True
