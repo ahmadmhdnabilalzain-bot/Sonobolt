@@ -116,15 +116,15 @@ def session_event(eid, job_id, session, kind="checkout.session.expired"):
                                 "metadata": {"job_id": job_id}}}}
 
 
-def upload(client, key=None):
+def upload(client, key=None, files=THREE):
     """``POST /api/jobs`` the way the page does it, with an ``Idempotency-Key`` when given."""
-    return client.post("/api/jobs", data={"minutes": "10", **ORDER},
-                       files=[("files", (n, d, "audio/mpeg")) for n, d in THREE],
+    return client.post("/api/jobs", data={**ORDER},
+                       files=[("files", (n, d, "audio/mpeg")) for n, d in files],
                        headers={"Idempotency-Key": key} if key else {})
 
 
-def order(client):
-    r = upload(client, str(uuid.uuid4()))
+def order(client, files=THREE):
+    r = upload(client, str(uuid.uuid4()), files)
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -174,7 +174,7 @@ def test_the_checkout_session_is_a_manual_capture_hold_for_the_quote(tmp_path):
         assert params["payment_intent_data"]["metadata"] == {"job_id": body["id"], "app": "sonobolt"}
         assert params["payment_intent_data"]["statement_descriptor_suffix"] == "SONOBOLT"          # "QUOTESDONE* SONOBOLT"
         item = params["line_items"][0]["price_data"]
-        assert item["currency"] == "aed" and item["unit_amount"] == pay.fils(body["quote"]["total_amount"]) == 1650
+        assert item["currency"] == "aed" and item["unit_amount"] == pay.fils(body["quote"]["total_amount"]) == 990
         assert params["customer_email"] == "client@example.com" and params["client_reference_id"] == body["id"]
         assert 1800 <= params["expires_at"] - time.time() <= 86400
         assert not any(isinstance(v, (bytes, bytearray)) for v in json.dumps(params).encode())
@@ -192,7 +192,7 @@ def test_a_confirmed_hold_queues_the_job_which_is_then_captured_for_the_delivere
         inv = app.state.manager.invoices.get(jid)
         (_, intent, amount, idem), = gw.names("capture")
         assert intent == "pi_test_1" and amount == pay.fils(inv["total_amount"]) and idem == f"capture-pi_test_1-{amount}"
-        assert amount < 1650 and inv["billing"] == "final"          # the delivered length, below the quote (Terms 10.2)
+        assert amount <= 990 and inv["billing"] == "final"          # the delivered length, never above the hold (Terms 10.2)
         assert inv["status"] == "paid" and inv["payment"] == {
             "provider": "stripe", "state": "captured", "session": "cs_test_1", "intent": "pi_test_1",
             "captured_amount": inv["total_amount"]}
@@ -209,7 +209,7 @@ def test_without_stripe_keys_nothing_changes_for_development(tmp_path):
     client = TestClient(create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine()))
     sign_in(client)
     with client:
-        r = post(client, THREE, minutes="10")
+        r = post(client, THREE)
         assert r.status_code == 201 and "checkout_url" not in r.json()
         wait_for(client, r.json()["id"], lambda j: j["status"] == "done")
         assert client.post("/api/stripe/webhook", content=b"{}").status_code == 404

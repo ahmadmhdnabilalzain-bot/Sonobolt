@@ -2,7 +2,7 @@
 
 ## 10 November 2026 — Master peak control is a gain ride, not a brickwall
 
-Owner's mastering rule (DJAI-222): where the mix peaks above -3 dBTP, do not compress the file or limit it hard;
+Owner's mastering rule (DJAI-230): where the mix peaks above -3 dBTP, do not compress the file or limit it hard;
 find that part and ease the gain down over about 10 s, then bring it back up. `src/djai/lean/gainride.py` does this
 (method, shape and the cases where 10 s is wrong are in its docstring); `mix.render._master_files` runs it: gain
 ride, then the old true-peak brickwall demoted to a last-resort clamp, then the MP3, then a local ride planned from
@@ -37,6 +37,16 @@ low shelf at 150 Hz cut the three ride peaks by 1.07 dB (median) and 1.8 dB at m
 its 150 Hz content sits only 3.8 dB under the full peak. It would shave the deepest ride from 4.3 to about 2.5 dB but
 adds a time-varying filter at the loudest moment, on three rides of one set; not adopted, to revisit after a listen.
 Limits: one set, no listening, synthetic tests only for envelope shape and MP3 round trip (CPU, no GPU).
+
+## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-230)
+
+Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a
+band, its price, and the quote (the estimate plus 10% = the most to pay = the card hold). `POST /api/jobs` reads the lengths itself, prices,
+refuses a mix over the longest we make, and the bill stays the delivered minutes capped at the hold.
+Measured: DJ mix = 46 s + 85.6 s per song (9 real renders, 8 song sets, 3 to 28 songs; held-out mean error 7.3%);
+a song's own length does not matter (correlation -0.04, 120 s play cap). Full songs: sum of lengths, band ±7%, one render
+behind it (+3.8%). Not measured: customer songs, other genres, a Full render with 10 or more songs, Terms wording.
+Details, API and limits: `docs/LENGTH-ESTIMATE.md`.
 
 ## 9 November 2026 — Arabic: mix is «مكس», legal version 2026-11-09
 
