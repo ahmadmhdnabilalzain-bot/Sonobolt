@@ -327,6 +327,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
            ceiling_dbtp: float = -3.0) -> dict:
     """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
+    from .. import scratch_join      # deferred: scratch pulls the ears' detectors
+    scratches = scratch_join.plan(st) if scratch_join.enabled() else None     # off: nothing changes (DJAI_SCRATCH_JOINS)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)
         deck_curves(st, dk)
@@ -337,4 +339,6 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         commit_deck(st, dk)
         del dk                     # RAM holds one deck's span at a time, also while the next one warps
     rides, riser_levels, lift_rows = place_join_effects(st)
+    if scratches is not None:
+        scratch_join.place(st, scratches, riser_levels)
     return finish_master(st, rides, riser_levels, lift_rows)

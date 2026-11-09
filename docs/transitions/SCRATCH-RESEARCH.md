@@ -1,0 +1,153 @@
+# Scratch transitions: research, rules and design
+
+Written 9 Nov 2026 for DJAI-222 ("we really need to work out the scratches so that it gives the mix more energy"). The hands
+and the sound of a record are in `docs/SCRATCH-KNOWLEDGE.md` (5 Nov) and `src/djai/lean/scratch.py`; this document is about
+the *transition*: where a scratch goes in a join, what it is made of, how loud, what happens underneath, how often, and which
+genres take it. Section 5 is the design that `src/djai/lean/scratch_join.py` builds, behind `DJAI_SCRATCH_JOINS=1`.
+
+**Nobody has listened.** The critic's numbers in section 7 are a check, not a verdict: the owner's ear decides (his 9.4 "pass"
+join was "horrible" to him).
+
+Evidence labels as in the knowledge doc: **P** practitioner teaching, **F** forum (one DJ's say), **I** interview,
+**V** vendor blog or product page, **M** measured, **D** my own derivation. "Snippet" = only a search summary was readable.
+
+## 1. What the sources agree on (and how little that is)
+
+No source gives a number for where, how loud, how long or how often a transition scratch goes. No measurement or
+crowd-response study exists. Everything below is practitioner opinion, mostly forums, and it is consistent on five points:
+
+1. **The next song lands on the one of a phrase boundary**, the scratch sits immediately before it and is released on a
+   downbeat; never released on an upbeat (P [NI], [DDJT-H]; F [VDJ-72494]). One variant drops one beat early, "on the four",
+   when the incoming vocal starts before the bar (P [DDJT-H]).
+2. **Short.** "One or two beats can be enough" (V [DS]); hip-hop transitions as a whole run 4-8 beats (F [DJTT-HH]).
+3. **Rare.** Not on every transition, not the same idea twice (V [DS]); one forum DJ does "tricky" scratching about once
+   every five tracks, another a subtle baby on most transitions (F [DJTT-Q]). Our own measurement of recorded sets: 0.28
+   scratch passages a minute in long play, 1.72 in 3Style routines (M [TS]).
+4. **Not over lyrics people sing.** Avoid busy choruses and important lyrics (V [DS]); scratching over sung vocals distracts a
+   singalong crowd (F [SER-223763]); dropped randomly over vocals it sounds like rehearsal left in (F [DJTT-Q]).
+5. **Not louder than the track, bass cut.** "Don't scratch too loud" (F [DJTT-Q]); cutting the lows of the scratch is the most
+   repeated EQ move, for a crisper cut and no low-end clash (F, V; no frequency given anywhere [SND]); cut the playing track's
+   lows right after the release (F [VDJ-72494]).
+
+When it adds energy: short, locked to the beat, tied to the music, followed by a drop that restores the energy (F
+[DJTT-Q], [SER-223763]). When it annoys: off the beat, too loud, too often, over vocals, or for a crowd that doesn't care
+(F [VDJ-141495]); "record your mix and listen back, you will probably scratch less" (F [DJTT-Q]).
+
+## 2. Placement, as rules
+
+| Rule | Source | Strength |
+|---|---|---|
+| The phrase ends on the switch's downbeat; its last frame is the frame before the one | 1.1; DJAI-058 | P, owner rule |
+| Notes on the 16th grid (8th grid at 110 BPM and over); the hand moves 51 ms before its note | [H11] via knowledge doc 2 | M (4 DJs) |
+| Length: 1 bar (3 beats of technique, a released forward on beat 4); 2 beats when a bar is over 2.7 s | [DS], [TS] p90 | P + M |
+| The last beat is a released forward, shut on the one | knowledge doc 5, [H11] | M (1 DJ) |
+| Material: the incoming song's word onset first (a tease of what's coming), else its drum hit, else the outgoing song's | [DS], [VCL] snippet, [RB] | P/F |
+| Never a sample library: only the songs' own stems (scratch.choose_sample) | owner, licences [SND] | owner |
+| Only from a stem clean enough to solo (stemcheck warn levels) | knowledge doc 3 | project |
+| Not where the energy falls (the next song is quieter) | [DS] "a scratch announces" | P |
+| Never on two joins running; at most 0.28 a minute | [DS], [DJTT-Q], [TS] | P + M |
+| Never the same technique twice running | [DS] | P |
+| Replaces the join's riser: one effect per join | [DS] "don't add one just because it feels empty" | P, D |
+
+## 3. What happens underneath
+
+Sources say the outgoing track is usually cut or echoed out around a scratch (F/P, section 4 of the placement notes) and that
+the lows of the playing track come down. They give no number. What the build does:
+
+* The bed's **mids (250 Hz-5 kHz) duck 6 dB** under the phrase, **10 dB** when the outgoing voice is still singing there
+  (within 20 dB of its own loud moments). Chosen. The kick's low end and the hats stay: something for the hands to sit on.
+* The duck eases in over 10 ms and is gone exactly on the one, so the incoming downbeat lands at full level.
+* The scratch is **high-passed at 200 Hz** (2nd order). Chosen, as `transition_fx`'s old scratch finish.
+* **Level: its loudest 100 ms equals the bed's loudest 100 ms** over the same window, before the duck. Chosen: "not
+  louder than the track". With the duck that puts it about 6 dB over the bed's mids.
+* The echo-out on the outgoing song's last bar stays where the chooser's shape has one; the riser goes.
+
+## 4. Genres and tempo
+
+| Family | Rule | Evidence |
+|---|---|---|
+| Hip-hop, rap, R&B, open format | Allowed; the natural home | I/P: A-Trak lists scratching transitions as club style ([DJC]); open-format teaching uses scratch-ins to bridge tempo and genre jumps ([DJR] snippet) |
+| House, EDM, pop at 110+ BPM | Allowed, half time (8ths), short: chirp, baby or a stab of a hit | F only: much harder at fast tempos; cut kicks/snares in, echo-scratch a vocal, no solos ([DJTT-NH]) |
+| Techno, trance, ballads | Not targeted. Nothing stops it except the falling-energy rule | none; one unverified forum view says EDM doesn't scratch |
+| Reggaeton, Afro | Allowed as hip-hop-adjacent | **no source either way** |
+| Arabic pop, rai, Khaleeji, mahraganat | Allowed, sparingly; the owner's ear decides | **no source**: a scratch scene exists in Dubai, Beirut, Morocco ([TN], [BRT], [DSK]) but nothing documents it in Arabic pop or wedding sets |
+
+Technique by tempo (D: no source maps techniques to tempo):
+
+| Sample | Under 110 BPM | 110 BPM and over |
+|---|---|---|
+| Word onset | chirp, transformer, 1-click flare, baby | chirp, baby, in 8ths |
+| Drum hit | stab, chirp, forward | stab, chirp |
+
+The first that isn't the last one used. `DJAI_SCRATCH_STYLE=<technique>` forces one, for demos.
+
+## 5. Design (what `scratch_join.py` does)
+
+1. **Plan, before the decks are mixed** (`plan`). Per join: skip bridges and songs with no track directory; read the
+   join's energy rule (`transition_fx._join_rule`: rise, level, drop or cut); ask `scratch.scratch_decision` (drop, spacing,
+   consecutive joins, sample availability); set the technique by tempo. A scratched join's shape loses its riser.
+2. **The sample** (`song_choice`): `scratch.choose_sample` on the song's vocal stem (one onset, 20 dB attack, 0.1-0.8 s
+   body, centre 500-4250 Hz, Whisper timings only), else its drum stem; refused if `stemcheck` says the stem leaks.
+3. **The sound** (`phrase_audio`): the sample pressed into a groove with surface noise (2-6 kHz, the KTH wear band, 36 dB
+   under the sample's loudest 100 ms, also a second either side so a stroke past the sample still hisses); read by
+   `scratch.render`: minimum-jerk hand strokes, motor rise for released records (the platter's inertia), fader on the grid
+   with silent turns, cartridge velocity and RIAA, 20 Hz-17 kHz. Then the 200 Hz low cut and a gentle tanh saturation
+   (drive 1.6, peak-normalised): a hot mixer channel.
+4. **Place, after every deck and riser is in** (`place`): the phrase's last frame on the frame before the handover's
+   downbeat (`handovers[].handover_s`), tempo from the global bar there; the bed ducked; the scratch levelled and added.
+   It reports as `transition_fx` type `scratch` and an `echo_out_and_riser` event, so `ears.fxcheck` and the transition
+   judge's `scratch_shape` find it where they find every join effect. Refusals are `scratch_refused` events.
+5. **Flag off**: `render` checks the flag and nothing else runs; a test renders twice with the scratch code made to fail
+   and compares `mix.wav` byte for byte.
+
+Chosen numbers, each the owner's ear can overrule: duck 6/10 dB and its band, level 0 dB, low cut 200 Hz, noise -36 dB,
+drive 1.6, the 110 BPM half-time line, the singing threshold -20 dB.
+
+## 6. What only the owner can settle
+
+1. Level: is "loudest 100 ms equal to the bed's" right, or should the scratch sit over or under the snare?
+2. The duck: should the outgoing song drop out entirely under the scratch (the forum pattern), not only its mids?
+3. Tease the incoming song's word, or hand over on the outgoing song's last word?
+4. Arabic pop and wedding sets: does a scratch belong there at all?
+5. The vinyl noise and saturation: audible, too much, or missing?
+6. Half time at house tempo: right, or should it stay in 16ths?
+7. How often: one every 3-4 minutes (our measured long-play rate), or more for his crowd?
+
+## 7. Demo joins and the critic
+
+Filled in from the renders listed in the listening guide (not in Git). See the table there.
+
+## 8. Sources
+
+Placement and timing:
+- [NI] Native Instruments, DJ transitions: https://www.native-instruments.com/blogs/blog/dj-transitions
+- [DDJT-H] Digital DJ Tips, drop-mix like a hip-hop DJ: https://www.digitaldjtips.com/dropmix-like-a-pro-hip-hop-dj/
+- [DS] DJ.Studio, DJ scratching for beginners: https://dj.studio/blog/dj-scratching-for-beginners
+- [DJTT-Q] DJ TechTools forum, scratching question: https://forum.djtechtools.com/t/scratching-question/61145
+- [DJTT-HH] DJ TechTools forum, hip-hop without scratching: https://forum.djtechtools.com/t/hip-hop-without-scratching/60807
+- [DJTT-NH] DJ TechTools forum, scratching in non-hip-hop genres: https://forum.djtechtools.com/t/scratching-in-non-hip-hop-genres/57931
+- [VDJ-72494] VirtualDJ forum, scratching over the first drum beat: https://virtualdj.com/forums/72494/Music_discussion/Scratching_over_the_first_drum_beat.html
+- [VDJ-141495] VirtualDJ forum, crossfader: https://virtualdj.com/forums/141495/Music_discussion/crossfader.html
+- [SER-223763] Serato forum: https://serato.com/forum/discussion/223763
+- [VCL] virtualclubbinglife (snippet only): https://www.virtualclubbinglife.com/?p=208527
+- [RB] r/Beatmatch comment via snapshot, scratching a word from the outgoing last bar: https://reddit.sentinel-team.org/posts/1pniw20/snapshots/2025-12-16T06%3A11%3A26.356956Z
+- [DJC] DJcity, A-Trak on club DJs: https://news.djcity.com/a-trak-pays-tribute-to-club-djs-while-at-coachella/
+
+Sound, level and EQ:
+- [SND] collected in the research notes: DJ TechTools forum (level), VirtualDJ forum (lows after release), Violet Recording on
+  crossfader curves https://violetrecording.com/how-to-use-a-crossfader/, Serato Scratch Banks
+  https://support.serato.com/hc/en-us/articles/360002234676-Using-Scratch-Banks-with-Serato-DJ-Pro, Engine DJ removing its
+  scratch effects https://support.enginedj.com/support/solutions/articles/69000828904, the "Ahh/Fresh" sample's clearance
+  history https://thehustle.co/why-nobody-got-paid-for-one-of-the-most-sampled-sounds-in-hip-hop. No source gives a dB or Hz.
+
+Genre and region:
+- [DJR] Digital DJ Tips open-format course page (snippet only): https://1.digitaldjtips.com/ofsm-sale
+- [TN] The National, a Dubai scratch DJ who plays weddings: https://thenationalnews.com/uae/the-nine-year-old-dubai-dj-on-track-to-be-a-global-star-1.1220517
+- [BRT] Beiruting, Lebanon's first Red Bull 3Style final: https://www.beiruting.com/news/8955/dj-beats-wins-lebanon’s-1st-red-bull-3-style-national-final
+- [DSK] Dima Top Magazine, DJ Skull interview: https://dimatopmagazine.com/moexcellence-en/dj-skull-scratcher-interview/
+- [MAH] Mahraganat: https://en.wikipedia.org/wiki/Mahraganat
+
+Our own:
+- [H11], [TS] and the rest: `docs/SCRATCH-KNOWLEDGE.md` section 11; `docs/TRANSITION-STUDY.md` section 6.
+
+Research notes behind this (three researchers, about 120 pages tried, many 403s) stayed outside Git.
