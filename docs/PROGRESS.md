@@ -9877,7 +9877,7 @@ The long frames are scene builds (shader compiles and texture uploads) while scr
 
 **Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.
 
-## Scratch transitions behind a flag (9-10 Nov 2026, DJAI-223)
+## Scratch transitions behind a flag (9-10 Nov 2026, DJAI-226)
 
 `src/djai/lean/scratch_join.py`, off unless `DJAI_SCRATCH_JOINS=1`. A one-bar scratch phrase (`scratch.render`) is cut from the incoming song's own stem (a word onset, else a drum hit; the stem gate refuses leaky stems). It ends on the frame before the switch's downbeat. The bed's mids duck 6 or 10 dB under it, and `fills.place_fill` sets the level. The scratch replaces the join's riser. Rules, sources and chosen numbers: `docs/transitions/SCRATCH-RESEARCH.md`.
 

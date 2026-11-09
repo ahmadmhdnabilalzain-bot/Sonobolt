@@ -1,6 +1,6 @@
 # Scratch transitions: research, rules and design
 
-Written 9 Nov 2026 for DJAI-223 ("we really need to work out the scratches so that it gives the mix more energy"). The hands
+Written 9 Nov 2026 for DJAI-226 ("we really need to work out the scratches so that it gives the mix more energy"). The hands
 and the sound of a record are in `docs/SCRATCH-KNOWLEDGE.md` (5 Nov) and `src/djai/lean/scratch.py`; this document is about
 the *transition*: where a scratch goes in a join, what it is made of, how loud, what happens underneath, how often, and which
 genres take it. Section 5 is the design that `src/djai/lean/scratch_join.py` builds, behind `DJAI_SCRATCH_JOINS=1`.
