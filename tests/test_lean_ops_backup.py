@@ -119,15 +119,79 @@ def test_restore_gives_back_the_same_records(data, tmp_path):
     assert files["invoices/DJAI-2026-000001.json"] == RECORDS["invoices/DJAI-2026-000001.json"]
 
 
-def test_restore_does_not_overwrite_without_force(data, tmp_path):
+def test_restore_needs_an_empty_folder_unless_forced(data, tmp_path):
     out = tmp_path / "restored"
     arc = _archive(data)
     restore.restore(io.BytesIO(arc), out)
     (out / "notices.jsonl").write_bytes(b"newer\n")
-    with pytest.raises(SystemExit, match="already exists"):
+    with pytest.raises(SystemExit, match="not empty"):
         restore.restore(io.BytesIO(arc), out)
     assert (out / "notices.jsonl").read_bytes() == b"newer\n"
     restore.restore(io.BytesIO(arc), out, force=True)
+    assert (out / "notices.jsonl").read_bytes() == RECORDS["notices.jsonl"]
+    assert not list(out.glob(".restore-*"))          # no temporary file left behind
+
+
+def _link(link: Path, to: Path) -> None:
+    try:
+        os.symlink(to, link, target_is_directory=to.is_dir())
+    except (OSError, NotImplementedError):
+        pytest.skip("no symbolic links here")
+
+
+def test_restore_refuses_a_symlinked_folder_in_the_target(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    out = tmp_path / "restored"
+    out.mkdir()
+    _link(out / "invoices", outside)
+    with pytest.raises(SystemExit, match="symbolic link"):
+        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE),
+                             ("invoices/a.json", b"{}", tarfile.REGTYPE)), out, force=True)
+    assert not list(outside.iterdir())          # nothing written through the link
+    assert not (out / "notices.jsonl").exists()          # and nothing else either
+
+
+def test_restore_never_writes_through_a_planted_file_link(tmp_path):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep")
+    out = tmp_path / "restored"
+    out.mkdir()
+    _link(out / "notices.jsonl", victim)
+    with pytest.raises(SystemExit, match="symbolic link"):
+        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE)), out, force=True)
+    assert victim.read_text() == "keep"
+
+
+def test_restore_refuses_a_symlinked_target(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    out = tmp_path / "restored"
+    _link(out, real)
+    with pytest.raises(SystemExit, match="symbolic link"):
+        restore.restore(_tar(("notices.jsonl", b"x\n", tarfile.REGTYPE)), out)
+    assert not list(real.iterdir())
+
+
+@pytest.mark.parametrize("name", ["invoices\\..\\..\\x.jsonl", "C:/x.jsonl", "x:y.jsonl", "a\0b.jsonl",
+                                  "invoices//../../x.json", "./../x.jsonl"])
+def test_restore_refuses_separators_drives_and_dotdot(tmp_path, name):
+    with pytest.raises(SystemExit, match="refused"):
+        restore.restore(_tar((name, b"x\n", tarfile.REGTYPE)), tmp_path / "restored")
+    assert not (tmp_path / "x.jsonl").exists()
+
+
+def test_backup_skips_a_file_swapped_for_a_link_after_the_check(data, monkeypatch):
+    victim = data / f"jobs/{JOB}/out/mix.mp3"          # real audio, on the other end of the link
+    try:
+        os.symlink(victim, data / "invoices" / "swapped.json")
+    except (OSError, NotImplementedError):
+        pytest.skip("no symbolic links here")
+    if not hasattr(os, "O_NOFOLLOW"):
+        pytest.skip("no O_NOFOLLOW on this system")
+    monkeypatch.setattr(Path, "is_symlink", lambda self: False)          # the early check lost the race
+    names = set(_members(_archive(data)))          # followed, it would stop the run: the target is audio
+    assert "invoices/swapped.json" not in names and names == set(RECORDS)
 
 
 def _tar(*members: tuple[str, bytes, bytes]) -> io.BytesIO:          # (name, content, type)

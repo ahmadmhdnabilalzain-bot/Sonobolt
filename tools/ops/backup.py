@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import os
+import stat
 import sys
 import tarfile
 from pathlib import Path, PurePosixPath
@@ -33,6 +34,8 @@ def looks_like_audio(name: str, head: bytes) -> bool:
 
 def is_record(rel: str) -> bool:
     """May this path (relative, forward slashes) be in a backup? The one rule, used on both sides."""
+    if any(c in rel for c in "\\:\0"):          # a separator on Windows, a drive letter, a NUL: never in a record name
+        return False
     p = PurePosixPath(rel)
     parts = p.parts
     if p.is_absolute() or ".." in parts or not parts or any(x in SKIP_DIRS for x in parts[:-1]):
@@ -48,6 +51,17 @@ def is_record(rel: str) -> bool:
     return rel == "accounts/accounts.json"
 
 
+def read_regular(path: Path) -> bytes | None:
+    """The bytes of a regular file, or None. Opened without following a link and checked on the open descriptor, so a
+    file swapped for a link after we looked is not followed (O_NOFOLLOW; Windows has none, the earlier check stays)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    except OSError:          # a link (ELOOP), or gone
+        return None
+    with os.fdopen(fd, "rb") as f:
+        return f.read() if stat.S_ISREG(os.fstat(f.fileno()).st_mode) else None
+
+
 def collect(data: Path) -> list[tuple[str, bytes]]:
     """Every record under ``data``, read whole (they are small). Raises if one looks like audio."""
     out = []
@@ -58,7 +72,9 @@ def collect(data: Path) -> list[tuple[str, bytes]]:
             rel = path.relative_to(data).as_posix()
             if path.is_symlink() or not is_record(rel):
                 continue
-            blob = path.read_bytes()
+            blob = read_regular(path)
+            if blob is None:
+                continue
             if looks_like_audio(rel, blob):
                 raise SystemExit(f"backup refused: a record file looks like audio ({rel}); nothing was written")
             if rel.endswith(".jsonl"):          # a line still being appended: keep whole lines only
