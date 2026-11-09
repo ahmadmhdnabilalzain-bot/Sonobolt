@@ -1,114 +1,130 @@
-# Running Sonobolt with no monthly server: a pay-per-use design
+# Running Sonobolt with no monthly server: a pay-per-use design, audio in the UAE only
 
-9 November 2026. Design note only; nothing here is built, no account was opened, no money was spent. It answers the owner's rule: no rented server, no monthly GPU, a month with no customers costs nothing or a few cents.
+9 November 2026, revised the same day on the owner's decisions. Design only: nothing here is built, no account was opened, no money was spent.
 
-Prices are public list prices read on 9 November 2026 (sources at the end), in US dollars (AED 3.67 per US$). **Extrapolated** means worked out from `docs/GPU-TEST.md`, not measured. **Aggregator** means a third-party price site, not the provider's own page.
+The owner's rules: no rented server and no monthly GPU; a month with no customers costs nothing or a few cents; **customer audio never leaves the UAE**; legal calls are the owner's.
+
+Prices are public list prices read on 9 November 2026 from the providers' own APIs and pages (sources at the end), in US dollars (AED 3.67 per dollar). **Extrapolated** means worked out from `docs/GPU-TEST.md`, not measured. A price in a provider's price list proves the size is sold, not that a new account can get it: that is the gate below.
 
 ## What the app assumes today
 
-One process. Records and audio on one local disk (`DATA_DIR`: JSON files, append-only JSONL, a hash-chained deletion log, hard links, file locks). Sign-in codes, pending sign-ups and rate limits in memory. The render worker is a thread of the web process. A cleanup thread every 10 minutes does the 24-hour deletion, mail retries and the daily self-audit. Uploads go through the app as one multipart request of up to 8 GB. None of that fits a service that is asleep when nobody visits, so the design has to split the app into three parts.
+One process. Records and audio on one local disk (`DATA_DIR`: JSON files, append-only JSONL, a hash-chained deletion log, hard links, file locks). Sign-in codes, pending sign-ups and rate limits in memory. The render worker is a thread of the web process. A cleanup thread every 10 minutes does the 24-hour deletion, mail retries and the daily self-audit. Uploads go through the app as one multipart request of up to 8 GB.
 
-## The split
+## The design
 
-| Part | What it does | Runs on | Idle cost |
-|---|---|---|---|
-| Site | Static pages | Cloudflare Pages (unchanged) | $0 |
-| Web and records | Accounts, orders, quotes, status, invoices, deletion log, email | A scale-to-zero container, one replica at most | about $0 |
-| Audio store | Uploads and the finished mix, for hours | Object storage with a delete after 24 hours | $0 when empty |
-| Worker | Stems, analysis, render: one job per order | Per-second GPU, started by an order, gone when it ends | $0 |
+| Part | Runs on | Cost with no orders |
+|---|---|---|
+| Site | Cloudflare Pages (unchanged) | $0 |
+| Web, accounts, records | Azure Container Apps, UAE North, consumption plan, minimum 0 and maximum 1 replica, image without torch | $0 (free monthly grants: 180,000 vCPU-s, 360,000 GiB-s, 2 M requests) |
+| Records disk | Azure Files share (SMB), UAE North, mounted into the app: our JSON files and logs stay as they are | about $0.03 for 1 GB ($0.0304 per GB-month) |
+| Audio, 24 hours | Azure Blob, UAE North, hot, $0.0203 per GB-month; the browser uploads in blocks straight to it | $0 empty |
+| Timers | Azure Container Apps scheduled jobs (cron): tick every 10 minutes (deletion, mail retry, self-audit), nightly records backup | $0 (inside the free grants) |
+| Records backup | Encrypted with `age` (the owner keeps the private key offline) into a second storage account, UAE North, geo-redundant to UAE Central; 14 copies kept | cents |
+| GPU worker | A machine in a UAE region started for one order, deleted when it ends (below) | $0 |
+| Model weights (4.4 GB, public) | A Blob container, UAE North. **Cloudflare R2 is dropped**: nothing needs it | cents |
+| Image registry | GitHub's container registry (free). Not Azure Container Registry: a standing fee, about $5 a month, unverified | $0 |
 
-## (a) The web app on a scale-to-zero container
+**Total at zero customers: about three to five cents a month.** Supabase is not used (below).
 
-| | Azure Container Apps, UAE North | Google Cloud Run | Fly.io auto-stop machines |
-|---|---|---|---|
-| Cost at zero orders | $0: free each month 180,000 vCPU-s, 360,000 GiB-s, 2 M requests. Beyond: $0.000024 per vCPU-s active, $0.000003 idle, $0.000003 per GiB-s | Free tier and per-second billing exist; I could not read the price page, so no figure | A stopped machine costs its image storage, $0.15 per GB-month; a volume $0.15 per GB-month even when stopped: about $0.30 to $0.50 a month for a small app. No free tier |
-| Location | **UAE (Dubai)** | None in the UAE: nearest Doha, Dammam, Tel Aviv | No Dubai region on the page I read |
-| Upload through the app | Unknown request limit and a short ingress timeout: do not send GBs through it | **32 MiB per request over HTTP/1**, 60 min timeout | No stated cap; the app would still stream GBs |
-| Disk for the records | Azure Files mount, $0.0304 per GB-month (1 GB about $0.03) | No ready POSIX disk at zero idle | A volume: real disk, almost no code change |
-| Background work while asleep | None: needs an outside tick (below) | Same | Same |
-| Cold start | Seconds for a small image (not measured) | About 5 s for the instance | Seconds (not measured) |
+## GPU inside the UAE: what exists
 
-The web image must not carry torch and the models: it is a separate, small image. Do not use Azure Container Registry (a standing fee, about $5 a month, unverified); GitHub's registry is free.
+**Azure, UAE North** (retail price API, Linux, pay as you go; UAE Central lists only 8-GPU ND A100 v4 at $60.9 per hour and a GB200 size, so it is no option):
 
-**Pick: Azure Container Apps in UAE North**, because the customers' names, emails, phone numbers and invoices then stay in the UAE. Fly.io is the fallback if the Azure disk behaves badly: it needs the least code and sits outside the UAE.
-
-## (b) The heavy work on a per-second GPU
-
-Measured on a RunPod A5000: stems 0.37 minutes per audio minute (GPU-TEST). Whole job on one A5000, extrapolated: **2.1 to 3.4 hours of wall time per mix hour** (so 1 h mix: 2.1 to 3.4 h; 4 h mix: 8.5 to 13.5 h). The whole pipeline running on the GPU worker is the simple version; moving render and Whisper to a CPU job later would cut the bill about in half. Revenue per mix hour: AED 100, about $27.
-
-| | RunPod Serverless (Secure Cloud) | Modal | Azure Container Apps serverless GPU | AWS EC2 GPU, per order, UAE region |
+| Size | GPU | vCPU | $/hour | Notes |
 |---|---|---|---|---|
-| Idle cost | $0 (no workers) | $0; $30 free compute a month | $0 | $0 |
-| Price | 24 GB class $0.75 per hour ($0.000208 per s), as listed; the page does not split flex and active | L4 $0.000222 per s ($0.80 per hour) plus CPU and memory | T4 $0.000104 per s, A100 $0.000756 per s, plus vCPU and memory | g5.xlarge (A10G 24 GB) $1.234 per hour (aggregator) |
-| 1 h mix, GPU only | $1.6 to 2.6 | about $1.7 to 2.7 plus CPU | cannot price: T4 speed not measured | $2.6 to 4.2 |
-| 4 h mix, GPU only | $6.4 to 10.1 | about $6.8 to 10.8 plus CPU | cannot price | $10.5 to 16.7 |
-| Cold start | Image pull and 4.4 GB of weights; the pod test took about 5 minutes to start. Small against a 2-hour job | Similar | Artifact streaming helps; needs a premium registry (a standing fee) | 2 to 4 minutes to boot a VM (not measured) |
-| Longest job | Up to 7 days | Not stated | Not stated | Unlimited |
-| Where | No UAE data center in the docs I could read; the endpoint can be limited to chosen data centers | Large inputs and outputs always pass through **us-east** (Modal's own docs) | Not in UAE North. Nearest: Central India (T4), West Europe, France, Italy, Sweden | **UAE (me-central-1)**. Needs a GPU quota request and a launch script; availability in that region unchecked |
-| Code | A handler that runs the existing pipeline on one job | Same, in Modal's style | Same | Launch, run, terminate |
+| NV6 / NV12 / NV18 ads A10 v5 | 1/6, 1/3, 1/2 of an A10 (4, 8, 12 GB) | 6, 12, 18 | 0.649 / 1.298 / 2.288 | Too small a share |
+| **NV36ads A10 v5** | one A10, 24 GB | 36 | **4.576** | Graphics-class vGPU with a GRID licence: Microsoft's page does not say CUDA compute works. **Must be tested** |
+| NC40ads H100 v5 | one H100 (NVL) | 40 | **9.98** | Real CUDA; hard to get a quota for |
+| NC24l / NC36 / NC72 … RTX PRO 6000 v6 | Blackwell 96 GB, sizes under 128 vCPU | 24 to 336 | 1.617 to 23.7 | Microsoft Learn lists only 128+ vCPU sizes, so the cheap sizes are probably not generally available: unverified |
+| ND A100 v4, ND H100/H200/MI300X | 8 GPUs | 96 | 46.9 to 140 | Far too big |
 
-**Pick: RunPod Serverless, Secure Cloud only.** The owner has the account, the A5000 numbers are measured, the limit is 7 days, and the price is 6 to 10 percent of the sale. Modal is out on data location. Azure's GPU is outside the UAE and unmeasured. **If the lawyer says processing must be inside the UAE, the answer is the AWS option**: about 1.6 times the cost, more engineering, same $0 at idle.
+Not offered in UAE North: T4, V100, the small NC A100 v4 sizes. Azure's serverless GPU (Container Apps) is not in UAE North either (nearest Central India, West Europe, France, Italy, Sweden).
 
-Legal fact for the owner: `docs/legal/CHECKLIST.md` 2.2 says copies made on a foreign server may be judged under that country's copyright law, and that a UAE server would be the consistent choice. A per-use GPU abroad makes temporary copies of the songs there for hours. This is a decision for the owner and the lawyer, not a technical one.
+**AWS, me-central-1 (UAE)** (AWS price file of 7 November 2026; the AWS instance-types page lists G5, G6, G6e and P5en for this region): g6.xlarge (L4 24 GB, 4 vCPU) $0.988 · g5.xlarge (A10G 24 GB, 4 vCPU) $1.234 · **g5.2xlarge (A10G, 8 vCPU, 32 GiB) $1.487** · g6e.xlarge (L40S 48 GB) $2.283. Real CUDA, standard drivers.
 
-## (c) Durable storage
+**Quota for a new account.** AWS (official table): "Running On-Demand G and VT instances" default **0**, adjustable in Service Quotas; AWS raises quotas automatically with use. Azure: Microsoft's quota page gives no default table; Microsoft Q&A answers say N-series families start at 0 on new pay-as-you-go subscriptions. Request in the portal's Quotas page, usually answered in minutes, otherwise a support ticket. Free trial subscriptions cannot get GPU quota.
 
-**Audio (uploads, mix), 24 hours.** Azure Blob in UAE North, hot, $0.0203 per GB-month (an 8 GB upload kept a day costs under a cent). The browser uploads straight to it in blocks through a short single-file link; the worker downloads with a short link, and uploads the mix. Cloudflare R2 ($0.015 per GB-month, 10 GB free, free egress) is cheaper but I found no Middle East location for it (the pages I read list none), so audio would probably rest abroad. R2 is fine for the public model weights (4.4 GB, free tier) that every worker downloads at start.
+**Billing and start.** Azure: a deallocated VM is not billed for compute (its disks and IPs are); the page does not state the billing granularity and I did not confirm per-second billing today. AWS: not re-confirmed today (AWS documents per-second billing with a 60-second minimum for Linux). **Boot to a ready container: neither provider publishes it; my estimate is 5 to 8 minutes** (VM start, driver image, pull of an 8 GB image from GitHub's registry, 4.4 GB of weights from Blob), **unmeasured**. The machine is created per order from a stock GPU image with a start script and its disk set to delete with it, so nothing stands between orders.
 
-**Records (accounts, orders, invoices, deletion log), which must be kept for years.**
+### Cost of a mix, with the arithmetic
 
-| | Our files on a mounted disk (Azure Files, UAE North) | Supabase | Cloudflare D1 / R2 objects | Azure Table or Cosmos (UAE North) |
-|---|---|---|---|---|
-| Cost at zero customers | about $0.03 a month | Free plan: $0, **but a project with no activity for a week is paused**, so the first customer after a quiet week meets a dead sign-up. No backups on free. Pro starts at **$25 a month** | $0 (D1 free plan: 5 GB, 100,000 writes a day) | Pennies; Cosmos free tier exists (price not checked) |
-| Location | UAE | No Middle East region; nearest Mumbai or Frankfurt | None listed in the pages I read | UAE |
-| Code to change | None in accounts, invoices, retention, deletion log. They keep writing files | Rewrite storage in accounts (666 lines), invoices (305), retention (380), deletion log (500), plus access rules | Same rewrite; JSONL append and the hash chain need conditional writes | Same rewrite |
-| Risk | Locks and renames over SMB must be tested; one replica only | Pausing, no UAE, rewrite | Rewrite | Rewrite |
+GPU-TEST measured stems on an RTX A5000 at 0.37 minutes per audio minute. Its extrapolated whole job (8-hour DJ mix, 17 to 27 hours) splits into stems **0.69 h per mix hour** (GPU-bound) and the rest **1.44 to 2.69 h per mix hour** (Whisper on CPU, analysis, render: CPU-bound, measured on a 6-vCPU pod). So the GPU only matters for a quarter of the time, and an expensive GPU is wasted the other three quarters.
 
-**Pick: keep the files, on an Azure Files share in UAE North.** Supabase is the wrong tool here: the free plan pauses, the paid plan is a monthly fee, and it is outside the UAE. Replacing our sign-in with Supabase Auth buys nothing we need: our accounts code already does email codes, sessions, Terms acceptance evidence, age check, per-browser binding, rate limits and deletion, and it is tested. Replacing it would need a new security review and would still not give us the Terms evidence. Keep Supabase out unless a later feature needs a real database.
+Relative GPU speed (my estimate from NVIDIA's published tensor throughput and memory bandwidth, not measured here): A10G about 0.8 of an A5000, A10 0.9, H100 3 to 5. CPU phase: assume the same time with 6 vCPUs, 0.75 of it with 8 vCPUs, 1.5 times with 4. Revenue is $27.2 per mix hour (AED 100). Start-up overhead 0.15 h billed per order.
 
-Backups of the records: `tools/ops/backup.py` and `restore.py` (written, not yet tested or committed) read a folder and produce an archive of record files only, refusing anything that looks like audio. In this design a nightly GitHub Actions job copies the share with a read-only link, runs them, encrypts with `age` and puts the result in R2 (free tier). The audio store is never touched.
+| Option | How | Per mix hour | 1 h mix | 4 h mix | Share of sale |
+|---|---|---|---|---|---|
+| **AWS g5.2xlarge, whole job on it** | 1.94 to 3.55 h × $1.487 | $2.9 to 5.3 | $3.1 to 5.5 | $11.7 to 21.3 | 11 to 20% |
+| Azure NV36ads A10, whole job on it | 1.94 to 3.55 h × $4.576 | $8.9 to 16.2 | $9.6 to 16.9 | $36 to 66 | 33 to 60% |
+| Azure NV36ads A10, **split**: stems on it, the rest on a 4-vCPU CPU job in Container Apps ($0.43 per hour) | 0.77 h × $4.576 + 2.2 to 4.0 h × $0.43 | $4.4 to 5.3 | $5.1 to 6.0 | $18 to 22 | 17 to 20% |
+| Azure NC40ads H100, split | 0.17 h × $9.98 + the CPU job | $2.6 to 3.5 | $4.1 to 5.0 | $12 to 15 | 11 to 14% |
 
-## How deletion proof and "audio never kept" survive
+Reading it: **on Azure, a whole-job GPU machine costs a third to a half of the sale, so Azure needs the split** (stems on the GPU machine, everything else on cheap CPU, passing stems through Blob in the same region: about 20 GB for a 4 h mix, free inside a region). The H100 split is the cheapest Azure row, but its quota is the least likely to be granted. The AWS whole job is the simplest and about as cheap as the best Azure row. The CPU job's 8 GiB limit and the 4 h mix's memory need are unmeasured.
 
-1. **Deletion log.** It stays one chain on the web tier's share, one writer. The worker deletes its scratch files when the job ends and posts a signed receipt (path class, size, SHA-256, time) to a web endpoint, which appends the line. The web tier deletes blobs through the same logged path.
-2. **Backstop.** A lifecycle rule deletes any audio blob after 2 days, and the daily self-audit lists the container instead of walking a disk.
-3. **No second copy.** On the storage account: **soft delete and versioning off** (Azure turns blob soft delete on by default for new accounts, to be checked), no snapshots, no replication to a second region, no network volume at RunPod, no backups of the audio container. Share snapshots are allowed because the share holds records only.
-4. **The worker keeps nothing.** Its disk is destroyed when it stops; its logs hold ids and counts only (a test enforces it); RunPod keeps async results 30 minutes, and ours hold only ids and a done flag. Short links are bearer secrets: 15 minutes, one file each.
-5. **One thing changes.** `attestation.json` records the SHA-256 of every upload at order time. With direct uploads the app never sees the bytes, so the worker computes them at job start and the server writes them then. The legal weight of "hash recorded when the order is accepted" needs the lawyer's view.
+### Recommendation
 
-## What the legal documents must add
+**Azure for everything except the GPU; the GPU on AWS me-central-1 g5.2xlarge, whole job, per order.** It is the only row that is simple, real CUDA and 11 to 20% of a sale. Both clouds are in the UAE, so audio never leaves the country; the cost of that choice is a second bill and a second legal processor row. The same-cloud alternative is Azure with the split pipeline (about 17 to 20% of a sale, more engineering, and a vGPU whose CUDA support must be proven). **The choice is made at Gate 0**, whichever quota is granted and passes the test.
 
-- `PRIVACY.md` section 3: the hosting row becomes Microsoft (Azure), UAE; **new row: RunPod, processor, receives your audio files while the mix is made, hours, then destroyed, country of the chosen data center**; Cloudflare row gains Pages and, if used, R2 (encrypted record backups, model weights).
-- `PRIVACY.md` section 3, last lines: "run on the servers that run the App" and "We do not send your audio to any outside stem-separation provider" must be reworded (the models run on our rented GPU, not at their makers; audio does go to a processor).
-- `PRIVACY.md` section 7 and `DELETION-PROOF.md` 2.3: the audio store, soft delete and versioning off, the lifecycle backstop, the worker's ephemeral disk.
-- `PDPL-RECORD.md` section 5: rows for Microsoft (in country), RunPod (transfer abroad, Art 23(1)(a) processor contract or (d) necessity; its terms must be accepted and kept), Cloudflare.
-- `CHECKLIST.md` 2.2: the owner's decision on a foreign GPU, or the AWS UAE alternative.
-- `DJAI_HOSTING_PROVIDER` and the other three variables: set to Microsoft, UAE.
+**RunPod Secure Cloud** (24 GB serverless, $0.75 per hour as listed) would be $1.6 to 2.6 for a 1 h mix and $6.4 to 10.1 for a 4 h mix, but its data centers are outside the UAE as far as I could read, which breaks the owner's rule. It stays only as a fallback if no UAE GPU is obtainable; using it needs the owner's written change of that rule and the legal rows at the end.
 
-## What the code must change
+**Gate 0 (before any code is written; owner opens the accounts, no spend):** request quota on both clouds in the UAE (AWS: G and VT vCPUs 8 in me-central-1; Azure: NV36ads A10 v5 36 vCPUs and NC40ads H100 v5 40 vCPUs in UAE North); with the quota, a one-hour test on each: GPU visible to PyTorch, one song through `stems_local` (confirms speed and the CUDA question), time from start call to a running container, and the `flock` test below. Cost of the test: under $10.
 
-| Change | Size |
-|---|---|
-| Upload: block uploads from the browser to storage, `POST /api/jobs` takes storage keys; order page and site; checks (types, zip rules, probe) move to the worker | Large |
-| Worker split: a job entry point that fetches inputs to scratch, runs the existing pipeline, writes the mix back, deletes, posts receipts; the web side starts it and reads status | Large |
-| Outside tick: Cloudflare cron (free) calls an authenticated endpoint every 10 minutes for deletion, mail retry and the self-audit | Small |
-| Self-audit and retention over blobs as well as disk | Medium |
-| Sign-in codes in memory: keep. Set the scale-down delay above 10 minutes; at worst a customer asks for a new code | None |
-| Accounts, invoices, mail, compliance, admin routes | None |
-| A web image without torch; a worker image with it | Small |
+## Web tier and records
 
-## Cost at zero customers, recommended design
+| | Azure Container Apps, UAE North | Google Cloud Run | Fly.io |
+|---|---|---|---|
+| Idle cost | $0 (grants above) | not read | about $0.30 to 0.50 a month (stopped machine and volume are billed) |
+| Location | **UAE** | no UAE region (Doha, Dammam, Tel Aviv) | no Dubai region on the page read |
+| Big uploads through the app | not safe: do not rely on it | 32 MiB per request over HTTP/1 | works |
+| Code change | direct-to-Blob upload, timers | same | least |
 
-Cloudflare Pages $0 · Container Apps $0 (inside the free grants) · Azure Files about $0.03 · empty Blob $0 · GitHub registry and Actions $0 · RunPod $0 · R2 weights and backups $0 (inside the free 10 GB). **About three cents a month.** One 1 h mix: GPU about $1.6 to 2.6; one 4 h mix: about $6.4 to 10.1 (extrapolated), plus cents for storage and requests.
+Pick: Container Apps. Records stay as our files on the Azure Files share (no change to accounts, invoices, retention or the deletion log).
 
-## Owner actions before anything is built
+**Why not Supabase.** The free plan pauses a project after a week without activity, so the first customer after a quiet week meets a dead sign-up, and it has no backups. The paid plan starts at $25 a month, which breaks the zero rule. It has no Middle East region (nearest Mumbai, Frankfurt). Using it means rewriting about 1,800 lines of storage code (accounts 666, invoices 305, retention 380, deletion log 500). Supabase Auth would replace a tested sign-in (email code, sessions, Terms acceptance evidence, age check, per-browser binding, rate limits, deletion) with one that does not produce our evidence records, and it would need a new security review for nothing gained. Cloudflare D1 and R2 objects have the same rewrite cost and no Middle East location.
 
-An Azure account with a card (new), a spending alert and a hard budget on it; the RunPod account he has, with a spending cap; the lawyer's answer on a GPU outside the UAE and on the attestation timing; a Cloudflare R2 bucket (his account). Nothing is needed until he says go.
+**Locks on the share.** The app takes `fcntl.flock` locks: `worker.lock` (non-blocking, held for the life of the process, `jobs.py`) and a blocking lock around each deletion-log append (`deletion_log.py`). Linux 5.5 and later emulate `flock` over SMB with byte-range locks, which works across machines **unless the mount uses `nobrl`**; Container Apps documents neither its mount options nor its kernel. So it is unproven. With one replica, the in-process locks already serialize threads, and the file locks add nothing. **What breaks if a second replica ever runs** (a rolling update briefly keeps the old revision while the new one starts, and a wrong scale setting): if the SMB lock works, the second process stops at start (the existing `worker.lock` check) and the deploy fails safely; if it does not, both write `accounts.json` (lost updates) and the deletion log (two lines with the same previous hash, a forked chain). Rules: maximum replicas 1; deploys stop the old revision first; **a start-up self-test** where a child process must fail to take the lock the parent holds, or production refuses to start; if the real mount fails the test, use an Azure Blob lease as the lock instead (a true distributed lock). Rename-over-existing (`atomic_write_json`) on SMB is also tested at Gate 0.
+
+## Audio store, attestation and deletion proof
+
+1. **Write-once uploads.** The storage account is defined with: blob soft delete **off**, container soft delete **off**, versioning **off**, change feed **off**, no replication, no public access, shared-key access off. Azure's own default is on: portal-created accounts get blob and container soft delete with 7 days, while CLI and PowerShell accounts do not; so the infrastructure definition states every one of these settings explicitly and a check fails the deploy if any differs. Upload links are user-delegation SAS for **one blob, permission Create only** (Microsoft: Create writes a new blob; overwriting needs Write), 15 minutes, HTTPS only, plus `If-None-Match: *` on the final block commit. No link carries Delete. Whether Put Block works under Create-only is tested at Gate 0; if not, the final commit is done by the web tier.
+2. **Order record.** At order time the web tier reads each blob's properties and stores **name, size and ETag** in the order and in `attestation.json`. An overwrite is impossible, so the ETag identifies the exact bytes.
+3. **Hash at job start.** The worker downloads each blob with `If-Match: <ETag>`, computes the SHA-256 and sends it to the web tier, which **appends** it to the attestation (a second, signed section; the first section is never rewritten) and writes the hash into the deletion log when the blob is deleted.
+4. **One chain.** The deletion log stays one hash chain on the share with one writer, the web app. The worker holds no log. When it deletes its scratch files it posts a **receipt** (path class, size, SHA-256, time, method), signed with a key given to that one machine, to an internal web endpoint, which appends the lines. The web tier deletes blobs itself, through the same logged path (`method: blob_delete`).
+5. **Backstop.** A lifecycle rule deletes any audio blob older than 2 days. The daily self-audit lists the container instead of walking a disk and raises the same alert for anything past its time.
+6. **No second copy.** No snapshots, replication or backup of the audio account; share snapshots are allowed because the share holds records only. The GPU machine is created with its disk set to delete with it and a hard time limit that terminates it; it uses no network volume. Its logs carry ids and counts only (a test enforces it).
+7. **Records backup** (`tools/ops/backup.py`, `restore.py`, tested in `tests/test_lean_ops_backup.py`): an allow-list by name (invoices, each job's `job.json` and `attestation.json`, `accounts/accounts.json`, `audits/*.json`, `*.jsonl`); a listed file that looks like audio stops the run before any output; the restore applies the same rule to what it reads and refuses anything else. A new archive replaces the oldest of 14, so a record the app has purged leaves the backups within 14 days (Privacy 7: backups follow the same periods).
+
+## Legal documents: exact changes (UAE-only processing)
+
+For the legal agent. Nothing in them says audio leaves the UAE.
+
+- `PRIVACY.md` and `PRIVACY.ar.md` section 3, the hosting row: replace `[HOSTING PROVIDER]` and `[SERVER COUNTRY]` with Microsoft (Azure, data center UAE North, Dubai) and United Arab Emirates.
+- Same section, **new row**: "Amazon Web Services, region Middle East (UAE) | Your audio files and the working files made from them, for the hours the mix takes; the temporary machine and its disk are deleted when the job ends | Processor | United Arab Emirates". (Only if the AWS option is the one chosen at Gate 0; if the GPU is on Azure, no new row, since Microsoft is already there.)
+- Same section: "run on the servers that run the App" becomes "run on servers we rent in the United Arab Emirates"; keep "We do not send your audio to any outside stem-separation provider" and add "Your audio is stored and processed only in the United Arab Emirates."
+- `PRIVACY.md` section 7: "Audio is stored as ordinary files on the server's disk" becomes "Audio is stored in cloud object storage and on the disks of temporary machines, all in the UAE, encrypted at rest by the provider; the App adds no encryption of its own." "Each job has its own storage folder" becomes "its own storage area". Add "We switch off soft delete, versioning and snapshots for the audio store." The sentence on records in an encrypted backup stays and now names the 14-copy rule.
+- `DELETION-PROOF.md` 2.3: replace the host list with the storage settings of point 1 above, the GPU machine's delete-on-end disk and time limit, the lifecycle backstop, and the evidence exports (`az storage account blob-service-properties show` and `az storage account show` for the storage accounts; AWS `describe-instances` records for each machine, kept monthly). 2.1: add reason/method values `blob_delete`, `worker_scratch` and the signed-receipt origin. Section 5: add "the provider's own replication inside the data center is not a backup we control".
+- `PDPL-RECORD.md` section 5: hosting row becomes Microsoft (Azure UAE North), processor, in country, no Article 22/23 transfer; add AWS (me-central-1, UAE) as above if chosen; Cloudflare stays (Pages, IP address and request details). Section on security measures: add one-blob Create-only links of 15 minutes, write-once uploads, signed worker receipts, encrypted records backup with the key held offline.
+- `CODE-CHANGES.md`: D5 and D6 (host settings now per the list above), R1 (the backup now exists), a new row for the receipt endpoint and the worker.
+- `CHECKLIST.md` 2.2 and B10: the server-location paragraph is now satisfied (UAE); set `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY=United Arab Emirates`.
+- **Only if the RunPod fallback is ever used** (the owner must first change his rule): Privacy section 3 row "RunPod | your audio files while the mix is made, destroyed when the job ends | Processor | the country of the chosen data center"; PDPL-RECORD section 5 row with Article 23(1)(a) processor contract; delete the sentences saying audio stays in the UAE; the copyright territoriality note in `CHECKLIST.md` 2.2 applies again.
+
+## What the code must change, and who owns what
+
+| Part | Size | Files (exclusive) | Interface it must keep |
+|---|---|---|---|
+| **A. Infrastructure definition** | Medium | `infra/**` (Bicep for Azure: storage accounts with the explicit settings, lifecycle, Files share, Container Apps environment, web app, cron jobs, budget alerts; AWS: launch template, role, security group, quota notes), `.github/workflows/infra-check.yml` | Names of the storage containers, the share mount path `/data`, env var names (below) |
+| **B. Direct upload** | Large | `src/djai/lean/web/blobstore.py` (new), `routes/orders.py`, `guards.py`, `static/index.html`, `site-v3/src/create/**`, their tests | `blobstore.issue_upload(job_id, name, size) -> links`, `blobstore.properties(key) -> {size, etag}`, `blobstore.delete(key)` |
+| **C. Worker split and receipts** | Large | `src/djai/lean/web/worker_entry.py`, `launcher.py`, `routes/internal.py` (receipt, tick), `jobs.py`, `retention.py`, `deletion_log.py`, `self_audit.py`, `app.py`, `deploy/Dockerfile.worker`, tests | `Launcher.start(job_id) -> handle` and `stop(handle)` (AWS and Azure implementations behind it); `POST /internal/receipt` signed; `POST /internal/tick` authenticated |
+| **D. Timers, backup, monitoring, runbook, site deploy** | Medium | `tools/ops/**`, `.github/workflows/site-production.yml`, `docs/OPS-RUNBOOK.md`, `tests/test_lean_ops_*.py` | Calls `/internal/tick`; reads the share; writes `age`-encrypted archives |
+| **E. Legal documents** | Small | `docs/legal/**` | The list above |
+| **Gate 0 (owner, then one agent)** | Small | `docs/OPS-GATE0.md` (results) | Decides AWS or Azure for part C's launcher and settles the lock question |
+
+Environment names shared by A, B and C: `DJAI_BLOB_ACCOUNT`, `DJAI_BLOB_CONTAINER_AUDIO`, `DJAI_BLOB_CONTAINER_MODELS`, `DJAI_GPU_PROVIDER` (`aws` or `azure`), `DJAI_WORKER_RECEIPT_KEY`, `DJAI_TICK_TOKEN`. Sign-in codes stay in memory: the scale-down delay is set above 10 minutes, and at worst a customer asks for a new code. Accounts, invoices, mail, compliance and admin code do not change.
 
 ## Not verified
 
-Cold-start times; the Container Apps ingress limit; SMB locking and rename behaviour for our files; whether blob soft delete is on by default; GPU quota and stock for the AWS option; T4 speed; RunPod's data-center countries; the whole-job times (extrapolated from one 10-song run); the Cloud Run prices.
+Boot-to-ready time on either cloud; CUDA on the Azure A10 vGPU; whether Put Block works under a Create-only link; the Container Apps mount's lock behaviour and rename semantics; the Container Apps ingress limit; whether the small Blackwell sizes are sold in UAE North; GPU stock and quota approval on both clouds; per-second billing granularity on both clouds today; the relative GPU speeds (estimates); the whole-job times (extrapolated from one 10-song run); an 8 GiB CPU job being enough for a 4 h mix.
 
 ## Sources
 
-Azure Container Apps prices, Azure Blob and Files prices, Azure GPU meters: prices.azure.com retail API, region uaenorth. Azure free grants: azure.microsoft.com/pricing/details/container-apps. Azure serverless GPU regions: learn.microsoft.com/azure/container-apps/gpu-serverless-overview. RunPod: runpod.io/pricing, docs.runpod.io/serverless/pricing and /serverless/endpoints/endpoint-configurations. Modal: modal.com/pricing, modal.com/docs/guide/region-selection. Cloud Run: docs.cloud.google.com/run/quotas and /run/docs/configuring/services/gpu. Fly.io: docs.fly.io/about/pricing. Cloudflare R2: developers.cloudflare.com/r2/pricing; D1: developers.cloudflare.com/d1/platform/pricing. Supabase: supabase.com/pricing and /docs/guides/platform/regions. AWS g5.xlarge UAE: aws-pricing.com/me-central-1.html (aggregator, 7 Nov 2026).
+Azure VM and Container Apps, Blob and Files prices: `prices.azure.com` retail API, regions `uaenorth` and `uaecentral`. Azure VM states and billing: learn.microsoft.com/azure/virtual-machines/states-billing. NVadsA10 v5 sizes: learn.microsoft.com/azure/virtual-machines/sizes/gpu-accelerated/nvadsa10v5-series. NC RTX PRO 6000 v6 sizes: learn.microsoft.com/azure/virtual-machines/sizes/gpu-accelerated/nc-rtxpro6000-bse-v6-series. Quotas: learn.microsoft.com/azure/quotas/per-vm-quota-requests (default zero: Microsoft Q&A answers). Serverless GPU regions: learn.microsoft.com/azure/container-apps/gpu-serverless-overview. Free grants: azure.microsoft.com/pricing/details/container-apps. SAS permissions: learn.microsoft.com/rest/api/storageservices/create-service-sas. Soft-delete defaults: learn.microsoft.com/azure/storage/blobs/soft-delete-blob-enable. SMB `flock`: Linux man-pages patch "flock.2: add CIFS details" and Microsoft's Linux SMB mount guidance (`nobrl`). AWS prices: `b0.p.awsstatic.com` price file for Middle East (UAE), published 2026-11-07; instance types by Region: docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-regions.html; default quotas: docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html. RunPod: runpod.io/pricing. Supabase: supabase.com/pricing and /docs/guides/platform/regions. Cloudflare R2 and D1 pricing pages. Cloud Run: docs.cloud.google.com/run/quotas. Fly.io: docs.fly.io/about/pricing.
