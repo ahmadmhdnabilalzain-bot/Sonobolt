@@ -33,8 +33,8 @@ non-commercial: those tools refuse a path that names them. What qualified and wh
 docs/stems/LICENCE-SAFE-SET.md. Attributions: third_party/licence-safe-music/NOTICE.md.
 
     python tools/qa/stembench/calibrate_judge.py train ROOT OUT   # then select, bass_rule, test, finalize
-    python tools/qa/stembench/licence_safe.py check ROOT          # sha256 of every file against the index
-    python tools/qa/stembench/licence_safe.py notice              # rewrite the attribution file from the index
+    python tools/qa/stembench/licence_safe_build.py check ROOT    # sha256 of every file against the index
+    python tools/qa/stembench/licence_safe_build.py notice        # rewrite the attribution file from the index
 
 ## Calibration (4 songs, 60 s each)
 

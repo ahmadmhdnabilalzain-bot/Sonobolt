@@ -372,7 +372,7 @@
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
    "source_page": "https://freesound.org/people/opticalnoisee/sounds/851410/",
-   "genre": "electronic (author tags not read; 231 s, mp3 stems)",
+   "genre": "electronic (not verified by ear)",
    "kind": "real-multitrack",
    "has_vocals": true,
    "split": "test",
@@ -1263,7 +1263,7 @@
    "author": "Arteshtorm",
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_page": "https://archive.org/search?query=Arteshtorm+out-of-control",
+   "source_page": "https://archive.org/details/OutofControl-Stems",
    "genre": "drum and bass / jungle (163 BPM)",
    "kind": "real-multitrack",
    "has_vocals": false,
@@ -1462,7 +1462,7 @@
      "codec": "ogg"
     }
    ],
-   "attribution": "\"Out of Control\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/search?query=Arteshtorm+out-of-control"
+   "attribution": "\"Out of Control\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/OutofControl-Stems"
   },
   {
    "id": "arteshtorm-welcome-to-paradtise",
@@ -1470,7 +1470,7 @@
    "author": "Arteshtorm",
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_page": "https://archive.org/search?query=Arteshtorm+welcome-to-paradtise",
+   "source_page": "https://archive.org/details/hq-rock-kit",
    "genre": "rock / metal-leaning (193 BPM, distortion guitar)",
    "kind": "real-multitrack",
    "has_vocals": false,
@@ -1573,7 +1573,7 @@
      "codec": "ogg"
     }
    ],
-   "attribution": "\"Welcome to Paradtise\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/search?query=Arteshtorm+welcome-to-paradtise"
+   "attribution": "\"Welcome to Paradtise\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/hq-rock-kit"
   },
   {
    "id": "arteshtorm-dull-jungle",
@@ -1581,7 +1581,7 @@
    "author": "Arteshtorm",
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_page": "https://archive.org/search?query=Arteshtorm+dull-jungle",
+   "source_page": "https://archive.org/details/DullJungleB-Side-Stems",
    "genre": "jungle with distortion guitar and orchestra",
    "kind": "real-multitrack",
    "has_vocals": false,
@@ -1660,7 +1660,7 @@
      "codec": "ogg"
     }
    ],
-   "attribution": "\"Dull Jungle B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/search?query=Arteshtorm+dull-jungle"
+   "attribution": "\"Dull Jungle B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/DullJungleB-Side-Stems"
   },
   {
    "id": "arteshtorm-mirage-or-quantum",
@@ -1668,7 +1668,7 @@
    "author": "Arteshtorm",
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_page": "https://archive.org/search?query=Arteshtorm+mirage-or-quantum",
+   "source_page": "https://archive.org/details/mirageorquantumb-side-stems",
    "genre": "orchestral / metal chords with 808",
    "kind": "real-multitrack",
    "has_vocals": false,
@@ -1851,7 +1851,7 @@
      "codec": "ogg"
     }
    ],
-   "attribution": "\"Mirage or quantum? B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/search?query=Arteshtorm+mirage-or-quantum"
+   "attribution": "\"Mirage or quantum? B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/mirageorquantumb-side-stems"
   },
   {
    "id": "arteshtorm-baussea",
@@ -1859,7 +1859,7 @@
    "author": "Arteshtorm",
    "licence_id": "CC-BY-4.0",
    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-   "source_page": "https://archive.org/search?query=Arteshtorm+baussea",
+   "source_page": "https://archive.org/details/BAuSSea-Stems",
    "genre": "EDM",
    "kind": "real-multitrack",
    "has_vocals": false,
@@ -1986,7 +1986,7 @@
      "codec": "ogg"
     }
    ],
-   "attribution": "\"BAuSSea\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/search?query=Arteshtorm+baussea"
+   "attribution": "\"BAuSSea\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/BAuSSea-Stems"
   },
   {
    "id": "albumdb-01-extraordinary",

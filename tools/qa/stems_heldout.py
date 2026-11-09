@@ -69,8 +69,8 @@ def best_window(stems: dict, seconds: int, sr: int = 44100) -> int:
 def cut_clips(root: Path, out: Path, every: int, seconds: int) -> list[dict]:
     tracks = sorted(LS.load_index(), key=lambda t: t["id"])
     clips = []
-    for i, t in enumerate(tracks[::every]):
-        d = out / "clips" / f"u{i:02d}"
+    for t in tracks[::every]:
+        d = out / "clips" / t["id"]
         meta = d / "track.json"
         if not meta.exists():
             st = LS.read_track(t, root)

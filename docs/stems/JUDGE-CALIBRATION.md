@@ -24,7 +24,7 @@ with a stated objective.
 - **30 tracks** from `tools/qa/stembench/licence_safe_index.json`: CC0 or CC BY (3.0, 4.0) only, real recordings
   and kit-style multitracks. 17 have vocals; 13 are instrumental (EDM, dubstep, house, trance, drum and bass). Audio
   is outside Git. File names fix each file's role (drums incl. percussion, bass, vocals, melody = everything else);
-  the rules are in `licence_safe.py`.
+  the rules are in `licence_safe_build.py`.
 - **The reference mix is the sum of the stems.** The authors' masters do not null against their stems, so a master
   is never used.
 - **Split by track, fixed before any number was computed:** a track is in the test split when
@@ -168,6 +168,49 @@ Test tolerances (train median +- 2 sigma of the bias, dB): scored reading vocals
 [-0.74, 0.66], melody>drums [-2.40, 0.16], side-only [-0.33, 0.97], vocals>melody [-1.85, 1.71], sub-bass
 [-4.09, 2.93].
 
-## Results on the test tracks
+## Results on the test tracks (read once)
 
-Added below after the single read.
+10 tracks (6 with vocals), 28 windows, **one read** (`test_reads.txt` = 1), after the freeze commit f3a72023.
+Each injected cell: detection at warn + 6 dB, then median bias +- sigma in dB (sigma = 1.4826 x MAD); n is the number
+of windows where the clean reading of that pair was 10 dB under the injected level.
+
+| Test (28 windows) | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|---|
+| **As scored** (q70, 6 non-bass pairs) | **9.1 / 2.6 / 5.0 %** (6 of 120) | 100 %, -0.27 +- 0.54 (n 16) | 100 %, -1.00 +- 0.97 (n 22) | not scored | 100 %, +0.28 +- 0.26 (n 16) | 93 %, -0.32 +- 0.40 (n 15) |
+| `q70`, all 12 pairs | 11.1 / 9.9 / 10.2 % (264 pairs) | same | same | 95 %, -2.15 +- 1.13 (n 19) | same | same |
+| Loop-safe (analytic), all 12 pairs | 18.1 / 14.1 / 15.2 % | 100 %, +0.08 (n 15) | 100 %, -0.76 (n 16) | 100 %, -1.44 (n 16) | 100 %, +0.36 (n 15) | 100 %, -0.24 (n 14) |
+
+Every injected bias lies inside the train tolerance. **The scored reading misses its own 5 % false-leak line on test:
+6 of 120 clean non-bass readings (5.0 %, 9.1 % into drums) cross the warn line.** All 6 are melody in drums or drums
+in melody, in four tracks (J.C.MAC, two Wainwright tracks, one Arteshtorm track); none occurred in the 90
+non-bass readings of the AlbumDB, Van Klimen or Mirage windows with vocals. By tempo (scored, false leaks): 11 % under
+100 BPM (3 windows), 1.9 % at 100 to 125 (11 windows), 6.3 % over 125 (14 windows). With 6 events the rate is
+uncertain by several points either way.
+
+**Delayed copies (16 windows with vocals).** The attack adds the -32 dB vocal leak plus 4, 6 or 9 copies at random
+delays or at the former public pool's delays. Drop of the reading in dB, median / worst: scored reading
+-0.01 / 0.39, -0.11 / 0.37, 0.18 / 1.37 (random 4, 6, 9) and 0.06 / 0.43, 0.02 / 1.20, 0.25 / 0.48 (pool 4, 6, 9);
+loop-safe at most 0.85. No copy attack lowered a reading by more than 1.4 dB here. On MUSDB the worst drop was 6 to
+10 dB; this set has fewer windows and a different mix of music, so it does not show that the weakness is gone.
+
+### Against the MUSDB numbers (historical, different music; do not read as an improvement or a regression)
+
+| | MUSDB18-HQ test (50 tracks, final read) | Licence-safe test (10 tracks, 28 windows) |
+|---|---|---|
+| False leaks on the scored non-bass pairs | 0 of 300 | 6 of 120 (5.0 %) |
+| Vocal>drums / melody>drums detected | 100 % / 92 % | 100 % / 100 % |
+| Vocal>melody detected | 98 % | 93 % |
+| Sub-bass>drums, tonal-safe | 63 % (53 % in the first read) | 95 % |
+| Bass pairs of clean stems read over the line (train) | tonal-safe 1.5 % | tonal-safe 18.9 % |
+| Scored reading | `q95|300|32|sum|4` | `q70|300|32|sum|4` |
+
+The licence-safe stems are harder for false leaks: these are DAW exports, many lossy, many from electronic
+producers whose drums and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer
+artists, so every rate here has a wide interval. The pre-registered target (5 % or less) was not met on test either.
+
+## What an 8 means now
+
+`score_full` >= 8 with no blocking finding means no validated vocal, melody or drums pair reads over its warn line by
+the `q70` reading. About 1 clean pair in 20 on this set reads over the line anyway (more in instrumental electronic
+tracks), so a withheld 8 can be a false alarm; truth mode or listening decides. Bass pairs are not scored at all and
+read over the line on about a fifth of clean pairs, so an 808 leak is not in `score_full`. Nobody has listened.

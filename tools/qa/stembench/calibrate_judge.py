@@ -160,13 +160,14 @@ def _limit(dst):
     return F._limits_db(dst)[0]
 
 
-def summarise(clips: list[dict], k: str) -> dict:
-    """Clean false-leak rates, detection and bias per injection type, for parameter point ``k``."""
+def summarise(clips: list[dict], k: str, scored_only: bool = False) -> dict:
+    """Clean false-leak rates, detection and bias per injection type, for parameter point ``k``. ``scored_only`` leaves
+    out the bass pairs and the sub-bass injection, which the judge reports and does not score."""
     fl = {"drums": [0, 0], "others": [0, 0]}
     for c in clips:
         for p, v in c["clean"][k].items():
             src, dst = p.split("_in_")
-            if c["level_re_mix_db"][src] < -40:
+            if c["level_re_mix_db"][src] < -40 or (scored_only and F.is_bass_pair(p)):
                 continue
             cls = "drums" if dst == "drums" else "others"
             fl[cls][0] += v >= _limit(dst)
@@ -175,6 +176,8 @@ def summarise(clips: list[dict], k: str) -> dict:
            "false_leak_all": round(sum(a for a, _ in fl.values()) / max(1, sum(n for _, n in fl.values())), 4),
            "pairs": sum(n for _, n in fl.values()), "inject": {}}
     for nm, (src, dst, lvl, _) in INJECT.items():
+        if scored_only and nm == "sub_bass_drums":
+            continue
         p = f"{src}_in_{dst}"
         b = [c["inject"][nm][k][p] - lvl for c in clips if c["inject"][nm] is not None and p in c["clean"][k]
              and c["clean"][k][p] <= lvl - 10]
@@ -199,6 +202,22 @@ def detects(s, types):
     return all(s["inject"][t]["detect"] is not None and s["inject"][t]["detect"] >= 0.95 for t in types)
 
 
+AMENDMENT = ("Made after the train results were seen and before the test tracks were read (docs/stems/JUDGE-CALIBRATION.md): "
+             "bass pairs are not scored, so the reading that scores the other pairs is chosen on those pairs alone, by the same "
+             "constraints (false leaks <= 5 %, detection >= 95 %, |median bias| <= 2 dB) over the six non-bass pairs and the four "
+             "non-bass injection types; sub-bass is left out of the filter. Only grid points with shift_max 300 compete: delays "
+             "must come from the whole 5 to 300 frame range, the fix after the security review of 2aaad998 (a narrow range is easy "
+             "to aim copies at). The pre-registered pick stays as the loop_safe reading.")
+
+
+def scored_pick(clips: list[dict]) -> tuple[str | None, int]:
+    """The amendment's rule over the grid (train only): the chosen point and how many points qualified."""
+    qualified = {key(p): summarise(clips, key(p), scored_only=True) for p in grid() if p["shift_max"] == 300}
+    qualified = {k: s for k, s in qualified.items() if meets(s)}
+    order = lambda k: (round(worst_bias(qualified[k]), 1), qualified[k]["false_leak_all"], int(k.split("|")[2]))  # noqa: E731
+    return (min(qualified, key=order) if qualified else None), len(qualified)
+
+
 def select(out_dir: Path) -> dict:
     clips = json.loads((out_dir / "train.json").read_text())
     S = {key(p): summarise(clips, key(p)) for p in grid()}
@@ -209,57 +228,18 @@ def select(out_dir: Path) -> dict:
         res["chosen"] = {"single": min(ok, key=order)}
     else:
         # Detection >= 95 % is applied to the injection types where some grid point reaches it; a type no point
-        # reaches (sub-bass on the train split) cannot filter anything, and is reported as unmet.
+        # reaches cannot filter anything, and is reported as unmet.
         types = [t for t in INJECT if any(detects(v, [t]) for v in S.values())]
         res["detect_filter_types"] = types
         det = [k for k in S if detects(S[k], types)]
         res["chosen"] = {"loop_safe": min(det, key=order),
                          "tonal_safe": min(det, key=lambda k: (S[k]["false_leak_all"], round(worst_bias(S[k]), 1)))}
-    if "tonal_safe" in res["chosen"]:
         res["preregistered_chosen"] = dict(res["chosen"])
-        pick = scored_pick(clips, S)
         res["amendment"] = AMENDMENT
-        res["scored_candidates"] = pick["candidates"]
-        if pick["chosen"]:
-            res["chosen"]["tonal_safe"] = pick["chosen"]
+        amended, res["scored_candidates"] = scored_pick(clips)
+        res["chosen"]["tonal_safe"] = amended or res["chosen"]["tonal_safe"]
     (out_dir / "selection.json").write_text(json.dumps(res, indent=1))
     return res
-
-
-AMENDMENT = ("Made after the train results were seen and before the test tracks were read (docs/stems/JUDGE-CALIBRATION.md): "
-             "bass pairs are not scored, so the reading that scores the other pairs is chosen on those pairs alone: false leaks "
-             "on the six non-bass pairs <= 5 % overall and per class, detection >= 95 % and |median bias| <= 2 dB on the four "
-             "non-bass injection types; smallest worst-case |median bias|, ties within 0.1 dB to the lower false-leak rate, "
-             "then fewer shifts. Sub-bass is left out of the filter. Only grid points with shift_max 300 compete: delays must come from the "
-             "whole 5 to 300 frame range, the fix after the security review of 2aaad998 (a narrow range is easy to aim copies at). "
-             "The pre-registered pick stays as the loop_safe reading.")
-
-
-def scored_pick(clips: list[dict], S: dict) -> dict:
-    """The amendment's rule over every grid point (train only)."""
-    types = [t for t in INJECT if t != "sub_bass_drums"]
-    cand = {}
-    for p in grid():
-        k = key(p)
-        if p["shift_max"] != 300 and p["chance"] != "analytic":
-            continue
-        fl = {"drums": [0, 0], "others": [0, 0]}
-        for c in clips:
-            for pr, v in c["clean"][k].items():
-                src, dst = pr.split("_in_")
-                if F.is_bass_pair(pr) or c["level_re_mix_db"][src] < -40:
-                    continue
-                cls = "drums" if dst == "drums" else "others"
-                fl[cls][0] += v >= _limit(dst)
-                fl[cls][1] += 1
-        rate = {c: a / max(n, 1) for c, (a, n) in fl.items()}
-        allr = sum(a for a, _ in fl.values()) / max(1, sum(n for _, n in fl.values()))
-        inj = S[k]["inject"]
-        if (allr <= 0.05 and all(r <= 0.05 for r in rate.values())
-                and all(inj[t]["detect"] is not None and inj[t]["detect"] >= 0.95 and abs(inj[t]["bias_median"]) <= 2.0 for t in types)):
-            cand[k] = {"false_leak_nonbass": round(allr, 4), "worst_bias": max(abs(inj[t]["bias_median"]) for t in types)}
-    order = lambda k: (round(cand[k]["worst_bias"], 1), cand[k]["false_leak_nonbass"], int(k.split("|")[2]))  # noqa: E731
-    return {"chosen": min(cand, key=order) if cand else None, "candidates": len(cand), "best": {k: cand[k] for k in sorted(cand, key=order)[:5]}}
 
 
 def as_scored(res: list[dict], kt: str) -> list[dict]:
@@ -352,6 +332,7 @@ def finalize(out_dir: Path) -> dict:
                    f"train {info['train']['tracks']} tracks ({info['train']['with_vocals']} with vocals), up to 3 non-overlapping 30 s windows each",
            "musdb_status": "not used (research-only licence). The earlier MUSDB18-HQ numbers are in docs/stems/musdb-calibration-HISTORICAL.json",
            "target_met": sel["met"], "detect_filter_types": sel.get("detect_filter_types"), "chosen": sel["chosen"],
+           "preregistered_chosen": sel.get("preregistered_chosen"), "amendment": sel.get("amendment"),
            "train": {n: summarise(clips, k) for n, k in sel["chosen"].items()},
            "train_clips": len(clips), "tolerance_db": tolerance(out_dir)}
     if (out_dir / "bass_rule.json").exists():

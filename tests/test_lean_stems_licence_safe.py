@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools" / "qa" / "stembench"))
 sys.path.insert(0, str(ROOT / "tools" / "qa"))
 import calibrate_judge as CJ  # noqa: E402
 import licence_safe as LS  # noqa: E402
+import licence_safe_build as LB  # noqa: E402
 
 
 def test_index_holds_only_commercial_ok_licences_with_sha_and_attribution():
@@ -35,8 +36,8 @@ def test_index_names_no_restricted_set_and_the_notice_lists_every_track():
     text = LS.INDEX.read_text(encoding="utf-8").lower()
     for bad in ("musdb", "dsd100", "medleydb", "moisesdb"):
         assert bad not in text
-    notice = LS.NOTICE.read_text(encoding="utf-8")
-    assert notice == LS.notice_text(), "third_party/licence-safe-music/NOTICE.md is stale: python tools/qa/stembench/licence_safe.py notice"
+    notice = LB.NOTICE.read_text(encoding="utf-8")
+    assert notice == LB.notice_text(), "third_party/licence-safe-music/NOTICE.md is stale: python tools/qa/stembench/licence_safe_build.py notice"
     assert all(f"`{t['id']}`" in notice for t in LS.load_index())
 
 
@@ -75,7 +76,7 @@ def test_every_stems_tool_refuses_a_musdb_path():
 
 
 def test_no_stems_code_path_reads_a_zip_or_names_a_musdb_constant():
-    for f in ("tools/qa/stembench/calibrate_judge.py", "tools/qa/stems_heldout.py", "tools/qa/stembench/licence_safe.py"):
+    for f in ("tools/qa/stembench/calibrate_judge.py", "tools/qa/stems_heldout.py", "tools/qa/stembench/licence_safe.py", "tools/qa/stembench/licence_safe_build.py"):
         src = (ROOT / f).read_text(encoding="utf-8")
         assert "zipfile" not in src and "USED_BY_PR204" not in src, f
     cal = json.loads((ROOT / "src/djai/lean/ears/stemcheck_calibration.json").read_text(encoding="utf-8"))
@@ -116,7 +117,7 @@ def test_windows_do_not_overlap_and_need_every_present_stem_to_play():
     quiet_start[: 20 * sr] = 0                                                      # this stem is silent for the first 20 s
     st = {"drums": loud, "melody": quiet_start}
     w = LS.windows(st, 30, 5, 3)
-    assert len(w) == 3 and all(a >= 20 * sr for a in w) and all(abs(a - b) >= 30 * sr for a in w for b in w if a != b)
+    assert len(w) == 2 and all(a >= 20 * sr for a in w) and abs(w[0] - w[1]) >= 30 * sr      # 80 s of both stems: two windows
     assert LS.windows({"drums": loud[: 20 * sr]}, 30) == [0]                          # a short track gives its one window
 
 
@@ -125,6 +126,33 @@ def test_check_verifies_a_files_hash(tmp_path, monkeypatch):
     _wav(f, np.zeros((100, 2)), LS.RATE)
     idx = [{"id": "x", "licence_id": "CC0-1.0", "files": [{"path": "a.wav", "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}]}]
     monkeypatch.setattr(LS, "load_index", lambda: idx)
-    assert LS.check(tmp_path) == 0
+    assert LB.check(tmp_path) == 0
     idx[0]["files"][0]["sha256"] = "0" * 64
-    assert LS.check(tmp_path) == 1
+    assert LB.check(tmp_path) == 1
+
+
+RULES = {p.id: p.rule for p in LB.PACKS} | {"albumdb": LB.ALBUMDB_RULE}
+
+
+@pytest.mark.parametrize("pack, name, role", [
+    ("albumdb", "drums_kick.wav", "drums"),
+    ("albumdb", "perc_claps.wav", "drums"),
+    ("albumdb", "bass_synth.wav", "bass"),
+    ("albumdb", "vox_back_l.wav", "vocals"),
+    ("albumdb", "guitar_acoustic.wav", "melody"),
+    ("arteshtorm-baussea", "Grv Kick 20.ogg", "drums"),
+    ("arteshtorm-baussea", "808 Tom.ogg", "drums"),
+    ("arteshtorm-baussea", "808 Synth Blasted.ogg", "bass"),
+    ("arteshtorm-baussea", "SFX Splash Noiz.ogg", "melody"),
+    ("arteshtorm-baussea", "Metal Chords 2.ogg", "melody"),
+    ("ten-letters-into-the-light", "Ten Letters - Bass Stem.wav", "bass"),
+    ("ten-letters-into-the-light", "Ten Letters - Bass Stem-1.wav", None),            # the duplicate take is dropped
+    ("ten-letters-into-the-light", "Into The Light feat. ESARA - Draft.mp3", None),   # a master is never a stem
+    ("wainwright-sizzle", "mix.mp3", None),
+    ("wainwright-sizzle", "stem drum.mp3", "drums"),
+    ("pascoe-file-bomb", "08 sub bass - File Bomb (140 BPM) by Richard Pascoe.wav", "bass"),
+    ("pascoe-file-bomb", "12 keys - File Bomb (140 BPM) by Richard Pascoe.wav", "melody"),
+    ("jcmac-let-me-get-a-drink", "vocals_725774_vocals-BAD-CUT.mp3", None),
+])
+def test_role_rules_follow_how_each_pack_labels_its_files(pack, name, role):
+    assert RULES[pack].role_of(name) == role
