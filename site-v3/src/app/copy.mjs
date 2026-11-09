@@ -97,7 +97,12 @@ export const create = {
     remove: (n) => `Remove ${n}`, zip: 'zip', all: (n) => `Show all ${n} files`, fewer: 'Show fewer',
     badType: (n) => `We can’t use ${n}. Please choose MP3, WAV, M4A or FLAC.`, tooBig: (n, mb) => `${n} is larger than ${mb} MB.`,
     tooMany: (n) => `You can add up to ${n} files in one order.`, dup: (n) => `${n} is already in the list.`,
-    more: 'Add more songs', estLine: (len, total) => `Your mix: about ${len} · ${total}`, estNote: 'An estimate from your songs. It changes when you add or remove songs. You pay for the exact length we deliver, never more than this.', estZip: 'The songs in a .zip are counted from its size, so the estimate is rougher until you add them one by one.',
+    more: 'Add more songs', estLine: (len, total) => `Your mix: about ${len} · ${total}`,
+    estHold: (hold) => `We hold up to ${hold} and charge only the exact length delivered.`,
+    estNote: (a, b) => `An estimate from your songs: most mixes land between ${a} and ${b}. It changes when you add or remove songs.`,
+    estWait: 'The estimate appears after upload. We can’t count the songs inside a .zip, or a file this browser can’t read, until they arrive. You still pay only for the exact length we deliver.',
+    tooLong: (x, y) => `These songs make a mix of about ${x}; the longest we make is ${y}. Please remove some songs.`,
+    priceChanged: 'The price changed after we read your songs. Check the new price, then tick the boxes and place the order again.',
     styleQ: 'Style', dj: 'DJ mix', full: 'Full songs',
     djD: 'Songs are shortened and joined by transitions, one into the next.', fullD: 'Every song plays whole, joined to the next.',
     moveQ: 'How should it move?',
@@ -108,6 +113,8 @@ export const create = {
     checkH: 'Check your order.', sSongs: 'Songs', sStyle: 'Style', sLen: 'Length (estimate)', sMove: 'Movement', sTotal: 'At most',
     toEmail: (e) => `Your download link goes to ${iso(e)}.`, before: 'Before we begin',
     place: 'Place order', back: 'Back',
+    payWait: 'You pay for the exact length of the mix we deliver, to the minute. If we don’t deliver, you pay nothing. After you place the order you may be taken to our card payment page, which shows the most that can be held on your card.',
+    waitVal: 'Shown after upload',
     pay: (total) => `You pay for the exact length of the mix we deliver, to the minute, and never more than ${total}. If we don’t deliver, you pay nothing. After you place the order you may be taken to our card payment page.`,
     ticks: 'Please tick every box to place your order.',
     uploading: 'Sending your songs', upPct: (p) => `${p}% sent`, making: 'We’ll take it from here.', makingLede: 'You can close this page. We’ll email your link when your mix is ready.',
@@ -136,7 +143,12 @@ export const create = {
     remove: (n) => `إزالة ${n}`, zip: 'zip', all: (n) => `عرض كل الملفات (${n})`, fewer: 'عرض أقل',
     badType: (n) => `لا يمكننا استخدام ${n}. يُرجى اختيار MP3 أو WAV أو M4A أو FLAC.`, tooBig: (n, mb) => `${n} أكبر من ${mb} ميغابايت.`,
     tooMany: (n) => `يمكنك إضافة ما يصل إلى ${n} ملفاً في الطلب الواحد.`, dup: (n) => `${n} موجود في القائمة.`,
-    more: 'أضف أغاني أخرى', estLine: (len, total) => `مكسك: نحو ${len} · ${iso(total)}`, estNote: 'تقدير من أغانيك. يتغير عندما تضيف أغاني أو تزيلها. تدفع مقابل المدة المسلَّمة بالضبط، ولا يتجاوز المبلغ هذا الحد.', estZip: 'تُحسب الأغاني داخل ملف .zip من حجمه، ولذلك يكون التقدير أقل دقة.',
+    more: 'أضف أغاني أخرى', estLine: (len, total) => `مكسك: نحو ${len} · ${iso(total)}`,
+    estHold: (hold) => `نحجز حتى ${iso(hold)} على بطاقتك، ونحاسبك فقط على المدة الدقيقة التي نسلّمها.`,  // We reserve up to hold on your card, and charge you only for the exact length we deliver.
+    estNote: (a, b) => `تقدير من أغانيك: تقع معظم المكسات بين ${a} و${b}. ويتغير عندما تضيف أغاني أو تزيلها.`,  // An estimate from your songs: most mixes fall between a and b. It changes when you add or remove songs.
+    estWait: 'يظهر التقدير بعد الرفع. لا يمكننا عدّ الأغاني داخل ملف .zip، أو ملف لا يستطيع هذا المتصفح قراءته، قبل وصولها. وتدفع مع ذلك مقابل المدة الدقيقة التي نسلّمها فقط.',  // The estimate appears after upload. We cannot count the songs inside a .zip, or a file this browser cannot read, before they arrive. You still pay only for the exact length we deliver.
+    tooLong: (x, y) => `تصنع هذه الأغاني مكساً مدته نحو ${x}، وأطول مكس نصنعه ${y}. يُرجى حذف بعض الأغاني.`,  // These songs make a mix of about x; the longest mix we make is y. Please remove some songs.
+    priceChanged: 'تغيّر السعر بعد أن قرأنا أغانيك. راجع السعر الجديد ثم ضع العلامات وأرسل الطلب من جديد.',  // The price changed after we read your songs. Review the new price, then tick the boxes and send the order again.
     styleQ: 'النوع', dj: 'مكس دي جي', full: 'أغانٍ كاملة',
     djD: 'تُختصر الأغاني وتُوصل بانتقالات، واحدة في التالية.', fullD: 'تُعزف كل أغنية كاملة، وتُوصل بالتالية.',
     moveQ: 'كيف ينبغي أن يتحرك؟',
@@ -147,6 +159,8 @@ export const create = {
     checkH: 'راجع طلبك.', sSongs: 'الأغاني', sStyle: 'النوع', sLen: 'المدة (تقدير)', sMove: 'الحركة', sTotal: 'الحد الأقصى',
     toEmail: (e) => `يصل رابط التنزيل إلى ${iso(e)}.`, before: 'قبل أن نبدأ',
     place: 'أرسل الطلب', back: 'رجوع',
+    payWait: 'تدفع مقابل المدة المسلَّمة من المكس بالضبط، إلى الدقيقة. وإذا لم نسلّم فلا تدفع شيئاً. بعد إرسال الطلب قد ننقلك إلى صفحة الدفع بالبطاقة، وتعرض أقصى مبلغ يُحجز على بطاقتك.',
+    waitVal: 'يظهر بعد الرفع',
     pay: (total) => `تدفع مقابل المدة المسلَّمة من المكس بالضبط، إلى الدقيقة، ولا يتجاوز المبلغ ${iso(total)} أبداً. وإذا لم نسلّم فلا تدفع شيئاً. بعد إرسال الطلب قد ننقلك إلى صفحة الدفع بالبطاقة.`,
     ticks: 'يُرجى وضع علامة في كل مربع لإرسال طلبك.',
     uploading: 'جارٍ إرسال أغانيك', upPct: (p) => `تم إرسال ${p}%`, making: 'سنتولى الباقي.', makingLede: 'يمكنك إغلاق هذه الصفحة. سنرسل إليك الرابط بالبريد الإلكتروني عندما يجهز مكسك.',
