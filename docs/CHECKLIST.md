@@ -316,3 +316,7 @@ Includes track analysis.
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
 - [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
 - [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).
+- [~] DJAI-238 Launch = sonobolt.com live for the owner (social later); trial mix with 10 nearby-BPM songs, no bridge.
+- [~] DJAI-239 Caps: Azure US$50/month (80% alert); fine-tune US$24 total, US$6 per run.
+- [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
+- [~] DJAI-241 Final stems table: Sonobolt Vocals/Drums/Bass/Other vs every public model; named ours only if fine-tuned and better.
