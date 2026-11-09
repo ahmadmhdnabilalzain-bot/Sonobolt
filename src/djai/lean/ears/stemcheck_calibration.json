@@ -22,23 +22,23 @@
  "train": {
   "loop_safe": {
    "false_leak": {
-    "drums": 0.2174,
-    "others": 0.1583
+    "drums": 0.1739,
+    "others": 0.15
    },
-   "false_leak_all": 0.1747,
+   "false_leak_all": 0.1566,
    "pairs": 498,
    "inject": {
     "vocals_drums": {
-     "n": 26,
-     "detect": 0.9615,
-     "bias_median": -0.04,
-     "bias_sigma": 0.35
+     "n": 27,
+     "detect": 0.963,
+     "bias_median": -0.03,
+     "bias_sigma": 0.46
     },
     "melody_drums": {
-     "n": 31,
+     "n": 44,
      "detect": 1.0,
-     "bias_median": -1.12,
-     "bias_sigma": 0.64
+     "bias_median": -1.4,
+     "bias_sigma": 0.8
     },
     "sub_bass_drums": {
      "n": 20,
@@ -47,38 +47,38 @@
      "bias_sigma": 1.76
     },
     "side_vocals_drums": {
-     "n": 26,
-     "detect": 0.9615,
+     "n": 27,
+     "detect": 0.963,
      "bias_median": 0.32,
-     "bias_sigma": 0.33
+     "bias_sigma": 0.31
     },
     "vocals_melody": {
-     "n": 21,
-     "detect": 0.9524,
-     "bias_median": -0.07,
-     "bias_sigma": 0.89
+     "n": 22,
+     "detect": 0.9545,
+     "bias_median": -0.2,
+     "bias_sigma": 0.77
     }
    }
   },
   "tonal_safe": {
    "false_leak": {
-    "drums": 0.1522,
+    "drums": 0.1232,
     "others": 0.0972
    },
-   "false_leak_all": 0.1124,
+   "false_leak_all": 0.1044,
    "pairs": 498,
    "inject": {
     "vocals_drums": {
-     "n": 27,
-     "detect": 0.963,
-     "bias_median": -0.33,
-     "bias_sigma": 0.42
+     "n": 28,
+     "detect": 0.9643,
+     "bias_median": -0.19,
+     "bias_sigma": 0.39
     },
     "melody_drums": {
-     "n": 47,
-     "detect": 0.9787,
-     "bias_median": -1.27,
-     "bias_sigma": 0.79
+     "n": 53,
+     "detect": 1.0,
+     "bias_median": -1.87,
+     "bias_sigma": 1.14
     },
     "sub_bass_drums": {
      "n": 32,
@@ -87,16 +87,16 @@
      "bias_sigma": 1.51
     },
     "side_vocals_drums": {
-     "n": 27,
-     "detect": 0.963,
-     "bias_median": 0.15,
-     "bias_sigma": 0.25
+     "n": 28,
+     "detect": 0.9643,
+     "bias_median": 0.17,
+     "bias_sigma": 0.3
     },
     "vocals_melody": {
      "n": 27,
      "detect": 0.963,
-     "bias_median": -0.42,
-     "bias_sigma": 1.02
+     "bias_median": -0.46,
+     "bias_sigma": 1.04
     }
    }
   }
@@ -105,46 +105,46 @@
  "tolerance_db": {
   "loop_safe": {
    "vocals_drums": [
-    -0.74,
-    0.66
+    -0.95,
+    0.89
    ],
    "melody_drums": [
-    -2.4,
-    0.16
+    -3.0,
+    0.2
    ],
    "sub_bass_drums": [
     -4.09,
     2.93
    ],
    "side_vocals_drums": [
-    -0.33,
-    0.97
+    -0.3,
+    0.94
    ],
    "vocals_melody": [
-    -1.85,
-    1.71
+    -1.74,
+    1.34
    ]
   },
   "tonal_safe": {
    "vocals_drums": [
-    -1.16,
-    0.5
+    -0.98,
+    0.6
    ],
    "melody_drums": [
-    -2.84,
-    0.3
+    -4.15,
+    0.41
    ],
    "sub_bass_drums": [
     -4.46,
     1.59
    ],
    "side_vocals_drums": [
-    -0.35,
-    0.65
+    -0.44,
+    0.78
    ],
    "vocals_melody": [
-    -2.47,
-    1.63
+    -2.54,
+    1.62
    ]
   }
  },
@@ -187,28 +187,28 @@
   },
   "chosen": "unscored"
  },
- "test_data": "test split (10 tracks, 6 with vocals), read 1 time(s)",
+ "test_data": "test split (10 tracks, 6 with vocals), read 2 time(s)",
  "test": {
   "loop_safe": {
    "all": {
     "false_leak": {
-     "drums": 0.1806,
-     "others": 0.1406
+     "drums": 0.125,
+     "others": 0.1354
     },
-    "false_leak_all": 0.1515,
+    "false_leak_all": 0.1326,
     "pairs": 264,
     "inject": {
      "vocals_drums": {
       "n": 15,
       "detect": 1.0,
-      "bias_median": 0.08,
-      "bias_sigma": 0.37
+      "bias_median": 0.05,
+      "bias_sigma": 0.39
      },
      "melody_drums": {
-      "n": 16,
+      "n": 20,
       "detect": 1.0,
-      "bias_median": -0.76,
-      "bias_sigma": 0.97
+      "bias_median": -1.56,
+      "bias_sigma": 1.07
      },
      "sub_bass_drums": {
       "n": 16,
@@ -219,14 +219,14 @@
      "side_vocals_drums": {
       "n": 15,
       "detect": 1.0,
-      "bias_median": 0.36,
-      "bias_sigma": 0.28
+      "bias_median": 0.33,
+      "bias_sigma": 0.27
      },
      "vocals_melody": {
       "n": 14,
       "detect": 1.0,
-      "bias_median": -0.24,
-      "bias_sigma": 0.27
+      "bias_median": -0.25,
+      "bias_sigma": 0.26
      }
     }
    },
@@ -234,22 +234,22 @@
     "clips": 3,
     "false_leak": {
      "drums": 0.1111,
-     "others": 0.1111
+     "others": 0.0741
     },
-    "false_leak_all": 0.1111,
+    "false_leak_all": 0.0833,
     "pairs": 36,
     "inject": {
      "vocals_drums": {
       "n": 2,
       "detect": 1.0,
-      "bias_median": -0.06,
+      "bias_median": -0.05,
       "bias_sigma": 1.02
      },
      "melody_drums": {
       "n": 2,
       "detect": 1.0,
-      "bias_median": -1.51,
-      "bias_sigma": 0.93
+      "bias_median": -1.63,
+      "bias_sigma": 0.67
      },
      "sub_bass_drums": {
       "n": 3,
@@ -261,13 +261,13 @@
       "n": 2,
       "detect": 1.0,
       "bias_median": 0.52,
-      "bias_sigma": 0.23
+      "bias_sigma": 0.24
      },
      "vocals_melody": {
       "n": 2,
       "detect": 1.0,
       "bias_median": -3.01,
-      "bias_sigma": 4.44
+      "bias_sigma": 4.43
      }
     }
    },
@@ -283,14 +283,14 @@
      "vocals_drums": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": 0.12,
-      "bias_sigma": 0.3
+      "bias_median": 0.11,
+      "bias_sigma": 0.31
      },
      "melody_drums": {
-      "n": 7,
+      "n": 8,
       "detect": 1.0,
-      "bias_median": -1.58,
-      "bias_sigma": 0.64
+      "bias_median": -1.56,
+      "bias_sigma": 0.79
      },
      "sub_bass_drums": {
       "n": 7,
@@ -301,37 +301,37 @@
      "side_vocals_drums": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": 0.28,
-      "bias_sigma": 0.28
+      "bias_median": 0.21,
+      "bias_sigma": 0.26
      },
      "vocals_melody": {
       "n": 7,
       "detect": 1.0,
-      "bias_median": -0.27,
-      "bias_sigma": 0.21
+      "bias_median": -0.29,
+      "bias_sigma": 0.19
      }
     }
    },
    "tempo_125_1000": {
     "clips": 14,
     "false_leak": {
-     "drums": 0.303,
+     "drums": 0.1818,
      "others": 0.2346
     },
-    "false_leak_all": 0.2544,
+    "false_leak_all": 0.2193,
     "pairs": 114,
     "inject": {
      "vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": -0.11,
-      "bias_sigma": 0.39
+      "bias_median": -0.13,
+      "bias_sigma": 0.42
      },
      "melody_drums": {
-      "n": 7,
+      "n": 10,
       "detect": 1.0,
-      "bias_median": -0.29,
-      "bias_sigma": 0.46
+      "bias_median": -1.61,
+      "bias_sigma": 1.66
      },
      "sub_bass_drums": {
       "n": 6,
@@ -342,8 +342,8 @@
      "side_vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": 0.45,
-      "bias_sigma": 0.34
+      "bias_median": 0.33,
+      "bias_sigma": 0.33
      },
      "vocals_melody": {
       "n": 5,
@@ -357,11 +357,11 @@
     "clips": 16,
     "random4": {
      "median": 0.0,
-     "worst": 0.28
+     "worst": 0.27
     },
     "random6": {
-     "median": -0.13,
-     "worst": 0.26
+     "median": -0.14,
+     "worst": 0.27
     },
     "random9": {
      "median": 0.09,
@@ -369,25 +369,25 @@
     },
     "pool4": {
      "median": 0.04,
-     "worst": 0.31
+     "worst": 0.32
     },
     "pool6": {
      "median": 0.03,
-     "worst": 0.85
+     "worst": 0.86
     },
     "pool9": {
      "median": 0.19,
-     "worst": 0.43
+     "worst": 0.44
     }
    }
   },
   "tonal_safe": {
    "all": {
     "false_leak": {
-     "drums": 0.1111,
-     "others": 0.099
+     "drums": 0.0972,
+     "others": 0.0938
     },
-    "false_leak_all": 0.1023,
+    "false_leak_all": 0.0947,
     "pairs": 264,
     "inject": {
      "vocals_drums": {
@@ -397,10 +397,10 @@
       "bias_sigma": 0.54
      },
      "melody_drums": {
-      "n": 22,
+      "n": 25,
       "detect": 1.0,
-      "bias_median": -1.0,
-      "bias_sigma": 0.97
+      "bias_median": -1.89,
+      "bias_sigma": 1.39
      },
      "sub_bass_drums": {
       "n": 19,
@@ -411,14 +411,14 @@
      "side_vocals_drums": {
       "n": 16,
       "detect": 1.0,
-      "bias_median": 0.28,
-      "bias_sigma": 0.26
+      "bias_median": 0.25,
+      "bias_sigma": 0.3
      },
      "vocals_melody": {
       "n": 15,
       "detect": 0.9333,
-      "bias_median": -0.32,
-      "bias_sigma": 0.4
+      "bias_median": -0.31,
+      "bias_sigma": 0.43
      }
     }
    },
@@ -426,22 +426,22 @@
     "clips": 3,
     "false_leak": {
      "drums": 0.1111,
-     "others": 0.1111
+     "others": 0.0741
     },
-    "false_leak_all": 0.1111,
+    "false_leak_all": 0.0833,
     "pairs": 36,
     "inject": {
      "vocals_drums": {
       "n": 3,
       "detect": 1.0,
-      "bias_median": -0.78,
-      "bias_sigma": 0.1
+      "bias_median": -0.79,
+      "bias_sigma": 0.09
      },
      "melody_drums": {
       "n": 2,
       "detect": 1.0,
-      "bias_median": -1.66,
-      "bias_sigma": 0.97
+      "bias_median": -1.78,
+      "bias_sigma": 0.73
      },
      "sub_bass_drums": {
       "n": 3,
@@ -452,14 +452,14 @@
      "side_vocals_drums": {
       "n": 3,
       "detect": 1.0,
-      "bias_median": 0.44,
-      "bias_sigma": 0.18
+      "bias_median": 0.45,
+      "bias_sigma": 0.19
      },
      "vocals_melody": {
       "n": 2,
       "detect": 0.5,
-      "bias_median": -3.14,
-      "bias_sigma": 4.44
+      "bias_median": -3.15,
+      "bias_sigma": 4.43
      }
     }
    },
@@ -476,13 +476,13 @@
       "n": 8,
       "detect": 1.0,
       "bias_median": -0.07,
-      "bias_sigma": 0.36
+      "bias_sigma": 0.39
      },
      "melody_drums": {
       "n": 10,
       "detect": 1.0,
-      "bias_median": -1.72,
-      "bias_sigma": 0.89
+      "bias_median": -1.75,
+      "bias_sigma": 0.93
      },
      "sub_bass_drums": {
       "n": 7,
@@ -493,37 +493,37 @@
      "side_vocals_drums": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": 0.07,
-      "bias_sigma": 0.21
+      "bias_median": 0.04,
+      "bias_sigma": 0.17
      },
      "vocals_melody": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": -0.3,
-      "bias_sigma": 0.29
+      "bias_median": -0.31,
+      "bias_sigma": 0.3
      }
     }
    },
    "tempo_125_1000": {
     "clips": 14,
     "false_leak": {
-     "drums": 0.1818,
+     "drums": 0.1515,
      "others": 0.1605
     },
-    "false_leak_all": 0.1667,
+    "false_leak_all": 0.1579,
     "pairs": 114,
     "inject": {
      "vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": -0.52,
-      "bias_sigma": 0.58
+      "bias_median": -0.44,
+      "bias_sigma": 0.47
      },
      "melody_drums": {
-      "n": 10,
+      "n": 13,
       "detect": 1.0,
-      "bias_median": -0.77,
-      "bias_sigma": 0.44
+      "bias_median": -2.18,
+      "bias_sigma": 1.91
      },
      "sub_bass_drums": {
       "n": 9,
@@ -534,14 +534,14 @@
      "side_vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": 0.26,
-      "bias_sigma": 0.09
+      "bias_median": 0.23,
+      "bias_sigma": 0.07
      },
      "vocals_melody": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": -0.34,
-      "bias_sigma": 0.59
+      "bias_median": -0.31,
+      "bias_sigma": 0.53
      }
     }
    },
@@ -549,23 +549,23 @@
     "clips": 16,
     "random4": {
      "median": -0.01,
-     "worst": 0.39
+     "worst": 0.38
     },
     "random6": {
      "median": -0.11,
-     "worst": 0.37
+     "worst": 0.35
     },
     "random9": {
      "median": 0.18,
-     "worst": 1.37
+     "worst": 1.36
     },
     "pool4": {
      "median": 0.06,
-     "worst": 0.43
+     "worst": 0.37
     },
     "pool6": {
-     "median": 0.02,
-     "worst": 1.2
+     "median": 0.03,
+     "worst": 1.19
     },
     "pool9": {
      "median": 0.25,
@@ -576,10 +576,10 @@
   "as_scored": {
    "all": {
     "false_leak": {
-     "drums": 0.0909,
-     "others": 0.0263
+     "drums": 0.0682,
+     "others": 0.0132
     },
-    "false_leak_all": 0.05,
+    "false_leak_all": 0.0333,
     "pairs": 120,
     "inject": {
      "vocals_drums": {
@@ -589,10 +589,10 @@
       "bias_sigma": 0.54
      },
      "melody_drums": {
-      "n": 22,
+      "n": 25,
       "detect": 1.0,
-      "bias_median": -1.0,
-      "bias_sigma": 0.97
+      "bias_median": -1.89,
+      "bias_sigma": 1.39
      },
      "sub_bass_drums": {
       "n": 0,
@@ -603,14 +603,14 @@
      "side_vocals_drums": {
       "n": 16,
       "detect": 1.0,
-      "bias_median": 0.28,
-      "bias_sigma": 0.26
+      "bias_median": 0.25,
+      "bias_sigma": 0.3
      },
      "vocals_melody": {
       "n": 15,
       "detect": 0.9333,
-      "bias_median": -0.32,
-      "bias_sigma": 0.4
+      "bias_median": -0.31,
+      "bias_sigma": 0.43
      }
     }
    },
@@ -618,22 +618,22 @@
     "clips": 3,
     "false_leak": {
      "drums": 0.1667,
-     "others": 0.0833
+     "others": 0.0
     },
-    "false_leak_all": 0.1111,
+    "false_leak_all": 0.0556,
     "pairs": 18,
     "inject": {
      "vocals_drums": {
       "n": 3,
       "detect": 1.0,
-      "bias_median": -0.78,
-      "bias_sigma": 0.1
+      "bias_median": -0.79,
+      "bias_sigma": 0.09
      },
      "melody_drums": {
       "n": 2,
       "detect": 1.0,
-      "bias_median": -1.66,
-      "bias_sigma": 0.97
+      "bias_median": -1.78,
+      "bias_sigma": 0.73
      },
      "sub_bass_drums": {
       "n": 0,
@@ -644,14 +644,14 @@
      "side_vocals_drums": {
       "n": 3,
       "detect": 1.0,
-      "bias_median": 0.44,
-      "bias_sigma": 0.18
+      "bias_median": 0.45,
+      "bias_sigma": 0.19
      },
      "vocals_melody": {
       "n": 2,
       "detect": 0.5,
-      "bias_median": -3.14,
-      "bias_sigma": 4.44
+      "bias_median": -3.15,
+      "bias_sigma": 4.43
      }
     }
    },
@@ -668,13 +668,13 @@
       "n": 8,
       "detect": 1.0,
       "bias_median": -0.07,
-      "bias_sigma": 0.36
+      "bias_sigma": 0.39
      },
      "melody_drums": {
       "n": 10,
       "detect": 1.0,
-      "bias_median": -1.72,
-      "bias_sigma": 0.89
+      "bias_median": -1.75,
+      "bias_sigma": 0.93
      },
      "sub_bass_drums": {
       "n": 0,
@@ -685,37 +685,37 @@
      "side_vocals_drums": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": 0.07,
-      "bias_sigma": 0.21
+      "bias_median": 0.04,
+      "bias_sigma": 0.17
      },
      "vocals_melody": {
       "n": 8,
       "detect": 1.0,
-      "bias_median": -0.3,
-      "bias_sigma": 0.29
+      "bias_median": -0.31,
+      "bias_sigma": 0.3
      }
     }
    },
    "tempo_125_1000": {
     "clips": 14,
     "false_leak": {
-     "drums": 0.1053,
+     "drums": 0.0526,
      "others": 0.0345
     },
-    "false_leak_all": 0.0625,
+    "false_leak_all": 0.0417,
     "pairs": 48,
     "inject": {
      "vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": -0.52,
-      "bias_sigma": 0.58
+      "bias_median": -0.44,
+      "bias_sigma": 0.47
      },
      "melody_drums": {
-      "n": 10,
+      "n": 13,
       "detect": 1.0,
-      "bias_median": -0.77,
-      "bias_sigma": 0.44
+      "bias_median": -2.18,
+      "bias_sigma": 1.91
      },
      "sub_bass_drums": {
       "n": 0,
@@ -726,14 +726,14 @@
      "side_vocals_drums": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": 0.26,
-      "bias_sigma": 0.09
+      "bias_median": 0.23,
+      "bias_sigma": 0.07
      },
      "vocals_melody": {
       "n": 5,
       "detect": 1.0,
-      "bias_median": -0.34,
-      "bias_sigma": 0.59
+      "bias_median": -0.31,
+      "bias_sigma": 0.53
      }
     }
    },
@@ -741,23 +741,23 @@
     "clips": 16,
     "random4": {
      "median": -0.01,
-     "worst": 0.39
+     "worst": 0.38
     },
     "random6": {
      "median": -0.11,
-     "worst": 0.37
+     "worst": 0.35
     },
     "random9": {
      "median": 0.18,
-     "worst": 1.37
+     "worst": 1.36
     },
     "pool4": {
      "median": 0.06,
-     "worst": 0.43
+     "worst": 0.37
     },
     "pool6": {
-     "median": 0.02,
-     "worst": 1.2
+     "median": 0.03,
+     "worst": 1.19
     },
     "pool9": {
      "median": 0.25,

@@ -168,9 +168,9 @@ Test tolerances (train median +- 2 sigma of the bias, dB): scored reading vocals
 [-0.74, 0.66], melody>drums [-2.40, 0.16], side-only [-0.33, 0.97], vocals>melody [-1.85, 1.71], sub-bass
 [-4.09, 2.93].
 
-## Results on the test tracks (read once)
+## Stage A: results on the test tracks, first read (superseded by stage B below)
 
-10 tracks (6 with vocals), 28 windows, **one read** (`test_reads.txt` = 1), after the freeze commit f3a72023.
+10 tracks (6 with vocals), 28 windows, **first read** (`test_reads.txt` = 1), after the freeze commit f3a72023. This reading counted every band from 30 Hz up.
 Each injected cell: detection at warn + 6 dB, then median bias +- sigma in dB (sigma = 1.4826 x MAD); n is the number
 of windows where the clean reading of that pair was 10 dB under the injected level.
 
@@ -208,9 +208,77 @@ The licence-safe stems are harder for false leaks: these are DAW exports, many l
 producers whose drums and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer
 artists, so every rate here has a wide interval. The pre-registered target (5 % or less) was not met on test either.
 
+## Stage B: non-bass pairs read from 150 Hz up (second amendment, made after CI failed a clean 808 bench song)
+
+**What failed.** On the first push, the clean 96 BPM bench song with an 808 read `melody_in_drums` at -37.4 dB on the
+CI runner, over the -38 dB line (it read just under it on the laptop). The same bench songs read, in the `q70`
+calibrated reading: melody in drums -44.4 dB (96 BPM), -39.3 dB (140 BPM), drums in melody -36.7 dB (140 BPM). The
+bands say why: **all of it is below 150 Hz** (-43.9, -39.1 and -36.8 dB there) while everything above 150 Hz is under
+-55 dB. Below 150 Hz the judge's bands are 3 to 5 FFT bins wide, so the chance level rests on very few cells, and tuned
+kicks, 808s and low notes are coherent with one another by construction. The lower percentile (`q70` instead of
+`q95`) subtracts less of that chance, so it let the low band through. It is the same weakness that keeps bass pairs
+unscored; it was never fixed for the low band of the other pairs. The same cause is the likely source of the false
+leaks on the licence-safe test tracks (all melody in drums or drums in melody, in electronic or hip-hop tracks).
+
+**The change.** Pairs that do not involve a bass stem are now read from 150 Hz up (`stemcheck_full.LOW_HZ`); their
+level below 150 Hz is still reported in `by_band_db`. Bass pairs keep the whole range. The chosen parameters were
+**not** re-selected (a second full grid is 3.5 hours): `q70|300|32|sum|4` and the analytic loop-safe point were
+re-measured on the same train windows with the new reading, then the test tracks were read again.
+**This is the second read of the test tracks, counted** (`test_reads.txt` = 2). Both stages are in this page.
+
+| Train, 56 windows, 150 Hz up | Clean false leaks, 6 non-bass pairs (drums / others / all) | Vocal>drums | Melody>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|
+| Stage A (all bands) | 4 of 85, 1 of 143: 2.2 % | 96 %, -0.33 | 98 %, -1.27 | 96 %, +0.15 | 96 %, -0.42 |
+| **Stage B (scored)** | **0 of 85, 1 of 143: 0.4 %** | 96 %, -0.19 (n 28) | 100 %, -1.87 (n 53) | 96 %, +0.17 (n 28) | 96 %, -0.46 (n 27) |
+
+Bass pairs and sub-bass are unchanged by stage B (still the whole range): bass-pair false findings 18.9 % tonal-safe,
+27.4 % loop-safe, so they stay unscored; sub-bass detected 91 % (n 32) and 100 % (n 20), reported only. New test
+tolerances (train median +- 2 sigma, dB): vocals>drums [-0.98, 0.60], melody>drums [-4.15, 0.41], side [-0.44, 0.78],
+vocals>melody [-2.54, 1.62], sub-bass [-4.46, 1.59].
+
+| Test (28 windows), second read | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|---|
+| **As scored** (q70 from 150 Hz, 6 non-bass pairs) | **6.8 / 1.3 / 3.3 %** (4 of 120) | 100 %, -0.27 +- 0.54 (n 16) | 100 %, -1.89 +- 1.39 (n 25) | not scored | 100 %, +0.25 +- 0.30 (n 16) | 93 %, -0.31 +- 0.43 (n 15) |
+| `q70`, all 12 pairs | 9.7 / 9.4 / 9.5 % (264 pairs) | same | same | 95 %, -2.15 (n 19) | same | same |
+| Loop-safe (analytic), all 12 pairs | 12.5 / 13.5 / 13.3 % | 100 %, +0.05 (n 15) | 100 %, -1.56 (n 20) | 100 %, -1.44 (n 16) | 100 %, +0.33 (n 15) | 100 %, -0.25 (n 14) |
+
+**Against the objective.** Scored false leaks overall 3.3 % (limit 5 %) but 6.8 % into drums (limit 5 % per class):
+4 of 120 readings, all melody in drums (3) or drums in melody (1), in three tracks (J.C.MAC, Wainwright "Under The
+Over", Arteshtorm "Mirage or quantum"). Those are instrumental electronic or hip-hop exports whose "melody" role is
+everything not labelled drums, bass or vocals, so some of those readings may be real percussion inside a melody-named
+stem; nobody listened. Every injected bias lies inside its train tolerance. Melody>drums is now read 1.9 dB under
+the injected level (median), close to the 2 dB limit. By tempo (scored): 5.6 % under 100 BPM (3 windows), 1.9 % at
+100 to 125 (11), 4.2 % over 125 (14).
+
+**Delayed copies (16 windows with vocals).** Drop of the scored reading in dB, median / worst: random 4, 6, 9 copies
+-0.01 / 0.38, -0.11 / 0.35, 0.18 / 1.36; former-pool 4, 6, 9 copies 0.06 / 0.37, 0.03 / 1.19, 0.25 / 0.48; loop-safe at
+most 0.86. On the bench, with a fixed seed, hiding a leak takes copies at about 12 of the 32 drawn delays (3 dB) and 16
+(12 dB).
+
+**Not redone.** The synthetic validation table (`stemcheck_validation.json`, which gates which pairs count) was built
+on the all-bands reading and was not rebuilt for the 150 Hz reading: the rebuild did not finish in the time box and
+was stopped. The pairs it validates are the same ones as before; whether they still track truth on the 150 Hz
+reading is unchecked. The second full grid was also not run (see above).
+
+### Against the MUSDB numbers (historical, different music; do not read as an improvement or a regression)
+
+| | MUSDB18-HQ test (50 tracks, final read) | Licence-safe test, stage B (10 tracks, 28 windows) |
+|---|---|---|
+| False leaks on the scored non-bass pairs | 0 of 300 | 4 of 120 (3.3 %) |
+| Vocal>drums / melody>drums detected | 100 % / 92 % | 100 % / 100 % |
+| Vocal>melody detected | 98 % | 93 % |
+| Sub-bass>drums, tonal-safe (not scored) | 63 % (53 % in the first read) | 95 % |
+| Bass pairs of clean stems read over the line (train) | tonal-safe 1.5 % | tonal-safe 18.9 % |
+| Scored reading | `q95|300|32|sum|4`, 30 Hz up | `q70|300|32|sum|4`, 150 Hz up |
+
+The licence-safe stems are harder for false leaks: DAW exports, many lossy, many from electronic producers whose drums
+and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer artists, so every rate
+here has a wide interval (4 events). The pre-registered per-class target was not met on test; the overall one was.
+
 ## What an 8 means now
 
 `score_full` >= 8 with no blocking finding means no validated vocal, melody or drums pair reads over its warn line by
-the `q70` reading. About 1 clean pair in 20 on this set reads over the line anyway (more in instrumental electronic
-tracks), so a withheld 8 can be a false alarm; truth mode or listening decides. Bass pairs are not scored at all and
-read over the line on about a fifth of clean pairs, so an 808 leak is not in `score_full`. Nobody has listened.
+the `q70` reading above 150 Hz. About 1 clean pair in 30 on this set reads over the line anyway (more in instrumental
+electronic tracks, and into drums), so a withheld 8 can be a false alarm; truth mode or listening decides. Leaks that
+sit only below 150 Hz are reported (`by_band_db`) and not scored in non-bass pairs, and bass pairs are not scored at all
+(about a fifth of clean bass pairs read over the line), so an 808 leak is not in `score_full`. Nobody has listened.

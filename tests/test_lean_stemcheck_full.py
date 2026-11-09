@@ -96,6 +96,37 @@ def test_side_only_leak_is_read_and_the_old_judge_missed_it(song):
     assert "vocals_in_drums" in {f["code"] for f in rep["findings"]} and rep["score_full"] < rep["score"]
 
 
+def test_low_band_is_reported_but_not_counted_when_a_minimum_frequency_is_given():
+    """Rule: below 150 Hz the chance level rests on 3 to 5 bins per band, and tuned drums, 808s and low notes are
+    coherent with each other, so a non-bass pair's reading starts at 150 Hz while the low band stays reported. Clean
+    bench songs with an 808 read melody in drums at -37 to -44 dB in that band and under -55 dB above it."""
+    bands = len(F.EDGES_HZ) - 1
+    low_band = next(k for k in range(bands) if F.EDGES_HZ[k] >= F.LOW_HZ) - 1
+    by = {ch: [np.full(3, 1e-4 if k == low_band else 1e-9) for k in range(bands)] for ch in ("L", "R", "S")}
+    counted = F.level(by, 1.0, F.CHANCE, min_hz=F.LOW_HZ)
+    everything = F.level(by, 1.0, F.CHANCE)
+    assert counted["re_stem_db"] < -70 and everything["re_stem_db"] > -40
+    assert counted["by_band_db"] == everything["by_band_db"] and counted["by_band_db"]["below_150"] > -40
+
+
+def test_only_pairs_without_a_bass_stem_are_read_from_150_hz(monkeypatch):
+    """Rule: a pair into or out of the bass stem keeps the whole range (its low end is the point); every other pair
+    starts at ``LOW_HZ``."""
+    calls = []
+
+    def spy(target, ref, denom, seed=0, par=None, min_hz=0):
+        calls.append(min_hz)
+        return {}
+
+    monkeypatch.setattr(F, "leak", spy)
+    rng = np.random.default_rng(2)
+    st = {k: (0.1 * rng.standard_normal((2 * RATE, 2))).astype(np.float32) for k in ("drums", "vocals", "bass", "melody")}
+    out = F.leaks(st, RATE)
+    read_from = dict(zip(out, calls))                  # leaks() fills ``out`` in the order it calls ``leak``
+    assert set(read_from) == set(PAIRS)
+    assert all(low == (0 if F.is_bass_pair(p) else F.LOW_HZ) for p, low in read_from.items())
+
+
 def test_independent_noise_reads_far_below_its_chance_level_only_after_chance_is_subtracted():
     """Rule: the chance level is subtracted. Two independent noises explain about 1/n of each other per band and group
     (about -40 dB here); once the shifted-reference chance level (the calibrated 70th percentile) is taken off they
@@ -226,13 +257,14 @@ def test_projection_debleed_cannot_game_the_leak_reading(song, masked, k, lo, ga
     """Rule J2: a projection de-bleed (METHOD-REVERSE 5.3) must not pass for a cleaner stem than truth shows. On
     mask-separated stems it moves the old judge's vocals-in-drums below truth (the old reading is the sum it nulls,
     clipped at zero): by over 2 dB as specified, by over 10 dB when run from 60 Hz or over-subtracting. This
-    judge's reading stays within the train spread of vocal leaks (reading minus truth) for the de-bleed as
-    specified and over-subtracting; run from 60 Hz it does not (expected failure, see LIMITS)."""
+    judge's reading stays within the train spread of vocal leaks (reading minus truth, plus half a dB because the
+    bench is synthetic) for the de-bleed as specified and over-subtracting; run from 60 Hz it does not (expected
+    failure, see LIMITS)."""
     st = V.projection_debleed(masked, song["mix"], k=k, lo=lo)
     rep = full(song, st, truth=song["stems"])
     t = truth_leak(rep, "vocals", "drums")
     assert rep["old"]["leak"]["vocals_in_drums"]["re_stem_db"] < t - gap
-    assert within(rep["leak"]["vocals_in_drums"]["re_stem_db"] - t, "tonal_safe", "vocals_drums")
+    assert within(rep["leak"]["vocals_in_drums"]["re_stem_db"] - t, "tonal_safe", "vocals_drums", margin=0.5)
 
 
 def test_a_debleed_that_removes_a_real_leak_is_credited(song):

@@ -86,6 +86,32 @@ in `tools/qa/stembench/licence_safe_index.json`; attributions are in `third_part
 
 Genres are the sources' own words or file names; **nobody listened to these tracks** for this page.
 
+## Arabic pop and trap/808: nothing qualifies today (searched 10 November 2026)
+
+The UAE launch needs a stems test that includes Arabic pop (khaleeji or Egyptian) and trap/808. A second search for
+CC0 or CC BY full songs with true stems in those two genres found **no qualifying source**. Nothing was downloaded.
+
+| Genre | Closest finds | Why they do not qualify |
+|---|---|---|
+| Arabic pop | Remix <-> Culture "Zalazil / Tanfis II" (Arab traditional: oud, qanun, darbouka, vocals) | CC BY-NC-SA 4.0, and the page says to ask for a licence for commercial use. Traditional, not pop; hundreds of loops and one-shots. The best lead for a written commercial licence. |
+| Arabic pop | Two Freesound CC0 Arabic vocal hits | A 6 s processed vocal and a 3 s syllable slice. Not songs. |
+| Trap / 808 | WaivOps HH-TRP, Zenodo 15734094, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | About 15,000 generated trap and drill drum loops, 22 GB. Drums only: no 808 bass, no vocals, not songs. Built from third-party kits whose licences were not checked. |
+| Trap / 808 | "Trap Pack (CC-BY)" by Of Far Different Nature, itch.io | Three bass-heavy instrumental loops; stems not listed. |
+| Trap / 808 | Arteshtorm "Mirage or quantum? B-Side" (already in the set) | Has 808 stems at 140 BPM but is orchestral/dubstep, instrumental, and built from a commercial sample pack. |
+| both | ccMixter (13 hip-hop-tagged CC BY songs, no Arabic) | The file host blocks scripted downloads; a person could fetch them in a browser. |
+
+Rejected on licence: every stem set found under NC or ND terms, and archive.org "multitrack" items labelled CC0 or CC
+BY by people who are not the artists (famous commercial recordings). CC BY-SA items exist (several rap stem packs on
+archive.org with no creator named) and are not counted.
+
+What would close the gap, in order of certainty:
+1. **Commission stems** from a khaleeji or Egyptian pop producer and a trap producer and rapper, as work-for-hire or an
+   exclusive licence that covers the master, the composition and the stems, use inside a paid DJ-mix product, and
+   machine analysis. Only this route settles composition rights, sample clearance and the artists' identity.
+2. **Ask Remix <-> Culture for a written commercial licence** for their Arab-traditional stems (not pop).
+3. **License from a Gulf or Egyptian label or a stems library** with written terms that allow derivative DJ mixes.
+4. **Ask CC BY artists** (ccMixter hip-hop, Bandcamp) to confirm a commercial grant and supply stems.
+
 ## Limits that follow
 
 - **Few tracks, few artists.** 9 of the 30 are one band on one album, 7 are one electronic producer's account, 5 are

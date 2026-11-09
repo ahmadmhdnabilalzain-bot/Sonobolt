@@ -66,8 +66,9 @@ SHIFT_MIN = 5                        # frames; chance delays are drawn from SHIF
 # No single point met the target (false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on every injected
 # type), so two readings are kept:
 # * ``CHANCE`` (``re_stem_db``) scores vocal, melody and drums pairs (``scored_db``). Chosen by the plan's amendment,
-#   made on train data before the test tracks were read, on the non-bass pairs alone: train false leaks 2.2 %; vocal,
-#   melody and side leaks detected 96 to 98 % at -1.3 to +0.2 dB median bias. Test: 5.0 % false leaks (6 of 120).
+#   made on train data before the test tracks were read, on the non-bass pairs alone, and read from 150 Hz up (second
+#   amendment: ``LOW_HZ``, see ``leaks``): train false leaks 0.4 %; vocal, melody and side leaks detected 96 to 100 %
+#   at -1.9 to +0.2 dB median bias. Test: 3.3 % false leaks (4 of 120), 6.8 % into drums.
 # * ``CHANCE_LOOP`` (``loop_safe_db``) is the rule's literal pick, reported only: no delays (copies cannot be aimed at
 #   it), detection 100 % on test, but 15 % false leaks over all pairs on test.
 # Pairs into or out of a bass stem are reported and not scored: no rule met the pre-registered train objective.
@@ -431,10 +432,13 @@ LIMITS = [
     "reading by at most 1.4 dB (16 windows); on the bench (fixed seed), copies at 12 of the 32 drawn delays lowered "
     "it 3 dB and at 16 about 12 dB. The loop-safe reading uses no delays and moved at most 0.85 dB on the test "
     "tracks and 1.1 dB on the bench, but it is not scored.",
-    "On the licence-safe test tracks 6 of 120 clean non-bass readings (5.0 %) crossed the warn line, all melody in "
-    "drums or drums in melody, so an 8 can be withheld by chance: truth mode or listening decides. The calibration "
-    "set is 30 tracks from a handful of artists, 16 of them lossy (MP3 or Ogg), with no Arabic or world music and no "
-    "trap; it says little about those.",
+    "Non-bass pairs are read from 150 Hz up (LOW_HZ): a leak that sits only below 150 Hz is reported in by_band_db "
+    "and not scored, because the low bands are too narrow for a trustworthy chance level (tuned kicks, 808s and low "
+    "notes read -37 to -44 dB there on clean bench songs).",
+    "On the licence-safe test tracks 4 of 120 clean non-bass readings (3.3 %, 6.8 % into drums) crossed the warn "
+    "line, all melody in drums or drums in melody, so an 8 can be withheld by chance: truth mode or listening "
+    "decides. The calibration set is 30 tracks from a handful of artists, 16 of them lossy (MP3 or Ogg), with no "
+    "Arabic or world music and no trap; it says little about those.",
     "Bass pairs (into or out of a bass stem) are reported and not scored: on the licence-safe train tracks no rule "
     "kept their false findings on clean stems <= 1 % (tonal-safe 18.9 %, loop-safe 27.4 %, agreement of both "
     "18.9 %). An 808 leak into the drums is therefore not in score_full. Truth mode decides bass leaks where true "
