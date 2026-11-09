@@ -114,6 +114,7 @@ Here is what we do and what we do not do.
 
 - Traffic between your browser and the App is encrypted with HTTPS.
 - Each job has its own storage folder. No files are shared between jobs.
+- Every file you upload, and every song inside a zip you upload, is checked for malware by a scanner that runs on our own servers before we process it. The file is not sent to any outside scanning service. If a file is flagged or cannot be checked, we refuse the order and delete what you uploaded.
 - Each job has a long random reference, and each emailed download link has its own long random token. When the mix is deleted we cancel its token. Anyone who has either link can open your mix until it is deleted. After that, the job link still shows the job's status and invoice, without your name or email, until those records are deleted. Treat both links like a password.
 - Audio is stored as ordinary files on the server's disk. The App adds no encryption of its own to files at rest.
 - Deletion removes files from storage. It does not overwrite the disk.

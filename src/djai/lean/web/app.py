@@ -66,7 +66,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compliance, mail, payments, security
+from . import avscan, compliance, mail, payments, security
 from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
@@ -86,7 +86,7 @@ ADMIN_TOKEN_MIN = 32
 def refuse_unready_production(settings: Settings) -> None:
     """B10: a production start (``DJAI_PRODUCTION=1``) needs the owner's facts and working email (without it every
     job fails at ``mail_hold_hours``). Nothing is filled in for him. It also needs a strong admin token, the proxy
-    header trusted and an https public URL."""
+    header trusted, an https public URL and the clamd that scans every upload for malware (``avscan.py``)."""
     if not settings.production:
         return
     if os.environ.get("DJAI_DEV_AUTH") == "1":          # no development sign-in may ever reach production
@@ -105,6 +105,7 @@ def refuse_unready_production(settings: Settings) -> None:
     if not settings.public_url.startswith("https://"):
         missing.append("DJAI_PUBLIC_URL starting with https:// (emailed links and downloads)")
     missing += payments.key_problems(settings) + payments.hold_window_problems(settings)          # no test key; a hold must outlast its job
+    missing += avscan.config_problems()          # every upload is scanned for malware by clamd, or none is accepted
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     """``gateway``: the Stripe client (tests pass a fake); by default built from ``DJAI_STRIPE_SECRET_KEY``."""
     settings = settings or Settings()
     refuse_unready_production(settings)
+    avscan.scanner()          # development without DJAI_CLAMD: logs once that nothing is scanned
     if problems := payments.key_problems(settings):          # a key without its webhook secret (or the reverse) is never run
         raise RuntimeError("Stripe is half set up: " + ", ".join(problems))
     manager = JobManager(settings, engine, clock=clock)

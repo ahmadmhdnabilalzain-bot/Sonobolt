@@ -26,7 +26,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from .. import geo, pricing, retention, services, zipsafe
+from .. import avscan, geo, pricing, retention, services, zipsafe
 from ..accounts import jobs_of
 from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
@@ -48,6 +48,8 @@ ACCOUNT_DAILY_ORDERS = 10       # orders one account may place in 24 hours
 IDEMPOTENCY_KEY = re.compile(r"[A-Za-z0-9._:\-]{16,128}")          # a client-made order key, for example a UUID
 CHECKOUT_FAILED = ("We could not start the payment, so nothing was charged and no order was placed. "
                    "Please try again in a moment.")
+SCAN_REFUSED = ("One of your files was refused by our safety check, so the order was not placed. "
+                "Nothing was kept.")
 _inflight: set[str] = set()          # order keys whose first request is still being received
 _inflight_lock = threading.Lock()
 
@@ -78,21 +80,37 @@ def _is_zip(f: UploadFile) -> bool:
     return os.path.splitext(f.filename or "")[1].lower() == ".zip"
 
 
+def _scan(ctx: AppContext, path: Path) -> None:
+    """The malware scan of one stored file (``avscan``); raises ``avscan.ScanRefused``. Blocks: run off the event loop."""
+    avscan.scan(path, ctx.settings.production)
+
+
 def _probe_members(ctx: AppContext, out: list[dict], up: Path) -> None:
-    """Real probing of each extracted song: the first bytes, then ffprobe's reading of the whole container."""
-    def check(m: dict) -> str | None:
-        path = up / m["stored"]
+    """Each extracted song, checked in this order: its first bytes, ClamAV, then ffprobe's reading of the whole
+    container. The scan comes before any decoder reads a byte."""
+    def unreadable(name: str) -> HTTPException:
+        return HTTPException(415, f"“{sanitize_filename(name)}” in that zip is not an audio file we can read.")
+
+    def probe(m: dict) -> str | None:
         try:
-            if sniff_audio(m["head"], path.suffix.lower()) and ctx.manager.engine.probe(path) > 0:
+            if ctx.manager.engine.probe(up / m["stored"]) > 0:
                 return None
         except Exception:          # noqa: BLE001 - whatever the reason, this is not usable audio
             pass
         return m["filename"]
 
+    for m in out:
+        if not sniff_audio(m["head"], Path(m["stored"]).suffix.lower()):
+            raise unreadable(m["filename"])
     with ThreadPoolExecutor(PROBE_THREADS) as pool:
-        bad = next((b for b in pool.map(check, out) if b), None)
+        try:
+            list(pool.map(lambda m: _scan(ctx, up / m["stored"]), out))
+        except BaseException:
+            pool.shutdown(wait=True, cancel_futures=True)          # the first refusal ends it: no scanning of the rest
+            raise
+        bad = next((b for b in pool.map(probe, out) if b), None)
     if bad:
-        raise HTTPException(415, f"“{sanitize_filename(bad)}” in that zip is not an audio file we can read.")
+        raise unreadable(bad)
 
 
 def _expand_zip(ctx: AppContext, f: UploadFile, up: Path, used: set[str], budget: int) -> list[dict]:
@@ -260,6 +278,7 @@ async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str],
         raise HTTPException(400, f"“{name}” is empty.")
     if not sniff_audio(head, ext):
         raise HTTPException(415, f"“{name}” does not look like a {ext[1:]} audio file.")
+    await run_in_threadpool(_scan, ctx, dest)          # before any decoder reads it (the probe runs in the job)
     return {"filename": f.filename, "stored": name, "sha256": h.hexdigest(), "bytes": size}
 
 
@@ -281,6 +300,14 @@ async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path) -> 
         event("upload_refused", reason="disk", songs=len(stored))
         raise HTTPException(507, DISK_FULL)
     return stored
+
+
+def _scan_refusal(exc: avscan.ScanRefused) -> HTTPException:
+    """The answer to an order whose files the scan flagged (422) or could not check (503). The operator's event holds
+    the kind and, for malware, ClamAV's signature name: never a file name or any audio."""
+    event("upload_refused", reason="malware" if isinstance(exc, avscan.Infected) else "scan_failed",
+          **({"signature": exc.signature} if isinstance(exc, avscan.Infected) else {"error": str(exc)}))
+    return HTTPException(422 if isinstance(exc, avscan.Infected) else 503, SCAN_REFUSED)
 
 
 def _discard_order(ctx: AppContext, jd: Path, job_id: str, reason: str) -> None:
@@ -462,7 +489,10 @@ async def _create_job(ctx: AppContext, http: Request, files: list[UploadFile] | 
                                      "accept it. Write to support@sonobolt.com if you think this is wrong.")
     except BaseException as exc:
         blocked_order = isinstance(exc, HTTPException) and exc.status_code == 451
-        _discard_order(ctx, jd, job_id, "blocked" if blocked_order else "order_refused")
+        _discard_order(ctx, jd, job_id, exc.reason if isinstance(exc, avscan.ScanRefused)
+                       else "blocked" if blocked_order else "order_refused")
+        if isinstance(exc, avscan.ScanRefused):
+            raise _scan_refusal(exc) from None
         raise
     finally:
         for f in files:

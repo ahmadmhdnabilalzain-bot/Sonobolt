@@ -209,7 +209,7 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
         create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
     for name in ("DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY", "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY",
                  "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB", "DJAI_ADMIN_TOKEN",
-                 "DJAI_TRUST_PROXY=1", "https://", "DJAI_STRIPE_SECRET_KEY", "DJAI_STRIPE_WEBHOOK_SECRET"):
+                 "DJAI_TRUST_PROXY=1", "https://", "DJAI_STRIPE_SECRET_KEY", "DJAI_STRIPE_WEBHOOK_SECRET", "DJAI_CLAMD"):
         assert name in str(err.value), name
     assert not (tmp_path / "data" / "worker.lock").exists()
 
@@ -219,7 +219,7 @@ def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path,
               "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
               "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test",
               "DJAI_TRUST_PROXY": "1", "DJAI_STRIPE_SECRET_KEY": "sk_live_" + "x" * 20,
-              "DJAI_STRIPE_WEBHOOK_SECRET": "whsec_" + "x" * 20}
+              "DJAI_STRIPE_WEBHOOK_SECRET": "whsec_" + "x" * 20, "DJAI_CLAMD": "127.0.0.1:3310"}
     for k, v in values.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)

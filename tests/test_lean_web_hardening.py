@@ -136,7 +136,8 @@ def test_token_compare():
 # ---------------------------------------------------------------- 5. production start
 
 def ready(tmp_path, monkeypatch, **over):
-    for k, v in {"DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}.items():
+    for k, v in {"DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test",
+                 "DJAI_CLAMD": "127.0.0.1:3310"}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
     values = dict(data_dir=tmp_path, production=True, behind_cloudflare=True, hosting_provider="H", server_country="C",
