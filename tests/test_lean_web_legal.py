@@ -208,7 +208,8 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
     with pytest.raises(RuntimeError) as err:
         create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
     for name in ("DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY", "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY",
-                 "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB"):
+                 "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB", "DJAI_ADMIN_TOKEN",
+                 "DJAI_TRUST_PROXY=1", "https://"):
         assert name in str(err.value), name
     assert not (tmp_path / "data" / "worker.lock").exists()
 
@@ -216,7 +217,8 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
 def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path, monkeypatch):
     values = {"DJAI_PRODUCTION": "1", "DJAI_BEHIND_CLOUDFLARE": "1", "DJAI_HOSTING_PROVIDER": "Host Co",
               "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
-              "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}
+              "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test",
+              "DJAI_TRUST_PROXY": "1"}
     for k, v in values.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
@@ -225,7 +227,7 @@ def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path,
     (legal / "PRIVACY.md").write_text("# Privacy\n\n| [HOSTING PROVIDER] | [SERVER COUNTRY] | [EMAIL PROVIDER] "
                                       "| [EMAIL PROVIDER COUNTRY] |\n", encoding="utf-8")
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test",
-                        legal_dir=legal)
+                        legal_dir=legal, admin_token="t" * 32)
     with TestClient(create_app(settings, FakeEngine())) as client:
         page = client.get("/privacy").text
     assert "Host Co" in page and "Hostland" in page and "Mail Co" in page and "Mailland" in page

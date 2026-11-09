@@ -8,7 +8,10 @@ on:
         description: read-only, rehearse (no RunPod spend) or paid (starts a pod)
         default: read-only
         type: choice
-        options: [read-only, rehearse, paid]
+        options: [read-only, rehearse, paid, stemlab-paid]
+      baseline:
+        description: stemlab-paid only, the RunPod balance the read-only step printed (USD). The US$3 cap counts from it
+        default: ''
 
 permissions:
   contents: write   # the runner reads the draft input release. The pod never gets this token
@@ -20,8 +23,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 215
+    timeout-minutes: 355
     steps:
+      - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the stem benchmark fits its pod inside this job's 6 h
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -42,13 +46,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/qa/gpu_test/driver.py rehearse
       - name: Paid run
-        if: inputs.mode == 'paid'
+        if: inputs.mode == 'paid' && github.ref == 'refs/heads/main'   # a branch could carry changed code to the secret
         timeout-minutes: 195
         env:
           GH_TOKEN: ${{ github.token }}
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
           BASELINE_BALANCE: '15.00'   # the dry run's reading, before any pod
         run: python3 tools/qa/gpu_test/driver.py run
+      - name: Stem benchmark, paid
+        if: inputs.mode == 'stemlab-paid' && inputs.baseline != '' && github.ref == 'refs/heads/main'
+        timeout-minutes: 330
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          BASELINE_BALANCE: ${{ inputs.baseline }}
+        run: python3 tools/stemlab/driver.py run
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,4 +72,8 @@ jobs:
         if: always()
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
-        run: python3 tools/qa/gpu_test/driver.py cleanup
+        run: |   # both always run; the step fails if either did
+          a=0
+          python3 tools/stemlab/driver.py cleanup || a=1
+          python3 tools/qa/gpu_test/driver.py cleanup || a=1
+          exit $a

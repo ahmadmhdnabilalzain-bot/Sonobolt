@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import html
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .. import compliance, invoices, mail, pricing, statements
+from .. import compliance, health, invoices, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
 from ..security import page_csp
@@ -21,8 +22,10 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 
 
 class ParseIn(BaseModel):
-    text: str = ""
-    titles: list[str] = []
+    # the route reads the first 2000 characters of text and 200 titles; these are the limits it refuses beyond
+    # (``guards.JSON_BODY_MAX`` already caps the whole body)
+    text: str = Field("", max_length=10_000)
+    titles: list[Annotated[str, Field(max_length=512)]] = Field([], max_length=500)
 
 
 class QuoteIn(BaseModel):
@@ -73,6 +76,7 @@ def served_doc(settings, doc: str, lang: str) -> str:
 def router(ctx: AppContext) -> APIRouter:
     settings, manager = ctx.settings, ctx.manager
     r = APIRouter()
+    readiness = health.Readiness(manager, settings)
 
     @r.get("/", include_in_schema=False)
     def index():
@@ -118,11 +122,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/health")
     @r.get("/api/health")
-    def health():
-        ok = manager.alive()
-        return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
-                             "disk_ok": manager.disk_ok(), "mail_ok": mail.configured(settings)},
-                            status_code=200 if ok else 503)
+    def health_check():
+        ok = readiness.check()["ok"]
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     @r.get("/api/config")
     def config():

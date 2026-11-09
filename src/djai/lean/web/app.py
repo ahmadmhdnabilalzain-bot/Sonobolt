@@ -27,7 +27,8 @@ Endpoints
                                   delivered length (DJAI-067)
 * ``GET  /terms`` ``/privacy`` ``/copyright``   the documents in ``docs/legal`` (``DJAI_LEGAL_DIR``)
 * ``POST /copyright``             a takedown notice, recorded in ``DATA_DIR/notices.jsonl``
-* ``GET  /health`` (also ``/api/health``)   503 when the worker is not running
+* ``GET  /health`` (also ``/api/health``)   ``{"ok"}`` only; 503 when the worker is not running, the data dir is not
+                                  writable, ffmpeg is missing or a running job has gone silent
 
 Status ``review``: the engine's ears rejected the mix (or could not check it), so it
 is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
@@ -36,6 +37,7 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 
 * ``GET  /api/admin/jobs/{id}``           the whole job: status, stages, log, critic summary, delivery
 * ``POST /api/admin/jobs/{id}/resend``    a new download link by email and a fresh period
+* ``GET  /api/admin/health``             the checks, the queue depth, disk and mail
 * ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
 * ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
 * ``GET  /api/admin/jobs/{id}/invoice.html``   the invoice with the name and email
@@ -68,9 +70,13 @@ from .routes import admin, auth, mixes, orders, public
 ORDERS_SAFETY_NET = 2000
 
 
+ADMIN_TOKEN_MIN = 32
+
+
 def refuse_unready_production(settings: Settings) -> None:
     """B10: a production start (``DJAI_PRODUCTION=1``) needs the owner's facts and working email (without it every
-    job fails at ``mail_hold_hours``). Nothing is filled in for him."""
+    job fails at ``mail_hold_hours``). Nothing is filled in for him. It also needs a strong admin token, the proxy
+    header trusted and an https public URL."""
     if not settings.production:
         return
     if os.environ.get("DJAI_DEV_AUTH") == "1":          # no development sign-in may ever reach production
@@ -81,6 +87,13 @@ def refuse_unready_production(settings: Settings) -> None:
         missing.append("DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB (an existing file), for the country check (B5)")
     if settings.mail_dryrun or not mail.configured(settings):
         missing.append("DJAI_SMTP_HOST, DJAI_MAIL_FROM, DJAI_MAIL_REPLY_TO and DJAI_PUBLIC_URL (no DJAI_MAIL_DRYRUN)")
+    if len(settings.admin_token) < ADMIN_TOKEN_MIN:          # unset fails too: production needs the admin routes
+        missing.append(f"DJAI_ADMIN_TOKEN of at least {ADMIN_TOKEN_MIN} characters (it guards names, emails and takedowns)")
+    if not settings.trust_proxy:
+        missing.append("DJAI_TRUST_PROXY=1 (behind Caddy every visitor is the proxy's address: one rate-limit bucket, "
+                       "every country check fails)")
+    if not settings.public_url.startswith("https://"):
+        missing.append("DJAI_PUBLIC_URL starting with https:// (emailed links and downloads)")
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 

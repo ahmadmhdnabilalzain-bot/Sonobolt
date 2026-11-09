@@ -1,0 +1,282 @@
+[
+ {
+  "id": "m00",
+  "track": "Girls Under Glass - We Feel Alright",
+  "genre": "EDM/electronic",
+  "assigned": "label Electronic",
+  "start_s": 87,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -7.5,
+   "drums": -4.8,
+   "bass": -6.4,
+   "other": -5.7
+  }
+ },
+ {
+  "id": "m01",
+  "track": "PR - Happy Daze",
+  "genre": "EDM/electronic",
+  "assigned": "label Electronic",
+  "start_s": 86,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -22.6,
+   "drums": -0.8,
+   "bass": -10.5,
+   "other": -12.7
+  }
+ },
+ {
+  "id": "m02",
+  "track": "PR - Oh No",
+  "genre": "EDM/electronic",
+  "assigned": "label Electronic",
+  "start_s": 46,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -17.1,
+   "drums": -1.0,
+   "bass": -8.8,
+   "other": -13.3
+  }
+ },
+ {
+  "id": "m03",
+  "track": "Skelpolu - Resurrection",
+  "genre": "EDM/electronic",
+  "assigned": "label Electronic",
+  "start_s": 291,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -8.6,
+   "drums": -5.8,
+   "bass": -3.4,
+   "other": -8.7
+  }
+ },
+ {
+  "id": "m04",
+  "track": "Hollow Ground - Ill Fate",
+  "genre": "Metal/rock",
+  "assigned": "label Heavy Metal, and Rock",
+  "start_s": 72,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -9.0,
+   "drums": -7.2,
+   "bass": -6.6,
+   "other": -3.3
+  }
+ },
+ {
+  "id": "m05",
+  "track": "James Elder & Mark M Thompson - The English Actor",
+  "genre": "Metal/rock",
+  "assigned": "label Heavy Metal, and Rock",
+  "start_s": 117,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -6.4,
+   "drums": -5.8,
+   "bass": -6.9,
+   "other": -5.2
+  }
+ },
+ {
+  "id": "m06",
+  "track": "Timboz - Pony",
+  "genre": "Metal/rock",
+  "assigned": "label Heavy Metal, and Rock",
+  "start_s": 220,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -9.3,
+   "drums": -7.7,
+   "bass": -10.3,
+   "other": -2.1
+  }
+ },
+ {
+  "id": "m07",
+  "track": "We Fell From The Sky - Not You",
+  "genre": "Metal/rock",
+  "assigned": "label Heavy Metal, and Rock",
+  "start_s": 108,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -11.1,
+   "drums": -3.5,
+   "bass": -11.8,
+   "other": -4.0
+  }
+ },
+ {
+  "id": "m08",
+  "track": "Angels In Amplifiers - I'm Alright",
+  "genre": "Metal/rock",
+  "assigned": "label Heavy Metal, and Rock",
+  "start_s": 1,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -6.5,
+   "drums": -6.7,
+   "bass": -6.9,
+   "other": -4.5
+  }
+ },
+ {
+  "id": "m09",
+  "track": "Little Chicago's Finest - My Own",
+  "genre": "Rap/hip-hop",
+  "assigned": "label Rap",
+  "start_s": 4,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -7.3,
+   "drums": -1.6,
+   "bass": -12.1,
+   "other": -12.0
+  }
+ },
+ {
+  "id": "m10",
+  "track": "M.E.R.C. Music - Knockout",
+  "genre": "Rap/hip-hop",
+  "assigned": "label Rap",
+  "start_s": 75,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -5.1,
+   "drums": -5.3,
+   "bass": -7.8,
+   "other": -6.4
+  }
+ },
+ {
+  "id": "m11",
+  "track": "Side Effects Project - Sing With Me",
+  "genre": "Rap/hip-hop",
+  "assigned": "label Rap",
+  "start_s": 210,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -5.1,
+   "drums": -2.4,
+   "bass": -11.5,
+   "other": -13.6
+  }
+ },
+ {
+  "id": "m12",
+  "track": "Arise - Run Run Run",
+  "genre": "Reggae (nearest to reggaeton/latin)",
+  "assigned": "label Reggae; not reggaeton",
+  "start_s": 131,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -7.6,
+   "drums": -8.7,
+   "bass": -5.8,
+   "other": -3.9
+  }
+ },
+ {
+  "id": "m13",
+  "track": "The Sunshine Garcia Band - For I Am The Moon",
+  "genre": "Reggae (nearest to reggaeton/latin)",
+  "assigned": "label Reggae; not reggaeton",
+  "start_s": 21,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -6.9,
+   "drums": -4.0,
+   "bass": -5.2,
+   "other": -10.5
+  }
+ },
+ {
+  "id": "m14",
+  "track": "Sambasevam Shanmugam - Kaathaadi",
+  "genre": "World/funk (our reading)",
+  "assigned": "labelled Pop/Rock; Tamil, Irish-language and funk by our reading",
+  "start_s": 17,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -4.7,
+   "drums": -8.5,
+   "bass": -4.7,
+   "other": -7.1
+  }
+ },
+ {
+  "id": "m15",
+  "track": "Enda Reilly - Cur An Long Ag Seol",
+  "genre": "World/funk (our reading)",
+  "assigned": "labelled Pop/Rock; Tamil, Irish-language and funk by our reading",
+  "start_s": 93,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -6.5,
+   "drums": -5.5,
+   "bass": -5.9,
+   "other": -6.5
+  }
+ },
+ {
+  "id": "m16",
+  "track": "Moosmusic - Big Dummy Shake",
+  "genre": "World/funk (our reading)",
+  "assigned": "labelled Pop/Rock; Tamil, Irish-language and funk by our reading",
+  "start_s": 65,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -7.0,
+   "drums": -4.4,
+   "bass": -7.1,
+   "other": -6.1
+  }
+ },
+ {
+  "id": "m17",
+  "track": "Motor Tapes - Shore",
+  "genre": "Pop/ballad (quietest drums among Pop/Rock)",
+  "assigned": "Pop/Rock label; drums level rule",
+  "start_s": 174,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -8.9,
+   "drums": -10.3,
+   "bass": -7.5,
+   "other": -2.2
+  }
+ },
+ {
+  "id": "m18",
+  "track": "Triviul feat. The Fiend - Widow",
+  "genre": "Pop/ballad (quietest drums among Pop/Rock)",
+  "assigned": "Pop/Rock label; drums level rule",
+  "start_s": 197,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -5.1,
+   "drums": -8.1,
+   "bass": -4.4,
+   "other": -7.9
+  }
+ },
+ {
+  "id": "m19",
+  "track": "Secretariat - Borderline",
+  "genre": "Pop/ballad (quietest drums among Pop/Rock)",
+  "assigned": "Pop/Rock label; drums level rule",
+  "start_s": 77,
+  "seconds": 30,
+  "level_re_mix_db": {
+   "vocals": -6.5,
+   "drums": -8.0,
+   "bass": -8.3,
+   "other": -3.0
+  }
+ }
+]
