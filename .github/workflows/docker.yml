@@ -1,0 +1,110 @@
+name: Docker image
+
+# Builds deploy/Dockerfile (never built on Linux before this job) and starts the container: /health must answer,
+# the engine's libraries must import, and a production start without its settings must refuse. Also checks that
+# deploy/Caddyfile parses. Not a required check; it runs when the image or what goes into it changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - 'src/**'
+      - 'constraints-lean.txt'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'src/**'
+      - 'constraints-lean.txt'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Caddyfile parses
+        # Caddy resolves {$VAR:default}; the defaults make the file valid as it stands.
+        run: docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Build the image
+        run: docker build -f deploy/Dockerfile -t djai-web:ci .
+
+      - name: Engine libraries import (CPU torch, no demucs)
+        run: >
+          docker run --rm --entrypoint python djai-web:ci -c
+          "import torch, torchaudio, beat_this, faster_whisper, librosa, soundfile, soxr, scipy, numpy, matplotlib, pyloudnorm, einops, rotary_embedding_torch, yaml, requests;
+          import djai.lean.stems_local;
+          assert not torch.cuda.is_available(); print('torch', torch.__version__)"
+
+      - name: Production start refuses without its settings
+        run: |
+          set +e
+          out=$(docker run --rm djai-web:ci 2>&1)
+          code=$?
+          echo "$out" | tail -n 5
+          [ "$code" -ne 0 ] && echo "$out" | grep -q "DJAI_ADMIN_TOKEN" && echo "$out" | grep -q "DJAI_TRUST_PROXY"
+
+      - name: Container answers /health
+        run: |
+          docker run -d --name djai -p 127.0.0.1:8000:8000 -e DJAI_PRODUCTION=0 -e DJAI_ADMIN_TOKEN=smoke-test-token-that-must-not-leak djai-web:ci
+          for i in $(seq 1 60); do
+            code=$(curl -s -o health.json -w '%{http_code}' http://127.0.0.1:8000/health || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          cat health.json; echo
+          [ "$code" = "200" ]
+          grep -q '"ok":true' health.json
+          ! grep -q "smoke-test-token" health.json
+          curl -s -o /dev/null -w 'admin without token: %{http_code}\n' http://127.0.0.1:8000/api/admin/reviews
+          big=$(head -c 70000 /dev/zero | tr '\0' 'a')
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$big" http://127.0.0.1:8000/api/parse)" = "413" ]
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' djai)" = "healthy" ] && break
+            sleep 2
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' djai)" = "healthy" ]
+
+      - name: Caddy in front of the container keeps admin routes shut to other addresses
+        # The runner connects from 127.0.0.1, which the default DJAI_ADMIN_ALLOW_IPS does not list. With the right
+        # token, no spelling of the admin path may return data; with the address listed, the same request works.
+        run: |
+          docker run -d --name caddy --network host -e DJAI_DOMAIN=:8080 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8080/health && break; sleep 1; done
+          tok='X-Admin-Token: smoke-test-token-that-must-not-leak'
+          fail=0
+          for p in /api/admin/health //api/admin/health /api/./admin/health /API/admin/health /api/%2Fadmin/health /api/admin/../admin/health /api/admin%2Fhealth /api/admin/health/ /%61pi/admin/health; do
+            code=$(curl -s --path-as-is -o body.json -w '%{http_code}' -H "$tok" "http://127.0.0.1:8080$p")
+            if [ "$code" = "200" ] || grep -q '"checks"' body.json; then echo "OPEN: $p -> $code"; fail=1; else echo "refused: $p -> $code"; fi
+          done
+          [ "$fail" = "0" ]
+          # the 64 KiB limit is Caddy's too
+          big=$(head -c 70000 /dev/zero | tr '\0' 'a')
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$big" http://127.0.0.1:8080/api/parse)" = "413" ]
+          # the same request from a listed address works (a second Caddy would clash on its admin port, so one at a time)
+          docker rm -f caddy
+          docker run -d --name caddy --network host -e DJAI_DOMAIN=:8081 -e DJAI_ADMIN_ALLOW_IPS=127.0.0.1 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8081/health && break; sleep 1; done
+          [ "$(curl -s -o open.json -w '%{http_code}' -H "$tok" http://127.0.0.1:8081/api/admin/health)" = "200" ]
+          grep -q '"checks"' open.json
+
+      - name: Container log on failure
+        if: failure()
+        run: |
+          docker logs djai || true
+          docker logs caddy || true
