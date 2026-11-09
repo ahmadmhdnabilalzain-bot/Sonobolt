@@ -39,8 +39,12 @@ def two(tmp_path):
     return tmp_path, clock, manager(tmp_path, clock)
 
 
+def raw(data: Path) -> str:
+    return (data / "accounts" / acc.STATE_FILE).read_text(encoding="utf-8")
+
+
 def stored(data: Path) -> dict:
-    return json.loads((data / "accounts" / acc.STATE_FILE).read_text(encoding="utf-8"))
+    return json.loads(raw(data))
 
 
 def verify(m: acc.Accounts, code: str, bound: str, email: str = EMAIL, ip: str = "198.51.100.7"):
@@ -69,7 +73,7 @@ def test_the_file_holds_the_hmac_never_the_code_and_the_pending_sign_up(two):
     assert key == f"{EMAIL}|signup|{acc.sha('browser-1')}"
     assert entry == {"purpose": "signup", "hash": m._code_hash(EMAIL, "signup", code), "expires": clock.t + acc.CODE_TTL_S,
                      "tries": 0, "payload": pending}
-    assert code not in (data / "accounts" / acc.STATE_FILE).read_text(encoding="utf-8")
+    assert code not in raw(data)
 
 
 def test_a_code_issued_before_a_restart_verifies_after_it_and_only_once(two):
@@ -403,10 +407,6 @@ def test_deleting_an_account_drops_its_pending_codes_from_the_file(env):  # noqa
 # ---------------------------------------------------------------- purge, caps, quarantine, leftovers, mode
 
 PENDING = {"name": "Layla Haddad", "phone": "+971501234567", "dob": "1990-05-17", "ip": "203.0.113.9"}
-
-
-def raw(data: Path) -> str:
-    return (data / "accounts" / acc.STATE_FILE).read_text(encoding="utf-8")
 
 
 def test_an_expired_pending_sign_up_is_gone_after_a_purge_without_any_request(two):

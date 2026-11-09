@@ -399,6 +399,22 @@ class Accounts:
         for name, w in self._windows.items():
             w.replace(windows[name])
 
+    def _snapshot(self) -> str:
+        return json.dumps(self._dump(), sort_keys=True, default=str)
+
+    def _read_state(self) -> bool:
+        """Load the file into the working copy. True if it could not be trusted: it is moved aside, and no code or
+        opening is held (this process's counters are kept, so the hour of guesses is not reset)."""
+        try:
+            self._load(self.state.read())
+            return False
+        except Corrupt as exc:
+            log.error("ALERT: the sign-in state file cannot be trusted (%s); it is moved aside for 24 hours and "
+                      "replaced by an empty one, pending codes are lost and no guess is let through.", exc)
+            self._codes, self._opened = {}, {}
+            self.state.quarantine(self.clock())
+            return True
+
     @contextlib.contextmanager
     def _state(self):
         """Everything that touches a code, a pending sign-up, an opened document or a counter runs in here: the file
@@ -410,26 +426,12 @@ class Accounts:
         ``MAX_STATE_BYTES``); past them, move to SQLite."""
         try:
             with self._lock, self.state.locked():
-                try:
-                    stored, damaged = self.state.read(), False
-                except Corrupt as exc:
-                    log.error("ALERT: the sign-in state file is damaged (%s); it is moved aside for 24 hours and "
-                              "replaced by an empty one, pending codes are lost and no guess is let through.", exc)
-                    stored, damaged = {"v": STATE_VERSION, "codes": {}, "opened": {}, **{
-                        n: w.dump() for n, w in self._windows.items()}}, True
-                    self.state.quarantine(self.clock())
-                try:
-                    self._load(stored)
-                except Corrupt as exc:
-                    log.error("ALERT: the sign-in state file is not in its format (%s); moved aside as above.", exc)
-                    self._codes, self._opened, damaged = {}, {}, True
-                    self.state.quarantine(self.clock())
-                before = None if damaged else json.dumps(self._dump(), sort_keys=True, default=str)
+                before = None if self._read_state() else self._snapshot()
                 try:
                     yield
                 finally:
                     self._expire(self.clock())
-                    if json.dumps(self._dump(), sort_keys=True, default=str) != before:
+                    if self._snapshot() != before:
                         self.state.write(self._dump())
         except OSError:
             log.exception("The sign-in state file could not be read or written.")
@@ -440,7 +442,7 @@ class Accounts:
         holds ``MAX_CODES`` codes or is past ``MAX_STATE_BYTES`` even after what has expired is dropped, so a flood
         of requests cannot grow the file without end."""
         self._expire(self.clock())
-        if len(self._codes) >= MAX_CODES or len(json.dumps(self._dump(), default=str)) > MAX_STATE_BYTES:
+        if len(self._codes) >= MAX_CODES or len(self._snapshot()) > MAX_STATE_BYTES:
             now = time.monotonic()
             if now >= self._alert_at:
                 self._alert_at = now + 60
