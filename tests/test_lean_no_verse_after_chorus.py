@@ -8,21 +8,25 @@ Per deck the tests check, from the timeline data the renderer already records (`
 
 * the exit bar is the mix chorus's end in the song's own timeline (source frame, sample exact);
 * the deck's own signals (track and vocal) are exactly zero from that output frame on;
-* the marker tone is nowhere in the finished ``mix.wav`` after it (a control proves the source had it).
+* the marker tone is nowhere in the finished ``mix.wav`` after it.
+
+Controls: the deck as built does carry the marker after its exit, and a render with the release gate removed
+(``overlap._last_fade``) makes the checks above fail, so the renderer is what removes it.
 
 The echo-out is derived from the chorus's last bar only, so the marker never reaches it. A blend renders one extra
-source bar for the outgoing release and gates it to zero (``overlap._last_fade``; ``report._handover_row`` raises if
-the deck sounds past the handover); a tempo cut renders no extra bar. The last song's outro keeps
-60 ms of the chorus's last sung word (``add_outro``): bounded, not silent. "Full songs" (``web/fullsongs.py``) play
-whole songs and are exempt.
+source bar for the outgoing release and gates it to zero (``report._handover_row`` raises if the deck sounds past
+the handover); a tempo cut renders no extra bar. The last song ends on its mix chorus too: with an 8-bar outro bed
+(``add_outro``, which keeps 60 ms of the chorus's last sung word), or else a fade-out. "Full songs"
+(``web/fullsongs.py``) play whole songs and are exempt.
 """
 import json
+from dataclasses import dataclass
 
 import numpy as np
 import pytest
 
-from djai.lean.djedit import build_edit_deck, plan_edit
-from djai.lean.mix import plan, render
+from djai.lean.djedit import END_FADE_BARS, build_edit_deck, plan_edit
+from djai.lean.mix import overlap, plan, render, report
 from djai.lean.mix.buffer import open_wav_frames
 from djai.lean.mix.plan import chorus_end_native
 from test_lean_djedit import _grid, _structure
@@ -31,6 +35,7 @@ RATE = 11025
 MARK = 0.3                         # marker tone amplitude in the source
 LEAK_MAX = MARK / 30               # -30 dB: nothing of it may be heard (the master has no make-up gain)
 NB = 44                            # bars per song
+OUTRO_TAIL_S = 0.2                 # the outro bed starts clear of the chorus's last word after this long
 
 
 def _tone_amp(x: np.ndarray, hz: float, win_s: float = 0.25) -> float:
@@ -77,7 +82,7 @@ class Song:
     """A DJ-edit deck built from a synthetic song whose source carries ``hz`` from the mix chorus's end on."""
 
     def __init__(self, tmp, name, bpm, hz, structure=None, *, last=False, outro=True):
-        self.hz, self.last = hz, last
+        self.hz, self.last, self.outro = hz, last, outro
         self.g = g = _grid(nb=NB, bpm=bpm)
         st = _structure(g, **(structure or {}))
         self.chorus_end = plan_edit(st, None, g).mix_chorus["end_bar"]
@@ -95,22 +100,49 @@ def tmp(tmp_path_factory):
 
 
 def _check_timeline(s: Song):
-    """The deck's exit bar sits at the mix chorus's end in the song's own timeline, sample exact."""
+    """The deck's exit bar sits at the mix chorus's end in the song's own timeline, sample exact, and what the
+    deck holds after it is free of the marker (the control: the prepared deck of a middle song still has it)."""
     ep = s.deck.info["djedit"]["plan"]
     body = ep["segments"][-1]
     assert ep["mix_chorus"]["end_bar"] == body["src_end_bar"] == s.chorus_end
     bf, out0, (src0, _) = s.tl["bar_frames"], s.tl["segment_out_frames"][-1], s.tl["segment_src_frames"][-1]
-    exit_bar = s.deck.info["outro"]["cut_prepared_bar"] if s.last else s.deck.exit_bar
+    exit_bar = s.deck.info["exit"]["prepared_bar"]
     assert exit_bar == body["out_end_bar"]
     assert bf[exit_bar] - out0 == _frame(s.g, s.chorus_end) - src0
-    if not s.last:      # control: the deck as built does carry the marker after the exit
-        assert _tone_amp(s.deck.mix[bf[exit_bar]:, 0], s.hz) > 0.5 * MARK
+    after = s.deck.mix[bf[exit_bar] + int(OUTRO_TAIL_S * RATE):, 0]
+    if s.last:      # the outro bed (or nothing) follows the chorus: no verse in it
+        assert _tone_amp(after, s.hz) < LEAK_MAX
+    else:
+        assert _tone_amp(after, s.hz) > 0.5 * MARK
 
 
-def _chorus_end_s(rep, p, i, d):
-    """Output time of deck ``i``'s mix chorus end (its handover or cut), from the bar map."""
-    ce, _ = chorus_end_native(d)
-    return rep["bar_bounds_s"][p["starts"][i] + ce - p["spans"][i][0]]
+@dataclass
+class Rendered:
+    """A rendered set and the data the checks read."""
+    songs: list
+    rep: dict
+    p: dict
+    out: object
+    master: np.ndarray
+    spans: list
+
+    def chorus_end_s(self, i):
+        """Output time of deck ``i``'s mix chorus end (its handover or cut), from the bar map."""
+        ce, _ = chorus_end_native(self.songs[i].deck)
+        return self.rep["bar_bounds_s"][self.p["starts"][i] + ce - self.p["spans"][i][0]]
+
+    def end_frame(self, i):
+        return int(round(self.chorus_end_s(i) * RATE))
+
+
+def _render(tmp, songs, name, **plan_kw) -> Rendered:
+    decks = [s.deck for s in songs]
+    p = plan(decks, overlap=8, ramp=8, rate=RATE, **plan_kw)
+    out = tmp / name
+    rep = render(decks, p, out, rate=RATE)
+    master = np.asarray(open_wav_frames(out / "mix.wav"), np.float32).mean(axis=1)
+    spans = json.loads((out / "deck_spans.json").read_text())["decks"]
+    return Rendered(songs, rep, p, out, master, spans)
 
 
 def _assert_deck_signals_silent_from(out, span, frame):
@@ -125,35 +157,47 @@ def _assert_marker_gone(master, frame, hz):
     assert leak < LEAK_MAX, f"verse-2 marker heard after the chorus end ({leak:.4f} of {MARK})"
 
 
-def _render_and_check(tmp, songs, name, **plan_kw):
-    """Render ``songs`` as one set and hold every deck to the rule; returns (report, plan)."""
+def _render_and_check(tmp, songs, name, **plan_kw) -> Rendered:
+    """Render ``songs`` as one set and hold every deck to the rule."""
     for s in songs:
         _check_timeline(s)
-    decks = [s.deck for s in songs]
-    p = plan(decks, overlap=8, ramp=8, rate=RATE, **plan_kw)
-    out = tmp / name
-    rep = render(decks, p, out, rate=RATE)
-    master = np.asarray(open_wav_frames(out / "mix.wav"), np.float32).mean(axis=1)
-    spans = json.loads((out / "deck_spans.json").read_text())["decks"]
-    exits = {e["deck"]: e["output_s"] for e in rep["events"] if e["event"] == "exit_after_chorus2"}
+    r = _render(tmp, songs, name, **plan_kw)
+    exits = {e["deck"]: e["output_s"] for e in r.rep["events"] if e["event"] == "exit_after_chorus2"}
     for i, s in enumerate(songs):
-        t_end = _chorus_end_s(rep, p, i, decks[i])
-        if s.last:       # its outro bed follows the chorus; 60 ms of the chorus's last sung word ring into it
-            _assert_marker_gone(master, int((t_end + 0.2) * RATE), s.hz)
+        if s.last:       # 60 ms of the chorus's last word may ring into the outro bed
+            _assert_marker_gone(r.master, r.end_frame(i) + int(OUTRO_TAIL_S * RATE), s.hz)
             continue
-        assert t_end == pytest.approx(exits[s.deck.name], abs=2e-3)
-        _assert_marker_gone(master, int(round(t_end * RATE)), s.hz)
-        _assert_deck_signals_silent_from(out, spans[i], int(round(t_end * RATE)))
-    return rep, p
+        assert r.chorus_end_s(i) == pytest.approx(exits[s.deck.name], abs=2e-3)
+        _assert_marker_gone(r.master, r.end_frame(i), s.hz)
+        _assert_deck_signals_silent_from(r.out, r.spans[i], r.end_frame(i))
+    return r
 
 
 def test_a_blended_set_never_writes_a_deck_past_its_mix_chorus(tmp):
     """Three songs, blend joins with the tempo hold, the last with its outro."""
     songs = [Song(tmp, "a", 120, 1234.0), Song(tmp, "b", 124, 1777.0), Song(tmp, "c", 126, 2345.0, last=True)]
-    rep, p = _render_and_check(tmp, songs, "blend")
-    assert not any(p["cuts"]) and all(s.deck.info["tempo_hold_bar"] for s in songs[:2])
-    assert [h["rule"] for h in rep["handovers"]] == ["chorus_end", "chorus_end"]
-    assert all(h["gone_minus_handover_ms"] <= 0.0 for h in rep["handovers"])
+    r = _render_and_check(tmp, songs, "blend")
+    assert not any(r.p["cuts"]) and all(s.deck.info["tempo_hold_bar"] for s in songs[:2])
+    assert [h["rule"] for h in r.rep["handovers"]] == ["chorus_end", "chorus_end"]
+    assert all(h["gone_minus_handover_ms"] <= 0.0 for h in r.rep["handovers"])
+
+
+def test_the_checks_fail_when_the_release_bar_is_not_gated(tmp, monkeypatch):
+    """Control: with the extra release bar left open the marker is rendered and the checks catch it."""
+    gated = overlap._last_fade
+
+    def ungated(dk, length, shape, e):
+        fade = gated(dk, length, shape, e)
+        fade[e:] = 1.0
+        return fade
+    monkeypatch.setattr(overlap, "_last_fade", ungated)
+    monkeypatch.setattr(report, "HANDOVER_TOL_MS", 1e9)        # the renderer's own guard would stop the render first
+    songs = [Song(tmp, "g_a", 120, 1234.0), Song(tmp, "g_b", 124, 2345.0, last=True)]
+    r = _render(tmp, songs, "ungated")
+    with pytest.raises(AssertionError, match="verse-2 marker"):
+        _assert_marker_gone(r.master, r.end_frame(0), songs[0].hz)
+    with pytest.raises(AssertionError, match="sounds after the chorus end"):
+        _assert_deck_signals_silent_from(r.out, r.spans[0], r.end_frame(0))
 
 
 def test_no_verse_1_still_ends_on_the_mix_chorus(tmp):
@@ -170,13 +214,20 @@ def test_a_mix_chorus_that_is_the_songs_last_chorus(tmp):
 
 def test_a_tempo_cut_ends_on_the_mix_chorus_too(tmp):
     songs = [Song(tmp, "cut_a", 100, 1234.0), Song(tmp, "cut_b", 150, 2345.0, last=True)]
-    rep, p = _render_and_check(tmp, songs, "cut", allow_cuts=True)
-    assert all(p["cuts"]) and rep["handovers"][0]["rule"] == "tempo_cut"
-    assert rep["handovers"][0]["gone_minus_cut_ms"] <= 0.0
+    r = _render_and_check(tmp, songs, "cut", allow_cuts=True)
+    assert all(r.p["cuts"]) and r.rep["handovers"][0]["rule"] == "tempo_cut"
+    assert r.rep["handovers"][0]["gone_minus_cut_ms"] <= 0.0
 
 
-def test_the_last_song_without_an_outro_plays_on(tmp):
-    """Not a leak but a stated exemption: ``outro=False`` (and the 'no outro' fallback) keep the song to its end."""
-    s = Song(tmp, "tail", 120, 1234.0, last=True, outro=False)
-    assert s.deck.exit_bar is None and "outro" not in s.deck.info
-    assert _tone_amp(s.deck.mix[_frame(s.g, s.chorus_end):, 0], s.hz) > 0.5 * MARK
+def test_the_last_song_without_an_outro_stops_on_the_chorus_end_with_a_fade(tmp):
+    songs = [Song(tmp, "f_a", 120, 1234.0), Song(tmp, "f_b", 124, 2345.0, last=True, outro=False)]
+    last = songs[1].deck
+    r = _render_and_check(tmp, songs, "fade")
+    assert len(last.mix) == last.bar_frames[-1] == last.bar_frames[last.exit_bar]          # nothing past the cut
+    assert last.info["exit"]["fade_bars"] == END_FADE_BARS
+    bar = last.bar_frames[last.exit_bar] - last.bar_frames[last.exit_bar - 1]
+    level = lambda a, b: float(np.sqrt(np.mean(last.mix[a:b] ** 2)))
+    before_fade = last.bar_frames[last.exit_bar - END_FADE_BARS - 1]
+    assert level(len(last.mix) - bar, len(last.mix)) < 0.5 * level(before_fade, before_fade + bar)
+    assert np.abs(last.mix[-1]).max() < 1e-3
+    assert r.rep["duration_s"] < r.chorus_end_s(1) + 5.0                                   # the render stops there too
