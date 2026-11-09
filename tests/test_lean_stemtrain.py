@@ -90,6 +90,19 @@ def test_manifest_holds_only_cc0_and_cc_by_files_with_hashes_and_no_evaluation_t
     assert all(r["url"].startswith("https://") and r["licence_url"].startswith("https://creativecommons.org/") for r in rows)
 
 
+@pytest.mark.parametrize("name", ["musdb18hq", "MUSDB18-HQ", "moisesdb", "medleydb"])
+def test_training_data_refuses_research_only_sets(tmp_path, name):
+    """MUSDB may be used to evaluate on the pod; it must never be training data (owner, 10 Nov 2026)."""
+    bad = tmp_path / name
+    (bad / "song").mkdir(parents=True)
+    with pytest.raises(SystemExit, match="DJAI-212"):
+        train.Songs(bad, 1024, 1, seed=0)
+    with pytest.raises(SystemExit, match="DJAI-212"):
+        train.render_set(tmp_path, bad, 1, 0, "train", 1.0, 1)
+    with pytest.raises(SystemExit, match="DJAI-212"):
+        sources.check(tmp_path, [{"file": f"{name}/a.wav", "sha256": "0" * 64}])
+
+
 def test_check_refuses_a_changed_file(tmp_path):
     (tmp_path / "a.wav").write_bytes(b"x")
     with pytest.raises(SystemExit):

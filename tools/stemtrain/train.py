@@ -31,6 +31,8 @@ from torch.utils.data import DataLoader, Dataset
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "qa" / "stembench"))
+import licence_safe as LS  # noqa: E402
 import sources  # noqa: E402
 import synth  # noqa: E402
 
@@ -114,6 +116,7 @@ def _render_one(job: tuple[int, str, float]) -> None:
 
 def render_set(src: Path, folder: Path, count: int, seed0: int, split: str, seconds: float, workers: int) -> None:
     """``count`` songs with seeds ``seed0 + i``; a song already on disk is kept (a rerun resumes)."""
+    LS.refuse_restricted(src, folder)
     jobs = [(seed0 + i, str(folder), seconds) for i in range(count) if not (folder / f"{seed0 + i:07d}" / "vocals.wav").exists()]
     with mp.Pool(workers, _init_worker, (str(src), split)) as p:
         p.map(_render_one, jobs, chunksize=1)
@@ -132,6 +135,7 @@ class Songs(Dataset):
 
     def __init__(self, folder: Path, chunk: int, length: int, seed: int, fixed: bool = False):
         self.dirs = sorted(d for d in Path(folder).iterdir() if d.is_dir())
+        LS.refuse_restricted(folder, *self.dirs)        # MUSDB and other research-only sets never train (DJAI-212)
         self.frames = [sf.info(str(d / "drums.wav")).frames for d in self.dirs]
         self.chunk, self.length, self.seed, self.fixed = chunk, length, seed, fixed
 

@@ -14,10 +14,14 @@ import argparse
 import hashlib
 import json
 import struct
+import sys
 import zipfile
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "qa" / "stembench"))
+from licence_safe import refuse_restricted  # noqa: E402  (MUSDB and other research-only sets: DJAI-212)
 
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "sources.json"
@@ -69,6 +73,7 @@ def check(root: Path, rows: list[dict] | None = None) -> list[dict]:
     """Every manifest file under ``root`` with its pinned hash; a missing or changed file stops the run."""
     rows = rows if rows is not None else json.loads(MANIFEST.read_text(encoding="utf-8"))
     for r in rows:
+        refuse_restricted(root, r["file"], r.get("url", ""))
         if sha256(root / r["file"]) != r["sha256"]:
             raise SystemExit(f"{r['file']}: sha256 differs from sources.json")
     return rows
