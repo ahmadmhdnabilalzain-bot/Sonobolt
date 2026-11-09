@@ -277,8 +277,10 @@ class JobRun:
     def choose_order(self) -> None:
         req, by_id = self.req, self.by_id
         # The set is bound to what was priced and held (``self.minutes``, the top of the estimate's band). The planner
-        # counts played minutes before the overlaps, which run up to ``PLAYED_PER_MIX`` times the mix (measured on the 9
-        # renders), so that is its ceiling: songs that fit are kept, and no set can outgrow the hold.
+        # counts played minutes before the overlaps; the renders had 0.90 to 1.19 played minutes per mix minute, so
+        # ``hold x PLAYED_PER_MIX`` keeps songs that fit and caps the RENDER at about 1.3 x the hold (1.19 / 0.90).
+        # That is our GPU cost, not the customer's bill: the bill is never above the hold. A ceiling at hold / 1.11
+        # would keep the mix inside the hold but would drop songs from nearly every order.
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
                            end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX,
                            open_high=bool(req.get("open_high")))

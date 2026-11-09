@@ -116,15 +116,15 @@ def session_event(eid, job_id, session, kind="checkout.session.expired"):
                                 "metadata": {"job_id": job_id}}}}
 
 
-def upload(client, key=None):
+def upload(client, key=None, files=THREE):
     """``POST /api/jobs`` the way the page does it, with an ``Idempotency-Key`` when given."""
     return client.post("/api/jobs", data={**ORDER},
-                       files=[("files", (n, d, "audio/mpeg")) for n, d in THREE],
+                       files=[("files", (n, d, "audio/mpeg")) for n, d in files],
                        headers={"Idempotency-Key": key} if key else {})
 
 
-def order(client):
-    r = upload(client, str(uuid.uuid4()))
+def order(client, files=THREE):
+    r = upload(client, str(uuid.uuid4()), files)
     assert r.status_code == 201, r.text
     return r.json()
 

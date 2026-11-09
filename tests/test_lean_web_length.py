@@ -48,8 +48,29 @@ def test_the_constants_are_the_fit_of_the_recorded_renders():
         res += [(r["songs"], r["mix_seconds"] - (a_ + b_ * r["songs"])) for r in DATA if r["group"] == g]
     sigma = math.sqrt(sum(e * e for _, e in res) / sum(n for n, _ in res))
     assert sigma == pytest.approx(pricing.DJ_SIGMA_SECONDS, abs=0.1)
-    inside = sum(abs(e) <= pricing.BAND_K * sigma * math.sqrt(n) for n, e in res)
-    assert inside >= len(res) - 1          # 8 of 9 held-out renders fall inside the band (the doc says so)
+    assert math.sqrt(slope_variance(DATA)) == pytest.approx(pricing.DJ_SLOPE_SE_SECONDS, abs=0.05)
+
+
+def slope_variance(rows):
+    a, b = fit(rows)
+    n = len(rows)
+    s2 = sum((r["mix_seconds"] - a - b * r["songs"]) ** 2 for r in rows) / (n - 2)
+    mean = sum(r["songs"] for r in rows) / n
+    return s2 / sum((r["songs"] - mean) ** 2 for r in rows)
+
+
+def test_the_band_holds_8_of_9_held_out_renders_with_everything_refitted():
+    """Nested: the fit, the scatter and the slope error all come from the sets that are left in."""
+    inside = 0
+    for g in {r["group"] for r in DATA}:
+        train = [r for r in DATA if r["group"] != g]
+        a, b = fit(train)
+        sig = math.sqrt(sum((r["mix_seconds"] - a - b * r["songs"]) ** 2 for r in train) / sum(r["songs"] for r in train))
+        se = math.sqrt(slope_variance(train))
+        for r in (r for r in DATA if r["group"] == g):
+            half = pricing.BAND_K * (sig * math.sqrt(r["songs"]) + se * r["songs"])
+            inside += abs(r["mix_seconds"] - a - b * r["songs"]) <= half
+    assert inside == 8
 
 
 def test_a_songs_own_length_does_not_set_how_long_it_plays():
@@ -94,6 +115,7 @@ def test_band_brackets_the_estimate_and_widens_with_more_songs():
             assert 1 <= e["low_minutes"] <= e["minutes"] <= e["high_minutes"]
     small, big = pricing.estimate_length("dj", [200.0] * 4), pricing.estimate_length("dj", [200.0] * 100)
     assert big["high_minutes"] - big["minutes"] > small["high_minutes"] - small["minutes"]
+    assert pricing.estimate_length("dj", [200.0] * 170)["high_minutes"] - pricing.estimate_length("dj", [200.0] * 170)["minutes"] >= 13
 
 
 def test_unusable_durations_are_ignored_and_a_bad_preset_is_refused():
@@ -110,8 +132,8 @@ def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_the_top_of
 
 
 def test_hold_is_capped_at_the_longest_mix_and_a_longer_estimate_is_refused_in_words():
-    r = pricing.order_quote("dj", [200.0] * 100, max_minutes=144)          # estimate 143, band top 148
-    assert r["estimate"]["minutes"] == 143 and r["estimate"]["high_minutes"] == 148 and r["quote"]["minutes"] == 144
+    r = pricing.order_quote("dj", [200.0] * 100, max_minutes=144)          # estimate 143, band top 153
+    assert r["estimate"]["minutes"] == 143 and r["estimate"]["high_minutes"] == 153 and r["quote"]["minutes"] == 144
     with pytest.raises(pricing.PricingError, match="mix of about 2 h 25 min; the longest we make is 2 h 24 min"):
         pricing.order_quote("dj", [200.0] * 101, max_minutes=144)
 
@@ -125,9 +147,9 @@ def test_quote_endpoint_returns_estimate_band_price_and_hold(tmp_path):
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["estimate"]["songs"] == 50 and body["estimate"]["length"] == "1 h 12 min"
-        assert body["estimate"]["low_length"] == "1 h 9 min" and body["estimate"]["high_length"] == "1 h 16 min"
-        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 125.40"
-        assert body["quote"]["length"] == "1 h 16 min" and "hours" not in body
+        assert body["estimate"]["low_length"] == "1 h 6 min" and body["estimate"]["high_length"] == "1 h 18 min"
+        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 128.70"
+        assert body["quote"]["length"] == "1 h 18 min" and "hours" not in body
         full = client.post("/api/quote", json={"preset": "full", "song_seconds": [240.0] * 30}).json()
         assert full["estimate"]["length"] == "2 h" and full["quote"]["minutes"] == 129
 
@@ -271,6 +293,20 @@ def test_an_order_of_only_lying_songs_fails_and_voids_the_invoice(tmp_path):
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "failed" and "usable songs" in j["error"]
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
+
+
+def test_the_card_hold_is_released_when_every_song_is_refused(tmp_path):
+    client, app, gw = shop(tmp_path, LyingHeader())
+    with client:
+        body = pay_order(client, files=[(f"liar{i}.mp3", song(100 + i, dur=150, tag=f"liar{i}")) for i in range(3)])
+        jid = body["id"]
+        pay_for(app, gw, jid)
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "usable songs" in j["error"]
+        assert gw.names("capture") == []          # nothing is taken
+        assert ("cancel", "pi_test_1", "cancel-pi_test_1") in gw.calls          # the hold is cancelled
+        assert gw.intents["pi_test_1"]["status"] == "canceled" and payment(app, jid)["status"] == "released"
+        assert client.get(f"/api/jobs/{jid}/invoice").json()["status"] == "void"
 
 
 def test_the_decoded_length_is_what_the_song_limit_applies_to(tmp_path):

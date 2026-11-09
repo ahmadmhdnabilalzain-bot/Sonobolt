@@ -21,8 +21,11 @@ Length estimate (method and limits; numbers and error are in ``docs/LENGTH-ESTIM
   song's own length is a physical bound, not measured (no song shorter than 134 s was in the data).
 * Full songs: the sum of the durations, ±``FULL_BAND``. One real render (3 songs, +3.8%) backs it; the band is the
   tempo rule's bound (songs more than 10 BPM apart are not joined), not a measured error.
-* The band is ±``BAND_K`` standard deviations of the leave-one-set-out error: a heuristic, not a probability. 8 of
-  the 9 renders fell inside it. A mix that comes out longer than the hold is billed at the hold.
+* The band is ``BAND_K`` x (``DJ_SIGMA_SECONDS`` x sqrt(songs) + ``DJ_SLOPE_SE_SECONDS`` x songs): the per-song scatter
+  plus the standard error of the fitted slope, which grows with the order and matters for the 50 to 170 song orders
+  that are extrapolated from two sets of 10 and 28. A heuristic, not a probability: in a nested leave-one-set-out check
+  (everything refitted without the held-out set) 8 of the 9 renders fell inside it (7 of 9 without the slope term).
+  A mix that comes out longer than the hold is billed at the hold.
 """
 from __future__ import annotations
 
@@ -39,8 +42,9 @@ CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available y
 DJ_FIXED_SECONDS = 46.0          # intro and tail of the whole mix
 DJ_SECONDS_PER_SONG = 85.6       # what one more song adds to the mix
 DJ_SIGMA_SECONDS = 12.6          # leave-one-set-out error, per sqrt(song)
+DJ_SLOPE_SE_SECONDS = 1.35       # standard error of DJ_SECONDS_PER_SONG, per song: widens the band for big orders
 BAND_K = 2.0
-PLAYED_PER_MIX = 1.19            # played minutes (before the overlaps) per minute of mix: the planner's ceiling on a held order
+PLAYED_PER_MIX = 1.19            # most played minutes (before the overlaps) per mix minute in the renders: the planner's ceiling
 FULL_BAND = 0.07                 # Full songs: ±7%, the tempo rule's bound (one real render, +3.8%)
 CENT = Decimal("0.01")
 
@@ -160,7 +164,7 @@ def estimate_length(preset: str, song_seconds) -> dict:
     n = len(secs)
     if preset == "dj":
         mid = DJ_FIXED_SECONDS + sum(min(DJ_SECONDS_PER_SONG, s) for s in secs)
-        half = BAND_K * DJ_SIGMA_SECONDS * math.sqrt(n)
+        half = BAND_K * (DJ_SIGMA_SECONDS * math.sqrt(n) + DJ_SLOPE_SE_SECONDS * n)
         method = (f"{n} songs × ≈{DJ_SECONDS_PER_SONG / 60:.1f} min of mix each (every song is shortened to its best "
                   "part, so the length follows the number of songs, not how long they are), plus the intro")
     else:

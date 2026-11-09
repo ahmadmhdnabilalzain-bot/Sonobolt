@@ -28,13 +28,13 @@ Response 200:
 {
   "estimate": {
     "songs": 50, "minutes": 72, "length": "1 h 12 min",
-    "low_minutes": 69, "low_length": "1 h 9 min",
-    "high_minutes": 76, "high_length": "1 h 16 min",
+    "low_minutes": 66, "low_length": "1 h 6 min",
+    "high_minutes": 78, "high_length": "1 h 18 min",
     "method": "50 songs × ≈1.4 min of mix each (...), plus the intro",
     "price": {"total_amount": "118.80", "total": "AED 118.80", "currency": "AED"}
   },
   "quote": {
-    "minutes": 76, "length": "1 h 16 min", "total_amount": "125.40", "total": "AED 125.40",
+    "minutes": 78, "length": "1 h 18 min", "total_amount": "128.70", "total": "AED 128.70",
     "currency": "AED", "lines": [ ... ], "preset": "dj", "clean": false
   }
 }
@@ -45,7 +45,7 @@ Response 200:
   rounded up, so `low_minutes <= minutes <= high_minutes` and all are at least 1. `*_length` is the same as text
   (`"1 h 12 min"`, `"45 min"`, `"2 h"`). Money is a string with two decimals in AED (`total_amount` `"118.80"`, `total`
   `"AED 118.80"`); the price is `minutes x 99 / 60` rounded half up to the fils. The band is wider for more songs
-  (about +-2 x 12.6 s x sqrt(songs) for a DJ mix, +-7% for Full songs).
+  (half-width 2 x (12.6 s x sqrt(songs) + 1.35 s x songs) for a DJ mix, +-7% for Full songs).
 * `estimate.price` is the amount at the estimated length (what the customer should expect to pay).
 * `quote` is **the most the customer can pay**: the price at the top of the band (`estimate.high_minutes`), never
   above the longest mix (`config.max_minutes`, 240 by default). It is the card hold and the cap on the final bill
@@ -59,7 +59,7 @@ Response 200:
 ### `POST /api/jobs` (multipart, signed in, as before)
 
 * Fields: `files` (songs or zips), `preset`, `clean`, `rights`, `age`, `terms`, `residence`, `statements_sha256`,
-  `request`, and optionally **`quote_total`**: the `quote.total_amount` the customer was shown (e.g. `"125.40"`).
+  `request`, and optionally **`quote_total`**: the `quote.total_amount` the customer was shown (e.g. `"128.70"`).
   `Idempotency-Key` header as before.
 * The server stores the files, reads every song's length with its own ffprobe (a file it cannot read, or the pipeline
   would refuse, shorter than 45 s or longer than `max_song_minutes`, is not counted), estimates, prices, and holds
@@ -111,12 +111,25 @@ Each model was fitted on all sets but one and asked for the held-out mix; mean a
 | `c × songs` (minutes per song) | 8.5 to 9% | 23 to 27% |
 | **`a + b × songs`** (chosen) | **7.3%** | 20% (a 3-song test with a bridge join) |
 
+With 9 renders, `c × songs` and `a + b × songs` are statistically tied (7.3% against 8.5 to 9% is inside the noise);
+`a + b × songs` is kept because it fits the two big sets (10 and 28 songs) to under 1%, where the one-parameter model is
+off by 8 to 12%.
+
 Chosen: `mix seconds = 46.0 + 85.6 × songs` (`DJ_FIXED_SECONDS`, `DJ_SECONDS_PER_SONG`). The old planning guess of
 2.2 min per song was 50% too high (the data say 1.43). Per-song random error: leave-one-out residuals have a
-standard deviation of 12.6 s × sqrt(songs) (`DJ_SIGMA_SECONDS`); the band is ±2 of them. For 10 songs: 15 min
-(13 to 17); 28 songs: 41 min (38 to 43); 50 songs: 1 h 12 (1 h 9 to 1 h 16). 8 of the 9 held-out renders fell inside
-their band; the miss was +73 s on a 3-song test. The hold is the top of the band, so a mix that runs longer than the
-hold (1 of 9 here) is billed at the hold.
+standard deviation of 12.6 s × sqrt(songs) (`DJ_SIGMA_SECONDS`). The fitted slope itself has a standard error of
+1.35 s per song (`DJ_SLOPE_SE_SECONDS`), which adds 1.35 s × songs and dominates for big orders. The band is
+±2 × (12.6 × sqrt(songs) + 1.35 × songs) seconds. For 10 songs: 15 min (13 to 17); 28 songs: 41 min (37 to 45); 50
+songs: 1 h 12 (1 h 6 to 1 h 18); 170 songs: about 4 h 3 min (3 h 50 to 4 h 17).
+
+Coverage, honestly: in a nested leave-one-set-out check (fit, scatter and slope error all recomputed without the
+held-out set) **8 of the 9 renders fell inside this band, and 7 of 9 inside the band without the slope term**
+(the earlier claim of 8 of 9 was in-sample). The miss is +73 s on a 3-song test. The hold is the top of the band, so a
+mix that runs longer than the hold is billed at the hold; expect that in about 1 order in 10, by little.
+
+**Big orders are extrapolated.** Only two sets have 10 or more songs (10 and 28), from one owner's library; an order
+of 50 to 170 songs rests on the slope from those two plus the seven short sets. The slope term widens the band for
+them, but nothing was measured above 28 songs.
 
 In code, a song contributes `min(85.6 s, its own length)`: a song shorter than 85.6 s cannot add more than it
 lasts. That is a physical bound, not measured (the shortest song in the data is 134 s).
@@ -138,8 +151,8 @@ on the PC would give the first real error).
 * Songs the pipeline drops (no chorus, tempo more than 10 BPM from every other song, unreadable) are not in the mix
   but are counted in the estimate if they pass the length checks. set28 used 28 of 30 songs. A set with many such
   songs comes out shorter than estimated, which only lowers the bill.
-* The band is a heuristic (2 standard deviations of a small sample), not a probability.
-* Estimate for a bigger set than 28 songs extrapolates (no more than 4 h = about 170 songs is allowed).
+* The band is a heuristic from a small sample, not a probability (coverage 8 of 9 nested, see above).
+* Orders above 28 songs (up to about 170, the 4 h limit) are extrapolated, not measured.
 * Rendering code changes move the length (±2.3% seen); rerun `tests/test_lean_web_length.py` after adding renders
   to `docs/length-calibration.json`, and update the constants in `pricing.py` to the refit it prints on failure.
 
@@ -148,10 +161,14 @@ on the PC would give the first real error).
 `pricing.bill_delivered` is unchanged: the delivered duration rounded to the nearest minute, at AED 99/60 per minute,
 capped at the quote's minutes.
 
-* **The planner is bound to the hold.** `plan_set` gets `hold minutes x PLAYED_PER_MIX` (1.19) as its ceiling,
-  because it counts played minutes before the overlaps; the 9 recorded renders had at most 1.19 played minutes per
-  mix minute (tested). Songs that would push the set past it are left out with the reason "not needed for the
-  requested N minutes". It was briefly bound to the site maximum, which let a cheap quote become a long render.
+* **The planner is bound to the hold, loosely.** `plan_set` gets `hold minutes x PLAYED_PER_MIX` (1.19) as its
+  ceiling, because it counts played minutes before the overlaps. The 9 recorded renders had 0.90 to 1.19 played
+  minutes per mix minute (the maximum is tested), so this ceiling lets the rendered mix reach up to about
+  1.19 / 0.90 = **1.3 x the hold**. That is the most unbilled render a customer can cause (the bill is never above the
+  hold). Binding the mix itself to the hold (a ceiling of hold / 1.11 played minutes) would drop songs from nearly every
+  order, because the hold is only 5 to 15% above the estimate while the played total is typically 17% above the mix.
+  Songs past the ceiling are left out with the reason "not needed for the requested N minutes". It was briefly bound to
+  the site maximum, which let a cheap quote become a long render.
 * **A header cannot lie about the length.** Before any stem work the job decodes each song to nothing
   (`LeanEngine.decoded_seconds`, ffmpeg, 2 minute limit) and refuses a song whose decoded length exceeds the probed one
   by more than 5% + 2 s ("its audio is longer than its file says, so it cannot be priced or used"; the event
@@ -171,7 +188,7 @@ capped at the quote's minutes.
 * **10.2**, sentences 2 to 5 ("That quote is the most you can pay ... If the mix runs longer than you ordered, you pay
   only the quote ... For example, a 3-hour order is quoted at AED 297.00 ...") need "the maximum price" in place of
   "the quote", "than we estimated" in place of "than you ordered", and a new example (for instance 50 songs: estimated
-  1 h 12 min, AED 118.80; maximum AED 125.40; delivered 1 h 9 min costs AED 113.85).
+  1 h 12 min, AED 118.80; maximum AED 128.70; delivered 1 h 9 min costs AED 113.85).
 * **10.7**: "materially different from what you ordered" is still true; check it against the estimate wording.
 * The App's and website's price text ("AED 99 per hour, you choose the hours") and the Arabic Terms 10.1 and 10.2.
 * Stripe's hold text: `Sonobolt mix, up to X (maximum price)` is already right.

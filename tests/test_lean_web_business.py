@@ -168,7 +168,7 @@ def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
         assert c["clean_available"] is True and c["pricing"]["clean_per_hour"] == "20.00"
         assert [p["clean_allowed"] for p in c["presets"]] == [True, False]
         r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 50, "clean": True}).json()
-        assert r["quote"]["total_amount"] == "150.73"          # 76 min (band top): 125.40 + 25.33
+        assert r["quote"]["total_amount"] == "154.70"          # 78 min (band top): 128.70 + 26.00
         assert client.post("/api/quote", json={"preset": "full", "song_seconds": [200.0] * 3,
                                                "clean": True}).status_code == 400
         r = order(client, clean="1")
