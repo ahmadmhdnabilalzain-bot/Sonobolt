@@ -52,7 +52,7 @@ Access to the server is by the owner's own credentials. Keep a list of anyone el
 
 ## 4. Periods, limits and how data is erased
 
-The source is Privacy 4 and Terms 9. Deletion is by automatic task, retried about every 10 minutes; it removes files from storage and does not overwrite the disk. No audio is backed up. In the Azure design (`docs/OPS-PER-USE.md`) audio sits in Blob storage in UAE North, with soft delete, versioning, change feed and replication off, and on the disk of the temporary GPU machine, which is deleted with the machine; a storage lifecycle rule also deletes any audio blob older than 2 days. A job whose audio the rule removes fails and nothing is charged (Terms 10.5).
+The source is Privacy 4 and Terms 9. Deletion is by automatic task, retried about every 10 minutes; it removes files from storage and does not overwrite the disk. No audio is backed up. In the Azure design (`docs/OPS-PER-USE.md`) audio sits in Blob storage in UAE North, with soft delete, versioning, change feed and replication off, and on the disk of the temporary GPU machine, which is deleted with the machine; a storage lifecycle rule also deletes any audio blob older than 5 days (the 96-hour job limit plus the 24-hour link window); it only catches failures, because the app deletes on schedule and logs it.
 
 | Data | Kept | Erased by |
 |---|---|---|
@@ -106,7 +106,7 @@ In place, from Privacy 7 and the code:
 Decided for the Azure move (`docs/OPS-PER-USE.md`, 9 November 2026); in place when its parts A to C ship (`CODE-CHANGES.md` section 9):
 
 - Uploads go straight to Blob storage through one-blob, Create-only links valid for 15 minutes; uploads are write-once (shared-key access off, `If-None-Match: *` on the final commit), and each upload's name, size and ETag are written to the order and `attestation.json`.
-- Soft delete, versioning, change feed and replication are off for the audio storage; a lifecycle rule deletes audio older than 2 days; the daily self-audit lists the container.
+- Soft delete, versioning, change feed and replication are off for the audio storage; a lifecycle rule deletes audio older than 5 days; the daily self-audit lists the container.
 - The GPU machine is created with its disk set to delete with it and a hard time limit, uses no network volume, and logs ids and counts only. It posts a signed deletion receipt for each scratch file, which the web tier appends to the deletion log.
 - Records (no audio) are backed up encrypted with `age` to a second storage account in the UAE, 14 copies; the owner keeps the private key offline.
 - Storage and disks are encrypted at rest by the provider; the App adds none.

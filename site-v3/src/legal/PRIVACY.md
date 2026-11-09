@@ -73,7 +73,7 @@ We do not send your audio to any outside stem-separation provider. Your audio is
 
 | Data | How long |
 |---|---|
-| Uploads, stems, working files and reports that quote lyrics | Deleted as soon as the mix render is ready, including our automatic check of it (the Audio deletion rule in clause 9.1 of our Terms). If a job fails, is withdrawn or is stopped, they are deleted when it ends. A job not finished within 96 hours fails. As a second safeguard, a rule in our audio storage deletes any audio older than 2 days, even if our own software does not. A job that waits that long fails, and nothing is charged (Terms 10.5) |
+| Uploads, stems, working files and reports that quote lyrics | Deleted as soon as the mix render is ready, including our automatic check of it (the Audio deletion rule in clause 9.1 of our Terms). If a job fails, is withdrawn or is stopped, they are deleted when it ends. A job not finished within 96 hours fails. As a second safeguard, a rule in our audio storage deletes any audio older than 5 days, even if our own software does not (5 days is the 96-hour job limit plus the 24-hour download period) |
 | Finished mix | 24 hours from when we send its latest download link, then deleted. If you withdraw or we stop the job, it is deleted then |
 | Mix held for review | Until a person decides, for up to 24 hours from the hold. If approved, it is delivered and the 24 hours above start when we send its link. If declined or undecided, it is deleted |
 | Mix whose download link we cannot send | Held for up to 72 hours while we keep trying, then deleted |
@@ -122,7 +122,7 @@ Here is what we do and what we do not do.
 - Audio is stored in cloud object storage and on the disks of temporary machines, all in the UAE, encrypted at rest by the provider. The App adds no encryption of its own.
 - Deletion removes files from storage. It does not overwrite the disk. We switch off soft delete, versioning and snapshots for the audio storage, so deleting a file does not leave a copy behind.
 - We keep no backup or snapshot of audio, stems or mixes. The storage that holds them is left out of every backup and snapshot. Our cloud provider keeps copies inside its data centre to guard against hardware failure. Those are not backups we can restore from.
-- A rule in the audio storage deletes any audio older than 2 days, as a backstop in case our own software fails to. The rule runs about once a day.
+- A rule in the audio storage deletes any audio older than 5 days, as a backstop in case our own software fails to. The rule runs about once a day.
 - A deletion log records each file we delete. It holds no audio and no file names.
 - Our logs hold no audio, no lyrics and no file names.
 - Records that contain no audio (section 4) may also be kept in an encrypted backup in the UAE, which follows the same periods. We keep 14 copies and each new one replaces the oldest, so a record we delete leaves the backups within 14 days. Only the owner holds the key, offline.
