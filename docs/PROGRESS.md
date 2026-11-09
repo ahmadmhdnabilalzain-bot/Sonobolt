@@ -1,5 +1,42 @@
 # Implementation and verification record
 
+## 9 November 2026 — Stems: vocals-first cascade with SYH Mel-Band Big v1 is the default
+
+`stems_local` now runs SYH99999 Mel-Band Roformer Big v1 for vocals on the mix, BS-Roformer 4-stem ep_17 for drums on
+the mix minus those vocals, and Mega53 for bass on the mix (`RECIPES["cascade"]`). The 4 Nov recipe stays as
+`recipe="launch"`. No averaging, genre routing, band mixing or post-models (PR #204 measured each). Licences, as written:
+`third_party/syh-melband-big-v1/NOTICE.md` (a `license: mit` tag, no licence file) and
+`third_party/bs-roformer/NOTICE.md` (code MIT; ep_17 and Mega53 weights MIT by the author's issue comments only).
+
+**Held-out check.** PR #204 chose among recipes on our 7 windows and 20 MUSDB18-HQ test clips, and ep_17-class and
+Mel-Band models trained on the train split. So the deciding check used the 30 test tracks #204 never used: every third
+in name order (10 tracks), each cut to its 20 s window whose quietest true stem is loudest. All ten are Pop/Rock by
+SigSep's labels: #204 took every EDM, rap, metal and reggae track. Command:
+`PYTHONPATH=src python tools/qa/stems_heldout.py musdb18hq.zip OUT --every 3 --seconds 20`, CPU, real `separate`
+with its clean-up, judge `ears.stemcheck` without words. SDR is global SDR (dB), melody against bass + other.
+
+| Recipe | Judge | Drums | Vocals | Melody | Bass |
+|---|---|---|---|---|---|
+| launch (ep_17 drums, Mega53 + 25% ep_17 vocals) | 8.37 | 13.57 | 13.41 | 12.82 | 11.24 |
+| **cascade: SYH vocals, ep_17 on mix minus them** | **8.46** | **13.99** | 13.81 | **13.00** | 11.24 |
+| cascade with unwa Revive v1 vocals | 8.47 | 13.53 | **13.85** | 12.99 | 11.24 |
+| SYH vocals, ep_17 on the plain mix | 8.42 | 13.57 | 13.81 | 12.79 | 11.24 |
+| Revive vocals, ep_17 on the plain mix | 8.50 | 13.57 | 13.85 | 12.76 | 11.24 |
+| SYH plain, with launch's 25% vocal blend | 8.33 | 13.57 | 13.86 | 12.88 | 11.24 |
+
+Paired against launch, the SYH cascade gains vocals +0.40 dB (SE 0.13, 9 of 10 clips), drums +0.43 dB (SE 0.30, 9 of
+10) and melody +0.18 dB (SE 0.06, 8 of 10). The judge moves +0.09 with a per-clip spread of 0.43: 4 clips better, 4
+worse, so no judge difference is resolved at n = 10. The Revive cascade gains the same on vocals but nothing on drums
+(−0.04 dB) and costs 40% more CPU; its weights state no licence. The 25% vocal blend did not help (judge 8.33 against
+8.42 without it, within noise), so the new recipe has none. Ten 20 s clips is a small sample, mostly one genre; nobody has listened.
+
+**Speed, CPU.** Median seconds per chunk on a Core Ultra 7 155H shared with another agent's 20-worker job: ep_17 21.6,
+Mega53 16.8, SYH 20.6, Revive 42.9. For a full song that is 7.3 (launch), 11.0 (SYH cascade) and 15.1 (Revive cascade)
+minutes of inference per audio minute, without loading or clean-up. `CPU_MINUTES_PER_AUDIO_MINUTE` goes from 20 to 30
+(1.5 times the launch figure measured end to end); the new recipe has not been timed end to end on a full song.
+
+An earlier start on MUSDB train clips was discarded: those tracks are in the models' training data.
+
 ## 5 November 2026 — Critic standards: each join judged by itself, mix held to its worst (DJAI-083, 114, 116, 127, 144)
 
 The owner rated a 9.4 "pass" mix as having one "horrible" join. New: `docs/PRODUCER-KNOWLEDGE.md` (research, sources, what
