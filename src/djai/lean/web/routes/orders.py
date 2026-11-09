@@ -297,6 +297,15 @@ async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path, quo
     return stored
 
 
+def _discard_order(ctx: AppContext, jd: Path, job_id: str, reason: str) -> None:
+    """The uploads of an order that was refused or never finished go through the deletion log (path class and
+    hash only, no names). A deletion that fails is retried by the stray sweep and the self-audit; it never raises."""
+    try:
+        retention.log_deletion(ctx.manager, jd, reason, job_id=job_id, base=jd)
+    except OSError:
+        shutil.rmtree(jd, ignore_errors=True)
+
+
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
             song_minutes: str | None) -> dict:
     """Record the customer's confirmations, then queue the job."""
@@ -358,19 +367,18 @@ def router(ctx: AppContext) -> APIRouter:
                 event("upload_refused", reason="blocklist")
                 raise HTTPException(451, "One of these files is the subject of a copyright notice, so we cannot "
                                          "accept it. Write to support@sonobolt.com if you think this is wrong.")
-        except BaseException:
-            # TODO(deletion-log, PR #222): once deletion_log.py is on main, log every upload deleted here and below
-            # (path class only, no names), with a test. Not imported before #222 merges.
-            shutil.rmtree(jd, ignore_errors=True)
+        except BaseException as exc:
+            blocked_order = isinstance(exc, HTTPException) and exc.status_code == 451
+            _discard_order(ctx, jd, job_id, "blocked" if blocked_order else "order_refused")
             raise
         finally:
             for f in files:
                 await f.close()
         if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
-            shutil.rmtree(jd, ignore_errors=True)
+            _discard_order(ctx, jd, job_id, "order_refused")
             raise HTTPException(400, "These files are the same song; add at least two different songs.")
         if ctx.accounts.get(order.account["id"]) is None:          # deleted while the upload arrived
-            shutil.rmtree(jd, ignore_errors=True)
+            _discard_order(ctx, jd, job_id, "account_deleted")
             raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
         return _submit(ctx, http, job_id, jd, stored, order, song_minutes)
 

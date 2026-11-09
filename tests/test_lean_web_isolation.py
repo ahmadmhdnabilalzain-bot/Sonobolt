@@ -201,9 +201,9 @@ def test_what_no_job_record_covers_goes_after_24_hours(tmp_path, monkeypatch):
     client, mgr, _ = make(tmp_path)
     temp = tmp_path / "temp"
     temp.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(temp))
     old = time.time() - 49 * H
     with client:
+        monkeypatch.setattr(tempfile, "tempdir", str(temp))          # after start, which points it at DATA_DIR/tmp
         stale = [mgr.jobs_dir / ("a" * 32), mgr.data / "cache", temp / "ears_killed", temp / "mvsep_killed"]
         fresh = [mgr.jobs_dir / ("b" * 32), temp / "ears_running", temp / "mvsep_running"]
         for d in stale + fresh:
