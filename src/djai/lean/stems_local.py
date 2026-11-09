@@ -2,17 +2,23 @@
 
 ``separate(mix_path, out_dir, settings=None) -> dict``; everything tunable is in ``SETTINGS``.
 
-* Drums: BS-Roformer 4-stem. Vocals: Mega53 BS-Roformer blended with BS-Roformer 4-stem. Bass: Mega53.
-* Weights come from pinned release URLs, checked by SHA-256 and loaded with ``weights_only=True``.
+* Default recipe ``cascade`` (9 Nov 2026, from docs/STEM-MODELS-RESEARCH.md on PR #204): vocals SYH Mel-Band
+  Roformer Big v1 on the mix; drums BS-Roformer 4-stem (ep_17) on the mix minus those vocals; bass Mega53 on the mix.
+  No model has a non-commercial licence; what each weights file's licence actually says is in third_party/. No
+  averaging, genre routing, band mixing or post-models: the research measured each, and the judge marked them down or
+  they gained nothing.
+* ``recipe="launch"`` keeps the 4 Nov recipe for comparison: drums BS-Roformer 4-stem, vocals Mega53 blended with
+  BS-Roformer 4-stem, bass Mega53.
+* Weights come from pinned URLs, checked by SHA-256 and loaded with ``weights_only=True``.
 * Clean-up moves energy between stems and never changes their sum: long stable partials that the melody also
   holds leave the drums (``tonal_cut``), and the run-up to each drum attack above 3 kHz leaves the drums
   (``deecho``). Melody is computed last as ``mix - drums - vocals``.
 
 Measured with ``tools/qa/stembench`` and ``ears.stemcheck``; see docs/PROGRESS.md. Nobody has listened. The
 weights' licence risk (MUSDB18-HQ training data, undisclosed Mega53 data) is the owner's: see
-third_party/bs-roformer/NOTICE.md. Bass is weak on songs with little bass. Runs on the GPU when torch sees one
-(speed not measured: the test is deferred), else on the CPU: 20 minutes per audio minute on a full song (7 threads
-of a Core Ultra 7 155H shared with other work).
+third_party/bs-roformer/NOTICE.md and third_party/syh-melband-big-v1/NOTICE.md. Bass is weak on songs with little
+bass. Runs on the GPU when torch sees one (speed not measured: the test is deferred), else on the CPU at
+CPU_MINUTES_PER_AUDIO_MINUTE.
 """
 from __future__ import annotations
 
@@ -32,6 +38,7 @@ from .audio_io import load
 from .filehash import sha256_file
 
 RELEASE = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/"
+SYH = "https://huggingface.co/SYH99999/MelBandRoformerBigSYHFTV1Fast/resolve/96f4ae8e3f690e51ef26b3bef84531c944f5341b/"
 # Mega53's two hashes match GitHub's release digests. GitHub has no digest for the v1.0.12 files (API: null), so
 # bsr4's two are what we downloaded on 4 Nov 2026 (a stranger's issue 254 upstream quotes the same ckpt hash).
 MODELS = {
@@ -45,6 +52,20 @@ MODELS = {
                       "c62820893bbf86d4e734f966bd142d9157cfc8bb8e79e9d8f9ea553f3ff3519f"),
              "yaml": (RELEASE + "v1.0.21/mvsep_mega_model_bs_roformer_53_stems.yaml",
                       "7e198062a251587088adb91215a4f44ab59e67bd62fcc805cf54d6e7dfc51103")},
+    # The checkpoint's hash is Hugging Face's LFS oid. The config's is what we downloaded on 9 Nov 2026 from the same
+    # pinned commit.
+    "syh": {"arch": "mel", "heads": ("vocals",), "chunk": 485100,
+            "ckpt": (SYH + "MelBandRoformerBigSYHFTV1.ckpt",
+                     "e2327e3e81f19e67c307f8c830c54267c09ecb0e9c6ad2b40a80c310899c955f"),
+            "yaml": (SYH + "config.yaml", "2e62059b2cca71f6ef6f71a8202e979acc8008593c1fc75035663d1c750a4b7b")},
+}
+# Model passes in order, each (model, the estimate taken out of the mix before it runs, or None); then the head that
+# makes each stem. Vocals from several heads are their weighted sum.
+RECIPES = {
+    "cascade": {"passes": (("syh", None), ("bsr4", "syh.vocals"), ("mega", None)),
+                "vocals": {"syh.vocals": 1.0}, "drums": "bsr4.drums", "bass": "mega.bass"},
+    "launch": {"passes": (("bsr4", None), ("mega", None)),
+               "vocals": {"mega.vocal": 0.75, "bsr4.vocals": 0.25}, "drums": "bsr4.drums", "bass": "mega.bass"},
 }
 SETTINGS = {
     "weights_dir": None,        # default DJAI_STEM_WEIGHTS, or ~/.cache/djai/stem_weights
@@ -54,7 +75,7 @@ SETTINGS = {
     "overlap": 2.0,
     "tta": ((0, False, False),),   # (grid shift in samples, polarity flip, stereo swap), averaged. One run: a
     # second doubled the time for +0.1-0.2 dB SDR and no judge gain on the tuning songs
-    "vocal_blend": 0.25,        # share of BS-Roformer 4-stem in the vocals
+    "recipe": "cascade",        # a key of RECIPES; "launch" is the 4 Nov recipe, kept for comparison
     "tonal": {"beta": 2.0, "lo_hz": 250.0, "hi_hz": 2000.0, "frames": 31},   # None turns it off
     "deecho": {"hz": 3000.0, "pre_ms": 30.0, "atten_db": 12.0},              # None turns it off
     "bass": True,
@@ -62,7 +83,10 @@ SETTINGS = {
 
 DOWNLOAD_TIMEOUT_S = 120.0      # no bytes for this long is a stalled download
 GPU_BATCH = 4                   # not measured; a batch that does not fit is halved (split_on_oom)
-CPU_MINUTES_PER_AUDIO_MINUTE = 20.0     # song 06, 3:54 in 4683 s; DJAI_STEM_CPU_RATE after measuring another server
+# The launch recipe took 20 (song 06, 3:54 in 4683 s). The cascade's extra pass makes it 1.5 times that: chunk medians
+# on 10 clips, 9 Nov 2026 (tools/qa/stems_heldout.py), not yet timed end to end. DJAI_STEM_CPU_RATE after measuring
+# another server.
+CPU_MINUTES_PER_AUDIO_MINUTE = 30.0
 LIMIT_TIMES_RATE, LIMIT_FLOOR_S = 3.0, 600.0    # the hard limit on one song: see inference_limit_s
 
 Model = Callable[[np.ndarray], np.ndarray]     # chunks (batch, 2, frames) -> stems (batch, heads, 2, frames)
@@ -95,10 +119,16 @@ def _weights_dir(settings: dict) -> Path:
 
 
 def fetch_all(settings: dict | None = None) -> list[Path]:
-    """Every pinned file, about 1.9 GB on the first call. ``python -m djai.lean.stems_local --fetch`` at setup;
+    """Every pinned file, about 3.4 GB on the first call. ``python -m djai.lean.stems_local --fetch`` at setup;
     otherwise the first job pays for it."""
     root = _weights_dir({**SETTINGS, **(settings or {})})
-    return [fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for spec in MODELS.values() for k in ("ckpt", "yaml")]
+    return [fetch(*spec[k], root / file_name(name, spec[k][0])) for name, spec in MODELS.items() for k in ("ckpt", "yaml")]
+
+
+def file_name(model: str, url: str) -> str:
+    """The URL's own name for a release asset; prefixed by the model elsewhere, where every repo has a config.yaml."""
+    base = url.rsplit("/", 1)[1]
+    return base if url.startswith(RELEASE) else f"{model}-{base}"
 
 
 def pick_device(settings: dict | None = None) -> str:
@@ -121,7 +151,7 @@ def _cpu_rate() -> float:
 
 def inference_limit_s(audio_s: float, runs: int = 1) -> float:
     """Hard limit on loading and running the models for one song, on any device: three times the CPU rate for each
-    run, and never under ten minutes. So an hour per audio minute by default. No GPU figure exists, so a GPU gets the
+    run, and never under ten minutes. So 90 minutes per audio minute by default. No GPU figure exists, so a GPU gets the
     same ceiling. ``separate`` checks it between batches; a chunk hung in native code never returns to that check, and
     the job stall guard (``DJAI_JOB_STALL_S``) restarts the process instead."""
     return max(LIMIT_FLOOR_S, audio_s * LIMIT_TIMES_RATE * _cpu_rate() * runs)
@@ -142,18 +172,20 @@ def split_on_oom(fn: Model, chunks: np.ndarray, oom=(), clear=lambda: None) -> n
 def load_model(name: str, settings: dict) -> Model:
     """The pinned BS-Roformer as a batch function on the chosen device, holding only the heads this module uses."""
     spec, root = MODELS[name], _weights_dir(settings)
-    ckpt, cfg = (fetch(*spec[k], root / spec[k][0].rsplit("/", 1)[1]) for k in ("ckpt", "yaml"))
+    ckpt, cfg = (fetch(*spec[k], root / file_name(name, spec[k][0])) for k in ("ckpt", "yaml"))
     try:
         import torch     # deferred: torch is optional and heavy, only loading a model needs it
         import yaml     # deferred: yaml is only needed to read the model config
 
         from .bs_roformer.bs_roformer import BSRoformer     # deferred: the model code imports torch
+        from .bs_roformer.mel_band_roformer import MelBandRoformer
 
         class Loader(yaml.SafeLoader):
             pass
         Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
         conf = yaml.load(cfg.read_text(encoding="utf-8"), Loader=Loader)     # noqa: S506 -- SafeLoader subclass
-        names = list(conf["training"]["instruments"])
+        target = conf["training"].get("target_instrument")      # a one-target model holds only that head
+        names = [target] if target else list(conf["training"]["instruments"])
         keep = {f"mask_estimators.{names.index(h)}.": f"mask_estimators.{j}." for j, h in enumerate(spec["heads"])}
         state = {}
         for k, v in torch.load(ckpt, map_location="cpu", weights_only=True, mmap=True).items():
@@ -166,7 +198,8 @@ def load_model(name: str, settings: dict) -> Model:
         if settings["threads"]:
             torch.set_num_threads(settings["threads"])
         device = pick_device(settings)
-        model = BSRoformer(**{**conf["model"], "num_stems": len(spec["heads"])})
+        arch = MelBandRoformer if spec.get("arch") == "mel" else BSRoformer
+        model = arch(**{**conf["model"], "num_stems": len(spec["heads"])})
         model.load_state_dict(state, strict=True, assign=True)
         model.float().eval().to(device)
     except Exception as exc:
@@ -174,7 +207,8 @@ def load_model(name: str, settings: dict) -> Model:
 
     def forward(chunks: np.ndarray) -> np.ndarray:
         with torch.inference_mode():
-            return model(torch.from_numpy(chunks).to(device)).cpu().numpy()
+            y = model(torch.from_numpy(chunks).to(device)).cpu().numpy()
+        return y[:, None] if y.ndim == 3 else y         # one head comes back without its axis
 
     def run(chunks: np.ndarray) -> np.ndarray:
         return split_on_oom(forward, chunks, torch.cuda.OutOfMemoryError, torch.cuda.empty_cache)
@@ -321,33 +355,38 @@ def separate(mix_path, out_dir, settings: dict | None = None, *, model_loader=lo
 
 
 def _separate(mix: np.ndarray, out: Path, cfg: dict, started: float, model_loader, log, progress) -> dict:
-    x = mix.T
+    recipe = RECIPES[cfg["recipe"]]
+    wanted = {*recipe["vocals"], recipe["drums"], *([recipe["bass"]] if cfg["bass"] else [])}
+    wanted |= {src for _, src in recipe["passes"] if src}
+    passes = [(n, src) for n, src in recipe["passes"] if any(k.split(".")[0] == n for k in wanted)]
     done, est = 0, {}
     limit = inference_limit_s(len(mix) / SAMPLE_RATE, len(cfg["tta"]))
 
     def tick(f: float, d: int) -> None:
         if time.perf_counter() - started > limit:
             raise ModelError(f"inference passed its limit of {limit:.0f} s for {len(mix) / SAMPLE_RATE:.0f} s of audio")
-        progress(0.9 * (d + f) / len(MODELS))
-    for name, spec in MODELS.items():
+        progress(0.9 * (d + f) / len(passes))
+    for name, src in passes:
+        spec = MODELS[name]
         model = model_loader(name, cfg)
-        log(f"{name}: {len(cfg['tta'])} run(s) on {getattr(model, 'device', 'a test model')}")
+        log(f"{name}{' on the mix minus ' + src if src else ''}: {len(cfg['tta'])} run(s) on "
+            f"{getattr(model, 'device', 'a test model')}")
+        x = (mix - est[src] if src else mix).T
         y = augmented(model, x, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"],
                       lambda f, d=done: tick(f, d), getattr(model, "batch", 1))
         est.update({f"{name}.{h}": y[j].T for j, h in enumerate(spec["heads"])})
         del model
         done += 1
-        progress(0.9 * done / len(MODELS))
-    drums = est["bsr4.drums"]
-    w = cfg["vocal_blend"]
-    vocals = (1 - w) * est["mega.vocal"] + w * est["bsr4.vocals"]
+        progress(0.9 * done / len(passes))
+    drums = est[recipe["drums"]]
+    vocals = sum(w * est[k] for k, w in recipe["vocals"].items())
     if cfg["tonal"]:
         drums = tonal_cut(drums, mix - drums - vocals, SAMPLE_RATE, **cfg["tonal"])
     if cfg["deecho"]:
         drums = deecho(drums, SAMPLE_RATE, **cfg["deecho"])
     stems = {"drums": drums, "vocals": vocals, "melody": mix - drums - vocals}
     if cfg["bass"]:
-        stems["bass"] = est["mega.bass"]
+        stems["bass"] = est[recipe["bass"]]
     paths = {}
     for k, v in stems.items():
         tmp, paths[k] = out / f".{k}.tmp.wav", out / f"{k}.wav"
