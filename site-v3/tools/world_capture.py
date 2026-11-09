@@ -247,7 +247,7 @@ def session(browser, out, tmp, lang, vname, view, songs, zp, what):
         world_ready(page)
         page.wait_for_selector("[data-drop]")
         add(page, [zp])
-        page.wait_for_function("() => /\\d/.test(document.querySelector('[data-est-line]').textContent)")
+        page.wait_for_function("() => document.querySelector('[data-est-line]').textContent.trim() !== ''")          # a zip is not opened here: the line says the length comes when the songs arrive
         shot("create-zip", 8.0)
         page.goto(f"{base}/{lang}create/?capture")
         world_ready(page)
