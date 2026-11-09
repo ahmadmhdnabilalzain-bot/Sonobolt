@@ -138,11 +138,13 @@ def main():
     need("tickSecretEnv" in json.dumps(tick["template"]["containers"][0].get("env")), "tick: env secrets must come from tickSecretEnv")
 
     # 4c. images must be pinned by digest: the guard that stops an unpinned deployment is in the template
-    guards = [t["variables"]["pinGuard"] for _, t in found if "pinGuard" in t.get("variables", {})]
-    need(guards and "substring(" in guards[0] and guards[0].count("@sha256:") == 3, "the image digest guard (pinGuard) is missing")
-    need("sha256:" in json.dumps(get("Microsoft.Resources/deployments", "apps")["properties"]["parameters"]["clamdImage"]) or
-         "clamdImage" in json.dumps(get("Microsoft.Resources/deployments", "apps")["properties"]["parameters"]),
-         "apps module must receive clamdImage")
+    top = [t for _, t in found if "webDigest" in t.get("variables", {})]
+    need(top, "the image digest guard (webDigest, clamdDigest) is missing")
+    for v, p in (("webDigest", "webImage"), ("clamdDigest", "clamdImage")):
+        expr = top[0]["variables"].get(v, "") if top else ""
+        need("substring(" in expr and "indexOf(" in expr and "@sha256:" in expr and p in expr, f"{v}: guard changed: {expr}")
+    apps_name = json.dumps(get("Microsoft.Resources/deployments", "apps")["name"])
+    need("webDigest" in apps_name and "clamdDigest" in apps_name, "the apps module name must depend on the digest guard")
 
     # 5. no secret as a literal
     text = json.dumps([r for r, _ in found])

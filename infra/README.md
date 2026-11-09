@@ -92,7 +92,9 @@ az group show -n sonobolt-uae --query location -o tsv                           
 az resource show -g sonobolt-uae -n sonobolt-email --resource-type Microsoft.Communication/emailServices --query properties.dataLocation -o tsv
 az consumption budget show --budget-name sonobolt-monthly --query amount                # 20 (informational; the budget is not part of this template)
 
-# 2. export the values from the table above, then WHAT-IF FIRST and read it:
+# 2. export the values from the table above; the image must be a digest (the template also refuses otherwise)
+case "$SONOBOLT_WEB_IMAGE" in *@sha256:*) ;; *) echo "pin the image by digest"; exit 1;; esac
+#    then WHAT-IF FIRST and read it:
 az deployment sub what-if --location uaenorth --name sonobolt-infra --parameters infra/main.bicepparam
 #    it must show only creates (plus no change to the three adopted resources)
 
@@ -133,8 +135,9 @@ per run (part C): halving the operations saves about $0.30 a month.
 ## Images and exposure
 
 - **Pinned by digest.** `webImage` and `clamdImage` must contain `@sha256:`: `main.bicep` refuses the deployment otherwise
-  (an out-of-range `substring` in a module name, so ARM stops the what-if and the deployment before creating anything; CI
-  checks that the guard is in the template). `clamdImage` defaults to the digest of `clamav/clamav:1.4_base`
+  (`substring` at `indexOf(image, '@sha256:')` = -1 in the module name, so ARM stops the what-if and the deployment before
+  creating anything, naming `webDigest` or `clamdDigest`; CI checks that the guard is in the template). Bicep has no `fail()`
+  and no `@validate`, and its compiler rejects a constant out-of-range `substring`, so the guard is built on the parameter value. `clamdImage` defaults to the digest of `clamav/clamav:1.4_base`
   read from Docker Hub on 9 Nov 2026. Docker Hub limits anonymous pulls per IP address, and Container Apps pulls from shared
   Azure addresses, so a cold start or the freshclam job can fail with "too many requests". Mirroring the ClamAV image to
   `ghcr.io` (and pointing `clamdImage` there) is a part D task.

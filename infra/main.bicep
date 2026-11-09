@@ -92,9 +92,11 @@ var modelsContainerName = 'model-weights'
 var backupContainerName = 'records-backup'
 var shareName = 'data'
 
-// Deploy-time guard: Bicep has no fail(). With an unpinned image this substring call is out of range, so ARM stops the
-// deployment (and the what-if) while validating the module name, before anything is created.
-var pinGuard = contains(webImage, '@sha256:') && contains(clamdImage, '@sha256:') ? 'ok' : substring('STOP: webImage and clamdImage must be pinned by digest (name@sha256:...), not a moving tag', 1000)
+// Deploy-time guard: Bicep has no fail(). For an image without "@sha256:", indexOf is -1 and substring rejects a negative
+// start index, so ARM stops the deployment (and the what-if) while evaluating the module name below, before anything is
+// created. The error names webDigest or clamdDigest: that image is not pinned by digest.
+var webDigest = substring(webImage, indexOf(webImage, '@sha256:'))
+var clamdDigest = substring(clamdImage, indexOf(clamdImage, '@sha256:'))
 
 module identities 'modules/identities.bicep' = {
   name: 'identities'
@@ -141,7 +143,7 @@ module comms 'modules/comms.bicep' = {
 }
 
 module apps 'modules/apps.bicep' = {
-  name: 'apps-${pinGuard}'
+  name: 'apps-${uniqueString(webDigest, clamdDigest)}'
   scope: rg
   params: {
     location: location
