@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tracemalloc
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def song(seconds=8.0, seed=1):
 
 def fake_loader(name, settings):
     """Each head a fixed fraction of the input: any wrong shift, flip or swap breaks these fractions."""
-    gains = {"bsr4": (0.5, 0.2), "mega": (0.3, 0.1)}[name]
+    gains = {"bsr4": (0.5, 0.2), "mega": (0.3, 0.1), "syh": (0.4,)}[name]
 
     def run(chunks):
         return np.stack([g * chunks for g in gains], 1).astype(np.float32)
@@ -147,7 +148,31 @@ def test_weights_are_pinned_and_loaded_without_pickle_code():
     assert "weights_only=True" in Path(L.__file__).read_text(encoding="utf-8")
     for spec in L.MODELS.values():
         for url, sha in (spec["ckpt"], spec["yaml"]):
-            assert url.startswith("https://github.com/ZFTurbo/") and len(sha) == 64
+            pinned = url.startswith(L.RELEASE) or re.match(r"https://huggingface\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/", url)
+            assert pinned and len(sha) == 64
+    names = [L.file_name(n, s[k][0]) for n, s in L.MODELS.items() for k in ("ckpt", "yaml")]
+    assert len(set(names)) == len(names)                     # two repos' config.yaml never collide
+
+
+@pytest.mark.parametrize("recipe, drums, vocals", [
+    ("cascade", 0.5 * (1 - 0.4), 0.4),           # ep_17 runs on the mix minus SYH's vocals
+    ("launch", 0.5, 0.75 * 0.3 + 0.25 * 0.2),    # the 4 Nov recipe, kept for comparison
+])
+def test_each_recipe_takes_each_stem_from_its_model(mix_path, tmp_path, recipe, drums, vocals):
+    r = L.separate(mix_path, tmp_path / "o", {"recipe": recipe, "tonal": None, "deecho": None}, model_loader=fake_loader)
+    mix = sf.read(str(mix_path), dtype="float32", always_2d=True)[0]
+    got = {k: sf.read(str(r[k]), dtype="float32", always_2d=True)[0] for k in ("drums", "vocals", "bass")}
+    assert np.abs(got["drums"] - drums * mix).max() < 1e-4
+    assert np.abs(got["vocals"] - vocals * mix).max() < 1e-4
+    assert np.abs(got["bass"] - 0.1 * mix).max() < 1e-4
+
+
+def test_the_default_is_the_cascade_and_without_bass_mega53_never_loads(mix_path, tmp_path):
+    assert L.SETTINGS["recipe"] == "cascade"
+    loaded = []
+    L.separate(mix_path, tmp_path / "o", {"bass": False},
+               model_loader=lambda name, s: loaded.append(name) or fake_loader(name, s))
+    assert loaded == ["syh", "bsr4"]
 
 
 def test_web_backend_is_the_default_and_leaves_the_stem_layout(mix_path, tmp_path, monkeypatch):
@@ -316,7 +341,7 @@ def test_the_device_is_the_gpu_when_there_is_one_and_only_the_cpu_has_an_estimat
     monkeypatch.delenv("DJAI_STEM_DEVICE")
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     assert L.pick_device() == "cpu"
-    assert L.seconds_needed(8 * 3600.0) == 160 * 3600.0          # an 8 hour job, about 160 hours
+    assert L.seconds_needed(8 * 3600.0) == 240 * 3600.0          # an 8 hour job, about 240 hours
     monkeypatch.setenv("DJAI_STEM_CPU_RATE", "2")
     assert L.seconds_needed(60.0) == 120.0
     monkeypatch.setenv("DJAI_STEMS_BACKEND", "htdemucs")
@@ -330,6 +355,9 @@ TINY = dict(dim=16, depth=1, stereo=True, num_stems=4, time_transformer_depth=1,
             flash_attn=True, dim_freqs_in=1025, stft_n_fft=2048, stft_hop_length=441, stft_win_length=2048,
             mask_estimator_depth=2)
 INSTRUMENTS = ["bass", "drums", "vocal", "vocals"]
+MEL = dict(dim=16, depth=1, stereo=True, num_stems=1, time_transformer_depth=1, freq_transformer_depth=1, num_bands=8,
+           dim_head=8, heads=2, attn_dropout=0.0, ff_dropout=0.0, flash_attn=True, dim_freqs_in=1025, sample_rate=44100,
+           stft_n_fft=2048, stft_hop_length=441, stft_win_length=2048, mask_estimator_depth=2)
 
 
 def _publish(path):
@@ -345,21 +373,28 @@ def tiny(tmp_path, monkeypatch):
     pytest.importorskip("einops")
     pytest.importorskip("rotary_embedding_torch")
     from djai.lean.bs_roformer.bs_roformer import BSRoformer
+    from djai.lean.bs_roformer.mel_band_roformer import MelBandRoformer
     torch.manual_seed(0)
     full = BSRoformer(**TINY).eval()
     ckpt, cfg = tmp_path / "tiny.ckpt", tmp_path / "tiny.yaml"
     torch.save(full.state_dict(), ckpt)
     cfg.write_text(yaml.dump({"model": TINY, "training": {"instruments": INSTRUMENTS}}), encoding="utf-8")
+    mel = MelBandRoformer(**MEL).eval()
+    mel_ckpt, mel_cfg = tmp_path / "mel.ckpt", tmp_path / "mel.yaml"
+    torch.save(mel.state_dict(), mel_ckpt)
+    mel_cfg.write_text(yaml.dump({"model": MEL, "training": {"instruments": ["vocals", "other"], "target_instrument": "vocals"}}),
+                       encoding="utf-8")
     monkeypatch.setattr(L, "MODELS", {
         "bsr4": {"heads": ("drums", "vocals"), "chunk": 44100, "ckpt": _publish(ckpt), "yaml": _publish(cfg)},
-        "mega": {"heads": ("vocal", "bass"), "chunk": 44100, "ckpt": _publish(ckpt), "yaml": _publish(cfg)}})
+        "mega": {"heads": ("vocal", "bass"), "chunk": 44100, "ckpt": _publish(ckpt), "yaml": _publish(cfg)},
+        "syh": {"arch": "mel", "heads": ("vocals",), "chunk": 44100, "ckpt": _publish(mel_ckpt), "yaml": _publish(mel_cfg)}})
     monkeypatch.delenv("DJAI_STEM_DEVICE", raising=False)
-    return full, tmp_path / "weights"
+    return full, tmp_path / "weights", mel
 
 
 def test_real_model_code_loads_a_checkpoint_and_keeps_the_right_heads(tiny):
     torch = pytest.importorskip("torch")
-    full, weights = tiny
+    full, weights, _ = tiny
     run = L.load_model("bsr4", {**L.SETTINGS, "weights_dir": weights, "device": "cpu"})
     x = song(1.0).T[:, :44100]
     chunks = np.stack([x, 0.5 * x])
@@ -370,8 +405,18 @@ def test_real_model_code_loads_a_checkpoint_and_keeps_the_right_heads(tiny):
     assert np.allclose(y, want[:, [INSTRUMENTS.index("drums"), INSTRUMENTS.index("vocals")]], atol=1e-5)
 
 
+def test_real_mel_band_code_loads_a_one_target_checkpoint(tiny):
+    torch = pytest.importorskip("torch")
+    run = L.load_model("syh", {**L.SETTINGS, "weights_dir": tiny[1], "device": "cpu"})
+    x = song(1.0).T[:, :44100]
+    y = run(np.stack([x]))
+    assert y.shape == (1, 1, 2, 44100)                       # the head axis is put back
+    with torch.inference_mode():
+        assert np.allclose(y[:, 0], tiny[2](torch.from_numpy(np.stack([x]))).numpy(), atol=1e-5)
+
+
 def test_real_model_code_runs_the_whole_separation(tiny, mix_path, tmp_path):
-    _, weights = tiny
+    _, weights, _ = tiny
     r = L.separate(mix_path, tmp_path / "o", {"weights_dir": weights, "device": "cpu"})
     mix = sf.read(str(mix_path), dtype="float32", always_2d=True)[0]
     parts = [sf.read(str(r[k]), dtype="float32", always_2d=True)[0] for k in ("drums", "vocals", "melody")]
@@ -381,7 +426,7 @@ def test_real_model_code_runs_the_whole_separation(tiny, mix_path, tmp_path):
 
 def test_weights_that_do_not_fit_the_model_are_a_model_error(tiny, tmp_path, monkeypatch):
     yaml = pytest.importorskip("yaml")
-    _, weights = tiny
+    _, weights, _ = tiny
     cfg = tmp_path / "wrong.yaml"
     cfg.write_text(yaml.dump({"model": {**TINY, "dim": 8}, "training": {"instruments": INSTRUMENTS}}), encoding="utf-8")
     monkeypatch.setitem(L.MODELS["bsr4"], "yaml", _publish(cfg))
@@ -405,9 +450,9 @@ def test_a_failure_after_the_song_is_read_is_ours_and_a_bad_file_stays_the_files
 
 def test_inference_limit_follows_the_stated_rule(monkeypatch):
     monkeypatch.delenv("DJAI_STEM_CPU_RATE", raising=False)
-    assert L.inference_limit_s(60.0) == 3600.0                   # an hour per audio minute
-    assert L.inference_limit_s(900.0) == 15 * 3600.0
-    assert L.inference_limit_s(60.0, 2) == 7200.0                # per run
+    assert L.inference_limit_s(60.0) == 5400.0                   # 90 minutes per audio minute
+    assert L.inference_limit_s(900.0) == 22.5 * 3600.0
+    assert L.inference_limit_s(60.0, 2) == 10800.0               # per run
     assert L.inference_limit_s(5.0) == 600.0                     # never under ten minutes
     monkeypatch.setenv("DJAI_STEM_CPU_RATE", "40")
     assert L.inference_limit_s(60.0) == 7200.0

@@ -167,7 +167,7 @@ def _words_off_the_late_stem(asr: dict, lag_s: float) -> dict:
 def stem_model_name(paths: dict[str, Path]) -> str:
     """What made the stems ``separate`` found: ``web.stems.local`` leaves them in the HTDemucs layout."""
     if Path(paths["drums"]).parent.name == "local":
-        return "local: BS-Roformer 4-stem drums, Mega53 vocals and bass"
+        return "local: SYH Mel-Band vocals, BS-Roformer 4-stem drums on the mix minus them, Mega53 bass"
     return "htdemucs"
 
 
