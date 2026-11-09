@@ -7,6 +7,7 @@
 // estimate plus 10%). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
 import { create } from './copy.mjs';
 import { Meter, reduced, world } from '../ui/parts.js';
+import { idle } from '../ui/idle.js';
 import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './api.js';
 
 const T = create[LANG];
@@ -119,13 +120,16 @@ function refresh() {
   rows();
   $('[data-list-h]', app).hidden = !n;
   $('[data-count]', app).textContent = T.count(n, size(bytes));
-  $('[data-opts]', app).hidden = !n;
   $('[data-drop]', app).classList.toggle('compact', n > 0);
   S.dropMeter.to(Math.min(0.62, (n / 28) * 0.62) + 0.02, 240);
   $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
-  $('[data-stick]', app).hidden = !n;
-  $('[data-est]', app).hidden = !n;
   requote();
+  // The options, the estimate and the bar come in the next frame: the list and they together were one long frame.
+  requestAnimationFrame(() => {
+    if (!$('[data-opts]', app)) return;
+    const none = !S.files.length;
+    for (const k of ['opts', 'est', 'stick']) $(`[data-${k}]`, app).hidden = none;
+  });
 }
 
 // The songs or their lengths changed: the old price no longer stands, and a new one is asked for shortly.
@@ -333,7 +337,7 @@ function paint(job) {
         if (r.ok && STRIPE.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
       });
       break;
-    case 'uploading': case 'composing': set(T.inTitle, T.inLede); btn(stop); break;          // no percent, no stage: the songs are in, the mix is being made
+    case 'uploading': case 'composing': set(T.inTitle, T.inLede); btn(stop); warmPlayer(); break;          // no percent, no stage: the songs are in, the mix is being made
     case 'held': set(T.held, T.heldLede); btn(stop); break;
     case 'failed': set(job.withdrawn ? T.withdrawn : T.failed, job.withdrawn ? '' : `${job.message || ''} ${T.failedLede}`.trim()); btn(again); break;
     case 'ready': ready(job); return;
@@ -343,6 +347,19 @@ function paint(job) {
   if (w) w.addEventListener('click', () => $('[data-dlg]', app).showModal());
 }
 const invoiceLink = (i) => `<p class="small"><a class="link" href="${esc(i.html_url)}" target="_blank" rel="noopener">${esc(T.invoice(i.number))}</a></p>`;
+
+// The browser builds its audio player's controls (and their stylesheet) the first time one appears. Done once while idle on
+// "your songs are in", out of sight, so the Ready page does not pay for it in the frame that opens it.
+let warmed = false;
+function warmPlayer() {
+  if (warmed) return; warmed = true;
+  idle(() => {
+    const a = document.createElement('audio');
+    a.controls = true; a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:fixed;left:-200vw;top:0;visibility:hidden';
+    document.body.append(a);
+    requestAnimationFrame(() => requestAnimationFrame(() => a.remove()));
+  });
+}
 
 function ready(job) {
   const lede = job.expires_at ? T.readyLede(C.when(new Date(job.expires_at * 1000))) : T.readyMail;

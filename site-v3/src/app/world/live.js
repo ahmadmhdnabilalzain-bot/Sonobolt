@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { makeEnv, grainTexture, smooth } from '../../../concepts/lib/core.js';
 import { peaks, decodable } from './peaks.js';
+import { idle } from '../../ui/idle.js';
 import { createLanes, MAXL, PITCH, S } from './lanes.js';
 import { createLandscape, mixTexture, referenceTexture, NOW } from './landscape.js';
 import { createCut, CUT } from './cut.js';
@@ -89,7 +90,7 @@ export default function live(canvas, q) {
   function want() {
     const s = (view === 'create' || view === 'confirm' || view === 'upload' || (view === 'job' && lanes.length && !ready())) ? 'lanes' : 'range';
     if (s === 'range') { loadRef(); if (ready() && mixFor !== job.id) loadMix(job.id); }
-    else if (view === 'job') (window.requestIdleCallback || setTimeout)(loadRef);          // made while idle, not in the frames that open Ready
+    else if (view === 'job') idle(loadRef);          // made while idle, not in the frames that open Ready
     if (s !== station) { if (station && !still) { cutFrom = station; cutAt = T.t; } station = s; }
   }
 
