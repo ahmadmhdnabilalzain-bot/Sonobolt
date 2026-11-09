@@ -47,7 +47,7 @@ see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
 
 Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``clean``
 (DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
-rights acceptance, quote, song-count estimate) and an invoice in ``DATA_DIR/invoices/``,
+rights acceptance, quote, length estimate) and an invoice in ``DATA_DIR/invoices/``,
 issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;
 ``retention.py`` deletes what is left of their audio after that.
 """
@@ -372,7 +372,7 @@ class JobManager:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
         ``order``: {"customer": {name, email}, "rights": {...}, "quote": pricing.quote(...),
-        "estimate": pricing.estimate_songs(...)}; when it carries a quote an invoice is issued.
+        "estimate": pricing.estimate_length(...)}; when it carries a quote an invoice is issued.
         ``awaiting_payment``: stored but not queued; ``begin`` queues it once the payment hold is confirmed."""
         songs, seen = [], {}
         for f in files:

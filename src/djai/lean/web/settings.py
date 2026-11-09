@@ -23,7 +23,7 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    # an 8 h DJ mix needs ≈220 songs (≈2.2 min each), an 8 h full-songs mix ≈140 songs
+    # a 4 h DJ mix needs ≈170 songs (≈1.4 min each, docs/LENGTH-ESTIMATE.md), a 4 h full-songs mix ≈70
     max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 8000))
     max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 250)))
     retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 24))
