@@ -9,6 +9,10 @@ Stored under ``DATA_DIR/accounts/``:
 * ``signups.jsonl``, append-only: the sign-up record of Terms 5.3 (A2), each re-acceptance (A9, Terms 19.2), and a
   ``closed`` line when the account goes. Only what Privacy 2 lists for the sign-up record: no phone number.
 * ``orders.jsonl``, append-only: the raw IP and approximate location of each order, by job (A3, Privacy 2).
+* ``signin_state.json`` (+ ``signin_state.lock``): the short-lived sign-in state, below. Version 1, one JSON object:
+  ``{"v": 1, "codes": {"email|purpose|SHA-256 of the binding": {purpose, hash, expires, tries, payload}},
+  "opened": {SHA-256 of the cookie: {"_at", "terms": {...}, "privacy": {...}}}, "wrong_per_email" | "wrong_known" |
+  "inbox_hour" | "inbox_day": {key: [times]}}``.
 
 Retention (Privacy 4), run by ``sweep`` on its own thread here: a raw IP older than 2 years is replaced by its
 keyed hash (``retention.ip_hash``), the location stays; sign-up records go 6 years after the account is closed,
@@ -25,16 +29,27 @@ replace, burn or verify it, and the sign-up record is the one the verifying brow
 address, per email from that address and per inbox (5 an hour, 20 a day); wrong codes are capped at 20 an
 hour per email from all strangers together, while a browser that signed in before keeps its own allowance. Sign-up and
 sign-in answer the same whether or not the email has an account (an existing one is sent a sign-in code), so the
-answers name no account. Codes and pending sign-ups live in memory: a restart drops them and the customer asks
-for a new code. ponytail: one process serves the app (deploy/Dockerfile); move them to a shared store if it
-ever runs several.
+answers name no account.
+
+Sign-in state is a small file, ``accounts/signin_state.json`` (``statefile.py``, OPS-PER-USE part F), not memory, so
+a web app that scales to zero and wakes, or a second process on the same share, loses nothing and shares the
+counters: the codes (their HMAC only, never the code) with the pending sign-ups bound to them, the documents opened
+before the tick, and the guess and inbox counters. Every operation locks the file across threads and processes,
+reads it, drops what has expired, does its work and replaces the file atomically; a guess is reserved before the
+code is compared and the reservation is on disk when the lock is released. A file that cannot be trusted (corrupt
+or an unknown version) holds no code: every verification fails and no guess is let through, and this process's own
+guess counters are kept. If the file cannot be read or written the request is refused with 503. Nothing is kept
+that was not kept in memory before, and nothing for longer: a code and a pending sign-up for 10 minutes, an opened
+document for an hour, the counters for their hour or day.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -50,6 +65,7 @@ from . import geo, retention, services, statements
 from .compliance import EMAIL_RE, JsonLog, RateLimit, clean_text
 from .guards import client_ip, real_client_ip
 from .security import SESSION_COOKIE
+from .statefile import Corrupt, StateFile
 from .statements import TERMS_VERSION
 from .util import atomic_write_json, event
 
@@ -69,6 +85,8 @@ OPENED_TTL_S = 3600                 # an opened document counts for the tick for
 RAW_IP_S = 2 * retention.YEAR_S
 RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
 SWEEP_S = 6 * 3600
+STATE_FILE = "signin_state.json"
+STATE_VERSION = 1
 MIN_AGE = 18
 GST = timezone(timedelta(hours=4))
 PHONE_RE = re.compile(r"\+[1-9]\d{7,14}")
@@ -231,6 +249,37 @@ class Window:
                 if not q:
                     del self._events[key]
 
+    # ---- the stored form, {key: [times]}
+    def expire(self, now: float) -> None:
+        with self._lock:
+            for key in list(self._events):
+                self._trim(key, now)
+
+    def dump(self) -> dict[str, list[float]]:
+        with self._lock:
+            return {k: list(q) for k, q in self._events.items()}
+
+    @staticmethod
+    def parse(stored) -> dict[str, deque]:
+        """The events of a stored form, or ValueError if it is not one (nothing is replaced until it is sound)."""
+        if not isinstance(stored, dict):
+            raise ValueError("window")
+        out = {}
+        for key, times in stored.items():
+            if not isinstance(times, list) or not all(_is_time(t) for t in times):
+                raise ValueError("window")
+            if times:
+                out[str(key)] = deque(sorted(times))
+        return out
+
+    def replace(self, events: dict[str, deque]) -> None:
+        with self._lock:
+            self._events = events
+
+
+def _is_time(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
 
 def ip_key(ip: str) -> str:
     """The rate-limit key of an address: IPv6 by its /64, which one client holds whole."""
@@ -250,11 +299,14 @@ class Accounts:
         self.signups = JsonLog(self.dir / "signups.jsonl")
         self.orders = JsonLog(self.dir / "orders.jsonl")
         self._lock = threading.RLock()
+        self.state = StateFile(self.dir / STATE_FILE)
+        # The working copy of the state file, valid inside ``_state()`` only: every operation loads it afresh.
         self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
-        self._next_prune = 0.0
         self.wrong_per_email, self.wrong_known = Window(3600), Window(3600)
         self.inbox_hour, self.inbox_day = Window(3600), Window(86400)
+        self._windows = {"wrong_per_email": self.wrong_per_email, "wrong_known": self.wrong_known,
+                         "inbox_hour": self.inbox_hour, "inbox_day": self.inbox_day}
         # no overall cap: one would let anyone stop every sign-in for a day
         self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)          # per email and address
         self.sends_per_ip = RateLimit(per_client=10, overall=10 ** 9)
@@ -281,18 +333,87 @@ class Accounts:
             a = self._db["accounts"].get(account_id)
             return dict(a) if a else None
 
-    # ------------------------------------------------------------ one-time codes
-    def _prune(self, now: float) -> None:
-        """Expired codes and stale document openings, at most once a minute (caller holds the lock): a request's
-        cost does not grow with everyone else's pending codes."""
-        if now < self._next_prune:
-            return
-        self._next_prune = now + 60.0
+    # ------------------------------------------------------------ the sign-in state file
+    def _dump(self) -> dict:
+        return {"v": STATE_VERSION, "codes": self._codes, "opened": self._opened,
+                **{name: w.dump() for name, w in self._windows.items()}}
+
+    def _expire(self, now: float) -> None:
+        """Expired codes (with the pending sign-up each carries), stale document openings and old counter events."""
         for k in [k for k, c in self._codes.items() if c["expires"] <= now]:
             del self._codes[k]
         for k in [k for k, v in self._opened.items() if v["_at"] <= now - OPENED_TTL_S]:
             del self._opened[k]
+        for w in self._windows.values():
+            w.expire(now)
 
+    def _load(self, stored: dict | None) -> None:
+        """Replace the working copy by the stored state. Anything not exactly the stored form raises ``Corrupt``
+        before anything is replaced."""
+        if stored is None:
+            self._codes, self._opened = {}, {}
+            for w in self._windows.values():
+                w.replace({})
+            return
+        try:
+            if stored.get("v") != STATE_VERSION:
+                raise ValueError("version")
+            codes, opened = stored["codes"], stored["opened"]
+            if not isinstance(codes, dict) or not isinstance(opened, dict):
+                raise ValueError("shape")
+            for k, c in codes.items():
+                if not (isinstance(c, dict) and isinstance(c.get("purpose"), str) and isinstance(c.get("hash"), str)
+                        and _is_time(c.get("expires")) and type(c.get("tries")) is int
+                        and (c.get("payload") is None or isinstance(c["payload"], dict))):
+                    raise ValueError("code")
+            for k, v in opened.items():
+                if not (isinstance(v, dict) and _is_time(v.get("_at")) and all(
+                        isinstance(v[d], dict) and _is_time(v[d].get("opened_at"))
+                        and all(f in v[d] for f in ("opened_at_utc", "lang", "sha256", "version"))
+                        for d in DOCS if d in v)):
+                    raise ValueError("opened")
+            windows = {name: Window.parse(stored[name]) for name in self._windows}
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise Corrupt(type(exc).__name__) from None
+        self._codes, self._opened = codes, opened
+        for name, w in self._windows.items():
+            w.replace(windows[name])
+
+    @contextlib.contextmanager
+    def _state(self):
+        """Everything that touches a code, a pending sign-up, an opened document or a counter runs in here: the file
+        is locked across threads and processes, read, purged of what has expired, handed to the body, purged
+        again and replaced atomically if it changed, even when the body raises (a refused guess still counted).
+        A file that cannot be trusted holds no code, so nothing verifies; this process's counters are kept. If the
+        file cannot be read or written the request is refused, never let through.
+        ponytail: the whole file is read and replaced per operation, which is fine for a day of one site's codes and
+        counters; a flood of distinct emails grows it, so cap the keys or move to SQLite if that ever shows."""
+        try:
+            with self._lock, self.state.locked():
+                try:
+                    stored, damaged = self.state.read(), False
+                except Corrupt as exc:
+                    log.error("ALERT: the sign-in state file is damaged (%s); it is replaced by an empty one, "
+                              "pending codes are lost and no guess is let through.", exc)
+                    stored, damaged = {"v": STATE_VERSION, "codes": {}, "opened": {}, **{
+                        n: w.dump() for n, w in self._windows.items()}}, True
+                try:
+                    self._load(stored)
+                except Corrupt as exc:
+                    log.error("ALERT: the sign-in state file is not in its format (%s); replaced as above.", exc)
+                    self._codes, self._opened, damaged = {}, {}, True
+                before = None if damaged else json.dumps(self._dump(), sort_keys=True, default=str)
+                try:
+                    yield
+                finally:
+                    self._expire(self.clock())
+                    if json.dumps(self._dump(), sort_keys=True, default=str) != before:
+                        self.state.write(self._dump())
+        except OSError:
+            log.exception("The sign-in state file could not be read or written.")
+            raise HTTPException(503, "Sign-in is busy. Please try again in a moment.") from None
+
+    # ------------------------------------------------------------ one-time codes
     def _code_hash(self, email: str, purpose: str, code: str) -> str:
         return retention.ip_hash(f"otp:{purpose}:{email}:{code}", self.data_dir)
 
@@ -317,11 +438,12 @@ class Accounts:
         refused = not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now)
         if not refused:          # reserve atomically: concurrent requests cannot both take the last slot
             cap_hour, cap_day = INBOX_PER_HOUR, INBOX_PER_DAY
-            if not self.inbox_hour.try_add(email, now, cap_hour):
-                refused = True
-            elif not self.inbox_day.try_add(email, now, cap_day):
-                self.inbox_hour.give_back(email)
-                refused = True
+            with self._state():
+                if not self.inbox_hour.try_add(email, now, cap_hour):
+                    refused = True
+                elif not self.inbox_day.try_add(email, now, cap_day):
+                    self.inbox_hour.give_back(email)
+                    refused = True
         if refused:
             raise HTTPException(429, "Too many codes asked for. Please wait a few minutes and try again.")
 
@@ -342,11 +464,10 @@ class Accounts:
         fixed = self._review_code(email)
         code = fixed or f"{secrets.randbelow(10 ** 6):06d}"
         now = self.clock()
-        with self._lock:
-            self._prune(now)
-            self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = {
-                "purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
-                "tries": 0, "payload": payload}
+        entry = {"purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
+                 "tries": 0, "payload": payload}
+        with self._state():
+            self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = entry
         return None if fixed else code
 
     def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...],
@@ -362,7 +483,7 @@ class Accounts:
         if not self.checks_per_ip.allow(ip_key(ip), now):
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
         typed = re.sub(r"\s", "", code or "")[:12]
-        with self._lock:
+        with self._state():
             keys = [f"{email}|{p}|{sha(bound_to)}" for p in purposes] if bound_to else []
             owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
             if not owed:          # no code owed to this browser: nothing to guess, so nothing counts
@@ -415,8 +536,7 @@ class Accounts:
         token = http.cookies.get(OPENED_COOKIE) or secrets.token_urlsafe(24)
         text = self.served_doc(doc, lang)
         version = re.search(r"\d{4}-\d{2}-\d{2}", text)
-        with self._lock:
-            self._prune(now)
+        with self._state():
             seen = self._opened.setdefault(sha(token), {"_at": now})
             seen["_at"] = now
             seen[doc] = {"opened_at": now, "opened_at_utc": iso(now), "lang": lang, "sha256": sha(text),
@@ -426,7 +546,7 @@ class Accounts:
     def opened(self, http: Request) -> dict:
         """{doc: what was opened} for this browser within the last hour; KeyError names a document not opened."""
         now = self.clock()
-        with self._lock:
+        with self._state():
             seen = self._opened.get(sha(http.cookies.get(OPENED_COOKIE, "")), {})
             docs = {d: dict(seen[d]) for d in DOCS if d in seen and seen[d]["opened_at"] > now - OPENED_TTL_S}
         if len(docs) < len(DOCS):
@@ -610,10 +730,11 @@ class Accounts:
                     manager._save(live)
         manager.cleanup_expired(now)          # the expired mixes go by the usual purge
         with self._lock:
+            with self._state():          # first: a failure here leaves the account as it was
+                for k in [k for k in self._codes if k.startswith(account["email"] + "|")]:
+                    del self._codes[k]
             self._end_all(account["id"])
             self._db["accounts"].pop(account["id"], None)
-            for k in [k for k in self._codes if k.startswith(account["email"] + "|")]:
-                del self._codes[k]
             self._save()
             self.signups.append({"kind": "closed", "account_id": account["id"], "time": now, "time_utc": iso(now),
                                  "reason": "deleted by the customer"})
