@@ -378,9 +378,11 @@ def test_a_cleanup_run_never_touches_a_job_still_running(tmp_path):
     with client:
         jid = post(client, THREE[:2]).json()["id"]
         wait_for(client, jid, lambda j: j["stage"] == "rendering")
-        before = listing(mgr.job_dir(jid))
+        # the running job rewrites job.json through a short-lived job.json.<thread>.tmp, so leave those out
+        steady = lambda: [f for f in listing(mgr.job_dir(jid)) if not f.endswith(".tmp")]
+        before = steady()
         clock.t += 25 * H
-        assert mgr.cleanup_expired() == [] and listing(mgr.job_dir(jid)) == before
+        assert mgr.cleanup_expired() == [] and steady() == before
         eng.gate.set()
         assert wait_for(client, jid, settled)["status"] == "done"
 
