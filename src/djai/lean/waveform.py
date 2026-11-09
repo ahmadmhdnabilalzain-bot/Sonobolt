@@ -33,7 +33,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 
 BANDS = ("low", "mid", "high")
@@ -122,16 +121,6 @@ def compute_waveform(x: np.ndarray, rate: int, *, overview_cols: int = 1200,
             lvl.rms[b], lvl.peak[b] = _columns(bands[b], starts)
         out[name] = lvl
     return Waveform(rate=rate, duration=duration, levels=out, edges_hz=tuple(edges))
-
-
-def waveform_from_file(path: str | Path, **kw) -> Waveform:
-    try:
-        x, rate = sf.read(str(path), dtype="float32", always_2d=True)
-    except Exception:                                   # MP3 without libsndfile support
-        import librosa     # deferred: librosa is heavy, only the fallback decoder needs it
-        y, rate = librosa.load(str(path), sr=None, mono=False)
-        x = np.atleast_2d(y).T
-    return compute_waveform(x, int(rate), **kw)
 
 
 # --- export ---------------------------------------------------------------------------

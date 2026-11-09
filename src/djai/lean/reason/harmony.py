@@ -21,16 +21,12 @@ analysis, so the two can differ.
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
-from ..music import analyze_track
 from ..music import chords as ch
-from ..music.clash import DEFAULT_STEMS, Passage, clash, passage
-from ..music.track import Track, music_path
+from ..music.clash import Passage, clash
 
 MIN_CHORD_CONFIDENCE = 0.25     # GuitarSet dev players: floor picked on per-clip root recall
 # GuitarSet dev: changes on a bar line track root recall (Spearman 0.60). Its leadsheets change about once a bar, so a song
@@ -98,16 +94,6 @@ def reading(song: dict, bars: np.ndarray, start_bar: int, end_bar: int) -> Readi
     return Reading(chord_confidence=float((conf * held).sum() / max(held.sum(), 1e-9)), change_agreement=float(on_bar.mean()),
                    tonal_fit=float(in_key), key_margin=float(song["key"]["margin"]),
                    harmonic_share=sum(c != "N" for c in here) / max(len(here), 1))
-
-
-def read_passage(track: str | Path | Track, start_bar: int, end_bar: int, song: dict | None = None,
-                 stems: tuple[str, ...] = DEFAULT_STEMS) -> HarmonyPassage:
-    """A passage from a track's stems and saved analysis (``out/music_NN.json``), analysed fresh only if none is saved."""
-    t = track if isinstance(track, Track) else Track.open(track)
-    if song is None:
-        saved = music_path(t.path)
-        song = json.loads(saved.read_text(encoding="utf-8")) if saved.exists() else analyze_track(t.path)
-    return HarmonyPassage(passage(t, start_bar, end_bar, stems), reading(song, t.bars, start_bar, end_bar))
 
 
 def clash_view(passage_a: HarmonyPassage, passage_b: HarmonyPassage) -> ClashView:
