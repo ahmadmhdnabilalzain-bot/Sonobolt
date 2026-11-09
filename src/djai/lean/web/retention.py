@@ -116,10 +116,12 @@ def _delete_logged(manager, p: Path, *, reason: str, job_id: str | None, base: P
                               remove=_remove)
 
 
-def log_deletion(manager, path: Path, reason: str, *, job_id: str | None = None, kind: str | None = None) -> None:
-    """For code outside this module that deletes audio or anything derived from it (the accounts code, reason
-    ``account_deleted``): delete ``path`` and log it. Raises what the deletion raises."""
-    _delete_logged(manager, Path(path), reason=reason, job_id=job_id, kind=kind)
+def log_deletion(manager, path: Path, reason: str, *, job_id: str | None = None, kind: str | None = None,
+                 base: Path | None = None) -> None:
+    """For code outside this module that deletes audio or anything derived from it (an order refused or blocked, the
+    accounts code): delete ``path`` and log it; ``base`` is the job's folder, for the path class. Raises what the
+    deletion raises."""
+    _delete_logged(manager, Path(path), reason=reason, job_id=job_id, kind=kind, base=base)
 
 
 def prehash(manager, job: dict) -> None:
@@ -155,6 +157,8 @@ def deletion_reason(job: dict, default: str) -> str:
         return "takedown"
     if job.get("withdrawn_at"):
         return "withdrawn"
+    if job.get("account_deleted_at"):
+        return "account_deleted"
     if job.get("hold_lifted_overdue"):
         return "legal_hold_lifted"
     return "job_failed" if job.get("status") == "failed" else default

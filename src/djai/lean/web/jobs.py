@@ -277,6 +277,7 @@ class JobManager:
             LOG.addHandler(handler)
             LOG.setLevel(logging.INFO)
         stems.backend()
+        deletion_log.ACTIVE = self.deletions          # this app's log is the one engine code and other modules write to
         self._check_runtime()          # first: it reads the environment as the operator left it, before we set TMPDIR
         self._own_tempdir()
         self._own_data_dir()

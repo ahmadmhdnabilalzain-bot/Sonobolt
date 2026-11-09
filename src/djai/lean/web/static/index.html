@@ -171,6 +171,7 @@
   .why { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 8px; min-height: 1px; }
   footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
   footer p { margin: 6px 0; }
+  footer b, footer .line { display: block; }
   .grow { flex: 1; min-width: 0; }
   .lang { flex: none; padding: 7px 12px; font-size: 13px; }
   .stmt .other { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
@@ -255,11 +256,8 @@
 
     <section class="card">
       <h2><span class="step">5</span><span data-t="details"></span> <span class="hint" data-t="detailsHint"></span></h2>
-      <div class="fields">
-        <div class="field"><label for="name" data-t="name"></label><input class="txt" id="name" maxlength="120" autocomplete="name" dir="auto"></div>
-        <div class="field"><label for="email" data-t="email"></label><input class="txt" id="email" type="email" maxlength="254" autocomplete="email" dir="ltr"></div>
-        <div class="field wide"><label for="email2" data-t="email2"></label><input class="txt" id="email2" type="email" maxlength="254" autocomplete="off" dir="ltr"></div>
-      </div>
+      <p class="estimate" id="acct" style="margin-top:0" aria-live="polite"></p>
+      <a class="btn" id="acctLink" href="/account?next=/"></a>
       <label class="check"><input type="checkbox" id="rights"><span class="stmt" data-stmt="rights"></span></label>
       <label class="check"><input type="checkbox" id="age"><span class="stmt" data-stmt="age"></span></label>
       <label class="check"><input type="checkbox" id="residence"><span class="stmt" data-stmt="residence"></span></label>
@@ -359,11 +357,15 @@
     request: ["Your request", "طلبك"],
     optional: ["optional", "اختياري"],
     requestNote: ["", "اكتب طلبك بالإنجليزية، فهي اللغة التي نفهمها حالياً."],  // Write your request in English, the language we understand for now.
-    details: ["Your details", "بياناتك"],
-    detailsHint: ["for the download link and the invoice", "لرابط التنزيل والفاتورة"],
-    name: ["Name", "الاسم"],
-    email: ["Email — your download link goes here", "البريد الإلكتروني — يصل إليه رابط التنزيل"],  // Email: the download link arrives there
-    email2: ["Email again, to check it", "أعد كتابة البريد الإلكتروني للتحقق منه"],  // Write the email again to check it
+    details: ["Your account", "حسابك"],
+    detailsHint: ["the download link and the invoice go to its email", "يصل رابط التنزيل والفاتورة إلى بريده الإلكتروني"],  // the download link and the invoice arrive at its email
+    signedAs: [(n, e) => `Signed in as \u2068${n}\u2069 · \u2066${e}\u2069`, (n, e) => `مسجَّل الدخول باسم \u2068${n}\u2069 · \u2066${e}\u2069`],  // names and emails in isolates  // Signed in under the name n, e
+    notSigned: ["To order, sign in or create an account. Your download link goes only to its confirmed email.",
+                "للطلب، سجّل الدخول أو أنشئ حساباً. يصل رابط التنزيل إلى بريده الإلكتروني المؤكَّد فقط."],  // To order, sign in or create an account. The download link arrives only at its confirmed email.
+    acctOpen: ["Account", "الحساب"],
+    acctSignIn: ["Sign in or create an account", "سجّل الدخول أو أنشئ حساباً"],
+    newTerms: ["Our Terms have changed: accept the new version on your account page before you order.",
+               "تغيّرت الشروط: اقبل الإصدار الجديد في صفحة حسابك قبل الطلب."],  // The Terms have changed: accept the new version on your account page before ordering.
     termsDoc: ["Terms of Service", "شروط الخدمة"],
     privacyDoc: ["Privacy Policy", "سياسة الخصوصية"],
     summary: ["Order summary", "ملخص الطلب"],
@@ -385,9 +387,8 @@
     sep: [", ", "، "],
     mSongs: ["add at least 2 songs", "أضف أغنيتين على الأقل"],  // add at least two songs
     mLength: ["choose a valid length", "اختر مدة صالحة"],
-    mName: ["enter your name", "أدخل اسمك"],
-    mEmail: ["enter your email", "أدخل بريدك الإلكتروني"],
-    mEmail2: ["type the same email twice", "اكتب البريد الإلكتروني نفسه مرتين"],  // write the same email twice
+    mSignIn: ["sign in", "سجّل الدخول"],
+    mNewTerms: ["accept the new Terms on your account page", "اقبل الشروط الجديدة في صفحة حسابك"],  // accept the new Terms in your account page
     mRights: ["confirm the rights to your songs", "أكّد حقوقك في أغانيك"],  // confirm your rights in your songs
     mAge: ["confirm your age", "أكّد عمرك"],
     mResidence: ["confirm where you live", "أكّد مكان إقامتك"],  // confirm your place of residence
@@ -440,6 +441,19 @@
     return [h ? `${h} ساعة` : "", m ? `${m} دقيقة` : ""].filter(Boolean).join(" و") || "0 دقيقة"; };  // h hours and m minutes
   const locale = () => (lang === "ar" ? "ar-AE-u-nu-latn" : undefined);
 
+  // A1: orders need a signed-in account (accounts.py); every POST carries the CSRF token (security.py)
+  let me = null;
+  const csrf = () => (document.cookie.match(/(?:^|;\s*)__Host-sb_csrf=([^;]+)/) || [])[1] || "";
+  const JSON_POST = () => ({ "Content-Type": "application/json", "X-CSRF-Token": csrf() });
+  function renderAccount() {
+    const signed = !!(me && me.signed_in);
+    $("acct").textContent = !me ? "" : signed ? (me.terms_current === false ? t("newTerms") : t("signedAs", me.account.name, me.account.email)) : t("notSigned");
+    $("acctLink").textContent = signed ? t("acctOpen") : t("acctSignIn");
+    $("acctLink").href = API + (signed ? "/account" : "/account?next=/");
+  }
+  fetch(API + "/api/auth/me", { credentials: "same-origin", cache: "no-store" }).then(r => r.ok ? r.json() : null)
+    .then(m => { me = m; renderAccount(); updateGo(); }).catch(() => {});
+
   let cfg = { allowed_extensions: [".mp3", ".wav", ".m4a", ".flac"], max_file_mb: 100, max_total_mb: 1500, max_files: 40, min_files: 2 };
   let cfgLoaded = false;
   let files = [];
@@ -459,7 +473,7 @@
     document.querySelectorAll("[data-t-aria]").forEach(n => n.setAttribute("aria-label", t(n.dataset.tAria)));
     document.querySelectorAll("a.doc").forEach(a => { a.href = API + "/" + a.dataset.doc + (lang === "ar" ? "?lang=ar" : ""); });
     $("lang").textContent = t("langOther"); $("lang").lang = lang === "ar" ? "en" : "ar";
-    renderStatements(); renderLimits(); renderFiles(); renderSummary(quoteState, quoteError);
+    renderStatements(); renderLimits(); renderFiles(); renderSummary(quoteState, quoteError); renderAccount();
     if (lastJob) { delete $("result").dataset.job; showJob(lastJob); }
   }
   $("lang").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); };
@@ -479,10 +493,10 @@
     const op = cfg.operator, id = $("identity"); id.replaceChildren();
     if (op) {
       const ar = lang === "ar";
-      id.append(el("b", null, ar ? op.service_ar : op.service), el("br"),
-        `${op.name} · ${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`, el("br"),
-        `${ar ? op.address_ar : op.address} · `, Object.assign(el("span", null, op.phone), { dir: "ltr" }),
-        ` · ${op.email} · ${op.general_email}`);
+      id.append(el("b", null, ar ? op.service_ar : op.service),
+        el("span", "line", `${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`),
+        el("span", "line", `${ar ? op.address_ar : op.address} · `));
+      id.lastChild.append(Object.assign(el("span", null, op.phone), { dir: "ltr" }), ` · ${op.email} · ${op.general_email}`);
     }
   }
 
@@ -559,7 +573,6 @@
   document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
     if (r.name === "preset") { $("rights").checked = false; renderStatements(); updateGo(); }          // its words changed
     showClean(); scheduleQuote(); });
-  ["name", "email", "email2"].forEach(id => $(id).oninput = updateGo);
   ["rights", "age", "residence", "terms"].forEach(id => $(id).onchange = updateGo);
   let quoteState = null, quoteError = null, qTimer = null, qSeq = 0;
   function scheduleQuote() { clearTimeout(qTimer); qTimer = setTimeout(fetchQuote, 150); }
@@ -568,7 +581,7 @@
     const seq = ++qSeq;
     const body = { preset: preset(), hours: hours.value || "0", clean: clean(), uploaded: files.length,
                    song_minutes: preset() === "full" ? songMinutes() : [] };
-    fetch(API + "/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    fetch(API + "/api/quote", { method: "POST", headers: JSON_POST(), body: JSON.stringify(body) })
       .then(r => r.json().then(b => ({ ok: r.ok, b }))).then(({ ok, b }) => {
         if (seq !== qSeq) return;
         quoteState = ok ? b : null; quoteError = ok ? null : (b.detail || "Invalid length");
@@ -593,15 +606,13 @@
     else { est.className = "estimate" + (e.enough ? "" : " short");
       est.textContent = e.enough ? t("estEnough", e.needed, len, e.uploaded) : t("estShort", e.needed, len, e.uploaded, e.more); }
   }
-  const sameEmail = () => $("email").value.trim().toLowerCase() === $("email2").value.trim().toLowerCase();
   function missing() {
     const m = [];
     if (!cfgLoaded || !cfg.statements_sha256 || !cfg.statements_sha256[preset()]) m.push(t("mReload"));
     if (files.length < (cfg.min_files || 2) && !files.some(f => ext(f.name) === ".zip")) m.push(t("mSongs"));
     if (!quoteState) m.push(t("mLength"));
-    if (!$("name").value.trim()) m.push(t("mName"));
-    if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test($("email").value.trim())) m.push(t("mEmail"));
-    else if (!sameEmail()) m.push(t("mEmail2"));          // C15: the link goes only to this address
+    if (!me || !me.signed_in) m.push(t("mSignIn"));          // A1: the link goes only to the account's confirmed email
+    else if (me.terms_current === false) m.push(t("mNewTerms"));          // A9
     if (!$("rights").checked) m.push(t("mRights"));
     if (!$("age").checked) m.push(t("mAge"));
     if (!$("residence").checked) m.push(t("mResidence"));
@@ -624,7 +635,7 @@
   function preview() {
     const text = req.value.trim(), box = $("understood");
     if (!text) { box.replaceChildren(); return; }
-    fetch(API + "/api/parse", { method: "POST", headers: { "Content-Type": "application/json" },
+    fetch(API + "/api/parse", { method: "POST", headers: JSON_POST(),
       body: JSON.stringify({ text, titles: files.map(f => f.name) }) })
       .then(r => r.ok ? r.json() : null).then(p => { if (p) showUnderstood(box, p); }).catch(() => {});
   }
@@ -644,7 +655,6 @@
     fd.append("preset", preset()); fd.append("hours", hours.value); fd.append("clean", clean() ? "1" : "");
     fd.append("rights", "1"); fd.append("age", "1"); fd.append("residence", "1"); fd.append("terms", "1");
     fd.append("statements_sha256", cfg.statements_sha256[preset()]);          // B6: the words this page showed
-    fd.append("name", $("name").value.trim()); fd.append("email", $("email").value.trim());
     fd.append("song_minutes", songMinutes().join(","));
     fd.append("request", req.value.trim());
     $("err").textContent = ""; $("go").disabled = true;
@@ -652,6 +662,7 @@
     setPill("uploading");
     const xhr = new XMLHttpRequest();
     xhr.open("POST", API + "/api/jobs");
+    xhr.setRequestHeader("X-CSRF-Token", csrf());
     xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { uploadFrac = ev.loaded / ev.total;
       setOverall(uploadFrac); } };
     xhr.onload = () => {
@@ -738,7 +749,7 @@
     const b = $("withdraw");
     if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = t("confirmWithdraw"); return; }
     b.dataset.armed = ""; b.textContent = t("withdraw");
-    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST" }).then(r => r.json()).then(job => { if (job.id) showJob(job); poll(); });
+    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST", headers: { "X-CSRF-Token": csrf() } }).then(r => r.json()).then(job => { if (job.id) showJob(job); else $("jerr").textContent = job.detail || ""; poll(); });          // A10: only the ordering account
   };
   function forget() { jobId = null; jobState = null; lastJob = null; try { localStorage.removeItem("djai_job"); } catch (_) {} history.replaceState(null, "", location.pathname); $("progress").classList.add("hidden"); }
   $("again").onclick = () => { forget(); $("result").classList.add("hidden"); delete $("result").dataset.job; $("player").pause();

@@ -20,6 +20,7 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
+from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import deletion_log, mail, retention, self_audit  # noqa: E402
 from djai.lean.web.jobs import JobManager, Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, post, wait_for  # noqa: E402
@@ -241,7 +242,7 @@ def test_nothing_under_a_job_link_an_account_or_a_download_is_ever_cached_or_tra
             r = client.get(url)
             assert r.status_code == 200, url
             no_store(r, url)
-        for status, r in ((401, client.get("/api/me/mixes")), (404, client.get("/api/jobs/" + "0" * 32)),
+        for status, r in ((401, TestClient(client.app).get("/api/me/mixes")), (404, client.get("/api/jobs/" + "0" * 32)),
                           (404, client.get("/download/" + "A" * 43)), (409, client.post(f"/api/jobs/{jid}/withdraw")),
                           (400, client.post("/api/jobs", data={"minutes": "10"}))):          # errors too
             assert r.status_code == status, (r.url, r.status_code)
@@ -751,3 +752,43 @@ def test_a_revise_rounds_audio_is_discarded_through_the_log(tmp_path, monkeypatc
     revise_loop._strip(rd)
     assert [p.name for p in rd.iterdir()] == [keep]
     assert sorted(x["bytes"] for x in log.read()) == [12, 46] and {x["reason"] for x in log.read()} == {"temp_discarded"}
+
+
+def test_engine_deletions_without_a_log_in_production_warn_once(tmp_path, monkeypatch, caplog):
+    from djai.lean import discard as discard_mod
+    monkeypatch.setattr(deletion_log, "ACTIVE", None)
+    monkeypatch.setattr(discard_mod, "_warned", False)
+    monkeypatch.setenv("DJAI_PRODUCTION", "1")
+    for n in range(3):
+        f = tmp_path / f"{n}.wav"
+        f.write_bytes(b"RIFF")
+        discard_mod.discard(f)
+        assert not f.exists()
+    assert caplog.text.count("deletion log not active; engine temp deletions unlogged") == 1
+    caplog.clear()
+    monkeypatch.setattr(discard_mod, "_warned", False)
+    monkeypatch.delenv("DJAI_PRODUCTION")
+    discard_mod.discard(tmp_path)          # development: no warning
+    assert "not active" not in caplog.text
+
+
+def test_starting_the_app_makes_its_log_the_active_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(deletion_log, "ACTIVE", None)
+    mgr = JobManager(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
+    monkeypatch.setattr(deletion_log, "ACTIVE", None)
+    mgr.start()
+    try:
+        assert deletion_log.ACTIVE is mgr.deletions
+    finally:
+        mgr.stop()
+    assert deletion_log.ACTIVE is None
+
+
+def test_the_hash_cache_is_bounded(tmp_path, monkeypatch):
+    monkeypatch.setattr(deletion_log, "HASH_CACHE_MAX", 3)
+    cache: dict = {}
+    for n in range(6):
+        f = tmp_path / f"f{n}.mp3"
+        f.write_bytes(b"ID3" + bytes([n]) * 10)
+        deletion_log.inventory(f, tmp_path, "upload", cache)
+    assert len(cache) == 3

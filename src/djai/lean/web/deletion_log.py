@@ -50,11 +50,13 @@ LOG_FILE = "deletions.jsonl"
 GENESIS = "0" * 64
 CHUNK = 4 * 1024 * 1024
 RECORD_NAMES = ("job.json", "attestation.json", "set_plan.json", "mix_report.json")
+HASH_CACHE_MAX = 50_000          # entries of ``DeletionLog.hashes``; the oldest go first (a job under a legal hold keeps its files)
 HASHED_KINDS = frozenset({"upload", "song", "mix", "error_file", "record", "invoice"})          # the rest: size and mtime
 # Why a file went. The spec's list plus ``record_expired`` (the 6 and 7 year purges) and ``temp_discarded`` (a temp
 # file or folder a step made and threw away). ``account_deleted`` is for the accounts code (``log_deletion``).
 REASONS = frozenset({"render_ready", "link_expired", "job_failed", "withdrawn", "account_deleted", "takedown",
-                     "stray_24h", "legal_hold_lifted", "record_expired", "temp_discarded"})
+                     "stray_24h", "legal_hold_lifted", "record_expired", "temp_discarded", "order_refused",
+                     "blocked"})
 ACTIVE: "DeletionLog | None" = None          # the running app's log, for code that has no manager (``log_deletion``)
 
 
@@ -131,6 +133,9 @@ def inventory(root: Path, base: Path | None = None, kind: str | None = None, cac
                 else:
                     entry["sha256"] = file_sha256(p)
                     if cache is not None:
+                        if len(cache) >= HASH_CACHE_MAX:
+                            with contextlib.suppress(RuntimeError, StopIteration):          # another thread changed it
+                                cache.pop(next(iter(cache)), None)
                         cache[key] = entry["sha256"]
             except OSError as exc:
                 entry["hash_error"] = type(exc).__name__

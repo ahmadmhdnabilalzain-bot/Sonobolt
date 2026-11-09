@@ -23,7 +23,7 @@ from djai.lean.web import mail, pricing, zipsafe  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.guards import RedactDownloadTokens  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import ORDER, THREE, FakeEngine, corrupt, critic_report, detail, song, wait_for  # noqa: E402
+from test_lean_web import ORDER, THREE, FakeEngine, sign_in, corrupt, critic_report, detail, song, wait_for  # noqa: E402
 
 H = 3600.0
 TOKEN = "x-admin"
@@ -46,7 +46,9 @@ class Clock:
 def make(tmp_path, engine=None, clock=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, admin_token=TOKEN,
                         public_url="https://mix.example.test", **kw)
-    return TestClient(create_app(settings, engine or FakeEngine(), clock=clock or Clock()))
+    client = TestClient(create_app(settings, engine or FakeEngine(), clock=clock or Clock()))
+    sign_in(client)
+    return client
 
 
 def zipped(*members, compression=zipfile.ZIP_DEFLATED) -> bytes:
@@ -384,7 +386,7 @@ def test_no_mail_server_configured_never_starts_the_clock(tmp_path, monkeypatch)
     with make(tmp_path) as client:
         jid, job = finished(client)
         assert job["delivery"]["state"] == "pending" and job["expires_at"] is None
-        assert client.get("/health").json()["mail_ok"] is False
+        assert client.get("/api/admin/health", headers=ADMIN).json()["mail_ok"] is False
 
 
 def test_resend_is_the_owners_and_gives_a_new_link_and_period(tmp_path):
@@ -546,17 +548,17 @@ def test_tracks_list_is_tidy_and_stable(tmp_path):
 
 # ---------------------------------------------------------------- My mixes
 
-def test_my_mixes_is_closed_until_accounts_exist(tmp_path, monkeypatch):
+def test_my_mixes_needs_the_session_and_shows_only_its_own(tmp_path, monkeypatch):
     with make(tmp_path) as client:
-        assert client.get("/api/me/mixes").status_code == 401
-        assert client.get("/api/me/mixes", headers={"X-Dev-User": ORDER["email"]}).status_code == 401
-        monkeypatch.setenv("DJAI_DEV_AUTH", "1")
         jid, _ = finished(client)
-        mine = client.get("/api/me/mixes", headers={"X-Dev-User": ORDER["email"].upper()})
+        mine = client.get("/api/me/mixes")
         assert [m["id"] for m in mine.json()["mixes"]] == [jid] and "no-store" in mine.headers["cache-control"]
         assert set(mine.json()["mixes"][0]) == PUBLIC_KEYS
-        other = client.get("/api/me/mixes", headers={"X-Dev-User": "someone@example.test"})
-        assert other.json()["mixes"] == []
+        monkeypatch.setenv("DJAI_DEV_AUTH", "1")          # the old development header is gone
+        anonymous = TestClient(client.app)
+        assert anonymous.get("/api/me/mixes", headers={"X-Dev-User": ORDER["email"]}).status_code == 401
+        sign_in(client, name="Someone", email="someone@example.test")
+        assert client.get("/api/me/mixes").json()["mixes"] == []
 
 
 # ---------------------------------------------------------------- AED, up to 8 hours

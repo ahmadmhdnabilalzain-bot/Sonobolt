@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import jobs, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import JobManager, LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, detail, post, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, critic_report, detail, post, wait_for  # noqa: E402
 from test_lean_web_flow import emails, link_path  # noqa: E402
 
 H = 3600.0
@@ -97,7 +97,9 @@ def make(tmp_path, engine=None, clock=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, admin_token=TOKEN, **kw)
     clock = clock or Clock()
     app = create_app(settings, engine or RealFilesEngine(), clock=clock)
-    return TestClient(app), app.state.manager, clock
+    client = TestClient(app)
+    sign_in(client)
+    return client, app.state.manager, clock
 
 
 def listing(job_dir: Path) -> list[str]:

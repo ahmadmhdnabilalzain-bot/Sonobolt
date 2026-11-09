@@ -148,7 +148,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAX_QUEUE` | `10` | Waiting + running jobs; beyond that `POST /api/jobs` answers 503. |
 | `DJAI_KEEP_INTERMEDIATE` | unset | `1` keeps `mix.wav`, prepared decks and diagnostics in `out/`. |
 | `TORCH_HOME`, `HF_HOME` | library defaults | Where model weights are downloaded on first use (set to the volume in the Docker image). |
-| `TMPDIR` | `/data/djai/tmp` in the image | Every temporary file goes here (D6). The app sets it itself at start and, in production, refuses to start when temp files would land outside `DJAI_DATA`. |
+| `TMPDIR` | `/data/djai/tmp` in the image | Every temporary file goes here (D6). The app sets it itself at start and, in production, refuses to start when `TMPDIR` is set outside `DJAI_DATA`. **If you move `DJAI_DATA` away from `/data/djai`, set `TMPDIR` to a folder inside the new one (or unset it), or production will not start.** |
 | `DJAI_AUDIT_EMAIL` | `management@quotesdone.com` | Where the daily deletion-log anchor and any self-audit alert go (needs working email). |
 | `DJAI_SWAP_ENCRYPTED` | unset | `1` states that the host's swap is encrypted. With swap on and this unset, start-up logs a warning (Terms 9.4). |
 

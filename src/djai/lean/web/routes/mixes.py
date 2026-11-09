@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from .. import auth
+from ..accounts import jobs_of
 from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
@@ -50,14 +50,20 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/api/me/mixes")
     def my_mixes(http: Request):
-        user = auth.current_user(http)
-        if not user:
+        account = ctx.accounts.account_for(http)
+        if not account:
             raise HTTPException(401, "Please sign in.")
-        return JSONResponse({"mixes": [public_job(j) for j in manager.jobs_for(user)]})
+        return JSONResponse({"mixes": [public_job(j) for j in jobs_of(manager, account)]})
 
     @r.post("/api/jobs/{job_id}/withdraw")
-    def job_withdraw(job_id: str):
-        job_or_404(ctx, job_id)
+    def job_withdraw(job_id: str, http: Request):
+        """A10: a change to an order needs the account that placed it; the job link alone only views it."""
+        job = job_or_404(ctx, job_id)
+        account = ctx.accounts.account_for(http)
+        if account is None:
+            raise HTTPException(401, "Please sign in to the account that placed this order.")
+        if (job.get("order") or {}).get("account_id") != account["id"]:
+            raise HTTPException(403, "Only the account that placed this order can withdraw it.")
         try:
             return public_job(manager.withdraw(job_id))
         except ValueError as exc:
