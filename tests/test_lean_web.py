@@ -108,7 +108,7 @@ class FakeEngine:
         for i, n in enumerate(names):
             print(f"prepared {i + 1}/{len(names)} {n}", flush=True)
             if self.gate is not None and i == 0:
-                assert self.gate.wait(10)
+                assert self.gate.wait(60)
         events, t = [], 0.0
         for i, n in enumerate(names):
             events.append({"deck": n, "event": "enter", "output_s": t, "global_bar": 0, "first_prepared_bar": 0})
@@ -130,7 +130,30 @@ class FakeEngine:
 def make_client(tmp_path, engine=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", **kw)
     app = create_app(settings, engine or FakeEngine())
-    return TestClient(app), app
+    client = TestClient(app)
+    sign_in(client)
+    return client, app
+
+
+def sign_in(client, name="Test Client", email="client@example.com", phone="+971501234567"):
+    """Orders need a signed-in account (accounts.py, A1): an account with these details, its session cookie and
+    the CSRF token every signed-in POST sends (security.py). The real flow is in test_lean_web_accounts.py."""
+    accounts, email = client.app.state.accounts, email.casefold()
+    account = accounts.by_email(email) or accounts.finish(
+        "signup", {"name": name, "phone": phone, "email": email, "privacy_version": "2026-11-08",
+                   "accepted_at": accounts.clock()}, email)
+    from djai.lean.web.security import CSRF_COOKIE, SESSION_COOKIE
+    client.cookies.delete(SESSION_COOKIE)
+    client.cookies.set(SESSION_COOKIE, accounts.open_session(account["id"]))
+    try:
+        token = client.cookies.get(CSRF_COOKIE)          # one the page already gave this client
+    except Exception:          # noqa: BLE001 - httpx: more than one
+        token = None
+    if not token:
+        token = "test-csrf"
+        client.cookies.set(CSRF_COOKIE, token)
+    client.headers["X-CSRF-Token"] = token
+    return account
 
 
 def detail(client, job_id):

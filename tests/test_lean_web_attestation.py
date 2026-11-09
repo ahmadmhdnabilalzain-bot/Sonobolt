@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import app as web_app, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, wait_for  # noqa: E402
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
@@ -33,7 +33,9 @@ class Clock:
 def make(tmp_path, **kw):
     engine, clock = FakeEngine(), Clock()
     app = web_app.create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw), engine, clock=clock)
-    return TestClient(app), app.state.manager, engine, clock
+    client = TestClient(app)
+    sign_in(client, name="Ahmad Test", email="a@example.com")
+    return client, app.state.manager, engine, clock
 
 
 def order(client, ticks=TICKS, files=THREE):
@@ -75,6 +77,7 @@ def test_evidence_record_holds_the_agreed_fields_and_true_fingerprints(tmp_path)
             "job_id": jid,
             "time_utc": "2027-01-15T08:00:00Z",
             "customer": {"name": "Ahmad Test", "email": "a@example.com"},
+            "account_id": client.app.state.accounts.by_email("a@example.com")["id"], "service": "dj",
             "ip_hash": retention.ip_hash("testclient", mgr.data),
             "terms_version": statements.TERMS_VERSION,
             "statements": statements.shown(24),
@@ -123,8 +126,9 @@ def test_job_is_not_started_when_the_evidence_cannot_be_written(tmp_path, monkey
         raise OSError("disk full")
 
     monkeypatch.setattr(retention, "write_attestation", refuse)
-    with client, pytest.raises(OSError):
-        order(client)
+    with client:
+        r = order(client)
+    assert r.status_code == 500 and "disk full" not in r.text          # a plain error, with the security headers
     assert mgr._jobs == {} and engine.separated == []
 
 

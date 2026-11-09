@@ -22,7 +22,7 @@ from djai.lean.web import invoices, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.fullsongs import full_song_deck, song_end_cut_bar
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, corrupt, song, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, corrupt, song, detail, wait_for  # noqa: E402
 
 H = 3600.0
 
@@ -68,12 +68,16 @@ def clean_on(monkeypatch):
 def make(tmp_path, engine=None, clock=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
     app = create_app(settings, engine or FakeEngine(), clock=clock or Clock())
-    return TestClient(app), app
+    client = TestClient(app)
+    sign_in(client, name="Ahmad Test", email="a@example.com")
+    return client, app
 
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
 def order(client, files=THREE, **fields):
+    if fields.get("name") or fields.get("email"):          # A1: whoever orders is the signed-in account
+        sign_in(client, name=fields.pop("name", None) or "Ahmad Test", email=fields.pop("email", None) or "a@example.com")
     data = {"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Ahmad Test", "email": "a@example.com",
             "request": ""}
     data.update({k: v for k, v in fields.items() if v is not None})
@@ -243,12 +247,16 @@ def test_rights_checkbox_is_required_and_acceptance_is_stored(tmp_path):
         assert stored["statement_version"] and "licen" in stored["statement"]
 
 
-def test_name_and_email_are_required(tmp_path):
-    client, _ = make(tmp_path)
+def test_name_and_email_come_from_the_account_not_the_form(tmp_path):
+    client, app = make(tmp_path)
     with client:
-        assert "name" in order(client, name="  ").json()["detail"]
-        assert "email" in order(client, email="not-an-email").json()["detail"]
-        assert "email" in order(client, email=None).json()["detail"]
+        r = client.post("/api/jobs", data={"preset": "dj", "hours": "1", "rights": "1", "age": "1", "terms": "1",
+                                           "residence": "1", "statements_sha256": SHOWN, "name": "Typed Name",
+                                           "email": "typed@example.com"},
+                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+        assert r.status_code == 201, r.text
+        assert app.state.manager.invoices.get(r.json()["id"])["customer"] == {"name": "Ahmad Test",
+                                                                              "email": "a@example.com"}
 
 
 # ---------------------------------------------------------------- retention

@@ -3,14 +3,16 @@ from __future__ import annotations
 
 import html
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .. import compliance, invoices, mail, pricing, statements
+from .. import compliance, health, invoices, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
+from ..security import page_csp
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
@@ -20,8 +22,10 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 
 
 class ParseIn(BaseModel):
-    text: str = ""
-    titles: list[str] = []
+    # the route reads the first 2000 characters of text and 200 titles; these are the limits it refuses beyond
+    # (``guards.JSON_BODY_MAX`` already caps the whole body)
+    text: str = Field("", max_length=10_000)
+    titles: list[Annotated[str, Field(max_length=512)]] = Field([], max_length=500)
 
 
 class QuoteIn(BaseModel):
@@ -58,18 +62,28 @@ def public_config(ctx: AppContext) -> dict:
             "analytics": settings.analytics}
 
 
+def legal_fill(settings) -> dict:
+    """B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)."""
+    return {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
+            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
+
+
+def served_doc(settings, doc: str, lang: str) -> str:
+    """Exactly the page ``/terms`` or ``/privacy`` serves in that language: its hash goes in the sign-up record."""
+    return compliance.legal_page(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0]
+
+
 def router(ctx: AppContext) -> APIRouter:
     settings, manager = ctx.settings, ctx.manager
     r = APIRouter()
+    readiness = health.Readiness(manager, settings)
 
     @r.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html", media_type="text/html",
-                            headers={"Cache-Control": "no-cache"})
+                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": page_csp(STATIC / "index.html")})
 
-    # B10: the owner's values in the documents' placeholders (CHECKLIST.md section 1)
-    fill = {"[HOSTING PROVIDER]": settings.hosting_provider, "[SERVER COUNTRY]": settings.server_country,
-            "[EMAIL PROVIDER]": settings.email_provider, "[EMAIL PROVIDER COUNTRY]": settings.email_provider_country}
+    fill = legal_fill(settings)
 
     @r.get("/terms", include_in_schema=False)
     def terms_page(lang: str = "en"):
@@ -108,11 +122,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/health")
     @r.get("/api/health")
-    def health():
-        ok = manager.alive()
-        return JSONResponse({"ok": ok, "running": manager.current is not None, "queued": len(manager._pending),
-                             "disk_ok": manager.disk_ok(), "mail_ok": mail.configured(settings)},
-                            status_code=200 if ok else 503)
+    def health_check():
+        ok = readiness.check()["ok"]
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     @r.get("/api/config")
     def config():

@@ -17,6 +17,15 @@ from djai.lean.web import compliance, invoices, mail, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, wait_for  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _many_orders_from_one_account(monkeypatch):
+    """These tests place many orders from one account to test addresses and countries; the per-account caps are
+    tested in test_lean_web_accounts.py."""
+    from djai.lean.web.routes import orders as orders_route
+    monkeypatch.setattr(orders_route, "ACCOUNT_ACTIVE_JOBS", 1000)
+    monkeypatch.setattr(orders_route, "ACCOUNT_DAILY_ORDERS", 1000)
 from test_lean_web_flow import ADMIN, Clock, emails, finished, link_path, make, order  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "index.html"
@@ -199,7 +208,8 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
     with pytest.raises(RuntimeError) as err:
         create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
     for name in ("DJAI_HOSTING_PROVIDER", "DJAI_SERVER_COUNTRY", "DJAI_EMAIL_PROVIDER", "DJAI_EMAIL_PROVIDER_COUNTRY",
-                 "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB"):
+                 "DJAI_SMTP_HOST", "DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB", "DJAI_ADMIN_TOKEN",
+                 "DJAI_TRUST_PROXY=1", "https://"):
         assert name in str(err.value), name
     assert not (tmp_path / "data" / "worker.lock").exists()
 
@@ -207,16 +217,18 @@ def test_production_refuses_to_start_until_the_owner_fills_his_values(tmp_path, 
 def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path, monkeypatch):
     values = {"DJAI_PRODUCTION": "1", "DJAI_BEHIND_CLOUDFLARE": "1", "DJAI_HOSTING_PROVIDER": "Host Co",
               "DJAI_SERVER_COUNTRY": "Hostland", "DJAI_EMAIL_PROVIDER": "Mail Co", "DJAI_EMAIL_PROVIDER_COUNTRY": "Mailland",
-              "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test"}
+              "DJAI_SMTP_HOST": "smtp.example.test", "DJAI_MAIL_FROM": "m@example.test",
+              "DJAI_TRUST_PROXY": "1"}
     for k, v in values.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "data" / "tmp"))          # CI sets it elsewhere; production refuses that
     legal = tmp_path / "legal"
     legal.mkdir()
     (legal / "PRIVACY.md").write_text("# Privacy\n\n| [HOSTING PROVIDER] | [SERVER COUNTRY] | [EMAIL PROVIDER] "
                                       "| [EMAIL PROVIDER COUNTRY] |\n", encoding="utf-8")
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test",
-                        legal_dir=legal)
+                        legal_dir=legal, admin_token="t" * 32)
     with TestClient(create_app(settings, FakeEngine())) as client:
         page = client.get("/privacy").text
     assert "Host Co" in page and "Hostland" in page and "Mail Co" in page and "Mailland" in page
@@ -239,7 +251,7 @@ def test_order_page_has_no_analytics_and_the_footer_identity_and_complaints_line
     assert "posthog" not in page.lower() and "<script src" not in page
     assert 'id="identity"' in page and "within 14 days" in page and "خلال 14 يوماً" in page
     assert "DJAI" not in page.split("<script>")[0].replace("djai-api", "")          # C4: the brand is Sonobolt
-    assert 'id="email2"' in page and "your download link goes here" in page          # C15
+    assert 'id="email2"' not in page and 'id="acct"' in page and "only to its confirmed email" in page          # A1 (was C15)
 
 
 def test_config_reports_analytics_off_and_the_operator(tmp_path):

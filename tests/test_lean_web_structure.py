@@ -18,7 +18,7 @@ from djai.lean import structure as structure_mod  # noqa: E402
 from djai.lean import upgrade as upgrade_mod  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, post, song, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, critic_report, post, song, wait_for  # noqa: E402
 
 LYRIC = "secret sung line about the moon"
 STRUCTURE = {"choruses": [{"start_bar": 16, "end_bar": 32}, {"start_bar": 48, "end_bar": 64}]}
@@ -55,7 +55,9 @@ class AnalysisEngine(FakeEngine):
 def run_job(tmp_path, engine, clock=None):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0)
     app = create_app(settings, engine, **({"clock": clock} if clock else {}))
-    return TestClient(app), app
+    client = TestClient(app)
+    sign_in(client)
+    return client, app
 
 
 def finish(client, files=THREE):
