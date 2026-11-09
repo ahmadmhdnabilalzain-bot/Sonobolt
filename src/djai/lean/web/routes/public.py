@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from pydantic import BaseModel, Field
 
 from .. import compliance, health, invoices, pricing, statements
+from ..accounts import ip_key
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
 from ..sitepage import SITE, site_page
@@ -155,7 +156,7 @@ def router(ctx: AppContext) -> APIRouter:
         return public_config(ctx)
 
     def within_read_limit(http: Request) -> None:
-        if not ctx.read_limit.allow(real_client_ip(http, settings), manager.clock()):
+        if not ctx.read_limit.allow(ip_key(real_client_ip(http, settings)), manager.clock()):
             raise HTTPException(429, "Too many requests. Please wait a moment and try again.")
 
     @r.post("/api/quote")

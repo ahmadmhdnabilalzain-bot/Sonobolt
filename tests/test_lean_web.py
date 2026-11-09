@@ -533,6 +533,15 @@ def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
         assert answers[:READS_PER_HOUR] == [200] * READS_PER_HOUR and answers[-1] == 429
 
 
+def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        quote = {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}
+        assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
+        r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
+        assert r.status_code == 201 and r.json()["quote"]["minutes"]
+
+
 # ---------------------------------------------------------------- MVSEP client (fake HTTP)
 
 def test_mvsep_cost_guard():

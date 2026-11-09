@@ -11,7 +11,7 @@ import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './ap
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
@@ -138,16 +138,17 @@ function refusal(r) {
   return m ? T.tooLong(C.hm(m[1]), C.hm(m[2])) : problem(r);
 }
 async function estimate() {
-  S.qt = null; S.qkey = '';
+  S.qt = null; S.qkey = ''; S.noQuote = false;
   if (S.pend || unknown() || secs().length < 2) { describe(); return; }
   const seq = ++S.seq, key = qkey();
   const r = await call('/api/quote', { json: { preset: S.preset, clean: false, song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   if (r.ok) { S.qt = r.body; S.qkey = key; }
-  describe(r.ok ? '' : refusal(r));
+  S.noQuote = r.status === 429;          // too many previews: the order is priced by the server all the same
+  describe(r.ok || S.noQuote ? '' : refusal(r));
 }
 function describe(error = '') {
-  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && unknown();
+  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && (unknown() || S.noQuote);
   const e = q && q.estimate;
   const line = $('[data-est-line]', app);
   line.className = q ? 'est-l' : 'small';          // the price is the big line; a waiting or refusing sentence is plain text
