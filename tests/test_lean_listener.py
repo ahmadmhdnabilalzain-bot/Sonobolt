@@ -166,6 +166,27 @@ def test_repair_keeps_the_join_when_nothing_beats_it(tmp_path: Path):
     assert r["kept"] is None and "audio" not in r
 
 
+def test_repair_judges_a_fallback_sound_once(tmp_path: Path):
+    """``mix.plan`` plays the tempo cut for any shape when the tempos can't meet: two shapes, one sound, one judgement."""
+    mix = (0.2 * np.random.default_rng(7).standard_normal((60 * RATE, 2))).astype(np.float32)
+    judged = []
+
+    def render(pair, shape, out_dir):
+        out_dir.mkdir(parents=True)
+        save_wav(out_dir / "mix.wav", mix, RATE)
+        return "big_gap" if shape.technique == "big_gap" else "tempo_cut"
+
+    def judge(d, w, m):
+        judged.append(d.name)
+        return {"critic": 6.0, "listener": 6.0, "combined": 6.0, "a": 20.0, "b": 26.0}
+    alts = {n: SimpleNamespace(technique=n, echo=False) for n in ("long_blend", "bass_swap_bar")}
+    r = repair.repair_join([None] * 2, [SimpleNamespace(technique="big_gap", echo=False)], 0, mix, RATE,
+                           {"name": "a -> b", "a": 20.0, "b": 26.0, "score": 6.0}, tmp_path, render=render, judge=judge,
+                           alts=alts)
+    assert judged == ["join00_baseline", "join00_long_blend"]
+    assert r["tried"]["bass_swap_bar"] == {"played": "tempo_cut", "same_as": "long_blend"}
+
+
 def _rate_module():
     path = Path(__file__).resolve().parents[1] / "tools" / "listener" / "rate.py"
     spec = importlib.util.spec_from_file_location("listener_rate", path)
@@ -202,7 +223,7 @@ def test_rating_page_serves_listed_clips_and_saves_valid_ratings(tmp_path: Path)
         return call("POST", "/rate", json.dumps(rating).encode(), **h)[0]
     good = {"clip": "m_j00", "rating": 2, "words": "two basses"}
     try:
-        status, page = call("GET", "/")
+        status, page = call("GET", "/?muted=1")
         assert status == 200 and b"tok" in page
         assert json.loads(call("GET", "/clips")[1]) == order
         assert call("GET", "/clip/m_j00.mp3") == (200, b"ID3 fake")

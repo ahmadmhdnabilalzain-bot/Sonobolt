@@ -67,8 +67,9 @@ def alternatives(a, b, rate: int) -> dict:
             "filter_sweep": chooser.filter_fade(f)}
 
 
-def render_pair(pair: list, shape, out_dir: Path) -> None:
-    """Render two decks with one join shape into ``out_dir``, with the report the critic and listener read."""
+def render_pair(pair: list, shape, out_dir: Path) -> str:
+    """Render two decks with one join shape into ``out_dir``, with the report the critic and listener read. Returns
+    the technique that played: ``mix.plan`` turns any shape into the tempo cut when the tempos can't be matched."""
     from ..mix import plan, render      # deferred: the renderer is only needed here
     out_dir.mkdir(parents=True, exist_ok=True)
     decks = [copy.copy(d) for d in pair]
@@ -77,6 +78,7 @@ def render_pair(pair: list, shape, out_dir: Path) -> None:
     rep = render(decks, plan(decks, overlap=8, allow_cuts=True, techniques=[shape]), out_dir)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     write_json(out_dir / "mix_report.json", rep)
+    return (rep.get("join_techniques") or [shape.technique])[0]
 
 
 def judge_pair(out_dir: Path, work: Path | None, model: dict | None) -> dict:
@@ -144,17 +146,22 @@ def repair_join(decks: list, shapes: list, k: int, mix: np.ndarray, rate: int, j
     rep = {"seam": k, "name": join["name"], "own_shape": own.technique, "mix_listener": join["score"],
            "mix_critic": join.get("critic"), "tried": {}}
     base_dir = scratch / f"join{k:02d}_baseline"
-    render([a, b], own, base_dir)
-    rep["baseline"] = base = judge(base_dir, work, model)
+    played = render([a, b], own, base_dir) or own.technique
+    rep["baseline"] = base = {**judge(base_dir, work, model), "played": played}
     if "error" in base:
         return {**rep, "kept": None, "why": base["error"]}
+    heard_as = {played: "baseline"}        # technique that played -> the first try that played it
     for name, shape in (alts if alts is not None else alternatives(a, b, rate)).items():
         if shape.technique == own.technique and shape.echo == own.echo:
             continue
         d = scratch / f"join{k:02d}_{name}"
         try:
-            render([a, b], shape, d)
-            rep["tried"][name] = {**judge(d, work, model), "dir": str(d)}
+            played = render([a, b], shape, d) or shape.technique
+            if played in heard_as and played != shape.technique:    # the plan fell back to a sound already judged
+                rep["tried"][name] = {"played": played, "same_as": heard_as[played]}
+                continue
+            heard_as.setdefault(played, name)
+            rep["tried"][name] = {**judge(d, work, model), "asked": shape.technique, "played": played, "dir": str(d)}
         except Exception as exc:       # noqa: BLE001 - one shape failing leaves the others to try
             log.exception("join %d: %s failed", k, name)
             rep["tried"][name] = {"error": f"{type(exc).__name__}: {exc}"}
@@ -165,8 +172,9 @@ def repair_join(decks: list, shapes: list, k: int, mix: np.ndarray, rate: int, j
     done = splice_in(mix, rate, join, base, t, offsets)
     if "audio" not in done:
         return {**rep, **done, "kept": None, "candidate": best}
+    as_played = "" if t["played"] == t["asked"] else f" (played as {t['played']}: the tempos can't be matched)"
     return {**rep, **done, "kept": best,
-            "why": f"{best}: combined {t['combined']} against {base['combined']} for the join's own shape"}
+            "why": f"{best}{as_played}: combined {t['combined']} against {base['combined']} for the join's own shape"}
 
 
 def repair_mix(decks: list, shapes: list, mix_dir: Path, weak: list[int], work: Path | None = None,

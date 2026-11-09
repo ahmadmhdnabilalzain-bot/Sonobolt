@@ -5,7 +5,8 @@
 CLIPS_DIR is what ``python -m djai.lean.listener clips`` wrote (test mixes only): clips.json + one MP3 per join.
 Each clip plays at once; press 1-5 (or click) and the next clip starts. Words are optional: type, Enter, number.
 R replays, S skips. A clip is about 14-30 s and you can rate before it ends, so 20 clips take about 10 minutes.
-The page never shows the listener's or the critic's score, so they cannot steer your ear.
+The page never shows the listener's or the critic's score, so they cannot steer your ear. ``/?muted=1`` plays
+nothing aloud: for automated checks of the page.
 
 Ratings go to FILE (default: %LOCALAPPDATA%/Sonobolt/listener/ratings.json), which must be outside any Git
 work tree. A clip rated again keeps every rating; ``fit`` uses the latest. The server listens on 127.0.0.1 only
@@ -24,7 +25,7 @@ import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 MAX_BODY = 4096       # bytes of one rating request
 MAX_WORDS = 500       # characters of the optional words
@@ -52,6 +53,7 @@ audio{width:100%;margin-top:12px} .row{display:flex;justify-content:space-betwee
 <p class="muted">Keys: 1-5 rate and go on &middot; R replay &middot; S skip</p>
 <script>
 let clips=[],i=0,t0=Date.now();const a=document.getElementById('a'),w=document.getElementById('w');
+a.muted=new URLSearchParams(location.search).has('muted');   // automated checks: no sound in the room
 for(let n=1;n<=5;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>rate(n);document.getElementById('s').append(b)}
 function show(){if(i>=clips.length){document.body.innerHTML='<h1>All rated. Thank you.</h1><p class="muted">You can close this tab.</p>';return}
  const c=clips[i];a.src='clip/'+encodeURIComponent(c.file);a.play().catch(()=>{});w.value='';
@@ -117,7 +119,7 @@ def make_handler(clips_dir: Path, ratings: Path, order: list[dict], token: str):
         def do_GET(self):        # noqa: N802 - http.server's name
             if self.headers.get("Host") not in self._ours():
                 return self._send(403, b"forbidden")
-            if self.path in ("/", "/index.html"):
+            if urlsplit(self.path).path in ("/", "/index.html"):
                 return self._send(200, page, "text/html; charset=utf-8")
             if self.path == "/clips":
                 return self._send(200, json.dumps([{"id": c["id"], "file": c["file"]} for c in order]).encode(),
