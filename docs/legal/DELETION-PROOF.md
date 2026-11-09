@@ -7,7 +7,7 @@
 ## 1. What we promise
 
 1. Uploaded songs, stems and working files are deleted as soon as the mix render is ready (Terms 9.1). A job that ends without a mix loses all its audio when it ends.
-2. The finished mix is deleted 24 hours after its link is sent, and the link is cancelled at the same time (Terms 9.2).
+2. The finished mix is deleted 24 hours after its link is sent and never later than 24 hours after it was ready, and the link is cancelled at the same time (Terms 9.2). Songs, stems and mix are gone within 48 hours of the customer's confirming the order in every case (Terms 9.4): up to 24 hours to make the mix, a review hold counting inside them, and a 24-hour link window inside which email retries also fall.
 3. No backup or snapshot ever holds audio, stems or mixes (Terms 9.4, Privacy 7). Audio passes through cloud storage in the UAE for at most 24 hours in the normal course, and a rule in that storage deletes anything older than 2 days (Privacy 4 and 7).
 4. No log or event holds audio, lyrics or file names (Privacy 7).
 

@@ -16,14 +16,14 @@ node tools/serve.mjs 4320                  # http://localhost:4320/   add ?hud f
 
 | Path | What it is |
 |---|---|
-| `src/pages/*.mjs` | One module per page: home (`home.mjs`), create, pricing, questions, about, contact, terms, privacy, copyright, sign-in, sign-up, my-mixes, 404 |
+| `src/pages/*.mjs` | One module per page: home (`home.mjs`), pricing, questions, about, contact, terms, privacy, copyright, 404. Create, sign-in, sign-up and my-mixes are not here: they are the app's own pages (`src/app/`, below) |
 | `src/chrome.mjs`, `src/nav.js`, `src/css/site.css` | Header, dropdown, phone sheet, footer, tokens, and the "Under development" mark |
-| `src/create/app.js`, `src/ui/parts.js` | Create a mix. A plain progress/range line and loudness bars on canvas 2D |
+| `src/app/` | The pages that talk to the app: `copy.mjs` (every word, English and Arabic), `pages.mjs` (the four pages in both languages), `css.mjs`, the page scripts `auth.js` (sign up, sign in), `create.js` and `mixes.js`, and `api.js` (same-origin calls, the CSRF header, the wording of refusals). `src/ui/parts.js` is the canvas range / progress line |
 | `src/legal/` | Terms, Privacy and Copyright texts, rendered as written; `<!-- -->` notes are stripped and the build fails if one reaches a page. `*.ar.md` are the Arabic copies at `/ar/terms/`, `/ar/privacy/`, `/ar/copyright/` (right to left, Arabic chrome, language switch); for now short placeholders until the English text is final |
 | `src/consent.js` | The analytics question (PostHog). Built only when `SONOBOLT_POSTHOG_KEY` (`phc_...`) and `SONOBOLT_POSTHOG_HOST` (`https://eu.i.posthog.com` or `https://us.i.posthog.com`) are set at build time. Without them no banner, no script and nothing of PostHog reaches a page. With them: nothing loads until Accept; Reject, Do Not Track and Global Privacy Control send nothing; "Cookie settings" in the footer withdraws; session replay off until a staging check with a real key; an allowlist, closed by default: only `$pageview` and `$pageleave`, only named properties whose values have the expected type and shape, only from the site's own pages; URLs cut to origin and path, a referrer from any other Sonobolt address drops the event, anyone else's referrer keeps its origin; autocapture, flags and surveys off. `.github/workflows/site-tests.yml` runs the tests and both builds on every PR. Pages with `noFooter` get a slim footer: identity, cookie settings, language |
 | `src/limits.js` | `MAX_HOURS`, the longest mix every page and the order screen offer. Must equal the app's cap |
 | `test/` | `npm test`: the legal renderer, and what the PostHog filter (`src/consent-filter.js`) lets through |
-| `src/pages-js/` | Forms and My mixes behaviour |
+| `src/pages-js/` | The contact form (a preview) |
 | `concepts/journey.js` | The home page's runtime: one renderer, scroll to scene, loading and freeing scenes, the cuts, the quality ladder, `?hud` |
 | `concepts/scenes/` | `desk.js`, `lock.js`, `driver.js`, `range.js`. Each builds its own scene and camera path and frees them on request |
 | `concepts/lib/`, `concepts/data/mix.js` | Shared maths, materials and depth of field; the measured numbers of one real mix (no audio) |
@@ -49,11 +49,25 @@ Quality ladder (only at rest, after 300 ms with no scroll, never recompiling): d
 
 ## What works, and what does not
 
-- **Create a mix runs on sample data only.** Nothing is uploaded, nothing is charged, and no mix is made. It has no connection to any API. An earlier wiring to a real upload API exists only in tag `archive/website-v1-20261105`.
-- Sign in, Sign up, My mixes and the contact form are previews and say so.
+- **Sign up, Sign in, Create a mix, My mixes and the download are real, and served by the app, not by this site** (see "The app's pages" below). A customer can sign up with the emailed code, send songs, pay when Stripe is on, follow the job, see the account's mixes and download. What has been run: one browser test (`tests/test_lean_web_site_e2e.py`: Chromium, a local server, the fake engine, the mail dry-run file, no payment). **Not run:** a real mix from these pages, a Stripe test-mode payment from them, a phone, Arabic read by a native speaker. Server refusals that are not a known status (a 400 about a field, a country refusal) keep the server's English sentence.
+- The contact form is still a preview and says so.
 - The scenes carry no sound. Their numbers come from one real test run of the product, and nobody has confirmed that run sounds good (see `docs/brand/SITE-V3-CONCEPTS.md`).
 - **No phone has run any of this.** The 60 fps target on iPhone 13 and Galaxy S22 is not established; the measured numbers in `docs/PROGRESS.md` come from this PC's Intel Arc in Chrome. Open the preview with `?hud` on the phone to read the real figures.
 - The legal pages are drafts. Accounts, payments, licence details and the founder portrait are not built or not supplied.
+
+## The app's pages
+
+The marketing pages stay static on Cloudflare Pages. The pages that talk to the app (`/create/`, `/sign-in/`, `/sign-up/`, `/my-mixes/`, and `/ar/...` for each) are built from this folder into `src/djai/lean/web/static/site/`, committed, and served by the app itself (`routes/public.py`), so every call is same-origin: the `__Host-` cookies, the CSRF token, the Origin check and the app's script-hash CSP apply unchanged, with no CORS. Each page carries its one script inline (the CSP allows only that, by hash); fonts come from the app's `/assets/`. No WebGL scene is on these pages.
+
+```
+node build.mjs --app                                       # rebuild static/site/ after changing src/app/ (site-tests fails if it is stale)
+SONOBOLT_APP_URL=https://app.sonobolt.com node build.mjs   # marketing build: links to the app host (default http://127.0.0.1:8000)
+DJAI_SITE_URL=https://sonobolt.com                         # app setting: where the app pages link back to (default https://sonobolt.com)
+```
+
+The marketing build also writes `dist/_redirects`, so the old `/create/`, `/sign-in/`, `/sign-up/` and `/my-mixes/` addresses send visitors to the app host. The production Pages build must set `SONOBOLT_APP_URL`; `site-preview.yml` does not yet, so the preview links to the local dev server.
+
+The order: the page sends `POST /api/jobs` with the files, `preset`, `hours`, the four ticks, `statements_sha256` (the wording it showed, from `/api/config`) and an `Idempotency-Key` made once per attempt and reused on a retry. If the answer carries `checkout_url` the page goes to Stripe, which returns to `/#job=...`; `/` redirects to `/create/` and the browser keeps the fragment. Prices, limits and the tick words are the server's. There is no "pick hours": the page shows "Your mix: about 1 h 20 min · AED 132" from the songs added, updates it as songs are added or removed, and the order sends that length (the held amount is the server's quote for it, "at most"). **The length is a stub** (`guessMinutes` and `estimate` in `src/app/create.js`: songs times the server's average per song, a .zip counted at one song per 5 MB; the price is the server's `POST /api/quote` for that length). It is to be replaced by the server's estimate (`claude/length-estimate-20261109`, `docs/LENGTH-ESTIMATE.md`, "API") by swapping that one function. Songs can go in as single files, as one `.zip` with many songs, or both in one order; the zip is opened and checked by the server (`zipsafe.py`), and a refusal comes back in the order's error line. `/account` (also `/account/delete`) is the account page: details, accepting a new Terms version, and deletion with an emailed code. `/` redirects to `/create/`, and an expired mix's link answers 410 with a page built from this folder (`expired`, English and Arabic, filled in by `routes/mixes.py`). The older plain `static/index.html` and `static/account.html` are gone. Not on these pages: the clean-mix option (hidden by the server), reading song lengths in the browser (the song-count estimate uses the server's average), and per-file progress from the server (the files travel in one request, so each file's percentage is read from the bytes sent). The documents the app serves (`/terms`, `/privacy`, `/copyright`, takedown receipts) are the `doc` template built here (`static/site/doc`) with the text put in by `compliance.page`; the printable invoice (`invoices.py`) is a white page in the site's typography. Only the emails (`mail.py`) are still plain text. The app pages carry no "Under development" mark; `SONOBOLT_DEV_MARK=1 node build.mjs --app` would add it to a preview build (the committed build has none).
 
 ## Deploy
 

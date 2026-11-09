@@ -57,7 +57,7 @@ The source is Privacy 4 and Terms 9. Deletion is by automatic task, retried abou
 | Data | Kept | Erased by |
 |---|---|---|
 | Uploads, stems, working files, reports that quote lyrics | Until the mix render and its check are ready; if a job fails, is withdrawn or stopped, until it ends; a job not finished within 24 hours of the customer's confirming the order fails | Automatic task |
-| Finished mix | 24 hours from its latest download link; held up to 24 hours for review; up to 72 hours if the link cannot be sent | Automatic task |
+| Finished mix | 24 hours from its download link and never beyond 24 hours after it was ready; review is decided inside the job's 24 hours from confirmation; link retries run up to 24 hours after the mix was ready, then the order is cancelled; songs, stems and mix are all gone within 48 hours of the customer's confirming the order | Automatic task |
 | Interrupted uploads, quality-check temporary files | Older than 24 hours | Automatic task |
 | Error file of a failed job (no audio) | 24 hours; a short description stays in the order record | Automatic task |
 | Evidence record, order record | 6 years from the job (Civil Transactions Law Art 258: 3 years from knowledge of the harm; rights holders learn late); longer only while a claim or criminal case is pending | Manual review each year until automated |

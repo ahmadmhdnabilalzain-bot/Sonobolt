@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ def _many_orders_from_one_account(monkeypatch):
     monkeypatch.setattr(orders_route, "ACCOUNT_DAILY_ORDERS", 1000)
 from test_lean_web_flow import ADMIN, Clock, emails, finished, link_path, make, order  # noqa: E402
 
-STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "index.html"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "djai" / "lean" / "web" / "static" / "site"          # the site's own pages, built from site-v3
 
 
 def wait_until(pred, timeout=5.0):
@@ -193,8 +194,8 @@ def test_uae_residence_tick_by_default_and_dubai_behind_the_switch(tmp_path):
         dubai_hash = statements.sha256(statements.shown(24, "AE-DU"))
         assert cfg["statements_sha256"]["dj"] == dubai_hash != ORDER["statements_sha256"]
         files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
-        assert client.post("/api/jobs", data={"hours": "1", **ORDER}, files=files).status_code == 409
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER, "statements_sha256": dubai_hash},
+        assert client.post("/api/jobs", data={**ORDER}, files=files).status_code == 409
+        r = client.post("/api/jobs", data={**ORDER, "statements_sha256": dubai_hash},
                         headers={"CF-IPCountry": "AE"}, files=files)
         assert r.status_code == 201, r.text
     with pytest.raises(ValueError):
@@ -248,11 +249,14 @@ def test_arabic_document_is_served_right_to_left_when_it_exists(tmp_path):
 # ---------------------------------------------------------------- B3 B11 C4 C9 C3
 
 def test_order_page_has_no_analytics_and_the_footer_identity_and_complaints_line():
-    page = STATIC.read_text(encoding="utf-8")
-    assert "posthog" not in page.lower() and "<script src" not in page
-    assert 'id="identity"' in page and "within 14 days" in page and "خلال 14 يوماً" in page
-    assert "DJAI" not in page.split("<script>")[0].replace("djai-api", "")          # C4: the brand is Sonobolt
-    assert 'id="email2"' not in page and 'id="acct"' in page and "only to its confirmed email" in page          # A1 (was C15)
+    for name in ("create", "ar/create"):
+        page = (STATIC / name / "index.html").read_text(encoding="utf-8")
+        assert "posthog" not in page.lower() and "<script src" not in page
+        assert 'class="ft-id"' in page and "licence no. 1633275" in page and "within 14 days" in page and "خلال 14 يوماً" in page          # B3, in both languages
+        assert "DJAI" not in re.sub(r"<script>.*?</script>", "", page, flags=re.S)          # C4: the brand is Sonobolt
+        assert 'id="email2"' not in page
+    copy = (STATIC.parents[5] / "site-v3" / "src" / "app" / "copy.mjs").read_text(encoding="utf-8")
+    assert "Your download link goes only to the email of your account." in copy          # A1 (was C15)
 
 
 def test_config_reports_analytics_off_and_the_operator(tmp_path):
@@ -285,19 +289,19 @@ def test_a_typed_cf_ipcountry_from_outside_cloudflare_is_not_believed(tmp_path, 
     """Review blocker 1: the header counts only from Cloudflare's own addresses."""
     with make(tmp_path, behind_cloudflare=True, trust_proxy=True) as client:
         spoof = {"CF-IPCountry": "AE", "X-Forwarded-For": "203.0.113.9"}
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=spoof, files=FILES)
+        r = client.post("/api/jobs", data={**ORDER}, headers=spoof, files=FILES)
         assert r.status_code == 201          # development: allowed, and recorded as unverified
         jid = r.json()["id"]
         rec = json.loads((client.app.state.manager.job_dir(jid) / retention.ATTESTATION_FILE).read_text("utf-8"))
         assert rec["location"]["source"] == "unverified" and rec["location"]["ip_country"] is None
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"CF-IPCountry": "AE", **CF_EDGE},
+        r = client.post("/api/jobs", data={**ORDER}, headers={"CF-IPCountry": "AE", **CF_EDGE},
                         files=FILES)
         assert r.status_code == 201
         rec = json.loads((client.app.state.manager.job_dir(r.json()["id"]) / retention.ATTESTATION_FILE)
                          .read_text("utf-8"))
         assert rec["location"]["source"] == "cloudflare" and rec["location"]["ip_country"] == "AE"
         client.app.state.settings.production = True          # production: an unknown country is refused
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=spoof, files=FILES)
+        r = client.post("/api/jobs", data={**ORDER}, headers=spoof, files=FILES)
         assert r.status_code == 403 and "could not confirm" in r.json()["detail"]
 
 
@@ -306,17 +310,17 @@ def test_local_geoip_table_decides_without_cloudflare(tmp_path):
     table.write_text("1.0.0.0,1.0.0.255,AU\n5.30.0.0,5.31.255.255,AE\n2001:8f8::,2001:8f8:ffff:ffff:ffff:ffff:ffff:ffff,AE\n",
                      encoding="utf-8")
     with make(tmp_path, geoip_db=str(table), trust_proxy=True) as client:
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": "5.30.1.2",
+        r = client.post("/api/jobs", data={**ORDER}, headers={"X-Forwarded-For": "5.30.1.2",
                                                                         "CF-IPCountry": "GB"}, files=FILES)
         assert r.status_code == 201, r.text
         rec = json.loads((client.app.state.manager.job_dir(r.json()["id"]) / retention.ATTESTATION_FILE)
                          .read_text("utf-8"))
         assert rec["location"]["source"] == "geoip" and rec["location"]["ip_country"] == "AE"
         for outside in ("1.0.0.7", "8.8.8.8", "2001:4860::1"):
-            r = client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": outside},
+            r = client.post("/api/jobs", data={**ORDER}, headers={"X-Forwarded-For": outside},
                             files=FILES)
             assert r.status_code == 403, outside
-        assert client.post("/api/jobs", data={"hours": "1", **ORDER}, headers={"X-Forwarded-For": "2001:8f8::5"},
+        assert client.post("/api/jobs", data={**ORDER}, headers={"X-Forwarded-For": "2001:8f8::5"},
                            files=FILES).status_code == 201
 
 
@@ -410,7 +414,7 @@ def test_cf_connecting_ip_is_the_client_address_only_from_a_cloudflare_peer(tmp_
     """The IP hash of the order record is the visitor's, not Cloudflare's, and a typed header is never believed."""
     with make(tmp_path, behind_cloudflare=True, trust_proxy=True) as client:
         data = client.app.state.manager.data
-        post = lambda headers: client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers, files=FILES)
+        post = lambda headers: client.post("/api/jobs", data={**ORDER}, headers=headers, files=FILES)
         via_cf = post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE})
         assert via_cf.status_code == 201 and stored_hash(client, via_cf) == retention.ip_hash("5.30.1.2", data)
         v6 = post({"CF-Connecting-IP": "2001:8f8::5", **CF_EDGE})
@@ -426,7 +430,7 @@ def test_cf_connecting_ip_is_the_client_address_only_from_a_cloudflare_peer(tmp_
 
 def test_cf_connecting_ip_is_ignored_unless_behind_cloudflare_is_on(tmp_path):
     with make(tmp_path, behind_cloudflare=False, trust_proxy=True) as client:
-        r = client.post("/api/jobs", data={"hours": "1", **ORDER}, files=FILES,
+        r = client.post("/api/jobs", data={**ORDER}, files=FILES,
                         headers={"CF-Connecting-IP": "5.30.1.2", **CF_EDGE})
         assert r.status_code == 201
         assert stored_hash(client, r) == retention.ip_hash("173.245.48.10", client.app.state.manager.data)
@@ -434,7 +438,7 @@ def test_cf_connecting_ip_is_ignored_unless_behind_cloudflare_is_on(tmp_path):
 
 def test_rate_limit_counts_the_real_client_behind_cloudflare_and_not_a_typed_header(tmp_path):
     with make(tmp_path, behind_cloudflare=True, trust_proxy=True, jobs_per_hour=1) as client:
-        post = lambda headers: client.post("/api/jobs", data={"hours": "1", **ORDER}, headers=headers, files=FILES)
+        post = lambda headers: client.post("/api/jobs", data={**ORDER}, headers=headers, files=FILES)
         assert post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE}).status_code == 201
         assert post({"CF-Connecting-IP": "5.30.1.2", **CF_EDGE}).status_code == 429          # the same visitor
         assert post({"CF-Connecting-IP": "5.30.1.3", **CF_EDGE}).status_code == 201          # another one, same edge

@@ -73,9 +73,9 @@ We do not send your audio to any outside stem-separation provider. Your audio is
 | Data | How long |
 |---|---|
 | Uploads, stems, working files and reports that quote lyrics | Deleted as soon as the mix render is ready, including our automatic check of it (the Audio deletion rule in clause 9.1 of our Terms). If a job fails, is withdrawn or is stopped, they are deleted when it ends. A job not finished within 24 hours of your confirming the order fails (Terms 9.4). As a second safeguard, a rule in our audio storage deletes any audio older than 2 days, even if our own software does not |
-| Finished mix | 24 hours from when we send its latest download link, then deleted. If you withdraw or we stop the job, it is deleted then |
-| Mix held for review | Until a person decides, for up to 24 hours from the hold. If approved, it is delivered and the 24 hours above start when we send its link. If declined or undecided, it is deleted |
-| Mix whose download link we cannot send | Held for up to 72 hours while we keep trying, then deleted |
+| Finished mix | 24 hours from when we send its download link, and never beyond 24 hours after it was ready, then deleted. Your songs, stems and mix are gone no later than 48 hours after you confirm the order. If you withdraw or we stop the job, it is deleted then |
+| Mix held for review | Until a person decides, within the 24 hours the job has from your confirming the order. If approved in time, it is delivered and the 24 hours above start when we send its link. If declined or undecided, it is deleted |
+| Mix whose download link we cannot send | Held while we keep trying, for up to 24 hours after it was ready, then deleted and the order cancelled (Terms 9.9) |
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than 24 hours |
 | The error file for a job that failed (no audio) | 24 hours. A short description of the error stays in the order record |
 | Sign-up record | 6 years after your account is deleted or closed, for the reason given for the evidence record below |
