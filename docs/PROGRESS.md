@@ -38,7 +38,7 @@ its 150 Hz content sits only 3.8 dB under the full peak. It would shave the deep
 adds a time-varying filter at the loudest moment, on three rides of one set; not adopted, to revisit after a listen.
 Limits: one set, no listening, synthetic tests only for envelope shape and MP3 round trip (CPU, no GPU).
 
-## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-230)
+## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-222)
 
 Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a
 band, its price, and the quote (the estimate plus 10% = the most to pay = the card hold). `POST /api/jobs` reads the lengths itself, prices,
