@@ -170,6 +170,67 @@ def compose_withdrawn(to: str, *, first_name: str, reference: str, at: float, ba
     return _email("Your order is withdrawn · تم سحب طلبك", to, en, ar, sender=sender, base=base, op=op)
 
 
+# A1: the one-time code (accounts.py). ``kind``: what the code is for; "existing" is a sign-up attempt with an email
+# that already has an account, which gets a sign-in code instead (so the page never says which emails exist).
+CODE_TEXT = {
+    "signup": ("Your Sonobolt sign-up code · رمز التسجيل في Sonobolt",          # Your registration code in Sonobolt
+               "Enter this code to confirm your email address and create your account.",
+               # "Enter this code to confirm your email address and create your account."
+               "أدخل هذا الرمز لتأكيد عنوان بريدك الإلكتروني وإنشاء حسابك."),
+    "signin": ("Your Sonobolt sign-in code · رمز الدخول إلى Sonobolt",          # Your code for entering Sonobolt
+               "Enter this code to sign in to your account.",
+               "أدخل هذا الرمز لتسجيل الدخول إلى حسابك."),          # "Enter this code to sign in to your account."
+    "existing": ("Your Sonobolt sign-in code · رمز الدخول إلى Sonobolt",
+                 "Someone asked to create a Sonobolt account with this email address, which already has one. "
+                 "If it was you, enter this code to sign in to your account. Nothing about your account changed.",
+                 # "Someone asked to create a Sonobolt account with this email address, which already has an
+                 # account. If it was you, enter this code to sign in to your account. Nothing in your account
+                 # has changed."
+                 "طلب أحدهم إنشاء حساب في Sonobolt بعنوان البريد الإلكتروني هذا، وهو مرتبط بحساب قائم. إن كنت "
+                 "أنت من طلب ذلك، فأدخل هذا الرمز لتسجيل الدخول إلى حسابك. ولم يتغير شيء في حسابك."),
+    "delete": ("Confirm deleting your Sonobolt account · تأكيد حذف حسابك في Sonobolt",
+               # "Confirm deleting your account in Sonobolt"
+               "Enter this code to confirm that you want to delete your account. This cannot be undone.",
+               # "Enter this code to confirm that you wish to delete your account. This cannot be undone."
+               "أدخل هذا الرمز لتأكيد رغبتك في حذف حسابك. ولا يمكن التراجع عن ذلك."),
+}
+
+
+def compose_code(to: str, *, code: str, kind: str, minutes: int = 10, base: str = "", sender: str = "",
+                 op: dict | None = None) -> EmailMessage:
+    """The one-time code email, English then Arabic. The code is the only secret in it; it goes in no log."""
+    subject, line_en, line_ar = CODE_TEXT[kind]
+    en = ["Hello,", line_en, f"Your code: {code}", f"It works for {minutes} minutes and only once.",
+          "If you did not ask for this, ignore this email: nothing happens without the code. Never share it.",
+          "Sonobolt"]
+    ar = ["مرحباً،", line_ar, f"رمزك: {code}",          # "Hello," / "Your code:"
+          f"يصلح لمدة {minutes} {'دقائق' if 3 <= minutes <= 10 else 'دقيقة'} ولمرة واحدة فقط.",          # "It is valid for N minutes and for one time only."
+          # "If you did not ask for this, ignore this email: nothing happens without the code. Never share it."
+          "إذا لم تطلب ذلك، فتجاهل هذه الرسالة: فلا يحدث شيء دون الرمز. ولا تُطلع أحداً عليه أبداً.",
+          "Sonobolt"]
+    return _email(subject, to, en, ar, sender=sender, base=base, op=op)
+
+
+def send_code(settings, to: str, code: str | None, kind: str) -> bool:
+    """One attempt, off the request so every answer takes the same time. ``code`` None (an email without an
+    account, or the review account): the message is built all the same and not sent, so both cost the same work.
+    Never raises; logs the error type only."""
+    try:
+        msg = compose_code(to, code=code or "000000", kind=kind,
+                           base=(settings.public_url or "http://localhost").rstrip("/"),
+                           sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(settings))
+        if code is None:
+            msg.as_bytes()          # what the transport would serialise
+            event("mail_skipped", what="code")          # logged like a send, so the work matches
+            return False
+        transport(settings, msg)
+    except Exception as exc:              # noqa: BLE001 - the type only: SMTP errors can quote the address
+        event("mail_failed", what="code", error=type(exc).__name__)
+        return False
+    event("mail_sent", what="code")
+    return True
+
+
 def transport(settings, msg: EmailMessage) -> None:
     """Hand one message over, or raise."""
     if settings.mail_dryrun:

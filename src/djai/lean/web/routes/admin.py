@@ -116,8 +116,9 @@ def router(ctx: AppContext) -> APIRouter:
         email = (named_invoice(ctx, job_id).get("customer") or {}).get("email")
         if not email:
             raise HTTPException(409, "This job holds no email to record a strike against.")
+        account = ctx.accounts.by_email(email.casefold()) if ctx.accounts else None
         strike = strikes.add(email, manager.clock(), job_id=job_id, notice=clean_text(body.notice, 40),
-                             note=clean_text(body.note, 500))
+                             note=clean_text(body.note, 500), phone=(account or {}).get("phone", ""))
         return {"strike": strike, "refused": strikes.refused(email)}
 
     @r.post("/api/admin/strikes/{strike_id}/remove", include_in_schema=False)

@@ -16,7 +16,10 @@ Endpoints
 * ``GET  /api/jobs/{id}``         the customer's view (``views.public_job``): state (uploading, composing, ready,
                                   held, failed), percent, tracks (title, bpm, camelot, key, energy), plain notes,
                                   expiry, invoice. Nothing about how the mix is made; never the name or email
-* ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 until accounts exist (auth.py)
+* ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 when not signed in (accounts.py)
+* ``/account``, ``/account/delete``, ``/api/auth/*``, ``/api/account/*``   sign-up, sign-in by an emailed code,
+                                  re-acceptance and deletion (routes/auth.py, accounts.py). ``POST /api/jobs``
+                                  needs a signed-in account; every signed-in POST needs the CSRF token (security.py)
 * ``GET  /download/{token}``      the emailed link (Range, attachment); expires with the mix (mail.py)
 * ``GET  /api/jobs/{id}/mix.mp3`` the finished mix (supports Range); 410 after the retention period
 * ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry), both
@@ -48,17 +51,23 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 """
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compliance, mail
+from . import compliance, mail, security
+from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
-from .routes import admin, mixes, orders, public
+from .routes import admin, auth, mixes, orders, public
+
+# Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
+# is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
+ORDERS_SAFETY_NET = 2000
 
 
 ADMIN_TOKEN_MIN = 32
@@ -70,6 +79,9 @@ def refuse_unready_production(settings: Settings) -> None:
     header trusted and an https public URL."""
     if not settings.production:
         return
+    if os.environ.get("DJAI_DEV_AUTH") == "1":          # no development sign-in may ever reach production
+        raise RuntimeError("DJAI_PRODUCTION=1 with DJAI_DEV_AUTH=1: remove DJAI_DEV_AUTH. Only an account signed in "
+                           "with an emailed code may order.")
     missing = settings.owner_values_missing()
     if not settings.behind_cloudflare and not (settings.geoip_db and Path(settings.geoip_db).is_file()):
         missing.append("DJAI_BEHIND_CLOUDFLARE=1 or DJAI_GEOIP_DB (an existing file), for the country check (B5)")
@@ -95,26 +107,32 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     @asynccontextmanager
     async def lifespan(_app):
         manager.start()
+        accounts.start()
         try:
             yield
         finally:
+            accounts.stop()
             manager.stop()
 
     app = FastAPI(title="Sonobolt", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.manager = manager
     app.state.settings = settings
+    accounts = Accounts(manager.data, settings, manager.clock, lambda doc, lang: public.served_doc(settings, doc, lang))
+    app.state.accounts = accounts
     strikes = compliance.Strikes(manager.data)
     ctx = AppContext(settings, manager, notices=compliance.JsonLog(manager.data / "notices.jsonl"), strikes=strikes,
-                     notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour),
-                     blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"))
+                     notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour,
+                                                                    overall=ORDERS_SAFETY_NET),
+                     blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"), accounts=accounts)
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
     install_upload_gate(app, ctx)
     if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
         app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
                            allow_headers=["Content-Type", "Range"], expose_headers=["Content-Range", "Accept-Ranges"])
-    for group in (public, orders, mixes, admin):
+    for group in (public, auth, orders, mixes, admin):
         app.include_router(group.router(ctx))
+    security.install(app, settings)          # last added, so it runs first: CSRF before any body is read
     return app
 
 

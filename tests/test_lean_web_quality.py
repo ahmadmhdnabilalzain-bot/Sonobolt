@@ -20,7 +20,7 @@ from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import opener_hook, plan_set, plan_shape  # noqa: E402
 from djai.lean.web.quality import quality_summary  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
-from test_lean_web import THREE, FakeEngine, critic_report, post, song, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, critic_report, post, song, detail, wait_for  # noqa: E402
 
 TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jamais", "04": "Blinding Lights"}
 JARGON = ("flam", "severity", "reject", "verdict", "critic", "revise", "double_bass", "ramp_step", "seam_step", "finding")
@@ -28,7 +28,9 @@ JARGON = ("flam", "severity", "reject", "verdict", "critic", "revise", "double_b
 
 def make(tmp_path, engine=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
-    return TestClient(create_app(settings, engine or FakeEngine())), settings
+    client = TestClient(create_app(settings, engine or FakeEngine()))
+    sign_in(client)
+    return client, settings
 
 
 def finished(client, jid):

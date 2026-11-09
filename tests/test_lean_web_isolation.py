@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import mvsep, retention, stems  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import LeanEngine, Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, FakeSession, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, FakeSession, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 
 H = 3600.0
 SONGS = THREE[:2]
@@ -59,7 +59,9 @@ def make(tmp_path, engine=None, **kw):
     clock = Clock()
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
     app = create_app(settings, engine or ArtefactEngine(), clock=clock)
-    return TestClient(app), app.state.manager, clock
+    client = TestClient(app)
+    sign_in(client)
+    return client, app.state.manager, clock
 
 
 def run_job(client):
