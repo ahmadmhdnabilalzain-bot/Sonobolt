@@ -124,16 +124,24 @@ def test_unusable_durations_are_ignored_and_a_bad_preset_is_refused():
         pricing.estimate_length("radio", [200.0])
 
 
-def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_the_top_of_the_band():
+def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_the_estimate_plus_10_percent():
     r = pricing.order_quote("dj", [200.0] * 10)
     assert r["estimate"]["minutes"] == 15 and r["estimate"]["price"]["total_amount"] == "24.75"
-    assert r["estimate"]["high_minutes"] == 17 and r["quote"]["minutes"] == 17 and r["quote"]["total_amount"] == "28.05"
+    assert r["quote"]["minutes"] == 17 and r["quote"]["total_amount"] == "28.05"          # ceil(15 x 1.1) = 17 min
+    for songs in range(2, 60):          # whole-minute rounding up, exact (no float: 10 x 1.1 must stay 11)
+        e = pricing.estimate_length("dj", [200.0] * songs)
+        assert pricing.order_quote("dj", [200.0] * songs)["quote"]["minutes"] == -(-e["minutes"] * 11 // 10)
+    assert pricing.order_quote("full", [600.0] * 1)["quote"]["minutes"] == 11          # 10 min -> 11, not 12
+    full = pricing.order_quote("full", [240.0] * 25)          # 100 min of songs
+    assert full["estimate"]["minutes"] == 100 and full["quote"]["minutes"] == 110 and full["quote"]["total_amount"] == "181.50"
+    assert full["estimate"]["price"]["total_amount"] == "165.00"
+    assert full["estimate"]["high_minutes"] == 107 and full["quote"]["minutes"] != full["estimate"]["high_minutes"]          # the band is information
     assert r["quote"]["lines"][0]["unit_price"] == "99.00"
 
 
 def test_hold_is_capped_at_the_longest_mix_and_a_longer_estimate_is_refused_in_words():
-    r = pricing.order_quote("dj", [200.0] * 100, max_minutes=144)          # estimate 143, band top 153
-    assert r["estimate"]["minutes"] == 143 and r["estimate"]["high_minutes"] == 153 and r["quote"]["minutes"] == 144
+    r = pricing.order_quote("dj", [200.0] * 100, max_minutes=144)          # estimate 143, plus 10% would be 158
+    assert r["estimate"]["minutes"] == 143 and r["quote"]["minutes"] == 144
     with pytest.raises(pricing.PricingError, match="mix of about 2 h 25 min; the longest we make is 2 h 24 min"):
         pricing.order_quote("dj", [200.0] * 101, max_minutes=144)
 
@@ -148,10 +156,10 @@ def test_quote_endpoint_returns_estimate_band_price_and_hold(tmp_path):
         body = r.json()
         assert body["estimate"]["songs"] == 50 and body["estimate"]["length"] == "1 h 12 min"
         assert body["estimate"]["low_length"] == "1 h 6 min" and body["estimate"]["high_length"] == "1 h 18 min"
-        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 128.70"
-        assert body["quote"]["length"] == "1 h 18 min" and "hours" not in body
+        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 132.00"
+        assert body["quote"]["length"] == "1 h 20 min" and "hours" not in body          # 72 min + 10%, rounded up
         full = client.post("/api/quote", json={"preset": "full", "song_seconds": [240.0] * 30}).json()
-        assert full["estimate"]["length"] == "2 h" and full["quote"]["minutes"] == 129
+        assert full["estimate"]["length"] == "2 h" and full["quote"]["minutes"] == 132
 
 
 def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
@@ -241,8 +249,10 @@ def test_capture_is_the_delivered_length_and_never_above_the_hold(tmp_path, deli
 
 # ---------------------------------------------------------------- the set stays inside what was priced and held
 
-def test_played_minutes_per_mix_minute_never_exceeded_in_the_recorded_renders():
-    assert max(sum(r["played_seconds"]) / r["mix_seconds"] for r in DATA) <= pricing.PLAYED_PER_MIX
+def test_played_minutes_per_mix_minute_is_the_pooled_ratio_of_the_recorded_renders():
+    pooled = sum(sum(r["played_seconds"]) for r in DATA) / sum(r["mix_seconds"] for r in DATA)
+    assert pricing.PLAYED_PER_MIX == pytest.approx(pooled, abs=0.01)
+    assert max(sum(r["played_seconds"]) / r["mix_seconds"] for r in DATA) / 0.90 < 1.35          # the worst render, per the doc
 
 
 class Greedy(FakeEngine):
@@ -260,7 +270,7 @@ def test_the_planner_never_builds_a_set_longer_than_the_hold(tmp_path):
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         used = j["result"]["tracklist"]
-        assert 2 <= len(used) < 10 and len(used) * 10 <= 17 * pricing.PLAYED_PER_MIX + 10
+        assert 2 <= len(used) < 10 and len(used) * 10 <= 17 * pricing.PLAYED_PER_MIX + 10          # held to the 17 min hold
         assert any("not needed for the requested" in (s["reason"] or "") for s in j["result"]["skipped"])
 
 

@@ -168,7 +168,7 @@ def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
         assert c["clean_available"] is True and c["pricing"]["clean_per_hour"] == "20.00"
         assert [p["clean_allowed"] for p in c["presets"]] == [True, False]
         r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 50, "clean": True}).json()
-        assert r["quote"]["total_amount"] == "154.70"          # 78 min (band top): 128.70 + 26.00
+        assert r["quote"]["total_amount"] == "158.67"          # 80 min (72 + 10%): 132.00 + 26.67
         assert client.post("/api/quote", json={"preset": "full", "song_seconds": [200.0] * 3,
                                                "clean": True}).status_code == 400
         r = order(client, clean="1")
@@ -427,7 +427,7 @@ def test_full_songs_job_uses_full_renderer_and_accepts_songs_without_chorus(tmp_
     with client:
         r = order(client, files=files, preset="full")
         assert r.status_code == 201, r.text
-        assert r.json()["quote"]["total_amount"] == "24.75"
+        assert r.json()["quote"]["total_amount"] == "26.40"
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         assert eng.full_rendered and not [x for x in eng.rendered if x not in eng.full_rendered]

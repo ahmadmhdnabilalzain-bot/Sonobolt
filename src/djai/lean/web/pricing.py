@@ -4,8 +4,10 @@
   length is rounded to the nearest whole minute and every minute costs a sixtieth of it). One flat total: card fees are
   ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (4 h by default, B9), always one file.
 * The customer uploads songs and we ESTIMATE the length of the mix from them (``estimate_length``, calibrated on
-  real renders, ``docs/LENGTH-ESTIMATE.md``). The price at the estimate is shown with a low/high band. The card
-  hold ("the quote", ``order_quote``) is the price at the HIGH end of the band, never more than ``max_minutes``.
+  real renders, ``docs/LENGTH-ESTIMATE.md``). The price at the estimate is shown with a low/high band (information).
+  The card hold ("the quote", ``order_quote``) is the estimate plus 10% (``HOLD_MARGIN_PERCENT``, the owner's rule of
+  9 Nov), rounded up to the minute, never more than ``max_minutes``: a mix that runs longer than that is billed at
+  the hold (our estimate was wrong, not the customer's problem), a shorter one is billed as delivered.
 * Billing is by the ACTUAL delivered length (DJAI-067): when the mix is ready the invoice is finalized for the
   real mix duration (``bill_delivered``), capped at the quote's minutes, so the final amount is never more than
   the hold. No VAT line.
@@ -21,7 +23,7 @@ Length estimate (method and limits; numbers and error are in ``docs/LENGTH-ESTIM
   song's own length is a physical bound, not measured (no song shorter than 134 s was in the data).
 * Full songs: the sum of the durations, ±``FULL_BAND``. One real render (3 songs, +3.8%) backs it; the band is the
   tempo rule's bound (songs more than 10 BPM apart are not joined), not a measured error.
-* The band is ``BAND_K`` x (``DJ_SIGMA_SECONDS`` x sqrt(songs) + ``DJ_SLOPE_SE_SECONDS`` x songs): the per-song scatter
+* The band (``low_minutes`` to ``high_minutes``) is ``BAND_K`` x (``DJ_SIGMA_SECONDS`` x sqrt(songs) + ``DJ_SLOPE_SE_SECONDS`` x songs): the per-song scatter
   plus the standard error of the fitted slope, which grows with the order and matters for the 50 to 170 song orders
   that are extrapolated from two sets of 10 and 28. A heuristic, not a probability: in a nested leave-one-set-out check
   (everything refitted without the held-out set) 8 of the 9 renders fell inside it (7 of 9 without the slope term).
@@ -44,7 +46,8 @@ DJ_SECONDS_PER_SONG = 85.6       # what one more song adds to the mix
 DJ_SIGMA_SECONDS = 12.6          # leave-one-set-out error, per sqrt(song)
 DJ_SLOPE_SE_SECONDS = 1.35       # standard error of DJ_SECONDS_PER_SONG, per song: widens the band for big orders
 BAND_K = 2.0
-PLAYED_PER_MIX = 1.19            # most played minutes (before the overlaps) per mix minute in the renders: the planner's ceiling
+HOLD_MARGIN_PERCENT = 10         # the card hold is the estimate plus this much (owner, 9 Nov 2026)
+PLAYED_PER_MIX = 1.13            # played minutes (before the overlaps) per mix minute, pooled over the renders: the planner's ceiling
 FULL_BAND = 0.07                 # Full songs: ±7%, the tempo rule's bound (one real render, +3.8%)
 CENT = Decimal("0.01")
 
@@ -180,13 +183,15 @@ def estimate_length(preset: str, song_seconds) -> dict:
 def order_quote(preset: str, song_seconds, clean: bool = False, *, min_minutes: float = 1.0,
                 max_minutes: float = 480.0) -> dict:
     """What an order for these songs costs: ``estimate`` (with ``price``, the amount at the estimated length) and
-    ``quote``, the most the customer can pay (the price at the high end of the band, at most ``max_minutes``): the
-    card hold, and the cap ``bill_delivered`` applies. Refused when even the estimate is over ``max_minutes``."""
+    ``quote``, the most the customer can pay (the estimate plus ``HOLD_MARGIN_PERCENT``, rounded up to the minute, at
+    most ``max_minutes``): the card hold, and the cap ``bill_delivered`` applies. Refused when even the estimate is
+    over ``max_minutes``. The band is information; the hold does not follow it."""
     est = estimate_length(preset, song_seconds)
     if est["minutes"] > max_minutes:
         raise PricingError(f"These songs make a mix of about {est['length']}; the longest we make is "
                            f"{fmt_length(int(max_minutes))}. Please remove some songs.")
     at = quote(preset, est["minutes"] / 60, clean, min_minutes=min_minutes, max_minutes=max_minutes)
-    hold = quote(preset, min(est["high_minutes"], int(max_minutes)) / 60, clean, min_minutes=min_minutes,
+    hold_minutes = -(-est["minutes"] * (100 + HOLD_MARGIN_PERCENT) // 100)          # ceil, in integers
+    hold = quote(preset, min(hold_minutes, int(max_minutes)) / 60, clean, min_minutes=min_minutes,
                  max_minutes=max_minutes)
     return {"estimate": {**est, "price": {k: at[k] for k in ("total_amount", "total", "currency")}}, "quote": hold}

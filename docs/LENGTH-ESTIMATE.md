@@ -1,8 +1,13 @@
 # Mix length estimate and quote (DJAI-222)
 
 The customer no longer picks hours. They choose songs; the server estimates the length of the mix from them; the
-page shows the estimate, a band and the price; the card holds the top of the band; the customer pays the exact
-delivered length (per minute at AED 99/hour), never more than the hold.
+page shows the estimate, a band and the price; the card holds **the estimate plus 10%** (owner's rule, 9 Nov 2026,
+rounded up to the minute); the customer pays the exact delivered length (per minute at AED 99/hour), never more than
+the hold. A mix that runs past the hold is our estimation mistake and is not charged beyond it; a shorter one is
+charged only for what was delivered (the rest of the hold is released).
+
+Page copy, for example (100 min estimated): "Your mix: about 1 h 40 min · AED 165. We hold up to AED 181.50 and charge
+only the exact length delivered." (`estimate.length`, `estimate.price.total`, `quote.total`.)
 
 ## API
 
@@ -34,7 +39,7 @@ Response 200:
     "price": {"total_amount": "118.80", "total": "AED 118.80", "currency": "AED"}
   },
   "quote": {
-    "minutes": 78, "length": "1 h 18 min", "total_amount": "128.70", "total": "AED 128.70",
+    "minutes": 80, "length": "1 h 20 min", "total_amount": "132.00", "total": "AED 132.00",
     "currency": "AED", "lines": [ ... ], "preset": "dj", "clean": false
   }
 }
@@ -47,8 +52,10 @@ Response 200:
   `"AED 118.80"`); the price is `minutes x 99 / 60` rounded half up to the fils. The band is wider for more songs
   (half-width 2 x (12.6 s x sqrt(songs) + 1.35 s x songs) for a DJ mix, +-7% for Full songs).
 * `estimate.price` is the amount at the estimated length (what the customer should expect to pay).
-* `quote` is **the most the customer can pay**: the price at the top of the band (`estimate.high_minutes`), never
-  above the longest mix (`config.max_minutes`, 240 by default). It is the card hold and the cap on the final bill
+* `low_minutes` / `high_minutes` are **information** (what we expect, about 8 in 9 mixes fall inside): the hold does
+  not follow them.
+* `quote` is **the most the customer can pay**: `estimate.minutes` plus 10%, rounded up to the whole minute (72 min
+  gives 80; integer arithmetic, so 10 min gives 11), never above the longest mix (`config.max_minutes`, 240 by default). It is the card hold and the cap on the final bill
   (Terms 10.2: "the quote is the most you can pay").
 * Errors are HTTP 400 `{"detail": "..."}` with text fit to show: fewer than 2 songs; unknown preset; clean; and a mix
   over the longest we make: `These songs make a mix of about 4 h 18 min; the longest we make is 4 h. Please remove
@@ -59,7 +66,7 @@ Response 200:
 ### `POST /api/jobs` (multipart, signed in, as before)
 
 * Fields: `files` (songs or zips), `preset`, `clean`, `rights`, `age`, `terms`, `residence`, `statements_sha256`,
-  `request`, and optionally **`quote_total`**: the `quote.total_amount` the customer was shown (e.g. `"128.70"`).
+  `request`, and optionally **`quote_total`**: the `quote.total_amount` the customer was shown (e.g. `"132.00"`).
   `Idempotency-Key` header as before.
 * The server stores the files, reads every song's length with its own ffprobe (a file it cannot read, or the pipeline
   would refuse, shorter than 45 s or longer than `max_song_minutes`, is not counted), estimates, prices, and holds
@@ -124,8 +131,9 @@ songs: 1 h 12 (1 h 6 to 1 h 18); 170 songs: about 4 h 3 min (3 h 50 to 4 h 17).
 
 Coverage, honestly: in a nested leave-one-set-out check (fit, scatter and slope error all recomputed without the
 held-out set) **8 of the 9 renders fell inside this band, and 7 of 9 inside the band without the slope term**
-(the earlier claim of 8 of 9 was in-sample). The miss is +73 s on a 3-song test. The hold is the top of the band, so a
-mix that runs longer than the hold is billed at the hold; expect that in about 1 order in 10, by little.
+(the earlier claim of 8 of 9 was in-sample). The miss is +73 s on a 3-song test. The hold is the estimate plus 10%,
+not the top of the band, so a mix that runs longer than the hold is billed at the hold (our mistake, not charged);
+expect that for orders whose true length is more than 10% over the estimate.
 
 **Big orders are extrapolated.** Only two sets have 10 or more songs (10 and 28), from one owner's library; an order
 of 50 to 170 songs rests on the slope from those two plus the seven short sets. The slope term widens the band for
@@ -161,14 +169,15 @@ on the PC would give the first real error).
 `pricing.bill_delivered` is unchanged: the delivered duration rounded to the nearest minute, at AED 99/60 per minute,
 capped at the quote's minutes.
 
-* **The planner is bound to the hold, loosely.** `plan_set` gets `hold minutes x PLAYED_PER_MIX` (1.19) as its
-  ceiling, because it counts played minutes before the overlaps. The 9 recorded renders had 0.90 to 1.19 played
-  minutes per mix minute (the maximum is tested), so this ceiling lets the rendered mix reach up to about
-  1.19 / 0.90 = **1.3 x the hold**. That is the most unbilled render a customer can cause (the bill is never above the
-  hold). Binding the mix itself to the hold (a ceiling of hold / 1.11 played minutes) would drop songs from nearly every
-  order, because the hold is only 5 to 15% above the estimate while the played total is typically 17% above the mix.
-  Songs past the ceiling are left out with the reason "not needed for the requested N minutes". It was briefly bound to
-  the site maximum, which let a cheap quote become a long render.
+* **The planner is bound to the hold, loosely.** `plan_set` gets `hold minutes x PLAYED_PER_MIX` (1.13, the pooled
+  played-per-mix ratio of the 9 renders, tested) as its ceiling, because it counts played minutes before the overlaps.
+  For a typical order that expects the mix to stay inside the hold and keeps every song; songs past the ceiling are left
+  out with the reason "not needed for the requested N minutes". It does **not** guarantee the mix is inside the hold:
+  the renders had 0.90 to 1.19 played minutes per mix minute, so the worst one would reach 1.13 x 1.107 = about
+  **1.25 x the hold**. That is our unbilled GPU cost, never the customer's bill. A ceiling that held every render inside
+  the hold (hold / 1.11 played minutes) would drop about 15% of the songs of nearly every order, because the played total
+  is typically 17% above the mix while the hold is only 10% above the estimate. It was briefly bound to the site maximum,
+  which let a cheap quote become a long render.
 * **A header cannot lie about the length.** Before any stem work the job decodes each song to nothing
   (`LeanEngine.decoded_seconds`, ffmpeg, 2 minute limit) and refuses a song whose decoded length exceeds the probed one
   by more than 5% + 2 s ("its audio is longer than its file says, so it cannot be priced or used"; the event
@@ -188,7 +197,7 @@ capped at the quote's minutes.
 * **10.2**, sentences 2 to 5 ("That quote is the most you can pay ... If the mix runs longer than you ordered, you pay
   only the quote ... For example, a 3-hour order is quoted at AED 297.00 ...") need "the maximum price" in place of
   "the quote", "than we estimated" in place of "than you ordered", and a new example (for instance 50 songs: estimated
-  1 h 12 min, AED 118.80; maximum AED 128.70; delivered 1 h 9 min costs AED 113.85).
+  1 h 12 min, AED 118.80; maximum AED 132.00 (72 min + 10% = 80 min); delivered 1 h 9 min costs AED 113.85).
 * **10.7**: "materially different from what you ordered" is still true; check it against the estimate wording.
 * The App's and website's price text ("AED 99 per hour, you choose the hours") and the Arabic Terms 10.1 and 10.2.
 * Stripe's hold text: `Sonobolt mix, up to X (maximum price)` is already right.
