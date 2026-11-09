@@ -29,7 +29,7 @@ SCRATCH_FLAG = "DJAI_SCRATCH_JOINS"     # "1": scratch transitions (``scratch_jo
 
 
 def scratch_joins_on() -> bool:
-    """Whether this render plays scratch transitions. Off, ``scratch_join`` is never imported."""
+    """Whether this render plays scratch transitions. Off, no scratch code runs in the render."""
     return os.environ.get(SCRATCH_FLAG) == "1"
 
 
