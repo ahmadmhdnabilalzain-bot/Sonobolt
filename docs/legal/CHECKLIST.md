@@ -8,6 +8,8 @@ Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to
 
 `TERMS.md`, `PRIVACY.md` and `COPYRIGHT.md` are the customer documents. The app shows a "Draft" banner on each page until its blanks are filled.
 
+**Launch gate (9 Nov 2026).** Do not run site-production (which publishes these texts) until the Azure stack and G1 to G5 of `CODE-CHANGES.md` section 9 are live and checkout follows H1 to H5. Before the first deploy, check `signups.jsonl` on every live environment: if anyone accepted the 2026-11-09 text, bump `TERMS_VERSION` and all Version lines in the same deploy (re-acceptance, A9).
+
 ## 0. Second update, 8 November 2026: accounts, deletion proof, app stores
 
 What changed and what you must decide. Reasons and law: `RED-TEAM.md` section 9. Code: `CODE-CHANGES.md` sections 5 to 8. Procedure: `DELETION-PROOF.md`.
@@ -448,7 +450,7 @@ Read on `origin/main` 3467ec9, 5 November 2026.
 | Statement | Code |
 |---|---|
 | AED 99 per hour, per minute, nearest minute, length from the customer's songs up to the order page maximum (4 h at launch), one flat total, one MP3 | `pricing.py`; `jobs.py` `Settings.max_minutes`; `app.py` `job_mix`. 4 hours has not been rendered |
-| The hold (estimate plus 10%) is the maximum; billed on delivered length, never above the hold, the rest released; example estimate 100 min = AED 165.00, hold AED 181.50, delivered 97 min = AED 160.05 | `pricing.bill_delivered`; `invoices.finalize`. The code holds the top of the estimate's band until H1 in `CODE-CHANGES.md` is done |
+| The hold (estimate plus 10%) is the maximum; billed on delivered length, never above the hold, the rest released; example estimate 100 min = AED 165.00, hold AED 181.50, delivered 97 min = AED 160.05 | `pricing.bill_delivered`; `invoices.finalize`. H1 is done: since PR #236 `main` holds the estimate plus 10% (`CODE-CHANGES.md` section 9) |
 | Failed or declined job: invoice void, nothing owed | `jobs.py`; `invoices.void` |
 | Held for review, a person may listen, declined and deleted if undecided 24 hours after the hold | `jobs.py` `_check_quality`; `retention.cleanup_expired` |
 | Mix deleted 24 h after the link is emailed; held up to 72 h if it cannot be sent, then void; task every 600 s, retries; strays swept at 24 h | `retention.py`, `mail.py`, `Settings` |
