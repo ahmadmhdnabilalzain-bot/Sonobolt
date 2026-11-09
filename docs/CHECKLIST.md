@@ -287,3 +287,10 @@ Includes track analysis.
 - [~] DJAI-206 Whole UAE, not Dubai-only; address Botanica, JVC, Dubai. Legal documents on `claude/legal-followup-20261108`.
 - [x] DJAI-207 No VAT until registered. Terms 10.3; invoices without VAT (B2).
 - [~] DJAI-208 AED 99 per hour, website and app. Legal documents on `claude/legal-followup-20261108`; code and site copy open.
+- [x] DJAI-209 Claude checks the Arabic and legal texts; no human reviewer. Applied (`docs/legal/AR-CHECK.md`).
+- [x] DJAI-210 Address without unit number: Botanica, JVC, Dubai. Applied.
+- [~] DJAI-211 Production checklist audited (`docs/PRODUCTION-READINESS.md`, PR #223); launch items in progress.
+- [~] DJAI-212 Technical, legal, data and merge decisions are Claude's; owner gives direction only. MUSDB dropped; licence-safe stems test set in progress.
+- [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged.
+- [~] DJAI-214 Stripe on his existing Quotesdone Technologies account, as a separate Sonobolt account under the same login. Code in progress (test mode).
+- [x] DJAI-215 Supabase offered; not needed (decision recorded).
