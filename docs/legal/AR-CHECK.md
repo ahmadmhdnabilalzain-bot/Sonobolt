@@ -30,7 +30,7 @@ Judged style or acceptable rendering, not changed: "venue" rendered "event venue
 
 - sign-up record: Terms said «سجل التسجيل» (9.6(أ)); Privacy uses «سجل إنشاء الحساب». Terms now «سجل إنشاء الحساب».
 - catalogue: Terms said «كتالوج» (3 places); Privacy and Copyright both use «فهرس». Terms now «فهرس».
-- Already matching, no change: evidence record (سجل الإثبات), order record (سجل الطلب), deletion log (سجل الحذف), block list (قائمة الحظر), repeat infringer (المتعدّي المتكرر), the Terms (الشروط), Copyright Policy, Privacy Policy, job (مهمة), mix, stems (المسارات المنفصلة), download link, Audio deletion rule, held mix (المزيج المعلّق للمراجعة), the Operator (المشغّل), the App, the Service, consumer, business customer, render (إخراج), payment page (صفحة الدفع), «عملية آلية» for the retry task. Not used in the Terms: strike (إنذار is used in Privacy and Copyright), Privacy Officer.
+- Already matching, no change: evidence record (سجل الإثبات), order record (سجل الطلب), deletion log (سجل الحذف), block list (قائمة الحظر), repeat infringer (المتعدّي المتكرر), the Terms (الشروط), Copyright Policy, Privacy Policy, job (مهمة), mix, stems (المسارات المنفصلة), download link, Audio deletion rule, held mix (المكس المعلّق للمراجعة), the Operator (المشغّل), the App, the Service, consumer, business customer, render (إخراج), payment page (صفحة الدفع), «عملية آلية» for the retry task. Not used in the Terms: strike (إنذار is used in Privacy and Copyright), Privacy Officer.
 
 #### Checked, no drift
 
@@ -85,7 +85,7 @@ Method: blind back-translation first (back-COPYRIGHT.md), then clause-by-clause 
 Total: 3 drifts, all fixed. All are minor; no change of number, period, party, negation or cross-reference was found.
 
 #### Consistency changes (step 4)
-Compared against TERMS.ar.md and PRIVACY.ar.md and BRIEF2. Only change: "defend a claim" wording in section 9 (above). Already consistent, no change: strike إنذار; repeat infringer المتعدّون المتكررون; Terms الشروط; Copyright Policy (this document's title «سياسة حقوق المؤلف», same as TERMS/PRIVACY); Privacy Policy سياسة الخصوصية; evidence record سجل الإثبات; order record سجل الطلب; job المهمة; mix المزيج الموسيقي (الميكس); stems المسارات المنفصلة (Stems); download link رابط التنزيل; Audio deletion rule قاعدة حذف الملفات الصوتية; block list قائمة الحظر; the Operator المشغّل; the App التطبيق; the Service الخدمة; render إخراج; "identical file" المطابق في المهام اللاحقة (shared with TERMS). Not present in this document: sign-up record, held mix, consumer, business customer, Privacy Officer.
+Compared against TERMS.ar.md and PRIVACY.ar.md and BRIEF2. Only change: "defend a claim" wording in section 9 (above). Already consistent, no change: strike إنذار; repeat infringer المتعدّون المتكررون; Terms الشروط; Copyright Policy (this document's title «سياسة حقوق المؤلف», same as TERMS/PRIVACY); Privacy Policy سياسة الخصوصية; evidence record سجل الإثبات; order record سجل الطلب; job المهمة; mix المكس (see "Terminology: mix" below); stems المسارات المنفصلة (Stems); download link رابط التنزيل; Audio deletion rule قاعدة حذف الملفات الصوتية; block list قائمة الحظر; the Operator المشغّل; the App التطبيق; the Service الخدمة; render إخراج; "identical file" المطابق في المهام اللاحقة (shared with TERMS). Not present in this document: sign-up record, held mix, consumer, business customer, Privacy Officer.
 
 #### Checked, no drift
 Title and version line (only allowed 11-08 difference); intro paragraph; 1 (other than above); 2 (OPERATOR comment lines identical, address, email, phone); 3 (items 1-6 and closing sentence); 4 (list and closing sentence); 5; 6 (items 1-4, 10 and 14 business-day bounds, court-action exception, deletion paragraph); 7 (Art 246 text uses the law's own "ضمان الضرر"; Art 512(f)); 8.1 to 8.5 (three strikes, 12 months, 8.5 cross-reference to clause 10); 9 (Art 35, sections 5 and 6); 10. Line count 86 = 86, heading/list/quote/comment structure and numbers match (check_privacy.py; its only output is the intentional "Dubai" to دبي transliteration, lines 18 and 58).
@@ -99,7 +99,7 @@ Notes: "physical signature" is rendered «الخطي» (handwritten), judged equ
 - **Apple clause 22.** Apple feature names stay in English in brackets after the Arabic (Usage Rules, Media Services Terms and Conditions, Family Sharing, Legacy Contacts); the Arabic for Legacy Contacts is coined here.
 - **Copyright 1.** The English "the mix when its download period ends, when its download link is cancelled" has no "or"; the Arabic keeps the same list. If the English gains "or", add «أو».
 - **US law.** "section 512 of the US Copyright Act" is «المادة 512 من قانون حق المؤلف الأمريكي»; it has no official Arabic title.
-- **Version line.** Arabic 2026-11-08; English 2026-11-05 until PR #214 merges. Whichever merges second must leave both on the same date.
+- **Version line.** Arabic 2026-11-08; English 2026-11-05 until PR #214 merges. Whichever merges second must leave both on the same date. (Both are now 2026-11-09; see "Terminology: mix".)
 
 ## Independent review fixes
 
@@ -108,3 +108,12 @@ Notes: "physical signature" is rendered «الخطي» (handwritten), judged equ
 | Terms 6.4, 9.6(b); Privacy 2, 4 | «بصمة رقمية مشفّرة بمفتاح» (keyed hash, rendered as "encrypted with a key") | «بصمة رقمية مُولَّدة بمفتاح سري» (generated with a secret key) | A keyed hash is not encryption; "encrypted" implies the IP address can be recovered |
 | Privacy 2 | «السلّم الموسيقي» (musical scale) | «المقام الموسيقي» | The Terms use «المقام الموسيقي» for the musical key; one word for one thing |
 | English Terms 1.1, Privacy 1, footer, PDPL record | "E Trader licence no. 1633275 (Dubai DET)" | "E Trader (Professional) licence no. 1633275 (Dubai DET)" | The licence type exactly as on the licence, matching «رخصة تاجر (مهنية)» |
+
+## Terminology: mix (9 November 2026)
+
+The owner chose «مكس» (plural «مكسات») for a DJ mix, in place of "mazij" and its plural (Arabic for "mixture"; written in Latin letters here so that a search for the old word finds nothing). It applies to every Arabic text of Sonobolt. The three Arabic documents, their copies in `site-v3/src/legal/`, and the Arabic strings in `statements.py`, `mail.py`, `invoices.py` and `pricing.py` now use it.
+
+- **Method.** Replaced by morphology, not by substring: the stem changes and prefixes and suffixes stay (the definite article, و/ب/ل, the possessive ك and ي, the plural). The accusative indefinite, which was written with the old stem, is now «مكسًا» in the Terms and «مكساً» in the Privacy Policy (each file keeps the tanwin style it already used). Mix is masculine in both words, so no adjective or pronoun changed.
+- **Gloss dropped.** the old term followed by «(الميكس)» in Terms (intro), Privacy 2 and Copyright 1 was a gloss for the old word. It is now «المكس الموسيقي», because «الميكس» only repeated the new term.
+- **Version.** The wording of the order-page statements changed (the rights statement and the delivery statement), so under the rule in `statements.py` `TERMS_VERSION` moves to 2026-11-09, and the Version line of the Terms, Privacy Policy and Copyright Policy (English and Arabic, here and in `site-v3/src/legal/`) moves with it. The English wording is unchanged. Accounts that accepted 2026-11-08 are asked to accept again, as designed (A9). The order records keep the hash of the words that were on screen at the time.
+- **Checked.** No form of the old word remains in these files; the structure check (line count, clause numbers, Latin tokens) is unchanged by the replacement.

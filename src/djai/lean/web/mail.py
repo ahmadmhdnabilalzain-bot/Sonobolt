@@ -124,29 +124,29 @@ def compose(to: str, *, first_name: str, summary: str, total: str, invoice_url: 
           "closes, and we will put it right at no charge.",
           "With thanks,\nSonobolt", f"{total}. Your invoice: {invoice_url}" if total else ""]
     ar = [f"مرحباً {first_name}،" if first_name else "مرحباً،",          # "Hello ...,"
-          "مزيجك جاهز.",          # "Your mix is ready."
+          "مكسك جاهز.",          # "Your mix is ready."
           summary_ar,
-          f"نزّل مزيجك:\n{link}",          # "Download your mix:"
+          f"نزّل مكسك:\n{link}",          # "Download your mix:"
           # "Your link stays available for N hours, until HH:MM Gulf Standard Time, on DD/MM/YYYY. Please download
           # your mix before then."
           f"يبقى رابطك متاحاً لمدة {hours:g} ساعة، حتى الساعة {until:%H:%M} بتوقيت الخليج الرسمي، يوم "
-          f"{until:%d/%m/%Y}. يُرجى تنزيل مزيجك قبل ذلك.",
+          f"{until:%d/%m/%Y}. يُرجى تنزيل مكسك قبل ذلك.",
           # "This is the only copy. We keep no backup copy, so the mix cannot be restored once the link closes,
           # and unless the fault is on our side we bear no responsibility for a mix not downloaded in time. Any
           # new mix is a new order."
-          "هذه هي النسخة الوحيدة. فنحن لا نحتفظ بأي نسخة احتياطية، ولذلك لا يمكن استعادة المزيج بعد إغلاق "
-          "الرابط، وما لم يكن الخطأ من جانبنا، لا نتحمل المسؤولية عن مزيج لم يُنزَّل في الوقت المحدد. وأي مزيج "
+          "هذه هي النسخة الوحيدة. فنحن لا نحتفظ بأي نسخة احتياطية، ولذلك لا يمكن استعادة المكس بعد إغلاق "
+          "الرابط، وما لم يكن الخطأ من جانبنا، لا نتحمل المسؤولية عن مكس لم يُنزَّل في الوقت المحدد. وأي مكس "
           "جديد يُعدّ طلباً جديداً.",
           # "Anyone who has this link can open your mix, so please keep it confidential."
-          "يستطيع أي شخص لديه هذا الرابط فتح مزيجك، لذا يُرجى الحفاظ على سريته.",
+          "يستطيع أي شخص لديه هذا الرابط فتح مكسك، لذا يُرجى الحفاظ على سريته.",
           # "If the link does not work or the mix seems faulty, write to us at ..., preferably before the link
           # closes, and we will put it right at no charge."
-          f"إذا لم يعمل الرابط أو بدا المزيج معيباً، راسلنا على {SUPPORT}، ويُفضَّل أن يكون ذلك قبل إغلاق "
+          f"إذا لم يعمل الرابط أو بدا المكس معيباً، راسلنا على {SUPPORT}، ويُفضَّل أن يكون ذلك قبل إغلاق "
           "الرابط، وسنعالج الأمر دون أي مقابل.",
           "مع الشكر،\nSonobolt",          # "With thanks,"
           f"{total}. فاتورتك: {invoice_url}" if total else ""]          # "Your invoice:"
-    return _email("Your mix is ready · مزيجك جاهز", to, en, ar, sender=sender, base=base, op=op,
-                    button=(link, "Download your mix · نزّل مزيجك"))
+    return _email("Your mix is ready · مكسك جاهز", to, en, ar, sender=sender, base=base, op=op,
+                    button=(link, "Download your mix · نزّل مكسك"))
 
 
 def compose_withdrawn(to: str, *, first_name: str, reference: str, at: float, base: str = "", sender: str = "",
