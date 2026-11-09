@@ -2,7 +2,7 @@
 
 * ``RATE_PER_HOUR`` (AED 99, the owner's price of 8 Nov 2026) per hour of mix, pro-rata to the minute (a
   length is rounded to the nearest whole minute and every minute costs a sixtieth of it). One flat total: card fees are
-  ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (4 h by default, B9), always one file.
+  ours and no line is added at checkout. At most ``Settings.max_minutes`` per mix (2.5 h by default, B9), always one file.
 * Billing is by the ACTUAL delivered length (DJAI-067): the order shows a quote for
   the requested hours; when the mix is ready the invoice is finalized for the real
   mix duration (``bill_delivered``), capped at the requested length, so the final

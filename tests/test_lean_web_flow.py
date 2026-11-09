@@ -227,7 +227,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
-    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
+    assert s.retention_hours == 24 and s.max_minutes == 150 and s.mail_hold_hours == 72 and s.revise_rounds == 0
     assert s.service_area == "AE" and s.analytics is False and s.production is False
 
 
@@ -570,13 +570,13 @@ def test_quote_is_aed_with_one_flat_total():
     assert pricing.quote("full", 8)["total_amount"] == "792.00"
 
 
-@pytest.mark.parametrize("hours", ["4.02", "5", "8"])
-def test_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, hours):
-    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default."""
+@pytest.mark.parametrize("hours", ["2.52", "3", "8"])
+def test_longer_than_the_2_5_hours_this_host_renders_is_refused(tmp_path, hours):
+    """B9: on a CPU, jobs over about 2.9 hours of songs fail, so the order stops at 2.5 hours by default."""
     with make(tmp_path) as client:
-        assert client.get("/api/config").json()["pricing"]["max_hours"] == 4
+        assert client.get("/api/config").json()["pricing"]["max_hours"] == 2.5
         r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
-        assert r.status_code == 400 and "4 h" in r.json()["detail"]
+        assert r.status_code == 400 and "2 h 30 min" in r.json()["detail"]
         assert order(client, *THREE, hours=hours).status_code == 400
     assert not list((tmp_path / "data" / "jobs").iterdir())
 

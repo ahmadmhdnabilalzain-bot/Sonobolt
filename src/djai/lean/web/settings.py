@@ -38,9 +38,9 @@ class Settings:
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    # B9: always one file, never segments. 4 h by default: on a CPU, ``pipeline.refuse_if_too_slow`` fails a job
-    # with more than about 4.3 hours of songs. Raise it only on a host measured to render more (Terms 10.1: 8 h)
-    max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
+    # B9: always one file, never segments. 2.5 h by default: on a CPU (stems rate 30), ``pipeline.refuse_if_too_slow``
+    # fails a job with more than about 2.9 hours of songs. Raise it only on a host measured to render more (Terms 10.1: 8 h)
+    max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 150))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
     # (or that could not be checked) is held for an internal review instead of delivered

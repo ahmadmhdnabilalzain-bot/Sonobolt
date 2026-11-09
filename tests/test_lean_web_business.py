@@ -123,7 +123,7 @@ def test_full_songs_has_no_clean_option(clean_on):
 
 
 def test_quote_endpoint_and_config(tmp_path):
-    client, _ = make(tmp_path)
+    client, _ = make(tmp_path, max_minutes=480)          # a host measured to render 8 hours
     with client:
         r = client.post("/api/quote", json={"preset": "dj", "hours": 3.5, "uploaded": 10}).json()
         assert r["quote"]["total_amount"] == "346.50"
@@ -163,7 +163,7 @@ def test_clean_is_hidden_and_refused_while_flag_is_off(tmp_path):
 
 def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
     assert pricing.quote("dj", 3.5, clean=True)["total_amount"] == "416.50"
-    client, _ = make(tmp_path, LengthEngine(90 * 60))
+    client, _ = make(tmp_path, LengthEngine(90 * 60), max_minutes=480)
     with client:
         c = client.get("/api/config").json()
         assert c["clean_available"] is True and c["pricing"]["clean_per_hour"] == "20.00"
@@ -348,7 +348,7 @@ def test_restart_keeps_expiry_and_cleanup_runs_on_start(tmp_path):
 
 def test_invoice_content(tmp_path):
     clock = Clock()
-    client, app = make(tmp_path, clock=clock)                # FakeEngine mix: 448 s ≈ 7 min
+    client, app = make(tmp_path, clock=clock, max_minutes=480)   # FakeEngine mix: 448 s ≈ 7 min
     mgr = app.state.manager
     with client:
         r = order(client, hours="3.5", name="<b>Ahmad</b> & Co", email="ahmad@example.ae")
