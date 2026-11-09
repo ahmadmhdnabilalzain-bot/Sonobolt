@@ -36,6 +36,24 @@ def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool
     return need / 3600 if need is not None and need > STEMS_SHARE_OF_AGE * budget_s else None
 
 
+def remaining_audio_seconds(job: dict) -> float:
+    """Seconds of songs whose stems a queued or running job still has to make: its probed songs without stems, or,
+    before it has probed them, the total its order recorded."""
+    songs = [s for s in job.get("songs") or [] if s.get("status") != "refused"]
+    if songs and all(s.get("duration_s") for s in songs):
+        return sum(s["duration_s"] for s in songs if not s.get("stems"))
+    return float(((job.get("order") or {}).get("estimate") or {}).get("audio_seconds") or 0)
+
+
+def backlog_audio_seconds(manager) -> float:
+    """The songs waiting for stems ahead of a new order: every queued or running job. Jobs still awaiting payment
+    are not counted: they hold no place until their card hold is confirmed, so the sum can be a little low. The
+    job's own check (``refuse_if_too_slow``) is the net for that."""
+    with manager._lock:
+        return sum(remaining_audio_seconds(job) for job in manager._jobs.values()
+                   if job.get("status") in ("queued", "running"))
+
+
 class JobError(Exception):
     """A user-facing failure (message is shown on the page)."""
 

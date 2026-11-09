@@ -2,6 +2,7 @@
 review included) plus the 24 h the "ready" email is retried; an undeliverable mix is cancelled with nothing charged."""
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -10,6 +11,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
 from djai.lean.web import alerts  # noqa: E402
+from djai.lean.web.pipeline import backlog_audio_seconds, remaining_audio_seconds  # noqa: E402
 from test_lean_web import FakeEngine, critic_report, wait_for  # noqa: E402
 from test_lean_web_alerts import OPS, Clock, H, alert_mails, subjects  # noqa: E402
 from test_lean_web_payments import OFF, order, pay_for, payment, shop, upload  # noqa: E402
@@ -130,3 +132,48 @@ def test_an_order_that_fits_the_age_limit_is_accepted(tmp_path):
     client, app, gw = shop(tmp_path, SlowCpu(hours=0.9 * 24 - 1))
     with client:
         assert upload(client, OFF).status_code == 201
+
+
+class SeparationBound(FakeEngine):
+    """A CPU server: separating takes ``rate`` seconds per second of song, and waits for the gate until it is opened."""
+
+    def __init__(self, rate):
+        super().__init__(gate=threading.Event())
+        self.rate = rate
+
+    def stems_seconds(self, audio_s):
+        return self.rate * audio_s
+
+    def separate(self, *args, **kwargs):
+        assert self.gate.wait(60)
+        return super().separate(*args, **kwargs)
+
+
+def test_an_order_is_refused_while_the_songs_already_waiting_leave_no_room_for_it(tmp_path):
+    eng = SeparationBound(rate=100)          # THREE is 600 s of songs: 60 000 s each, and 0.9 x 24 h is 77 760 s
+    client, app, gw = shop(tmp_path, eng)
+    mgr = app.state.manager
+    with client:
+        first = order(client)["id"]
+        pay_for(app, gw, first)                                                  # paid, so it holds its place
+        wait_for(client, first, lambda j: j["stage"] == "stems")
+        checkouts = len(gw.names("create_checkout"))
+        r = upload(client, OFF)
+        assert r.status_code == 503 and r.headers["Retry-After"] and \
+            "We are busy right now" in r.json()["detail"] and "مشغولون" in r.json()["detail"]
+        assert len(gw.names("create_checkout")) == checkouts and len(mgr._jobs) == 1          # nothing held, no job
+        eng.gate.set()
+        wait_for(client, first, lambda j: j["status"] == "done")
+        assert upload(client, OFF).status_code == 201                            # the backlog is gone
+
+
+def test_the_backlog_counts_what_waiting_and_running_jobs_still_need_stems_for():
+    probed = {"status": "running", "songs": [{"duration_s": 200, "stems": "x"}, {"duration_s": 300},
+                                             {"duration_s": 99, "status": "refused"}]}
+    unprobed = {"status": "queued", "songs": [{"id": "01"}], "order": {"estimate": {"audio_seconds": 700}}}
+    assert remaining_audio_seconds(probed) == 300                               # the song without stems; the refused one is out
+    assert remaining_audio_seconds(unprobed) == 700                             # its order's total, until it is probed
+    manager = type("M", (), {"_lock": threading.RLock(), "_jobs": {
+        "a": probed, "b": unprobed, "c": {"status": "awaiting_payment", "order": {"estimate": {"audio_seconds": 5000}}},
+        "d": {"status": "done", "songs": [{"duration_s": 400}]}}})()
+    assert backlog_audio_seconds(manager) == 1000                               # unpaid and finished jobs hold nothing up

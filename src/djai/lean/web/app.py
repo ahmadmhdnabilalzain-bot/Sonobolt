@@ -66,7 +66,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import alerts, avscan, compliance, mail, notices, payments, security
+from . import alerts, avscan, background, compliance, mail, notices, payments, security
 from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
@@ -133,7 +133,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
         raise RuntimeError("Stripe is half set up: " + ", ".join(problems))
     manager = JobManager(settings, engine, clock=clock)
     alerts.of(manager)          # the deletion log's ALERT conditions are emailed from here on
-    ticker = alerts.Ticker(settings.alert_interval_s, lambda: alerts.tick(manager), lambda: notices.tick(manager))
+    tickers = [background.Ticker("alerts", settings.alert_interval_s, lambda: alerts.tick(manager)),
+               background.Ticker("notices", settings.alert_interval_s, lambda: notices.tick(manager))]          # apart: a slow receipt never delays an alert
     if settings.stripe_secret_key:
         manager.payments = payments.Payments(settings, manager, gateway or payments.StripeGateway(settings.stripe_secret_key))
     redact_access_log()
@@ -142,11 +143,13 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     async def lifespan(_app):
         manager.start()
         accounts.start()
-        ticker.start()
+        for ticker in tickers:
+            ticker.start()
         try:
             yield
         finally:
-            ticker.stop()
+            for ticker in tickers:
+                ticker.stop()
             accounts.stop()
             manager.stop()
 

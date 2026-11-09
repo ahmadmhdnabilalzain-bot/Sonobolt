@@ -106,6 +106,11 @@ class Settings:
                                                      "email_provider_country")
                 if not getattr(self, name)]
 
+    def link_expiry(self, created_at: float, sent_at: float) -> float:
+        """When a mix whose link goes out at ``sent_at`` is deleted: ``retention_hours`` later, and never more than
+        ``MAX_LIFE_H`` after the order, so a late send gets a shorter link (the owner's 48 hour rule)."""
+        return min(sent_at + self.retention_hours * 3600, created_at + MAX_LIFE_H * 3600)
+
     @property
     def max_file_bytes(self) -> int:
         return int(self.max_file_mb * 1024 * 1024)

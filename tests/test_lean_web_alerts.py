@@ -16,7 +16,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from djai.lean.web import alerts, retention  # noqa: E402
+from djai.lean.web import alerts, background, notices, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import JobManager, Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, detail, post, sign_in, wait_for  # noqa: E402
@@ -299,10 +299,10 @@ def test_a_mail_server_that_never_answers_is_given_up_on_and_logged_without_the_
         calls = []
         monkeypatch.setattr(alerts.mail, "transport", lambda s, m: calls.append(1) or (_ for _ in ()).throw(
             OSError("smtp down for client@example.com")))
-        for _ in range(alerts.MAX_TRIES + 3):
+        for _ in range(background.MAX_TRIES + 3):
             alerts.tick(mgr)
             now[0] += 2 * H
-        assert len(calls) == alerts.MAX_TRIES and job["alerts"]["failed"]["state"] == "gave_up"
+        assert len(calls) == background.MAX_TRIES and job["alerts"]["failed"]["state"] == "gave_up"
         assert "client@example.com" not in caplog.text and "giving up" in caplog.text
 
 
@@ -340,3 +340,16 @@ def test_a_failed_job_log_line_is_still_the_only_thing_the_request_path_does(tmp
         jid = post(client, THREE[:2]).json()["id"]
         wait_for(client, jid, lambda j: j["status"] == "failed")
         assert detail(client, jid)["status"] == "failed" and alert_mails(tmp_path) == []
+
+
+def test_a_slow_receipt_sender_never_delays_an_alert(tmp_path, monkeypatch):
+    stuck = threading.Event()
+    monkeypatch.setattr(notices, "tick", lambda manager: stuck.wait(30))          # the customer notices' loop is stuck
+    client, mgr = make(tmp_path, alert_interval_s=0.05)
+    with client:
+        fake_failed(mgr, 1, mgr.clock())
+        t0 = time.time()
+        while not alert_mails(tmp_path) and time.time() - t0 < 10:
+            time.sleep(0.05)
+        assert len(alert_mails(tmp_path)) == 1
+        stuck.set()

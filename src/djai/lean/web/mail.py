@@ -286,7 +286,8 @@ def _message(manager, job: dict, token: str, expires: float) -> EmailMessage:
                    op=invoices.operator(settings),
                    total=pricing.fmt_money(inv["total_amount"]) if inv else "",
                    invoice_url=f"{base}/api/jobs/{job['id']}/invoice.html", link=f"{base}/download/{token}",
-                   hours=settings.retention_hours, expires_at=expires, base=base,
+                   hours=min(settings.retention_hours, round((expires - manager.clock()) / 3600, 1)),          # a late send: less
+                   expires_at=expires, base=base,
                    sender=os.environ.get("DJAI_MAIL_FROM", ""))
 
 
@@ -315,7 +316,10 @@ def attempt(manager, job: dict) -> bool:
         if not _record(manager, job):                  # stored first: a link in the customer's hands must work
             return False
         manager._mail_busy.add(job["id"])
-    expires = manager.clock() + manager.settings.retention_hours * 3600
+    expires = manager.settings.link_expiry(job["created_at"], manager.clock())
+    # A crash after this send but before it is recorded leaves the delivery pending: the restart sends again with a
+    # new token, so the first link stops working and the customer gets two emails. Accepted: it is rare, the customer
+    # is never left without a working link, and nothing is captured twice (``Payments.settle`` is idempotent).
     try:
         transport(manager.settings, _message(manager, job, token, expires))
     except Exception as exc:              # noqa: BLE001 - the type only: SMTP errors can quote the address
@@ -364,7 +368,8 @@ def process_queue(manager, now: float) -> None:
 
 
 def resend(manager, job_id: str) -> dict:
-    """The owner's resend (a delivery problem is ours to fix): a new link and a fresh period."""
+    """The owner's resend (a delivery problem is ours to fix): a new link and a fresh period, but never past 48 hours
+    from the order (``Settings.link_expiry``)."""
     with manager._lock:
         job = manager._jobs[job_id]
         if job.get("status") != "done" or job.get("audio_deleted_at") or not (manager.job_dir(job_id) / "out" / "mix.mp3").is_file():
@@ -408,7 +413,7 @@ def compose_receipt(to: str, *, first_name: str, reference: str, length: str, mi
           f"Order: {reference}", f"Estimated length: {length}",
           f"We hold up to {hold} on your card. You pay only for the exact length of the mix we deliver, and nothing "
           "if we cannot deliver it.",
-          f"When your mix is ready we email you a private download link. It stays open for {hours:g} hours from "
+          f"When your mix is ready we email you a private download link. It stays open for up to {hours:g} hours from "
           "that email. The mix is the only copy: we keep no backup.",
           f"Your invoice: {invoice_url}" if invoice_url else "",
           f"For any question, write to {SUPPORT}.", "With thanks,\nSonobolt"]
@@ -424,7 +429,7 @@ def compose_receipt(to: str, *, first_name: str, reference: str, length: str, mi
           # "When your mix is ready we send you a private download link by email. It stays open for N hours from
           # that email. The mix is the only copy: we keep no backup copy."
           f"عندما يصبح مكسك جاهزاً نرسل إليك رابط تنزيل خاصاً بالبريد الإلكتروني. يبقى الرابط مفتوحاً لمدة "
-          f"{hours:g} ساعة من وقت إرسال ذلك البريد. والمكس هو النسخة الوحيدة: لا نحتفظ بأي نسخة احتياطية.",
+          f"{hours:g} ساعة كحد أقصى من وقت إرسال ذلك البريد. والمكس هو النسخة الوحيدة: لا نحتفظ بأي نسخة احتياطية.",
           f"فاتورتك: {invoice_url}" if invoice_url else "",          # "Your invoice:"
           f"لأي استفسار، راسلنا على {SUPPORT}.",          # "For any question, write to us at ..."
           "مع الشكر،\nSonobolt"]          # "With thanks,"

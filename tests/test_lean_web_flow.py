@@ -401,7 +401,9 @@ def test_resend_is_the_owners_and_gives_a_new_link_and_period(tmp_path):
         assert "token_sha256" not in r.json()["delivery"]
         new = link_path(emails(tmp_path)[1])
         assert new != old and client.get(old).status_code == 404 and client.get(new).status_code == 200
-        assert detail(client, jid)["expires_at"] == pytest.approx(clock.t + 24 * H)
+        job = detail(client, jid)          # a fresh period, but never past 48 hours from the order: 23 h here
+        assert job["expires_at"] == pytest.approx(min(clock.t + 24 * H, job["created_at"] + 48 * H))
+        assert job["expires_at"] < clock.t + 24 * H
         clock.t += 25 * H
         client.app.state.manager.cleanup_expired()
         assert client.post(f"/api/admin/jobs/{jid}/resend", headers=ADMIN).status_code == 409

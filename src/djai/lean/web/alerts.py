@@ -15,14 +15,14 @@ The body holds a job id and an account id, a reason class and times: no customer
 or title, no audio, no engine message (which can quote lyrics).
 
 Nothing here blocks a job or a request. Conditions are only RECORDED where they arise (cheap, no network); the
-``Ticker`` thread finds the time-based ones (failed, late, age20) and sends everything pending, off every lock.
+alert loop (``background.Ticker``) finds the time-based ones (failed, late, age20) and sends everything pending, off every lock.
 
 * Once per job and kind: the state is in the job record (``job["alerts"][kind]``: pending, sent, summarized or
   gave_up), so a restart never resends. Conditions without a job (the deletion log's) are kept per key in
   ``DATA_DIR/alerts.json``, with the rate-limit book.
 * At most ``PER_HOUR`` (20) alert emails in any hour; what is over the limit is held, and one summary email (job ids and
   kinds) goes out instead, at most once an hour, after which those alerts count as told.
-* A send that fails is retried ``MAX_TRIES`` times with growing waits, then logged as given up. The cost is one
+* A send that fails is retried ``background.MAX_TRIES`` times with growing waits, then logged as given up. The cost is one
   wasted attempt per tick while the mail server is down.
 
 ponytail: one recipient, one process. Add paging (SMS, a webhook) here if email proves too slow for the owner.
@@ -36,9 +36,10 @@ import os
 import re
 import threading
 from email.message import EmailMessage
-from typing import Callable, NamedTuple
+from typing import NamedTuple
 
 from . import mail
+from .background import new_entry, record_failure
 from .settings import MAX_JOB_AGE_LIMIT_H
 from .util import atomic_write_json
 
@@ -47,8 +48,6 @@ log = logging.getLogger(__name__)
 STATE_FILE = "alerts.json"
 SUBJECT_PREFIX = "Sonobolt alert: "
 PER_HOUR = 20
-MAX_TRIES = 5
-RETRY_S = (60, 300, 900, 3600)
 SUMMARY_MAX_LINES = 40
 LATE_FACTOR = 1.5          # target time = the ordered mix length times this (the owner: 1 h of mix in about 1 h)
 DEFAULT_MIX_MINUTES = 60          # an order without a quote
@@ -58,18 +57,6 @@ KEEP_TOLD_DAYS = 30          # how long a sent alert without a job stays in the 
 ACTIVE_STATUSES = ("queued", "running", "delivering")
 CUSTOMER_CHOICE = ("payment was not completed", "withdrawn by the customer")          # no fault of the platform
 REASON = re.compile(r"[^(:“\"]{0,80}")          # a reason's words up to any detail, quote or colon
-
-
-def new_entry(**fields) -> dict:
-    """A message owed: pending, never tried, due at once. The shape ``notices.py`` shares."""
-    return {"state": "pending", "tries": 0, "next_at": 0, **fields}
-
-
-def record_failure(entry: dict, now: float) -> str:
-    """Note a failed send: wait longer before the next try, or give up. Returns the entry's new state."""
-    entry["tries"] += 1
-    entry["next_at"] = now + RETRY_S[min(entry["tries"], len(RETRY_S)) - 1]
-    return "gave_up" if entry["tries"] >= MAX_TRIES else "pending"
 
 
 def target_hours(job: dict) -> float:
@@ -332,31 +319,3 @@ def tick(manager) -> int:
     except Exception as exc:          # noqa: BLE001 - never kill the loop; the type only
         log.warning("alerts: the tick failed (%s)", type(exc).__name__)
         return 0
-
-
-class Ticker:
-    """Runs the given ticks (``alerts.tick``, ``notices.tick``) at start and then every ``interval_s`` seconds. An
-    interval of 0 runs nothing: tests call the ticks themselves."""
-
-    def __init__(self, interval_s: float, *ticks: Callable[[], object]):
-        self.interval_s = float(interval_s)
-        self.ticks = ticks
-        self._stop = threading.Event()
-        self._thread: threading.Thread | None = None
-
-    def start(self) -> None:
-        if self.interval_s > 0:
-            self._thread = threading.Thread(target=self._loop, name="djai-alerts", daemon=True)
-            self._thread.start()
-
-    def _loop(self) -> None:
-        while True:
-            for tick_once in self.ticks:
-                tick_once()
-            if self._stop.wait(self.interval_s):
-                return
-
-    def stop(self, timeout: float = 5.0) -> None:
-        self._stop.set()
-        if self._thread:
-            self._thread.join(timeout)

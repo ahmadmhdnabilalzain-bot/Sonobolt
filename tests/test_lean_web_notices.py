@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import time
+from datetime import datetime
 
 import pytest
 
@@ -13,6 +14,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import mail, notices  # noqa: E402
+from djai.lean.web.mail import GST  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, post, sign_in, wait_for  # noqa: E402
@@ -214,3 +216,29 @@ def test_a_reminder_that_waited_too_long_or_was_overtaken_by_a_download_is_dropp
         clock.t = sent + 24.1 * H                                                 # ...or the link closes first
         assert notices.tick(mgr) == 0 and job2["notices"]["reminder"]["state"] == "skipped"
         assert len(to(tmp_path, CUSTOMER)) == 1                                   # only the delivery email
+
+
+def test_a_late_send_cannot_keep_the_mix_past_48_hours_from_the_order(tmp_path, monkeypatch):
+    clock = Clock()
+    real = mail.transport
+    monkeypatch.setattr(mail, "transport", lambda s, m: (_ for _ in ()).throw(OSError("down")))
+    client, mgr = make(tmp_path, clock)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        t0 = clock.t
+        mgr._jobs[jid]["created_at"] = t0 - 30 * H                                # ordered 30 hours ago
+        monkeypatch.setattr(mail, "transport", real)
+        clock.t = t0 + H
+        mgr.cleanup_expired()                                                     # the retry goes out
+        expires = t0 - 30 * H + 48 * 3600                                         # not now + 24 h: the 48 hour cap
+        assert mgr._jobs[jid]["expires_at"] == pytest.approx(expires)
+        (delivery,) = to(tmp_path, CUSTOMER)
+        until = datetime.fromtimestamp(expires, GST)
+        assert "17 hours" in delivery["text"] and f"{until:%H:%M}" in delivery["text"]          # the exact time it states
+        assert client.get(f"/api/jobs/{jid}").json()["expires_at"] == pytest.approx(expires)     # the page agrees
+        clock.t = expires - 3 * H
+        assert notices.tick(mgr) == 1                                             # the reminder uses the same time
+        assert f"{until:%H:%M}" in to(tmp_path, CUSTOMER)[-1]["text"]
+        clock.t = expires + 60
+        assert mgr.cleanup_expired() == [jid]                                     # and the mix goes then

@@ -775,7 +775,7 @@ class JobManager:
         if ((job.get("order") or {}).get("customer") or {}).get("email"):
             mail.queue(job, job["finished_at"])
         else:
-            job["expires_at"] = job["finished_at"] + self.settings.retention_hours * 3600
+            job["expires_at"] = self.settings.link_expiry(job["created_at"], job["finished_at"])
         self._save(job)
         event("job_done", job=job["id"], seconds=round(job["finished_at"] - job["created_at"], 1),
               delivered_s=(job.get("result") or {}).get("duration_s"))

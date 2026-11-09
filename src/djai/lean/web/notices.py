@@ -11,14 +11,14 @@
   and no link in either.
 
 Nothing is sent on a request. ``queue`` only marks a notice pending in the job record (``job["notices"][kind]``: pending,
-sent, skipped or gave_up, so a restart never repeats one); ``tick`` (the background loop, ``alerts.Ticker``) sends what
-is pending, retried like the alerts: one failed attempt per tick, ``alerts.MAX_TRIES`` tries in all."""
+sent, skipped or gave_up, so a restart never repeats one); ``tick`` (its own ``background.Ticker`` thread) sends what
+is pending, retried like the alerts: one failed attempt per tick, ``background.MAX_TRIES`` tries in all."""
 from __future__ import annotations
 
 import logging
 import os
 
-from . import alerts, invoices, mail, retention
+from . import background, invoices, mail, retention
 from .util import event
 
 log = logging.getLogger(__name__)
@@ -42,7 +42,7 @@ def queue(manager, job: dict, *kinds: str) -> None:
             owed = job.setdefault("notices", {})
             new = [kind for kind in kinds if kind not in owed]
             for kind in new:
-                owed[kind] = alerts.new_entry()
+                owed[kind] = background.new_entry()
             if new:
                 manager._save(job)
     except Exception as exc:          # noqa: BLE001 - the caller is a payment webhook; the type only
@@ -134,7 +134,7 @@ def _attempt(manager, job: dict, kind: str, entry: dict, now: float) -> str:
         mail.transport(manager.settings, message)
     except Exception as exc:          # noqa: BLE001 - the type only: SMTP errors can quote the address
         event("mail_failed", job=job["id"], what=kind, error=type(exc).__name__)
-        return alerts.record_failure(entry, now)
+        return background.record_failure(entry, now)
     event("mail_sent", job=job["id"], what=kind)
     return "sent"
 
