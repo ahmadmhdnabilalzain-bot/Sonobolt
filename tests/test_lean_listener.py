@@ -6,11 +6,10 @@ learns a planted relation, the repair loop keeps a better alternative and leaves
 the rating page serves only listed clips and stores only valid ratings.
 None of this says the listener agrees with a DJ's ear: it has no owner ratings yet.
 """
+import http.client
 import importlib.util
 import json
 import threading
-import urllib.error
-import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -183,24 +182,40 @@ def test_rating_page_serves_listed_clips_and_saves_valid_ratings(tmp_path: Path)
     (tmp_path / "secret.txt").write_text("not a clip")
     order = [{"id": "m_j00", "file": "m_j00.mp3"}]
     ratings = tmp_path / "ratings.json"
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), rate.make_handler(clips, ratings, order))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), rate.make_handler(clips, ratings, order, "tok"))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    port = srv.server_address[1]
+    here = f"127.0.0.1:{port}"
 
-    def post(body):
-        req = urllib.request.Request(url + "/rate", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        try:
-            return urllib.request.urlopen(req).status
-        except urllib.error.HTTPError as e:
-            return e.code
+    def call(method, path, body=b"", **headers):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.putrequest(method, path, skip_host=True)
+        for k, v in {"Host": here, **headers}.items():
+            c.putheader(k.replace("_", "-"), v)
+        c.putheader("Content-Length", str(len(body)))
+        c.endheaders(body)
+        r = c.getresponse()
+        return r.status, r.read()
+
+    def rate_with(rating, **override):
+        h = {"Origin": f"http://{here}", "Content_Type": "application/json", "X_Rating_Token": "tok", **override}
+        return call("POST", "/rate", json.dumps(rating).encode(), **h)[0]
+    good = {"clip": "m_j00", "rating": 2, "words": "two basses"}
     try:
-        assert json.loads(urllib.request.urlopen(url + "/clips").read()) == order
-        assert urllib.request.urlopen(url + "/clip/m_j00.mp3").read() == b"ID3 fake"
-        with pytest.raises(urllib.error.HTTPError):
-            urllib.request.urlopen(url + "/clip/..%2Fsecret.txt")
-        assert post({"clip": "m_j00", "rating": 7}) == 400
-        assert post({"clip": "other", "rating": 3}) == 400
-        assert post({"clip": "m_j00", "rating": 2, "words": "two basses"}) == 200
+        status, page = call("GET", "/")
+        assert status == 200 and b"tok" in page
+        assert json.loads(call("GET", "/clips")[1]) == order
+        assert call("GET", "/clip/m_j00.mp3") == (200, b"ID3 fake")
+        assert call("GET", "/clip/..%2Fsecret.txt")[0] == 404
+        assert call("GET", "/clips", Host="evil.example:80")[0] == 403          # DNS rebinding
+        assert rate_with(good, Origin="https://evil.example") == 403          # another site's page
+        assert rate_with(good, X_Rating_Token="nope") == 403
+        assert rate_with(good, Content_Type="text/plain") == 403
+        assert rate_with({**good, "words": "x" * 5000}) == 413
+        assert rate_with({**good, "rating": 7}) == 400
+        assert rate_with({**good, "rating": True}) == 400
+        assert rate_with({**good, "clip": "other"}) == 400
+        assert rate_with(good) == 200
     finally:
         srv.shutdown()
     saved = json.loads(ratings.read_text())["ratings"]
