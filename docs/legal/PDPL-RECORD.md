@@ -24,7 +24,7 @@ Article 4 numbering is the PDPL's. "Contract" is Art 4(9), "legal claims" Art 4(
 | # | Activity and purpose | Personal data | Whose | Basis |
 |---|---|---|---|---|
 | 1 | Take an order and make the mix | Name, email, preset, typed request, estimated length, the amount held on the card, final price; audio files with their file names and tags (may contain voices and any personal data in the recording) | Customers; people heard in or named in uploads | Contract |
-| 2 | Analyse, separate and check the audio | Stems, transcribed words, lyrics fetched from LRCLIB, analysis and quality reports | As 1 | Contract |
+| 2 | Analyse, separate and check the audio | Stems, transcribed words (lyrics detected by our own software), analysis and quality reports | As 1 | Contract |
 | 3 | Deliver the mix | Email address, the email, the download link | Customers | Contract |
 | 4 | Keep proof of the customer's confirmations (rights, age, Terms, delivery notice) | Time, account or name and email, keyed hash of the IP address, exact wording shown, Terms version, SHA-256 of each upload | Customers | Contract (Terms 6.4, 12); legal claims |
 | 5 | Keep the order record for support, complaints and claims | Name, email, keyed IP hash, song titles, file names, typed request, tracklist with times, tempo, key and energy values, quality result, mix reports, error message, withdrawal | Customers | Contract, then legal claims |
@@ -83,7 +83,6 @@ Correction and other rights (Arts 13–18) are handled on request at support@son
 | Microsoft Azure Communication Services: email, sent from notify.sonobolt.com | Processor | Email address and message, including one-time codes and download links | United Arab Emirates (data location UAE) | In country; Microsoft's terms as above |
 | Stripe, once checkout is live (existing account of Quotesdone Technologies) | Processor for payments; controller for its own fraud purposes | Payment details given at checkout, order amount (hold and final charge) | United States and others | Stripe's terms and DPA; Art 23(1)(d) |
 | Apple, Google, if sign-in is offered | Independent controllers | The fact of signing in | United States and others | Their own policies |
-| LRCLIB | Independent third party | Title and artist tags and song length only; nothing if a file has no title tag | Not published | None possible; data minimised (Privacy 6) |
 | PostHog, only after Accept | Processor | Usage data in row 13 | Germany (PostHog EU Cloud, Frankfurt) | PostHog DPA signed (check that the PostHog organisation shows "signed" before the first deploy that carries the key); explicit consent (Art 23(1)(b)) |
 | The other party to a notice or counter-notice | Independent | The notice and its sender's contact details | Depends | Copyright Policy 5, 6 |
 

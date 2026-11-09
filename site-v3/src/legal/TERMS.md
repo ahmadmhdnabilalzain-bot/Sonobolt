@@ -32,8 +32,7 @@ In brief, and without replacing the clauses below:
 2.1 You upload audio files and choose the style of mix you want. We estimate the length of the mix from your songs and show it to you before you pay (clause 10.2). Our software then:
 
 - checks the files and analyses tempo, beats, key, energy and song structure;
-- separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals, using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends;
-- looks up lyrics in a third-party database, LRCLIB, by sending the title and artist from the file's tags and the song's length;
+- separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals (our own software finds the words, and we use no outside lyrics source), using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends;
 - changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
 - checks the mix automatically and delivers it by emailing you a private download link.
 
@@ -41,7 +40,7 @@ In brief, and without replacing the clauses below:
 
 | Service | What it does with your files | Acts you license |
 |---|---|---|
-| DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material | Copy (including temporary electronic storage), analyse, separate into stems, transcribe, alter tempo and pitch, cut, rearrange, combine, render and deliver your audio and the mix, and look up and use the lyrics of your songs |
+| DJ mix | Trims each song and joins the parts into one mix, with transitions and any Added Material | Copy (including temporary electronic storage), analyse, separate into stems, transcribe, alter tempo and pitch, cut, rearrange, combine, render and deliver your audio and the mix, and use the words our software transcribes from your songs |
 | Full songs | Plays each song whole and joins the songs into one mix, with transitions and any Added Material | The same as DJ mix |
 
 2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Anything built from the stems of your own songs, such as an intro looped from a song's own bars, is not Added Material: it is part of your mix and is covered by clauses 6, 7 and 16 like the rest of your audio.
@@ -116,7 +115,7 @@ In brief, and without replacing the clauses below:
 
 6.6 Your licence to us. You keep whatever rights you have. Each time you tick the rights box for a job, you give us, in writing, a non-exclusive and royalty-free licence for the files in that job, to the extent of the rights you hold, on these terms:
 
-(a) the rights: the acts listed in clause 2.2 for the Service named in the box, done to the files in that job, to your mix and to the lyrics we look up for your songs, and the right to let our service providers do them on our instructions;
+(a) the rights: the acts listed in clause 2.2 for the Service named in the box, done to the files in that job, to your mix and to the words our software transcribes from your songs, and the right to let our service providers do them on our instructions;
 
 (b) the purpose: only to provide that Service and deliver your mix for that job, including the quality check and any handling of a refund or complaint about it, and not for any use for ourselves or anyone else;
 
@@ -242,7 +241,7 @@ You may not:
 
 ## 14. Third-party services
 
-Payment through Stripe, and getting or paying for the App through Apple's App Store or Google Play, are subject to those companies' own terms (clause 22). Lyrics from LRCLIB come from a free third-party database. We use them for processing and delete them with the job's working files. We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
+Payment through Stripe, and getting or paying for the App through Apple's App Store or Google Play, are subject to those companies' own terms (clause 22). We are not responsible for third-party services we do not control, but this does not reduce our own duties to you.
 
 ## 15. Disclaimers
 

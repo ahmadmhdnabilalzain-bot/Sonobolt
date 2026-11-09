@@ -21,7 +21,7 @@ The last column gives the basis in Article 4 of the UAE law: performing your con
 | IP address and approximate location when you sign up and when you order. The location is a country and a city or emirate that our network provider works out from the IP address. It is approximate and often wrong, for example behind a VPN or on a mobile network. We never use your device's GPS or ask for location permission | Your connection, our network provider | To prevent fraud (fake or bulk sign-ups, stolen cards, people evading a suspension), to check that orders come from our service area, and as evidence of who accepted what | Contract (keeping the Service secure and within its area is part of providing it); legal claims |
 | Order details: name, email, preset, any request you type, the length we estimated, the amount we hold on your card and the final price | You, our software | To make the mix, email you its download link and bill for it | Contract |
 | Audio files you upload, with their file names and tags. These may contain voices and any personal data in the recording | You | To make the mix | Contract |
-| Working files made from your audio: stems, transcribed words, lyrics fetched from LRCLIB, analysis and quality reports | Our software, LRCLIB | To make and check the mix | Contract |
+| Working files made from your audio: stems, transcribed words (the lyrics our software detects on our server), analysis and quality reports | Our software | To make and check the mix | Contract |
 | Evidence record for each job: time, your account, IP address and approximate location, the Service you chose, the exact wording of each statement you ticked or were shown, the Terms version, and a SHA-256 hash of each upload | You, our software | To show who confirmed what, answer complaints about a job, enforce our repeat-infringer policy, and bring or defend legal claims | Contract (Terms 6.4 and 12); legal claims |
 | Order record: name, email, IP address, song titles, file names, any request you typed, tracklist with times, tempo, key and energy values, quality-check result, mix reports, any error message, whether you withdrew | You, our software | To support your order, answer questions and complaints, and bring or defend claims | Contract, then legal claims |
 | Invoice: name, email, order number, length, amounts, status | You, our software | To bill you and keep the records UAE law requires | Contract; UAE law |
@@ -57,7 +57,6 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Cloudflare, which serves our website sonobolt.com | Your IP address and request details when you visit the website | Processor | United States and its global network |
 | Stripe, when checkout is active | Payment details you give at checkout, order amount (the hold and the final charge). We use Stripe under the account of Quotesdone Technologies | Processor for payments. It also acts as a controller for its own purposes such as fraud prevention. See stripe.com/privacy | United States and other countries, using the safeguards in its policy |
 | Apple or Google, if you get the App or pay in it through their stores | What their store needs to deliver the App and take payment. Not your audio, date of birth or mobile number | Independent controllers under their own policies | United States and other countries |
-| LRCLIB, a free lyrics database | Title and artist from the file's tags and the song's length, sent from our server. If a file has no title tag, nothing is sent for it. Not your name, email, IP address or audio | Independent third party | LRCLIB does not publish its operator or country |
 | Microsoft Azure Communication Services (data location UAE), our email provider, when we send you email from notify.sonobolt.com | Your email address and the message, including one-time codes and download links | Processor | United Arab Emirates |
 | The people who run the Service | Order details and, for held mixes, the mix itself | Bound to confidentiality | Where we work |
 | PostHog, only if you accept analytics | The usage data in section 2. Never your audio, file names, song titles, email address or download links | Processor, under a signed data processing agreement | Germany (PostHog EU Cloud, Frankfurt) |
@@ -65,7 +64,7 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Courts, authorities and claimants | Records we hold, where the law requires it or we reasonably need it to bring or defend a claim. This can include the evidence record | Independent | Depends on the claim |
 | A buyer of the business | Records needed to continue the Service, under this policy | Controller | Depends on the buyer |
 
-Beat This!, Whisper and BS-Roformer are analysis models that run on servers we rent in the United Arab Emirates. Your audio is not sent to the makers of those models. The malware scanner, ClamAV, runs on our own server, so no file goes to an outside scanning service.
+Beat This!, Whisper and BS-Roformer are analysis models that run on servers we rent in the United Arab Emirates. Your audio is not sent to the makers of those models. The malware scanner, ClamAV, runs on our own server, so no file goes to an outside scanning service. Lyrics are detected only by our own software on our server: we use no outside lyrics source, and no title, artist or lyrics go to one.
 
 We do not send your audio to any outside stem-separation provider. Your audio is stored and processed only in the United Arab Emirates. We develop and test our software with test audio, never with yours.
 
@@ -106,9 +105,7 @@ You can delete your account in the App's account settings, on our website, or by
 
 Our hosting, our email service and the machine that makes your mix are in the UAE, so sending them your data is not a transfer outside the UAE. If a provider's own staff outside the UAE have to reach that data to run or support the service, they do so under the provider's processor contract.
 
-Cloudflare, Stripe, Apple, Google, PostHog and LRCLIB in section 3 are outside the UAE. We send them only what is needed to make and deliver your mix or to run the App, which Article 23(1)(d) of the UAE law allows, and where we can we bind them by contract to protect it as that law requires (Article 23(1)(a)). Analytics data goes to PostHog in Germany only with your explicit consent (Article 23(1)(b)), which you give in the analytics banner. Ask us at support@sonobolt.com for details.
-
-LRCLIB is different. It publishes no operator or country, so we cannot sign such a contract with it. We send it only the title and artist tags and the song's length, not your details. If those tags in your file contain personal data, remove them before you upload.
+Cloudflare, Stripe, Apple, Google and PostHog in section 3 are outside the UAE. We send them only what is needed to make and deliver your mix or to run the App, which Article 23(1)(d) of the UAE law allows, and where we can we bind them by contract to protect it as that law requires (Article 23(1)(a)). Analytics data goes to PostHog in Germany only with your explicit consent (Article 23(1)(b)), which you give in the analytics banner. Ask us at support@sonobolt.com for details.
 
 ## 7. Security
 
