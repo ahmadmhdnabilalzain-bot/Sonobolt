@@ -35,7 +35,9 @@ INJECT = {  # name: (source, destination, level dB re destination, kind)
     "side_vocals_drums": ("vocals", "drums", -32.0, "side"),
     "vocals_melody": ("vocals", "melody", -24.0, "plain"),
 }
-COPIES = (7, 9, 12, 16)
+COPIES = {f"{kind}{k}": (kind, k) for kind in ("random", "pool") for k in (4, 6, 9)}
+# the public delay pool the judge used up to 2aaad998, which copies at its delays defeated
+FORMER_POOL = tuple(int(x) for x in np.unique(np.round(np.geomspace(5, 300, 64))))
 
 
 def grid() -> list[dict]:
@@ -147,11 +149,13 @@ def run_clip(args) -> dict:
         a = B.level_gain(st["vocals"], st["drums"], -32.0)
         rng = np.random.default_rng(F.audio_seed(st["vocals"]) % (2 ** 32))
         out["copies"] = {}
-        for k in copies:                 # delays the attacker guesses inside the widest chosen shift range
-            d = rng.choice(np.arange(5, max(p["shift_max"] for p in pts) + 1), k, replace=False)
+        top = max(p["shift_max"] for p in pts)
+        for name_, (kind, k) in copies.items():   # random guesses inside the range, or the former public pool
+            cand = np.arange(5, top + 1) if kind == "random" else np.array([x for x in FORMER_POOL if x <= top])
+            d = rng.choice(cand, k, replace=False)
             c = sum(np.roll(st["vocals"] * a, int(s) * F.HOP, axis=0) for s in d)
             att = {**base, "drums": (base["drums"] + c).astype(np.float32)}
-            out["copies"][str(k)] = {kk: v["vocals_in_drums"] for kk, v in read_all(att, [("drums", "vocals")], pts).items()}
+            out["copies"][name_] = {kk: v["vocals_in_drums"] for kk, v in read_all(att, [("drums", "vocals")], pts).items()}
     print(f"{split} {name}", flush=True)
     return out
 
@@ -218,6 +222,19 @@ def select(out_dir: Path) -> dict:
     return res
 
 
+def hybrid(res: list[dict], kt: str, kl: str) -> list[dict]:
+    """Adds the scored reading ("hybrid": bass pairs from loop-safe, the rest tonal-safe) to every clip."""
+    pick = lambda d: {p: d[kl][p] if "bass" in p.split("_in_") else d[kt][p] for p in d[kt]}  # noqa: E731
+    for c in res:
+        c["clean"]["hybrid"] = pick(c["clean"])
+        for v in c["inject"].values():
+            if v is not None:
+                v["hybrid"] = pick(v)
+        for v in (c.get("copies") or {}).values():
+            v["hybrid"] = v[kt]                       # copies attack a vocal pair: scored tonal-safe
+    return res
+
+
 def parse(k: str) -> dict:
     c, sm, n, agg, mg = k.split("|")
     return {"chance": c, "shift_max": int(sm), "count": int(n), "agg": agg, "min_group_s": float(mg) if "." in mg else int(mg)}
@@ -243,6 +260,8 @@ def main(argv=None) -> int:
     (out_dir / f"{mode}.json").write_text(json.dumps(res))
     if mode == "test":
         sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
+        sel = {**sel, "hybrid": "hybrid"}
+        res = hybrid(res, sel["tonal_safe"], sel["loop_safe"])
         rep = {}
         for n, k in sel.items():
             rep[n] = {"all": summarise(res, k)}
@@ -250,10 +269,10 @@ def main(argv=None) -> int:
                 sub = [c for c in res if lo <= c["tempo"] < hi]
                 rep[n][f"tempo_{lo}_{hi}"] = {"clips": len(sub), **(summarise(sub, k) if sub else {})}
             rep[n]["copies_drop_db"] = {
-                str(c): {"median": round(float(np.median([x["inject"]["vocals_drums"][k]["vocals_in_drums"] - x["copies"][str(c)][k]
-                                                           for x in res])), 2),
-                         "worst": round(float(max(x["inject"]["vocals_drums"][k]["vocals_in_drums"] - x["copies"][str(c)][k]
-                                                  for x in res)), 2)} for c in COPIES}
+                c: {"median": round(float(np.median([x["inject"]["vocals_drums"][k]["vocals_in_drums"] - x["copies"][c][k]
+                                                     for x in res])), 2),
+                    "worst": round(float(max(x["inject"]["vocals_drums"][k]["vocals_in_drums"] - x["copies"][c][k]
+                                             for x in res)), 2)} for c in COPIES}
         (out_dir / "test_report.json").write_text(json.dumps(rep, indent=1))
         print(json.dumps(rep, indent=1))
     return 0

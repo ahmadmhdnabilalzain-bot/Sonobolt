@@ -19,9 +19,13 @@ outside `ears/stemcheck*` calls it yet; the engine's record still uses the old j
   and -0.2 dB, melody 92 % at -2.3, sub-bass 53 % at -5.5 dB; loop-safe false leaks 7.3 % (an upper bound, MUSDB
   stems carry real bleed), sub-bass -1.8 dB. Delayed copies: median drop 0.4 to 2.3 dB for 7 to 16 copies, worst
   clips to the floor (tonal-safe); loop-safe worst 2.3 dB.
+- **Post-freeze (review of 2aaad998), nothing retuned:** delays are drawn from the whole 5-300 frame range, not a
+  public pool, and bass pairs are scored loop-safe. On the test split, read once more, the false-leak rate as scored
+  is 5.8 % (over the 5 % target; 8.7 % into drums), sub-bass 100 % (n 15) at -1.8 dB. Delayed copies still lower
+  the tonal-safe reading on some clips by 6 to 10 dB, aimed or not. Details: `docs/stems/JUDGE-CALIBRATION.md`.
 - **Range and stereo (J3)**: 30 Hz to 16 kHz at 44.1 kHz, L, R and side, the bass stem judged (12 pairs).
 - **Truth gate and three windows (J4)**: a pair counts only at Spearman rho >= 0.6 over >= 10 separations
-  (`ears/stemcheck_validation.json`, synthetic, rho 0.92 to 1.00); `check_windows` reads three windows. A missing
+  (`ears/stemcheck_validation.json`, synthetic, rho 0.90 to 1.00, on the reading each pair is scored on); `check_windows` reads three windows. A missing
   or unreadable table is an error.
 
 `score_full` uses the old formula, lines, severities and non-leak findings; only the leak findings are replaced.

@@ -29,7 +29,10 @@ old judge's own numbers. Only the six leak findings are replaced, by this module
 validated pairs. So the two agree when a leak lives in 60 Hz to 8 kHz in the mid channel and was not
 over-subtracted; ``score_full`` is lower where a leak sits below 60 Hz, above 8 kHz, in the side channel, in
 the bass stem, or under a de-bleed that over-subtracted; it can be higher where a pair is unvalidated.
-Both are heuristic scales, not probabilities, and neither has been checked by listening.
+What an 8 means: no validated pair reads over its warn line, vocal, melody and drums pairs by the tonal-safe
+reading (delayed copies of a source can lower it) and bass pairs by the loop-safe one (which over-reads about 9 %
+of clean drums and bass pairs on MUSDB), with no blocking finding. Both are heuristic scales, not probabilities,
+and neither has been checked by listening.
 """
 from __future__ import annotations
 
@@ -51,19 +54,19 @@ FPS = SR / HOP
 EDGES_HZ = (30, 60, 100, 150, 250, 400, 650, 1000, 1600, 2500, 4000, 6300, 10000, 16000)   # >= 3 bins each
 BANDS = {"below_150": (30, 150), "150_to_2k": (150, 2000), "above_2k": (2000, 16000)}
 BASE = 43                            # frames (1 s): groups are whole numbers of these
-POOL = tuple(int(x) for x in np.unique(np.round(np.geomspace(5, 300, 64))))   # candidate delays, frames
+SHIFT_MIN = 5                        # frames; chance delays are drawn from SHIFT_MIN..shift_max
 # The chance level and its free parameters, chosen on MUSDB18-HQ train by the pre-registered rule
 # (docs/stems/JUDGE-CALIBRATION.md, numbers in stemcheck_calibration.json): chance "q<N>" (N-th percentile of the
 # shifted readings), "analytic" (sum |A|^2 |R|^2 / sum |R|^2) or "max"; shift_max (frames) and count (delays drawn
 # per call); agg "sum" (sum then clip) or "clip" (clip each group); min_group_s (seconds; 4096 cells per second).
 # No single point met the target (false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on every injected
 # type: none detects 95 % of sub-bass leaks), so both readings the rule names are kept:
-# * tonal-safe (``CHANCE``, drives findings and score_full): train false leaks 0.6 %; vocal, melody and side leaks
-#   detected 95 to 100 % at -1.9 to -0.2 dB median bias; sub-bass leaks detected 38 %, median bias -8.5 dB.
-# * loop-safe (``CHANCE_LOOP``, reported as ``loop_safe_db``): sub-bass detected 89 % at -2.1 dB, other types
-#   -0.6 to +0.2 dB, but false leaks 7.5 % (15 % into drums, an upper bound: MUSDB stems carry real mic bleed).
-# Held-out MUSDB test split, read once after the freeze: tonal-safe false leaks 0.3 %, sub-bass detected 53 % at
-# -5.5 dB; loop-safe false leaks 7.3 %, sub-bass -1.8 dB. The target was not met there either.
+# * tonal-safe (``CHANCE``, ``re_stem_db``): scores vocal, melody and drums pairs. Train false leaks 0.6 %; vocal,
+#   melody and side leaks detected 95 to 100 % at -1.9 to -0.2 dB median bias; sub-bass detected 38 % at -8.5 dB.
+# * loop-safe (``CHANCE_LOOP``, ``loop_safe_db``): scores pairs into or out of a bass stem (``scored_db``). Sub-bass
+#   detected 89 % at -2.1 dB, other types -0.6 to +0.2 dB, false leaks 7.5 % (an upper bound: MUSDB carries bleed).
+# Held-out test split, after the post-freeze security fix (delays from the whole range): tonal-safe false leaks
+# 1.3 %, sub-bass 63 % at -4.8 dB; as scored (hybrid) false leaks 5.8 %, sub-bass 100 % (n 15) at -1.8 dB.
 CHANCE = {"chance": "q95", "shift_max": 300, "count": 32, "agg": "sum", "min_group_s": 4}
 CHANCE_LOOP = {"chance": "analytic", "shift_max": 300, "count": 16, "agg": "sum", "min_group_s": 4}
 ORDER = ("drums", "bass", "vocals", "melody")
@@ -146,11 +149,15 @@ def reading(s0, shifted: list, par: dict) -> list:
 
 
 def draw_shifts(seed: int, par: dict) -> list[int]:
-    """Delays for one pair, drawn from ``POOL`` (up to ``shift_max``) with a seed from that pair's audio: the same
-    song reads the same, but the delays cannot be known from the code, so copies of a source cannot be placed at
-    them in advance."""
-    pool = [s for s in POOL if s <= par["shift_max"]]
-    return sorted(int(x) for x in np.random.default_rng(seed).choice(pool, min(par["count"], len(pool)), replace=False))
+    """Delays for one pair: ``count`` of the whole range ``SHIFT_MIN`` to ``shift_max`` frames (296 delays up to 7 s),
+    drawn with a seed from that pair's audio. The same song reads the same. An attacker who places copies of the
+    source at k delays hits each drawn delay with chance about count/296 (11 % here), so a few copies seldom move
+    the 95th percentile, and many copies sometimes do (measured: docs/stems/JUDGE-CALIBRATION.md). Calibrated with
+    delays from a public 57-delay pool, which copies at those delays defeated (4 copies read 12 dB clean); the
+    whole range replaced it after the freeze, without retuning."""
+    rng = np.random.default_rng(seed)
+    n = par["shift_max"] - SHIFT_MIN + 1
+    return sorted(int(x) + SHIFT_MIN for x in rng.choice(n, min(par["count"], n), replace=False))
 
 
 def audio_seed(*xs) -> int:
@@ -350,7 +357,7 @@ def validation_table(items: list[dict]) -> dict:
         pairs[lay] = {}
         for p in rows[0]["judge"]:
             src, dst = p.split("_in_")
-            x = [it["judge"][p]["re_stem_db"] for it in rows]
+            x = [scored_db(p, it["judge"][p]) for it in rows]          # the reading the pair is scored on
             y = [it["truth"][dst]["interference_db"][src] for it in rows]
             r = spearman(x, y)
             pairs[lay][p] = {"rho": None if r is None else round(r, 3), "n": len(rows)}
@@ -364,19 +371,28 @@ def _limits_db(dst: str) -> tuple[float, float]:
     return old.THRESHOLDS["vocals_in_drums_db"] if dst == "drums" else old.THRESHOLDS["vocals_in_melody_db"]
 
 
+def scored_db(pair: str, v: dict) -> float:
+    """The reading a pair is scored on. Pairs into or out of a bass stem use the loop-safe reading: the tonal-safe one
+    detected about half of sub-bass leaks on the MUSDB test split (14 dB low above 125 BPM), the loop-safe one all of
+    them at -1.8 dB. Vocal and melody pairs keep the tonal-safe reading (0.3 % false leaks). In the 3-stem layout the
+    bass sits in the melody, so its pairs stay tonal-safe and sub-bass leaks are under-read there."""
+    return v["loop_safe_db"] if "bass" in pair.split("_in_") else v["re_stem_db"]
+
+
 def judge_full(old_nums: dict, lk: dict, layout: str, table: dict) -> list[Finding]:
     F = [f for f in old.judge(old_nums) if f.code not in OLD_LEAKS]
     for p, v in lk.items():
         if not validated(table, layout, p):
             continue
         src, dst = p.split("_in_")
-        s = old._sev(v["re_stem_db"], *_limits_db(dst))
+        x = scored_db(p, v)
+        s = old._sev(x, *_limits_db(dst))
         if s > 0:
             top = max(v["by_band_db"], key=v["by_band_db"].get)
             F.append(Finding("stems", p, v["time_s"], s, f"{src.capitalize()} in the {dst} stem",
-                             f"{src.capitalize()} is in the {dst} stem at {v['re_stem_db']:.0f} dB re the {dst} "
+                             f"{src.capitalize()} is in the {dst} stem at {x:.0f} dB re the {dst} "
                              f"(worst channel: {v['worst_channel']}; most of it {top.replace('_', ' ')} Hz).",
-                             {f"{p}_db": old._r(v["re_stem_db"]), "by_band_db": {k: old._r(x) for k, x in v["by_band_db"].items()},
+                             {f"{p}_db": old._r(x), "by_band_db": {k: old._r(x) for k, x in v["by_band_db"].items()},
                               "reference": v["reference"]}, confidence=0.8))
     return F
 
@@ -388,14 +404,15 @@ LIMITS = [
     "de-bleed run below 150 Hz (outside METHOD-REVERSE 5.3) reads 5 dB (tonal-safe) and 2 dB (loop-safe) cleaner "
     "than truth. Truth mode is the check; an independent reference (refs) helps but was itself 3 to 4 dB off on "
     "the bench.",
-    "The chance delays are drawn per pair from a hash of the audio, so they cannot be aimed at; but a stem holding "
-    "many delayed copies of the source still raises the tonal-safe chance level (MUSDB test: median drop 0.4 to "
-    "2.3 dB for 7 to 16 copies, worst clips to the floor). loop_safe_db uses no delays (worst 2.3 dB).",
-    "Chance level trade-off (MUSDB18-HQ train, docs/stems/JUDGE-CALIBRATION.md): no single level kept false leaks "
-    "<= 5 % and read sub-bass leaks. Findings use the tonal-safe reading (false leaks 0.6 %), which misses most "
-    "sub-bass leaks at warn + 6 dB (detected 38 %, median -8.5 dB); loop_safe_db reads them (89 %, -2.1 dB) but "
-    "over-reads clean stems 7.5 % of the time, so it is reported and never scored. Truth mode decides where truth "
-    "exists.",
+    "The tonal-safe chance delays are 32 drawn per pair from 296 by a hash of the audio. Copies of the source at "
+    "delays an attacker guesses still hit some of them and can lower the tonal-safe reading (MUSDB test numbers in "
+    "docs/stems/JUDGE-CALIBRATION.md); the loop-safe reading, which scores bass pairs, uses no delays.",
+    "Chance level trade-off (MUSDB18-HQ, docs/stems/JUDGE-CALIBRATION.md): no single level kept false leaks <= 5 % "
+    "and read sub-bass leaks. Bass pairs are scored loop-safe (sub-bass caught, but about 9 % of clean drums and "
+    "bass pairs read over the line), the rest tonal-safe (1.3 % false leaks, sub-bass would be missed). As scored, "
+    "clean false leaks were 5.8 % on the test split: over the 5 % target. Truth mode decides where truth exists.",
+    "In the 3-stem layout the bass is inside the melody and its pairs are read tonal-safe, so sub-bass leaks are "
+    "under-read there.",
     "A leak pair counts only where the validation table says it tracks truth; that table is synthetic "
     "(tools/qa/stembench/validate_judge.py) until it is rebuilt on MUSDB18-HQ clips.",
     "The reference is the source's mid channel: a source that exists only in its own side channel is not read.",
@@ -419,7 +436,8 @@ def check_full(mix, stems: dict, rate: int = SAMPLE_RATE, words=None, refs: dict
     block = any(d["effective_severity"] >= 0.5 for d in fd)
     rep = {"verdict": "pass" if sf >= 8.0 and not block else ("reject" if sf < 4.0 else "revise"),
            "score_full": sf, "score": old_rep["score"], "layout": layout, "findings": fd,
-           "leak": old._clean({p: {**v, "validated": validated(table, layout, p)} for p, v in lk.items()}),
+           "leak": old._clean({p: {**v, "scored_db": scored_db(p, v), "validated": validated(table, layout, p)}
+                               for p, v in lk.items()}),
            "old": {"verdict": old_rep["verdict"], "leak": old_rep["numbers"]["leak"]},
            "limits": LIMITS}
     if truth is not None:

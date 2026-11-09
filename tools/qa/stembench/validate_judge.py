@@ -97,7 +97,7 @@ def _song_items(args) -> list[tuple[dict, dict]]:
         for lay, e, t in (("4", est, song["stems"]), ("3", three_stem(est), three_stem(song["stems"]))):
             it = {"layout": lay, "judge": F.leaks(e, RATE), "truth": F.truth_scores(e, t, RATE)}
             row = {"song": i, "separation": name, "layout": lay,
-                   "judge_db": {p: round(v["re_stem_db"], 1) for p, v in it["judge"].items()},
+                   "judge_db": {p: round(F.scored_db(p, v), 1) for p, v in it["judge"].items()},
                    "truth_db": {p: round(it["truth"][p.split("_in_")[1]]["interference_db"][p.split("_in_")[0]], 1)
                                 for p in it["judge"]}}
             out.append((it, row))

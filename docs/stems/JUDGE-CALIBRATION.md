@@ -109,3 +109,46 @@ resists copies.
 - Use the tonal-safe reading to rank and flag. It does not see sub-bass leaks reliably.
 - Read sub-bass from `loop_safe_db`, and never trust a clean `score_full` on an 808-heavy genre without truth mode.
 - MUSDB stems carry real mic bleed, so every false-leak rate here is an upper bound.
+
+## Post-freeze changes after review of 2aaad998 (nothing retuned)
+
+1. **Security fix: chance delays.** The judge drew its 32 delays from a public pool of 57, so copies of a source
+   placed at pool delays usually hit them (bench: 4 copies read 12 dB clean, 6 copies 60 dB clean). The delays are
+   now drawn from the whole 5 to 300 frame range (296 delays), still seeded by the audio. The grid point is
+   unchanged.
+2. **Scoring: bass pairs use loop-safe.** Every pair into or out of a bass stem is now scored on the loop-safe
+   reading. Vocal, melody and drums pairs stay on tonal-safe. The tonal-safe reading detected sub-bass leaks
+   about half the time, and only a third of the time above 125 BPM.
+
+The test split was read once more with both changes:
+
+| Test (50) | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal | Vocal>melody |
+|---|---|---|---|---|---|---|
+| Tonal-safe, new delays | 1.3 / 1.3 / 1.3 % | 100 %, -0.9 | 92 %, -2.0 | 63 %, -4.8 | 100 %, -0.2 | 98 %, -1.3 |
+| Loop-safe (no delays; unchanged) | 11.3 / 6.0 / 7.3 % | 100 %, -0.2 | 100 %, -1.0 | 100 % (n 15), -1.8 | 100 %, +0.1 | 97 %, -0.6 |
+| **Hybrid, as scored** | **8.7 / 4.9 / 5.8 %** | 100 %, -0.9 | 92 %, -2.0 | 100 % (n 15), -1.8 | 100 %, -0.2 | 98 %, -1.3 |
+
+The scored hybrid is over the 5 % false-leak line: 5.8 % overall and 8.7 % into drums. All of the excess comes
+from bass pairs read loop-safe. These are upper bounds, because MUSDB stems carry real bleed. Tonal-safe sub-bass
+detection by tempo band (under 100, 100 to 125, over 125 BPM) was 88 %, 70 % and 33 %.
+
+**Copies attack, drop of the reading in dB (median / worst over 50 clips):**
+
+| Copies | random 4 | random 6 | random 9 | former pool 4 | former pool 6 | former pool 9 |
+|---|---|---|---|---|---|---|
+| Tonal-safe | 0.3 / 7.6 | 0.5 / 6.4 | 0.7 / 6.1 | 0.3 / 9.6 | 0.3 / 7.2 | 1.1 / 58.0 |
+| Loop-safe | 0.0 / 0.6 | 0.0 / 0.5 | 0.0 / 1.0 | 0.0 / 1.6 | 0.0 / 1.9 | 0.0 / 0.6 |
+
+Drawing from the whole range removed most of the aimed advantage: the median and worst drops at former-pool
+delays now look like those at random delays, except one clip at 9 pool copies. But copies at any delays still
+raise the tonal-safe chance level on some clips by 6 to 10 dB. **Vocal and melody pairs can therefore be lowered
+by delayed copies of the source.** Bass pairs, on loop-safe, cannot.
+
+**What an 8 means now.** `score_full` >= 8 with no blocking finding means no validated pair reads over its warn
+line:
+- **Vocal, melody and drums pairs (tonal-safe):** at warn + 6 dB, vocal and side leaks were caught 100 % of the
+  time on test and melody leaks 92 %. Delayed copies can lower these readings.
+- **Bass pairs (loop-safe):** sub-bass leaks were caught 100 % (n 15). About 9 % of clean drums and bass pairs on
+  MUSDB read over the line, so an 8 can be withheld by a bleed or chance reading in a bass pair; check it with
+  truth mode or by ear.
+- **Truth mode stays the authority wherever true stems exist.**
