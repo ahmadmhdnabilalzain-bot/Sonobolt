@@ -214,6 +214,7 @@ def test_the_price_shown_must_still_be_the_price(tmp_path):
     with client:
         stale = order(client, files=ten(10), quote_total="1.00")
         assert stale.status_code == 409 and "most you can pay is AED 28.05" in stale.json()["detail"]
+        assert stale.json()["quote"]["total_amount"] == "28.05" and stale.json()["estimate"]["length"] == "15 min"          # the new quote
         assert list((tmp_path / "data" / "jobs").iterdir()) == []          # nothing kept
         assert order(client, files=ten(10), quote_total="28.05").status_code == 201
 

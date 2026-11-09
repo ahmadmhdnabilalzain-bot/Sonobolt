@@ -72,7 +72,9 @@ Response 200:
   would refuse, shorter than 45 s or longer than `max_song_minutes`, is not counted), estimates, prices, and holds
   `quote`. The mix then uses every usable song.
 * `quote_total` given and different from the server's quote: **HTTP 409** `{"detail": "The price has changed: these
-  songs make a mix of about X and the most you can pay is AED Y. Please check the quote and confirm again."}`; nothing is kept.
+  songs make a mix of about X and the most you can pay is AED Y. Please check the quote and confirm again.", "estimate": {...},
+  "quote": {...}}` (the server's new `estimate` and `quote`, same shapes as above, so the page can show them and ask the
+  customer to confirm again); nothing is kept, and no order key is used up.
 * Over the longest mix: HTTP 400 with the same text as `/api/quote`; fewer than 2 usable songs: HTTP 400 `Fewer than 2
   of these files are songs we can use ...`. In both the uploads are deleted and nothing is charged.
 * 201 body: `{"id", "status_url", "job", "quote", "estimate", "invoice", "checkout_url"?}`; `quote` and `estimate` have the

@@ -357,6 +357,17 @@ def _start_checkout(ctx: AppContext, http: Request, job_id: str, email: str) -> 
         raise HTTPException(503, CHECKOUT_FAILED) from None
 
 
+class PriceChanged(HTTPException):
+    """The price the customer was shown is not the one the server's own reading of the songs gives: 409, and the body
+    carries the new ``estimate`` and ``quote`` so the page can show them and ask again."""
+
+    def __init__(self, priced: dict):
+        q, e = priced["quote"], priced["estimate"]
+        super().__init__(409, f"The price has changed: these songs make a mix of about {e['length']} and the most you "
+                              f"can pay is {q['total']}. Please check the quote and confirm again.")
+        self.priced = priced
+
+
 def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], order: CheckedOrder,
                  quote_total: str | None) -> tuple[CheckedOrder, dict]:
     """Estimate the mix from the songs as the server's own ffprobe reads them (never the client's numbers) and
@@ -386,9 +397,7 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
             event("upload_refused", reason="disk", songs=len(stored), minutes=q["minutes"])
             raise HTTPException(507, DISK_FULL)
         if quote_total not in (None, "") and str(quote_total).strip() != q["total_amount"]:
-            raise HTTPException(409, f"The price has changed: these songs make a mix of about "
-                                     f"{priced['estimate']['length']} and the most you can pay is {q['total']}. "
-                                     "Please check the quote and confirm again.")
+            raise PriceChanged(priced)
     except HTTPException:
         _discard_order(ctx, jd, job_id, "order_refused")
         raise
@@ -396,11 +405,14 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
 
 
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
-            quote_total: str | None, order_key: str | None = None) -> dict:
+            quote_total: str | None, order_key: str | None = None) -> dict | JSONResponse:
     """Price the order, record the customer's confirmations, then store the job: queued at once without payment keys
     (development), else waiting for the card payment (``payments.py``) and queued by its confirmation."""
     settings, manager = ctx.settings, ctx.manager
-    order, estimate = _price_order(ctx, jd, job_id, stored, order, quote_total)
+    try:
+        order, estimate = _price_order(ctx, jd, job_id, stored, order, quote_total)
+    except PriceChanged as exc:          # the uploads are already discarded; the answer carries the new quote
+        return JSONResponse({"detail": exc.detail, **exc.priced}, status_code=409)
     now = manager.clock()
     client_hash = retention.ip_hash(real_client_ip(http, settings), manager.data)
     shown = statements.shown(settings.retention_hours, settings.service_area, order.preset)
