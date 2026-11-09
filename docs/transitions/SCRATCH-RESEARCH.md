@@ -62,8 +62,9 @@ the lows of the playing track come down. They give no number. What the build doe
 * The scratch is **high-passed at 200 Hz** (2nd order). Chosen, as `transition_fx`'s old scratch finish.
 * **Level: `fills.place_fill`, the leveller every join effect uses**: a floor 6 dB under the music, raised until it stands
   +5 dB over the groove the listener has been hearing (the same window one and two bars back) in its best band, capped
-  under dominant, and raised at most 6 dB (to the music's own level): the leveller judges the last beat, which on a hit is
-  a short released forward, and without the limit it pushed two stabs up 8-19 dB until the critic said they burst out.
+  under dominant. A drum hit is raised at most 6 dB (to the music's own level): the leveller judges the last beat, which on
+  a hit is a short released forward, and without the limit it pushed two stabs up 8-19 dB until the critic said they burst
+  out. The same limit on words left every word scratch inaudible to the critic, so words keep the leveller's own 20 dB.
   Three hand-set tries before it disagreed with the fx critic: matched to the bed in the full band
   (barely audible, +2 dB, 09 -> 36), in the duck band at 0 dB (barely audible, +3 dB) and at +3 dB (too loud on 20 -> 01,
   where the tempo cut's filter sweep thins the bed). "Not louder than the track" is the only practitioner guidance.
