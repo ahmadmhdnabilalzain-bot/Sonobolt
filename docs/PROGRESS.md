@@ -59,6 +59,58 @@ verified. Location is country only unless Cloudflare's visitor-location headers 
 its held mixes expired and lets the usual purge delete them; the deletion log (D1) is a separate change. Mobile
 apps, payments and the store consoles (M1, M4, M5) are not part of this.
 
+## 8 November 2026 — Stem judge: truth mode, full range and stereo, leaks harder to game (METHOD-REVERSE J1 to J4)
+
+New `ears/stemcheck_full.py` beside the unchanged `ears/stemcheck.py`. `check_full` reports `score_full` (new) and
+`score` (the old judge, same code, same input, so earlier numbers such as EDM 6.7 keep their meaning). Nothing
+outside `ears/stemcheck*` calls it yet; the engine's record still uses the old judge.
+
+- **Truth mode (J1)** `truth_scores`: global SDR as MDX reports it (not museval BSS Eval), SI-SDR, bleedless/fullness in the MVSEP style (re-implemented, compare
+  only with each other), interference of each true source per stem (band-and-block least squares), and missing energy.
+- **Harder-to-game leak (J2)**: the magnitude of the complex in-phase sum, squared, never clipped and never only its
+  real part, so over-subtraction and 45 or 90 degree phase turns still read. Optional `refs` take an independent
+  model's estimate as the reference.
+- **Chance level calibrated on MUSDB18-HQ** (plan pre-registered in `docs/stems/JUDGE-CALIBRATION.md` before any
+  number). Train (100 tracks) chose every parameter. The test split (50 tracks) was read **three times**:
+  after the freeze, after the delay fix, and once for the final table after the bass rule was fixed on train.
+  **The target was not met**: no chance level keeps clean false leaks <= 5 % and also detects 95 % of sub-bass
+  leaks. Two readings are kept: tonal-safe (95th percentile of 32 delays drawn per call from an audio hash, over
+  the whole 5-300 frame range) scores; loop-safe (analytic) is reported as `loop_safe_db`.
+- **Bass pairs are not scored.** Scoring them loop-safe gave false findings on clean, exactly tuned EDM. A rule for
+  them was pre-registered and chosen on train only (at most 1 % false findings). None met it (tonal-safe 1.5 %,
+  loop-safe 10.7 %, agreement 1.5 %), so they are reported and not scored, and truth mode decides bass leaks.
+- **Final test read (third), as scored:**
+  - False leaks: 0 in 300 clean non-bass pairs.
+  - Detection at warn + 6 dB: vocal into drums 100 % at -0.9 dB, melody into drums 92 % at -2.0, side-only 100 %
+    at -0.2, vocal into melody 98 % at -1.3.
+  - Sub-bass is reported only: loop-safe 100 % (n 15) at -1.8 dB, tonal-safe 63 % at -4.8 dB.
+  - Delayed copies at the drawn delays lower the tonal-safe reading (bench, fixed seed: 4 copies 3.3 dB, 6 copies
+    to the floor). At guessed delays on MUSDB: median 0.3 to 1.1 dB, worst 6 to 10 dB.
+  - Details: `docs/stems/JUDGE-CALIBRATION.md`.
+- **Range and stereo (J3)**: 30 Hz to 16 kHz at 44.1 kHz, L, R and side. A bass stem's 6 pairs are read and
+  reported but not scored (`bass_scored: false` in the report); truth mode decides bass leaks.
+- **Truth gate and three windows (J4)**: a pair counts only at Spearman rho >= 0.6 over >= 10 separations
+  (`ears/stemcheck_validation.json`, synthetic, rho 0.92 to 1.00 on the tonal-safe reading); `check_windows` reads three windows. A missing
+  or unreadable table is an error.
+
+`score_full` uses the old formula, lines, severities and non-leak findings; only the leak findings are replaced.
+
+Measured on a 20 s bench song with an 808 sub bass (`tests/test_lean_stemcheck_full.py`, all pairs trusted):
+
+| Case | Old score | New score | Leak dB: truth / old / tonal-safe / loop-safe |
+|---|---|---|---|
+| True stems | 9.8 | 9.8 | none / -55 / -90 / -55 |
+| 42 Hz 808 in drums at -20 dB | 9.8 | 9.8 (bass pair not scored) | -20 / under -38 / -25.9 / -21.1 |
+| Vocal in drums, side only, -32 dB | 9.8 | 9.2 | -32.9 / under -38 / -32.4 / -32.2 |
+| Oracle masks (leak 0.15), then 5.3 de-bleed | 3.5 | 3.4 | -29.8 / -33.2 / -30.3 / -29.2 |
+| Same, de-bleed from 60 Hz | 3.8 | 3.5 | -28.5 / -47.2 / -32.5 / -30.8 |
+| Same, de-bleed over-subtracting (k = 2) | 3.1 | 2.6 | -20.8 / -33.2 / -21.9 / -21.6 |
+
+Tests take their tolerances from the MUSDB train spread (median +- 2 sigma, `ears/stemcheck_calibration.json`).
+Copies at the judge's drawn delays are tested strictly with a fixed seed. A de-bleed run below 150 Hz, which reads
+5 dB clean, is a strict expected failure. A de-bleed fitted to the judge's own grid still nulls it (-49 dB where truth
+reads -31). Truth mode is the authority wherever truth exists. Nobody has listened.
+
 ## 5 November 2026 — Critic standards: each join judged by itself, mix held to its worst (DJAI-083, 114, 116, 127, 144)
 
 The owner rated a 9.4 "pass" mix as having one "horrible" join. New: `docs/PRODUCER-KNOWLEDGE.md` (research, sources, what
