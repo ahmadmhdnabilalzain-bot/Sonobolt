@@ -311,3 +311,5 @@ Includes track analysis.
 - [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
 - [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
+- [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress).
+- [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review).
