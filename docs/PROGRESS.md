@@ -1,5 +1,43 @@
 # Implementation and verification record
 
+## 10 November 2026 — Master peak control is a gain ride, not a brickwall
+
+Owner's mastering rule (DJAI-222): where the mix peaks above -3 dBTP, do not compress the file or limit it hard;
+find that part and ease the gain down over about 10 s, then bring it back up. `src/djai/lean/gainride.py` does this
+(method, shape and the cases where 10 s is wrong are in its docstring); `mix.render._master_files` runs it: gain
+ride, then the old true-peak brickwall demoted to a last-resort clamp, then the MP3, then a local ride planned from
+the *decoded MP3's* peaks where the encoder overshoots, and a whole-file trim only as a logged fallback. The report's
+`master.limiter` keeps `max_gain_reduction_db` / `fraction_limited` for the critic (the latter now counts only the
+clamp) and adds `ride`, `clamp`, `encoder_correction`, `encoder_trim_fallback_db`. The DAW renderer's own
+`MasterLimiter` and the per-song limiter (`limiter.py`, `cli.py`) are unchanged: they are not what caused the
+peaks this rule is about. The critic's `limiter_squash` wording still says "brickwall" for a deep ride.
+
+**Measured, one set.** Real CPU render of songs 36 -> 34 -> 31 (261 s, build shape), pre-master buffer through the old
+and the new master. The pre-master peaks at +1.16 dBTP (4.2 dB over), mostly from one hit at 193.6 s.
+
+| | Old master (brickwall) | Gain ride |
+|---|---|---|
+| Deepest gain reduction | 4.26 dB, in milliseconds | 4.31 dB, over about 20 s |
+| Control active | 19.1% of blocks | 51% of the time above 0.05 dB (3 rides, 133 dB.s) |
+| Seconds more than 1 dB down (1 s RMS) | 19 | 37 |
+| Mean level change | -0.36 dB | -0.53 dB |
+| MP3 integrated loudness | -14.40 LUFS | -14.50 LUFS |
+| Clamp frames | n/a | 0 |
+| Encoder overshoot | whole-file trim 0.25 dB | 5 local touches, 0.2 dB at most; no whole-file trim |
+| True peak WAV / MP3 (FFmpeg, 0.1 dB steps) | -3.3 / -3.1 | -3.1 / -3.1 |
+
+So the ride costs about 0.1 LU more average level than the brickwall on this set and rides for longer; whether it
+sounds better is not known: nobody has listened. Passages are in the session scratchpad `peak-ride/` (not in Git).
+
+**Decisions.** The ride aims 0.15 dB under the ceiling (clears the clamp's 0.1 dB, so the clamp stays idle). An
+earlier version put a fixed 0.5 dB encoder margin into the plan; on this set that merged the whole mix into one ride
+(86% active, 0.75 dB mean), because every song is normalised to -3 dBTP, so it was replaced by the measured
+correction. MP3 320 overshoot on a 15 min mix: p99 0.25 dB, worst 0.51 dB per hop. **Bass-driven peaks:** a -3 dB
+low shelf at 150 Hz cut the three ride peaks by 1.07 dB (median) and 1.8 dB at most; the biggest peak needs 4.3 dB and
+its 150 Hz content sits only 3.8 dB under the full peak. It would shave the deepest ride from 4.3 to about 2.5 dB but
+adds a time-varying filter at the loudest moment, on three rides of one set; not adopted, to revisit after a listen.
+Limits: one set, no listening, synthetic tests only for envelope shape and MP3 round trip (CPU, no GPU).
+
 ## 9 November 2026 — Arabic: mix is «مكس», legal version 2026-11-09
 
 Owner's choice: the Arabic word for a mix is «مكس» (plural «مكسات»). Terms, Privacy, Copyright (and their `site-v3/src/legal` copies) and the Arabic strings of `statements.py`, `mail.py`, `invoices.py` and `pricing.py` use it; the order-page statements changed wording, so `TERMS_VERSION` and the three Version lines are 2026-11-09 (re-acceptance as designed). Details: `docs/legal/AR-CHECK.md`, "Terminology: mix". Limit: a wording check by search and by reading the changed sentences, not by a native-speaker review.

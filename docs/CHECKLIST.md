@@ -300,3 +300,4 @@ Includes track analysis.
 - [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified).
 - [x] DJAI-220 Browser setup done by Claude on his laptop; account creation and blocked saves were his clicks.
 - [~] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR).
+- [~] DJAI-222 Mastering by gain ride, not brickwall or whole-file compression (`gainride.py`, PR open); needs the owner's listen.

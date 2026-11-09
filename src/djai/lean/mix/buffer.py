@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from ..gainride import apply_envelope
 from ..levels import BLOCK, _chunk_tp, _db, block_gains
 
 # --------------------------------------------------------------------- disk-backed master
@@ -71,18 +72,24 @@ def release_pages(arr) -> None:
             pass
 
 
-def open_wav_frames(path: Path) -> np.ndarray:
-    """Read-only memory map of a float32 stereo WAV/RF64 written by ``WavBuffer``."""
+def open_wav_frames(path: Path, mode: str = "r") -> np.ndarray:
+    """Memory map of a float32 stereo WAV/RF64 (``mode`` "r" read-only, "r+" to edit in place)."""
     info = sf.info(str(path))
     hdr = Path(path).stat().st_size - info.frames * 8
-    return np.memmap(path, dtype="<f4", mode="r", offset=hdr, shape=(info.frames, 2))
+    return np.memmap(path, dtype="<f4", mode=mode, offset=hdr, shape=(info.frames, 2))
+
+
+def ride_wav(path: Path, env: np.ndarray) -> None:
+    """Apply a gain-ride envelope (``gainride.apply_envelope``) to a WAV in place."""
+    mm = open_wav_frames(path, "r+")
+    apply_envelope(mm, env)
+    mm.flush()
+    release_pages(mm)
 
 
 def scale_wav(path: Path, gain: float) -> None:
     """Uniform gain on a ``WavBuffer`` WAV in place, chunk by chunk."""
-    info = sf.info(str(path))
-    hdr = Path(path).stat().st_size - info.frames * 8
-    mm = np.memmap(path, dtype="<f4", mode="r+", offset=hdr, shape=(info.frames, 2))
+    mm = open_wav_frames(path, "r+")
     for a in range(0, len(mm), STREAM_CHUNK):
         mm[a:a + STREAM_CHUNK] *= np.float32(gain)
         if (a // STREAM_CHUNK) % 16 == 15:
@@ -104,8 +111,9 @@ def _last_sounding(out: np.ndarray, buf: "WavBuffer | None" = None, thr: float =
 
 def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "WavBuffer | None" = None,
                         margin_db: float = 0.1) -> dict:
-    """``levels.master_limit(verify=False)`` in chunks, releasing mapped pages after
-    each one (same true-peak block gains, same result)."""
+    """The last-resort true-peak clamp (``levels.master_limit(verify=False)`` in chunks, releasing mapped
+    pages after each one).  The gain ride (``gainride``) is the primary peak control, so this runs on an
+    already-ridden buffer and is expected to touch 0 frames: ``frames_clamped`` counts them."""
     ceiling = float(10 ** ((ceiling_dbtp - margin_db) / 20))
     n = len(out)
     nb = -(-n // BLOCK)
@@ -124,6 +132,7 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
     g = block_gains(peaks, ceiling, rate)
     worst_at = round(int(np.argmin(g)) * BLOCK / rate, 2) if len(g) else None
     limited = float(np.mean(g < 0.999))
+    clamped = 0
     if limited > 0:
         for a in range(0, n, ch):
             b = min(n, a + ch)
@@ -133,6 +142,7 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
             pk = np.abs(seg).max(axis=1)
             over = pk * gf > ceiling
             gf[over] = ceiling / pk[over]
+            clamped += int(np.count_nonzero(gf < 0.9999))
             seg *= gf[:, None]
             if buf is not None and (a // ch) % 16 == 15:
                 buf.drop()
@@ -142,4 +152,4 @@ def stream_master_limit(out: np.ndarray, rate: int, ceiling_dbtp: float, buf: "W
     return {"ceiling_dbtp": ceiling_dbtp, "input_true_peak_dbtp": round(before, 2),
             "output_true_peak_dbtp_estimate": round(est, 2),
             "max_gain_reduction_db": round(-_db(float(g.min(initial=1.0))), 2), "max_reduction_at_s": worst_at,
-            "fraction_limited": round(limited, 5)}
+            "fraction_limited": round(limited, 5), "frames_clamped": clamped}

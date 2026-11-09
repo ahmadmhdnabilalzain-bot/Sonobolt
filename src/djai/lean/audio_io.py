@@ -45,6 +45,12 @@ def encode_mp3(wav: str | Path, mp3: str | Path, bitrate: str = "320k") -> None:
                     "-b:a", bitrate, str(mp3)], check=True)
 
 
+def decode_to_wav(src: str | Path, wav: str | Path) -> None:
+    """Decode a file (an MP3, say) to a float32 WAV; FFmpeg trims the encoder delay, so it lines up with the source."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-c:a", "pcm_f32le", "-f", "wav", str(wav)],
+                   check=True)
+
+
 def true_peak_dbtp(path: str | Path) -> float:
     """EBU R128 true peak of a file via FFmpeg's ebur128 filter."""
     out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
