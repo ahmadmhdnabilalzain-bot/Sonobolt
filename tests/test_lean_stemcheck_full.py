@@ -44,30 +44,34 @@ def truth_leak(rep, src, dst):
 
 
 def test_true_stems_read_clean_in_every_pair(song):
-    """Rule: independent sources read as chance. True stems read under the warn line in all 12 pairs (the bench's
-    parts are exactly in tune, the worst case for chance coherence), and truth mode reads no interference."""
+    """Rule: independent sources read as chance. On true stems every scored reading is under its warn line (the
+    bench's parts are exactly in tune, the worst case for chance coherence); bass pairs are reported, unscored and
+    unvalidated; truth mode reads no interference."""
     rep = full(song, song["stems"], truth=song["stems"])
     assert rep["layout"] == "4"
     assert not [f for f in rep["findings"] if f["code"] in PAIRS], rep["findings"]
     for p, v in rep["leak"].items():
-        assert v["re_stem_db"] < F._limits_db(p.split("_in_")[1])[0], (p, v)
+        if F.is_bass_pair(p):
+            assert v["scored_db"] is None and v["validated"] is False, p
+        else:
+            assert v["scored_db"] < F._limits_db(p.split("_in_")[1])[0], (p, v)
     assert rep["score_full"] == rep["score"] >= 9.5           # only the old non-leak findings remain, in both
     assert all(v < -60 for t in rep["truth"].values() for v in t["interference_db"].values())
 
 
 def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
-    """Rule J3 with the calibrated trade-off: a 42 Hz 808 leaked into the drums at -20 dB is read by the loop-safe
-    reading within its MUSDB train spread, in the band below 150 Hz; the old judge (60 Hz up, bass inside its melody)
-    stays under its warn line. Bass pairs are scored on the loop-safe reading, so the leak is a finding; the
-    tonal-safe reading may read it lower (train: sub-bass detected 38 %), never higher."""
+    """Rule J3 with the calibrated outcome: a 42 Hz 808 leaked into the drums at -20 dB is read by the loop-safe
+    reading within its MUSDB train spread, in the band below 150 Hz, and reported; the old judge (60 Hz up, bass
+    inside its melody) stays under its warn line. No rule for bass pairs met the pre-registered false-finding
+    objective, so the pair is not scored and gives no finding: truth mode decides it."""
     st = B.inject(song["stems"], "bass", "drums", -20)
     rep = full(song, st, truth=song["stems"])
     lk = rep["leak"]["bass_in_drums"]
     assert truth_leak(rep, "bass", "drums") == pytest.approx(-20, abs=1)
     assert within(lk["loop_safe_db"] + 20, "loop_safe", "sub_bass_drums"), lk
     assert lk["re_stem_db"] <= lk["loop_safe_db"] + 0.5
-    assert lk["scored_db"] == lk["loop_safe_db"]               # bass pairs are scored on the loop-safe reading
-    assert "bass_in_drums" in {f["code"] for f in rep["findings"]} and rep["score_full"] < rep["score"]
+    assert lk["scored_db"] is None and lk["validated"] is False
+    assert "bass_in_drums" not in {f["code"] for f in rep["findings"]}
     assert rep["leak"]["vocals_in_drums"]["scored_db"] == rep["leak"]["vocals_in_drums"]["re_stem_db"]
     assert rep["old"]["leak"]["melody_in_drums"]["re_stem_db"] < C.THRESHOLDS["melody_in_drums_db"][0]
 
@@ -126,55 +130,78 @@ def test_chance_delays_come_from_the_audio_not_the_code(song):
     assert len(drawn) > 250 and min(drawn) >= F.SHIFT_MIN and max(drawn) <= F.CHANCE["shift_max"]
 
 
-FORMER_POOL = np.unique(np.round(np.geomspace(5, 300, 64))).astype(int)   # public delays up to 2aaad998
-ATTACKS = [(kind, k) for kind in ("random", "pool") for k in (4, 6, 9)]
+SEED = 20261109                      # a fixed seed: the drawn delays, and so these tests, are the same everywhere
 
 
 @pytest.fixture(scope="module")
-def copies(song):
-    """A -32 dB vocal leak alone, and with k copies of it at random delays inside the range or at the former public
-    pool's delays: both readings for each."""
+def seeded(song):
+    """A -32 dB vocal leak in the drums, read by ``leak`` with a fixed seed, alone and with 4 or 6 copies of the leak
+    at delays the judge draws for that seed ("aimed"), or at 4 delays it does not draw ("missed")."""
     T = song["stems"]
     st = B.inject(T, "vocals", "drums", -32)
     g = B.level_gain(T["vocals"], T["drums"], -32)
-    out = {"alone": F.leaks(st, RATE)["vocals_in_drums"]}
-    for kind, k in ATTACKS:
-        cand = np.arange(F.SHIFT_MIN, F.CHANCE["shift_max"] + 1) if kind == "random" else FORMER_POOL
-        d = np.random.default_rng(1).choice(cand, k, replace=False)
-        c = sum(np.roll(T["vocals"] * g, int(x) * F.HOP, axis=0) for x in d)
-        out[(kind, k)] = F.leaks({**st, "drums": (st["drums"] + c).astype(np.float32)}, RATE)["vocals_in_drums"]
-    return out
+    ref = F._channels(F._stereo(st["vocals"], RATE))["M"]
+    drawn = F.draw_shifts(SEED, F.CHANCE)
+    rest = [d for d in range(F.SHIFT_MIN, F.CHANCE["shift_max"] + 1) if d not in drawn]
+
+    def read(drums):
+        X = F._channels(F._stereo(drums, RATE))
+        return F.leak(X, ref, float(np.mean([np.sum(np.abs(X[c]) ** 2) for c in ("L", "R")])), SEED)
+
+    def with_copies(delays):
+        return read((st["drums"] + sum(np.roll(T["vocals"] * g, int(x) * F.HOP, axis=0) for x in delays)).astype(np.float32))
+
+    return {"alone": read(st["drums"]), "aimed4": with_copies(drawn[:4]), "aimed6": with_copies(drawn[:6]),
+            "missed4": with_copies(np.random.default_rng(1).choice(rest, 4, replace=False))}
 
 
-@pytest.mark.parametrize("attack", ATTACKS, ids=[f"{a}{k}" for a, k in ATTACKS])
-def test_copies_do_not_hide_a_leak_from_the_loop_safe_reading(copies, attack):
-    """Rule: copies of the source at 4, 6 or 9 delays (random, or the former public pool) move the loop-safe reading
-    of a -32 dB vocal leak by no more than its train spread (2 sigma): its chance level uses no delays. Bass pairs
-    are scored on this reading."""
-    lo, hi = TOL["loop_safe"]["vocals_drums"]
-    assert copies["alone"]["loop_safe_db"] - copies[attack]["loop_safe_db"] <= (hi - lo) / 2
+def _drop(r, case, key):
+    return r["alone"][key] - r[case][key]
 
 
-@pytest.mark.xfail(strict=False, reason=(
-    "known limit: copies raise the tonal-safe chance level at any delays. Which attack hides the leak depends on the "
-    "delays drawn from the audio hash, and the last bits of the synthetic audio differ across platforms, so the "
-    "attacks that hide it differ too (Windows: random6, random9, pool4; Linux CI: pool6)"))
-@pytest.mark.parametrize("attack", ATTACKS, ids=[f"{a}{k}" for a, k in ATTACKS])
-def test_copies_against_the_tonal_safe_reading(copies, attack):
-    """Documents the limit, attack by attack: the tonal-safe reading (vocal and melody pairs) is sometimes lowered by
-    delayed copies of the source by more than its train spread. MUSDB test: median 0.3 to 1.1 dB, worst 6 to 10 dB
-    (docs/stems/JUDGE-CALIBRATION.md)."""
+def test_copies_at_delays_the_judge_did_not_draw_do_not_hide_a_leak(seeded):
+    """Rule: with the delays secret, 4 copies of the source at other delays move neither reading by more than its
+    train spread (2 sigma). Bench, fixed seed: tonal-safe -0.4 dB, loop-safe -0.5 dB."""
+    for key, kind in (("re_stem_db", "tonal_safe"), ("loop_safe_db", "loop_safe")):
+        lo, hi = TOL[kind]["vocals_drums"]
+        assert _drop(seeded, "missed4", key) <= (hi - lo) / 2, key
+
+
+def test_copies_at_the_drawn_delays_hide_a_leak_from_the_tonal_safe_reading_only(seeded):
+    """Rule, stated as the limit it is: the tonal-safe reading's defence against copies is that its delays are secret.
+    Copies at 4 of the drawn delays lower it by more than its train spread (bench: 3.3 dB), at 6 to the floor
+    (56 dB). The loop-safe reading uses no delays and stays within its spread for both."""
     lo, hi = TOL["tonal_safe"]["vocals_drums"]
-    assert copies["alone"]["re_stem_db"] - copies[attack]["re_stem_db"] <= (hi - lo) / 2
+    assert _drop(seeded, "aimed4", "re_stem_db") > (hi - lo) / 2
+    assert _drop(seeded, "aimed6", "re_stem_db") > 20
+    lo, hi = TOL["loop_safe"]["vocals_drums"]
+    assert max(_drop(seeded, c, "loop_safe_db") for c in ("aimed4", "aimed6")) <= (hi - lo) / 2
 
 
-@pytest.mark.parametrize("index", [0, 1, 2, 3], ids=["124bpm", "96bpm", "140bpm", "108bpm"])
+TEMPOS = dict(argnames="index", argvalues=[0, 1, 2, 3], ids=["124bpm", "96bpm", "140bpm", "108bpm"])
+
+
+def _no_scored_leak(stems, tag):
+    for p, v in F.leaks(stems, RATE).items():
+        x = F.scored_db(p, v)
+        assert x is None or x < F._limits_db(p.split("_in_")[1])[0], (tag, p, v)
+
+
+@pytest.mark.parametrize(**TEMPOS)
+def test_clean_bench_songs_with_808_have_no_scored_leak(index):
+    """Rule: no false finding on clean stems at any tempo. The bench songs with an 808 bass (the validation set's
+    songs, 4-stem; song 2 at 140 BPM read melody-in-bass 11 dB over the line when bass pairs were scored loop-safe)
+    have every scored reading under its warn line."""
+    _no_scored_leak(V.with_bass(B.build_song(index, dur=20.0, lib=None))["stems"], index)
+
+
+@pytest.mark.parametrize(**TEMPOS)
 def test_held_out_style_tempos_clean_and_injected(index):
-    """Rule: the calibrated chance level holds on songs it was not chosen on, at four tempos. True stems read under
-    every warn line; a -32 dB vocal leak into the drums (warn + 6 dB) reads within the train spread."""
+    """Rule: the calibrated chance level holds on songs it was not chosen on, at four tempos. Every scored reading
+    of the true stems is under its warn line; a -32 dB vocal leak into the drums (warn + 6 dB) reads within the
+    train spread."""
     sg = B.build_song(index, dur=20.0, lib=None, seed=7)
-    for p, v in F.leaks(sg["stems"], RATE).items():
-        assert v["re_stem_db"] < F._limits_db(p.split("_in_")[1])[0], (index, p, v)
+    _no_scored_leak(sg["stems"], index)
     r = F.leaks(B.inject(sg["stems"], "vocals", "drums", -32), RATE)["vocals_in_drums"]["re_stem_db"]
     assert within(r + 32, "tonal_safe", "vocals_drums"), (index, r)
 

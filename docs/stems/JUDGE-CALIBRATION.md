@@ -142,7 +142,8 @@ detection by tempo band (under 100, 100 to 125, over 125 BPM) was 88 %, 70 % and
 Drawing from the whole range removed most of the aimed advantage: the median and worst drops at former-pool
 delays now look like those at random delays, except one clip at 9 pool copies. But copies at any delays still
 raise the tonal-safe chance level on some clips by 6 to 10 dB. **Vocal and melody pairs can therefore be lowered
-by delayed copies of the source.** Bass pairs, on loop-safe, cannot.
+by delayed copies of the source.** The loop-safe reading moved at most 1.9 dB, but see the addendum: it is not
+scored.
 
 **What an 8 means now.** `score_full` >= 8 with no blocking finding means no validated pair reads over its warn
 line:
@@ -178,3 +179,36 @@ full-range delays.
 
 **Test split reads so far:** twice. Once after the freeze (a54e7cce), once after the delay fix (post-freeze
 table). The final table below is the third read, made once, after this rule is fixed.
+
+### Results of the addendum
+
+On train, with the tonal-safe readings recomputed under the current delays, no candidate met the objective:
+
+| Rule | False findings, bass pairs of clean stems | <100 / 100-125 / >125 BPM | Sub-bass detection (warn + 6 dB) |
+|---|---|---|---|
+| Tonal-safe | 1.5 % | 0.0 / 1.9 / 2.4 % | 47 % (n 81) |
+| Loop-safe | 10.7 % | 12.6 / 8.5 / 11.9 % | 89 % (n 45) |
+| Agreement | 1.5 % | 0.0 / 1.9 / 2.4 % | 47 % (n 81) |
+
+So, as pre-registered, **bass pairs are reported (both readings) and not scored**, and are marked unvalidated.
+Agreement equals tonal-safe here, because the tonal-safe reading of a bass pair is almost never above the
+loop-safe one.
+
+**The final table is the third read of the test split**: once after the freeze, once after the delay fix, and
+this one.
+
+| Test (50), as scored | Value |
+|---|---|
+| False leaks on the 6 non-bass pairs of clean stems | **0 of 300**: 0 % in each tempo band |
+| Vocal>drums | 100 %, -0.9 ± 0.9 dB |
+| Melody>drums | 92 %, -2.0 ± 1.3 dB (70 % under 100 BPM) |
+| Side-only vocal>drums | 100 %, -0.2 ± 0.2 dB |
+| Vocal>melody | 98 %, -1.3 ± 0.8 dB |
+| Sub-bass>drums | not scored. Reported loop-safe: 100 % (n 15), -1.8 dB. Tonal-safe: 63 %, -4.8 dB |
+
+On these MUSDB stems, every tonal-safe false leak came from a bass pair.
+
+**What an 8 means now.** No validated vocal, melody or drums pair reads over its warn line by the tonal-safe
+reading, and there is no blocking finding. It says nothing about bass leaks, and delayed copies of a source at the
+judge's drawn delays can lower the tonal-safe reading. A bench test with a fixed seed shows the size: copies at 4
+drawn delays lowered it 3.3 dB, at 6 to the floor; copies at 4 other delays moved it 0.4 dB the other way.

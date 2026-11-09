@@ -180,7 +180,8 @@ def summarise(clips: list[dict], k: str) -> dict:
            "pairs": sum(n for _, n in fl.values()), "inject": {}}
     for nm, (src, dst, lvl, _) in INJECT.items():
         p = f"{src}_in_{dst}"
-        b = [c["inject"][nm][k][p] - lvl for c in clips if c["inject"][nm] is not None and c["clean"][k][p] <= lvl - 10]
+        b = [c["inject"][nm][k][p] - lvl for c in clips if c["inject"][nm] is not None and p in c["clean"][k]
+             and c["clean"][k][p] <= lvl - 10]
         b = np.array(b)
         out["inject"][nm] = {"n": len(b), "detect": round(float(np.mean(b + lvl >= _limit(dst))), 4) if len(b) else None,
                              "bias_median": round(float(np.median(b)), 2) if len(b) else None,
@@ -222,17 +223,60 @@ def select(out_dir: Path) -> dict:
     return res
 
 
-def hybrid(res: list[dict], kt: str, kl: str) -> list[dict]:
-    """Adds the scored reading ("hybrid": bass pairs from loop-safe, the rest tonal-safe) to every clip."""
-    pick = lambda d: {p: d[kl][p] if "bass" in p.split("_in_") else d[kt][p] for p in d[kt]}  # noqa: E731
+def as_scored(res: list[dict], kt: str) -> list[dict]:
+    """Adds what the judge scores to every clip: tonal-safe readings, bass pairs left out (reported, not scored)."""
+    pick = lambda d: {p: x for p, x in d[kt].items() if not F.is_bass_pair(p)}  # noqa: E731
     for c in res:
-        c["clean"]["hybrid"] = pick(c["clean"])
+        c["clean"]["as_scored"] = pick(c["clean"])
         for v in c["inject"].values():
             if v is not None:
-                v["hybrid"] = pick(v)
+                v["as_scored"] = pick(v)
         for v in (c.get("copies") or {}).values():
-            v["hybrid"] = v[kt]                       # copies attack a vocal pair: scored tonal-safe
+            v["as_scored"] = v[kt]
     return res
+
+
+RULES = ("tonal_safe", "loop_safe", "agreement")
+BANDS_BPM = ((0, 100), (100, 125), (125, 1000))
+
+
+def _rule(rule: str, t: float, lp: float) -> float:
+    return {"tonal_safe": t, "loop_safe": lp, "agreement": min(t, lp)}[rule]
+
+
+def bass_rule(out_dir: Path) -> dict:
+    """The pre-registered bass-pair rule (docs/stems/JUDGE-CALIBRATION.md addendum), on train only: false findings on
+    the 6 bass pairs of clean stems <= 1 % overall and in each tempo band; among rules that meet it, the highest
+    sub-bass detection; ties to tonal-safe, then agreement. None: bass pairs unscored."""
+    clips = json.loads((out_dir / "train_selected.json").read_text())
+    sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
+    kt, kl = sel["tonal_safe"], sel["loop_safe"]
+    out = {}
+    for r in RULES:
+        ff = {f"{lo}_{hi}": [0, 0] for lo, hi in BANDS_BPM}
+        for c in clips:
+            band = next(f"{lo}_{hi}" for lo, hi in BANDS_BPM if lo <= c["tempo"] < hi)
+            for p, t in c["clean"][kt].items():
+                src, dst = p.split("_in_")
+                if "bass" not in (src, dst) or c["level_re_mix_db"][src] < -40:
+                    continue
+                ff[band][0] += _rule(r, t, c["clean"][kl][p]) >= _limit(dst)
+                ff[band][1] += 1
+        src, dst, lvl, _ = INJECT["sub_bass_drums"]
+        p = f"{src}_in_{dst}"
+        det = [_rule(r, c["inject"]["sub_bass_drums"][kt][p], c["inject"]["sub_bass_drums"][kl][p]) >= _limit(dst)
+               for c in clips if c["inject"]["sub_bass_drums"] is not None
+               and _rule(r, c["clean"][kt][p], c["clean"][kl][p]) <= lvl - 10]
+        rates = {b: round(a / max(n, 1), 4) for b, (a, n) in ff.items()}
+        allr = sum(a for a, _ in ff.values()) / max(1, sum(n for _, n in ff.values()))
+        out[r] = {"false_finding": round(allr, 4), "by_tempo": rates, "pairs": sum(n for _, n in ff.values()),
+                  "sub_bass_detect": round(float(np.mean(det)), 4) if det else None, "sub_bass_n": len(det),
+                  "meets": allr <= 0.01 and all(v <= 0.01 for v in rates.values())}
+    ok = [r for r in RULES if out[r]["meets"]]
+    out["chosen"] = max(ok, key=lambda r: (out[r]["sub_bass_detect"] or 0, -RULES.index(r) if r != "loop_safe" else -9)) \
+        if ok else "unscored"
+    (out_dir / "bass_rule.json").write_text(json.dumps(out, indent=1))
+    return out
 
 
 def parse(k: str) -> dict:
@@ -243,6 +287,10 @@ def parse(k: str) -> dict:
 def main(argv=None) -> int:
     a = (argv or sys.argv[1:])
     mode = a[0]
+    if mode == "bass_rule":
+        r = bass_rule(Path(a[1]))
+        print(json.dumps(r, indent=1))
+        return 0
     if mode == "select":
         r = select(Path(a[1]))
         print(json.dumps({"met": r["met"], "chosen": r["chosen"],
@@ -252,6 +300,9 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     if mode == "train":
         jobs = [(zpath, "train", t, grid(), None) for t in tracks(zpath, "train")][:int(os.environ.get("CAL_LIMIT", 10 ** 6))]
+    elif mode == "train_selected":             # the chosen readings on train, with the current delay draw
+        sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
+        jobs = [(zpath, "train", t, [parse(k) for k in sel.values()], None) for t in tracks(zpath, "train")]
     else:
         sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
         jobs = [(zpath, "test", t, [parse(k) for k in sel.values()], COPIES) for t in tracks(zpath, "test")]
@@ -260,8 +311,8 @@ def main(argv=None) -> int:
     (out_dir / f"{mode}.json").write_text(json.dumps(res))
     if mode == "test":
         sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
-        sel = {**sel, "hybrid": "hybrid"}
-        res = hybrid(res, sel["tonal_safe"], sel["loop_safe"])
+        sel = {**sel, "as_scored": "as_scored"}
+        res = as_scored(res, sel["tonal_safe"])
         rep = {}
         for n, k in sel.items():
             rep[n] = {"all": summarise(res, k)}
