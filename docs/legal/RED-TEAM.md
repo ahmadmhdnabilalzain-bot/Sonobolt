@@ -433,7 +433,7 @@ Changed documents: `TERMS.md` 2.1, 2.4, 3.1, 6.6(d), 10.1, 10.2, 10.4, 10.5, 10.
 | 7 | Stripe: unchanged, under the existing account of Quotesdone Technologies | The seller and the account holder are the same legal person | None new |
 | 8 | Price: the customer does not choose the length. We show the estimate and the price at it, hold the estimate plus 10% on the card, charge only the delivered whole minutes at AED 99 per hour, never above the hold, release the rest. If the delivered mix is longer than the hold, the customer pays no more | A hold is not a charge, is disclosed in the summary and in 10.2, and is released. A longer mix costs us, not the customer, which is the owner's rule and the safe side for a consumer | Revenue risk on long mixes. The planner is bound to the hold (`LENGTH-ESTIMATE.md`). The code still holds the top of the band (H1 in `CODE-CHANGES.md`) |
 | 9 | Terms 2.4 now says the software may leave out a song it cannot use, so the mix may be shorter than estimated | The estimate counts such songs, which only lowers the bill. Saying so avoids a "not what I ordered" claim under 10.7 | Customers who expected every song in the mix. 10.7 gives a re-run or a refund for a mix materially different from what was ordered |
-| 10 | The 5-day lifecycle rule (changed from 2 on the coordinator's decision, G5) is stated in Privacy 4 and 7 and `DELETION-PROOF.md` | It is the strongest evidence that audio does not linger. The rule runs about once a day, so Privacy 7 says "about once a day" and `DELETION-PROOF.md` 5 says up to about 6 days in the worst case | None new: 5 days covers the 96-hour job limit plus the 24-hour link window |
+| 10 | The 2-day lifecycle rule is stated in Privacy 4 and 7 and `DELETION-PROOF.md` | It is the strongest evidence that audio does not linger. The rule runs about once a day, so Privacy 7 says "about once a day" and `DELETION-PROOF.md` 5 says up to about 3 days in the worst case | 2 days covers 24 hours to make the mix plus the 24-hour link window. The owner's rule (9 Nov 2026): a job finishes within 24 hours or fails, is voided and he is alerted; Terms 9.4 and 9.10 say so (G5) |
 
 ### 10.2 Round 13: my own attack on the new text
 
@@ -455,6 +455,6 @@ Nothing new and material remained after this round. An independent reader should
 ### 10.3 Not verified in this change
 
 - Microsoft's and AWS's data protection terms and their support-access rules (the texts were not read).
-- Stripe's authorisation window against the 96-hour job limit (H3).
+- Stripe's authorisation window against the 24-hour job limit and the link window (H3).
 - That Azure Communication Services keeps message content in the UAE for the whole delivery path (the data location setting is the owner's, read from `OPS-PER-USE.md`).
 - The timing of the storage lifecycle rule on the real account.

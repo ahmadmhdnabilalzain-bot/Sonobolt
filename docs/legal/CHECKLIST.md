@@ -73,7 +73,7 @@ Checked against PR #189 (`claude/delete-after-render-20261105`, be408a62, not ye
 |---|---|---|
 | Normal | Deleted when the render and its automatic check finish | 24 hours from sending the link |
 | Withheld by the check | Deleted the same way | Until a person decides, for up to 24 hours from the hold. Approved: delivered, then 24 hours from sending. Declined or undecided: deleted |
-| Failed, or too old (96 hours) | Deleted when the job ends | None |
+| Failed, or too old (24 hours from the customer's confirming the order; the code still says 96 until G5) | Deleted when the job ends | None |
 | Withdrawn or stopped | Deleted when the job ends, if still held | Deleted if one exists |
 | Link cannot be sent | Already deleted | Held up to 72 hours while retrying, then deleted, nothing owed |
 | Link broken through our fault | Already deleted | New link and fresh 24 hours while we hold it. After that a free re-run if the customer uploads again, or a refund |
@@ -431,7 +431,7 @@ The marketing rule is free and takes effect today: the site and social pages say
 | 18 | Arabic Terms | Terms 18.4, 21.6 | Not done |
 | 19 | Legal hold | Terms 9.7 | Done. Row 23 must respect it |
 | 20 | Store and chart-song wording removed from the product | Terms 3.1, 3.5 | Done: no hits for it in `src/djai/lean/web/` |
-| 21 | Maximum job age | Terms 9.4; Privacy 4 | Done (96 h) |
+| 21 | Maximum job age | Terms 9.4; Privacy 4 | Documents say 24 h from confirmation (owner, 9 Nov 2026); code is still 96 h (CODE-CHANGES G5) |
 | 22 | Log and answer UK complaints | Privacy 8 | Mailbox and dated log for now |
 | 23 | **Delete at render (DJAI-157).** In `jobs.py`, after the render and `_check_quality`: delete `uploads/`, `songs/`, `work/` and the rest of `out/` except the mix and the kept reports, for done and held jobs alike. Respect `legal_hold`. Retry through `cleanup_expired`, marking separately that sources are gone. Change the line in `static/index.html` to say the mix is deleted and the songs were deleted when it was rendered | Terms 9.1, 9.3; Privacy 4; Copyright 1 | **Built in PR #189, not merged.** These statements are false on `main` until then. That PR's PROGRESS note says Terms 9.1 still needs changing: this PR has done that |
 | 24 | **Failed, withdrawn, stopped, declined: delete at once.** `jobs.py` sets `expires_at` to 24 hours ahead on failure and on decline; set it to now. Failures on `main` keep songs 24 hours | Terms 9.1, 9.3 | Built in PR #189, not merged |
