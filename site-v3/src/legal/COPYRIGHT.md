@@ -1,6 +1,6 @@
 # Sonobolt Copyright Policy
 
-Version 2026-11-08. This policy forms part of our Terms of Service.
+Version 2026-11-09. This policy forms part of our Terms of Service.
 
 The operator of Sonobolt, named in section 2 ("the Operator", "we" or "us"), respects copyright and related rights, and we act on valid complaints. The Service is offered only in the United Arab Emirates, where Federal Decree-Law No. 38 of 2021 on Copyright and Neighboring Rights applies. Anyone, anywhere, can use this policy to report material. Its notice steps follow section 512 of the US Copyright Act, because rights holders know them.
 

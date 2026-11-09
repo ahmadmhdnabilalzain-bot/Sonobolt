@@ -120,7 +120,7 @@ def test_sign_up_records_the_acceptance_and_creates_the_account_only_after_the_c
         assert all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=lax"))
     [record] = app.state.accounts.signups.read()
     assert record["kind"] == "signup" and record["email"] == "layla@example.com" and record["dob"] == "1990-05-17"
-    assert record["terms_version"] == statements.TERMS_VERSION and record["privacy_version"] == "2026-11-08"
+    assert record["terms_version"] == statements.TERMS_VERSION and record["privacy_version"] == "2026-11-09"
     assert record["statement"]["terms"]["en"] == statements.TERMS_STATEMENT
     assert record["statement_sha256"] == statements.sha256(record["statement"])
     served = client.get("/terms?lang=ar").text

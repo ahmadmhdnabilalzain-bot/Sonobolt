@@ -10,6 +10,10 @@ a song's own length does not matter (correlation -0.04, 120 s play cap). Full so
 behind it (+3.8%). Not measured: customer songs, other genres, a Full render with 10 or more songs, Terms wording.
 Details, API and limits: `docs/LENGTH-ESTIMATE.md`.
 
+## 9 November 2026 — Arabic: mix is «مكس», legal version 2026-11-09
+
+Owner's choice: the Arabic word for a mix is «مكس» (plural «مكسات»). Terms, Privacy, Copyright (and their `site-v3/src/legal` copies) and the Arabic strings of `statements.py`, `mail.py`, `invoices.py` and `pricing.py` use it; the order-page statements changed wording, so `TERMS_VERSION` and the three Version lines are 2026-11-09 (re-acceptance as designed). Details: `docs/legal/AR-CHECK.md`, "Terminology: mix". Limit: a wording check by search and by reading the changed sentences, not by a native-speaker review.
+
 ## 9 November 2026 — Stems: vocals-first cascade with SYH Mel-Band Big v1 is the default
 
 `stems_local` now runs SYH99999 Mel-Band Roformer Big v1 for vocals on the mix, BS-Roformer 4-stem ep_17 for drums on

@@ -58,7 +58,7 @@ PAYMENT_STATUS = {          # payment state -> (invoice status, note)
     "captured": ("paid", "paid by card"),
     "released": (STATUS_UNPAID, "unpaid (the card hold was released; nothing was charged)"),
     "refunded": (STATUS_UNPAID, "refunded to your card")}
-PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مزيج نظيف"}   # ..., clean mix
+PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مكس نظيف"}   # ..., clean mix
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "
                   "mix length when the mix is ready, never more than this quote")
 BILLING_FINAL = "billed for the delivered mix length (pro-rata per minute, at most the quote)"
@@ -235,14 +235,14 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                        _length_ar(dlv["minutes"]) + (" (احتُسبت بالمدة الواردة في عرض السعر)" if capped else ""))
         # "(charged at the length stated in the quote)"
     elif inv.get("status") == "void":
-        delivered = bi("none — the mix could not be made", "لا شيء — تعذّر إعداد المزيج")
+        delivered = bi("none — the mix could not be made", "لا شيء — تعذّر إعداد المكس")
         # "nothing, the mix could not be made"
     else:
         delivered = bi(f"pending — the final amount is set from the delivered length when the mix is ready, "
                        f"at most {maximum}",
-                       f"قيد الانتظار — يُحدَّد المبلغ النهائي وفق المدة المسلَّمة عند جاهزية المزيج، بحد أقصى {maximum}")
+                       f"قيد الانتظار — يُحدَّد المبلغ النهائي وفق المدة المسلَّمة عند جاهزية المكس، بحد أقصى {maximum}")
         # "pending: the final amount is set by the delivered length when the mix is ready, at most ..."
-    clean_row = (f"<dt>{bi('Clean mix', 'مزيج نظيف')}</dt><dd>"
+    clean_row = (f"<dt>{bi('Clean mix', 'مكس نظيف')}</dt><dd>"
                  f"{bi('yes — requested (clean processing is a later feature)', 'نعم — مطلوب (المعالجة النظيفة ميزة لاحقة)')}</dd>"
                  if inv["clean"] else "")          # "yes, requested (clean processing is a later feature)"
     final = inv.get("billing", "final") == "final"
@@ -286,10 +286,10 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                   "charged. " if online else "Payment is not collected online yet. ")
                + f"The mix audio is deleted {retention_hours:g} hours after its download link is emailed; "
                "this invoice is kept.",
-               "تُحتسب الأسعار بالتناسب مع كل دقيقة من المزيج المسلَّم. "
+               "تُحتسب الأسعار بالتناسب مع كل دقيقة من المكس المسلَّم. "
                + ("يتم الدفع بالبطاقة عبر Stripe: يُحجز مبلغ عرض السعر على بطاقتك ولا يُخصم إلا المبلغ النهائي. "
                   if online else "لا يُحصَّل الدفع إلكترونياً بعد. ")
-               + f"يُحذف الملف الصوتي للمزيج بعد {retention_hours:g} ساعة من إرسال رابط تنزيله بالبريد الإلكتروني، "
+               + f"يُحذف الملف الصوتي للمكس بعد {retention_hours:g} ساعة من إرسال رابط تنزيله بالبريد الإلكتروني، "
                "وتُحفظ هذه الفاتورة.")
     # "Prices are calculated in proportion to each minute of the delivered mix. [Payment is by card through
     # Stripe: the quote amount is held on your card and only the final amount is charged. | Payment is not yet

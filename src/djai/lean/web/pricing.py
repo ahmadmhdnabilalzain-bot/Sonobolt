@@ -44,7 +44,7 @@ FULL_BAND = 0.07                 # Full songs: ±7%, the tempo rule's bound (one
 CENT = Decimal("0.01")
 
 PRESETS = {
-    "dj": {"id": "dj", "label": "DJ mix", "label_ar": "مزيج دي جي", "clean_allowed": True,
+    "dj": {"id": "dj", "label": "DJ mix", "label_ar": "مكس دي جي", "clean_allowed": True,
            "description": "Songs are shortened and joined into one continuous mix with transitions."},
     "full": {"id": "full", "label": "Full songs", "label_ar": "أغانٍ كاملة", "clean_allowed": False,
              "description": "Every song plays whole, joined to the next."},
