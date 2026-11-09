@@ -1,5 +1,15 @@
 # Implementation and verification record
 
+## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-222)
+
+Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a
+band, its price, and the quote (the estimate plus 10% = the most to pay = the card hold). `POST /api/jobs` reads the lengths itself, prices,
+refuses a mix over the longest we make, and the bill stays the delivered minutes capped at the hold.
+Measured: DJ mix = 46 s + 85.6 s per song (9 real renders, 8 song sets, 3 to 28 songs; held-out mean error 7.3%);
+a song's own length does not matter (correlation -0.04, 120 s play cap). Full songs: sum of lengths, band ±7%, one render
+behind it (+3.8%). Not measured: customer songs, other genres, a Full render with 10 or more songs, Terms wording.
+Details, API and limits: `docs/LENGTH-ESTIMATE.md`.
+
 ## 9 November 2026 — Arabic: mix is «مكس», legal version 2026-11-09
 
 Owner's choice: the Arabic word for a mix is «مكس» (plural «مكسات»). Terms, Privacy, Copyright (and their `site-v3/src/legal` copies) and the Arabic strings of `statements.py`, `mail.py`, `invoices.py` and `pricing.py` use it; the order-page statements changed wording, so `TERMS_VERSION` and the three Version lines are 2026-11-09 (re-acceptance as designed). Details: `docs/legal/AR-CHECK.md`, "Terminology: mix". Limit: a wording check by search and by reading the changed sentences, not by a native-speaker review.

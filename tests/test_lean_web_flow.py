@@ -60,8 +60,8 @@ def zipped(*members, compression=zipfile.ZIP_DEFLATED) -> bytes:
     return buf.getvalue()
 
 
-def order(client, *files, hours="1", **extra):
-    return client.post("/api/jobs", data={"hours": hours, **ORDER, **extra},
+def order(client, *files, **extra):
+    return client.post("/api/jobs", data={**ORDER, **extra},
                        files=[("files", (n, d, "application/octet-stream")) for n, d in files])
 
 
@@ -570,23 +570,26 @@ def test_quote_is_aed_with_one_flat_total():
     assert pricing.quote("full", 8)["total_amount"] == "792.00"
 
 
-@pytest.mark.parametrize("hours", ["4.02", "5", "8"])
-def test_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, hours):
-    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default."""
+@pytest.mark.parametrize("songs", [175, 200])
+def test_a_mix_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, songs):
+    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default. The length
+    is estimated from the songs: 175 songs make about 4 h 10 min."""
     with make(tmp_path) as client:
         assert client.get("/api/config").json()["pricing"]["max_hours"] == 4
-        r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
-        assert r.status_code == 400 and "4 h" in r.json()["detail"]
-        assert order(client, *THREE, hours=hours).status_code == 400
+        r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * songs})
+        assert r.status_code == 400 and "the longest we make is 4 h" in r.json()["detail"]
+        many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(songs)]
+        r = order(client, *many)
+        assert r.status_code == 400 and "the longest we make is 4 h" in r.json()["detail"]
     assert not list((tmp_path / "data" / "jobs").iterdir())
 
 
-@pytest.mark.parametrize("hours", ["8.02", "9", "100"])
-def test_longer_than_8_hours_is_refused_at_quote_and_order(tmp_path, hours):
-    with make(tmp_path, max_minutes=480) as client:
-        r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
-        assert r.status_code == 400 and "8 h" in r.json()["detail"]
-        assert order(client, *THREE, hours=hours).status_code == 400
+def test_a_mix_longer_than_8_hours_is_refused_at_quote_and_order(tmp_path):
+    with make(tmp_path, max_minutes=480, max_files=500) as client:
+        r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 340})
+        assert r.status_code == 400 and "the longest we make is 8 h" in r.json()["detail"]
+        many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(340)]
+        assert order(client, *many).status_code == 400
     assert not list((tmp_path / "data" / "jobs").iterdir())
 
 
@@ -608,7 +611,7 @@ def test_eight_hour_job_is_refused_when_the_disk_cannot_hold_it(tmp_path, monkey
         assert not manager.disk_ok(songs=220, minutes=480)
         manager.settings.max_minutes = 480          # a host measured to render 8 hours
         many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(220)]
-        r = order(client, *many, hours="8")
+        r = order(client, *many)
         assert r.status_code == 507 and not list((tmp_path / "data" / "jobs").iterdir())
 
 
