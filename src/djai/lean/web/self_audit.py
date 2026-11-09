@@ -124,7 +124,8 @@ def run(manager, now: float | None = None) -> dict:
                 event("delete_failed", job=f["job"], what="stray", error=type(exc).__name__)
             findings.append({"kind": deletion_log.path_class(f["path"].relative_to(f["base"]).parts) if f["base"]
                              else "temp", "job": f["job"], "why": f["why"], "bytes": f["bytes"], "deleted": deleted})
-    chain = deletion_log.verify(manager.deletions.path)
+    anchors = deletion_log.stored_anchors(manager.data)          # every one already emailed: the file must still match
+    chain = deletion_log.verify(manager.deletions.path, anchors)
     manager.deletions.event("audit", None, audio_files=counts["audio_files"], found=len(findings),
                             deleted=sum(f["deleted"] for f in findings), chain_ok=chain["ok"])
     seq, tail = manager.deletions.tail()
@@ -137,7 +138,8 @@ def run(manager, now: float | None = None) -> dict:
                   "Something kept audio past its time; find out what.", len(findings),
                   ", ".join(sorted({f["why"] for f in findings})), sum(f["deleted"] for f in findings))
     if not chain["ok"]:
-        log.error("ALERT: the deletion log's hash chain is broken (%s). The log may have been edited.", chain["error"])
+        log.error("ALERT: the deletion log's hash chain or an emailed anchor does not check (%s). The log may have "
+                  "been edited.", chain["error"])
     return record
 
 
@@ -200,11 +202,12 @@ def run_daily(manager) -> dict | None:
 
 # ---------------------------------------------------------------- start-up checks (D6, D7)
 
-def runtime_problems(data: Path) -> tuple[list[str], list[str]]:
+def runtime_problems(data: Path, tmpdir: str | None = None) -> tuple[list[str], list[str]]:
     """What the code can check about where audio may land: ``(blocking, warnings)``. Core dumps are switched off
-    here (``RLIMIT_CORE`` 0) and read back; temp files must resolve inside ``data``. Swap and backups cannot be
-    seen from inside a container, so swap is a warning and backups are in deploy/README.md. Production refuses to
-    start on a blocking problem; development logs both."""
+    here (``RLIMIT_CORE`` 0) and read back. ``tmpdir`` is the ``TMPDIR`` the operator left in the environment (read
+    before the app sets its own): set outside ``data``, it is a deployment that sends temp files off the volume the
+    backups leave out. Swap and backups cannot be seen from inside a container, so swap is a warning and backups are
+    in deploy/README.md. Production refuses to start on a blocking problem; development logs both."""
     blocking, warnings = [], []
     try:
         import resource          # deferred: POSIX only; the module does not exist on Windows
@@ -218,9 +221,9 @@ def runtime_problems(data: Path) -> tuple[list[str], list[str]]:
         if resource.getrlimit(resource.RLIMIT_CORE)[0] != 0:
             blocking.append("core dumps are on and could not be switched off (RLIMIT_CORE): a crash would write "
                             "audio from memory to disk; run the container with --ulimit core=0")
-    if not Path(tempfile.gettempdir()).resolve().is_relative_to(Path(data).resolve()):
-        blocking.append("temporary files are outside the data volume, so they escape the deletion sweep and the "
-                        "backup exclusion; set TMPDIR to a folder inside DJAI_DATA")
+    if tmpdir and not Path(tmpdir).resolve().is_relative_to(Path(data).resolve()):
+        blocking.append("TMPDIR is set outside DJAI_DATA, so temporary files would escape the deletion sweep and the "
+                        "backup exclusion; set TMPDIR to a folder inside DJAI_DATA (or leave it unset)")
     try:
         swaps = Path("/proc/swaps").read_text().splitlines()[1:]
     except OSError:

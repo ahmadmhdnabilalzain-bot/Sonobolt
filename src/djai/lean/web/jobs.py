@@ -71,7 +71,7 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from . import mail, pricing, retention, self_audit, stems
+from . import deletion_log, mail, pricing, retention, self_audit, stems
 from .deletion_log import LOG_FILE, DeletionLog
 from .deletion_log import iso as deletion_iso
 from .engine import LeanEngine
@@ -161,6 +161,7 @@ class JobManager:
         self.data = Path(self.settings.data_dir).absolute()
         self.jobs_dir = self.data / "jobs"
         self.deletions = DeletionLog(self.data / LOG_FILE, clock=lambda: self.clock())          # D1: the evidence
+        deletion_log.ACTIVE = self.deletions          # for code with no manager at hand (``deletion_log.log_deletion``)
         self._saved_tmp: tuple | None = None
         self.invoices = InvoiceStore(self.data / "invoices", clock=lambda: self.clock(), seller=operator(self.settings))
         self._cleanup: retention.CleanupThread | None = None
@@ -226,7 +227,7 @@ class JobManager:
 
     def _check_runtime(self) -> None:
         """D6, D7: check what the code can check about where audio may land. Development warns; production refuses."""
-        blocking, warnings = self_audit.runtime_problems(self.data)
+        blocking, warnings = self_audit.runtime_problems(self.data, os.environ.get("TMPDIR"))
         for w in warnings:
             log.warning("deletion proof: %s", w)
         if blocking and self.settings.production:
@@ -276,12 +277,8 @@ class JobManager:
             LOG.addHandler(handler)
             LOG.setLevel(logging.INFO)
         stems.backend()
+        self._check_runtime()          # first: it reads the environment as the operator left it, before we set TMPDIR
         self._own_tempdir()
-        try:
-            self._check_runtime()
-        except RuntimeError:          # production refuses to start: leave nothing changed
-            self._restore_tempdir()
-            raise
         self._own_data_dir()
         self._own_numba_cache()
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
@@ -308,6 +305,8 @@ class JobManager:
         if self._thread:
             self._thread.join(timeout)
         self._restore_tempdir()
+        if deletion_log.ACTIVE is self.deletions:
+            deletion_log.ACTIVE = None
         if self._data_lock is not None:
             self._data_lock.close()
             self._data_lock = None
@@ -547,6 +546,7 @@ class JobManager:
                     self._run(job)
             finally:                      # a failed revise round leaves reports too
                 self._park_lyric_text(job)
+                retention.prehash(self, job)          # off the lock, so the deletion under it is quick (also if the job failed)
             if job.get("stop"):
                 raise JobStopped
             if (job.get("review") or {}).get("held"):
@@ -668,6 +668,10 @@ class JobManager:
                 self.deletions.event("hold_set", job_id)          # D11: why audio may outlive its time (no note: free text)
             elif (held := job.pop("legal_hold", None)):
                 self.deletions.event("hold_lifted", job_id, since=deletion_iso(held.get("at") or 0))
+                # audio that was due while the hold lasted goes for this reason (the deletion log's ``reason``)
+                job["hold_lifted_overdue"] = bool(
+                    (job.get("status") in retention.SETTLED and not job.get("songs_deleted_at"))
+                    or retention.is_expired(job, self.clock(), self.settings.retention_hours))
             self._save(job)
             return job.get("legal_hold")
 

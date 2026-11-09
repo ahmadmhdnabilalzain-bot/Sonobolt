@@ -553,7 +553,7 @@ def test_my_mixes_is_closed_until_accounts_exist(tmp_path, monkeypatch):
         monkeypatch.setenv("DJAI_DEV_AUTH", "1")
         jid, _ = finished(client)
         mine = client.get("/api/me/mixes", headers={"X-Dev-User": ORDER["email"].upper()})
-        assert [m["id"] for m in mine.json()["mixes"]] == [jid] and mine.headers["cache-control"] == "no-store"
+        assert [m["id"] for m in mine.json()["mixes"]] == [jid] and "no-store" in mine.headers["cache-control"]
         assert set(mine.json()["mixes"][0]) == PUBLIC_KEYS
         other = client.get("/api/me/mixes", headers={"X-Dev-User": "someone@example.test"})
         assert other.json()["mixes"] == []

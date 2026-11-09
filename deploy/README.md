@@ -158,10 +158,11 @@ What the code does, and what only the host can do. Terms 9.4 and Privacy 7 promi
 
 **In the code (tested in `tests/test_lean_web_deletion_proof.py`):**
 
-* `DATA_DIR/deletions.jsonl`: an append-only, hash-chained line for every file deleted (SHA-256, size, path class,
-  created, deleted, method, reason; never a name or title), for the token cancelled when a mix is deleted, legal holds
+* `DATA_DIR/deletions.jsonl`: an append-only, hash-chained line for every file deleted (size, path class, times, method,
+  reason; SHA-256 for uploads, songs, the mix and records, taken off the lock before the deletion; never a name or title), for the token cancelled when a mix is deleted, legal holds
   set and lifted, record purges and each daily audit. Check it:
-  `docker exec djai python -m djai.lean.web.deletion_log verify`.
+  `docker exec djai python -m djai.lean.web.deletion_log verify`, and against an anchor email: `... verify --anchor SEQ:SHA`
+  (it also checks every anchor the service has sent; it is what catches an edited last line, a cut tail or a rewritten file).
 * The evidence pack for a regulator: `... deletion_log report --job JOB_ID` or `report --from 2026-11-01 --to 2026-11-30`
   (JSON: attestation hashes, the job's lines, the checks, the chain result, the daily audits, what the folder holds now).
 * Once a day (`self_audit.run_daily`, from the cleanup thread): scan `DJAI_DATA` for audio by extension and signature,
@@ -170,9 +171,10 @@ What the code does, and what only the host can do. Terms 9.4 and Privacy 7 promi
 * Temp files: `TMPDIR=/data/djai/tmp` (Dockerfile), also set by the app. While a job runs, child processes get `TMPDIR`
   inside the job's `work/tmp`, which is deleted with its songs.
 * Core dumps: the app sets `RLIMIT_CORE` to 0 and reads it back. At start it also warns when swap is on. With
-  `DJAI_PRODUCTION=1` it refuses to start if core dumps cannot be switched off or temp files are outside `DJAI_DATA`.
-* Mix downloads (`/api/jobs/{id}/mix.mp3`, `/download/{token}`): `Cache-Control: private, no-store, no-transform`.
-  The CDN in front of the app must also bypass its cache for `/api/*` and `/download/*`.
+  `DJAI_PRODUCTION=1` it refuses to start if core dumps cannot be switched off or `TMPDIR` is set outside `DJAI_DATA`.
+* One middleware (`no_store.py`) sets `Cache-Control: private, no-store, no-transform` and `CDN-Cache-Control: no-store`
+  on every response under `/api/jobs`, `/api/me` and `/download`, errors and the 201 included. Also set a Cloudflare
+  cache rule to bypass the cache for those paths.
 * No access log (`--no-access-log`); no file names or titles in events or logs (a test fails if one appears).
 
 **At the host (the code cannot see these; save the evidence monthly, DELETION-PROOF.md 2.3 and 3):**

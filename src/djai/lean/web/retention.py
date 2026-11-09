@@ -60,7 +60,6 @@ import logging
 import os
 import re
 import secrets
-import shutil
 import tempfile
 import threading
 import time
@@ -105,29 +104,34 @@ def is_expired(job: dict, now: float, retention_hours: float) -> bool:
     return exp is not None and now >= exp
 
 
-def _remove(p: Path) -> None:
-    """Raises when it cannot delete: a job is never marked deleted while audio remains. One locked file
-    in a folder does not save the rest of the folder."""
-    if p.is_dir() and not p.is_symlink():
-        shutil.rmtree(p, ignore_errors=True)
-        if p.exists():
-            shutil.rmtree(p)          # again, for the real error
-    else:
-        p.unlink(missing_ok=True)
+_remove = deletion_log.remove          # the name tests replace to make a deletion fail
 
 
 def _delete_logged(manager, p: Path, *, reason: str, job_id: str | None, base: Path | None = None,
                    kind: str | None = None, op: str = "deleted") -> None:
-    """``_remove`` ``p`` and write one deletion-log line for each file really gone (D1, D2): hashed first, logged
-    after, so a file that would not go is never claimed. Raises what ``_remove`` raises.
-    ponytail: hashes run under the manager lock, about a minute for an 8 h job's tens of GB; move the hashing out of
-    the lock if status polls ever stall at the end of a job."""
-    entries = deletion_log.inventory(p, base, kind)
-    method = "rmtree" if p.is_dir() and not p.is_symlink() else "unlink"
+    """``_remove`` ``p`` and write one deletion-log line for each file really gone (D1, D2); see
+    ``deletion_log.log_deletion``. Under the manager lock this stats and deletes: uploads and the mix were hashed
+    before the lock was taken (``prehash``), and stems and working files are not hashed at all."""
+    deletion_log.log_deletion(p, reason, job=job_id, kind=kind, base=base, op=op, log=manager.deletions,
+                              remove=_remove)
+
+
+def log_deletion(manager, path: Path, reason: str, *, job_id: str | None = None, kind: str | None = None) -> None:
+    """For code outside this module that deletes audio or anything derived from it (the accounts code, reason
+    ``account_deleted``): delete ``path`` and log it. Raises what the deletion raises."""
+    _delete_logged(manager, Path(path), reason=reason, job_id=job_id, kind=kind)
+
+
+def prehash(manager, job: dict) -> None:
+    """Hash the job's uploads, songs and mix now, off every lock, so that the deletion that follows (under the
+    manager lock, which status polls, downloads and submits also need) only finds the hashes by size and mtime. Never
+    raises: a hash missed here is taken then."""
     try:
-        _remove(p)
-    finally:
-        manager.deletions.record_deleted(entries, job=job_id, reason=reason, method=method, op=op)
+        jd = manager.job_dir(job["id"])
+        if jd.is_dir():
+            deletion_log.inventory(jd, jd, None, manager.deletions.hashes)
+    except Exception as exc:          # noqa: BLE001 - the type only
+        log.warning("could not hash the files of job %s ahead of their deletion (%s)", job.get("id"), type(exc).__name__)
 
 
 def _delete_except(manager, jd: Path, job_id: str, reason: str, *rules: tuple[Path, tuple]) -> list[OSError]:
@@ -145,11 +149,14 @@ def _delete_except(manager, jd: Path, job_id: str, reason: str, *rules: tuple[Pa
 
 
 def deletion_reason(job: dict, default: str) -> str:
-    """Why a job's files go, for the deletion log: a takedown or a withdrawal, a failure, or the normal ``default``."""
+    """Why a job's files go, for the deletion log: a takedown or a withdrawal, a legal hold that ended after they
+    were due, a failure, or the normal ``default``."""
     if job.get("takedown"):
         return "takedown"
     if job.get("withdrawn_at"):
         return "withdrawn"
+    if job.get("hold_lifted_overdue"):
+        return "legal_hold_lifted"
     return "job_failed" if job.get("status") == "failed" else default
 
 
@@ -273,6 +280,11 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
             if job.get("status") == "delivering":
                 delete_songs(manager, job)          # not ready until this works; then its email is owed
     mail.process_queue(manager, now)          # first, and outside the lock: SMTP can take a while
+    with manager._lock:
+        due = [j for j in manager._jobs.values() if j.get("status") in FINISHED and not j.get("audio_deleted_at")
+               and not j.get("legal_hold") and is_expired(j, now, hours)]
+    for job in due:
+        prehash(manager, job)          # outside the lock: a mix is up to ~0.5 GB
     with manager._lock:
         for job in list(manager._jobs.values()):
             if job.get("audio_deleted_at") or job.get("legal_hold"):

@@ -25,8 +25,8 @@ One append-only file, `deletions.jsonl`, on the data volume next to `notices.jso
 | `at` | UTC time the deletion succeeded |
 | `job` | Job number |
 | `kind` | `upload`, `song`, `stem`, `work`, `mix`, `temp`, `error_file` |
-| `sha256`, `bytes` | Hash and size of the file, computed just before it is deleted |
-| `reason` | `render_ready`, `link_expired`, `job_failed`, `withdrawn`, `account_deleted`, `takedown`, `stray_24h`, `legal_hold_lifted` |
+| `sha256`, `bytes`, `created`, `mtime`, `method` | Size, creation and last-change times and how it was deleted. The hash is of the file as it was just before deletion, taken for uploads, songs (hard links of the uploads), the mix, records and invoices. Stems, working files and temp files have `sha256: null` and are identified by size, `mtime` and class: hashing tens of GB of intermediates is not worth the minutes it adds to every job, and nobody holds a hash to match them to. The hash is taken ahead of the deletion and reused only if size and `mtime` are unchanged |
+| `reason` | `render_ready`, `link_expired`, `job_failed`, `withdrawn`, `account_deleted`, `takedown`, `stray_24h`, `legal_hold_lifted`, and for housekeeping `record_expired` (the 6 and 7 year purges) and `temp_discarded` (a temp file a step made and threw away) |
 | `prev` | SHA-256 of the previous line, so that editing or removing any line breaks every later one |
 
 Extra lines, with the same `seq`, `at`, `job` and `prev`: `token_cancelled` when a download token is cancelled, `hold_set` and `hold_lifted` for a legal hold (so audio kept past its time is explained), and `record_purged` when a 6-year record or a 7-year invoice is deleted.
@@ -37,7 +37,7 @@ Kept 6 years from the deletion (Privacy 4), then purged with a `record_purged` l
 
 ### 2.2 Daily anchor (D4)
 
-Once a day the service emails the latest `seq` and its line hash to management@quotesdone.com. The receiving mail server's timestamp is outside our control, so a log rewritten later no longer matches the emails. Keep these emails for 6 years. If the mailbox changes, keep the old one readable.
+Once a day the service emails the latest `seq` and its line hash to management@quotesdone.com. The receiving mail server's timestamp is outside our control, so a log rewritten later no longer matches the emails. Keep these emails for 6 years. If the mailbox changes, keep the old one readable. The chain alone cannot show that the last line was edited, that the tail was cut off, or that the whole file was rewritten with a recomputed chain; the anchors can. `python -m djai.lean.web.deletion_log verify --anchor SEQ:SHA` checks the file against any anchor email, the daily audit checks every anchor the service has sent, and `report` lists each anchor with the hash the file gives now at that line.
 
 ### 2.3 The storage is outside every backup (D5, D6, D7)
 

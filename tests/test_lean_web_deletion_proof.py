@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -27,7 +28,7 @@ from test_lean_web_retention import (  # noqa: E402
     READY, TOKEN, H, RealFilesEngine, listing, make, run_to_end, worker_done)
 
 NAMES = ("Alpha", "Beta", "Gamma", "Song", "Track", "Official", ".mp3", ".wav", "mix.mp3", "uploads/", "songs/")
-FIELDS = {"seq", "at", "prev", "op", "job", "kind", "sha256", "bytes", "created", "method", "reason", "hash_error",
+FIELDS = {"seq", "at", "prev", "op", "job", "kind", "sha256", "bytes", "created", "mtime", "method", "reason", "hash_error",
           "since", "audio_files", "found", "deleted", "chain_ok"}
 HEADERS = {"Cache-Control": "private, no-store, no-transform", "CDN-Cache-Control": "no-store"}
 admin = {"X-Admin-Token": TOKEN}
@@ -56,7 +57,12 @@ def test_every_file_is_logged_with_its_hash_size_and_class_and_the_mix_at_expiry
         assert {x["op"] for x in first} == {"deleted"} and {x["reason"] for x in first} == {"render_ready"}
         assert {"upload", "song", "stem", "work"} <= {x["kind"] for x in first}
         for x in first:
-            assert x["job"] == jid and len(x["sha256"]) == 64 and isinstance(x["bytes"], int) and x["created"]
+            assert x["job"] == jid and isinstance(x["bytes"], int) and x["created"] and x["mtime"]
+            assert x["reason"] in deletion_log.REASONS
+            if x["kind"] in deletion_log.HASHED_KINDS:
+                assert len(x["sha256"]) == 64          # hashed: uploads, songs, the mix, records
+            else:
+                assert x["sha256"] is None          # stems, working files, temp: size, mtime and class only
             assert x["method"] in ("unlink", "rmtree") and x["seq"] and x["prev"] and x["at"].endswith("Z")
         uploads = {x["sha256"]: x["bytes"] for x in first if x["kind"] == "upload"}
         assert set(att["files_sha256"]) <= set(uploads)          # every upload hash of the attestation has its line
@@ -221,28 +227,40 @@ def test_a_takedown_cancels_the_token_and_logs_it(tmp_path):
 
 
 def no_store(r, url):
-    assert all(r.headers.get(k.lower()) == v for k, v in HEADERS.items()), (url, dict(r.headers))
+    assert all(r.headers.get(k.lower()) == v for k, v in HEADERS.items()), (url, r.status_code, dict(r.headers))
 
 
-def test_every_response_that_carries_a_link_is_never_cached_or_transformed(tmp_path):
+def test_nothing_under_a_job_link_an_account_or_a_download_is_ever_cached_or_transformed(tmp_path):
     with delivered(tmp_path) as (client, mgr, clock, jid, link):
         for url in (f"/api/jobs/{jid}/mix.mp3", f"/api/jobs/{jid}/mix.mp3?download=1", link):
+            for headers, status in (({}, 200), ({"Range": "bytes=0-9"}, 206)):
+                r = client.get(url, headers=headers)
+                assert r.status_code == status, url
+                no_store(r, url)
+        for url in (f"/api/jobs/{jid}", f"/api/jobs/{jid}/invoice", f"/api/jobs/{jid}/invoice.html"):
             r = client.get(url)
             assert r.status_code == 200, url
             no_store(r, url)
-            r = client.get(url, headers={"Range": "bytes=0-9"})
-            assert r.status_code == 206, url
-            no_store(r, url)
-        for url in (f"/api/jobs/{jid}", f"/api/jobs/{jid}/invoice", f"/api/jobs/{jid}/invoice.html"):          # the job id is a bearer link
-            r = client.get(url)
-            assert r.status_code == 200, url
-            no_store(r, url)
+        for status, r in ((401, client.get("/api/me/mixes")), (404, client.get("/api/jobs/" + "0" * 32)),
+                          (404, client.get("/download/" + "A" * 43)), (409, client.post(f"/api/jobs/{jid}/withdraw")),
+                          (400, client.post("/api/jobs", data={"minutes": "10"}))):          # errors too
+            assert r.status_code == status, (r.url, r.status_code)
+            no_store(r, r.url)
+        created = post(client, THREE[:2])          # the 201 of an order
+        assert created.status_code == 201
+        no_store(created, "POST /api/jobs")
         clock.t += 25 * H
         for url in (f"/api/jobs/{jid}/mix.mp3", link):
-            r = client.get(url)
-            assert r.status_code == 410, url
-            no_store(r, url)
-            no_store(client.get(url, headers={"accept": "text/html"}), url)
+            for accept in ("*/*", "text/html"):
+                r = client.get(url, headers={"accept": accept})
+                assert r.status_code == 410, url
+                no_store(r, url)
+        assert "cache-control" not in client.get("/health").headers          # only what carries a link
+
+
+def test_the_pages_and_files_outside_those_paths_are_left_alone(tmp_path):
+    with delivered(tmp_path) as (client, mgr, clock, jid, link):
+        assert "cdn-cache-control" not in client.get("/api/config").headers
 
 
 # ---------------------------------------------------------------- D6: temp files inside the job
@@ -279,12 +297,10 @@ def test_start_checks_where_audio_may_land(tmp_path, monkeypatch):
     data.mkdir()
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(elsewhere))
-    blocking, _ = self_audit.runtime_problems(data)
-    assert any("temporary files" in b for b in blocking)
-    monkeypatch.setattr(tempfile, "tempdir", str(data / "tmp"))
-    (data / "tmp").mkdir()
-    assert not any("temporary files" in b for b in self_audit.runtime_problems(data)[0])
+    blocking, _ = self_audit.runtime_problems(data, str(elsewhere))          # TMPDIR as the operator left it
+    assert any("TMPDIR is set outside" in b for b in blocking)
+    assert not any("TMPDIR" in b for b in self_audit.runtime_problems(data, str(data / "tmp"))[0])
+    assert not any("TMPDIR" in b for b in self_audit.runtime_problems(data, None)[0])          # unset: the app sets it
 
 
 def test_core_dumps_are_switched_off_and_read_back(tmp_path):
@@ -299,7 +315,7 @@ def test_core_dumps_are_switched_off_and_read_back(tmp_path):
 
 
 def test_production_refuses_to_start_on_a_problem_and_leaves_nothing_changed(tmp_path, monkeypatch, caplog):
-    monkeypatch.setattr(self_audit, "runtime_problems", lambda data: (["core dumps are on"], ["swap is on"]))
+    monkeypatch.setattr(self_audit, "runtime_problems", lambda data, tmpdir=None: (["core dumps are on"], ["swap is on"]))
     before = (os.environ.get("TMPDIR"), tempfile.tempdir)
     prod = JobManager(Settings(data_dir=tmp_path / "p", cleanup_interval_s=0, production=True), FakeEngine())
     with pytest.raises(RuntimeError, match="core dumps are on"):
@@ -405,7 +421,8 @@ def test_a_legal_hold_leaves_lines_when_it_is_set_and_lifted(tmp_path):
         (s,), (u,) = lines(mgr, op="hold_set"), lines(mgr, op="hold_lifted")
         assert s["job"] == u["job"] == jid and u["since"] and s["seq"] < u["seq"] and "claim" not in json.dumps([s, u])
         assert mgr.cleanup_expired() == [jid]
-        assert lines(mgr, kind="mix")[0]["seq"] > u["seq"]          # the mix outlived its time, and the log says why
+        (mix,) = lines(mgr, kind="mix")
+        assert mix["seq"] > u["seq"] and mix["reason"] == "legal_hold_lifted"          # it outlived its time, and says why
 
 
 def test_the_six_year_and_seven_year_purges_are_logged(tmp_path):
@@ -446,3 +463,232 @@ def test_songs_are_gone_and_logged_before_the_job_is_ready_and_before_any_email(
         job = mgr._jobs[jid]
         assert job["songs_deleted_at"] <= job["finished_at"] <= job["delivery"]["sent_at"]
         assert {x["kind"] for x in lines(mgr)} >= {"upload", "song"}          # logged by the time it was ready
+
+
+# ---------------------------------------------------------------- anchors: what the chain alone cannot show
+
+def put(path: Path, rows) -> None:
+    """Write lines with plain newlines (text mode would turn them into CRLF on Windows and change every hash)."""
+    path.write_bytes(("\n".join(rows) + "\n").encode())
+
+
+def anchored(tmp_path):
+    log = make_log(tmp_path)
+    return log, *log.tail()
+
+
+def rechain(path: Path, edit) -> None:
+    """Rewrite the whole file as someone with access could: change a line, then recompute every ``prev``."""
+    recs = [json.loads(x) for x in path.read_text().splitlines()]
+    prev, out = deletion_log.GENESIS, []
+    for rec in recs:
+        text = json.dumps({**edit(rec), "prev": prev}, sort_keys=True, separators=(",", ":"))
+        prev = hashlib.sha256(text.encode()).hexdigest()
+        out.append(text)
+    put(path, out)
+
+
+def test_an_honest_log_matches_its_anchor_and_a_malformed_anchor_is_refused(tmp_path):
+    log, seq, tail = anchored(tmp_path)
+    ok = deletion_log.verify(log.path, [(seq, tail)])
+    assert ok["ok"] and ok["anchors_checked"] == 1
+    for bad in ("", "7", "7:xyz", "0:" + "a" * 64, "x:" + "a" * 64):
+        with pytest.raises(ValueError):
+            deletion_log.parse_anchor(bad)
+    assert deletion_log.parse_anchor(f"{seq}:{tail.upper()}") == (seq, tail)
+
+
+@pytest.mark.parametrize("attack", ["edit the last line", "cut the tail off", "rewrite it all and recompute the chain"])
+def test_an_anchor_catches_what_the_chain_alone_cannot(tmp_path, attack):
+    log, seq, tail = anchored(tmp_path)
+    rows = log.path.read_text().splitlines()
+    if attack == "edit the last line":
+        rows[-1] = rows[-1].replace('"bytes":5', '"bytes":0')
+        put(log.path, rows)
+    elif attack == "cut the tail off":
+        put(log.path, rows[:-2])
+    else:
+        rechain(log.path, lambda r: {**r, "bytes": 0} if r["seq"] == 2 else r)
+    assert deletion_log.verify(log.path)["ok"]          # the chain is consistent: on its own it sees nothing
+    res = deletion_log.verify(log.path, [(seq, tail)])
+    assert not res["ok"] and res["error"].startswith("line ")
+    data = str(tmp_path)
+    assert deletion_log.main(["--data", data, "verify"]) == 0
+    assert deletion_log.main(["--data", data, "verify", "--anchor", f"{seq}:{tail}"]) == 1
+
+
+def test_the_daily_audit_and_the_report_check_every_emailed_anchor(tmp_path):
+    with delivered(tmp_path) as (client, mgr, clock, jid, link):
+        first = self_audit.run_daily(mgr)
+        seq, tail = first["log_tail"]["seq"], first["log_tail"]["sha256"]
+        data = tmp_path / "data"
+        pack = deletion_log.report(data, job=jid)
+        assert pack["chain"]["ok"] and pack["chain"]["anchors_checked"] == 1
+        assert pack["anchors"] == [{"seq": seq, "emailed_sha256": tail, "sha256_now": tail, "match": True}]
+        mgr.deletions.event("hold_set", jid)          # more lines after the anchor are fine
+        clock.t += 86400
+        assert self_audit.run_daily(mgr)["chain"]["ok"]
+        log = mgr.deletions.path
+        rows = log.read_text().splitlines()
+        rows[seq - 1] = rows[seq - 1].replace('"found":0', '"found":9')          # edit the anchored line itself
+        assert rows[seq - 1] != log.read_text().splitlines()[seq - 1]
+        put(log, rows)
+        pack = deletion_log.report(data, job=jid)
+        assert not pack["chain"]["ok"] and pack["anchors"][0]["match"] is False and pack["anchors"][0]["sha256_now"] != tail
+        assert deletion_log.main(["--data", str(data), "verify"]) == 1          # the anchors in audits/ are used by default
+        clock.t += 86400
+        bad = self_audit.run_daily(mgr)
+        assert not bad["chain"]["ok"] and bad["chain"]["error"].startswith("line ")
+        assert any("ACTION NEEDED" in m["subject"] for m in emails(tmp_path))
+
+
+# ---------------------------------------------------------------- several processes
+
+def test_two_processes_appending_at_once_do_not_fork_the_chain(tmp_path):
+    import subprocess
+    import sys
+    path = tmp_path / "deletions.jsonl"
+    code = "\n".join([
+        "import sys",
+        "from djai.lean.web.deletion_log import DeletionLog",
+        "log = DeletionLog(sys.argv[1])",
+        "for i in range(40):",
+        "    log.append({'op': 'audit', 'job': None, 'found': i, 'who': sys.argv[2]})"])
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"), "PYTHONUTF8": "1"}
+    procs = [subprocess.Popen([sys.executable, "-c", code, str(path), who], env=env) for who in "ab"]
+    assert [p.wait(120) for p in procs] == [0, 0]
+    res = deletion_log.verify(path)
+    assert res["ok"], res
+    rows = [json.loads(x) for x in path.read_text().splitlines()]
+    assert res["lines"] == 80 and [r["seq"] for r in rows] == list(range(1, 81)) and {r["who"] for r in rows} == {"a", "b"}
+    mine, other = deletion_log.DeletionLog(path), deletion_log.DeletionLog(path)
+    mine.append({"op": "audit", "job": None})
+    other.append({"op": "audit", "job": None})
+    mine.append({"op": "audit", "job": None})          # `mine` is stale: the size changed, so it reads the tail again
+    assert deletion_log.verify(path)["lines"] == 83
+
+
+# ---------------------------------------------------------------- hashing off the lock
+
+def test_status_submit_and_download_do_not_wait_for_the_hashing_before_a_deletion(tmp_path, monkeypatch):
+    started, release = threading.Event(), threading.Event()
+    real = deletion_log.file_sha256
+
+    def slow(p):
+        started.set()
+        assert release.wait(60)
+        return real(p)
+
+    monkeypatch.setattr(deletion_log, "file_sha256", slow)
+    client, mgr, clock = make(tmp_path, public_url="https://mix.example.test")
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        assert started.wait(60)          # the worker is hashing the finished job's uploads
+        assert mgr.current == jid and mgr._jobs[jid]["status"] == "running"
+        assert mgr._lock.acquire(timeout=1)          # the lock that status, downloads and submits need is free
+        mgr._lock.release()
+        t0 = time.monotonic()
+        assert client.get(f"/api/jobs/{jid}").status_code == 200
+        assert post(client, THREE[1:]).status_code == 201 and time.monotonic() - t0 < 5
+        release.set()
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        uploads = [x for x in lines(mgr) if x["kind"] == "upload"]
+        assert uploads and all(len(x["sha256"]) == 64 for x in uploads) and lines(mgr, kind="song")
+
+
+def test_a_hash_taken_ahead_is_reused_only_while_size_and_mtime_are_unchanged(tmp_path):
+    f = tmp_path / "up" / "a.mp3"
+    f.parent.mkdir()
+    f.write_bytes(b"ID3" + b"x" * 50)
+    cache: dict = {}
+    (first,) = deletion_log.inventory(f, tmp_path, "upload", cache)
+    assert cache and first["sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
+    cache[next(iter(cache))] = "f" * 64          # a marker: used while the file is unchanged ...
+    assert deletion_log.inventory(f, tmp_path, "upload", cache)[0]["sha256"] == "f" * 64
+    f.write_bytes(b"ID3" + b"y" * 60)          # ... and ignored once the file has changed
+    assert deletion_log.inventory(f, tmp_path, "upload", cache)[0]["sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
+    (stem,) = deletion_log.inventory(f, tmp_path, "stem", cache)          # intermediates are not hashed
+    assert stem["sha256"] is None and stem["bytes"] == f.stat().st_size and stem["mtime"]
+
+
+# ---------------------------------------------------------------- one door for deletions
+
+def test_log_deletion_is_the_door_for_code_with_no_manager_and_knows_its_reasons(tmp_path, monkeypatch):
+    monkeypatch.setattr(deletion_log, "ACTIVE", None)
+    mgr = JobManager(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0), FakeEngine())
+    assert deletion_log.ACTIVE is mgr.deletions
+    a, b, c = (tmp_path / "data" / n for n in ("a.wav", "b.wav", "c.wav"))
+    for f in (a, b, c):
+        f.parent.mkdir(exist_ok=True)
+        f.write_bytes(b"RIFF\0\0\0\0WAVE")
+    deletion_log.log_deletion(a, "account_deleted", kind="upload")
+    retention.log_deletion(mgr, b, "account_deleted", job_id="b" * 32, kind="upload")
+    with pytest.raises(ValueError):
+        deletion_log.log_deletion(c, "because I felt like it")
+    assert c.exists() and not a.exists() and not b.exists()
+    first, second = lines(mgr)
+    assert first["reason"] == second["reason"] == "account_deleted" and len(first["sha256"]) == 64
+    assert second["job"] == "b" * 32 and {"account_deleted", "legal_hold_lifted"} <= deletion_log.REASONS
+
+
+def test_mvsep_discards_go_through_the_log(tmp_path, monkeypatch):
+    from djai.lean.web import mvsep
+    from test_lean_web import FakeSession
+    log = deletion_log.DeletionLog(tmp_path / "deletions.jsonl")
+    monkeypatch.setattr(deletion_log, "ACTIVE", log)
+    client = mvsep.MvsepClient("key", session=FakeSession(), sleep=lambda s: None)
+    source = tmp_path / "big.wav"
+    source.write_bytes(b"x")
+    monkeypatch.setattr(mvsep, "MAX_UPLOAD_BYTES", 0)
+    monkeypatch.setattr(mvsep.subprocess, "run", lambda cmd, check: Path(cmd[-1]).write_bytes(b"ID3"))
+    monkeypatch.setattr(client, "create", lambda audio: "abc123.mp3")
+    client.fetch_stems(source, tmp_path / "stems", 200)
+    (copy,) = log.read()
+    assert copy["kind"] == "temp" and copy["reason"] == "temp_discarded" and copy["bytes"] == 3 and copy["sha256"] is None
+    monkeypatch.setattr(mvsep, "MAX_STEM_BYTES", 2)          # a stem that turns out too large is discarded half written
+    with pytest.raises(mvsep.MvsepRefused):
+        client.download("https://de2.mvsep.com/storage/p/x_a.mp3", tmp_path / "a.mp3")
+    stem = log.read()[-1]
+    assert not (tmp_path / "a.mp3.part").exists() and stem["kind"] == "stem" and stem["reason"] == "temp_discarded"
+    assert deletion_log.verify(log.path)["ok"]
+
+
+# ---------------------------------------------------------------- upload spool files and the raw TMPDIR
+
+def test_upload_spool_files_live_under_the_data_volume_and_a_leftover_is_swept_and_logged(tmp_path):
+    client, mgr, clock = make(tmp_path)
+    with client:
+        data = (tmp_path / "data").resolve()
+        seen = []
+        t = threading.Thread(target=lambda: seen.append(Path(tempfile.gettempdir()).resolve()))          # a request thread
+        t.start()
+        t.join()
+        assert seen == [data / "tmp"]
+        with tempfile.NamedTemporaryFile(delete=False) as f:          # what a killed upload leaves: a named temp file
+            f.write(b"ID3" + b"x" * 64)
+        leftover_ = Path(f.name)
+        assert leftover_.parent.resolve() == data / "tmp"
+        old = time.time() - 2 * 3600
+        os.utime(leftover_, (old, old))
+        mgr.current = "a" * 32          # a running job's own temp files are left alone
+        assert self_audit.run(mgr)["findings"] == [] and leftover_.exists()
+        mgr.current = None
+        rec = self_audit.run(mgr)
+        assert not leftover_.exists()
+        assert [(x["kind"], x["why"], x["deleted"]) for x in rec["findings"]] == [("temp", "outside_jobs", True)]
+        (line,) = lines(mgr, reason="stray_24h")
+        assert line["kind"] == "temp" and line["job"] is None and leftover_.name not in mgr.deletions.path.read_text()
+
+
+def test_production_refuses_a_tmpdir_outside_the_data_volume_and_starts_with_one_inside(tmp_path, monkeypatch):
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "elsewhere"))
+    prod = JobManager(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, production=True), FakeEngine())
+    with pytest.raises(RuntimeError, match="TMPDIR is set outside DJAI_DATA"):
+        prod.start()
+    assert os.environ["TMPDIR"] == str(tmp_path / "elsewhere") and not (tmp_path / "data" / "worker.lock").exists()
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "data" / "tmp"))
+    prod.start()
+    try:
+        assert prod.alive()
+    finally:
+        prod.stop()

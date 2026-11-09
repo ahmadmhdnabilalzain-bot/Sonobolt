@@ -211,6 +211,7 @@ def test_production_starts_with_every_value_and_fills_the_privacy_page(tmp_path,
     for k, v in values.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "data" / "tmp"))          # CI sets it elsewhere; production refuses that
     legal = tmp_path / "legal"
     legal.mkdir()
     (legal / "PRIVACY.md").write_text("# Privacy\n\n| [HOSTING PROVIDER] | [SERVER COUNTRY] | [EMAIL PROVIDER] "

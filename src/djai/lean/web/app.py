@@ -56,6 +56,7 @@ from . import compliance, mail
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
+from .no_store import NoStore
 from .routes import admin, mixes, orders, public
 
 
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                      blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"))
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
+    app.add_middleware(NoStore)          # D8: no cache keeps a mix, a job page or an invoice
     install_upload_gate(app, ctx)
     if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
         app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
