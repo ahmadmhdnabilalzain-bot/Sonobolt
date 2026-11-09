@@ -30,20 +30,28 @@ The owner declined paid training without a guarantee (DJAI-182). Nothing below c
 1. **What gilliaan did, as far as anyone can see.**
    - He took **BS-RoFormer SW**, the 6-stem community model, and fine-tuned it into a two-stem **drums / other** model.
    - The settings were a very low learning rate (**5e-6**, Adam), batch size 2, 13.35 s chunks and EMA 0.999.
-   - His config shows **augmentation turned off** [R].
+   - His config turns off the audiomentations/pedalboard switch (`augmentation: false`). It keeps MSST's two built-in generic augmentations on [R]:
+     - `augmentation_mix: true`, which mixes several stems of the same type;
+     - `augmentation_loudness: true`, which scales each stem by 0.5 to 1.5.
+   - Nothing in the config is EDM-specific: no limiter, sidechain or 808 setting [R].
    - He did not publish his data, step count, GPU or training time [NP].
    - A community guide calls the model "a fine tune of the SW" [C], and its config matches SW's line for line apart from the stem count, learning rate and step count [R].
    - On his other models, he says he trained "almost exclusively on commercial music", built partly from his own DAW renders [C].
 2. **Why it wins on our EDM window.**
-   - It fixes the boundary between drums and non-drum sounds, in both directions. On the EDM window, melody in drums goes from -25 dB to the judge's -90 dB floor, and drums in melody goes from -26 dB to -90 [U].
+   - **What the old judge read.** On the EDM window, melody in drums went from -25 dB to the judge's -90 dB floor, and drums in melody from -26 dB to -90 [U].
+   - **That reading may be the judge being nulled, not a real fix.**
+     - s11 used the old judge: mono, 60 Hz to 8 kHz.
+     - gilliaan's two stems are complementary, and in the cascade our melody is exactly the input minus his drums. A leak read between two complementary estimates can cancel by subtraction.
+     - That is the gaming pattern PR #220's `LIMITS` records: a leak whose truth is -31 dB read as -49 dB. `docs/stems/JUDGE-CALIBRATION.md` is on that branch.
+     - Until s30 is re-scored with the PR #220 judge (Gate 0, §3.0), the win is unconfirmed.
    - It does **not** fix the vocal leaks, which stay at about -30 dB [U].
-   - Its parent SW, with the same architecture, leaves both of those boundary leaks at -22 to -23 dB on the same window [U]. So the gain comes from the fine-tune's data and objective, not from the design [I].
+   - Its parent SW, with the same architecture, reads -22 to -23 dB on both boundary leaks on the same window [U]. If the readings hold up, the gain comes from the fine-tune's data and objective, not from the design [I].
 3. **How much that win proves: very little, as yet.**
    - The 6.8 → 9.0 rests on **one** EDM song.
    - On the four MUSDB EDM clips, gilliaan's judge mean is 8.43 against 8.50 for ep_17 [U].
    - Its +2.2 dB SDR lead there comes from one clip, PR "Happy Daze", where it leads ep_17 by 10.2 dB and SW by 14.3 dB [U].
    - Across held-out MUSDB, the winning recipe gains +0.08 on the judge (independent review of PR #204).
-   - Treat it as one strong data point, not a proven genre-wide effect.
+   - Treat it as one data point, possibly a judge artefact, and not a proven genre-wide effect.
 4. **Plan.** Fine-tune **ep_17's drums head** using only data we may lawfully train on:
    - synthetic EDM-style songs that we render ourselves (DSP-synthesised drums and synths, CC0/CC BY one-shots, CC BY 4.0 groove MIDI, CC BY a cappellas);
    - processed like real masters: sidechain pumping, kick plus 808 layering, and a limiter whose gain is applied identically to every stem.
@@ -56,6 +64,7 @@ The owner declined paid training without a guarantee (DJAI-182). Nothing below c
    - the single s30 window: +0.4 (-0.3 to +1.8);
    - metal: **0.0 (-0.3 to +0.3)**;
    - world/funk: **+0.1 (-0.3 to +0.4)**.
+   - The EDM prediction sits **below** Gate 2's +0.5 bar. **The expected outcome of run A is a stop at Gate 2**, with about US$2.60 spent on a negative result (§3.6). Run it only if that result is worth knowing.
 7. **Legal.**
    - No court has decided whether a non-commercial dataset licence binds weights trained on it. Fine-tuning does not clean a base that was trained on such data.
    - ep_17 was trained only on MUSDB18-HQ, which is non-commercial and educational only, and its weights carry no stated licence. The MIT licence covers the code.
@@ -83,11 +92,11 @@ Sources:
 | Optimiser | Adam, `lr: 5.0e-6`, `ema_momentum: 0.999`, `use_amp: true`, `grad_clip: 0` | [R] |
 | Batch and steps | `batch_size: 2`, `num_steps: 3000` per epoch, `patience: 3`, `reduce_factor: 0.95`. In MSST an epoch is `num_steps` random batches, not a pass over the data | [R] |
 | Loss | BS-RoFormer's internal loss: L1 on the waveform plus multi-resolution STFT L1 at windows 4096 to 256, hop 147. MSST uses this internal loss for RoFormers unless `--use_standard_loss` is passed ([train.py](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/main/train.py)) | [R] |
-| Augmentation | `augmentation: false`, and no `augmentations:` block. So there is no limiter, sidechain, pitch, MP3 or pedalboard setting. This is the shipped config and may not match the real run | [R] |
+| Augmentation | `augmentation: false` turns off only the audiomentations/pedalboard set, and there is no `augmentations:` block, so no limiter, sidechain, pitch, MP3 or pedalboard setting. The built-in generic ones stay on: `augmentation_mix: true` (mix several stems of the same type) and `augmentation_loudness: true` (type 1, each stem 0.5 to 1.5×). This is the shipped config and may not match the real run | [R] |
 | Training data: genres, size, sources | Not stated for drums [NP]. For his bowed-strings model the guide quotes him: "trained almost exclusively on commercial music". The genres listed are pop, rock, metal, folk, funk, disco, Arabic, Asian and country. "Like 45 songs" came from MoisesDB, and the rest he built himself from Kontakt libraries, friends' stems and about 400 songs randomised with a drum VST [C]. Whether drums used the same approach is unknown | [C] / [NP] |
 | Steps run, GPU, time | Not stated | [NP] |
 | Aim | The guide says it is "focused on fullness of both stems, not so much on accuracy". It lists 11.64 SDR for the drums stem on uvronline's testing version, against 14.05 for SW. We found no MVSEP leaderboard entry | [C] |
-| Licence and stance | CC BY-NC-SA 4.0. On 7 Nov 2026 he refused a commercial licence: the models are "non-commercial on purpose". He forbids commercial fine-tuning, distilling, and "training your own models on" his outputs (his words concern DeEffect; the fine-tuning ban covers "any of my models") | [R] |
+| Licence and stance | CC BY-NC-SA 4.0. On 7 Nov 2026 he refused a commercial licence: the models are "non-commercial on purpose". His terms include "no fine-tuning, retraining, distilling or quantising my checkpoints for commercial use". They also say "no training your own models on DeEffect outputs" | [R] |
 
 **What we can and cannot borrow.**
 
@@ -115,6 +124,18 @@ Sources: [README](https://huggingface.co/becruily/mel-band-roformer-deux/raw/mai
 
 All figures are leak levels in dB from our judge (`ears/stemcheck`) on the launch-set windows, from the s11 run [U]. The judge reads 60 Hz to 8 kHz in mono, so it cannot see 808 sub-bass. -90 is its floor, meaning "below detection". We have not checked a -90 by listening.
 
+**Why the -90 readings are suspect.** The old judge reads a leak as one stem projected onto another stem *estimate*. Two things make that reading easy to null here:
+
+- In the gilliaan cascade, our melody is (mix - V̂) - D̂: exactly the complement of gilliaan's drums on the same input. His model's own two outputs are complementary too.
+- A leak read between two complementary estimates of one input can cancel by subtraction.
+
+This is the gaming pattern recorded in PR #220 (open): `stemcheck_full.LIMITS` and `docs/stems/JUDGE-CALIBRATION.md` on branch `claude/stem-judge-truth-20261108`.
+
+- There, a de-bleed fitted to the judge "still nulls it". A leak whose truth is -31 dB read -49 dB tonal-safe and -37 dB loop-safe.
+- `METHOD-REVERSE.md` §5.4 L3 already warns that projection-style changes push the judge "towards its null partly by construction".
+
+**So every -90 below, and the 9.0 built on them, stays unconfirmed until Gate 0 step 0.**
+
 ### 2.1 EDM window (s30)
 
 | Recipe (drums \| vocals) | Score | Vocals in drums | Melody in drums | Drums in melody | Drums in vocals |
@@ -127,12 +148,12 @@ All figures are leak levels in dB from our judge (`ears/stemcheck`) on the launc
 
 **Mechanism.**
 
-- **The boundary fixed.** gilliaan removes the **melodic material inside the drums and the drums inside the melodic remainder**, which is synths, pads and bass against kicks and hats.
+- **The boundary fixed, if the readings are real.** gilliaan removes the **melodic material inside the drums and the drums inside the melodic remainder**, which is synths, pads and bass against kicks and hats. The -90s may instead be subtraction nulling (above).
 - **Where the cascade adds.** Removing vocals first takes away the last of the melody-in-drums leak, from -42 to -90.
 - **The vocal leaks untouched.** Vocals in drums stays at -29 to -31 and drums in vocals at -25 to -27. Those belong to the vocals boundary, and the remaining EDM findings are exactly those two [U].
 - **SW is not enough.** SW has the same architecture and is the claimed parent, yet it is *worse* than ep_17 on the drum boundary here (-22 / -23).
   - So neither SW's architecture nor SW's starting weights explain the fix. The fine-tune does: its data, and its drums-against-everything objective [I].
-  - The config shows no augmentation, so data is the most likely carrier [I].
+  - The config's only augmentations are generic: stem mixing and loudness 0.5 to 1.5×. Nothing in it targets EDM, so data is the likeliest carrier [I].
 
 **Why EDM in particular [I].**
 
@@ -171,10 +192,19 @@ All figures are leak levels in dB from our judge (`ears/stemcheck`) on the launc
 
 ### 3.0 Gate 0: before any spend (free, local CPU)
 
+0. **Re-score s30 with the PR #220 judge before drawing any conclusion.** Use `stemcheck_full.check_full`:
+   - full range, 30 Hz to 16 kHz, on L, R and side;
+   - read `loop_safe_db` next to the tonal-safe reading;
+   - pass `refs=` from an independent model, not the stems being judged;
+   - add truth mode wherever true stems exist, on the MUSDB EDM clips, if the owner keeps MUSDB for evaluation (§4, point 3).
+
+   Score ep_17, SW and gilliaan (direct and cascade) on s30. If their stems were not kept, re-separate s30 locally on CPU.
+   - That re-uses gilliaan's weights for an internal measurement only, as s11 did. The owner confirms this is acceptable under CC BY-NC-SA, or the gilliaan rows are dropped.
+   - **If gilliaan's melody-in-drums and drums-in-melody are not at least 6 dB better than ep_17's** on both readings with independent refs, the anchor is void. Do not train for EDM.
 1. **Build a held-out evaluation set.** It needs at least **8 EDM windows from 8 different tracks**, at least 5 metal and at least 5 world/funk. The owner picks them from material we already hold for evaluation.
    - None of them may be used for training or tuning.
    - Today's set has one window per genre, so no gain can be shown on it.
-2. **Run today's commercially usable recipe on them.** That is ep_17 drums with SYH Big v1 vocals (judge 8.49), with the judge unchanged.
+2. **Run today's commercially usable recipe on them.** That is ep_17 drums with SYH Big v1 vocals (judge 8.49 under the old judge). Score it with the PR #220 judge as in step 0.
 3. **Decide whether to train at all.** If ep_17's **median EDM score is at least 8.0, with no more than one EDM window below 7.5**, do **not** train. s30 was then a one-off, so look at s30 itself instead.
 4. **Record the leak breakdown per window.** Training goes ahead only if **melody in drums or drums in melody is at least -28 dB on at least 4 of the 8 EDM windows**, which is the leak the fine-tune targets.
 
@@ -196,6 +226,13 @@ All figures are leak levels in dB from our judge (`ears/stemcheck`) on the launc
 ### 3.2 Training data we can lawfully train on
 
 All of it is rendered on the pod. Every source file goes into a manifest with its URL and licence, and is kept out of Git.
+
+**The manifest is pending: no training until it is filled.**
+
+- **Not chosen yet.** No Freesound sound or ccMixter a cappella has been picked. Each item will be listed by URL, author, title and exact licence version, plus the uploader's AI preference on Freesound.
+- **Recheck.** Each licence is checked again on the day of download.
+- **CC BY attribution.** Every CC BY item, including Groove MIDI ("Groove MIDI Dataset, Google LLC, CC BY 4.0") and E-GMD, gets a line in `third_party/` and on the model card. The credits page states that the drums model was trained with these works. That meets CC BY's credit condition.
+- **What is ready to use.** The rows marked "ours" need no manifest entry beyond the generator code and seed.
 
 | Source | Use | Licence | Mark |
 |---|---|---|---|
@@ -299,7 +336,11 @@ MSST has no limiter, compressor or sidechain augmentation ([augmentations.md](ht
 3. **During the run.**
    - After 2 epochs without a rise in validation SDR, stop.
    - Also stop if validation bleedless falls by more than 2 points: the model is getting fuller at the price of leaking.
-4. **Gate 2: promotion, and the condition for any second run.** The fine-tuned model is tested against ep_17 on the held-out windows from §3.0. The vocals model and the cascade are the same for both, and the judge is unchanged. All of these must hold:
+4. **Gate 2: promotion, and the condition for any second run.** The fine-tuned model is tested against ep_17 on the held-out windows from §3.0. The vocals model and the cascade are the same for both.
+   - Scoring uses the PR #220 judge as in Gate 0 step 0: `score_full`, `loop_safe_db`, independent refs, and truth mode on the 40 synthetic held-out songs.
+   - Every leak gain must show on the loop-safe reading with independent refs, not only the tonal-safe one.
+
+   All of these must hold:
    - median EDM judge change at least **+0.5**;
    - at least **7 of 8** EDM windows better. A one-sided sign test gives p ≈ 0.035 at 7 of 8;
    - median melody in drums on EDM at least **6 dB lower**;
@@ -340,7 +381,14 @@ MSST has no limiter, compressor or sidechain augmentation ([augmentations.md](ht
 | World/funk | 7.7 | 0.0 (-0.2 to +0.3) | **+0.1 (-0.3 to +0.4)** |
 | Pop, hip-hop, R&B, Latin | 9.2 to 9.6 | 0.0 (-0.2 to +0.1) | same |
 
-**How these were sized.** gilliaan's effect on EDM is +2.2 on one window and none across the MUSDB EDM clips. Our data is synthetic, against his apparently real commercial material, and our base was trained on 100 songs, against SW's undisclosed larger set. So we expect a **fraction** of his effect, on the fraction of EDM songs whose failure is the synth-to-drum boundary.
+**How these were sized.** These are judgement priors, not derived from any formula.
+
+- **The anchor.** The only anchor is gilliaan's +2.2 on one window, read by the old judge. It depends on the -90 readings (§2), which may be subtraction nulling. So the true anchor may be **zero**.
+- **The rest of the evidence.** On the four MUSDB EDM clips his judge gain is zero, and our data and base are both weaker than his presumed ones. So the central estimates sit close to zero, with intervals that allow a real but small effect.
+- **The Gate 2 bar.**
+  - **Where it sits.** At +0.5, the bar is above the +0.2 EDM prediction on purpose. That is the smallest change we would count as real: same-recipe EDM scores already vary 6.7 to 6.9 between vocals models, and the old judge's MUSDB gain for the winning recipe was +0.08.
+  - **Expected result: stop.** We therefore expect run A to stop at Gate 2.
+  - **What the money buys.** The US$2.60 tests whether licence-clean synthetic EDM data moves the drum boundary at all. It is not expected to deliver a shipped gain.
 
 The judge itself scores 9.07 on true stems, so no recipe can show much above 9. **None of these predictions is a guarantee, and the owner's no-guarantee rule (DJAI-182) still applies.**
 
@@ -383,13 +431,15 @@ This is research, not legal advice; a lawyer should confirm before launch. The f
 - **Mega53:** its data and licence [NP].
 - **The real training speed of ep_17 on an A5000.** No published figure exists; ours is derived from our inference speed, ×2 uncertain.
 - **Whether synthetic EDM transfers to real masters.** Slakh-style synthetic data has lowered real-music scores in at least one study (figures unverified). No study tests limiter, sidechain or 808 augmentation for drums.
-- **Whether the s30 -90 dB readings are real.** -90 is the judge's floor, never confirmed by listening.
+- **Whether the s30 -90 dB readings are real.** -90 is the old judge's floor. It may be subtraction nulling between complementary stems (§2). It has not been re-scored with the PR #220 judge, and nobody has listened.
 - **The genre-wide EDM effect of gilliaan, or of anything like it.** It is unknown until Gate 0 provides 8 or more EDM windows.
 - **Unread primary texts:** Cambridge-MT terms (HTTP 403), Loopmasters terms, the court opinions themselves (secondary summaries only), and whether MIT on the MSST repo covers released weights.
 
 ## 6. Decisions for the owner
 
-1. Approve Gate 0: pick at least 8 EDM, 5 metal and 5 world/funk evaluation windows. This is free.
+1. Approve Gate 0. It is free:
+   - first, the s30 re-score with the PR #220 judge, and whether gilliaan's weights may be re-run for that internal measurement;
+   - then, pick at least 8 EDM, 5 metal and 5 world/funk evaluation windows.
 2. If Gate 0 says train: approve run A with a **US$6 ceiling**.
 3. Decide whether MUSDB may still be used for **evaluation** of a commercial product (§4, point 3).
 4. Accept or reject the inherited ep_17 lineage for a fine-tune (§4, point 1), or fund the clean route instead (§4, point 4).
