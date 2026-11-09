@@ -223,7 +223,7 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
     raw = (text or "").strip()
     t = re.sub(r"\s+", " ", raw)
     res = {"text": raw, "shape": "build", "shape_text": SHAPE_TEXT["build"], "shape_source": "default",
-           "start": None, "end": None, "start_title": None, "end_title": None,
+           "tempo_ours": False, "start": None, "end": None, "start_title": None, "end_title": None,
            "minutes": None, "understood": [], "warnings": []}
     if not t:
         res["understood"].append(f"Default: {SHAPE_TEXT['build']}.")
@@ -256,6 +256,7 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
 
     # ---- energy shape
     if re.search(_TEMPO, t_energy, flags=re.I):
+        res["tempo_ours"] = True
         res["warnings"].append("Sonobolt sets the tempo and the BPM order of the mix; "
                                "only the energy direction is yours to choose.")
     shape, why = _shape(t_energy, res["warnings"])

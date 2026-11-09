@@ -22,6 +22,15 @@ test('the Create page offers exactly two movements, and both languages send the 
   assert.deepEqual(values('ar'), values('en'));
 });
 
+test('the Confirm step says tempo is ours, in both languages, and asks the server whether the note needs it', () => {
+  assert.equal(copy.create.en.tempoOurs, 'Tempo is ours to set: we order your songs for the smoothest flow. Your choice is the energy direction.');
+  assert.match(copy.create.ar.tempoOurs, /المكس/);
+  for (const p of ['create', 'ar/create']) {
+    const html = fs.readFileSync(path.join(OUT, p, 'index.html'), 'utf8');
+    assert.ok(html.includes('/api/parse') && html.includes('data-tempo'), `${p} asks /api/parse and has the tempo line`);
+  }
+});
+
 const pages = ['sign-up', 'sign-in', 'create', 'my-mixes', 'account'].flatMap((n) => [n, `ar/${n}`]);
 for (const p of pages) {
   test(`built page ${p} runs under the app's CSP and points the right way`, () => {

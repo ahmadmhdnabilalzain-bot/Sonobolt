@@ -516,6 +516,8 @@ def test_parse_endpoint_and_a_length_in_the_text_does_not_set_the_length(tmp_pat
     with client:
         r = client.post("/api/parse", json={"text": "end with gamma", "titles": [n for n, _ in THREE]}).json()
         assert r["end"] == "03" and r["end_title"] == "Gamma"
+        tempo = client.post("/api/parse", json={"text": "make it fast", "titles": []}).json()
+        assert tempo["tempo_ours"] is True and any("sets the tempo" in w for w in tempo["warnings"])
         r = post(client, THREE[:2], request="about 20 minutes")          # the length comes from the songs, not the text
         assert r.status_code == 201 and r.json()["quote"]["minutes"] != 20
 

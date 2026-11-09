@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import random
+
+import numpy as np
+from scipy.stats import spearmanr
 from pathlib import Path
 
 import pytest
@@ -104,6 +107,18 @@ def test_high_to_low_holds_its_direction_and_accepts_the_one_gap_it_cannot_avoid
     assert _trend([p["energy"] for p in _plan(songs, "build", setplan.BPM_SHAPE_WEIGHT)], "build") >= 0.5
 
 
+@pytest.mark.parametrize("shape", ["build", "descend"])
+def test_the_chosen_direction_holds_on_random_sets(shape):
+    """Property sweep: whatever the tempo groups of a random set, the energy trend never runs against the choice.
+    Energies inside the measurement noise count as ties, as in the planner."""
+    rng = random.Random(2026)
+    for _ in range(5):
+        songs = rng.sample(PROFILES, rng.randint(6, 7))
+        energy = [round(p["energy"] / setplan.ENERGY_NOISE) for p in _plan(songs, shape, setplan.BPM_SHAPE_WEIGHT)]
+        trend = spearmanr(np.arange(len(energy)), energy).statistic * (1 if shape == "build" else -1)
+        assert np.isnan(trend) or trend >= 0, ([p["id"] for p in songs], trend)
+
+
 def test_the_planned_shape_is_the_requested_shape():
     songs = [p for p in PROFILES if p["id"] in ONE_WAY_BRIDGE]
     assert setplan.plan_order(songs, energy_shape="descend")["energy_shape"] == "descend"
@@ -143,6 +158,16 @@ def test_tempo_words_never_set_the_direction_and_are_declined(text):
     r = parse_request(text, {})
     assert r["shape"] == "build" and r["shape_source"] == "default"
     assert any("sets the tempo" in w for w in r["warnings"])
+
+
+def test_tempo_words_flag_the_note_for_the_page():
+    assert parse_request("make it fast", {})["tempo_ours"] is True
+    assert parse_request("low to high", {})["tempo_ours"] is False
+
+
+def test_a_tempo_word_inside_a_matched_song_title_is_not_a_tempo_request():
+    titles = {"01": "Slow Dancing in the Dark", "02": "Other"}
+    assert parse_request("end with slow dancing in the dark", titles)["tempo_ours"] is False
 
 
 def test_both_directions_in_one_request_keep_the_default_and_warn():
