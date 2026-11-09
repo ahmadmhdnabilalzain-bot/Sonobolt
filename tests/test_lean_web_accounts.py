@@ -31,8 +31,21 @@ class Clock:
         return self.t
 
 
+class _MailNow:
+    """Codes are mailed on a thread so every answer takes the same time; here at once, so a test reads the code
+    it just asked for, never the one before."""
+    def __init__(self, target, args=(), daemon=None):
+        self.target, self.args = target, args
+
+    def start(self):
+        self.target(*self.args)
+
+
 @pytest.fixture
-def env(tmp_path):
+def env(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from djai.lean.web.routes import auth as auth_routes
+    monkeypatch.setattr(auth_routes, "threading", SimpleNamespace(Thread=_MailNow))
     clock = Clock()
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test")
     app = create_app(settings, FakeEngine(), clock=clock)
@@ -60,6 +73,16 @@ def mails(path, to=None, wait=True):
 
 def code_in(path, to):
     return re.search(r"Your code: (\d{6})", mails(path, to)[-1]["text"]).group(1)
+
+
+def new_code(path, to, before):
+    """The code of a mail sent after ``before`` mails to ``to`` (codes are mailed off the request)."""
+    for _ in range(200):
+        got = mails(path, to)
+        if len(got) > before:
+            return re.search(r"Your code: (\d{6})", got[-1]["text"]).group(1)
+        time.sleep(0.02)
+    raise AssertionError("no new code mail")
 
 
 def open_docs(client, lang="en"):
@@ -488,7 +511,7 @@ def test_the_owners_browser_still_signs_in_during_an_attack(env):
         with pytest.raises(Exception):
             accounts.check_code("layla@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
     for i in range(acc.INBOX_PER_HOUR):
-        accounts.inbox_hour.add("layla@example.com", accounts.clock())
+        accounts.inbox_hour.try_add("layla@example.com", accounts.clock())
     stranger = TestClient(app, base_url="https://testserver")
     stranger.get("/")
     stranger.headers["X-CSRF-Token"] = stranger.cookies.get(security.CSRF_COOKIE)
@@ -501,11 +524,9 @@ def test_the_owners_browser_still_signs_in_during_an_attack(env):
 def test_limit_state_stays_within_its_window(env):
     _, app, clock, _ = env
     accounts = app.state.accounts
-    for i in range(3000):
-        try:
-            accounts.check_code(f"u{i}@example.com", "000000", f"10.{i // 250}.{i % 250}.1", ("signin",), f"b{i}")
-        except Exception:          # noqa: BLE001
-            pass
+    for i in range(3000):          # distinct emails and addresses
+        accounts.wrong_per_email.try_add(f"u{i}@example.com", clock.t, 20)
+        accounts.checks_per_ip.allow(f"10.{i // 250}.{i % 250}.1", clock.t)
     assert len(accounts.wrong_per_email._events) == 3000
     clock.t += 3601
     accounts.wrong_per_email.count("x@example.com", clock.t)
@@ -513,12 +534,54 @@ def test_limit_state_stays_within_its_window(env):
     assert not accounts.wrong_per_email._events and len(accounts.checks_per_ip._hits) == 1
 
 
+def test_a_call_trims_only_its_own_key_between_sweeps(monkeypatch):
+    w = acc.Window(3600)
+    for i in range(5000):
+        w.try_add(f"k{i}", 0.0, 20)
+    trimmed = []
+    real = acc.Window._trim
+    monkeypatch.setattr(acc.Window, "_trim", lambda self, key, now: trimmed.append(key) or real(self, key, now))
+    for t in range(1, 50):          # within the minute: no sweep
+        w.try_add("hot", float(t), 20)
+    assert set(trimmed) == {"hot"}          # the cost of a call does not grow with the 5000 other keys
+
+
+def test_concurrent_guesses_cannot_pass_the_cap(env):
+    import threading
+    _, app, _, _ = env
+    accounts, results = app.state.accounts, []
+    for i in range(60):
+        accounts.issue("victim@example.com", "signin", f"b{i}")
+
+    def guess(i):
+        try:
+            accounts.check_code("victim@example.com", "000000", f"198.51.{i}.7", ("signin",), f"b{i}")
+        except Exception as exc:          # noqa: BLE001
+            results.append(exc.status_code)
+    threads = [threading.Thread(target=guess, args=(i,)) for i in range(60)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count(400) == acc.WRONG_PER_EMAIL_HOUR and results.count(429) == 60 - acc.WRONG_PER_EMAIL_HOUR
+
+
+def test_guesses_without_a_code_owed_do_not_count(env):
+    _, app, _, _ = env
+    accounts = app.state.accounts
+    for i in range(100):          # random traffic: no code was asked for by these browsers
+        with pytest.raises(Exception):
+            accounts.check_code("victim@example.com", "000000", f"198.51.{i}.7", ("signin",), f"stranger-{i}")
+    assert accounts.wrong_per_email.count("victim@example.com", accounts.clock()) == 0
+
+
 def test_another_browser_cannot_replace_or_burn_a_pending_code(env):
     client, app, clock, mail = env
     sign_up_fully(client, mail)
     client.post("/api/auth/signout", json={})
+    before = len(mails(mail, "layla@example.com"))
     client.post("/api/auth/signin", json={"email": "layla@example.com"})
-    victim_code = code_in(mail, "layla@example.com")
+    victim_code = new_code(mail, "layla@example.com", before)
     attacker = TestClient(app, base_url="https://testserver")
     attacker.get("/")
     attacker.headers["X-CSRF-Token"] = attacker.cookies.get(security.CSRF_COOKIE)
@@ -579,3 +642,8 @@ def test_invoice_page_has_the_headers_and_only_its_print_handler(env):
     assert "frame-ancestors 'none'" in h["content-security-policy"] and "'unsafe-hashes'" in h["content-security-policy"]
     assert "unsafe-inline" not in re.search(r"script-src ([^;]+)", h["content-security-policy"]).group(1)
     assert h["x-frame-options"] == "DENY"
+
+
+def test_account_requests_must_be_small(env):
+    client, *_ = env
+    assert client.post("/api/auth/signin", json={"email": "a@example.com", "pad": "x" * 20000}).status_code == 413

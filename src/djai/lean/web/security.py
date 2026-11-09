@@ -31,6 +31,7 @@ CSRF_COOKIE = "sb_csrf"
 CSRF_HEADER = "x-csrf-token"
 SESSION_COOKIE = "sb_session"
 ALWAYS_PROTECTED = ("/api/auth/", "/api/account/")
+MAX_FORM_BYTES = 16 * 1024          # account requests carry a few short fields; no unsized body is read
 NEXT_PATHS = ("/", "/account", "/account/delete")
 PRINT_HANDLER = "window.print()"          # the invoice's print button (invoices.render_html)
 BASE_HEADERS = {
@@ -114,9 +115,13 @@ def install(app: FastAPI, settings) -> None:
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
+        length = request.headers.get("content-length", "")
         if needs_csrf(request) and (foreign_origin(request, settings) or not csrf_ok(request)):
             response = JSONResponse({"detail": "This request could not be verified. Please reload the page and "
                                                "try again."}, status_code=403)
+        elif request.method == "POST" and request.url.path.startswith(ALWAYS_PROTECTED) and not (
+                length.isdigit() and int(length) <= MAX_FORM_BYTES):          # a sign-in form is small
+            response = JSONResponse({"detail": "Request too large."}, status_code=413)
         else:
             response = await call_next(request)
         for k, v in BASE_HEADERS.items():

@@ -173,31 +173,54 @@ def _retain(log: JsonLog, change) -> None:
 
 
 class Window:
-    """Events per key within ``span_s``. Every call drops everything older, so it never holds more than one
-    window's events. ponytail: a scan per call, fine at sign-in rates; a heap of expiries if that ever shows."""
+    """Events per key within ``span_s``, each check-and-add atomic (``try_add``). A call trims only its own key;
+    stale keys go in a sweep at most once a minute, so the cost of a call does not grow with other keys and the
+    state never holds much more than one window's events."""
+    SWEEP_S = 60.0
 
     def __init__(self, span_s: float):
         self.span_s = span_s
         self._events: dict[str, deque] = {}
         self._lock = threading.Lock()
+        self._next_sweep = 0.0
 
-    def _prune(self, now: float) -> None:
-        for key in list(self._events):
-            q = self._events[key]
-            while q and q[0] <= now - self.span_s:
-                q.popleft()
-            if not q:
-                del self._events[key]
+    def _trim(self, key: str, now: float) -> int:          # caller holds the lock
+        q = self._events.get(key)
+        while q and q[0] <= now - self.span_s:
+            q.popleft()
+        if q is not None and not q:
+            del self._events[key]
+        return len(q) if q else 0
+
+    def _sweep(self, now: float) -> None:          # caller holds the lock
+        if now >= self._next_sweep:
+            self._next_sweep = now + self.SWEEP_S
+            for key in list(self._events):
+                self._trim(key, now)
 
     def count(self, key: str, now: float) -> int:
         with self._lock:
-            self._prune(now)
-            return len(self._events.get(key, ()))
+            self._sweep(now)
+            return self._trim(key, now)
 
-    def add(self, key: str, now: float) -> None:
+    def try_add(self, key: str, now: float, limit: float = float("inf")) -> int:
+        """Reserve one event if fewer than ``limit`` are in the window: the count after it, or 0 if refused."""
         with self._lock:
-            self._prune(now)
-            self._events.setdefault(key, deque()).append(now)
+            self._sweep(now)
+            if self._trim(key, now) >= limit:
+                return 0
+            q = self._events.setdefault(key, deque())
+            q.append(now)
+            return len(q)
+
+    def give_back(self, key: str) -> None:
+        """Undo one reservation (a success, or a later check that refused)."""
+        with self._lock:
+            q = self._events.get(key)
+            if q:
+                q.pop()
+                if not q:
+                    del self._events[key]
 
 
 def ip_key(ip: str) -> str:
@@ -220,6 +243,7 @@ class Accounts:
         self._lock = threading.RLock()
         self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
+        self._next_prune = 0.0
         self.wrong_per_email = Window(3600)
         self.inbox_hour, self.inbox_day = Window(3600), Window(86400)
         # no overall cap: one would let anyone stop every sign-in for a day
@@ -249,6 +273,17 @@ class Accounts:
             return dict(a) if a else None
 
     # ------------------------------------------------------------ one-time codes
+    def _prune(self, now: float) -> None:
+        """Expired codes and stale document openings, at most once a minute (caller holds the lock): a request's
+        cost does not grow with everyone else's pending codes."""
+        if now < self._next_prune:
+            return
+        self._next_prune = now + 60.0
+        for k in [k for k, c in self._codes.items() if c["expires"] <= now]:
+            del self._codes[k]
+        for k in [k for k, v in self._opened.items() if v["_at"] <= now - OPENED_TTL_S]:
+            del self._opened[k]
+
     def _code_hash(self, email: str, purpose: str, code: str) -> str:
         return retention.ip_hash(f"otp:{purpose}:{email}:{code}", self.data_dir)
 
@@ -270,13 +305,15 @@ class Accounts:
         so a 429 never says whether the email has an account); a known browser is not held by the inbox cap."""
         now, key = self.clock(), ip_key(ip)
         refused = not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now)
-        if not refused and not known and (self.inbox_hour.count(email, now) >= INBOX_PER_HOUR
-                                          or self.inbox_day.count(email, now) >= INBOX_PER_DAY):
-            refused = True
+        if not refused:          # reserve atomically: concurrent requests cannot both take the last slot
+            cap_hour, cap_day = (float("inf"), float("inf")) if known else (INBOX_PER_HOUR, INBOX_PER_DAY)
+            if not self.inbox_hour.try_add(email, now, cap_hour):
+                refused = True
+            elif not self.inbox_day.try_add(email, now, cap_day):
+                self.inbox_hour.give_back(email)
+                refused = True
         if refused:
             raise HTTPException(429, "Too many codes asked for. Please wait a few minutes and try again.")
-        self.inbox_hour.add(email, now)
-        self.inbox_day.add(email, now)
 
     @staticmethod
     def binding(http: Request) -> tuple[str, bool]:
@@ -292,8 +329,7 @@ class Accounts:
         code = fixed or f"{secrets.randbelow(10 ** 6):06d}"
         now = self.clock()
         with self._lock:
-            for k in [k for k, c in self._codes.items() if c["expires"] <= now]:
-                del self._codes[k]
+            self._prune(now)
             self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = {
                 "purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
                 "tries": 0, "payload": payload}
@@ -310,25 +346,30 @@ class Accounts:
         now = self.clock()
         if not self.checks_per_ip.allow(ip_key(ip), now):
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
-        if not known and self.wrong_per_email.count(email, now) >= WRONG_PER_EMAIL_HOUR:
-            raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
         typed = re.sub(r"\s", "", code or "")[:12]
         with self._lock:
             keys = [f"{email}|{p}|{sha(bound_to)}" for p in purposes] if bound_to else []
             owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
+            if not owed:          # no code owed to this browser: nothing to guess, so nothing counts
+                raise HTTPException(400, WRONG_CODE)
+            reserved = 0
+            if not known:          # reserve the guess before comparing: concurrent guesses cannot pass the cap
+                reserved = self.wrong_per_email.try_add(email, now, WRONG_PER_EMAIL_HOUR)
+                if not reserved:
+                    raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
             for k, c in owed:
                 if hmac.compare_digest(c["hash"], self._code_hash(email, c["purpose"], typed)):
                     del self._codes[k]
+                    if reserved:
+                        self.wrong_per_email.give_back(email)          # a right code is not a wrong guess
                     return c["purpose"], c["payload"] or {}
             for k, c in owed:
                 c["tries"] += 1
                 if c["tries"] >= CODE_TRIES:
                     del self._codes[k]
-        if not known:
-            self.wrong_per_email.add(email, now)
-            if self.wrong_per_email.count(email, now) == WRONG_PER_EMAIL_HOUR:          # once, as it trips
-                log.error("ALERT: %d wrong sign-in codes in an hour for one email (account %s); further guesses "
-                          "are refused for an hour.", WRONG_PER_EMAIL_HOUR, (self.by_email(email) or {}).get("id"))
+        if reserved == WRONG_PER_EMAIL_HOUR:          # once, as it trips: one reservation gets this number
+            log.error("ALERT: %d wrong sign-in codes in an hour for one email (account %s); further guesses are "
+                      "refused for an hour.", WRONG_PER_EMAIL_HOUR, (self.by_email(email) or {}).get("id"))
         raise HTTPException(400, WRONG_CODE)
 
     def remember_browser(self, account_id: str, bound_to: str | None) -> None:
@@ -353,8 +394,7 @@ class Accounts:
         text = self.served_doc(doc, lang)
         version = re.search(r"\d{4}-\d{2}-\d{2}", text)
         with self._lock:
-            for k in [k for k, v in self._opened.items() if v["_at"] <= now - OPENED_TTL_S]:
-                del self._opened[k]
+            self._prune(now)
             seen = self._opened.setdefault(sha(token), {"_at": now})
             seen["_at"] = now
             seen[doc] = {"opened_at": now, "opened_at_utc": iso(now), "lang": lang, "sha256": sha(text),

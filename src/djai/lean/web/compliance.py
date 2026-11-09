@@ -276,10 +276,16 @@ class RateLimit:
         self._all: deque = deque()
         self._lock = threading.Lock()
         self._alerted = False
+        self._next_sweep = 0.0
 
     def allow(self, client: str, now: float) -> bool:
         with self._lock:
-            for key in list(self._hits):          # dropping idle clients keeps this bounded
+            # this client's own record on every call, idle clients at most once a minute: a call costs the same
+            # however many other clients there are, and the record stays bounded
+            sweep = now >= self._next_sweep
+            if sweep:
+                self._next_sweep = now + 60.0
+            for key in list(self._hits) if sweep else [client] if client in self._hits else []:
                 q = self._hits[key]
                 while q and q[0] <= now - self.window_s:
                     q.popleft()
