@@ -16,9 +16,10 @@ back-translation is beside it. It names the seller as Cabinet Resolution 66/2023
 "Invoice", never "Tax Invoice", and has no VAT line: the seller is not VAT-registered (VAT Decree-Law 8/2017
 Art 65(4)). ``delivered_at`` is when the download link was emailed (Terms 9.3).
 
-Payment integration is not built: every invoice is ``unpaid`` with the note
-"payment integration pending". If the mix cannot be made the invoice is marked
-``void`` (nothing is owed); it is never deleted.
+Without payment keys (development) every invoice stays ``unpaid`` with the note "payment integration pending".
+With them (payments.py) ``set_payment`` records the Stripe ids and the state of the card hold, and the invoice is
+``paid`` once the delivered amount is captured. If the mix cannot be made the invoice is marked ``void``
+(nothing is owed, the hold is released); it is never deleted.
 """
 from __future__ import annotations
 
@@ -50,6 +51,13 @@ OPERATOR = {"name": SELLER,
             "address_ar": "بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة",
             # back-translation: "Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates"
             "phone": "+971 56 791 8605", "email": "support@sonobolt.com", "general_email": "info@sonobolt.com"}
+PAYMENT_STATUS = {          # payment state -> (invoice status, note)
+    "awaiting": (STATUS_UNPAID, "unpaid (waiting for the card payment)"),
+    "authorized": (STATUS_UNPAID, "unpaid (the quote is held on your card; only the final amount is charged)"),
+    "capture_failed": (STATUS_UNPAID, "unpaid (the card hold could not be charged yet; we will retry)"),
+    "captured": ("paid", "paid by card"),
+    "released": (STATUS_UNPAID, "unpaid (the card hold was released; nothing was charged)"),
+    "refunded": (STATUS_UNPAID, "refunded to your card")}
 PRESET_AR = {**{k: p["label_ar"] for k, p in pricing.PRESETS.items()}, "clean": "مزيج نظيف"}   # ..., clean mix
 BILLING_QUOTED = ("quote for the requested length; the final amount is set from the delivered "
                   "mix length when the mix is ready, never more than this quote")
@@ -153,6 +161,21 @@ class InvoiceStore:
             atomic_write_json(self.path(job_id), inv)
             return inv
 
+    def set_payment(self, job_id: str, pay: dict) -> dict | None:
+        """Record the Stripe ids and the hold's state (payments.py). ``paid`` once captured; a void invoice stays void."""
+        with self._lock:
+            inv = self.get(job_id)
+            if inv is None:
+                return None
+            state = pay.get("status")
+            inv["payment"] = {"provider": pay.get("provider", "stripe"), "state": state,
+                              **{k: pay[k] for k in ("session", "intent", "captured_amount") if pay.get(k)}}
+            if inv.get("status") != "void":
+                inv["status"], inv["status_note"] = PAYMENT_STATUS.get(state, (inv["status"], inv["status_note"]))
+            inv["history"].append({"at": self.clock(), "event": f"payment {state}"})
+            atomic_write_json(self.path(job_id), inv)
+            return inv
+
     def delivered(self, job_id: str, at: float) -> None:
         """The first send of the download link (Terms 9.3): the delivery date the invoice shows."""
         with self._lock:
@@ -240,6 +263,10 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                     if inv.get("delivered_at") else "")
     if inv.get("status") == "void":
         status = bi(inv["status_note"], "ملغاة — لا يُستحق أي مبلغ")          # "void, no amount is owed"
+    elif inv.get("status") == "paid":
+        status = bi(inv["status_note"], "مدفوعة بالبطاقة")          # "paid by card"
+    elif inv.get("status") == "unpaid" and inv.get("payment"):
+        status = bi(inv["status_note"], "غير مدفوعة")          # "unpaid"
     elif inv.get("status") == "unpaid":
         status = bi(inv["status_note"], "غير مدفوعة (لم يُفعَّل الدفع الإلكتروني بعد)")
         # "unpaid (online payment is not yet switched on)"
@@ -253,15 +280,21 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
     s = {**OPERATOR, **(inv.get("seller_details") or {})}
     seller = (f"<b>{e(s['name'])}</b>{bi(s['service'], s['service_ar'])}{bi(s['legal_form'], s['legal_form_ar'])}{bi(s['licence'], s['licence_ar'])}"
               f"{bi(s['address'], s['address_ar'])}{e(s['phone'])} · {e(s['email'])}")
-    notes = bi(f"Prices are pro-rata to the minute of the delivered mix. Payment is not collected online yet. "
-               f"The mix audio is deleted {retention_hours:g} hours after its download link is emailed; "
+    online = bool(inv.get("payment"))
+    notes = bi("Prices are pro-rata to the minute of the delivered mix. "
+               + ("You pay by card through Stripe: the quote is held on your card and only the final amount is "
+                  "charged. " if online else "Payment is not collected online yet. ")
+               + f"The mix audio is deleted {retention_hours:g} hours after its download link is emailed; "
                "this invoice is kept.",
-               "تُحتسب الأسعار بالتناسب مع كل دقيقة من المزيج المسلَّم. لا يُحصَّل الدفع إلكترونياً بعد. يُحذف "
-               f"الملف الصوتي للمزيج بعد {retention_hours:g} ساعة من إرسال رابط تنزيله بالبريد الإلكتروني، "
+               "تُحتسب الأسعار بالتناسب مع كل دقيقة من المزيج المسلَّم. "
+               + ("يتم الدفع بالبطاقة عبر Stripe: يُحجز مبلغ عرض السعر على بطاقتك ولا يُخصم إلا المبلغ النهائي. "
+                  if online else "لا يُحصَّل الدفع إلكترونياً بعد. ")
+               + f"يُحذف الملف الصوتي للمزيج بعد {retention_hours:g} ساعة من إرسال رابط تنزيله بالبريد الإلكتروني، "
                "وتُحفظ هذه الفاتورة.")
-    # "Prices are calculated in proportion to each minute of the delivered mix. Payment is not yet collected
-    # online. The mix's audio file is deleted N hours after its download link is sent by email, and this invoice
-    # is kept."
+    # "Prices are calculated in proportion to each minute of the delivered mix. [Payment is by card through
+    # Stripe: the quote amount is held on your card and only the final amount is charged. | Payment is not yet
+    # collected online.] The mix's audio file is deleted N hours after its download link is sent by email, and
+    # this invoice is kept."
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice {e(inv['number'])}</title>
