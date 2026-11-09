@@ -46,9 +46,10 @@ jobs:
       PROJECT: ${{ vars.CF_PAGES_PROJECT_PRODUCTION || 'sonobolt-site' }}
       CONFIRM: ${{ inputs.confirm }}
       DPA_SIGNED: ${{ inputs.posthog_dpa_signed }}
-      POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
     steps:
       - name: Guards
+        env:
+          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
         run: |
           [ "$CONFIRM" = "deploy-production" ] || { echo "confirm must be deploy-production"; exit 1; }
           if [ -n "$POSTHOG_KEY" ] && [ "$DPA_SIGNED" != "true" ]; then
@@ -101,6 +102,7 @@ jobs:
       - name: Record what went out
         env:
           REF: ${{ inputs.ref }}
+          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
         run: |
           {
             echo "### Production deploy"
