@@ -7,12 +7,14 @@ SDR, SI-SDR, bleedless/fullness-style and per-source interference against true s
 
 What changes against ``stemcheck`` (each a stated rule, METHOD-REVERSE section 6):
 
-* **Range** (J3). Leaks are read from 30 Hz to 16 kHz at 44.1 kHz (old: 60 Hz to 8 kHz at 22.05 kHz), so the
-  808 and sub-kick band and cymbal or sibilance leak count. Per-band levels are reported below 150 Hz, 150 Hz
-  to 2 kHz and above 2 kHz.
+* **Range** (J3). Leaks are read from 30 Hz to 16 kHz at 44.1 kHz (old: 60 Hz to 8 kHz at 22.05 kHz), so
+  cymbal or sibilance leak counts and sub-bass is read. Per-band levels are reported below 150 Hz, 150 Hz to
+  2 kHz and above 2 kHz.
 * **Stereo** (J3). Each stem is read on L, R and side (old: the mono mid only, where a side-only leak cancels);
   the finding uses the worst of the three, each re the stem's mean channel power.
-* **Bass** (J3). A ``bass`` stem, when given, is judged like the others: 12 pairs instead of 6.
+* **Bass** (J3). A ``bass`` stem, when given, is read: 12 pairs instead of 6. Its 6 pairs (into or out of bass)
+  are reported with both readings but **not scored** and marked unvalidated (``bass_scored`` False in the
+  report): no rule met the train objective (``scored_db``). Truth mode decides bass leaks.
 * **Harder to game** (J2): see ``leak``; its limits are in ``LIMITS``. Chance level calibrated on MUSDB18-HQ, two
   readings (``CHANCE``, ``CHANCE_LOOP``; docs/stems/JUDGE-CALIBRATION.md).
 * **Independent reference** (J2). ``refs={"vocals": ...}``: an estimate from a model that is not in the product
@@ -26,9 +28,10 @@ How ``score_full`` relates to ``score``: the same formula (``report.score_of``: 
 the same warn/fail lines and severity map (``stemcheck.THRESHOLDS``, ``_sev``), the same 0.8 confidence for a
 leak, and the same non-leak findings (sum, timing, ridges, partials, floor, hits, gating, noise), taken from the
 old judge's own numbers. Only the six leak findings are replaced, by this module's leak readings on the
-validated pairs. So the two agree when a leak lives in 60 Hz to 8 kHz in the mid channel and was not
-over-subtracted; ``score_full`` is lower where a leak sits below 60 Hz, above 8 kHz, in the side channel, in
-the bass stem, or under a de-bleed that over-subtracted; it can be higher where a pair is unvalidated.
+validated, scored pairs. So the two agree when a leak lives in 60 Hz to 8 kHz in the mid channel and was not
+over-subtracted; ``score_full`` is lower where a vocal, melody or drums leak sits above 8 kHz or in the side
+channel, or under a de-bleed that over-subtracted; it can be higher where a pair is unvalidated, and a leak into
+or out of a bass stem does not change it at all.
 What an 8 means: no validated vocal, melody or drums pair reads over its warn line by the tonal-safe reading, and
 no blocking finding. It says nothing about bass pairs (reported, not scored), and delayed copies of a source at
 the drawn delays can lower the tonal-safe reading. Both are heuristic scales, not probabilities,
@@ -447,6 +450,7 @@ def check_full(mix, stems: dict, rate: int = SAMPLE_RATE, words=None, refs: dict
     block = any(d["effective_severity"] >= 0.5 for d in fd)
     rep = {"verdict": "pass" if sf >= 8.0 and not block else ("reject" if sf < 4.0 else "revise"),
            "score_full": sf, "score": old_rep["score"], "layout": layout, "findings": fd,
+           "bass_scored": False,          # bass pairs are reported, never scored: score_full says nothing about bass
            "leak": old._clean({p: {**v, "scored_db": scored_db(p, v),
                                    "validated": scored_db(p, v) is not None and validated(table, layout, p)}
                                for p, v in lk.items()}),

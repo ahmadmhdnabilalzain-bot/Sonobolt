@@ -72,6 +72,7 @@ def test_sub_bass_leak_below_60_hz_is_read_and_the_old_judge_missed_it(song):
     assert lk["re_stem_db"] <= lk["loop_safe_db"] + 0.5
     assert lk["scored_db"] is None and lk["validated"] is False
     assert "bass_in_drums" not in {f["code"] for f in rep["findings"]}
+    assert rep["bass_scored"] is False                         # the report itself says the score omits bass
     assert rep["leak"]["vocals_in_drums"]["scored_db"] == rep["leak"]["vocals_in_drums"]["re_stem_db"]
     assert rep["old"]["leak"]["melody_in_drums"]["re_stem_db"] < C.THRESHOLDS["melody_in_drums_db"][0]
 

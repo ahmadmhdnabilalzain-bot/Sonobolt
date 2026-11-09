@@ -34,21 +34,24 @@ outside `ears/stemcheck*` calls it yet; the engine's record still uses the old j
   real part, so over-subtraction and 45 or 90 degree phase turns still read. Optional `refs` take an independent
   model's estimate as the reference.
 - **Chance level calibrated on MUSDB18-HQ** (plan pre-registered in `docs/stems/JUDGE-CALIBRATION.md` before any
-  number; train 100 tracks for every choice, test 50 read once after the freeze). **The target was not met**: no
-  chance level keeps clean false leaks <= 5 % and also detects 95 % of sub-bass leaks. So two readings are kept:
-  tonal-safe (95th percentile of 32 delays drawn per call from an audio hash) scores; loop-safe (analytic) is
-  reported as `loop_safe_db`. Held-out test: tonal-safe false leaks 0.3 %, vocal/side leaks 100 % detected at -0.8
-  and -0.2 dB, melody 92 % at -2.3, sub-bass 53 % at -5.5 dB; loop-safe false leaks 7.3 % (an upper bound, MUSDB
-  stems carry real bleed), sub-bass -1.8 dB. Delayed copies: median drop 0.4 to 2.3 dB for 7 to 16 copies, worst
-  clips to the floor (tonal-safe); loop-safe worst 2.3 dB.
-- **Post-freeze, nothing retuned:** the chance delays are drawn from the whole 5-300 frame range, not a public pool.
+  number). Train (100 tracks) chose every parameter. The test split (50 tracks) was read **three times**:
+  after the freeze, after the delay fix, and once for the final table after the bass rule was fixed on train.
+  **The target was not met**: no chance level keeps clean false leaks <= 5 % and also detects 95 % of sub-bass
+  leaks. Two readings are kept: tonal-safe (95th percentile of 32 delays drawn per call from an audio hash, over
+  the whole 5-300 frame range) scores; loop-safe (analytic) is reported as `loop_safe_db`.
 - **Bass pairs are not scored.** Scoring them loop-safe gave false findings on clean, exactly tuned EDM. A rule for
-  them was pre-registered and chosen on train only (at most 1 % false findings); none met it, so they are reported
-  and not scored, and truth mode decides bass leaks.
-- **Third and final test read, as scored:** 0 false leaks in 300 clean non-bass pairs; vocal 100 %, melody 92 %,
-  side 100 %, vocal into melody 98 %. Delayed copies at the drawn delays lower the tonal-safe reading (bench, fixed
-  seed: 4 copies 3.3 dB, 6 copies to the floor). Details: `docs/stems/JUDGE-CALIBRATION.md`.
-- **Range and stereo (J3)**: 30 Hz to 16 kHz at 44.1 kHz, L, R and side, the bass stem judged (12 pairs).
+  them was pre-registered and chosen on train only (at most 1 % false findings). None met it (tonal-safe 1.5 %,
+  loop-safe 10.7 %, agreement 1.5 %), so they are reported and not scored, and truth mode decides bass leaks.
+- **Final test read (third), as scored:**
+  - False leaks: 0 in 300 clean non-bass pairs.
+  - Detection at warn + 6 dB: vocal into drums 100 % at -0.9 dB, melody into drums 92 % at -2.0, side-only 100 %
+    at -0.2, vocal into melody 98 % at -1.3.
+  - Sub-bass is reported only: loop-safe 100 % (n 15) at -1.8 dB, tonal-safe 63 % at -4.8 dB.
+  - Delayed copies at the drawn delays lower the tonal-safe reading (bench, fixed seed: 4 copies 3.3 dB, 6 copies
+    to the floor). At guessed delays on MUSDB: median 0.3 to 1.1 dB, worst 6 to 10 dB.
+  - Details: `docs/stems/JUDGE-CALIBRATION.md`.
+- **Range and stereo (J3)**: 30 Hz to 16 kHz at 44.1 kHz, L, R and side. A bass stem's 6 pairs are read and
+  reported but not scored (`bass_scored: false` in the report); truth mode decides bass leaks.
 - **Truth gate and three windows (J4)**: a pair counts only at Spearman rho >= 0.6 over >= 10 separations
   (`ears/stemcheck_validation.json`, synthetic, rho 0.92 to 1.00 on the tonal-safe reading); `check_windows` reads three windows. A missing
   or unreadable table is an error.
