@@ -754,12 +754,7 @@ class JobManager:
     def _deliver(self, job: dict) -> None:
         if job.get("stop"):
             raise JobStopped
-        self._finalize_invoice(job)          # final before the job reports "done"
-        if self.payments is not None:
-            try:
-                self.payments.settle(job["id"])          # capture the delivered amount; never undoes the render
-            except Exception as exc:          # noqa: BLE001 - recorded by settle itself; the sweep retries
-                self._log(job, f"payment could not be settled ({type(exc).__name__}); it is retried")
+        self._finalize_invoice(job)          # final before the job reports "done"; ``mail.attempt`` captures it once the link is sent
         with self._lock:
             # Terms 9.1: the songs go as the mix is ready. Until they are gone the job is "delivering", which
             # a customer sees as "composing", and no email is owed. ``delete_songs`` makes it "done" in the same

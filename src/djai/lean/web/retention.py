@@ -13,7 +13,8 @@ everything goes except the records below, ``error.txt`` until the expiry, and ``
   ``max_job_age_hours`` (24 h) the job fails (invoice void).
 * review (held by the critic): the mix waits for the reviewer, who needs only the mix and
   ``job["review"]``, since approving or declining renders nothing. Declined, or no decision within
-  ``retention_hours`` of the hold: deleted with the job's failure. No clock runs longer than that.
+  ``retention_hours`` of the hold, or ``max_job_age_hours`` (24 h) after the order, whichever comes first: deleted
+  with the job's failure, the invoice void and the card hold released. No clock runs longer than that.
 * failed, however it failed (declined, undelivered, withdrawn, too old, second kill): the mix goes
   too, at once. No automatic retry follows a failure. The retries that exist come before it: a step
   runs twice within its call, and a killed job resumes while still ``running`` (once, at the next
@@ -97,6 +98,13 @@ def expires_at(job: dict, retention_hours: float) -> float | None:
         return None
     base = job.get("finished_at") or job.get("updated_at") or job.get("created_at")
     return float(base) + retention_hours * 3600 if base else None
+
+
+def review_deadline(job: dict, settings) -> float:
+    """When a held mix is declined for want of a decision: ``retention_hours`` after the hold, and never later than the
+    job age limit counted from the order (the owner: a mix and its songs live 48 hours at most)."""
+    return min(job.get("review_requested_at", 0) + settings.retention_hours * 3600,
+               float(job.get("created_at") or 0) + settings.max_job_age_hours * 3600)
 
 
 def is_expired(job: dict, now: float, retention_hours: float) -> bool:
@@ -303,8 +311,8 @@ def cleanup_expired(manager, now: float | None = None) -> list[str]:
                 if job.get("status") in ("queued", "running", "delivering") and \
                         now >= float(job.get("created_at") or now) + manager.settings.max_job_age_hours * 3600:
                     manager.stop_job(job, TOO_OLD, "the mix could not be made")
-                if job.get("status") == "review" and now >= job.get("review_requested_at", 0) + hours * 3600:
-                    manager.resolve_review(job["id"], approve=False, note="no decision within the retention period")
+                if job.get("status") == "review" and now >= review_deadline(job, manager.settings):
+                    manager.resolve_review(job["id"], approve=False, note="no decision in time")
                     job["expires_at"] = now
                 delete_songs(manager, job)
                 if job.get("status") not in FINISHED or not is_expired(job, now, hours):

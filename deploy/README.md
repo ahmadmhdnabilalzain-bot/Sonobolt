@@ -91,7 +91,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 * **One at a time:** one worker thread, one owner of the data folder, so two jobs cannot exhaust memory together.
 * **Disk:** an upload needs `DJAI_MIN_FREE_GB` free after 30 times its size (HTTP 507, refused before the body is
   read); a queued job checks again at start and fails with a void invoice.
-* **Age:** a job still queued or running after `DJAI_MAX_JOB_AGE_HOURS` fails, which starts its audio clock.
+* **Age:** a job still queued, running or held for review after `DJAI_MAX_JOB_AGE_HOURS` (24 h from the order) fails, which starts its audio clock.
 * **Health:** `GET /health` is 503 when the worker thread is dead; it reports `running`, `queued`, `disk_ok`.
 * **Logs:** JSON lines on stderr, logger `djai.jobs`: `job_queued`, `job_started`, `step` (seconds per step and song),
   `job_done`, `job_failed`, `job_resumed`, `job_stalled`, `job_withdrawn`, `upload_refused`, `worker_error`. Only ids,
@@ -126,13 +126,13 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAX_UPLOAD_MB` | `100` | Per-file limit. |
 | `DJAI_MAX_TOTAL_MB` | `8000` | Per-request limit (also checked from `Content-Length`). |
 | `DJAI_MAX_FILES` | `250` | Songs per mix, a zip's contents included (an 8 h DJ mix needs ≈220). |
-| `DJAI_RETENTION_HOURS` | `24` | Download validity from the email's send; then the audio is deleted. |
-| `DJAI_MAIL_HOLD_HOURS` | `72` | How long a mix waits for its email before the order goes void. |
+| `DJAI_RETENTION_HOURS` | `24` | Download validity from the email's send, and the longest a mix waits for a review decision; then the audio is deleted. Production refuses to start above 24. |
+| `DJAI_MAIL_HOLD_HOURS` | `24` | How long the "ready" email is retried. If it still cannot be delivered the order is cancelled: the invoice goes void, the card hold is released (the amount is captured only after the link was emailed, so nothing is charged), the mix is deleted with its deletion-log lines, and the operator is emailed (`DJAI_ALERT_EMAIL`). |
 | `DJAI_PUBLIC_URL` | (required) | The host in the emailed link, for example `https://app.example.com`. |
 | `DJAI_STRIPE_SECRET_KEY` | (required in production) | A live **restricted** key `rk_live_...` of the owner's existing QuotesDone Stripe account (no new account; its statement descriptor QUOTESDONE becomes "QUOTESDONE* SONOBOLT" through the `SONOBOLT` suffix the app sends). Create it in Dashboard > Developers > API keys > Create restricted key, with exactly these permissions and no others: **Checkout Sessions: Write** (create, expire), **PaymentIntents: Write** (retrieve, capture, cancel), **Refunds: Write** (the refund fallback of a captured, then voided order). A `sk_live_` key also works; a test key (`sk_test_`, `rk_test_`) is refused when `DJAI_PRODUCTION=1`. Put it in the host's secret store, never in the image, the repo or a log. Unset outside production: no payment, every job starts at once and every invoice stays unpaid. Set with the next row or the app will not start. |
 | `DJAI_STRIPE_WEBHOOK_SECRET` | (required in production) | The signing secret `whsec_...` of a webhook endpoint added to that account (Developers > Webhooks > Add endpoint): URL `{DJAI_PUBLIC_URL}/api/stripe/webhook`, live mode, events exactly `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `checkout.session.expired`. The account also serves another business: its events are ignored unless the PaymentIntent carries `metadata.app=sonobolt` (the app never touches the others). Events of the other mode (test vs live) are ignored. A bad signature answers 400. The handler keeps no state in memory (jobs and `DATA_DIR/payments/events/` are on disk), so any instance owning `DJAI_DATA` can take Stripe's retries; the cleanup run reconciles lost events at every start. |
 | `DJAI_CHECKOUT_MINUTES` | `60` | How long a customer has to pay on Stripe's page (30 to 1440). After that the unpaid order is cancelled with a void invoice. |
-| `DJAI_MAX_JOB_AGE_HOURS` + `DJAI_RETENTION_HOURS` | `24` + `24` | With payment on, the two must add up to at most 168: a card hold lasts 7 days and is captured when the mix is delivered or its review ends. Production refuses to start above it. |
+| `DJAI_MAX_JOB_AGE_HOURS` + `DJAI_MAIL_HOLD_HOURS` | `24` + `24` | The owner's rule: a mix and its songs live 48 hours at most from the order. Production refuses to start when the two add up to more than 48. With payment on, these two plus `DJAI_RETENTION_HOURS` must also be at most 168 (a card hold lasts 7 days and is captured when the link is emailed); the 48 and 24 limits keep that true. |
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
 | `DJAI_MAIL_FROM` | (required) | Sender. |
 | `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |

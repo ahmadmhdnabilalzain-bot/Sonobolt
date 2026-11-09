@@ -11,15 +11,14 @@
   and no link in either.
 
 Nothing is sent on a request. ``queue`` only marks a notice pending in the job record (``job["notices"][kind]``: pending,
-sent, skipped or gave_up, so a restart never repeats one); ``tick`` (the alert loop, ``alerts.Ticker``) sends what is
-pending, retried like the alerts: ``MAX_TRIES`` tries with growing waits, one failed attempt per tick."""
+sent, skipped or gave_up, so a restart never repeats one); ``tick`` (the background loop, ``alerts.Ticker``) sends what
+is pending, retried like the alerts: one failed attempt per tick, ``alerts.MAX_TRIES`` tries in all."""
 from __future__ import annotations
 
 import logging
 import os
 
-from . import invoices, mail, retention
-from .alerts import MAX_TRIES, RETRY_S
+from . import alerts, invoices, mail, retention
 from .util import event
 
 log = logging.getLogger(__name__)
@@ -28,9 +27,11 @@ REMINDER_WINDOW_S = 4 * 3600
 
 
 def enabled(manager) -> bool:
-    s = manager.settings
-    return bool(s.mail_dryrun or mail.configured(s))
+    settings = manager.settings
+    return bool(settings.mail_dryrun or mail.configured(settings))
 
+
+# ---------------------------------------------------------------- recording
 
 def queue(manager, job: dict, *kinds: str) -> None:
     """Mark notices as owed, once each. Safe under the manager lock; never raises."""
@@ -38,10 +39,10 @@ def queue(manager, job: dict, *kinds: str) -> None:
         if not enabled(manager):
             return
         with manager._lock:
-            book = job.setdefault("notices", {})
-            new = [k for k in kinds if k not in book]
-            for k in new:
-                book[k] = {"state": "pending", "tries": 0, "next_at": 0}
+            owed = job.setdefault("notices", {})
+            new = [kind for kind in kinds if kind not in owed]
+            for kind in new:
+                owed[kind] = alerts.new_entry()
             if new:
                 manager._save(job)
     except Exception as exc:          # noqa: BLE001 - the caller is a payment webhook; the type only
@@ -57,13 +58,13 @@ def record_download(manager, job_id: str) -> None:
     try:
         with manager._lock:
             job = manager._jobs[job_id]
-            d = job.setdefault("downloads", {"count": 0, "first_at": None, "last_at": None})
+            downloads = job.setdefault("downloads", {"count": 0, "first_at": None, "last_at": None})
             now = manager.clock()
-            d["count"] += 1
-            d["first_at"] = d["first_at"] or now
-            d["last_at"] = now
+            downloads["count"] += 1
+            downloads["first_at"] = downloads["first_at"] or now
+            downloads["last_at"] = now
             manager._save(job)
-        event("mix_downloaded", job=job_id, count=d["count"])
+        event("mix_downloaded", job=job_id, count=downloads["count"])
     except Exception as exc:          # noqa: BLE001 - a download must never fail on its own record
         log.warning("notices: could not record a download (%s)", type(exc).__name__)
 
@@ -73,42 +74,75 @@ def _downloaded(job: dict) -> bool:
 
 
 def _scan_reminders(manager, now: float) -> None:
-    hours = manager.settings.retention_hours
+    """Queue the reminder for every delivered, untouched mix whose link closes within the window."""
     with manager._lock:
         for job in list(manager._jobs.values()):
-            d = job.get("delivery") or {}
-            if (job.get("status") != "done" or d.get("state") != "sent" or job.get("audio_deleted_at")
-                    or job.get("takedown") or d.get("token_cancelled_at") or _downloaded(job)):
+            delivery = job.get("delivery") or {}
+            if (job.get("status") != "done" or delivery.get("state") != "sent" or job.get("audio_deleted_at")
+                    or job.get("takedown") or delivery.get("token_cancelled_at") or _downloaded(job)):
                 continue
-            exp = retention.expires_at(job, hours)
-            if exp is not None and now < exp <= now + REMINDER_WINDOW_S:
+            expires = retention.expires_at(job, manager.settings.retention_hours)
+            if expires is not None and now < expires <= now + REMINDER_WINDOW_S:
                 queue(manager, job, "reminder")
 
 
-def _message(manager, job: dict, kind: str, now: float):
-    """The email for one notice, or None when it no longer applies."""
-    s = manager.settings
-    order = job.get("order") or {}
-    customer = order.get("customer") or {}
-    base = (s.public_url or "http://localhost").rstrip("/")
-    common = dict(first_name=(customer.get("name") or "").split(" ")[0], base=base,
-                  sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(s))
-    if kind == "reminder":
-        exp = retention.expires_at(job, s.retention_hours)
-        if exp is None or now >= exp or _downloaded(job) or job.get("status") != "done" or job.get("audio_deleted_at"):
-            return None
-        return mail.compose_reminder(customer["email"], expires_at=exp, **common)
+# ---------------------------------------------------------------- composing
+
+def _reminder_message(manager, job: dict, common: dict, now: float):
+    expires = retention.expires_at(job, manager.settings.retention_hours)
+    if expires is None or now >= expires or _downloaded(job) or job.get("status") != "done" or job.get("audio_deleted_at"):
+        return None          # taken, or gone, or closed: a reminder would be wrong
+    return mail.compose_reminder(job["order"]["customer"]["email"], expires_at=expires, **common)
+
+
+def _receipt_message(manager, job: dict, common: dict, *, copy: bool):
     if job.get("status") in ("failed", "review") or job.get("withdrawn_at"):
         return None          # the order did not go on: "we have your order" would not be true
-    quote, inv = order.get("quote") or {}, job.get("invoice") or {}
-    number = inv.get("number") or job["id"][:8]
-    copy = kind == "receipt_copy"
+    settings, order = manager.settings, job["order"]
+    quote, invoice = order.get("quote") or {}, job.get("invoice") or {}
+    number = invoice.get("number") or job["id"][:8]
     return mail.compose_receipt(
-        (s.alert_email or invoices.operator(s)["email"]) if copy else customer["email"],
+        (settings.alert_email or invoices.operator(settings)["email"]) if copy else order["customer"]["email"],
         reference=f"{number} (job {job['id']}, account {order.get('account_id')})" if copy else number,
         length=quote.get("length") or "", minutes=int(quote.get("minutes") or 0), hold=quote.get("total") or "",
-        hours=s.retention_hours, invoice_url=f"{base}{inv['html_url']}" if inv.get("html_url") else "", copy=copy,
-        **common)
+        hours=settings.retention_hours, copy=copy, **common,
+        invoice_url=f"{common['base']}{invoice['html_url']}" if invoice.get("html_url") else "")
+
+
+def _message(manager, job: dict, kind: str, now: float):
+    """The email for one notice, or None when it no longer applies (or has nobody to go to)."""
+    customer = (job.get("order") or {}).get("customer") or {}
+    if not customer.get("email"):
+        return None
+    settings = manager.settings
+    common = dict(first_name=(customer.get("name") or "").split(" ")[0],
+                  base=(settings.public_url or "http://localhost").rstrip("/"),
+                  sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(settings))
+    if kind == "reminder":
+        return _reminder_message(manager, job, common, now)
+    return _receipt_message(manager, job, common, copy=kind == "receipt_copy")
+
+
+# ---------------------------------------------------------------- sending
+
+def _attempt(manager, job: dict, kind: str, entry: dict, now: float) -> str:
+    """Send one notice. Returns its new state: sent, skipped (no longer applies), pending (retry) or gave_up."""
+    message = _message(manager, job, kind, now)
+    if message is None:
+        return "skipped"
+    try:
+        mail.transport(manager.settings, message)
+    except Exception as exc:          # noqa: BLE001 - the type only: SMTP errors can quote the address
+        event("mail_failed", job=job["id"], what=kind, error=type(exc).__name__)
+        return alerts.record_failure(entry, now)
+    event("mail_sent", job=job["id"], what=kind)
+    return "sent"
+
+
+def _due(manager, now: float) -> list[tuple[dict, str, dict]]:
+    with manager._lock:
+        return [(job, kind, entry) for job in manager._jobs.values() for kind, entry in (job.get("notices") or {}).items()
+                if entry["state"] == "pending" and entry["next_at"] <= now]
 
 
 def tick(manager) -> int:
@@ -116,32 +150,15 @@ def tick(manager) -> int:
     try:
         if not enabled(manager):
             return 0
-        now = manager.clock()
+        now, sent = manager.clock(), 0
         _scan_reminders(manager, now)
-        with manager._lock:
-            due = [(job, kind, e) for job in manager._jobs.values() for kind, e in (job.get("notices") or {}).items()
-                   if e.get("state") == "pending" and e.get("next_at", 0) <= now]
-        sent = 0
-        for job, kind, e in due:
-            customer = (job.get("order") or {}).get("customer") or {}
-            msg = _message(manager, job, kind, now) if customer.get("email") else None
-            if msg is None:
-                state = "skipped"
-            else:
-                try:
-                    mail.transport(manager.settings, msg)
-                    state, sent = "sent", sent + 1
-                except Exception as exc:          # noqa: BLE001 - the type only: SMTP errors can quote the address
-                    e["tries"] = e.get("tries", 0) + 1
-                    e["next_at"] = now + RETRY_S[min(e["tries"], len(RETRY_S)) - 1]
-                    state = "gave_up" if e["tries"] >= MAX_TRIES else "pending"
-                    event("mail_failed", job=job["id"], what=kind, error=type(exc).__name__)
-            e["state"], e["at"] = state, now
+        for job, kind, entry in _due(manager, now):
+            state = _attempt(manager, job, kind, entry, now)
+            entry.update(state=state, at=now)
             with manager._lock:
                 manager._save(job)
-            if state == "sent":
-                event("mail_sent", job=job["id"], what=kind)
-            elif state == "pending":
+            sent += state == "sent"
+            if state == "pending":
                 break          # the mail server is down: one attempt per tick is enough
         return sent
     except Exception as exc:          # noqa: BLE001 - never kill the loop; the type only

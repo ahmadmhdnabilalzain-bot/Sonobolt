@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 
 import pytest
@@ -17,10 +18,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import alerts, retention  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
-from djai.lean.web.jobs import Settings  # noqa: E402
+from djai.lean.web.jobs import JobManager, Settings  # noqa: E402
 from test_lean_web import THREE, FakeEngine, detail, post, sign_in, wait_for  # noqa: E402
 from test_lean_web_flow import emails  # noqa: E402
-from test_lean_web_payments import pay, pay_for, payment, shop  # noqa: E402
+from test_lean_web_payments import order, pay, pay_for, payment, shop  # noqa: E402
 
 H = 3600.0
 OPS = "ops@example.test"
@@ -37,7 +38,6 @@ class Clock:
 
 class Gated(FakeEngine):
     def __init__(self):
-        import threading
         super().__init__(gate=threading.Event())
 
 
@@ -117,14 +117,15 @@ def test_a_late_job_and_an_old_job_each_send_once_and_the_limit_fails_it_with_th
     mgr = app.state.manager
     mgr.clock = clock
     with client:
-        jid = pay_for_order(client, app, gw)
+        jid = order(client)["id"]
+        pay_for(app, gw, jid)
         wait_for(client, jid, lambda j: j["stage"] == "rendering")
-        assert mgr._jobs[jid]["order"]["quote"]["minutes"] == 10                  # an ordered 10 minute mix: target 15 minutes
+        target_s = 60 * alerts.LATE_FACTOR * mgr._jobs[jid]["order"]["quote"]["minutes"]          # 1.5 times the ordered length
         t0 = clock.t
         assert alerts.tick(mgr) == 0                                              # on time
-        clock.t = t0 + 14 * 60
+        clock.t = t0 + target_s - 60
         assert alerts.tick(mgr) == 0
-        clock.t = t0 + 16 * 60
+        clock.t = t0 + target_s + 60
         assert alerts.tick(mgr) == 1 and alerts.tick(mgr) == 0                    # past 1.5 times the mix length: once
         assert subjects(tmp_path) == [f"Sonobolt alert: job past its target time (job {jid[:4]}…)"]
         clock.t = t0 + 19.9 * H
@@ -146,13 +147,6 @@ def test_a_late_job_and_an_old_job_each_send_once_and_the_limit_fails_it_with_th
         no_personal_data(tmp_path)
 
 
-def pay_for_order(client, app, gw):
-    from test_lean_web_payments import order
-    jid = order(client)["id"]
-    pay_for(app, gw, jid)
-    return jid
-
-
 def test_the_target_comes_from_the_ordered_length_and_is_an_hour_without_a_quote(tmp_path):
     assert alerts.target_hours({"order": {"quote": {"minutes": 240}}}) == 6.0
     assert alerts.target_hours({"order": {}, "minutes_requested": 30}) == 0.75
@@ -165,7 +159,6 @@ def test_a_capture_that_fails_sends_one_email_however_often_it_is_retried(tmp_pa
     gw.fail["capture"] = pay.StripeError(500, "api_error")
     mgr = app.state.manager
     with client:
-        from test_lean_web_payments import order
         jid = order(client)["id"]
         pay_for(app, gw, jid)
         wait_for(client, jid, lambda j: j["status"] == "done")
@@ -213,7 +206,6 @@ def test_a_gap_in_the_deletion_log_sends_one_email_per_condition(tmp_path):
 
 
 def test_an_alert_raised_before_the_alerter_exists_is_not_lost(tmp_path):
-    from djai.lean.web.jobs import JobManager
     mgr = JobManager(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, alert_email=OPS, alert_interval_s=0),
                      FakeEngine())
     mgr.deletions._alert("deletion_log_cut:2026-11-09", "deletion log cut", "cut off")          # as _load does before the alerter exists

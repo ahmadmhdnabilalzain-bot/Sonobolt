@@ -87,7 +87,7 @@ def router(ctx: AppContext) -> APIRouter:
         p = manager.mix_path(job["id"])
         if p is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
-        if request.headers.get("range", "bytes=0-").startswith("bytes=0-"):          # a player's later Range requests are the same download
+        if request.headers.get("range", "bytes=0-").startswith("bytes=0-"):          # later Range requests are the same download
             notices.record_download(manager, job["id"])
         return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job['id'][:8]}.mp3",
                             headers={"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})

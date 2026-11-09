@@ -66,15 +66,15 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import alerts, avscan, compliance, mail, payments, security
+from . import alerts, avscan, compliance, mail, notices, payments, security
 from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
 from .no_store import NoStore
-from .settings import MAX_JOB_AGE_LIMIT_H
 from .routes import admin, auth, mixes, orders, public
 from .routes import payments as payment_routes
+from .settings import MAX_JOB_AGE_LIMIT_H, MAX_LIFE_H, MAX_RETENTION_H
 
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
 # is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
@@ -88,7 +88,8 @@ def refuse_unready_production(settings: Settings) -> None:
     """B10: a production start (``DJAI_PRODUCTION=1``) needs the owner's facts and working email (without it every
     job fails at ``mail_hold_hours``). Nothing is filled in for him. It also needs a strong admin token, the proxy
     header trusted, an https public URL and the clamd that scans every upload for malware (``avscan.py``). The job age
-    limit may not exceed 24 hours, and the operator alert address (``DJAI_ALERT_EMAIL``, ``alerts.py``) may not be empty."""
+    limit may not exceed 24 hours, the limit plus the mail hold 48, the retention 24, and the operator alert address
+    (``DJAI_ALERT_EMAIL``, ``alerts.py``) may not be empty."""
     if not settings.production:
         return
     if os.environ.get("DJAI_DEV_AUTH") == "1":          # no development sign-in may ever reach production
@@ -109,6 +110,12 @@ def refuse_unready_production(settings: Settings) -> None:
     if settings.max_job_age_hours > MAX_JOB_AGE_LIMIT_H:          # the owner's rule: no order takes longer than 24 hours
         missing.append(f"DJAI_MAX_JOB_AGE_HOURS of at most {MAX_JOB_AGE_LIMIT_H} (is {settings.max_job_age_hours:g}): "
                        "an order not finished in 24 hours fails")
+    if settings.max_job_age_hours + settings.mail_hold_hours > MAX_LIFE_H:          # a mix lives 48 h at most from the order
+        missing.append(f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_MAIL_HOLD_HOURS "
+                       f"({settings.mail_hold_hours:g}) of at most {MAX_LIFE_H} (a mix and its songs live 48 hours at most)")
+    if settings.retention_hours > MAX_RETENTION_H:
+        missing.append(f"DJAI_RETENTION_HOURS of at most {MAX_RETENTION_H} (is {settings.retention_hours:g}): the download "
+                       "link, and a mix held for review, last 24 hours at most")
     if "@" not in settings.alert_email:          # unset means the owner's inbox; only an explicit empty value gets here
         missing.append("DJAI_ALERT_EMAIL (the address that is told when a job fails, is late or a payment cannot be taken)")
     missing += payments.key_problems(settings) + payments.hold_window_problems(settings)          # no test key; a hold must outlast its job
@@ -125,8 +132,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     if problems := payments.key_problems(settings):          # a key without its webhook secret (or the reverse) is never run
         raise RuntimeError("Stripe is half set up: " + ", ".join(problems))
     manager = JobManager(settings, engine, clock=clock)
-    ticker = alerts.Ticker(manager)          # operator alert emails (alerts.py)
     alerts.of(manager)          # the deletion log's ALERT conditions are emailed from here on
+    ticker = alerts.Ticker(settings.alert_interval_s, lambda: alerts.tick(manager), lambda: notices.tick(manager))
     if settings.stripe_secret_key:
         manager.payments = payments.Payments(settings, manager, gateway or payments.StripeGateway(settings.stripe_secret_key))
     redact_access_log()

@@ -151,8 +151,12 @@ def test_a_fully_configured_production_start_is_accepted(tmp_path, monkeypatch):
     refuse_unready_production(ready(tmp_path, monkeypatch))
 
 
-def test_a_card_hold_must_outlast_the_longest_job_and_review(tmp_path, monkeypatch):
-    refuse_unready_production(ready(tmp_path, monkeypatch, max_job_age_hours=24, retention_hours=144))          # exactly 7 days
+def test_a_card_hold_must_outlast_the_longest_job_review_and_email_retries():
+    """The 7 day check itself (production's 48 h and 24 h limits keep it true, so it is tested on its own)."""
+    from djai.lean.web import payments
+    assert payments.hold_window_problems(Settings(max_job_age_hours=24, mail_hold_hours=24, retention_hours=120)) == []          # exactly 7 days
+    assert payments.hold_window_problems(Settings(max_job_age_hours=24, mail_hold_hours=24, retention_hours=121))
+    assert payments.hold_window_problems(Settings(max_job_age_hours=96, mail_hold_hours=72, retention_hours=24))          # the old defaults: 192 h
 
 
 @pytest.mark.parametrize("over, needle", [
@@ -166,6 +170,9 @@ def test_a_card_hold_must_outlast_the_longest_job_and_review(tmp_path, monkeypat
     ({"stripe_webhook_secret": ""}, "DJAI_STRIPE_WEBHOOK_SECRET"),
     ({"retention_hours": 150}, "must be at most 168"),          # 24 + 150
     ({"retention_hours": 145}, "must be at most 168"),          # 24 + 145: one hour over the card hold
+    ({"mail_hold_hours": 25}, "of at most 48"),          # 24 + 25: a mix and its songs live 48 h at most
+    ({"mail_hold_hours": 72}, "of at most 48"),          # the old default
+    ({"retention_hours": 25}, "DJAI_RETENTION_HOURS of at most 24"),
     ({"max_job_age_hours": 25}, "DJAI_MAX_JOB_AGE_HOURS of at most 24"),          # the owner's rule: 24 hours
     ({"max_job_age_hours": 96}, "DJAI_MAX_JOB_AGE_HOURS of at most 24"),          # the old default
     ({"alert_email": ""}, "DJAI_ALERT_EMAIL"),

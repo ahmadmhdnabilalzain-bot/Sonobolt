@@ -314,6 +314,11 @@ def attempt(manager, job: dict) -> bool:
         event("mail_failed", job=job["id"], error=type(exc).__name__, attempts=d["attempts"])
         return False
     else:
+        if manager.payments is not None:          # Terms 9.3: delivered when the link goes; only now is the delivered amount taken
+            try:
+                manager.payments.settle(job["id"])          # never raises for Stripe; a failure is alerted and the sweep retries
+            except Exception as exc:          # noqa: BLE001 - the type only
+                event("payment_settle_error", job=job["id"], error=type(exc).__name__)
         with manager._lock:
             d.update(state="sent", sent_at=manager.clock(), attempts=d["attempts"] + 1)
             d.pop("last_error", None)

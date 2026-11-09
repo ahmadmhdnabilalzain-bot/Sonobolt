@@ -9,6 +9,9 @@ from pathlib import Path
 # The owner's rule (9 Nov 2026): an order not finished within 24 hours is a platform failure. It is the hard ceiling of
 # ``Settings.max_job_age_hours``: production refuses to start above it (app.refuse_unready_production).
 MAX_JOB_AGE_LIMIT_H = 24
+# A mix and its songs live 48 hours at most from the order: the job age limit plus the time the "ready" email is retried.
+MAX_LIFE_H = 48
+MAX_RETENTION_H = 24          # the download link, and a mix held for review
 ALERT_EMAIL_DEFAULT = "management@quotesdone.com"          # the owner's business inbox, the one the daily anchor goes to
 
 
@@ -27,7 +30,8 @@ class Settings:
     max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 8000))
     max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 250)))
     retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 24))
-    mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 72))
+    # the "ready" email is retried this long; then the order is cancelled and nothing is charged
+    mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 24))
     mail_dryrun: Path | None = field(default_factory=lambda: os.environ.get("DJAI_MAIL_DRYRUN") or None)
     public_url: str = field(default_factory=lambda: os.environ.get("DJAI_PUBLIC_URL", ""))
     # one render: the critic checks, it doesn't steer (ENGINE-PLAN section 2). A reject holds the mix for a person (_check_quality)

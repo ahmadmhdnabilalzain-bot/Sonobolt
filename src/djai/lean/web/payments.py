@@ -15,7 +15,8 @@ Order of events (the job is never queued before step 3)
    Session for the quote is created and its URL returned. No audio is read.
 2. The customer pays on Stripe's page (cards, Apple Pay and Google Pay come with it).
 3. Stripe's signed ``payment_intent.amount_capturable_updated`` event is the proof of the hold: the job is queued.
-4. At delivery the invoice is finalized and the delivered amount captured (``settle``).
+4. At delivery the invoice is finalized, and the delivered amount is captured once the download link has been emailed
+   (``settle``, called by ``mail.attempt``): a mix that cannot be delivered is cancelled before anything was taken.
 5. A failed, withdrawn, declined or expired order releases the hold (``release``); invoice and job record the ids.
 
 The webhook (routes/payments.py) verifies the signature with the endpoint secret, answers a replayed event id
@@ -91,12 +92,16 @@ def key_problems(settings) -> list[str]:
 
 
 def hold_window_problems(settings) -> list[str]:
-    """A hold is captured when the mix is delivered or its review ends: at the latest ``max_job_age_hours`` after the
-    order plus the review hold (``retention_hours``). Past the card hold's 7 days the money could not be taken."""
-    if settings.max_job_age_hours + settings.retention_hours <= CARD_HOLD_HOURS:
+    """A hold is captured when the download link has been emailed: a job is decided (delivered, or failed) within
+    ``max_job_age_hours`` of the order, a held review included, and the email is retried for ``mail_hold_hours`` after
+    that. ``retention_hours`` is added as well, in case it is the longer of the review timeout and the link window. Past
+    the card hold's 7 days the money could not be taken."""
+    total = settings.max_job_age_hours + settings.mail_hold_hours + settings.retention_hours
+    if total <= CARD_HOLD_HOURS:
         return []
-    return [f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_RETENTION_HOURS "
-            f"({settings.retention_hours:g}) must be at most {CARD_HOLD_HOURS} (a card hold lasts 7 days)"]
+    return [f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_MAIL_HOLD_HOURS "
+            f"({settings.mail_hold_hours:g}) + DJAI_RETENTION_HOURS ({settings.retention_hours:g}) must be at most "
+            f"{CARD_HOLD_HOURS} (a card hold lasts 7 days)"]
 
 
 def fils(amount) -> int:
@@ -412,7 +417,8 @@ class Payments:
                         self._discard(jid, UNPAID, "payment was not completed")
                 elif status == "failed" and p in (AWAITING, AUTHORIZED, CAPTURED, CAPTURE_FAILED):
                     self.release(jid)
-                elif status == "done" and p in (AUTHORIZED, CAPTURE_FAILED):
+                elif status == "done" and p in (AUTHORIZED, CAPTURE_FAILED) and (
+                        job.get("delivery") or {}).get("state", "sent") == "sent":          # not while its link is unsent
                     self.settle(jid)
             except Exception as exc:          # noqa: BLE001 - one job never stops the others
                 event("payment_sweep_error", job=jid, error=type(exc).__name__)
