@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Offline checks on the compiled template (no Azure login). Usage:
+
+    az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+
+Fails (exit 1) when the definition drifts from docs/OPS-PER-USE.md: something adopted would be created, the audio
+store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly.
+Resources are addressed as "<module symbol>/<resource symbol>", for example "storage/audio".
+"""
+import json
+import re
+import sys
+
+
+def walk(template, prefix, found):
+    res = template.get("resources", {})
+    items = res.items() if isinstance(res, dict) else enumerate(res)
+    for key, r in items:
+        found.append((prefix + str(key), r, template))
+        if r.get("type") == "Microsoft.Resources/deployments" and r.get("properties", {}).get("template"):
+            walk(r["properties"]["template"], prefix + str(key) + "/", found)
+
+
+def resolve(tpl, v):
+    """Turn [variables('x')] and [json('1.5')] into literals; leave other expressions alone."""
+    if isinstance(v, str):
+        m = re.fullmatch(r"\[variables\('(\w+)'\)\]", v)
+        if m:
+            return resolve(tpl, tpl.get("variables", {}).get(m.group(1)))
+        m = re.fullmatch(r"\[json\('([\d.]+)'\)\]", v)
+        if m:
+            return float(m.group(1))
+        return v
+    if isinstance(v, list):
+        return [resolve(tpl, x) for x in v]
+    if isinstance(v, dict):
+        return {k: resolve(tpl, x) for k, x in v.items()}
+    return v
+
+
+def main():
+    found = []
+    walk(json.load(sys.stdin), "", found)
+    by_key = {k: (r, t) for k, r, t in found}
+    errors = []
+
+    def need(cond, msg):
+        if not cond:
+            errors.append(msg)
+
+    def get(key):
+        r, t = by_key.get(key, (None, None))
+        need(r is not None, f"resource {key} is missing")
+        return resolve(t, r) if r else {"properties": {}, "sku": {}}
+
+    # 1. adopted, never created
+    never = ("Microsoft.Resources/resourceGroups", "Microsoft.Consumption/budgets",
+             "Microsoft.Communication/emailServices")
+    for k, r, _ in found:
+        if r.get("type", "").startswith(never):
+            need(r.get("existing") is True, f"{k} ({r['type']}) must be `existing`, not created")
+    adopted = sorted(r["type"] for _, r, _ in found if r.get("existing") is True)
+    print("adopted as existing:", ", ".join(adopted))
+    need("Microsoft.Resources/resourceGroups" in adopted, "the resource group is not adopted as existing")
+    need("Microsoft.Communication/emailServices" in adopted, "the email service is not adopted as existing")
+    need("Microsoft.Communication/emailServices/domains" in adopted, "the email domain is not adopted as existing")
+
+    # 2. audio store: write-once, no second copy, no soft delete
+    a = get("storage/audio")
+    need(a["properties"].get("allowSharedKeyAccess") is False, "audio: shared-key access must be off")
+    need(a["properties"].get("allowBlobPublicAccess") is False, "audio: public access must be off")
+    need(a["sku"].get("name") == "Standard_LRS", "audio: no geo-replication")
+    for acct in ("storage/audioBlob", "storage/backupBlob"):
+        b = get(acct)["properties"]
+        need(b.get("deleteRetentionPolicy", {}).get("enabled") is False, f"{acct}: blob soft delete must be off")
+        need(b.get("containerDeleteRetentionPolicy", {}).get("enabled") is False, f"{acct}: container soft delete must be off")
+        need(b.get("isVersioningEnabled") is False, f"{acct}: versioning must be off")
+        need(b.get("changeFeed", {}).get("enabled") is False, f"{acct}: change feed must be off")
+        need(b.get("restorePolicy", {}).get("enabled") is False, f"{acct}: point-in-time restore must be off")
+    bk = get("storage/backup")
+    need(bk["properties"].get("allowSharedKeyAccess") is False, "backup: shared-key access must be off")
+    need(bk["sku"].get("name") == "Standard_GRS", "backup: must be geo-redundant")
+    for c in ("audioContainer", "modelsContainer", "backupContainer"):
+        need(get("storage/" + c)["properties"].get("publicAccess") == "None", f"{c}: public access must be None")
+    rule = get("storage/audioPolicy")["properties"].get("policy", {}).get("rules", [{}])[0]
+    days = rule.get("definition", {}).get("actions", {}).get("baseBlob", {}).get("delete", {}).get("daysAfterCreationGreaterThan")
+    need(days == 2, f"audio lifecycle backstop must delete after 2 days, is {days}")
+
+    # 3. the web app
+    web = get("apps/web")["properties"]
+    scale = web.get("template", {}).get("scale", {})
+    need(scale.get("minReplicas") == 0 and scale.get("maxReplicas") == 1, "web: min 0, max 1 replica")
+    need("cooldownPeriod" not in scale and "rules" not in scale, "web: scale-down delay and rule stay at their defaults")
+    ing = web.get("configuration", {}).get("ingress", {})
+    need(ing.get("external") is True and ing.get("allowInsecure") is False, "web: external HTTPS ingress only")
+    cs = {c["name"]: c for c in web.get("template", {}).get("containers", [])}
+    need(set(cs) == {"web", "clamd"}, "web: containers must be web + clamd")
+    cpu = sum(float(c["resources"]["cpu"]) for c in cs.values())
+    mem = sum(float(str(c["resources"]["memory"]).replace("Gi", "")) for c in cs.values())
+    need((cpu, mem) == (2.0, 4.0), f"web: replica must be 2.0 vCPU / 4.0 GiB, is {cpu} / {mem}")
+
+    # 4. the jobs: schedules, same image and share, never calling the web app
+    web_image = cs.get("web", {}).get("image")
+    for key, cron in (("tick", "*/10 * * * *"), ("backup", "30 2 * * *"), ("freshclam", "17 3 * * *")):
+        j = get("apps/" + key)["properties"]
+        need(j["configuration"]["triggerType"] == "Schedule", f"{key}: must be a schedule job")
+        need(j["configuration"]["scheduleTriggerConfig"]["cronExpression"] == cron, f"{key}: schedule changed")
+        jc = j["template"]["containers"][0]
+        need(key == "freshclam" or jc["image"] == web_image, f"{key}: must use the web image")
+        need(any(v["volumeName"] == "data" for v in jc["volumeMounts"]), f"{key}: must mount the records share")
+        need("sonobolt-web" not in json.dumps(jc) and "fqdn" not in json.dumps(jc), f"{key}: must not reference the web app")
+
+    # 5. no secret as a literal
+    text = json.dumps([r for _, r, _ in found])
+    for pat in (r"AccountKey=", r"rk_live", r"sk_live", r"whsec_", r"BEGIN [A-Z ]*PRIVATE KEY", r"SharedAccessSignature"):
+        need(not re.search(pat, text), f"a literal secret matching {pat} is in the template")
+
+    if errors:
+        print("\n".join("FAIL: " + e for e in errors))
+        sys.exit(1)
+    print(f"ok: {len(found)} resources checked")
+
+
+if __name__ == "__main__":
+    main()

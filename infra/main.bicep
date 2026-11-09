@@ -1,0 +1,180 @@
+// Sonobolt on Azure, UAE North, pay per use. Part A of docs/OPS-PER-USE.md. Nothing here is deployed by CI.
+//
+// Scope is the subscription so that the resource group can be ADOPTED as `existing`: a missing group fails the
+// deployment instead of being created. The same holds for the budget (below) and the Email Communication Service
+// and its domain (modules/comms.bicep). Everything else is created inside the group sonobolt-uae.
+targetScope = 'subscription'
+
+// ---- adopted, never created
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
+  name: 'sonobolt-uae'
+}
+
+resource budget 'Microsoft.Consumption/budgets@2023-11-01' existing = {
+  name: 'sonobolt-monthly'
+}
+
+var emailServiceName = 'sonobolt-email'
+var emailDomainName = 'notify.sonobolt.com'
+
+// ---- parameters supplied at deploy time (main.bicepparam reads them from environment variables)
+@description('UAE North only: customer audio never leaves the UAE.')
+@allowed(['uaenorth'])
+param location string = 'uaenorth'
+
+@minLength(1)
+@description('The app image, for example ghcr.io/ahmadmhdnabilalzain-bot/djai-engine@sha256:... (a digest, not a moving tag).')
+param webImage string
+
+@description('ClamAV image for the clamd sidecar and the freshclam job. Docs recommend a feature tag such as 1.4_base (no bundled signatures).')
+param clamdImage string = 'docker.io/clamav/clamav:1.4_base'
+
+@description('GitHub container registry login, only if the image is private.')
+param registryUsername string = ''
+@secure()
+param registryPassword string = ''
+
+@minLength(9)
+@description('The https URL customers see, for example https://app.sonobolt.com (the custom domain is bound by the owner afterwards).')
+param publicUrl string
+
+@allowed(['azure', 'aws', 'runpod'])
+@description('DJAI_GPU_PROVIDER. Production refuses runpod unless the privacy documents name it; Gate 0 decides azure or aws.')
+param gpuProvider string = 'azure'
+
+@description('Origins allowed to upload blocks straight to the audio container.')
+param uploadOrigins array = ['https://sonobolt.com', 'https://www.sonobolt.com']
+
+@description('Set false for the first deploy while notify.sonobolt.com is still being verified, then true.')
+param linkEmailDomain bool = true
+
+@description('Data location of Communication Services; must match the Email Communication Service (UAE).')
+param commsDataLocation string = 'UAE'
+
+@minLength(1)
+@description('The age PUBLIC key the nightly backup encrypts to. The private key stays offline with the owner.')
+param backupAgeRecipient string
+
+@description('Entry point of the nightly backup (part D, tools/ops). It reads /data and writes age-encrypted archives to the backup container.')
+param backupCommand array = ['python', '-m', 'tools.ops.backup_job']
+
+@description('Optional: object id of whoever uploads the model weights (Storage Blob Data Contributor on that container only).')
+param modelsUploaderPrincipalId string = ''
+
+@description('Non-secret owner facts as environment variables (DJAI_OPERATOR_ADDRESS, DJAI_HOSTING_PROVIDER, ...). Empty values are left out.')
+param ownerSettings object = {}
+
+@secure()
+@minLength(1)
+param smtpUser string
+@secure()
+@minLength(1)
+param smtpPassword string
+@secure()
+@minLength(1)
+param stripeSecretKey string
+@secure()
+@minLength(1)
+param stripeWebhookSecret string
+@secure()
+@minLength(32)
+param adminToken string
+@secure()
+@minLength(1)
+param ipSalt string
+@secure()
+@minLength(1)
+param workerReceiptKey string
+
+// ---- names shared with parts B, C and D (OPS-PER-USE "What the code must change")
+var audioContainerName = 'audio'
+var modelsContainerName = 'model-weights'
+var backupContainerName = 'records-backup'
+var shareName = 'data'
+
+module identities 'modules/identities.bicep' = {
+  name: 'identities'
+  scope: rg
+  params: { location: location }
+}
+
+module storage 'modules/storage.bicep' = {
+  name: 'storage'
+  scope: rg
+  params: {
+    location: location
+    audioContainerName: audioContainerName
+    modelsContainerName: modelsContainerName
+    backupContainerName: backupContainerName
+    shareName: shareName
+    uploadOrigins: uploadOrigins
+    webPrincipalId: identities.outputs.web.principalId
+    tickPrincipalId: identities.outputs.tick.principalId
+    backupPrincipalId: identities.outputs.backup.principalId
+    modelsUploaderPrincipalId: modelsUploaderPrincipalId
+  }
+}
+
+module platform 'modules/platform.bicep' = {
+  name: 'platform'
+  scope: rg
+  params: {
+    location: location
+    recordsAccountName: storage.outputs.recordsAccountName
+    shareName: storage.outputs.shareName
+  }
+}
+
+module comms 'modules/comms.bicep' = {
+  name: 'comms'
+  scope: rg
+  params: {
+    emailServiceName: emailServiceName
+    emailDomainName: emailDomainName
+    linkEmailDomain: linkEmailDomain
+    dataLocation: commsDataLocation
+  }
+}
+
+module apps 'modules/apps.bicep' = {
+  name: 'apps'
+  scope: rg
+  params: {
+    location: location
+    environmentId: platform.outputs.environmentId
+    storageName: platform.outputs.storageName
+    webImage: webImage
+    clamdImage: clamdImage
+    registryUsername: registryUsername
+    registryPassword: registryPassword
+    webIdentity: identities.outputs.web
+    tickIdentity: identities.outputs.tick
+    backupIdentity: identities.outputs.backup
+    publicUrl: publicUrl
+    gpuProvider: gpuProvider
+    emailDomainName: emailDomainName
+    audioAccountName: storage.outputs.audioAccountName
+    audioContainerName: audioContainerName
+    modelsContainerName: modelsContainerName
+    backupAccountName: storage.outputs.backupAccountName
+    backupContainerName: backupContainerName
+    backupAgeRecipient: backupAgeRecipient
+    backupCommand: backupCommand
+    ownerSettings: ownerSettings
+    smtpUser: smtpUser
+    smtpPassword: smtpPassword
+    stripeSecretKey: stripeSecretKey
+    stripeWebhookSecret: stripeWebhookSecret
+    adminToken: adminToken
+    ipSalt: ipSalt
+    workerReceiptKey: workerReceiptKey
+  }
+}
+
+output adoptedResourceGroup string = rg.name
+output adoptedBudget string = budget.name
+output webFqdn string = apps.outputs.webFqdn
+output audioAccount string = storage.outputs.audioAccountName
+output backupAccount string = storage.outputs.backupAccountName
+output recordsAccount string = storage.outputs.recordsAccountName
+output communicationServices string = comms.outputs.communicationServicesName

@@ -1,0 +1,43 @@
+name: Infra check
+
+# Offline validation of infra/ (Bicep). No Azure login, no deployment, no secrets.
+on:
+  push:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra-check.yml']
+  pull_request:
+    paths: ['infra/**', '.github/workflows/infra-check.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  bicep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bicep
+        run: az bicep install && az bicep version
+      - name: Build and lint every Bicep file
+        run: |
+          set -e
+          for f in $(find infra -name '*.bicep'); do
+            echo "::group::$f"
+            az bicep build --file "$f" --stdout > /dev/null
+            az bicep lint --file "$f"
+            echo "::endgroup::"
+          done
+      - name: Build the parameter file (environment variables unset on purpose)
+        run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+      - name: Check the compiled template against the design
+        run: az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+      - name: No secrets in infra/
+        run: |
+          if grep -rEn --exclude-dir=tests 'AccountKey=|rk_live_|sk_live_|whsec_|BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY' infra; then
+            echo "A secret-looking value is in infra/"; exit 1
+          fi
