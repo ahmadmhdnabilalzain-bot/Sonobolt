@@ -23,9 +23,9 @@ import os
 import secrets
 import smtplib
 import ssl
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from pathlib import Path
 
 from . import invoices, pricing
 from .util import event

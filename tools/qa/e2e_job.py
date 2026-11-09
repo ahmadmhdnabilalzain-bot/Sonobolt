@@ -34,6 +34,8 @@ from pathlib import Path
 
 import requests
 
+from djai.lean.web.mail import read_dryrun  # PYTHONPATH=src, as the usage line says
+
 NAME, EMAIL = "E2E Test", "e2e@example.test"
 AUDIO = {".mp3", ".wav", ".flac", ".m4a", ".npy", ".npz", ".ogg"}
 TERMINAL = {"done", "failed", "review"}
@@ -216,7 +218,7 @@ def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
     c("one line per track, measured", tracks and all(set(t) == {"title", "bpm", "camelot", "key", "energy"} and t["bpm"]
                                                      and t["camelot"] and t["key"] and 0 <= t["energy"] <= 1 for t in tracks), tracks)
     c("invoice page renders", requests.get(f"{srv.url}/api/jobs/{jid}/invoice.html", timeout=30).status_code == 200)
-    mails = [json.loads(x) for x in (srv.data / "mail.jsonl").read_text(encoding="utf-8").splitlines()]
+    mails = read_dryrun(srv.data / "mail.jsonl")
     c("the email went to the order's address, once", [m["to"] for m in mails] == [EMAIL], [m["to"] for m in mails])
     link = re.search(r"/download/\S+", mails[-1]["text"]).group(0)
     got = requests.get(srv.url + link, timeout=600)
