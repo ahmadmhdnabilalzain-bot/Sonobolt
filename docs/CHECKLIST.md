@@ -280,7 +280,7 @@ Includes track analysis.
 - [~] DJAI-199 Legal pack finalized by plan + red-team, UAE and international. Merged (PR #186, #215); launch code fixes in progress (PR #212, #214).
 - [x] DJAI-200 No lawyer (agent studies UAE law itself); trade-licence activity dropped; music responsibility on the customer is the legal agent's core task. Applied.
 - [x] DJAI-201 Ponytail, browser tools and Agent Reach in all work. Applied; Agent Reach installed by the owner 8 Nov.
-- [~] DJAI-202 PostHog added. Consent banner, masking and privacy coverage before any tracking (legal agent).
+- [~] DJAI-202 PostHog: EU project set up 9 Nov (client IP discarded, no session replay, 1 year retention, DPA signed); key in repo variables for the production build only. Consent banner already in the site.
 - [~] DJAI-203 Account sign-up: name, phone, email, date of birth, email code, IP and approximate location; Terms accepted at sign-up; rights confirmed per upload; no copies kept. Documents done (PR #215); code A1 to A10, D1 to D11 open.
 - [x] DJAI-204 E-trader licence (software house and portal) covers the platform; no LLC. Applied in the legal pack.
 - [ ] DJAI-205 Payments: Stripe first, alternatives if refused; Claude drafts, owner approves any message to Stripe; mobile app with in-app purchase. Not started.
@@ -292,5 +292,11 @@ Includes track analysis.
 - [~] DJAI-211 Production checklist audited (`docs/PRODUCTION-READINESS.md`, PR #223); launch items in progress.
 - [~] DJAI-212 Technical, legal, data and merge decisions are Claude's; owner gives direction only. MUSDB dropped; licence-safe stems test set in progress.
 - [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged.
-- [~] DJAI-214 Stripe on his existing Quotesdone Technologies account, as a separate Sonobolt account under the same login. Code in progress (test mode).
+- [x] DJAI-214 Stripe on his existing QuotesDone account (no separate account); statements read QUOTESDONE* SONOBOLT. Merged in PR #230.
 - [x] DJAI-215 Supabase offered; not needed (decision recorded).
+- [~] DJAI-216 GPU: RunPod for build/test (test audio only); production Azure UAE, else AWS UAE, else RunPod. Plan in PR #231.
+- [~] DJAI-217 Zip or individual uploads (done); ClamAV malware scan of every file (in progress).
+- [~] DJAI-218 Arabic term مكس / مكسات / مكساتي everywhere (in progress).
+- [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified).
+- [x] DJAI-220 Browser setup done by Claude on his laptop; account creation and blocked saves were his clicks.
+- [~] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR).
