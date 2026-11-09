@@ -152,3 +152,29 @@ line:
   MUSDB read over the line, so an 8 can be withheld by a bleed or chance reading in a bass pair; check it with
   truth mode or by ear.
 - **Truth mode stays the authority wherever true stems exist.**
+
+## Addendum, pre-registered before computing: the rule for bass pairs (review of 19c0b336)
+
+Review found that scoring bass pairs on the loop-safe reading gives false findings on exactly tuned clean stems:
+bench song 2 (140 BPM) read `melody_in_bass` 11.2 dB over its warn line. The rule for pairs into or out of a bass
+stem is now chosen on the **train split only**. The tonal-safe readings are recomputed there with the current
+full-range delays.
+
+- **Candidates:**
+  - tonal-safe;
+  - loop-safe;
+  - agreement: a finding only when both readings are at or over the warn line. The scored value is the lower of
+    the two, and a pair where only one reading crosses is reported as `uncertain` and not scored.
+- **Objective**, fixed now: the false-finding rate on the 6 bass pairs of clean train stems must be <= 1 % overall
+  and <= 1 % in each tempo band (under 100, 100 to 125, over 125 BPM). The 1 % allows for real bleed in MUSDB.
+- **Selection:**
+  - Among the candidates that meet the objective, pick the highest sub-bass detection on train (warn + 6 dB).
+    Ties go to tonal-safe, then agreement.
+  - If none meets it, bass pairs are reported but not scored, and are marked unvalidated. Truth mode decides
+    where true stems exist.
+- **Reporting:** detection is reported as it comes out.
+- **Bench:** the synthetic bench songs are not used in the choice. The tests check every clean bench song and the
+  four synthetic tempos against `scored_db` afterwards.
+
+**Test split reads so far:** twice. Once after the freeze (a54e7cce), once after the delay fix (post-freeze
+table). The final table below is the third read, made once, after this rule is fixed.
