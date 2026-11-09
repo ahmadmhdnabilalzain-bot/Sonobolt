@@ -35,9 +35,11 @@ INFECTED = song(121, tag="evil") + EICAR
 
 class FakeClamd:
     """``mode``: ``scan`` (OK, or FOUND when EICAR is in the stream), ``error`` (the daemon's size-limit ERROR),
-    ``hang`` (never answers), ``drop`` (closes without an answer), ``garbage`` (an answer that is none of the three)."""
+    ``hang`` (never answers), ``drop`` (closes without an answer), ``garbage`` (an answer that is none of the three),
+    ``unterminated`` ("stream: OK" without the NUL, then the connection is cut), ``limit`` (reads one chunk, answers the
+    size-limit ERROR and closes while the client is still sending)."""
 
-    def __init__(self, mode: str = "scan", events: list | None = None):
+    def __init__(self, mode: str = "scan", events: list | None = None, port: int = 0):
         self.mode, self.events = mode, events if events is not None else []
         self.chunks: list[int] = []
         self.payloads: list[bytes] = []
@@ -51,7 +53,7 @@ class FakeClamd:
                 except OSError:
                     pass
 
-        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", port), Handler)
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.address = f"127.0.0.1:{self.server.server_address[1]}"
@@ -73,14 +75,18 @@ class FakeClamd:
         while size := struct.unpack("!I", self.exactly(sock, 4))[0]:
             sizes.append(size)
             payload += self.exactly(sock, size)
+            if self.mode == "limit":          # the daemon's StreamMaxLength: it stops reading and answers
+                break
         with self.lock:
             self.chunks += sizes
             self.payloads.append(payload)
             self.events.append("scan")
         if self.mode == "hang":
             time.sleep(3)
-        elif self.mode == "error":
+        elif self.mode in ("error", "limit"):
             sock.sendall(b"INSTREAM size limit exceeded. ERROR\0")
+        elif self.mode == "unterminated":
+            sock.sendall(b"stream: OK")
         elif self.mode == "garbage":
             sock.sendall(b"hello\0")
         elif self.mode == "scan":
@@ -100,6 +106,7 @@ def clamd(monkeypatch):
     """``clamd(mode)`` starts a fake daemon and points ``DJAI_CLAMD`` at it."""
     started = []
     monkeypatch.setattr(avscan, "TIMEOUT_S", 1.0)
+    monkeypatch.setattr(avscan, "CONNECT_WAIT_S", 0.3)          # a daemon that is down is not waited for 90 s in tests
 
     def start(mode: str = "scan", events: list | None = None) -> FakeClamd:
         server = FakeClamd(mode, events)
@@ -149,7 +156,7 @@ def closed_port() -> str:
         return f"127.0.0.1:{s.getsockname()[1]}"
 
 
-@pytest.mark.parametrize("mode", ["error", "hang", "drop", "garbage", "down"])
+@pytest.mark.parametrize("mode", ["error", "hang", "drop", "garbage", "unterminated", "down"])
 def test_every_way_a_scan_can_fail_is_scan_failed(tmp_path, clamd, mode):
     address = closed_port() if mode == "down" else clamd(mode).address
     f = tmp_path / "x.mp3"
@@ -158,6 +165,42 @@ def test_every_way_a_scan_can_fail_is_scan_failed(tmp_path, clamd, mode):
     with pytest.raises(avscan.ScanFailed) as err:
         avscan.Clamd(address, timeout=0.5).scan(f)
     assert err.value.reason == "scan_failed" and time.time() - t0 < 2.5
+
+
+def test_clamd_closing_mid_stream_with_its_size_limit_error_is_scan_failed(tmp_path, clamd):
+    """The daemon's StreamMaxLength: it answers ERROR and closes while the app is still sending (a broken pipe or a
+    reset on our side, or just the ERROR): never a pass."""
+    server = clamd("limit")
+    f = tmp_path / "big.mp3"
+    f.write_bytes(b"\0" * (24 * avscan.CHUNK))
+    with pytest.raises(avscan.ScanFailed) as err:
+        avscan.Clamd(server.address, timeout=5).scan(f)
+    assert err.value.reason == "scan_failed"
+
+
+def test_a_clamd_still_loading_its_signatures_is_waited_for_and_the_file_is_scanned_once(tmp_path):
+    address = closed_port()          # refuses connections, as clamd does while it loads
+    late = []
+    threading.Timer(0.8, lambda: late.append(FakeClamd(port=int(address.rsplit(":", 1)[1])))).start()
+    f = tmp_path / "x.mp3"
+    f.write_bytes(song(120))
+    t0 = time.time()
+    try:
+        avscan.Clamd(address, timeout=2, connect_wait=15).scan(f)
+        assert time.time() - t0 >= 0.5 and late[0].scans == 1
+    finally:
+        for server in late:
+            server.close()
+
+
+def test_only_the_connect_is_retried_never_a_scan_that_failed(tmp_path, clamd):
+    server = clamd("error")
+    f = tmp_path / "x.mp3"
+    f.write_bytes(song(120))
+    t0 = time.time()
+    with pytest.raises(avscan.ScanFailed):
+        avscan.Clamd(server.address, timeout=2, connect_wait=15).scan(f)
+    assert server.scans == 1 and time.time() - t0 < 3
 
 
 def test_a_missing_file_is_not_a_clean_file(tmp_path, clamd):
@@ -249,7 +292,7 @@ def test_a_clean_zip_passes(tmp_path, clamd):
         assert r.status_code == 201 and server.scans == 2
 
 
-@pytest.mark.parametrize("mode", ["error", "hang", "drop", "garbage", "down"])
+@pytest.mark.parametrize("mode", ["error", "hang", "drop", "garbage", "unterminated", "down"])
 def test_a_scan_that_cannot_finish_refuses_the_order_fail_closed(tmp_path, clamd, monkeypatch, mode):
     if mode == "down":
         monkeypatch.setenv("DJAI_CLAMD", closed_port())
