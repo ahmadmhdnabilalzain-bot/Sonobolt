@@ -234,10 +234,14 @@ def send_code(settings, to: str, code: str | None, kind: str) -> bool:
 def transport(settings, msg: EmailMessage) -> None:
     """Hand one message over, or raise."""
     if settings.mail_dryrun:
-        with open(settings.mail_dryrun, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"to": msg["To"], "subject": msg["Subject"], "reply_to": msg["Reply-To"],
-                                "text": msg.get_body(("plain",)).get_content(),
-                                "html": msg.get_body(("html",)).get_content()}) + "\n")
+        line = json.dumps({"to": msg["To"], "subject": msg["Subject"], "reply_to": msg["Reply-To"],
+                           "text": msg.get_body(("plain",)).get_content(),
+                           "html": msg.get_body(("html",)).get_content()}) + "\n"
+        fd = os.open(settings.mail_dryrun, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        try:                                    # one write per message: a reader never sees half a line from a
+            os.write(fd, line.encode("utf-8"))  # buffered file, and threads can't interleave inside one
+        finally:
+            os.close(fd)
         return
     if not configured(settings):
         raise RuntimeError("mail is not configured")

@@ -61,7 +61,10 @@ def server(tmp_path):
 
 def mails(tmp_path, to):
     path = tmp_path / "mail.jsonl"
-    return [m for m in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if m["to"] == to] if path.exists() else []
+    if not path.exists():
+        return []
+    lines = path.read_text(encoding="utf-8").split("\n")[:-1]   # the last piece is "" or a line still being written
+    return [m for m in map(json.loads, lines) if m["to"] == to]
 
 
 def next_code(tmp_path, to, before):
