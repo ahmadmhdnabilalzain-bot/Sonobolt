@@ -48,7 +48,6 @@ from scipy.signal import stft
 
 from .. import SAMPLE_RATE
 from . import stemcheck as old
-from .stemcheck import power_db
 from .common import Finding, resample
 from .report import score_of
 
@@ -80,6 +79,10 @@ VALIDATION_MIN_N = 10
 VALIDATION_FILE = Path(__file__).with_name("stemcheck_validation.json")
 OLD_LEAKS = ("vocals_in_drums", "melody_in_drums", "vocals_in_melody", "drums_in_melody", "drums_in_vocals",
              "melody_in_vocals")
+
+
+def _db(p, floor=1e-14):
+    return 10.0 * np.log10(np.maximum(p, floor))
 
 
 def _stereo(x, rate):
@@ -203,11 +206,11 @@ def level(by: dict, denom: float, par: dict) -> dict:
     tot = {ch: sum(float(v.sum()) for v in w) for ch, w in by.items()}
     worst = max(tot, key=tot.get)
     w = by[worst]
-    bands = {name: power_db(max(sum(float(w[k].sum()) for k in range(len(w)) if lo <= EDGES_HZ[k] < hi), 0.0) / denom, 1e-9)
+    bands = {name: _db(max(sum(float(w[k].sum()) for k in range(len(w)) if lo <= EDGES_HZ[k] < hi), 0.0) / denom, 1e-9)
              for name, (lo, hi) in BANDS.items()}
     b = int(np.argmax([v.sum() for v in w]))
-    return {"re_stem_db": power_db(max(tot[worst], 0.0) / denom, 1e-9),
-            "by_channel_db": {ch: power_db(max(v, 0.0) / denom, 1e-9) for ch, v in tot.items()},
+    return {"re_stem_db": _db(max(tot[worst], 0.0) / denom, 1e-9),
+            "by_channel_db": {ch: _db(max(v, 0.0) / denom, 1e-9) for ch, v in tot.items()},
             "by_band_db": bands, "worst_channel": {"L": "left", "R": "right", "S": "side"}[worst],
             "time_s": float(np.argmax(w[b]) * _group_units(b, par["min_group_s"]) * BASE / FPS)}
 
@@ -243,7 +246,7 @@ def leaks(stems: dict, rate: int = SAMPLE_RATE, refs: dict | None = None) -> dic
 def _mel_db(x):
     import librosa
     S = np.concatenate([np.abs(_tf(x[:, c])) ** 2 for c in range(2)], axis=1)
-    return power_db(librosa.filters.mel(sr=SR, n_fft=N_FFT, n_mels=256) @ S, 1e-10)
+    return _db(librosa.filters.mel(sr=SR, n_fft=N_FFT, n_mels=256) @ S, 1e-10)
 
 
 def bleed_full(est, ref) -> dict:
@@ -308,13 +311,13 @@ def truth_scores(est: dict, true: dict, rate: int = SAMPLE_RATE, block_s: float 
                                 if blo <= EDGES_HZ[b] < bhi:
                                     band_i[s][name] += float(pw[i])
         pt = float(sum(np.sum(np.abs(TS[c][src_names.index(k), _EDGES[0]:_EDGES[-1]]) ** 2) for c in range(2))) + 1e-20
-        out[k] = {"sdr_db": float(power_db(np.sum(t * t), 1e-20) - power_db(np.sum((e - t) ** 2), 1e-20)),
-                  "si_sdr_db": float(power_db(np.sum((a * t) ** 2), 1e-20) - power_db(np.sum((e - a * t) ** 2), 1e-20)),
+        out[k] = {"sdr_db": float(_db(np.sum(t * t), 1e-20) - _db(np.sum((e - t) ** 2), 1e-20)),
+                  "si_sdr_db": float(_db(np.sum((a * t) ** 2), 1e-20) - _db(np.sum((e - a * t) ** 2), 1e-20)),
                   **bleed_full(E[k], T[k]),
-                  "interference_db": {s: power_db(v / (pe + 1e-20), 1e-12) for s, v in interf.items() if s != k},
-                  "interference_by_band_db": {s: {b: power_db(v / (pe + 1e-20), 1e-12) for b, v in d.items()}
+                  "interference_db": {s: _db(v / (pe + 1e-20), 1e-12) for s, v in interf.items() if s != k},
+                  "interference_by_band_db": {s: {b: _db(v / (pe + 1e-20), 1e-12) for b, v in d.items()}
                                               for s, d in band_i.items() if s != k},
-                  "missing_db": power_db(miss / pt, 1e-12)}
+                  "missing_db": _db(miss / pt, 1e-12)}
     return out
 
 
