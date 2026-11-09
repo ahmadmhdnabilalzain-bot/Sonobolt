@@ -478,9 +478,10 @@ def test_a_full_state_refuses_new_codes_with_an_alert_and_old_codes_still_verify
     with caplog.at_level("ERROR"):
         assert status_of(m.issue, EMAIL, "signin", "b3") == 503
         assert status_of(m.issue, EMAIL, "signin", "b4") == 503
-        assert status_of(m.limit_sends, "other@example.com", "203.0.113.1") == 503
+        assert status_of(m.limit_sends, "other@example.com", "203.0.113.1", new_code=True) == 503
     assert sum("ALERT" in r.getMessage() and "full" in r.getMessage() for r in caplog.records) == 1          # once a minute
     assert len(stored(data)["codes"]) == 3
+    assert "other@example.com" not in stored(data)["inbox_hour"]          # the refusal spent no inbox slot
     assert verify(m, codes[0], "b0")[0] == "signin"          # what is owed still works
     assert m.issue(EMAIL, "signin", "b3")                   # and a freed place is taken at once
     clock.t += acc.CODE_TTL_S                                # expiry frees room without any purge
@@ -533,3 +534,76 @@ def test_the_state_file_is_private_to_the_service(two):
     m.issue(EMAIL, "signup", "b", PENDING)
     m.issue(EMAIL, "signin", "b2")          # a replace, not only the first create
     assert (data / "accounts" / acc.STATE_FILE).stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_a_file_kept_aside_is_private_whatever_mode_it_had(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    path = data / "accounts" / acc.STATE_FILE
+    path.write_bytes(b"{")
+    path.chmod(0o644)
+    status_of(verify, manager(data, clock), "123456", "b")
+    [aside] = list(path.parent.glob(acc.STATE_FILE + ".corrupt-*"))
+    assert aside.stat().st_mode & 0o777 == 0o600
+
+
+# ---------------------------------------------------------------- a full state never blocks a customer
+
+
+def test_the_deletion_code_is_issued_when_the_state_is_full(two, monkeypatch):
+    data, clock, m = two
+    monkeypatch.setattr(acc, "MAX_CODES", 2)
+    for i in range(2):
+        m.issue(EMAIL, "signin", f"b{i}")
+    assert status_of(m.issue, EMAIL, "signin", "late") == 503
+    m.limit_sends("customer@example.com", "203.0.113.5")          # as the delete route calls it: no room check
+    assert m.issue("customer@example.com", "delete", "A-1")
+    assert f"customer@example.com|delete|{acc.sha('A-1')}" in stored(data)["codes"]
+
+
+def open_document(client, doc="terms"):
+    r = client.get(f"/api/auth/open/{doc}", follow_redirects=False)
+    assert r.status_code == 303
+    return r
+
+
+def fresh_browser(app):
+    client = TestClient(app, base_url="https://testserver")
+    client.get("/")
+    return client
+
+
+def test_a_flood_of_document_opens_cannot_refuse_sign_in(env, monkeypatch):  # noqa: F811
+    _, app, _, _ = env
+    accounts = app.state.accounts
+    monkeypatch.setattr(acc, "MAX_STATE_BYTES", 1500)          # a few openings are far past it; only codes and counters count
+    for _ in range(8):
+        open_document(fresh_browser(app))
+    assert len(stored(accounts.data_dir)["opened"]) == 8 and len(raw(accounts.data_dir)) > acc.MAX_STATE_BYTES
+    accounts.limit_sends("someone@example.com", "203.0.113.7", new_code=True)
+    assert accounts.issue("someone@example.com", "signin", "b")
+
+
+def test_opened_documents_have_their_own_cap_and_the_oldest_goes(env, monkeypatch):  # noqa: F811
+    _, app, clock, _ = env
+    accounts = app.state.accounts
+    monkeypatch.setattr(acc, "MAX_OPENED", 3)
+    browsers = []
+    for _ in range(5):
+        clock.t += 1
+        browsers.append(fresh_browser(app))
+        open_document(browsers[-1])
+    kept = stored(accounts.data_dir)["opened"]
+    assert len(kept) == 3
+    assert {acc.sha(b.cookies.get(acc.OPENED_COOKIE)) for b in browsers[2:]} == set(kept)          # the three newest
+
+
+def test_opening_a_document_always_redirects_when_the_state_is_full(env, monkeypatch):  # noqa: F811
+    _, app, _, _ = env
+    accounts = app.state.accounts
+    monkeypatch.setattr(acc, "MAX_CODES", 1)
+    accounts.issue(EMAIL, "signin", "b")
+    assert status_of(accounts.issue, EMAIL, "signin", "b2") == 503          # full
+    response = open_document(fresh_browser(app), "privacy")
+    assert response.headers["location"] == "/privacy" and acc.OPENED_COOKIE in response.headers["set-cookie"]

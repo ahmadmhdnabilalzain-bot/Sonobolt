@@ -39,7 +39,9 @@ does its work and replaces the file atomically (mode 0600); a guess is reserved 
 reservation is on disk when the lock is released. A file that cannot be trusted (corrupt or an unknown version) is
 moved aside as ``signin_state.json.corrupt-<time>`` (removed after 24 hours) and holds no code: every verification
 fails and no guess is let through, and this process's own guess counters are kept. If the file cannot be read or
-written, or it is at its cap (``MAX_CODES`` codes, ``MAX_STATE_BYTES``), the request is refused with 503. Nothing is
+written, or a new sign-up or sign-in code would pass its cap (``MAX_CODES`` codes, ``MAX_STATE_BYTES``), the request
+is refused with 503; the account-deletion code is never refused for that, and opening a document never is (the oldest
+of ``MAX_OPENED`` openings is dropped instead). Nothing is
 kept that was not kept in memory before, and nothing for longer: a code and a pending sign-up for 10 minutes, an
 opened document for an hour, the counters for their hour or day.
 
@@ -102,8 +104,12 @@ RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
 SWEEP_S = 6 * 3600
 STATE_FILE = "signin_state.json"
 STATE_VERSION = 1
-MAX_CODES = 5000                    # codes owed at once; beyond it, or past the size below, new ones get a 503
-MAX_STATE_BYTES = 2 * 1024 * 1024
+# Caps on the state file. A pending sign-up code is about 2 KB (the acceptance record it carries), so 1,000 of them
+# are 2 MB; the counters (one entry per email asked about, for up to a day) may use as much again. New codes get a
+# 503 past either number, and the byte budget does not count the opened documents (they have their own cap).
+MAX_CODES = 1000
+MAX_STATE_BYTES = 4 * 1024 * 1024
+MAX_OPENED = 2000                   # about 600 bytes each; past it the oldest opening is dropped, never refused
 PURGE_S = 600                       # the accounts thread, and the tick job, drop expired state this often
 CORRUPT_KEEP_S = 86400              # a damaged state file is kept aside this long, then removed
 MIN_AGE = 18
@@ -354,9 +360,9 @@ class Accounts:
             return dict(a) if a else None
 
     # ------------------------------------------------------------ the sign-in state file
-    def _dump(self) -> dict:
-        return {"v": STATE_VERSION, "codes": self._codes, "opened": self._opened,
-                **{name: w.dump() for name, w in self._windows.items()}}
+    def _dump(self, *, opened: bool = True) -> dict:
+        state = {"v": STATE_VERSION, "codes": self._codes, **{name: w.dump() for name, w in self._windows.items()}}
+        return {**state, "opened": self._opened} if opened else state
 
     def _expire(self, now: float) -> None:
         """Expired codes (with the pending sign-up each carries), stale document openings and old counter events."""
@@ -399,8 +405,8 @@ class Accounts:
         for name, w in self._windows.items():
             w.replace(windows[name])
 
-    def _snapshot(self) -> str:
-        return json.dumps(self._dump(), sort_keys=True, default=str)
+    def _snapshot(self, *, opened: bool = True) -> str:
+        return json.dumps(self._dump(opened=opened), sort_keys=True, default=str)
 
     def _read_state(self) -> bool:
         """Load the file into the working copy. True if it could not be trusted: it is moved aside, and no code or
@@ -438,11 +444,11 @@ class Accounts:
             raise HTTPException(503, "Sign-in is busy. Please try again in a moment.") from None
 
     def _require_room(self) -> None:
-        """Inside ``_state()``, before something is added: refuse (503, and an ALERT once a minute) when the state
-        holds ``MAX_CODES`` codes or is past ``MAX_STATE_BYTES`` even after what has expired is dropped, so a flood
-        of requests cannot grow the file without end."""
+        """Inside ``_state()``, before a code or a counter is added: refuse (503, and an ALERT once a minute) when the
+        state holds ``MAX_CODES`` codes or is past ``MAX_STATE_BYTES`` (the opened documents not counted) even after
+        what has expired is dropped, so a flood of requests cannot grow the file without end."""
         self._expire(self.clock())
-        if len(self._codes) >= MAX_CODES or len(self._snapshot()) > MAX_STATE_BYTES:
+        if len(self._codes) >= MAX_CODES or len(self._snapshot(opened=False)) > MAX_STATE_BYTES:
             now = time.monotonic()
             if now >= self._alert_at:
                 self._alert_at = now + 60
@@ -476,15 +482,18 @@ class Accounts:
         account = self.by_email(email)
         return bool(account and bound_to and sha(bound_to) in account.get("browsers", ()))
 
-    def limit_sends(self, email: str, ip: str) -> None:
+    def limit_sends(self, email: str, ip: str, *, new_code: bool = False) -> None:
         """Per address, per email from that address, and per inbox for everyone (5 an hour, 20 a day, counted for
-        every request, mailed or not, so a 429 never says whether the email has an account)."""
+        every request, mailed or not, so a 429 never says whether the email has an account). ``new_code``: a code
+        for a stranger follows, so a full state refuses first (503) and no inbox slot is spent on it; the signed-in
+        customer's deletion code is never refused for that reason."""
         now, key = self.clock(), ip_key(ip)
         refused = not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now)
         if not refused:          # reserve atomically: concurrent requests cannot both take the last slot
             cap_hour, cap_day = INBOX_PER_HOUR, INBOX_PER_DAY
             with self._state():
-                self._require_room()
+                if new_code:
+                    self._require_room()
                 if not self.inbox_hour.try_add(email, now, cap_hour):
                     refused = True
                 elif not self.inbox_day.try_add(email, now, cap_day):
@@ -513,7 +522,8 @@ class Accounts:
         entry = {"purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
                  "tries": 0, "payload": payload}
         with self._state():
-            self._require_room()
+            if purpose != "delete":
+                self._require_room()
             self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = entry
         return None if fixed else code
 
@@ -584,8 +594,10 @@ class Accounts:
         text = self.served_doc(doc, lang)
         version = re.search(r"\d{4}-\d{2}-\d{2}", text)
         with self._state():
-            self._require_room()
-            seen = self._opened.setdefault(sha(token), {"_at": now})
+            key = sha(token)
+            if key not in self._opened and len(self._opened) >= MAX_OPENED:
+                del self._opened[min(self._opened, key=lambda k: self._opened[k]["_at"])]
+            seen = self._opened.setdefault(key, {"_at": now})
             seen["_at"] = now
             seen[doc] = {"opened_at": now, "opened_at_utc": iso(now), "lang": lang, "sha256": sha(text),
                          "version": version.group(0) if version else None}
@@ -636,7 +648,7 @@ class Accounts:
         phone, email = e164(phone), normal_email(email)
         born = check_dob(dob, now)
         docs, shown = self.check_acceptance(http, accept, statement_sha256)
-        self.limit_sends(email, real_client_ip(http, self.settings))
+        self.limit_sends(email, real_client_ip(http, self.settings), new_code=True)
         pending = {"name": name, "phone": phone, "email": email, "dob": born,          # built either way: same time
                    **self._acceptance(http, docs, shown, now, platform, app_version)}
         exists = self.by_email(email) is not None
@@ -646,7 +658,7 @@ class Accounts:
         """(email, code to mail, or None). An email without an account gets a decoy code, stored and never mailed,
         so its requests, guesses, limits and timing match an email with one."""
         email = normal_email(email)
-        self.limit_sends(email, real_client_ip(http, self.settings))
+        self.limit_sends(email, real_client_ip(http, self.settings), new_code=True)
         exists = self.by_email(email) is not None
         code = self.issue(email, "signin", bound_to)
         return email, code if exists else None

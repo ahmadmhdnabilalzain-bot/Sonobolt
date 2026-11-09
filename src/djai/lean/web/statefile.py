@@ -77,7 +77,9 @@ class StateFile:
 
     def quarantine(self, now: float) -> None:
         """Move a file that cannot be trusted aside as ``<name>.corrupt-<time>``, for ``purge_files`` to remove."""
-        os.replace(self.path, self.path.with_name(f"{self.path.name}.corrupt-{int(now)}"))
+        aside = self.path.with_name(f"{self.path.name}.corrupt-{int(now)}")
+        os.replace(self.path, aside)
+        os.chmod(aside, 0o600)          # whatever mode the damaged file had; it may hold pending sign-ups
 
     def purge_files(self, now: float, keep_s: float) -> None:
         """Under the lock: the temp files a crash mid-write left (no writer is live while the lock is held) and the
