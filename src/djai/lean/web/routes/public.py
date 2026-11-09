@@ -64,6 +64,7 @@ def public_config(ctx: AppContext) -> dict:
 def router(ctx: AppContext) -> APIRouter:
     settings, manager = ctx.settings, ctx.manager
     r = APIRouter()
+    readiness = health.Readiness(manager, settings)
 
     @r.get("/", include_in_schema=False)
     def index():
@@ -112,8 +113,8 @@ def router(ctx: AppContext) -> APIRouter:
     @r.get("/health")
     @r.get("/api/health")
     def health_check():
-        body = health.readiness(manager, settings)
-        return JSONResponse(body, status_code=200 if body["ok"] else 503)
+        ok = readiness.check()["ok"]
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 503)
 
     @r.get("/api/config")
     def config():

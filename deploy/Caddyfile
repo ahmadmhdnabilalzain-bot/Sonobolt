@@ -9,10 +9,10 @@
 # address from the last X-Forwarded-For entry, the one Caddy wrote. Check with: caddy validate --config deploy/Caddyfile
 #
 # Logs: there is no access log (no `log` in the site block), so no query string, download token or address is
-# written. The global `log` below is Caddy's own error log with the request URI and headers removed.
+# written. The global `log` below is Caddy's own error log with the request URI, headers and addresses removed.
 #
 # Body limits: 8100 MiB on POST /api/jobs only (the app's own limit is DJAI_MAX_TOTAL_MB = 8000 MiB plus 1 MiB of
-# form fields, and it answers with a readable message); 64 KB on every other path (the app enforces the same).
+# form fields, and it answers with a readable message); 64 KiB on every other path (the app enforces the same).
 # Cloudflare refuses a request body over 100 MB on its free and pro plans, so the host that takes uploads stays
 # DNS-only (grey cloud). If it is ever proxied, Cloudflare's addresses below are the only ones believed.
 {
@@ -32,6 +32,9 @@
 			fields {
 				request>uri delete
 				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
 			}
 		}
 	}
@@ -44,11 +47,11 @@
 		Referrer-Policy no-referrer
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		# What the order page (static/index.html) uses: its own inline script and style, style="" attributes,
-		# fetch to this host, blob: for the audio length it reads before upload. Nothing remote.
-		# 'unsafe-inline' for script is debt: move the page's script to a file and drop it.
+		# What the order page (static/index.html) uses: its one inline script (allowed by hash; a test recomputes the
+		# hash, so editing the script means updating it here), inline style and style="" attributes, fetch to this
+		# host, blob: for the audio length it reads before upload. Nothing remote.
 		# The app's legal pages send a stricter policy of their own; a browser then applies both.
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'sha256-ydmiDP3Sbh+b2yW5wi7VetP4HDI24VLCFESRUyKGBgY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
 		-Server
 	}
 
@@ -74,7 +77,7 @@
 
 	handle {
 		request_body {
-			max_size 64KB
+			max_size 64KiB
 		}
 		reverse_proxy {$DJAI_UPSTREAM:127.0.0.1:8000}
 	}

@@ -384,7 +384,7 @@ def test_no_mail_server_configured_never_starts_the_clock(tmp_path, monkeypatch)
     with make(tmp_path) as client:
         jid, job = finished(client)
         assert job["delivery"]["state"] == "pending" and job["expires_at"] is None
-        assert client.get("/health").json()["mail_ok"] is False
+        assert client.get("/api/admin/health", headers=ADMIN).json()["mail_ok"] is False
 
 
 def test_resend_is_the_owners_and_gives_a_new_link_and_period(tmp_path):

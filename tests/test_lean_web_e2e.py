@@ -287,7 +287,8 @@ def test_disk_guard_refuses_before_the_upload_is_read(tmp_path):
         manager.settings.min_free_gb = 1e9
         r = post(client, THREE[:2])
         assert r.status_code == 507 and "disk" in r.json()["detail"]
-        assert client.get("/health").json()["disk_ok"] is False
+        manager.settings.admin_token = "t"          # the details are admin-only
+        assert client.get("/api/admin/health", headers={"X-Admin-Token": "t"}).json()["disk_ok"] is False
 
 
 def test_low_disk_fails_a_waiting_job_with_a_void_invoice(tmp_path, monkeypatch):
@@ -320,8 +321,7 @@ def test_health(tmp_path):
     client, manager = make(tmp_path)
     with client:
         h = client.get("/health").json()
-        assert h == {"ok": True, "running": False, "queued": 0, "disk_ok": True, "mail_ok": True,          # needs ffmpeg on PATH
-                     "checks": {"worker": True, "data_dir_writable": True, "ffmpeg": True, "queue": True}}
+        assert h == {"ok": True}          # needs ffmpeg on PATH; the details are admin-only (test_lean_web_hardening.py)
         assert client.get("/api/health").json() == h
     assert client.get("/health").status_code == 503          # the worker is gone
 

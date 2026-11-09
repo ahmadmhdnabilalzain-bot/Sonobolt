@@ -116,12 +116,14 @@ def install_upload_gate(app: FastAPI, ctx: AppContext) -> None:
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
         upload = request.method == "POST" and request.url.path == "/api/jobs"
-        if not upload and request.method not in ("GET", "HEAD", "OPTIONS"):
-            cl = request.headers.get("content-length", "")
-            if cl.isdigit() and int(cl) > JSON_BODY_MAX:
-                return JSONResponse({"detail": "Request too large."}, status_code=413)
-            if not cl.isdigit() and "transfer-encoding" in request.headers:          # no length to check first
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            if "transfer-encoding" in request.headers:
+                # a chunked body has no length to check first, and with a Content-Length beside it (RFC 9112:
+                # chunked wins) the length is a lie that let 170 KB past the check below
                 return JSONResponse({"detail": "Request length required."}, status_code=411)
+            cl = request.headers.get("content-length", "")
+            if not upload and cl.isdigit() and int(cl) > JSON_BODY_MAX:
+                return JSONResponse({"detail": "Request too large."}, status_code=413)
         if upload:
             # all before the body is read: parsing it spools the whole upload to disk
             cl = request.headers.get("content-length", "")

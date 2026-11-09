@@ -80,6 +80,31 @@ jobs:
           done
           [ "$(docker inspect -f '{{.State.Health.Status}}' djai)" = "healthy" ]
 
+      - name: Caddy in front of the container keeps admin routes shut to other addresses
+        # The runner connects from 127.0.0.1, which the default DJAI_ADMIN_ALLOW_IPS does not list. With the right
+        # token, no spelling of the admin path may return data; with the address listed, the same request works.
+        run: |
+          docker run -d --name caddy --network host -e DJAI_DOMAIN=:8080 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8080/health && break; sleep 1; done
+          tok='X-Admin-Token: smoke-test-token-that-must-not-leak'
+          fail=0
+          for p in /api/admin/health //api/admin/health /api/./admin/health /API/admin/health /api/%2Fadmin/health /api/admin/../admin/health /api/admin%2Fhealth /api/admin/health/ /%61pi/admin/health; do
+            code=$(curl -s --path-as-is -o body.json -w '%{http_code}' -H "$tok" "http://127.0.0.1:8080$p")
+            if [ "$code" = "200" ] || grep -q '"checks"' body.json; then echo "OPEN: $p -> $code"; fail=1; else echo "refused: $p -> $code"; fi
+          done
+          [ "$fail" = "0" ]
+          # the 64 KiB limit is Caddy's too
+          big=$(head -c 70000 /dev/zero | tr '\0' 'a')
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$big" http://127.0.0.1:8080/api/parse)" = "413" ]
+          # the same request from a listed address works (a second Caddy would clash on its admin port, so one at a time)
+          docker rm -f caddy
+          docker run -d --name caddy --network host -e DJAI_DOMAIN=:8081 -e DJAI_ADMIN_ALLOW_IPS=127.0.0.1 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8081/health && break; sleep 1; done
+          [ "$(curl -s -o open.json -w '%{http_code}' -H "$tok" http://127.0.0.1:8081/api/admin/health)" = "200" ]
+          grep -q '"checks"' open.json
+
       - name: Container log on failure
         if: failure()
-        run: docker logs djai || true
+        run: |
+          docker logs djai || true
+          docker logs caddy || true

@@ -24,7 +24,8 @@ Endpoints
                                   delivered length (DJAI-067)
 * ``GET  /terms`` ``/privacy`` ``/copyright``   the documents in ``docs/legal`` (``DJAI_LEGAL_DIR``)
 * ``POST /copyright``             a takedown notice, recorded in ``DATA_DIR/notices.jsonl``
-* ``GET  /health`` (also ``/api/health``)   503 when the worker is not running
+* ``GET  /health`` (also ``/api/health``)   ``{"ok"}`` only; 503 when the worker is not running, the data dir is not
+                                  writable, ffmpeg is missing or a running job has gone silent
 
 Status ``review``: the engine's ears rejected the mix (or could not check it), so it
 is held for an internal review instead of delivered (``jobs.Settings.hold_rejected``).
@@ -33,6 +34,7 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 
 * ``GET  /api/admin/jobs/{id}``           the whole job: status, stages, log, critic summary, delivery
 * ``POST /api/admin/jobs/{id}/resend``    a new download link by email and a fresh period
+* ``GET  /api/admin/health``             the checks, the queue depth, disk and mail
 * ``GET  /api/admin/reviews``            held mixes with the critic's score/verdict/findings
 * ``POST /api/admin/jobs/{id}/review``   ``{"approve": true|false, "note": ""}``
 * ``GET  /api/admin/jobs/{id}/invoice.html``   the invoice with the name and email

@@ -2,10 +2,12 @@
 the production start check, /health, and the deploy files. Engine mocked."""
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import logging
-import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -65,6 +67,14 @@ def test_every_json_route_refuses_a_body_over_64_kb_and_takes_a_normal_one(env):
 def test_a_body_without_a_length_is_refused_on_the_json_routes(env):
     r = env.post("/api/parse", content=(b'{"text": ""}' for _ in range(1)), headers={"Content-Type": "application/json"})
     assert r.status_code == 411
+
+
+def test_chunked_encoding_cannot_hide_behind_a_short_content_length(env):
+    """Reproduced on live uvicorn: ``Content-Length: 5`` plus ``Transfer-Encoding: chunked`` let 170 KB through."""
+    lie = {"Content-Length": "5", "Transfer-Encoding": "chunked", "Content-Type": "application/json"}
+    for path in ("/api/parse", "/api/quote", "/copyright", "/api/jobs"):
+        assert env.post(path, content=b"x" * 170_000, headers=lie).status_code == 411, path
+    assert env.post("/api/jobs", content=b"x", headers={"Transfer-Encoding": "chunked"}).status_code == 411
 
 
 def test_parse_fields_have_length_limits(env):
@@ -161,40 +171,69 @@ def test_the_refusal_does_not_print_the_token(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------- 3. /health
 
-def test_health_reports_readiness_without_secrets(env):
+def test_public_health_is_only_ok_or_not(env):
     r = env.get("/health")
-    body = r.json()
+    assert r.json() == ({"ok": True} if r.status_code == 200 else {"ok": False})          # 503 on a runner without ffmpeg
+    assert env.get("/api/health").status_code == r.status_code
+    assert TOKEN not in r.text
+
+
+def test_admin_health_has_the_checks_and_needs_the_token(env):
+    assert env.get("/api/admin/health").status_code == 403
+    body = env.get("/api/admin/health", headers=ADMIN).json()
     assert set(body["checks"]) == {"worker", "data_dir_writable", "ffmpeg", "queue"}
     assert body["checks"]["worker"] and body["checks"]["data_dir_writable"] and body["checks"]["queue"]
-    assert r.status_code == (200 if body["checks"]["ffmpeg"] else 503)          # a runner without ffmpeg says so
-    assert env.get("/api/health").status_code == r.status_code
-    assert TOKEN not in r.text and "smtp" not in r.text.lower()
-    assert not (env.app.state.manager.data / f".health-{os.getpid()}").exists()
+    assert set(body) == {"ok", "running", "queued", "disk_ok", "mail_ok", "checks"}
+    assert TOKEN not in json.dumps(body) and "smtp" not in json.dumps(body).lower()
+    assert not list(env.app.state.manager.data.glob(".health-*"))
 
 
 def test_health_is_503_without_ffmpeg(env, monkeypatch):
     monkeypatch.setattr(health.shutil, "which", lambda name: None)
-    r = env.get("/health")
-    assert r.status_code == 503 and r.json()["checks"]["ffmpeg"] is False and r.json()["ok"] is False
+    assert env.get("/health").status_code == 503
+    body = env.get("/api/admin/health", headers=ADMIN).json()
+    assert body["checks"]["ffmpeg"] is False and body["ok"] is False
 
 
 def test_health_is_503_when_the_data_dir_cannot_be_written(env, monkeypatch):
-    def refuse(self, data):
+    def refuse(*a, **k):
         raise OSError("read-only file system")
-    monkeypatch.setattr(Path, "write_bytes", refuse)
-    r = env.get("/health")
-    assert r.status_code == 503 and r.json()["checks"]["data_dir_writable"] is False
-    assert "read-only" not in r.text
+    monkeypatch.setattr(health.tempfile, "mkstemp", refuse)
+    assert env.get("/health").status_code == 503
+    r = env.get("/api/admin/health", headers=ADMIN)
+    assert r.json()["checks"]["data_dir_writable"] is False and "read-only" not in r.text
 
 
 def test_health_is_503_when_a_running_job_has_gone_silent(env):
     manager = env.app.state.manager
     manager.current, manager._beat = "a" * 32, time.monotonic() - manager.settings.job_stall_s - 1
     try:
-        r = env.get("/health")
-        assert r.status_code == 503 and r.json()["checks"]["queue"] is False
+        assert env.get("/health").status_code == 503
+        assert env.get("/api/admin/health", headers=ADMIN).json()["checks"]["queue"] is False
     finally:
         manager.current = None
+
+
+def test_concurrent_probes_do_not_fail_each_other(tmp_path):
+    """The probe file was named per process: 8 threads gave 56% false 503s."""
+    results = []
+
+    def probe():
+        results.extend(health.data_dir_writable(tmp_path) for _ in range(200))
+    threads = [threading.Thread(target=probe) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(results) == 1600 and all(results) and not list(tmp_path.glob(".health-*"))
+
+
+def test_the_disk_write_and_ffmpeg_lookup_are_cached(env, monkeypatch):
+    asked = []
+    real = health.shutil.which
+    monkeypatch.setattr(health.shutil, "which", lambda name: asked.append(name) or real(name))
+    probe = health.Readiness(env.app.state.manager, env.app.state.settings, cache_s=5.0)
+    for _ in range(20):
+        probe.check()
+    assert asked == ["ffmpeg"]
 
 
 # ---------------------------------------------------------------- 2. the deploy files
@@ -204,7 +243,7 @@ CADDY = (ROOT / "deploy" / "Caddyfile").read_text(encoding="utf-8")
 
 def test_caddyfile_headers_limits_and_admin_allow_list():
     for needle in ("Strict-Transport-Security", "X-Content-Type-Options nosniff", "Referrer-Policy no-referrer",
-                   "frame-ancestors 'none'", "max_size 64KB", "max_size 8100MiB", "/api/admin/*",
+                   "frame-ancestors 'none'", "max_size 64KiB", "max_size 8100MiB", "/api/admin/*",
                    "DJAI_ADMIN_ALLOW_IPS", "trusted_proxies static", "client_ip_headers CF-Connecting-IP"):
         assert needle in CADDY, needle
     assert CADDY.count("max_size 8100MiB") == 1 and "path /api/jobs" in CADDY      # the big limit, upload path only
@@ -221,11 +260,26 @@ def test_caddyfile_trusts_exactly_the_cloudflare_ranges_the_app_trusts():
 def test_csp_allows_what_the_order_page_uses_and_nothing_remote():
     csp = re.search(r'Content-Security-Policy\s+"([^"]+)"', CADDY).group(1)
     directives = {d.split()[0]: d.split()[1:] for d in csp.split(";") if d.strip()}
-    page = (ROOT / "src/djai/lean/web/static/index.html").read_text(encoding="utf-8")
-    assert "<script src=" not in page and "'unsafe-inline'" in directives["script-src"]      # inline script, no CDN
+    page = (ROOT / "src/djai/lean/web/static/index.html").read_bytes().decode("utf-8")
+    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+    assert len(scripts) == 1 and page.count("<script") == 1                  # one inline script, nothing loaded
+    digest = "'sha256-" + base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode() + "'"
+    assert directives["script-src"] == ["'self'", digest], "index.html's script changed: update the hash in deploy/Caddyfile"
+    assert not re.search(r"\son[a-z]+=", page)                              # no inline event handlers
     assert "'unsafe-inline'" in directives["style-src"] and "blob:" in directives["media-src"]
     assert directives["default-src"] == ["'none'"] and directives["frame-ancestors"] == ["'none'"]
     assert not re.search(r"https?:", csp)
+
+
+def test_caddy_error_log_drops_addresses_uri_and_headers():
+    glob = CADDY.split("\n}\n", 1)[0]
+    for field in ("request>uri", "request>headers", "request>remote_ip", "request>client_ip"):
+        assert f"{field} delete" in glob, field
+
+
+def test_dockerfile_base_image_is_pinned_by_patch_distro_and_digest():
+    text = (ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
+    assert re.search(r"^FROM python:3\.11\.\d+-slim-[a-z]+@sha256:[0-9a-f]{64}$", text, re.M)
 
 
 def test_dockerfile_installs_no_demucs_and_checks_health():

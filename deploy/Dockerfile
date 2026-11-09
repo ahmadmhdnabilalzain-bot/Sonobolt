@@ -14,7 +14,9 @@
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The local stem weights
 # (1.9 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
-FROM python:3.11-slim
+# Pinned to a patch release, a distro and the multi-arch index digest (2026-11-09). To update: take the digest of the
+# new tag from Docker Hub, build, run the Docker image workflow.
+FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
 
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 

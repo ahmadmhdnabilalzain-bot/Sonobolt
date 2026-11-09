@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from .. import mail
 from ..compliance import clean_text
 from ..context import AppContext, job_or_404
+from ..health import Readiness
 from ..guards import FailureLockout, real_client_ip, tokens_equal
 from ..invoices import render_html
 from ..retention import ip_hash
@@ -58,9 +59,15 @@ def router(ctx: AppContext) -> APIRouter:
     manager, strikes = ctx.manager, ctx.strikes
     r = APIRouter()
     lockout = FailureLockout()
+    readiness = Readiness(manager, ctx.settings)
 
     def admin(request: Request) -> None:
         _require_admin(ctx, request, lockout)
+
+    @r.get("/api/admin/health", include_in_schema=False)
+    def admin_health(request: Request):
+        admin(request)
+        return readiness.check()
 
     @r.get("/api/admin/jobs/{job_id}", include_in_schema=False)
     def admin_job(job_id: str, request: Request):
