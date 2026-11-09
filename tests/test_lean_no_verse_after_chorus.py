@@ -21,11 +21,12 @@ the handover); a tempo cut renders no extra bar. The last song ends on its mix c
 """
 import json
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from djai.lean.djedit import END_FADE_BARS, build_edit_deck, plan_edit
+from djai.lean.djedit import END_FADE_BARS, _last_song_exit_bar, build_edit_deck, plan_edit
 from djai.lean.mix import overlap, plan, render, report
 from djai.lean.mix.buffer import open_wav_frames
 from djai.lean.mix.plan import chorus_end_native
@@ -79,14 +80,18 @@ def _frame(g, bar):
 
 
 class Song:
-    """A DJ-edit deck built from a synthetic song whose source carries ``hz`` from the mix chorus's end on."""
+    """A DJ-edit deck built from a synthetic song whose source carries ``hz`` from the mix chorus's end on.
+    ``audio_past_s``: where the audio ends, in seconds past the mix chorus's end bar line (default: the grid's end)."""
 
-    def __init__(self, tmp, name, bpm, hz, structure=None, *, last=False, outro=True):
+    def __init__(self, tmp, name, bpm, hz, structure=None, *, nb=NB, audio_past_s=None, last=False, outro=True):
         self.hz, self.last, self.outro = hz, last, outro
-        self.g = g = _grid(nb=NB, bpm=bpm)
+        self.g = g = _grid(nb=nb, bpm=bpm)
         st = _structure(g, **(structure or {}))
         self.chorus_end = plan_edit(st, None, g).mix_chorus["end_bar"]
         mix, stems = _audio(g, st, float(g.bars[self.chorus_end]), hz)
+        if audio_past_s is not None:
+            n = int((float(g.bars[self.chorus_end]) + audio_past_s) * RATE)
+            mix, stems = mix[:n], {k: v[:n] for k, v in stems.items()}
         work = tmp / name
         work.mkdir()
         (work / "structure.json").write_text(json.dumps(st))
@@ -231,3 +236,27 @@ def test_the_last_song_without_an_outro_stops_on_the_chorus_end_with_a_fade(tmp)
     assert level(len(last.mix) - bar, len(last.mix)) < 0.5 * level(before_fade, before_fade + bar)
     assert np.abs(last.mix[-1]).max() < 1e-3
     assert r.rep["duration_s"] < r.chorus_end_s(1) + 5.0                                   # the render stops there too
+
+
+@pytest.mark.parametrize("outro", [True, False], ids=["outro", "fade"])
+@pytest.mark.parametrize("audio_past_s", [0.0, -1.0], ids=["ends_on_the_last_bar_line", "ends_inside_the_last_bar"])
+def test_the_last_song_whose_mix_chorus_ends_with_the_song(tmp, outro, audio_past_s):
+    """The song is its chorus (no paste, no verse): the chorus end is the audio's end. The last song still builds,
+    ends on a bar line that exists, and has nothing after it."""
+    s = Song(tmp, f"end_{outro}_{audio_past_s}", 120, 1234.0, dict(verse=None, choruses=((8, 16),)), nb=16,
+             audio_past_s=audio_past_s, last=True, outro=outro)
+    d = s.deck
+    exit_bar = d.info["exit"]["prepared_bar"]
+    assert exit_bar < len(d.bar_frames)
+    if outro:
+        assert d.info["outro"]["cut_prepared_bar"] == exit_bar and d.exit_bar == exit_bar + 8
+    else:
+        assert d.exit_bar == exit_bar and len(d.mix) == d.bar_frames[exit_bar]
+    assert _tone_amp(d.mix[d.bar_frames[exit_bar] + int(OUTRO_TAIL_S * RATE):, 0], s.hz) < LEAK_MAX
+
+
+def test_a_chorus_end_past_the_last_bar_line_ends_with_the_song_not_on_an_earlier_bar():
+    deck = SimpleNamespace(bar_frames=[0, 10, 20, 25], info={"djedit": {"warnings": []}})
+    assert _last_song_exit_bar(deck, 3) == 3 and not deck.info["djedit"]["warnings"]
+    assert _last_song_exit_bar(deck, 5) == 3
+    assert "ends with the song" in deck.info["djedit"]["warnings"][0]
