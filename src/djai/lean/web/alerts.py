@@ -299,7 +299,7 @@ def tick(manager) -> int:
 
 
 class Ticker:
-    """Runs ``tick`` at start and then every ``Settings.alert_interval_s`` seconds (0: not at all, tests call ``tick``)."""
+    """Runs ``tick`` (and ``notices.tick``) at start and then every ``Settings.alert_interval_s`` seconds (0: not at all, tests call ``tick``)."""
 
     def __init__(self, manager):
         self.manager = manager
@@ -313,8 +313,10 @@ class Ticker:
             self._thread.start()
 
     def _loop(self) -> None:
+        from . import notices          # deferred: it imports this module
         while True:
             tick(self.manager)
+            notices.tick(self.manager)          # the receipt and the expiry reminder go out on the same beat
             if self._stop.wait(self.interval_s):
                 return
 

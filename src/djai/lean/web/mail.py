@@ -378,3 +378,61 @@ def send_withdrawn(manager, job: dict) -> bool:
         return False
     event("mail_sent", job=job["id"], what="withdrawn")
     return True
+
+
+def compose_receipt(to: str, *, first_name: str, reference: str, length: str, minutes: int, hold: str, hours: float,
+                    invoice_url: str = "", copy: bool = False, base: str = "", sender: str = "",
+                    op: dict | None = None) -> EmailMessage:
+    """The receipt at payment (the card hold is confirmed): what was ordered and what happens next. ``copy``: the
+    owner's copy of the same message (its subject says so); the text holds no download link, since none exists yet."""
+    en = [f"Hello {first_name}," if first_name else "Hello,",
+          "Thank you. We have your order, and the hold on your card is in place.",
+          f"Order: {reference}", f"Estimated length: {length}",
+          f"We hold up to {hold} on your card. You pay only for the exact length of the mix we deliver, and nothing "
+          "if we cannot deliver it.",
+          f"When your mix is ready we email you a private download link. It stays open for {hours:g} hours from "
+          "that email. The mix is the only copy: we keep no backup.",
+          f"Your invoice: {invoice_url}" if invoice_url else "",
+          f"For any question, write to {SUPPORT}.", "With thanks,\nSonobolt"]
+    ar = [f"مرحباً {first_name}،" if first_name else "مرحباً،",          # "Hello ...,"
+          # "Thank you. We have received your order, and the amount has been held on your card."
+          "شكراً لك. استلمنا طلبك، وتم حجز المبلغ على بطاقتك.",
+          f"الطلب: {reference}",          # "Order:"
+          f"المدة المقدّرة: {invoices._length_ar(minutes)}",          # "Estimated length:"
+          # "We hold up to ... on your card. You pay only for the exact length of the mix we deliver, and you pay
+          # nothing if we cannot deliver it."
+          f"نحجز على بطاقتك مبلغاً يصل إلى {hold}. ولا تدفع إلا عن المدة الفعلية للمكس الذي نسلّمه، ولا تدفع شيئاً "
+          "إذا لم نتمكن من تسليمه.",
+          # "When your mix is ready we send you a private download link by email. It stays open for N hours from
+          # that email. The mix is the only copy: we keep no backup copy."
+          f"عندما يصبح مكسك جاهزاً نرسل إليك رابط تنزيل خاصاً بالبريد الإلكتروني. يبقى الرابط مفتوحاً لمدة "
+          f"{hours:g} ساعة من وقت إرسال ذلك البريد. والمكس هو النسخة الوحيدة: لا نحتفظ بأي نسخة احتياطية.",
+          f"فاتورتك: {invoice_url}" if invoice_url else "",          # "Your invoice:"
+          f"لأي استفسار، راسلنا على {SUPPORT}.",          # "For any question, write to us at ..."
+          "مع الشكر،\nSonobolt"]          # "With thanks,"
+    subject = (f"[Copy] Receipt for order {reference}" if copy else "Your Sonobolt order · طلبك في Sonobolt")
+    return _email(subject, to, en, ar, sender=sender, base=base, op=op)
+
+
+def compose_reminder(to: str, *, first_name: str, expires_at: float, base: str = "", sender: str = "",
+                     op: dict | None = None) -> EmailMessage:
+    """One reminder, sent only while the link is still open and the mix has not been downloaded."""
+    until = datetime.fromtimestamp(expires_at, GST)
+    en = [f"Hello {first_name}," if first_name else "Hello,", "Your mix is still waiting to be downloaded.",
+          f"Your download link closes at {until:%H:%M}, Gulf Standard Time, on {until:%d %B %Y}. Please use the link "
+          "in the email we sent you when your mix was ready.",
+          "After that the mix is deleted. We keep no copy, so it cannot be restored, and a new mix would be a new order.",
+          f"If the link does not work, write to {SUPPORT} before it closes.", "With thanks,\nSonobolt"]
+    ar = [f"مرحباً {first_name}،" if first_name else "مرحباً،",
+          "مكسك لا يزال بانتظار تنزيله.",          # "Your mix is still waiting to be downloaded."
+          # "Your download link closes at HH:MM Gulf Standard Time, on DD/MM/YYYY. Please use the link in the email
+          # we sent you when your mix was ready."
+          f"يُغلق رابط التنزيل الساعة {until:%H:%M} بتوقيت الخليج الرسمي، يوم {until:%d/%m/%Y}. يُرجى استخدام الرابط "
+          "الوارد في البريد الذي أرسلناه إليك عندما أصبح مكسك جاهزاً.",
+          # "After that the mix is deleted. We keep no copy, so it cannot be restored, and a new mix would be a new
+          # order."
+          "بعد ذلك يُحذف المكس. ولا نحتفظ بأي نسخة، ولذلك لا يمكن استعادته، وأي مكس جديد يُعدّ طلباً جديداً.",
+          # "If the link does not work, write to us at ... before it closes."
+          f"إذا لم يعمل الرابط، فراسلنا على {SUPPORT} قبل إغلاقه.",
+          "مع الشكر،\nSonobolt"]
+    return _email("Your mix link closes soon · رابط مكسك يُغلق قريباً", to, en, ar, sender=sender, base=base, op=op)

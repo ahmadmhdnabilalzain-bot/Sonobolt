@@ -35,7 +35,7 @@ import threading
 import time
 from decimal import Decimal
 
-from . import alerts
+from . import alerts, notices
 from .util import atomic_write_json, event
 
 log = logging.getLogger(__name__)
@@ -302,6 +302,7 @@ class Payments:
             self._cancel_intent(intent, f"cancel-{intent}")
             return
         self._set(jid, status=AUTHORIZED, intent=intent)
+        notices.queue_receipt(self.manager, job)          # sent by the background loop, never on this request
         self.manager.begin(jid)
 
     def _release_orphan(self, pi: dict, intent: str) -> None:
