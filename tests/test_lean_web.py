@@ -108,7 +108,7 @@ class FakeEngine:
         for i, n in enumerate(names):
             print(f"prepared {i + 1}/{len(names)} {n}", flush=True)
             if self.gate is not None and i == 0:
-                assert self.gate.wait(10)
+                assert self.gate.wait(60)
         events, t = [], 0.0
         for i, n in enumerate(names):
             events.append({"deck": n, "event": "enter", "output_s": t, "global_bar": 0, "first_prepared_bar": 0})

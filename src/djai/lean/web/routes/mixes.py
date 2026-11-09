@@ -53,8 +53,7 @@ def router(ctx: AppContext) -> APIRouter:
         account = ctx.accounts.account_for(http)
         if not account:
             raise HTTPException(401, "Please sign in.")
-        return JSONResponse({"mixes": [public_job(j) for j in jobs_of(manager, account)]},
-                            headers={"Cache-Control": "no-store"})
+        return JSONResponse({"mixes": [public_job(j) for j in jobs_of(manager, account)]})
 
     @r.post("/api/jobs/{job_id}/withdraw")
     def job_withdraw(job_id: str, http: Request):
@@ -86,14 +85,13 @@ def router(ctx: AppContext) -> APIRouter:
         job = manager.job_for_token(token)
         if job is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
-        if job.get("expired"):
+        if job.get("expired") or (job.get("delivery") or {}).get("token_cancelled_at"):          # D3: a cancelled link
             return _gone(ctx, job, request)
         p = manager.mix_path(job["id"])
         if p is None:
             raise HTTPException(404, "No mix at this link. Check that the link is complete.")
         return FileResponse(p, media_type="audio/mpeg", filename=f"sonobolt-mix-{job['id'][:8]}.mp3",
-                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
-                                     "X-Robots-Tag": "noindex"})
+                            headers={"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
 
     @r.get("/api/jobs/{job_id}/invoice")
     def job_invoice(job_id: str):
@@ -101,7 +99,6 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/api/jobs/{job_id}/invoice.html", include_in_schema=False)
     def job_invoice_html(job_id: str):
-        return HTMLResponse(render_html(_invoice_or_404(ctx, job_id), settings.retention_hours),
-                            headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(render_html(_invoice_or_404(ctx, job_id), settings.retention_hours))
 
     return r

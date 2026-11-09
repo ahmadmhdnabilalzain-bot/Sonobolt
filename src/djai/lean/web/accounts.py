@@ -602,7 +602,7 @@ class Accounts:
                 live = manager._jobs.get(job["id"])
                 if live and live.get("status") == "done" and not live.get("audio_deleted_at"):
                     delivery = live.get("delivery") or {}
-                    delivery.pop("token_sha256", None)          # the emailed link stops now
+                    retention.cancel_token(manager, live, now, "account_deleted")          # the emailed link stops now
                     if delivery.get("state") == "pending":
                         delivery["state"] = "cancelled"
                     live["expires_at"] = min(float(live.get("expires_at") or now), now)

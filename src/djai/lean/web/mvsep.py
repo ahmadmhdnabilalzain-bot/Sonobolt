@@ -41,6 +41,8 @@ import urllib.parse
 from pathlib import Path
 from typing import Callable
 
+from . import deletion_log
+
 ORIGIN = os.environ.get("MVSEP_ORIGIN", "https://de2.mvsep.com")
 SEP_TYPE = 63                      # BS Roformer SW (vocals, bass, drums, guitar, piano, other)
 OUTPUT_FORMAT = 0                  # mp3 320 kbps
@@ -169,10 +171,10 @@ class MvsepClient:
                             raise MvsepRefused("MVSEP stem larger than allowed")
                         f.write(chunk)
         except MvsepRefused:
-            tmp.unlink(missing_ok=True)
+            deletion_log.log_deletion(tmp, "temp_discarded", kind="stem")          # a partial stem is audio too
             raise
         except Exception:
-            tmp.unlink(missing_ok=True)
+            deletion_log.log_deletion(tmp, "temp_discarded", kind="stem")
             raise MvsepRefused("MVSEP stem download failed") from None
         os.replace(tmp, path)
         return n
@@ -200,8 +202,8 @@ class MvsepClient:
             log(f"MVSEP: uploading (≈{plan['credits']} credits, ≈${plan['usd']:.3f})")
             upload, tmpdir = Path(source), None
             if upload.stat().st_size > MAX_UPLOAD_BYTES:
-                tmpdir = tempfile.TemporaryDirectory(prefix="mvsep_")      # a kill leaves it: retention sweeps it
-                upload = Path(tmpdir.name) / "upload.mp3"
+                tmpdir = Path(tempfile.mkdtemp(prefix="mvsep_"))      # a kill leaves it: retention sweeps it
+                upload = tmpdir / "upload.mp3"
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-codec:a", "libmp3lame",
                                 "-b:a", "320k", str(upload)], check=True)
             # the intent is written first: an unknown POST outcome is never replayed blindly
@@ -210,7 +212,7 @@ class MvsepClient:
                 h = self.create(upload)
             finally:
                 if tmpdir is not None:
-                    tmpdir.cleanup()
+                    deletion_log.log_deletion(tmpdir, "temp_discarded", kind="temp")          # the 320 kbps copy
             rec = {"status": "created", "hash": h, "cost": plan, "time": time.time()}
             rec_path.write_text(json.dumps(rec))
         elif rec.get("status") == "posting":

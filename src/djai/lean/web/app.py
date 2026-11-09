@@ -63,6 +63,7 @@ from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
+from .no_store import NoStore
 from .routes import admin, auth, mixes, orders, public
 
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
@@ -133,6 +134,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     for group in (public, auth, orders, mixes, admin):
         app.include_router(group.router(ctx))
     security.install(app, settings)          # last added, so it runs first: CSRF before any body is read
+    app.add_middleware(NoStore)          # D8, outermost: covers the 403/413/500 the security layer and upload gate build too
     return app
 
 

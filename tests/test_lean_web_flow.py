@@ -552,7 +552,7 @@ def test_my_mixes_needs_the_session_and_shows_only_its_own(tmp_path, monkeypatch
     with make(tmp_path) as client:
         jid, _ = finished(client)
         mine = client.get("/api/me/mixes")
-        assert [m["id"] for m in mine.json()["mixes"]] == [jid] and mine.headers["cache-control"] == "no-store"
+        assert [m["id"] for m in mine.json()["mixes"]] == [jid] and "no-store" in mine.headers["cache-control"]
         assert set(mine.json()["mixes"][0]) == PUBLIC_KEYS
         monkeypatch.setenv("DJAI_DEV_AUTH", "1")          # the old development header is gone
         anonymous = TestClient(client.app)

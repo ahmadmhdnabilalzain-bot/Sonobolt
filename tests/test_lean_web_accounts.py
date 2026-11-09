@@ -782,3 +782,63 @@ def test_plain_http_origins_are_not_trusted_in_production():
     prod = SimpleNamespace(production=True, public_url="", allowed_origins=[])
     dev = SimpleNamespace(production=False, public_url="", allowed_origins=[])
     assert security.foreign_origin(request, prod) and not security.foreign_origin(request, dev)
+
+
+# ---------------------------------------------------------------- the deletion log (docs/legal/DELETION-PROOF.md)
+
+def log_lines(app, **where):
+    return [x for x in app.state.manager.deletions.read() if all(x.get(k) == v for k, v in where.items())]
+
+
+def test_account_deletion_logs_the_mix_and_the_cancelled_link_as_account_deleted(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    job_id = order(client).json()["id"]
+    wait_for(client, job_id, lambda j: j["status"] == "done")
+    client.post("/api/account/delete/start")
+    assert client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")}).status_code == 200
+    (mix,) = log_lines(app, job=job_id, kind="mix")
+    assert mix["reason"] == "account_deleted" and len(mix["sha256"]) == 64
+    (token,) = log_lines(app, job=job_id, op="token_cancelled")
+    assert token["reason"] == "account_deleted"
+    assert "token_sha256" not in app.state.manager._jobs[job_id]["delivery"]
+
+
+def test_uploads_of_an_order_deleted_with_the_account_mid_upload_are_logged(env, monkeypatch):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    from djai.lean.web.routes import orders as orders_route
+    real = orders_route._store_uploads
+    account = app.state.accounts.by_email("layla@example.com")
+
+    async def store_then_delete(*a, **kw):
+        out = await real(*a, **kw)
+        app.state.accounts.delete(app.state.manager, account)
+        return out
+    monkeypatch.setattr(orders_route, "_store_uploads", store_then_delete)
+    assert order(client).status_code == 401
+    uploads = log_lines(app, kind="upload")
+    assert len(uploads) == len(THREE) and {x["reason"] for x in uploads} == {"account_deleted"}
+    assert all(len(x["sha256"]) == 64 and x["job"] for x in uploads)
+    assert not any(app.state.manager.jobs_dir.iterdir())
+
+
+def test_uploads_of_a_refused_or_blocked_order_are_logged(env):
+    import hashlib
+    from djai.lean.web import compliance
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    manager = app.state.manager
+    same = client.post("/api/jobs", data={"hours": "1", **ORDER},
+                       files=[("files", (n, THREE[0][1], "audio/mpeg")) for n in ("a.mp3", "b.mp3")])
+    assert same.status_code == 400 and "same song" in same.json()["detail"]
+    refused = log_lines(app, kind="upload")
+    assert len(refused) == 2 and {x["reason"] for x in refused} == {"order_refused"}
+    assert {x["sha256"] for x in refused} == {hashlib.sha256(THREE[0][1]).hexdigest()}
+    compliance.JsonLog(manager.data / "blocklist.jsonl").append(
+        {"id": "B-1", "sha256": hashlib.sha256(THREE[1][1]).hexdigest(), "job_id": "x", "notice": "N-1"})
+    assert order(client).status_code == 451
+    blocked = log_lines(app, reason="blocked")
+    assert len(blocked) == len(THREE) and {x["kind"] for x in blocked} == {"upload"}
+    from djai.lean.web import deletion_log
+    assert not any(manager.jobs_dir.iterdir()) and deletion_log.verify(manager.deletions.path)["ok"]
