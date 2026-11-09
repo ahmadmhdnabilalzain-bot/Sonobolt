@@ -222,7 +222,7 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
         assert job["status"] == "done", job.get("error")
         assert all(s["state"] == "done" and s["progress"] == 1.0 for s in job["stage_list"])
         assert job["progress"] == 1.0
-        assert job["request"]["shape"] == "low_end" and job["request"]["start"] == "02"
+        assert job["request"]["shape"] == "descend" and job["request"]["start"] == "02"
         assert job["quality"]["status"] == "checked" and job["quality"]["headline"] == "Excellent"
         assert "review" not in job                              # internal critic record not served
         assert json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())["review"]["score"] == 9.6
@@ -469,12 +469,6 @@ def test_plan_set_minutes_keeps_requested_end_song():
     assert desc["order"][0] == "05" and desc["order"][-1] == "01"
 
 
-def test_plan_set_as_given_moves_fixed_songs():
-    profs = _profiles((118, 0.2), (119, 0.4), (120, 0.6))
-    r = plan_set(profs, {p["id"]: 3.0 for p in profs}, shape="as_given", start="02", end="01", minutes=None)
-    assert r["order"] == ["02", "03", "01"]
-
-
 def test_json_safe_replaces_infinities():
     out = json_safe({"a": float("-inf"), "b": [1.0, float("nan")], "c": Path("/x")})
     assert out == {"a": None, "b": [1.0, None], "c": str(Path("/x"))}
@@ -489,18 +483,19 @@ TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jama
 @pytest.mark.parametrize("text,shape,start,end", [
     ("", "build", None, None),
     ("make it build up", "build", None, None),
-    ("start high energy, end calm", "low_end", None, None),
-    ("calm ending please", "low_end", None, None),
-    ("Start with high energy and end with something calm", "low_end", None, None),
-    ("peak in the middle", "peak_middle", None, None),
-    ("keep my order", "as_given", None, None),
-    ("please don't reorder", "as_given", None, None),
+    ("low to high", "build", None, None),
+    ("high to low", "descend", None, None),
+    ("start high energy, end calm", "descend", None, None),
+    ("calm ending please", "descend", None, None),
+    ("Start with high energy and end with something calm", "descend", None, None),
+    ("peak in the middle", "build", None, None),
+    ("keep my order", "build", None, None),
     ("start with say it right", "build", "01", None),
     ("end with sapes comme jamais", "build", None, "03"),
     ('start with "3 Daqat" and end with blinding lights', "build", "02", "04"),
     ("play blinding lights last", "build", None, "04"),
-    ("song 2 first, wind down at the end", "low_end", "02", None),
-    ("start with blinding lite, peak in the middle", "peak_middle", "04", None),
+    ("song 2 first, wind down at the end", "descend", "02", None),
+    ("start with blinding lite, end with a peak", "build", "04", None),
     ("start calm, end high", "build", None, None),
 ])
 def test_parse_request(text, shape, start, end):

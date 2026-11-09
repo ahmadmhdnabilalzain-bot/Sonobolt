@@ -23,8 +23,10 @@ DJ rules encoded here (user requirements, playlist #24 work):
 * **Key** alone never decides the order: it is reported per joint, and only
   ``mix`` and the critics act on it.
 * **Energy** usually builds from low to high with the highest song last;
-  client requests are supported through ``energy_shape`` (``build``,
-  ``descend``, ``peak_middle``, ``as_given``) and fixed ``start``/``end`` songs.
+  the customer's two choices are ``energy_shape`` ``build`` (low to high, ends on a peak) and
+  ``descend`` (high to low); both order by energy and BPM together. The other shapes
+  (``start_high``, ``peak_end``, ``low_end``, ``peak_middle``, ``as_given``) stay for the
+  command line and the reasoning/critic code. Fixed ``start``/``end`` songs are supported.
   Adjacent songs may not drop energy by more than ``max_energy_drop`` (default
   ``MAX_ENERGY_DROP``) nor jump by more than ``max_energy_jump`` against the
   shape's direction (mirrored for ``descend``); a violating joint costs
@@ -608,7 +610,9 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_WEIGHT = 6.0      # cost per unit |energy - positional target energy| (rising curve by rank)
 RANK_WEIGHT = 25.0      # x ((energy rank - position) / (n - 1))^2 per song: rising trend, low enough that noise-level energy swaps do not outvote chords
-BPM_SHAPE_WEIGHT = 0.4  # cost per 10 BPM |bpm - positional target bpm| (BPM rising: secondary)
+BPM_SHAPE_WEIGHT = 5.0  # cost per 10 BPM |bpm - positional target bpm|: tempo follows the energy curve (rising for build,
+                        # falling for descend) as a strong co-key. Was 0.4 (secondary); 5.0 measured on 7 sets of the
+                        # local songs (docs/PROGRESS.md, 10 Nov 2026): BPM trend up, neighbour gaps and energy trend kept
 BREAK_PENALTY = 1000.0  # per big gap (setlogic.tempo_cost): dominates every other term
 FORBID_PENALTY = 1e6    # a pair taken out to see what avoiding it costs (setlogic.explain)
 MAX_RUNNING_DROP = 0.15 # a song may sit at most this far below the running peak (rising stretch)

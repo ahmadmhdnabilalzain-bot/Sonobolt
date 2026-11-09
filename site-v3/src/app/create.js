@@ -11,7 +11,7 @@ import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './ap
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
@@ -186,7 +186,7 @@ function confirmView(notice = '') {
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
-${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
+<div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
 <div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>

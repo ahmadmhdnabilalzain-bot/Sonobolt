@@ -1,5 +1,36 @@
 # Implementation and verification record
 
+## 10 November 2026 — Two mix shapes, ordered by energy and BPM together (owner rule of 9 Nov, DJAI-230)
+
+Owner: no need for many options; the mix either goes low energy to high and ends high, or starts high and ends low;
+sort the music by BPM and energy. The Create page now offers exactly two choices, English and Arabic: "Low to high:
+build the energy, end on a peak" (default, `build`) and "High to low: start strong, end calm" (`descend`). The other
+buttons, `open_high`, `opener_hook`, `plan_shape` and the parser's paths to `start_high`, `peak_end`, `low_end`,
+`peak_middle` and `as_given` are gone; the free-text box still reads a direction ("start high, end calm" is high to low,
+"end with a peak" is low to high, both at once keeps low to high and warns) and a first or last song. `setplan`
+keeps the other shapes for the command line and the reasoning/critic code.
+
+Ordering: `BPM_SHAPE_WEIGHT` 0.4 to 5.0, so the tempo arc (rising for `build`, falling for `descend`) is a strong co-key
+beside the energy curve. The 10 BPM neighbour rule is unchanged and still dominates (`BREAK_PENALTY`), so the number of
+gaps over 10 BPM did not change: it is fixed by the set's tempo clusters, and no bridge is added (BPM-gap transitions
+are a separate task). Measured on 7 sets of 8 to 12 of the 40 analysed local songs (`tests/golden/set_profiles.json`
+holds the numbers, no audio), weight 0.4 against 5.0:
+
+| shape, 7 sets | gaps over 10 BPM | mean abs dBPM | BPM trend (Spearman) | energy trend (Spearman) |
+|---|---|---|---|---|
+| low to high | 9 and 9 | 5.41 and 5.18 | 0.69 and 0.76 | 0.74 and 0.74 |
+| high to low | 8 and 8 | 5.38 and 5.30 | 0.51 and 0.52 | 0.49 and 0.48 |
+
+Per set, low to high, 0.4 against 5.0: a 10-song mixed-tempo set 5.96 and 5.27 mean dBPM (BPM trend 0.94 and 0.99);
+an 11-song mid-tempo set 3.63 and 2.90 (BPM trend 0.55 and 0.95, energy trend 0.88 and 0.80); a 10-song slow set
+unchanged (3.57; no better order exists under the energy shape). Only 3 of the 14 shape-set runs changed. Limits: 7
+sets from one 40-song library, tested by trend numbers and not by listening; the cost of the better tempo order is a
+slightly lower energy trend in the 11-song set (one step down of more than the 0.08 energy noise). One set shows the
+10 BPM rule outweighing the shape: in an 8-song mid-tempo set, one song ramps from 103 to 111 BPM, the only link between a
+97 to 100 BPM group and a 117 to 120 BPM group, so high to low would need a gap over 10 BPM and the planner
+returns the low-to-high order. Tests: `tests/test_lean_two_shapes.py` (gap counts and mean dBPM not worse than at
+0.4, energy trend at least 0.5 and not more than 0.1 below the old, BPM trend on the mid-tempo set, the request texts).
+
 ## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-222)
 
 Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a

@@ -1,0 +1,113 @@
+"""The two mix shapes the customer can pick (low to high, high to low) order songs by energy AND BPM.
+
+Profiles are the set-plan numbers (BPM, energy, key) of 40 analysed songs, no titles or audio
+(tests/golden/set_profiles.json). They establish the behaviour of the planner on these sets: that the
+BPM co-key (``BPM_SHAPE_WEIGHT``) does not cost neighbour gaps or the energy trend, not that the
+order sounds good."""
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+import pytest
+
+from djai.lean import setplan
+from djai.lean.web.request_parse import SHAPE_TEXT, parse_request
+
+PROFILES = [dict(p, title=p["id"]) for p in json.loads((Path(__file__).parent / "golden" / "set_profiles.json").read_text())]
+OLD_BPM_WEIGHT = 0.4        # the weight before the change: tempo was only a secondary tie-breaker
+
+
+def _sets() -> dict[str, list[dict]]:
+    rng = random.Random(11)
+    return {
+        "wide8": rng.sample(PROFILES, 8),
+        "mid8": rng.sample([p for p in PROFILES if 95 <= p["bpm"] <= 125], 8),
+        "slow8": rng.sample([p for p in PROFILES if 82 <= p["bpm"] <= 101], 8),
+    }
+
+
+SETS = _sets()
+
+
+def _plan(songs: list[dict], shape: str, weight: float) -> list[dict]:
+    by = {p["id"]: p for p in songs}
+    return [by[i] for i in setplan.plan_order(songs, energy_shape=shape, bpm_shape_weight=weight)["order"]]
+
+
+def _gaps(order: list[dict]) -> list[float]:
+    return [setplan.pair_gap(a, b)[0] for a, b in zip(order, order[1:])]
+
+
+def _trend(values: list[float], shape: str) -> float:
+    """Spearman rank correlation of ``values`` with the position (build) or the reversed position (descend)."""
+    n = len(values)
+    rank = {i: r for r, i in enumerate(sorted(range(n), key=lambda i: values[i]))}
+    pos = list(range(n)) if shape == "build" else list(range(n))[::-1]
+    mu = (n - 1) / 2
+    return (sum((rank[i] - mu) * (pos[i] - mu) for i in range(n)) / sum((i - mu) ** 2 for i in range(n)))
+
+
+@pytest.fixture(scope="module")
+def plans():
+    """{(set, shape): (old order, new order)}: planned once for every test below."""
+    return {(name, shape): (_plan(songs, shape, OLD_BPM_WEIGHT), _plan(songs, shape, setplan.BPM_SHAPE_WEIGHT))
+            for name, songs in SETS.items() for shape in ("build", "descend")}
+
+
+@pytest.mark.parametrize("shape", ["build", "descend"])
+@pytest.mark.parametrize("name", list(SETS))
+def test_neighbour_bpm_gaps_are_not_worse_than_before(plans, name, shape):
+    old, new = plans[(name, shape)]
+    assert sorted(p["id"] for p in new) == sorted(p["id"] for p in SETS[name])        # every song is placed
+    assert sum(g > 10 for g in _gaps(new)) <= sum(g > 10 for g in _gaps(old))
+    assert sum(_gaps(new)) / (len(new) - 1) <= sum(_gaps(old)) / (len(old) - 1) + 1e-9   # mean |dBPM|
+
+
+@pytest.mark.parametrize("shape", ["build", "descend"])
+@pytest.mark.parametrize("name", list(SETS))
+def test_energy_follows_the_shape_and_is_not_worse_than_before(plans, name, shape):
+    old, new = plans[(name, shape)]
+    t_new = _trend([p["energy"] for p in new], shape)
+    assert t_new >= 0.5, (name, shape, t_new)
+    assert t_new >= _trend([p["energy"] for p in old], shape) - 0.1
+
+
+@pytest.mark.parametrize("shape", ["build", "descend"])
+def test_the_co_key_makes_tempo_follow_the_shape_on_a_mid_tempo_set(plans, shape):
+    old, new = plans[("mid8", shape)]
+    assert _trend([p["bpm"] for p in new], shape) > _trend([p["bpm"] for p in old], shape)
+    assert _trend([p["bpm"] for p in new], shape) >= 0.8
+
+
+@pytest.mark.parametrize("shape", ["build", "descend"])
+def test_the_second_half_is_higher_for_low_to_high_and_lower_for_high_to_low(plans, shape):
+    for name in SETS:
+        e = [p["energy"] for p in plans[(name, shape)][1]]
+        first, second = sum(e[:len(e) // 2]), sum(e[len(e) // 2:])
+        assert (second > first) if shape == "build" else (first > second), (name, e)
+
+
+# ---------------------------------------------------------------- the customer's two choices
+
+@pytest.mark.parametrize("text,shape", [
+    ("Low to high", "build"),
+    ("Low to high: build the energy, end on a peak", "build"),
+    ("High to low", "descend"),
+    ("High to low: start strong, end calm", "descend"),
+    ("", "build"),
+    ("keep my order", "build"),                  # the other moves are gone: no parsing path leads to them
+    ("peak in the middle", "build"),
+    ("start high, end calm", "descend"),
+    ("end with a peak", "build"),
+])
+def test_request_text_gives_one_of_two_shapes(text, shape):
+    r = parse_request(text, {})
+    assert r["shape"] == shape and r["shape_text"] == SHAPE_TEXT[shape]
+    assert "open_high" not in r and set(SHAPE_TEXT) == {"build", "descend"}
+
+
+def test_both_directions_in_one_request_keep_the_default_and_warn():
+    r = parse_request("low to high but also high to low", {})
+    assert r["shape"] == "build" and any("both" in w for w in r["warnings"])

@@ -2,14 +2,11 @@
 
 Understood:
 
-* energy shape (``setplan.SHAPES``): ``build`` (default, low -> high; "build up",
-  "warm up", "end high"), ``start_high`` ("start high": a high-energy opener, then
-  build), ``peak_end`` ("end with a peak": build to a peak, one song down),
-  ``low_end`` ("end calm", "wind down at the end": build, last songs come down),
-  "start high, end calm" = ``low_end`` with a high-energy opener (``open_high``),
-  ``descend`` ("high to low", "descending": a steady fall), ``peak_middle``
-  ("peak in the middle", "warm up, peak, then cool down"), ``as_given``
-  ("keep my order");
+* energy shape (the customer picks one of two, ``setplan`` shapes ``build`` and ``descend``):
+  ``build`` (default): low energy to high, the mix ends on a peak ("build up", "low to high",
+  "end with a peak", "warm up"); ``descend``: high energy to low, it starts strong and ends calm
+  ("high to low", "start high", "end calm", "descending"). Songs are ordered by energy and BPM together
+  (``setplan.plan_order``);
 * a fixed first / last song: "start with <title>", "end with <title>",
   "<title> last", "song 3 first" -- matched fuzzily against the uploaded titles;
 * an optional duration ("45 minutes", "1 hour") used only when the form leaves
@@ -24,20 +21,10 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
-SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_TEXT = {
-    "build": "energy builds up (calm start, strongest songs last)",
-    "start_high": "open with a high-energy song, then build up to the strongest song last",
-    "peak_end": "energy builds to a peak near the end, then one song to come down",
-    "low_end": "energy builds up to a peak, then the last songs bring it down to a calm ending",
-    "descend": "start with the strongest songs and come down steadily to a calm end",
-    "peak_middle": "warm up, peak in the middle, then cool down",
-    "as_given": "keep the upload order",
+    "build": "low to high: the energy builds and the mix ends on a peak",
+    "descend": "high to low: the mix starts strong and ends calm",
 }
-# "start high, end calm": a high-energy opener (the ``start_high`` hook), then the
-# ``low_end`` curve (build to the peak, last songs come down). setplan has no single
-# shape for this; ``planning.plan_set`` places the opener and plans the rest as low_end.
-OPEN_HIGH_TEXT = "open with a high-energy song, build up to a peak, then bring it down to a calm ending"
 MATCH_THRESHOLD = 0.6
 
 # words that describe energy, not a song (so "start with high energy" is a shape)
@@ -57,20 +44,6 @@ _ART = r"(?:a |an |the |something |very |really )?"
 _END = r"(?:end|ending|finish|finishing|close|closing|wrap(?:ping)? up)(?:s)?"
 _START = r"(?:start(?:ing|s)?|open(?:ing|s)?|begin(?:ning|s)?|kick(?: it)? off)"
 
-_AS_GIVEN = (
-    r"\bkeep (?:my|the|this|our)? ?(?:upload(?:ed)? )?order\b", r"\bin (?:my|the) (?:upload(?:ed)? )?order\b",
-    r"\bsame order\b", r"\bas (?:i )?uploaded\b", r"\b(?:don'?t|do not|no) (?:re-?order|shuffle|change the order)\b",
-    r"\border (?:i|as i) (?:uploaded|gave|added)\b", r"\bas given\b", r"\bfixed order\b",
-    r"\bplay (?:them|the songs|songs) in order\b",
-)
-# rise and fall: explicit middle peak, or warm up -> peak -> cool down
-_PEAK_MIDDLE = (
-    r"\bpeak(?:s|ing)? (?:in|at|around) the middle\b", r"\bpeak[ _]middle\b", r"\bmiddle peak\b",
-    r"\bclimax (?:in|at) the middle\b", r"\bhighest (?:energy )?in the middle\b",
-    r"\bhigh(?: energy)? in the middle\b", r"\bup (?:and|then) down\b", r"\brise (?:and|then) fall\b",
-    r"\b(?:warm|build|ramp)(?:s|ing)?(?: it)? up\b.{0,40}?\bpeak\w*\b.{0,40}?\b(?:cool|calm|wind|come|bring it)(?:s|ing)? down\b",
-    r"\bbuild (?:up )?(?:and|then) (?:cool|calm|wind|come) down\b",
-)
 # a steady fall over the whole set
 _DESCEND = (
     r"\bdescend(?:ing)?\b", r"\bdecreasing energy\b", r"\bgo(?:ing)? down in energy\b",
@@ -213,51 +186,27 @@ def _any(patterns, text) -> list[str]:
     return hits
 
 
-def _shape(t: str, warnings: list[str]) -> tuple[str | None, str | None, bool]:
-    """(shape, the phrase it came from, open_high) for the energy part of a request.
+def _shape(t: str, warnings: list[str]) -> tuple[str | None, str | None]:
+    """(shape, the phrase it came from) for the energy part of a request.
 
-    Precedence: keep my order > rise-and-fall (middle peak, warm up -> peak -> cool
-    down) > a steady fall ("descending", "high to low") > start high + end calm
-    (``low_end`` with a high opener) > start high > start calm + end calm (rise and
-    fall) > end calm (``low_end``) > end with a peak (``peak_end``) > build words /
-    start calm / end high (``build``) > an explicit option name."""
-    as_given, peak_mid, desc = _any(_AS_GIVEN, t), _any(_PEAK_MIDDLE, t), _any(_DESCEND, t)
-    s_high, s_low = _any(_START_HIGH, t), _any(_START_LOW, t)
-    e_low, e_peak, e_high, build = _any(_END_LOW, t), _any(_END_PEAK, t), _any(_END_HIGH, t), _any(_BUILD, t)
-    if s_high and s_low:
-        warnings.append("The request asks for both a high-energy and a calm start; chose the high-energy start.")
-    if as_given:
-        return "as_given", as_given[0], False
-    if peak_mid:
-        return "peak_middle", peak_mid[0], False
-    if desc:
-        if build or e_peak or e_high:
-            warnings.append("The request mentions both building up and coming down; chose a steady "
-                            "fall from high to calm.")
-        return "descend", desc[0], False
-    if s_high and e_low:
-        return "low_end", f"{s_high[0]} … {e_low[0]}", True
-    if s_high:
-        return "start_high", s_high[0], False
-    if s_low and e_low:
-        return "peak_middle", f"{s_low[0]} … {e_low[0]}", False
-    if e_low:
-        if e_peak or e_high:
-            warnings.append("The request asks for both a peak and a calm ending; the peak comes "
-                            "first, then the last songs calm down.")
-        return "low_end", e_low[0], False
-    if e_peak:
-        return "peak_end", e_peak[0], False
-    if build or s_low or e_high:
-        return "build", (build or s_low or e_high)[0], False
-    for name in SHAPES:          # explicit option names also work: "shape: descend"
-        if re.search(rf"\b{name}\b", t, flags=re.I):
-            return name, name, False
-    return None, None, False
+    Two directions only. High to low (``descend``): "high to low", "descending", a high-energy
+    start, a calm ending. Low to high (``build``): "low to high", "build up", "warm up", a calm
+    start, an ending on a peak or high energy. Words for both directions at once keep the
+    default (``build``) and say so; no direction word is the default too."""
+    down = _any(_DESCEND, t) + _any(_START_HIGH, t) + _any(_END_LOW, t)
+    up = _any(_BUILD, t) + _any(_START_LOW, t) + _any(_END_PEAK, t) + _any(_END_HIGH, t)
+    if down and up:
+        warnings.append("The request asks for both low-to-high and high-to-low; kept the default, low to high.")
+        return "build", up[0]
+    if down:
+        return "descend", down[0]
+    if up:
+        return "build", up[0]
+    return None, None
 
 
 def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dict:
-    """Map free text to ``{"shape", "open_high", "start", "end", "minutes", "understood", "warnings"}``.
+    """Map free text to ``{"shape", "start", "end", "minutes", "understood", "warnings"}``.
 
     ``titles`` maps song id -> display title in upload order. ``start``/``end`` are
     song ids (or None). ``understood`` holds human-readable lines for the page."""
@@ -265,7 +214,6 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
     raw = (text or "").strip()
     t = re.sub(r"\s+", " ", raw)
     res = {"text": raw, "shape": "build", "shape_text": SHAPE_TEXT["build"], "shape_source": "default",
-           "open_high": False,
            "start": None, "end": None, "start_title": None, "end_title": None,
            "minutes": None, "understood": [], "warnings": []}
     if not t:
@@ -298,10 +246,10 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
         t_energy = t_energy.replace(phrase, " ")
 
     # ---- energy shape
-    shape, why, open_high = _shape(t_energy, res["warnings"])
+    shape, why = _shape(t_energy, res["warnings"])
     if shape is not None:
-        text = OPEN_HIGH_TEXT if open_high else SHAPE_TEXT[shape]
-        res.update(shape=shape, shape_text=text, shape_source=why, open_high=open_high)
+        text = SHAPE_TEXT[shape]
+        res.update(shape=shape, shape_text=text, shape_source=why)
         res["understood"].insert(0, f"Energy: {text} (from “{why}”).")
     else:
         res["understood"].insert(0, f"Energy: {SHAPE_TEXT['build']} (default).")
