@@ -39,6 +39,8 @@ EASE_OUT_S = 0.002        # ... and holds to the one, back within a fader ramp: 
 FLOOR_DB = -6.0           # chosen: the scratch's floor under the music; ``fills.place_fill`` raises it until audible and caps
                           # it under dominant, as every join effect. Matching the bed by hand read barely audible on two joins
                           # and too loud on a third (research 3)
+MAX_BOOST_DB = 6.0        # chosen: raised at most to the music's own level. A hit's last beat is a short released forward, so the
+                          # leveller, judging that beat, boosted stabs 8-19 dB until they burst out (17 -> 39, 13 -> 04)
 HP_HZ = 200.0             # the scratch's low cut: the most repeated EQ rule, no frequency given (research 3)
 NOISE_DB = -36.0          # chosen: groove noise under the sample's loudest 100 ms, 2-6 kHz (KTH wear test band)
 NOISE_HZ = (2000.0, 6000.0)
@@ -199,7 +201,7 @@ def place(st, rows: list[dict | None], riser_levels: list) -> list[dict]:
         duck(out, a, one, DUCK_SINGING_DB if sings else DUCK_DB, rate)
         # the join effects' own leveller: audible over the groove the listener has been hearing, never dominant
         lv = place_fill(out, (y, {"kind": "sweep", "length_beats": int(r["beats"]), "level_db": FLOOR_DB}), one,
-                        rate=rate, hp_hz=0.0, expect=expect)
+                        rate=rate, hp_hz=0.0, expect=expect, max_boost_db=MAX_BOOST_DB)
         gain = 10 ** (lv["gain_db"] / 20) if np.isfinite(lv["gain_db"]) else 0.0
         name = f"scratch:{r['technique']}"
         row = {"join": r["join"], "from": r["from"], "to": r["to"], "technique": r["technique"], "beats": int(r["beats"]),
