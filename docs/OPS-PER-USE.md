@@ -25,7 +25,7 @@ One process. Records and audio on one local disk (`DATA_DIR`: JSON files, append
 | Model weights (4.4 GB, public) | A Blob container, UAE North. **Cloudflare R2 is dropped**: nothing needs it | cents |
 | Image registry | GitHub's container registry (free). Not Azure Container Registry: a standing fee, about $5 a month, unverified | $0 |
 
-**Total at zero customers: about three to five cents a month.** Supabase is not used (below).
+**Total at zero customers: about 12 to 15 cents a month** (the 4.4 GB of weights alone are 4.4 × $0.0203 = $0.09; the share about $0.03; backups cents; the first draft said three to five cents, which its own rates contradict). Supabase is not used (below).
 
 ## Existing Azure resources (created by the owner on 9 November 2026)
 

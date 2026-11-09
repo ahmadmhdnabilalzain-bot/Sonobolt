@@ -8,6 +8,7 @@ store is not write-once / soft-delete free, a secret is written as a literal, or
 Resources are addressed as "<module symbol>/<resource symbol>", for example "storage/audio".
 """
 import json
+import pathlib
 import re
 import sys
 
@@ -59,11 +60,14 @@ def main():
     for k, r, _ in found:
         if r.get("type", "").startswith(never):
             need(r.get("existing") is True, f"{k} ({r['type']}) must be `existing`, not created")
-    adopted = sorted(r["type"] for _, r, _ in found if r.get("existing") is True)
-    print("adopted as existing:", ", ".join(adopted))
-    need("Microsoft.Resources/resourceGroups" in adopted, "the resource group is not adopted as existing")
-    need("Microsoft.Communication/emailServices" in adopted, "the email service is not adopted as existing")
-    need("Microsoft.Communication/emailServices/domains" in adopted, "the email domain is not adopted as existing")
+    # Unreferenced `existing` resources are not emitted in the compiled template, so adoption is checked in the source.
+    root = pathlib.Path(__file__).resolve().parent.parent
+    src = "\n".join(f.read_text(encoding="utf-8") for f in root.rglob("*.bicep") if f.name != "gpu-worker.bicep")
+    for decl in (r"'Microsoft\.Resources/resourceGroups@[\d-]+' existing", r"'Microsoft\.Consumption/budgets@[\d-]+' existing",
+                 r"'Microsoft\.Communication/emailServices@[\d-]+' existing",
+                 r"'Microsoft\.Communication/emailServices/domains@[\d-]+' existing"):
+        need(re.search(decl, src), f"not declared `existing`: {decl}")
+    print("resources found:", ", ".join(sorted(k for k, _, _ in found)))
 
     # 2. audio store: write-once, no second copy, no soft delete
     a = get("storage/audio")
@@ -122,4 +126,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyError as e:
+        print(f"FAIL: expected property missing from the compiled template: {e}")
+        sys.exit(1)
