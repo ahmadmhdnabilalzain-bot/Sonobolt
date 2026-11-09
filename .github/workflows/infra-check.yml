@@ -32,7 +32,18 @@ jobs:
             az bicep lint --file "$f"
             echo "::endgroup::"
           done
-      - name: Build the parameter file (environment variables unset on purpose)
+      - name: Build the parameter file with obvious placeholder values (the real ones are the owner's, at deploy time)
+        env:
+          SONOBOLT_WEB_IMAGE: placeholder.invalid/image@sha256:0
+          DJAI_PUBLIC_URL: https://placeholder.invalid
+          DJAI_BACKUP_AGE_RECIPIENT: placeholder
+          DJAI_SMTP_USER: placeholder
+          DJAI_SMTP_PASSWORD: placeholder
+          DJAI_STRIPE_SECRET_KEY: placeholder
+          DJAI_STRIPE_WEBHOOK_SECRET: placeholder
+          DJAI_ADMIN_TOKEN: placeholder-placeholder-placeholder-placeholder
+          DJAI_IP_SALT: placeholder
+          DJAI_WORKER_RECEIPT_KEY: placeholder
         run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
       - name: Check the compiled template against the design
         run: az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
