@@ -91,6 +91,7 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
     loose = tmp_path / THREE[2][0].replace(" ", "_")
     loose.write_bytes(THREE[2][1])
     songs.append(str(loose))
+    (tmp_path / "extra.mp3").write_bytes(THREE[0][1] + b"x")          # a fourth song, to see the estimate move
     shots = Path(os.environ["SITE_E2E_SHOTS"]) if os.environ.get("SITE_E2E_SHOTS") else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -137,12 +138,22 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         page.set_input_files("[data-file]", str(tmp_path / "notes.txt"))
         expect(page.locator("[data-note]")).to_contain_text("MP3, WAV, M4A or FLAC")          # a file we cannot use is said so, and not added
         expect(page.locator(".row")).to_have_count(2)
-        page.locator("[data-len]").fill("15")
-        expect(page.locator("[data-quote]")).to_contain_text("AED")
+        expect(page.locator("[data-est-line]")).to_contain_text("Your mix: about")          # no hours to pick: the page says how long and how much
+        expect(page.locator("[data-est-line]")).to_contain_text("AED")
+        expect(page.locator("[data-more]")).to_have_text("Add more songs")
+        before = page.locator("[data-est-line]").inner_text()
+        page.set_input_files("[data-file]", str(tmp_path / "extra.mp3"))          # adding songs changes the estimate
+        expect(page.locator(".row")).to_have_count(3)
+        expect(page.locator("[data-est-line]")).not_to_have_text(before)
+        page.click(".row-x >> nth=2")
+        expect(page.locator(".row")).to_have_count(2)
+        expect(page.locator("[data-est-line]")).to_contain_text("AED")
+        page.wait_for_timeout(400)
         if shots:
             page.screenshot(path=str(shots / "create-390.png"), full_page=True)
         page.click("[data-continue]")
         expect(page.locator("[data-order]")).to_be_visible()
+        expect(page.locator("[data-order]")).to_contain_text("to the minute, and never more than AED")
         page.click("[data-place]")          # nothing ticked: no order is sent
         expect(page.locator("[data-t-err=rights]")).not_to_be_empty()
         for k in ("rights", "age", "residence", "terms"):
@@ -230,7 +241,7 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             page.click("[data-code-form] button[type=submit]")
             page.wait_for_url(f"{base}/create/")
             page.set_input_files("[data-file]", songs)
-            expect(page.locator("[data-quote]")).to_contain_text("AED")
+            expect(page.locator("[data-est-line]")).to_contain_text("AED")
             page.click("[data-continue]")
             for k in ("rights", "age", "residence", "terms"):
                 page.check(f"[data-t={k}]")

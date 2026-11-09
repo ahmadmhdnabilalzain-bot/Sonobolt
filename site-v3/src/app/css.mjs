@@ -2,16 +2,6 @@
 // their loudness bars (they were drawn from invented numbers) and the fixed progress bar became a line in the header.
 import { formCss } from '../pages/_md.mjs';
 
-const MZ = `.mz{position:relative;height:44px;max-width:560px;touch-action:pan-y}
-.mz canvas{position:absolute;inset:0;width:100%;height:100%}
-.mz input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:grab;touch-action:pan-y}
-.mz input:active{cursor:grabbing}
-.mz input::-webkit-slider-runnable-track{background:none;height:44px}
-.mz input::-moz-range-track{background:none;height:44px}
-.mz input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;background:none;border:0}
-.mz input::-moz-range-thumb{width:44px;height:44px;background:none;border:0}
-.mz input:focus-visible{outline:2px solid var(--paper);outline-offset:3px;border-radius:8px}`;
-
 export const auth = `${formCss}
 .auth{display:grid;gap:28px;justify-items:start}
 .auth .lede{margin:0}
@@ -31,8 +21,7 @@ html[dir=rtl] .auth .field input.input{text-align:right}
 .auth .name-input{direction:ltr}
 .auth [hidden]{display:none}`;
 
-export const createCss = `${MZ}
-.app-page{padding-bottom:160px}
+export const createCss = `.app-page{padding-bottom:160px}
 .ap{max-width:640px;transition:opacity 160ms linear}
 .ap-head{display:grid;gap:14px;margin-bottom:28px}
 .prog{width:calc(100% + 2*var(--m));margin:6px calc(-1*var(--m)) 0;height:28px}
@@ -61,10 +50,9 @@ export const createCss = `${MZ}
 .opts{display:grid;gap:30px;margin-top:40px}
 .o{display:grid;gap:10px}
 .o legend{padding:0;margin-bottom:6px;font-size:17px;font-weight:500}
-.o .mz{margin:6px 0 0;max-width:none}
-.mz-out{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.need{min-height:20px}
-.quote{font-size:17px;font-weight:500}
+.est{display:grid;gap:10px;margin-top:28px;justify-items:start}
+.est[hidden]{display:none}
+.est-l{font-size:clamp(26px,7.4vw,40px);line-height:1.1;font-weight:500;letter-spacing:-.012em;font-variant-numeric:tabular-nums}
 .go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .go2 .link{min-height:44px;display:inline-flex;align-items:center}
 .sum{display:grid;border-top:1px solid var(--line)}

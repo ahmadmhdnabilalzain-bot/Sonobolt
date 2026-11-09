@@ -8,7 +8,7 @@ import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './ap
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', mins: 60, move: '', request: '', qt: null, all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0 };
+const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0 };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
@@ -29,8 +29,7 @@ const termsGate = () => show(`<div class="ap-head"><h1 class="h2">${T.termsGate}
 
 // --------------------------------------------------------------- new mix
 function newView() {
-  const c = S.cfg, max = Math.floor(c.max_minutes / 15) * 15, min = Math.max(15, Math.ceil(c.min_minutes / 15) * 15);
-  S.mins = Math.min(max, Math.max(min, S.mins));
+  const c = S.cfg;
   show(`<div class="ap-head"><h1 class="h2">${T.title}</h1></div>
 <div class="drop" data-drop>
 <div class="drop-meter"><canvas data-drop-meter aria-hidden="true"></canvas></div>
@@ -43,14 +42,8 @@ function newView() {
 <div class="list-h" data-list-h hidden><p data-count></p></div>
 <ul class="rows" data-rows></ul>
 <button class="link rows-all" type="button" data-all hidden></button>
+<div class="est" data-est hidden><p class="est-l" data-est-line aria-live="polite"></p><p class="small" data-est-note></p><div class="go2"><button class="btn btn-line" type="button" data-more>${T.more}</button></div></div>
 <form class="opts" id="opts" data-opts hidden novalidate>
-<fieldset class="o"><legend class="lab">${T.lenQ}</legend>
-<p class="small">${T.lenNote(c.max_minutes / 60)}</p>
-<div class="mz" dir="ltr"><canvas data-len-meter aria-hidden="true"></canvas><input type="range" min="${min}" max="${max}" step="15" value="${S.mins}" data-len aria-label="${T.lenAria}"></div>
-<p class="mz-out" data-len-out></p>
-<p class="small need" data-need></p>
-<p class="quote" data-quote></p>
-</fieldset>
 <fieldset class="o"><legend class="lab">${T.styleQ}</legend>
 <div class="chips"><label class="chip"><input type="radio" name="style" value="dj" ${S.preset === 'dj' ? 'checked' : ''}><span>${T.dj}</span></label><label class="chip"><input type="radio" name="style" value="full" ${S.preset === 'full' ? 'checked' : ''}><span>${T.full}</span></label></div>
 <p class="small" data-style-d></p>
@@ -104,40 +97,47 @@ function refresh() {
   $('[data-opts]', app).hidden = !n;
   $('[data-drop]', app).classList.toggle('compact', n > 0);
   S.dropMeter.to(Math.min(0.62, (n / 28) * 0.62) + 0.02, 240);
-  S.lenMeter.to((S.mins - Number($('[data-len]', app).min)) / (Number($('[data-len]', app).max) - Number($('[data-len]', app).min) || 1), 90);
-  $('[data-len-out]', app).textContent = C.len(S.mins);
   $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
   $('[data-stick]', app).hidden = !n;
+  $('[data-est]', app).hidden = !n;
+  S.qt = null;
   describe();
   clearTimeout(S.qtimer);
-  S.qtimer = setTimeout(quote, 150);
+  S.qtimer = setTimeout(estimate, 150);
 }
 
-// The price and the song count are the server's (POST /api/quote): this page only shows them.
-async function quote() {
-  const seq = ++S.seq, r = await call('/api/quote', { json: { preset: S.preset, hours: S.mins / 60, clean: false, uploaded: S.files.length, song_minutes: [] } });
+// The length of the mix and its price. THE ONE FUNCTION TO SWAP when the server's estimate lands (pricing.py and /api/quote on
+// claude/length-estimate-20261109, docs/LENGTH-ESTIMATE.md "API"): it must set S.qt = { quote: { minutes, total, ... } } for the
+// current files and style. Until then: a stub. The length is a guess (songs times the server's average per song, from
+// /api/config), and the price is the server's own quote for that length (POST /api/quote). A .zip counts one song per 5 MB.
+// ponytail: stub; the real estimate replaces guessMinutes and this call.
+const songsIn = (f) => (isZip(f) ? Math.max(1, Math.round(f.size / 5e6)) : 1);
+const guessMinutes = () => {
+  const c = S.cfg, per = S.preset === 'dj' ? c.song_estimate.dj_avg_minutes : c.song_estimate.full_avg_minutes;
+  return Math.min(c.max_minutes, Math.max(c.min_minutes, Math.round(S.files.reduce((a, f) => a + songsIn(f), 0) * per)));
+};
+async function estimate() {
+  const seq = ++S.seq, minutes = guessMinutes(), r = await call('/api/quote', { json: { preset: S.preset, hours: minutes / 60, clean: false, uploaded: S.files.length, song_minutes: [] } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   S.qt = r.ok ? r.body : null;
   describe(r.ok ? '' : problem(r));
 }
 function describe(error = '') {
   const q = S.qt, n = S.files.length, zip = S.files.some(isZip);
-  $('[data-quote]', app).textContent = error || (q ? T.quote(q.quote.total) : '');
-  const e = q && q.estimate, len = C.len(S.mins);
-  $('[data-need]', app).textContent = !e || zip || !n ? '' : e.enough ? T.enough(e.needed, len, n) : T.needMore(e.more, len);
-  $('[data-stick-s]', app).textContent = T.stick(len, q ? q.quote.total : '').replace(/ · $/, '');
+  $('[data-est-line]', app).textContent = error || (q ? T.estLine(C.len(q.quote.minutes), q.quote.total) : '');
+  $('[data-est-note]', app).textContent = zip ? `${T.estNote} ${T.estZip}` : T.estNote;
+  $('[data-stick-s]', app).textContent = q ? T.stick(C.len(q.quote.minutes), q.quote.total) : '';
   $('[data-continue]', app).disabled = !q || (n < S.cfg.min_files && !zip);
 }
 
 function mountNew() {
   S.dropMeter = new Meter($('[data-drop-meter]', app), { p: 0.02, pad: 4 });
-  S.lenMeter = new Meter($('[data-len-meter]', app), { p: 0, pad: 22, knob: true });
   const file = $('[data-file]', app), drop = $('[data-drop]', app);
   file.addEventListener('change', () => { addFiles(file.files); file.value = ''; });
   $('[data-choose]', app).addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
   $('[data-all]', app).addEventListener('click', () => { S.all = !S.all; rows(); const b = $('[data-all]', app); b.textContent = S.all ? T.fewer : T.all(S.files.length); });
   const opts = $('[data-opts]', app);
-  $('[data-len]', app).addEventListener('input', (e) => { S.mins = +e.target.value; refresh(); });
+  $('[data-more]', app).addEventListener('click', () => file.click());
   opts.addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'style') S.preset = value; if (name === 'move') S.move = value; refresh(); });
   const req = $('[data-req]', app);
   req.addEventListener('input', () => { S.request = req.value; $('[data-req-err]', app).textContent = req.value.length >= 950 ? T.reqMax : ''; S.key = null; });
@@ -155,11 +155,11 @@ function confirmView() {
 <dl class="sum">
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
-<div><dt>${T.sLen}</dt><dd>${C.len(q.minutes)}</dd></div>
+<div><dt>${T.sLen}</dt><dd dir="auto">${C.len(q.minutes)}</dd></div>
 ${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
 </dl>
-<p class="total" dir="ltr">${esc(q.total)}</p>
-<div style="display:grid;gap:8px"><p class="small">${T.pay}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
+<div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${esc(q.total)}</p></div>
+<div style="display:grid;gap:8px"><p class="small">${T.pay(q.total)}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
 <div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p><ul class="rows" data-send-rows></ul></div>
@@ -181,7 +181,7 @@ function place() {
   if (bad) { bad.focus(); return; }
   const fd = new FormData();
   S.files.forEach((f) => fd.append('files', f, f.name));
-  fd.append('preset', S.preset); fd.append('hours', String(S.mins / 60)); fd.append('clean', '');
+  fd.append('preset', S.preset); fd.append('hours', String(S.qt.quote.minutes / 60));          // the estimate the customer saw; the price held is the quote for it fd.append('clean', '');
   ['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'));
   fd.append('statements_sha256', S.cfg.statements_sha256[S.preset]);          // the wording this page showed (B6)
   fd.append('request', requestText());

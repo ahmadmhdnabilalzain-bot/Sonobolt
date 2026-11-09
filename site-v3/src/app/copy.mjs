@@ -7,8 +7,8 @@
 const LRI = '⁦', PDI = '⁩';
 const iso = (s) => `${LRI}${s}${PDI}`;
 const arSongs = (n) => ({ one: 'أغنية واحدة', two: 'أغنيتان' }[new Intl.PluralRules('ar').select(n)] || `${n} ${new Intl.PluralRules('ar').select(n) === 'few' ? 'أغانٍ' : 'أغنية'}`);
-const arLen = (mins) => { const h = Math.floor(mins / 60), m = mins % 60; return [h ? `${h} ساعة` : '', m ? `${m} دقيقة` : ''].filter(Boolean).join(' و') || '0 دقيقة'; };
-const enLen = (mins) => { const h = Math.floor(mins / 60), m = mins % 60; return [h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', m ? `${m} minutes` : ''].filter(Boolean).join(' '); };
+const arLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} س` : '', mins % 60 ? `${mins % 60} د` : ''].filter(Boolean).join(' ') || '0 د';
+const enLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} h` : '', mins % 60 ? `${mins % 60} min` : ''].filter(Boolean).join(' ') || '0 min';          // "1 h 20 min" / "1 س 20 د" everywhere
 const enSongs = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
 export const common = {
@@ -97,19 +97,18 @@ export const create = {
     remove: (n) => `Remove ${n}`, zip: 'zip', all: (n) => `Show all ${n} files`, fewer: 'Show fewer',
     badType: (n) => `We can’t use ${n}. Please choose MP3, WAV, M4A or FLAC.`, tooBig: (n, mb) => `${n} is larger than ${mb} MB.`,
     tooMany: (n) => `You can add up to ${n} files in one order.`, dup: (n) => `${n} is already in the list.`,
-    lenQ: 'How long should it run?', lenNote: (h) => `Up to ${h} hours. Always one file.`, lenAria: 'Length of the mix',
+    more: 'Add more songs', estLine: (len, total) => `Your mix: about ${len} · ${total}`, estNote: 'An estimate from your songs. It changes when you add or remove songs. You pay for the exact length we deliver, never more than this.', estZip: 'The songs in a .zip are counted from its size, so the estimate is rougher until you add them one by one.',
     styleQ: 'Style', dj: 'DJ mix', full: 'Full songs',
     djD: 'Songs are shortened and joined by transitions, one into the next.', fullD: 'Every song plays whole, joined to the next.',
     moveQ: 'How should it move?',
     moves: [['', 'Leave it to Sonobolt'], ['Build up the energy', 'Build up the energy'], ['Start high energy, end calm', 'Start high, end calm'], ['End with a peak', 'End with a peak'], ['Warm up, peak, then cool down', 'Warm up, peak, cool down'], ['Keep my order', 'Keep my order']],
     reqQ: 'Anything else? Optional.', reqPh: 'Tell us how it should feel. We read English.', reqMax: 'Please keep this under 1,000 characters.',
-    needMore: (more, len) => `For ${len} you need more songs: add about ${more} more, or choose a shorter mix.`, enough: (n, len, have) => `About ${n} songs fill ${len}. You have ${have}.`,
-    quote: (total) => `${total}. That’s the most you’ll pay.`, cont: 'Continue', stick: (len, total) => `${len} · ${total}`,
+    cont: 'Confirm', stick: (len, total) => (total ? `about ${len} · ${total}` : len),
     needSongs: 'Add at least two songs to continue.',
-    checkH: 'Check your order.', sSongs: 'Songs', sStyle: 'Style', sLen: 'Length', sMove: 'Movement', sTotal: 'Total',
+    checkH: 'Check your order.', sSongs: 'Songs', sStyle: 'Style', sLen: 'Length (estimate)', sMove: 'Movement', sTotal: 'At most',
     toEmail: (e) => `Your download link goes to ${iso(e)}.`, before: 'Before we begin',
     place: 'Place order', back: 'Back',
-    pay: 'You pay for the length delivered, never more than the total shown. If we don’t deliver, you pay nothing. After you place the order you may be taken to our card payment page.',
+    pay: (total) => `You pay for the exact length of the mix we deliver, to the minute, and never more than ${total}. If we don’t deliver, you pay nothing. After you place the order you may be taken to our card payment page.`,
     ticks: 'Please tick every box to place your order.',
     uploading: 'Sending your songs', upPct: (p) => `${p}% sent`, making: 'We’ll take it from here.', makingLede: 'You can close this page. We’ll email your link when your mix is ready.',
     awaiting: 'Waiting for your payment.', awaitingLede: 'Your mix starts as soon as the payment is confirmed. This can take a minute.', payNow: 'Pay by card',
@@ -137,19 +136,18 @@ export const create = {
     remove: (n) => `إزالة ${n}`, zip: 'zip', all: (n) => `عرض كل الملفات (${n})`, fewer: 'عرض أقل',
     badType: (n) => `لا يمكننا استخدام ${n}. يُرجى اختيار MP3 أو WAV أو M4A أو FLAC.`, tooBig: (n, mb) => `${n} أكبر من ${mb} ميغابايت.`,
     tooMany: (n) => `يمكنك إضافة ما يصل إلى ${n} ملفاً في الطلب الواحد.`, dup: (n) => `${n} موجود في القائمة.`,
-    lenQ: 'ما مدة المكس؟', lenNote: (h) => `حتى ${h} ساعات. دائماً في ملف واحد.`, lenAria: 'مدة المكس',
+    more: 'أضف أغاني أخرى', estLine: (len, total) => `مكسك: نحو ${len} · ${iso(total)}`, estNote: 'تقدير من أغانيك. يتغير عندما تضيف أغاني أو تزيلها. تدفع مقابل المدة المسلَّمة بالضبط، ولا يتجاوز المبلغ هذا الحد.', estZip: 'تُحسب الأغاني داخل ملف .zip من حجمه، ولذلك يكون التقدير أقل دقة.',
     styleQ: 'النوع', dj: 'مزيج دي جي', full: 'أغانٍ كاملة',
     djD: 'تُختصر الأغاني وتُوصل بانتقالات، واحدة في التالية.', fullD: 'تُعزف كل أغنية كاملة، وتُوصل بالتالية.',
     moveQ: 'كيف ينبغي أن يتحرك؟',
     moves: [['', 'اترك الأمر لـ Sonobolt'], ['Build up the energy', 'تصاعد في الطاقة'], ['Start high energy, end calm', 'ابدأ عالياً وانتهِ هادئاً'], ['End with a peak', 'انتهِ بذروة'], ['Warm up, peak, then cool down', 'إحماء ثم ذروة ثم تهدئة'], ['Keep my order', 'أبقِ ترتيبي']],
     reqQ: 'هل من شيء آخر؟ اختياري.', reqPh: 'أخبرنا كيف ينبغي أن يكون الإحساس. نقرأ الإنجليزية.', reqMax: 'يُرجى ألا يتجاوز الطلب 1000 حرف.',
-    needMore: (more, len) => `مكس مدته ${len} يحتاج إلى أغانٍ أكثر: أضف نحو ${more} أخرى، أو اختر مدة أقصر.`, enough: (n, len, have) => `نحو ${n} أغنية تكفي لمدة ${len}. لديك ${have}.`,
-    quote: (total) => `${total}. وهذا أقصى ما ستدفعه.`, cont: 'متابعة', stick: (len, total) => (total ? `${len} · ${iso(total)}` : len),
+    cont: 'تأكيد', stick: (len, total) => (total ? `نحو ${len} · ${iso(total)}` : len),
     needSongs: 'أضف أغنيتين على الأقل للمتابعة.',
-    checkH: 'راجع طلبك.', sSongs: 'الأغاني', sStyle: 'النوع', sLen: 'المدة', sMove: 'الحركة', sTotal: 'الإجمالي',
+    checkH: 'راجع طلبك.', sSongs: 'الأغاني', sStyle: 'النوع', sLen: 'المدة (تقدير)', sMove: 'الحركة', sTotal: 'الحد الأقصى',
     toEmail: (e) => `يصل رابط التنزيل إلى ${iso(e)}.`, before: 'قبل أن نبدأ',
     place: 'أرسل الطلب', back: 'رجوع',
-    pay: 'تدفع مقابل المدة المسلَّمة، ولا يتجاوز المبلغ الإجمالي المعروض أبداً. وإذا لم نسلّم فلا تدفع شيئاً. بعد إرسال الطلب قد ننقلك إلى صفحة الدفع بالبطاقة.',
+    pay: (total) => `تدفع مقابل المدة المسلَّمة من المكس بالضبط، إلى الدقيقة، ولا يتجاوز المبلغ ${iso(total)} أبداً. وإذا لم نسلّم فلا تدفع شيئاً. بعد إرسال الطلب قد ننقلك إلى صفحة الدفع بالبطاقة.`,
     ticks: 'يُرجى وضع علامة في كل مربع لإرسال طلبك.',
     uploading: 'جارٍ إرسال أغانيك', upPct: (p) => `تم إرسال ${p}%`, making: 'سنتولى الباقي.', makingLede: 'يمكنك إغلاق هذه الصفحة. سنرسل إليك الرابط بالبريد الإلكتروني عندما يجهز مكسك.',
     awaiting: 'بانتظار دفعك.', awaitingLede: 'يبدأ مكسك فور تأكيد الدفع. قد يستغرق ذلك دقيقة.', payNow: 'ادفع بالبطاقة',
