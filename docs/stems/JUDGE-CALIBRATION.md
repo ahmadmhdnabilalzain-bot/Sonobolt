@@ -116,7 +116,7 @@ false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on all five injecti
 points, so unlike the MUSDB run it filters, and only two points pass the detection filter on every type
 (`analytic|300|16|sum|4` and its `clip` twin). Applying the plan literally therefore gives **the same point for both
 readings**: the analytic chance level, with 17.5 % clean false leaks over all 498 pairs (21.7 % into drums, 15.8 %
-into others). 23 of the 87 false leaks are bass pairs; the rest, 13 of 228 scored pairs, are 5.7 %.
+into others). 74 of the 87 false leaks are bass pairs; the other 13, of 228 scored pairs, are 5.7 %.
 
 | Pre-registered pick, train (56 windows) | Value |
 |---|---|
