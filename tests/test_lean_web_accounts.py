@@ -14,7 +14,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import accounts as acc  # noqa: E402
-from djai.lean.web import security, statements  # noqa: E402
+from djai.lean.web import mail, security, statements  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, sign_in, wait_for  # noqa: E402
@@ -63,7 +63,7 @@ def signed_in_with(app, token) -> bool:
 
 def mails(path, to=None, wait=True):
     for _ in range(200):
-        got = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        got = mail.read_dryrun(path)
         got = [m for m in got if to is None or m["to"] == to]
         if got or not wait:
             return got

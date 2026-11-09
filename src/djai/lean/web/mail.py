@@ -25,6 +25,7 @@ import smtplib
 import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from pathlib import Path
 
 from . import invoices, pricing
 from .util import event
@@ -231,13 +232,25 @@ def send_code(settings, to: str, code: str | None, kind: str) -> bool:
     return True
 
 
+def read_dryrun(path) -> list[dict]:
+    """The messages in a ``DJAI_MAIL_DRYRUN`` file, complete lines only: the writer may be appending as we read."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").split("\n")[:-1] if x]
+
+
 def transport(settings, msg: EmailMessage) -> None:
     """Hand one message over, or raise."""
     if settings.mail_dryrun:
-        with open(settings.mail_dryrun, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"to": msg["To"], "subject": msg["Subject"], "reply_to": msg["Reply-To"],
-                                "text": msg.get_body(("plain",)).get_content(),
-                                "html": msg.get_body(("html",)).get_content()}) + "\n")
+        line = json.dumps({"to": msg["To"], "subject": msg["Subject"], "reply_to": msg["Reply-To"],
+                           "text": msg.get_body(("plain",)).get_content(),
+                           "html": msg.get_body(("html",)).get_content()}) + "\n"
+        fd = os.open(settings.mail_dryrun, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        try:                                    # one write per message, so lines don't interleave; readers
+            os.write(fd, line.encode("utf-8"))  # still skip an unterminated last line (read_dryrun)
+        finally:
+            os.close(fd)
         return
     if not configured(settings):
         raise RuntimeError("mail is not configured")
