@@ -150,7 +150,8 @@ def reading(s0, shifted: list, par: dict) -> list:
 
 def draw_shifts(seed: int, par: dict) -> list[int]:
     """Delays for one pair: ``count`` of the whole range ``SHIFT_MIN`` to ``shift_max`` frames (296 delays up to 7 s),
-    drawn with a seed from that pair's audio. The same song reads the same. An attacker who places copies of the
+    drawn with a seed from that pair's audio. The same audio, bit for bit, reads the same (audio that differs in its
+    last bits, such as after another platform's resampler, draws other delays). An attacker who places copies of the
     source at k delays hits each drawn delay with chance about count/296 (11 % here), so a few copies seldom move
     the 95th percentile, and many copies sometimes do (measured: docs/stems/JUDGE-CALIBRATION.md). Calibrated with
     delays from a public 57-delay pool, which copies at those delays defeated (4 copies read 12 dB clean); the
