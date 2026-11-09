@@ -313,4 +313,4 @@ Includes track analysis.
 - [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
 - [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress).
 - [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review).
-- [~] DJAI-235 BPM-gap bridge: instrumental beat with scratches on top (prototype, owner listens to demos).
+- [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
