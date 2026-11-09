@@ -20,6 +20,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
+from djai.lean.web.routes import orders  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, sign_in, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
@@ -595,7 +596,9 @@ def test_probe_accepts_only_audio_containers(monkeypatch, stdout, seconds):
         assert jobs.LeanEngine().probe("x.mp3") == seconds
 
 
-def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_path):
+def test_a_job_that_got_past_the_order_check_but_cannot_finish_fails_plainly(tmp_path, monkeypatch):
+    """The job's own check is the net under the order's (test_lean_web_life.py): a server slower than estimated."""
+    monkeypatch.setattr(orders, "stems_overrun_hours", lambda *a: None)
     class Slow(FakeEngine):
         def stems_seconds(self, audio_s):
             return 400 * 3600.0

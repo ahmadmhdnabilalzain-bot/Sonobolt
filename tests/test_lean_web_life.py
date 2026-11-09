@@ -12,7 +12,7 @@ pytest.importorskip("httpx")
 from djai.lean.web import alerts  # noqa: E402
 from test_lean_web import FakeEngine, critic_report, wait_for  # noqa: E402
 from test_lean_web_alerts import OPS, Clock, H, alert_mails, subjects  # noqa: E402
-from test_lean_web_payments import order, pay_for, payment, shop  # noqa: E402
+from test_lean_web_payments import OFF, order, pay_for, payment, shop, upload  # noqa: E402
 
 
 def customer_mail_fails(monkeypatch):
@@ -104,3 +104,29 @@ def test_a_mix_held_for_review_counts_inside_the_24_hours_and_is_cancelled_with_
         assert payment(app, jid)["status"] == "released" and gw.names("capture") == [] and len(gw.names("cancel")) == 1
         assert not (mgr.job_dir(jid) / "out" / "mix.mp3").exists()
         assert alerts.tick(mgr) == 1 and "job failed" in subjects(tmp_path)[0]
+
+
+class SlowCpu(FakeEngine):
+    """A CPU server: separating the songs takes ``hours`` hours, whatever they are."""
+
+    def __init__(self, hours):
+        super().__init__()
+        self.hours = hours
+
+    def stems_seconds(self, audio_s):
+        return self.hours * 3600.0
+
+
+def test_an_order_this_server_cannot_finish_in_the_age_limit_is_refused_before_anything_is_held(tmp_path):
+    client, app, gw = shop(tmp_path, SlowCpu(hours=0.9 * 24 + 1))
+    with client:
+        r = upload(client, OFF)
+        assert r.status_code == 400 and "Nothing was charged" in r.json()["detail"] and "24 hours" in r.json()["detail"]
+        assert gw.names("create_checkout") == [] and not app.state.manager._jobs                # no session, no job
+        assert not list((tmp_path / "data" / "jobs").glob("*/uploads"))                       # and the uploads are gone
+
+
+def test_an_order_that_fits_the_age_limit_is_accepted(tmp_path):
+    client, app, gw = shop(tmp_path, SlowCpu(hours=0.9 * 24 - 1))
+    with client:
+        assert upload(client, OFF).status_code == 201

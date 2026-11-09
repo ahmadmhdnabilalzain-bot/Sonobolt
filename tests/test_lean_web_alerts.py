@@ -172,6 +172,31 @@ def test_a_capture_that_fails_sends_one_email_however_often_it_is_retried(tmp_pa
         no_personal_data(tmp_path)
 
 
+def test_a_failed_capture_alerts_once_and_the_money_is_taken_only_once_when_it_works(tmp_path):
+    client, app, gw = shop(tmp_path, alert_email=OPS, alert_interval_s=0)
+    mgr = app.state.manager
+    gw.fail["capture"] = pay.StripeError(500, "api_error")
+    with client:
+        jid = order(client)["id"]
+        pay_for(app, gw, jid)
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        for _ in range(3):
+            mgr.payments.sweep()                                                 # retried at every run, failing each time
+        assert alerts.tick(mgr) == 1 and alerts.tick(mgr) == 0                   # one alert for the lot
+        failed = gw.names("capture")
+        assert len(failed) == 4 and len({c[3] for c in failed}) == 1             # every try carries the same idempotency key
+        assert gw.intents["pi_test_1"]["status"] == "requires_capture"            # nothing was taken
+        gw.fail.clear()
+        mgr.payments.sweep()                                                     # Stripe is back: taken now
+        assert gw.intents["pi_test_1"]["status"] == "succeeded" and payment(app, jid)["status"] == "captured"
+        amount = gw.intents["pi_test_1"]["amount_received"]
+        for _ in range(2):
+            mgr.payments.sweep()
+            alerts.tick(mgr)
+        assert len(gw.names("capture")) == 5                                      # no capture after the one that worked
+        assert gw.intents["pi_test_1"]["amount_received"] == amount and len(alert_mails(tmp_path)) == 1
+
+
 def test_songs_that_cannot_be_deleted_send_one_email_not_one_per_run(tmp_path, monkeypatch):
     real = retention._remove
     monkeypatch.setattr(retention, "_remove", lambda p: (_ for _ in ()).throw(PermissionError(13, "in use"))

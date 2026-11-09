@@ -32,7 +32,7 @@ from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
 from ..invoices import iso
-from ..pipeline import MIN_SONG_SECONDS
+from ..pipeline import MIN_SONG_SECONDS, stems_overrun_hours
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
 from .. import statements
@@ -373,8 +373,8 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
     """Estimate the mix from the songs as the server's own ffprobe reads them (never the client's numbers) and
     price it: (the order with its real quote, the estimate). The quote is the most the customer can pay (the top of
     the estimate's band, at most the longest mix). Refused, and the uploads deleted, when the songs make a mix over
-    the longest we make, when too few are usable songs, when the disk cannot hold it, or when the price is not the
-    one the customer was shown (``quote_total``)."""
+    the longest we make, when too few are usable songs, when this server could not separate them within the job age
+    limit, when the disk cannot hold it, or when the price is not the one the customer was shown (``quote_total``)."""
     settings, up = ctx.settings, jd / "uploads"
 
     def seconds(m: dict) -> float:
@@ -391,6 +391,12 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
             raise HTTPException(400, f"Fewer than {settings.min_files} of these files are songs we can use (readable, "
                                      f"between {MIN_SONG_SECONDS} seconds and {settings.max_song_minutes:g} minutes). "
                                      "Please check them and add more.")
+        too_slow = stems_overrun_hours(ctx.manager.engine, sum(secs), settings.max_job_age_hours * 3600)
+        if too_slow is not None:          # the job would fail after payment: say so now, with nothing held
+            event("upload_refused", reason="too_slow", songs=len(stored), need_hours=round(too_slow, 1))
+            raise HTTPException(400, f"This server could not make a mix from these songs within "
+                                     f"{settings.max_job_age_hours:g} hours (their separation alone would take about "
+                                     f"{too_slow:.0f}). Nothing was charged. Please send fewer or shorter songs.")
         priced = quote_for(ctx, order.preset, secs, order.clean)
         q = priced["quote"]
         if not ctx.manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):

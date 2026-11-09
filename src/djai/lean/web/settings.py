@@ -54,9 +54,9 @@ class Settings:
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
     # B9: always one file, never segments. 4 h by default, which needs a GPU host: on a CPU (stems rate 30) with the
-    # 24 h age limit ``pipeline.refuse_if_too_slow`` fails a job with more than about 0.7 hours of SONGS, and a DJ mix
-    # uses about 1.6 times its length in songs, so a CPU host could serve about 27 minutes (set 27 there). Never above
-    # what the host renders (Terms 10.1: 8 h)
+    # 24 h age limit an order whose songs add up to more than 0.9 * 24 h / 30 = 43 minutes is refused before payment
+    # (``pipeline.stems_overrun_hours``): about 12 songs of 3.5 minutes, a DJ mix of about 18 minutes. Never above what
+    # the host renders (Terms 10.1: 8 h)
     max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects

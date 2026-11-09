@@ -27,6 +27,15 @@ DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may excee
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
 
 
+def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool = False) -> float | None:
+    """The hours the stems of ``audio_s`` seconds of songs would take on this server when that is more than
+    ``STEMS_SHARE_OF_AGE`` of ``budget_s``, else None: it fits, or the engine has no estimate (a GPU: nothing is
+    measured there). Used by the order (before payment) and by the job."""
+    estimate = getattr(eng, "stems_seconds", None)
+    need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+    return need / 3600 if need is not None and need > STEMS_SHARE_OF_AGE * budget_s else None
+
+
 class JobError(Exception):
     """A user-facing failure (message is shown on the page)."""
 
@@ -79,14 +88,15 @@ class JobRun:
             raise JobError(f"Fewer than {self.settings.min_files} usable songs {when}; a mix needs at least two.")
 
     def refuse_if_too_slow(self, songs: list[dict], falling_back: bool = False) -> None:
-        """A job that can't finish before the age limit stops now, not days from now."""
-        estimate = getattr(self.eng, "stems_seconds", None)
-        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
-        need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+        """A job that can't finish before the age limit stops now, not days from now. Orders that could not are
+        refused before payment (``stems_overrun_hours``, ``routes.orders``), so this is the net for a slower server
+        or a fallback."""
         limit = self.settings.max_job_age_hours * 3600
-        if need is not None and need > STEMS_SHARE_OF_AGE * (limit - (self.mgr.clock() - self.job["created_at"])):
-            event("job_too_slow", job=self.job["id"], need_hours=round(need / 3600, 1))
-            raise JobError(f"These songs would take about {need / 3600:.0f} hours on this server, and a job may take at "
+        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
+        hours = stems_overrun_hours(self.eng, audio_s, limit - (self.mgr.clock() - self.job["created_at"]), falling_back)
+        if hours is not None:
+            event("job_too_slow", job=self.job["id"], need_hours=round(hours, 1))
+            raise JobError(f"These songs would take about {hours:.0f} hours on this server, and a job may take at "
                            f"most {limit / 3600:.0f}. Nothing is owed for it. Please send fewer or shorter songs.")
 
     # ---------------------------------------------------------------- the run
