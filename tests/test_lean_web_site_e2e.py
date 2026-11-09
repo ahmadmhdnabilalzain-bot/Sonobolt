@@ -61,7 +61,9 @@ def server(tmp_path):
 
 def mails(tmp_path, to):
     path = tmp_path / "mail.jsonl"
-    return [m for m in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if m["to"] == to] if path.exists() else []
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    done = text[:text.rfind("\n") + 1]      # a mail the server's thread is still writing has no newline yet
+    return [m for m in map(json.loads, done.splitlines()) if m["to"] == to]
 
 
 def next_code(tmp_path, to, before):
