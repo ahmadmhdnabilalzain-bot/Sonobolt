@@ -134,7 +134,10 @@ def splice_in(mix: np.ndarray, rate: int, join: dict, base: dict, best: dict, of
     if abs(sp["gain_spread_db"]) > MAX_GAIN_SPREAD_DB:
         return {"splice": sp, "why": "the level against the mix differs before and after the join"}
     i0, i1 = int(sp["in_s"] * rate), int(sp["out_s"] * rate)
-    audio, dip_db = splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], rate)
+    try:
+        audio, dip_db = splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], rate)
+    except splice.OverCeiling as exc:
+        return {"splice": sp, "why": f"the spliced join would peak over the ceiling ({exc})"}
     return {"splice": {**sp, "peak_dip_db": dip_db}, "audio": audio}
 
 

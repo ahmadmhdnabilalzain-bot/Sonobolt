@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 from djai.lean.audio_io import save_wav
+from djai.lean.levels import MASTER_CEILING_DBTP, true_peak
 from djai.lean.listener import listen, repair, splice
 
 RATE = 44100
@@ -124,12 +125,22 @@ def test_splice_holds_the_ceiling_with_a_local_dip():
     alt = mix.copy()
     alt[int(30.0 * RATE):int(30.1 * RATE)] = 1.0                      # a 0 dBFS burst inside the re-rendered window
     out, dip_db = splice.splice(mix, alt, 25 * RATE, 35 * RATE, 0, 0, 1.0, RATE)
-    ceiling = 10 ** (splice.CEILING_DBFS / 20)
-    assert np.abs(out).max() <= ceiling + 1e-6 and dip_db == pytest.approx(splice.CEILING_DBFS, abs=0.01)
+    assert 20 * np.log10(true_peak(out)) <= MASTER_CEILING_DBTP and dip_db < -3.0
     calm = slice(int(29.5 * RATE), int(29.6 * RATE))                   # half a second from the burst: not dipped
     assert np.array_equal(out[calm], alt[calm])
     assert out[:25 * RATE].tobytes() == mix[:25 * RATE].tobytes()
     assert out[35 * RATE:].tobytes() == mix[35 * RATE:].tobytes()
+
+
+def test_splice_refuses_a_window_over_the_ceiling(monkeypatch):
+    """The true peak is measured again after the splice: without the ride the burst is caught there."""
+    rng = np.random.default_rng(9)
+    mix = (0.05 * rng.standard_normal((40 * RATE, 2))).astype(np.float32)
+    alt = mix.copy()
+    alt[int(30.0 * RATE):int(30.1 * RATE)] = 1.0
+    monkeypatch.setattr(splice, "peak_ride", lambda x, rate: np.ones(len(x)))
+    with pytest.raises(splice.OverCeiling):
+        splice.splice(mix, alt, 25 * RATE, 35 * RATE, 0, 0, 1.0, RATE)
 
 
 def test_splice_refuses_when_the_rerender_never_matches():
