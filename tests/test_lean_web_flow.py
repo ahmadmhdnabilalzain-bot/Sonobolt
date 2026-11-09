@@ -73,7 +73,7 @@ def finished(client, *files):
 
 def emails(tmp_path) -> list[dict]:
     p = tmp_path / "mail.jsonl"
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
+    return mail.read_dryrun(p)
 
 
 def link_path(message: dict) -> str:
