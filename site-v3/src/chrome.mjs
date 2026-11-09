@@ -1,4 +1,4 @@
-import { AED_PER_HOUR } from './limits.js';
+import { AED_PER_HOUR, MAX_HOURS } from './limits.js';
 // Page shell shared by every page: head, header, dropdown, phone sheet, footer.
 import fs from 'node:fs';
 
@@ -13,7 +13,7 @@ const CARET = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7
 export const NAV = {
   en: {
   product: [
-    ['Start a mix', 'Sample data only, for now.', '/create/'],
+    ['Start a mix', `Up to ${MAX_HOURS} hours, in one file.`, '/create/'],
     ['Pricing', `AED ${AED_PER_HOUR} per hour of mix.`, '/pricing/'],
   ],
   support: [
@@ -27,11 +27,11 @@ export const NAV = {
   },
   ar: {
     product: [
-      ['ابدأ مزيجاً', 'ببيانات تجريبية فقط، حالياً.', '/create/'],
-      ['الأسعار', `${AED_PER_HOUR} درهماً لكل ساعة من المزيج.`, '/pricing/'],
+      ['ابدأ مكس', `حتى ${MAX_HOURS} ساعات في ملف واحد.`, '/create/'],
+      ['الأسعار', `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, '/pricing/'],
     ],
     support: [
-      ['الأسئلة', 'المزيج، والسعر، وأغانيك.', '/questions/'],
+      ['الأسئلة', 'المكس، والسعر، وأغانيك.', '/questions/'],
       ['تواصل معنا', '<bdi>support@sonobolt.com</bdi>', '/contact/'],
       ['الاسترداد', 'متى لا تدفع شيئاً.', '/ar/terms/#refunds'],
       ['الشروط', 'العقد كاملاً.', '/ar/terms/'],
@@ -44,7 +44,7 @@ export const NAV = {
 // Words of the shell. Arabic pages get Arabic chrome and right-to-left layout.
 const W = {
   en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
-  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مزيجاً', menu: 'فتح القائمة', menus: 'القوائم', mixes: 'مزيجاتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المزيج.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
+  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مكس', menu: 'فتح القائمة', menus: 'القوائم', mixes: 'مكساتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
 };
 const AR_LEGAL = { '/terms/': '/ar/terms/', '/privacy/': '/ar/privacy/', '/copyright/': '/ar/copyright/', '/terms/#refunds': '/ar/terms/#refunds' };
 const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
@@ -110,7 +110,7 @@ ${acc('support', w.support, nav.support, 2)}
 }
 
 // slim: only who runs Sonobolt, cookie settings and the language, for screens that keep the full footer away (create a mix).
-function footer(lang, alt, consent, slim) {
+function footer(lang, alt, consent, slim, fix = (s) => s) {
   const w = W[lang], other = lang === 'ar' ? 'en' : 'ar';
   // A page with no copy in the other language links to the Arabic Terms, and says so.
   const sw = alt ? [alt, other === 'ar' ? 'العربية' : 'English'] : ['/ar/terms/', 'الشروط بالعربية'];
@@ -122,13 +122,26 @@ function footer(lang, alt, consent, slim) {
   const col = (h, items) => `<div><h2>${h}</h2><ul>${items.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`;
   return `<footer class="ft"><div class="ft-in">
 <div class="ft-mark"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="${SLIT}"/></svg><span lang="en" dir="ltr">Sonobolt. Sound, finished.</span></div>
-<div class="ft-cols">
+${fix(`<div class="ft-cols">
 ${col(w.product, [[w.start, '/create/'], [w.pricing, '/pricing/'], [w.mixes, '/my-mixes/']])}
 ${col(w.support, [[w.questions, '/questions/'], [w.contact, '/contact/'], [w.about, '/about/']])}
 ${col(w.legal, [[w.terms, lx(lang, '/terms/')], [w.privacy, lx(lang, '/privacy/')], [w.copyright, lx(lang, '/copyright/')], [w.refunds, lx(lang, '/terms/#refunds')]])}
-</div>
+</div>`)}
 ${legal}
 </div></footer>`;
+}
+
+// The pages the app serves (build.mjs --app) and the marketing pages live on two hosts, so every link between them is
+// absolute. A marketing page links to the app host (SONOBOLT_APP_URL, a build setting); an app page links to the
+// marketing site with a token the app fills in when it serves the page (routes/public.py), so one build fits every host.
+export const APP_PATHS = ['/create/', '/sign-in/', '/sign-up/', '/my-mixes/'];
+const isApp = (u) => APP_PATHS.some((p) => u.replace(/^\/ar/, '').startsWith(p));
+export function retarget(html, mode, appUrl = '') {
+  return html.replace(/(<script[\s\S]*?<\/script>)|href="(\/[^"]*)"/g, (m, script, u) => {
+    if (script || u.startsWith('/assets/') || u.startsWith('/api/')) return m;
+    if (mode === 'site') return isApp(u) ? `href="${appUrl}${u}"` : m;
+    return isApp(u) ? m : `href="{{SITE_URL}}${u}"`;
+  });
 }
 
 // page: { path, title, description, current, body, css, script, head, noFooter (slim footer only), lang, alt }
@@ -136,6 +149,8 @@ ${legal}
 export function render(page, assets) {
   const lang = page.lang || 'en', other = lang === 'ar' ? 'en' : 'ar';
   const consent = Boolean(assets.consent);
+  // A page the app serves, in Arabic: the app's own links stay in Arabic (/ar/create/ ...).
+  const fix = (s) => (page.app && lang === 'ar' ? s.replace(/href="\/(create|sign-in|sign-up|my-mixes)\//g, 'href="/ar/$1/') : s);
   const fav = '/assets/favicon.svg';
   return `<!doctype html>
 <html lang="${lang === 'ar' ? 'ar' : 'en-GB'}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
@@ -155,12 +170,12 @@ ${page.head || ''}
 <style>${assets.css}${page.css || ''}</style>
 </head>
 <body>
-${header(page.current, lang)}
+${fix(header(page.current, lang))}
 <div class="dev"><div class="dev-in"><p class="dev-chip"><i aria-hidden="true"></i>${W[lang].dev}</p></div></div>
 <main id="main" tabindex="-1">
 ${page.body}
 </main>
-${footer(lang, page.alt, consent, page.noFooter)}
+${footer(lang, page.alt, consent, page.noFooter, fix)}
 ${consent ? consentBox(lang) : ''}
 <script>${assets.nav}</script>
 ${consent ? `<script>${assets.consent}</script>` : ''}

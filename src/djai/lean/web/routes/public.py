@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import html
+import os
+import re
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -19,6 +21,26 @@ from ..request_parse import parse_request
 from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
+# The site's own pages (site-v3, ``node build.mjs --app``), committed under static/site/ and served on this host, so the
+# cookies, the CSRF token and the page CSP of security.py apply to them unchanged. Each is a self-contained page whose
+# only script is inline (allowed by its hash); the one token in them is the marketing site's address.
+SITE = STATIC / "site"
+SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes")
+SITE_TOKEN = "{{SITE_URL}}"
+MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
+
+
+def site_url() -> str:
+    """The marketing site the pages link back to: ``DJAI_SITE_URL`` (an origin), else the production site."""
+    url = os.environ.get("DJAI_SITE_URL", "").strip().rstrip("/")
+    return url if re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d+)?", url) else "https://sonobolt.com"
+
+
+def site_page(file: Path) -> HTMLResponse:
+    if not file.is_file():
+        raise HTTPException(404, "Not found.")
+    return HTMLResponse(file.read_text(encoding="utf-8").replace(SITE_TOKEN, site_url()),
+                        headers={"Cache-Control": "no-store", "Content-Security-Policy": page_csp(file)})
 
 
 class ParseIn(BaseModel):
@@ -82,6 +104,21 @@ def router(ctx: AppContext) -> APIRouter:
     def index():
         return FileResponse(STATIC / "index.html", media_type="text/html",
                             headers={"Cache-Control": "no-cache", "Content-Security-Policy": page_csp(STATIC / "index.html")})
+
+    for lang in ("", "ar/"):
+        for name in SITE_PAGES:
+            def serve(file=SITE / lang / name / "index.html"):
+                return site_page(file)
+            for url in (f"/{lang}{name}", f"/{lang}{name}/"):
+                r.add_api_route(url, serve, methods=["GET"], include_in_schema=False)
+
+    @r.get("/assets/{name:path}", include_in_schema=False)
+    def site_asset(name: str):
+        root = (SITE / "assets").resolve()
+        file = (root / name).resolve()
+        if not file.is_file() or not file.is_relative_to(root):
+            raise HTTPException(404, "Not found.")
+        return FileResponse(file, media_type=MEDIA.get(file.suffix), headers={"Cache-Control": "public, max-age=3600"})
 
     fill = legal_fill(settings)
 

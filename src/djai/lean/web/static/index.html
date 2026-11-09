@@ -317,6 +317,8 @@
 </div>
 
 <script>
+  // Stripe returns to /#job=…: an order's progress and download now live on the site's Create page, in the visitor's language.
+  if (/job=[0-9a-f]{32}/.test(location.hash)) { let pref = ""; try { pref = localStorage.getItem("sonobolt_lang"); } catch (_) {} location.replace((pref === "ar" ? "/ar" : "") + "/create/" + location.hash); }
   // the engine host when the page is served from elsewhere (see deploy/README.md); empty = same host
   const API = (document.querySelector('meta[name="djai-api"]')?.content || "").replace(/\/$/, "");
 (() => {
@@ -412,7 +414,7 @@
     download: ["Download MP3", "نزّل MP3"],
     invoice: ["Invoice", "الفاتورة"],
     invoiceN: [(n) => `Invoice ${n}`, (n) => `الفاتورة ${n}`],
-    again: ["Make another mix", "أنشئ مزيجاً آخر"],
+    again: ["Make another mix", "أنشئ مكس آخر"],
     thSong: ["Song", "الأغنية"],
     thBpm: ["BPM", "الإيقاع (BPM)"],  // Tempo (BPM)
     thKey: ["Key", "المقام"],

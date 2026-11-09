@@ -1,0 +1,232 @@
+"""The site's own pages (site-v3, served from static/site/) in a real browser, against a real local server with the fake
+engine: sign up with the emailed code (the mail dry-run file), order three songs, follow the job, see it in My mixes,
+download it, sign out and in again. It also fails on any Content-Security-Policy violation, since the app's CSP lets
+only each page's own inline script run. Skipped where Playwright is not installed (the lean-tests job); the site-tests
+workflow installs it and runs this file.
+
+SITE_E2E_SHOTS=<folder> saves 390 px screenshots of sign up, create and My mixes."""
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import re
+import socket
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("uvicorn")
+sync_api = pytest.importorskip("playwright.sync_api")
+import uvicorn  # noqa: E402
+
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.jobs import Settings  # noqa: E402
+from test_lean_web import THREE, FakeEngine  # noqa: E402
+
+
+@contextlib.contextmanager
+def serving(tmp_path, **kw):
+    """The app on a local port, as uvicorn runs it; kw are Settings fields, gateway a fake Stripe."""
+    gateway = kw.pop("gateway", None)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    app = create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw), FakeEngine(), gateway=gateway)
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=srv.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if srv.started:
+            break
+        time.sleep(0.1)
+    assert srv.started
+    try:
+        yield f"http://127.0.0.1:{port}", app
+    finally:
+        srv.should_exit = True
+        thread.join(10)
+
+
+@pytest.fixture
+def server(tmp_path):
+    with serving(tmp_path) as (base, _):
+        yield base, tmp_path
+
+
+def mails(tmp_path, to):
+    path = tmp_path / "mail.jsonl"
+    return [m for m in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if m["to"] == to] if path.exists() else []
+
+
+def next_code(tmp_path, to, before):
+    """The code in the mail sent after ``before`` mails to ``to`` (mail goes out on a thread)."""
+    for _ in range(100):
+        got = mails(tmp_path, to)
+        if len(got) > before:
+            return re.search(r"Your code: (\d{6})", got[-1]["text"]).group(1)
+        time.sleep(0.1)
+    raise AssertionError("no code mail")
+
+
+def launch(p):
+    try:
+        return p.chromium.launch()
+    except Exception:          # noqa: BLE001 - a PC without the downloaded Chromium: the installed Edge does the same job
+        return p.chromium.launch(channel=os.environ.get("SITE_E2E_CHANNEL", "msedge"))
+
+
+def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
+    base, tmp_path = server
+    email = "layla@example.com"
+    songs = []
+    for name, data in THREE:
+        f = tmp_path / name.replace(" ", "_")
+        f.write_bytes(data)
+        songs.append(str(f))
+    shots = Path(os.environ["SITE_E2E_SHOTS"]) if os.environ.get("SITE_E2E_SHOTS") else None
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+    problems: list[str] = []
+
+    with sync_api.sync_playwright() as p:
+        browser = launch(p)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
+        page = ctx.new_page()
+        page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: problems.append(str(e)))
+        page.on("close", lambda _: print("browser problems:", problems))
+        expect = sync_api.expect
+
+        # ---- sign up: fields, both documents opened, the box ticked, the emailed code
+        page.goto(f"{base}/sign-up/")
+        page.fill("#f-name", "Layla Haddad")
+        page.fill("#f-phone", "+971501234567")
+        page.fill("#f-email", email)
+        page.fill("#f-dob", "1990-05-17")
+        accept = page.locator("input[name=accept]")
+        expect(accept).to_be_disabled()
+        for doc in ("terms", "privacy"):
+            with ctx.expect_page() as popup:
+                page.click(f"[data-doc={doc}]")
+            popup.value.close()
+        expect(accept).to_be_enabled()
+        accept.check()
+        if shots:
+            page.screenshot(path=str(shots / "sign-up-390.png"), full_page=True)
+        page.click("form[data-form] button[type=submit]")
+        expect(page.locator("[data-code-card]")).to_be_visible()
+        page.fill("[name=code]", next_code(tmp_path, email, 0))
+        page.click("[data-code-form] button[type=submit]")
+        page.wait_for_url(f"{base}/create/")
+
+        # ---- create: three songs, 15 minutes, the four ticks
+        expect(page.locator(".signin")).to_have_text("My mixes")
+        page.set_input_files("[data-file]", songs)
+        expect(page.locator(".row")).to_have_count(3)
+        page.locator("[data-len]").fill("15")
+        expect(page.locator("[data-quote]")).to_contain_text("AED")
+        if shots:
+            page.screenshot(path=str(shots / "create-390.png"), full_page=True)
+        page.click("[data-continue]")
+        expect(page.locator("[data-order]")).to_be_visible()
+        page.click("[data-place]")          # nothing ticked: no order is sent
+        expect(page.locator("[data-t-err=rights]")).not_to_be_empty()
+        for k in ("rights", "age", "residence", "terms"):
+            page.check(f"[data-t={k}]")
+        page.click("[data-place]")
+        expect(page.locator("[data-title]")).to_have_text("Your mix is ready.", timeout=60_000)
+        job_id = re.search(r"job=([0-9a-f]{32})", page.url).group(1)
+
+        # ---- download from the page, by the real link
+        with page.expect_download() as dl:
+            page.click("text=Download your mix")
+        assert dl.value.suggested_filename == f"sonobolt-mix-{job_id[:8]}.mp3"
+        page.reload()          # the order survives a reload: the hash is the job
+        expect(page.locator("[data-title]")).to_have_text("Your mix is ready.")
+
+        # ---- my mixes: the account's own job, with its link
+        page.goto(f"{base}/my-mixes/")
+        expect(page.locator(".mx-r")).to_have_count(1)
+        expect(page.locator(".mx-st")).to_contain_text("Open until")
+        expect(page.locator("[data-dl]")).to_have_attribute("href", f"/api/jobs/{job_id}/mix.mp3?download=1")
+        if shots:
+            page.screenshot(path=str(shots / "my-mixes-390.png"), full_page=True)
+
+        # ---- sign out, then sign in again with a new code
+        page.click("[data-signout]")
+        expect(page.locator("[data-gate]")).to_be_visible()
+        page.goto(f"{base}/sign-in/")
+        page.fill("#f-email", email)
+        page.click("form[data-form] button[type=submit]")
+        expect(page.locator("[data-code-card]")).to_be_visible()
+        page.fill("[name=code]", next_code(tmp_path, email, 1))
+        page.click("[data-code-form] button[type=submit]")
+        page.wait_for_url(f"{base}/my-mixes/")
+        expect(page.locator(".mx-r")).to_have_count(1)
+
+        # ---- Arabic: the same page, right to left, in Arabic
+        page.goto(f"{base}/ar/my-mixes/")
+        assert page.get_attribute("html", "dir") == "rtl"
+        expect(page.locator("h1")).to_have_text("مكساتي")
+        expect(page.locator(".mx-st")).to_contain_text("متاح حتى")
+        browser.close()
+
+    assert not problems, problems
+    # one order only: the key made at the first click was kept for the whole attempt
+    assert len(list((tmp_path / "data" / "jobs").glob("*/job.json"))) == 1
+
+
+def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(tmp_path):
+    """Payment is Stripe's own page (not run here: its address is answered by the test); what is checked is that the page
+    sends the customer there once, comes back to the waiting order, and follows it to the download after the hold."""
+    from test_lean_web_payments import KEY, WHSEC, FakeGateway, intent_event, send
+
+    gw = FakeGateway()
+    songs = []
+    for name, data in THREE:
+        f = tmp_path / name.replace(" ", "_")
+        f.write_bytes(data)
+        songs.append(str(f))
+    email = "omar@example.com"
+    with serving(tmp_path, stripe_secret_key=KEY, stripe_webhook_secret=WHSEC, gateway=gw) as (base, app):
+        app.state.manager.payments.background = lambda fn, *a: fn(*a)
+        app.state.accounts.finish("signup", {"name": "Omar", "phone": "+971501234567", "email": email,
+                                             "privacy_version": "2026-11-08", "accepted_at": app.state.accounts.clock()}, email)
+        with sync_api.sync_playwright() as p:
+            browser = launch(p)
+            page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+            expect = sync_api.expect
+            page.route("https://checkout.stripe.test/**", lambda route: route.fulfill(body="<title>Stripe</title>", content_type="text/html"))
+            page.goto(f"{base}/sign-in/?next=/create/")
+            page.fill("#f-email", email)
+            page.click("form[data-form] button[type=submit]")
+            page.fill("[name=code]", next_code(tmp_path, email, 0))
+            page.click("[data-code-form] button[type=submit]")
+            page.wait_for_url(f"{base}/create/")
+            page.set_input_files("[data-file]", songs)
+            expect(page.locator("[data-quote]")).to_contain_text("AED")
+            page.click("[data-continue]")
+            for k in ("rights", "age", "residence", "terms"):
+                page.check(f"[data-t={k}]")
+            page.click("[data-place]")
+            page.wait_for_url("https://checkout.stripe.test/**")
+            (job_id,) = app.state.manager._jobs
+            assert len(gw.names("create_checkout")) == 1
+
+            page.goto(f"{base}/#job={job_id}")          # Stripe's return address: the older page forwards it
+            page.wait_for_url(f"{base}/create/#job={job_id}")
+            expect(page.locator("[data-title]")).to_have_text("Waiting for your payment.")
+            page.click("[data-pay]")          # back to the same checkout page, not a second order
+            page.wait_for_url("https://checkout.stripe.test/**")
+
+            gw.hold("pi_test_1", app.state.manager._jobs[job_id])
+            assert send(app, intent_event("evt_1", job_id, "pi_test_1")).status_code == 200
+            page.goto(f"{base}/create/#job={job_id}")
+            expect(page.locator("[data-title]")).to_have_text("Your mix is ready.", timeout=60_000)
+            expect(page.get_by_role("link", name="Download your mix")).to_be_visible()
+            browser.close()
+        assert len(app.state.manager._jobs) == 1 and len(gw.names("create_checkout")) == 1
