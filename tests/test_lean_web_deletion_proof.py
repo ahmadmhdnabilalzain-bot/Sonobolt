@@ -244,7 +244,7 @@ def test_nothing_under_a_job_link_an_account_or_a_download_is_ever_cached_or_tra
             no_store(r, url)
         for status, r in ((401, TestClient(client.app).get("/api/me/mixes")), (404, client.get("/api/jobs/" + "0" * 32)),
                           (404, client.get("/download/" + "A" * 43)), (409, client.post(f"/api/jobs/{jid}/withdraw")),
-                          (400, client.post("/api/jobs", data={"minutes": "10"}))):          # errors too
+                          (400, client.post("/api/jobs", data={}))):          # errors too
             assert r.status_code == status, (r.url, r.status_code)
             no_store(r, r.url)
         created = post(client, THREE[:2])          # the 201 of an order
@@ -263,8 +263,8 @@ def test_responses_the_security_layer_builds_itself_are_not_cached_either(tmp_pa
     """A CSRF refusal or a signed-out order is answered before any route runs; it must still say no-store."""
     with delivered(tmp_path) as (client, mgr, clock, jid, link):
         stranger = TestClient(client.app)
-        for r in (stranger.post("/api/jobs", data={"minutes": "10"}),
-                  client.post("/api/jobs", data={"minutes": "10"}, headers={"Origin": "https://evil.example"})):
+        for r in (stranger.post("/api/jobs", data={}),
+                  client.post("/api/jobs", data={}, headers={"Origin": "https://evil.example"})):
             assert 400 <= r.status_code < 500, r.status_code
             no_store(r, f"POST /api/jobs -> {r.status_code}")
 

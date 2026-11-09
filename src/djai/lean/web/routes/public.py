@@ -5,20 +5,22 @@ import html
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from .. import compliance, health, invoices, pricing, statements
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
-from ..security import page_csp
+from ..sitepage import SITE, site_page
 from ..invoices import iso
 from ..util import ALLOWED_EXTENSIONS, display_title
 from ..request_parse import parse_request
 from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
+SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")          # the site's own pages (sitepage.py)
+MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
 
 
 class ParseIn(BaseModel):
@@ -29,11 +31,11 @@ class ParseIn(BaseModel):
 
 
 class QuoteIn(BaseModel):
+    """The songs the customer chose: each one's length in seconds, as the browser reads it (a preview only; an order
+    is priced from the lengths the server reads itself)."""
     preset: str = "dj"
-    hours: float | str = 1
     clean: bool = False
-    uploaded: int = 0
-    song_minutes: list[float] = []
+    song_seconds: list[Annotated[float, Field(gt=0, lt=3600)]] = Field([], max_length=500)
 
 
 def public_config(ctx: AppContext) -> dict:
@@ -49,9 +51,10 @@ def public_config(ctx: AppContext) -> dict:
                         **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
                            if pricing.clean_available() else {}),
                         "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
-                        "billing": "delivered length (the quote for the requested length is the maximum)"},
-            "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
-                              "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
+                        "billing": "delivered length (the quote, the estimate plus 10%, is the maximum)"},
+            "length_estimate": {"dj_seconds_per_song": pricing.DJ_SECONDS_PER_SONG,
+                                "dj_fixed_seconds": pricing.DJ_FIXED_SECONDS, "full_band": pricing.FULL_BAND,
+                                "hold_margin_percent": pricing.HOLD_MARGIN_PERCENT},
             "retention_hours": settings.retention_hours,
             "rights_statement": shown["dj"]["rights"]["en"], "age_statement": AGE_STATEMENT,
             "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
@@ -69,8 +72,9 @@ def legal_fill(settings) -> dict:
 
 
 def served_doc(settings, doc: str, lang: str) -> str:
-    """Exactly the page ``/terms`` or ``/privacy`` serves in that language: its hash goes in the sign-up record."""
-    return compliance.legal_page(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0]
+    """The text of the document ``/terms`` or ``/privacy`` serves in that language, as written (with the owner's values in),
+    not the page around it: its hash goes in the sign-up record, and stays the same whatever the page looks like."""
+    return compliance.legal_text(settings.legal_dir, doc, fill=legal_fill(settings), lang=lang)[0] or ""
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -80,8 +84,28 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html", media_type="text/html",
-                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": page_csp(STATIC / "index.html")})
+        """The app host's front door is the Create page. A redirect keeps the URL's fragment, so Stripe's return to
+        ``/#job=…`` lands on ``/create/#job=…``."""
+        return RedirectResponse("/create/", status_code=307)
+
+    @r.get("/account/delete", include_in_schema=False)          # the public deletion page that Google Play asks for
+    def account_delete_page():
+        return site_page(SITE / "account" / "index.html")
+
+    for lang in ("", "ar/"):
+        for name in SITE_PAGES:
+            def serve(file=SITE / lang / name / "index.html"):
+                return site_page(file)
+            for url in (f"/{lang}{name}", f"/{lang}{name}/"):
+                r.add_api_route(url, serve, methods=["GET"], include_in_schema=False)
+
+    @r.get("/assets/{name:path}", include_in_schema=False)
+    def site_asset(name: str):
+        root = (SITE / "assets").resolve()
+        file = (root / name).resolve()
+        if not file.is_file() or not file.is_relative_to(root):
+            raise HTTPException(404, "Not found.")
+        return FileResponse(file, media_type=MEDIA.get(file.suffix), headers={"Cache-Control": "public, max-age=3600"})
 
     fill = legal_fill(settings)
 
@@ -132,10 +156,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/quote")
     def quote(body: QuoteIn):
-        q = quote_for(ctx, body.preset, body.hours, body.clean)
-        est = pricing.estimate_songs(body.preset, q["minutes"], max(0, int(body.uploaded)),
-                                     [m for m in body.song_minutes[:500] if 0 < m < 60] or None)
-        return {"quote": q, "estimate": est}
+        if len(body.song_seconds) < ctx.settings.min_files:
+            raise HTTPException(400, f"Add at least {ctx.settings.min_files} songs; a mix blends songs together.")
+        return quote_for(ctx, body.preset, body.song_seconds, body.clean)
 
     @r.post("/api/parse")
     def parse(body: ParseIn):
