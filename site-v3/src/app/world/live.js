@@ -15,7 +15,6 @@ const MAXL = 64, COLS = 1024;
 const LW = 2.4, GAP = 1.1, PITCH = 2 * LW + GAP;          // lane half width, gap, lane pitch (world units)
 const S = 0.3;                                           // world units per second of song
 const ZIP_BPS = 40000;                                   // bytes per second used to draw a sealed .zip's length from its size
-const SHAPES = { lanes: [0, 0], range: [0, 0] };         // the cut's light: both stations open on a horizontal line
 
 const POST_V = 'in vec2 position;out vec2 vU;void main(){vU=position*.5+.5;gl_Position=vec4(position,0.,1.);}';
 const LANES_GLSL = `
@@ -181,7 +180,7 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
     mixFor = id;
     try {
       const r = await fetch(`/api/jobs/${id}/shape`, { credentials: 'same-origin' });
-      if (!r.ok) return;
+      if (r.status !== 200) return;          // 204: the mix's shape could not be read; the landscape stays
       const s = await r.json(), raw = Uint8Array.from(atob(s.data), (ch) => ch.charCodeAt(0)), d = new Uint8Array(s.bands * s.columns * 2);
       for (let c = 0; c < s.columns; c++) for (let b = 0; b < s.bands; b++) d[(c * s.bands + b) * 2] = raw[c * s.bands + b];
       for (let b = 0; b < s.bands; b++) {          // each band between its own quiet and loud: the mix's shape, not its loudness
@@ -220,18 +219,12 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
   function pose() {
     const n = Math.max(1, lanes.length), wid = n * PITCH, len = Math.max(30, ...lanes.map((l) => l.dur * S)), k = portrait ? 1.55 : 1;
     if (station === 'lanes') {
-      // low over the glass, the lanes running to the horizon (the home page's Lock hero); the phone frame is centred, full screen
-      const D = portrait ? Math.max(32, wid * 2.9) : Math.max(44, wid * 1.5), h = D / (portrait ? 5 : 3.6);
-      const low = [[portrait ? 0 : -wid * .15, h, D], [0, 0, D - h * (portrait ? 9 : 6.5)], 42];
-      // above: the whole set at once. The upload rises from low to above with the share of bytes sent (real), then holds there
-      const high = [[0, (14 + wid * .5 + len * .25) * k, 34 + wid * .5 * k], [0, 0, -len * .45], 36];
-      // phone: always from above (low over the glass, the lanes would sit under the form); the upload moves in on the set
-      // as its bytes go (real), so the lanes grow as they fill
-      if (portrait || view !== 'create') {
-        const g = view === 'upload' ? upP : view === 'job' ? 1 : 0;
-        return [[high[0][0], high[0][1] * (1 - .22 * g), high[0][2] - len * .12 * g], high[1], high[2] - 4 * g];
-      }
-      return low;
+      // Desktop, while songs are added: low over the glass, the lanes running to the horizon (the home page's Lock hero).
+      if (!portrait && view === 'create') { const D = Math.max(44, wid * 1.5), h = D / 3.6; return [[-wid * .15, h, D], [0, 0, D - h * 6.5], 42]; }
+      // Otherwise above the whole set (on a phone the low view would sit under the form). The upload moves in on the set with
+      // the share of bytes sent (real), so the lanes grow as they fill; "your songs are in" rests there.
+      const g = view === 'upload' ? upP : view === 'job' ? 1 : 0;
+      return [[0, (14 + wid * .5 + len * .25) * k * (1 - .22 * g), 34 + wid * .5 * k - len * .12 * g], [0, 0, -len * .45], 36 - 4 * g];
     }
     if (view === 'calm' || !mixTex) return portrait ? [[0, 24, 36], [0, 0, TNOW - 4], 42] : [[-20, 20, 34], [2, 0, TNOW - 8], 36];
     return portrait ? [[10, 17, 34], [0, 1, TNOW - 22], 42] : [[-26, 24, 40], [6, 2, TNOW - 12], 34];
@@ -295,9 +288,8 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
     renderer.toneMappingExposure = view === 'calm' ? 1 : 1.05;
     renderer.render(scene, camera); calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
     if (cutK < 1) {
-      const fade = smooth(1 - Math.abs(cutK - .5) * 2.2), A = SHAPES[cutFrom], B = SHAPES[station];
-      cutU.uFade.value = clamp(fade); cutU.uX.value = clamp(cutK);
-      cutU.uA.value.set(A[0], A[1], .4, 0); cutU.uB.value.set(B[0], B[1], .4, 0);
+      cutU.uFade.value = clamp(smooth(1 - Math.abs(cutK - .5) * 2.2)); cutU.uX.value = clamp(cutK);
+      cutU.uA.value.set(0, 0, .4, 0); cutU.uB.value.set(0, 0, .4, 0);          // both stations close and open on a horizontal line
       renderer.autoClear = false; renderer.render(cutScene, flat); renderer.autoClear = true;
     } else cutAt = -1;
     if (!shown) { shown = true; root.classList.add('w-live'); dimmed = -1; dim(); }

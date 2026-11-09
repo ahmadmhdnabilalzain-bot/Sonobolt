@@ -15,7 +15,6 @@ export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:10
 main{position:relative;z-index:1}
 .w-live .ap-head h1,.w-live .auth h1,.w-live .mx-top h1{text-shadow:0 1px 24px rgba(11,11,12,.6)}
 @media (min-width:900px){
-  .w-live .world{opacity:1}
   .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(90deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
   html[dir=rtl] .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(270deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
 }

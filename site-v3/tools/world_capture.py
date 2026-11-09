@@ -151,7 +151,7 @@ UPLOAD_HOLD = """(() => { const send = XMLHttpRequest.prototype.send;
   }; })()"""
 
 STEP_CSS = """(vt) => { for (const a of document.getAnimations()) { if (a.__v0 == null) { a.__v0 = vt; a.pause(); }
-  const d = a.effect && a.effect.getTiming ? a.effect.getComputedTiming() : null; a.currentTime = Math.max(0, (vt - a.__v0) * 1000); } }"""
+  a.currentTime = Math.max(0, (vt - a.__v0) * 1000); } }"""
 
 
 def frame(page, t, path=None):

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import socket
+import struct
 import threading
 import time
 import zipfile
@@ -73,6 +74,14 @@ def next_code(tmp_path, to, before):
     raise AssertionError("no code mail")
 
 
+def wav(seconds: int, tag: str) -> bytes:
+    """A silent mono WAV the browser can read the length of; the fake engine reads its ``DUR`` tag after the audio."""
+    rate = 8000
+    n = rate * seconds
+    head = b"RIFF" + struct.pack("<I", 36 + n) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate, 1, 8)
+    return head + b"data" + struct.pack("<I", n) + b"\x80" * n + f"BPM=120;DUR={seconds};EN=0.5;CH=2;{tag}".encode()
+
+
 def launch(p):
     try:
         return p.chromium.launch()
@@ -83,15 +92,13 @@ def launch(p):
 def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
     base, tmp_path = server
     email = "layla@example.com"
-    songs = []          # one .zip with two songs and one loose song, in the same order
-    with zipfile.ZipFile(tmp_path / "two-songs.zip", "w") as z:
+    with zipfile.ZipFile(tmp_path / "two-songs.zip", "w") as z:          # a zip: its songs cannot be counted in the browser
         for name, data in THREE[:2]:
             z.writestr(name.replace(" ", "_"), data)
-    songs.append(str(tmp_path / "two-songs.zip"))
-    loose = tmp_path / THREE[2][0].replace(" ", "_")
-    loose.write_bytes(THREE[2][1])
-    songs.append(str(loose))
-    (tmp_path / "extra.mp3").write_bytes(THREE[0][1] + b"x")          # a fourth song, to see the estimate move
+    wavs = []          # songs the browser can read the length of
+    for i, secs in enumerate((100, 110, 120)):
+        (tmp_path / f"song-{i}.wav").write_bytes(wav(secs, f"w{i}"))
+        wavs.append(str(tmp_path / f"song-{i}.wav"))
     shots = Path(os.environ["SITE_E2E_SHOTS"]) if os.environ.get("SITE_E2E_SHOTS") else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -128,32 +135,38 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         page.click("[data-code-form] button[type=submit]")
         page.wait_for_url(f"{base}/create/")
 
-        # ---- create: three songs, 15 minutes, the four ticks
+        # ---- create: the length is not chosen; two readable songs give an estimate, a price and the hold
         expect(page.locator(".signin")).to_have_text("My mixes")
         expect(page.locator(".drop-b .btn")).to_have_text("Add songs or a .zip")
-        page.set_input_files("[data-file]", songs)
+        page.set_input_files("[data-file]", wavs[:2])
         expect(page.locator(".row")).to_have_count(2)
-        expect(page.locator(".row").first).to_contain_text("zip")
         (tmp_path / "notes.txt").write_text("not a song")
         page.set_input_files("[data-file]", str(tmp_path / "notes.txt"))
         expect(page.locator("[data-note]")).to_contain_text("MP3, WAV, M4A or FLAC")          # a file we cannot use is said so, and not added
         expect(page.locator(".row")).to_have_count(2)
-        expect(page.locator("[data-est-line]")).to_contain_text("Your mix: about")          # no hours to pick: the page says how long and how much
-        expect(page.locator("[data-est-line]")).to_contain_text("AED")
+        expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 4 min · AED 6.60")          # 46 s + 2 songs, at AED 99 an hour
+        expect(page.locator("[data-est-hold]")).to_have_text("We hold up to AED 8.25 and charge only the exact length delivered.")          # 5 min: the estimate plus 10%
+        expect(page.locator("[data-est-note]")).to_contain_text("most mixes land between")
         expect(page.locator("[data-more]")).to_have_text("Add more songs")
-        before = page.locator("[data-est-line]").inner_text()
-        page.set_input_files("[data-file]", str(tmp_path / "extra.mp3"))          # adding songs changes the estimate
+        page.set_input_files("[data-file]", wavs[2])          # adding a song changes the estimate and the hold
         expect(page.locator(".row")).to_have_count(3)
-        expect(page.locator("[data-est-line]")).not_to_have_text(before)
+        expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 5 min · AED 8.25")
+        expect(page.locator("[data-est-hold]")).to_contain_text("AED 9.90")
         page.click(".row-x >> nth=2")
         expect(page.locator(".row")).to_have_count(2)
-        expect(page.locator("[data-est-line]")).to_contain_text("AED")
+        expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 4 min · AED 6.60")
+        page.set_input_files("[data-file]", str(tmp_path / "two-songs.zip"))          # a zip cannot be counted here: the server will
+        expect(page.locator(".row")).to_have_count(3)
+        expect(page.locator("[data-est-line]")).to_contain_text("The estimate appears after upload")
+        expect(page.locator("[data-est-hold]")).to_be_hidden()
+        expect(page.locator("[data-continue]")).to_be_enabled()
         page.wait_for_timeout(400)
         if shots:
             page.screenshot(path=str(shots / "create-390.png"), full_page=True)
         page.click("[data-continue]")
         expect(page.locator("[data-order]")).to_be_visible()
-        expect(page.locator("[data-order]")).to_contain_text("to the minute, and never more than AED")
+        expect(page.locator("[data-order]")).to_contain_text("Shown after upload")          # the zip: the price is read from the songs when they arrive
+        expect(page.locator("[data-order]")).to_contain_text("to the minute")
         page.click("[data-place]")          # nothing ticked: no order is sent
         expect(page.locator("[data-t-err=rights]")).not_to_be_empty()
         for k in ("rights", "age", "residence", "terms"):
@@ -195,6 +208,12 @@ def test_customer_signs_up_orders_sees_the_mix_and_downloads_it(server):
         expect(page.locator("h1")).to_have_text("مكساتي")
         expect(page.locator(".mx-st")).to_contain_text("متاح حتى")
 
+        # ---- the Arabic create page: the same estimate, in Arabic
+        page.goto(f"{base}/ar/create/")
+        page.set_input_files("[data-file]", wavs[:2])
+        expect(page.locator("[data-est-line]")).to_have_text(re.compile(r"^مكسك: نحو .*AED 6\.60"))
+        expect(page.locator("[data-est-hold]")).to_contain_text("نحجز حتى")
+
         # one order only: the key made at the first click was kept for the whole attempt
         assert len(list((tmp_path / "data" / "jobs").glob("*/job.json"))) == 1
 
@@ -220,9 +239,9 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
 
     gw = FakeGateway()
     songs = []
-    for name, data in THREE:
-        f = tmp_path / name.replace(" ", "_")
-        f.write_bytes(data)
+    for i, secs in enumerate((100, 110, 120)):          # songs the browser can read: the page asks for a quote and sends its total
+        f = tmp_path / f"song-{i}.wav"
+        f.write_bytes(wav(secs, f"s{i}"))
         songs.append(str(f))
     email = "omar@example.com"
     with serving(tmp_path, stripe_secret_key=KEY, stripe_webhook_secret=WHSEC, gateway=gw) as (base, app):
@@ -241,14 +260,18 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             page.click("[data-code-form] button[type=submit]")
             page.wait_for_url(f"{base}/create/")
             page.set_input_files("[data-file]", songs)
-            expect(page.locator("[data-est-line]")).to_contain_text("AED")
+            expect(page.locator("[data-est-line]")).to_have_text("Your mix: about 5 min · AED 8.25")
+            expect(page.locator("[data-est-hold]")).to_contain_text("We hold up to AED 9.90")
             page.click("[data-continue]")
+            expect(page.locator("[data-order]")).to_contain_text("never more than AED 9.90")
             for k in ("rights", "age", "residence", "terms"):
                 page.check(f"[data-t={k}]")
             page.click("[data-place]")
             page.wait_for_url("https://checkout.stripe.test/**")
             (job_id,) = app.state.manager._jobs
             assert len(gw.names("create_checkout")) == 1
+            (_, params, _), = gw.names("create_checkout")
+            assert params["line_items"][0]["price_data"]["unit_amount"] == 990          # the hold is the 9.90 the page showed
 
             page.goto(f"{base}/#job={job_id}")          # Stripe's return address: the older page forwards it
             page.wait_for_url(f"{base}/create/#job={job_id}")

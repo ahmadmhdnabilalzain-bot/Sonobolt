@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from ..accounts import jobs_of
 from ..context import AppContext, job_or_404
@@ -57,9 +57,11 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(404, "No such mix.")
         if job.get("expired"):
             raise HTTPException(410, "This mix is no longer available.")
-        stored = (job.get("result") or {}).get("mix_shape") if job.get("status") == "done" else None
-        if not stored:
-            raise HTTPException(404, "No shape for this mix.")
+        if job.get("status") != "done":
+            raise HTTPException(404, "The mix is not ready.")
+        stored = (job.get("result") or {}).get("mix_shape")
+        if not stored:          # a ready mix whose shape could not be read: nothing to draw, and not an error
+            return Response(status_code=204, headers={"Cache-Control": "private, no-store"})
         return JSONResponse(stored, headers={"Cache-Control": "private, no-store"})
 
     @r.get("/api/me/mixes")

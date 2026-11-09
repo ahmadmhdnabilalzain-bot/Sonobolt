@@ -300,3 +300,4 @@ Includes track analysis.
 - [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified).
 - [x] DJAI-220 Browser setup done by Claude on his laptop; account creation and blocked saves were his clicks.
 - [~] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR).
+- [~] DJAI-222 Quote the mix from the uploaded songs (estimate, band, hold at the top, bill the exact delivered minutes) instead of customer-chosen hours. Server done in PR claude/length-estimate-20261109; Create page and Terms 10.1/10.2 wording pending.

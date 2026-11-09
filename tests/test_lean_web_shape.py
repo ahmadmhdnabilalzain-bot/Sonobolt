@@ -93,4 +93,4 @@ def test_a_mix_that_is_not_audio_still_goes_out_without_a_shape(tmp_path):
         jid = post(client, THREE).json()["id"]
         job = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
         assert job["status"] == "done" and job["result"]["mix_shape"] is None
-        assert client.get(f"/api/jobs/{jid}/shape").status_code == 404
+        assert client.get(f"/api/jobs/{jid}/shape").status_code == 204          # nothing to draw; the page keeps its landscape

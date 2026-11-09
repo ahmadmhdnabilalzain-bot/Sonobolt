@@ -1,0 +1,251 @@
+{
+ "about": "Real renders (style djedit, 120 s per-song play cap) of songs from DJAI-lean/work/inputs, measured 9 Nov 2026. Numbers only: no audio. group = same song set (left out together in the leave-one-set-out error). See docs/LENGTH-ESTIMATE.md.",
+ "dj": [
+  {
+   "id": "integrated2_new10",
+   "group": "integrated2_new10",
+   "songs": 10,
+   "song_seconds": [
+    240.05,
+    210.48,
+    157.71,
+    192.8,
+    283.93,
+    336.0,
+    233.62,
+    192.92,
+    171.0,
+    218.97
+   ],
+   "played_seconds": [
+    117.1,
+    85.3,
+    90.9,
+    96.0,
+    108.9,
+    120.0,
+    106.7,
+    105.0,
+    109.7,
+    116.8
+   ],
+   "mix_seconds": 897.3,
+   "report": "work/out/integrated2_new10/mix_report.json",
+   "note": "inputs 31-40"
+  },
+  {
+   "id": "set28_v1",
+   "group": "set28_v1",
+   "songs": 28,
+   "song_seconds": [
+    244.27,
+    185.5,
+    261.02,
+    258.25,
+    242.98,
+    214.85,
+    205.29,
+    232.57,
+    234.8,
+    245.71,
+    134.1,
+    331.58,
+    310.96,
+    253.77,
+    223.47,
+    233.94,
+    234.77,
+    261.78,
+    262.34,
+    327.76,
+    281.61,
+    273.41,
+    241.35,
+    237.4,
+    290.09,
+    228.86,
+    266.33,
+    193.96
+   ],
+   "played_seconds": [
+    110.0,
+    115.1,
+    115.2,
+    115.1,
+    108.9,
+    110.6,
+    106.0,
+    99.3,
+    114.9,
+    98.0,
+    104.0,
+    67.3,
+    109.8,
+    68.2,
+    109.4,
+    109.7,
+    87.8,
+    111.2,
+    112.9,
+    115.7,
+    74.8,
+    100.0,
+    76.8,
+    118.7,
+    108.2,
+    98.0,
+    119.1,
+    118.3
+   ],
+   "mix_seconds": 2443.9,
+   "report": "work/out/set28_v1/mix_report.json",
+   "note": "inputs 01-30 minus 2"
+  },
+  {
+   "id": "bridge_test",
+   "group": "bridge_test",
+   "songs": 3,
+   "song_seconds": [
+    240.05,
+    192.92,
+    171.0
+   ],
+   "played_seconds": [
+    117.1,
+    103.1,
+    109.7
+   ],
+   "mix_seconds": 365.2,
+   "report": "work/out/bridge_test/mix_report.json",
+   "note": "inputs, 3 songs, one bridge join"
+  },
+  {
+   "id": "splitmix_final",
+   "group": "splitmix_final",
+   "songs": 3,
+   "song_seconds": [
+    157.71,
+    192.8,
+    283.93
+   ],
+   "played_seconds": [
+    90.9,
+    96.0,
+    108.9
+   ],
+   "mix_seconds": 276.1,
+   "report": "work/out/splitmix_final/mix_report.json",
+   "note": "inputs, 3 songs"
+  },
+  {
+   "id": "djedit_ab_new",
+   "group": "djedit_ab_new",
+   "songs": 4,
+   "song_seconds": [
+    336.0,
+    210.48,
+    171.0,
+    218.97
+   ],
+   "played_seconds": [
+    115.2,
+    85.3,
+    109.7,
+    116.8
+   ],
+   "mix_seconds": 391.6,
+   "report": "work/out/djedit_ab_new/mix_report.json",
+   "note": "inputs, 4 songs"
+  },
+  {
+   "id": "fxv_test",
+   "group": "fxv_test",
+   "songs": 4,
+   "song_seconds": [
+    157.71,
+    283.93,
+    192.8,
+    233.62
+   ],
+   "played_seconds": [
+    93.5,
+    108.9,
+    96.0,
+    106.7
+   ],
+   "mix_seconds": 364.8,
+   "report": "work/out/fxv_test/mix_report.json",
+   "note": "inputs, 4 songs"
+  },
+  {
+   "id": "cue_test",
+   "group": "cue_test",
+   "songs": 4,
+   "song_seconds": [
+    157.71,
+    283.93,
+    171.0,
+    218.97
+   ],
+   "played_seconds": [
+    93.5,
+    108.9,
+    109.7,
+    116.8
+   ],
+   "mix_seconds": 413.0,
+   "report": "work/out/cue_test/mix_report.json",
+   "note": "inputs, 4 songs"
+  },
+  {
+   "id": "e2e 31/34/36 (a)",
+   "group": "e2e3",
+   "songs": 3,
+   "song_seconds": [
+    210.48,
+    157.71,
+    192.8
+   ],
+   "played_seconds": [
+    112.81,
+    90.93,
+    114.67
+   ],
+   "mix_seconds": 299.12,
+   "report": "work/out/e2e_data/flow/job/jobs/873eaeac.../out/mix_report.json",
+   "note": "web job, inputs 31, 34, 36"
+  },
+  {
+   "id": "e2e 31/34/36 (b)",
+   "group": "e2e3",
+   "songs": 3,
+   "song_seconds": [
+    210.48,
+    157.71,
+    192.8
+   ],
+   "played_seconds": [
+    112.81,
+    90.93,
+    85.33
+   ],
+   "mix_seconds": 269.79,
+   "report": "work/out/e2e_data/final/job/jobs/9d923d44.../out/mix_report.json",
+   "note": "web job, inputs 31, 34, 36, other order"
+  }
+ ],
+ "full": [
+  {
+   "id": "e2e full 31/34/36",
+   "songs": 3,
+   "song_seconds": [
+    210.48,
+    157.71,
+    192.8
+   ],
+   "mix_seconds": 582.23,
+   "report": "work/out/e2e_data/final/full/jobs/486778e4.../out/mix_report.json",
+   "note": "web job, preset full, inputs 31, 34, 36"
+  }
+ ]
+}

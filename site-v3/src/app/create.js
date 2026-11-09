@@ -2,13 +2,16 @@
 // then the page follows the job (GET /api/jobs/{id}) to the download. With Stripe on, the order answer carries
 // checkout_url and the page goes there; Stripe returns to /#job=… and the old order page forwards it here.
 // Words: copy.mjs. Prices, limits and the tick wording: only from the server (/api/config, /api/quote).
+// The length is not chosen: the server estimates it from the songs (docs/LENGTH-ESTIMATE.md). The page reads each song's
+// length from the browser's audio metadata, asks /api/quote, and shows the estimate, the price at it and the hold (the
+// estimate plus 10%). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
 import { create } from './copy.mjs';
 import { Meter, reduced, world } from '../ui/parts.js';
 import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './api.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0 };
+const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
@@ -43,7 +46,7 @@ function newView() {
 <div class="list-h" data-list-h hidden><p data-count></p></div>
 <ul class="rows" data-rows></ul>
 <button class="link rows-all" type="button" data-all hidden></button>
-<div class="est" data-est hidden><p class="est-l" data-est-line aria-live="polite"></p><p class="small" data-est-note></p><div class="go2"><button class="btn btn-line" type="button" data-more>${T.more}</button></div></div>
+<div class="est" data-est hidden><p class="est-l" data-est-line aria-live="polite"></p><p class="small" data-est-hold></p><p class="small" data-est-note></p><div class="go2"><button class="btn btn-line" type="button" data-more>${T.more}</button></div></div>
 <form class="opts" id="opts" data-opts hidden novalidate>
 <fieldset class="o"><legend class="lab">${T.styleQ}</legend>
 <div class="chips"><label class="chip"><input type="radio" name="style" value="dj" ${S.preset === 'dj' ? 'checked' : ''}><span>${T.dj}</span></label><label class="chip"><input type="radio" name="style" value="full" ${S.preset === 'full' ? 'checked' : ''}><span>${T.full}</span></label></div>
@@ -67,9 +70,27 @@ function addFiles(list) {
     if (S.files.length >= c.max_files) { notes.push(T.tooMany(c.max_files)); break; }
     if (S.files.reduce((a, x) => a + x.size, f.size) > c.max_total_mb * 1048576) { notes.push(T.overTotal(c.max_total_mb)); continue; }
     S.files.push(f);
+    readDuration(f);
   }
   say(notes);
   refresh();
+}
+
+// A song's length in seconds, from the browser's own audio metadata (one at a time). A file it cannot read, or one of an hour or
+// more, has none, and neither has a .zip: the estimate then waits for the server, which reads every song itself.
+function readDuration(f) {
+  if (isZip(f)) return;
+  S.pend++;
+  S.queue = S.queue.then(() => new Promise((res) => {
+    const url = URL.createObjectURL(f), a = new Audio();
+    let fin = false;
+    const done = () => { if (fin) return; fin = true; clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); S.pend--; res(); refresh(); };
+    const t = setTimeout(done, 8000);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0 && a.duration < 3600) S.dur.set(f, a.duration); done(); };
+    a.onerror = done;
+    a.src = url;
+  }));
 }
 
 function rows() {
@@ -102,34 +123,43 @@ function refresh() {
   $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
   $('[data-stick]', app).hidden = !n;
   $('[data-est]', app).hidden = !n;
-  S.qt = null;
+  S.qt = null; S.qkey = '';
   describe();
   clearTimeout(S.qtimer);
   S.qtimer = setTimeout(estimate, 150);
 }
 
-// The length of the mix and its price. THE ONE FUNCTION TO SWAP when the server's estimate lands (pricing.py and /api/quote on
-// claude/length-estimate-20261109, docs/LENGTH-ESTIMATE.md "API"): it must set S.qt = { quote: { minutes, total, ... } } for the
-// current files and style. Until then: a stub. The length is a guess (songs times the server's average per song, from
-// /api/config), and the price is the server's own quote for that length (POST /api/quote). A .zip counts one song per 5 MB.
-// ponytail: stub; the real estimate replaces guessMinutes and this call.
-const songsIn = (f) => (isZip(f) ? Math.max(1, Math.round(f.size / 5e6)) : 1);
-const guessMinutes = () => {
-  const c = S.cfg, per = S.preset === 'dj' ? c.song_estimate.dj_avg_minutes : c.song_estimate.full_avg_minutes;
-  return Math.min(c.max_minutes, Math.max(c.min_minutes, Math.round(S.files.reduce((a, f) => a + songsIn(f), 0) * per)));
-};
+// The length of the mix and its price, from POST /api/quote with the songs' lengths in seconds: { estimate: { minutes, low_minutes,
+// high_minutes, price }, quote: { minutes, total } }. `quote` is the most the customer can pay (the estimate plus 10%, held on the card).
+const secs = () => S.files.filter((f) => !isZip(f)).map((f) => S.dur.get(f)).filter(Boolean).map((x) => +x.toFixed(1));
+const unknown = () => S.files.some((f) => isZip(f) || !S.dur.get(f));
+const qkey = () => JSON.stringify([S.preset, secs()]);
+// The server's refusals: a mix over the longest we make is said in the page's language.
+function refusal(r) {
+  const m = /about ([^;]+); the longest we make is (.+?)\. Please remove/.exec(r.body && r.body.detail || '');
+  return m ? T.tooLong(C.hm(m[1]), C.hm(m[2])) : problem(r);
+}
 async function estimate() {
-  const seq = ++S.seq, minutes = guessMinutes(), r = await call('/api/quote', { json: { preset: S.preset, hours: minutes / 60, clean: false, uploaded: S.files.length, song_minutes: [] } });
+  S.qt = null; S.qkey = '';
+  if (S.pend || unknown() || secs().length < 2) { describe(); return; }
+  const seq = ++S.seq, key = qkey();
+  const r = await call('/api/quote', { json: { preset: S.preset, clean: false, song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
-  S.qt = r.ok ? r.body : null;
-  describe(r.ok ? '' : problem(r));
+  if (r.ok) { S.qt = r.body; S.qkey = key; }
+  describe(r.ok ? '' : refusal(r));
 }
 function describe(error = '') {
-  const q = S.qt, n = S.files.length, zip = S.files.some(isZip);
-  $('[data-est-line]', app).textContent = error || (q ? T.estLine(C.len(q.quote.minutes), q.quote.total) : '');
-  $('[data-est-note]', app).textContent = zip ? `${T.estNote} ${T.estZip}` : T.estNote;
-  $('[data-stick-s]', app).textContent = q ? T.stick(C.len(q.quote.minutes), q.quote.total) : '';
-  $('[data-continue]', app).disabled = !q || (n < S.cfg.min_files && !zip);
+  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && unknown();
+  const e = q && q.estimate;
+  const line = $('[data-est-line]', app);
+  line.className = q ? 'est-l' : 'small';          // the price is the big line; a waiting or refusing sentence is plain text
+  line.textContent = error || (q ? T.estLine(C.len(e.minutes), e.price.total) : wait ? T.estWait : '');
+  const hold = $('[data-est-hold]', app);
+  hold.textContent = q ? T.estHold(q.quote.total) : '';
+  hold.hidden = !q;
+  $('[data-est-note]', app).textContent = q ? T.estNote(C.len(e.low_minutes), C.len(e.high_minutes)) : '';
+  $('[data-stick-s]', app).textContent = q ? T.stick(C.len(e.minutes), e.price.total) : '';
+  $('[data-continue]', app).disabled = !!error || S.pend > 0 || !(q || (wait && (n >= S.cfg.min_files || zip)));
 }
 
 function mountNew() {
@@ -148,9 +178,9 @@ function mountNew() {
 }
 
 // --------------------------------------------------------------- check and place the order
-function confirmView() {
+function confirmView(notice = '') {
   world({ view: 'confirm', sent: [] });
-  const st = S.cfg.statements[S.preset], q = S.qt.quote;
+  const st = S.cfg.statements[S.preset], q = S.qt && S.qt.quote, e = S.qt && S.qt.estimate;
   const tick = (k, html) => `<div><label class="tick"><input type="checkbox" data-t="${k}"><span>${html}</span></label><p class="err" data-t-err="${k}"></p></div>`;
   const docs = `<span class="doclinks"><a class="link" href="/terms${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'شروط الخدمة' : 'Terms of Service')}</a> · <a class="link" href="/privacy${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy')}</a></span>`;
   show(`<div class="ap-head"><h1 class="h2">${T.checkH}</h1><p class="small" data-who></p></div>
@@ -158,20 +188,21 @@ function confirmView() {
 <dl class="sum">
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
-<div><dt>${T.sLen}</dt><dd dir="auto">${C.len(q.minutes)}</dd></div>
+<div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
 ${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
 </dl>
-<div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${esc(q.total)}</p></div>
-<div style="display:grid;gap:8px"><p class="small">${T.pay(q.total)}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
+<div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
+<div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
 <div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
 <div class="go2"><button class="btn" type="submit" data-place>${T.place}</button><button class="link" type="button" data-back>${T.back}</button></div>
 <p class="err" data-order-err role="alert"></p>
-</form>`, mountConfirm);
+</form>`, () => mountConfirm(notice));
 }
 
-function mountConfirm() {
+function mountConfirm(notice = '') {
+  $('[data-order-err]', app).textContent = notice;
   $('[data-who]', app).textContent = S.me ? T.toEmail(S.me.account.email) : '';
   $('[data-back]', app).addEventListener('click', newView);
   $('[data-order]', app).addEventListener('submit', (e) => { e.preventDefault(); place(); });
@@ -184,7 +215,8 @@ function place() {
   if (bad) { bad.focus(); return; }
   const fd = new FormData();
   S.files.forEach((f) => fd.append('files', f, f.name));
-  fd.append('preset', S.preset); fd.append('hours', String(S.qt.quote.minutes / 60));          // the estimate the customer saw; the price held is the quote for it fd.append('clean', '');
+  fd.append('preset', S.preset);
+  if (S.qt && S.qkey === qkey() && !unknown()) fd.append('quote_total', S.qt.quote.total_amount);          // the most the customer was shown; a different price is refused (409) with the new one
   ['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'));
   fd.append('statements_sha256', S.cfg.statements_sha256[S.preset]);          // the wording this page showed (B6)
   fd.append('request', requestText());
@@ -226,9 +258,13 @@ function place() {
       jobView(body.id);
       return;
     }
+    if (xhr.status === 409 && body.quote && body.estimate) {          // the price changed once the server read the songs: show it and ask again
+      S.key = null; S.qt = { estimate: body.estimate, quote: body.quote }; S.qkey = qkey();
+      confirmView(T.priceChanged); return;
+    }
     lock(false);
     if (xhr.status < 500 && xhr.status !== 409) S.key = null;
-    err.textContent = `${T.placeFail} ${problem({ status: xhr.status, body })}`;
+    err.textContent = `${T.placeFail} ${refusal({ status: xhr.status, body })}`;
     if (xhr.status === 401) err.insertAdjacentHTML('beforeend', ` <a class="link" href="${sign('/sign-in/')}">${C.signIn}</a>`);
     if (xhr.status === 428) err.insertAdjacentHTML('beforeend', ' <a class="link" href="/account">' + T.termsGo + '</a>');
   };
