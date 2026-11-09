@@ -3,7 +3,7 @@
 Sources compared: ``web/pricing.py`` and ``web/settings.py`` (the truth the app charges and enforces),
 ``site-v3/src/limits.js`` (what the order page offers), and clause 10.1 of the Terms, which exists twice
 (``docs/legal`` is what the app serves, ``site-v3/src/legal`` is what the site builds) in English and Arabic.
-Texts are only read here; a text that disagrees is an xfail(strict) that turns red once the owning change lands.
+Texts are only read here. A text that disagrees with the code may be marked xfail(strict) so it flips when its owner lands.
 """
 import re
 from pathlib import Path
@@ -27,8 +27,8 @@ def _limit(name: str) -> int:
 def _terms_price_and_hours(path: Path, lang: str) -> tuple[int, int]:
     """(AED per hour, longest order in hours) as clause 10.1 states them."""
     clause = next(line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("10.1 "))
-    price, hours = ((r"AED (\d+) per hour", r"up to (\d+) hours") if lang == "en"
-                    else (r"(\d+) درهم", r"حتى (\d+) ساعات"))
+    price, hours = ((r"AED (\d+) per hour", r"\((\d+) hours at launch\)") if lang == "en"
+                    else (r"(\d+) درهم", r"\((\d+) ساعات عند الإطلاق\)"))
     return int(re.search(price, clause).group(1)), int(re.search(hours, clause).group(1))
 
 
@@ -45,14 +45,6 @@ def test_terms_state_the_price_the_app_charges(path, lang):
     assert _terms_price_and_hours(path, lang)[0] == RATE_PER_HOUR
 
 
-@pytest.mark.parametrize("path, lang", TERMS)
-def test_terms_never_promise_less_than_the_app_allows(path, lang):
-    assert _terms_price_and_hours(path, lang)[1] * 60 >= Settings().max_minutes
-
-
-@pytest.mark.xfail(strict=True, reason="Terms 10.1 says up to 8 hours (hedged by 'or the lower maximum shown on the "
-                   "order page'); the default cap is 4 h until a host renders longer mixes in time (DJAI-138). "
-                   "Flips when the Terms or the cap change.")
 @pytest.mark.parametrize("path, lang", TERMS)
 def test_terms_state_the_default_cap(path, lang):
     assert _terms_price_and_hours(path, lang)[1] * 60 == Settings().max_minutes
