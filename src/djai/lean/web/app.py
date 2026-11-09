@@ -12,7 +12,12 @@ Endpoints
 * ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``, ``hours`` (or ``minutes``),
                                   ``clean``, ``rights``, ``age``, ``terms``, ``name``, ``email``, ``request`` -> job id;
                                   400 without all ticks, one evidence record per job (DJAI-106);
-                                  403 for a repeat infringer's email (COPYRIGHT.md 8)
+                                  403 for a repeat infringer's email (COPYRIGHT.md 8). Header ``Idempotency-Key``
+                                  (16-128 chars, optional): a retry with the same key returns the first order.
+                                  With Stripe keys set (payments.py) the job waits as ``awaiting_payment`` and the
+                                  answer carries ``checkout_url``; nothing is processed before the hold is confirmed
+* ``POST /api/jobs/{id}/pay``     the checkout URL of an unpaid order (its account only)
+* ``POST /api/stripe/webhook``    Stripe's signed events (signature, event-id dedupe, payments.py)
 * ``GET  /api/jobs/{id}``         the customer's view (``views.public_job``): state (uploading, composing, ready,
                                   held, failed), percent, tracks (title, bpm, camelot, key, energy), plain notes,
                                   expiry, invoice. Nothing about how the mix is made; never the name or email
@@ -58,13 +63,14 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compliance, mail, security
+from . import compliance, mail, payments, security
 from .accounts import Accounts
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
 from .no_store import NoStore
 from .routes import admin, auth, mixes, orders, public
+from .routes import payments as payment_routes
 
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
 # is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
@@ -95,14 +101,20 @@ def refuse_unready_production(settings: Settings) -> None:
                        "every country check fails)")
     if not settings.public_url.startswith("https://"):
         missing.append("DJAI_PUBLIC_URL starting with https:// (emailed links and downloads)")
+    missing += payments.key_problems(settings)          # no order without payment, and no test key in production
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 
 
-def create_app(settings: Settings | None = None, engine=None, clock=None) -> FastAPI:
+def create_app(settings: Settings | None = None, engine=None, clock=None, gateway=None) -> FastAPI:
+    """``gateway``: the Stripe client (tests pass a fake); by default built from ``DJAI_STRIPE_SECRET_KEY``."""
     settings = settings or Settings()
     refuse_unready_production(settings)
+    if problems := payments.key_problems(settings):          # a key without its webhook secret (or the reverse) is never run
+        raise RuntimeError("Stripe is half set up: " + ", ".join(problems))
     manager = JobManager(settings, engine, clock=clock)
+    if settings.stripe_secret_key:
+        manager.payments = payments.Payments(settings, manager, gateway or payments.StripeGateway(settings.stripe_secret_key))
     redact_access_log()
 
     @asynccontextmanager
@@ -130,8 +142,8 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     install_upload_gate(app, ctx)
     if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
         app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
-                           allow_headers=["Content-Type", "Range"], expose_headers=["Content-Range", "Accept-Ranges"])
-    for group in (public, auth, orders, mixes, admin):
+                           allow_headers=["Content-Type", "Range", "Idempotency-Key"], expose_headers=["Content-Range", "Accept-Ranges"])
+    for group in (public, auth, orders, payment_routes, mixes, admin):
         app.include_router(group.router(ctx))
     security.install(app, settings)          # last added, so it runs first: CSRF before any body is read
     app.add_middleware(NoStore)          # D8, outermost: covers the 403/413/500 the security layer and upload gate build too

@@ -127,6 +127,9 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_RETENTION_HOURS` | `24` | Download validity from the email's send; then the audio is deleted. |
 | `DJAI_MAIL_HOLD_HOURS` | `72` | How long a mix waits for its email before the order goes void. |
 | `DJAI_PUBLIC_URL` | (required) | The host in the emailed link, for example `https://app.example.com`. |
+| `DJAI_STRIPE_SECRET_KEY` | (required in production) | The Sonobolt Stripe account's live key, `rk_live_...` (a restricted key with write access to Checkout Sessions, PaymentIntents and Refunds only; Stripe advises it) or `sk_live_...`. A test key (`sk_test_`, `rk_test_`) is refused when `DJAI_PRODUCTION=1`. Put it in the host's secret store: never in the image, the repo or a log. Unset outside production: no payment, every job starts at once and every invoice stays unpaid. Set with the next row or the app will not start. |
+| `DJAI_STRIPE_WEBHOOK_SECRET` | (required in production) | The signing secret `whsec_...` of the webhook endpoint `{DJAI_PUBLIC_URL}/api/stripe/webhook`, subscribed to `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `checkout.session.expired`. Without a valid signature the endpoint answers 400. The handler keeps no state in memory (jobs and `DATA_DIR/payments/events/` are on disk), so any instance owning `DJAI_DATA` can take Stripe's retries; the cleanup run reconciles lost events at every start. |
+| `DJAI_CHECKOUT_MINUTES` | `60` | How long a customer has to pay on Stripe's page (30 to 1440). After that the unpaid order is cancelled with a void invoice. |
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
 | `DJAI_MAIL_FROM` | (required) | Sender. |
 | `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |

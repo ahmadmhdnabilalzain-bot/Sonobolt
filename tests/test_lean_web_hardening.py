@@ -141,7 +141,8 @@ def ready(tmp_path, monkeypatch, **over):
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
     values = dict(data_dir=tmp_path, production=True, behind_cloudflare=True, hosting_provider="H", server_country="C",
                   email_provider="E", email_provider_country="C", public_url="https://mix.example.test",
-                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True)
+                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True,
+                  stripe_secret_key="sk_live_" + "x" * 20, stripe_webhook_secret="whsec_" + "x" * 20)
     return Settings(**{**values, **over})
 
 
@@ -154,6 +155,10 @@ def test_a_fully_configured_production_start_is_accepted(tmp_path, monkeypatch):
     ({"admin_token": "a" * (ADMIN_TOKEN_MIN - 1)}, "DJAI_ADMIN_TOKEN"),
     ({"trust_proxy": False}, "DJAI_TRUST_PROXY=1"),
     ({"public_url": "http://mix.example.test"}, "DJAI_PUBLIC_URL starting with https://"),
+    ({"stripe_secret_key": ""}, "DJAI_STRIPE_SECRET_KEY"),
+    ({"stripe_secret_key": "sk_test_" + "x" * 20}, "test key is refused in production"),
+    ({"stripe_secret_key": "rk_test_" + "x" * 20}, "test key is refused in production"),
+    ({"stripe_webhook_secret": ""}, "DJAI_STRIPE_WEBHOOK_SECRET"),
 ])
 def test_production_refuses_a_weak_or_missing_setting(tmp_path, monkeypatch, over, needle):
     with pytest.raises(RuntimeError) as err:

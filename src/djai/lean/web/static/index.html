@@ -282,6 +282,7 @@
     </div>
     <div class="overall" style="margin:6px 0 8px"><span class="pct" id="pct">0%</span><span class="muted" id="elapsed"></span></div>
     <div class="bar"><i id="obar"></i></div>
+    <button type="button" class="btn hidden" id="pay" style="margin-top:14px" data-t="payNow"></button>
     <button type="button" class="btn hidden" id="withdraw" style="margin-top:14px" data-t="withdraw"></button>
     <div class="err" id="jerr"></div>
   </section>
@@ -396,6 +397,8 @@
     mReload: ["reload the page", "أعد تحميل الصفحة"],
     sUploading: ["uploading", "جارٍ التحميل"],
     sComposing: ["composing", "قيد الإعداد"],  // being prepared
+    sAwaitingPay: ["waiting for payment", "بانتظار الدفع"],  // waiting for payment
+    payNow: ["Pay by card to start your mix", "ادفع بالبطاقة لبدء المزيج"],  // pay by card to start the mix
     sReady: ["ready", "جاهز"],
     sHeld: ["held", "قيد المراجعة"],  // under review
     sFailed: ["failed", "تعذّر"],  // could not be done
@@ -646,6 +649,7 @@
   }
 
   // ---------------------------------------------------------- submit
+  let orderKey = null;          // the Idempotency-Key of the order being sent; kept across a network error, dropped once answered
   const jobRunning = () => jobId && !$("progress").classList.contains("hidden") && !["ready", "failed", "held"].includes(jobState);
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -663,12 +667,16 @@
     const xhr = new XMLHttpRequest();
     xhr.open("POST", API + "/api/jobs");
     xhr.setRequestHeader("X-CSRF-Token", csrf());
+    orderKey = orderKey || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2) + "0000000000");
+    xhr.setRequestHeader("Idempotency-Key", orderKey);          // a retry after a lost answer returns the same order, never a second one
     xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { uploadFrac = ev.loaded / ev.total;
       setOverall(uploadFrac); } };
     xhr.onload = () => {
       let body = {}; try { body = JSON.parse(xhr.responseText); } catch (_) {}
-      if (xhr.status === 201 && body.id) { ["rights", "age", "residence", "terms"].forEach(id => { $(id).checked = false; }); setJob(body.id); poll(); }          // confirmed per job
-      else { failUpload(body.detail || t("uploadFailed", xhr.status)); }
+      if (xhr.status === 201 && body.id) { orderKey = null; ["rights", "age", "residence", "terms"].forEach(id => { $(id).checked = false; }); setJob(body.id);
+        if (body.checkout_url) { location.href = body.checkout_url; return; }          // Stripe's page; it returns to #job=…
+        poll(); }          // confirmed per job
+      else { if (xhr.status !== 409 && xhr.status < 500) orderKey = null; failUpload(body.detail || t("uploadFailed", xhr.status)); }
     };
     xhr.onerror = () => failUpload(t("netErr"));
     xhr.send(fd);
@@ -679,7 +687,7 @@
   }
 
   // ---------------------------------------------------------- progress
-  const STATE_KEY = { uploading: "sUploading", composing: "sComposing", ready: "sReady", held: "sHeld", failed: "sFailed" };
+  const STATE_KEY = { uploading: "sUploading", awaiting_payment: "sAwaitingPay", composing: "sComposing", ready: "sReady", held: "sHeld", failed: "sFailed" };
   function setPill(state) { jobState = state; const pill = $("pill"); pill.textContent = t(STATE_KEY[state] || "sComposing");
     pill.className = "status-pill " + (state === "ready" ? "done" : state === "failed" ? "failed" : "running"); }
   function showProgress() { $("progress").classList.remove("hidden"); $("result").classList.add("hidden"); $("jerr").textContent = "";
@@ -695,7 +703,7 @@
     }).then(job => {
       if (!job) return;
       showJob(job);
-      if (job.state === "uploading" || job.state === "composing") pollTimer = setTimeout(poll, 1500);
+      if (job.state === "uploading" || job.state === "composing" || job.state === "awaiting_payment") pollTimer = setTimeout(poll, 1500);
       else if (job.state === "held") pollTimer = setTimeout(poll, 20000);
     }).catch(() => { pollTimer = setTimeout(poll, 4000); });
   }
@@ -718,7 +726,8 @@
     $("elapsed").textContent = "";
     $("ptitle").textContent = t(job.state === "ready" ? "tReady" : job.state === "failed" ? "tFailed" : job.state === "held" ? "tHeld" : "tMaking");
     $("jerr").textContent = job.message || "";
-    $("withdraw").classList.toggle("hidden", !["uploading", "composing", "held"].includes(job.state));
+    $("withdraw").classList.toggle("hidden", !["uploading", "awaiting_payment", "composing", "held"].includes(job.state));
+    $("pay").classList.toggle("hidden", job.state !== "awaiting_payment");
     if (job.state === "ready" && job.mix) showResult(job);
     updateGo();
   }
@@ -745,6 +754,8 @@
     $("skipped").classList.add("hidden");
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  $("pay").onclick = () => fetch(API + "/api/jobs/" + jobId + "/pay", { method: "POST", credentials: "same-origin", headers: { "X-CSRF-Token": csrf() } })
+    .then(r => r.json()).then(b => { if (b.checkout_url) location.href = b.checkout_url; else $("jerr").textContent = b.detail || ""; });
   $("withdraw").onclick = () => {          // two steps: Terms 10.10, "confirm withdrawal"
     const b = $("withdraw");
     if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = t("confirmWithdraw"); return; }

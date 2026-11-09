@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
+import threading
 import zipfile
 import zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +23,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 
 from .. import geo, pricing, retention, services, zipsafe
 from ..accounts import jobs_of
@@ -41,6 +44,11 @@ DISK_FULL = "The server is short of disk space. Please try again later."
 SERVICE_COUNTRY = "AE"          # Terms 4.5
 ACCOUNT_ACTIVE_JOBS = 2         # mixes one account may have queued or in the making
 ACCOUNT_DAILY_ORDERS = 10       # orders one account may place in 24 hours
+IDEMPOTENCY_KEY = re.compile(r"[A-Za-z0-9._:\-]{16,128}")          # a client-made order key, for example a UUID
+CHECKOUT_FAILED = ("We could not start the payment, so nothing was charged and no order was placed. "
+                   "Please try again in a moment.")
+_inflight: set[str] = set()          # order keys whose first request is still being received
+_inflight_lock = threading.Lock()
 
 
 @dataclass
@@ -210,7 +218,7 @@ def _check_account(ctx: AppContext, http: Request, preset: str) -> dict:
                                  "your account page (/account) before you order.")
     # fairness: one account cannot fill the shared queue (max_queue) or the day
     now, mine = ctx.manager.clock(), jobs_of(ctx.manager, account)
-    if sum(1 for j in mine if j["status"] in ("queued", "running", "delivering")) >= ACCOUNT_ACTIVE_JOBS:
+    if sum(1 for j in mine if j["status"] in ("awaiting_payment", "queued", "running", "delivering")) >= ACCOUNT_ACTIVE_JOBS:
         raise HTTPException(429, f"You already have {ACCOUNT_ACTIVE_JOBS} mixes being made. Please wait for one "
                                  "to finish before you order another.")
     if sum(1 for j in mine if float(j.get("created_at") or 0) > now - 86400) >= ACCOUNT_DAILY_ORDERS:
@@ -306,9 +314,44 @@ def _discard_order(ctx: AppContext, jd: Path, job_id: str, reason: str) -> None:
         shutil.rmtree(jd, ignore_errors=True)
 
 
+def _body(ctx: AppContext, job: dict) -> dict:
+    """The answer to an order, built from the stored job so that a replay (same order key) gets the same one."""
+    order = job.get("order") or {}
+    url = ctx.manager.payments.checkout_url(job["id"]) if ctx.manager.payments is not None else None
+    return {"id": job["id"], "status_url": f"/api/jobs/{job['id']}", "job": public_job(job),
+            "quote": order.get("quote"), "estimate": order.get("estimate"), "invoice": job.get("invoice"),
+            **({"checkout_url": url} if url else {})}
+
+
+def _order_key(ctx: AppContext, http: Request) -> str | None:
+    """The order's idempotency fingerprint: the account and its ``Idempotency-Key`` header, hashed. None without the
+    header; a malformed one is refused. Keys are per account, so nobody can replay or block another's."""
+    raw = http.headers.get("idempotency-key")
+    if raw is None:
+        return None
+    if not IDEMPOTENCY_KEY.fullmatch(raw):
+        raise HTTPException(400, "Idempotency-Key must be 16 to 128 letters, digits or . _ : - (a UUID is fine).")
+    account = ctx.accounts.account_for(http)
+    return hashlib.sha256(f"{account['id']}:{raw}".encode()).hexdigest() if account else None
+
+
+def _start_checkout(ctx: AppContext, http: Request, job_id: str, email: str) -> str:
+    """Create the Stripe Checkout Session for the stored order. If Stripe cannot be reached the order is cancelled
+    (void invoice, uploads deleted) and the customer told to try again: nothing is half placed."""
+    settings, manager = ctx.settings, ctx.manager
+    base = (settings.public_url or str(http.base_url)).rstrip("/")
+    try:
+        return manager.payments.start_checkout(job_id, email, base)
+    except Exception as exc:          # noqa: BLE001 - Stripe down, a refused key, a malformed answer: all the same to the customer
+        event("checkout_failed", job=job_id, error=type(exc).__name__)
+        manager.stop_job(manager._jobs[job_id], CHECKOUT_FAILED, "payment could not be started")
+        raise HTTPException(503, CHECKOUT_FAILED) from None
+
+
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
-            song_minutes: str | None) -> dict:
-    """Record the customer's confirmations, then queue the job."""
+            song_minutes: str | None, order_key: str | None = None) -> dict:
+    """Record the customer's confirmations, then store the job: queued at once without payment keys (development),
+    else waiting for the card payment (``payments.py``) and queued by its confirmation."""
     settings, manager = ctx.settings, ctx.manager
     now = manager.clock()
     client_hash = retention.ip_hash(real_client_ip(http, settings), manager.data)
@@ -332,11 +375,17 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
               "quote": q,
               "estimate": pricing.estimate_songs(order.preset, q["minutes"], len({s["sha256"] for s in stored}),
                                                  _parse_song_minutes(song_minutes) or None),
-              "payment": {"status": "unpaid", "note": "payment integration pending"}}
+              "payment": ({"status": "awaiting", "provider": "stripe", "amount": q["total_amount"],
+                           "currency": q["currency"]} if manager.payments is not None
+                          else {"status": "unpaid", "note": "payment integration pending"}),
+              **({"idempotency": order_key} if order_key else {})}
     job = manager.submit(job_id, stored, minutes=float(q["minutes"]), request_text=order.text,
-                         preset=order.preset, clean=order.clean, order=placed)
-    return {"id": job_id, "status_url": f"/api/jobs/{job_id}", "job": public_job(job),
-            "quote": q, "estimate": placed["estimate"], "invoice": job.get("invoice")}
+                         preset=order.preset, clean=order.clean, order=placed,
+                         awaiting_payment=manager.payments is not None)
+    if manager.payments is not None:
+        url = _start_checkout(ctx, http, job_id, order.customer["email"])
+        return {**_body(ctx, manager.get(job_id)), "checkout_url": url}
+    return _body(ctx, job)
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -350,36 +399,59 @@ def router(ctx: AppContext) -> APIRouter:
                          age: str | None = Form(None), terms: str | None = Form(None),
                          song_minutes: str | None = Form(None), residence: str | None = Form(None),
                          statements_sha256: str | None = Form(None)):
-        files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
-        order = _check_order(ctx, http, files, {
-            "minutes": minutes, "hours": hours, "request": request, "preset": preset, "clean": clean,
-            "rights": rights, "age": age, "terms": terms, "residence": residence,
-            "statements_sha256": statements_sha256})
-        manager = ctx.manager
-        job_id = manager.new_job_id()
-        jd = manager.job_dir(job_id)
-        up = jd / "uploads"
-        up.mkdir(parents=True, exist_ok=True)
+        """An order key (``Idempotency-Key``) makes a retry safe: the same key from the same account returns the
+        order the first request made (with its checkout link) and never a second order or charge. A retry that
+        arrives while the first is still being received is refused with 409."""
+        key = _order_key(ctx, http)
+        if key:
+            with _inflight_lock:
+                known = ctx.manager.job_for_key(key)
+                if known is None and key in _inflight:
+                    raise HTTPException(409, "This order is still being received. Please wait a moment.")
+                if known is None:
+                    _inflight.add(key)
+            if known is not None:
+                return JSONResponse(_body(ctx, known), status_code=201, headers={"Idempotent-Replayed": "true"})
         try:
-            stored = await _store_uploads(ctx, files, up, order.quote)
-            blocked = blocked_hashes(ctx.blocklist)
-            if any(s["sha256"] in blocked for s in stored):          # B8, Terms 6.4
-                event("upload_refused", reason="blocklist")
-                raise HTTPException(451, "One of these files is the subject of a copyright notice, so we cannot "
-                                         "accept it. Write to support@sonobolt.com if you think this is wrong.")
-        except BaseException as exc:
-            blocked_order = isinstance(exc, HTTPException) and exc.status_code == 451
-            _discard_order(ctx, jd, job_id, "blocked" if blocked_order else "order_refused")
-            raise
+            return await _create_job(ctx, http, files, key, {
+                "minutes": minutes, "hours": hours, "request": request, "preset": preset, "clean": clean,
+                "rights": rights, "age": age, "terms": terms, "residence": residence,
+                "statements_sha256": statements_sha256}, song_minutes)
         finally:
-            for f in files:
-                await f.close()
-        if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
-            _discard_order(ctx, jd, job_id, "order_refused")
-            raise HTTPException(400, "These files are the same song; add at least two different songs.")
-        if ctx.accounts.get(order.account["id"]) is None:          # deleted while the upload arrived
-            _discard_order(ctx, jd, job_id, "account_deleted")
-            raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
-        return _submit(ctx, http, job_id, jd, stored, order, song_minutes)
+            if key:
+                with _inflight_lock:
+                    _inflight.discard(key)
 
     return r
+
+
+async def _create_job(ctx: AppContext, http: Request, files: list[UploadFile] | None, key: str | None, form: dict,
+                      song_minutes: str | None) -> dict:
+    files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
+    order = _check_order(ctx, http, files, form)
+    manager = ctx.manager
+    job_id = manager.new_job_id()
+    jd = manager.job_dir(job_id)
+    up = jd / "uploads"
+    up.mkdir(parents=True, exist_ok=True)
+    try:
+        stored = await _store_uploads(ctx, files, up, order.quote)
+        blocked = blocked_hashes(ctx.blocklist)
+        if any(s["sha256"] in blocked for s in stored):          # B8, Terms 6.4
+            event("upload_refused", reason="blocklist")
+            raise HTTPException(451, "One of these files is the subject of a copyright notice, so we cannot "
+                                     "accept it. Write to support@sonobolt.com if you think this is wrong.")
+    except BaseException as exc:
+        blocked_order = isinstance(exc, HTTPException) and exc.status_code == 451
+        _discard_order(ctx, jd, job_id, "blocked" if blocked_order else "order_refused")
+        raise
+    finally:
+        for f in files:
+            await f.close()
+    if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
+        _discard_order(ctx, jd, job_id, "order_refused")
+        raise HTTPException(400, "These files are the same song; add at least two different songs.")
+    if ctx.accounts.get(order.account["id"]) is None:          # deleted while the upload arrived
+        _discard_order(ctx, jd, job_id, "account_deleted")
+        raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
+    return await run_in_threadpool(_submit, ctx, http, job_id, jd, stored, order, song_minutes, key)          # Stripe is called in here

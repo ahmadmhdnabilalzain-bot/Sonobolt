@@ -29,7 +29,10 @@ def named_invoice(ctx: AppContext, job_id: str) -> dict:
 def _invoice_or_404(ctx: AppContext, job_id: str) -> dict:
     """Anyone holding the job link gets this, with no time limit, so no name or email. A named
     copy comes from the admin route until accounts or email can deliver one to the customer."""
-    return {k: v for k, v in named_invoice(ctx, job_id).items() if k != "customer"}
+    inv = {k: v for k, v in named_invoice(ctx, job_id).items() if k != "customer"}
+    if inv.get("payment"):          # the Stripe ids are for the admin copy; the link only shows the state
+        inv["payment"] = {k: inv["payment"][k] for k in ("provider", "state") if k in inv["payment"]}
+    return inv
 
 
 def _gone(ctx: AppContext, job: dict, request: Request):
