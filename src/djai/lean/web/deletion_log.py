@@ -54,9 +54,11 @@ HASH_CACHE_MAX = 50_000          # entries of ``DeletionLog.hashes``; the oldest
 HASHED_KINDS = frozenset({"upload", "song", "mix", "error_file", "record", "invoice"})          # the rest: size and mtime
 # Why a file went. The spec's list plus ``record_expired`` (the 6 and 7 year purges) and ``temp_discarded`` (a temp
 # file or folder a step made and threw away). ``account_deleted`` is for the accounts code (``log_deletion``).
+# ``malware_refused`` and ``scan_failed``: the uploads of an order the malware scan flagged or could not complete
+# (``avscan.py``).
 REASONS = frozenset({"render_ready", "link_expired", "job_failed", "withdrawn", "account_deleted", "takedown",
                      "stray_24h", "legal_hold_lifted", "record_expired", "temp_discarded", "order_refused",
-                     "blocked"})
+                     "blocked", "malware_refused", "scan_failed"})
 ACTIVE: "DeletionLog | None" = None          # the running app's log, for code that has no manager (``log_deletion``)
 
 
