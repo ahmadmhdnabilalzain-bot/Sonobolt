@@ -123,7 +123,30 @@ drive 1.6, the 110 BPM half-time line, the singing threshold -20 dB.
 
 ## 7. Demo joins and the critic
 
-Filled in from the renders listed in the listening guide (not in Git). See the table there.
+Two-song `cli mix` renders on the local test songs (`work/tracks`, MVSEP stems), the flag on, a technique forced per join
+with `DJAI_SCRATCH_STYLE` so that five styles are heard; plus one 3-song mix where the rule chose everything. Audio is not in
+Git. "Join" is the transition judge's rating of the whole join (mostly the two songs); "fx" is `ears.fxcheck` on the last
+beat before the one.
+
+| Join | Genre | Style, BPM | Sample | Join | fx | scratch_shape (study range 3.8-10.9 strokes/s) |
+|---|---|---|---|---|---|---|
+| 09 -> 36 | hip-hop | chirp, 95 | 36's word | 9.0 pass (9.0 without the scratch) | barely audible, +3.0 dB | 4.6/s, 200 st/s |
+| 20 -> 36 | rap, hip-hop | 1-click flare, 98 | 36's word | 6.7 revise (harmony 5.0) | +5.9 dB, fine | 3.0/s: under |
+| 17 -> 39 | R&B | stab, 83, 2 beats | 39's drum hit | 8.0 pass | +6.9 dB, fine | not read |
+| 13 -> 04 | pop/EDM, house | stab, 120 | 04's drum hit | 8.6 pass | inaudible (last beat silent) | not read |
+| 20 -> 01 | Tunisian rap, rai | transformer, 98, tempo cut | 01's word | 5.0 revise (tempo cut, harmony 4.0) | too loud (0.31) | not read |
+| 08 -> 19 | rai, Arabic pop | chirp in 8ths, 116 | 19's word | 6.6 revise (melody clash) | +7.6 dB, fine | not read |
+| 21 -> 14 | Afrobeats | baby, 100, cut into 120 | 14's word | 6.7 revise (rhythm 2.8) | barely audible, +2.7 dB | 11.7/s: over |
+| 19 -> 29 | Arabic pop, reggaeton | baby in 8ths, 118 | 29's word | 7.3 revise (balance, energy) | too loud (0.42) | 12.1/s: over |
+| 20 -> 09 -> 36 mix, 5:12 | rap, hip-hop | rule: chirp on 20 -> 09; 09 -> 36 refused, too soon | 09's word | 5.6 revise; 8.8 pass | +9.0 dB | 6.1/s |
+
+What the numbers say: the joins the critic marks down are marked down for the songs (harmony, the tempo cut), and the
+no-scratch control of 09 -> 36 rates the same 9.0 with the same flam at the one, so the scratch costs that join nothing
+measurable. The fx check disagrees with itself across styles because it hears only the released last beat. Open-fader
+baby reads over the study's stroke rate, as the knowledge doc predicted. Of 40 test songs, 11 give a sample the stem gate
+passes (8 words, 3 hits); every electronic song but one refuses (vocals or melody leaking into the drum stem). Two of the
+first planned joins (36 -> 20, 39 -> 17) were refused because the energy falls there, which is the rule doing its job.
+Nobody has listened.
 
 ## 8. Sources
 

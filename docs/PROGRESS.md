@@ -9876,3 +9876,18 @@ The long frames are scene builds (shader compiles and texture uploads) while scr
 **Lighthouse 12.8.2, local build, no `noindex` headers:** mobile performance 75 (FCP 0.9 s, LCP 1.3 s, TBT 1,340 ms, CLS 0, speed index 1.4 s, 226 KiB); desktop 91 (LCP 0.5 s, TBT 250 ms, CLS 0). Accessibility, best practices and SEO 100. TBT is the Desk build and its shader compile in the hero. Module preloads were tried and removed: they pushed mobile LCP from 1.3 s to 2.2 s.
 
 **Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.
+
+## Scratch transitions behind a flag (9-10 Nov 2026, DJAI-223)
+
+`src/djai/lean/scratch_join.py`, off unless `DJAI_SCRATCH_JOINS=1`. A one-bar scratch phrase (`scratch.render`) is cut from the incoming song's own stem (a word onset, else a drum hit; the stem gate refuses leaky stems). It ends on the frame before the switch's downbeat. The bed's mids duck 6 or 10 dB under it, and `fills.place_fill` sets the level. The scratch replaces the join's riser. Rules, sources and chosen numbers: `docs/transitions/SCRATCH-RESEARCH.md`.
+
+Verified: `tests/test_lean_scratch_join.py`, synthetic sources:
+- The phrase is exactly its beats long, the fader is shut on the one, and nothing clips.
+- The bed from the downbeat on is untouched.
+- The duck is gone by the one.
+- The plan refuses a join where the energy falls, and the next join after a scratch.
+- With the flag off, `mix.wav` is byte-identical with the scratch code made to fail. The golden render is unchanged.
+
+Measured on 8 two-song joins and one 3-song mix: section 7 of the research doc. The no-scratch control of 09 -> 36 rates the same 9.0 as with the scratch.
+
+Of 40 test songs, 11 give a clean sample, and only one electronic song does. Not verified: nobody has listened. Demos for the owner are outside Git.
