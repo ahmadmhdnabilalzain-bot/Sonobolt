@@ -359,10 +359,10 @@ def test_quality_summary_without_review():
     assert quality_summary(None)["status"] == "not_checked"
 
 
-def test_index_shows_state_and_percent_and_no_stages(tmp_path):
+def test_index_shows_state_and_no_percent_and_no_stages(tmp_path):          # owner, 9 Nov 2026: no progress percent
     client, _ = make(tmp_path)
     with client:
         html = CREATE_JS.read_text(encoding="utf-8")          # the order page's script (site-v3/src/app)
-        assert "case 'held'" in html and "job.percent" in html
+        assert "case 'held'" in html and "job.percent" not in html          # the state in words only
         for gone in ("job.quality", "job.stages", "job.log", 'data-stages'):
             assert gone not in html
