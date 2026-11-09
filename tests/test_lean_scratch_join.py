@@ -1,6 +1,7 @@
-"""Scratch transitions behind ``DJAI_SCRATCH_JOINS``: the deterministic parts. The phrase lands on the beat grid and ends just
-before the switch's downbeat, the bed's duck is gone by then, nothing clips, and with the flag off the render is the old one,
-byte for byte. Synthetic sources: these say the plumbing does what it says, not that it sounds like a DJ."""
+"""Scratch transitions behind ``DJAI_SCRATCH_JOINS``: the deterministic parts. The phrase lands on the beat grid, starts and
+ends without a click and ends just before the switch's downbeat, the bed's duck is gone by then, nothing clips, and with the
+flag off no scratch code runs (the flag-off sound itself is pinned by ``test_lean_golden``). Synthetic sources: these say the
+plumbing does what it says, not that it sounds like a DJ."""
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,6 +11,7 @@ from djai.lean import scratch as S
 from djai.lean import scratch_join as SJ
 from djai.lean import stretch
 from djai.lean.mix import plan, render
+from djai.lean.mix.render import SCRATCH_FLAG
 from djai.lean.mix.tempo import BarMap
 from test_lean_golden import EXIT_BLEND, RATE, _song
 
@@ -33,6 +35,15 @@ def test_phrase_fills_its_beats_and_is_shut_on_the_one(bpm, beats):
         assert abs(len(y) - beats * 60.0 / bpm * SR) <= 1           # exactly the beats: the last frame is before the one
         assert c.gain[-1] == 0.0                                     # the fader is shut on the one
         assert np.abs(y).max() <= 1.0 + 1e-9 and np.isfinite(y).all()  # saturation keeps the phrase under full scale
+
+
+@pytest.mark.parametrize("bpm", [90.0, 128.0])
+def test_phrase_starts_without_a_click(bpm):
+    """The first frame is silence and the fader's 2 ms ramp keeps the first quarter millisecond far under the phrase's peak."""
+    for t in SJ.SLOW_WORD + SJ.HIT:
+        y = SJ.phrase_audio(SJ.parts_for(t, 4, bpm), word().sample, bpm)
+        assert np.abs(y[0]).max() == 0.0
+        assert np.abs(y[:int(0.00025 * SR)]).max() < 0.2 * np.abs(y).max()
 
 
 def test_fast_tempo_runs_the_body_in_half_time():
@@ -66,7 +77,7 @@ def _state(tmp_path, bed, one, bar, sung=False):
 
 def _row(t="chirp", beats=4):
     return {"join": 0, "use": True, "from": "a", "to": "b", "technique": t, "beats": beats, "sample_from": "incoming",
-            "kind": "word", "sample": "test", "because": "test", "choice": word()}
+            "because": "test", "choice": word()}
 
 
 @pytest.mark.parametrize("sung", [False, True])
@@ -88,6 +99,17 @@ def test_scratch_ends_on_the_one_and_leaves_it_untouched(tmp_path, sung):
     assert rows[0]["outgoing_singing"] is sung and rows[0]["duck_db"] == (SJ.DUCK_SINGING_DB if sung else SJ.DUCK_DB)
     assert np.abs(st.out).max() < 1.0                                     # no clipping before the master limiter
     assert levels[0]["effect"]["type"] == "scratch" and st.events[0]["event"] == "echo_out_and_riser"
+
+
+def test_scratch_over_needs_only_a_bed():
+    """The seam a generated bridge uses: no deck, handover or vocal, just the buffer, its rate and the event list."""
+    bpm, bar = 100.0, int(round(240.0 / 100.0 * SR))
+    bed = (0.1 * np.random.default_rng(4).standard_normal((4 * bar, 2))).astype(np.float32)
+    st, levels = SimpleNamespace(out=bed.copy(), rate=SR, events=[]), []
+    row = SJ.scratch_over(st, 3 * bar, bar, bpm, "transformer", word(), levels, ("bridge", "next"))
+    assert np.array_equal(st.out[3 * bar:], bed[3 * bar:]) and not (st.out[:2 * bar] - bed[:2 * bar]).any()
+    assert row["end_s"] == pytest.approx(3 * bar / SR, abs=1e-4) and row["technique"] == "transformer"
+    assert levels[0]["effect"]["from"] == "bridge" and st.events[0]["riser"] == "scratch:transformer"
 
 
 def test_duck_eases_in_and_is_gone_by_the_one():
@@ -113,30 +135,27 @@ def _render(out, flag, monkeypatch):
     monkeypatch.delenv("DJAI_SOUND_LIB", raising=False)
     monkeypatch.setattr(stretch, "rubberband", lambda pcm, tempo, rate, pitch=1.0: stretch.varispeed(pcm, tempo, rate))
     if flag:
-        monkeypatch.setenv(SJ.FLAG, "1")
+        monkeypatch.setenv(SCRATCH_FLAG, "1")
         monkeypatch.setattr(SJ, "song_choice", lambda track_dir: word())
     else:
-        monkeypatch.delenv(SJ.FLAG, raising=False)
+        monkeypatch.delenv(SCRATCH_FLAG, raising=False)
     decks = _decks()
     for d in decks:
         d.info["track_dir"] = d.name
-    report = render(decks, plan(decks, overlap=8, rate=RATE, techniques=[EXIT_BLEND]), out, rate=RATE)
-    return report, (out / "mix.wav").read_bytes()
+    return render(decks, plan(decks, overlap=8, rate=RATE, techniques=[EXIT_BLEND]), out, rate=RATE)
 
 
-def test_flag_off_is_the_old_render_byte_for_byte(tmp_path, monkeypatch):
-    _, old = _render(tmp_path / "a", False, monkeypatch)
-
+def test_flag_off_never_runs_scratch_code(tmp_path, monkeypatch):
     def never(*_a, **_k):
         raise AssertionError("scratch code ran with the flag off")
-    monkeypatch.setattr(SJ, "plan", never)
-    monkeypatch.setattr(SJ, "place", never)
-    _, again = _render(tmp_path / "b", False, monkeypatch)
-    assert again == old
+    for name in ("plan", "without_risers", "place", "scratch_over"):
+        monkeypatch.setattr(SJ, name, never)
+    rep = _render(tmp_path, False, monkeypatch)
+    assert not [f for f in rep["transition_fx"] if f["type"] == "scratch"]
 
 
 def test_flag_on_puts_one_scratch_on_the_join(tmp_path, monkeypatch):
-    rep, _ = _render(tmp_path, True, monkeypatch)
+    rep = _render(tmp_path, True, monkeypatch)
     fx = [f for f in rep["transition_fx"] if f["type"] == "scratch"]
     assert len(fx) == 1 and fx[0]["from"] == "alpha"
     ev = [e for e in rep["events"] if e.get("event") == "echo_out_and_riser"]
@@ -158,4 +177,5 @@ def test_plan_keeps_off_a_falling_join_and_the_next_one(monkeypatch):
     rows = SJ.plan(st)
     assert rows[0]["use"] and not rows[1]["use"] and not rows[2]["use"]
     assert "join before" in rows[1]["because"] and "energy falls" in rows[2]["because"]
-    assert st.p["shapes"][0].effect is False and st.p["shapes"][1].effect is True and shapes[0].effect is True
+    after = SJ.without_risers(st.p, rows)["shapes"]
+    assert [s.effect for s in after] == [False, True, True] and shapes[0].effect is True     # the caller's plan is untouched

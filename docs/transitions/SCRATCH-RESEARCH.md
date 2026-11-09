@@ -93,7 +93,7 @@ The first that isn't the last one used. `DJAI_SCRATCH_STYLE=<technique>` forces 
 
 1. **Plan, before the decks are mixed** (`plan`). Per join: skip bridges and songs with no track directory; read the
    join's energy rule (`transition_fx._join_rule`: rise, level, drop or cut); ask `scratch.scratch_decision` (drop, spacing,
-   consecutive joins, sample availability); set the technique by tempo. A scratched join's shape loses its riser.
+   consecutive joins, sample availability); set the technique by tempo. `without_risers` takes a scratched join's riser off.
 2. **The sample** (`song_choice`): `scratch.choose_sample` on the song's vocal stem (one onset, 20 dB attack, 0.1-0.8 s
    body, centre 500-4250 Hz, Whisper timings only), else its drum stem; refused if `stemcheck` says the stem leaks.
 3. **The sound** (`phrase_audio`): the sample pressed into a groove with surface noise (2-6 kHz, the KTH wear band, 36 dB
@@ -101,12 +101,15 @@ The first that isn't the last one used. `DJAI_SCRATCH_STYLE=<technique>` forces 
    `scratch.render`: minimum-jerk hand strokes, motor rise for released records (the platter's inertia), fader on the grid
    with silent turns, cartridge velocity and RIAA, 20 Hz-17 kHz. Then the 200 Hz low cut and a gentle tanh saturation
    (drive 1.6, peak-normalised): a hot mixer channel.
-4. **Place, after every deck and riser is in** (`place`): the phrase's last frame on the frame before the handover's
-   downbeat (`handovers[].handover_s`), tempo from the global bar there; the bed ducked; the scratch levelled and added.
-   It reports as `transition_fx` type `scratch` and an `echo_out_and_riser` event, so `ears.fxcheck` and the transition
-   judge's `scratch_shape` find it where they find every join effect. Refusals are `scratch_refused` events.
-5. **Flag off**: `render` checks the flag and nothing else runs; a test renders twice with the scratch code made to fail
-   and compares `mix.wav` byte for byte.
+4. **Place, after every deck and riser is in** (`place`): the handover's downbeat (`handovers[].handover_s`) and the
+   tempo of the global bar there, then `scratch_over`.
+5. **`scratch_over(st, one, bar_n, bpm, technique, choice, riser_levels, between, *, beats=4, duck_db=6, seed=0)`**: the
+   phrase's last frame on the frame before `one`, the bed ducked, the scratch levelled and added. It reads only the buffer,
+   its rate and the event list, so a generated bridge can put a scratch over its own beat. It reports as `transition_fx`
+   type `scratch` and an `echo_out_and_riser` event, so `ears.fxcheck` and the transition judge's `scratch_shape` find it
+   where they find every join effect. Refusals are `scratch_refused` events.
+6. **Flag off**: `mix.render.scratch_joins_on` is false, `scratch_join` is never imported, and a test makes every scratch
+   function fail to prove none runs. The flag-off sound is pinned by `test_lean_golden`.
 
 Chosen numbers, each the owner's ear can overrule: duck 6/10 dB and its band, the -6 dB floor under place_fill, low cut 200 Hz, noise -36 dB,
 drive 1.6, the 110 BPM half-time line, the singing threshold -20 dB.

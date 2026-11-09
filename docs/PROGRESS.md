@@ -9886,7 +9886,7 @@ Verified: `tests/test_lean_scratch_join.py`, synthetic sources:
 - The bed from the downbeat on is untouched.
 - The duck is gone by the one.
 - The plan refuses a join where the energy falls, and the next join after a scratch.
-- With the flag off, `mix.wav` is byte-identical with the scratch code made to fail. The golden render is unchanged.
+- With the flag off, no scratch code runs (a test makes every scratch function fail) and `scratch_join` is not imported; the golden render is unchanged.
 
 Measured on 8 two-song joins and one 3-song mix: section 7 of the research doc. The no-scratch control of 09 -> 36 rates the same 9.0 as with the scratch.
 

@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .grid import played_bpm
-from . import SAMPLE_RATE, djedit, ears, levels, revise_loop, scratch_join, setplan, upgrade
+from . import SAMPLE_RATE, djedit, ears, levels, revise_loop, setplan, upgrade
 from .analyze import align_stems, analyze, grid_of, load_stems  # noqa: F401 (align_stems: public here too)
 from .audio_io import encode_mp3, load, save_wav, true_peak_dbtp, write_json
 from .intro import prepare_track, source_bar_to_prepared
@@ -25,6 +25,7 @@ from .limiter import limit
 from .loudness import rms_db
 from .manifest import song_versions
 from .mix import Deck, add_outro, plan, render
+from .mix.render import scratch_joins_on
 from .transition_fx import _cue_fill
 
 
@@ -664,7 +665,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
                 d.info["camelot"] = json.loads(prof.read_text()).get("camelot")
             except (ValueError, OSError):
                 pass
-        if scratch_join.enabled():          # the scratch cuts its sample from the song's own stems
+        if scratch_joins_on():          # the scratch cuts its sample from the song's own stems
             d.info["track_dir"] = str(args.work / s.stem)
         if not big:
             save_wav(args.out / f"prepared_{i + 1}_{s.stem}.wav", d.mix, SAMPLE_RATE)

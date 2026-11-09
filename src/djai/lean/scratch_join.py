@@ -1,16 +1,18 @@
-"""Scratch transitions: a record scratch cut from the songs' own stems, over the last beats into a join (DJAI-092, 155).
+"""Scratch transitions: a record scratch over the last beats into a join (DJAI-092, 155, 226).
 
-Off unless ``DJAI_SCRATCH_JOINS=1``. Off, nothing here runs and the render is the old one, byte for byte. On:
+The material is always the songs' own stems: a word onset from the vocal stem, else a hit from the drum stem, chosen by
+``scratch.choose_sample`` and refused when the stem leaks. Never a sample library. The rules and every chosen number are in
+``docs/transitions/SCRATCH-RESEARCH.md``. Nobody has listened yet: the owner's ear decides.
+
+``mix.render`` imports this only when ``DJAI_SCRATCH_JOINS=1`` (``mix.render.scratch_joins_on``); off, nothing here runs.
 
 * ``plan`` (before the decks are mixed): which joins get one, through ``scratch.scratch_decision`` (no scratch where the
-  energy falls, never on two joins running, at most ``scratch.PASSAGES_PER_MIN``), with the technique set by tempo here.
-  A scratched join drops its riser: one event per join.
-* ``place`` (after every deck and riser is in): the phrase from ``scratch.render`` (hand curves, fader, velocity/RIAA
-  chain) with a little groove noise and saturation, high-passed, its last frame just before the switch's downbeat. Under
-  it the bed's mids are ducked and back by the one; the drums' low end and hats stay for the hands to sit on.
-
-The rules and every chosen number: ``docs/transitions/SCRATCH-RESEARCH.md``. Samples: ``scratch.choose_sample`` on the
-song's stems (a word onset, else a drum hit), never a sample library. Nobody has listened yet: the owner's ear decides.
+  energy falls, never on two joins running, at most ``scratch.PASSAGES_PER_MIN``), the technique set by tempo here.
+  ``without_risers`` takes the riser off a scratched join, so each join keeps one effect.
+* ``place`` (after every deck and riser is in): each planned scratch through ``scratch_over``.
+* ``scratch_over``: one phrase ending just before a downbeat, on any bed: ``scratch.render`` (hand curves, fader,
+  velocity/RIAA chain) with groove noise, a low cut and saturation; the bed's mids ducked and back by the one; levelled by
+  ``fills.place_fill`` as every join effect is; reported where the critics look for join effects.
 """
 from __future__ import annotations
 
@@ -25,7 +27,6 @@ from . import scratch as S
 from .fills import place_fill
 from .fx import loudest_window_rms
 
-FLAG = "DJAI_SCRATCH_JOINS"
 STYLE_FLAG = "DJAI_SCRATCH_STYLE"      # demos only: force one technique where it fits the tempo
 FAST_BPM = 110.0          # from here the body runs in 8ths: 16th chirps at 128 BPM are 8.5 sounds a second (research 4)
 SLOW_WORD = ("chirp", "transformer", "flare_1", "baby")
@@ -37,22 +38,19 @@ DUCK_BAND_HZ = (250.0, 5000.0)     # where a word and a scratch live; kick and h
 EASE_S = 0.01             # the duck eases in over this ...
 EASE_OUT_S = 0.002        # ... and holds to the one, back within a fader ramp: a 10 ms rise read as a flam before the downbeat
 FLOOR_DB = -6.0           # chosen: the scratch's floor under the music; ``fills.place_fill`` raises it until audible and caps
-                          # it under dominant, as every join effect. Matching the bed by hand read barely audible on two joins
-                          # and too loud on a third (research 3)
-HIT_MAX_BOOST_DB = 6.0    # chosen: a hit is raised at most to the music's own level. Its last beat is a short released forward, so the
-                          # leveller, judging that beat, boosted stabs 8-19 dB until they burst out (17 -> 39, 13 -> 04)
+                          # it under dominant. Matching the bed by hand read barely audible on two joins, too loud on a third
+HIT_MAX_BOOST_DB = 6.0    # chosen: a hit is raised at most to the music's own level. Its last beat is a short released
+                          # forward, so the leveller, judging that beat, boosted stabs 8-19 dB until they burst out
 HP_HZ = 200.0             # the scratch's low cut: the most repeated EQ rule, no frequency given (research 3)
 NOISE_DB = -36.0          # chosen: groove noise under the sample's loudest 100 ms, 2-6 kHz (KTH wear test band)
 NOISE_HZ = (2000.0, 6000.0)
 NOISE_PAD_S = 1.0         # noise in the blank groove around the sample, so a stroke past it still hisses
 DRIVE = 1.6               # chosen: tanh saturation on the phrase's peaks, a hot mixer channel
 SINGING_DB = -20.0        # outgoing vocal within this of its own loud moments over the window: still singing
+LOUD_PERCENTILE = 99.5    # a vocal's loud moments: this percentile of its |samples| ...
+LOUD_STRIDE = 64          # ... read every this many samples (a song's whole vocal, quickly)
 
 _CHOICES: dict[str, S.Choice] = {}     # per song, kept across the revise loop's renders: measuring the stems takes ~20 s
-
-
-def enabled() -> bool:
-    return os.environ.get(FLAG) == "1"
 
 
 # --------------------------------------------------------------------------- what plays
@@ -104,18 +102,18 @@ def song_choice(track_dir: str | Path) -> S.Choice:
 
 
 def plan(st) -> list[dict | None]:
-    """Per join, the scratch that will play there or None; scratched joins lose their riser (``st.p['shapes']`` copied)."""
+    """Per join: the scratch that will play there, a refusal (``use`` False, with the reason), or None where none is asked
+    (a bridge, or a song with no track directory)."""
     from .transition_fx import _join_rule
     decks, p, rate = st.decks, st.p, st.rate
     rows: list[dict | None] = []
     last_s = last_k = last_t = None
-    shapes = list(p["shapes"])
     for k, (a, b) in enumerate(zip(decks, decks[1:])):
         if st.bridges[k] is not None or not all(d.info.get("track_dir") for d in (a, b)):
             rows.append(None)
             continue
         at_s = float(st.grid.bounds[min(p["starts"][k + 1], len(st.grid.bounds) - 1)]) / rate
-        rule, _ = _join_rule(a, b, bool(st.cuts[k]) or bool(shapes[k].no_overlap))
+        rule, _ = _join_rule(a, b, bool(st.cuts[k]) or bool(p["shapes"][k].no_overlap))
         bpm = float(a.bpm_out or a.bpm)
         # the duck pulls a singing voice down under the scratch (``place``), so singing doesn't refuse the join here
         d = S.scratch_decision(bpm, rule, a_sings=False, b_sings=False, vocals_cuttable=True,
@@ -127,11 +125,15 @@ def plan(st) -> list[dict | None]:
             continue
         chosen = song_choice((b if d["sample_from"] == "incoming" else a).info["track_dir"])
         d["technique"] = technique(chosen.sample.kind, bpm, last_t, d["beats"])
-        rows.append({"join": k, "from": a.name, "to": b.name, **d, "kind": chosen.sample.kind, "choice": chosen})
-        shapes[k] = replace(shapes[k], effect=False)
+        rows.append({"join": k, "from": a.name, "to": b.name, **d, "choice": chosen})
         last_s, last_k, last_t = at_s, k, d["technique"]
-    st.p = {**p, "shapes": shapes}
     return rows
+
+
+def without_risers(p: dict, rows: list[dict | None]) -> dict:
+    """The plan with the riser taken off every join a scratch plays on: one effect per join. ``p`` itself is unchanged."""
+    used = {r["join"] for r in rows if r and r["use"]}
+    return {**p, "shapes": [replace(s, effect=False) if k in used else s for k, s in enumerate(p["shapes"])]}
 
 
 # --------------------------------------------------------------------------- the sound
@@ -166,18 +168,45 @@ def duck(out: np.ndarray, a: int, one: int, depth_db: float, rate: int) -> None:
     out[a:one] -= (mids * g[:, None]).astype(out.dtype)
 
 
-def _singing(st, k: int, a: int, one: int) -> bool:
-    """The outgoing deck's vocal, as mixed, over the window against its own loud moments."""
-    sp = st.spans[k]
-    v = np.load(st.out_dir / sp["vocal"], mmap_mode="r")
-    lo, hi = a - sp["offset_frames"], one - sp["offset_frames"]
-    if hi <= lo or lo < 0:
-        return False
-    w = np.asarray(v[lo:hi], np.float64)
-    loud = float(np.percentile(np.abs(np.asarray(v[::64], np.float64)), 99.5)) + 1e-9
-    return bool(20 * np.log10(float(np.sqrt(np.mean(w ** 2))) / loud + 1e-12) > SINGING_DB)
+def _level(st, y: np.ndarray, one: int, bar_n: int, beats: int, kind: str, depth_db: float) -> dict:
+    """Duck the bed, then add the phrase through ``fills.place_fill``, the join effects' own leveller: audible over the groove
+    the listener has been hearing (the same window one and two bars back, read before the duck), never dominant."""
+    a = one - len(y)
+    expect = [np.array(st.out[a - k * bar_n:one - k * bar_n]) for k in (1, 2) if a - k * bar_n >= 0] or None
+    duck(st.out, a, one, depth_db, st.rate)
+    meta = {"kind": "sweep", "length_beats": beats, "level_db": FLOOR_DB}
+    boost = {"max_boost_db": HIT_MAX_BOOST_DB} if kind == "hit" else {}
+    return place_fill(st.out, (y, meta), one, rate=st.rate, hp_hz=0.0, expect=expect, **boost)
 
 
+def _report(st, row: dict, riser_levels: list, between: tuple[str, str]) -> None:
+    """Where the critics look for a join effect: an ``echo_out_and_riser`` event (``ears.fxcheck``) and a ``transition_fx``
+    row through ``riser_levels`` (the transition judge's ``scratch_shape``)."""
+    name = f"scratch:{row['technique']}"
+    st.events.append({"deck": between[0], "event": "echo_out_and_riser", "riser": name, "output_s": row["start_s"],
+                      "bar_s": row["end_s"] - row["start_s"], "scratch": row})
+    riser_levels.append({"end_s": row["end_s"], "preset": name, "gain_db": row["gain_db"], "scratch": row,
+                         "effect": {"from": between[0], "to": between[1], "chosen": "scratch", "type": "scratch",
+                                    "sound": name, "end_s": row["end_s"], "rule": "scratch_join"}})
+
+
+def scratch_over(st, one: int, bar_n: int, bpm: float, technique: str, choice: S.Choice, riser_levels: list,
+                 between: tuple[str, str], *, beats: int = 4, duck_db: float = DUCK_DB, seed: int = 0) -> dict:
+    """One scratch phrase on ``st.out`` (only ``out``, ``rate`` and ``events`` are read), its last frame just before frame
+    ``one``, on whatever bed is there: a join's two songs, or a generated bridge's own beat. ``bar_n``: frames of the bar
+    before ``one``, where the leveller hears the groove. ``between``: the (outgoing, incoming) names the report carries.
+    Returns the report row."""
+    y = phrase_audio(parts_for(technique, beats, bpm), choice.sample, bpm, seed)
+    lv = _level(st, y, one, bar_n, beats, choice.sample.kind, duck_db)
+    row = {"from": between[0], "to": between[1], "technique": technique, "beats": beats, "bpm": round(bpm, 2),
+           "start_s": round((one - len(y)) / st.rate, 4), "end_s": round(one / st.rate, 4), "sample_kind": choice.sample.kind,
+           "sample": choice.reason, "duck_db": duck_db, "level_limit": lv.get("limit"), "audible": lv.get("audible"),
+           "gain_db": round(float(lv["gain_db"]), 2) if np.isfinite(lv["gain_db"]) else None}
+    _report(st, row, riser_levels, between)
+    return row
+
+
+# --------------------------------------------------------------------------- the joins
 def _switch(st, r: dict) -> tuple[int, int, float] | None:
     """The join's downbeat (where the incoming song lands), the bar before it in frames and its tempo; None if not in the mix."""
     h = next((x for x in st.handovers if x["from"] == r["from"] and x["to"] == r["to"]), None)
@@ -192,49 +221,38 @@ def _switch(st, r: dict) -> tuple[int, int, float] | None:
     return one, bar_n, 60.0 * st.rate * int(st.grid.gbeats[j - 1]) / bar_n
 
 
-def _level(st, y: np.ndarray, one: int, bar_n: int, r: dict, depth_db: float) -> dict:
-    """Duck the bed, then add the phrase through ``fills.place_fill``, the join effects' own leveller: audible over the groove
-    the listener has been hearing (the same window one and two bars back, read before the duck), never dominant."""
-    a = one - len(y)
-    expect = [np.array(st.out[a - k * bar_n:one - k * bar_n]) for k in (1, 2) if a - k * bar_n >= 0] or None
-    duck(st.out, a, one, depth_db, st.rate)
-    meta = {"kind": "sweep", "length_beats": int(r["beats"]), "level_db": FLOOR_DB}
-    boost = {"max_boost_db": HIT_MAX_BOOST_DB} if r["kind"] == "hit" else {}
-    return place_fill(st.out, (y, meta), one, rate=st.rate, hp_hz=0.0, expect=expect, **boost)
+def _singing(st, k: int, a: int, one: int) -> bool:
+    """The outgoing deck's vocal, as mixed, over [a, one) against its own loud moments."""
+    sp = st.spans[k]
+    v = np.load(st.out_dir / sp["vocal"], mmap_mode="r")
+    lo, hi = a - sp["offset_frames"], one - sp["offset_frames"]
+    if hi <= lo or lo < 0:
+        return False
+    w = np.asarray(v[lo:hi], np.float64)
+    loud = float(np.percentile(np.abs(np.asarray(v[::LOUD_STRIDE], np.float64)), LOUD_PERCENTILE)) + 1e-9
+    return bool(20 * np.log10(float(np.sqrt(np.mean(w ** 2))) / loud + 1e-12) > SINGING_DB)
 
 
-def _report(st, r: dict, row: dict, riser_levels: list) -> None:
-    """Where the critics look for a join effect: an ``echo_out_and_riser`` event (``ears.fxcheck``) and a ``transition_fx``
-    row through ``riser_levels`` (the transition judge's ``scratch_shape``)."""
-    name = f"scratch:{r['technique']}"
-    st.events.append({"deck": r["from"], "event": "echo_out_and_riser", "riser": name, "output_s": row["start_s"],
-                      "bar_s": row["end_s"] - row["start_s"], "scratch": row})
-    riser_levels.append({"end_s": row["end_s"], "preset": name, "gain_db": row["gain_db"], "scratch": row,
-                         "effect": {"from": r["from"], "to": r["to"], "chosen": "scratch", "type": "scratch",
-                                    "sound": name, "end_s": row["end_s"], "rule": "scratch_join"}})
+def _refuse(st, join: int, because: str) -> None:
+    st.events.append({"event": "scratch_refused", "join": join, "because": because})
 
 
 def place(st, rows: list[dict | None], riser_levels: list) -> list[dict]:
-    """Each planned scratch onto ``st.out``, its last frame just before its join's downbeat; refusals become
-    ``scratch_refused`` events. Returns the placed scratches' report rows."""
+    """Each planned scratch onto ``st.out`` through ``scratch_over``; refusals become ``scratch_refused`` events.
+    Returns the placed scratches' report rows."""
     done = []
     for r in filter(None, rows):
-        switch = _switch(st, r) if r["use"] else None
+        if not r["use"]:
+            _refuse(st, r["join"], r["because"])
+            continue
+        switch = _switch(st, r)
         if switch is None:
-            st.events.append({"event": "scratch_refused", "join": r["join"],
-                              "because": r["because"] if not r["use"] else "no handover downbeat inside the mix"})
+            _refuse(st, r["join"], "no handover downbeat inside the mix")
             continue
         one, bar_n, bpm = switch
-        y = phrase_audio(parts_for(r["technique"], int(r["beats"]), bpm), r["choice"].sample, bpm, seed=r["join"])
-        a = one - len(y)
-        sings = _singing(st, r["join"], a, one)
-        depth = DUCK_SINGING_DB if sings else DUCK_DB
-        lv = _level(st, y, one, bar_n, r, depth)
-        row = {"join": r["join"], "from": r["from"], "to": r["to"], "technique": r["technique"], "beats": int(r["beats"]),
-               "bpm": round(bpm, 2), "start_s": round(a / st.rate, 4), "end_s": round(one / st.rate, 4),
-               "sample_from": r["sample_from"], "sample_kind": r["kind"], "sample": r["sample"], "duck_db": depth,
-               "outgoing_singing": sings, "gain_db": round(float(lv["gain_db"]), 2) if np.isfinite(lv["gain_db"]) else None,
-               "level_limit": lv.get("limit"), "audible": lv.get("audible"), "because": r["because"]}
-        _report(st, r, row, riser_levels)
+        sings = _singing(st, r["join"], one - int(r["beats"] * 60.0 * st.rate / bpm), one)
+        row = scratch_over(st, one, bar_n, bpm, r["technique"], r["choice"], riser_levels, (r["from"], r["to"]),
+                           beats=int(r["beats"]), duck_db=DUCK_SINGING_DB if sings else DUCK_DB, seed=r["join"])
+        row.update(join=r["join"], sample_from=r["sample_from"], outgoing_singing=sings, because=r["because"])
         done.append(row)
     return done

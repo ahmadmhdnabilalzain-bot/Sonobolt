@@ -1,6 +1,7 @@
 """Render a planned set: every deck warped, mixed and summed on one disk-backed buffer, then mastered."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,12 @@ from .tempo import build_bar_map
 
 
 BASS_HELD_DB = -24.0      # incoming bass stem while it waits (study: -7 to -34 dB in its first 2 bars)
+SCRATCH_FLAG = "DJAI_SCRATCH_JOINS"     # "1": scratch transitions (``scratch_join``); off by default
+
+
+def scratch_joins_on() -> bool:
+    """Whether this render plays scratch transitions. Off, ``scratch_join`` is never imported."""
+    return os.environ.get(SCRATCH_FLAG) == "1"
 
 
 def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceiling_dbtp: float) -> RenderState:
@@ -327,8 +334,11 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
            ceiling_dbtp: float = -3.0) -> dict:
     """Render a ``plan`` to ``out_dir`` (mix.wav, mix.mp3, mix_report.json, the critics' signals); returns the report."""
     st = open_render(decks, p, out_dir, rate, ceiling_dbtp)
-    from .. import scratch_join      # deferred: scratch pulls the ears' detectors
-    scratches = scratch_join.plan(st) if scratch_join.enabled() else None     # off: nothing changes (DJAI_SCRATCH_JOINS)
+    scratches = None
+    if scratch_joins_on():
+        from .. import scratch_join
+        scratches = scratch_join.plan(st)
+        st.p = scratch_join.without_risers(st.p, scratches)
     for i in range(len(st.decks)):
         dk = warp_deck(st, i)
         deck_curves(st, dk)
