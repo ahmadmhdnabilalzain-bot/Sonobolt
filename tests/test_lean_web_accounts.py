@@ -123,8 +123,10 @@ def test_sign_up_records_the_acceptance_and_creates_the_account_only_after_the_c
     assert record["terms_version"] == statements.TERMS_VERSION and record["privacy_version"] == "2026-11-09"
     assert record["statement"]["terms"]["en"] == statements.TERMS_STATEMENT
     assert record["statement_sha256"] == statements.sha256(record["statement"])
-    served = client.get("/terms?lang=ar").text
-    assert record["documents"]["terms"]["sha256"] == acc.sha(served) and record["documents"]["terms"]["lang"] == "ar"
+    from djai.lean.web.routes.public import served_doc
+    document = served_doc(app.state.settings, "terms", "ar")          # the document's own text, not the page around it
+    assert "Sonobolt" in document and "<html" not in document
+    assert record["documents"]["terms"]["sha256"] == acc.sha(document) and record["documents"]["terms"]["lang"] == "ar"
     assert record["terms_opened_at"] and record["accepted_at_utc"] and record["ip"] == "testclient"
     assert record["location"]["source"] == "unverified" and record["platform"] == "web"
     assert record["services"] == ["dj", "full"]
@@ -437,10 +439,13 @@ def test_raw_ip_becomes_a_keyed_hash_after_2_years_and_records_go_6_years_after_
 
 
 def test_the_account_page_is_bilingual():
-    from djai.lean.web.routes.auth import ACCOUNT_PAGE
-    page = ACCOUNT_PAGE.read_text(encoding="utf-8")
-    assert "We record your IP address and approximate location when you sign up and order" in page          # A8
-    assert "نسجّل عنوان IP" in page and 'dir = lang === "ar" ? "rtl"' in page
+    """The sign-up screen carries the A8 line before the fields, in both languages, on the site's own pages."""
+    from djai.lean.web.routes.public import SITE
+    en = (SITE / "sign-up" / "index.html").read_text(encoding="utf-8")
+    ar = (SITE / "ar" / "sign-up" / "index.html").read_text(encoding="utf-8")
+    assert "We record your IP address and approximate location when you sign up and order" in en          # A8
+    assert en.index("We record your IP address") < en.index('name="name"')
+    assert "نسجّل عنوان IP" in ar and 'dir="rtl"' in ar and ar.index("نسجّل عنوان IP") < ar.index('name="name"')
 
 
 def test_sign_in_helper_matches_the_real_flow(env):
@@ -842,3 +847,22 @@ def test_uploads_of_a_refused_or_blocked_order_are_logged(env):
     assert len(blocked) == len(THREE) and {x["kind"] for x in blocked} == {"upload"}
     from djai.lean.web import deletion_log
     assert not any(manager.jobs_dir.iterdir()) and deletion_log.verify(manager.deletions.path)["ok"]
+
+
+def test_the_recorded_hash_covers_the_document_text_only(tmp_path, monkeypatch):
+    """What a customer accepted is proved by the hash of the document, so a change of the page around it (chrome, CSS) leaves
+    it alone, and a change of the document's own words changes it."""
+    from djai.lean.web import compliance
+    from djai.lean.web.routes.public import served_doc
+    legal = tmp_path / "legal"
+    legal.mkdir()
+    (legal / "TERMS.md").write_text("# Terms\n\nVersion 2026-11-09. Run by Acme.\n", encoding="utf-8")
+    settings = Settings(data_dir=tmp_path / "data", legal_dir=legal)
+    before = acc.sha(served_doc(settings, "terms", "en"))
+    real = compliance.sitepage.read
+    monkeypatch.setattr(compliance.sitepage, "read", lambda name: real(name).replace("</head>", "<style>body{background:red}</style></head>"))
+    assert "background:red" in compliance.legal_page(legal, "terms")[0]          # the page changed
+    assert acc.sha(served_doc(settings, "terms", "en")) == before          # the proof did not
+    monkeypatch.undo()
+    (legal / "TERMS.md").write_text("# Terms\n\nVersion 2026-11-09. Run by Acme and Beta.\n", encoding="utf-8")
+    assert acc.sha(served_doc(settings, "terms", "en")) != before

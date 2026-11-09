@@ -152,8 +152,8 @@ def test_clean_is_hidden_and_refused_while_flag_is_off(tmp_path):
         c = client.get("/api/config").json()
         assert c["clean_available"] is False and "clean_per_hour" not in c["pricing"]
         assert all(p["clean_allowed"] is False for p in c["presets"])
-        page = client.get("/").text                                     # question hidden by default
-        assert re.search(r'id="cleanBox" class="hidden"', page) and "clean_available" in page
+        page = client.get("/create/").text                              # no question while the server hides the option
+        assert 'name="clean"' not in page and "clean_available" not in page
         r = order(client, clean="")                                     # "no" is still fine
         assert r.status_code == 201, r.text
         assert detail(client, r.json()["id"])["clean"]["requested"] is False

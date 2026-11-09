@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import app as web_app, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, sign_in, wait_for  # noqa: E402
+from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, wait_for  # noqa: E402
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
@@ -137,13 +137,14 @@ def test_page_ticks_start_unticked_and_render_the_recorded_wording(tmp_path):
     back the hash of what it rendered, which the evidence record keeps with the words."""
     client, _, _, _ = make(tmp_path)
     with client:
-        page = client.get("/").text
+        page = CREATE_JS.read_text(encoding="utf-8")          # the page script's source
         cfg = client.get("/api/config").json()
+    tick = re.search(r'<input type="checkbox" data-t="\$\{k\}">', page)          # the one template of all four ticks
+    assert tick and "checked" not in tick.group(0)
+    assert "['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'))" in page
     for box in ("rights", "age", "terms", "residence"):
-        tag = re.search(rf'<input type="checkbox" id="{box}"[^>]*>', page).group(0)
-        assert "checked" not in tag and f'fd.append("{box}", "1")' in page
         assert statements.shown(24)[box]["en"] not in page          # rendered from config only
-    assert 'fd.append("statements_sha256", cfg.statements_sha256[preset()])' in page
+    assert "fd.append('statements_sha256', S.cfg.statements_sha256[S.preset])" in page
     assert cfg["statements"]["dj"] == statements.shown(24) and cfg["statements_sha256"]["dj"] == SHOWN
     assert "for the Full songs service" in cfg["statements"]["full"]["rights"]["en"]
     assert "for the DJ mix service" in cfg["statements"]["dj"]["rights"]["en"]

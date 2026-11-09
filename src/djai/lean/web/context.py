@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
-from . import compliance, pricing
+from . import compliance, pricing, sitepage
 from .jobs import JobManager, Settings
 
 if TYPE_CHECKING:
@@ -27,7 +27,8 @@ class AppContext:
 
 
 def page(content: str, status: int = 200) -> HTMLResponse:
-    return HTMLResponse(content, status_code=status, headers=compliance.PAGE_HEADERS)
+    return HTMLResponse(content, status_code=status,
+                        headers={**compliance.PAGE_HEADERS, "Content-Security-Policy": sitepage.csp(content)})
 
 
 def job_or_404(ctx: AppContext, job_id: str) -> dict:

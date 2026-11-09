@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import app as web_app, compliance, retention, statements  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, sign_in, wait_for  # noqa: E402
+from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, wait_for  # noqa: E402
 
 from djai.lean.web.statements import sha256 as _sha, shown as _shown  # noqa: E402
 SHOWN = _sha(_shown(24))
@@ -78,7 +78,7 @@ def strike(client, jid):
 # ---------------------------------------------------------------- wording
 
 def test_no_commercial_wording_on_the_page_or_in_the_config(env):
-    shown = env.get("/").text + env.get("/api/config").text
+    shown = env.get("/create/").text + env.get("/api/config").text
     assert not re.search(r"(?<!no-)\bstores?\b|\bvenues?\b|say it right|\bhits?\b|\bchart", shown, re.I)
     assert "Full songs" in shown                                        # the preset itself stays
 
@@ -93,12 +93,14 @@ def test_no_commercial_phrases_in_the_web_source(path):
 
 
 def test_upload_area_says_only_music_the_uploader_has_rights_to(env):
-    page = env.get("/").text
-    note = re.search(r'id="uploadRights">(.*?)</p>', page).group(1)
-    assert page.index('id="drop"') < page.index('id="uploadRights"') < page.index('id="files"')
-    words = re.search(r'uploadRights: \["(.*?)",', page, re.S).group(1)          # B1: the page's strings table
-    assert 'data-t="uploadRights"' in note and 'href="/terms"' in note
+    js = CREATE_JS.read_text(encoding="utf-8")          # the page's script and its strings table (site-v3/src/app)
+    copy = (CREATE_JS.parent / "copy.mjs").read_text(encoding="utf-8")
+    assert js.index('class="drop"') < js.index("${T.rights}") < js.index('class="rows"')          # said in the upload area, before the list
+    assert "/terms/#6" in js[js.index("${T.rights}"):js.index('class="rows"')]
+    words = re.search(r"rights: '(.*?)', rightsLink", copy, re.S).group(1)
     assert "right to use" in words and "does not by itself" in words
+    ar = re.search(r"rights: '(.*?)', rightsLink", copy[copy.index("  ar: {", copy.index("export const create")):], re.S).group(1)
+    assert "يحق لك" in ar and "بحد ذاته" in ar
 
 
 # ---------------------------------------------------------------- job link
@@ -164,11 +166,12 @@ def test_terms_acceptance_and_version_are_in_the_evidence(env):
 
 
 def test_terms_tick_on_the_page_is_unticked_and_linked(env):
-    page = env.get("/").text
-    assert "checked" not in re.search(r'<input type="checkbox" id="terms"[^>]*>', page).group(0)
-    label = re.search(r'<label class="check"><input type="checkbox" id="terms">(.*?)</label>', page, re.S).group(1)
-    assert 'href="/terms"' in label and 'href="/privacy"' in label
-    assert '$("terms").checked' in page and 'fd.append("terms", "1")' in page
+    page = CREATE_JS.read_text(encoding="utf-8")
+    assert "checked" not in re.search(r'<input type="checkbox" data-t="\$\{k\}">', page).group(0)
+    docs = page[page.index("const docs"):page.index("show(`", page.index("const docs"))]          # the two document links beside the tick
+    assert 'href="/terms' in docs and 'href="/privacy' in docs and 'target="_blank"' in docs
+    assert "tick('terms', `${stmt(st.terms)} ${docs}`)" in page          # the server's words, then the links
+    assert "fd.append(k, '1')" in page and "b.checked" in page          # sent only for a ticked box
 
 
 # ---------------------------------------------------------------- takedown notices
@@ -304,14 +307,16 @@ def test_legal_page_carries_a_draft_banner_until_the_placeholders_are_filled(env
     (env.legal / name).write_text("# Title\n\nRun by Acme.\n", encoding="utf-8")
     page = env.get(path)
     assert 'class="draft"' not in page.text
-    for link in ('href="/terms"', 'href="/privacy"', 'href="/copyright"'):
-        assert link in page.text
+    for doc in ("terms", "privacy", "copyright"):          # the page is the site's own template: its footer links the documents
+        assert f'href="https://sonobolt.com/{doc}/"' in page.text
+    assert "<h1>Title</h1>" in page.text and "Host Grotesk" in page.text and "location.replace" not in page.text
 
 
 def test_order_page_links_the_documents_in_its_footer(env):
-    footer = re.search(r"<footer>.*?</footer>", env.get("/").text, re.S).group(0)
-    for link in ('href="/terms"', 'href="/privacy"', 'href="/copyright"'):
-        assert link in footer
+    for page in ("/create/", "/ar/create/"):
+        footer = re.search(r'<footer class="ft">.*?</footer>', env.get(page).text, re.S).group(0)
+        for doc in ("terms", "privacy", "copyright"):
+            assert re.search(rf'href="https://sonobolt\.com/(ar/)?{doc}/"', footer), (page, doc)          # the documents, on the marketing site
 
 
 @pytest.mark.skipif(not (DOCS / "TERMS.md").exists(), reason="docs/legal/TERMS.md is not on this branch yet")

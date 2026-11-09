@@ -8,14 +8,7 @@ from ..accounts import jobs_of
 from ..context import AppContext, job_or_404
 from ..invoices import render_html
 from ..views import public_job
-
-GONE_HTML = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Mix no longer available</title>
-<style>body{{font:15px/1.5 system-ui,sans-serif;background:#0b0d12;color:#e9ecf3;display:grid;place-items:center;
-min-height:100vh;margin:0}}main{{max-width:520px;padding:24px}}a{{color:#22d3ee}}</style></head>
-<body><main><h1>This mix is no longer available</h1><p>{msg}</p>
-<p><a href="/api/jobs/{job_id}/invoice.html">View the invoice</a> · <a href="/">Make a new mix</a></p></main></body></html>"""
-
+from ..sitepage import SITE, site_page
 
 def named_invoice(ctx: AppContext, job_id: str) -> dict:
     """The invoice with the customer's name and email; only the admin routes may show it."""
@@ -39,7 +32,7 @@ def _gone(ctx: AppContext, job: dict, request: Request):
     msg = (f"The {ctx.settings.retention_hours:g} hours have passed and the mix has been deleted. We keep no "
            "backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.")
     if "text/html" in request.headers.get("accept", ""):
-        return HTMLResponse(GONE_HTML.format(msg=msg, job_id=job["id"]), status_code=410)
+        return site_page(SITE / "expired" / "index.html", 410, HOURS=f"{ctx.settings.retention_hours:g}", JOB=job["id"])
     return JSONResponse({"detail": msg, "expired": True, "expires_at": job.get("expires_at")}, status_code=410)
 
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 
@@ -411,12 +412,15 @@ def test_no_cors_by_default_and_a_wildcard_is_ignored(tmp_path, monkeypatch):
         assert "access-control-allow-origin" not in client.get("/api/config", headers={"Origin": "https://a.example"}).headers
 
 
-def test_page_can_point_at_another_engine_host(tmp_path):
+def test_the_site_pages_call_only_their_own_host(tmp_path):
+    """The pages the app serves (site-v3, static/site/) are same-origin by design: no engine-host setting, no absolute
+    URL in a call, so the cookies, the CSRF token and the CSP of security.py are all there is."""
     client, _ = make(tmp_path)
     with client:
-        page = client.get("/").text
-    assert 'name="djai-api"' in page and 'fetch(API + "/api/config")' in page and 'xhr.open("POST", API + "/api/jobs")' in page
-    assert 'fetch("/api' not in page
+        for path in ("/create/", "/sign-in/", "/sign-up/", "/my-mixes/", "/account"):
+            script = re.findall(r"<script>(.*?)</script>", client.get(path).text, re.S)[-1]
+            assert "djai-api" not in script and not re.search(r"""(fetch|open)\([^)]*["'`]https?://""", script), path
+            assert "connect-src 'self'" in client.get(path).headers["content-security-policy"]
 
 
 def test_stems_backend_switch(tmp_path, monkeypatch):

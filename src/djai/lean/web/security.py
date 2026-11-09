@@ -49,7 +49,7 @@ def _sha256_source(text: str) -> str:
 
 
 # Pages without script of their own: the invoice's one print handler is allowed by its hash, nothing else.
-DEFAULT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+DEFAULT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; "
                f"script-src 'unsafe-hashes' {_sha256_source(PRINT_HANDLER)}; "
                "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 

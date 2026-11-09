@@ -1,21 +1,6 @@
-// Sign up, sign in and contact. No accounts and no mail exist yet, so every outcome here says so.
+// Contact. No mail service exists yet, so every outcome here says so.
 const $ = (s, r = document) => r.querySelector(s);
 const show = (el) => { el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
-
-// Sign up and sign in: Apple and Google buttons. Signing up needs the Terms ticked first.
-document.querySelectorAll('[data-form=auth]').forEach((form) => {
-  const tick = $('[data-terms]', form), err = $('[data-terms-err]', form), res = $('[data-result]', form.parentElement);
-  if (tick) tick.addEventListener('change', () => { err.textContent = ''; tick.removeAttribute('aria-invalid'); });
-  form.querySelectorAll('[data-provider]').forEach((b) => b.addEventListener('click', () => {
-    if (tick && !tick.checked) {
-      err.textContent = 'Please accept the Terms to continue.';
-      tick.setAttribute('aria-invalid', 'true');
-      tick.focus();
-      return;
-    }
-    show(res);
-  }));
-});
 
 // Contact: check on submit, say what to do, then a mock confirmation.
 document.querySelectorAll('[data-form=contact]').forEach((form) => {
