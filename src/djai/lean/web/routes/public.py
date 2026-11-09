@@ -20,7 +20,7 @@ from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")          # the site's own pages (sitepage.py)
-MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
+MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml", ".js": "text/javascript"}          # .js: the world modules (assets/w/)
 
 
 class ParseIn(BaseModel):

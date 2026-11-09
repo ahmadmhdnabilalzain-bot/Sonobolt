@@ -3,7 +3,7 @@
 // checkout_url and the page goes there; Stripe returns to /#job=… and the old order page forwards it here.
 // Words: copy.mjs. Prices, limits and the tick wording: only from the server (/api/config, /api/quote).
 import { create } from './copy.mjs';
-import { Meter, reduced } from '../ui/parts.js';
+import { Meter, reduced, world } from '../ui/parts.js';
 import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './api.js';
 
 const T = create[LANG];
@@ -23,13 +23,14 @@ function show(html, mount) {
 }
 
 // --------------------------------------------------------------- gates
-const gate = () => show(`<div class="ap-head"><h1 class="h2">${T.gateTitle}</h1><p class="lede">${T.gateLede}</p></div>
-<div class="go2"><a class="btn" href="${sign('/sign-in/')}">${C.signIn}</a><a class="btn btn-line" href="${sign('/sign-up/')}">${C.signUp}</a></div>`);
+const gate = () => (world({ view: 'calm' }), show(`<div class="ap-head"><h1 class="h2">${T.gateTitle}</h1><p class="lede">${T.gateLede}</p></div>
+<div class="go2"><a class="btn" href="${sign('/sign-in/')}">${C.signIn}</a><a class="btn btn-line" href="${sign('/sign-up/')}">${C.signUp}</a></div>`));
 const termsGate = () => show(`<div class="ap-head"><h1 class="h2">${T.termsGate}</h1></div><div class="go2"><a class="btn" href="/account">${T.termsGo}</a></div>`);
 
 // --------------------------------------------------------------- new mix
 function newView() {
   const c = S.cfg;
+  world({ view: 'create', files: S.files.slice(), sent: [], job: null });          // each song becomes a lane, read in this browser
   show(`<div class="ap-head"><h1 class="h2">${T.title}</h1></div>
 <div class="drop" data-drop>
 <div class="drop-meter"><canvas data-drop-meter aria-hidden="true"></canvas></div>
@@ -91,6 +92,7 @@ function refresh() {
   if (!$('[data-opts]', app)) return;
   S.key = null;          // the order changed: it is a new order, so it gets a new key
   const n = S.files.length, bytes = S.files.reduce((a, f) => a + f.size, 0);
+  world({ files: S.files.slice() });
   rows();
   $('[data-list-h]', app).hidden = !n;
   $('[data-count]', app).textContent = T.count(n, size(bytes));
@@ -147,6 +149,7 @@ function mountNew() {
 
 // --------------------------------------------------------------- check and place the order
 function confirmView() {
+  world({ view: 'confirm', sent: [] });
   const st = S.cfg.statements[S.preset], q = S.qt.quote;
   const tick = (k, html) => `<div><label class="tick"><input type="checkbox" data-t="${k}"><span>${html}</span></label><p class="err" data-t-err="${k}"></p></div>`;
   const docs = `<span class="doclinks"><a class="link" href="/terms${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'شروط الخدمة' : 'Terms of Service')}</a> · <a class="link" href="/privacy${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy')}</a></span>`;
@@ -202,6 +205,8 @@ function place() {
     meter.set(p);
     label.textContent = T.upPct(Math.round(p * 100));
     let sent = p * total;
+    let left = p * total;
+    world({ sent: S.files.map((f) => { const v = Math.max(0, Math.min(1, left / f.size)); left -= f.size; return v; }) });          // each lane fills as its bytes go
     sendRows.querySelectorAll('.row-f').forEach((n, i) => { n.textContent = T.sent(Math.round(Math.max(0, Math.min(1, sent / S.files[i].size)) * 100)); sent -= S.files[i].size; });
   };
   xhr.onerror = () => { lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
@@ -227,6 +232,7 @@ function place() {
 // --------------------------------------------------------------- following a job
 function jobView(id) {
   S.id = id;
+  world({ view: 'job', job: null, sent: [] });
   show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p><canvas class="prog" data-prog aria-hidden="true"></canvas></div>
 <div class="go2" data-actions></div><div class="after" data-after></div>
 <dialog class="dlg" data-dlg><h2 class="h3">${T.withdrawQ}</h2><p class="small">${T.withdrawD}</p><div class="go2"><button class="btn" type="button" data-dlg-yes>${T.withdrawYes}</button><button class="btn btn-line" type="button" data-dlg-no>${T.withdrawNo}</button></div></dialog>`, () => {
@@ -257,6 +263,7 @@ async function withdraw() {
 }
 
 function paint(job) {
+  world({ job });          // the world moves only on what this answer says: state, percent, tracks
   const title = $('[data-title]', app), lede = $('[data-lede]', app), act = $('[data-actions]', app), after = $('[data-after]', app);
   const set = (t, l, p) => { title.textContent = t; lede.textContent = l || ''; S.meter.to(p, 300); };
   const btn = (html) => { act.innerHTML = html; };

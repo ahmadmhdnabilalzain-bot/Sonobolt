@@ -22,8 +22,15 @@ for (const p of pages) {
     const file = path.join(OUT, p, 'index.html');
     assert.ok(fs.existsSync(file), `${file} is missing: run node build.mjs --app and commit the result`);
     const html = fs.readFileSync(file, 'utf8');
-    const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
-    assert.equal(scripts.length, 2, 'the menu script and the page script, nothing else');
+    const all = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
+    // The living canvas: exactly one self-hosted module from /assets/w/ (script-src 'self'), empty, and the file must exist.
+    const mods = all.filter(([, attrs]) => attrs);
+    assert.equal(mods.length, 1, 'one module, the world');
+    const src = /^ type="module" src="(\/assets\/w\/world-[A-Z0-9]+\.js)"$/.exec(mods[0][1]);
+    assert.ok(src && mods[0][2] === '', `the world module tag: ${mods[0][1]}`);
+    assert.ok(fs.existsSync(path.join(OUT, src[1].slice(1))), `${src[1]} is built`);
+    const scripts = all.filter(([, attrs]) => !attrs);
+    assert.equal(scripts.length, 2, 'the menu script and the page script, nothing else inline');
     for (const [, attrs, body] of scripts) {
       assert.equal(attrs, '', 'a plain inline script: the CSP hashes it, and a src or type would not match');
       assert.ok(!body.includes('{{SITE_URL}}'), 'the server fills the token in, which would change the hash');

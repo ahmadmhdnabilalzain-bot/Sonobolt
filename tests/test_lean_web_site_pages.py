@@ -32,9 +32,15 @@ def test_each_page_is_served_with_a_csp_that_allows_only_its_own_scripts(client,
     r = client.get(path)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     scripts = re.findall(r"<script>(.*?)</script>", r.text, flags=re.S)
-    assert len(scripts) == 2 and not re.search(r"<script[^>]+src", r.text)
+    # one self-hosted module besides: the living canvas (site-v3/src/app/world), allowed by script-src 'self' and nothing wider
+    mods = re.findall(r'<script type="module" src="(/assets/w/world-[A-Z0-9]+\.js)"></script>', r.text)
+    assert len(scripts) == 2 and len(mods) == 1 and len(re.findall(r"<script[^>]+src", r.text)) == 1
+    js = client.get(mods[0])
+    assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
     hashes = {"'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'" for s in scripts}
     csp = r.headers["content-security-policy"]
+    script_src = re.search(r"script-src ([^;]+)", csp).group(1).split()
+    assert script_src[0] == "'self'" and set(script_src[1:]) == hashes          # no host, no scheme, no unsafe-*
     assert set(re.findall(r"'sha256-[^']+'", csp)) == hashes and "unsafe-inline'" not in csp.split("style-src")[0]
     assert "connect-src 'self'" in csp and "frame-ancestors 'none'" in csp
     assert "{{SITE_URL}}" not in r.text

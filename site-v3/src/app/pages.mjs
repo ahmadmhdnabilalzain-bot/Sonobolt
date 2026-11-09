@@ -3,9 +3,12 @@
 // serves them on the app's own host, so every call the page script makes is same-origin.
 import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
 import { common, auth, create, mixes, account } from './copy.mjs';
-import { auth as authCss, createCss, mixesCss, accountCss, docCss } from './css.mjs';
+import { auth as authCss, createCss, mixesCss, accountCss, docCss, worldCss } from './css.mjs';
 
 const NEXT = '?next=';
+// The living canvas: one fixed canvas and a scrim behind every app page, driven by src/app/world/ (a self-hosted module).
+const CANVAS = '<canvas class="world" id="world" aria-hidden="true"></canvas><div class="world-scrim" aria-hidden="true"></div>';
+const worldTag = (src) => (src ? `<script type="module" src="${src}"></script>` : '');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const META = {
@@ -81,11 +84,11 @@ const mixesBody = (L) => {
 
 // What a browser gets (with status 410) from an expired mix's link. Not a route of its own: routes/mixes.py reads it and
 // fills {{HOURS}} and {{JOB}}. Both languages, no script.
-const expiredPage = () => ({
+const expiredPage = (world) => ({
   path: 'expired', lang: 'en', app: true, title: 'This mix is no longer available', description: 'This mix is no longer available.',
-  css: `${authCss}\n.go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}\n.go2 .link{min-height:44px;display:inline-flex;align-items:center}\n.auth hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}`,
-  head: '<meta name="robots" content="noindex">', script: '',
-  body: `<div class="page"><div class="auth">
+  css: `${worldCss}${authCss}\n.go2{display:flex;gap:14px;align-items:center;flex-wrap:wrap}\n.go2 .link{min-height:44px;display:inline-flex;align-items:center}\n.auth hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}`,
+  head: '<meta name="robots" content="noindex">', script: worldTag(world),
+  body: `${CANVAS}<div class="page"><div class="auth">
 <h1 class="h2">This mix is no longer available</h1>
 <p class="lede">The {{HOURS}} hours have passed and the mix has been deleted. We keep no backup, so it cannot be restored. A new mix is a new order. Your invoice is kept.</p>
 <div class="go2"><a class="btn" href="/create/">Make a new mix</a><a class="link" href="/api/jobs/{{JOB}}/invoice.html">View the invoice</a></div>
@@ -99,10 +102,10 @@ const expiredPage = () => ({
 });
 
 // The template for a legal document (compliance.page fills {{DOC_TITLE}}, {{DOC_ATTRS}}, {{DOC_DRAFT}}, {{DOC_BODY}}).
-const docPage = () => ({
+const docPage = (world) => ({
   path: 'doc', lang: 'en', app: true, title: '{{DOC_TITLE}}', description: 'Sonobolt',
-  css: docCss, head: '<meta name="robots" content="noindex">', script: '',
-  body: `<div class="page"><div class="wrap-md">
+  css: worldCss + docCss, head: '<meta name="robots" content="noindex">', script: worldTag(world),
+  body: `${CANVAS}<div class="page"><div class="wrap-md">
 {{DOC_DRAFT}}<article class="prose legal" {{DOC_ATTRS}}>
 {{DOC_BODY}}
 </article></div></div>`,
@@ -148,13 +151,13 @@ const accountBody = (L) => {
 // scripts: { signup, signin, create, mixes, account } as built JS. Every script is inline: the app's CSP allows only the page's own
 // inline scripts, by hash (security.page_csp), so nothing is loaded from a file.
 export default function appPages(scripts) {
-  const out = [expiredPage(), docPage()];
+  const out = [expiredPage(scripts.world), docPage(scripts.world)];
   for (const L of ['en', 'ar']) {
     const pre = L === 'ar' ? 'ar/' : '', other = L === 'ar' ? '' : '/ar';
     const page = (name, key, body, css, extra = {}) => ({
       path: pre + name, lang: L, app: true, alt: `${other}/${name}/`,
       title: META[L][key][0], description: esc(META[L][key][1]),
-      css, body, script: `<script>${scripts[key]}</script>`,
+      css: worldCss + css, body: CANVAS + body, script: `<script>${scripts[key]}</script>${worldTag(scripts.world)}`,
       head: '<meta name="site-url" content="{{SITE_URL}}"><meta name="robots" content="noindex">', ...extra,
     });
     out.push(page('sign-up', 'signup', authBody(L, 'signup'), authCss));

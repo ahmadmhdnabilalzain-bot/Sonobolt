@@ -2,6 +2,29 @@
 // their loudness bars (they were drawn from invented numbers) and the fixed progress bar became a line in the header.
 import { formCss } from '../pages/_md.mjs';
 
+// The living canvas behind every app page (src/app/world/). The words sit in flow above it; the scrim keeps them on ink.
+// Phone: the world shows through a window at the top and runs under the words. Desktop: the words own the reading side
+// (left, or right in Arabic) and the world the other. Calm pages (sign up, account, documents) dim it further.
+// Until the first frame is drawn, and wherever WebGL is missing, the page is the plain ink it was.
+export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:0;pointer-events:none;opacity:0;transition:opacity 300ms var(--out)}
+.w-live .world{opacity:1}
+.world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.6) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(180deg,rgba(11,11,12,0) 0,rgba(11,11,12,.1) var(--w-open),rgba(11,11,12,.86) calc(var(--w-open) + 12svh),rgba(11,11,12,.93) calc(var(--w-open) + 30svh))}
+.w-live .world-scrim{display:block}
+main{position:relative;z-index:1}
+:root{--w-open:22svh}
+.w-calm{--w-open:9svh}
+.w-calm.w-live .world{opacity:.85}
+.w-live.w-window .app-page{padding-top:calc(var(--head) + 24svh)}
+@media (min-width:900px){
+  .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(90deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
+  html[dir=rtl] .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(270deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
+  .w-calm .world-scrim{background:linear-gradient(90deg,rgba(11,11,12,.94) 0,rgba(11,11,12,.88) 720px,rgba(11,11,12,.25) 1200px)}
+  html[dir=rtl].w-calm .world-scrim{background:linear-gradient(270deg,rgba(11,11,12,.94) 0,rgba(11,11,12,.88) 720px,rgba(11,11,12,.25) 1200px)}
+  .w-live.w-window .app-page{padding-top:calc(var(--head) + 96px)}
+}
+@media (prefers-reduced-motion:reduce){.world{transition:none}}
+`;
+
 export const auth = `${formCss}
 .auth{display:grid;gap:28px;justify-items:start}
 .auth .lede{margin:0}

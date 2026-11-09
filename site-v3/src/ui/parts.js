@@ -63,3 +63,10 @@ export class Meter {
     return busy;
   }
 }
+
+// The living canvas behind the page (src/app/world/, a separate module). Page scripts tell it what the customer is doing;
+// it may not be there at all (no WebGL, Save-Data, a blocked module), so this never waits and never throws.
+export function world(patch) {
+  window.__sbw = Object.assign(window.__sbw || {}, patch);
+  dispatchEvent(new Event('sbworld'));
+}
