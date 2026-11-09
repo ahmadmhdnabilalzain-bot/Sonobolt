@@ -51,7 +51,7 @@ def _allowed(job: dict, rel: tuple[str, ...], now: float, hours: float) -> bool:
     gone, nothing at all once the mix has expired or the job has failed. A legal hold explains anything."""
     if job.get("legal_hold"):
         return True
-    if job.get("status") in ("queued", "running", "delivering"):
+    if job.get("status") in ("awaiting_payment", "queued", "running", "delivering"):
         return True
     return job.get("status") in ("done", "review") and not retention.is_expired(job, now, hours) \
         and rel == ("out", retention.DELIVERY_FILE)

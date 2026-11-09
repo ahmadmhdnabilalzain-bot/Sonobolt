@@ -73,6 +73,12 @@ class Settings:
     email_provider_country: str = field(default_factory=lambda: os.environ.get("DJAI_EMAIL_PROVIDER_COUNTRY",
                                                                                "").strip())
 
+    # Payment (payments.py). Keys come from the environment only and are never written to disk or logs. Both empty:
+    # development without payment (every job runs at once, every invoice stays unpaid); production refuses to start.
+    stripe_secret_key: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_SECRET_KEY", "").strip(), repr=False)
+    stripe_webhook_secret: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_WEBHOOK_SECRET", "").strip(), repr=False)
+    checkout_minutes: float = field(default_factory=lambda: _env_float("DJAI_CHECKOUT_MINUTES", 60))
+
     def __post_init__(self):
         if self.service_area not in ("AE", "AE-DU"):
             raise ValueError(f"DJAI_SERVICE_AREA={self.service_area!r} is not AE or AE-DU")

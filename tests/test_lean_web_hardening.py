@@ -141,7 +141,8 @@ def ready(tmp_path, monkeypatch, **over):
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
     values = dict(data_dir=tmp_path, production=True, behind_cloudflare=True, hosting_provider="H", server_country="C",
                   email_provider="E", email_provider_country="C", public_url="https://mix.example.test",
-                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True)
+                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True,
+                  stripe_secret_key="sk_live_" + "x" * 20, stripe_webhook_secret="whsec_" + "x" * 20)
     return Settings(**{**values, **over})
 
 
@@ -149,11 +150,21 @@ def test_a_fully_configured_production_start_is_accepted(tmp_path, monkeypatch):
     refuse_unready_production(ready(tmp_path, monkeypatch))
 
 
+def test_a_card_hold_must_outlast_the_longest_job_and_review(tmp_path, monkeypatch):
+    refuse_unready_production(ready(tmp_path, monkeypatch, max_job_age_hours=144, retention_hours=24))          # exactly 7 days
+
+
 @pytest.mark.parametrize("over, needle", [
     ({"admin_token": ""}, "DJAI_ADMIN_TOKEN"),
     ({"admin_token": "a" * (ADMIN_TOKEN_MIN - 1)}, "DJAI_ADMIN_TOKEN"),
     ({"trust_proxy": False}, "DJAI_TRUST_PROXY=1"),
     ({"public_url": "http://mix.example.test"}, "DJAI_PUBLIC_URL starting with https://"),
+    ({"stripe_secret_key": ""}, "DJAI_STRIPE_SECRET_KEY"),
+    ({"stripe_secret_key": "sk_test_" + "x" * 20}, "test key is refused in production"),
+    ({"stripe_secret_key": "rk_test_" + "x" * 20}, "test key is refused in production"),
+    ({"stripe_webhook_secret": ""}, "DJAI_STRIPE_WEBHOOK_SECRET"),
+    ({"max_job_age_hours": 150}, "must be at most 168"),
+    ({"retention_hours": 80}, "must be at most 168"),
 ])
 def test_production_refuses_a_weak_or_missing_setting(tmp_path, monkeypatch, over, needle):
     with pytest.raises(RuntimeError) as err:

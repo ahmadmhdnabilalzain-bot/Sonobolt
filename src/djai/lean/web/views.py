@@ -16,6 +16,8 @@ HELD = ("Our automatic check flagged parts of this mix, so a member of our team 
 
 def customer_state(job: dict) -> str:
     status = job.get("status")
+    if status == "awaiting_payment":
+        return "awaiting_payment"          # stored, not started: the card payment is not confirmed yet
     if status in ("done", "failed", "review"):
         return {"done": "ready", "failed": "failed", "review": "held"}[status]
     return "uploading" if status == "queued" or job.get("stage") == "upload" else "composing"

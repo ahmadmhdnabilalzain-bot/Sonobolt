@@ -580,7 +580,7 @@ class Accounts:
     def holdings(manager, account: dict) -> dict:
         """What deleting would stop: jobs not finished, and mixes still waiting to be downloaded."""
         jobs = jobs_of(manager, account)
-        return {"unfinished": sum(1 for j in jobs if j["status"] in ("queued", "running", "delivering", "review")),
+        return {"unfinished": sum(1 for j in jobs if j["status"] in ("awaiting_payment", "queued", "running", "delivering", "review")),
                 "waiting": sum(1 for j in jobs if j["status"] == "done" and not j.get("expired"))}
 
     def delete(self, manager, account: dict) -> dict:
@@ -594,7 +594,7 @@ class Accounts:
             try:
                 if status == "review":
                     manager.resolve_review(job["id"], approve=False, note="account deleted")
-                elif status in ("queued", "running", "delivering"):
+                elif status in ("awaiting_payment", "queued", "running", "delivering"):
                     manager.withdraw(job["id"])
             except (ValueError, KeyError):          # finished meanwhile: handled below
                 pass

@@ -178,6 +178,7 @@ class JobManager:
         self.record_logs: list = []            # takedown and strike logs, for their retention timer
         self._mail_busy: set[str] = set()      # jobs with a send in progress
         self._mail_unsaved: set[str] = set()   # jobs whose delivery record has yet to reach the disk
+        self.payments = None                   # payments.Payments when Stripe keys are set (app.py); else no payment
 
     # ---------------------------------------------------------- lifecycle
     def _own_data_dir(self) -> None:
@@ -296,8 +297,11 @@ class JobManager:
             self._cleanup.start()
 
     def cleanup_expired(self, now: float | None = None) -> list[str]:
-        """Delete the audio of finished jobs past their expiry (also run periodically)."""
-        return retention.cleanup_expired(self, now)
+        """Delete the audio of finished jobs past their expiry (also run periodically), then reconcile payments."""
+        purged = retention.cleanup_expired(self, now)
+        if self.payments is not None:
+            self.payments.sweep()
+        return purged
 
     def stop(self, timeout: float = 5.0) -> None:
         if self._cleanup is not None:
@@ -363,11 +367,13 @@ class JobManager:
             return len(self._pending) >= self.settings.max_queue
 
     def submit(self, job_id: str, files: list[dict], *, minutes: float | None, request_text: str,
-               preset: str = "dj", clean: bool = False, order: dict | None = None) -> dict:
+               preset: str = "dj", clean: bool = False, order: dict | None = None,
+               awaiting_payment: bool = False) -> dict:
         """``files``: [{"filename" (original), "stored" (safe name in uploads/), "sha256", "bytes"}].
 
         ``order``: {"customer": {name, email}, "rights": {...}, "quote": pricing.quote(...),
-        "estimate": pricing.estimate_songs(...)}; when it carries a quote an invoice is issued."""
+        "estimate": pricing.estimate_songs(...)}; when it carries a quote an invoice is issued.
+        ``awaiting_payment``: stored but not queued; ``begin`` queues it once the payment hold is confirmed."""
         songs, seen = [], {}
         for f in files:
             if f["sha256"] in seen:
@@ -382,7 +388,8 @@ class JobManager:
         dup = len(files) - len(songs)
         now = self.clock()
         order = dict(order or {})
-        job = {"id": job_id, "status": "queued", "stage": "upload", "created_at": now, "updated_at": now,
+        job = {"id": job_id, "status": "awaiting_payment" if awaiting_payment else "queued", "stage": "upload",
+               "created_at": now, "updated_at": now,
                "minutes_requested": minutes if minutes else parsed.get("minutes"),
                "preset": preset, "preset_label": pricing.PRESETS[preset]["label"],
                "clean": {"requested": bool(clean), "status": "requested" if clean else "not requested",
@@ -408,10 +415,51 @@ class JobManager:
         with self._lock:
             self._jobs[job_id] = job
             self._save(job)
-            self._pending.append(job_id)
+            if not awaiting_payment:
+                self._pending.append(job_id)
+        if awaiting_payment:
+            event("job_awaiting_payment", job=job_id, preset=preset, songs=len(songs))
+            return self.get(job_id)
         self._queue.put(job_id)
         event("job_queued", job=job_id, preset=preset, songs=len(songs), minutes=job["minutes_requested"])
         return self.get(job_id)
+
+    def begin(self, job_id: str) -> bool:
+        """The payment hold is confirmed: queue the job (the only way out of ``awaiting_payment`` but failing).
+        False when it is not waiting any more."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None or job.get("status") != "awaiting_payment":
+                return False
+            job["status"] = "queued"
+            self._pending.append(job_id)
+            self._log(job, "payment confirmed; the mix is queued")
+        self._queue.put(job_id)
+        event("job_queued", job=job_id, preset=job.get("preset"), songs=len(job["songs"]),
+              minutes=job["minutes_requested"])
+        return True
+
+    def set_payment(self, job_id: str, **fields) -> dict:
+        """Update the job's payment record and mirror its Stripe ids and state onto the invoice (payments.py)."""
+        with self._lock:
+            job = self._jobs[job_id]
+            pay = job.setdefault("order", {}).setdefault("payment", {})
+            pay.update(provider="stripe", updated_at=self.clock(), **fields)
+            if pay.get("status") != "awaiting":
+                pay.pop("checkout_url", None)          # only an open session has a URL worth keeping
+            inv = self.invoices.set_payment(job_id, pay)
+            if inv:
+                job["invoice"] = public_summary(inv)
+            self._save(job)
+            return dict(pay)
+
+    def job_for_key(self, fingerprint: str) -> dict | None:
+        """The live job an order key (``routes.orders``: the account and its ``Idempotency-Key``, hashed) made."""
+        with self._lock:
+            for job in self._jobs.values():
+                if (job.get("order") or {}).get("idempotency") == fingerprint and job.get("status") != "failed":
+                    return self.get(job["id"])
+        return None
 
     # ---------------------------------------------------------- reading
     def get(self, job_id: str) -> dict | None:
@@ -602,6 +650,9 @@ class JobManager:
             if self.current != job["id"]:              # else the worker is still unwinding: ``_run_one`` does it
                 retention.delete_songs(self, job)
         event("job_failed", job=job["id"], stage=job.get("stage"), void=bool(inv))
+        pay = (job.get("order") or {}).get("payment") or {}
+        if self.payments is not None and pay.get("status") in ("awaiting", "authorized", "captured", "capture_failed"):
+            self.payments.background(self.payments.release, job["id"])          # Terms 10.5: nothing is owed, so nothing is held
 
     def stop_job(self, job: dict, message: str, reason: str) -> None:
         """Fail a job now, or at its next step when the worker is on it."""
@@ -704,6 +755,11 @@ class JobManager:
         if job.get("stop"):
             raise JobStopped
         self._finalize_invoice(job)          # final before the job reports "done"
+        if self.payments is not None:
+            try:
+                self.payments.settle(job["id"])          # capture the delivered amount; never undoes the render
+            except Exception as exc:          # noqa: BLE001 - recorded by settle itself; the sweep retries
+                self._log(job, f"payment could not be settled ({type(exc).__name__}); it is retried")
         with self._lock:
             # Terms 9.1: the songs go as the mix is ready. Until they are gone the job is "delivering", which
             # a customer sees as "composing", and no email is owed. ``delete_songs`` makes it "done" in the same
