@@ -1,6 +1,6 @@
 # Implementation and verification record
 
-## 9 November 2026 — Quote from the songs: estimated mix length, hold at the top of the band (DJAI-216)
+## 9 November 2026 — Quote from the songs: estimated mix length, hold at the top of the band (DJAI-222)
 
 Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a
 band, its price, and the quote (the most to pay = the card hold). `POST /api/jobs` reads the lengths itself, prices,
