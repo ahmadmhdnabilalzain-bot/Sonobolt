@@ -85,6 +85,7 @@ def main() -> None:
     for j in rep["joins"]:
         print(f"{j['seam']} {j['name']} listener {j['score']} critic {j['critic']} {'WEAK' if j['weak'] else ''} "
               f"{'; '.join(j['reasons'])}", flush=True)
+    print(rep["note"], flush=True)
     if a.repair and rep["weak"]:
         if not played.get("shapes"):
             sys.exit("no chooser shapes: this set played fixed joins, nothing to re-render")

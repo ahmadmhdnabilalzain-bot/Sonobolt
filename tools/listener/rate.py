@@ -21,7 +21,7 @@ import json
 import os
 import random
 import secrets
-import subprocess
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -77,11 +77,10 @@ def default_ratings() -> Path:
 
 
 def in_git(p: Path) -> bool:
-    """Whether ``p``'s folder (created if missing) is inside a Git work tree."""
-    d = p.parent
-    d.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run(["git", "-C", str(d), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True)
-    return r.returncode == 0 and r.stdout.strip() == "true"
+    """Whether ``p`` would sit inside a Git work tree: a ``.git`` folder or file in one of its parents. Read from the
+    disk, so it needs no git program and creates nothing."""
+    d = p.resolve().parent
+    return any((q / ".git").exists() for q in (d, *d.parents))
 
 
 def valid_rating(r, clip_ids: set) -> dict | None:
@@ -103,6 +102,7 @@ def make_handler(clips_dir: Path, ratings: Path, order: list[dict], token: str):
     files = {c["file"] for c in order}
     clip_ids = {c["id"] for c in order}
     page = PAGE.replace("__TOKEN__", token).encode()
+    saving = threading.Lock()          # ThreadingHTTPServer: two quick ratings must not both read the old file
 
     class H(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str = "text/plain") -> None:
@@ -145,11 +145,12 @@ def make_handler(clips_dir: Path, ratings: Path, order: list[dict], token: str):
                 r = None
             if r is None:
                 return self._send(400, b"bad rating")
-            data = json.loads(ratings.read_text(encoding="utf-8")) if ratings.exists() else {"ratings": []}
-            data["ratings"].append({**r, "clips_dir": str(clips_dir), "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
-            tmp = ratings.with_suffix(".tmp")
-            tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-            tmp.replace(ratings)           # never a half-written file
+            with saving:
+                data = json.loads(ratings.read_text(encoding="utf-8")) if ratings.exists() else {"ratings": []}
+                data["ratings"].append({**r, "clips_dir": str(clips_dir), "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+                tmp = ratings.with_suffix(".tmp")
+                tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+                tmp.replace(ratings)           # never a half-written file
             self._send(200, b"ok")
 
         def log_message(self, *a):
@@ -165,6 +166,7 @@ def main() -> None:
     a = ap.parse_args()
     if in_git(a.ratings):
         raise SystemExit(f"{a.ratings} is inside a Git work tree: keep ratings out of Git (use --ratings)")
+    a.ratings.parent.mkdir(parents=True, exist_ok=True)
     order = json.loads((a.clips / "clips.json").read_text())
     done = set()
     if a.ratings.exists():
@@ -173,6 +175,7 @@ def main() -> None:
     random.Random(7).shuffle(todo)          # mixes and joins interleaved, so one mix's sound doesn't set the scale
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(a.clips, a.ratings, todo, secrets.token_urlsafe(32)))
     print(f"{len(todo)} clips to rate ({len(done)} already rated). Open http://127.0.0.1:{a.port}/  - ratings: {a.ratings}")
+    print("The listener is uncalibrated until these ratings exist: your ear is the reference, not its score.")
     srv.serve_forever()
 
 

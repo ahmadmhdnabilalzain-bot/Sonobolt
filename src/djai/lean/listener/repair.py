@@ -40,7 +40,8 @@ import copy
 import json
 import logging
 import shutil
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -133,38 +134,61 @@ def splice_in(mix: np.ndarray, rate: int, join: dict, base: dict, best: dict, of
     if abs(sp["gain_spread_db"]) > MAX_GAIN_SPREAD_DB:
         return {"splice": sp, "why": "the level against the mix differs before and after the join"}
     i0, i1 = int(sp["in_s"] * rate), int(sp["out_s"] * rate)
-    return {"splice": sp, "audio": splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], rate)}
+    audio, dip_db = splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], rate)
+    return {"splice": {**sp, "peak_dip_db": dip_db}, "audio": audio}
 
 
-def repair_join(decks: list, shapes: list, k: int, mix: np.ndarray, rate: int, join: dict, scratch: Path,
-                work: Path | None = None, model: dict | None = None, *, render=render_pair, judge=judge_pair,
-                alts: dict | None = None, offsets=None) -> dict:
-    """Try the alternatives on join ``k`` (``join``: the mix's own listener row with ``a``/``b``). Returns the account
-    and, when a repair is kept, ``audio`` (the whole mix with the join replaced) and ``splice``. ``alts`` defaults to
-    ``alternatives``; ``offsets`` is ``bar_offsets``, without it the handovers are taken to line up."""
-    a, b, own = decks[k], decks[k + 1], shapes[k]
-    rep = {"seam": k, "name": join["name"], "own_shape": own.technique, "mix_listener": join["score"],
-           "mix_critic": join.get("critic"), "tried": {}}
-    base_dir = scratch / f"join{k:02d}_baseline"
-    played = render([a, b], own, base_dir) or own.technique
-    rep["baseline"] = base = {**judge(base_dir, work, model), "played": played}
-    if "error" in base:
-        return {**rep, "kept": None, "why": base["error"]}
-    heard_as = {played: "baseline"}        # technique that played -> the first try that played it
-    for name, shape in (alts if alts is not None else alternatives(a, b, rate)).items():
-        if shape.technique == own.technique and shape.echo == own.echo:
-            continue
-        d = scratch / f"join{k:02d}_{name}"
-        try:
-            played = render([a, b], shape, d) or shape.technique
-            if played in heard_as and played != shape.technique:    # the plan fell back to a sound already judged
-                rep["tried"][name] = {"played": played, "same_as": heard_as[played]}
+@dataclass
+class Trial:
+    """How one set's joins are tried: renders go under ``scratch``, the critic reads analysis in ``work``, the listener
+    uses ``model``. ``render`` and ``judge`` are the two steps (``render_pair``, ``judge_pair``; tests stub them)."""
+    scratch: Path
+    work: Path | None = None
+    model: dict | None = None
+    render: Callable = render_pair
+    judge: Callable = judge_pair
+
+    def baseline(self, pair: list, own, k: int) -> dict:
+        """The join's own shape rendered and judged alone: what every alternative has to beat."""
+        d = self.scratch / f"join{k:02d}_baseline"
+        played = self.render(pair, own, d) or own.technique
+        return {**self.judge(d, self.work, self.model), "played": played}
+
+    def shapes(self, pair: list, own, k: int, alts: dict, baseline_played: str) -> dict:
+        """name -> judged try. A shape the plan played as a sound already judged is recorded as ``same_as``, not judged
+        again; one that fails to render is recorded with its error and the others still run."""
+        tried, heard_as = {}, {baseline_played: "baseline"}
+        for name, shape in alts.items():
+            if shape.technique == own.technique and shape.echo == own.echo:
                 continue
-            heard_as.setdefault(played, name)
-            rep["tried"][name] = {**judge(d, work, model), "asked": shape.technique, "played": played, "dir": str(d)}
-        except Exception as exc:       # noqa: BLE001 - one shape failing leaves the others to try
-            log.exception("join %d: %s failed", k, name)
-            rep["tried"][name] = {"error": f"{type(exc).__name__}: {exc}"}
+            d = self.scratch / f"join{k:02d}_{name}"
+            try:
+                played = self.render(pair, shape, d) or shape.technique
+                if played in heard_as and played != shape.technique:
+                    tried[name] = {"played": played, "same_as": heard_as[played]}
+                    continue
+                heard_as.setdefault(played, name)
+                tried[name] = {**self.judge(d, self.work, self.model), "asked": shape.technique, "played": played,
+                               "dir": str(d)}
+            except Exception as exc:       # noqa: BLE001 - one shape failing leaves the others to try
+                log.exception("join %d: %s failed", k, name)
+                tried[name] = {"error": f"{type(exc).__name__}: {exc}"}
+        return tried
+
+
+def repair_join(pair: list, own, join: dict, mix: np.ndarray, rate: int, trial: Trial, *, alts: dict | None = None,
+                offsets=None) -> dict:
+    """Try the alternatives on one join: ``pair`` its two decks, ``own`` the shape it played, ``join`` the mix's listener
+    row (``seam``, ``a``, ``b``). Returns the account and, when a repair is kept, ``audio`` (the whole mix with the join
+    replaced) and ``splice``. ``alts`` defaults to ``alternatives``; ``offsets`` is ``bar_offsets``, without it the
+    handovers are taken to line up."""
+    k = join["seam"]
+    rep = {"seam": k, "name": join["name"], "own_shape": own.technique, "mix_listener": join["score"],
+           "mix_critic": join.get("critic")}
+    rep["baseline"] = base = trial.baseline(pair, own, k)
+    if "error" in base:
+        return {**rep, "tried": {}, "kept": None, "why": base["error"]}
+    rep["tried"] = trial.shapes(pair, own, k, alts if alts is not None else alternatives(*pair, rate), base["played"])
     best = choose(base, rep["tried"])
     if best is None:
         return {**rep, "kept": None, "why": "no alternative beat the join's own shape by the margin"}
@@ -185,10 +209,11 @@ def repair_mix(decks: list, shapes: list, mix_dir: Path, weak: list[int], work: 
     mix = load(mix_dir / "mix.wav", rate)
     heard = {j["seam"]: j for j in listen.listen(mix_dir)["joins"]}
     scratch = mix_dir / "_repair"
+    trial = Trial(scratch, work, model)
     rows, shift = [], 0.0
     for k in weak:
         j = dict(heard[k], a=heard[k]["a"] + shift, b=heard[k]["b"] + shift)
-        r = repair_join(decks, shapes, k, mix, rate, j, scratch, work, model, offsets=bar_offsets(mix_dir, k, shift))
+        r = repair_join(decks[k:k + 2], shapes[k], j, mix, rate, trial, offsets=bar_offsets(mix_dir, k, shift))
         if r.get("audio") is not None:
             mix = r.pop("audio")
             shift += r["splice"]["shift_s"]

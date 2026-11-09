@@ -22,6 +22,7 @@ from djai.lean.listener import listen, repair, splice
 
 RATE = 44100
 BEAT = 0.5          # 120 BPM
+JOIN = {"seam": 0, "name": "a -> b", "a": 20.0, "b": 26.0, "score": 6.0}
 
 
 def song(seconds: float, seed: int, f0: float, bass: float = 55.0) -> np.ndarray:
@@ -111,10 +112,24 @@ def test_splice_keeps_every_sample_outside_the_window():
     assert sp is not None and abs(sp["gain"] - 1 / 0.7) < 0.01 and sp["shift_s"] == pytest.approx(longer / RATE, abs=1e-4)
     i0, i1 = int(sp["in_s"] * RATE), int(sp["out_s"] * RATE)
     assert i0 <= 29.5 * RATE and i1 >= 34.5 * RATE
-    out = splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], RATE)
+    out, _ = splice.splice(mix, alt, i0, i1, sp["lag_in"], sp["lag_out"], sp["gain"], RATE)
     assert len(out) == len(mix) + longer
     assert out[:i0].tobytes() == mix[:i0].tobytes()
     assert out[len(out) - (len(mix) - i1):].tobytes() == mix[i1:].tobytes()
+
+
+def test_splice_holds_the_ceiling_with_a_local_dip():
+    rng = np.random.default_rng(8)
+    mix = (0.05 * rng.standard_normal((40 * RATE, 2))).astype(np.float32)
+    alt = mix.copy()
+    alt[int(30.0 * RATE):int(30.1 * RATE)] = 1.0                      # a 0 dBFS burst inside the re-rendered window
+    out, dip_db = splice.splice(mix, alt, 25 * RATE, 35 * RATE, 0, 0, 1.0, RATE)
+    ceiling = 10 ** (splice.CEILING_DBFS / 20)
+    assert np.abs(out).max() <= ceiling + 1e-6 and dip_db == pytest.approx(splice.CEILING_DBFS, abs=0.01)
+    calm = slice(int(29.5 * RATE), int(29.6 * RATE))                   # half a second from the burst: not dipped
+    assert np.array_equal(out[calm], alt[calm])
+    assert out[:25 * RATE].tobytes() == mix[:25 * RATE].tobytes()
+    assert out[35 * RATE:].tobytes() == mix[35 * RATE:].tobytes()
 
 
 def test_splice_refuses_when_the_rerender_never_matches():
@@ -143,7 +158,8 @@ def test_repair_keeps_a_better_shape_and_leaves_the_other_join_alone(tmp_path: P
 
     shapes = [SimpleNamespace(technique="own", echo=False)] * 2
     alts = {n: SimpleNamespace(technique=n, echo=False) for n in ("long_blend", "cut_on_phrase")}
-    r = repair.repair_join([None] * 3, shapes, 0, mix, RATE, joins[0], tmp_path, render=render, judge=judge, alts=alts)
+    r = repair.repair_join([None] * 2, shapes[0], joins[0], mix, RATE, repair.Trial(tmp_path, render=render, judge=judge),
+                           alts=alts)
     assert r["kept"] == "long_blend", r["why"]           # cut_on_phrase scores higher but the critic rates it 1 lower
     out = r["audio"]
     i0, i1 = int(r["splice"]["in_s"] * RATE), int(r["splice"]["out_s"] * RATE)
@@ -159,9 +175,9 @@ def test_repair_keeps_the_join_when_nothing_beats_it(tmp_path: Path):
         out_dir.mkdir(parents=True)
         save_wav(out_dir / "mix.wav", mix, RATE)
 
-    r = repair.repair_join([None] * 2, [SimpleNamespace(technique="own", echo=False)], 0, mix, RATE,
-                           {"name": "a -> b", "a": 20.0, "b": 26.0, "score": 6.0}, tmp_path, render=render,
-                           judge=lambda d, w, m: {"critic": 6.0, "listener": 6.0, "combined": 6.0, "a": 20.0, "b": 26.0},
+    trial = repair.Trial(tmp_path, render=render,
+                         judge=lambda d, w, m: {"critic": 6.0, "listener": 6.0, "combined": 6.0, "a": 20.0, "b": 26.0})
+    r = repair.repair_join([None] * 2, SimpleNamespace(technique="own", echo=False), JOIN, mix, RATE, trial,
                            alts={"long_blend": SimpleNamespace(technique="long_blend", echo=False)})
     assert r["kept"] is None and "audio" not in r
 
@@ -180,9 +196,8 @@ def test_repair_judges_a_fallback_sound_once(tmp_path: Path):
         judged.append(d.name)
         return {"critic": 6.0, "listener": 6.0, "combined": 6.0, "a": 20.0, "b": 26.0}
     alts = {n: SimpleNamespace(technique=n, echo=False) for n in ("long_blend", "bass_swap_bar")}
-    r = repair.repair_join([None] * 2, [SimpleNamespace(technique="big_gap", echo=False)], 0, mix, RATE,
-                           {"name": "a -> b", "a": 20.0, "b": 26.0, "score": 6.0}, tmp_path, render=render, judge=judge,
-                           alts=alts)
+    r = repair.repair_join([None] * 2, SimpleNamespace(technique="big_gap", echo=False), JOIN, mix, RATE,
+                           repair.Trial(tmp_path, render=render, judge=judge), alts=alts)
     assert judged == ["join00_baseline", "join00_long_blend"]
     assert r["tried"]["bass_swap_bar"] == {"played": "tempo_cut", "same_as": "long_blend"}
 
@@ -237,7 +252,20 @@ def test_rating_page_serves_listed_clips_and_saves_valid_ratings(tmp_path: Path)
         assert rate_with({**good, "rating": True}) == 400
         assert rate_with({**good, "clip": "other"}) == 400
         assert rate_with(good) == 200
+        rush = [threading.Thread(target=rate_with, args=({**good, "rating": 4},)) for _ in range(12)]
+        for t in rush:
+            t.start()
+        for t in rush:
+            t.join()
     finally:
         srv.shutdown()
     saved = json.loads(ratings.read_text())["ratings"]
-    assert [(r["clip"], r["rating"], r["words"]) for r in saved] == [("m_j00", 2, "two basses")]
+    assert [(r["clip"], r["rating"], r["words"]) for r in saved[:1]] == [("m_j00", 2, "two basses")]
+    assert len(saved) == 13                         # twelve at once: none lost to a read-modify-write race
+
+
+def test_ratings_must_stay_out_of_git(tmp_path: Path):
+    rate = _rate_module()
+    assert rate.in_git(Path(__file__))              # this repository
+    outside = tmp_path / "new" / "ratings.json"
+    assert not rate.in_git(outside) and not outside.parent.exists()   # checking creates nothing

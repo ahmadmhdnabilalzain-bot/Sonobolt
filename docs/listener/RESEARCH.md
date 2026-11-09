@@ -111,8 +111,9 @@ Scratch waits for PR #242.
 
 The critic and the listener score each render. An alternative is kept only when the mean of the two scores
 beats the baseline by 0.5 and the critic does not drop by more than 0.5. `splice.py` then puts the kept
-render back where it matches the mix to -20 dB. Every sample outside that window is the original's; a test
-checks byte equality. Where the two tempos can't be matched, `mix.plan` plays every blend as the tempo cut, so
+render back where it matches the mix to -20 dB. Every sample outside that window is the original's: `splice`
+checks this on every run and raises if it ever fails. Inside the window, a local dip around any peak holds the
+-3 dBFS ceiling; nothing else is limited. Where the two tempos can't be matched, `mix.plan` plays every blend as the tempo cut, so
 the real choice there is narrower than the list. Measured cost and results: `docs/listener/EVIDENCE.md`.
 
 What a person does in FL Studio is freer than this. He hand-draws automation, picks a specific effect for
