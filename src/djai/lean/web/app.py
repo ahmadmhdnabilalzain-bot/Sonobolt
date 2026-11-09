@@ -127,7 +127,6 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                      blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"), accounts=accounts)
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
-    app.add_middleware(NoStore)          # D8: no cache keeps a mix, a job page or an invoice
     install_upload_gate(app, ctx)
     if settings.allowed_origins:          # the website is on another host and uploads straight here (DJAI-098)
         app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST"],
@@ -135,6 +134,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
     for group in (public, auth, orders, mixes, admin):
         app.include_router(group.router(ctx))
     security.install(app, settings)          # last added, so it runs first: CSRF before any body is read
+    app.add_middleware(NoStore)          # D8, outermost: covers the 403/413/500 the security layer and upload gate build too
     return app
 
 

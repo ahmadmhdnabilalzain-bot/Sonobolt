@@ -259,6 +259,16 @@ def test_nothing_under_a_job_link_an_account_or_a_download_is_ever_cached_or_tra
         assert "cache-control" not in client.get("/health").headers          # only what carries a link
 
 
+def test_responses_the_security_layer_builds_itself_are_not_cached_either(tmp_path):
+    """A CSRF refusal or a signed-out order is answered before any route runs; it must still say no-store."""
+    with delivered(tmp_path) as (client, mgr, clock, jid, link):
+        stranger = TestClient(client.app)
+        for r in (stranger.post("/api/jobs", data={"minutes": "10"}),
+                  client.post("/api/jobs", data={"minutes": "10"}, headers={"Origin": "https://evil.example"})):
+            assert 400 <= r.status_code < 500, r.status_code
+            no_store(r, f"POST /api/jobs -> {r.status_code}")
+
+
 def test_the_pages_and_files_outside_those_paths_are_left_alone(tmp_path):
     with delivered(tmp_path) as (client, mgr, clock, jid, link):
         assert "cdn-cache-control" not in client.get("/api/config").headers
