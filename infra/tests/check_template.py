@@ -61,7 +61,7 @@ def main():
         need(not r.get("type", "").startswith(never), f"{r['type']} would be created; it must stay `existing`")
     root = pathlib.Path(__file__).resolve().parent.parent
     src = "\n".join(f.read_text(encoding="utf-8") for f in root.rglob("*.bicep") if f.name != "gpu-worker.bicep")
-    for decl in (r"'Microsoft\.Resources/resourceGroups@[\d-]+' existing", r"'Microsoft\.Consumption/budgets@[\d-]+' existing",
+    for decl in (r"'Microsoft\.Resources/resourceGroups@[\d-]+' existing",
                  r"'Microsoft\.Communication/emailServices@[\d-]+' existing",
                  r"'Microsoft\.Communication/emailServices/domains@[\d-]+' existing"):
         need(re.search(decl, src), f"not declared `existing`: {decl}")
@@ -88,6 +88,20 @@ def main():
     rule = get(STORAGE + "/managementPolicies", "sbaud")["properties"].get("policy", {}).get("rules", [{}])[0]
     days = rule.get("definition", {}).get("actions", {}).get("baseBlob", {}).get("delete", {}).get("daysAfterCreationGreaterThan")
     need(days == 2, f"audio lifecycle backstop must delete after 2 days, is {days}")
+    flt = rule.get("definition", {}).get("filters", {})
+    need(flt.get("prefixMatch") == ["[format('{0}/', parameters('audioContainerName'))]"],
+         f"audio lifecycle must match the audio container prefix only, is {flt.get('prefixMatch')}")
+    need(flt.get("blobTypes") == ["blockBlob"], "audio lifecycle blob types changed")
+    storage_call = get("Microsoft.Resources/deployments", "storage")["properties"]["parameters"]
+    need(storage_call.get("audioContainerName", {}).get("value") == "audio", "the audio container must be named 'audio'")
+
+    # 2b. roles: only the two blob roles, nothing broader
+    allowed_roles = {"ba92f5b4-2d11-453d-a403-e96b0029c9fe", "db58b8e5-c6ad-4a2a-8342-4190687cbf4a"}
+    roles = [resolve(t, r) for r, t in found if r.get("type") == "Microsoft.Authorization/roleAssignments"]
+    need(len(roles) == 5, f"expected 5 role assignments, found {len(roles)}")
+    for r in roles:
+        ids = set(re.findall(r"[0-9a-f]{8}-[0-9a-f-]{27}", json.dumps(r["properties"]["roleDefinitionId"])))
+        need(ids and ids <= allowed_roles, f"role assignment outside the two blob roles: {ids}")
 
     # 3. the web app
     web = get("Microsoft.App/containerApps", "sonobolt-web")["properties"]
@@ -96,6 +110,7 @@ def main():
     need("cooldownPeriod" not in scale and "rules" not in scale, "web: scale-down delay and rule stay at their defaults")
     ing = web.get("configuration", {}).get("ingress", {})
     need(ing.get("external") is True and ing.get("allowInsecure") is False, "web: external HTTPS ingress only")
+    need("additionalPortMappings" not in ing and ing.get("targetPort") == 8000, "web: only port 8000 is exposed (clamd stays inside the replica)")
     cs = {c["name"]: c for c in web.get("template", {}).get("containers", [])}
     need(set(cs) == {"web", "clamd"}, "web: containers must be web + clamd")
     cpu = sum(float(c["resources"]["cpu"]) for c in cs.values())
@@ -113,6 +128,14 @@ def main():
         need(key == "freshclam" or jc.get("image") == web_image, f"{key}: must use the web image")
         need(any(v.get("volumeName") == "data" for v in jc.get("volumeMounts", [])), f"{key}: must mount the records share")
         need("sonobolt-web" not in json.dumps(jc) and "fqdn" not in json.dumps(jc), f"{key}: must not reference the web app")
+
+    # 4b. least privilege: the tick job gets three secrets only, and its secrets and env come from that list
+    tick = get("Microsoft.App/jobs", "sonobolt-tick")["properties"]
+    names = [t.get("variables", {}).get("tickSecretNames") for _, t in found if "tickSecretNames" in t.get("variables", {})]
+    need(names and sorted(names[0]) == ["smtp-password", "smtp-user", "stripe-secret-key"], f"tick secrets changed: {names}")
+    need("tickSecrets" in str(tick["configuration"].get("secrets")) and "appSecrets" not in str(tick["configuration"].get("secrets")),
+         "tick: secrets must come from tickSecrets")
+    need("tickSecretEnv" in json.dumps(tick["template"]["containers"][0].get("env")), "tick: env secrets must come from tickSecretEnv")
 
     # 5. no secret as a literal
     text = json.dumps([r for r, _ in found])

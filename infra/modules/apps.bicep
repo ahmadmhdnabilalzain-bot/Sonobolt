@@ -77,7 +77,13 @@ var secretEnv = [
   { name: 'DJAI_IP_SALT', secretRef: 'ip-salt' }
   { name: 'DJAI_WORKER_RECEIPT_KEY', secretRef: 'worker-receipt-key' }
 ]
-var ownerEnv = map(filter(items(ownerSettings), s => !empty(s.value)), s => { name: s.key, value: string(s.value) })
+// The tick job gets only what it uses: SMTP (mail retry, the daily audit's anchor email) and the Stripe key
+// (cleanup_expired calls payments.sweep(), which reconciles holds and refunds). It does not verify webhooks, serve
+// admin routes, hash client addresses or verify worker receipts, so it gets no webhook secret, admin token, IP salt or receipt key.
+var tickSecretNames = ['smtp-user', 'smtp-password', 'stripe-secret-key']
+var tickSecrets = filter(appSecrets, s => contains(tickSecretNames, s.name))
+var tickSecretEnv = filter(secretEnv, e => contains(tickSecretNames, e.secretRef))
+var ownerEnv =map(filter(items(ownerSettings), s => !empty(s.value)), s => { name: s.key, value: string(s.value) })
 var sharedEnv = concat([
   { name: 'DJAI_DATA', value: '/data/djai' }
   { name: 'DJAI_PUBLIC_URL', value: publicUrl }
@@ -183,7 +189,7 @@ resource tick 'Microsoft.App/jobs@2025-01-01' = {
       scheduleTriggerConfig: { cronExpression: '*/10 * * * *', parallelism: 1, replicaCompletionCount: 1 }
       replicaTimeout: 540
       replicaRetryLimit: 0
-      secrets: appSecrets
+      secrets: concat(tickSecrets, registrySecrets)
       registries: registries
     }
     template: {
@@ -193,7 +199,7 @@ resource tick 'Microsoft.App/jobs@2025-01-01' = {
           image: webImage
           command: ['python', '-m', 'djai.lean.web.tick']
           resources: { cpu: tickCpu, memory: tickMemory }
-          env: concat(sharedEnv, secretEnv, [{ name: 'AZURE_CLIENT_ID', value: tickIdentity.clientId }])
+          env: concat(sharedEnv, tickSecretEnv, [{ name: 'AZURE_CLIENT_ID', value: tickIdentity.clientId }])
           volumeMounts: dataMount
         }
       ]

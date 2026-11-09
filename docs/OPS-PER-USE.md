@@ -17,7 +17,7 @@ One process. Records and audio on one local disk (`DATA_DIR`: JSON files, append
 | Site | Cloudflare Pages (unchanged) | $0 |
 | Web, accounts, records | Azure Container Apps, UAE North, consumption plan, minimum 0 and maximum 1 replica, **default scale-down delay (300 s)**, image without torch. Nothing calls it on a timer, so with no visitors it sleeps | $0 (free monthly grants: 180,000 vCPU-s, 360,000 GiB-s, 2 M requests; arithmetic below) |
 | Malware scan (PR #234) | ClamAV `clamd` as a sidecar container of the web app, scaling to zero with it; `DJAI_CLAMD` points at it; the daily cron job (not the sidecar, which sleeps with the app) runs freshclam and writes the signatures to the share; clamd loads them from the share when it starts. clamd needs about 3 GiB, so the web replica becomes the 2.0 vCPU / 4.0 GiB pair while awake, and the first scan after idle waits about 30 to 60 s while signatures load (the upload page shows "checking your files") | $0 asleep; see the arithmetic below |
-| Records disk | Azure Files share (SMB), UAE North, mounted into the app: our JSON files and logs stay as they are | about $0.03 for 1 GB ($0.0304 per GB-month) |
+| Records disk | Azure Files share (SMB), UAE North, mounted into the app: our JSON files and logs stay as they are | about $0.06 for 1 GB (TransactionOptimized, $0.06 per GB-month) plus about $0.65 for the tick job's SMB operations (432,000 × $0.015 per 10,000; operation count unmeasured) |
 | Audio, 24 hours | Azure Blob, UAE North, hot, $0.0203 per GB-month; the browser uploads in blocks straight to it | $0 empty |
 | Timers | Azure Container Apps scheduled jobs (cron), **the same small image, mounting the same share, never calling the web app**: a tick every 10 minutes (24 h audio deletion, mail retry, self-audit) and the nightly records backup | $0 (inside the free grants; arithmetic below) |
 | Records backup | Encrypted with `age` (the owner keeps the private key offline) into a second storage account, UAE North, geo-redundant to UAE Central; 14 copies kept | cents |
@@ -25,7 +25,7 @@ One process. Records and audio on one local disk (`DATA_DIR`: JSON files, append
 | Model weights (4.4 GB, public) | A Blob container, UAE North. **Cloudflare R2 is dropped**: nothing needs it | cents |
 | Image registry | GitHub's container registry (free). Not Azure Container Registry: a standing fee, about $5 a month, unverified | $0 |
 
-**Total at zero customers: about 12 to 15 cents a month** (the 4.4 GB of weights alone are 4.4 × $0.0203 = $0.09; the share about $0.03; backups cents; the first draft said three to five cents, which its own rates contradict). Supabase is not used (below).
+**Total at zero customers: about $0.75 to $1 a month, unmeasured** (the tick job's SMB operations about $0.65 dominate; the 4.4 GB of weights 4.4 × $0.0203 = $0.09; the share about $0.06; backups cents; the first draft said three to five cents, which its own rates contradict). Supabase is not used (below).
 
 ## Existing Azure resources (created by the owner on 9 November 2026)
 

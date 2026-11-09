@@ -1,17 +1,15 @@
 // Sonobolt on Azure, UAE North, pay per use. Part A of docs/OPS-PER-USE.md. Nothing here is deployed by CI.
 //
 // Scope is the subscription so that the resource group can be ADOPTED as `existing`: a missing group fails the
-// deployment instead of being created. The same holds for the budget (below) and the Email Communication Service
-// and its domain (modules/comms.bicep). Everything else is created inside the group sonobolt-uae.
+// deployment instead of being created. The same holds for the Email Communication Service and its domain
+// (modules/comms.bicep). Everything else is created inside the group sonobolt-uae.
+// The budget sonobolt-monthly lives on the billing account (AzureSignup): this template does not reference, create
+// or change it, and ARM does not check it. infra/tests/check_template.py fails if a budget is ever created here.
 targetScope = 'subscription'
 
 // ---- adopted, never created
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
   name: 'sonobolt-uae'
-}
-
-resource budget 'Microsoft.Consumption/budgets@2023-11-01' existing = {
-  name: 'sonobolt-monthly'
 }
 
 var emailServiceName = 'sonobolt-email'
@@ -22,12 +20,15 @@ var emailDomainName = 'notify.sonobolt.com'
 @allowed(['uaenorth'])
 param location string = 'uaenorth'
 
-@minLength(1)
+@validate(x => contains(x, '@sha256:'), 'webImage must be pinned by digest (name@sha256:...), not a moving tag.')
 @description('The app image, for example ghcr.io/ahmadmhdnabilalzain-bot/djai-engine@sha256:... (a digest, not a moving tag).')
 param webImage string
 
-@description('ClamAV image for the clamd sidecar and the freshclam job. Docs recommend a feature tag such as 1.4_base (no bundled signatures).')
-param clamdImage string = 'docker.io/clamav/clamav:1.4_base'
+// clamav/clamav 1.4_base (no bundled signatures), multi-arch index digest read from Docker Hub on 9 Nov 2026.
+// Docker Hub limits anonymous pulls per IP; mirroring this image to ghcr.io is a part D task.
+@validate(x => contains(x, '@sha256:'), 'clamdImage must be pinned by digest (name@sha256:...), not a moving tag.')
+@description('ClamAV image for the clamd sidecar and the freshclam job, by digest.')
+param clamdImage string = 'docker.io/clamav/clamav@sha256:109477fb9dedf7b4542d0fc7be7f8ef73a55d9d731e9568821347825219407aa'
 
 @description('GitHub container registry login, only if the image is private.')
 param registryUsername string = ''
@@ -172,7 +173,6 @@ module apps 'modules/apps.bicep' = {
 }
 
 output adoptedResourceGroup string = rg.name
-output adoptedBudget string = budget.name
 output webFqdn string = apps.outputs.webFqdn
 output audioAccount string = storage.outputs.audioAccountName
 output backupAccount string = storage.outputs.backupAccountName
