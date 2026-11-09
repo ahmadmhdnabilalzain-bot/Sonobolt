@@ -415,3 +415,46 @@ Clause numbers referenced from the new text exist (1.2, 2.2, 2.6, 5.1–5.5, 6.1
 #### After the rounds: independent PR review of 3b5398e0
 
 A separate reviewer confirmed the citations and asked for five fixes, all applied: the "no file names" promise in `DELETION-PROOF.md` 1 and D9 now covers logs and events only, because the order record keeps titles and file names (Terms 9.6(b)); Terms 22.2 now follows Apple's minimum terms of 15 March 2026 (Legacy Contacts, sole responsibility for product warranties not effectively disclaimed, "country or region"); Terms 18.3 and Privacy 8 say "outside the Emirate of Dubai"; Privacy 4 gives the purpose of the 2-year raw IP (fraud, card disputes, evidence) and says the later keyed hash is pseudonymised and kept only for legal claims; line endings restored to LF.
+
+## 10. Hosting, processors and pricing (9 November 2026)
+
+Changed documents: `TERMS.md` 2.1, 2.4, 3.1, 6.6(d), 10.1, 10.2, 10.4, 10.5, 10.7, 10.10, 15.2 and the summary; `PRIVACY.md` 2, 3, 4, 6, 7, 11; `PDPL-RECORD.md`; `DELETION-PROOF.md` 2.1 to 2.3, 3 to 5; and the Arabic and served copies. No lawyer reviewed them: the calls are mine, on the owner's standing rule. The inputs are `docs/OPS-PER-USE.md` and `docs/LENGTH-ESTIMATE.md`, plus the owner's instruction on the hold.
+
+### 10.1 Decisions
+
+| # | Decision | Reason | Residual risk |
+|---|---|---|---|
+| 1 | Name Microsoft Azure (UAE North) as host and Azure Communication Services (data location UAE) as email provider; the GPU machine is Azure UAE North or, if Azure's GPU is unavailable, AWS Middle East (UAE). One row covers both clouds, so the Gate 0 result needs no policy change | PDPL Arts 22 and 23 govern transfers out of the UAE. Processing in the UAE is no transfer, so no consent or transfer safeguard is needed for these three | A provider's staff abroad may reach data for support. Privacy 6 says so and says they act under the processor contract. Microsoft's and AWS's data protection terms are not re-read here: keep dated copies (`PDPL-RECORD.md` 5) |
+| 2 | "Your audio is stored and processed only in the United Arab Emirates" is a Privacy Policy statement and not a Terms promise (Terms 9.5 and 6.6(d) still point to the country in the Privacy Policy) | A Terms promise would give the customer a contract claim and a refund argument if a provider moved data; the Privacy Policy can be changed with notice (section 12), as the owner may later choose another location | If the statement becomes false, the Data Office and consumer law treat it as a misleading statement. G4 in `CODE-CHANGES.md` blocks the known way it could become false |
+| 3 | RunPod is not named as a processor | The owner allows it for building and testing with test audio only, never with a customer's upload. Naming it would tell customers their audio goes abroad, which it does not | A mistake sends real audio to RunPod. G4 makes production refuse it. If the owner ever allows it, the rows in `OPS-PER-USE.md` ("Legal documents", last bullet) go in first |
+| 4 | Privacy 3 adds "We develop and test our software with test audio, never with yours" | True for RunPod and for the build. It tells customers what test audio means | Re-running a customer's failed job on the owner's own PC to debug it would make it false. Use the customer's re-upload and consent, or do not do it |
+| 5 | ClamAV is named and stays on our own server | Already in Privacy 7 after PR #234; no third party receives a file | None new |
+| 6 | PostHog EU Cloud, Frankfurt, under a signed DPA, after consent only | Germany is outside the UAE, so the consent route in Art 23(1)(b) from section 2.2 stays; the region is now fixed | The DPA must show "signed" before the first deploy that carries the key (OPS-PER-USE, "First-deploy check") |
+| 7 | Stripe: unchanged, under the existing account of Quotesdone Technologies | The seller and the account holder are the same legal person | None new |
+| 8 | Price: the customer does not choose the length. We show the estimate and the price at it, hold the estimate plus 10% on the card, charge only the delivered whole minutes at AED 99 per hour, never above the hold, release the rest. If the delivered mix is longer than the hold, the customer pays no more | A hold is not a charge, is disclosed in the summary and in 10.2, and is released. A longer mix costs us, not the customer, which is the owner's rule and the safe side for a consumer | Revenue risk on long mixes. The planner is bound to the hold (`LENGTH-ESTIMATE.md`). The code still holds the top of the band (H1 in `CODE-CHANGES.md`) |
+| 9 | Terms 2.4 now says the software may leave out a song it cannot use, so the mix may be shorter than estimated | The estimate counts such songs, which only lowers the bill. Saying so avoids a "not what I ordered" claim under 10.7 | Customers who expected every song in the mix. 10.7 gives a re-run or a refund for a mix materially different from what was ordered |
+| 10 | The 2-day lifecycle rule is stated in Privacy 4 and 7 and `DELETION-PROOF.md` | It is the strongest evidence that audio does not linger. The rule runs about once a day, so Privacy 7 says "about once a day" and `DELETION-PROOF.md` 5 says up to about 3 days in the worst case | The 96-hour job limit in Terms 9.4 is longer (G5) |
+
+### 10.2 Round 13: my own attack on the new text
+
+| # | Adversary | Finding | L×S | Fix |
+|---|---|---|---|---|
+| 78 | Consumer inspector | "Hold the estimate plus 10%" could be read as a charge | 2×3=6 | 10.2 and the summary say a hold is not a charge, is released, and is the most the customer can pay |
+| 79 | Consumer inspector | A hold the customer's card cannot cover blocks the order with no explanation | 2×2=4 | 10.2: if the hold cannot be placed, the order does not start and the customer pays nothing |
+| 80 | Consumer inspector | The bank, not we, decides when a release shows. A customer may think we kept it | 3×2=6 | 10.2 says the bank decides how soon its statement shows the release |
+| 81 | Consumer inspector | Zip uploads have no estimate in the browser | 3×3=9 | H4 in `CODE-CHANGES.md`: show the estimate after the server reads the songs and before checkout |
+| 82 | Data Office | "Stored and processed only in the UAE" against provider support access | 2×4=8 | Privacy 6 states the support-access case; decision 2 |
+| 83 | Data Office | Privacy 3 lists a conditional AWS row | 2×2=4 | Kept: it names the only two places the GPU machine can be, both in the UAE |
+| 84 | Label's counsel | Terms 6.6(d) licenses "the servers that run the App" while the work happens on a temporary machine | 3×3=9 | 6.6(d) defines "the App's servers" to include the temporary machine; the order-page rights statement (`statements.py`) says "the App's servers", so its wording and `TERMS_VERSION` stay |
+| 85 | Consumer inspector | The old example (3 hours, AED 297.00) contradicted the new model | 4×2=8 | New example: estimate 1 h 40 min, AED 165.00; hold AED 181.50; delivered 1 h 37 min, AED 160.05; release AED 21.45 |
+| 86 | Data Office | The write-once upload sentence in Privacy 7 depends on Gate 0 (Put Block under Create-only) | 3×2=6 | G2 in `CODE-CHANGES.md` |
+| 87 | Competitor | "At launch" in 10.1 (4 hours) goes stale when the cap changes | 2×2=4 | Kept: it ties the Terms to the order page, which shows the real cap (B9) |
+
+Nothing new and material remained after this round. An independent reader should still check the Arabic (`AR-CHECK.md`, last section).
+
+### 10.3 Not verified in this change
+
+- Microsoft's and AWS's data protection terms and their support-access rules (the texts were not read).
+- Stripe's authorisation window against the 96-hour job limit (H3).
+- That Azure Communication Services keeps message content in the UAE for the whole delivery path (the data location setting is the owner's, read from `OPS-PER-USE.md`).
+- The timing of the storage lifecycle rule on the real account.

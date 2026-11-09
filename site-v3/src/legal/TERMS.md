@@ -2,7 +2,7 @@
 
 Version 2026-11-09
 
-These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, and limit what you can claim from us.
+These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 10, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix comes with no right to play it in public, set out the price and the hold on your card, and limit what you can claim from us.
 
 In brief, and without replacing the clauses below:
 
@@ -14,6 +14,7 @@ In brief, and without replacing the clauses below:
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
 - We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays for the 24 hours of its link, then it is deleted and the link stops working. A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
 - Your mix reaches you as a private download link sent to your account's email address. The link is open for 24 hours from the moment we send it. We keep no backup, so that download is the only copy. A mix not downloaded in time cannot be restored, and another mix is a new order at the full price. If the fault is ours, for example the link never reaches you or does not work, we send it again at no charge (clause 9).
+- You do not choose the length of the mix. We estimate it from your songs and show it, with the price at AED 99 per hour, before you pay. When you confirm, we hold the estimated price plus 10% on your card. We charge only the exact length we deliver, never more than the hold, and we release the rest (clause 10).
 - The Service is for people who live in the United Arab Emirates. If you are a consumer, your rights under UAE consumer law still apply. Clause 18 sets them out.
 
 ## 1. Who we are and how this contract works
@@ -28,10 +29,10 @@ In brief, and without replacing the clauses below:
 
 ## 2. What the Service does
 
-2.1 You upload audio files and tell us the length and style of mix you want. Our software then:
+2.1 You upload audio files and choose the style of mix you want. We estimate the length of the mix from your songs and show it to you before you pay (clause 10.2). Our software then:
 
 - checks the files and analyses tempo, beats, key, energy and song structure;
-- separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals, using software that runs on the servers that run the App;
+- separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals, using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends;
 - looks up lyrics in a third-party database, LRCLIB, by sending the title and artist from the file's tags and the song's length;
 - changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
 - checks the mix automatically and delivers it by emailing you a private download link.
@@ -45,7 +46,7 @@ In brief, and without replacing the clauses below:
 
 2.3 A mix may contain material we add: transitions, bridges, generated intros and outros, effects and drum sounds ("Added Material"). It comes from our software and from a sound library of public-domain, openly licensed or software-generated sounds. Anything built from the stems of your own songs, such as an intro looped from a song's own bars, is not Added Material: it is part of your mix and is covered by clauses 6, 7 and 16 like the rest of your audio.
 
-2.4 Results are produced by automated software, and they vary. If our automatic check rejects a mix or cannot finish, we hold the mix instead of delivering it, and a member of our team may listen to it before deciding. They hear it only to judge quality.
+2.4 Results are produced by automated software, and they vary. The software may leave out a song it cannot use well, for example one whose tempo is too far from the others, so the mix can come out shorter than the estimate in clause 10.2. If our automatic check rejects a mix or cannot finish, we hold the mix instead of delivering it, and a member of our team may listen to it before deciding. They hear it only to judge quality.
 
 2.5 We do not supply music, and we give you no rights in the music you upload.
 
@@ -53,7 +54,7 @@ In brief, and without replacing the clauses below:
 
 ## 3. A private tool
 
-3.1 You select everything that goes in. You choose and upload every song, and you choose the length, the preset and any instructions. We have no catalogue. We do not offer, recommend, sell, stream or license songs. Our software then carries out your order automatically: within your instructions it sets the running order and the edit points, and no person chooses them. A person may listen to a held mix only to judge its quality (clause 2.4).
+3.1 You select everything that goes in. You choose and upload every song, and you choose the preset and any instructions. The length of the mix follows from your songs (clause 10.2). We have no catalogue. We do not offer, recommend, sell, stream or license songs. Our software then carries out your order automatically: within your instructions it sets the running order and the edit points, and no person chooses them. A person may listen to a held mix only to judge its quality (clause 2.4).
 
 3.2 There is no public sharing. The App has no public pages, galleries, search, feeds or user-to-user sharing. We do not publish your uploads or your mix, and we do not make them available to other customers.
 
@@ -121,7 +122,7 @@ In brief, and without replacing the clauses below:
 
 (c) the duration: from upload until the audio and mix are deleted under clause 9; and
 
-(d) the place: the servers that run the App, in the country named in our Privacy Policy, and delivery to you by email.
+(d) the place: the servers we rent to run the App ("the App's servers"), including the temporary machine that makes your mix, in the country named in our Privacy Policy, and delivery to you by email.
 
 6.7 If your confirmation is false, you are responsible to us for the harm that follows, under clause 16, and we may refuse further jobs from you.
 
@@ -186,25 +187,25 @@ These contain no audio, and they are designed not to contain lyrics.
 
 ## 10. Price, payment and refunds
 
-10.1 The price is AED 99 per hour of mix, on our website and in the App, charged per minute. Lengths are rounded to the nearest whole minute. You can order any length the order page offers: up to 8 hours, or the lower maximum shown on the order page. A mix is always one MP3 file. We charge in UAE dirhams; if your card is in another currency, your bank sets the exchange rate and may add its own fee.
+10.1 The price is AED 99 per hour of mix, on our website and in the App, charged per minute. Lengths are rounded to the nearest whole minute. You do not choose the length: it follows from the songs you upload (clause 10.2). A mix is always one MP3 file, and we cannot make one longer than the maximum shown on the order page (4 hours at launch). We charge in UAE dirhams; if your card is in another currency, your bank sets the exchange rate and may add its own fee.
 
-10.2 Before you order, we show a quote for the length you ask for. That quote is the most you can pay. The final price is set by the length actually delivered, at the same rate. If the mix runs longer than you ordered, you pay only the quote. If it runs shorter, you pay less. For example, a 3-hour order is quoted at AED 297.00, and a mix delivered at 2 hours 52 minutes costs AED 283.80.
+10.2 Before you pay, we estimate the length of your mix from the songs you uploaded and show you that length and the price at it. The estimate is a software forecast, and the delivered mix can be shorter or longer (clauses 2.4 and 15.2). When you confirm your order and pay by card on the web, we place a hold on your card for the estimated price plus 10%. A hold reserves that amount on your card so that it stays available. It is not a charge, and it is the most you can pay. If the hold cannot be placed, the order does not start and you pay nothing. We charge only the exact length we deliver, at the same rate, and never more than the hold. We release the unused part of the hold when we deliver the mix, and your bank decides how soon its statement shows that. If the delivered mix is longer than the hold covers, you pay no more than the hold. If it is shorter, you pay less. For example, your songs are estimated at a mix of 1 hour 40 minutes, which is AED 165.00. We hold AED 181.50, which is AED 165.00 plus 10%. We deliver a mix of 1 hour 37 minutes, so we charge AED 160.05 and release the other AED 21.45.
 
 10.3 We are not registered for VAT and charge no VAT. The price shown is the total you pay, including card fees, and nothing is added at checkout.
 
-10.4 Payment is through the checkout offered in the App, operated by Stripe on the web. We take no payment except through a checkout you confirm. Your card statement will show SONOBOLT. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you pay in the App through Apple's App Store or Google Play, the price shown there before you pay applies, that store collects the payment, and its refund process applies first. If the store charges VAT or another tax on its sale, that is the store's charge, included in its price. Where these Terms or the law give you a refund that the store does not make, we pay it to you ourselves.
+10.4 Payment is through the checkout offered in the App, operated by Stripe on the web, which places the hold in clause 10.2 and takes the final charge. We take no payment except through a checkout you confirm. Your card statement will show SONOBOLT. Until online checkout is switched on, invoices show as unpaid, and we will tell you before any invoice becomes payable. If you pay in the App through Apple's App Store or Google Play, the price shown there before you pay applies, that store collects the payment, and its refund process applies first. If the store charges VAT or another tax on its sale, that is the store's charge, included in its price. Where these Terms or the law give you a refund that the store does not make, we pay it to you ourselves.
 
-10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We refund anything already collected for it, unless a sanctions law forbids the refund.
+10.5 You pay nothing for a mix we do not deliver. If a job fails, or we decline a held mix, or we cannot send its download link, or we stop a job before delivery for any reason, the invoice is voided and nothing is owed. We release the hold and refund anything already collected for it, unless a sanctions law forbids the refund.
 
 10.6 If we collect more than the final price, we refund the difference to your original payment method within 14 days after delivery.
 
-10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at support@sonobolt.com, ideally before the download period ends. We will re-run the job at no cost or refund that order, as you prefer. We deleted the songs when the render was ready, so a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
+10.7 If a delivered mix is faulty, for example corrupted or materially different from what you ordered, tell us at support@sonobolt.com, ideally before the download period ends. A mix that is shorter or longer than the estimate is not a fault by itself: you pay for the length delivered (clause 10.2). We will re-run the job at no cost or refund that order, as you prefer. We deleted the songs when the render was ready, so a re-run needs you to upload them again. Consumers also keep the remedies in clause 18.
 
 10.8 A difference in taste is not a fault. Refunds for reasons of taste are at our discretion, unless the law gives you a right to one.
 
 10.9 If a mix has been delivered and we later act against it because you breached clause 6, 7, 8 or 11, we do not refund it unless mandatory law requires us to.
 
-10.10 Withdrawing before delivery. Until your mix is ready (its page shows it as ready), you can withdraw from a job without giving a reason, using the "withdraw from contract here" button on your order's page in the App or by writing to support@sonobolt.com. We stop the job, delete the audio we hold for it, charge you nothing for it and refund anything already collected within 14 days. A mix is made to your own instructions, so once it is ready the job cannot be withdrawn. Clauses 9.9 and 10.7 still apply.
+10.10 Withdrawing before delivery. Until your mix is ready (its page shows it as ready), you can withdraw from a job without giving a reason, using the "withdraw from contract here" button on your order's page in the App or by writing to support@sonobolt.com. We stop the job, delete the audio we hold for it, charge you nothing for it, release the hold and refund anything already collected within 14 days. A mix is made to your own instructions, so once it is ready the job cannot be withdrawn. Clauses 9.9 and 10.7 still apply.
 
 ## 11. What you may not do
 
@@ -247,7 +248,7 @@ Payment through Stripe, and getting or paying for the App through Apple's App St
 
 15.1 Nothing in the Service tells you whether you hold the rights you need. We give no advice on that.
 
-15.2 Tempo, key, energy, structure, transcription, lyrics and quality ratings are software estimates and may be wrong. We do not promise a particular artistic result, or that the Service will always be available or free of errors.
+15.2 Tempo, key, energy, structure, transcription, lyrics, quality ratings and the length estimate are software estimates and may be wrong. We do not promise a particular artistic result, or that the Service will always be available or free of errors.
 
 15.3 If you are a business customer, we provide the Service "as is". To the extent the law allows, we exclude all implied warranties, including fitness for a purpose and non-infringement of third-party rights in your uploads.
 
