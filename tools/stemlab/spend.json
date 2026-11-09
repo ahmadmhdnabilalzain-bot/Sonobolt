@@ -1,10 +1,5 @@
 {
- "cap_usd": 3.0,
- "spent_usd": 1.2305,
- "basis": "RunPod balance 14.8368 before the first paid pod, 13.6063 after the third (8 Nov 2026)",
- "runs": [
-  {"gh_run": 42514054064, "pod_estimate_usd": 0.0251, "ended": "install failed"},
-  {"gh_run": 42514851083, "pod_estimate_usd": 0.3014, "ended": "judge pool out of memory"},
-  {"gh_run": 42520330042, "pod_estimate_usd": 0.9344, "ended": "done"}
- ]
+ "balance_floor_usd": 11.8368,
+ "basis": "RunPod balance 14.8368 before the first paid stem-benchmark pod (8 Nov 2026) minus the owner's US$3.00",
+ "spent_so_far_for_the_record": "13.6063 after the third pod: US$1.2305"
 }

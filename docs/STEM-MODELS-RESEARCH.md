@@ -6,11 +6,11 @@ Written 5 November 2026. The owner decided not to pay for training with no guara
 
 ## 8 November 2026: every downloadable model against real stems (DJAI-195)
 
-**In one paragraph.** 45 separators, 5 cascades and 3 post-models ran on one RTX A5000 against real stems. **The owner's target is not reached by any combination:** world/funk and metal stay at 7.0 to 7.7 on the judge whatever is combined. **On the 20 MUSDB clips, which no recipe was chosen on, the gains over today's launch set (judge 8.29) are small:**
+**In one paragraph.** 45 separators, 5 cascades and 3 post-models ran on one RTX A5000 against real stems. **The owner's target is not reached by any combination:** world/funk and metal stay at 7.0 to 7.7 on the judge whatever is combined. **On the 20 MUSDB clips, which the recipes were not ranked on, the gains over today's launch set (judge 8.29) are small.** Taking the top recipe out of 93 is still a selection on these clips, so the leader needs a fresh check on tracks nobody has used. The stems-upgrade work is running that on the MUSDB train split.
 
 | Recipe | MUSDB judge | Change |
 |---|---|---|
-| ep_17 drums, SYH Mel-Band Big v1 vocals | **8.44** | +0.15, the best recipe here |
+| ep_17 drums, SYH Mel-Band Big v1 vocals | **8.44** | +0.15. Top of 93, and within noise of the next row |
 | ep_17, unwa Revive v1 | 8.41 | +0.12 |
 | gilliaan drums on mix minus vocals, Mega53 vocals | 8.37 | +0.08 |
 | SW, unwa Revive v1 | 8.19 | below the launch set |
@@ -113,7 +113,7 @@ All in dB SDR, mean of the 20 MUSDB clips.
 
 ### Judge on our seven windows: the best recipes
 
-93 drums × vocals recipes, all of them in `docs/stems-lab/s11/tables.md`. **These rows are ranked on the same seven windows they are reported on, so the top of this table is optimistic. The MUSDB judge column is the held-out figure:** no recipe was chosen on it. Each genre is one song. Drums SDR here is after stems_local's cleanup. Melody is mix minus drums minus vocals, scored against bass plus other.
+93 drums × vocals recipes, all of them in `docs/stems-lab/s11/tables.md`. **These rows are ranked on the same seven windows they are reported on, so the top of this table is optimistic. The MUSDB judge column is less biased:** the rows weren't ranked on it. Its maximum is still a pick from 93, so it needs a fresh check. Each genre is one song. Drums SDR here is after stems_local's cleanup. Melody is mix minus drums minus vocals, scored against bass plus other.
 
 | Recipe: drums / vocals | Ballad | Rap | R&B | World/funk | Metal | Reggaeton | EDM | Mean | Lowest | MUSDB judge | Drums / vocals / melody SDR |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -121,13 +121,13 @@ All in dB SDR, mean of the 20 MUSDB clips.
 | SW / unwa Revive | 9.0 | 9.8 | 9.7 | 7.6 | 7.1 | 9.6 | 6.9 | 8.53 | 6.9 | 8.19 | 12.31 / 11.42 / 11.79 |
 | gilliaan / anvuew | 9.0 | 8.9 | 9.9 | 7.5 | 6.9 | 9.1 | 8.3 | 8.51 | 6.9 | 8.36 | 12.02 / 11.95 / 12.31 |
 | ep_17 / unwa Revive | 9.3 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.50 | 6.7 | 8.41 | 11.16 / 11.42 / 11.14 |
-| ep_17 / SYH Mel-Band Big v1 | 9.2 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.49 | 6.7 | **8.44**, best held out | 11.16 / 10.84 / 10.97 |
+| ep_17 / SYH Mel-Band Big v1 | 9.2 | 9.6 | 9.6 | 7.7 | 7.0 | 9.6 | 6.7 | 8.49 | 6.7 | **8.44** | 11.16 / 10.84 / 10.97 |
 | gilliaan / Mega53 | 9.0 | 9.0 | 9.9 | 6.9 | 6.8 | 9.1 | 8.6 | 8.47 | 6.8 | 8.32 | 12.02 / 11.14 / 12.15 |
 | SW on mix−vocals / Mega53 | 9.1 | 10.0 | 9.8 | 6.8 | 7.0 | 9.6 | 6.7 | 8.43 | 6.7 | 8.20 | 12.56 / 11.14 / 11.80 |
 | SW / SW | 9.1 | 10.0 | 9.7 | 6.6 | 7.1 | 9.4 | 6.7 | 8.37 | 6.6 | 8.15 | 12.31 / 11.17 / 11.86 |
 | **ep_17 / Mega53 (launch set)** | 9.3 | 9.6 | 9.6 | 6.9 | 6.8 | 9.5 | 6.8 | **8.36** | 6.8 | 8.29 | 11.16 / 11.14 / 11.13 |
 
-- **Is the target reached? No.** No recipe has every window at 8 or above. The best mean on our windows is 8.74, but that figure is optimistic, and two windows sit at 7.0. On held-out MUSDB, no recipe passes 8.44, and metal stays at 7.5 to 7.7 for every recipe. Taking each window's best recipe after the fact gives a mean of 8.99. That pick is tuned on the windows it scores, so it is a ceiling, not a result: ballad 9.4, rap 10.0, R&B 9.9, **world/funk 7.7**, **metal 7.2**, reggaeton 9.7, EDM 9.0.
+- **Is the target reached? No.** No recipe has every window at 8 or above. The best mean on our windows is 8.74, but that figure is optimistic, and two windows sit at 7.0. On the MUSDB clips, no recipe passes 8.44, and metal stays at 7.5 to 7.7 for every recipe. Taking each window's best recipe after the fact gives a mean of 8.99. That pick is tuned on the windows it scores, so it is a ceiling, not a result: ballad 9.4, rap 10.0, R&B 9.9, **world/funk 7.7**, **metal 7.2**, reggaeton 9.7, EDM 9.0.
 - **The gap per genre.** Best recipe, then the best any recipe reached:
 
   | Genre | Best recipe | Gap to 8 | Best any recipe | Gap to 8 |
@@ -191,7 +191,7 @@ Licences are quoted as written at the source, at the commit the run used. **A co
 | unwa BS Revive v1, BS Leap | vocals 11.42, 11.60 | [none found](https://huggingface.co/pcunwa/BS-Roformer-Revive/tree/3f912884cdf9cbe8549297ce465f86a38572236c) | no weight licence |
 | noblebarkrr Mega53 bass (the bass winner, the same numbers as Mega53) | bass 10.99 | [none found](https://huggingface.co/noblebarkrr/BS-Roformer-MVSep-Mega-53-stems/tree/0677941f9cdfd891a6bc3336229244e197035327) | no weight licence |
 
-**The best recipes per tier, from the same run, with no new spend.** A recipe's tier is that of its weakest part, including the models inside a cascade or an average. The MUSDB judge column is held out; the seven windows are where the rows were ranked.
+**The best recipes per tier, from the same run, with no new spend.** A recipe's tier is that of its weakest part, including the models inside a cascade or an average. The rows were ranked on the seven windows. The MUSDB judge column wasn't used to rank them, but its top is a pick from 93 and needs a fresh check.
 
 | Recipe: drums / vocals | Tier | Ballad | Rap | R&B | World/funk | Metal | Reggaeton | EDM | Windows mean | Lowest | **MUSDB judge** | Drums / vocals / melody SDR |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -204,16 +204,16 @@ Licences are quoted as written at the source, at the commit the run used. **A co
 | ep_17 / Mega53 (launch set) | no weight licence | 9.3 | 9.6 | 9.6 | 6.9 | 6.8 | 9.5 | 6.8 | 8.36 | 6.8 | 8.29 | 11.16 / 11.14 / 11.13 |
 
 - **What dropping gilliaan costs.**
-  - **On the held-out MUSDB judge: nothing.** ep_17 with SYH Big v1 scores 8.44, above gilliaan's cascade at 8.37 and the launch set at 8.29.
+  - **On the MUSDB judge: nothing measurable.** ep_17 with SYH Big v1 scores 8.44 (ep_17 with Revive 8.41, within noise), against 8.37 for gilliaan's cascade and 8.29 for the launch set.
   - **On our windows:** 8.74 falls to 8.49. All of that is EDM, which falls from 9.0 to 6.7, and EDM is one song.
   - **On SDR: nothing.** The non-NC best are drums 12.66, vocals 12.35 and bass 11.34, against 12.46 for gilliaan's cascade drums.
 - **Every part with a stated weight licence:** the best is SYH's Mel-Band 4-stem large on both stems. It scores 8.15 on MUSDB and 8.01 on the windows, **below today's launch set**. Our current models themselves have no weight licence.
-- **Gap to the target, without non-commercial models.** Best held-out recipe, ep_17 with SYH Big v1: the windows mean is 8.49, just under 8.5. The lowest window is EDM at 6.7. Gaps to 8: world/funk 0.3 (7.7), metal 1.0 (7.0), EDM 1.3 (6.7).
+- **Gap to the target, without non-commercial models.** Top MUSDB recipe, ep_17 with SYH Big v1: the windows mean is 8.49, just under 8.5. The lowest window is EDM at 6.7. Gaps to 8: world/funk 0.3 (7.7), metal 1.0 (7.0), EDM 1.3 (6.7).
 
 ### What this changes, and what it doesn't
 
 - **This PR no longer changes `stems_local.py`.** The 5 November `vocal_blend` 0.25 to 0 change described below was taken out of this PR on 9 November; the stems upgrade PR owns `stems_local.py` now. `src/djai/lean/` is otherwise untouched.
-- **Strongest candidate on held-out data without non-commercial models:** ep_17 drums with SYH Mel-Band Big v1 vocals. It scores 8.44 on MUSDB against 8.29 for the launch set, which is +0.15 and small. That would swap Mega53's vocals for a `mit`-tagged model. gilliaan is out for a paid service.
+- **Leading candidate without non-commercial models, still to be confirmed on unused tracks:** ep_17 drums with SYH Mel-Band Big v1 vocals, or with unwa Revive, within noise of it. It scores 8.44 on MUSDB against 8.29 for the launch set, which is +0.15 and small. That would swap Mega53's vocals for a `mit`-tagged model. gilliaan is out for a paid service.
 - **Not settled:** world/funk and metal. Every model and combination leaves them under 8.
 
 ### How it was measured
