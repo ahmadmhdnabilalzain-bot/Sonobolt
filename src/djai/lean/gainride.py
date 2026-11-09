@@ -9,13 +9,14 @@ How it works (all on a grid of ``HOP`` = 256 frames, 5.8 ms):
 
 1. **Find.** Per hop, the 4x-oversampled true peak (``levels._chunk_tp``).  The reduction a hop needs is
    ``peak_dB - (ceiling - SAFETY_DB)``; needs under ``MIN_RIDE_DB`` are ignored.
-2. **Shape.** Each needed reduction is a raised-cosine dip in dB (zero slope at both ends, so there is
-   no corner for the ear to find): it starts ``RIDE_IN_S`` (10 s) before the peak, reaches exactly the
+2. **Shape.** Each needed reduction is a raised-cosine dip in dB (zero slope at both ends, so the gain is
+   C1 within each dip): it starts ``RIDE_IN_S`` (10 s) before the peak, reaches exactly the
    needed dB ``HOLD_S`` before the peak, holds through it, and recovers over ``RIDE_OUT_S`` (10 s).
    The envelope is the *maximum* of all dips (events are taken largest first and skipped when an
    earlier dip already covers them), so overlapping rides merge into one with no extra depth: the
-   gain is never lower than the deepest dip needs.  A maximum of smooth shapes is as steep as the
-   steepest shape, so the slope bound holds for the merged ride too.
+   gain is never lower than the deepest dip needs.  Where dips intersect the envelope is C0 only (a kink
+   in slope, never a step); a maximum of shapes is as steep as the steepest shape, so the slope bound holds
+   for the merged ride too.
 3. **Where 10 s is wrong** (decided, not left to chance):
    * *Start or end of the file*: the ramp is cut to the audio that exists.
    * *Quiet lead-in or lead-out* (the 1 s RMS level over the ramp, median, is more than ``QUIET_DB``
@@ -29,8 +30,8 @@ How it works (all on a grid of ``HOP`` = 256 frames, 5.8 ms):
 
 The true-peak clamp (``mix.buffer.stream_master_limit``) runs afterwards as a last resort and is
 expected to touch 0 frames; the report counts them.  The MP3 encoder's overshoot is handled the same
-way, by a second, local ride planned from the decoded MP3 (``plan_encoder_correction``); a whole-file
-trim remains only as a logged fallback.
+way, by local rides planned from the decoded MP3 (``plan_encoder_correction``).  Nothing ever scales
+the whole file; a mix whose MP3 is still over the ceiling after that is flagged, not trimmed.
 
 Bass-driven peaks: a low-shelf cut was measured and not adopted (docs/PROGRESS.md, 10 Nov 2026).
 """
@@ -173,12 +174,13 @@ def gain_at(env: np.ndarray, frame: int) -> float:
     return float(10.0 ** (-np.interp((frame + 0.5) / HOP - 0.5, np.arange(len(env)), env) / 20.0))
 
 
-def plan_encoder_correction(decoded: np.ndarray, rate: int, ceiling_dbtp: float) -> tuple[np.ndarray, float]:
+def plan_encoder_correction(decoded: np.ndarray, rate: int, ceiling_dbtp: float,
+                            deeper_db: float = 0.0) -> tuple[np.ndarray, float]:
     """Ride envelope that takes the *decoded MP3's* true peaks under the ceiling, and that peak (dBTP).
 
     The encoder overshoots the WAV it was given, by a different amount at every peak (measured: 0 to 0.5 dB
     on a 15 min mix).  A fixed margin would shade every song's peak to cover the worst case; this ride
-    exists only where the decoded file really is over."""
+    exists only where the decoded file really is over.  ``deeper_db`` rides the spots further down (the last try)."""
     peaks, ms = measure(decoded)
-    env = plan_envelope(peaks, ms, rate, ceiling_dbtp - SAFETY_DB)
+    env = plan_envelope(peaks, ms, rate, ceiling_dbtp - SAFETY_DB - deeper_db)
     return env, _db(float(peaks.max(initial=0.0)))

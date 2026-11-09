@@ -87,18 +87,6 @@ def ride_wav(path: Path, env: np.ndarray) -> None:
     release_pages(mm)
 
 
-def scale_wav(path: Path, gain: float) -> None:
-    """Uniform gain on a ``WavBuffer`` WAV in place, chunk by chunk."""
-    mm = open_wav_frames(path, "r+")
-    for a in range(0, len(mm), STREAM_CHUNK):
-        mm[a:a + STREAM_CHUNK] *= np.float32(gain)
-        if (a // STREAM_CHUNK) % 16 == 15:
-            mm.flush()
-            release_pages(mm)
-    mm.flush()
-    del mm
-
-
 def _last_sounding(out: np.ndarray, buf: "WavBuffer | None" = None, thr: float = 1e-6) -> int:
     """Index of the last frame above ``thr`` (scanned from the end in chunks)."""
     for b in range(len(out), 0, -STREAM_CHUNK):

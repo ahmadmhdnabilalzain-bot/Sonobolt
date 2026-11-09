@@ -174,3 +174,31 @@ def test_mp3_320_round_trip_stays_under_ceiling_without_a_whole_file_trim(tmp_pa
     assert levels.true_peak_db(open_wav_frames(tmp_path / "d.wav")) <= CEIL
     assert levels.true_peak_db(open_wav_frames(wav)) <= CEIL
     assert row["max_gain_reduction_db"] < 1.0                   # a local touch-up, not a second ride of the mix
+
+
+def test_persistent_overshoot_is_flagged_and_the_file_is_never_scaled(tmp_path, monkeypatch):
+    """An encoder that overshoots in a way no gain ride can fix (it pins a spot at -1.9 dBFS): after the local
+    corrections the row says ``ceiling_exceeded`` (the critic fails the mix on it), and the WAV far from the spot
+    is bit for bit what it was: nothing scales the whole file."""
+    import importlib
+    import shutil
+
+    import soundfile as sf
+    from djai.lean.audio_io import save_wav
+    render_module = importlib.import_module("djai.lean.mix.render")     # `djai.lean.mix.render` is also a function
+
+    def pinned_spot_encoder(src, dst, bitrate="320k"):
+        x, _rate = sf.read(src, dtype="float32")
+        x[RATE:RATE + 2000] = 0.8
+        sf.write(dst, x, RATE, subtype="FLOAT", format="WAV")
+
+    pcm = bed(30)
+    wav, mp3 = tmp_path / "m.wav", tmp_path / "m.mp3"
+    save_wav(wav, pcm, RATE)
+    monkeypatch.setattr(render_module, "encode_mp3", pinned_spot_encoder)
+    monkeypatch.setattr(render_module, "decode_to_wav", lambda src, dst: shutil.copyfile(src, dst))
+    row = render_module.encode_within_ceiling(wav, mp3, RATE, CEIL)
+    assert row["ceiling_exceeded"] and row["corrections"] == render_module.ENCODER_PASSES
+    assert row["mp3_true_peak_dbtp"] > CEIL
+    after, _rate = sf.read(wav, dtype="float32")
+    assert np.array_equal(after[-RATE:], pcm[-RATE:])
