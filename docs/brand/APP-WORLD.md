@@ -42,10 +42,10 @@ Phone: the world runs full screen behind the words, its centre a little below th
 `GET /api/jobs/{id}/shape` (`src/djai/lean/web/shape.py`, route in `routes/mixes.py`):
 
 - Only for the signed-in account that placed the order. Not signed in: 401. Anyone else: the same 404 as a mix that does not exist. Expired: 410. Not ready: 409.
-- Body: `{"bands": 24, "columns": 1024, "duration_s": …, "data": "<base64, 24 x 1024 bytes>"}`: band levels from 40 Hz to 4 kHz (log spaced), -60 to 0 dB as 0 to 255, each column the mean of up to 8 short spectra in its stretch of the mix. 24 numbers per 1/1024 of the mix: no audio, nothing that could rebuild it, no title.
-- Made from `mix.mp3` with ffmpeg (mono, 8 kHz) the first time it is asked, kept in memory only (16 mixes), so nothing stays on disk after the mix is deleted. `Cache-Control: private, no-store`.
-- Tests: `tests/test_lean_web_shape.py` (the levels follow where the energy is; only the owner gets it; a mix that is not audio gets 409).
-- Ceiling: the whole mix is decoded into memory once (about 170 MB for a four-hour mix); marked `ponytail:` in the code with the upgrade path.
+- Body: `{"bands": 16, "columns": 512, "duration_s": …, "data": "<base64, 16 x 512 bytes>"}`: band levels from 40 Hz to 4 kHz (log spaced), -60 to 0 dB as 0 to 255, each column the mean of up to 8 short spectra in its stretch of the mix. 16 numbers per 1/512 of the mix (about 28 s of a four-hour mix): no audio, nothing that could rebuild it, no title. About 11 kB.
+- **Made once, by the job's worker, when the mix is rendered** (`pipeline.describe`), and stored in the job's result as `mix_shape`. The request only reads that record: **no web request decodes audio** (a security review asked for this: decoding on request let a few parallel requests exhaust memory on the scale-to-zero app). The worker streams ffmpeg's output (mono, 8 kHz) in fixed 64 kB blocks into a fixed-size accumulator, so memory does not grow with the mix's length, and computes at most 8 spectra per column, so the work is bounded too. A mix it cannot be read from still goes out; the page then shows its calm landscape.
+- Deleted with the mix (`retention.purge_job_audio`). Not in the job's public answer. `Cache-Control: private, no-store`.
+- Tests: `tests/test_lean_web_shape.py`: the levels follow where the energy is; the size is fixed whatever the length; the accumulator holds a fixed amount for a four-hour mix; the shape is stored at finish; the request runs no ffmpeg (both `subprocess.run` and `Popen` made to fail); only the owner gets it; a mix that is not audio gets 404 and still goes out.
 
 ## Performance, measured on this PC
 
@@ -73,7 +73,7 @@ python site-v3/tools/world_capture.py OUT_DIR stills clips perf     # the app wi
 python site-v3/tools/world_sheet.py OUT_DIR                         # contact-sheet.jpg
 ```
 
-Any app page takes `?hud` for a live frame readout and `?still` for the page without the world. The capture's songs are synthetic (ffmpeg tones and noise in a dance pattern at five tempos); its fake engine's mix is those songs end to end, a real file, so the Ready landscape is read by the real `/shape`. The upload is throttled so it can be seen, and each clip frame waits for its share of the real bytes. Clips are stepped at exact 1/60 s with the page's CSS animations on the same clock: true 60 fps files, which do not show that a phone draws 60 frames a second.
+Any app page takes `?hud` for a live frame readout and `?still` for the page without the world. The capture's songs are synthetic (ffmpeg tones and noise in a dance pattern at five tempos); its fake engine's mix is those songs end to end, a real file, so the Ready landscape is read by the real `/shape`. **This PC sends 17.5 MB to itself in well under a second** (neither Chrome's network throttling nor a slow relay in front of the app slowed what the browser reports), so in the stills, clips and frame times the upload's pace is scripted: the page's own request is held, the page's real progress handler is fed an even ramp, then the real request goes. Everything drawn is the page's real code; only the pace of the bytes is set. Clips are stepped at exact 1/60 s with the page's CSS animations on the same clock: true 60 fps files, which do not show that a phone draws 60 frames a second.
 
 ## Skills used
 

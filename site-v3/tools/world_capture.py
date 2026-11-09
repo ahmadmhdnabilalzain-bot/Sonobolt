@@ -5,8 +5,9 @@ change: the fake engine waits at each step until this script lets it go, so a st
 Songs are synthetic (ffmpeg tones and noise in a dance pattern, five tempos), each with the fake engine's marker appended;
 the browser decodes the real audio in them, the fake engine reads the marker. Nothing here is the owner's music.
 
-The upload is slowed (the server reads the order's body at a set rate) so it can be seen, and each frame waits for its share of the real bytes, so
-the clip shows the browser's real upload progress sped up into 10 s. The Ready page's landscape is the real shape of a real mix
+This PC sends 17.5 MB to itself in well under a second, so the upload's progress is scripted here: the page's own XHR is held
+(UPLOAD_HOLD, an init script), the harness feeds the page's real progress handler an even ramp, then lets the real request go.
+Everything drawn is the page's real code; only the pace of the bytes is set. The Ready page's landscape is the real shape of a real mix
 file (the five songs end to end).
 
 Frames for clips are rendered in the page's capture mode (?capture): the world's clock is set from outside, one 1/60 s step
@@ -17,7 +18,6 @@ show that a phone draws 60 frames a second; `perf` measures that, on this PC onl
 """
 from __future__ import annotations
 
-import asyncio
 import base64
 import contextlib
 import json
@@ -47,7 +47,6 @@ import djai.lean.web.avscan as avscan
 
 SCAN = threading.Event()          # the upload's malware check, held open so the "checking your files" state can be seen
 SCAN.set()
-SLOW = {"bps": 0}
 avscan.scan = lambda path, production=False: SCAN.wait(120) and None          # no clamd here: the fake check passes
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
@@ -103,16 +102,7 @@ def serving(tmp: Path, engine):
     real = shutil.disk_usage
     shutil.disk_usage = lambda p: real(p)._replace(free=10 ** 15)          # as conftest: the disk guard sees a large disk
     app = create_app(Settings(data_dir=tmp / "data", cleanup_interval_s=0), engine)
-
-    async def slow(scope, receive, send):          # the server reads an order's body at SLOW bytes a second, so the upload can be seen
-        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/api/jobs" and SLOW["bps"]:
-            async def paced():
-                m = await receive()
-                await asyncio.sleep(len(m.get("body", b"")) / SLOW["bps"])
-                return m
-            return await app(scope, paced, send)
-        return await app(scope, receive, send)
-    srv = uvicorn.Server(uvicorn.Config(slow, host="127.0.0.1", port=port, log_level="warning"))
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     th = threading.Thread(target=srv.run, daemon=True)
     th.start()
     while not srv.started:
@@ -150,6 +140,15 @@ def sign_up(ctx, page, base, tmp, email):
     page.click("[data-code-form] button[type=submit]")
     page.wait_for_url(re.compile(r".*/create/.*"))
 
+
+UPLOAD_HOLD = """(() => { const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (body) {
+    if (!(body instanceof FormData)) return send.call(this, body);
+    let total = 0; for (const [, v] of body.entries()) total += v.size || String(v).length;
+    window.__upTo = (f) => { if (this.__gone) return; this.upload.onprogress && this.upload.onprogress({ lengthComputable: true, loaded: Math.round(Math.min(1, f) * total), total });
+      if (f >= 1) { this.__gone = true; send.call(this, body); } };
+    window.__upRamp = (ms) => { const t0 = performance.now(); const id = setInterval(() => { const f = (performance.now() - t0) / ms; window.__upTo(f); if (f >= 1) clearInterval(id); }, 16); };
+  }; })()"""
 
 STEP_CSS = """(vt) => { for (const a of document.getAnimations()) { if (a.__v0 == null) { a.__v0 = vt; a.pause(); }
   const d = a.effect && a.effect.getTiming ? a.effect.getComputedTiming() : null; a.currentTime = Math.max(0, (vt - a.__v0) * 1000); } }"""
@@ -225,8 +224,8 @@ def session(browser, out, tmp, lang, vname, view, songs, zp, what):
     L = lang[:2] or "en"
     with serving(tmp, engine) as base:
         ctx = browser.new_context(**view)
+        ctx.add_init_script(UPLOAD_HOLD)
         page = ctx.new_page()
-        cdp = ctx.new_cdp_session(page)
         page.on("pageerror", lambda e: print("PAGEERROR", e))
         page.on("console", lambda m: print("CONSOLE", m.text) if m.type == "error" else None)
         shot = lambda name, t: frame(page, t, out / f"{name}-{L}-{vname}.jpg") if "stills" in what else frame(page, t)
@@ -268,22 +267,18 @@ def session(browser, out, tmp, lang, vname, view, songs, zp, what):
             page.check(f"[data-t={k}]")
         # The upload, slowed so it can be seen (this PC sends to itself instantly); frames are stepped at 1/60 s and wait
         # for the real bytes, so the lanes fill exactly as the browser reports them, sped up into 10 s.
-        SLOW["bps"] = 1_200_000
         SCAN.clear()
         fdir = tmp / "upload"
         fdir.mkdir(exist_ok=True)
         clip = "clips" in what
         t0, n = 12.0, 600
-        sent = lambda: page.evaluate("() => { const s = (window.__sbw || {}).sent || []; return s.length ? s.reduce((a, b) => a + b, 0) / s.length : 0; }")
         shots = {150: "upload", 420: "upload-checking", 590: "songs-in"}
         for i in range(n):
             if i == 20:
                 page.click("[data-place]")
-            if 20 < i < 360:          # the upload: 340 frames, each waits for its share of the real bytes
-                for _ in range(200):
-                    if sent() >= (i - 20) / 340 * .999 or page.evaluate("() => !!(window.__sbw || {}).checking"):
-                        break
-                    page.wait_for_timeout(15)
+            if 20 < i <= 360:          # the upload: 340 frames, an even ramp of bytes into the page's own progress handler
+                page.wait_for_function("() => typeof window.__upTo === 'function'")
+                page.evaluate("(f) => window.__upTo(f)", (i - 20) / 340)
             if i == 360:
                 page.wait_for_function("() => !!(window.__sbw || {}).checking", timeout=60000)
             if i == 470:
@@ -298,7 +293,6 @@ def session(browser, out, tmp, lang, vname, view, songs, zp, what):
                 frame(page, t)
         if clip:
             encode(fdir, out / f"clip-upload-{L}-{vname}.mp4")
-        SLOW["bps"] = 0
         # the mix is made off screen; then the Ready page
         for e in engine.go.values():
             e.set()
@@ -340,6 +334,7 @@ def perf(browser, out, tmp, songs):
     with serving(tmp, engine) as base:
         for vname, view in (("phone", PHONE), ("desktop", DESK)):
             ctx = browser.new_context(**view)
+            ctx.add_init_script(UPLOAD_HOLD)
             page = ctx.new_page()
             cdp = ctx.new_cdp_session(page)
             sign_up(ctx, page, base, tmp, f"perf-{vname}@example.com")
@@ -369,12 +364,10 @@ def perf(browser, out, tmp, songs):
                 measure("create -> confirm (page change)", 3.0, lambda: page.click("[data-continue]"))
                 for k in ("rights", "age", "residence", "terms"):
                     page.check(f"[data-t={k}]")
-                SLOW["bps"] = 4_000_000
                 SCAN.clear()
-                measure("upload: songs travelling (4 MB/s)", 4.0, lambda: page.click("[data-place]"))
+                measure("upload: songs travelling (progress ramp over 4 s)", 4.0, lambda: (page.click("[data-place]"), page.wait_for_function("() => typeof window.__upRamp === 'function'"), page.evaluate("() => window.__upRamp(3800)")))
                 page.wait_for_function("() => !!(window.__sbw || {}).checking", timeout=60000)
                 measure("upload: checking your files", 3.0)
-                SLOW["bps"] = 0
                 measure("your songs are in (page change, then at rest)", 4.0, lambda: (SCAN.set(), page.wait_for_function("() => /job=/.test(location.hash) && !!document.querySelector('[data-title]')", timeout=60000)))
 
                 def go():

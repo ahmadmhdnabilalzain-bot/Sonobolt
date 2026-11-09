@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 from .. import ModelError
-from . import pricing
+from . import pricing, shape
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
@@ -350,6 +350,12 @@ class JobRun:
         notes = tempo_cut_notes(report, self.by_id)
         notes += left_out_notes(self.songs)
         result["transition_notes"] = notes
+        # The Ready page's landscape: the mix's coarse band levels, made once here so no web request decodes audio.
+        # A picture only: a mix it cannot be read from still goes out (the page then shows its calm landscape).
+        try:
+            result["mix_shape"] = shape.compute(self.out / "mix.mp3", result["duration_s"])
+        except ValueError:
+            result["mix_shape"] = None
         if minutes and result["duration_s"] < minutes * 60 * 0.85:
             per = (sum(self.played[s] for s in order) / len(order)) if order else None
             more = math.ceil((minutes - result["duration_s"] / 60) / per) if per else None

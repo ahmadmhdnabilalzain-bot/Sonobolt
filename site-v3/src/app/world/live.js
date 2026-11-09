@@ -138,7 +138,7 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
   function sync() {
     const s = window.__sbw || {};
     view = s.view || 'calm'; job = s.job || null; sent = s.sent || []; checking = !!s.checking && view === 'upload';
-    root.classList.toggle("w-hero", view === "upload" || view === "job");          // the upload and its end: a lighter scrim, the world is the subject
+    root.classList.toggle("w-hero", view === "upload" || (view === "job" && job?.state !== "ready"));          // the upload and its end: a lighter scrim, the world is the subject
     if (s.files) {
       const next = s.files.slice(0, MAXL).map((f) => {
         const key = keyOf(f), old = lanes.find((l) => l.key === key);
@@ -225,11 +225,25 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
       const low = [[portrait ? 0 : -wid * .15, h, D], [0, 0, D - h * (portrait ? 9 : 6.5)], 42];
       // above: the whole set at once. The upload rises from low to above with the share of bytes sent (real), then holds there
       const high = [[0, (14 + wid * .5 + len * .25) * k, 34 + wid * .5 * k], [0, 0, -len * .45], 36];
-      const f = view === 'upload' ? upP : view === 'confirm' || view === 'job' ? 1 : 0;
-      return [0, 1, 2].map((j) => (j < 2 ? low[j].map((v, m) => v + (high[j][m] - v) * f) : low[j] + (high[j] - low[j]) * f));
+      // phone: always from above (low over the glass, the lanes would sit under the form); the upload moves in on the set
+      // as its bytes go (real), so the lanes grow as they fill
+      if (portrait || view !== 'create') {
+        const g = view === 'upload' ? upP : view === 'job' ? 1 : 0;
+        return [[high[0][0], high[0][1] * (1 - .22 * g), high[0][2] - len * .12 * g], high[1], high[2] - 4 * g];
+      }
+      return low;
     }
     if (view === 'calm' || !mixTex) return portrait ? [[0, 24, 36], [0, 0, TNOW - 4], 42] : [[-20, 20, 34], [2, 0, TNOW - 8], 36];
     return portrait ? [[10, 17, 34], [0, 1, TNOW - 22], 42] : [[-26, 24, 40], [6, 2, TNOW - 12], 34];
+  }
+  // Where the picture's centre sits. Desktop: on the side away from the words. Phone: full screen behind the words; the lanes
+  // below the title (the upload's subject), a landscape up behind the title, where the page above the long form is open.
+  let framed = null;
+  function frameFor(s) {
+    const y = portrait ? (s === 'lanes' ? -.2 : .2) : 0, key = `${W_}x${H_}:${y}`;
+    if (key === framed) return; framed = key;
+    camera.setViewOffset(W_, H_, portrait ? 0 : (rtl ? 1 : -1) * W_ * .2, y * H_, W_, H_); camera.updateProjectionMatrix();
+    cutU.uC.value.set(portrait ? .5 : rtl ? .3 : .7, .5 - y);
   }
   let W_ = 0, H_ = 0, level = +(q.get('level') ?? 0), baseDpr = 1;
   const DPR = [1, .8, .66];
@@ -240,9 +254,8 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
     renderer.setPixelRatio(baseDpr * DPR[level]); renderer.setSize(w, h, false);
     aspect = w / h; portrait = aspect < 1; camera.aspect = aspect;
     // Desktop: the picture's centre on the side away from the words. Phone: full screen, centred, behind the words.
-    if (portrait) camera.setViewOffset(w, h, 0, -h * .2, w, h); else camera.setViewOffset(w, h, (rtl ? 1 : -1) * w * .2, 0, w, h);
-    camera.updateProjectionMatrix(); cutU.uRes.value.set(w, h); cutU.uC.value.set(portrait ? .5 : rtl ? .3 : .7, portrait ? .3 : .5);
-    uGain.value = portrait ? .75 : 1;
+    frameFor(''); cutU.uRes.value.set(w, h);
+
     if (still) draw();
   }
 
@@ -256,6 +269,7 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
       uL.value[i].set(l.dur * S, lit, l.kind, view === 'upload' ? sent[i] ?? 0 : 0); uB.value[i].set(flash, locked ? 1 : 0, 0, 0);
     });
     uT.value = still ? 3 : t;
+    uGain.value = !portrait ? 1 : view === 'upload' || view === 'job' ? .85 : .5;          // phone: quieter behind a form
     uCheck.value += ((checking ? 1 : 0) - uCheck.value) * (still ? 1 : 1 - Math.exp(-dt * 10));
     const total = lanes.reduce((x, l) => x + (l.file?.size || 0), 0), got = lanes.reduce((x, l, i) => x + (l.file?.size || 0) * Math.min(1, sent[i] ?? 0), 0);
     upP += ((checking ? 1 : total ? got / total : 0) - upP) * (snap ? 1 : 1 - Math.exp(-dt * 3));
@@ -277,7 +291,7 @@ float e=uFade*(core*.95+glow+pt*1.2);o=vec4(vec3(.96,.965,1.)*e+vec3(.043,.043,.
     const showing = cutK < .5 ? cutFrom : station;
     for (const [k, g] of Object.entries(groups)) g.visible = k === showing;
     update(snap || showing !== lastShown);          // a new station opens on its own pose, not on a flight from the last one
-    lastShown = showing;
+    lastShown = showing; frameFor(showing);
     renderer.toneMappingExposure = view === 'calm' ? 1 : 1.05;
     renderer.render(scene, camera); calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
     if (cutK < 1) {
