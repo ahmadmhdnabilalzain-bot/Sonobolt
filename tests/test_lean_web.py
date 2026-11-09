@@ -142,15 +142,16 @@ def sign_in(client, name="Test Client", email="client@example.com", phone="+9715
     account = accounts.by_email(email) or accounts.finish(
         "signup", {"name": name, "phone": phone, "email": email, "privacy_version": "2026-11-08",
                    "accepted_at": accounts.clock()}, email)
-    client.cookies.delete("sb_session")
-    client.cookies.set("sb_session", accounts.open_session(account["id"]))
+    from djai.lean.web.security import CSRF_COOKIE, SESSION_COOKIE
+    client.cookies.delete(SESSION_COOKIE)
+    client.cookies.set(SESSION_COOKIE, accounts.open_session(account["id"]))
     try:
-        token = client.cookies.get("sb_csrf")          # one the page already gave this client
+        token = client.cookies.get(CSRF_COOKIE)          # one the page already gave this client
     except Exception:          # noqa: BLE001 - httpx: more than one
         token = None
     if not token:
         token = "test-csrf"
-        client.cookies.set("sb_csrf", token)
+        client.cookies.set(CSRF_COOKIE, token)
     client.headers["X-CSRF-Token"] = token
     return account
 

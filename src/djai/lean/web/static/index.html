@@ -171,6 +171,7 @@
   .why { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 8px; min-height: 1px; }
   footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
   footer p { margin: 6px 0; }
+  footer b, footer .line { display: block; }
   .grow { flex: 1; min-width: 0; }
   .lang { flex: none; padding: 7px 12px; font-size: 13px; }
   .stmt .other { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
@@ -442,7 +443,7 @@
 
   // A1: orders need a signed-in account (accounts.py); every POST carries the CSRF token (security.py)
   let me = null;
-  const csrf = () => (document.cookie.match(/(?:^|;\s*)sb_csrf=([^;]+)/) || [])[1] || "";
+  const csrf = () => (document.cookie.match(/(?:^|;\s*)__Host-sb_csrf=([^;]+)/) || [])[1] || "";
   const JSON_POST = () => ({ "Content-Type": "application/json", "X-CSRF-Token": csrf() });
   function renderAccount() {
     const signed = !!(me && me.signed_in);
@@ -492,10 +493,10 @@
     const op = cfg.operator, id = $("identity"); id.replaceChildren();
     if (op) {
       const ar = lang === "ar";
-      id.append(el("b", null, ar ? op.service_ar : op.service), el("br"),
-        `${op.name} · ${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`, el("br"),
-        `${ar ? op.address_ar : op.address} · `, Object.assign(el("span", null, op.phone), { dir: "ltr" }),
-        ` · ${op.email} · ${op.general_email}`);
+      id.append(el("b", null, ar ? op.service_ar : op.service),
+        el("span", "line", `${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`),
+        el("span", "line", `${ar ? op.address_ar : op.address} · `));
+      id.lastChild.append(Object.assign(el("span", null, op.phone), { dir: "ltr" }), ` · ${op.email} · ${op.general_email}`);
     }
   }
 
@@ -748,7 +749,7 @@
     const b = $("withdraw");
     if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = t("confirmWithdraw"); return; }
     b.dataset.armed = ""; b.textContent = t("withdraw");
-    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST", headers: { "X-CSRF-Token": csrf() } }).then(r => r.json()).then(job => { if (job.id) showJob(job); poll(); });
+    fetch(API + "/api/jobs/" + jobId + "/withdraw", { method: "POST", headers: { "X-CSRF-Token": csrf() } }).then(r => r.json()).then(job => { if (job.id) showJob(job); else $("jerr").textContent = job.detail || ""; poll(); });          // A10: only the ordering account
   };
   function forget() { jobId = null; jobState = null; lastJob = null; try { localStorage.removeItem("djai_job"); } catch (_) {} history.replaceState(null, "", location.pathname); $("progress").classList.add("hidden"); }
   $("again").onclick = () => { forget(); $("result").classList.add("hidden"); delete $("result").dataset.job; $("player").pause();

@@ -1,10 +1,11 @@
 """Browser-facing protections, now that a session cookie exists (accounts.py): CSRF, security headers, safe
 redirects.
 
-* CSRF: a double-submit token. ``sb_csrf`` is a random cookie the page can read (not HttpOnly); every protected
-  POST must echo it in the ``X-CSRF-Token`` header, compared in constant time. Protected: every ``/api/auth/`` and
-  ``/api/account/`` POST (sign-in CSRF too), and every other ``/api/`` POST that carries the session cookie, since
-  only that one has ambient authority. A request with no session cookie acts on nothing of anyone's account.
+* CSRF: a double-submit token. ``__Host-sb_csrf`` is a random host-only cookie the page can read (not
+  HttpOnly); every protected POST must echo it in the ``X-CSRF-Token`` header, compared in constant time.
+  Protected: every ``/api/auth/`` and ``/api/account/`` POST (sign-in CSRF too), and every other ``/api/``
+  POST that carries the session cookie, since only that one has ambient authority. A request with no session
+  cookie acts on nothing of anyone's account.
   Admin routes use their own header token, never a cookie. An ``Origin`` (or, without it, ``Referer``) from
   another site is refused as well; a client that sends neither still needs the token.
 * Headers on every response: ``nosniff``, ``Referrer-Policy``, ``Permissions-Policy`` (nothing asked: Privacy 11,
@@ -16,6 +17,7 @@ redirects.
 from __future__ import annotations
 
 import base64
+import logging
 import hashlib
 import hmac
 import re
@@ -27,9 +29,9 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-CSRF_COOKIE = "sb_csrf"
+CSRF_COOKIE = "__Host-sb_csrf"
 CSRF_HEADER = "x-csrf-token"
-SESSION_COOKIE = "sb_session"
+SESSION_COOKIE = "__Host-sb_session"          # host-only, Secure, Path=/: a sibling host cannot set it
 ALWAYS_PROTECTED = ("/api/auth/", "/api/account/")
 MAX_FORM_BYTES = 16 * 1024          # account requests carry a few short fields; no unsized body is read
 NEXT_PATHS = ("/", "/account", "/account/delete")
@@ -82,7 +84,7 @@ def set_csrf_cookie(response, token: str) -> None:
 
 def _trusted_origins(request: Request, settings) -> set[str]:
     host = request.headers.get("host", "")
-    out = {f"https://{host}", f"http://{host}"} if host else set()
+    out = ({f"https://{host}"} | (set() if settings.production else {f"http://{host}"})) if host else set()
     if settings.public_url:
         u = urlparse(settings.public_url)
         out.add(f"{u.scheme}://{u.netloc}")
@@ -123,7 +125,12 @@ def install(app: FastAPI, settings) -> None:
                 length.isdigit() and int(length) <= MAX_FORM_BYTES):          # a sign-in form is small
             response = JSONResponse({"detail": "Request too large."}, status_code=413)
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception as exc:          # noqa: BLE001 - logged by type; the body names nothing
+                logging.getLogger(__name__).error("unhandled %s on %s", type(exc).__name__, request.url.path)
+                response = JSONResponse({"detail": "Something went wrong on our side. Please try again."},
+                                        status_code=500)
         for k, v in BASE_HEADERS.items():
             response.headers.setdefault(k, v)
         response.headers.setdefault("Content-Security-Policy", DEFAULT_CSP)

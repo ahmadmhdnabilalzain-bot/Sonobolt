@@ -76,8 +76,9 @@ def router(ctx: AppContext) -> APIRouter:
     r = APIRouter()
 
     def send(email: str, code: str | None, kind: str) -> None:
-        if code:
-            threading.Thread(target=mail.send_code, args=(settings, email, code, kind), daemon=True).start()
+        """Off the request, and the same work either way (``mail.send_code`` builds an unsent message for a decoy),
+        so mailed and unmailed answers take the same time."""
+        threading.Thread(target=mail.send_code, args=(settings, email, code, kind), daemon=True).start()
 
     def signed_in(http: Request) -> dict:
         account = accounts.account_for(http)
@@ -119,7 +120,7 @@ def router(ctx: AppContext) -> APIRouter:
         """The same answer for every email; a new browser gets the cookie its code is tied to."""
         response = JSONResponse({"sent": True, "message": SENT}, status_code=202)
         if new:
-            _cookie(response, BIND_COOKIE, token, BIND_TTL_S)          # long-lived: a known browser (accounts.py)
+            _cookie(response, BIND_COOKIE, token, BIND_TTL_S)
         return response
 
     @r.post("/api/auth/signup", status_code=202)
@@ -147,17 +148,22 @@ def router(ctx: AppContext) -> APIRouter:
                                      "rules in section 8 of our Copyright Policy (/copyright).")
         flag = purpose == "signup" and ctx.strikes.phone_matches(payload.get("phone", ""))
         account = accounts.finish(purpose, payload, email, flag)
-        accounts.remember_browser(account["id"], bound_to)
+        rotated = accounts.new_binding()          # a planted or copied binding never becomes known
+        accounts.remember_browser(account["id"], bound_to, rotated)
         token = accounts.open_session(account["id"], http.cookies.get(SESSION_COOKIE))
         response = JSONResponse({**me(account), "next": safe_next(body.next)}, headers={"Cache-Control": "no-store"})
         _cookie(response, SESSION_COOKIE, token, SESSION_TTL_S)
+        _cookie(response, BIND_COOKIE, rotated, BIND_TTL_S)
         return response
 
     @r.post("/api/auth/signout")
     def signout(http: Request, body: SignoutIn | None = None):
+        account = accounts.account_for(http)
+        accounts.forget_browser((account or {}).get("id"), http.cookies.get(BIND_COOKIE))
         accounts.end_session(http.cookies.get(SESSION_COOKIE), everywhere=bool(body and body.everywhere))
         response = JSONResponse({"signed_in": False})
-        response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+        for name in (SESSION_COOKIE, BIND_COOKIE):
+            response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="lax")
         return response
 
     @r.post("/api/account/accept")
@@ -168,7 +174,7 @@ def router(ctx: AppContext) -> APIRouter:
     @r.post("/api/account/delete/start")
     def delete_start(http: Request):
         account = signed_in(http)
-        accounts.limit_sends(account["email"], real_client_ip(http, settings), known=True)          # signed in
+        accounts.limit_sends(account["email"], real_client_ip(http, settings))
         send(account["email"], accounts.issue(account["email"], "delete", account["id"]), "delete")
         return {"sent": True, **accounts.holdings(manager, account), "kept": KEPT}
 
@@ -179,7 +185,8 @@ def router(ctx: AppContext) -> APIRouter:
                             known=True)
         result = accounts.delete(manager, account)
         response = JSONResponse(result)
-        response.delete_cookie(SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+        for name in (SESSION_COOKIE, BIND_COOKIE):
+            response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="lax")
         return response
 
     return r

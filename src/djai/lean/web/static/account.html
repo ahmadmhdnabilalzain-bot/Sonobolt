@@ -86,6 +86,7 @@
   a { color: var(--accent-2); }
   footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 26px; }
   footer p { margin: 6px 0; }
+  footer b, footer .line { display: block; }
   @media (max-width: 560px) {
     .wrap { padding: 18px 12px 60px; }
     .presets, .fields { grid-template-columns: 1fr; }
@@ -260,18 +261,18 @@
     deleteTitle: ["Delete your account", "حذف حسابك"],
     deleteWhat: ["Deleting your account cancels any unfinished job and refunds it, deletes every song and mix we still hold for you, including a mix you have not downloaded, stops every download link and signs you out everywhere. Your account details are deleted at once. This cannot be undone.",
                  "يؤدي حذف حسابك إلى إلغاء أي طلب لم يكتمل ورد مبلغه، وحذف كل أغنية ومزيج ما زلنا نحتفظ بهما لك، بما في ذلك مزيج لم تنزّله، وإيقاف كل رابط تنزيل، وتسجيل خروجك من جميع الأجهزة. وتُحذف بيانات حسابك فوراً. ولا يمكن التراجع عن ذلك."],  // Deleting your account leads to cancelling any order not completed and refunding its amount, deleting every song and mix we still keep for you, including a mix you did not download, stopping every download link, and signing you out of all devices. Your account details are deleted immediately. This cannot be undone.
-    keptTitle: ["The law, or our need to answer claims, requires us to keep these records, which hold no audio (Privacy Policy, sections 4 and 5):",
-                "يُلزمنا القانون بالاحتفاظ بالسجلات التالية، أو تقتضي ذلك حاجتنا إلى الرد على المطالبات، وهي لا تحتوي على أي ملف صوتي (سياسة الخصوصية، القسمان 4 و5):"],  // The law obliges us to keep the following records, or our need to respond to claims requires it, and they contain no audio file (Privacy Policy, sections 4 and 5):
-    kept: [["Sign-up record (name, email, date of birth, the Terms you accepted, time, IP address and approximate location): 6 years after the account closes, as evidence of who accepted the Terms.",
-            "Evidence record of each job (the statements you ticked and a fingerprint of each file): 6 years from the job, to answer copyright complaints.",
-            "Order record of each job (name, email, IP address, song titles, tracklist): 6 years from the job, to answer questions and claims.",
+    keptTitle: ["The law, or our need to bring or defend legal claims, requires us to keep these records, which hold no audio (Privacy Policy, sections 4 and 5):",
+                "يُلزمنا القانون بالاحتفاظ بالسجلات التالية، أو تقتضي ذلك حاجتنا إلى المطالبة بالحقوق والدعاوى القانونية أو الدفاع عنها، وهي لا تحتوي على أي ملف صوتي (سياسة الخصوصية، القسمان 4 و5):"],  // The law obliges us to keep the following records, or our need to bring rights and legal claims or defend them requires it, and they contain no audio file (Privacy Policy, sections 4 and 5):
+    kept: [["Sign-up record (name, email, date of birth, the Terms you accepted, time, IP address and approximate location): 6 years after the account closes, to show that you accepted the Terms and to bring or defend legal claims. The IP address is replaced by a keyed hash after 2 years.",
+            "Evidence record of each job (the statements you ticked and a SHA-256 fingerprint of each file): 6 years from the job, to answer copyright complaints and to bring or defend legal claims.",
+            "Order record of each job (name, email, IP address, song titles, tracklist): 6 years from the job, to answer questions and complaints and to bring or defend legal claims. The IP address is replaced by a keyed hash after 2 years.",
             "Invoices: 7 years after the end of their year, under UAE tax and accounting law.",
-            "Deletion log (fingerprint, size and time of each deleted file, no file names): 6 years, as proof that the audio was deleted."],
-           ["سجل التسجيل (الاسم والبريد الإلكتروني وتاريخ الميلاد والشروط التي قبلتها والوقت وعنوان IP والموقع التقريبي): 6 سنوات بعد إغلاق الحساب، دليلاً على من قبل الشروط.",  // Sign-up record (...): 6 years after closing the account, as evidence of who accepted the Terms.
-            "سجل الإثبات لكل طلب (الإقرارات التي وضعت علامة عليها وبصمة كل ملف): 6 سنوات من تاريخ الطلب، للرد على شكاوى حقوق المؤلف.",  // Evidence record for each order (the statements you marked and the fingerprint of each file): 6 years from the date of the order, to respond to copyright complaints.
-            "سجل الطلب لكل طلب (الاسم والبريد الإلكتروني وعنوان IP وعناوين الأغاني وقائمة المقاطع): 6 سنوات من تاريخ الطلب، للرد على الاستفسارات والمطالبات.",  // Order record for each order (...): 6 years from the date of the order, to respond to enquiries and claims.
+            "Deletion log (SHA-256 fingerprint, size and time of each deleted file, no file names): 6 years, as proof that the audio was deleted."],
+           ["سجل التسجيل (الاسم والبريد الإلكتروني وتاريخ الميلاد والشروط التي قبلتها والوقت وعنوان IP والموقع التقريبي): 6 سنوات بعد إغلاق الحساب، لإثبات قبولك للشروط وللمطالبة بالحقوق والدعاوى القانونية أو الدفاع عنها. ويُستبدل بعنوان IP بعد سنتين بصمةٌ رقمية مُولَّدة بمفتاح سري.",  // Sign-up record (...): 6 years after closing the account, to prove your acceptance of the Terms and to bring or defend legal claims. After two years the IP address is replaced by a digital fingerprint generated with a secret key.
+            "سجل الإثبات لكل طلب (الإقرارات التي وضعت علامة عليها و«البصمة الرقمية (SHA-256)» لكل ملف): 6 سنوات من تاريخ الطلب، للرد على شكاوى حقوق المؤلف وللمطالبة بالحقوق والدعاوى القانونية أو الدفاع عنها.",  // Evidence record for each order (the statements you marked and the "digital fingerprint (SHA-256)" of each file): 6 years from the date of the order, to respond to copyright complaints and to bring or defend legal claims.
+            "سجل الطلب لكل طلب (الاسم والبريد الإلكتروني وعنوان IP وعناوين الأغاني وقائمة المقاطع): 6 سنوات من تاريخ الطلب، للرد على الاستفسارات والشكاوى وللمطالبة بالحقوق والدعاوى القانونية أو الدفاع عنها. ويُستبدل بعنوان IP بعد سنتين بصمةٌ رقمية مُولَّدة بمفتاح سري.",  // Order record for each order (...): 6 years from the date of the order, to respond to enquiries and complaints and to bring or defend legal claims. After two years the IP address is replaced by a digital fingerprint generated with a secret key.
             "الفواتير: 7 سنوات بعد نهاية سنتها، وفقاً لقوانين الضرائب والمحاسبة في دولة الإمارات.",  // Invoices: 7 years after the end of their year, according to the tax and accounting laws of the UAE.
-            "سجل الحذف (بصمة كل ملف محذوف وحجمه ووقت حذفه، دون أسماء الملفات): 6 سنوات، إثباتاً لحذف الملفات الصوتية."]],  // Deletion log (fingerprint of each deleted file, its size and time of deletion, without file names): 6 years, as proof of deleting the audio files.
+            "سجل الحذف («البصمة الرقمية (SHA-256)» لكل ملف محذوف وحجمه ووقت حذفه، دون أسماء الملفات): 6 سنوات، إثباتاً لحذف الملفات الصوتية."]],  // Deletion log (the "digital fingerprint (SHA-256)" of each deleted file, its size and time of deletion, without file names): 6 years, as proof of deleting the audio files.
     deleteSignedOut: ["To delete your account, sign in above and use this section, or write to support@sonobolt.com from your account's email address.",
                       "لحذف حسابك، سجّل الدخول أعلاه واستخدم هذا القسم، أو راسلنا على support@sonobolt.com من عنوان البريد الإلكتروني لحسابك."],  // To delete your account, sign in above and use this section, or write to us at ... from your account's email address.
     deleteStart: ["Delete my account", "احذف حسابي"],
@@ -312,7 +313,7 @@
   // ---------------------------------------------------------- requests: the CSRF token on every POST (security.py)
   // digits typed on an Arabic or Persian keyboard, as Western digits
   const digits = (s) => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776);
-  const csrf = () => (document.cookie.match(/(?:^|;\s*)sb_csrf=([^;]+)/) || [])[1] || "";
+  const csrf = () => (document.cookie.match(/(?:^|;\s*)__Host-sb_csrf=([^;]+)/) || [])[1] || "";
   async function post(path, body) {
     let r;
     try {
@@ -361,10 +362,10 @@
   function renderIdentity() {
     const op = cfg && cfg.operator, id = $("identity"); id.replaceChildren(); if (!op) return;
     const ar = lang === "ar";
-    id.append(el("b", null, ar ? op.service_ar : op.service), el("br"),
-      `${op.name} · ${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`, el("br"),
-      `${ar ? op.address_ar : op.address} · `, Object.assign(el("span", null, op.phone), { dir: "ltr" }),
-      ` · ${op.email} · ${op.general_email}`);
+    id.append(el("b", null, ar ? op.service_ar : op.service),
+      el("span", "line", `${ar ? op.legal_form_ar : op.legal_form} · ${ar ? op.licence_ar : op.licence}`),
+      el("span", "line", `${ar ? op.address_ar : op.address} · `));
+    id.lastChild.append(Object.assign(el("span", null, op.phone), { dir: "ltr" }), ` · ${op.email} · ${op.general_email}`);
   }
   function renderAccount() {
     const tb = $("details"); tb.replaceChildren();

@@ -16,7 +16,7 @@ Endpoints
 * ``GET  /api/jobs/{id}``         the customer's view (``views.public_job``): state (uploading, composing, ready,
                                   held, failed), percent, tracks (title, bpm, camelot, key, energy), plain notes,
                                   expiry, invoice. Nothing about how the mix is made; never the name or email
-* ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 when not signed in (auth.py)
+* ``GET  /api/me/mixes``          the signed-in customer's jobs, same view; 401 when not signed in (accounts.py)
 * ``/account``, ``/account/delete``, ``/api/auth/*``, ``/api/account/*``   sign-up, sign-in by an emailed code,
                                   re-acceptance and deletion (routes/auth.py, accounts.py). ``POST /api/jobs``
                                   needs a signed-in account; every signed-in POST needs the CSRF token (security.py)

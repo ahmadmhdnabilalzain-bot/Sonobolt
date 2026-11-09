@@ -114,8 +114,10 @@ def test_sign_up_records_the_acceptance_and_creates_the_account_only_after_the_c
     r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
     me = r.json()
     assert me["signed_in"] and me["account"]["phone"] == "+971501234567" and me["account"]["phone_verified"] is False
-    cookie = next(h for h in r.headers.get_list("set-cookie") if h.startswith("sb_session="))
-    assert all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=lax"))
+    for name in (acc.SESSION_COOKIE, acc.BIND_COOKIE):          # __Host-: Secure, Path=/, no Domain
+        cookie = next(h for h in r.headers.get_list("set-cookie") if h.startswith(name + "="))
+        assert name.startswith("__Host-") and "Domain" not in cookie and "Path=/" in cookie
+        assert all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=lax"))
     [record] = app.state.accounts.signups.read()
     assert record["kind"] == "signup" and record["email"] == "layla@example.com" and record["dob"] == "1990-05-17"
     assert record["terms_version"] == statements.TERMS_VERSION and record["privacy_version"] == "2026-11-08"
@@ -504,18 +506,16 @@ def test_distributed_guessing_is_capped_at_20_an_hour_per_email(env, caplog):
 def test_the_owners_browser_still_signs_in_during_an_attack(env):
     client, app, _, mail = env
     sign_up_fully(client, mail)          # this browser is now known to the account
-    client.post("/api/auth/signout", json={})
+    client.cookies.delete(acc.SESSION_COOKIE)          # its session ended (expired), its binding kept
     accounts = app.state.accounts
-    for i in range(acc.WRONG_PER_EMAIL_HOUR):          # strangers use up the hour, and the inbox
+    for i in range(acc.WRONG_PER_EMAIL_HOUR):          # strangers use up the hour
         accounts.issue("layla@example.com", "signin", f"attacker-{i}")
         with pytest.raises(Exception):
             accounts.check_code("layla@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
-    for i in range(acc.INBOX_PER_HOUR):
-        accounts.inbox_hour.try_add("layla@example.com", accounts.clock())
-    stranger = TestClient(app, base_url="https://testserver")
-    stranger.get("/")
-    stranger.headers["X-CSRF-Token"] = stranger.cookies.get(security.CSRF_COOKIE)
-    assert stranger.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 429          # inbox
+    accounts.issue("layla@example.com", "signin", "attacker-x")
+    with pytest.raises(Exception) as locked:
+        accounts.check_code("layla@example.com", "000000", "198.51.9.9", ("signin",), "attacker-x")
+    assert locked.value.status_code == 429
     assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
     r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
     assert r.status_code == 200 and r.json()["signed_in"]
@@ -647,3 +647,138 @@ def test_invoice_page_has_the_headers_and_only_its_print_handler(env):
 def test_account_requests_must_be_small(env):
     client, *_ = env
     assert client.post("/api/auth/signin", json={"email": "a@example.com", "pad": "x" * 20000}).status_code == 413
+
+
+
+# ---------------------------------------------------------------- review round 4
+def test_the_binding_rotates_at_sign_in_and_is_forgotten_at_sign_out(env):
+    client, app, _, mail = env
+    open_docs(client)
+    signup(client)
+    planted = client.cookies.get(acc.BIND_COOKIE)          # the value the browser held before the code
+    client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
+    rotated = client.cookies.get(acc.BIND_COOKIE)
+    accounts = app.state.accounts
+    assert rotated != planted
+    assert not accounts.known_browser("layla@example.com", planted) and accounts.known_browser("layla@example.com",
+                                                                                               rotated)
+    client.post("/api/auth/signout", json={})
+    assert not accounts.known_browser("layla@example.com", rotated) and acc.BIND_COOKIE not in client.cookies
+
+
+def test_known_browsers_have_their_own_capped_allowance(env):
+    _, app, _, _ = env
+    accounts, codes = app.state.accounts, []
+    for i in range(acc.WRONG_KNOWN_HOUR + 2):
+        accounts.issue("v@example.com", "delete", "A-1")
+        try:
+            accounts.check_code("v@example.com", "000000", "203.0.113.5", ("delete",), "A-1", known=True)
+        except Exception as exc:          # noqa: BLE001
+            codes.append(exc.status_code)
+    assert codes.count(400) == acc.WRONG_KNOWN_HOUR and codes[-1] == 429
+
+
+def test_unknown_emails_count_and_lock_like_known_ones(env):
+    client, app, clock, mail = env
+    sign_up_fully(client, mail)
+    client.post("/api/auth/signout", json={})
+    answers = {}
+    for email in ("layla@example.com", "nobody@example.com"):
+        clock.t += 3601          # fresh hour: the same limits for both
+        got = []
+        app.state.accounts.settings.trust_proxy = True          # each browser on its own address
+        for n in range(acc.INBOX_PER_HOUR):          # 5 browsers, 5 wrong tries each: 25 guesses at the cap of 20
+            browser = TestClient(app, base_url="https://testserver", headers={"X-Forwarded-For": f"198.51.100.{n}"})
+            browser.get("/")
+            browser.headers["X-CSRF-Token"] = browser.cookies.get(security.CSRF_COOKIE)
+            got.append(browser.post("/api/auth/signin", json={"email": email}).status_code)
+            for _ in range(acc.CODE_TRIES):
+                r = browser.post("/api/auth/verify", json={"email": email, "code": "000000"})
+                got.append((r.status_code, r.json()["detail"]))
+        answers[email] = got
+    assert (429, "Too many tries. Please wait a few minutes and try again.") in answers["layla@example.com"]
+    assert answers["layla@example.com"] == answers["nobody@example.com"]
+
+
+def test_sign_in_takes_the_same_time_for_known_and_unknown_emails(tmp_path, monkeypatch):
+    import statistics
+    from djai.lean.web import compliance
+    settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test")
+    app = create_app(settings, FakeEngine())
+    accounts = app.state.accounts
+    accounts.sends_per_ip = accounts.sends_per_email = compliance.RateLimit(per_client=10 ** 9, overall=10 ** 9)
+    from djai.lean.web import mail
+    monkeypatch.setattr(mail, "transport", lambda settings, msg: msg.as_bytes())          # serialised, not written
+    monkeypatch.setattr(acc, "INBOX_PER_HOUR", 10 ** 9)
+    monkeypatch.setattr(acc, "INBOX_PER_DAY", 10 ** 9)
+    with TestClient(app, base_url="https://testserver") as client:
+        client.get("/")
+        client.headers["X-CSRF-Token"] = client.cookies.get(security.CSRF_COOKIE)
+        sign_in(client, name="Known", email="known@example.com")
+        times = {"known@example.com": [], "unknown@example.com": []}
+        for _ in range(200):
+            for email in times:
+                t0 = time.perf_counter()
+                assert client.post("/api/auth/signin", json={"email": email}).status_code == 202
+                times[email].append(time.perf_counter() - t0)
+    gap = abs(statistics.median(times["known@example.com"]) - statistics.median(times["unknown@example.com"]))
+    assert gap < 0.001, (f"{gap * 1000:.2f} ms", statistics.median(times["known@example.com"]),
+                         statistics.median(times["unknown@example.com"]))
+
+
+def test_an_unhandled_error_still_gets_the_security_headers(env, monkeypatch):
+    client, app, _, _ = env
+    from djai.lean.web.routes import public
+    monkeypatch.setattr(public, "public_config", lambda ctx: 1 / 0)
+    r = client.get("/api/config")
+    assert r.status_code == 500 and r.headers["x-frame-options"] == "DENY" and "content-security-policy" in r.headers
+    assert "ZeroDivision" not in r.text
+
+
+def test_withdrawing_needs_the_account_that_ordered(env):
+    client, app, _, mail = env
+    app.state.manager.stop()
+    sign_up_fully(client, mail)
+    job_id = order(client).json()["id"]
+    anyone = TestClient(app, base_url="https://testserver")          # holds only the job link
+    assert anyone.post(f"/api/jobs/{job_id}/withdraw").status_code == 401
+    sign_in(anyone, name="Other", email="other@example.com")
+    assert anyone.post(f"/api/jobs/{job_id}/withdraw").status_code == 403
+    assert anyone.get(f"/api/jobs/{job_id}").status_code == 200          # viewing stays a bearer link
+    assert client.post(f"/api/jobs/{job_id}/withdraw").json()["withdrawn"] is True
+
+
+def test_a_re_registered_email_does_not_see_the_deleted_accounts_jobs(env):
+    client, app, _, mail = env
+    app.state.manager.stop()
+    sign_up_fully(client, mail)
+    order(client)
+    client.post("/api/account/delete/start")
+    client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")})
+    sign_up_fully(client, mail)
+    assert client.get("/api/me/mixes").json()["mixes"] == []
+    assert order(client).status_code == 201          # the old jobs do not count against the new account
+
+
+def test_an_account_deleted_during_the_upload_gets_no_job(env, monkeypatch):
+    client, app, _, mail = env
+    sign_up_fully(client, mail)
+    from djai.lean.web.routes import orders as orders_route
+    real = orders_route._store_uploads
+    account = app.state.accounts.by_email("layla@example.com")
+
+    async def store_then_delete(*a, **kw):
+        out = await real(*a, **kw)
+        app.state.accounts.delete(app.state.manager, account)
+        return out
+    monkeypatch.setattr(orders_route, "_store_uploads", store_then_delete)
+    before = set(app.state.manager._jobs)
+    assert order(client).status_code == 401 and set(app.state.manager._jobs) == before
+
+
+def test_plain_http_origins_are_not_trusted_in_production():
+    from types import SimpleNamespace
+    request = SimpleNamespace(headers={"host": "app.example", "origin": "http://app.example"})
+    prod = SimpleNamespace(production=True, public_url="", allowed_origins=[])
+    dev = SimpleNamespace(production=False, public_url="", allowed_origins=[])
+    assert security.foreign_origin(request, prod) and not security.foreign_origin(request, dev)

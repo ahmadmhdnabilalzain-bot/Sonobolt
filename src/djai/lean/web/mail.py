@@ -211,12 +211,19 @@ def compose_code(to: str, *, code: str, kind: str, minutes: int = 10, base: str 
     return _email(subject, to, en, ar, sender=sender, base=base, op=op)
 
 
-def send_code(settings, to: str, code: str, kind: str) -> bool:
-    """One attempt, off the request so every answer takes the same time. Never raises; logs the error type only."""
+def send_code(settings, to: str, code: str | None, kind: str) -> bool:
+    """One attempt, off the request so every answer takes the same time. ``code`` None (an email without an
+    account, or the review account): the message is built all the same and not sent, so both cost the same work.
+    Never raises; logs the error type only."""
     try:
-        transport(settings, compose_code(to, code=code, kind=kind,
-                                         base=(settings.public_url or "http://localhost").rstrip("/"),
-                                         sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(settings)))
+        msg = compose_code(to, code=code or "000000", kind=kind,
+                           base=(settings.public_url or "http://localhost").rstrip("/"),
+                           sender=os.environ.get("DJAI_MAIL_FROM", ""), op=invoices.operator(settings))
+        if code is None:
+            msg.as_bytes()          # what the transport would serialise
+            event("mail_skipped", what="code")          # logged like a send, so the work matches
+            return False
+        transport(settings, msg)
     except Exception as exc:              # noqa: BLE001 - the type only: SMTP errors can quote the address
         event("mail_failed", what="code", error=type(exc).__name__)
         return False

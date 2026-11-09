@@ -126,8 +126,9 @@ def test_job_is_not_started_when_the_evidence_cannot_be_written(tmp_path, monkey
         raise OSError("disk full")
 
     monkeypatch.setattr(retention, "write_attestation", refuse)
-    with client, pytest.raises(OSError):
-        order(client)
+    with client:
+        r = order(client)
+    assert r.status_code == 500 and "disk full" not in r.text          # a plain error, with the security headers
     assert mgr._jobs == {} and engine.separated == []
 
 

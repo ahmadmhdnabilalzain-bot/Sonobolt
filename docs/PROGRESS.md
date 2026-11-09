@@ -11,6 +11,12 @@ Origin, security headers and script hashes, allowlisted redirects, re-acceptance
 deletion, the 2-year IP rule) and the web suite, updated to sign in. Checked by hand at 390 px in English and Arabic
 (sign-up, code, account, deletion) in the built-in browser against a local server with mail to a file.
 
+Review rounds (same day) added: codes and pending sign-ups bound to the requesting browser (`__Host-` cookies,
+rotated at sign-in, cleared at sign-out); at most 20 wrong codes an hour per email from strangers and 10 from the
+owner's browsers, reserved atomically; 5 codes an hour and 20 a day per inbox; decoy codes and equal work for
+emails without an account (median sign-in time within 1 ms, tested); withdrawal only by the ordering account;
+jobs matched by account id; security headers on 500s.
+
 Limits: codes and pending sign-ups live in memory (one process; a restart asks for a new code). The phone is not
 verified. Location is country only unless Cloudflare's visitor-location headers are on. Deleting an account marks
 its held mixes expired and lets the usual purge delete them; the deletion log (D1) is a separate change. Mobile

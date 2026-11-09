@@ -23,6 +23,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from .. import geo, pricing, retention, services, zipsafe
+from ..accounts import jobs_of
 from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
@@ -208,7 +209,7 @@ def _check_account(ctx: AppContext, http: Request, preset: str) -> dict:
         raise HTTPException(428, "Our Terms of Service have changed. Please open and accept the new version on "
                                  "your account page (/account) before you order.")
     # fairness: one account cannot fill the shared queue (max_queue) or the day
-    now, mine = ctx.manager.clock(), ctx.manager.jobs_for(account["email"])
+    now, mine = ctx.manager.clock(), jobs_of(ctx.manager, account)
     if sum(1 for j in mine if j["status"] in ("queued", "running", "delivering")) >= ACCOUNT_ACTIVE_JOBS:
         raise HTTPException(429, f"You already have {ACCOUNT_ACTIVE_JOBS} mixes being made. Please wait for one "
                                  "to finish before you order another.")
@@ -368,6 +369,9 @@ def router(ctx: AppContext) -> APIRouter:
         if len({s["sha256"] for s in stored}) < ctx.settings.min_files:
             shutil.rmtree(jd, ignore_errors=True)
             raise HTTPException(400, "These files are the same song; add at least two different songs.")
+        if ctx.accounts.get(order.account["id"]) is None:          # deleted while the upload arrived
+            shutil.rmtree(jd, ignore_errors=True)
+            raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
         return _submit(ctx, http, job_id, jd, stored, order, song_minutes)
 
     return r

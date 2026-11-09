@@ -58,12 +58,13 @@ log = logging.getLogger(__name__)
 CODE_TTL_S = 600
 CODE_TRIES = 5                      # wrong tries per code, then it is dead
 WRONG_PER_EMAIL_HOUR = 20           # wrong codes per email per hour from strangers: odds of a guess <= 20 / 10**6
+WRONG_KNOWN_HOUR = 10               # and from the owner's own browsers, a separate bucket: <= 30 / 10**6 in all
 INBOX_PER_HOUR, INBOX_PER_DAY = 5, 20          # codes mailed to one inbox
 SESSION_TTL_S = 30 * 86400          # absolute: sign in again after 30 days
 SESSION_IDLE_S = 7 * 86400          # and after 7 days unused
 SESSION_TOUCH_S = 600               # last use is written at most this often
 OPENED_COOKIE = "sb_opened"
-BIND_COOKIE = "sb_pending"          # ties a code, and a pending sign-up, to the browser that asked for it
+BIND_COOKIE = "__Host-sb_pending"          # ties a code, and a pending sign-up, to the browser that asked for it
 OPENED_TTL_S = 3600                 # an opened document counts for the tick for an hour
 RAW_IP_S = 2 * retention.YEAR_S
 RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
@@ -77,12 +78,15 @@ WRONG_CODE = "That code is not right, or it has expired. Ask for a new code and 
 SENT = "If this email address can be used, we have sent it a 6-digit code. It works for 10 minutes."
 # Privacy 5, what stays after an account is deleted, and why (shown before and after the deletion)
 KEPT = [
-    {"what": "Sign-up record: name, email, date of birth, the Terms you accepted, time, IP and approximate location",
-     "why": "Evidence of who accepted the Terms; kept 6 years after the account closes (Privacy 4)"},
-    {"what": "Evidence record of each job: the statements you ticked and a SHA-256 hash of each file, no audio",
-     "why": "To answer copyright complaints and bring or defend claims; 6 years from the job"},
+    {"what": "Sign-up record: name, email, date of birth, the Terms you accepted, time, IP address and approximate "
+             "location",
+     "why": "To show that you accepted our Terms, and to bring or defend legal claims; 6 years after the account "
+            "closes. The IP address is replaced by a keyed hash after 2 years"},
+    {"what": "Evidence record of each job: the statements you ticked and a SHA-256 fingerprint of each file, no audio",
+     "why": "To answer copyright complaints and bring or defend legal claims; 6 years from the job"},
     {"what": "Order record of each job: name, email, IP address, song titles, tracklist, no audio",
-     "why": "To answer questions and claims about the job; 6 years from the job"},
+     "why": "To answer questions and complaints, and bring or defend legal claims; 6 years from the job. The IP "
+            "address is replaced by a keyed hash after 2 years"},
     {"what": "Invoices", "why": "UAE tax and accounting law; 7 years after the end of their year"},
     {"what": "Deletion log: hash, size and time of each deleted file, no audio and no file names",
      "why": "Proof that the audio was deleted; 6 years from the deletion"},
@@ -154,6 +158,11 @@ def approx_location(http: Request, settings) -> dict:
 def signup_statement() -> dict:
     """The acceptance tick: the same words as the order page's Terms tick (statements.py, one source, B6)."""
     return {"terms": {"en": statements.TERMS_STATEMENT, "ar": statements.TERMS_STATEMENT_AR}}
+
+
+def jobs_of(manager, account: dict) -> list[dict]:
+    """The account's own jobs, by its id: another account with the same email (after a deletion) sees none."""
+    return [j for j in manager.jobs_for(account["email"]) if (j.get("order") or {}).get("account_id") == account["id"]]
 
 
 def _retain(log: JsonLog, change) -> None:
@@ -244,7 +253,7 @@ class Accounts:
         self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
         self._next_prune = 0.0
-        self.wrong_per_email = Window(3600)
+        self.wrong_per_email, self.wrong_known = Window(3600), Window(3600)
         self.inbox_hour, self.inbox_day = Window(3600), Window(86400)
         # no overall cap: one would let anyone stop every sign-in for a day
         self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)          # per email and address
@@ -295,18 +304,19 @@ class Accounts:
         return code if review and email == review and re.fullmatch(r"\d{6}", code) else None
 
     def known_browser(self, email: str, bound_to: str | None) -> bool:
-        """A browser that has signed in to this email's account before (its ``sb_pending`` cookie is HttpOnly, so
-        nobody else can present it). It keeps its own allowance while strangers exhaust theirs."""
+        """A browser that signed in to this email's account with its current ``__Host-sb_pending`` cookie: HttpOnly,
+        host-only and replaced at every sign-in and sign-out, so a planted or old value is never known. It has its
+        own capped allowance of guesses while strangers exhaust theirs."""
         account = self.by_email(email)
         return bool(account and bound_to and sha(bound_to) in account.get("browsers", ()))
 
-    def limit_sends(self, email: str, ip: str, known: bool = False) -> None:
-        """Per address, per email from that address, and per inbox (5 an hour, 20 a day, counted for every send
-        so a 429 never says whether the email has an account); a known browser is not held by the inbox cap."""
+    def limit_sends(self, email: str, ip: str) -> None:
+        """Per address, per email from that address, and per inbox for everyone (5 an hour, 20 a day, counted for
+        every request, mailed or not, so a 429 never says whether the email has an account)."""
         now, key = self.clock(), ip_key(ip)
         refused = not self.sends_per_ip.allow(key, now) or not self.sends_per_email.allow(f"{email}|{key}", now)
         if not refused:          # reserve atomically: concurrent requests cannot both take the last slot
-            cap_hour, cap_day = (float("inf"), float("inf")) if known else (INBOX_PER_HOUR, INBOX_PER_DAY)
+            cap_hour, cap_day = INBOX_PER_HOUR, INBOX_PER_DAY
             if not self.inbox_hour.try_add(email, now, cap_hour):
                 refused = True
             elif not self.inbox_day.try_add(email, now, cap_day):
@@ -320,6 +330,10 @@ class Accounts:
         """(the browser's pending-code cookie, whether it is new). Every code is tied to the browser that asked."""
         token = http.cookies.get(BIND_COOKIE)
         return (token, False) if token else (secrets.token_urlsafe(24), True)
+
+    @staticmethod
+    def new_binding() -> str:
+        return secrets.token_urlsafe(24)
 
     def issue(self, email: str, purpose: str, bound_to: str, payload: dict | None = None) -> str | None:
         """A new code for this email, for this purpose, for this browser (``bound_to``: its cookie, or the account
@@ -338,11 +352,12 @@ class Accounts:
     def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...],
                    bound_to: str | None, known: bool = False) -> tuple[str, dict]:
         """(purpose, payload) once a code this browser asked for matches; it is gone after that or after its 5th
-        miss. Guessing, from anywhere: at most ``WRONG_PER_EMAIL_HOUR`` (20) wrong codes an hour per email, across
-        every address, browser and code, so the odds of guessing a 6-digit code stay under 20 in 1,000,000 an hour
-        (and the inbox cap allows only 5 codes an hour of 5 tries each, 25 at most, even before that). ``known``
-        (a browser that signed in before, or a signed-in deletion): its misses do not count towards that cap and
-        the cap does not stop it, so an attack cannot lock the owner out of their own browser."""
+        miss. Guessing: at most ``WRONG_PER_EMAIL_HOUR`` (20) wrong codes an hour per email from every address,
+        browser and code together, and ``WRONG_KNOWN_HOUR`` (10) from the owner's own browsers (``known``: one
+        that signed in before, or a signed-in deletion) in a separate bucket, so strangers cannot lock the owner
+        out and the odds of guessing a 6-digit code stay under 30 in 1,000,000 an hour. The inbox cap (5 codes an
+        hour, 5 tries each) bounds it again. An email without an account holds a decoy code (``start_signin``),
+        so it counts and refuses exactly like one with an account."""
         now = self.clock()
         if not self.checks_per_ip.allow(ip_key(ip), now):
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
@@ -352,35 +367,42 @@ class Accounts:
             owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
             if not owed:          # no code owed to this browser: nothing to guess, so nothing counts
                 raise HTTPException(400, WRONG_CODE)
-            reserved = 0
-            if not known:          # reserve the guess before comparing: concurrent guesses cannot pass the cap
-                reserved = self.wrong_per_email.try_add(email, now, WRONG_PER_EMAIL_HOUR)
-                if not reserved:
-                    raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
+            bucket, cap = (self.wrong_known, WRONG_KNOWN_HOUR) if known else (self.wrong_per_email,
+                                                                              WRONG_PER_EMAIL_HOUR)
+            # reserve the guess before comparing: concurrent guesses cannot pass the cap
+            reserved = bucket.try_add(email, now, cap)
+            if not reserved:
+                raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
             for k, c in owed:
                 if hmac.compare_digest(c["hash"], self._code_hash(email, c["purpose"], typed)):
                     del self._codes[k]
-                    if reserved:
-                        self.wrong_per_email.give_back(email)          # a right code is not a wrong guess
+                    bucket.give_back(email)          # a right code is not a wrong guess
                     return c["purpose"], c["payload"] or {}
             for k, c in owed:
                 c["tries"] += 1
                 if c["tries"] >= CODE_TRIES:
                     del self._codes[k]
-        if reserved == WRONG_PER_EMAIL_HOUR:          # once, as it trips: one reservation gets this number
+        if reserved == cap:          # once, as it trips: one reservation gets this number
             log.error("ALERT: %d wrong sign-in codes in an hour for one email (account %s); further guesses are "
                       "refused for an hour.", WRONG_PER_EMAIL_HOUR, (self.by_email(email) or {}).get("id"))
         raise HTTPException(400, WRONG_CODE)
 
-    def remember_browser(self, account_id: str, bound_to: str | None) -> None:
-        """After a verified code: this browser is the owner's (the last 5 kept)."""
-        if not bound_to:
-            return
+    def remember_browser(self, account_id: str, old: str | None, new: str) -> None:
+        """After a verified code: the browser's binding is replaced by ``new``, which alone is known (the last 5
+        browsers kept). A value planted in or copied from the browser before is never known."""
         with self._lock:
             account = self._db["accounts"].get(account_id)
             if account is not None:
-                seen = [b for b in account.get("browsers", []) if b != sha(bound_to)]
-                account["browsers"] = (seen + [sha(bound_to)])[-5:]
+                seen = [b for b in account.get("browsers", []) if b != sha(old or "")]
+                account["browsers"] = (seen + [sha(new)])[-5:]
+                self._save()
+
+    def forget_browser(self, account_id: str | None, bound_to: str | None) -> None:
+        """At sign-out: that browser is no longer known."""
+        with self._lock:
+            account = self._db["accounts"].get(account_id or "")
+            if account is not None and bound_to:
+                account["browsers"] = [b for b in account.get("browsers", []) if b != sha(bound_to)]
                 self._save()
 
     # ------------------------------------------------------------ documents opened before the tick (A2)
@@ -446,17 +468,20 @@ class Accounts:
         phone, email = e164(phone), normal_email(email)
         born = check_dob(dob, now)
         docs, shown = self.check_acceptance(http, accept, statement_sha256)
-        self.limit_sends(email, real_client_ip(http, self.settings), self.known_browser(email, bound_to))
-        if self.by_email(email):
-            return email, self.issue(email, "signin", bound_to)
-        pending = {"name": name, "phone": phone, "email": email, "dob": born,
+        self.limit_sends(email, real_client_ip(http, self.settings))
+        pending = {"name": name, "phone": phone, "email": email, "dob": born,          # built either way: same time
                    **self._acceptance(http, docs, shown, now, platform, app_version)}
-        return email, self.issue(email, "signup", bound_to, pending)
+        exists = self.by_email(email) is not None
+        return email, self.issue(email, "signin" if exists else "signup", bound_to, None if exists else pending)
 
     def start_signin(self, http: Request, bound_to: str, email) -> tuple[str, str | None]:
+        """(email, code to mail, or None). An email without an account gets a decoy code, stored and never mailed,
+        so its requests, guesses, limits and timing match an email with one."""
         email = normal_email(email)
-        self.limit_sends(email, real_client_ip(http, self.settings), self.known_browser(email, bound_to))
-        return email, (self.issue(email, "signin", bound_to) if self.by_email(email) else None)
+        self.limit_sends(email, real_client_ip(http, self.settings))
+        exists = self.by_email(email) is not None
+        code = self.issue(email, "signin", bound_to)
+        return email, code if exists else None
 
     def finish(self, purpose: str, payload: dict, email: str, phone_flag: bool = False) -> dict:
         """The account a verified code signs into, created now for a sign-up (Terms 5.2: after the tick and the
@@ -554,7 +579,7 @@ class Accounts:
     @staticmethod
     def holdings(manager, account: dict) -> dict:
         """What deleting would stop: jobs not finished, and mixes still waiting to be downloaded."""
-        jobs = manager.jobs_for(account["email"])
+        jobs = jobs_of(manager, account)
         return {"unfinished": sum(1 for j in jobs if j["status"] in ("queued", "running", "delivering", "review")),
                 "waiting": sum(1 for j in jobs if j["status"] == "done" and not j.get("expired"))}
 
@@ -564,7 +589,7 @@ class Accounts:
         Audio goes through the job manager's own deletion paths, never here; a mix under legal hold (Terms 9.7)
         stays until the hold is lifted, as for any job."""
         now = self.clock()
-        for job in manager.jobs_for(account["email"]):
+        for job in jobs_of(manager, account):
             status = job["status"]
             try:
                 if status == "review":
