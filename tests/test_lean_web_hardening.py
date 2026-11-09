@@ -2,8 +2,6 @@
 the production start check, /health, and the deploy files. Engine mocked."""
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import logging
 import re
@@ -243,7 +241,7 @@ CADDY = (ROOT / "deploy" / "Caddyfile").read_text(encoding="utf-8")
 
 def test_caddyfile_headers_limits_and_admin_allow_list():
     for needle in ("Strict-Transport-Security", "X-Content-Type-Options nosniff", "Referrer-Policy no-referrer",
-                   "frame-ancestors 'none'", "max_size 64KiB", "max_size 8100MiB", "/api/admin/*",
+                   "X-Frame-Options DENY", "max_size 64KiB", "max_size 8100MiB", "/api/admin/*",
                    "DJAI_ADMIN_ALLOW_IPS", "trusted_proxies static", "client_ip_headers CF-Connecting-IP"):
         assert needle in CADDY, needle
     assert CADDY.count("max_size 8100MiB") == 1 and "path /api/jobs" in CADDY      # the big limit, upload path only
@@ -257,18 +255,10 @@ def test_caddyfile_trusts_exactly_the_cloudflare_ranges_the_app_trusts():
     assert line.split()[2:] == ranges
 
 
-def test_csp_allows_what_the_order_page_uses_and_nothing_remote():
-    csp = re.search(r'Content-Security-Policy\s+"([^"]+)"', CADDY).group(1)
-    directives = {d.split()[0]: d.split()[1:] for d in csp.split(";") if d.strip()}
-    page = (ROOT / "src/djai/lean/web/static/index.html").read_bytes().decode("utf-8")
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
-    assert len(scripts) == 1 and page.count("<script") == 1                  # one inline script, nothing loaded
-    digest = "'sha256-" + base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode() + "'"
-    assert directives["script-src"] == ["'self'", digest], "index.html's script changed: update the hash in deploy/Caddyfile"
-    assert not re.search(r"\son[a-z]+=", page)                              # no inline event handlers
-    assert "'unsafe-inline'" in directives["style-src"] and "blob:" in directives["media-src"]
-    assert directives["default-src"] == ["'none'"] and directives["frame-ancestors"] == ["'none'"]
-    assert not re.search(r"https?:", csp)
+def test_caddy_sets_no_csp_because_the_app_owns_it():
+    """Two policies with different script hashes would block the page: the app's is the only one."""
+    directives = [ln for ln in CADDY.splitlines() if not ln.strip().startswith("#")]
+    assert not any("Content-Security-Policy" in ln for ln in directives)
 
 
 def test_caddy_error_log_drops_addresses_uri_and_headers():

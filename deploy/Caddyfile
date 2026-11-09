@@ -47,11 +47,9 @@
 		Referrer-Policy no-referrer
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		# What the order page (static/index.html) uses: its one inline script (allowed by hash; a test recomputes the
-		# hash, so editing the script means updating it here), inline style and style="" attributes, fetch to this
-		# host, blob: for the audio length it reads before upload. Nothing remote.
-		# The app's legal pages send a stricter policy of their own; a browser then applies both.
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'sha256-ydmiDP3Sbh+b2yW5wi7VetP4HDI24VLCFESRUyKGBgY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+		# No Content-Security-Policy here on purpose: the app sends its own on every response (script by hash,
+		# frame-ancestors 'none'), and browsers enforce every CSP header they receive, so a second policy
+		# with another hash would block the page. A test asserts this file sets none.
 		-Server
 	}
 
