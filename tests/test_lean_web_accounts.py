@@ -14,7 +14,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import accounts as acc  # noqa: E402
-from djai.lean.web import security, statements  # noqa: E402
+from djai.lean.web import mail, security, statements  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, sign_in, wait_for  # noqa: E402
@@ -63,7 +63,7 @@ def signed_in_with(app, token) -> bool:
 
 def mails(path, to=None, wait=True):
     for _ in range(200):
-        got = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+        got = mail.read_dryrun(path)
         got = [m for m in got if to is None or m["to"] == to]
         if got or not wait:
             return got
@@ -292,7 +292,7 @@ def test_csrf_token_and_origin_are_required(env):
     client.headers["X-CSRF-Token"] = token
     sign_up_fully(client, mail)
     del client.headers["X-CSRF-Token"]
-    r = client.post("/api/jobs", data={"hours": "1", **ORDER}, files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
+    r = client.post("/api/jobs", data={**ORDER}, files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
     assert r.status_code == 403          # a signed-in POST without the token
     assert client.post("/api/quote", json={"hours": 1}).status_code == 403          # any POST with the session
 
@@ -333,7 +333,7 @@ def test_verify_returns_a_safe_next(env):
 
 # ---------------------------------------------------------------- orders (A1, A3, A9)
 def order(client):
-    return client.post("/api/jobs", data={"hours": "1", **ORDER},
+    return client.post("/api/jobs", data={**ORDER},
                        files=[("files", (n, d, "audio/mpeg")) for n, d in THREE])
 
 
@@ -834,7 +834,7 @@ def test_uploads_of_a_refused_or_blocked_order_are_logged(env):
     client, app, _, mail = env
     sign_up_fully(client, mail)
     manager = app.state.manager
-    same = client.post("/api/jobs", data={"hours": "1", **ORDER},
+    same = client.post("/api/jobs", data={**ORDER},
                        files=[("files", (n, THREE[0][1], "audio/mpeg")) for n in ("a.mp3", "b.mp3")])
     assert same.status_code == 400 and "same song" in same.json()["detail"]
     refused = log_lines(app, kind="upload")

@@ -8,6 +8,8 @@ Prepared 4 November 2026, revised 5 November 2026. Ledger: DJAI-064, 067, 093 to
 
 `TERMS.md`, `PRIVACY.md` and `COPYRIGHT.md` are the customer documents. The app shows a "Draft" banner on each page until its blanks are filled.
 
+**Launch gate (9 Nov 2026).** Do not run site-production (which publishes these texts) until the Azure stack and G1 to G5 of `CODE-CHANGES.md` section 9 are live and checkout follows H1 to H5. Before the first deploy, check `signups.jsonl` on every live environment: if anyone accepted the 2026-11-09 text, bump `TERMS_VERSION` and all Version lines in the same deploy (re-acceptance, A9).
+
 ## 0. Second update, 8 November 2026: accounts, deletion proof, app stores
 
 What changed and what you must decide. Reasons and law: `RED-TEAM.md` section 9. Code: `CODE-CHANGES.md` sections 5 to 8. Procedure: `DELETION-PROOF.md`.
@@ -27,8 +29,8 @@ What changed and what you must decide. Reasons and law: `RED-TEAM.md` section 9.
 | Address | Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates: your home address, published at your instruction (8 Nov 2026) | `TERMS.md` 1.1, `PRIVACY.md` 1, `COPYRIGHT.md` 2 | Filled |
 | Phone | +971 56 791 8605, given by the owner on 5 Nov 2026 and public in the legal documents | `COPYRIGHT.md`, `TERMS.md` | Filled |
 | `[SERVICE AREA]` | "the United Arab Emirates" (your decision, 8 Nov 2026) | `TERMS.md` 4.5 | Done |
-| `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Not chosen (DJAI-136) |
-| `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Not chosen |
+| `[HOSTING PROVIDER]`, `[SERVER COUNTRY]` | Host and server location | `PRIVACY.md` 3 | Done 9 Nov 2026: Microsoft Azure, UAE North (Dubai), United Arab Emirates. Set `DJAI_HOSTING_PROVIDER` and `DJAI_SERVER_COUNTRY=United Arab Emirates` in the deployment |
+| `[EMAIL PROVIDER]`, `[EMAIL PROVIDER COUNTRY]` | Who sends mail. The code speaks plain SMTP, so whichever you set | `PRIVACY.md` 3 | Done 9 Nov 2026: Microsoft Azure Communication Services, data location UAE, sending from notify.sonobolt.com. Set `DJAI_EMAIL_PROVIDER` and `DJAI_EMAIL_PROVIDER_COUNTRY=United Arab Emirates` |
 
 No blank at launch: EU, UK and DSA representatives. `PRIVACY.md` 1 and `COPYRIGHT.md` 4 say their details appear if appointed. Add them then (5.8).
 
@@ -61,7 +63,7 @@ Also: invoices (`SELLER` in `invoices.py`), `DJAI_MAIL_FOOTER`, a new DMCA desig
 | **Launching with third-party commercial recordings at all** | Launch to rights-holding customers first (LEGAL-BRIEF 1.6). You have decided: responsibility stays on uploaders, and no lawyer | Section 9, risk 1 |
 | **What the order record keeps for 6 years** | Keep titles and file names only as long as you can justify. Tempo, key, energy and mix reports do little for a legal claim, so drop them after a year or two | Keep it all. `PRIVACY.md` section 4 stays as written, and a regulator can challenge it |
 
-Decided and applied: deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 99 per hour (DJAI-208, replacing AED 100), up to 8 hours or the lower cap the order page shows, one file (DJAI-137, 138).
+Decided and applied: deletion at render (DJAI-157); terms ticked at sign-up, not on the homepage (DJAI-130); uploader carries responsibility for rights (DJAI-106); AED 99 per hour (DJAI-208, replacing AED 100), one file (DJAI-137, 138). Changed 9 Nov 2026: the customer no longer picks the hours; we estimate the length from the songs, hold the estimate plus 10% on the card, charge only the delivered length and never more than the hold (Terms 10.1, 10.2); the cap is the maximum the order page shows, 4 hours at launch.
 
 ## 3. The retention rule
 
@@ -73,7 +75,7 @@ Checked against PR #189 (`claude/delete-after-render-20261105`, be408a62, not ye
 |---|---|---|
 | Normal | Deleted when the render and its automatic check finish | 24 hours from sending the link |
 | Withheld by the check | Deleted the same way | Until a person decides, for up to 24 hours from the hold. Approved: delivered, then 24 hours from sending. Declined or undecided: deleted |
-| Failed, or too old (96 hours) | Deleted when the job ends | None |
+| Failed, or too old (24 hours from the customer's confirming the order; the code still says 96 until G5) | Deleted when the job ends | None |
 | Withdrawn or stopped | Deleted when the job ends, if still held | Deleted if one exists |
 | Link cannot be sent | Already deleted | Held up to 72 hours while retrying, then deleted, nothing owed |
 | Link broken through our fault | Already deleted | New link and fresh 24 hours while we hold it. After that a free re-run if the customer uploads again, or a refund |
@@ -140,7 +142,7 @@ You first said worldwide (DJAI-156), then no marketing in Europe (DJAI-171), the
 
 **No country is "safe" for the core risk.** Your largest personal exposure is at home: UAE copyright law Art. 39 carries prison and fines, and I found no safe harbour in the unofficial translation. Blocking other countries does not touch that. Nor does it stop a label suing you, because a label is not your customer.
 
-**Where the server sits matters as much as where the customer sits.** Copyright is territorial, so copies made on a US or EU server may be judged under that place's law even if every customer is in Dubai (my reading). A US server keeps some US exposure alive with the US blocked. Choose the host's country with this in mind, including for the RunPod test (DJAI-169). A UAE server would be the consistent choice for a UAE-only launch.
+**Where the server sits matters as much as where the customer sits.** Copyright is territorial, so copies made on a US or EU server may be judged under that place's law even if every customer is in Dubai (my reading). A US server keeps some US exposure alive with the US blocked. Choose the host's country with this in mind, including for the RunPod test (DJAI-169). A UAE server would be the consistent choice for a UAE-only launch. Done 9 Nov 2026: the host, the email service, storage and the GPU machine are all in the UAE (Privacy 3), so the concern is met for customer audio. RunPod stays test-only with test audio.
 
 **What geoblocking does.** It stops most people. It does not stop VPN users, travellers, or someone using another country's card with a local address. So it is a good-faith measure, not a guarantee: expect a few customers from blocked places anyway, and handle them as in 5.8. Use two gates: IP country at sign-up, and Stripe Radar on IP, billing and card country at payment, with an explicit rule for missing values, because a missing value does not match a rule. Check that a UAE resident with a foreign card is not wrongly turned away.
 
@@ -431,7 +433,7 @@ The marketing rule is free and takes effect today: the site and social pages say
 | 18 | Arabic Terms | Terms 18.4, 21.6 | Not done |
 | 19 | Legal hold | Terms 9.7 | Done. Row 23 must respect it |
 | 20 | Store and chart-song wording removed from the product | Terms 3.1, 3.5 | Done: no hits for it in `src/djai/lean/web/` |
-| 21 | Maximum job age | Terms 9.4; Privacy 4 | Done (96 h) |
+| 21 | Maximum job age | Terms 9.4; Privacy 4 | Documents say 24 h from confirmation (owner, 9 Nov 2026); code is still 96 h (CODE-CHANGES G5) |
 | 22 | Log and answer UK complaints | Privacy 8 | Mailbox and dated log for now |
 | 23 | **Delete at render (DJAI-157).** In `jobs.py`, after the render and `_check_quality`: delete `uploads/`, `songs/`, `work/` and the rest of `out/` except the mix and the kept reports, for done and held jobs alike. Respect `legal_hold`. Retry through `cleanup_expired`, marking separately that sources are gone. Change the line in `static/index.html` to say the mix is deleted and the songs were deleted when it was rendered | Terms 9.1, 9.3; Privacy 4; Copyright 1 | **Built in PR #189, not merged.** These statements are false on `main` until then. That PR's PROGRESS note says Terms 9.1 still needs changing: this PR has done that |
 | 24 | **Failed, withdrawn, stopped, declined: delete at once.** `jobs.py` sets `expires_at` to 24 hours ahead on failure and on decline; set it to now. Failures on `main` keep songs 24 hours | Terms 9.1, 9.3 | Built in PR #189, not merged |
@@ -447,8 +449,8 @@ Read on `origin/main` 3467ec9, 5 November 2026.
 
 | Statement | Code |
 |---|---|
-| AED 99 per hour (code still AED 100 until the web PR changes it), per minute, nearest minute, 1 min to 8 h, one flat total, one MP3 | `pricing.py`; `jobs.py` `Settings.max_minutes` 480; `app.py` `job_mix`. 8 hours has not been rendered |
-| Quote is the maximum; billed on delivered length; example 172 min = AED 283.80 | `pricing.bill_delivered`; `invoices.finalize` |
+| AED 99 per hour, per minute, nearest minute, length from the customer's songs up to the order page maximum (4 h at launch), one flat total, one MP3 | `pricing.py`; `jobs.py` `Settings.max_minutes`; `app.py` `job_mix`. 4 hours has not been rendered |
+| The hold (estimate plus 10%) is the maximum; billed on delivered length, never above the hold, the rest released; example estimate 100 min = AED 165.00, hold AED 181.50, delivered 97 min = AED 160.05 | `pricing.bill_delivered`; `invoices.finalize`. H1 is done: since PR #236 `main` holds the estimate plus 10% (`CODE-CHANGES.md` section 9) |
 | Failed or declined job: invoice void, nothing owed | `jobs.py`; `invoices.void` |
 | Held for review, a person may listen, declined and deleted if undecided 24 hours after the hold | `jobs.py` `_check_quality`; `retention.cleanup_expired` |
 | Mix deleted 24 h after the link is emailed; held up to 72 h if it cannot be sent, then void; task every 600 s, retries; strays swept at 24 h | `retention.py`, `mail.py`, `Settings` |
