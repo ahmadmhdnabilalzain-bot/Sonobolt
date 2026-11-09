@@ -398,3 +398,138 @@ def test_deleting_an_account_drops_its_pending_codes_from_the_file(env):  # noqa
     r = client.post("/api/account/delete", json={"code": code_in(mail, "layla@example.com")})
     assert r.status_code == 200 and r.json()["deleted"]
     assert not [k for k in stored(accounts.data_dir)["codes"] if k.startswith("layla@example.com|")]
+
+
+# ---------------------------------------------------------------- purge, caps, quarantine, leftovers, mode
+
+PENDING = {"name": "Layla Haddad", "phone": "+971501234567", "dob": "1990-05-17", "ip": "203.0.113.9"}
+
+
+def raw(data: Path) -> str:
+    return (data / "accounts" / acc.STATE_FILE).read_text(encoding="utf-8")
+
+
+def test_an_expired_pending_sign_up_is_gone_after_a_purge_without_any_request(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    assert "Layla Haddad" in raw(data)
+    clock.t += acc.CODE_TTL_S - 1
+    acc.purge_expired(data, clock)          # what the tick job calls: no Accounts of the web app, no sign-in request
+    assert "Layla Haddad" in raw(data)          # not expired yet: kept
+    clock.t += 1
+    acc.purge_expired(data, clock)
+    text = raw(data)
+    assert stored(data)["codes"] == {} and "Layla" not in text and "+9715" not in text and "203.0.113.9" not in text
+
+
+def test_a_purge_drops_old_openings_and_counter_events_and_writes_nothing_when_nothing_changed(two, monkeypatch):
+    data, clock, m = two
+    with m._state():
+        m.inbox_hour.try_add(EMAIL, clock.t, 5)
+        m.wrong_per_email.try_add(EMAIL, clock.t, 20)
+        m._opened["x"] = {"_at": clock.t}
+    writes = []
+    real = statefile.StateFile.write
+    monkeypatch.setattr(statefile.StateFile, "write", lambda self, d: writes.append(1) or real(self, d))
+    acc.purge_expired(data, clock)
+    assert writes == []
+    clock.t += 3601
+    acc.purge_expired(data, clock)
+    state = stored(data)
+    assert writes == [1] and state["inbox_hour"] == {} and state["wrong_per_email"] == {} and state["opened"] == {}
+
+
+def test_a_purge_with_no_state_file_creates_none(tmp_path):
+    acc.purge_expired(tmp_path, Clock())
+    assert not (tmp_path / "accounts" / acc.STATE_FILE).exists()
+
+
+def test_start_purges_what_expired_while_the_app_slept(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    clock.t += 3 * 86400
+    later = manager(data, clock)
+    later.settings = SimpleNamespace(cleanup_interval_s=0, production=False)
+    later.start()
+    assert stored(data)["codes"] == {} and "Layla" not in raw(data)
+
+
+def test_the_accounts_thread_purges_every_round(two, monkeypatch):
+    data, clock, m = two
+    m.settings = SimpleNamespace(cleanup_interval_s=1, production=False)
+    monkeypatch.setattr(acc, "PURGE_S", 0.05)
+    m.issue(EMAIL, "signup", "b", PENDING)
+    m.start()
+    try:
+        clock.t += acc.CODE_TTL_S
+        for _ in range(200):
+            if "Layla" not in raw(data):
+                break
+            threading.Event().wait(0.05)
+        assert "Layla" not in raw(data)
+    finally:
+        m.stop()
+
+
+def test_a_full_state_refuses_new_codes_with_an_alert_and_old_codes_still_verify(two, monkeypatch, caplog):
+    data, clock, m = two
+    monkeypatch.setattr(acc, "MAX_CODES", 3)
+    codes = [m.issue(EMAIL, "signin", f"b{i}") for i in range(3)]
+    with caplog.at_level("ERROR"):
+        assert status_of(m.issue, EMAIL, "signin", "b3") == 503
+        assert status_of(m.issue, EMAIL, "signin", "b4") == 503
+        assert status_of(m.limit_sends, "other@example.com", "203.0.113.1") == 503
+    assert sum("ALERT" in r.getMessage() and "full" in r.getMessage() for r in caplog.records) == 1          # once a minute
+    assert len(stored(data)["codes"]) == 3
+    assert verify(m, codes[0], "b0")[0] == "signin"          # what is owed still works
+    assert m.issue(EMAIL, "signin", "b3")                   # and a freed place is taken at once
+    clock.t += acc.CODE_TTL_S                                # expiry frees room without any purge
+    assert m.issue(EMAIL, "signin", "b9")
+
+
+def test_a_state_past_its_size_refuses_new_codes(two, monkeypatch):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", {**PENDING, "pad": "x" * 5000})
+    monkeypatch.setattr(acc, "MAX_STATE_BYTES", 4000)
+    assert status_of(m.issue, EMAIL, "signin", "b2") == 503
+    clock.t += acc.CODE_TTL_S
+    assert m.issue(EMAIL, "signin", "b2")
+
+
+def test_a_damaged_file_is_kept_aside_for_a_day_then_removed(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    good = (data / "accounts" / acc.STATE_FILE).read_bytes()
+    (data / "accounts" / acc.STATE_FILE).write_bytes(good[:-20])          # torn
+    other = manager(data, clock)
+    assert status_of(verify, other, "123456", "b") == 400
+    [aside] = list((data / "accounts").glob(acc.STATE_FILE + ".corrupt-*"))
+    assert aside.name.endswith(str(int(clock.t))) and aside.read_bytes() == good[:-20]
+    assert stored(data)["codes"] == {}          # and a sound file is in place
+    clock.t += acc.CORRUPT_KEEP_S - 1
+    acc.purge_expired(data, clock)
+    assert aside.exists()
+    clock.t += 1
+    acc.purge_expired(data, clock)
+    assert not aside.exists()
+
+
+def test_stale_temp_files_are_removed_at_start_and_other_files_are_left(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    folder = data / "accounts"
+    for name in (acc.STATE_FILE + ".4242.17.tmp", acc.STATE_FILE + ".9.9.tmp"):
+        (folder / name).write_text('{"codes": {"k": {"payload": {"name": "Layla"}}}}', encoding="utf-8")
+    (folder / "other.tmp").write_text("keep", encoding="utf-8")
+    later = manager(data, clock)
+    later.settings = SimpleNamespace(cleanup_interval_s=0, production=False)
+    later.start()
+    assert sorted(p.name for p in folder.iterdir()) == ["other.tmp", acc.STATE_FILE, "signin_state.lock"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_the_state_file_is_private_to_the_service(two):
+    data, clock, m = two
+    m.issue(EMAIL, "signup", "b", PENDING)
+    m.issue(EMAIL, "signin", "b2")          # a replace, not only the first create
+    assert (data / "accounts" / acc.STATE_FILE).stat().st_mode & 0o777 == 0o600

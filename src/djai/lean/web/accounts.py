@@ -32,15 +32,29 @@ sign-in answer the same whether or not the email has an account (an existing one
 answers name no account.
 
 Sign-in state is a small file, ``accounts/signin_state.json`` (``statefile.py``, OPS-PER-USE part F), not memory, so
-a web app that scales to zero and wakes, or a second process on the same share, loses nothing and shares the
-counters: the codes (their HMAC only, never the code) with the pending sign-ups bound to them, the documents opened
-before the tick, and the guess and inbox counters. Every operation locks the file across threads and processes,
-reads it, drops what has expired, does its work and replaces the file atomically; a guess is reserved before the
-code is compared and the reservation is on disk when the lock is released. A file that cannot be trusted (corrupt
-or an unknown version) holds no code: every verification fails and no guess is let through, and this process's own
-guess counters are kept. If the file cannot be read or written the request is refused with 503. Nothing is kept
-that was not kept in memory before, and nothing for longer: a code and a pending sign-up for 10 minutes, an opened
-document for an hour, the counters for their hour or day.
+a web app that scales to zero and wakes loses nothing: the codes (their HMAC only, never the code) with the pending
+sign-ups bound to them, the documents opened before the tick, and the guess and inbox counters. Every operation
+locks the file (an OS file lock across the threads and processes of one replica), reads it, drops what has expired,
+does its work and replaces the file atomically (mode 0600); a guess is reserved before the code is compared and the
+reservation is on disk when the lock is released. A file that cannot be trusted (corrupt or an unknown version) is
+moved aside as ``signin_state.json.corrupt-<time>`` (removed after 24 hours) and holds no code: every verification
+fails and no guess is let through, and this process's own guess counters are kept. If the file cannot be read or
+written, or it is at its cap (``MAX_CODES`` codes, ``MAX_STATE_BYTES``), the request is refused with 503. Nothing is
+kept that was not kept in memory before, and nothing for longer: a code and a pending sign-up for 10 minutes, an
+opened document for an hour, the counters for their hour or day.
+
+The lock is ``flock`` (``msvcrt`` on Windows). It is reliable within one replica; across containers on the Azure
+Files share it is the unproven item of OPS-PER-USE "Locks on the share", and this module does not rely on it: the
+plan runs one web replica.
+
+Expired entries would otherwise stay in the file until the next request, and the app may sleep for days. So
+``purge_expired(data_dir)`` opens the file under the lock and drops everything expired, the temp files a crash left
+and quarantined files past 24 hours; it writes nothing when nothing changed. It runs at ``Accounts.start()`` and every
+10 minutes in the accounts thread while the app is awake, and the cron tick job (part C, ``djai.lean.web.tick``)
+calls it every 10 minutes without waking the web app::
+
+    from djai.lean.web.accounts import purge_expired
+    purge_expired(data_dir)          # DATA_DIR; the clock is time.time
 """
 from __future__ import annotations
 
@@ -54,6 +68,7 @@ import os
 import re
 import secrets
 import threading
+import time
 from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from ipaddress import ip_address, ip_network
@@ -87,6 +102,10 @@ RECORD_S = retention.RECORD_YEARS * retention.YEAR_S
 SWEEP_S = 6 * 3600
 STATE_FILE = "signin_state.json"
 STATE_VERSION = 1
+MAX_CODES = 5000                    # codes owed at once; beyond it, or past the size below, new ones get a 503
+MAX_STATE_BYTES = 2 * 1024 * 1024
+PURGE_S = 600                       # the accounts thread, and the tick job, drop expired state this often
+CORRUPT_KEEP_S = 86400              # a damaged state file is kept aside this long, then removed
 MIN_AGE = 18
 GST = timezone(timedelta(hours=4))
 PHONE_RE = re.compile(r"\+[1-9]\d{7,14}")
@@ -300,6 +319,7 @@ class Accounts:
         self.orders = JsonLog(self.dir / "orders.jsonl")
         self._lock = threading.RLock()
         self.state = StateFile(self.dir / STATE_FILE)
+        self._alert_at = 0.0
         # The working copy of the state file, valid inside ``_state()`` only: every operation loads it afresh.
         self._codes: dict[str, dict] = {}          # "email|purpose|SHA-256 of the browser binding" -> the code owed
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
@@ -386,22 +406,24 @@ class Accounts:
         again and replaced atomically if it changed, even when the body raises (a refused guess still counted).
         A file that cannot be trusted holds no code, so nothing verifies; this process's counters are kept. If the
         file cannot be read or written the request is refused, never let through.
-        ponytail: the whole file is read and replaced per operation, which is fine for a day of one site's codes and
-        counters; a flood of distinct emails grows it, so cap the keys or move to SQLite if that ever shows."""
+        ponytail: the whole file is read and replaced per operation, which is fine under the caps (``MAX_CODES``,
+        ``MAX_STATE_BYTES``); past them, move to SQLite."""
         try:
             with self._lock, self.state.locked():
                 try:
                     stored, damaged = self.state.read(), False
                 except Corrupt as exc:
-                    log.error("ALERT: the sign-in state file is damaged (%s); it is replaced by an empty one, "
-                              "pending codes are lost and no guess is let through.", exc)
+                    log.error("ALERT: the sign-in state file is damaged (%s); it is moved aside for 24 hours and "
+                              "replaced by an empty one, pending codes are lost and no guess is let through.", exc)
                     stored, damaged = {"v": STATE_VERSION, "codes": {}, "opened": {}, **{
                         n: w.dump() for n, w in self._windows.items()}}, True
+                    self.state.quarantine(self.clock())
                 try:
                     self._load(stored)
                 except Corrupt as exc:
-                    log.error("ALERT: the sign-in state file is not in its format (%s); replaced as above.", exc)
+                    log.error("ALERT: the sign-in state file is not in its format (%s); moved aside as above.", exc)
                     self._codes, self._opened, damaged = {}, {}, True
+                    self.state.quarantine(self.clock())
                 before = None if damaged else json.dumps(self._dump(), sort_keys=True, default=str)
                 try:
                     yield
@@ -412,6 +434,27 @@ class Accounts:
         except OSError:
             log.exception("The sign-in state file could not be read or written.")
             raise HTTPException(503, "Sign-in is busy. Please try again in a moment.") from None
+
+    def _require_room(self) -> None:
+        """Inside ``_state()``, before something is added: refuse (503, and an ALERT once a minute) when the state
+        holds ``MAX_CODES`` codes or is past ``MAX_STATE_BYTES`` even after what has expired is dropped, so a flood
+        of requests cannot grow the file without end."""
+        self._expire(self.clock())
+        if len(self._codes) >= MAX_CODES or len(json.dumps(self._dump(), default=str)) > MAX_STATE_BYTES:
+            now = time.monotonic()
+            if now >= self._alert_at:
+                self._alert_at = now + 60
+                log.error("ALERT: the sign-in state is full (%d codes, limit %d codes / %d bytes); new codes are "
+                          "refused until entries expire. Check for abuse.", len(self._codes), MAX_CODES,
+                          MAX_STATE_BYTES)
+            raise HTTPException(503, "Sign-in is busy. Please try again in a moment.")
+
+    def purge_expired(self) -> None:
+        """Drop everything expired from the file now, without a sign-in request: expired codes and the pending
+        sign-ups they carry, old document openings and counter events, plus the temp files a crash left and damaged
+        files kept aside for over 24 hours. Writes nothing if nothing changed."""
+        with self._state():
+            self.state.purge_files(self.clock(), CORRUPT_KEEP_S)
 
     # ------------------------------------------------------------ one-time codes
     def _code_hash(self, email: str, purpose: str, code: str) -> str:
@@ -439,6 +482,7 @@ class Accounts:
         if not refused:          # reserve atomically: concurrent requests cannot both take the last slot
             cap_hour, cap_day = INBOX_PER_HOUR, INBOX_PER_DAY
             with self._state():
+                self._require_room()
                 if not self.inbox_hour.try_add(email, now, cap_hour):
                     refused = True
                 elif not self.inbox_day.try_add(email, now, cap_day):
@@ -467,6 +511,7 @@ class Accounts:
         entry = {"purpose": purpose, "hash": self._code_hash(email, purpose, code), "expires": now + CODE_TTL_S,
                  "tries": 0, "payload": payload}
         with self._state():
+            self._require_room()
             self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = entry
         return None if fixed else code
 
@@ -537,6 +582,7 @@ class Accounts:
         text = self.served_doc(doc, lang)
         version = re.search(r"\d{4}-\d{2}-\d{2}", text)
         with self._state():
+            self._require_room()
             seen = self._opened.setdefault(sha(token), {"_at": now})
             seen["_at"] = now
             seen[doc] = {"opened_at": now, "opened_at_utc": iso(now), "lang": lang, "sha256": sha(text),
@@ -767,16 +813,27 @@ class Accounts:
             # M7: a fixed code for the App Review account, usable on the live app (where reviewers sign in). Set it
             # only while a review is open, then unset it; it is announced at every start.
             event("review_account_enabled", production=bool(self.settings.production))
+        try:          # a start after days asleep: pending sign-ups that expired meanwhile go before anything is served
+            self.purge_expired()
+        except Exception as exc:          # noqa: BLE001 - the first request will retry
+            event("accounts_purge_failed", error=type(exc).__name__)
         if self.settings.cleanup_interval_s <= 0:
             return
 
         def loop():
+            next_sweep = 0.0
             while True:
                 try:
-                    self.sweep()
+                    self.purge_expired()
                 except Exception as exc:          # noqa: BLE001 - never kill the thread; retried next round
-                    event("accounts_sweep_failed", error=type(exc).__name__)
-                if self._stop.wait(SWEEP_S):
+                    event("accounts_purge_failed", error=type(exc).__name__)
+                if time.monotonic() >= next_sweep:
+                    try:
+                        self.sweep()
+                    except Exception as exc:          # noqa: BLE001
+                        event("accounts_sweep_failed", error=type(exc).__name__)
+                    next_sweep = time.monotonic() + SWEEP_S
+                if self._stop.wait(PURGE_S):
                     return
         self._thread = threading.Thread(target=loop, name="djai-accounts", daemon=True)
         self._thread.start()
@@ -785,3 +842,9 @@ class Accounts:
         self._stop.set()
         if self._thread:
             self._thread.join(5)
+
+
+def purge_expired(data_dir: Path, clock=time.time) -> None:
+    """For the cron tick job (part C), every ``PURGE_S``: ``Accounts.purge_expired`` on ``DATA_DIR`` without the web
+    app (which may be asleep). It reads ``accounts.json`` and never writes it."""
+    Accounts(data_dir, None, clock, None).purge_expired()
