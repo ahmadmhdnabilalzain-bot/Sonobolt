@@ -90,7 +90,8 @@ def read_all(st: dict, pairs: list[tuple[str, str]], pts: list[dict]) -> dict:
         for p in pts:
             sh = F.draw_shifts(seed, p)
             by = {ch: F.reading(s0, [d[s] for s in sh], p) for ch, (s0, d) in S.items()}
-            res.setdefault(key(p), {})[f"{src}_in_{dst}"] = round(float(F.level(by, denom, p)["re_stem_db"]), 2)
+            low = 0 if F.is_bass_pair(f"{src}_in_{dst}") else F.LOW_HZ
+            res.setdefault(key(p), {})[f"{src}_in_{dst}"] = round(float(F.level(by, denom, p, low)["re_stem_db"]), 2)
     return res
 
 
@@ -267,7 +268,7 @@ def bass_rule(out_dir: Path) -> dict:
     """The pre-registered bass-pair rule (docs/stems/JUDGE-CALIBRATION.md addendum), on train only: false findings on
     the 6 bass pairs of clean stems <= 1 % overall and in each tempo band; among rules that meet it, the highest
     sub-bass detection; ties to tonal-safe, then agreement. None: bass pairs unscored."""
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     kt, kl = sel["tonal_safe"], sel["loop_safe"]
     out = {}
@@ -304,7 +305,7 @@ CAL_JSON = Path(__file__).resolve().parents[3] / "src" / "djai" / "lean" / "ears
 def tolerance(out_dir: Path) -> dict:
     """Test tolerances from the train spread: an injected leak passes where its bias lies within the train median
     +- 2 sigma (sigma = 1.4826 x MAD), per reading and injection type, as the plan says."""
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     out = {}
     for name, k in sel.items():
@@ -323,7 +324,7 @@ def finalize(out_dir: Path) -> dict:
     """Writes ``stemcheck_calibration.json`` from the run directory: selection, train summaries, tolerances, bass rule,
     and the test report (with the number of times the test split was read)."""
     sel = json.loads((out_dir / "selection.json").read_text())
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     idx = {t["id"]: t for t in LS.load_index()}
     info = {sp: {"tracks": sum(t["split"] == sp for t in idx.values()),
                  "with_vocals": sum(t["split"] == sp and t["has_vocals"] for t in idx.values())} for sp in ("train", "test")}
@@ -370,6 +371,10 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     if mode == "train":
         jobs = [(root, "train", t["id"], w, grid(), None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
+    elif mode == "train_chosen":                  # the chosen points only, re-measured on train (second amendment)
+        sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
+        jobs = [(root, "train", t["id"], w, [parse(k) for k in sel.values()], None)
+                for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
     elif mode == "test":
         reads = out_dir / "test_reads.txt"        # the test split is read once; every read is counted
         n = int(reads.read_text()) + 1 if reads.exists() else 1
@@ -379,7 +384,7 @@ def main(argv=None) -> int:
         jobs = [(root, "test", t["id"], w, [parse(k) for k in sel.values()], COPIES)
                 for t in tracks(root, "test") for w in range(WINDOWS_PER_TRACK)]
     else:
-        raise SystemExit(f"unknown mode {mode!r}: train, select, bass_rule, test or finalize")
+        raise SystemExit(f"unknown mode {mode!r}: train, select, train_chosen, bass_rule, test or finalize")
     with Pool(min(os.cpu_count() or 1, 20)) as pool:
         res = [r for r in pool.map(run_clip, jobs, chunksize=1) if r is not None]
     (out_dir / f"{mode}.json").write_text(json.dumps(res))
