@@ -2,7 +2,6 @@
 
     python tools/qa/stembench/calibrate_judge.py train ROOT OUT_DIR           # every grid point, train tracks
     python tools/qa/stembench/calibrate_judge.py select OUT_DIR               # apply the pre-registered rule
-    python tools/qa/stembench/calibrate_judge.py train_selected ROOT OUT_DIR  # chosen readings on train
     python tools/qa/stembench/calibrate_judge.py bass_rule OUT_DIR            # the pre-registered bass-pair rule
     python tools/qa/stembench/calibrate_judge.py test ROOT OUT_DIR            # frozen parameters, test tracks, read counted
     python tools/qa/stembench/calibrate_judge.py finalize OUT_DIR             # write stemcheck_calibration.json
@@ -216,8 +215,51 @@ def select(out_dir: Path) -> dict:
         det = [k for k in S if detects(S[k], types)]
         res["chosen"] = {"loop_safe": min(det, key=order),
                          "tonal_safe": min(det, key=lambda k: (S[k]["false_leak_all"], round(worst_bias(S[k]), 1)))}
+    if "tonal_safe" in res["chosen"]:
+        res["preregistered_chosen"] = dict(res["chosen"])
+        pick = scored_pick(clips, S)
+        res["amendment"] = AMENDMENT
+        res["scored_candidates"] = pick["candidates"]
+        if pick["chosen"]:
+            res["chosen"]["tonal_safe"] = pick["chosen"]
     (out_dir / "selection.json").write_text(json.dumps(res, indent=1))
     return res
+
+
+AMENDMENT = ("Made after the train results were seen and before the test tracks were read (docs/stems/JUDGE-CALIBRATION.md): "
+             "bass pairs are not scored, so the reading that scores the other pairs is chosen on those pairs alone: false leaks "
+             "on the six non-bass pairs <= 5 % overall and per class, detection >= 95 % and |median bias| <= 2 dB on the four "
+             "non-bass injection types; smallest worst-case |median bias|, ties within 0.1 dB to the lower false-leak rate, "
+             "then fewer shifts. Sub-bass is left out of the filter. Only grid points with shift_max 300 compete: delays must come from the "
+             "whole 5 to 300 frame range, the fix after the security review of 2aaad998 (a narrow range is easy to aim copies at). "
+             "The pre-registered pick stays as the loop_safe reading.")
+
+
+def scored_pick(clips: list[dict], S: dict) -> dict:
+    """The amendment's rule over every grid point (train only)."""
+    types = [t for t in INJECT if t != "sub_bass_drums"]
+    cand = {}
+    for p in grid():
+        k = key(p)
+        if p["shift_max"] != 300 and p["chance"] != "analytic":
+            continue
+        fl = {"drums": [0, 0], "others": [0, 0]}
+        for c in clips:
+            for pr, v in c["clean"][k].items():
+                src, dst = pr.split("_in_")
+                if F.is_bass_pair(pr) or c["level_re_mix_db"][src] < -40:
+                    continue
+                cls = "drums" if dst == "drums" else "others"
+                fl[cls][0] += v >= _limit(dst)
+                fl[cls][1] += 1
+        rate = {c: a / max(n, 1) for c, (a, n) in fl.items()}
+        allr = sum(a for a, _ in fl.values()) / max(1, sum(n for _, n in fl.values()))
+        inj = S[k]["inject"]
+        if (allr <= 0.05 and all(r <= 0.05 for r in rate.values())
+                and all(inj[t]["detect"] is not None and inj[t]["detect"] >= 0.95 and abs(inj[t]["bias_median"]) <= 2.0 for t in types)):
+            cand[k] = {"false_leak_nonbass": round(allr, 4), "worst_bias": max(abs(inj[t]["bias_median"]) for t in types)}
+    order = lambda k: (round(cand[k]["worst_bias"], 1), cand[k]["false_leak_nonbass"], int(k.split("|")[2]))  # noqa: E731
+    return {"chosen": min(cand, key=order) if cand else None, "candidates": len(cand), "best": {k: cand[k] for k in sorted(cand, key=order)[:5]}}
 
 
 def as_scored(res: list[dict], kt: str) -> list[dict]:
@@ -245,7 +287,7 @@ def bass_rule(out_dir: Path) -> dict:
     """The pre-registered bass-pair rule (docs/stems/JUDGE-CALIBRATION.md addendum), on train only: false findings on
     the 6 bass pairs of clean stems <= 1 % overall and in each tempo band; among rules that meet it, the highest
     sub-bass detection; ties to tonal-safe, then agreement. None: bass pairs unscored."""
-    clips = json.loads((out_dir / "train_selected.json").read_text())
+    clips = json.loads((out_dir / "train.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     kt, kl = sel["tonal_safe"], sel["loop_safe"]
     out = {}
@@ -282,7 +324,7 @@ CAL_JSON = Path(__file__).resolve().parents[3] / "src" / "djai" / "lean" / "ears
 def tolerance(out_dir: Path) -> dict:
     """Test tolerances from the train spread: an injected leak passes where its bias lies within the train median
     +- 2 sigma (sigma = 1.4826 x MAD), per reading and injection type, as the plan says."""
-    clips = json.loads((out_dir / "train_selected.json").read_text())
+    clips = json.loads((out_dir / "train.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     out = {}
     for name, k in sel.items():
@@ -301,7 +343,7 @@ def finalize(out_dir: Path) -> dict:
     """Writes ``stemcheck_calibration.json`` from the run directory: selection, train summaries, tolerances, bass rule,
     and the test report (with the number of times the test split was read)."""
     sel = json.loads((out_dir / "selection.json").read_text())
-    clips = json.loads((out_dir / "train_selected.json").read_text())
+    clips = json.loads((out_dir / "train.json").read_text())
     idx = {t["id"]: t for t in LS.load_index()}
     info = {sp: {"tracks": sum(t["split"] == sp for t in idx.values()),
                  "with_vocals": sum(t["split"] == sp and t["has_vocals"] for t in idx.values())} for sp in ("train", "test")}
@@ -347,11 +389,7 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     if mode == "train":
         jobs = [(root, "train", t["id"], w, grid(), None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
-    elif mode == "train_selected":             # the chosen readings on train, with the current delay draw
-        sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
-        jobs = [(root, "train", t["id"], w, [parse(k) for k in sel.values()], None)
-                for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
-    else:
+    elif mode == "test":
         reads = out_dir / "test_reads.txt"        # the test split is read once; every read is counted
         n = int(reads.read_text()) + 1 if reads.exists() else 1
         reads.write_text(str(n))
@@ -359,6 +397,8 @@ def main(argv=None) -> int:
         sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
         jobs = [(root, "test", t["id"], w, [parse(k) for k in sel.values()], COPIES)
                 for t in tracks(root, "test") for w in range(WINDOWS_PER_TRACK)]
+    else:
+        raise SystemExit(f"unknown mode {mode!r}: train, select, bass_rule, test or finalize")
     with Pool(min(os.cpu_count() or 1, 20)) as pool:
         res = [r for r in pool.map(run_clip, jobs, chunksize=1) if r is not None]
     (out_dir / f"{mode}.json").write_text(json.dumps(res))

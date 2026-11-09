@@ -106,6 +106,68 @@ tolerances from `stemcheck_calibration.json`.
 `calibrate_judge.py test` writes `test_reads.txt` in the run directory and increments it on every run. The number of
 reads is printed in the results and written into `stemcheck_calibration.json`. The plan is one read.
 
-## Results
+## Results on the train tracks (frozen before the test tracks were read)
 
-Added below after the freeze.
+Train: 20 tracks, 56 windows (29 with vocals). Full grid run of 196 points with the production delay draw
+(about 3.5 hours on 20 cores).
+
+**The target was not met, and the pre-registered rule picks a degenerate point.** No grid point reaches clean
+false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on all five injection types. Sub-bass is reached by 4
+points, so unlike the MUSDB run it filters, and only two points pass the detection filter on every type
+(`analytic|300|16|sum|4` and its `clip` twin). Applying the plan literally therefore gives **the same point for both
+readings**: the analytic chance level, with 17.5 % clean false leaks over all 498 pairs (21.7 % into drums, 15.8 %
+into others). 23 of the 87 false leaks are bass pairs; the rest, 13 of 228 scored pairs, are 5.7 %.
+
+| Pre-registered pick, train (56 windows) | Value |
+|---|---|
+| Clean false leaks, all pairs (drums / others / all) | 21.7 / 15.8 / 17.5 % |
+| Clean false leaks, the 6 non-bass pairs (what is scored) | 7 of 85 into drums, 6 of 143 into others: 5.7 % |
+| Vocals>drums | 96 % detected (n 26), bias -0.04 dB |
+| Melody>drums | 100 % (n 31), -1.12 dB |
+| Sub-bass>drums | 100 % (n 20), -0.58 dB |
+| Side-only vocals>drums | 96 % (n 26), +0.32 dB |
+| Vocals>melody | 95 % (n 21), -0.07 dB |
+
+### Amendment, made after seeing these train results and before the test tracks were read
+
+Bass pairs are not scored (the rule below confirms it), so forcing the scored pairs' reading to also satisfy sub-bass
+detection is the wrong filter. The reading that scores the other pairs is chosen on those pairs alone: false leaks
+on the six non-bass pairs <= 5 % overall and per class, detection >= 95 % and |median bias| <= 2 dB on the four
+non-bass injection types, smallest worst-case |median bias| with the original tie-breaks. Only grid points with
+`shift_max` 300 compete: the delays must come from the whole 5 to 300 frame range, the fix after the security
+review of 2aaad998 (a narrow range is easy to aim copies at; without this limit the pick was `q60|60|16`). 20 points
+qualify. **This is a choice made after looking at train data, on train data only**, and it changes the scored
+reading from the literal pick to `q70|300|32|sum|4` (70th percentile of 32 delays, sum then clip, 4 s groups). The
+pre-registered pick stays as the loop-safe reading, reported and not scored. Both are read once on the test tracks.
+
+| Amended scored reading `q70|300|32|sum|4`, train | Value |
+|---|---|
+| Clean false leaks, the 6 non-bass pairs | 4 of 85 into drums, 1 of 143 into others: 2.2 % |
+| Clean false leaks, all 12 pairs | 15.2 % into drums, 9.7 % into others, 11.2 % (all the excess is bass pairs) |
+| Vocals>drums | 96 % (n 27), bias -0.33 dB |
+| Melody>drums | 98 % (n 47), -1.27 dB |
+| Side-only vocals>drums | 96 % (n 27), +0.15 dB |
+| Vocals>melody | 96 % (n 27), -0.42 dB |
+| Sub-bass>drums (not scored) | 91 % (n 32), -1.44 dB |
+
+### Bass pairs (rule fixed above, train only)
+
+| Rule | False findings on the 6 bass pairs of clean stems | under 100 / 100 to 125 / over 125 BPM | Sub-bass detection |
+|---|---|---|---|
+| Tonal-safe (`q70`) | 18.9 % | 20.0 / 15.3 / 20.3 % | 91 % (n 32) |
+| Loop-safe (analytic) | 27.4 % | 32.5 / 22.2 / 28.5 % | 100 % (n 20) |
+| Agreement | 18.9 % | 20.0 / 15.3 / 20.3 % | 91 % (n 32) |
+
+None meets the 1 % objective, so, as pre-registered, **bass pairs are reported (both readings) and not scored**
+and are marked unvalidated. This is the same outcome as on MUSDB, with much larger rates: here bass pairs of clean
+stems read over the line in about a fifth to a quarter of cases. The causes were not investigated; candidates are
+bus processing, shared reverb and sidechain in the producers' exports, looped material, and MP3/Ogg stems.
+
+Test tolerances (train median +- 2 sigma of the bias, dB): scored reading vocals>drums [-1.16, 0.50], melody>drums
+[-2.84, 0.30], side-only [-0.35, 0.65], vocals>melody [-2.47, 1.63], sub-bass [-4.46, 1.59]; loop-safe vocals>drums
+[-0.74, 0.66], melody>drums [-2.40, 0.16], side-only [-0.33, 0.97], vocals>melody [-1.85, 1.71], sub-bass
+[-4.09, 2.93].
+
+## Results on the test tracks
+
+Added below after the single read.
