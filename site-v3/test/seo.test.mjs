@@ -1,6 +1,6 @@
 // Search metadata (src/seo.mjs) and the site checklist (DJAI-271): every marketing page has a short, unique title and
 // description, an absolute canonical, language alternates that point both ways, structured data that parses, a share
-// card, alt text on every image and one h1; the sitemap and robots.txt; the 404 and thank-you pages stay out of search.
+// card, alt text on every image and one h1; the sitemap and robots.txt; the 404 page stays out of search, and the contact page has no form that cannot send.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,8 +73,13 @@ test('every page has its title, description, share card and image text in the HT
   }
 });
 
-test('the 404 and thank-you pages are never indexed, and nothing points crawlers at them', () => {
-  for (const k of ['404', 'contact/thanks']) {
+test('the contact page offers email and phone, clickable, and no form (nothing would send it)', () => {
+  const h = html(pages.find((p) => p.path === 'contact'));
+  assert.ok(!/<form\b/.test(h) && h.includes('href="mailto:support@sonobolt.com"') && h.includes('href="tel:+971567918605"'));
+});
+
+test('the 404 page is never indexed, and nothing points crawlers at it', () => {
+  for (const k of ['404']) {
     const p = pages.find((q) => q.path === k);
     assert.match(html(p), /<meta name="robots" content="noindex">/);
     assert.ok(!html(p).includes('rel="canonical"'));

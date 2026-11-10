@@ -74,11 +74,6 @@ export const HEAD = {
     description: 'كيف ترسل إلى Sonobolt إشعاراً بشأن حقوق المؤلف، وما الذي يجب أن يتضمنه، وما الذي نفعله عند استلامه، وكيف يرد العميل بإشعار مضاد.',
     crumb: 'سياسة حقوق المؤلف',
   },
-  'contact/thanks': {
-    title: 'Thanks for writing | Sonobolt',
-    description: 'Thanks for writing to Sonobolt.',
-    noindex: true,
-  },
   404: {
     title: "This page isn't in the set | Sonobolt",
     description: "This page isn't in the set. Back to the start, the price, or the questions.",

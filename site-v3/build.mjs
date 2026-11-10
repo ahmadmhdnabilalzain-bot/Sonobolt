@@ -86,12 +86,6 @@ const DIST = 'dist';
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-// The contact form's script. (Sign up, sign in, create and my mixes are the app's own pages: `--app`.)
-await build({
-  entryPoints: { forms: 'src/pages-js/forms.js' },
-  bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'),
-  chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning',
-});
 const jr = await build({
   entryPoints: { home: 'concepts/journey.js' }, bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js', 'j'),
   entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],
