@@ -304,6 +304,25 @@ duration must each be at least 8 %. At most 20 % of neighbouring strokes may be 
 more strokes in the second half of the section than in the first, so the density builds toward B. R31's grid also
 admits 16ths in the last beat.
 
+### Short, tuned, at the level he liked (DJAI-287)
+
+**R10c Preferred level.** (advisory) R10b within ±2.5 LU of 0 LU. His best so far was v6 pair1 C at 0 LU ("felt smooth").
+The −5..+5 LU R10b window stays blocking.
+
+**R35 Tonal fit.** (blocking for a synthesized drum source)
+Why: "feels off key": some tracks' kicks are not meant to be scratched. The engine now makes its own clean kick, tuned
+to B.
+Measured: the source kick's fundamental (declared by the engine and measured on the source) must lie within 50 cents of
+B's tonic or fifth pitch class. When B's key margin is low, B's bass note is used instead. The strokes move the pitch, as a
+turntable does; this rule checks the record, not the hand.
+
+**R36 Short.** (blocking)
+Why: "too long", "disturbing the music, annoying".
+Measured: from the dry scratch's first audible frame to B's 1, at most 2.2 s.
+
+R11 also accepts `synth_drum`, a drum hit the engine makes itself (the owner's "clean scratch kick"). A synthesized voice
+stays refused. R31 allows 16ths anywhere in the last bar.
+
 ### What the judge cannot hear
 
 **R24 Musical sense: it belongs to the beat and adds to the transition.** (blocking in intent) **Not measurable yet.**

@@ -59,7 +59,7 @@ def _clean_transition(level_gain=0.3, gap=0.06, starts=None, source=None):
     b = _beat(1)
     music[int(tb * SR):int(tb * SR) + len(b)] += b
     if starts is None:
-        starts = [2 * BAR + k * T16 for k in (0, 4, 8, 10, 12, 13, 14)]      # builds toward B (R34)
+        starts = [2 * BAR + k * T16 for k in (4, 6, 8, 10, 11, 12, 13, 14)]  # builds toward B (R34), < 2.2 s (R36)
     sc = _scratch_hits(n, starts, gain=level_gain)
     cut = int((tb - gap) * SR)
     sc[cut:] = 0
@@ -452,3 +452,20 @@ def test_a_babys_audible_pull_is_part_of_its_stroke_for_r31():
     st = np.stack([sc1, sc1], axis=1)
     res = J.judge(mix - sc + st, st, ctx, a_heard=a)
     assert _rule(res, "R31")["status"] == "pass", _rule(res, "R31")["measured"]
+
+
+
+def test_a_tuned_kick_must_sit_on_bs_tonic_or_fifth_and_the_scratch_must_be_short():
+    """DJAI-287: the scratched kick "feels off key"; scratching "too long ... annoying"."""
+    mix, sc, ctx = _clean_transition(source=J.Source(kind="synth_drum", label="tuned kick", synthetic=True))
+    ctx.percussive = True
+    ctx.tone_targets_pc = [4, 11]                       # E minor: tonic E, fifth B
+    ctx.source_f0_hz = 41.2                             # E1
+    r = J.judge(mix, sc, ctx)
+    assert _rule(r, "R35")["status"] == "pass" and _rule(r, "R11")["status"] == "pass"
+    ctx.source_f0_hz = 43.65                            # F1: a semitone off
+    assert "R35" in J.judge(mix, sc, ctx)["failed_blocking"]
+    long_mix, long_sc, long_ctx = _clean_transition(starts=[2 * BAR + k * T16 for k in (0, 4, 8, 10, 12, 13, 14)])
+    assert "R36" in J.judge(long_mix, long_sc, long_ctx)["failed_blocking"]
+    voice = _clean_transition(source=J.Source(kind="synthetic", label="voiced vowel", synthetic=True))
+    assert "R11" in J.judge(*voice)["failed_blocking"]  # a synthesized voice stays refused
