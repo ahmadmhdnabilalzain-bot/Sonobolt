@@ -201,8 +201,9 @@ ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence'
 }
 
 function mountConfirm(notice = '') {
+  const tempo = $('[data-tempo]', app);          // this view's own line: an answer that arrives after the view changed touches nothing
   call('/api/parse', { json: { text: requestText(), titles: S.files.map((f) => f.name) } })
-    .then((r) => { const el = $('[data-tempo]', app); if (el && r.ok && r.body.tempo_ours) el.style.visibility = 'visible'; });
+    .then((r) => { if (tempo.isConnected && r.ok && r.body.tempo_ours) tempo.style.visibility = 'visible'; });
   $('[data-order-err]', app).textContent = notice;
   $('[data-who]', app).textContent = S.me ? T.toEmail(S.me.account.email) : '';
   $('[data-back]', app).addEventListener('click', newView);
