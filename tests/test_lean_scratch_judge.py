@@ -438,3 +438,17 @@ def test_robotic_strokes_and_a_density_that_does_not_build_fail():
     mix, sc, ctx = _clean_transition()
     ctx.stroke_speeds = [dict(s, t=2 * BAR + 0.01 * j) for j, s in enumerate(ctx.stroke_speeds)]   # all crammed early
     assert "R34" in J.judge(mix, sc, ctx)["failed_blocking"]
+
+
+def test_a_babys_audible_pull_is_part_of_its_stroke_for_r31():
+    """DJAI-286: babies sound front AND back; the pull's attack follows the push without silence and is not a new stroke."""
+    mix, sc, ctx, a = _drop()
+    beat = 60.0 / BPM
+    sc1 = sc[:, 0].copy()
+    for q in range(3):                                   # a pull right after each first-bar stroke, 70 ms later
+        i = int((ctx.tb - 2 * BAR + q * beat + 0.07) * SR)
+        h = _kick(int(0.06 * SR)) * 0.08
+        sc1[i:i + len(h)] += h
+    st = np.stack([sc1, sc1], axis=1)
+    res = J.judge(mix - sc + st, st, ctx, a_heard=a)
+    assert _rule(res, "R31")["status"] == "pass", _rule(res, "R31")["measured"]
