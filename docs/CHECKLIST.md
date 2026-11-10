@@ -366,3 +366,4 @@ Includes track analysis.
 - [~] DJAI-286 Human scratch dynamics: build-up arc, per-stroke variation, on B's grid; judge rejects robotic strokes.
 - [~] DJAI-287 Scratch v7: last ~2 s only, clean kick tuned to B's key, level of pair 1 C.
 - [~] DJAI-288 Site 8/10: replace blurred crowd photo; credits without AI-style boxes.
+- [ ] DJAI-289 Scratch demos paused until ours measure close to real battle scratches (needs the competition routines).
