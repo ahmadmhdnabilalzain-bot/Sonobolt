@@ -61,6 +61,75 @@ def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
     assert inv["seller_details"]["licence"].startswith("E Trader")
 
 
+def _letterhead_states(tmp_path):
+    """One invoice per state the page shows: quoted unpaid, quoted held on the card, final paid, final capped with
+    the customer named (the admin view), void, and a clean request."""
+    from djai.lean.web import pricing
+    store = invoices.InvoiceStore(tmp_path / "inv", clock=lambda: 1794300000.0)
+    customer = {"name": "Layla Haddad", "email": "layla@example.ae"}
+
+    def new(jid, preset="dj", clean=False):
+        store.create(jid, customer=customer, quote={**pricing.quote(preset, 2), "clean": clean})
+        return jid
+
+    held = new("b" * 32)
+    store.set_payment(held, {"status": "authorized", "session": "cs_1", "intent": "pi_1"})
+    paid = new("c" * 32)
+    store.finalize(paid, 107 * 60)
+    store.delivered(paid, 1794303600.0)
+    store.set_payment(paid, {"status": "captured", "intent": "pi_2", "captured_amount": "176.55"})
+    capped = new("d" * 32)
+    store.finalize(capped, 3 * 3600)
+    void = new("e" * 32, preset="full")
+    store.void(void, "the mix could not be made")
+    states = {name: {k: v for k, v in store.get(jid).items() if k != "customer"}
+              for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void),
+                                ("clean", new("f" * 32, clean=True)))}
+    states["named"] = store.get(capped)
+    return states
+
+
+def test_invoice_is_a_sonobolt_letterhead_in_every_state(tmp_path):
+    """Owner, 10 Nov 2026: the customer's invoice is a Sonobolt document (logo, letterhead, formal footer), not a
+    QuotesDone one; the seller is still named (Cabinet Resolution 66/2023 Art 6(1)), and it is never a tax invoice."""
+    logo = STATIC / invoices.LOGO.removeprefix("/")
+    assert logo.is_file() and "Sonobolt" in logo.read_text(encoding="utf-8")          # built by site-v3 --app
+    for name, inv in _letterhead_states(tmp_path).items():
+        page = invoices.render_html(inv)
+        assert page.count(f'src="{invoices.LOGO}"') == 1 and 'alt="Sonobolt"' in page, name
+        assert '<header class="band">' in page and "<h1>Invoice" in page and "فاتورة</span></h1>" in page, name
+        assert f'<dd class="big">{inv["number"]}</dd>' in page and "Date of issue" in page, name
+        assert "<h2>From" in page and "<h2>Billed to" in page and 'id="status"' in page, name
+        footer = page.split('<footer class="legal">', 1)[1].split("</footer>", 1)[0]
+        for words in (invoices.FOOTER_LINE, invoices.FOOTER_LINE_AR, "Sole Establishment", "مؤسسة فردية",
+                      "licence no. 1633275", "register no. 2883503", "رخصة تاجر (مهنية) رقم 1633275", "رقم السجل 2883503",
+                      "Botanica, Jumeirah Village Circle (JVC)", "قرية جميرا الدائرية", "+971 56 791 8605",
+                      "support@sonobolt.com"):
+            assert words in footer, (name, words)
+        assert "Tax Invoice" not in page and "tax invoice" not in page.lower() and "VAT" not in page, name
+        assert "@page { size: A4" in page and "@media print" in page and "max-width: 520px" in page, name
+        assert "<script" not in page and page.count("onclick=") == 1 and 'onclick="window.print()"' in page, name
+    states = _letterhead_states(tmp_path / "again")
+    assert 'class="status paid"' in invoices.render_html(states["paid"])
+    assert 'class="status void"' in invoices.render_html(states["void"])
+    assert "Layla Haddad" in invoices.render_html(states["named"])
+    assert "not shown on this link" in invoices.render_html(states["held"])
+    assert "clean processing is a later feature" in invoices.render_html(states["clean"])
+
+
+def test_invoice_letterhead_assets_are_served_under_the_page_policy(tmp_path):
+    """The logo and fonts come from the app itself (img-src and font-src 'self'); the one handler keeps its hash."""
+    with make(tmp_path) as client:
+        jid, _ = finished(client)
+        page = client.get(f"/api/jobs/{jid}/invoice.html")
+        csp = page.headers["content-security-policy"]
+        assert "img-src 'self'" in csp and "font-src 'self'" in csp
+        urls = re.findall(r'(?:src="|url\()(/assets/[^")]+)', page.text)
+        assert invoices.LOGO in urls and len(urls) == 3
+        for url in urls:
+            assert client.get(url).status_code == 200, url
+
+
 def test_invoice_carries_the_owners_address_once_given(tmp_path):
     with make(tmp_path, operator_address="Office 1, Building 2, Street 3, Dubai",
               operator_address_ar="مكتب 1، مبنى 2، شارع 3، دبي") as client:

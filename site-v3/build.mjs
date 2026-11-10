@@ -55,6 +55,8 @@ if (process.argv.includes('--app')) {
   for (const f of wb.outputFiles) { fs.writeFileSync(f.path, f.text); console.log('world', path.basename(f.path), f.contents.length, 'gz', gzipSync(f.contents).length); }
   // The wordmark in ink, for the printable invoice (a white page; an <img> cannot take currentColor).
   fs.writeFileSync(path.join(APP_OUT, 'assets/wordmark-ink.svg'), fs.readFileSync('../docs/brand/kit/logo/svg/sonobolt-wordmark-currentcolor.svg', 'utf8').replace(/currentColor/g, '#0B0B0C'));
+  // The invoice's letterhead (invoices.LOGO): the horizontal lockup for a dark ground, on the invoice's near-black band.
+  fs.copyFileSync('../docs/brand/kit/logo/svg/sonobolt-horizontal-on-dark.svg', path.join(APP_OUT, 'assets/sonobolt-horizontal-on-dark.svg'));
   for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes, account: js.account, world: worldEntry })) {
     const html = retarget(render(p, assets), 'app');
     if ([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].some((m) => m[1].includes('{{SITE_URL}}'))) throw new Error(`site token inside a script of ${p.path}: the CSP hash would not match`);
@@ -89,6 +91,13 @@ for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f)
 const assets = { ...(await minifyShell()), journey, consent: '' };
 
 fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
+// Stripe Checkout's branding_settings (payments.py, settings stripe_logo_url / stripe_icon_url) fetch these by URL: PNG, at
+// least 128 px, under 512 KB. The logo is the ink lockup for the light page; the icon (favicon) is the square app icon.
+for (const [from, to] of [['logo/png/horizontal/sonobolt-horizontal-on-light-1280w.png', 'sonobolt-logo-stripe.png'], ['app/web/icon-512.png', 'sonobolt-icon-stripe.png']]) {
+  const src = path.join('../docs/brand/kit', from);
+  if (fs.statSync(src).size >= 512 * 1024) throw new Error(`${src} is over Stripe's 512 KB limit`);
+  fs.copyFileSync(src, path.join(DIST, 'assets', to));
+}
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
 fs.copyFileSync('src/robots.txt', path.join(DIST, 'robots.txt'));
 

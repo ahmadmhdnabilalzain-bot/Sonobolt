@@ -94,6 +94,12 @@ class Settings:
     stripe_secret_key: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_SECRET_KEY", "").strip(), repr=False)
     stripe_webhook_secret: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_WEBHOOK_SECRET", "").strip(), repr=False)
     checkout_minutes: float = field(default_factory=lambda: _env_float("DJAI_CHECKOUT_MINUTES", 60))
+    # The logo and icon Stripe's payment page shows instead of the account's QuotesDone ones (DJAI-249): PNG files the
+    # marketing site serves (site-v3/build.mjs), fetched by Stripe, so public https addresses. Empty sends none.
+    stripe_logo_url: str = field(default_factory=lambda: os.environ.get(
+        "DJAI_STRIPE_LOGO_URL", "https://sonobolt.com/assets/sonobolt-logo-stripe.png").strip())
+    stripe_icon_url: str = field(default_factory=lambda: os.environ.get(
+        "DJAI_STRIPE_ICON_URL", "https://sonobolt.com/assets/sonobolt-icon-stripe.png").strip())
 
     def __post_init__(self):
         if self.service_area not in ("AE", "AE-DU"):
