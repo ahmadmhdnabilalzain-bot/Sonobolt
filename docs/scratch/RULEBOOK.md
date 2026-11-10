@@ -163,7 +163,9 @@ uses a synthetic sound: recorded scratch samples (L12), a rapped or spoken vocal
 "Using crap sounds ... You could scratch like a DMC champ and still sound bad" [DDT1]; the classic "ahh" and "fresh" from
 "Change the Beat" [WP1, O909].
 Measured: the engine's declaration of every sound the scratch layer adds (scratch source and any impact/crash): kind is the
-song's own stem or a licensed recording with licence CC0, public-domain or owned, and not synthetic. **Limit:** this checks
+song's own stem or a licensed recording with licence CC0, public-domain, owned or `loc-free-reuse` (the Library of
+Congress Citizen DJ grant: "free to use and reuse ... even for commercial purposes, all without asking permission",
+Tony Schwartz Collection, read from each item's attribution file; added 10 Nov 2026), and not synthetic. **Limit:** this checks
 the declaration, not the audio; R12-R15 are what can be heard. In the calibration the prototype's songs A and B are
 themselves synthesized, so their "own first kick" counts as synthetic too.
 

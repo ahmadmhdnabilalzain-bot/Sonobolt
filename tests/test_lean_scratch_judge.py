@@ -292,3 +292,37 @@ def test_gate_falls_back_when_the_render_raises():
     out = G.gate_transition(boom, _plain, reasons=reasons)
     assert not out.used_scratch and out.verdict == "ERROR"
     assert "RuntimeError" in reasons[0]["reason"]
+
+
+# ---------------------------------------------------------------- v4: the Library of Congress grant, context from metadata
+def test_the_citizen_dj_grant_is_an_allowed_licence_and_an_unknown_one_is_not():
+    mix, sc, ctx = _clean_transition(source=J.Source(kind="licensed_recording", label="Citizen DJ 'hey'",
+                                                     licence="loc-free-reuse"))
+    assert J.judge(mix, sc, ctx)["verdict"] == "PASS"
+    mix, sc, ctx = _clean_transition(source=J.Source(kind="licensed_recording", label="some site", licence="free?"))
+    assert "R11" in J.judge(mix, sc, ctx)["failed_blocking"]
+
+
+def test_v4_metadata_gives_the_strict_judge_every_input(tmp_path):
+    import json
+    import soundfile as sf
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "qa"))
+    import scratch_judge_calibrate as C
+    mix, sc, ctx = _clean_transition(source=J.Source(kind="licensed_recording", label="cdj", licence="loc-free-reuse"))
+    sf.write(tmp_path / "v4_x.wav", mix, SR, subtype="FLOAT")
+    sf.write(tmp_path / "v4_x_scratch.wav", sc, SR, subtype="FLOAT")
+    sf.write(tmp_path / "v4_x_dry.wav", sc, SR, subtype="FLOAT")
+    meta = dict(scratch_stem="v4_x_scratch.wav", scratch_dry_stem="v4_x_dry.wav", report={},
+                judge_context=dict(bpm_a=BPM, downbeat_a=0.0, bpm_b=BPM, tb=ctx.tb, vocal=[[0.0, 0.5]],
+                                   key_b_pitch_classes=[0, 2, 4, 6, 7, 9, 11], history=[], technique="cut",
+                                   sends={"reverb": False, "throw": False},
+                                   source=dict(kind="licensed_recording", label="cdj", licence="loc-free-reuse")))
+    (tmp_path / "v4_x.json").write_text(json.dumps(meta))      # the hits are a 1.5 kHz tone (F#): G major holds it
+    rows = C.judge_clip_dir(tmp_path, strict=True)
+    assert len(rows) == 1
+    r = rows[0]
+    for rid in ("R3", "R9", "R11", "R17"):
+        assert rid not in r["not_checked"], rid
+    assert r["verdict"] == "PASS", r["reasons"]
