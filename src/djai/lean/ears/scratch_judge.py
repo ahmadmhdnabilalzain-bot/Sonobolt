@@ -36,6 +36,9 @@ LEVEL_LUFS_MAX = 5.0               # R10b window, provisional until the owner pi
 LEVEL_LUFS_MIN = -5.0              # he heard NO scratch in any clip at or under -7 LU (v4 voices -15.6..-23.9, v5 kick drop
 #                                    -7..-14.9). The earlier -6.5 LU ceiling came from v1/v2 over synthetic songs, where
 #                                    "too loud" was likely harshness and clicks, not level (DJAI-281 history in RULEBOOK).
+LEVEL_PREFERRED_LU, LEVEL_PREFERRED_HALF = 0.0, 2.5   # R10c (advisory)
+SCRATCH_MAX_S = 2.2                # R36: scratching at most this long before B's 1 ("too long ... annoying", DJAI-287)
+TONE_CENTS = 50.0                  # R35: the scratch kick's fundamental this close to B's tonic or fifth (or bass note)
 AUDIBLE_DB = 3.0                   # R32: in each stroke the scratch stands this far over the music in at least one band ...
 AUDIBLE_BANDS = (200.0, 8000.0)    # R32: ... of the 1/3-octave bands here (small speakers play little under 150-200 Hz)
 STROKE_SWEEP_MIN = 0.5             # R33: each stroke's record speed sweeps by at least this (x nominal) ...
@@ -64,7 +67,8 @@ STEREO_CORR_MIN = 0.3              # R16 (advisory: the owner refused a mono rul
 ALLOWED_LICENCES = ("CC0", "public-domain", "owned", "loc-free-reuse")   # loc-free-reuse: the Library of Congress
 #                                    Citizen DJ grant, "free to use and reuse ... even for commercial purposes, all without
 #                                    asking permission" (Tony Schwartz Collection; not the words "public domain")
-ALLOWED_KINDS = ("song_stem", "licensed_recording")
+ALLOWED_KINDS = ("song_stem", "licensed_recording", "synth_drum")   # synth_drum: a drum hit the engine makes itself, tuned
+#                                    to B (the owner's "clean scratch kick", DJAI-287); a synthesized voice stays refused
 LOW_BAND = (30.0, 150.0)           # R28: where a kick and A's kick and bass collide
 LOW_APART_DB = 6.0                 # R28: the music's lows at least this far under the scratch's ... (choice)
 LOW_CLASH_MAX = 0.10               # R28: ... in all but this share of the scratch's sounding frames (choice)
@@ -104,6 +108,8 @@ class Context:
     percussive: bool = False         # the source is a drum hit (B's kick): R28 applies
     drop: bool = False               # a scratch drop (cue drop): R29-R31 apply (B dropped on the 1, A out, drop grid)
     drop_bars: int = 2               # the drop's scratch bars (quarters, then eighths in the last bar)
+    source_f0_hz: float | None = None  # the scratch source's fundamental (a tuned kick), R35
+    tone_targets_pc: list[int] | None = None  # pitch classes it should sit on: B's tonic and fifth, or B's bass note
     stroke_speeds: list[dict] | None = None   # per sounding stroke {t, min, peak} of |record speed| (x nominal), from the
     #                                           renderer's position curve (R33)
 
@@ -528,10 +534,14 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
     add("R10b", "level: audible but under the music (K-weighted)", True,
         "not_checked" if lk is None else ("pass" if LEVEL_LUFS_MIN <= lk <= LEVEL_LUFS_MAX else "fail"),
         dict(scratch_minus_music_lu=lk), f"{LEVEL_LUFS_MIN:+g} LU <= scratch - music <= {LEVEL_LUFS_MAX:+g} LU")
+    add("R10c", "level: in the preferred window around 0 LU", False,
+        "not_checked" if lk is None else ("pass" if abs(lk - LEVEL_PREFERRED_LU) <= LEVEL_PREFERRED_HALF else "fail"),
+        dict(scratch_minus_music_lu=lk), f"{LEVEL_PREFERRED_LU:+g} +- {LEVEL_PREFERRED_HALF:g} LU",
+        "the owner's best so far: v6 pair1 C at 0 LU, \"felt smooth\" (DJAI-287)")
 
     # ---- R11 sound source: real and licence-clean, never synthetic (the declaration)
     srcs = [ctx.source] + list(ctx.added_sounds)
-    bad = [s.label or s.kind for s in srcs if s.synthetic or s.kind not in ALLOWED_KINDS or
+    bad = [s.label or s.kind for s in srcs if (s.synthetic and s.kind != "synth_drum") or s.kind not in ALLOWED_KINDS or
            (s.kind == "licensed_recording" and s.licence not in ALLOWED_LICENCES)]
     add("R11", "real, licence-clean source; never synthetic", True,
         "not_checked" if ctx.source.kind == "unknown" else ("pass" if not bad else "fail"),
@@ -691,8 +701,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         beat = 60.0 / ctx.bpm_a
         nb = ctx.drop_bars
         grid = [ctx.tb - nb * 4 * beat + q * beat for q in range((nb - 1) * 4)] + \
-               [ctx.tb - 4 * beat + e * beat / 2 for e in range(8)] + \
-               [ctx.tb - beat + x * beat / 4 for x in range(4)]          # sixteenths in the last beat (DJAI-286)
+               [ctx.tb - 4 * beat + x * beat / 4 for x in range(16)]     # 16ths in the last bar (the climax, DJAI-287)
         # strokes START on the grid; an attack inside a sounding stroke (a baby's audible pull) is part of that stroke:
         # only attacks out of near-silence (the 25 ms before them >= 20 dB under the attack's peak) are timed
         fdb = frames_db(dry, 0.001, sr)
@@ -708,11 +717,10 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
             starts = [a for k, (a, _) in enumerate(segs_) if a < ctx.tb and (k == 0 or a - segs_[k - 1][1] >= 0.06)]
         off = [min(abs(t - g) for g in grid) * 1000 for t in starts]
         bad = [round(o, 1) for o in off if o > DROP_GRID_MS]
-        add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar; 16ths in the last beat)", True,
+        add("R31", "the drop's strokes only on its grid (quarters; 16ths in the last bar)", True,
             "pass" if off and not bad else ("not_checked" if not off else "fail"),
             dict(attacks=len(off), worst_ms=max(off) if off else None, off_grid_ms=bad[:8]),
-            f"every struck attack within {DROP_GRID_MS:g} ms of a quarter (an eighth in the last bar, a 16th in the last "
-            "beat)")
+            f"every stroke start within {DROP_GRID_MS:g} ms of a quarter (a 16th in the last bar)")
     else:
         for rid, title in (("R29", "the drop: B lands on the 1"), ("R30", "the drop: A is out at B's 1"),
                            ("R31", "the drop's strokes only on its grid")):
@@ -769,6 +777,23 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
     else:
         add("R34", "not robotic: strokes vary and the density builds toward B", True, "not_checked",
             note="fewer than 4 strokes, or no durations")
+    # ---- R35 tonal fit of a tuned drum source, R36 short (DJAI-287)
+    if ctx.source_f0_hz and ctx.tone_targets_pc:
+        midi = 69 + 12 * np.log2(ctx.source_f0_hz / 440.0)
+        cents = min(abs(((midi - pc) + 6) % 12 - 6) * 100 for pc in ctx.tone_targets_pc)
+        add("R35", "tonal fit: the scratch kick on B's tonic or fifth", True, "pass" if cents <= TONE_CENTS else "fail",
+            dict(source_f0_hz=ctx.source_f0_hz, cents_from_target=cents, targets_pc=ctx.tone_targets_pc),
+            f"within {TONE_CENTS:g} cents", "the source's own fundamental; the strokes move it, as a turntable does")
+    elif ctx.percussive and ctx.source.kind == "synth_drum":
+        add("R35", "tonal fit: the scratch kick on B's tonic or fifth", True, "not_checked", note="no fundamental given")
+    else:
+        add("R35", "tonal fit: the scratch kick on B's tonic or fifth", True, na, note="not a tuned drum source")
+    if trans:
+        lead_s = ctx.tb - span[0]
+        add("R36", "short: the scratching lasts at most 2.2 s before B's 1", True,
+            "pass" if lead_s <= SCRATCH_MAX_S else "fail", dict(scratch_before_b_s=lead_s), f"<= {SCRATCH_MAX_S:g} s")
+    else:
+        add("R36", "short: the scratching lasts at most 2.2 s before B's 1", True, na, note="passage mode")
     add("R23", "no tempo ramp under the scratch", False, "fail" if ctx.tempo_ramp else "pass",
         dict(tempo_ramp=ctx.tempo_ramp), "no lesson rides tempo under a scratch")
     add("R24", "musical sense: it belongs to the beat and adds to the transition", True, "not_checked",
