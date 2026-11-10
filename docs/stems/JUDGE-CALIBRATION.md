@@ -290,6 +290,37 @@ The licence-safe stems are harder for false leaks: DAW exports, many lossy, many
 and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer artists, so every rate
 here has a wide interval (4 events). The pre-registered per-class target was not met on test; the overall one was.
 
+## Stage C: a second grid on the 150 Hz reading (planned 10 November 2026, not run)
+
+**Why.** Stage B re-measured the stage A pick (`q70|300|32|sum|4`) under the 150 Hz reading instead of selecting
+again, and its drums class misses the 5 % line on test (6.8 %, 4 of 120). A grid run on the current code can pick a
+different chance level for the new reading; a higher percentile subtracts more chance and should lower the drums false
+leaks, at some cost in detection and bias. That is a hypothesis; nothing has been measured.
+
+**Plan, fixed before any stage C number exists.**
+
+- Points: the 68 grid points with `shift_max` 300 (`calibrate_judge.grid300`), which are exactly the points the
+  amended rule lets compete, plus the analytic loop-safe points. The rest of the grid cannot be chosen, so it is not run.
+- Selection, bass rule and tolerances: unchanged (the amended rule above, on the six non-bass pairs; the bass rule;
+  train median +- 2 sigma).
+- Test tracks: read once more, counted. Reads 1 and 2 were stages A and B, so this is **read 3**; the run directory
+  starts at 2 (`grid2.sh` writes it). With three reads of the same 10 tracks the test split is no longer clean
+  held-out data for this judge, and the results page will say so; a fresh check needs tracks never read (none qualify
+  today, LICENCE-SAFE-SET.md).
+- If the pick differs from `stemcheck_full.CHANCE`, the constant changes in a reviewed commit, as for stage A.
+- Command: `bash tools/qa/stembench/grid2.sh ROOT OUT_DIR` (train300, select, bass_rule, test, finalize). Cost is
+  estimated, not measured: about a third of the full grid's 70 core-hours (at most 48 distinct delays per pair instead of up to 144), so
+  about 1.2 h on 20 cores or about 6 h on 4.
+
+**Status: not run.** The licence-safe audio is on the owner's PC only. The cloud session's network refuses
+archive.org, zenodo.org and freesound.org (and Freesound's CDN answers 403), so the set cannot be fetched there.
+`tools/qa/stembench/licence_safe_fetch.py` now fetches every track from its public host and checks each file
+against the index's sha256 (tested on fake hosts only; it has not yet run against the real hosts), and
+`licence_safe_fetch.py clips` writes just the windows the tools read (about 1 GB as 24-bit FLAC) for a small disk.
+Ways to run stage C, in order of cost: on the owner's PC (`grid2.sh` on the existing folder, about 1.2 h); in a cloud
+session after the windows are put in a private draft release (by the local session, or by a networked job); on a
+RunPod pod (CPU-bound, so a poor use of GPU money; a 4-vCPU pod would need more than one pod life).
+
 ## What an 8 means now
 
 `score_full` >= 8 with no blocking finding means no validated vocal, melody or drums pair reads over its warn line by

@@ -1,6 +1,7 @@
 """Calibrate the full-range stem judge's chance level on the licence-safe set (plan: docs/stems/JUDGE-CALIBRATION.md).
 
     python tools/qa/stembench/calibrate_judge.py train ROOT OUT_DIR           # every grid point, train tracks
+    python tools/qa/stembench/calibrate_judge.py train300 ROOT OUT_DIR        # second grid: the shift_max 300 points only
     python tools/qa/stembench/calibrate_judge.py select OUT_DIR               # apply the pre-registered rule
     python tools/qa/stembench/calibrate_judge.py bass_rule OUT_DIR            # the pre-registered bass-pair rule
     python tools/qa/stembench/calibrate_judge.py test ROOT OUT_DIR            # frozen parameters, test tracks, read counted
@@ -48,6 +49,12 @@ def grid() -> list[dict]:
     for agg, mg in itertools.product(("sum", "clip"), (2, 4)):
         pts.append({"chance": "analytic", "shift_max": 300, "count": 16, "agg": agg, "min_group_s": mg})
     return pts
+
+
+def grid300() -> list[dict]:
+    """The second grid (JUDGE-CALIBRATION.md, stage C): the points the amended rule lets compete (``shift_max`` 300),
+    which include the loop-safe analytic points. About a third of the full grid's cost (fewer distinct delays)."""
+    return [p for p in grid() if p["shift_max"] == 300]
 
 
 def key(p: dict) -> str:
@@ -213,15 +220,17 @@ AMENDMENT = ("Made after the train results were seen and before the test tracks 
 
 def scored_pick(clips: list[dict]) -> tuple[str | None, int]:
     """The amendment's rule over the grid (train only): the chosen point and how many points qualified."""
-    qualified = {key(p): summarise(clips, key(p), scored_only=True) for p in grid() if p["shift_max"] == 300}
+    ran = clips[0]["clean"]
+    qualified = {key(p): summarise(clips, key(p), scored_only=True) for p in grid() if p["shift_max"] == 300 and key(p) in ran}
     qualified = {k: s for k, s in qualified.items() if meets(s)}
     order = lambda k: (round(worst_bias(qualified[k]), 1), qualified[k]["false_leak_all"], int(k.split("|")[2]))  # noqa: E731
     return (min(qualified, key=order) if qualified else None), len(qualified)
 
 
 def select(out_dir: Path) -> dict:
-    clips = json.loads((out_dir / "train.json").read_text())
-    S = {key(p): summarise(clips, key(p)) for p in grid()}
+    name = "train300.json" if (out_dir / "train300.json").exists() and not (out_dir / "train.json").exists() else "train.json"
+    clips = json.loads((out_dir / name).read_text())
+    S = {key(p): summarise(clips, key(p)) for p in grid() if key(p) in clips[0]["clean"]}   # the points that were run
     ok = [k for k, s in S.items() if meets(s)]
     order = lambda k: (round(worst_bias(S[k]), 1), S[k]["false_leak_all"], int(k.split("|")[2]))  # noqa: E731
     res = {"met": bool(ok), "summary": S}
@@ -240,6 +249,12 @@ def select(out_dir: Path) -> dict:
         amended, res["scored_candidates"] = scored_pick(clips)
         res["chosen"]["tonal_safe"] = amended or res["chosen"]["tonal_safe"]
     (out_dir / "selection.json").write_text(json.dumps(res, indent=1))
+    if name == "train300.json":       # measured on the current code already: the chosen points' rows are train_chosen
+        keep = set(res["chosen"].values())
+        sub = [{**c, "clean": {k: v for k, v in c["clean"].items() if k in keep},
+                "inject": {n: (None if v is None else {k: x for k, x in v.items() if k in keep}) for n, v in c["inject"].items()}}
+               for c in clips]
+        (out_dir / "train_chosen.json").write_text(json.dumps(sub))
     return res
 
 
@@ -369,8 +384,9 @@ def main(argv=None) -> int:
     root, out_dir = LS.root_dir(a[1]), Path(a[2])
     LS.refuse_restricted(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    if mode == "train":
-        jobs = [(root, "train", t["id"], w, grid(), None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
+    if mode in ("train", "train300"):
+        pts = grid() if mode == "train" else grid300()
+        jobs = [(root, "train", t["id"], w, pts, None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
     elif mode == "train_chosen":                  # the chosen points only, re-measured on train (second amendment)
         sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
         jobs = [(root, "train", t["id"], w, [parse(k) for k in sel.values()], None)
