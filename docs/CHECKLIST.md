@@ -361,3 +361,4 @@ Includes track analysis.
 - [~] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks.
 - [~] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples.
 - [~] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion.
+- [~] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept.
