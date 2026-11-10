@@ -83,3 +83,12 @@ launch windows are scored on his PC only.
   last step terminates this runner's pods and fails on leftovers.
 - The weights, resume files and any audio stay out of Git (DJAI-037); weights go to the private draft release
   `djai-private-stemtrain-weights-20261110`.
+
+## Last step: listening gate (DJAI-275)
+
+After the scoreboard, the best version (the fine-tuned parts if they beat the baseline, else the baseline cascade) renders
+Vocals, Drums, Bass and Melody for the **same 3 songs** as the baseline listening set (private draft release
+`djai-private-stems-listen-baseline-20261110`) into a private draft release `djai-private-stems-listen-best-<date>`, with a
+listening sheet. The owner listens and accepts or rejects by ear. **No stem-based feature (intros, transitions) may use
+the new stems until he accepts.** Audio stays out of Git (DJAI-037). Not yet implemented as a job: it needs an entry script
+and a `jobs.json` entry (or a local render) before this step can run.
