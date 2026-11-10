@@ -15,7 +15,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_lean_web import FakeEngine, THREE, song, wait_for  # noqa: E402
+from test_lean_web import FakeEngine, song, wait_for  # noqa: E402
 from test_lean_web_business import LengthEngine, make, order  # noqa: E402
 from test_lean_web_payments import order as pay_order, pay_for, payment, shop  # noqa: E402
 
@@ -185,11 +185,12 @@ def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
                                                "clean": True}).status_code == 400          # clean is hidden
 
 
-def test_config_describes_the_estimate_not_hours(tmp_path):
+def test_config_publishes_neither_the_estimate_constants_nor_hours(tmp_path):
+    """DJAI-272: the estimate's constants stay on the server; /api/quote answers for the customer's own songs."""
     client, _ = make(tmp_path)
     with client:
         c = client.get("/api/config").json()
-        assert c["length_estimate"]["dj_seconds_per_song"] == pricing.DJ_SECONDS_PER_SONG and "song_estimate" not in c
+        assert "length_estimate" not in c and "song_estimate" not in c
 
 
 # ---------------------------------------------------------------- POST /api/jobs

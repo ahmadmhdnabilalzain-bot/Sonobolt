@@ -40,8 +40,14 @@ def save_wav(path: str | Path, pcm: np.ndarray, rate: int = SAMPLE_RATE) -> None
     sf.write(str(path), pcm, rate, subtype="FLOAT")
 
 
+# DJAI-272: the delivered file names no tool or version. No metadata is copied from the input, and the bitexact flags keep
+# the muxer's "encoder" tag (TSSE "Lavf<version>") and the codec's version string out. The 4-byte "Lavf" vendor mark in
+# the LAME/Info header stays: it is what tells a decoder the encoder delay, so without it the mix would not line up.
+MP3_CLEAN = ["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"]
+
+
 def encode_mp3(wav: str | Path, mp3: str | Path, bitrate: str = "320k") -> None:
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-codec:a", "libmp3lame",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), *MP3_CLEAN, "-codec:a", "libmp3lame",
                     "-b:a", bitrate, str(mp3)], check=True)
 
 

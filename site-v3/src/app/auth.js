@@ -2,6 +2,7 @@
 // the code opens the session. Nothing is created before the Terms were opened and ticked and the code was entered.
 import { auth } from './copy.mjs';
 import { LANG, C, $, call, problem, to, whoami, remember } from './api.js';
+import { cache } from './ui.js';
 
 const A = auth[LANG];
 const root = $('[data-auth]');
@@ -48,8 +49,26 @@ root.querySelectorAll('[data-doc]').forEach((a) => ['click', 'auxclick'].forEach
 const dob = form.elements.dob;
 if (dob) dob.max = new Date().toISOString().slice(0, 10);
 
-function setErr(box, msg, field) { box.textContent = msg; if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); } }
-function clear() { form.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid')); $('[data-err]', form).textContent = ''; }
+// A field's own problem is said under that field (data-ferr, read out through its aria-describedby) and the focus goes to
+// it; a refusal from the server, which belongs to no one field, goes in the form's line under the button.
+function setErr(box, msg, field) {
+  const slot = field && $(`[data-ferr="${field.name}"]`, form);
+  (slot || box).textContent = msg;
+  if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+}
+function clear() {
+  form.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+  form.querySelectorAll('[data-ferr]').forEach((n) => { n.textContent = ''; });
+  $('[data-err]', form).textContent = '';
+}
+// Typing in a field marked wrong clears its mark at once; the full check runs again on the next send.
+form.addEventListener('input', (e) => {
+  const f = e.target;
+  if (!f.hasAttribute || !f.hasAttribute('aria-invalid')) return;
+  f.removeAttribute('aria-invalid');
+  const slot = $(`[data-ferr="${f.name}"]`, form);
+  if (slot) slot.textContent = '';
+});
 
 function check() {
   if (mode === 'signin') return EMAIL.test(val('email')) ? null : [A.mEmail, 'email'];
@@ -93,14 +112,17 @@ form.addEventListener('submit', async (e) => {
 $('[data-code-form]', codeCard).addEventListener('submit', async (e) => {
   e.preventDefault();
   const err = $('[data-code-err]', codeCard), code = digits($('[name=code]', codeCard).value).replace(/\D/g, '');
-  if (code.length !== 6) { err.textContent = A.mCode; return; }
+  const box = $('[name=code]', codeCard);
+  box.removeAttribute('aria-invalid');
+  if (code.length !== 6) { err.textContent = A.mCode; box.setAttribute('aria-invalid', 'true'); box.focus(); return; }
   const go = $('[type=submit]', codeCard);
   go.disabled = true;
   const res = await call('/api/auth/verify', { json: { email: codeEmail, code, next: '/' } });
   go.disabled = false;
-  if (res.status === 400) { err.textContent = A.badCode; return; }
+  if (res.status === 400) { err.textContent = A.badCode; box.setAttribute('aria-invalid', 'true'); box.select(); return; }
   if (res.status === 403 && !/could not be verified/.test(res.body.detail || '')) { err.textContent = A.refused; return; }
   if (!res.ok) { err.textContent = problem(res); return; }
+  if (mode === 'signup') cache.set('welcome', 1);          // a new account: the Create page says it is ready, once
   location.assign(next());
 });
 $('[data-resend]', codeCard).addEventListener('click', async () => {

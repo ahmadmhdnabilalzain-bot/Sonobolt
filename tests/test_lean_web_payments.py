@@ -49,7 +49,7 @@ class FakeGateway:
     def create_checkout(self, params, idem):
         self._do("create_checkout", params, idem)
         n = len(self.names("create_checkout"))
-        return {"id": f"cs_test_{n}", "url": f"https://checkout.stripe.test/c/pay/cs_test_{n}"}
+        return {"id": f"cs_test_{n}", "url": f"https://checkout.stripe.com/c/pay/cs_test_{n}"}
 
     def expire_checkout(self, session_id):
         self._do("expire_checkout", session_id)
@@ -153,7 +153,7 @@ def test_an_order_waits_for_payment_and_nothing_is_processed(tmp_path):
     with client:
         body = order(client)
         jid = body["id"]
-        assert body["checkout_url"].startswith("https://checkout.stripe.test/")
+        assert body["checkout_url"].startswith("https://checkout.stripe.com/")
         assert body["job"]["state"] == "awaiting_payment" and body["invoice"]["status"] == "unpaid"
         time.sleep(0.4)
         job = detail(client, jid)
@@ -180,6 +180,22 @@ def test_the_checkout_session_is_a_manual_capture_hold_for_the_quote(tmp_path):
         assert not any(isinstance(v, (bytes, bytearray)) for v in json.dumps(params).encode())
         for song in ("Beta", "Alpha", "Gamma"):          # the customer's songs never go to Stripe
             assert song not in json.dumps(params)
+        # Stripe's page is Sonobolt's, not the account's QuotesDone one (DJAI-249)
+        assert params["branding_settings"] == {
+            "display_name": "Sonobolt", "background_color": "#F4F4F2", "button_color": "#0B0B0C",
+            "border_style": "rectangular", "font_family": "inter",
+            "logo": {"type": "url", "url": "https://sonobolt.com/assets/sonobolt-logo-stripe.png"},
+            "icon": {"type": "url", "url": "https://sonobolt.com/assets/sonobolt-icon-stripe.png"}}
+        assert "receipt_email" not in json.dumps(params)          # no Stripe receipt is asked for by the app
+
+
+def test_the_stripe_page_branding_follows_the_settings(tmp_path):
+    from types import SimpleNamespace
+    own = SimpleNamespace(stripe_logo_url="https://sonobolt.ae/assets/logo.png", stripe_icon_url="")
+    assert pay.branding(own)["logo"] == {"type": "url", "url": "https://sonobolt.ae/assets/logo.png"}
+    assert "icon" not in pay.branding(own) and pay.branding(own)["display_name"] == "Sonobolt"
+    for bad in ("http://sonobolt.com/logo.png", "javascript:alert(1)", "https://sonobolt.com/a b.png", ""):
+        assert set(pay.branding(SimpleNamespace(stripe_logo_url=bad, stripe_icon_url=bad))) == set(pay.BRANDING), bad
 
 
 def test_a_confirmed_hold_queues_the_job_which_is_then_captured_for_the_delivered_length(tmp_path):
@@ -558,8 +574,35 @@ def test_the_gateway_form_encodes_and_sends_the_documented_headers():
     assert ("line_items[0][price_data][currency]", "aed") in data1 and ("line_items[0][quantity]", "1") in data1
     assert ("payment_intent_data[capture_method]", "manual") in data1 and ("payment_intent_data[metadata][job_id]", "j") in data1
     assert h1 == {"Authorization": f"Bearer {KEY}", "Stripe-Version": pay.API_VERSION, "Idempotency-Key": "k1"}
+    assert pay.API_VERSION >= "2025-09-30"          # branding_settings exists from 2025-09-30.clover on
     assert url2.endswith("/v1/payment_intents/pi_1/capture") and data2 == [("amount_to_capture", "1234")]
     assert h2["Idempotency-Key"] == "k2" and t1[1] >= 10
+
+
+def test_the_stripe_logo_files_the_site_publishes_meet_stripes_limits():
+    """site-v3/build.mjs copies these two brand-kit PNGs to the default URLs: PNG, at least 128 px, under 512 KB."""
+    import struct
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    build = (root / "site-v3" / "build.mjs").read_text(encoding="utf-8")
+    for src, name in (("logo/png/horizontal/sonobolt-horizontal-on-light-1280w.png", "sonobolt-logo-stripe.png"),
+                      ("app/web/icon-512.png", "sonobolt-icon-stripe.png")):
+        assert f"['{src}', '{name}']" in build
+        data = (root / "docs" / "brand" / "kit" / src).read_bytes()
+        width, height = struct.unpack(">II", data[16:24])
+        assert data[:8] == b"\x89PNG\r\n\x1a\n" and min(width, height) >= 128 and len(data) < 512 * 1024, src
+
+
+def test_branding_settings_are_form_encoded_as_stripe_documents_them():
+    s = FakeSession(FakeResponse(200, {"id": "cs_1", "url": "u"}))
+    pay.StripeGateway(KEY, session=s).create_checkout({"branding_settings": {
+        **pay.BRANDING, "logo": {"type": "url", "url": "https://sonobolt.com/l.png"}}}, "k")
+    data = s.sent[0][2]
+    for pair in (("branding_settings[display_name]", "Sonobolt"), ("branding_settings[background_color]", "#F4F4F2"),
+                 ("branding_settings[button_color]", "#0B0B0C"), ("branding_settings[border_style]", "rectangular"),
+                 ("branding_settings[font_family]", "inter"), ("branding_settings[logo][type]", "url"),
+                 ("branding_settings[logo][url]", "https://sonobolt.com/l.png")):
+        assert pair in data, pair
 
 
 def test_the_gateway_reports_a_stripe_error_by_code_only():

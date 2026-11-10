@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .. import notices
 from ..accounts import jobs_of
@@ -44,6 +44,26 @@ def router(ctx: AppContext) -> APIRouter:
     @r.get("/api/jobs/{job_id}")
     def job_status(job_id: str):
         return public_job(job_or_404(ctx, job_id))
+
+    @r.get("/api/jobs/{job_id}/shape")
+    def job_shape(job_id: str, http: Request):
+        """The finished mix's coarse band levels for the Ready page (``shape.py``), as stored when the mix was rendered:
+        this reads the job record and never decodes audio. Only to the account that placed the order (anyone else gets the
+        same 404 as a job that does not exist), only while the mix is there."""
+        job = job_or_404(ctx, job_id)
+        account = ctx.accounts.account_for(http)
+        if account is None:
+            raise HTTPException(401, "Please sign in.")
+        if (job.get("order") or {}).get("account_id") != account["id"]:
+            raise HTTPException(404, "No such mix.")
+        if job.get("expired"):
+            raise HTTPException(410, "This mix is no longer available.")
+        if job.get("status") != "done":
+            raise HTTPException(404, "The mix is not ready.")
+        stored = (job.get("result") or {}).get("mix_shape")
+        if not stored:          # a ready mix whose shape could not be read: nothing to draw, and not an error
+            return Response(status_code=204, headers={"Cache-Control": "private, no-store"})
+        return JSONResponse(stored, headers={"Cache-Control": "private, no-store"})
 
     @r.get("/api/me/mixes")
     def my_mixes(http: Request):

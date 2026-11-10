@@ -1,5 +1,29 @@
 # Implementation and verification record
 
+## 10 November 2026 — Two mix shapes, ordered by energy and BPM together (DJAI-230, DJAI-234)
+
+The Create page offers two movements, English and Arabic: "Low to high: build the energy, end on a peak" (default,
+`build`) and "High to low: start strong, end calm" (`descend`). The customer chooses only the energy direction; tempo
+and BPM order are ours (DJAI-234), so tempo words in the free-text box ("fast", "slow", "tempo", "bpm") set nothing and
+the page is told so. The other buttons, `open_high`, `opener_hook`, `plan_shape` and the parser's paths to the other
+shapes are gone. `setplan` keeps those shapes for the command line and the critic code.
+
+Order: `BPM_SHAPE_WEIGHT` 0.4 to 5.0, so tempo follows the energy curve (rising for `build`, falling for `descend`).
+A direction guard (`DIRECTION_PENALTY`) keeps the chosen direction when a tempo gap cannot be avoided: it used to
+return the rising order for high to low when that was the only way to avoid a gap over 10 BPM. The gap is now accepted
+where the tempo groups meet, and no bridge is added (a separate task).
+
+Measured on 7 sets of 8 to 12 of the 40 local analysed songs (numbers in `tests/golden/set_profiles.json`), before
+(weight 0.4, no guard) and after:
+
+| shape | gaps over 10 BPM | mean abs dBPM | BPM trend | energy trend |
+|---|---|---|---|---|
+| low to high | 9 and 9 | 5.41 and 5.18 | 0.69 and 0.76 | 0.74 and 0.74 |
+| high to low | 8 and 9 | 5.38 and 5.59 | 0.51 and 0.73 | 0.49 and 0.67 |
+
+The extra high-to-low gap is the guard at work on one set: energy trend -0.62 (rising) before, +0.71 after, with one
+23 BPM gap. Limits: trends, not listening; 7 sets from one 40-song library. Tests: `tests/test_lean_two_shapes.py`.
+
 ## 10 November 2026 — Master peak control is a gain ride, not a brickwall
 
 Owner's mastering rule (DJAI-230): where the mix peaks above -3 dBTP, do not compress the file or limit it hard;

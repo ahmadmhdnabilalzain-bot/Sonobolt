@@ -44,7 +44,7 @@ We claim no ownership of the music you upload, and we keep no backup of it. We d
 
 A keyed hash of an IP address cannot be reversed without our secret key, but we treat it as personal data. The SHA-256 hash of a file can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music.
 
-Voices in your songs. We separate and transcribe vocals to find where songs can be cut and joined. We do not use voices to identify anyone, and we create no voiceprints. Please do not upload recordings that reveal sensitive information about people, such as health or religion, unless you have the right to.
+Voices in your songs. Our software isolates the vocals and detects the words in them, only to make your mix. We do not use voices to identify anyone, and we create no voiceprints. Please do not upload recordings that reveal sensitive information about people, such as health or religion, unless you have the right to.
 
 Other people's data. If your upload contains other people's personal data, you are responsible for having the right to give it to us.
 
@@ -55,7 +55,7 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Recipient | What they receive | Their role | Country |
 |---|---|---|---|
 | Microsoft Azure, data centre UAE North (Dubai), our hosting provider | Everything stored on or passing through our servers: the App, our records and your audio while we hold it | Processor, acting on our instructions | United Arab Emirates |
-| The temporary machine that makes your mix: a graphics-processor (GPU) machine that we start for your order and delete when it ends, rented from Microsoft Azure in UAE North or, if Azure cannot supply one, from Amazon Web Services in its Middle East (UAE) region | Your audio files and the working files made from them, for the hours the mix takes. The machine and its disk are deleted when the job ends | Processor, acting on our instructions | United Arab Emirates |
+| The temporary machine that makes your mix: a machine that we start for your order and delete when it ends, rented from Microsoft Azure in UAE North or, if Azure cannot supply one, from Amazon Web Services in its Middle East (UAE) region | Your audio files and the working files made from them, for the hours the mix takes. The machine and its disk are deleted when the job ends | Processor, acting on our instructions | United Arab Emirates |
 | Cloudflare, which serves our website sonobolt.com | Your IP address and request details when you visit the website | Processor | United States and its global network |
 | Stripe, when checkout is active | Payment details you give at checkout, order amount (the hold and the final charge). We use Stripe under the account of Quotesdone Technologies | Processor for payments. It also acts as a controller for its own purposes such as fraud prevention. See stripe.com/privacy | United States and other countries, using the safeguards in its policy |
 | Apple or Google, if you get the App or pay in it through their stores | What their store needs to deliver the App and take payment. Not your audio, date of birth or mobile number | Independent controllers under their own policies | United States and other countries |
@@ -66,7 +66,9 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Courts, authorities and claimants | Records we hold, where the law requires it or we reasonably need it to bring or defend a claim. This can include the evidence record | Independent | Depends on the claim |
 | A buyer of the business | Records needed to continue the Service, under this policy | Controller | Depends on the buyer |
 
-Beat This!, Whisper and BS-Roformer are analysis models that run on servers we rent in the United Arab Emirates. Your audio is not sent to the makers of those models. The malware scanner, ClamAV, runs on our own server, so no file goes to an outside scanning service. Lyrics are detected only by our own software on our server: we use no outside lyrics source, and no title, artist or lyrics go to one.
+Our own server works out the country of your IP address from a country table, "IP to Country Lite" by DB-IP, which we hold locally; it is not a recipient of your data and we send no address to DB-IP. [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).
+
+The software that analyses your audio runs on servers we rent in the United Arab Emirates. Your audio is not sent to the makers of any software we use. Our malware scanner runs on our own server, so no file goes to an outside scanning service. Lyrics are detected only by our own software on our server: we use no outside lyrics source, and no title, artist or lyrics go to one.
 
 We do not send your audio to any outside stem-separation provider. Your audio is stored and processed only in the United Arab Emirates. We develop and test our software with test audio, never with yours.
 
@@ -116,7 +118,7 @@ Here is what we do and what we do not do.
 - Traffic between your browser and the App is encrypted with HTTPS.
 - Each job has its own storage area. No files are shared between jobs.
 - Uploads go from your browser straight to our audio storage through a link that lasts 15 minutes and can only create one file. It cannot read, replace or delete anything.
-- Every file you upload, and every song inside a zip you upload, is checked for malware by a scanner (ClamAV) that runs on our own server before we process it. The file is not sent to any outside scanning service. If a file is flagged or cannot be checked, we refuse the order and delete what you uploaded.
+- Every file you upload, and every song inside a zip you upload, is checked for malware by a scanner that runs on our own server before we process it. The file is not sent to any outside scanning service. If a file is flagged or cannot be checked, we refuse the order and delete what you uploaded.
 - Each job has a long random reference, and each emailed download link has its own long random token. When the mix is deleted we cancel its token. Anyone who has either link can open your mix until it is deleted. After that, the job link still shows the job's status and invoice, without your name or email, until those records are deleted. Treat both links like a password.
 - Audio is stored in cloud object storage and on the disks of temporary machines, all in the UAE, encrypted at rest by the provider. The App adds no encryption of its own.
 - Deletion removes files from storage. It does not overwrite the disk. We switch off soft delete, versioning and snapshots for the audio storage, so deleting a file does not leave a copy behind.

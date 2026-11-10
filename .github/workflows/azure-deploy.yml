@@ -1,0 +1,100 @@
+name: Azure deploy
+
+# Deploys Sonobolt to Azure (resource group sonobolt-uae) with OIDC: no Azure secret exists anywhere. The owner set up the
+# sign-in once with infra/setup-github-oidc.sh and entered the app's secrets in the GitHub environment azure-production
+# himself; a session only dispatches this workflow with an image digest. Runbook: docs/DEPLOY-FIRST.md.
+#
+# Guards: manual dispatch only (no push or pull_request trigger can reach the environment, and fork PRs get no token);
+# branch main only (here and in the environment's branch rule); the Azure federated credential trusts only jobs of the
+# environment azure-production; anything but what-if needs the typed confirmation; one run at a time.
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Image by digest: ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:<64 hex> (printed by docker.yml publish)'
+        required: true
+        type: string
+      mode:
+        description: 'what-if changes nothing; image-only swaps the image (secrets untouched); full runs main.bicep (first deploy, infra changes)'
+        required: true
+        type: choice
+        options: [what-if, image-only, full]
+        default: what-if
+      confirm:
+        description: 'Type deploy-production for image-only or full'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  id-token: write          # the OIDC token azure/login exchanges for an Azure token
+  contents: read
+
+concurrency:
+  group: azure-production          # stripe-setup.yml should use the same group: both change sonobolt-web
+  cancel-in-progress: false        # never cut a deployment in half
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: azure-production
+    env:
+      # Inputs reach the shell through env, never through ${{ }} inside a script (no injection).
+      IMAGE: ${{ inputs.image }}
+      MODE: ${{ inputs.mode }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Check the inputs before signing in
+        run: |
+          if ! [[ $IMAGE =~ ^ghcr\.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::image must be ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:<64 lowercase hex>"; exit 1
+          fi
+          if [ "$MODE" != what-if ] && [ "$CONFIRM" != deploy-production ]; then
+            echo "::error::mode $MODE changes production: type deploy-production in 'confirm'"; exit 1
+          fi
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Sign in to Azure (OIDC, no secret)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Prepare the Azure CLI
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          az bicep install --version v0.39.26
+          az bicep version
+
+      - name: Deploy (${{ inputs.mode }})
+        env:
+          # Secrets of the environment azure-production, entered by the owner. An empty one falls back to the value
+          # the live Container App holds (infra/azure-deploy.sh explains the order). They are masked by GitHub.
+          DJAI_SMTP_USER: ${{ secrets.DJAI_SMTP_USER }}
+          DJAI_SMTP_PASSWORD: ${{ secrets.DJAI_SMTP_PASSWORD }}
+          DJAI_STRIPE_SECRET_KEY: ${{ secrets.DJAI_STRIPE_SECRET_KEY }}
+          DJAI_STRIPE_WEBHOOK_SECRET: ${{ secrets.DJAI_STRIPE_WEBHOOK_SECRET }}
+          SONOBOLT_REGISTRY_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          # Variables of the environment: owner facts, not secret. A variable the owner sets wins; an unset one takes the
+          # default after ||, so the first deploy needs no more variables. The addresses are the lines of
+          # src/djai/lean/web/invoices.py OPERATOR and the site footer (site-v3/src/chrome.mjs); the hosting provider
+          # matches Privacy section 3 (Microsoft Azure, UAE North). The GeoIP path is the DB-IP Lite CSV the image
+          # carries (Dockerfile, ENV DJAI_GEOIP_DB); infra/azure-deploy.sh settings_ready explains the in-image path.
+          SONOBOLT_REGISTRY_USER: ${{ vars.SONOBOLT_REGISTRY_USER }}
+          DJAI_PUBLIC_URL: ${{ vars.DJAI_PUBLIC_URL || 'https://app.sonobolt.com' }}
+          # An age PUBLIC key (age1...). Empty: the nightly backup job is not created (backups OFF, the summary says so).
+          DJAI_BACKUP_AGE_RECIPIENT: ${{ vars.DJAI_BACKUP_AGE_RECIPIENT }}
+          DJAI_OPERATOR_ADDRESS: ${{ vars.DJAI_OPERATOR_ADDRESS || 'Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates' }}
+          DJAI_OPERATOR_ADDRESS_AR: ${{ vars.DJAI_OPERATOR_ADDRESS_AR || 'بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة' }}
+          DJAI_HOSTING_PROVIDER: ${{ vars.DJAI_HOSTING_PROVIDER || 'Microsoft Azure (UAE North region)' }}
+          DJAI_SERVER_COUNTRY: ${{ vars.DJAI_SERVER_COUNTRY || 'United Arab Emirates' }}
+          DJAI_BEHIND_CLOUDFLARE: ${{ vars.DJAI_BEHIND_CLOUDFLARE }}
+          DJAI_GEOIP_DB: ${{ vars.DJAI_GEOIP_DB || '/opt/geoip/dbip-country-lite.csv' }}
+          SONOBOLT_MODELS_UPLOADER_OBJECT_ID: ${{ vars.SONOBOLT_MODELS_UPLOADER_OBJECT_ID }}
+        run: infra/azure-deploy.sh "$MODE" "$IMAGE"

@@ -128,9 +128,13 @@ def w_prep(a):
         st["instrumental"] = st["drums"] + st["bass"] + st["other"]
         for k, x in st.items():
             np.save(d / f"{k}.npy", x)
-        clips.append({"id": m["id"], "kind": "musdb", "genre": m["genre"], "track": m["track"], "seconds": n / SR})
+        clips.append({"id": m["id"], "kind": m.get("kind", "musdb"), "genre": m["genre"], "track": m["track"],
+                      "seconds": n / SR})        # kind "ref": a licence-safe window with true stems (eval_clips.py)
     for nn in SONG_WINDOWS[:1] if SHORT else SONG_WINDOWS:
-        x = load(next(IN.glob(f"{nn}-*.mp3")), SR)
+        found = next(IN.glob(f"{nn}-*.mp3"), None)
+        if found is None:            # the owner's songs stay on his PC unless shipped (the scoreboard runs without them)
+            continue
+        x = load(found, SR)
         i = int(wins[nn]["start"] * SR)
         x = x[i:i + int((SHORT or 60) * SR)]
         d = W / "clips" / f"s{nn}"
@@ -373,15 +377,22 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
 
     # ---------------------------------------------------------- scoring
     def musdb(self):
+        """The clips that rank models and pick combinations: MUSDB only, as in PR #204."""
         return [c["id"] for c in self.clips if c["kind"] == "musdb"]
+
+    def truth(self):
+        """Every clip with true stems: MUSDB and the licence-safe windows (kind "ref"), all scored."""
+        return [c["id"] for c in self.clips if c["kind"] in ("musdb", "ref")]
 
     def score_sdr(self, src):
         """SDR and SI-SDR per stem and clip, against truth; instrumental against drums + bass + other."""
         rows = {}
-        for cid in self.musdb():
+        for cid in self.truth():
             for k in ("vocals", "drums", "bass", "other", "instrumental"):
                 if has(src, cid, k):
                     ref, est = stem("truth", cid, k), stem(src, cid, k)
+                    if not ref.any():       # a licence-safe track without this stem (an instrumental): no SDR
+                        continue
                     rows.setdefault(cid, {})[k] = [round(sdr(ref, est), 2), round(si_sdr(ref, est), 2)]
         self.res["sdr"][src] = rows
 
@@ -392,10 +403,10 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
         from concurrent.futures import ProcessPoolExecutor
         from concurrent.futures.process import BrokenProcessPool
         try:
-            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] == "musdb") for c in self.clips}
+            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] != "song") for c in self.clips}
         except BrokenProcessPool:       # a worker died (memory): its queued rows are lost and recorded as errors; go on
             self.pool = ProcessPoolExecutor(self.res["judge_workers"])
-            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] == "musdb") for c in self.clips}
+            self.futures[key] = {c["id"]: self.pool.submit(judge_job, c["id"], dsrc, vsrc, c["kind"] != "song") for c in self.clips}
 
     def collect(self, wait=False):
         for key, fs in self.futures.items():
