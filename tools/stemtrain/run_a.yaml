@@ -2,6 +2,8 @@
 # The model block is not repeated here: train.py reads it from ep_17's own pinned config, so the architecture
 # cannot drift from the base. Gates are in gates.py, pre-registered.
 base:
+  model: bsr4                  # stems_local.MODELS name: what pod_entry.sh fetches
+  arch: bs
   ckpt: model_bs_roformer_ep_17_sdr_9.6568.ckpt
   ckpt_sha256: 3e9daecd70aaed5b5a0d1f861cc4d77eaa45afb3fc6301b1cf32c1be0f5868fb
   yaml: config_bs_roformer_384_8_2_485100.yaml
@@ -16,7 +18,10 @@ data:
   groove_split_train: train    # Groove MIDI's own split: validation songs use its "validation" beats
   groove_split_val: validation
 training:
-  chunk: 485100                # ep_17's own chunk, 11.0 s
+  chunk: 485100                # ep_17's own chunk, 11.0 s; validation always uses it (val_chunk)
+  val_chunk: 485100
+  # On a 24 GB card pod_entry.sh trains at chunk 132300 (3 s) x batch 2, 18.3 GB measured (docs/GPU-TEST.md); 11 s x 2
+  # needs about 64 GB, which no Secure card under US$1/h has. Amendment of 10 Nov 2026 (FINETUNE-RUN.md), not a gate.
   batch_size: 2
   grad_accum: 1
   lr: 5.0e-6

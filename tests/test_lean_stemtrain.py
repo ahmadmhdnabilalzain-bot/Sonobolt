@@ -181,3 +181,56 @@ def test_training_loop_lowers_the_loss_on_a_tiny_model():
     scaler = torch.amp.GradScaler("cpu", enabled=False)
     losses = [train.train_step(model, opt, scaler, mix, drums, amp=False, clip=0) for _ in range(25)]
     assert losses[-1] < 0.8 * losses[0]
+
+
+def test_resume_files_restore_model_optimiser_ema_and_rng_exactly(tmp_path):
+    """A dispatch that stops at the pod's deadline writes two files; the next one continues bit for bit."""
+    from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+    from djai.lean.bs_roformer.bs_roformer import BSRoformer
+
+    def tiny():
+        torch.manual_seed(0)
+        return BSRoformer(dim=16, depth=1, stereo=True, num_stems=1, time_transformer_depth=1, freq_transformer_depth=1,
+                          freqs_per_bands=(256, 256, 257, 256), dim_head=8, heads=2, flash_attn=False,
+                          stft_n_fft=2048, stft_hop_length=441, stft_win_length=2048, attn_dropout=0.1, ff_dropout=0.1)
+
+    s = synth.render(3, 1.0)
+    mix = torch.from_numpy(s["mixture"].T.copy())[None]
+    drums = torch.from_numpy(s["drums"].T.copy())[None]
+
+    def setup():
+        m = tiny()
+        return m, AveragedModel(m, multi_avg_fn=get_ema_multi_avg_fn(0.9)), torch.optim.Adam(m.parameters(), lr=1e-3), \
+            torch.amp.GradScaler("cpu", enabled=False)
+
+    m, e, o, sc = setup()
+    straight = []
+    for _ in range(4):
+        straight.append(train.train_step(m, o, sc, mix, drums, amp=False, clip=0))
+        e.update_parameters(m)
+    m2, e2, o2, sc2 = setup()
+    split = []
+    for _ in range(2):
+        split.append(train.train_step(m2, o2, sc2, mix, drums, amp=False, clip=0))
+        e2.update_parameters(m2)
+    train.save_resume(tmp_path, m2, e2, o2, sc2, {"epoch": 0, "step": 2})
+    assert {f.name for f in tmp_path.iterdir()} == {train.RESUME_STATE, train.RESUME_ADAM}
+    m3, e3, o3, sc3 = setup()
+    torch.manual_seed(123)                                  # a new process starts with other random state
+    assert train.load_resume(tmp_path, m3, e3, o3, sc3) == {"epoch": 0, "step": 2}
+    for _ in range(2):
+        split.append(train.train_step(m3, o3, sc3, mix, drums, amp=False, clip=0))
+        e3.update_parameters(m3)
+    assert split == pytest.approx(straight, abs=1e-6)          # dropout included: the RNG state travels too
+    for a, b in zip(e.state_dict().values(), e3.state_dict().values()):
+        assert torch.allclose(a.float(), b.float(), atol=1e-6)
+
+
+def test_songs_continue_the_data_order_after_a_resume(tmp_path):
+    for seed in (1, 2, 3):
+        synth.write(synth.render(seed, 3.0), tmp_path / f"{seed:07d}")
+    full = train.Songs(tmp_path, 22050, 6, seed=5, head="bass")
+    rest = train.Songs(tmp_path, 22050, 4, seed=5, head="bass", start=2)
+    assert torch.equal(full[3][1], rest[1][1]) and torch.equal(full[2][0], rest[0][0])
+    mix, bass = full[0]
+    assert bass.shape == (2, 22050)
