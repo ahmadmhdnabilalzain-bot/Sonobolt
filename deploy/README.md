@@ -81,6 +81,24 @@ Tests (pipeline mocked, takes seconds):
 The real thing, over HTTP with the real engine (minutes per song; test values only, no payment):
 `python tools/qa/e2e_job.py job corrupt kill full --data <folder> --inputs <folder with 31.mp3, 34.mp3, 36.mp3>`
 
+## Country table (GeoIP) in the image
+
+`app.sonobolt.com` stays DNS only, so Cloudflare's `CF-IPCountry` never reaches the app (see the Pages section
+below); the country check (B5) uses DB-IP "IP to Country Lite" instead. The first stage of `deploy/Dockerfile` runs
+`tools/ops/geoip_dbip.py fetch`: it downloads `https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.csv.gz`
+for the build month (the previous month if that is not published yet), refuses a file with fewer than 200 000 rows
+or any line that is not `first_ip,last_ip,CC`, and the final image holds it at `/opt/geoip/dbip-country-lite.csv`
+with `DJAI_GEOIP_DB` set. The file already has the form `web/geo.py` reads, so nothing is converted. A build with
+no usable download fails; it never ships without the table. Nothing is looked up online: the lookup is local.
+
+* **The data is as of the image's build month.** A monthly re-publish refreshes it: rebuild (and redeploy) the
+  image once a month, with `--build-arg GEOIP_MONTH=$(date +%Y-%m)` so Docker does not reuse the cached
+  download layer from an earlier month.
+* Lite is approximate: some ranges are wrong or missing. An address not in the table counts as outside the
+  service area (production refuses an unknown country, B5).
+* Licence: CC BY 4.0, attribution "IP Geolocation by DB-IP" (https://db-ip.com), in `third_party/dbip/NOTICE.md`
+  and in the Privacy Policy, section 3.
+
 ## Reliability (DJAI-120)
 
 * **Restart:** a job running when the process died is resumed once, skipping the songs whose stems and analysis
@@ -142,7 +160,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAX_MINUTES` | `240` | Longest mix offered; must equal `MAX_HOURS` in `site-v3/src/limits.js`. 240 needs a GPU host; on a CPU the songs themselves decide (see `DJAI_STEM_CPU_RATE`). Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |
 | `DJAI_SERVICE_AREA` | `AE` | Who may order (Terms 4.5): `AE` (UAE residents) or `AE-DU` (Dubai residents in the UAE). Sets the residence tick; the address check stays at country level (AE). |
 | `DJAI_BEHIND_CLOUDFLARE` | unset | `1` when Cloudflare proxies the engine: `CF-IPCountry` is then believed from the addresses in `src/djai/lean/web/cloudflare_ips.txt` (its header says how to refresh it). Needs `DJAI_TRUST_PROXY=1` behind Caddy. |
-| `DJAI_GEOIP_DB` | unset | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. |
+| `DJAI_GEOIP_DB` | `/opt/geoip/dbip-country-lite.csv` in the image | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, IPv4 and IPv6, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. The image carries one (next section); set it only to use another file. |
 | `DJAI_LYRICS_LOOKUP` | off in production | `1` lets the structure step ask LRCLIB for lyrics; off, the engine uses the transcribed words only (AGENTS.md: no API calls in the analysis path). |
 | `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
