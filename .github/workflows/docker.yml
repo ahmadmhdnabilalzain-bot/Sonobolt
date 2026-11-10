@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'deploy/**'
+      - 'tools/ops/geoip_dbip.py'
       - 'src/**'
       - 'constraints-lean.txt'
       - '.dockerignore'
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - 'deploy/**'
+      - 'tools/ops/geoip_dbip.py'
       - 'src/**'
       - 'constraints-lean.txt'
       - '.dockerignore'
