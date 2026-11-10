@@ -360,3 +360,4 @@ Includes track analysis.
 - [~] DJAI-280 Site work led as a top studio would: own creative direction beyond the owner's notes.
 - [~] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks.
 - [~] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples.
+- [~] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion.
