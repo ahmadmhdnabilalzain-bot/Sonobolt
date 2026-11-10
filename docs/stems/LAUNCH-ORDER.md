@@ -17,22 +17,24 @@ has been run; the costs are estimates (the 10 Nov price reading, hours uncertain
 
 ## Order (R = `gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main`)
 
-Inputs of the workflow: `job`, `mode` (`read-only` | `rehearse` | `paid`), `max_usd` (paid only, at most 6.00),
+Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `best`; empty for every other job), `mode` (`read-only` | `rehearse` | `paid`), `max_usd` (paid only, at most 6.00),
 `baseline` (paid only, the balance in USD from the read-only run). `<bal>` below is that printed number.
 
 | # | job | mode and inputs | Expected US$ | high running total | Gate before the next |
 |---|---|---|---|---|---|
 | 1 | `stems-finetune-smoke` | `mode=read-only`, then `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 0.62 | Gate 0 steps 2-4 numbers, preflight, 30-step memory check, resume round trip all pass; the licence-safe fetch reached its hosts (see FINETUNE-RUN.md, "Can a pod fetch"). If Freesound refused the pod, do the `src-*` fallback first |
-| 2 | `eval-scoreboard` | `mode=read-only`, then `mode=paid max_usd=3.50 baseline=<bal>` | 1.30 to 3.40 | 4.02 | Artifact has `stemlab_results.json`, `parts_cascade.jsonl`, `scoreboard.md/json` |
-| 3a | `train-drums` (the pilot, DJAI-268) | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 7.42 | Weights and `resume-state.pt`, `resume-adam.pt` in the draft release |
-| 3b | `train-drums-cont`, only if 3a did not finish and the pilot did not fail | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 10.02 | Delete the superseded resume pair first: `gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/djai-engine` |
-| 4 | `eval-parts` (drums) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 10.64 | **Pilot test (DJAI-268):** median melody-in-drums leak on the 13 EDM windows at least 3 dB below ep_17 on both readings, else stop drums and do not start 5 |
-| 5a | `train-bass` | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 14.04 | **Needs the owner's refill** (the balance after step 4 is about 3 or less). Raise the floor in a commit by the refill |
-| 5b | `train-bass-cont`, only if needed | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 16.64 | as 3b, with the `train-bass` resume pair |
-| 6 | `eval-parts` (drums and bass) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 17.26 | The final scoreboard (below) |
+| 1b | `listen-render` (baseline, DJAI-275) | `mode=read-only version=baseline`, then `mode=paid version=baseline max_usd=1.00 baseline=<bal>` | 0.15 to 0.45 | 1.07 | Release `djai-private-stems-listen-baseline-<date>` (draft) holds 3 songs x 4 FLAC, `residual.json`, `LISTENING-SHEET.md`; the owner listens. Run only after `stems-finetune-smoke` passed (models and weights reach the pod) |
+| 2 | `eval-scoreboard` | `mode=read-only`, then `mode=paid max_usd=3.50 baseline=<bal>` | 1.30 to 3.40 | 4.47 | Artifact has `stemlab_results.json`, `parts_cascade.jsonl`, `scoreboard.md/json` |
+| 3a | `train-drums` (the pilot, DJAI-268) | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 7.87 | Weights and `resume-state.pt`, `resume-adam.pt` in the draft release |
+| 3b | `train-drums-cont`, only if 3a did not finish and the pilot did not fail | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 10.47 | Delete the superseded resume pair first: `gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/djai-engine` |
+| 4 | `eval-parts` (drums) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 11.09 | **Pilot test (DJAI-268):** median melody-in-drums leak on the 13 EDM windows at least 3 dB below ep_17 on both readings, else stop drums and do not start 5 |
+| 5a | `train-bass` | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 14.49 | **Needs the owner's refill** (the balance after step 4 is about 3 or less). Raise the floor in a commit by the refill |
+| 5b | `train-bass-cont`, only if needed | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 17.09 | as 3b, with the `train-bass` resume pair |
+| 6 | `eval-parts` (drums and bass) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 17.71 | The final scoreboard (below) |
+| 7 | `listen-render` (best, DJAI-275) | `mode=paid version=best max_usd=1.00 baseline=<bal>` | 0.15 to 0.45 | 18.16 | Release `djai-private-stems-listen-best-<date>`; the owner's ear decides (last step below) |
 | - | `train-vocals` | **do not dispatch** | - | - | Not ready: `pod_entry.sh` refuses under 2 h of licensed voice (7.8 min today); needs a 40 GB card above the US$0.60/h limit, so it also needs a new price limit and a decision |
 
-Expected high end **US$17.26** (low about 8.30), inside US$24, every dispatch at most US$6 (here at most 3.50). The
+Expected high end **US$18.16** (low about 8.60), inside US$24, every dispatch at most US$6 (here at most 3.50). The
 runner's own `max_usd` cap stops each pod; the run's guard in `pod_entry.sh` stops training at US$5.40 of pod time.
 Melody has no training run: "Sonobolt Melody" would be the remainder of the other three heads (`stems_scoreboard.py`
 `PARTS`), so it is named only if the table finds it better than the cascade's.
@@ -92,3 +94,14 @@ Vocals, Drums, Bass and Melody for the **same 3 songs** as the baseline listenin
 listening sheet. The owner listens and accepts or rejects by ear. **No stem-based feature (intros, transitions) may use
 the new stems until he accepts.** Audio stays out of Git (DJAI-037). Not yet implemented as a job: it needs an entry script
 and a `jobs.json` entry (or a local render) before this step can run.
+
+### The `listen-render` job (how the set is made)
+
+`tools/stemtrain/jobs/listen-render.sh` runs `tools/stemtrain/listen_render.py` on the pod. Songs: the private release
+`djai-private-playlist24-inputs-20261015`; the runner downloads only `06-*`, `07-*`, `30-*` and the index (GITHUB_TOKEN stays on
+the runner, as for every job's `inputs`) and pushes them to the pod, where each file is checked against the index's sha256. The
+three are fixed in `listen_render.SONGS` (6 Rolling in the Deep, vocal-led; 30 Blah Blah Blah, dense drums/electronic; 7 Ya Rayah,
+Arabic acoustic), so baseline and best use the same songs. `baseline` = `stems_local.separate(..., recipe="cascade")`;
+`best` = the same recipe with the newest `train-*_best.ckpt` heads of the weights release (the runner adds those to the pod's
+inputs for `version=best` only; with none, the job refuses). Outputs go to the private draft release
+`djai-private-stems-listen-<version>-<UTC date>` (FLAC, `residual.json`, `LISTENING-SHEET.md`), never to the artifact or Git.

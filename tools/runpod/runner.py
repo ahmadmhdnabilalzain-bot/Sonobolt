@@ -52,6 +52,7 @@ ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
 OUT = Path("runpod-out")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
+VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
 REPO = D.REPO
 
 
@@ -126,6 +127,16 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
     inp = job.get("inputs")
     if inp is not None and (not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns")):
         raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
+    vers = job.get("versions")
+    if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
+        raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
+    vin = job.get("version_inputs")
+    if vin is not None and (not rel or not isinstance(vin, dict) or set(vin) - set(vers or [])
+                            or not all(isinstance(v, list) and v and all(isinstance(x, str) and x for x in v) for v in vin.values())):
+        raise Refused(f"job {name}: version_inputs needs weights_release and patterns per listed version")
+    pre = job.get("listen_release_prefix")
+    if pre is not None and (not re.fullmatch(r"djai-private-[a-z0-9-]{1,60}", pre) or not job.get("listen_globs") or not vers):
+        raise Refused(f"job {name}: listen_release_prefix needs djai-private-..., listen_globs and versions")
     missing = [p for p in [entry, *ship] if not exists(p)]
     if missing:
         raise Refused(f"job {name}: not at this ref: {', '.join(missing)}"
@@ -249,6 +260,10 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     if job.get("inputs"):
         pats = [x for p in job["inputs"]["patterns"] for x in ("--pattern", p)]
         subprocess.run(["gh", "release", "download", job["inputs"]["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+    extra = (job.get("version_inputs") or {}).get(job.get("version"))
+    if extra:
+        pats = [x for p in extra for x in ("--pattern", p)]
+        subprocess.run(["gh", "release", "download", job["weights_release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
     d = tempfile.mkdtemp()
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{d}/k"], check=True)
     return f"{d}/k", Path(f"{d}/k.pub").read_text().strip()
@@ -311,11 +326,13 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
 # ------------------------------------------------------------------ what comes back
 def sort_outputs(src: Path, job: dict) -> dict:
     """Split the pod's outputs: weights (to the draft release), small text (to the artifact), the rest dropped."""
-    res = {"weights": [], "text": [], "dropped": []}
+    res = {"weights": [], "listen": [], "text": [], "dropped": []}
     total = 0
     for f in sorted(p for p in src.rglob("*") if p.is_file()) if src.exists() else []:
         rel, size = f.relative_to(src).as_posix(), f.stat().st_size
-        if any(fnmatch.fnmatch(f.name, g) for g in job.get("weights_globs") or []):
+        if any(fnmatch.fnmatch(f.name, g) for g in job.get("listen_globs") or []) and size <= ASSET_MAX_BYTES:
+            res["listen"].append((f, rel, size))          # the owner's listening set: a private draft release, never the artifact
+        elif any(fnmatch.fnmatch(f.name, g) for g in job.get("weights_globs") or []):
             res["weights"].append((f, rel, size))
         elif f.suffix.lower() in TEXT_EXT and size <= TEXT_MAX_BYTES and total + size <= ARTIFACT_MAX_BYTES:
             total += size
@@ -339,7 +356,7 @@ def release_is_draft(tag: str, create: bool) -> bool:
 
 def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) -> dict:
     """Text files into the artifact folder; weights to the draft release when `upload`; a record of everything."""
-    rec = {"text": [], "weights": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
+    rec = {"text": [], "weights": [], "listen": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
     dest.mkdir(parents=True, exist_ok=True)
     for f, rel, size in sorted_out["text"]:
         (dest / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -358,12 +375,43 @@ def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) 
             r = subprocess.run(["gh", "release", "upload", tag, str(staged), "--clobber", "-R", REPO], capture_output=True)
             state = f"in draft release {tag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
         rec["weights"].append([rel, size, asset, state])
+    ltag = listen_tag(job)
+    ok_listen = bool(upload and ltag and sorted_out["listen"]) and release_is_draft(ltag, create=True)
+    for f, rel, size in sorted_out["listen"]:
+        asset = rel.replace("/", "__")
+        state = "not uploaded (rehearsal)" if not upload else "not uploaded (no draft release)"
+        if ok_listen:
+            staged = f.with_name(asset)
+            f.rename(staged)
+            r = subprocess.run(["gh", "release", "upload", ltag, str(staged), "--clobber", "-R", REPO], capture_output=True)
+            state = f"in draft release {ltag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
+        rec["listen"].append([rel, size, asset, state])
     return rec
+
+
+def listen_tag(job: dict, today: str | None = None) -> str | None:
+    """djai-private-stems-listen-<version>-<UTC date>: one private draft release per version and day."""
+    if not job.get("listen_release_prefix"):
+        return None
+    return f"{job['listen_release_prefix']}-{job['version']}-{today or time.strftime('%Y%m%d', time.gmtime())}"
 
 
 # ------------------------------------------------------------------ commands
 def job_from_env(exists=None) -> dict:
-    return validate_job(os.environ.get("JOB", ""), load("jobs.json"), exists or git_has)
+    job = validate_job(os.environ.get("JOB", ""), load("jobs.json"), exists or git_has)
+    return with_version(job, os.environ.get("JOB_VERSION", ""))
+
+
+def with_version(job: dict, version: str) -> dict:
+    """A job with `versions` needs one of them named (workflow input `version`); any other job takes none."""
+    vers = job.get("versions")
+    if vers is None:
+        if version:
+            raise Refused(f"job {job['name']} takes no version (got {version!r})")
+        return job
+    if version not in vers:
+        raise Refused(f"job {job['name']} needs version, one of: {', '.join(vers)} (got {version!r})")
+    return {**job, "version": version}
 
 
 def check() -> int:
@@ -462,7 +510,7 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
             "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
             "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
-                    "FETCH_S": str(FETCH_S)}}
+                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {})}}
     try:
         pod = api.create(body)
     except OSError as e:          # HTTPError, timeouts, resets
@@ -508,7 +556,8 @@ def rehearse() -> int:
     workdir = Path(tempfile.mkdtemp(prefix="rehearse-"))
     k, pub = prepare(job, workdir)
     env = {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + 3600)), "JOB_ENTRY": job["entry"],
-           "FETCH_S": str(FETCH_S), "REHEARSE": "1"}
+           "FETCH_S": str(FETCH_S), "REHEARSE": "1",
+           **({"JOB_VERSION": job["version"]} if job.get("version") else {})}
     args = ["docker", "run", "-d", "--name", "runpod-rehearsal", "-p", "127.0.0.1:2222:22"] + [x for n in env for x in ("-e", n)]
     subprocess.run(args + ["--entrypoint", "/bin/bash", job["image"], "-c", BOOT], env={**os.environ, **env}, check=True,
                    stdout=subprocess.DEVNULL)

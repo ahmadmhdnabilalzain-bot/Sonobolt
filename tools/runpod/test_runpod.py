@@ -36,8 +36,8 @@ def test_example_job_refuses_while_its_entry_is_missing():
         R.validate_job("stems-finetune-smoke", R.load("jobs.json"), lambda p: p != "tools/stemtrain/pod_entry.sh")
 
 
-STEMS_ORDER = ["stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts",
-               "train-bass", "train-bass-cont", "eval-parts"]    # docs/stems/LAUNCH-ORDER.md
+STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts",
+               "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -50,12 +50,67 @@ def test_every_committed_job_is_valid_and_costed_within_the_cap():
         if name.endswith("-cont"):
             assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
     assert {"stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
-            "train-bass-cont", "train-vocals"} == set(jobs["jobs"])
-    # the order, from first to last, costs at most the owner's total (expected high end; eval-parts runs twice)
+            "train-bass-cont", "train-vocals", "listen-render"} == set(jobs["jobs"])
+    # the order, from first to last, costs at most the owner's total (expected high end; eval-parts and listen-render run twice)
     high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
-    assert high == pytest.approx(17.26) and high <= b["total_cap_usd"]
+    assert high == pytest.approx(18.16) and high <= b["total_cap_usd"]
     orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
     assert orders == sorted(orders)
+
+
+def test_listen_render_job_is_valid_and_versioned():
+    jobs = R.load("jobs.json")
+    j = R.validate_job("listen-render", jobs)
+    assert j["entry"] == "tools/stemtrain/jobs/listen-render.sh" and j["dispatch_max_usd"] <= 1.00
+    assert j["inputs"]["release"] == "djai-private-playlist24-inputs-20261015"
+    assert sorted(j["inputs"]["patterns"]) == ["06-*.mp3", "07-*.mp3", "30-*.mp3", "playlist24-inputs.json"]   # three songs only
+    assert j["versions"] == ["baseline", "best"] and j["version_inputs"] == {"best": ["train-*_best.ckpt"]}
+    assert j["listen_release_prefix"] == "djai-private-stems-listen" and "*.flac" in j["listen_globs"]
+    assert not any(fnmatch_any(g, ["*.ckpt", "*.pt"]) for g in j["listen_globs"])
+    assert R.with_version(j, "best")["version"] == "best"
+    for bad in ("", "other", "baseline; x"):
+        with pytest.raises(R.Refused, match="needs version"):
+            R.with_version(j, bad)
+    with pytest.raises(R.Refused, match="takes no version"):
+        R.with_version(R.validate_job("train-drums", jobs), "best")
+
+
+def fnmatch_any(g, pats):
+    import fnmatch
+    return any(fnmatch.fnmatch(g, p) for p in pats)
+
+
+def test_listen_tag_and_routing_and_upload(tmp_path, monkeypatch):
+    jobs = R.load("jobs.json")
+    j = R.with_version(R.validate_job("listen-render", jobs), "baseline")
+    assert R.listen_tag(j, "20261111") == "djai-private-stems-listen-baseline-20261111"
+    assert R.listen_tag(R.validate_job("train-drums", jobs)) is None
+    src = tmp_path / "out"
+    (src / "listen/06-x").mkdir(parents=True)
+    for f in ("listen/06-x/vocals.flac", "listen/LISTENING-SHEET.md", "listen/residual.json", "entry.log", "w/ep.ckpt", "x.wav"):
+        (src / f).parent.mkdir(parents=True, exist_ok=True)
+        (src / f).write_bytes(b"1")
+    got = R.sort_outputs(src, j)
+    assert sorted(r for _, r, _ in got["listen"]) == ["listen/06-x/vocals.flac", "listen/LISTENING-SHEET.md", "listen/residual.json"]
+    assert [r for _, r, _ in got["text"]] == ["entry.log"] and [r for _, r, _ in got["dropped"]] == ["w/ep.ckpt", "x.wav"]
+    assert not any(r.endswith(".flac") for _, r, _ in got["text"])      # audio never reaches the workflow artifact
+    calls = []
+    monkeypatch.setattr(R, "release_is_draft", lambda tag, create: calls.append(tag) or True)
+    monkeypatch.setattr(R, "listen_tag", lambda job, today=None: "djai-private-stems-listen-baseline-20261111")
+    monkeypatch.setattr(R.subprocess, "run", lambda args, **k: calls.append(args[:4]) or type("P", (), {"returncode": 0})())
+    rec = R.deliver(got, j, "7", tmp_path / "dest", upload=True)
+    assert len(rec["listen"]) == 3 and all(x[3] == "in draft release djai-private-stems-listen-baseline-20261111" for x in rec["listen"])
+    assert not list((tmp_path / "dest").rglob("*.flac"))
+    rec = R.deliver(R.sort_outputs(src, j), j, "rehearsal", tmp_path / "d2", upload=False)
+    assert all("not uploaded" in x[3] for x in rec["listen"])
+
+
+def test_bad_listen_fields_refused():
+    base = R.load("jobs.json")["jobs"]["listen-render"]
+    for change in ({"listen_release_prefix": "public-listen"}, {"listen_globs": []}, {"versions": ["A b"]},
+                   {"version_inputs": {"other": ["*"]}}):
+        with pytest.raises(R.Refused):
+            R.validate_job("listen-render", {"jobs": {"listen-render": {**base, **change}}})
 
 
 def test_floor_zero_is_accepted_and_the_balance_bounds_the_room():

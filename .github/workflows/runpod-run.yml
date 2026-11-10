@@ -17,6 +17,10 @@ on:
         default: read-only
         type: choice
         options: [read-only, rehearse, paid]
+      version:
+        description: only for jobs with versions (listen-render; baseline or best), else leave empty
+        default: ''
+        type: string
       max_usd:
         description: paid only, the most this run may spend in USD (at most 6.00)
         default: ''
@@ -36,6 +40,7 @@ jobs:
     timeout-minutes: 120
     env:
       JOB: ${{ inputs.job }}
+      JOB_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -70,6 +75,7 @@ jobs:
       cancel-in-progress: false
     env:
       JOB: ${{ inputs.job }}
+      JOB_VERSION: ${{ inputs.version }}
     steps:
       - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the pod's life fits inside this job's 6 h
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
