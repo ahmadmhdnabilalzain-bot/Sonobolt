@@ -1,5 +1,5 @@
 {
-  "note": "Photographs on the marketing site. Each is free for commercial use without attribution under its licence; credits are kept in CREDITS.md anyway. Made by tools/photos.py from the originals (not in Git): graded into the brand, then AVIF and WebP at each width. Edit 'sources' and run the tool again; the build reads 'out'.",
+  "note": "Photographs on the marketing site. Each is free for commercial use without attribution under its licence; credits are kept in CREDITS.md anyway. Made by tools/photos.py from the originals (not in Git): graded into the brand (never retouched: a photo with a sign, logo or face that would need hiding is not used), then AVIF and WebP at each width. Edit 'sources' and run the tool again; the build reads 'out'.",
   "sources": [
     {
       "id": "decks",
@@ -16,32 +16,23 @@
         0,
         1,
         1
-      ],
-      "blur": []
+      ]
     },
     {
       "id": "crowd",
-      "page": "https://unsplash.com/photos/silhouetted-crowd-enjoys-a-concert-with-bright-stage-lights-gKgL1WlE5KM",
-      "image": "https://images.unsplash.com/photo-1768053921689-1bc09db904c9",
-      "author": "Nicolás Flor",
-      "authorUrl": "https://unsplash.com/@nicolasflor",
+      "page": "https://unsplash.com/photos/silhouetted-crowd-watches-a-concert-under-bright-blue-stage-lights-VBxbJyOVsO4",
+      "image": "https://images.unsplash.com/photo-1779721009285-e63b2807de83",
+      "author": "Patrick von der Wehd",
+      "authorUrl": "https://unsplash.com/@patrick_von_der_wehd",
       "licence": "Unsplash License",
       "licenceUrl": "https://unsplash.com/license",
-      "alt": "A crowd in silhouette, hands up, under stage lights",
-      "file": "gKgL1WlE5KM",
+      "alt": "A crowd seen from behind, facing a stage in blue light",
+      "file": "VBxbJyOVsO4",
       "crop": [
         0,
         0,
         1,
         1
-      ],
-      "blur": [
-        [
-          0.26,
-          0.42,
-          0.68,
-          0.66
-        ]
       ]
     },
     {
@@ -59,8 +50,7 @@
         0,
         1,
         1
-      ],
-      "blur": []
+      ]
     },
     {
       "id": "console",
@@ -77,8 +67,7 @@
         0,
         1,
         1
-      ],
-      "blur": []
+      ]
     },
     {
       "id": "vinyl",
@@ -95,8 +84,7 @@
         0,
         1,
         1
-      ],
-      "blur": []
+      ]
     }
   ],
   "out": {
@@ -120,7 +108,7 @@
         1600,
         2400
       ],
-      "ph": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAQBACdASoYABAAPu1yrU+pp6QiMAgBMB2JZQAAW9n0hAsxl6FGTFnIAAD+8qqT2yKNgttqfMDgo70c+Rx7xW2kTv2Hja6w58EmP5DwNprHJHM1an0WsAAA"
+      "ph": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADwAwCdASoYABAAPu1orU6ppiSiMAgBMB2JZQCw7CBYGBgI8YGxdX9gAP7vSqXI0LAZttUHDCEshne8SXFw+RqpQ4m7zFWtUcAAAA=="
     },
     "speakers": {
       "w": 2444,

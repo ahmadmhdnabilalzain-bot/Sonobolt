@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { render, NAV, PRODUCTS } from '../src/chrome.mjs';
 import { bodyTags } from '../src/seo.mjs';
 import { photo, photoInfo, press, webpSize } from '../src/photos.mjs';
-import { credits, zaino, CREDITS, NONE_CONNECTED, body as aboutBody } from '../src/pages/about.mjs';
+import { credits, zaino, marquee, CREDITS, NONE_CONNECTED, body as aboutBody } from '../src/pages/about.mjs';
 import { score, levels } from '../concepts/scenes/booth.js';
 import { BEAT, BPM, kick } from '../concepts/lib/tempo.js';
 
@@ -30,18 +30,46 @@ const SAMPLE = fs.readdirSync('assets/photos').filter((f) => f.endsWith('-480.we
 
 test('his credits are type, not logos, with the "none connected" line directly below', () => {
   const c = credits({ dir: tmp() });
-  assert.doesNotMatch(c, /<img|<svg(?![^>]*class="ic")/, 'no image or mark in the credits, only the line icons of the group headings');
+  assert.doesNotMatch(c, /<img|<svg/, 'no image, mark or icon in the credits');
   for (const g of CREDITS) for (const [name] of g.items) assert.ok(c.includes(name), name);
   assert.ok(c.trim().endsWith(`<p class="small cr-no">${NONE_CONNECTED}</p>\n</div>`), 'the disclaimer closes the credits');
   for (const n of ['Panorama FM', 'Alula FM', 'MBC Group', 'Expo 2020 Dubai', 'FIFA World Cup 2022', 'MOTN Festival']) assert.ok(c.includes(n), n);
   assert.doesNotMatch(visible(html(page(''))), /Expo 2020|FIFA|Panorama|MBC/, 'never on the home page');
 });
 
+test('the credits are an editorial list, not a grid of tiles (DJAI-288)', () => {
+  const c = credits({ dir: tmp() });
+  for (const g of CREDITS) {
+    assert.match(c, new RegExp(`<h3 class="cr-h num" id="cr-${g.id}">${g.h}</h3><ul class="cr-l">`), g.h);
+    for (const [name, what, year] of g.items) {
+      const row = c.match(new RegExp(`<li class="cr" data-rv style="--k:\\d+"><p class="cr-n">${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>(.*?)</li>`));
+      assert.ok(row, `${name} is a row with its name first`);
+      if (what) assert.ok(row[1].includes(`<p class="cr-w">${what}</p>`), `${name}: what he did`);
+      if (year) assert.ok(row[1].includes(`<p class="cr-y num">${year}</p>`), `${name}: the year in Martian Mono`);
+    }
+  }
+  const about = html(page('about'));
+  assert.doesNotMatch(about, /class="(card|cr-wide|cr-t|pd-top)"|class="[^"]*\bcard\b/, 'no boxed tiles left on About');
+  const m = marquee();
+  assert.match(m, /^<div class="mq" aria-hidden="true">/, 'the marquee is decoration; the list is what is read');
+  for (const g of CREDITS) for (const [name] of g.items) assert.equal(m.split(`<span>${name}</span>`).length - 1, 2, `${name} twice, for the loop`);
+  const contact = html(page('contact')), pricing = html(page('pricing'));
+  assert.doesNotMatch(contact.slice(contact.indexOf('<dl class="ct">'), contact.indexOf('</dl>')), /<svg|card/, 'contact rows carry no icon cards');
+  assert.doesNotMatch(pricing, /class="card/);
+});
+
+test('photographs are never retouched: no blur patch, and the tool refuses one (DJAI-288)', () => {
+  const man = JSON.parse(fs.readFileSync('assets/photos/photos.json', 'utf8'));
+  for (const s of man.sources) assert.ok(!s.blur, `${s.id} lists a blur`);
+  assert.match(fs.readFileSync('tools/photos.py', 'utf8'), /no retouching/);
+  assert.doesNotMatch(fs.readFileSync('tools/photos.py', 'utf8'), /GaussianBlur\(radius=W/);
+});
+
 test('a missing press photo leaves no slot, no placeholder and no broken image', () => {
   const dir = tmp();
   assert.equal(press('zaino-portrait', 'x', { dir }), '');
   assert.match(zaino({ dir }), /^<div class="zn">/, 'the section without its photo column');
-  assert.doesNotMatch(credits({ dir }), /cr-wide|cr-ph/);
+  assert.doesNotMatch(credits({ dir }), /cr-with|cr-ph/);
   const about = aboutBody({ dir });
   assert.doesNotMatch(about, /zaino-portrait|zaino-expo2020|<img[^>]*src=""/);
   assert.doesNotMatch(visible(about), /placeholder|photo (here|coming)|portrait|TBD|TODO|lorem/i);
@@ -57,7 +85,7 @@ test('a press photo that is there drops into its slot, sized, lazy and described
   const z = zaino({ dir });
   assert.match(z, /^<div class="zn zn-with">/);
   assert.ok(z.includes(`<img src="/assets/press/zaino-portrait.webp" width="${w}" height="${h}" alt="Ahmad Al Zain, DJ Zaino" decoding="async" loading="lazy" data-fade>`));
-  assert.match(credits({ dir }), /<li class="cr cr-wide"><picture class="ph press cr-ph"><img src="\/assets\/press\/zaino-expo2020\.webp"[^>]*alt="DJ Zaino on stage at Expo 2020 Dubai"/);
+  assert.match(credits({ dir }), /<li class="cr cr-with" data-rv style="--k:0"><p class="cr-n">Expo 2020 Dubai<\/p>[\s\S]*?<picture class="ph press cr-ph"><img src="\/assets\/press\/zaino-expo2020\.webp"[^>]*alt="DJ Zaino on stage at Expo 2020 Dubai"/);
 });
 
 test('the photographs: AVIF then WebP at every width, sized, the first fetched first and the rest lazy', () => {

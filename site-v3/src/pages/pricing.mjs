@@ -32,10 +32,9 @@ export default {
 [data-rv].in .pr-bar{transition:transform 1.1s var(--out) calc(240ms + var(--k) * 120ms)}
 .pr-table td .num{font-size:26px;color:var(--paper)}
 .pr-table td .aed{color:var(--mute);font-size:15px;margin-inline-end:8px}
-.rcpt{display:grid;margin-top:20px}
-.rcpt>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
-.rcpt>div:first-child{border-top:0;padding-top:0}
-.rcpt>div:last-child{padding-bottom:0}
+.rcpt{display:grid;margin-top:24px;border-block:1px solid rgba(244,244,242,.28)}
+.rcpt>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0}
+.rcpt>div+div{border-top:1px dashed var(--line)}
 .rcpt dt{color:var(--mute);font-size:15px}
 .rcpt dd{margin:0;font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums;color:var(--paper)}
 .rcpt .pay dd{font-size:24px}
@@ -79,7 +78,7 @@ ${INCLUDED.map(([i, t]) => `<li>${icon(i)}<span>${t}</span></li>`).join('\n')}
 <div>
 <p class="body">You see a quote before you order, and that quote is the most you can pay.</p>
 <p class="body pr-note">The final price follows the length we deliver, by the minute. A three-hour order is quoted at AED ${aed(180)}. If the mix arrives at 2 hours 52 minutes, you pay AED ${aed(172)}. If it runs longer than you ordered, you still pay AED ${aed(180)}.</p>
-<dl class="card rcpt" aria-label="The example above">
+<dl class="rcpt" aria-label="The example above">
 <div><dt>Quoted, 3 hours</dt><dd>AED ${aed(180)}</dd></div>
 <div><dt>Delivered</dt><dd>2 h 52 min</dd></div>
 <div class="pay"><dt>You pay</dt><dd>AED ${aed(172)}</dd></div>

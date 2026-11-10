@@ -291,9 +291,6 @@ html.fx img[data-fade].in{opacity:1;filter:none;transform:none}
 [data-rv].in>*:nth-child(3){transition-delay:240ms}
 [data-rv].now::before,[data-rv].now>*{transition:none}
 
-/* Surfaces: a raised panel with a lit top edge, for what a visitor acts on or compares. */
-.card{position:relative;border-radius:20px;padding:22px;background:linear-gradient(180deg,rgba(244,244,242,.05),rgba(244,244,242,.014));box-shadow:inset 0 1px 0 rgba(244,244,242,.08),inset 0 0 0 1px rgba(244,244,242,.06),0 40px 80px -40px rgba(0,0,0,.9)}
-@media (min-width:900px){.card{padding:32px;border-radius:24px}}
 .rows{display:grid}
 .rows>li{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
 .rows>li:last-child{border-bottom:1px solid var(--line)}

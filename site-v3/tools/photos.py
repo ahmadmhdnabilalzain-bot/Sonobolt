@@ -3,7 +3,7 @@
     python3 tools/photos.py ORIGINALS_DIR
 
 ORIGINALS_DIR holds each source named by its "file" in assets/photos/photos.json (.jpg, .jpeg, .png or .webp). The originals
-stay out of Git. For each photo: crop, blur any region listed (a sign or a logo), grade (mostly monochrome, deep blacks, the
+stay out of Git. For each photo: crop, grade (mostly monochrome, deep blacks, the
 brand's cobalt in the shadows and copper in the highlights, both faint), then AVIF and WebP at 480, 960, 1600 and 2400 px
 wide (no wider than the source), and a 24 px placeholder that the page shows blurred while the photo loads. Writes the
 results into photos.json "out", which the build reads. Needs Pillow with AVIF (Pillow 11.3 or later).
@@ -48,9 +48,8 @@ def main(src_dir):
         x0, y0, x1, y1 = s.get('crop', [0, 0, 1, 1])
         im = im.crop((round(x0 * W), round(y0 * H), round(x1 * W), round(y1 * H)))
         W, H = im.size
-        for bx0, by0, bx1, by1 in s.get('blur', []):
-            box = (round(bx0 * W), round(by0 * H), round(bx1 * W), round(by1 * H))
-            im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(radius=W / 90)), box)
+        if s.get('blur'):
+            sys.exit(f"{s['id']}: no retouching. A photo that needs a sign or a face hidden is replaced, not patched (DJAI-288)")
         im = grade(im)
         widths = [w for w in WIDTHS if w <= W] or [W]
         for w in widths:

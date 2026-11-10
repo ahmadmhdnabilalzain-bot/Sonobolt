@@ -31,17 +31,25 @@ export const CREDITS = [
 ];
 export const NONE_CONNECTED = 'These are his own credits as an artist. None of these organisations is connected with Sonobolt.';
 
-// The credits as a wall of type. The Expo card carries his Expo 2020 photo when it exists.
+// The credits as an editorial list (DJAI-288): one group per kind of work, each name large on its own hairline, what he did
+// beside it, the year in Martian Mono. No tiles, no icons. Each row lands as it comes into view. The Expo 2020 row carries
+// his Expo photo when it exists.
 export function credits({ dir } = {}) {
   const expo = press('zaino-expo2020', 'DJ Zaino on stage at Expo 2020 Dubai', { cls: 'cr-ph', ...(dir ? { dir } : {}) });
-  const card = ([name, what, year, tag]) => {
+  const row = ([name, what, year, tag], k) => {
     const ph = tag === 'expo' ? expo : '';
-    return `<li class="cr${ph ? ' cr-wide' : ''}">${ph}<div class="cr-t"><p class="cr-n">${name}</p>${what ? `<p class="cr-w">${what}</p>` : ''}</div>${year ? `<span class="num cr-y">${year}</span>` : ''}</li>`;
+    return `<li class="cr${ph ? ' cr-with' : ''}" data-rv style="--k:${k}"><p class="cr-n">${name}</p>${what ? `<p class="cr-w">${what}</p>` : ''}${year ? `<p class="cr-y num">${year}</p>` : ''}${ph}</li>`;
   };
   return `<div class="crs">
-${CREDITS.map((g) => `<section class="cr-g" aria-labelledby="cr-${g.id}"><h3 class="cr-h" id="cr-${g.id}">${icon(g.icon)}${g.h}</h3><ul class="cr-l">${g.items.map(card).join('')}</ul></section>`).join('\n')}
+${CREDITS.map((g) => `<section class="cr-g" aria-labelledby="cr-${g.id}"><h3 class="cr-h num" id="cr-${g.id}">${g.h}</h3><ul class="cr-l">${g.items.map(row).join('')}</ul></section>`).join('\n')}
 <p class="small cr-no">${NONE_CONNECTED}</p>
 </div>`;
+}
+
+// Wide screens: every name once, in outline, drifting slowly across (decorative; the list below is what is read).
+export function marquee() {
+  const run = CREDITS.flatMap((g) => g.items.map(([n]) => `<span>${n}</span><i></i>`)).join('');
+  return `<div class="mq" aria-hidden="true"><div class="mq-t">${run}${run}</div></div>`;
 }
 
 // The DJ Zaino section: his portrait beside the words when it exists, the words alone when it does not.
@@ -53,9 +61,9 @@ export function zaino({ dir } = {}) {
 </div></div>`;
 }
 
-const products = PRODUCTS.en.map(([name, line, href]) => `<li class="pd${href ? ' pd-on' : ''}">
-<div class="pd-top"><p class="pd-n">${name}</p>${href ? '<span class="pill pill-on">Available</span>' : '<span class="pill">Coming soon</span>'}</div>
-<p class="pd-l">${line}</p>${href ? `<a class="link pd-a" href="${href}">Start a mix</a>` : ''}
+// The product line, as rows on hairlines: what it is, one line, whether it is here yet.
+const products = PRODUCTS.en.map(([name, line, href], k) => `<li class="pd${href ? ' pd-on' : ''}" data-rv style="--k:${k}">
+<p class="pd-n">${name}</p><p class="pd-l">${line}</p>${href ? `<p class="pd-s"><span class="num">Available</span><a class="link pd-a" href="${href}">Start a mix</a></p>` : '<p class="pd-s"><span class="num">Coming soon</span></p>'}
 </li>`).join('');
 
 export function body(opts = {}) {
@@ -94,14 +102,15 @@ ${zaino(opts)}
 </div>
 
 ${photo('crowd') ? `<figure class="band">${photo('crowd', { sizes: '100vw' })}</figure>` : ''}
+${marquee()}
 
 <div class="pg-b">
-<section class="sec" data-rv aria-labelledby="credits">
+<section class="sec sec-full" data-rv aria-labelledby="credits">
 <h2 class="h3 sec-h" id="credits">${icon('people')}His credits</h2>
 <div class="wide">${credits(opts)}</div>
 </section>
 
-<section class="sec" data-rv aria-labelledby="next">
+<section class="sec sec-full" data-rv aria-labelledby="next">
 <h2 class="h3 sec-h" id="next">${icon('arrow')}What comes next</h2>
 <div class="wide">
 <p class="body">DJ mixes are where Sonobolt starts. Tools for producers and musicians are coming later.</p>
@@ -131,40 +140,56 @@ export const css = `
 .band .ph{position:absolute;inset:0;background-color:var(--ink)}
 .band img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .band::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--ink),rgba(11,11,12,0) 30%,rgba(11,11,12,0) 70%,var(--ink))}
-.crs{display:grid;gap:40px}
-.cr-g{display:grid;gap:14px}
-.cr-h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--mute)}
-.cr-h .ic{width:18px;height:18px}
-.cr-l{display:grid;gap:10px}
-.cr{position:relative;display:grid;align-content:end;min-height:132px;padding:20px;border-radius:18px;background:linear-gradient(180deg,rgba(244,244,242,.045),rgba(244,244,242,.012));box-shadow:inset 0 1px 0 rgba(244,244,242,.07),inset 0 0 0 1px rgba(244,244,242,.055);overflow:hidden}
-.cr-n{font-size:clamp(24px,6.4vw,34px);line-height:1.04;letter-spacing:-.025em;font-weight:500;text-wrap:balance}
-.cr-w{margin-top:8px;font-size:15px;color:var(--mute);text-wrap:pretty}
-.cr-y{position:absolute;top:18px;inset-inline-end:20px;color:var(--mute)}
-.cr-ph{margin:-20px -20px 18px;aspect-ratio:16/9;background-color:var(--ink)}
+.crs{display:grid;gap:44px}
+.cr-g{display:grid;gap:10px}
+.cr-h{color:var(--mute);font-weight:400}
+.cr-l{border-bottom:1px solid var(--line)}
+.cr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n y" "w w" "p p";column-gap:16px;padding:18px 0 20px}
+.cr::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:var(--line);transform-origin:0 50%}
+[dir=rtl] .cr::before{transform-origin:100% 50%}
+.cr-n{grid-area:n;font-size:clamp(28px,7.4vw,40px);line-height:1.02;letter-spacing:-.03em;font-weight:500;text-wrap:balance}
+.cr-w{grid-area:w;margin-top:8px;font-size:15px;color:var(--mute);text-wrap:pretty}
+.cr-y{grid-area:y;align-self:start;padding-top:8px;color:var(--mute)}
+.cr-ph{grid-area:p;margin-top:16px;max-width:520px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background-color:var(--ink)}
 .cr-ph img{width:100%;height:100%;object-fit:cover}
+[data-rv].in.cr::before,[data-rv].in.cr>*{transition-delay:calc(var(--k) * 60ms)}
+[data-rv].in.cr>*{transition-delay:calc(var(--k) * 60ms + 120ms)}
 .cr-no{padding-top:4px}
-.pds{display:grid;gap:10px;margin-top:24px}
-.pd{display:grid;gap:8px;padding:20px;border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
-.pd-on{background:linear-gradient(180deg,rgba(244,244,242,.06),rgba(244,244,242,.015));box-shadow:inset 0 1px 0 rgba(244,244,242,.09),inset 0 0 0 1px rgba(244,244,242,.08)}
-.pd-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.pd-n{font-size:22px;font-weight:500;letter-spacing:-.012em}
+.mq{display:none}
+.pds{margin-top:28px;border-bottom:1px solid var(--line)}
+.pd{position:relative;display:grid;gap:6px;padding:20px 0 22px}
+.pd::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:var(--line);transform-origin:0 50%}
+.pd-n{font-size:clamp(24px,6vw,32px);font-weight:500;letter-spacing:-.022em;line-height:1.1}
 .pd:not(.pd-on) .pd-n{color:var(--soft)}
 .pd-l{color:var(--mute);font-size:16px}
-.pd-a{display:inline-flex;align-items:center;min-height:44px;justify-self:start}
+.pd-s{display:flex;align-items:center;gap:20px;color:var(--mute);margin-top:4px}
+.pd-on .pd-s .num{color:var(--paper)}
+.pd-a{display:inline-flex;align-items:center;min-height:44px}
+[data-rv].in.pd>*{transition-delay:calc(var(--k) * 60ms + 120ms)}
 .end{position:relative;display:grid;gap:24px;justify-items:start;margin-top:96px;padding-top:40px}
 .end::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:var(--line);transform-origin:0 50%}
+@media (prefers-reduced-motion:reduce){.mq-t{animation:none}}
 @media (min-width:900px){
   .ab-story{font-size:22px}
   .zn-with{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:end}
   .band{margin-top:104px}
-  .crs{gap:48px}
-  .cr-l{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .cr{min-height:180px;padding:26px}
-  .cr-wide{grid-column:span 2;grid-row:span 2}
-  .cr-ph{margin:-26px -26px 22px}
-  .cr-y{top:24px;inset-inline-end:26px}
-  .pds{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .pd{padding:26px;min-height:176px;align-content:start}
+  .sec-full{grid-template-columns:minmax(0,1fr);gap:36px}
+  .crs{gap:64px}
+  .cr{grid-template-columns:minmax(0,1fr) minmax(0,22rem) 5rem;grid-template-areas:"n w y" "p p p";column-gap:32px;align-items:baseline;padding:26px 0 28px}
+  .cr-n{font-size:clamp(40px,4.4vw,68px)}
+  .cr-w{margin:0;font-size:16px}
+  .cr-y{padding:0;text-align:end;align-self:baseline}
+  .cr-ph{margin-top:22px}
+  .mq{display:block;overflow:hidden;margin-top:-1px;padding:34px 0;border-block:1px solid var(--line)}
+  .mq-t{display:flex;align-items:center;width:max-content;animation:mq 90s linear infinite}
+  .mq-t>*{margin-inline-end:48px}
+  .mq span{font-size:clamp(56px,6vw,104px);font-weight:500;letter-spacing:-.035em;line-height:1;white-space:nowrap;color:transparent;-webkit-text-stroke:1px rgba(244,244,242,.32)}
+  .mq i{flex:none;width:1px;height:56px;background:rgba(244,244,242,.22)}
+  .mq:hover .mq-t{animation-play-state:paused}
+  [dir=rtl] .mq-t{animation-direction:reverse}
+  @keyframes mq{to{transform:translateX(-50%)}}
+  .pd{grid-template-columns:minmax(0,5fr) minmax(0,5fr) minmax(0,3fr);align-items:baseline;gap:32px;padding:28px 0 30px}
+  .pd-s{justify-content:flex-end;margin:0}
   .end{margin-top:140px;padding-top:56px}
 }`;
 

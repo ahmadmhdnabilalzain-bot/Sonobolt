@@ -186,6 +186,7 @@ Includes track analysis.
 - [~] DJAI-277 Products as a product line: Sonobolt Mix (available), Sonobolt Studio and Sonobolt Visuals (coming soon); Pricing its own tab. Built, same branch.
 - [~] DJAI-278 No third-party logos; licensed photography across the site, credited; loading motion everywhere. Built, same branch; full-size photo originals can replace the current copies (see `site-v3/assets/photos/CREDITS.md`).
 - [x] DJAI-279 No "legal" in visible labels: Contact, Policies. Applied, same branch.
+- [x] DJAI-288 No blur patch in any photo (crowd photo replaced); credits as an editorial list, not tiles; no other card grids. Same branch.
 - [~] DJAI-280 Lead as a top studio: direction and additions in `docs/brand/SITE-10.md`. Same branch.
 
 ## Mobile and stores

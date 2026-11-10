@@ -68,10 +68,10 @@ Kept as the owner liked it (layout, phone rows). Changed: "Contact and legal" is
 
 ## 5. About
 
-- The founder's credits as a wall of type, in three groups (On stage, On air, In the studio), names large, details small, the year where the credit has one. No logos (DJAI-278). "These are his own credits as an artist. None of these organisations is connected with Sonobolt." closes the wall, directly below it. Never on the home page.
+- The founder's credits as an editorial list (DJAI-288 replaced the first version's tiles): three groups (On stage, On air, In the studio) labelled in Martian Mono, each name large on its own hairline across the full width, what he did beside it, the year in Martian Mono; each row lands as it comes into view, an eighth of a beat after the one before. On wide screens a slow marquee of every name in outline runs between the crowd photo and the list (decorative, hidden from screen readers, paused on hover, still with reduced motion). No logos (DJAI-278). "These are his own credits as an artist. None of these organisations is connected with Sonobolt." closes the wall, directly below it. Never on the home page.
 - The founder's note set as a pull quote; DJ Zaino's paragraph large.
 - Two press-photo slots: `site-v3/assets/press/zaino-portrait.webp` (beside the DJ Zaino section) and `zaino-expo2020.webp` (on the Expo 2020 card, which then spans two columns). Drop the files in and rebuild; if a file is missing, the build writes no slot at all, and the section reads as complete without it (tested).
-- A full-width photograph of a crowd between the story and the credits; the product line under What comes next.
+- A full-width photograph of a crowd between the story and the credits; the product line under What comes next, as rows on hairlines (no tiles). Contact's details and the Pricing receipt are ruled lists too: no boxed cards anywhere on the inner pages.
 
 ## 6. The product line (DJAI-277)
 
@@ -85,7 +85,7 @@ In the header's Products menu, the phone menu, the footer (Products, Company, Po
 
 ## 7. Photography (DJAI-278)
 
-Five Unsplash photographs (Unsplash License: free for commercial use, no attribution required), credited anyway in `site-v3/assets/photos/CREDITS.md` with each source, author and licence. `site-v3/tools/photos.py` grades them into the brand (most colour out, deep blacks, faint cobalt in the shadows and copper in the highlights; one stage sign blurred) and writes AVIF and WebP at 480, 960, 1600 and 2400 px with a blurred placeholder; the build reads `photos.json`. No recognisable faces or brands. The session could not reach the image host, so the photos were taken from 2560 px renders of their Unsplash pages (about 2440 px wide); for the full-size originals, download each `image` address in `photos.json` and rerun the tool.
+Five Unsplash photographs (Unsplash License: free for commercial use, no attribution required), credited anyway in `site-v3/assets/photos/CREDITS.md` with each source, author and licence. `site-v3/tools/photos.py` grades them into the brand (most colour out, deep blacks, faint cobalt in the shadows and copper in the highlights; nothing retouched: a photo that would need a sign or face hidden is replaced, and the tool refuses a blur, DJAI-288) and writes AVIF and WebP at 480, 960, 1600 and 2400 px with a blurred placeholder; the build reads `photos.json`. No recognisable faces or brands. The session could not reach the image host, so the photos were taken from 2560 px renders of their Unsplash pages (about 2440 px wide); for the full-size originals, download each `image` address in `photos.json` and rerun the tool.
 
 ## 8. Accessibility and fallbacks
 
