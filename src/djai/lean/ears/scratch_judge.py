@@ -35,8 +35,10 @@ LEVEL_MAX_DB = 0.0                 # R10: scratch band p90 over the music's norm
 LEVEL_LUFS_MAX = -6.5              # R10b (blocking since 10 Nov, DJAI-281): scratch layer vs music, K-weighted. Upper bound:
 #                                    just under the quietest clips the owner called too loud (v2 transitions -6.0/-5.6 LU,
 #                                    v2 technique clips -4.5 LU, v1 -7.0..+4.1 LU, measured with this rule's own statistic)
-LEVEL_LUFS_MIN = -18.0             # R10b lower bound: the v4 clips at -19.3..-23.9 LU were inaudible to the owner ("I didn't
-#                                    hear any scratch", DJAI-281). Both bounds are provisional until his blind level ladder.
+LEVEL_LUFS_MIN = -15.0             # R10b lower bound: he heard no scratch in any of the five v4 clips ("I didn't hear any
+#                                    scratch", DJAI-281): the voice ones sat at -15.6 (word hits) and -19.3..-23.9 LU. The
+#                                    v4 stutter (-1.8 LU) is B's own chopped audio, heard as B, not as a scratch: R10b cannot
+#                                    tell that. Both bounds are provisional until his blind level ladder.
 GRID_OFFSET_MS = 30.0              # R5: common offset of the struck attacks from the grid (feel + detector lag)
 GRID_SPREAD_MS = 25.0              # R5: median scatter around it (lesson 12 and Bronxio: 11-23 ms; random placement at
 #                                    96 BPM: about 39 ms on the 1/16 grid, about 25 ms when the triplet grid may be picked,
