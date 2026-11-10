@@ -32,13 +32,14 @@ SR = 44100
 BAND = (1000.0, 4000.0)            # R10: where a scratch competes with the music, and where hearing is most sensitive
 LEVEL_MAX_DB = 0.0                 # R10: scratch band p90 over the music's normal band level (see RULEBOOK R10: SET FROM
 #                                    THE OWNER'S VERDICT, the lessons' showcase level is louder than that)
-LEVEL_LUFS_MAX = -6.5              # R10b (blocking since 10 Nov, DJAI-281): scratch layer vs music, K-weighted. Upper bound:
-#                                    just under the quietest clips the owner called too loud (v2 transitions -6.0/-5.6 LU,
-#                                    v2 technique clips -4.5 LU, v1 -7.0..+4.1 LU, measured with this rule's own statistic)
-LEVEL_LUFS_MIN = -15.0             # R10b lower bound: he heard no scratch in any of the five v4 clips ("I didn't hear any
-#                                    scratch", DJAI-281): the voice ones sat at -15.6 (word hits) and -19.3..-23.9 LU. The
-#                                    v4 stutter (-1.8 LU) is B's own chopped audio, heard as B, not as a scratch: R10b cannot
-#                                    tell that. Both bounds are provisional until his blind level ladder.
+LEVEL_LUFS_MAX = 5.0               # R10b window, provisional until the owner picks from the -4..+4 LU ladder (DJAI-283):
+LEVEL_LUFS_MIN = -5.0              # he heard NO scratch in any clip at or under -7 LU (v4 voices -15.6..-23.9, v5 kick drop
+#                                    -7..-14.9). The earlier -6.5 LU ceiling came from v1/v2 over synthetic songs, where
+#                                    "too loud" was likely harshness and clicks, not level (DJAI-281 history in RULEBOOK).
+AUDIBLE_DB = 3.0                   # R32: in each stroke the scratch stands this far over the music in at least one band ...
+AUDIBLE_BANDS = (200.0, 8000.0)    # R32: ... of the 1/3-octave bands here (small speakers play little under 150-200 Hz)
+STROKE_SWEEP_MIN = 0.5             # R33: each stroke's record speed sweeps by at least this (x nominal) ...
+STROKE_PEAK_MIN = 1.3              # R33: ... and peaks at least this fast: a hand stroke, not a sample retriggered at 1x
 GRID_OFFSET_MS = 30.0              # R5: common offset of the struck attacks from the grid (feel + detector lag)
 GRID_SPREAD_MS = 25.0              # R5: median scatter around it (lesson 12 and Bronxio: 11-23 ms; random placement at
 #                                    96 BPM: about 39 ms on the 1/16 grid, about 25 ms when the triplet grid may be picked,
@@ -101,6 +102,8 @@ class Context:
     percussive: bool = False         # the source is a drum hit (B's kick): R28 applies
     drop: bool = False               # a scratch drop (cue drop): R29-R31 apply (B dropped on the 1, A out, drop grid)
     drop_bars: int = 2               # the drop's scratch bars (quarters, then eighths in the last bar)
+    stroke_speeds: list[dict] | None = None   # per sounding stroke {t, min, peak} of |record speed| (x nominal), from the
+    #                                           renderer's position curve (R33)
 
 
 @dataclass
@@ -328,6 +331,42 @@ def chroma_profile(x: np.ndarray, sr: int = SR) -> np.ndarray | None:
     c = librosa.feature.chroma_stft(y=y, sr=sr, n_fft=4096, hop_length=1024)
     p = c.sum(axis=1)
     return p / p.sum() if p.sum() > 0 else None
+
+
+def stroke_segments(x: np.ndarray, sr: int = SR, rel_db: float = -20.0, gap_ms: float = 20.0,
+                    min_ms: float = 15.0) -> list[tuple[float, float]]:
+    """The scratch's strokes: runs of 5 ms frames within ``rel_db`` of its loudest frame, split by gaps of at least
+    ``gap_ms`` and at least ``min_ms`` long."""
+    f = frames_db(x, 0.005, sr)
+    on = f >= f.max() + rel_db
+    out, start, last = [], None, None
+    for i, v in enumerate(on):
+        if v:
+            if start is None:
+                start = i
+            elif (i - last) * 5.0 >= gap_ms:
+                out.append((start, last + 1))
+                start = i
+            last = i
+    if start is not None:
+        out.append((start, last + 1))
+    return [(a * 0.005, b * 0.005) for a, b in out if (b - a) * 5.0 >= min_ms]
+
+
+def third_octave_db(x: np.ndarray, sr: int = SR, lo: float = None, hi: float = None) -> np.ndarray:
+    """Power (dB) in the 1/3-octave bands between ``lo`` and ``hi`` (default AUDIBLE_BANDS) of ``x``."""
+    lo, hi = lo or AUDIBLE_BANDS[0], hi or AUDIBLE_BANDS[1]
+    y = mono(x)
+    n = max(len(y), 2048)
+    P = np.abs(np.fft.rfft(y * np.hanning(len(y)), n)) ** 2 if len(y) else np.zeros(n // 2 + 1)
+    f = np.fft.rfftfreq(n, 1 / sr)
+    centres = 1000.0 * 2 ** (np.arange(-15, 14) / 3)
+    centres = centres[(centres >= lo) & (centres <= hi)]
+    out = []
+    for c in centres:
+        sel = (f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))
+        out.append(db(P[sel].sum() + 1e-20))
+    return np.array(out)
 
 
 # ---------------------------------------------------------------- the judge
@@ -654,6 +693,35 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         for rid, title in (("R29", "the drop: B lands on the 1"), ("R30", "the drop: A is out at B's 1"),
                            ("R31", "the drop's strokes only on its grid")):
             add(rid, title, True, na, note="not a scratch drop")
+    # ---- R32 audible in every stroke, R33 each stroke is a hand movement (DJAI-283)
+    segs = stroke_segments(dry, sr)
+    if segs:
+        margins = []
+        for a, b in segs:
+            i0, i1 = int(a * sr), int(b * sr)
+            ds, ms_ = third_octave_db(dry[i0:i1], sr), third_octave_db(music[i0:i1], sr)
+            margins.append(float(np.max(ds - ms_)))
+        worst = float(min(margins))
+        add("R32", "audible: every stroke stands out of the music in some band", True,
+            "pass" if worst >= AUDIBLE_DB else "fail",
+            dict(strokes=len(segs), worst_stroke_margin_db=worst, median_margin_db=float(np.median(margins)),
+                 strokes_under=int(sum(m < AUDIBLE_DB for m in margins))),
+            f"each stroke >= {AUDIBLE_DB:g} dB over the music in at least one 1/3-octave band "
+            f"{AUDIBLE_BANDS[0]:g}-{AUDIBLE_BANDS[1]:g} Hz",
+            "a band-wise level comparison, not a masking model (no spreading); bands under 200 Hz are left out")
+    else:
+        add("R32", "audible: every stroke stands out of the music in some band", True, "fail", note="no stroke found")
+    if ctx.stroke_speeds is None:
+        add("R33", "each stroke is a hand movement (speed sweeps), not a retriggered sample", True, "not_checked",
+            note="no stroke speeds given")
+    else:
+        bad = [st for st in ctx.stroke_speeds if st["peak"] - st["min"] < STROKE_SWEEP_MIN or st["peak"] < STROKE_PEAK_MIN]
+        add("R33", "each stroke is a hand movement (speed sweeps), not a retriggered sample", True,
+            "pass" if ctx.stroke_speeds and not bad else "fail",
+            dict(strokes=len(ctx.stroke_speeds), flat_strokes=len(bad),
+                 peaks=[round(st["peak"], 2) for st in ctx.stroke_speeds][:16]),
+            f"every sounding stroke: speed range >= {STROKE_SWEEP_MIN:g}x and peak >= {STROKE_PEAK_MIN:g}x",
+            "reads the renderer's record-position curve (declared), like R11; the audio alone cannot give record speed")
     add("R23", "no tempo ramp under the scratch", False, "fail" if ctx.tempo_ramp else "pass",
         dict(tempo_ramp=ctx.tempo_ramp), "no lesson rides tempo under a scratch")
     add("R24", "musical sense: it belongs to the beat and adds to the transition", True, "not_checked",
@@ -671,7 +739,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
 
 NEEDS_DRY = ("R1", "R3", "R7", "R8", "R21")      # rules measured on the dry scratch
-STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31")   # blocking rules that need only what the engine has
+STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31", "R33")   # blocking rules that need only what the engine has
 
 
 def _verdict(rules: list[Rule], strict: bool) -> dict:

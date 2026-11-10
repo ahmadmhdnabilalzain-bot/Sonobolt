@@ -336,7 +336,7 @@ def context_from_meta(meta: dict):
                          added_sounds=added, technique=jc.get("technique", ""), key_b_pitch_classes=jc.get("key_b_pitch_classes"),
                          history=jc.get("history"), sends=jc.get("sends"), tempo_ramp=bool(jc.get("tempo_ramp", False)),
                          percussive=bool(jc.get("percussive", False)), drop=bool(jc.get("drop", False)),
-                         drop_bars=int(jc.get("drop_bars", 2)))
+                         drop_bars=int(jc.get("drop_bars", 2)), stroke_speeds=jc.get("stroke_speeds"))
     label = str(rep.get("source", ""))
     if "CC0" in label:
         src = J.Source(kind="licensed_recording", label=label, licence="CC0")

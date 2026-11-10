@@ -48,7 +48,7 @@ def _scratch_hits(n, starts, f=1500.0, gain=0.05, seed=3):
     return y
 
 
-def _clean_transition(level_gain=0.07, gap=0.06, starts=None, source=None):
+def _clean_transition(level_gain=0.3, gap=0.06, starts=None, source=None):
     """A: three bars of beat; B: the same beat from its beat 1 at 3 bars; the scratch: 1/16 hits on A's last bar,
     ending ``gap`` s before B's beat 1."""
     tb = 3 * BAR
@@ -67,7 +67,8 @@ def _clean_transition(level_gain=0.07, gap=0.06, starts=None, source=None):
     st = lambda x: np.stack([x, x], axis=1)  # noqa: E731
     ctx = J.Context(bpm_a=BPM, bpm_b=BPM, downbeat_a=0.0, tb=tb, vocal=[], history=[], key_b_pitch_classes=None,
                     source=source or J.Source(kind="licensed_recording", label="test CC0 hit", licence="CC0"),
-                    technique="cut", sends={"reverb": False, "throw": False})
+                    technique="cut", sends={"reverb": False, "throw": False},
+                    stroke_speeds=[dict(t=t, min=0.0, peak=1.8) for t in starts])
     return st(mix), st(sc), ctx
 
 
@@ -152,7 +153,7 @@ def test_a_clean_quiet_transition_passes_every_blocking_rule():
 
 
 def test_too_loud_is_trash():
-    mix, sc, ctx = _clean_transition(level_gain=0.8)
+    mix, sc, ctx = _clean_transition(level_gain=2.0)
     res = J.judge(mix, sc, ctx)
     assert res["verdict"] == "FAIL" and res["trash"]
     assert "R10b" in res["failed_blocking"] and "R10" in res["failed_advisory"]
@@ -326,7 +327,8 @@ def test_v4_metadata_gives_the_strict_judge_every_input(tmp_path):
                 judge_context=dict(bpm_a=BPM, downbeat_a=0.0, bpm_b=BPM, tb=ctx.tb, vocal=[[0.0, 0.5]],
                                    key_b_pitch_classes=[0, 2, 4, 6, 7, 9, 11], history=[], technique="cut",
                                    sends={"reverb": False, "throw": False},
-                                   source=dict(kind="licensed_recording", label="cdj", licence="loc-free-reuse")))
+                                   source=dict(kind="licensed_recording", label="cdj", licence="loc-free-reuse"),
+                                   stroke_speeds=ctx.stroke_speeds))
     (tmp_path / "v4_x.json").write_text(json.dumps(meta))      # the hits are a 1.5 kHz tone (F#): G major holds it
     rows = C.judge_clip_dir(tmp_path, strict=True)
     assert len(rows) == 1
@@ -404,3 +406,21 @@ def test_a_low_kick_is_one_attack_when_the_power_is_smoothed():
     k[int(0.1 * SR):int(0.1 * SR) + len(t)] = np.sin(2 * np.pi * (55 * t + 1.1 * (1 - np.exp(-t / 0.01)))) * np.exp(-t / 0.08)
     smooth = J.attacks(k, smooth_ms=J.PERC_SMOOTH_MS)
     assert len(smooth) == 1 and abs(smooth[0]["t"] - 0.1) < 0.008
+
+
+
+def test_an_inaudible_stroke_and_a_retriggered_sample_are_trash():
+    """DJAI-283: strokes buried in the music, and strokes at a constant 1x (a sample retriggered, not a hand)."""
+    mix, sc, ctx = _clean_transition(level_gain=0.3)
+    res = J.judge(mix, sc, ctx)
+    assert _rule(res, "R32")["status"] == "pass" and _rule(res, "R33")["status"] == "pass"
+    ctx.stroke_speeds = [dict(t=0.0, min=1.0, peak=1.0)] * 7
+    assert "R33" in J.judge(mix, sc, ctx)["failed_blocking"]
+    music = mix - sc
+    bed = np.random.default_rng(7).standard_normal(len(music)) * 0.05     # a full-band bed: every band has music in it
+    music = music + np.stack([bed, bed], axis=1)
+    quiet = sc * 0.05
+    res = J.judge(music + quiet, quiet, _clean_transition(level_gain=0.3)[2])
+    assert "R32" in res["failed_blocking"]
+    loud = sc * 3.0
+    assert _rule(J.judge(music + loud, loud, _clean_transition(level_gain=0.3)[2]), "R32")["status"] == "pass"
