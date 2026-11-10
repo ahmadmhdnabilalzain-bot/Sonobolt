@@ -5,6 +5,7 @@
 #   bash tools/stemtrain/pod_entry.sh train HEAD      # train-drums / train-bass / train-vocals (continues across dispatches)
 #   bash tools/stemtrain/pod_entry.sh eval            # eval-scoreboard: every public model and the cascade, same songs
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
+#   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
 # Contract (runner.py BOOT): the working directory holds the shipped paths; IN_DIR (inputs from a private draft release,
 # may be empty), OUT_DIR (everything to bring back: text to the workflow artifact, *.ckpt/*.pt to the job's private
@@ -269,11 +270,9 @@ eval_all() {
   return 0
 }
 
-parts() {   # inputs: the weights release's *_best.ckpt of each trained head (newest dispatch per head)
-  step install install || return 1
-  clips $PY
-  step weights weights bsr4 syh mega || return 1
-  local args=() head ck
+part_args() {   # sets args=(--part HEAD CKPT YAML ARCH ...) from the *_best.ckpt of each head in IN_DIR
+  local head ck
+  args=()
   for head in drums bass vocals; do
     ck=$($PY - "$IN" "$head" <<'EOF2'
 import re, sys
@@ -298,11 +297,27 @@ yaml.safe_dump(T.one_head_config(base, cfg["base"]["head"]), open(sys.argv[2], "
 EOF2
     args+=(--part "$head" "$IN/$ck" "$W/ft_$head.yaml" "$($PY -c "import yaml; print(yaml.safe_load(open('$cfg'))['base'].get('arch', 'bs'))")")
   done
+}
+
+parts() {   # inputs: the weights release's *_best.ckpt of each trained head (newest dispatch per head)
+  step install install || return 1
+  clips $PY
+  step weights weights bsr4 syh mega || return 1
+  part_args
   [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs"; return 2; }
   step parts $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts.jsonl" "${args[@]}"
   rm -rf "$W/songs" "$OUT/stems"
   step scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/parts.jsonl" --out "$OUT/scoreboard_parts"
   return 0
+}
+
+listen() {   # listen-render: the owner's listening set (DJAI-275). JOB_VERSION baseline | best; songs in IN_DIR
+  local ver=${JOB_VERSION:-baseline}
+  step install install || return 1
+  step weights weights bsr4 syh mega || return 1
+  args=()
+  [ "$ver" = best ] && { part_args; [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs: nothing to call best"; return 2; }; }
+  step listen $PY tools/stemtrain/listen_render.py "$IN" "$OUT/listen" --version "$ver" "${args[@]}" ${REHEARSE:+--seconds 8}
 }
 
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
@@ -311,6 +326,7 @@ case $MODE in
   train) train ;;
   eval) eval_all ;;
   parts) parts ;;
+  listen) listen ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?
