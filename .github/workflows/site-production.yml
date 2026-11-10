@@ -6,13 +6,6 @@
 # earlier commit or tag. With `attach_domains` (default on) the run also attaches sonobolt.com and www.sonobolt.com to
 # the Pages project and writes their proxied CNAME records (token: Pages Write + DNS Edit on the zone, DJAI-260 notes).
 #
-# sonobolt.ae (DJAI-247, `with_ae`, default on): the same pages, built a second time with SONOBOLT_SITE_ORIGIN
-# https://sonobolt.ae into their own Pages project (sonobolt-site-ae), so each domain is its own canonical and has its own
-# sitemap; both builds mark .ae as the UAE version (hreflang en-AE / ar-AE) and .com as en / ar and x-default
-# (site-v3/src/seo.mjs). Two projects, because one project serves the same files on every domain and a static page cannot
-# name a different canonical per host. No redirect by visitor location. With `attach_domains`, sonobolt.ae and
-# www.sonobolt.ae are attached to the .ae project the same way (token: DNS Edit on the sonobolt.ae zone too).
-#
 # First deploy that carries a PostHog key: PostHog's data processing agreement must be signed first (PostHog >
 # Organization > Legal documents, status "signed"); tick `posthog_dpa_signed` to say so.
 name: site-production
@@ -32,11 +25,7 @@ on:
         type: boolean
         default: false
       attach_domains:
-        description: Attach sonobolt.com and www.sonobolt.com (and, with with_ae, sonobolt.ae and www.sonobolt.ae) to their Pages projects and write their DNS records
-        type: boolean
-        default: true
-      with_ae:
-        description: Also build and deploy sonobolt.ae, the UAE version (DJAI-247)
+        description: Attach sonobolt.com and www.sonobolt.com to the Pages project and write their DNS records
         type: boolean
         default: true
 
@@ -60,9 +49,6 @@ jobs:
         working-directory: site-v3
     env:
       PROJECT: ${{ vars.CF_PAGES_PROJECT_PRODUCTION || 'sonobolt-site' }}
-      PROJECT_AE: ${{ vars.CF_PAGES_PROJECT_PRODUCTION_AE || 'sonobolt-site-ae' }}
-      # Both builds name sonobolt.ae as the UAE alternate only when it is deployed in the same run.
-      SONOBOLT_UAE_ORIGIN: ${{ inputs.with_ae && 'https://sonobolt.ae' || '' }}
       CONFIRM: ${{ inputs.confirm }}
       DPA_SIGNED: ${{ inputs.posthog_dpa_signed }}
     steps:
@@ -105,34 +91,16 @@ jobs:
           du -sh dist
           cat dist/_headers dist/robots.txt
 
-      - name: Build for sonobolt.ae (DJAI-247)
-        if: inputs.with_ae
-        env:
-          SONOBOLT_SITE_ORIGIN: https://sonobolt.ae
-          SONOBOLT_APP_URL: ${{ vars.SONOBOLT_APP_URL || 'https://app.sonobolt.com' }}
-          SONOBOLT_POSTHOG_KEY: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_KEY || '' }}
-          SONOBOLT_POSTHOG_HOST: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_HOST || '' }}
-        run: |
-          mv dist dist-com
-          npm run build
-          mv dist dist-ae
-          mv dist-com dist
-          bad=$(find dist-ae \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '.env*' -o -iname '*.pem' -o -iname '*.key' \))
-          if [ -n "$bad" ]; then echo "forbidden files in dist-ae:"; echo "$bad"; exit 1; fi
-          grep -q '<link rel="canonical" href="https://sonobolt.ae/pricing/">' dist-ae/pricing/index.html
-          grep -q 'Sitemap: https://sonobolt.ae/sitemap.xml' dist-ae/robots.txt
-          grep -q 'hreflang="en-AE" href="https://sonobolt.ae/pricing/"' dist/pricing/index.html
-
       - name: Create Pages project if absent (free plan)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          have=$(npx --yes "$WRANGLER" pages project list)
-          for p in "$PROJECT" ${SONOBOLT_UAE_ORIGIN:+"$PROJECT_AE"}; do
-            if grep -qw "$p" <<<"$have"; then echo "project $p exists"
-            else npx --yes "$WRANGLER" pages project create "$p" --production-branch=main; fi
-          done
+          if npx --yes "$WRANGLER" pages project list | grep -qw "$PROJECT"; then
+            echo "project exists"
+          else
+            npx --yes "$WRANGLER" pages project create "$PROJECT" --production-branch=main
+          fi
 
       - name: Deploy dist
         env:
@@ -140,44 +108,33 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true --commit-message="production $(git rev-parse --short HEAD)"
 
-      - name: Deploy dist-ae (sonobolt.ae)
-        if: inputs.with_ae
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes "$WRANGLER" pages deploy dist-ae --project-name="$PROJECT_AE" --branch=main --commit-dirty=true --commit-message="production .ae $(git rev-parse --short HEAD)"
-
-      - name: Attach the domains (sonobolt.com, www; with with_ae, sonobolt.ae, www), and their DNS records
+      - name: Attach sonobolt.com and www, and their DNS records
         if: inputs.attach_domains
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ZONE: sonobolt.com
         run: |
           set -euo pipefail
           api() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
           base="https://api.cloudflare.com/client/v4"
-          # attach ZONE PROJECT: the apex and www of ZONE on the Pages project, each a proxied CNAME to PROJECT.pages.dev.
-          attach() {
-            local zone=$1 project=$2 target="$2.pages.dev" have zid rec clash
-            have=$(api "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project/domains" | jq -r '.result[].name')
-            zid=$(api "$base/zones?name=$zone" | jq -r '.result[0].id // empty')
-            [ -n "$zid" ] || { echo "zone $zone not visible to the token"; exit 1; }
-            for host in "$zone" "www.$zone"; do
-              if grep -qx "$host" <<<"$have"; then echo "Pages domain $host: already attached"
-              else api -X POST "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project/domains" -d "$(jq -n --arg n "$host" '{name:$n}')" >/dev/null
-                   echo "Pages domain $host: attached"; fi
-              rec=$(api "$base/zones/$zid/dns_records?name=$host")
-              clash=$(jq -r '[.result[] | select(.type=="A" or .type=="AAAA" or (.type=="CNAME" and .content != "'"$target"'"))] | length' <<<"$rec")
-              [ "$clash" = "0" ] || { echo "$host already has other A/AAAA/CNAME records; not touching them"; jq -r '.result[] | "  \(.type) \(.content)"' <<<"$rec"; exit 1; }
-              if [ "$(jq -r '[.result[] | select(.type=="CNAME")] | length' <<<"$rec")" = "0" ]; then
-                api -X POST "$base/zones/$zid/dns_records" -d "$(jq -n --arg n "$host" --arg c "$target" '{type:"CNAME",name:$n,content:$c,proxied:true,ttl:1,comment:"Sonobolt marketing site (site-production.yml)"}')" >/dev/null
-                echo "DNS $host -> $target: created (proxied)"
-              else echo "DNS $host -> $target: already there"; fi
-            done
-            echo "- domains: \`$zone\`, \`www.$zone\` -> \`$target\`" >> "$GITHUB_STEP_SUMMARY"
-          }
-          attach sonobolt.com "$PROJECT"
-          if [ -n "$SONOBOLT_UAE_ORIGIN" ]; then attach sonobolt.ae "$PROJECT_AE"; fi
+          target="$PROJECT.pages.dev"
+          have=$(api "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" | jq -r '.result[].name')
+          zid=$(api "$base/zones?name=$ZONE" | jq -r '.result[0].id // empty')
+          [ -n "$zid" ] || { echo "zone $ZONE not visible to the token"; exit 1; }
+          for host in "$ZONE" "www.$ZONE"; do
+            if grep -qx "$host" <<<"$have"; then echo "Pages domain $host: already attached"
+            else api -X POST "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" -d "$(jq -n --arg n "$host" '{name:$n}')" >/dev/null
+                 echo "Pages domain $host: attached"; fi
+            rec=$(api "$base/zones/$zid/dns_records?name=$host")
+            clash=$(jq -r '[.result[] | select(.type=="A" or .type=="AAAA" or (.type=="CNAME" and .content != "'"$target"'"))] | length' <<<"$rec")
+            [ "$clash" = "0" ] || { echo "$host already has other A/AAAA/CNAME records; not touching them"; jq -r '.result[] | "  \(.type) \(.content)"' <<<"$rec"; exit 1; }
+            if [ "$(jq -r '[.result[] | select(.type=="CNAME")] | length' <<<"$rec")" = "0" ]; then
+              api -X POST "$base/zones/$zid/dns_records" -d "$(jq -n --arg n "$host" --arg c "$target" '{type:"CNAME",name:$n,content:$c,proxied:true,ttl:1,comment:"Sonobolt marketing site (site-production.yml)"}')" >/dev/null
+              echo "DNS $host -> $target: created (proxied)"
+            else echo "DNS $host -> $target: already there"; fi
+          done
+          echo "- domains: \`$ZONE\`, \`www.$ZONE\` -> \`$target\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record what went out
         env:
@@ -186,7 +143,7 @@ jobs:
         run: |
           {
             echo "### Production deploy"
-            echo "- project: \`$PROJECT\`${SONOBOLT_UAE_ORIGIN:+, and \`$PROJECT_AE\` for sonobolt.ae}"
+            echo "- project: \`$PROJECT\`"
             echo "- commit: \`$(git rev-parse HEAD)\` (ref \`$REF\`)"
             echo "- PostHog key in the build: $([ -n "$POSTHOG_KEY" ] && echo yes || echo no)"
           } >> "$GITHUB_STEP_SUMMARY"

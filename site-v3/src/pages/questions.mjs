@@ -12,11 +12,11 @@ const GROUPS = [
     ["What's the difference between DJ mix and Full songs?", 'In a DJ mix, songs are shortened and joined by transitions, one into the next. In Full songs, every song plays whole, joined to the next.'],
     ['Can I use a playlist from a streaming app?', "No. Sonobolt works from audio files you have the rights to use, and a streaming subscription doesn't give those rights. Your own recordings, and music you have licensed or commissioned, all work."],
     ['Can I skip ahead?', 'Yes. The mix is one audio file, so you move through it in your player like any long recording. The tracklist shows where each song starts.'],
-    ['Can I set the order?', 'Sonobolt orders your songs by energy and BPM. Choose how the mix moves: low to high, building the energy to end on a peak, or high to low, starting strong and ending calm. You can also add a request in your own words, such as the song to start or end with.'],
+    ['Can I set the order?', 'Sonobolt sets the running order. Choose how the mix moves: low to high, building the energy to end on a peak, or high to low, starting strong and ending calm. You can also add a request in your own words, such as the song to start or end with.'],
     ['Can I edit the mix afterwards?', 'No. You receive one finished file. Length, style, order and your request are all set before you start.'],
     ['Will all my songs be in the mix?', "Usually, but not always. A song that can't be used, or doesn't fit with the others, stays out, and your order page tells you which. If that makes the mix shorter than you ordered, you pay only for the length delivered."],
     ['How does it work?', `The method is ours. What happens to your files is no secret: it's all below, and in the ${T} and ${P}.`],
-    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Software also checks every finished mix. If that check fails, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
+    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Every finished mix is checked before it reaches you. If something looks wrong, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
     ['How long does it take?', "It depends on how many songs you bring and how long the mix runs, and longer mixes take longer. You don't have to wait for it. Once your songs have uploaded you can close the page, and we'll email your link when your mix is ready."],
     // Omitted on purpose: "Does it work with any language or genre?" The copy marks it MUST BE TRUE: no answer ships until the owner has heard Arabic and mixed-language mixes.
   ] },

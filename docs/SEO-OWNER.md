@@ -44,25 +44,32 @@ error, and a crawler records a dead link on every page. The fix is the app go-li
 
 ## 4. sonobolt.ae (DJAI-247)
 
-Built in: `site-production.yml` (input `with_ae`, on by default) builds the same pages a second time for
-`https://sonobolt.ae` and deploys them to their own Pages project, `sonobolt-site-ae`. With `attach_domains` on, it
-attaches `sonobolt.ae` and `www.sonobolt.ae` to that project and writes their proxied CNAME records, as it does for
-.com. Both builds carry the same language map: `en` and `ar` on sonobolt.com, `en-AE` and `ar-AE` on sonobolt.ae,
-`x-default` on sonobolt.com. Each domain is its own canonical and has its own sitemap. There is no redirect by visitor
-location, because Googlebot crawls mostly from the US and would never see the .ae pages.
+`site-production.yml` attaches sonobolt.ae and www.sonobolt.ae to the same Pages project as sonobolt.com (branch
+`claude/site-ae-20261110`), so both domains serve the same build and there is no redirect by visitor location. To keep the
+two domains from competing, each page names one canonical address, the same on both domains (`site-v3/src/seo.mjs`):
 
-Two projects instead of one: one project serves the same files on every domain it has, and a static page cannot name a
-different canonical for each host.
+| Pages | Canonical on | hreflang |
+|---|---|---|
+| English (`/`, `/pricing/`, ...) | sonobolt.com | `en` (sonobolt.com), plus `ar` (sonobolt.ae) where an Arabic copy exists, and `x-default` (sonobolt.com) |
+| Arabic (`/ar/...`) | sonobolt.ae | `ar` (sonobolt.ae), `en` (sonobolt.com), `x-default` (sonobolt.com) |
+
+The sitemap is served on both domains. It lists every page once, at its canonical address. robots.txt names
+`https://sonobolt.com/sitemap.xml`.
 
 What the owner does:
 
-1. Check that the sonobolt.ae zone is active on Cloudflare (Tasjeel name servers) and that the production token has
-   DNS Edit on it. If it does not, the attach step stops with "zone sonobolt.ae not visible to the token".
-2. Run site-production as usual.
-3. Add a second Search Console Domain property for `sonobolt.ae` (step 1, zone `sonobolt.ae` in the workflow) and
-   submit `https://sonobolt.ae/sitemap.xml` (step 2).
+1. Verify a second Search Console Domain property for `sonobolt.ae`, from the same Google account (step 1, zone
+   `sonobolt.ae` in the workflow). Search Console accepts the sitemap's .ae entries only when both properties are
+   verified by that one account.
+2. Submit `https://sonobolt.com/sitemap.xml` in the sonobolt.com property (step 2).
 
-To deploy .com alone, untick `with_ae`. The .ae alternates then drop out of both builds' pages.
+DJAI-247 as first proposed went further: the English pages would also be on .ae, as `en-AE`, with each domain its own
+canonical. One Pages project serves the same files on every domain, and a static page cannot name a different canonical
+for each host, so that version needs a second build into its own Pages project. The arrangement above is what one project
+can do correctly. To put the Arabic pages back on .com, build with `SONOBOLT_AR_ORIGIN=https://sonobolt.com`.
+
+**Merge order:** the Arabic canonicals point at sonobolt.ae. This branch should reach production together with, or after,
+the branch that attaches sonobolt.ae.
 
 ## 5. Links from other sites (backlinks)
 

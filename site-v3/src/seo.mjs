@@ -2,10 +2,11 @@
 // language alternates, Open Graph, the structured data (JSON-LD) and the sitemap. One place, so titles stay unique and
 // short, and each search phrase belongs to exactly one page (docs/SEO-AUDIT.md, "Keyword map").
 //
-// Addresses. SONOBOLT_SITE_ORIGIN is the domain this build is served from (default https://sonobolt.com); every canonical,
-// alternate and sitemap entry is absolute on it. SONOBOLT_UAE_ORIGIN (set by site-production.yml when it also deploys sonobolt.ae, DJAI-247) adds the
-// UAE alternates: en-AE and ar-AE on the .ae domain, en and ar on .com, x-default on .com. Each domain is then its own
-// canonical, so the .ae build is the same source built with SONOBOLT_SITE_ORIGIN=https://sonobolt.ae.
+// Addresses (DJAI-247). One build is served on both sonobolt.com and sonobolt.ae (one Pages project, no redirect by
+// location), so each page has exactly one canonical address, written into the page itself: the English pages on
+// sonobolt.com, the Arabic pages (/ar/...) on sonobolt.ae, the UAE's own domain. The language alternates point both ways
+// (en on .com, ar on .ae, x-default on .com), and the same page on the other domain names that canonical, so the two
+// domains never compete. SONOBOLT_AR_ORIGIN moves the Arabic pages (https://sonobolt.com puts everything on .com).
 import { MAX_HOURS, AED_PER_HOUR } from './limits.js';
 
 const origin = (name, fallback) => {
@@ -14,8 +15,7 @@ const origin = (name, fallback) => {
   return v;
 };
 export const COM = 'https://sonobolt.com';
-export const ORIGIN = origin('SONOBOLT_SITE_ORIGIN', COM);
-export const UAE = origin('SONOBOLT_UAE_ORIGIN', '');
+export const AR = origin('SONOBOLT_AR_ORIGIN', 'https://sonobolt.ae');
 
 // Titles at most 60 characters, descriptions 110 to 160 and unique (the build refuses anything else). The words keep the
 // site's voice; the search phrase each page owns is named beside it.
@@ -117,6 +117,8 @@ const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').repl
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const at = (o, p) => `${o}/${p ? p + '/' : ''}`;
 const lang = (p) => (p.lang === 'ar' ? 'ar' : 'en');
+const host = (l) => (l === 'ar' ? AR : COM);          // the canonical domain of a language
+const canon = (p) => at(host(lang(p)), p.path);
 // The page's own path and its other-language path, both without slashes ('' for the home page).
 const paths = (p) => ({ self: p.path || '', alt: p.alt ? p.alt.replace(/^\/|\/$/g, '') : null });
 
@@ -126,8 +128,7 @@ function alternates(p) {
   const by = { [l]: self };
   if (alt != null) by[l === 'en' ? 'ar' : 'en'] = alt;
   const out = [];
-  for (const [k, v] of Object.entries(by)) out.push([k, at(COM, v)]);
-  if (UAE) for (const [k, v] of Object.entries(by)) out.push([`${k}-AE`, at(UAE, v)]);
+  for (const [k, v] of Object.entries(by)) out.push([k, at(host(k), v)]);
   if (out.length > 1) out.push(['x-default', at(COM, by.en ?? self)]);
   return out.length > 1 ? out : [];
 }
@@ -139,12 +140,12 @@ function graph(p, m) {
   // The full Organization and WebSite on the pages about the company (home, about, contact); the others name it by its @id,
   // which keeps every inner page's HTML small.
   const full = !p.path || ['about', 'contact'].includes(p.path);
-  const url = at(ORIGIN, p.path), nodes = full ? [ORG, SITE] : [{ '@type': 'Organization', '@id': ORG['@id'], name: ORG.name, url: ORG.url, legalName: ORG.legalName }];
+  const url = canon(p), nodes = full ? [ORG, SITE] : [{ '@type': 'Organization', '@id': ORG['@id'], name: ORG.name, url: ORG.url, legalName: ORG.legalName }];
   const page = { '@type': m.type || 'WebPage', '@id': `${url}#page`, url, name: m.title, description: m.description, inLanguage: lang(p), isPartOf: { '@id': `${COM}/#site` }, publisher: { '@id': `${COM}/#org` } };
   if (p.path) {
     const home = lang(p) === 'ar' ? 'الرئيسية' : 'Home';
     nodes.push({ '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
-      { '@type': 'ListItem', position: 1, name: home, item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: home, item: `${COM}/` },
       { '@type': 'ListItem', position: 2, name: m.crumb || m.title, item: url },
     ] });
     page.breadcrumb = { '@id': `${url}#crumbs` };
@@ -166,14 +167,14 @@ const SPECULATE = JSON.stringify({
 
 // The <head> lines for one marketing page (render() in chrome.mjs adds them after the description).
 export function headTags(p) {
-  const m = meta(p), url = at(ORIGIN, p.path), l = lang(p);
+  const m = meta(p), url = canon(p), l = lang(p);
   const tags = [
     m.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
     ...(m.noindex ? [] : alternates(p).map(([h, u]) => `<link rel="alternate" hreflang="${h}" href="${u}">`)),
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:site_name" content="Sonobolt">',
     `<meta property="og:locale" content="${l === 'ar' ? 'ar_AE' : 'en_GB'}">`,
-    `<meta property="og:image" content="${ORIGIN}/assets/og.png">`,
+    `<meta property="og:image" content="${COM}/assets/og.png">`,
     '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
     '<meta property="og:image:alt" content="Sonobolt">',
     '<meta name="twitter:card" content="summary_large_image">',
@@ -209,9 +210,11 @@ export function sitemap(pages, lastmod = () => '') {
   const rows = pages.filter((p) => !meta(p).noindex).map((p) => {
     const alts = alternates(p).map(([h, u]) => `<xhtml:link rel="alternate" hreflang="${h}" href="${esc(u)}"/>`).join('');
     const lm = lastmod(p);
-    return `<url><loc>${esc(at(ORIGIN, p.path))}</loc>${lm ? `<lastmod>${lm}</lastmod>` : ''}${alts}</url>`;
+    return `<url><loc>${esc(canon(p))}</loc>${lm ? `<lastmod>${lm}</lastmod>` : ''}${alts}</url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${rows.join('\n')}\n</urlset>\n`;
 }
 
-export const robots = (base) => `${base.trimEnd()}\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+// One sitemap for both domains, served on both: it lists each page at its canonical address (Search Console accepts the
+// .ae entries once both domain properties are verified by the same account, docs/SEO-OWNER.md).
+export const robots = (base) => `${base.trimEnd()}\n\nSitemap: ${COM}/sitemap.xml\n`;

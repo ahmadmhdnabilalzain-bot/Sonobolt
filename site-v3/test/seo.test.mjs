@@ -34,7 +34,8 @@ test('canonical is absolute, alternates are absolute and reciprocal, structured 
   for (const p of pages) {
     const h = headTags(p);
     if (meta(p).noindex) { assert.match(h, /name="robots" content="noindex"/); continue; }
-    assert.match(h, new RegExp(`rel="canonical" href="https://sonobolt.com/${p.path ? p.path + '/' : ''}"`));
+    const domain = p.lang === 'ar' ? 'https://sonobolt.ae' : 'https://sonobolt.com';          // DJAI-247: Arabic on .ae
+    assert.ok(h.includes(`rel="canonical" href="${domain}/${p.path ? p.path + '/' : ''}"`), `canonical of ${p.path}`);
     const ld = JSON.parse(bodyTags(p).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(ld['@graph'].some((n) => n['@type'] === 'Organization' && n.legalName === 'quotesdone technologies'));
     for (const [, u] of alt(p)) assert.match(u, /^https:\/\//);
@@ -86,19 +87,15 @@ test('the phone menu button is labelled in the page language, both ways', () => 
   assert.match(ar, /class="burger" aria-label="فتح القائمة" data-open="فتح القائمة" data-close="إغلاق القائمة"/);
 });
 
-test('with sonobolt.ae (DJAI-247): each domain is its own canonical, .ae is the UAE version, .com the default', async () => {
-  const { execFileSync } = await import('node:child_process');
-  const probe = `import('./src/seo.mjs').then(({ headTags, sitemap, robots }) => { const p = { path: 'terms', alt: '/ar/terms/' };
-    console.log(JSON.stringify({ head: headTags(p), map: sitemap([p]), robots: robots('') })); })`;
-  const run = (origin) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', probe], { env: { ...process.env, SONOBOLT_SITE_ORIGIN: origin, SONOBOLT_UAE_ORIGIN: 'https://sonobolt.ae' }, encoding: 'utf8' }));
-  const com = run('https://sonobolt.com'), ae = run('https://sonobolt.ae');
-  assert.match(com.head, /rel="canonical" href="https:\/\/sonobolt\.com\/terms\/"/);
-  assert.match(ae.head, /rel="canonical" href="https:\/\/sonobolt\.ae\/terms\/"/);
-  for (const h of [com.head, ae.head]) {
-    for (const [l, u] of [['en', 'https://sonobolt.com/terms/'], ['ar', 'https://sonobolt.com/ar/terms/'], ['en-AE', 'https://sonobolt.ae/terms/'], ['ar-AE', 'https://sonobolt.ae/ar/terms/'], ['x-default', 'https://sonobolt.com/terms/']]) {
+test('both domains serve one build and never compete: English canonical on .com, Arabic on .ae, alternates both ways', () => {
+  const en = headTags(pages.find((p) => p.path === 'terms')), ar = headTags(pages.find((p) => p.path === 'ar/terms'));
+  for (const h of [en, ar]) {
+    for (const [l, u] of [['en', 'https://sonobolt.com/terms/'], ['ar', 'https://sonobolt.ae/ar/terms/'], ['x-default', 'https://sonobolt.com/terms/']]) {
       assert.ok(h.includes(`hreflang="${l}" href="${u}"`), `${l} in ${h}`);
     }
   }
-  assert.match(ae.map, /<loc>https:\/\/sonobolt\.ae\/terms\/<\/loc>/);
-  assert.match(ae.robots, /Sitemap: https:\/\/sonobolt\.ae\/sitemap\.xml/);
+  assert.match(ar, /rel="canonical" href="https:\/\/sonobolt\.ae\/ar\/terms\/"/);
+  const xml = sitemap(pages);
+  assert.ok(xml.includes('<loc>https://sonobolt.ae/ar/terms/</loc>') && xml.includes('<loc>https://sonobolt.com/pricing/</loc>'));
+  assert.ok(!xml.includes('<loc>https://sonobolt.com/ar/') && !xml.includes('<loc>https://sonobolt.ae/pricing/'), 'each page once, at its canonical address');
 });
