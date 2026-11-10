@@ -3,15 +3,13 @@ name: Docker image
 # Builds deploy/Dockerfile (never built on Linux before this job) and starts the container: /health must answer,
 # the engine's libraries must import, and a production start without its settings must refuse. Also checks that
 # deploy/Caddyfile parses. Not a required check; it runs when the image or what goes into it changes.
+# On every push to main, and on manual dispatch, the `publish` job pushes the tested image to the private package
+# ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web, tagged with the commit SHA (never `latest`), and writes the immutable
+# `image@sha256:...` reference to the job summary. That reference is what SONOBOLT_WEB_IMAGE takes (infra/main.bicep).
 on:
   push:
     branches: [main]
-    paths:
-      - 'deploy/**'
-      - 'src/**'
-      - 'constraints-lean.txt'
-      - '.dockerignore'
-      - '.github/workflows/docker.yml'
+  workflow_dispatch:
   pull_request:
     paths:
       - 'deploy/**'
@@ -41,8 +39,18 @@ jobs:
       - name: Free runner disk
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
       - name: Build the image
-        run: docker build -f deploy/Dockerfile -t djai-web:ci .
+        # The layers go to the Actions cache; `publish` reuses them, so the image is compiled once.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          load: true
+          tags: djai-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Engine libraries import (CPU torch, no demucs)
         run: >
@@ -108,3 +116,51 @@ jobs:
         run: |
           docker logs djai || true
           docker logs caddy || true
+
+  publish:
+    # Only after every check above passed, and never for a pull request.
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          sbom: true
+          provenance: mode=max
+
+      - name: Write the digest reference to the summary
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Web image"
+            echo
+            echo "Set \`SONOBOLT_WEB_IMAGE\` to:"
+            echo
+            echo '```'
+            echo "${IMAGE}@${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
