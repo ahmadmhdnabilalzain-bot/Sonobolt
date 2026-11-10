@@ -352,3 +352,4 @@ Includes track analysis.
 - [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
 - [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
 - [~] DJAI-274 No lawyer: self-filing pack for the UAE copyright registration; no lawyer references.
+- [ ] DJAI-275 Owner listens to our best stems on 3 songs before any stem use in mixes.
