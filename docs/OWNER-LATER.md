@@ -13,8 +13,9 @@ one by one. Secrets are typed into the service's own page, never into chat. Tick
        Deployment branches: Selected branches, add `main`; no required reviewers. Add secret `RUNPOD_API_KEY` (from
        RunPod > Settings > API Keys). Then delete the repository-level secret `RUNPOD_API_KEY` (Settings > Secrets and
        variables > Actions).
-3. [ ] **RunPod top-up** about US$23 (RunPod > Billing), so the US$24 fine-tune budget is really there (balance was
-       US$13.59 on 10 Nov against the old floor US$11.84).
+3. [x] **RunPod balance**: no top-up now (owner, 10 Nov: about US$13 there; he refills once these runs finish). The
+       first runs spend inside it: `balance_floor_usd` is committed as 0.00 after the read-only reading. After his
+       refill the floor is raised to (new balance - (24 - spent so far)), so the US$24 total still holds.
 4. [ ] **GitHub classic token for image pulls** (PR #254): GitHub > Settings > Developer settings > Personal access tokens
        (classic) > Generate, scope `read:packages` only. Save it as secret `GHCR_PULL_TOKEN` of environment
        `azure-production` (created by step L1 below; do this step after L1).
