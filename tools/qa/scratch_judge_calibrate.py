@@ -321,36 +321,61 @@ def run(out: Path, lessons: Path | None, bronxio: Path | None, bronxio_levels: t
 
 
 
-def judge_clip_dir(d: Path, decoded: Path | None = None, strict: bool = False) -> list[dict]:
-    """Judge rendered transition clips described by ``<name>.json`` (the v3 demo format: A/B grids, ``tb_s``,
-    ``report.source``, ``report.sends``) with ``<name>_scratch.wav`` beside them; the mix is ``<name>.wav`` from
-    ``decoded`` (an MP3 decoded at 44.1 kHz; the stem and the decoded MP3 were checked to be sample-aligned)."""
+def context_from_meta(meta: dict):
+    """The judge's Context for a rendered demo clip. v4 clips carry ``judge_context`` (vocal activity, B's key, mix
+    history and the source declaration, from the engine's analysis: ``scratch_context``); v3 clips carry only grids and a
+    source label, so their vocal activity and key stay unknown (strict mode then fails them for lack of input)."""
+    from djai.lean.ears import scratch_judge as J
+    rep = meta.get("report", {})
+    jc = meta.get("judge_context")
+    if jc:
+        src = J.Source(**jc["source"])
+        added = [J.Source(**a) for a in jc.get("added_sounds", [])]
+        return J.Context(bpm_a=jc["bpm_a"], downbeat_a=jc["downbeat_a"], bpm_b=jc["bpm_b"], tb=jc["tb"], mode="transition",
+                         vocal=[tuple(v) for v in jc["vocal"]] if jc.get("vocal") is not None else None, source=src,
+                         added_sounds=added, technique=jc.get("technique", ""), key_b_pitch_classes=jc.get("key_b_pitch_classes"),
+                         history=jc.get("history"), sends=jc.get("sends"), tempo_ramp=bool(jc.get("tempo_ramp", False)))
+    label = str(rep.get("source", ""))
+    if "CC0" in label:
+        src = J.Source(kind="licensed_recording", label=label, licence="CC0")
+    elif "song B" in label:
+        src = J.Source(kind="song_stem", label=label, song="B")
+    elif "song A" in label:
+        src = J.Source(kind="song_stem", label=label, song="A")
+    else:
+        src = J.Source(kind="unknown", label=label)
+    va = meta.get("vocal_activity")
+    return J.Context(bpm_a=meta["A"]["bpm_in_clip"], downbeat_a=meta["A"]["final_bar_start_in_clip_s"],
+                     bpm_b=meta["B"]["bpm_in_clip"], tb=meta["tb_s"], mode="transition", vocal=va, source=src,
+                     technique=str(rep.get("pattern", "")), history=[], sends=rep.get("sends"))
+
+
+def judge_clip_dir(d: Path, decoded: Path | None = None, strict: bool = False, pattern: str = "v[0-9]*_*.json") -> list[dict]:
+    """Judge rendered transition clips described by ``<name>.json`` (the v3/v4 demo format: A/B grids, ``tb_s``,
+    ``report.source``, ``report.sends``; v4 adds ``judge_context`` and a dry stem) with ``<name>_scratch.wav`` beside them;
+    the mix is ``<name>.wav`` from ``decoded`` (an MP3 decoded at 44.1 kHz; the stem and the decoded MP3 were checked to be
+    sample-aligned)."""
     import soundfile as sf
     from djai.lean.ears import scratch_judge as J
     rows = []
-    for j in sorted(d.glob("v3_*.json")):
-        if j.stem == "v3_summary":
+    for j in sorted(d.glob(pattern)):
+        if j.stem.endswith("_summary"):
             continue
         meta = json.loads(j.read_text())
+        if "scratch_stem" not in meta:
+            continue
         mix, sr = sf.read((decoded or d) / f"{j.stem}.wav", always_2d=True)
         sc, sr2 = sf.read(d / meta["scratch_stem"], always_2d=True)
         assert sr == sr2 == SR
         n = min(len(mix), len(sc))
-        rep = meta.get("report", {})
-        label = str(rep.get("source", ""))
-        if "CC0" in label:
-            src = J.Source(kind="licensed_recording", label=label, licence="CC0")
-        elif "song B" in label:
-            src = J.Source(kind="song_stem", label=label, song="B")
-        elif "song A" in label:
-            src = J.Source(kind="song_stem", label=label, song="A")
-        else:
-            src = J.Source(kind="unknown", label=label)
-        va = meta.get("vocal_activity")
-        ctx = J.Context(bpm_a=meta["A"]["bpm_in_clip"], downbeat_a=meta["A"]["final_bar_start_in_clip_s"],
-                        bpm_b=meta["B"]["bpm_in_clip"], tb=meta["tb_s"], mode="transition", vocal=va, source=src,
-                        technique=str(rep.get("pattern", "")), history=[], sends=rep.get("sends"))
-        res = J.judge(mix[:n], sc[:n], ctx, strict=strict)
+        dry = None
+        if meta.get("scratch_dry_stem"):
+            dry, sr3 = sf.read(d / meta["scratch_dry_stem"], always_2d=True)
+            assert sr3 == SR
+            n = min(n, len(dry))
+            dry = dry[:n]
+        ctx = context_from_meta(meta)
+        res = J.judge(mix[:n], sc[:n], ctx, scratch_dry=dry, strict=strict)
         rows.append(dict(name=j.stem, verdict=res["verdict"], score=res["score"], failed=res["failed_blocking"],
                          advisory=res["failed_advisory"], not_checked=res["not_checked"], reasons=res["reasons"],
                          measured={r["id"]: r["measured"] for r in res["rules"]}))
@@ -373,16 +398,17 @@ def main(argv=None):
     r.add_argument("--held-out-only", action="store_true", help="run only the fresh held-out set (after freezing)")
     r.add_argument("--bronxio-levels", type=float, nargs="+", default=[-6.0, 10.0],
                    help="R10 band levels for the Bronxio overlays: under the limit, and the lessons' own level")
-    c = sub.add_parser("clips", help="judge rendered clips (v3 demo format)")
+    c = sub.add_parser("clips", help="judge rendered clips (v3/v4 demo format)")
     c.add_argument("dir", type=Path)
     c.add_argument("--decoded", type=Path, help="folder with <name>.wav decoded from the MP3s")
     c.add_argument("--strict", action="store_true")
     c.add_argument("--json", type=Path)
+    c.add_argument("--pattern", default="v[0-9]*_*.json")
     a = ap.parse_args(argv)
     if a.cmd == "export":
         _export(a.src, a.version, a.out)
     elif a.cmd == "clips":
-        rows = judge_clip_dir(a.dir, a.decoded, a.strict)
+        rows = judge_clip_dir(a.dir, a.decoded, a.strict, a.pattern)
         if a.json:
             from djai.lean.ears import scratch_judge as J
             a.json.write_text(json.dumps(rows, indent=1, default=J._py))

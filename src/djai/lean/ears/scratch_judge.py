@@ -52,7 +52,9 @@ BED_DB = -45.0                     # R13: between strokes the scratch layer is t
 BED_FLATNESS = 0.25                # R13: ... or what is left there is not noise-like
 TRUE_PEAK_MAX = -0.9               # R15: dBTP of the mix (the mix ceiling is -1 dBTP)
 STEREO_CORR_MIN = 0.3              # R16 (advisory: the owner refused a mono rule, DJAI-252)
-ALLOWED_LICENCES = ("CC0", "public-domain", "owned")
+ALLOWED_LICENCES = ("CC0", "public-domain", "owned", "loc-free-reuse")   # loc-free-reuse: the Library of Congress
+#                                    Citizen DJ grant, "free to use and reuse ... even for commercial purposes, all without
+#                                    asking permission" (Tony Schwartz Collection; not the words "public domain")
 ALLOWED_KINDS = ("song_stem", "licensed_recording")
 BUSY_RMS_DB, BUSY_ONSETS = -20.0, 4.5   # R20: the owner's contrast rule (DJAI-254), the prototype's numbers
 
@@ -64,7 +66,7 @@ class Source:
     kind: str = "unknown"            # song_stem | licensed_recording | synthetic | unknown
     label: str = ""
     song: str | None = None          # "A" or "B" when it is a song's own audio
-    licence: str | None = None       # for licensed_recording: CC0, public-domain, owned
+    licence: str | None = None       # for licensed_recording: one of ALLOWED_LICENCES
     synthetic: bool = False          # True when the audio was made in code (also for a "song" that is itself synthetic)
 
 
