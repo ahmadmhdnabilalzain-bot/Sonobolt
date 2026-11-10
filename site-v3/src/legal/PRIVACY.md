@@ -64,6 +64,8 @@ Automated decisions. Our software rates each mix and may hold it for review by a
 | Courts, authorities and claimants | Records we hold, where the law requires it or we reasonably need it to bring or defend a claim. This can include the evidence record | Independent | Depends on the claim |
 | A buyer of the business | Records needed to continue the Service, under this policy | Controller | Depends on the buyer |
 
+Our own server works out the country of your IP address from a country table, "IP to Country Lite" by DB-IP, which we hold locally; it is not a recipient of your data and we send no address to DB-IP. [IP Geolocation by DB-IP](https://db-ip.com) (CC BY 4.0).
+
 The software that analyses your audio runs on servers we rent in the United Arab Emirates. Your audio is not sent to the makers of any software we use. Our malware scanner runs on our own server, so no file goes to an outside scanning service. Lyrics are detected only by our own software on our server: we use no outside lyrics source, and no title, artist or lyrics go to one.
 
 We do not send your audio to any outside stem-separation provider. Your audio is stored and processed only in the United Arab Emirates. We develop and test our software with test audio, never with yours.

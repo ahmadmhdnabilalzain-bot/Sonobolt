@@ -42,7 +42,6 @@ FRONT = ["site-v3/src/chrome.mjs", "site-v3/src/nav.js", "site-v3/src/limits.js"
          "site-v3/src/pages/_md.mjs", "site-v3/src/pages/home.mjs", "site-v3/src/pages/pricing.mjs",
          "site-v3/src/pages/questions.mjs", "site-v3/src/pages/about.mjs", "site-v3/src/pages/contact.mjs",
          "site-v3/src/pages/terms.mjs", "site-v3/src/pages/privacy.mjs", "site-v3/src/pages/copyright.mjs",
-         "site-v3/src/pages/404.mjs", "site-v3/src/pages-js/forms.js", "site-v3/src/css/site.css",
          "site-v3/src/app/pages.mjs", "site-v3/src/app/copy.mjs", "site-v3/src/app/css.mjs", "site-v3/src/app/api.js",
          "site-v3/src/app/auth.js", "site-v3/src/app/create.js", "site-v3/src/app/mixes.js",
          "site-v3/src/app/account.js", "site-v3/src/app/world/world.js", "site-v3/src/app/world/peaks.js",
