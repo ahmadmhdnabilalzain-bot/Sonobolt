@@ -3,12 +3,19 @@ name: Docker image
 # Builds deploy/Dockerfile (never built on Linux before this job) and starts the container: /health must answer,
 # the engine's libraries must import, and a production start without its settings must refuse. Also checks that
 # deploy/Caddyfile parses. Not a required check; it runs when the image or what goes into it changes.
-# On every push to main, and on manual dispatch, the `publish` job pushes the tested image to the private package
-# ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web, tagged with the commit SHA (never `latest`), and writes the immutable
-# `image@sha256:...` reference to the job summary. That reference is what SONOBOLT_WEB_IMAGE takes (infra/main.bicep).
+# Publishing is manual: a `workflow_dispatch` on main runs the checks below, then the `publish` job pushes the tested image
+# to the private package ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web, tagged with the commit SHA (never `latest`), and
+# writes the immutable `image@sha256:...` reference to the job summary. That reference is the `image` input of
+# azure-deploy.yml (SONOBOLT_WEB_IMAGE in infra/main.bicep). A push to main only tests; nothing is published by a push.
 on:
   push:
     branches: [main]
+    paths:
+      - 'deploy/**'
+      - 'src/**'
+      - 'constraints-lean.txt'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
   workflow_dispatch:
   pull_request:
     paths:
@@ -118,17 +125,32 @@ jobs:
           docker logs caddy || true
 
   publish:
-    # Only after every check above passed, and never for a pull request.
+    # Manual, main only, and only after the image checks above passed in this run AND the commit's own CI (the lean
+    # pipeline tests and the site tests) is green: an image is never published from a commit whose tests failed.
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
       packages: write
+      actions: read
     env:
       IMAGE: ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web
     steps:
+      - name: The commit's CI is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail=0
+          for wf in lean-tests.yml site-tests.yml; do
+            got=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/runs?head_sha=${GITHUB_SHA}&status=completed&per_page=1" \
+              --jq '.workflow_runs[0].conclusion // "missing"')
+            echo "${wf}: ${got}"
+            [ "$got" = "success" ] || fail=1
+          done
+          [ "$fail" = "0" ] || { echo "Publish refused: wait for green CI on ${GITHUB_SHA} and dispatch again."; exit 1; }
+
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
