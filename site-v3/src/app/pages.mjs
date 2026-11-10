@@ -3,12 +3,14 @@
 // serves them on the app's own host, so every call the page script makes is same-origin.
 import { MAX_HOURS, AED_PER_HOUR } from '../limits.js';
 import { common, auth, create, mixes, account } from './copy.mjs';
-import { auth as authCss, createCss, mixesCss, accountCss, docCss, worldCss } from './css.mjs';
+import { auth as authCss, createCss, mixesCss, accountCss, docCss, worldCss, polish } from './css.mjs';
 
 const NEXT = '?next=';
 // The living canvas: one fixed canvas and a scrim behind every app page, driven by src/app/world/ (a self-hosted module).
 const CANVAS = '<canvas class="world" id="world" aria-hidden="true"></canvas><div class="world-scrim" aria-hidden="true"></div>';
 const worldTag = (src) => (src ? `<script type="module" src="${src}"></script>` : '');
+// The shape of a list while it loads (css.mjs polish .sk): rows of bars where the rows will be. Hidden by the page script.
+const skeleton = (label, rows = 3, extra = '') => `<div class="sk ${extra}" data-loading role="status" aria-label="${label}">${Array.from({ length: rows }, () => '<div class="sk-r"><span class="sk-b w1"></span><span class="sk-b"></span><span class="sk-b w3"></span></div>').join('')}</div>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const META = {
@@ -33,17 +35,18 @@ const META = {
 const authBody = (L, mode) => {
   const A = auth[L], Cm = common[L], p = (x) => (L === 'ar' ? '/ar' : '') + x, up = mode === 'signup';
   const [h0, h1] = up ? A.upTitle : A.inTitle;
-  const field = (id, name, label, attrs = '', note = '') => `<div class="field"><label for="f-${id}">${label}</label><input class="input" id="f-${id}" name="${name}" ${attrs}>${note ? `<p class="hint" id="n-${id}">${note}</p>` : ''}</div>`;
+  // Each field says what is wrong with it under itself (auth.js fills data-ferr, sets aria-invalid and moves the focus there).
+  const field = (id, name, label, attrs = '', note = '') => `<div class="field"><label for="f-${id}">${label}</label><input class="input" id="f-${id}" name="${name}" aria-describedby="${note ? `n-${id} ` : ''}e-${id}" ${attrs}>${note ? `<p class="hint" id="n-${id}">${note}</p>` : ''}<p class="err" id="e-${id}" data-ferr="${name}"></p></div>`;
   const fields = up
     ? `<p class="note">${A.ip}</p>
 ${field('name', 'name', A.name, 'autocomplete="name" maxlength="120" dir="auto" required')}
-${field('phone', 'phone', A.phone, 'type="tel" autocomplete="tel" inputmode="tel" maxlength="40" dir="ltr" placeholder="+971 50 123 4567" required aria-describedby="n-phone"', A.phoneNote)}
-${field('email', 'email', A.email, 'type="email" autocomplete="email" maxlength="254" dir="ltr" required aria-describedby="n-email"', A.emailNote)}
-${field('dob', 'dob', A.dob, 'type="date" min="1900-01-01" autocomplete="bday" dir="ltr" required aria-describedby="n-dob"', A.dobNote)}
+${field('phone', 'phone', A.phone, 'type="tel" autocomplete="tel" inputmode="tel" maxlength="40" dir="ltr" placeholder="+971 50 123 4567" required', A.phoneNote)}
+${field('email', 'email', A.email, 'type="email" autocomplete="email" maxlength="254" dir="ltr" required', A.emailNote)}
+${field('dob', 'dob', A.dob, 'type="date" min="1900-01-01" autocomplete="bday" dir="ltr" required', A.dobNote)}
 <p class="note" id="open-first">${A.openFirst}</p>
 <div class="docs"><a class="btn btn-line btn-sm" data-doc="terms" target="_blank" rel="noopener" href="/api/auth/open/terms?lang=${L}">${A.openTerms}</a><a class="btn btn-line btn-sm" data-doc="privacy" target="_blank" rel="noopener" href="/api/auth/open/privacy?lang=${L}">${A.openPrivacy}</a></div>
-<div class="tick-wrap"><label class="tick"><input type="checkbox" name="accept" disabled aria-describedby="open-first"><span class="stmt" data-stmt></span></label></div>`
-    : field('email', 'email', A.email, 'type="email" autocomplete="email" maxlength="254" dir="ltr" required aria-describedby="n-email"', A.emailNote);
+<div class="tick-wrap"><label class="tick"><input type="checkbox" name="accept" disabled aria-describedby="open-first e-accept"><span class="stmt" data-stmt></span></label><p class="err" id="e-accept" data-ferr="accept"></p></div>`
+    : field('email', 'email', A.email, 'type="email" autocomplete="email" maxlength="254" dir="ltr" required', A.emailNote);
   return `<div class="page"><div class="auth" data-auth="${mode}">
 <h1 class="h1"><span>${h0}</span> <span>${h1}</span></h1>
 ${up ? `<p class="lede" data-hide-on-code>${A.upLede}</p>` : ''}
@@ -56,24 +59,23 @@ ${fields}
 <section class="form" data-code-card hidden>
 <h2 class="h3">${A.enterCode}</h2><p class="small" data-sent></p>
 <form class="form" data-code-form novalidate>
-<div class="field"><label for="f-code">${A.code}</label><input class="input code" id="f-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required></div>
+<div class="field"><label for="f-code">${A.code}</label><input class="input code" id="f-code" name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" dir="ltr" required aria-describedby="e-code"><p class="err" id="e-code" data-code-err role="alert"></p></div>
 <button class="btn" type="submit">${A.confirm}</button>
 <div class="row2"><button class="link" type="button" data-resend>${A.resend}</button><button class="link" type="button" data-other>${A.other}</button></div>
-<p class="err" data-code-err role="alert"></p>
 </form></section>
 <p class="alt" data-hide-on-code><a class="link" href="${p(up ? '/sign-in/' : '/sign-up/')}">${up ? A.toIn : A.toUp}</a></p>
 </div></div>`;
 };
 
 const createBody = (L) => `<div class="page app-page">
-<section class="ap" data-app data-page="create" aria-live="off"><noscript><h1 class="h2">${create[L].title}</h1><p class="lede" style="margin-top:12px">${META[L].js}</p></noscript></section>
+<section class="ap" data-app data-page="create" aria-live="off">${skeleton(common[L].loading, 2, 'sk-c')}<noscript><style>.sk{display:none}</style><h1 class="h2">${create[L].title}</h1><p class="lede" style="margin-top:12px">${META[L].js}</p></noscript></section>
 </div>`;
 
 const mixesBody = (L) => {
   const M = mixes[L], Cm = common[L], p = (x) => (L === 'ar' ? '/ar' : '') + x;
   return `<div class="page" data-mixes>
 <div class="mx-top"><h1 class="h1"><span>${M.title}</span></h1></div>
-<p class="small" data-loading style="margin-top:24px">${Cm.loading}</p>
+${skeleton(Cm.loading)}
 <div class="mx-acct" data-account hidden><span data-who></span><a class="link" href="/account">${Cm.account}</a><button class="link" type="button" data-signout>${Cm.signOut}</button></div>
 <div class="mx-gate" data-gate hidden><p class="lede">${M.gate}</p><div class="go2"><a class="btn" href="${p('/sign-in/')}${NEXT}/my-mixes/">${Cm.signIn}</a><a class="btn btn-line" href="${p('/sign-up/')}${NEXT}/my-mixes/">${Cm.signUp}</a></div></div>
 <ul class="mx" data-list hidden></ul>
@@ -115,7 +117,7 @@ const accountBody = (L) => {
   const A = account[L], Cm = common[L], p = (x) => (L === 'ar' ? '/ar' : '') + x;
   return `<div class="page" data-account-page>
 <h1 class="h1"><span>${A.title}</span></h1>
-<p class="small" data-loading style="margin-top:24px">${Cm.loading}</p>
+${skeleton(Cm.loading, 2)}
 <section class="ac" data-gate hidden><p class="lede">${A.gate}</p><div class="go2"><a class="btn" href="${p('/sign-in/')}${NEXT}/account">${Cm.signIn}</a><a class="btn btn-line" href="${p('/sign-up/')}${NEXT}/account">${Cm.signUp}</a></div></section>
 <section class="ac" data-in hidden>
 <dl class="sum" data-details></dl>
@@ -138,7 +140,7 @@ const accountBody = (L) => {
 <button class="btn btn-line" type="button" data-delete-start>${A.deleteStart}</button>
 <form class="form" data-delete-form novalidate hidden>
 <p class="small" data-warn role="status"></p>
-<div class="field"><label for="f-dcode">${A.code}</label><input class="input code" id="f-dcode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required></div>
+<div class="field"><label for="f-dcode">${A.code}</label><input class="input code" id="f-dcode" name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" dir="ltr" required></div>
 <div class="go2"><button class="btn" type="submit">${A.deleteConfirm}</button><button class="link" type="button" data-delete-cancel>${A.cancel}</button></div>
 </form>
 <p class="err" data-delete-err role="alert"></p>
@@ -157,7 +159,7 @@ export default function appPages(scripts) {
     const page = (name, key, body, css, extra = {}) => ({
       path: pre + name, lang: L, app: true, alt: `${other}/${name}/`,
       title: META[L][key][0], description: esc(META[L][key][1]),
-      css: worldCss + css, body: CANVAS + body, script: `<script>${scripts[key]}</script>${worldTag(scripts.world)}`,
+      css: `${worldCss}${css}\n${polish}`, body: CANVAS + body, script: `<script>${scripts[key]}</script>${worldTag(scripts.world)}`,
       head: '<meta name="site-url" content="{{SITE_URL}}"><meta name="robots" content="noindex">', ...extra,
     });
     out.push(page('sign-up', 'signup', authBody(L, 'signup'), authCss));

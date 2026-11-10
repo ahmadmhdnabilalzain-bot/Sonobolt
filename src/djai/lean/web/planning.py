@@ -10,22 +10,21 @@ def _plan_order(profiles, **kw):
 
 
 def tempo_cut_notes(report: dict, by_id: dict) -> list[str]:
-    """Plain-language client notes for the render's tempo cuts (``mix_report.tempo_cuts``):
-    songs too far apart in tempo to blend, joined by an echo-out and a clean drop."""
-    from ..mix.report import CLIENT_WORDS      # deferred: mix loads scipy and soundfile, which the web layer does not at import
+    """Plain-language client notes for the render's tempo cuts (``mix_report.tempo_cuts``): where the mix changes
+    from one song to the next without a long blend (DJAI-064). What the listener hears, never how it is done: the
+    technique the chooser picked stays in the report (DJAI-272). The two BPMs are the tracklist's own figures."""
     out = []
     for c in report.get("tempo_cuts") or []:
         a = (by_id.get(c["from"]) or {}).get("title", c["from"])
         b = (by_id.get(c["to"]) or {}).get("title", c["to"])
         when = f" at {fmt_time(float(c['cut_s']))}" if c.get("cut_s") is not None else ""
         if c.get("technique", "tempo_cut") != "tempo_cut":     # the transition chooser's pick, not a forced cut
-            out.append(f"\"{a}\" hands over to \"{b}\"{when}: {CLIENT_WORDS.get(c['technique'], c['technique'])}.")
+            out.append(f"\"{a}\" hands over to \"{b}\"{when} in a short change rather than a long blend.")
             continue
         bpm = (f" ({c['exit_bpm']:.0f} -> {c['entry_bpm']:.0f} BPM)"
                if c.get("exit_bpm") and c.get("entry_bpm") else "")
-        out.append(f"\"{a}\" and \"{b}\" are too far apart in tempo to blend{bpm}, so{when} the first "
-                   "song echoes out and the next one drops in cleanly on the beat: a tempo change, "
-                   "the way DJs switch tempo.")
+        out.append(f"\"{a}\" and \"{b}\" are too far apart in tempo to blend{bpm}, so{when} the mix changes "
+                   "tempo in one clean switch, the way DJs do.")
     return out
 
 

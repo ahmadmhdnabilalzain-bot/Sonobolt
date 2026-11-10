@@ -1,0 +1,120 @@
+name: RunPod run
+
+# Manual only. Runs one allow-listed job (tools/runpod/jobs.json) on one RunPod Secure Cloud pod. RUNPOD_API_KEY is a
+# secret of the GitHub environment `runpod` (deployment branches: main only), so only main's code ever sees it:
+# jobs that use it run from main only, and `rehearse` (the pod script on this runner's CPU, no RunPod key, US$0) is its
+# own job that may run from any branch. The key and the GitHub token stay on this runner; the pod gets neither.
+# Money rules: tools/runpod/budget.json and tools/runpod/runner.py. docs/SECRET-FREE-WORKFLOWS.md.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: a job name from tools/runpod/jobs.json
+        required: true
+        type: string
+      mode:
+        description: read-only (main), rehearse (any branch, no RunPod spend) or paid (main, starts a pod)
+        default: read-only
+        type: choice
+        options: [read-only, rehearse, paid]
+      version:
+        description: only for jobs with versions (listen-render; baseline or best), else leave empty
+        default: ''
+        type: string
+      max_usd:
+        description: paid only, the most this run may spend in USD (at most 6.00)
+        default: ''
+        type: string
+      baseline:
+        description: paid only, the RunPod balance the read-only run printed (USD)
+        default: ''
+        type: string
+
+permissions:
+  contents: write   # the runner reads and writes the private draft releases. The pod never gets this token
+
+jobs:
+  rehearse:
+    if: inputs.mode == 'rehearse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      JOB: ${{ inputs.job }}
+      JOB_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Job against the allow-list (no secret)
+        run: python3 tools/runpod/runner.py check
+      - name: Free disk for the rehearsal image
+        run: |
+          docker image prune -af > /dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/.ghcup /usr/lib/jvm /usr/share/swift
+          df -h /
+      - name: Rehearse the pod script on CPU
+        timeout-minutes: 70
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/runpod/runner.py rehearse
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: runpod-rehearsal-${{ github.run_id }}
+          path: runpod-out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  run:
+    if: inputs.mode != 'rehearse' && github.ref == 'refs/heads/main'   # branch code never reaches RUNPOD_API_KEY
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    environment: runpod
+    concurrency:
+      group: runpod            # shared with gpu-test.yml: one RunPod pod at a time, so two runs cannot both pass the floor check
+      cancel-in-progress: false
+    env:
+      JOB: ${{ inputs.job }}
+      JOB_VERSION: ${{ inputs.version }}
+    steps:
+      - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the pod's life fits inside this job's 6 h
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: RunPod key present
+        id: key
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          if [ -z "$RUNPOD_API_KEY" ]; then
+            echo "::error::RUNPOD_API_KEY is not set in the GitHub environment 'runpod' (owner step: docs/SECRET-FREE-WORKFLOWS.md)"
+            exit 1
+          fi
+      - name: Job against the allow-list (no secret)
+        if: inputs.mode == 'paid'
+        run: python3 tools/runpod/runner.py check
+      - name: Balance, prices, plan and budget (read-only)
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 tools/runpod/runner.py dryrun
+      - name: Paid run
+        if: inputs.mode == 'paid'
+        timeout-minutes: 340
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          MAX_USD: ${{ inputs.max_usd }}
+          BASELINE_BALANCE: ${{ inputs.baseline }}
+        run: python3 tools/runpod/runner.py run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: runpod-run-${{ github.run_id }}
+          path: runpod-out/   # numbers, logs and small text only; weights go to the job's draft release
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Terminate our pods, list all pods
+        if: always() && steps.key.outcome == 'success'
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 tools/runpod/runner.py cleanup

@@ -138,6 +138,7 @@ export const create = {
     gone: (w, h) => `This mix is no longer available${w ? ` since ${w}` : ''}: the link stays open for ${h} hours, then the mix is deleted. Your invoice is kept.`,
     notFound: 'We can’t find that mix. Check the link, or open My mixes.', another: 'Start another mix', mixes: 'My mixes',
     placeFail: 'The order did not go through.',
+    removed: (n) => `Removed ${n}.`, undo: 'Undo', welcome: 'Your account is ready. Bring the songs.',
   },
   ar: {
     title: 'مكس جديد', gateTitle: 'سجّل الدخول لتبدأ مكس.', gateLede: 'يصل رابط التنزيل إلى بريد حسابك الإلكتروني فقط.',
@@ -184,6 +185,7 @@ export const create = {
     gone: (w, h) => `لم يعد هذا المكس متاحاً${w ? ` منذ ${w}` : ''}: يبقى الرابط مفتوحاً ${h} ساعة ثم يُحذف المكس. وتُحفظ فاتورتك.`,
     notFound: 'لا نجد هذا المكس. تحقق من الرابط، أو افتح مكساتي.', another: 'ابدأ مكس آخر', mixes: 'مكساتي',
     placeFail: 'لم يتم إرسال الطلب.',
+    removed: (n) => `أُزيل ${n}.`, undo: 'تراجع', welcome: 'حسابك جاهز. أحضِر الأغاني.',
   },
 };
 
@@ -193,7 +195,7 @@ export const mixes = {
     gate: 'Sign in to see your mixes.',
     ready: 'Ready. The link is on its way by email.', pay: 'Waiting for payment', queued: 'Being made', making: 'Being made', held: 'One more look',
     open: (w) => `Open until ${w}`, closed: (d) => `Closed on ${d}`, failed: 'Not delivered. You owe nothing.', withdrawn: 'Withdrawn. You owe nothing.',
-    sum: (len, songs, amount) => [len, songs, `AED ${amount}`].filter(Boolean).join(' · '),
+    sum: (len, songs, amount) => [len, songs, amount && `AED ${amount}`].filter(Boolean).join(' · '),
     dl: 'Download', payNow: 'Pay by card', watch: 'Open', again: 'Make it again', invoice: 'Invoice',
   },
   ar: {
@@ -201,7 +203,7 @@ export const mixes = {
     gate: 'سجّل الدخول لترى مكساتك.',
     ready: 'جاهز. الرابط في طريقه إليك بالبريد الإلكتروني.', pay: 'بانتظار الدفع', queued: 'قيد الإعداد', making: 'قيد الإعداد', held: 'استماع إضافي',
     open: (w) => `متاح حتى ${w}`, closed: (d) => `أُغلق في ${d}`, failed: 'لم يُسلَّم. لا يترتب عليك شيء.', withdrawn: 'تم السحب. لا يترتب عليك شيء.',
-    sum: (len, songs, amount) => [len, songs, `${amount} درهم`].filter(Boolean).join(' · '),
+    sum: (len, songs, amount) => [len, songs, amount && `${amount} درهم`].filter(Boolean).join(' · '),
     dl: 'تنزيل', payNow: 'ادفع بالبطاقة', watch: 'افتح', again: 'أنشئه مرة أخرى', invoice: 'الفاتورة',
   },
 };

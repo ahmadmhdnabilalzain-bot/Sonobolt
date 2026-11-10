@@ -63,6 +63,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+          fetch-depth: 0          # the sitemap's lastmod is each page's last change in git (site-v3/src/seo.mjs)
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -87,6 +88,8 @@ jobs:
           bad=$(find dist \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.aac' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '.env*' -o -iname '*.pem' -o -iname '*.key' \))
           if [ -n "$bad" ]; then echo "forbidden files in dist:"; echo "$bad"; exit 1; fi
           if grep -rIlE 'CLOUDFLARE_API_TOKEN|AKIA[0-9A-Z]{16}|gh[ops]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY' dist; then echo "secret-like text in dist"; exit 1; fi
+          # DJAI-272: no source maps (build.mjs also refuses them, and any engine name, in what it writes)
+          maps=$(find dist -iname '*.map'); if [ -n "$maps" ] || grep -rIl 'sourceMappingURL' dist; then echo "source maps in dist: $maps"; exit 1; fi
           du -sh dist
           cat dist/_headers dist/robots.txt
 

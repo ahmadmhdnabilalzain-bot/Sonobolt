@@ -3,8 +3,8 @@ const ROWS = [1, 2, 3, 4, 6, 8].filter((h) => h <= MAX_HOURS).map((h) => [`${h} 
 
 export default {
   path: 'pricing',
-  title: 'Pricing',
-  description: `AED ${AED_PER_HOUR} per hour of mix. Any length up to ${MAX_HOURS} hours, always one file.`,
+  // Title and description: src/seo.mjs.
+  sticky: true,
   current: 'pricing',
   css: `
 .pr-top{display:grid;gap:28px;justify-items:start}
@@ -94,7 +94,7 @@ ${ROWS.map(([l, p]) => `<tr><th scope="row">${l}</th><td><span class="aed">AED</
 
 <div class="pr-end">
 <a class="link" href="/questions/">More questions</a>
-<a class="btn" href="/create/">Start a mix</a>
+<a class="btn" href="/create/" data-own-cta>Start a mix</a>
 </div>
 </div>`,
 };

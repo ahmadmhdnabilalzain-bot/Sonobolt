@@ -1,0 +1,109 @@
+"""The scoreboard's songs (DJAI-241), cut once on the pod, in tools/stemlab/pod.py's clip layout.
+
+usage: python tools/stemtrain/eval_clips.py OUT --licence-safe ROOT [--musdb-zip ZIP] [--no-musdb] [--rehearse]
+
+- MUSDB18-HQ test clips (research-only, evaluation only, DJAI-240): ``tools/stemlab/clips.py``'s 20 windows of 30 s,
+  fixed before any model ran (PR #204). The zip is fetched from Zenodo and checked against Zenodo's MD5 and our
+  SHA-256 (``tools/stemlab/pod.py``) unless ``--musdb-zip`` names a local copy, and deleted after cutting.
+- Licence-safe windows (CC0 / CC BY): every track of ``tools/qa/stembench/licence_safe_index.json``, fetched with
+  ``licence_safe_fetch.py`` (sha256 against the index), one 30 s window by ``licence_safe.windows(count=1)``. The mix is
+  the sum of the stems; a role the track lacks is written silent (pod.py gives it no SDR). Stems and mix share one
+  gain so the mix peaks at 0.99 (SDR does not change with a common gain).
+
+Writes OUT/<id>/{mixture,vocals,drums,bass,other}.flac and OUT/clips.json (``kind``: "musdb" or "ref"). Melody is
+written as ``other``. Audio stays on the pod; only numbers leave it.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "qa" / "stembench"))
+import licence_safe as LS  # noqa: E402
+import licence_safe_fetch as LF  # noqa: E402
+
+MUSDB_URL = "https://zenodo.org/api/records/3338373/files/musdb18hq.zip/content"     # = tools/stemlab/pod.py
+MUSDB_MD5 = "12d4f2ecd55245a4688754dd76363103"
+MUSDB_SHA256 = "baac80d0483c61d74b2e5f3be75fa557eec52898339e6aa45c1fa48833c5d21d"
+SECONDS = 30
+
+
+def _digest(path: Path, algo: str) -> str:
+    h = hashlib.new(algo)
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def musdb(out: Path, zip_path: Path | None) -> list[dict]:
+    own = zip_path is None
+    z = zip_path or out.parent / "musdb18hq.zip"
+    if own and not z.exists():
+        subprocess.run(["curl", "-fsSL", "--retry", "10", "--retry-delay", "15", "-o", str(z), MUSDB_URL], check=True)
+    if _digest(z, "md5") != MUSDB_MD5 or _digest(z, "sha256") != MUSDB_SHA256:
+        raise SystemExit("musdb18hq.zip: checksum differs from Zenodo's")
+    subprocess.run([sys.executable, str(ROOT / "tools" / "stemlab" / "clips.py"), str(z), str(out)], check=True,
+                   stdout=subprocess.DEVNULL)
+    if own:
+        z.unlink()
+    meta = json.loads((out / "clips.json").read_text(encoding="utf-8"))
+    return [{**m, "kind": "musdb", "set": "musdb"} for m in meta]
+
+
+def licence_safe(out: Path, root: Path, ids: list[str] | None = None) -> list[dict]:
+    rows, net = [], LF.Net()
+    tracks = [t for t in sorted(LS.load_index(), key=lambda t: t["id"]) if not ids or t["id"] in ids]
+    for i, t in enumerate(tracks):
+        got = LF.fetch_track(t, root, net)
+        if got["missing"]:
+            print(f"{t['id']}: {len(got['missing'])} file(s) not fetched, left out", flush=True)
+            continue
+        st = LS.clips(t, root, count=1, seconds=SECONDS)
+        if not st:
+            continue
+        st = st[0]
+        silent = np.zeros_like(next(iter(st.values())))
+        parts = {"vocals": st.get("vocals", silent), "drums": st.get("drums", silent), "bass": st.get("bass", silent),
+                 "other": st.get("melody", silent)}
+        mix = sum(parts.values())
+        g = 0.99 / (float(np.max(np.abs(mix))) + 1e-9)
+        cid = f"l{i:02d}"
+        d = out / cid
+        d.mkdir(parents=True, exist_ok=True)
+        for k, x in {"mixture": mix, **parts}.items():
+            sf.write(str(d / f"{k}.flac"), (x * g).astype(np.float32), LS.RATE, subtype="PCM_24")
+        rows.append({"id": cid, "track": t["id"], "genre": t["genre"], "kind": "ref", "set": "licence-safe",
+                     "seconds": SECONDS, "roles": sorted(k for k in ("vocals", "drums", "bass", "melody") if k in st),
+                     "licence": t["licence_id"], "attribution": t["attribution"]})
+    return rows
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--licence-safe", type=Path, required=True)
+    ap.add_argument("--musdb-zip", type=Path)
+    ap.add_argument("--no-musdb", action="store_true")
+    ap.add_argument("--rehearse", action="store_true", help="two small CC0 tracks, no MUSDB")
+    a = ap.parse_args(argv)
+    LS.refuse_restricted(a.licence_safe)
+    a.out.mkdir(parents=True, exist_ok=True)
+    meta = [] if (a.no_musdb or a.rehearse) else musdb(a.out, a.musdb_zip)
+    meta += licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None)
+    (a.out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(f"{sum(m['kind'] == 'musdb' for m in meta)} MUSDB clips, {sum(m['kind'] == 'ref' for m in meta)} licence-safe windows")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
