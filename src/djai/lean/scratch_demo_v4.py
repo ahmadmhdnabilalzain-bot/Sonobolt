@@ -1,0 +1,302 @@
+"""Scratch v4 demos: real context for the strict gate, and licence-cleared voice sources (DJAI-256/257/263).
+
+Demo and gate work only: scratches stay OFF in customer mixes; nothing in the planner or renderer imports this.
+
+What v4 adds to v3 (``scratch_demo_v3``):
+* Every clip goes through ``scratch_gate.gate_transition`` in STRICT mode with the inputs the engine has
+  (``scratch_context``): A's and B's vocal activity from the engine's BS-Roformer vocal stem, B's key from
+  ``setplan.estimate_key`` on B's whole mix, the dry scratch stem, the mix history (a demo is a mix's first transition)
+  and the source declaration read from the sound's manifest.
+* A's final bar is chosen so the scratched bars hold no sung vocal of A (the gap the scratch fills), on a phrase end
+  (bar k with (k + 1) % 8 == 0) where one exists.
+* Voice sources from the Library of Congress Citizen DJ pack (Tony Schwartz Collection: "free to use and reuse ... even
+  for commercial purposes, all without asking permission"; MANIFEST-citizen-dj.json), each tuned by record speed so its
+  pitch sits on a note of B's scale (a turntable changes pitch with speed; the shift is reported, at most 6 semitones).
+* The v3 transitions are re-rendered (same code, same songs) and judged with the real inputs, beside the v4 ones.
+
+``python -m djai.lean.scratch_demo_v4 OUT A.mp3 B.mp3 SOUNDS_DIR BRONXIO.mp3 [--cache DIR]``. Per clip: ``<name>.mp3``,
+``<name>_scratch.wav`` (the scratch layer as heard), ``<name>_dry.wav`` (the dry scratch), ``<name>.json`` (grids, the judge
+context, the gate's verdict with every rule), ``<name>.png``. Nobody has listened to any of it.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from . import SAMPLE_RATE as SR
+from . import scratch_context as C
+from . import scratch_demo as D
+from . import scratch_demo_v3 as V3
+from . import scratch_gate as G
+from . import scratch_transitions as X
+from . import scratch_ttm as S
+from .audio_io import load
+from .ears import scratch_judge as J
+
+A_EXCERPT = (10.0, 82.0)     # seconds of A (unstretched) separated for vocal activity (BS-Roformer on a CPU: ~15 s/s)
+B_EXCERPT = (0.0, 22.0)      # seconds of B from its start
+MAX_TUNE_ST = 6.0
+
+
+# ---------------------------------------------------------------- sources
+def f0_median(x: np.ndarray, sr: int = SR) -> float | None:
+    """Median f0 (pYIN, 70-700 Hz) of the voiced frames, or None when nothing is voiced."""
+    import librosa      # deferred: only the demo tunes sources
+    m = np.asarray(x, np.float64)
+    m = m.mean(axis=1) if m.ndim == 2 else m
+    f0, v, _ = librosa.pyin(m.astype(np.float32), fmin=70, fmax=700, sr=sr, frame_length=2048, hop_length=256)
+    f = f0[v] if v is not None else np.array([])
+    return float(np.median(f)) if f.size else None
+
+
+def tune_shift(f0: float, pitch_classes, max_st: float = MAX_TUNE_ST) -> float:
+    """Semitones (record speed) that move ``f0`` onto the nearest note of the scale ``pitch_classes`` (C = 0); 0 when
+    already within 15 cents of one."""
+    midi = 69 + 12 * np.log2(f0 / 440.0)
+    best = None
+    for k in range(int(np.floor(midi - max_st)), int(np.ceil(midi + max_st)) + 1):
+        if k % 12 in pitch_classes and abs(k - midi) <= max_st:
+            if best is None or abs(k - midi) < abs(best - midi):
+                best = k
+    if best is None:
+        raise ValueError("no scale note within reach")
+    d = best - midi
+    return 0.0 if abs(d) < 0.15 else float(d)
+
+
+def speed_shift(x: np.ndarray, semitones: float, sr: int = SR) -> np.ndarray:
+    """Play ``x`` faster (or slower) by ``semitones``, as a turntable: pitch and length change together."""
+    if semitones == 0:
+        return np.asarray(x, np.float64)
+    from scipy.signal import resample_poly
+    r = 2 ** (semitones / 12)
+    up, down = int(round(1000)), int(round(1000 * r))
+    return resample_poly(np.asarray(x, np.float64), up, down, axis=0)
+
+
+def voice_source(path: Path, label: str, pitch_classes=None, sr: int = SR) -> tuple[S.Source, dict]:
+    """A Citizen DJ clip as a scratch source: mono, at ``sr``, tuned onto B's scale by speed, trimmed to its transient."""
+    import librosa
+    x = load(path).astype(np.float64)          # audio_io.load resamples to the engine's rate
+    m = x.mean(axis=1)
+    f0 = f0_median(m, sr)
+    st = tune_shift(f0, pitch_classes) if (f0 and pitch_classes) else 0.0
+    y = speed_shift(m, st, sr)
+    y = S.trim_to_transient(y, sr=sr)
+    info = dict(file=Path(path).name, f0_hz=round(f0, 1) if f0 else None, tuned_semitones=round(st, 2),
+                tuned_f0_hz=round(f0 * 2 ** (st / 12), 1) if f0 else None,
+                tuned_note=librosa.hz_to_note(f0 * 2 ** (st / 12)) if f0 else None, seconds=round(len(y) / sr, 3))
+    return S.Source(y, label, synthetic=False), info
+
+
+def _jsource(d: C.Declared) -> J.Source:
+    return J.Source(kind=d.kind, label=d.label, song=d.song, licence=d.licence, synthetic=False)
+
+
+# ---------------------------------------------------------------- context per clip
+def clip_context(tr: X.Transition, a: X.Song, a_final_bar: int, b: X.Song, a_iv_song, b_iv_song, key_pcs,
+                 source: J.Source, technique: str) -> tuple[J.Context, dict]:
+    """The judge's context for one rendered transition: A's sung intervals (song time) up to where A stops sounding,
+    B's from its beat 1, both in clip time; B's scale; the source; an empty history (a demo's first transition)."""
+    tb = tr.tb
+    a0 = a.bar_start(a_final_bar + 1) - tb            # A's song time at clip 0 (B's beat 1 is A's next bar line)
+    a_end = min(tr.report.get("a_cuts_s") or [tb])
+    vocal = C.shift_intervals(a_iv_song, -a0, 0.0, a_end) + C.shift_intervals(b_iv_song, tb - b.downbeat, tb, len(tr.audio) / SR)
+    sends = tr.report.get("sends") or {}
+    ctx = J.Context(bpm_a=a.bpm, downbeat_a=tb - a.bar(), bpm_b=b.bpm, tb=tb, mode="transition", vocal=vocal,
+                    source=source, technique=technique, key_b_pitch_classes=list(key_pcs), history=[],
+                    sends=dict(reverb=bool(sends.get("reverb")), throw=bool(sends.get("throw"))))
+    span = tr.report.get("scratch", {}).get("span")
+    sung_under = C.sung_share(vocal, *span) if span else None
+    return ctx, dict(a_song_time_at_clip0=round(a0, 4), a_audible_until_clip_s=round(a_end, 4), vocal=vocal,
+                     sung_share_under_scratch=sung_under)
+
+
+def layers(tr: X.Transition) -> tuple[np.ndarray, np.ndarray]:
+    """(scratch layer as heard, dry scratch), both at the clip's master gain."""
+    g = 10 ** (tr.report["master_gain_db"] / 20)
+    z = np.zeros_like(tr.audio)
+    layer = sum((tr.parts.get(k, z) for k in ("scratch", "throw", "scratch_reverb")), z) * g
+    return layer, tr.parts["scratch"] * g
+
+
+def plain(tr: X.Transition) -> np.ndarray:
+    """The same transition without the scratch layer (what the gate plays on FAIL): the music parts, re-mastered."""
+    music = [v for k, v in tr.parts.items() if k in ("a", "b", "music_reverb", "crash")]
+    return X.master(music)[0]
+
+
+def gate(tr: X.Transition, ctx: J.Context, label: str) -> G.GateResult:
+    layer, dry = layers(tr)
+    return G.gate_transition(lambda: G.ScratchRender(tr.audio, layer, ctx, scratch_dry=dry, label=label),
+                             lambda: plain(tr), transition_label=label, strict=True)
+
+
+# ---------------------------------------------------------------- choosing A's bar
+def pick_bar(a: X.Song, a_iv, candidates, bars: int = 2, rules: X.Rules = X.Rules(), need_quiet: bool = False) -> dict:
+    """The candidate bar k (A's final bar) whose last ``bars`` bars hold the least sung vocal of A; ties go to a phrase end
+    ((k + 1) % 8 == 0), then to the order given. ``need_quiet``: skip bars the contrast rule calls busy."""
+    rows = []
+    for i, k in enumerate(candidates):
+        t0, t1 = a.bar_start(k - bars + 1), a.bar_start(k + 1)
+        busy = X.assess(a, k, a, rules)["busy"]
+        if need_quiet and busy:
+            continue
+        rows.append(dict(bar=k, sung_share=round(C.sung_share(a_iv, t0, t1), 3), phrase_end=(k + 1) % 8 == 0, busy=busy,
+                         order=i))
+    rows.sort(key=lambda r: (r["sung_share"] > 0.0, r["sung_share"], not r["phrase_end"], r["order"]))
+    return dict(chosen=rows[0]["bar"], table=rows)
+
+
+# ---------------------------------------------------------------- run
+def _save(out: Path, name: str, tr: X.Transition, res: G.GateResult, meta: dict) -> dict:
+    import soundfile as sf
+    layer, dry = layers(tr)
+    V3._write_mp3(out, name, tr.audio)
+    sf.write(str(out / f"{name}_scratch.wav"), layer.astype(np.float32), SR, subtype="FLOAT")
+    sf.write(str(out / f"{name}_dry.wav"), dry.astype(np.float32), SR, subtype="FLOAT")
+    D.spectrogram(tr.audio, out / f"{name}.png", f"{name} (v4, gate {res.verdict})", [tr.tb])
+    j = res.judgement or {}
+    meta = dict(meta, clip=f"{name}.mp3", scratch_stem=f"{name}_scratch.wav", scratch_dry_stem=f"{name}_dry.wav", sr=SR,
+                tb_s=round(tr.tb, 4), gate=dict(verdict=res.verdict, used_scratch=res.used_scratch, score=res.score,
+                                                reason=res.reason, failed_blocking=j.get("failed_blocking"),
+                                                failed_advisory=j.get("failed_advisory"), not_checked=j.get("not_checked")),
+                rules={r["id"]: dict(status=r["status"], measured=r["measured"], threshold=r["threshold"]) for r in
+                       j.get("rules", [])},
+                report={k: v for k, v in tr.report.items() if k != "drum_curve"})
+    (out / f"{name}.json").write_text(json.dumps(meta, indent=1, default=J._py))
+    return meta
+
+
+def judge_context_json(ctx: J.Context) -> dict:
+    return dict(bpm_a=ctx.bpm_a, downbeat_a=ctx.downbeat_a, bpm_b=ctx.bpm_b, tb=ctx.tb, vocal=ctx.vocal,
+                key_b_pitch_classes=ctx.key_b_pitch_classes, history=ctx.history, technique=ctx.technique, sends=ctx.sends,
+                tempo_ramp=ctx.tempo_ramp, source=dict(kind=ctx.source.kind, label=ctx.source.label, song=ctx.source.song,
+                                                       licence=ctx.source.licence, synthetic=ctx.source.synthetic))
+
+
+def analyse(a_path: Path, b_path: Path, cache: Path, settings: dict | None = None) -> dict:
+    """Vocal activity of A and B and B's key, from the engine's stems on the excerpts (cached)."""
+    xa = load(a_path).astype(np.float64)
+    xb = load(b_path).astype(np.float64)
+    ea = xa[int(A_EXCERPT[0] * SR):int(A_EXCERPT[1] * SR)]
+    eb = xb[int(B_EXCERPT[0] * SR):int(B_EXCERPT[1] * SR)]
+    sa = C.cached_stems(ea, cache / f"A_{Path(a_path).stem}_{A_EXCERPT[0]:g}-{A_EXCERPT[1]:g}.npz", settings=settings)
+    sb = C.cached_stems(eb, cache / f"B_{Path(b_path).stem}_{B_EXCERPT[0]:g}-{B_EXCERPT[1]:g}.npz", settings=settings)
+    a_iv = [(x + A_EXCERPT[0], y + A_EXCERPT[0]) for x, y in C.vocal_intervals(sa["vocals"])]
+    b_iv = [(x + B_EXCERPT[0], y + B_EXCERPT[0]) for x, y in C.vocal_intervals(sb["vocals"])]
+    key = C.key_scale(xb)              # the whole song's mix (the engine uses whole-song stems; see scratch_context)
+    key_intro = C.key_scale(sb)        # B's separated excerpt only: reported, not used
+    return dict(a_iv_raw=a_iv, b_iv=b_iv, key=key, key_on_b_excerpt_melody_stem=key_intro, a_excerpt=A_EXCERPT,
+                b_excerpt=B_EXCERPT)
+
+
+def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cache: Path, only: list[str] | None = None,
+        settings: dict | None = None, overrides: dict | None = None) -> dict:
+    out.mkdir(parents=True, exist_ok=True)
+    ov = overrides or {}
+    rules = X.Rules()
+    an = analyse(a_path, b_path, cache, settings)
+    pcs = an["key"]["pitch_classes"]
+    b, b_info = V3.real_song(b_path, "song B")
+    a, a_info = V3.real_song(a_path, "song A", stretch_to=b.bpm)
+    a_raw, a_raw_info = V3.real_song(a_path, "song A (not stretched)")
+    tempo = a_info.get("stretched_by", 1.0)
+    a_iv = [(x / tempo, y / tempo) for x, y in an["a_iv_raw"]]     # A's sung intervals on the stretched A
+    for inf, s in ((a_info, a), (a_raw_info, a_raw)):
+        inf["bpm_in_clip"] = s.bpm
+    b_info.update(bpm_in_clip=b.bpm, downbeat_s=b.downbeat)
+    # candidate final bars inside the separated excerpt (two bars before, one after)
+    def cands(s: X.Song, scale: float):
+        lo, hi = A_EXCERPT[0] / scale, A_EXCERPT[1] / scale
+        return [k for k in range(4, 64) if s.bar_start(k - 2) >= lo and s.bar_start(k + 1) <= hi]
+    pick2 = pick_bar(a, a_iv, cands(a, tempo), bars=2)
+    pick1 = pick_bar(a, a_iv, cands(a, tempo), bars=1)
+    pick_raw = pick_bar(a_raw, an["a_iv_raw"], cands(a_raw, 1.0), bars=1, need_quiet=True)
+    k2, k1, kr = ov.get("bar2", pick2["chosen"]), ov.get("bar1", pick1["chosen"]), ov.get("bar_raw", pick_raw["chosen"])
+    man = sounds / "MANIFEST-citizen-dj.json"
+    rows = {r["name"]: r for r in json.loads(man.read_text())["clips"]}
+
+    def cdj(name):
+        src, info = voice_source(sounds / "clips" / rows[name]["file"], f"Citizen DJ '{name}' (Tony Schwartz Collection)", pcs)
+        return src, info, _jsource(C.declared_from_manifest(man, name))
+
+    first_hit = S.from_slice(b.audio, b.downbeat, 0.47, "song B's first 0.47 s from its downbeat (L15)")
+    b_decl = J.Source(kind="song_stem", label="song B's own first hit", song="B")
+    uh = V3.bronxio_uh(bronxio)
+    uh_decl = J.Source(kind="licensed_recording", label="Bronxio 'uh' (freesound 239467)", licence="CC0")
+    ahh, ahh_info, ahh_decl = cdj(ov.get("ahh", "ahh-uh"))
+    word, word_info, word_decl = cdj(ov.get("word", "hey"))
+    yeah, yeah_info, yeah_decl = cdj(ov.get("throw_word", "yeah"))
+    target = ov.get("target_db", X.BAND_VS_MUSIC_DB)
+    jobs = {
+        # v3, re-rendered and judged with the real inputs (the bars v3 used)
+        "v3r_stutter_intro": (lambda: X.stutter_intro(a, 15, b), a, 15, b_decl, "L15 stutter intro", dict(source_info=None)),
+        "v3r_power_in_b_first_hit": (lambda: X.phrase_in(a, 15, b, first_hit), a, 15, b_decl, "phrase", {}),
+        "v3r_handoff_phrase": (lambda: X.phrase_in(a, V3.quiet_bar(a, rules, [15, 11, 19, 7, 23, 27, 31]), b, uh, seed=1), a,
+                               V3.quiet_bar(a, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "phrase", {}),
+        "v3r_throw_fade_echo_at_b": (lambda: X.throw_fade3(a_raw, V3.quiet_bar(a_raw, rules, [15, 11, 19, 7, 23, 27, 31]), b, uh),
+                                     a_raw, V3.quiet_bar(a_raw, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "echo_out", {}),
+        # v4: a vocal-free final bar of A, Citizen DJ voices tuned to B's scale
+        "v4_stutter_intro": (lambda: X.stutter_intro(a, k1, b), a, k1, b_decl, "L15 stutter intro", {}),
+        "v4_word_hits": (lambda: X.word_hits(a, k1, b, word, target_db=target), a, k1, word_decl, "word hits",
+                         dict(source_info=word_info)),
+        "v4_baby_ahh_power_in": (lambda: X.phrase_in(a, k2, b, ahh, bars=1, seed=ov.get("seed", 0), target_db=target), a, k2,
+                                 ahh_decl, "phrase", dict(source_info=ahh_info)),
+        "v4_handoff_phrase_ahh": (lambda: X.phrase_in(a, k2, b, ahh, seed=ov.get("seed", 0) + 1, target_db=target), a, k2,
+                                  ahh_decl, "phrase", dict(source_info=ahh_info)),
+        "v4_throw_fade_yeah": (lambda: X.throw_fade3(a_raw, kr, b, yeah, target_db=target), a_raw, kr, yeah_decl, "echo_out",
+                               dict(source_info=yeah_info)),
+    }
+    res_all = {}
+    for name, (fn, song_a, bar, decl, tech, extra) in jobs.items():
+        if only and name not in only:
+            continue
+        tr = fn()
+        iv = an["a_iv_raw"] if song_a is a_raw else a_iv
+        ctx, cinfo = clip_context(tr, song_a, bar, b, iv, an["b_iv"], pcs, decl, tech)
+        res = gate(tr, ctx, name)
+        meta = dict(A=dict(**(a_raw_info if song_a is a_raw else a_info), final_bar_index=bar,
+                           final_bar_start_in_clip_s=round(tr.tb - song_a.bar(), 4)),
+                    B=dict(**b_info, first_downbeat_in_clip_s=round(tr.tb, 4)),
+                    judge_context=judge_context_json(ctx), context_info=cinfo, analysis=dict(
+                        key=an["key"], key_on_b_excerpt_melody_stem=an["key_on_b_excerpt_melody_stem"]["key"], vocal_method=C.__doc__.split("\n\n")[0]),
+                    **{k: v for k, v in extra.items() if v is not None})
+        res_all[name] = _save(out, name, tr, res, meta)
+        g = res_all[name]["gate"]
+        print(f"{name:28s} {g['verdict']:5s} score={g['score']} failed={g['failed_blocking']} advisory={g['failed_advisory']}",
+              flush=True)
+    summary = dict(analysis=an, picks=dict(two_bars=pick2, one_bar=pick1, unstretched=pick_raw, used=dict(bar2=k2, bar1=k1,
+                                                                                                         bar_raw=kr)),
+                   A=a_info, A_unstretched=a_raw_info, B=b_info,
+                   clips={k: v["gate"] for k, v in res_all.items()})
+    (out / "v4_summary.json").write_text(json.dumps(summary, indent=1, default=J._py))
+    return res_all
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo_v4")
+    ap.add_argument("out", type=Path)
+    ap.add_argument("a", type=Path)
+    ap.add_argument("b", type=Path)
+    ap.add_argument("sounds", type=Path, help="folder with MANIFEST-citizen-dj.json and clips/")
+    ap.add_argument("bronxio", type=Path, help="Bronxio 239467 (CC0) for the v3 re-renders")
+    ap.add_argument("--cache", type=Path, default=None)
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--weights", default=None, help="stem weights folder (default DJAI_STEM_WEIGHTS)")
+    ap.add_argument("--set", nargs="*", default=[], help="overrides key=value (bar1, bar2, bar_raw, ahh, word, throw_word, "
+                                                         "seed, target_db)")
+    a = ap.parse_args(argv)
+    ov = {}
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        ov[k] = v if k in ("ahh", "word", "throw_word") else (float(v) if k == "target_db" else int(v))
+    run(a.out, a.a, a.b, a.sounds, a.bronxio, a.cache or a.out / "cache", a.only,
+        {"weights_dir": a.weights} if a.weights else None, ov)
+
+
+if __name__ == "__main__":
+    main()

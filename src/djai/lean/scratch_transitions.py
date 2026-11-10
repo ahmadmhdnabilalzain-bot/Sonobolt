@@ -727,6 +727,61 @@ def stutter_intro(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), co
     return tr
 
 
+def word_hits(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), context_bars: int = 1,
+              b_bars: int = 2, steps=(12, 13, 14), lengths=(0.55, 0.55, None), a_until_step: int = 12,
+              target_db: float = BAND_VS_MUSIC_DB, k_cap_db: float = K_CAP_DB) -> Transition:
+    """v4: a recorded word chopped on the last 16ths of A's final bar (the L15 stutter, on a voice instead of B's first hit:
+    "he-he-hey"), A cut at ``a_until_step`` so the word fills the gap, the last hit the whole word up to ``gap_ms`` before
+    B's beat 1 (``None`` length = as long as that allows). Hard-gated hits with 4 ms raised-cosine edges, no pitch change,
+    no processing. Level: the v3 band rule against A's normal level (``_band_gain``; the music under the hits is the cut,
+    so A's bars before the transition set it)."""
+    if len(steps) != len(lengths) or not 1 <= len(steps) <= 5:
+        raise ValueError("1-5 hits, one length each")
+    rep = assess(a, a_final_bar, b, rules)
+    a0, fa, tb = _frame(a, a_final_bar, context_bars)
+    T = 60.0 / a.bpm / 4
+    n = int((tb + b_bars * b.bar() + 1.0) * SR)
+    word = np.asarray(source.audio, np.float64)
+    word = word.mean(axis=1) if word.ndim == 2 else word
+    e = int(0.004 * SR)
+    ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, e))
+    hits = np.zeros(n)
+    placed = []
+    end = tb - rules.gap_ms / 1000.0
+    for st, ln in zip(steps, lengths):
+        t = fa + st * T
+        dur = min((ln * T) if ln is not None else 1e9, len(word) / SR, end - t)
+        k = int(dur * SR)
+        if k <= 2 * e:
+            raise ValueError(f"hit at step {st} leaves no room before B")
+        g = np.ones(k)
+        g[:e] = ramp
+        g[-e:] = ramp[::-1]
+        j = int(round(t * SR))
+        hits[j:j + k] += word[:k] * g
+        placed.append(dict(step=st, t=round(t, 4), ms=round(1000 * k / SR, 1)))
+    cut = fa + a_until_step * T
+    a_heard = _fade_cut(_a_track(a, a0, n), cut)
+    b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
+    span = (placed[0]["t"], placed[-1]["t"] + placed[-1]["ms"] / 1000)
+
+    class _O:
+        pass
+
+    def run(gdb):
+        o = _O()
+        o.scratch = np.stack([hits, hits], axis=1) * 10 ** (gdb / 20)
+        return o
+    out, lv = _band_gain(run, a_heard, span, (0.0, fa), rules, target_db, k_cap_db)
+    rep.update(lv, scratch=dict(tones=len(placed), span=span), hits=placed, source=source.label, pattern="word hits",
+               a_cuts_s=[cut], sends=dict(reverb=False))
+    rep["levels"] = level_report(out.scratch, a_heard + b_track, span)
+    parts = dict(a=a_heard, b=b_track, scratch=out.scratch)
+    tr = _finish("word_hits", parts, tb, rep, out.scratch, b_track, rules.gap_ms)
+    tr.report["energy_ok"] = None
+    return tr
+
+
 def echo_out(a_seg: np.ndarray, bpm_b: float, n_out: int, feedback: float = 0.45, reverb_send: float = 0.35,
              hpf=(40.0, 1500.0), note: str = "1/4") -> tuple[np.ndarray, np.ndarray]:
     """L08/L10 echo-out on A's last beat: A's dry part high-passed with a rising corner and faded to silence, and a wet part:
