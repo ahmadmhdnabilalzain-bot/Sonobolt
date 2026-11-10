@@ -1,12 +1,13 @@
 name: Infra check
 
-# Offline validation of infra/ (Bicep). No Azure login, no deployment, no secrets.
+# Offline validation of infra/ (Bicep, the deploy scripts) and of the deploy workflow's guards. No Azure login, no
+# deployment, no secrets. Deploying is .github/workflows/azure-deploy.yml, by manual dispatch only.
 on:
   push:
     branches: [main]
-    paths: ['infra/**', '.github/workflows/infra-check.yml']
+    paths: ['infra/**', '.github/workflows/infra-check.yml', '.github/workflows/azure-deploy.yml']
   pull_request:
-    paths: ['infra/**', '.github/workflows/infra-check.yml']
+    paths: ['infra/**', '.github/workflows/infra-check.yml', '.github/workflows/azure-deploy.yml']
 
 permissions:
   contents: read
@@ -21,12 +22,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - name: Install Bicep
-        run: az bicep install && az bicep version
+      - name: Install Bicep (the version azure-deploy.yml uses)
+        run: az bicep install --version v0.39.26 && az bicep version
       - name: Build and lint every Bicep file
         run: |
           set -e
-          for f in $(find infra -name '*.bicep'); do
+          for f in infra/*.bicep infra/modules/*.bicep; do
             echo "::group::$f"
             az bicep build --file "$f" --stdout > /dev/null
             az bicep lint --file "$f"
@@ -34,7 +35,7 @@ jobs:
           done
       - name: Build the parameter file with obvious placeholder values (the real ones are the owner's, at deploy time)
         env:
-          SONOBOLT_WEB_IMAGE: placeholder.invalid/image@sha256:0
+          SONOBOLT_WEB_IMAGE: ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:0000000000000000000000000000000000000000000000000000000000000000
           DJAI_PUBLIC_URL: https://placeholder.invalid
           DJAI_BACKUP_AGE_RECIPIENT: placeholder
           DJAI_SMTP_USER: placeholder
@@ -46,9 +47,20 @@ jobs:
           DJAI_WORKER_RECEIPT_KEY: placeholder
         run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
       - name: Check the compiled template against the design
-        run: az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+        run: |
+          az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
+          az bicep build --file infra/budget.bicep --stdout | python3 infra/tests/check_template.py budget
+      - name: Deploy workflow keeps its guards
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          python3 infra/tests/check_template.py workflow .github/workflows/azure-deploy.yml
+      - name: Shell scripts parse and pass shellcheck
+        run: |
+          for f in infra/*.sh; do bash -n "$f"; done
+          shellcheck --severity=warning infra/*.sh
       - name: No secrets in infra/
         run: |
-          if grep -rEn --exclude-dir=tests 'AccountKey=|rk_live_|sk_live_|whsec_|BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY' infra; then
+          # Values, not names: the scripts mention the prefixes (rk_live_*, the whsec_ placeholder) on purpose.
+          if grep -rEn --exclude-dir=tests 'AccountKey=|[rs]k_live_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{16,}|BEGIN [A-Z ]*PRIVATE KEY|AGE-SECRET-KEY' infra; then
             echo "A secret-looking value is in infra/"; exit 1
           fi
