@@ -13,14 +13,12 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 - [ ] GitHub environment `azure-production` secrets: `GHCR_PULL_TOKEN` (classic token, `read:packages`),
       `DJAI_STRIPE_SECRET_KEY` (live restricted key), `STRIPE_SETUP_KEY` (webhook-endpoint key), later `DJAI_SMTP_USER` and
       `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only.
-- [ ] Stripe account for Sonobolt: the connected live account is QuotesDone (its own Supabase webhook). Owner decision:
-      a separate Stripe account named Sonobolt under the same login (customers see "Sonobolt" at checkout and on card
-      statements), or QuotesDone with a Sonobolt statement descriptor. Then the two restricted keys from that account.
+- [x] Stripe account: QuotesDone's (owner, DJAI-248); the two restricted keys come from it.
 - [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
 - [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs (after deciding Azure GPU vs RunPod).
 - [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains.
-- [ ] sonobolt.ae as the UAE site (DJAI-247): its name servers at Tasjeel, then the site on both domains with hreflang
-      (no IP redirect).
+- [ ] sonobolt.ae as the UAE site (DJAI-247): at Tasjeel, point sonobolt.ae to Cloudflare's name servers (**owner**: Tasjeel
+      sign-in); then the site on both domains with hreflang (no IP redirect).
 - [ ] Country source for the app host: GeoIP file or Cloudflare proxying (owner decision).
 - [ ] RunPod: no top-up now (owner, 10 Nov: about US$13 there). He refills once these runs finish. **Owner**: payment.
 
