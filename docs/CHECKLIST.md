@@ -321,7 +321,7 @@ Includes track analysis.
 - [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
 - [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better.
 - [~] DJAI-242 Order of work: merges on green CI at the exact head (blocked by GitHub Actions billing since 10 Nov 10:30 UTC); #246, #239; secret-free workflows (#254 Azure OIDC, #258 Stripe and RunPod); #254/#257 then deploy; fine-tune to the four-stem scoreboard. No secrets in chat.
-- [ ] DJAI-243 Scratching: study the owner's 15 YouTube lessons (fetched on his PC; YouTube's bot check stops the cloud session), report what was learned, then build it in our code with demo clips for his ear. Bridge stays parked.
+- [~] DJAI-243 Scratching: study the owner's 15 YouTube lessons (fetched 10 Nov into the private draft release djai-private-scratch-lessons-20261110), report what was learned, then build it in our code with demo clips for his ear. Bridge stays parked.
 - [~] DJAI-244 More parallel agents; Sonnet or Haiku for simple tasks.
 - [~] DJAI-245 Browser and laptop items kept as points in docs/OWNER-LATER.md; a local session does them in Edge, the owner only for passwords and payments.
 - [~] DJAI-246 No RunPod top-up now: runs spend inside the about US$13 balance (floor 0), refill after; US$24 total holds.
@@ -333,6 +333,9 @@ Includes track analysis.
 - [~] DJAI-252 Scratch polish: Haas widening (no mono check, owner), delay throw on the last scratch, parallel compression, end limiter.
 - [~] DJAI-253 Scratch transitions: power-in, hard cut + bridge (demo only; bridge parked), pitch-ramp outro, delay-throw cross-fade; scratch ends just before B's beat 1.
 - [~] DJAI-254 Backspin slam (16th of silence, impact on B's beat 1) and the rules: contrast, energy matching, volume pocket +1-2 dB.
-- [~] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off in the local session if QuotesDone does not need them.
+- [x] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off: checked 10 Nov, already off in live, and QuotesDone requires them off.
 - [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
 - [ ] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear.
+- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: A10 quota and Cloudflare token DNS rights (local), Citizen DJ clips, app DNS, Pages domains, SMTP and delete lock after the deploy.
+- [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
+- [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.

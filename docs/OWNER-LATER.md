@@ -7,32 +7,76 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 
 ## Browser
 
-- [ ] GitHub Actions billing: payment failed or spending limit reached; every CI job refused since 10 Nov 10:30 UTC.
-      Blocks all merges. **Owner**: payment.
-- [ ] GitHub environment `runpod` (main only, no reviewers) holding `RUNPOD_API_KEY`; delete the repository-level copy.
-- [ ] GitHub environment `azure-production` secrets: `GHCR_PULL_TOKEN` (classic token, `read:packages`),
+- [x] GitHub Actions billing: payment failed or spending limit reached; every CI job refused since 10 Nov 10:30 UTC.
+      Blocks all merges. **Owner**: payment. Done 10 Nov: runs pass again from 11:56 UTC (Actions budget $201 of $300,
+      Visa on file). Note: the account's Packages budget is $0, which may refuse private GHCR storage beyond the free tier.
+- [x] GitHub environment `runpod` (main only, no reviewers) holding `RUNPOD_API_KEY`; delete the repository-level copy.
+      Done 10 Nov: new RunPod key `sonobolt-github-env-runpod` in the environment (owner pasted it into `gh secret set`);
+      repository-level secret deleted; the old RunPod key `sonobolt-github` disabled (not deleted). Until PR #258 merges,
+      `gpu-test.yml` on main still reads the repository secret and stops at once with no key.
+- [x] GitHub environment `azure-production` secrets: `GHCR_PULL_TOKEN` (classic token, `read:packages`),
       `DJAI_STRIPE_SECRET_KEY` (live restricted key), `STRIPE_SETUP_KEY` (webhook-endpoint key), later `DJAI_SMTP_USER` and
-      `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only.
+      `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only. Done 10 Nov for the first three: Stripe live restricted keys
+      `sonobolt-app` (Checkout Sessions, PaymentIntents, Charges and Refunds: Write) and `sonobolt-setup` (Webhook
+      Endpoints: Write); classic token `sonobolt-ghcr-pull` (`read:packages` only, expires 9 Nov 2027). SMTP pair: below.
 - [x] Stripe account: QuotesDone's (owner, DJAI-248); the two restricted keys come from it.
-- [ ] Stripe Dashboard > Settings > Customer emails: switch off "Successful payments" and "Refunds" (DJAI-255), after
-      checking QuotesDone does not rely on Stripe's receipts; if it does, leave them on and ask the owner.
+- [x] Stripe Dashboard > Settings > Customer emails: switch off "Successful payments" and "Refunds" (DJAI-255), after
+      checking QuotesDone does not rely on Stripe's receipts; if it does, leave them on and ask the owner. Checked 10 Nov:
+      both were already off in live mode; QuotesDone's own code requires them off (`stripe_checkout/index.ts`, check E).
 - [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
-- [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs (after deciding Azure GPU vs RunPod).
-- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains.
-- [ ] sonobolt.ae as the UAE site (DJAI-247): at Tasjeel, point sonobolt.ae to Cloudflare's name servers (**owner**: Tasjeel
-      sign-in); then the site on both domains with hreflang (no IP redirect).
-- [ ] Country source for the app host: GeoIP file or Cloudflare proxying (owner decision).
-- [ ] RunPod: no top-up now (owner, 10 Nov: about US$13 there). He refills once these runs finish. **Owner**: payment.
+- [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs. Decided by the owner 10 Nov (DJAI-259): RunPod for all
+      GPU work before launch, Azure always for the public service, so the quota is needed before launch (free; Microsoft
+      answers by email in days). 10 Nov: limit still 0; `az quota create` answers ContactSupport, so it is the portal form
+      (DEPLOY-FIRST.md "GPU quota"); the portal froze in this session (laptop low on memory). **Local** (portal sign-in).
+- [ ] Cloudflare API token `sonobolt-github` (the repository secret `CLOUDFLARE_API_TOKEN`) has only Pages Write. Add a
+      Zone policy with DNS Edit on exactly sonobolt.com and sonobolt.ae (two "Specific zone" rules), so cloud sessions can
+      write the app's DNS records and the .ae site through a workflow. Owner-approved 10 Nov; Claude Code's safety check
+      refused the edit, so the owner finishes it: dash.cloudflare.com > My Profile > API Tokens > sonobolt-github > Edit.
+      **Local** (browser). The token value does not change.
+- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains. 10 Nov: skipped until the
+      cloud session has deployed the app (owner). The Pages domains wait too: the production project `sonobolt-site` does
+      not exist yet (`site-production.yml` creates it); only `sonobolt-preview` ("Under development") exists, and
+      sonobolt.com has no DNS records.
+- [ ] sonobolt.ae as the UAE site (DJAI-247): ~~at Tasjeel, point sonobolt.ae to Cloudflare's name servers~~ already done:
+      on 10 Nov the zone is active on Cloudflare and public DNS answers aarav/holly.ns.cloudflare.com, as for sonobolt.com.
+      Left: the site on both domains with hreflang (no IP redirect), with the production Pages project.
+- [x] Country source for the app host: GeoIP file or Cloudflare proxying. Decided 10 Nov (technical, Claude's call): a GeoIP
+      file, DB-IP "IP to Country Lite" (CC BY 4.0, no account, monthly), because app.sonobolt.com stays DNS-only (grey
+      cloud) for Azure's managed certificate, so Cloudflare's country header never reaches the app. **Cloud** builds it
+      (fetch in a workflow, attribution in third_party/).
+- [x] RunPod: no top-up now (owner, 10 Nov: about US$13 there). He refills once these runs finish. Settled (DJAI-246):
+      nothing to ask him; the runner's floor keeps spend inside the balance.
 
 ## Laptop terminal
 
-- [ ] `infra/setup-github-oidc.sh` (Entra app, OIDC subject bound to main, roles on sonobolt-uae); optional delete lock.
-- [ ] Scratch lessons (DJAI-243): the owner's 15 YouTube lessons into the private draft release
-      `djai-private-scratch-lessons-20261110` (YouTube refuses cloud sessions).
+- [x] `infra/setup-github-oidc.sh` (Entra app, OIDC subject bound to main, roles on sonobolt-uae); optional delete lock.
+      Done 10 Nov from PR #254 head 848d2015: environment `azure-production` limited to main (read back; GitHub refused a
+      required reviewer on this plan), OIDC subject template repo+context+ref, app `sonobolt-deploy` (client id
+      e9c98e9e-5ef0-4c3c-b3c5-06e8857dbdf2, no secret), federated credential for environment azure-production on
+      refs/heads/main, Contributor and the conditioned RBAC Administrator on sonobolt-uae only, the four environment
+      variables. Git Bash needs `MSYS_NO_PATHCONV=1` (else `/subscriptions/...` scopes are rewritten). The delete lock
+      waits for the first deploy (DEPLOY-FIRST.md).
+- [x] Scratch lessons (DJAI-243): the owner's 15 YouTube lessons into the private draft release
+      `djai-private-scratch-lessons-20261110` (YouTube refuses cloud sessions). Done 10 Nov: 15 MP4 (720p), info.json each,
+      English auto-subtitles for 8 (YouTube answered 429 for the rest: transcribe the audio), MANIFEST-lessons.md with the
+      links and sha256; 667 MB, draft. Note for the study: lessons 1-10 are about large-BPM transitions (the parked bridge,
+      DJAI-237), 11-15 about scratching in FL Studio. **Cloud** studies them: `gh release download
+      djai-private-scratch-lessons-20261110`.
 - [ ] Scratch sounds (DJAI-256): download the cleared clips into the private draft release
       `djai-private-scratch-sounds-20261110` (Freesound's file server refuses cloud sessions): Bronxio CC0 own-voice clips
       239468, 239470, 239467, 239473, 239466, 239472, 239471 (pre-scratched loops: references), and public-domain spoken
       words from Citizen DJ (Tony Schwartz collection, no attribution needed) for a raw "ahh" and short words. Shortlist and
-      licences: research notes SAMPLE-SOURCES.md.
-- [ ] Cleanup from the 10 Nov handover: `../_rev246`, `../_rev246b`, `../_ledger10`, `C:\Users\Opera\Projects\DJAI-azure`;
-      duplicate licence-safe archives after the sha256 check.
+      licences: research notes SAMPLE-SOURCES.md. 10 Nov: the seven Bronxio clips are in the release (Freesound's HQ MP3
+      previews, CC0; the original WAVs need a Freesound login) with MANIFEST-freesound.md. Citizen DJ: the grant reads
+      "free to use and reuse ... even for commercial purposes, all without asking permission" (not the words "public
+      domain"); clips are being picked by local transcription; MANIFEST-citizen-dj.md follows. If this local session ends
+      first, the **cloud** can finish it: the sample packs are on s3.amazonaws.com (citizen-dj-assets.labs.loc.gov).
+- [x] Cleanup from the 10 Nov handover: `../_rev246`, `../_rev246b`, `../_ledger10`, `C:\Users\Opera\Projects\DJAI-azure`;
+      duplicate licence-safe archives after the sha256 check. Done 10 Nov: `_rev246` and `_rev246b` were empty folders
+      (removed); `_ledger10` (claude/handover-20261110 at 5cb08401) and `DJAI-azure` (codex/azure-first-deploy-20261110 at
+      19a6ee2d) were clean, no stash, heads on origin: worktrees removed, branches kept. Of the archives only
+      `DJAI-lean/datasets/licence-safe/academic/albumdb/stems_mixed.zip` had an extracted copy: all 272 entries matched
+      by size and CRC32 and all 259 index files (`tools/qa/stembench/licence_safe_index.json`, PR #251) by sha256, so it
+      was deleted (4,959,457,891 bytes, sha256 c7967ecb0b5328a26ee70d7b834754de5d89f10ef9abdb556f9d84b752c12bf2). Kept
+      (no extracted copy, not proven duplicates): albumdb `masters_stereo.zip`, chorale_bricks `01_AudioAndAnnotations.zip`,
+      five Falcon zips.
