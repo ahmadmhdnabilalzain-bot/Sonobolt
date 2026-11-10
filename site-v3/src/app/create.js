@@ -285,7 +285,7 @@ function place() {
 
 // --------------------------------------------------------------- following a job
 function jobView(id) {
-  S.id = id;
+  S.id = id; S.said = '';
   world({ view: 'job', job: null, sent: [], checking: false });
   show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p></div>
 <div class="go2" data-actions></div><div class="after" data-after></div>
@@ -317,6 +317,11 @@ async function withdraw() {
 
 function paint(job) {
   world({ job });          // state only: the world shows the songs locked in, then the finished mix; never a progress meter
+  // Redrawn only when what the page says changes: the poll every 2 s must not rebuild the buttons under the customer's
+  // finger (or lay the screen out again for nothing).
+  const said = job ? [job.state, job.expired, job.withdrawn, job.message].join('|') : 'none';
+  if (said === S.said) return;
+  S.said = said;
   const title = $('[data-title]', app), lede = $('[data-lede]', app), act = $('[data-actions]', app), after = $('[data-after]', app);
   const set = (t, l) => { title.textContent = t; lede.textContent = l || ''; };
   const btn = (html) => { act.innerHTML = html; };

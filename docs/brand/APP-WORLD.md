@@ -54,60 +54,79 @@ Phone: the world runs full screen behind the words, its centre a little below th
 
 | Page, moment | View | CPU | Frames | rAF Hz | p50 / p95 / p99 / worst ms | Over 17.5 ms | JS p95 ms | Draws | Triangles | Canvas |
 |---|---|---|---|---|---|---|---|---|---|---|
-| create, empty | phone | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.5 | 1 | 2 | 780x1688 |
-| create, adding 5 songs (read in this browser) | phone | 1x | 960 | 120 | 8.3 / 8.4 / 8.6 / 41.7 | 0.21% | 0.4 | 1 | 2 | 780x1688 |
-| create, 5 lanes at rest | phone | 1x | 576 | 120 | 8.3 / 8.4 / 8.7 / 92.7 | 0.52% | 0.4 | 1 | 2 | 780x1688 |
-| create, scrolling | phone | 1x | 580 | 120 | 8.3 / 8.4 / 8.5 / 141.6 | 0.34% | 0.4 | 1 | 2 | 780x1688 |
-| create -> confirm (page change) | phone | 1x | 366 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 0.4 | 1 | 2 | 780x1688 |
-| upload: songs travelling (progress ramp over 4 s) | phone | 1x | 486 | 120 | 8.3 / 8.4 / 8.6 / 16.7 | 0% | 0.4 | 1 | 2 | 780x1688 |
-| upload: checking your files | phone | 1x | 363 | 120 | 8.3 / 8.4 / 8.6 / 8.6 | 0% | 0.4 | 1 | 2 | 780x1688 |
-| your songs are in (page change, then at rest) | phone | 1x | 546 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 0.4 | 1 | 2 | 780x1688 |
-| ready: the mix's landscape (cut, then at rest) | phone | 1x | 723 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 88000 | 780x1688 |
-| sign-up | phone | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 0.4 | 1 | 88000 | 780x1688 |
-| my-mixes | phone | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.8 | 0% | 0.5 | 1 | 88000 | 780x1688 |
-| account | phone | 1x | 598 | 120 | 8.3 / 8.4 / 8.5 / 33.4 | 0.17% | 0.4 | 1 | 88000 | 780x1688 |
-| create, empty | phone | 4x | 591 | 120 | 8.3 / 8.4 / 16.7 / 25 | 0.17% | 3.9 | 1 | 2 | 780x1688 |
-| create, adding 5 songs (read in this browser) | phone | 4x | 895 | 120 | 8.3 / 16.6 / 25.1 / 50.1 | 2.01% | 2.4 | 1 | 2 | 780x1688 |
-| create, 5 lanes at rest | phone | 4x | 599 | 120 | 8.3 / 8.4 / 8.5 / 50 | 0.17% | 2.2 | 1 | 2 | 780x1688 |
-| create, scrolling | phone | 4x | 495 | 120 | 8.3 / 16.7 / 25.1 / 33.4 | 2.83% | 3.1 | 1 | 2 | 780x1688 |
-| create -> confirm (page change) | phone | 4x | 363 | 120 | 8.3 / 8.4 / 33.3 / 66.5 | 1.38% | 2.3 | 1 | 2 | 780x1688 |
-| upload: songs travelling (progress ramp over 4 s) | phone | 4x | 497 | 120 | 8.3 / 8.5 / 16.8 / 58.3 | 0.2% | 2.6 | 1 | 2 | 780x1688 |
-| upload: checking your files | phone | 4x | 362 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 2.3 | 1 | 2 | 780x1688 |
-| your songs are in (page change, then at rest) | phone | 4x | 520 | 120 | 8.3 / 8.5 / 16.7 / 33.4 | 0.58% | 2.4 | 1 | 2 | 780x1688 |
-| ready: the mix's landscape (cut, then at rest) | phone | 4x | 707 | 120 | 8.3 / 8.4 / 16.6 / 66.6 | 0.42% | 2.5 | 1 | 88000 | 780x1688 |
-| sign-up | phone | 4x | 598 | 120 | 8.3 / 8.4 / 8.6 / 33.4 | 0.17% | 2.7 | 1 | 88000 | 780x1688 |
-| my-mixes | phone | 4x | 593 | 120 | 8.3 / 8.4 / 16.7 / 33.3 | 0.51% | 2.5 | 1 | 88000 | 780x1688 |
-| account | phone | 4x | 573 | 120 | 8.3 / 8.5 / 16.7 / 33.2 | 0.17% | 4 | 1 | 88000 | 780x1688 |
-| create, empty | desktop | 1x | 602 | 120 | 8.3 / 8.4 / 8.6 / 14.1 | 0% | 0.5 | 1 | 2 | 1440x900 |
-| create, adding 5 songs (read in this browser) | desktop | 1x | 968 | 120 | 8.3 / 8.4 / 8.5 / 50 | 0.1% | 0.4 | 1 | 2 | 1440x900 |
-| create, 5 lanes at rest | desktop | 1x | 603 | 120 | 8.3 / 8.4 / 8.5 / 8.8 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create, scrolling | desktop | 1x | 604 | 120 | 8.3 / 8.4 / 8.5 / 8.7 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| create -> confirm (page change) | desktop | 1x | 368 | 120 | 8.3 / 8.4 / 8.6 / 24.9 | 0.27% | 0.4 | 1 | 2 | 1440x900 |
-| upload: songs travelling (progress ramp over 4 s) | desktop | 1x | 489 | 120 | 8.3 / 8.4 / 8.5 / 16.6 | 0% | 0.5 | 1 | 2 | 1440x900 |
-| upload: checking your files | desktop | 1x | 362 | 120 | 8.3 / 8.4 / 8.5 / 8.5 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| your songs are in (page change, then at rest) | desktop | 1x | 521 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 2 | 1440x900 |
-| ready: the mix's landscape (cut, then at rest) | desktop | 1x | 714 | 120 | 8.3 / 8.4 / 8.5 / 66.6 | 0.14% | 0.4 | 1 | 88000 | 1440x900 |
-| sign-up | desktop | 1x | 603 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| my-mixes | desktop | 1x | 602 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| account | desktop | 1x | 607 | 120 | 8.3 / 8.4 / 8.5 / 8.8 | 0% | 0.4 | 1 | 88000 | 1440x900 |
-| create, empty | desktop | 4x | 602 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 2.7 | 1 | 2 | 1440x900 |
-| create, adding 5 songs (read in this browser) | desktop | 4x | 905 | 120 | 8.3 / 16.6 / 33.3 / 166.6 | 2.76% | 2.5 | 1 | 2 | 1440x900 |
-| create, 5 lanes at rest | desktop | 4x | 594 | 120 | 8.3 / 8.4 / 8.5 / 50 | 0.34% | 2.4 | 1 | 2 | 1440x900 |
-| create, scrolling | desktop | 4x | 578 | 120 | 8.3 / 8.5 / 16.7 / 25.1 | 0.35% | 3.4 | 1 | 2 | 1440x900 |
-| create -> confirm (page change) | desktop | 4x | 361 | 120 | 8.3 / 8.5 / 27.1 / 74.9 | 1.94% | 2.6 | 1 | 2 | 1440x900 |
-| upload: songs travelling (progress ramp over 4 s) | desktop | 4x | 481 | 120 | 8.3 / 8.4 / 16.7 / 58.4 | 0.62% | 2.3 | 1 | 2 | 1440x900 |
-| upload: checking your files | desktop | 4x | 363 | 120 | 8.3 / 8.4 / 8.5 / 16.7 | 0% | 2.2 | 1 | 2 | 1440x900 |
-| your songs are in (page change, then at rest) | desktop | 4x | 527 | 120 | 8.3 / 8.4 / 8.6 / 25 | 0.38% | 2 | 1 | 2 | 1440x900 |
-| ready: the mix's landscape (cut, then at rest) | desktop | 4x | 693 | 120 | 8.3 / 8.4 / 25.2 / 82.8 | 1.15% | 2 | 1 | 88000 | 1440x900 |
-| sign-up | desktop | 4x | 553 | 120 | 8.3 / 8.5 / 33.4 / 58.3 | 2.17% | 2.7 | 1 | 88000 | 1440x900 |
-| my-mixes | desktop | 4x | 591 | 120 | 8.3 / 8.4 / 16.7 / 41.7 | 0.51% | 2.5 | 1 | 88000 | 1440x900 |
-| account | desktop | 4x | 588 | 120 | 8.3 / 8.4 / 16.7 / 41.6 | 0.68% | 2.6 | 1 | 88000 | 1440x900 |
+| create, empty | phone | 1x | 605 | 120 | 8.3 / 8.4 / 8.6 / 33.3 | 0.33% | 0.5 | 1 | 2 | 780x1688 |
+| create, adding 5 songs (read in this browser) | phone | 1x | 964 | 120 | 8.3 / 8.4 / 8.7 / 50 | 0.21% | 0.9 | 1 | 2 | 780x1688 |
+| create, 5 lanes at rest | phone | 1x | 604 | 120 | 8.3 / 8.4 / 8.6 / 9.6 | 0% | 0.9 | 1 | 2 | 780x1688 |
+| create, scrolling | phone | 1x | 561 | 120 | 8.3 / 8.5 / 25 / 208.3 | 1.43% | 1 | 1 | 2 | 780x1688 |
+| create -> confirm (page change) | phone | 1x | 383 | 120 | 8.3 / 8.4 / 8.6 / 50.6 | 0.78% | 0.9 | 1 | 2 | 780x1688 |
+| upload: songs travelling (progress ramp over 4 s) | phone | 1x | 482 | 120 | 8.3 / 8.4 / 8.6 / 33.4 | 0.41% | 0.6 | 1 | 2 | 780x1688 |
+| upload: checking your files | phone | 1x | 334 | 120 | 8.3 / 8.5 / 25 / 156 | 1.5% | 0.9 | 1 | 2 | 780x1688 |
+| your songs are in (page change, then at rest) | phone | 1x | 520 | 120 | 8.3 / 8.5 / 25.1 / 181.6 | 1.35% | 0.4 | 1 | 2 | 780x1688 |
+| ready: the mix's landscape (cut, then at rest) | phone | 1x | 726 | 120 | 8.3 / 8.4 / 8.6 / 33.4 | 0.41% | 0.4 | 1 | 88000 | 780x1688 |
+| sign-up | phone | 1x | 603 | 120 | 8.3 / 8.4 / 8.5 / 8.6 | 0% | 0.7 | 1 | 88000 | 780x1688 |
+| my-mixes | phone | 1x | 601 | 120 | 8.3 / 8.4 / 8.6 / 16.7 | 0% | 0.9 | 1 | 88000 | 780x1688 |
+| account | phone | 1x | 600 | 120 | 8.3 / 8.4 / 8.5 / 25 | 0.17% | 0.4 | 1 | 88000 | 780x1688 |
+| create, empty | phone | 4x | 552 | 120 | 8.3 / 8.5 / 33.4 / 50 | 3.08% | 2.6 | 1 | 2 | 780x1688 |
+| create, adding 5 songs (read in this browser) | phone | 4x | 901 | 120 | 8.3 / 16.7 / 33.3 / 125 | 3.33% | 2.6 | 1 | 2 | 780x1688 |
+| create, 5 lanes at rest | phone | 4x | 570 | 120 | 8.3 / 8.5 / 33.3 / 58.3 | 2.11% | 2.4 | 1 | 2 | 780x1688 |
+| create, scrolling | phone | 4x | 560 | 120 | 8.3 / 16.6 / 33.3 / 41.7 | 2.14% | 2 | 1 | 2 | 780x1688 |
+| create -> confirm (page change) | phone | 4x | 361 | 120 | 8.3 / 8.5 / 25 / 66.7 | 2.22% | 1.9 | 1 | 2 | 780x1688 |
+| upload: songs travelling (progress ramp over 4 s) | phone | 4x | 484 | 120 | 8.3 / 8.5 / 25 / 50 | 1.86% | 1.8 | 1 | 2 | 780x1688 |
+| upload: checking your files | phone | 4x | 346 | 120 | 8.3 / 8.5 / 24.9 / 33.3 | 1.16% | 1.8 | 1 | 2 | 780x1688 |
+| your songs are in (page change, then at rest) | phone | 4x | 2618 | 120 | 8.3 / 8.4 / 25 / 66.7 | 1.26% | 2 | 1 | 2 | 780x1688 |
+| ready: the mix's landscape (cut, then at rest) | phone | 4x | 620 | 120 | 8.3 / 16.6 / 50.1 / 108.4 | 3.71% | 2.6 | 1 | 88000 | 780x1688 |
+| sign-up | phone | 4x | 518 | 120 | 8.3 / 24.9 / 33.3 / 50 | 5.02% | 2.6 | 1 | 88000 | 780x1688 |
+| my-mixes | phone | 4x | 558 | 120 | 8.3 / 8.8 / 25.1 / 41.6 | 2.33% | 2.5 | 1 | 88000 | 780x1688 |
+| account | phone | 4x | 543 | 120 | 8.3 / 16.6 / 33.4 / 66.7 | 3.31% | 3.2 | 1 | 88000 | 780x1688 |
+| create, empty | desktop | 1x | 603 | 120 | 8.3 / 8.4 / 8.6 / 17.1 | 0% | 0.5 | 1 | 2 | 1440x900 |
+| create, adding 5 songs (read in this browser) | desktop | 1x | 983 | 120 | 8.3 / 8.4 / 8.6 / 33.3 | 0.41% | 0.4 | 1 | 2 | 1440x900 |
+| create, 5 lanes at rest | desktop | 1x | 593 | 120 | 8.3 / 8.4 / 16.6 / 41.7 | 0.34% | 0.3 | 1 | 2 | 1440x900 |
+| create, scrolling | desktop | 1x | 612 | 120 | 8.3 / 8.4 / 8.5 / 25 | 0.33% | 0.4 | 1 | 2 | 1440x900 |
+| create -> confirm (page change) | desktop | 1x | 385 | 120 | 8.3 / 8.4 / 25 / 58.3 | 1.04% | 0.4 | 1 | 2 | 1440x900 |
+| upload: songs travelling (progress ramp over 4 s) | desktop | 1x | 512 | 120 | 8.3 / 8.4 / 8.5 / 25.1 | 0.39% | 0.4 | 1 | 2 | 1440x900 |
+| upload: checking your files | desktop | 1x | 346 | 120 | 8.3 / 8.5 / 41.5 / 84.4 | 1.45% | 0.4 | 1 | 2 | 1440x900 |
+| your songs are in (page change, then at rest) | desktop | 1x | 546 | 120 | 8.3 / 8.4 / 16.8 / 68.5 | 0.92% | 0.3 | 1 | 2 | 1440x900 |
+| ready: the mix's landscape (cut, then at rest) | desktop | 1x | 710 | 120 | 8.3 / 8.5 / 16.6 / 33.3 | 0.42% | 0.4 | 1 | 88000 | 1440x900 |
+| sign-up | desktop | 1x | 604 | 120 | 8.3 / 8.4 / 9 / 25 | 0.33% | 0.4 | 1 | 88000 | 1440x900 |
+| my-mixes | desktop | 1x | 591 | 120 | 8.3 / 8.4 / 8.6 / 56.8 | 0.51% | 0.5 | 1 | 88000 | 1440x900 |
+| account | desktop | 1x | 569 | 120 | 8.3 / 8.5 / 24.9 / 103.3 | 1.05% | 0.4 | 1 | 88000 | 1440x900 |
+| create, empty | desktop | 4x | 557 | 120 | 8.3 / 8.6 / 25.1 / 86.2 | 1.8% | 2.8 | 1 | 2 | 1440x900 |
+| create, adding 5 songs (read in this browser) | desktop | 4x | 862 | 120 | 8.3 / 16.7 / 41.6 / 166.6 | 3.36% | 2.5 | 1 | 2 | 1440x900 |
+| create, 5 lanes at rest | desktop | 4x | 571 | 120 | 8.3 / 8.5 / 25.1 / 80.3 | 1.93% | 2.5 | 1 | 2 | 1440x900 |
+| create, scrolling | desktop | 4x | 566 | 120 | 8.3 / 8.5 / 25 / 41.5 | 1.24% | 2.4 | 1 | 2 | 1440x900 |
+| create -> confirm (page change) | desktop | 4x | 353 | 120 | 8.3 / 16.6 / 25.1 / 99.9 | 2.83% | 2.6 | 1 | 2 | 1440x900 |
+| upload: songs travelling (progress ramp over 4 s) | desktop | 4x | 497 | 120 | 8.3 / 8.5 / 33.3 / 66.5 | 2.41% | 2.5 | 1 | 2 | 1440x900 |
+| upload: checking your files | desktop | 4x | 358 | 120 | 8.3 / 8.4 / 25 / 25.2 | 1.4% | 2.4 | 1 | 2 | 1440x900 |
+| your songs are in (page change, then at rest) | desktop | 4x | 528 | 120 | 8.3 / 8.5 / 25.1 / 58.3 | 1.89% | 2.4 | 1 | 2 | 1440x900 |
+| ready: the mix's landscape (cut, then at rest) | desktop | 4x | 698 | 120 | 8.3 / 8.4 / 16.7 / 87.8 | 0.72% | 2.5 | 1 | 88000 | 1440x900 |
+| sign-up | desktop | 4x | 552 | 120 | 8.3 / 13.8 / 33.4 / 41.6 | 2.72% | 2.9 | 1 | 88000 | 1440x900 |
+| my-mixes | desktop | 4x | 580 | 120 | 8.3 / 8.5 / 16.7 / 58.3 | 0.69% | 3.1 | 1 | 88000 | 1440x900 |
+| account | desktop | 4x | 572 | 120 | 8.3 / 8.5 / 24.9 / 92.1 | 1.4% | 2.8 | 1 | 88000 | 1440x900 |
 
-**95% of frames at or under 16.7 ms: met in every row**, phone and desktop, at normal and 4x slower CPU.
+**95% of frames at or under 16.7 ms: met in every row at normal CPU** (the highest is 8.5 ms). At 4x, one row is over: sign up on the phone, 24.9 ms, on a page where nothing happens; it was 8.4 ms in the run before. The CPU was fully taken by other work during this run (see below), and the rows' worst frames moved by up to ten times between runs.
 
-**Worst frame at or under 33 ms: not met.** Single long frames remain at four moments that repeat from run to run: adding five songs at once (42 to 50 ms at normal CPU, up to 167 ms at 4x; about 50 ms at 4x is the test handing the files to the page, which a bare file input on an empty page also shows), the change from Create to Confirm (up to 75 ms at 4x: the browser laying out the new screen), the start of the upload (up to 58 ms at 4x) and the first frames of the Ready landscape (67 to 83 ms: the finished page's player and track list appear in the same frames). Other long frames in this table are noise of this PC, which was running other work: they come and go between runs and appear on pages where nothing happens (sign up on the desktop at 4x: 58 ms; the same row was 8.5 ms in the run before). The measurement is the harness's; a real phone is the test that matters, and none has run this.
+### The four moments (`site-v3/tools/world_moments.py`)
 
-What was done to get here: CPU profiles and traces named the long frames. With the world switched off (`?still`) the same long frames were there, so they were the page, not the world: a `getBoundingClientRect` in every animation frame of the progress line (now sized by a `ResizeObserver`), a `scrollTo` that forced each new screen's layout at once (now only when the page is not at the top), and whole long forms laid out at every page change (blocks below the first screen now use `content-visibility:auto`). In the world: songs decoded at 11 kHz in 3 ms slices, every shader compiled when the page opens, the set's texture made once and refilled, the scroll quieting set on the canvas only, the upload line rewritten only when a song is in. Decoding itself was measured and is not a cause: the browser decodes off the main thread (worst frame 17 ms during a decode at 4x).
+Adding five songs, Create to Confirm, the start of the upload and the Ready page opening, each with a devtools.timeline trace so every main-thread task over 16 ms is named (what the Performance panel shows as long tasks). The songs reach the page through a drop event built in the page from files handed to a spare input beforehand, so the test's own 17.5 MB hand-over is outside every window. The Ready window starts after the server has made the mix.
+
+**This PC was not quiet.** During every measurement on 10 November other sessions' jobs (about 20 Python worker processes) held the CPU at 100%. That inflates every frame and makes runs disagree, so the page's own work is judged by its longest main-thread task, and the worst frame is reported beside it.
+
+Normal CPU, three rounds after the fixes (longest main-thread task / worst frame, ms):
+
+| Moment | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|
+| Adding five songs | none over 16 / 42 | none over 16 / 96 | 40 / 104 |
+| Create to Confirm | 20 / 25 | 22 / 33 | 49 / 92 |
+| Upload start | none over 16 / 17 | none over 16 / 17 | 120 / 150 |
+| Ready opening | none over 16 / 42 | none over 16 / 83 | 19 / 83 |
+
+Before the fixes, the same probe named the page's own work: Ready opening 30 to 57 ms tasks (a date formatter made in the opening frame; the browser's audio-player controls built in the opening frames; a class change on `<html>` restyling the whole page; the reference landscape's data decoded with a call per byte), adding songs 24 to 36 ms tasks (the whole list rebuilt each time a song's length arrived, and the list and the form laid out in one frame).
+
+In rounds 1 and 2 no moment has a task of the page's over 22 ms, and the frames over 33 ms in them contain no main-thread work at all. Round 3's larger numbers came with the CPU fully taken (its upload-start task is mostly the test's own click dispatch). **The 33 ms worst-frame floor is therefore met by the page's own work in two of three rounds and not proved on this PC**; it needs a quiet PC or a phone.
+
+At 4x slower CPU (two rounds; longest task / worst frame, ms): adding five songs 129-140 / 192-242, Create to Confirm 118-154 / 133-175, upload start 50-72 / 75-108, Ready opening 33-270 / 42-273. At that speed the browser's own layout of a new screen is the floor: the confirm screen's layout alone is 100 ms or more.
+
+What was done: in the page, date formatters made once and warmed while idle; the audio player's controls built once out of sight on "your songs are in"; the Ready page's player and track list two frames after its title; the hero class on the scrim, not on `<html>`; the song list built in one fragment and not rebuilt when a song's length arrives; the options, estimate and bar a frame after the list; idle work given a deadline (a page that draws every frame may never be idle); the progress line sized by a `ResizeObserver`; `scrollTo` only when not at the top; blocks below the first screen with `content-visibility:auto`. In the world: songs decoded at 11 kHz in 3 ms slices, every shader compiled when the page opens, the set's texture made once and refilled, base64 decoded with a plain loop, the reference landscape made while idle. Decoding itself is not a cause: the browser decodes off the main thread (worst frame 17 ms during a decode at 4x).
 
 ## Content-Security-Policy
 
