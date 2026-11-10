@@ -20,7 +20,8 @@ def _stemlab():
     sdr = {"msst-bsroformer-4stem-ep17": {c: {"vocals": [9.0, 8.5], "drums": [10.0 + i, 9.0], "bass": [8.0, 7.0],
                                               "other": [6.0, 5.0], "instrumental": [16.0, 15.0]}
                                           for i, c in enumerate(("m00", "m01", "m02"))},
-           "anvuew-bsroformer-vocals-ft1": {c: {"vocals": [12.0, 11.0]} for c in ("m00", "m01", "m02")}}
+           "anvuew-bsroformer-vocals-ft1": {c: {"vocals": [12.0, 11.0]} for c in ("m00", "m01", "m02")},
+           "avg2:vocals": {c: {"vocals": [12.5, 11.5]} for c in ("m00", "m01", "m02")}}
     judge = {"msst-bsroformer-4stem-ep17|msst-mega53-bsroformer": {"s30": {"score": 7.0}, "m00": {"score": 8.0}},
              "msst-bsroformer-4stem-ep17|anvuew-bsroformer-vocals-ft1": {"s30": {"score": 7.5}}}
     return {"clips": clips, "sdr": sdr, "judge": judge}
@@ -73,6 +74,8 @@ def test_table_uses_sdr_where_true_stems_exist_and_the_judge_only_where_none_do(
     assert ep17["Electronic/EDM|melody"]["mean"] == 6.0                                          # MUSDB other = melody
     assert ep17["Rock/metal|drums"]["ci95"] is None                                              # one track
     assert doc["table"]["cascade"]["Electronic/EDM|drums"]["n"] == 4                             # licence-safe EDM
+    assert "avg2:vocals" not in doc["models"]                                                    # combinations are out
+    assert "avg2:vocals" in S.build(S.load([tmp_path / "res.json"], combos=True), boot=50)["models"]
 
 
 def test_a_part_is_named_sonobolt_only_when_it_beats_its_base(tmp_path):

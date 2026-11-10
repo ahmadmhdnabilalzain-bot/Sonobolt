@@ -66,10 +66,14 @@ def genre_of(label: str, track: str = "") -> str:
 
 
 # --------------------------------------------------------------------------- inputs
-def rows_from_stemlab(res: dict) -> list[dict]:
+def rows_from_stemlab(res: dict, combos: bool = False) -> list[dict]:
+    """pod.py's numbers as rows. Its averaging, band-mix, cascade and post-model combinations (ids with a colon) are
+    left out unless ``combos``: the table is the models themselves, the product cascade and our parts (DJAI-241)."""
     clips = {c["id"]: c for c in res.get("clips", [])}
     out = []
     for model, per in (res.get("sdr") or {}).items():
+        if ":" in model and not combos:
+            continue
         for cid, stems in per.items():
             c = clips.get(cid, {})
             for k, (s, si) in stems.items():
@@ -95,13 +99,13 @@ def rows_from_stemlab(res: dict) -> list[dict]:
     return out
 
 
-def load(paths: list[Path]) -> list[dict]:
+def load(paths: list[Path], combos: bool = False) -> list[dict]:
     rows = []
     for p in paths:
         if p.suffix == ".jsonl":
             rows += [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
         else:
-            rows += rows_from_stemlab(json.loads(p.read_text(encoding="utf-8")))
+            rows += rows_from_stemlab(json.loads(p.read_text(encoding="utf-8")), combos)
     for r in rows:
         r["stem"] = ALIAS.get(r["stem"], r["stem"])
         r["genre_canonical"] = genre_of(r.get("genre", ""), r.get("track", ""))
@@ -233,8 +237,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--with-combos", action="store_true", help="also pod.py's averaging/band/cascade combinations")
     a = ap.parse_args(argv)
-    rows = load([p for p in a.inputs if p.exists()])
+    rows = load([p for p in a.inputs if p.exists()], a.with_combos)
     if not rows:
         print("no scores in the inputs")
         return 1
