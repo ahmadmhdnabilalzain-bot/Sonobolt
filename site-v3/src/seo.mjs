@@ -136,7 +136,10 @@ function alternates(p) {
 export const meta = (p) => HEAD[p.path || ''] || { title: p.title, description: p.description };
 
 function graph(p, m) {
-  const url = at(ORIGIN, p.path), nodes = [ORG, SITE];
+  // The full Organization and WebSite on the pages about the company (home, about, contact); the others name it by its @id,
+  // which keeps every inner page's HTML small.
+  const full = !p.path || ['about', 'contact'].includes(p.path);
+  const url = at(ORIGIN, p.path), nodes = full ? [ORG, SITE] : [{ '@type': 'Organization', '@id': ORG['@id'], name: ORG.name, url: ORG.url, legalName: ORG.legalName }];
   const page = { '@type': m.type || 'WebPage', '@id': `${url}#page`, url, name: m.title, description: m.description, inLanguage: lang(p), isPartOf: { '@id': `${COM}/#site` }, publisher: { '@id': `${COM}/#org` } };
   if (p.path) {
     const home = lang(p) === 'ar' ? 'الرئيسية' : 'Home';

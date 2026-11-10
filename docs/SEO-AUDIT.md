@@ -123,7 +123,36 @@ The words keep the site's voice (the home description opens with the hero line);
 
 ## Lighthouse (local build, headless Chromium, no GPU)
 
-LIGHTHOUSE_TABLE
+| Page, profile | Before: perf / a11y / best practice / SEO | LCP | CLS | TBT | After: perf / a11y / best practice / SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|---|
+| / mobile | 59 / 100 / 100 / 100 | 2.2 s | 0 | 167,550 ms | 60 / 100 / 100 / 100 | 1.3 s | 0 | 170,520 ms |
+| / desktop | 62 / 100 / 100 / 100 | 0.3 s | 0 | 38,470 ms | 63 / 100 / 100 / 100 | 0.3 s | 0 | 39,710 ms |
+| /pricing/ mobile | 100 / 100 / 100 / 100 | 0.9 s | 0.001 | 30 ms | 100 / 100 / 100 / 100 | 1.1 s | 0 | 0 ms |
+| /pricing/ desktop | 100 / 100 / 100 / 100 | 0.2 s | 0.001 | 0 ms | 100 / 100 / 100 / 100 | 0.3 s | 0.001 | 0 ms |
+| /questions/ mobile | 100 / 100 / 100 / 100 | 0.9 s | 0 | 0 ms | 100 / 100 / 100 / 100 | 1.1 s | 0 | 10 ms |
+| /questions/ desktop | 100 / 100 / 100 / 100 | 0.2 s | 0 | 0 ms | 100 / 100 / 100 / 100 | 0.3 s | 0 | 0 ms |
+| /about/ mobile | 100 / 100 / 100 / 100 | 0.9 s | 0 | 0 ms | 100 / 100 / 100 / 100 | 0.9 s | 0 | 0 ms |
+| /about/ desktop | 100 / 100 / 100 / 100 | 0.2 s | 0 | 0 ms | 100 / 100 / 100 / 100 | 0.2 s | 0 | 0 ms |
+| /contact/ mobile | not run | | | | 100 / 100 / 100 / 100 | 1.1 s | 0 | 0 ms |
+| /contact/ desktop | not run | | | | 100 / 100 / 100 / 100 | 0.3 s | 0 | 0 ms |
+| /terms/ mobile | not run | | | | 100 / 100 / 100 / 100 | 1.1 s | 0 | 40 ms |
+| /terms/ desktop | not run | | | | 100 / 100 / 100 / 100 | 0.3 s | 0 | 0 ms |
+| app /sign-up/ mobile | 100 / 96 / 96 / 50 | 1.3 s | 0 | 0 ms | 100 / 96 / 96 / 50 | 1.3 s | 0 | 20 ms |
+| app /my-mixes/ mobile | 100 / 100 / 96 / 50 | 1.2 s | 0 | 0 ms | 100 / 100 / 96 / 50 | 1.3 s | 0.031 | 50 ms |
+| app /create/ mobile | 100 / 100 / 96 / 50 | 1.4 s | 0 | 0 ms | 100 / 100 / 96 / 50 | 1.5 s | 0 | 0 ms |
+
+Before = `origin/main` at ed8263d3; after = this branch. Mobile is Lighthouse's default (Moto G Power, slow 4G, 4x CPU),
+desktop its desktop preset. The app pages ran against a plain static server, so the API answers 404 and they show their
+signed-out state; their SEO 50 is the deliberate `noindex`.
+
+- Inner pages: 100 in all four categories before and after. The 0.9 s → 1.1 s mobile LCP on Pricing and Questions is
+  run-to-run spread, not this change: the unchanged `main` page, served from the same server, measured 0.9 s in the
+  first run and 1.1 s when it was run again among the after-runs (1,051 ms against this branch's 1,053 ms).
+- Home: mobile LCP 2.2 s → 1.3 s in this run, but this branch changes only its head and the shared header script, so treat it as spread too. Its 60 and its
+  170 s of blocking time come from three.js in software rendering (no GPU here), the home branch's.
+- My mixes, mobile: CLS 0 → 0.031. The skeleton holds the list's place, and the signed-out panel that replaces it is
+  shorter. That is below the 0.1 "good" line. A signed-in visitor with mixes gets the list where the skeleton was.
+
 
 ## For the home page (intro/hub branch)
 
