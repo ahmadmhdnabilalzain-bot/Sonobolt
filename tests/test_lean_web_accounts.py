@@ -511,32 +511,26 @@ def test_distributed_guessing_locks_the_email_after_10_a_day(env, caplog):
 
 
 def test_the_owners_browser_still_signs_in_while_strangers_are_under_the_lock(env):
-    """Below the daily lock, the owner's own browser has its own hourly allowance; at the lock (owner's decision D3)
-    everyone waits 24 hours, the owner too, and then signs in as before."""
+    """Decision D3 as amended: strangers lock the email for unknown browsers only; the owner's known browser (signed
+    in within 90 days with its current binding) keeps its own hourly cap and is never locked."""
     client, app, clock, mail = env
     sign_up_fully(client, mail)          # this browser is now known to the account
     client.cookies.delete(acc.SESSION_COOKIE)          # its session ended (expired), its binding kept
     accounts = app.state.accounts
-    for i in range(acc.LOCK_WRONG - 1):          # strangers just under the lock
+    for i in range(acc.LOCK_WRONG):          # strangers lock the email
         accounts.issue("layla@example.com", "signin", f"attacker-{i}")
         with pytest.raises(Exception):
             accounts.check_code("layla@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
-    assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
-    r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
-    assert r.status_code == 200 and r.json()["signed_in"]
-    client.cookies.delete(acc.SESSION_COOKIE)
+    assert accounts.locked("layla@example.com")
     accounts.issue("layla@example.com", "signin", "attacker-x")
-    with pytest.raises(Exception):          # the 10th wrong code: locked
+    with pytest.raises(Exception) as locked:
         accounts.check_code("layla@example.com", "000000", "198.51.9.9", ("signin",), "attacker-x")
+    assert locked.value.status_code == 429
     before = len(mails(mail, "layla@example.com"))
-    assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
-    assert len(mails(mail, "layla@example.com", wait=False)) == before          # nothing mailed during the lock
-    clock.t += acc.LOCK_S
     assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
     r = client.post("/api/auth/verify", json={"email": "layla@example.com",
                                               "code": new_code(mail, "layla@example.com", before)})
     assert r.status_code == 200 and r.json()["signed_in"]
-
 
 def test_limit_state_stays_within_its_window(env):
     _, app, clock, _ = env

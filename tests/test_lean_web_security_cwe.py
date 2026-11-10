@@ -187,12 +187,13 @@ def test_wrong_codes_spread_over_more_than_24_hours_do_not_lock(tmp_path):
 
 
 def test_the_right_code_is_refused_during_the_lock(tmp_path):
+    """From an unknown browser: a new device, or anyone who got hold of the code."""
     clock = Clock()
     a = accounts(tmp_path, True, clock)
-    code = a.issue(VICTIM, "signin", "owner")          # the owner's own code, asked for before the attack
+    code = a.issue(VICTIM, "signin", "new-device")          # asked for before the attack
     wrong(a, VICTIM, acc.LOCK_WRONG)
     with pytest.raises(HTTPException) as err:
-        a.check_code(VICTIM, code, "203.0.113.9", ("signin",), "owner", known=True)
+        a.check_code(VICTIM, code, "203.0.113.9", ("signin",), "new-device")
     assert err.value.status_code == 429 and err.value.detail == acc.LOCKED
 
 
@@ -273,3 +274,58 @@ def test_a_state_file_from_before_the_lock_still_loads(tmp_path):
     path.write_text(json.dumps(old), encoding="utf-8")
     fresh = accounts(tmp_path, True, Clock())
     assert fresh.check_code(VICTIM, code, "198.51.100.1", ("signin",), "b")[0] == "signin"
+
+
+# ---------------------------------------------------------------- F3: known browsers are exempt (decision D3 as amended)
+def known_setup(tmp_path, clock):
+    """An account whose browser ``home`` signed in (``remember_browser``, as the verify route does) at ``clock.t``."""
+    a = accounts(tmp_path, True, clock)
+    a._db["accounts"]["A-1"] = {"id": "A-1", "name": "V", "phone": "+971501234567", "email": VICTIM}
+    a.remember_browser("A-1", None, "home")
+    return a
+
+
+def test_an_attacker_locks_the_email_but_the_known_browser_still_gets_and_uses_a_code(tmp_path):
+    clock = Clock()
+    a = known_setup(tmp_path, clock)
+    clock.t += 30 * DAY
+    assert wrong(a, VICTIM, acc.LOCK_WRONG + 3) == [400] * acc.LOCK_WRONG + [429] * 3          # unknown browsers
+    assert a.locked(VICTIM) and a.known_browser(VICTIM, "home")
+    http = SimpleNamespace(cookies={}, headers={}, client=SimpleNamespace(host="203.0.113.9"))
+    _, code = a.start_signin(http, "home", VICTIM)
+    assert code and re.fullmatch(r"\d{6}", code)          # mailed as usual
+    assert a.check_code(VICTIM, code, "203.0.113.9", ("signin",), "home", known=True)[0] == "signin"
+    _, none = a.start_signin(http, "stranger", VICTIM)
+    assert none is None          # an unknown browser still gets the neutral answer and no code
+
+
+def test_a_known_browser_is_neither_counted_nor_locked_but_keeps_its_hourly_cap(tmp_path):
+    clock = Clock()
+    a = known_setup(tmp_path, clock)
+    out = []
+    for _ in range(acc.WRONG_KNOWN_HOUR + 1):
+        a.issue(VICTIM, "signin", "home")
+        try:
+            a.check_code(VICTIM, "000000", "203.0.113.9", ("signin",), "home", known=True)
+        except HTTPException as exc:
+            out.append(exc.status_code)
+    assert out == [400] * acc.WRONG_KNOWN_HOUR + [429] and not a.locked(VICTIM)
+
+
+def test_a_browser_last_signed_in_over_90_days_ago_is_unknown(tmp_path):
+    clock = Clock()
+    a = known_setup(tmp_path, clock)
+    clock.t += acc.KNOWN_BROWSER_S + 60
+    assert not a.known_browser(VICTIM, "home")
+    wrong(a, VICTIM, acc.LOCK_WRONG)
+    http = SimpleNamespace(cookies={}, headers={}, client=SimpleNamespace(host="203.0.113.9"))
+    assert a.start_signin(http, "home", VICTIM)[1] is None          # locked out like any unknown browser
+
+
+def test_a_browser_recorded_before_the_sign_in_time_was_kept_is_unknown(tmp_path):
+    a = accounts(tmp_path, True, Clock())
+    a._db["accounts"]["A-1"] = {"id": "A-1", "name": "V", "phone": "+971501234567", "email": VICTIM,
+                                "browsers": [acc.sha("home")]}          # the old form: a bare hash, no date
+    assert not a.known_browser(VICTIM, "home")
+    a.remember_browser("A-1", "home", "home-2")
+    assert a.known_browser(VICTIM, "home-2") and len(a._db["accounts"]["A-1"]["browsers"]) == 1
