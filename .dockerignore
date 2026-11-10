@@ -3,4 +3,5 @@
 !constraints-lean.txt
 !src
 !docs/legal
+!tools/ops
 **/__pycache__
