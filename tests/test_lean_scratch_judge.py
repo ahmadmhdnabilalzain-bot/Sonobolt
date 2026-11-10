@@ -395,3 +395,12 @@ def test_kick_drop_rules_catch_each_mistake():
     mix, sc, ctx, a = _drop()
     res = J.judge(mix, sc, ctx, strict=True)                                       # A alone missing: strict fails
     assert res["verdict"] == "FAIL" and "R30" in res["not_checked"]
+
+
+def test_a_low_kick_is_one_attack_when_the_power_is_smoothed():
+    """A 55 Hz kick's 1 ms power ripples at 110 Hz; the 1 ms detector finds false attacks in its decay (DJAI-282)."""
+    t = np.arange(int(0.3 * SR)) / SR
+    k = np.zeros(int(0.5 * SR))
+    k[int(0.1 * SR):int(0.1 * SR) + len(t)] = np.sin(2 * np.pi * (55 * t + 1.1 * (1 - np.exp(-t / 0.01)))) * np.exp(-t / 0.08)
+    smooth = J.attacks(k, smooth_ms=J.PERC_SMOOTH_MS)
+    assert len(smooth) == 1 and abs(smooth[0]["t"] - 0.1) < 0.008

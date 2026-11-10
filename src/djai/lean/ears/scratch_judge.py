@@ -67,6 +67,7 @@ LOW_APART_DB = 6.0                 # R28: the music's lows at least this far und
 LOW_CLASH_MAX = 0.10               # R28: ... in all but this share of the scratch's sounding frames (choice)
 DROP_TOL_MS = 10.0                 # R29: B's first attack within this of B's 1 (asked by the owner's research, DJAI-282)
 A_OUT_S, A_OUT_DB = 0.5, 40.0      # R30: A at least 40 dB down from 0.5 s after the drop (a cut, or a brake <= 0.5 s)
+PERC_SMOOTH_MS = 10.0              # attacks of a percussive (kick) scratch: power smoothed over 10 ms (see ``attacks``)
 DROP_GRID_MS = 15.0                # R31: a struck attack this close to a drop grid position counts as on it (choice)
 BUSY_RMS_DB, BUSY_ONSETS = -20.0, 4.5   # R20: the owner's contrast rule (DJAI-254), the prototype's numbers
 
@@ -167,7 +168,7 @@ def k_loudness(x: np.ndarray, sr: int = SR) -> float:
 
 
 def attacks(x: np.ndarray, sr: int = SR, rise_db: float = 12.0, rise_ms: float = 15.0, floor_rel_db: float = -30.0,
-            min_gap_ms: float = 40.0) -> list[dict]:
+            min_gap_ms: float = 40.0, smooth_ms: float | None = None) -> list[dict]:
     """Strong attacks of a signal: a 1 ms envelope (dB) that climbs ``rise_db`` within ``rise_ms`` to a level within
     ``floor_rel_db`` of the signal's loudest millisecond. Each attack: its time (where the climb crosses 10 dB under the
     peak it reaches: about 1-3 ms after the start of a 4 ms ramp, measured on test bursts), its 10-90 % rise time in ms and
@@ -175,7 +176,14 @@ def attacks(x: np.ndarray, sr: int = SR, rise_db: float = 12.0, rise_ms: float =
     fader onsets) and mostly fail ``rise_ms``: by design only the clearly struck sounds are timed against the grid."""
     w = max(1, int(round(0.001 * sr)))
     dt = w / sr
-    e = frames_db(x, w / sr, sr)
+    if smooth_ms:          # power averaged over ``smooth_ms`` first: a low tone's 1 ms power ripples at twice its frequency
+        m = mono(x)        # (a 55 Hz kick: 9 ms), which the 1 ms detector takes for new attacks (measured 10 Nov, DJAI-282)
+        k = max(1, int(smooth_ms / 1000 * sr))
+        p = np.convolve(m ** 2, np.ones(k) / k, mode="full")[:len(m)]
+        n_ = len(p) // w
+        e = db(p[:n_ * w].reshape(n_, w).mean(axis=1)) if n_ else np.array([-120.0])
+    else:
+        e = frames_db(x, w / sr, sr)
     sm = np.convolve(e, np.ones(3) / 3, mode="same")
     top = sm.max()
     out, last = [], -1e9
@@ -394,7 +402,8 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
             dict(overlap_s=ov), f"<= {VOCAL_OVERLAP_S} s of audible scratch over vocal")
 
     # ---- R5 timing on the grid, R6 no flams
-    acts = [a for a in attacks(dry, sr) if span[0] - 0.01 <= a["t"] <= span[1]]
+    acts = [a for a in attacks(dry, sr, smooth_ms=PERC_SMOOTH_MS if ctx.percussive else None)
+            if span[0] - 0.01 <= a["t"] <= span[1]]
     tm = timing([a["t"] for a in acts], ctx.bpm_a, ctx.downbeat_a) if len(acts) >= 3 else None
     title5 = "struck sounds on the grid (no gross timing error)"
     if ctx.technique in SINGLE_GESTURES:
