@@ -373,3 +373,4 @@ Includes track analysis.
 - [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128.
 - [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
 - [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
+- [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
