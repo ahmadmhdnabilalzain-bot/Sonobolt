@@ -99,6 +99,7 @@ MIX_WINDOW_BARS = 8
 MIN_CHORUS_BARS = 8
 XFADE_S = 0.008            # equal-power crossfade at block joins, ending on the downbeat
 FADE_IN_S = 0.003          # intro -> first block (as intro.prepare_track)
+END_FADE_BARS = 2          # the last song without an outro bed fades out over this many bars to its mix chorus's end
 PICKUP_PREROLL_S = 0.15    # vocal carried before a pickup word's ASR start: ASR starts run late of
                            # the consonant onset ('S' of "Say", "Si"); bounded by the previous word's end
 PREROLL_GAP_S = 0.02       # ... the carry starts at least this long after the previous word ends
@@ -1479,7 +1480,9 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
                     max_play_s: float | None = MAX_PLAY_S):
     """mix.Deck for the DJ edit + its timeline (cli.build_deck, ``--style djedit``).
     ``overrides``: per-deck revise-loop parameters (see the module doc);
-    ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off)."""
+    ``overrides['max_play_s']`` replaces ``max_play_s`` (DJAI-075 budget, None = off).
+    Every song, the last included, ends on its mix chorus: the last song with an 8-bar outro bed
+    (``outro``), or else a fade-out over ``END_FADE_BARS`` bars."""
     # deferred: the mix package pulls in scipy and the whole mixer, imported when a deck is built
     from .mix import Deck, add_outro
     from .mix.deck import entry_bass_of, exit_stems_of     # deferred: same reason (mix package)
@@ -1534,13 +1537,30 @@ def build_edit_deck(name: str, rec: dict, mix: np.ndarray, stems: dict, grid: Gr
         deck.info["exit"] = exit_info
         deck.exit_stems = exit_stems_of(len(deck.mix), stems, tl["segment_out_frames"][-1], tl["segment_src_frames"][-1][0],
                                         bars, ep.exit_out_bar)
-    elif outro:
-        # last song: 8-bar outro from the intro bed right after the edit's mix chorus.
-        # add_outro maps a source bar via the timeline's cue (8 + bar - cue); passing
-        # cue_bar_source = 8 makes the "source bar" the prepared bar itself.
-        try:
-            add_outro(deck, {**tl, "cue_bar_source": INTRO_BARS}, ep.exit_out_bar, rate)
+    else:
+        exit_bar = ep.exit_out_bar
+        assert exit_bar < len(deck.bar_frames), \
+            f"mix chorus end bar {exit_bar} is past the deck's last bar line {len(deck.bar_frames) - 1}"
+        if outro:
+            # 8-bar outro from the intro bed right after the edit's mix chorus.
+            # add_outro maps a source bar via the timeline's cue (8 + bar - cue); passing
+            # cue_bar_source = 8 makes the "source bar" the prepared bar itself.
+            add_outro(deck, {**tl, "cue_bar_source": INTRO_BARS}, exit_bar, rate)
             deck.info["exit"] = {**exit_info, "outro": True}
-        except (ValueError, IndexError) as exc:
-            deck.info["djedit"]["warnings"].append(f"no outro ({exc}); plays to the end")
+        else:
+            _fade_out_on_chorus_end(deck, exit_bar)
+            deck.info["exit"] = {**exit_info, "fade_bars": END_FADE_BARS}
     return deck, tl
+
+
+def _fade_out_on_chorus_end(deck, exit_bar: int) -> None:
+    """The last song with no outro bed ends on its mix chorus (the verse after it is never played): the deck is cut on
+    the chorus's last bar line and fades out over the ``END_FADE_BARS`` bars before it."""
+    cut = deck.bar_frames[exit_bar]
+    n = cut - deck.bar_frames[exit_bar - END_FADE_BARS]
+    gain = (0.5 + 0.5 * np.cos(np.linspace(0.0, np.pi, n))).astype(np.float32)[:, None]
+    deck.mix, deck.vocals = deck.mix[:cut].copy(), deck.vocals[:cut].copy()
+    deck.mix[cut - n:] *= gain
+    deck.vocals[cut - n:] *= gain
+    deck.bar_frames = deck.bar_frames[:exit_bar + 1]
+    deck.exit_bar = exit_bar
