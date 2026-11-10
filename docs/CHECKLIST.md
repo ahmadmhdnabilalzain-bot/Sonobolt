@@ -349,3 +349,4 @@ Includes track analysis.
 - [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar.
 - [~] DJAI-270 Security review against the owner's CWE list, fixes with tests.
 - [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts.
+- [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
