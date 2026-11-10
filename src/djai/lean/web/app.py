@@ -79,6 +79,10 @@ from .settings import MAX_JOB_AGE_LIMIT_H, MAX_LIFE_H, MAX_RETENTION_H
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
 # is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
 ORDERS_SAFETY_NET = 2000
+# Quote and parse answers are cheap but unauthenticated, and the page asks for them as it goes (every song change, every
+# Confirm step): a generous limit per address. No overall limit (as accounts.opens_per_ip): a shared counter would let
+# a few clients lock everyone out.
+READS_PER_HOUR = 600
 
 
 ADMIN_TOKEN_MIN = 32
@@ -162,6 +166,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     ctx = AppContext(settings, manager, notices=compliance.JsonLog(manager.data / "notices.jsonl"), strikes=strikes,
                      notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour,
                                                                     overall=ORDERS_SAFETY_NET),
+                     read_limit=compliance.RateLimit(per_client=READS_PER_HOUR, overall=10 ** 9),
                      blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"), accounts=accounts)
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 
