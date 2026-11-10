@@ -50,6 +50,11 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 
 ## Laptop terminal
 
+- [ ] Backup key (DJAI-262): `age-keygen -o key.txt` on the owner's PC; the public key (`age1...`) goes into the
+      azure-production variable DJAI_BACKUP_AGE_RECIPIENT (GitHub > Settings > Environments); key.txt stays offline
+      (password manager or USB), never in Git or Azure. Until then the first deploy runs with backups OFF (its summary
+      says so); the next deploy after this creates the nightly backup job. **Local**.
+
 - [x] `infra/setup-github-oidc.sh` (Entra app, OIDC subject bound to main, roles on sonobolt-uae); optional delete lock.
       Done 10 Nov from PR #254 head 848d2015: environment `azure-production` limited to main (read back; GitHub refused a
       required reviewer on this plan), OIDC subject template repo+context+ref, app `sonobolt-deploy` (client id

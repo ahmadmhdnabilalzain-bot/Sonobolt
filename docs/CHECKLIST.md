@@ -339,3 +339,4 @@ Includes track analysis.
 - [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones.
 - [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
 - [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
+- [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step.
