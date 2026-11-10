@@ -71,7 +71,7 @@ def test_export_round_trip_and_size(tmp_path):
     assert med[0] > med[2] > med[4]
     assert rec["band_order"][0] == "low_rms" and rec["bars"][1] == 2.0
     p = tmp_path / "w.json"
-    write_json(rec, p)
+    write_json(p, rec)
     assert p.stat().st_size < 1.4 * 6 * (wf.levels["detail"].n + 1200) + 4000
 
 
