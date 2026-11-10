@@ -18,11 +18,20 @@ import { createCut, CUT } from './cut.js';
 const ZIP_BPS = 40000;          // bytes per second used to draw a sealed .zip's length from its size
 const keyOf = (f) => `${f.name}\u0000${f.size}\u0000${f.lastModified}`;
 
+function softwareGl(gl) {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return /swiftshader|llvmpipe|softpipe|software/i.test(String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  } catch { return false; }
+}
+
 export default function live(canvas, q) {
   const root = document.documentElement, scrim = document.querySelector('.world-scrim'), capture = q.has('capture');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches && !capture;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: capture }); } catch { return; }
+  // No GPU (the browser draws WebGL on the CPU: SwiftShader, llvmpipe): an animated world would take the whole processor
+  // from the page and its answers, so it is drawn as one still, as for reduced motion.
+  const still = (matchMedia('(prefers-reduced-motion: reduce)').matches || softwareGl(renderer.getContext())) && !capture;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setClearColor(0x0B0B0C, 1); renderer.info.autoReset = false;
   const rtl = root.dir === 'rtl';
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 900);
