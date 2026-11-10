@@ -1,9 +1,12 @@
 // What every app page shares: the language, the CSRF header, one way to call the app, and who is signed in.
 // Same origin only: the cookies, the CSRF token and the page's own CSP are the app's (security.py).
 import { common } from './copy.mjs';
+import { idle } from '../ui/idle.js';
 
 export const LANG = document.documentElement.lang === 'ar' ? 'ar' : 'en';
 export const C = common[LANG];
+// The date formatters are made while the browser is idle, not in the frame that first shows a date.
+idle(() => C.when(new Date()));
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const to = (p) => (LANG === 'ar' ? '/ar' : '') + p;
