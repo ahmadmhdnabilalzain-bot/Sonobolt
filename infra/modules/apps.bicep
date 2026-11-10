@@ -23,7 +23,7 @@ param audioContainerName string
 param modelsContainerName string
 param backupAccountName string
 param backupContainerName string
-@description('Public key (not a secret) the backup job encrypts to; the private key stays offline with the owner.')
+@description('Public key (not a secret) the backup job encrypts to; the private key stays offline with the owner. Empty: no backup job.')
 param backupAgeRecipient string
 param backupCommand array
 param ownerSettings object
@@ -213,7 +213,9 @@ resource tick 'Microsoft.App/jobs@2025-01-01' = {
   }
 }
 
-resource backup 'Microsoft.App/jobs@2025-01-01' = {
+// Created only once the owner has set the age recipient (main.bicep backupAgeRecipient): a backup job without a key
+// could not encrypt, and an unencrypted backup is never written. Until then there are no backups (deploy summary).
+resource backup 'Microsoft.App/jobs@2025-01-01' = if (!empty(backupAgeRecipient)) {
   name: 'sonobolt-backup'
   location: location
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${backupIdentity.id}': {} } }

@@ -9,6 +9,7 @@ Fails (exit 1) when the definition drifts from docs/OPS-PER-USE.md: something ad
 store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly;
 and when the deploy workflow loses one of its guards (manual dispatch only, main only, environment, pinned login).
 The compiled template lists resources without symbolic names, so each is found by type and by a fragment of its name.
+Conditional resources stay in the compiled template (with a `condition`); section 2a says which may be conditional.
 """
 import json
 import pathlib
@@ -174,10 +175,43 @@ def main():
     storage_call = get("Microsoft.Resources/deployments", "storage")["properties"]["parameters"]
     need(storage_call.get("audioContainerName", {}).get("value") == "audio", "the audio container must be named 'audio'")
 
+    # 2a. what is conditional. Only two conditions are allowed: the models uploader's role (an optional object id) and
+    # the nightly backup (job + its write role), which exist only once the owner has set the age PUBLIC key. Anything
+    # else conditional fails, so no other resource can quietly drop out of a deploy.
+    backup_on = "[not(empty(parameters('backupAgeRecipient')))]"
+    need(variables.get("backupEnabled") == backup_on, f"backupEnabled must be !empty(backupAgeRecipient), is {variables.get('backupEnabled')}")
+    recipient = template.get("parameters", {}).get("backupAgeRecipient", {})
+    need("minLength" not in recipient and recipient.get("defaultValue") == "",
+         "backupAgeRecipient must be optional (default '', no minLength): the first deploy runs without the key")
+    storage_raw = [r for r in template.get("resources", []) if json.dumps(r.get("name")) == '"storage"']
+    apps_raw = [r for r in template.get("resources", []) if "apps-" in json.dumps(r.get("name"))]
+    need(storage_raw and storage_raw[0]["properties"]["parameters"].get("backupEnabled", {}).get("value") == "[variables('backupEnabled')]",
+         "the storage module must get backupEnabled from main.bicep's backupEnabled")
+    need(apps_raw and apps_raw[0]["properties"]["parameters"].get("backupAgeRecipient", {}).get("value") == "[parameters('backupAgeRecipient')]",
+         "the apps module must get backupAgeRecipient from main.bicep's parameter")
+    gate = {None: "always", "[parameters('backupEnabled')]": "backup", backup_on: "backup",
+            "[not(empty(parameters('modelsUploaderPrincipalId')))]": "uploader"}
+    gated = {}
+    for r, _ in found:
+        g = gate.get(r.get("condition"), "unknown")
+        need(g != "unknown", f"{r['type']} has an unexpected condition {r.get('condition')}")
+        gated.setdefault(g, []).append(r)
+    by_backup = sorted((r["type"], r["name"]) for r in gated.get("backup", []))
+    need([t for t, _ in by_backup] == ["Microsoft.App/jobs", "Microsoft.Authorization/roleAssignments"]
+         and "sonobolt-backup" in json.dumps(by_backup) and "backupPrincipalId" in json.dumps(by_backup),
+         f"only the backup job and the backup identity's write role may depend on the age recipient: {by_backup}")
+    n_always = len(gated.get("always", []))
+    n_backup = len(gated.get("backup", []))
+    need(n_always == 30 and n_backup == 2 and len(gated.get("uploader", [])) == 1,
+         f"expected 30 resources always, +2 with the backup key (job, role), +1 with the models uploader; "
+         f"found {n_always}, {n_backup}, {len(gated.get('uploader', []))}")
+
     # 2b. roles: only the two blob roles, nothing broader
     allowed_roles = {"ba92f5b4-2d11-453d-a403-e96b0029c9fe", "db58b8e5-c6ad-4a2a-8342-4190687cbf4a"}
     roles = [resolve(t, r) for r, t in found if r.get("type") == "Microsoft.Authorization/roleAssignments"]
-    need(len(roles) == 5, f"expected 5 role assignments, found {len(roles)}")
+    need(len(roles) == 5, f"expected 5 role assignments in the template, found {len(roles)}")
+    always_roles = [r for r in gated.get("always", []) if r.get("type") == "Microsoft.Authorization/roleAssignments"]
+    need(len(always_roles) == 3, f"expected 3 unconditional role assignments (web x2, tick), found {len(always_roles)}")
     for r in roles:
         ids = set(re.findall(r"[0-9a-f]{8}-[0-9a-f-]{27}", json.dumps(r["properties"]["roleDefinitionId"])))
         need(ids and ids <= allowed_roles, f"role assignment outside the two blob roles: {ids}")
@@ -234,7 +268,8 @@ def main():
     if errors:
         print("\n".join("FAIL: " + e for e in errors))
         sys.exit(1)
-    print(f"ok: {len(found)} resources checked")
+    print(f"ok: {len(found)} resources checked ({n_always} always; {n_always + n_backup} with the backup key; "
+          f"+1 with the models uploader)")
 
 
 if __name__ == "__main__":

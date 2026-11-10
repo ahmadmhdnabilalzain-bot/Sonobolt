@@ -58,9 +58,8 @@ param linkEmailDomain bool = true
 @description('Data location of Communication Services; must match the Email Communication Service (UAE).')
 param commsDataLocation string = 'UAE'
 
-@minLength(1)
-@description('The age PUBLIC key the nightly backup encrypts to. The private key stays offline with the owner.')
-param backupAgeRecipient string
+@description('The age PUBLIC key (age1...) the nightly backup encrypts to; the private key stays offline with the owner. Empty: the backup job and its write role are not created (backups OFF; the deploy summary says so), for the first deploy before the owner has made the key.')
+param backupAgeRecipient string = ''
 
 @description('Entry point of the nightly backup (part D, tools/ops). It reads /data and writes age-encrypted archives to the backup container.')
 param backupCommand array = ['python', '-m', 'tools.ops.backup_job']
@@ -98,6 +97,7 @@ var audioContainerName = 'audio'
 var modelsContainerName = 'model-weights'
 var backupContainerName = 'records-backup'
 var shareName = 'data'
+var backupEnabled = !empty(backupAgeRecipient)
 
 // Deploy-time guard: Bicep has no fail(). For an image without "@sha256:", indexOf is -1 and substring rejects a negative
 // start index, so ARM stops the deployment (and the what-if) while evaluating the module name below, before anything is
@@ -122,6 +122,7 @@ module storage 'modules/storage.bicep' = {
     webPrincipalId: identities.outputs.web.principalId
     tickPrincipalId: identities.outputs.tick.principalId
     backupPrincipalId: identities.outputs.backup.principalId
+    backupEnabled: backupEnabled
     modelsUploaderPrincipalId: modelsUploaderPrincipalId
   }
 }

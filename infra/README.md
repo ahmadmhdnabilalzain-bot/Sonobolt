@@ -32,7 +32,7 @@ change). It replaced the portal budget `sonobolt-monthly` ($20, billing account 
 | Backup storage account `sbbak<hash>`, container `records-backup` | `storage.bicep` | `Standard_GRS` (UAE North to UAE Central), shared key off, soft delete / versioning / change feed off, lifecycle backstop 30 days. |
 | Container Apps environment `sonobolt-env` (consumption), Log Analytics `sonobolt-logs` | `platform.bicep` | Logs: console and system events only, 30 days, 0.1 GB per day cap. No request bodies, no ingress or storage diagnostics, no audio. |
 | Web app `sonobolt-web` | `apps.bicep` | min 0, max 1 replica, default scale-down (300 s) and default HTTP scaler. Containers `web` (1.0 vCPU / 1 GiB) + `clamd` (1.0 vCPU / 3 GiB) = 2.0 vCPU / 4.0 GiB. External HTTPS ingress on 8000. Share mounted at `/data`; clamd gets only the share's `clamav` folder. |
-| Jobs `sonobolt-tick` (`*/10 * * * *`), `sonobolt-backup` (`30 2 * * *`), `sonobolt-freshclam` (`17 3 * * *`, UTC) | `apps.bicep` | Same image and share as the web app (freshclam uses the ClamAV image, the version clamd runs). No job is given the web app's address. |
+| Jobs `sonobolt-tick` (`*/10 * * * *`), `sonobolt-backup` (`30 2 * * *`), `sonobolt-freshclam` (`17 3 * * *`, UTC) | `apps.bicep` | Same image and share as the web app (freshclam uses the ClamAV image, the version clamd runs). No job is given the web app's address. `sonobolt-backup` and its write role exist only when `backupAgeRecipient` is set (backups OFF until then; the deploy summary says so). |
 | Communication Services `sonobolt-comms`, data location UAE, linked to the email domain | `comms.bicep` | `linkEmailDomain=false` until the domain is verified. |
 | Managed identities `sonobolt-id-web`, `-tick`, `-backup` and their roles | `identities.bicep`, `storage.bicep` | web: **Storage Blob Data Contributor** on the `audio` container + **Storage Blob Delegator** on the audio account (user-delegation SAS). tick: Storage Blob Data Contributor on `audio`. backup: Storage Blob Data Contributor on `records-backup`. Optional uploader of the weights: Storage Blob Data Contributor on `model-weights`. No Reader role is assigned. freshclam: none. |
 | GPU worker | `gpu-worker.bicep` | **Stub, not referenced, defines nothing.** Gate 0 decides the provider. |
@@ -66,7 +66,7 @@ An unset required one stops `az deployment ... what-if` at compile time (length 
 | `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD` | Azure Communication Services SMTP credentials (Entra app, created by the owner in the portal) | yes |
 | `DJAI_STRIPE_SECRET_KEY`, `DJAI_STRIPE_WEBHOOK_SECRET` | restricted live key and webhook secret (deploy/README) | yes |
 | `DJAI_ADMIN_TOKEN` (32+ characters), `DJAI_IP_SALT`, `DJAI_WORKER_RECEIPT_KEY` | random values | yes |
-| `DJAI_BACKUP_AGE_RECIPIENT` | the `age` public key; the private key stays offline | no |
+| `DJAI_BACKUP_AGE_RECIPIENT` | the `age` public key; the private key stays offline. Empty: no backup job | no |
 | `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY`, `DJAI_BEHIND_CLOUDFLARE`, `DJAI_GEOIP_DB` | owner facts, left out when empty | no |
 | `SONOBOLT_MODELS_UPLOADER_OBJECT_ID` | optional | no |
 

@@ -54,13 +54,13 @@ Prices: Azure retail price API, UAE North, read 10 Nov 2026. Free monthly grants
 |---|---|---|---|
 | Container Apps environment `sonobolt-env` | Consumption profile only, not zone redundant | $0 (see risk 1) | n/a |
 | Container App `sonobolt-web` | min 0, max 1 replica; `web` 1.0 vCPU / 1 GiB + `clamd` 1.0 vCPU / 3 GiB = 2.0 vCPU / 4.0 GiB | $0 asleep | **$0.216** (2 x $0.0864 + 4 x $0.0108), after the free grants; a wake lasts at least the 300 s scale-down delay |
-| Jobs `sonobolt-tick` (every 10 min), `sonobolt-backup` (02:30), `sonobolt-freshclam` (03:17) | 0.25 / 0.5 / 1.5 vCPU | about 15% of the grants, $0 | n/a |
+| Jobs `sonobolt-tick` (every 10 min), `sonobolt-backup` (02:30, only once `DJAI_BACKUP_AGE_RECIPIENT` is set: row 7), `sonobolt-freshclam` (03:17) | 0.25 / 0.5 / 1.5 vCPU | about 15% of the grants, $0 | n/a |
 | Log Analytics `sonobolt-logs` | PerGB2018, 30 days, cap 0.1 GB a day | $0 inside the 5 GB free ingestion; worst case about $0.23 a day if the cap were hit and the free 5 GB were used up | n/a |
 | Storage `sbrec...` + share `data` | StorageV2 Standard_LRS, Files TransactionOptimized | about $0.06 for 1 GB, plus about $0.65 SMB operations of the tick job (unmeasured) | none |
 | Storage `sbaud...` containers `audio`, `model-weights` | Standard_LRS, Hot, shared key off, no soft delete | $0.09 (4.4 GB of weights) | audio costs cents per GB-day while held |
 | Storage `sbbak...` container `records-backup` | Standard_GRS, shared key off | cents | none |
 | Communication Services `sonobolt-comms` (UAE) | linked to the verified `notify.sonobolt.com` | $0 standing; per email cents | per email |
-| Managed identities `sonobolt-id-web`, `-tick`, `-backup` and their data roles: **Storage Blob Data Contributor** (web and tick on the `audio` container, backup on `records-backup`, the optional weights uploader on `model-weights`) and **Storage Blob Delegator** (web, on the audio account, for user-delegation SAS). No Reader role. 4 assignments, 5 with a weights uploader | none | $0 | $0 |
+| Managed identities `sonobolt-id-web`, `-tick`, `-backup` and their data roles: **Storage Blob Data Contributor** (web and tick on the `audio` container, backup on `records-backup`, the optional weights uploader on `model-weights`) and **Storage Blob Delegator** (web, on the audio account, for user-delegation SAS). No Reader role. 4 assignments (3 while backups are off: the backup role comes with the backup job), 5 with a weights uploader | none | $0 | $0 |
 | Budget `sonobolt-subscription-monthly` (live, separate template) | free | $0 | n/a |
 | **Total at idle** | | **about $0.75 to $1 a month** | web **$0.216** |
 
@@ -122,8 +122,8 @@ ever holds one.
 | 4 | SMTP credentials for Azure Communication Services | After the first deploy (it creates `sonobolt-comms`): Portal > Communication Services > `sonobolt-comms` > Email > SMTP usernames > Add SMTP Username: pick or create the Entra application, give it the "Communication and Email Service Owner" role on `sonobolt-comms`, create a client secret (Entra > App registrations > the app > Certificates & secrets). Username is shown on the SMTP usernames page; password is the client secret | GitHub environment secrets `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD` > secrets `smtp-user`, `smtp-password` (web and tick). Host `smtp.azurecomm.net`, port 587 are set in the template |
 | 5 | Random values | Typed by nobody: the first `full` deploy generates `DJAI_ADMIN_TOKEN`, `DJAI_IP_SALT`, `DJAI_WORKER_RECEIPT_KEY` (`openssl rand -hex 32` on the runner, masked), and every later deploy keeps Azure's values. The owner copies the admin token once into his password manager: Portal > Container Apps > `sonobolt-web` > Settings > Secrets > `admin-token` > show value | secrets `admin-token`, `ip-salt`, `worker-receipt-key` (web only) |
 | 6 | GitHub pull token for the private image | GitHub > Settings > Developer settings > Personal access tokens > **Tokens (classic)** > Generate new token (classic): scope **`read:packages` only**, with an expiry date he notes. A **fine-grained token cannot read `ghcr.io`**: the container registry accepts only classic tokens. Or make the package public and skip this row | GitHub environment secret `GHCR_PULL_TOKEN`; the registry user is the variable `SONOBOLT_REGISTRY_USER` = the owner's login (set by `setup-github-oidc.sh`) > Container Apps secret `registry-password` |
-| 7 | Backup key | `age-keygen -o key.txt` on the owner's machine; the public key (`age1...`) goes to `DJAI_BACKUP_AGE_RECIPIENT`. **key.txt stays offline, never in the repo or on Azure** | GitHub environment **variable** (public key only) |
-| 8 | Owner facts | `DJAI_PUBLIC_URL` (`https://app.sonobolt.com`), `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`; one country source, `DJAI_GEOIP_DB` or `DJAI_BEHIND_CLOUDFLARE=1` (production refuses to start without one; the order for the first deploy is under "First deploy and the country check"). **Open question for the owner:** row 9 keeps `app` grey-clouded (DNS only), so requests do not arrive from Cloudflare's addresses and `DJAI_BEHIND_CLOUDFLARE=1` would leave every country "unverified" (`geo.py`). With row 9 as written the source is `DJAI_GEOIP_DB`: a DB-IP "IP to Country Lite" CSV the owner places on the records share (a path under `/data`). Proxying `app` through Cloudflare instead needs a certificate other than the managed one | GitHub environment **variables**, not secret |
+| 7 | Backup key (**not needed for the first deploy**) | Until it is set there are **no backups**: the template creates neither the job `sonobolt-backup` nor its write role, and every deploy summary says "backups OFF: set DJAI_BACKUP_AGE_RECIPIENT and redeploy". Owner, on his own PC: `age-keygen -o key.txt` (it prints `Public key: age1...`). Repository > Settings > Environments > `azure-production` > Environment variables > Add variable `DJAI_BACKUP_AGE_RECIPIENT` = that `age1...` line. **key.txt (the private key, `AGE-SECRET-KEY-...`) stays offline with the owner, never in the repo, GitHub or Azure**; the deploy refuses a private key in the variable. Then a session runs `azure-deploy.yml` mode `full` again, which creates the job. (The job's entry point `tools.ops.backup_job` is part D, `infra/README.md`.) | GitHub environment **variable** (public key only) |
+| 8 | Owner facts (**nothing to set**: the workflow has defaults, below) | `DJAI_PUBLIC_URL`, `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY` and the country source `DJAI_GEOIP_DB` (production refuses to start without a country source). Row 9 keeps `app` grey-clouded (DNS only), so requests do not arrive from Cloudflare's addresses and `DJAI_BEHIND_CLOUDFLARE=1` would leave every country "unverified" (`geo.py`); the source is therefore `DJAI_GEOIP_DB`, the DB-IP "IP to Country Lite" CSV (CC BY 4.0) that the image carries at `/opt/geoip/dbip-country-lite.csv`. A variable the owner sets overrides the default | GitHub environment **variables** (optional), not secret |
 | 9 | Cloudflare DNS for `sonobolt.com` and the custom domain | After the first deploy: `az containerapp show -n sonobolt-web -g sonobolt-uae --query "{fqdn:properties.configuration.ingress.fqdn,verification:properties.customDomainVerificationId}"`. Cloudflare dashboard > sonobolt.com > DNS > Records > add `CNAME app` > that fqdn, **DNS only (grey cloud)**, and `TXT asuid.app` > the verification id. Then the commands under "Custom domain" below. The marketing site stays on Cloudflare Pages: Pages project > Custom domains > `sonobolt.com` and `www` | DNS records, a managed certificate |
 | 10 | `.ae` redirect | Cloudflare > sonobolt.ae > DNS: proxied (orange) placeholder `A @ 192.0.2.1` and `CNAME www` > `sonobolt.ae`; Rules > Redirect Rules > "Redirect from sonobolt.ae and www.sonobolt.ae to https://sonobolt.com/${uri path}", 301, preserve the path. Also: .ae name servers at Tasjeel must point to Cloudflare (the registrar step is still open per `docs/CHECKLIST.md`) | Cloudflare |
 | 11 | GPU quota | the portal form above | Microsoft |
@@ -165,23 +165,39 @@ a short-lived OIDC token, and Entra trusts exactly that. Sessions never see a se
    azure-production` (it asks for the value with hidden input): `DJAI_STRIPE_SECRET_KEY` (row 1), `GHCR_PULL_TOKEN`
    (row 6), `STRIPE_SETUP_KEY` (for `stripe-setup.yml`), and after the first deploy `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD`
    (row 4). Not `DJAI_STRIPE_WEBHOOK_SECRET` (row 2).
-3. The environment's **variables** (not secret): `DJAI_PUBLIC_URL`, `DJAI_BACKUP_AGE_RECIPIENT`, `DJAI_OPERATOR_ADDRESS`,
-   `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, the country source of row 8; optional `DJAI_SERVER_COUNTRY` (default
-   United Arab Emirates) and `SONOBOLT_MODELS_UPLOADER_OBJECT_ID` (the owner's user object id). `full` stops before creating
-   anything if `DJAI_HOSTING_PROVIDER` is empty or no country source is usable (next section), because production refuses
-   to start on either and `/health` would never answer.
+3. The environment's **variables** (not secret): **none is required beyond the four the script sets.** The owner facts have
+   defaults in `.github/workflows/azure-deploy.yml` (`${{ vars.NAME || 'default' }}`: a variable the owner sets wins):
+
+   | Variable | Default when unset |
+   |---|---|
+   | `DJAI_PUBLIC_URL` | `https://app.sonobolt.com` |
+   | `DJAI_OPERATOR_ADDRESS` | `Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates` (the line of `invoices.py` `OPERATOR`, the site footer and Terms 1.1) |
+   | `DJAI_OPERATOR_ADDRESS_AR` | `بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة` (the same sources) |
+   | `DJAI_HOSTING_PROVIDER` | `Microsoft Azure (UAE North region)` (Privacy section 3 names Microsoft Azure, UAE North) |
+   | `DJAI_SERVER_COUNTRY` | `United Arab Emirates` |
+   | `DJAI_GEOIP_DB` | `/opt/geoip/dbip-country-lite.csv` (inside the image; next section) |
+   | `DJAI_BACKUP_AGE_RECIPIENT` | none: backups OFF until the owner sets it (row 7) |
+
+   Optional: `DJAI_BEHIND_CLOUDFLARE` (only if `app` is ever proxied through Cloudflare) and
+   `SONOBOLT_MODELS_UPLOADER_OBJECT_ID` (the owner's user object id). `full` stops before creating anything if
+   `DJAI_HOSTING_PROVIDER` is empty or no country source is usable (next section), because production refuses to start on
+   either and `/health` would never answer.
 
 ### First deploy and the country check (`DJAI_BEHIND_CLOUDFLARE` / `DJAI_GEOIP_DB`)
 
-Production starts only with one country source: `DJAI_BEHIND_CLOUDFLARE=1`, or `DJAI_GEOIP_DB` naming a file that already
-exists. The records share is created by the first deploy, so the first deploy cannot name a GeoIP file (`azure-deploy.sh`
-refuses that with a message). The order, with the grey-clouded `app` of row 8:
-1. First `full`: set `DJAI_BEHIND_CLOUDFLARE=1` and leave `DJAI_GEOIP_DB` unset. The app starts; every country reads
-   "unverified" meanwhile (`geo.py`), which is harmless because no customer exists before the end-to-end test.
-2. Upload the DB-IP "IP to Country Lite" CSV to the records share (`az storage file upload --account-name <sbrec...>
-   --share-name data --source <csv> --path <name>.csv --auth-mode key`).
-3. Set `DJAI_GEOIP_DB=/data/<name>.csv` and clear `DJAI_BEHIND_CLOUDFLARE`; run `full` again (image-only does not change
-   settings). On this run `azure-deploy.sh` checks that the file is on the share and refuses if not.
+Production starts only with one country source: `DJAI_BEHIND_CLOUDFLARE=1`, or `DJAI_GEOIP_DB` naming a file that exists.
+The image carries the DB-IP "IP to Country Lite" CSV at `/opt/geoip/dbip-country-lite.csv` (`deploy/Dockerfile`, which also
+sets `ENV DJAI_GEOIP_DB` to that path; added by PR #262), and the workflow's default is the same path, so **the first `full`
+deploy needs no country variable and no upload**. `azure-deploy.sh` accepts a path under `/opt/geoip/` without looking for it:
+the file is inside the image, which the runner cannot open. That is safe because production checks the file itself when the
+web container starts (`refuse_unready_production` in `web/app.py`) and refuses to start without it; the deploy then fails at
+the `/health` wait instead of leaving an app without a country check. **The image must be built from a `main` that contains
+PR #262**; an older image fails that way.
+
+A newer table on the records share instead (optional, later): upload it (`az storage file upload --account-name <sbrec...>
+--share-name data --source <csv> --path <name>.csv --auth-mode key`), set the variable `DJAI_GEOIP_DB=/data/<name>.csv` and
+run `full` again (image-only does not change settings). For a path under `/data/` the script checks that the file is on the
+share and refuses if not; on the first deploy the share does not exist yet, so a `/data/` path is refused then.
 
 **Plan limit to know:** in a private repository GitHub offers environments with secrets and branch rules from GitHub Pro up,
 but **required reviewers only on GitHub Enterprise** (public repositories have both on every plan). The script tries the
@@ -197,7 +213,7 @@ Actions > **Azure deploy** > Run workflow, branch `main`:
 | Input | Value |
 |---|---|
 | `image` | `ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:<64 hex>` from the `publish` run summary (anything else is refused before sign-in) |
-| `mode` | `what-if` (default, changes nothing) / `image-only` (new image for `sonobolt-web`, `sonobolt-tick`, `sonobolt-backup`; secrets, settings and everything else untouched) / `full` (`main.bicep` what-if, then create: the first deploy and infrastructure changes) |
+| `mode` | `what-if` (default, changes nothing) / `image-only` (new image for `sonobolt-web`, `sonobolt-tick`, and `sonobolt-backup` when it exists; secrets, settings and everything else untouched) / `full` (`main.bicep` what-if, then create: the first deploy and infrastructure changes) |
 | `confirm` | `deploy-production` for `image-only` and `full` |
 
 From a shell: `gh workflow run azure-deploy.yml --ref main -f image=ghcr.io/...@sha256:... -f mode=what-if`.
@@ -277,8 +293,11 @@ read -rs DJAI_SMTP_USER;          export DJAI_SMTP_USER;          echo   # type 
 read -rs DJAI_SMTP_PASSWORD;      export DJAI_SMTP_PASSWORD;      echo   # (first deploy: skip both, a placeholder is used)
 read -rs DJAI_STRIPE_SECRET_KEY;  export DJAI_STRIPE_SECRET_KEY;  echo
 read -rs SONOBOLT_REGISTRY_TOKEN; export SONOBOLT_REGISTRY_TOKEN; echo   # the classic PAT of row 6
+# The workflow's defaults are not in the script: export them here (the values of the table above). The backup key is
+# optional (unset: backups OFF).
 export SONOBOLT_REGISTRY_USER=ahmadmhdnabilalzain-bot DJAI_PUBLIC_URL=https://app.sonobolt.com \
-       DJAI_BACKUP_AGE_RECIPIENT=age1... DJAI_OPERATOR_ADDRESS='...' DJAI_OPERATOR_ADDRESS_AR='...' DJAI_HOSTING_PROVIDER='...'
+       DJAI_OPERATOR_ADDRESS='...' DJAI_OPERATOR_ADDRESS_AR='...' DJAI_HOSTING_PROVIDER='Microsoft Azure (UAE North region)' \
+       DJAI_GEOIP_DB=/opt/geoip/dbip-country-lite.csv   # DJAI_BACKUP_AGE_RECIPIENT=age1... once row 7 is done
 infra/azure-deploy.sh what-if 'ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:...'
 infra/azure-deploy.sh full    'ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:...'
 unset DJAI_SMTP_USER DJAI_SMTP_PASSWORD DJAI_STRIPE_SECRET_KEY SONOBOLT_REGISTRY_TOKEN

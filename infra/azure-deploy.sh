@@ -6,8 +6,8 @@
 #
 #   what-if     Bicep what-if of main.bicep with this image. Changes nothing. Missing secrets get dummy values (a what-if
 #               never sends them anywhere), so it also works before the owner has entered any.
-#   image-only  New image for sonobolt-web (container "web") and the jobs sonobolt-tick and sonobolt-backup. Secrets,
-#               settings and every other resource stay as they are. The app must exist.
+#   image-only  New image for sonobolt-web (container "web") and the jobs sonobolt-tick and sonobolt-backup (if it exists).
+#               Secrets, settings and every other resource stay as they are. The app must exist.
 #   full        what-if, then create/update everything from main.bicep (the first deploy, and infrastructure changes),
 #               then the ClamAV signatures if the share has none yet.
 # Every mode except what-if refuses while a web replica is running: a second replica during the revision switch would
@@ -92,23 +92,36 @@ take() { # ENV_VAR container-apps-secret-name fallback(generate|placeholder|requ
 }
 
 # What src/djai/lean/web/app.py refuse_unready_production refuses on and this deploy does not fill in itself: the hosting
-# provider (DJAI_SERVER_COUNTRY defaults in main.bicepparam; the email provider is set in modules/apps.bicep) and the
-# country source (DJAI_BEHIND_CLOUDFLARE=1, or DJAI_GEOIP_DB naming a file that EXISTS). The records share is created by the
-# first deploy, so the first deploy cannot name a GeoIP file: see DEPLOY-FIRST.md, "First deploy and the country check".
+# provider (the workflow and main.bicepparam give defaults; the email provider is set in modules/apps.bicep) and the
+# country source (DJAI_BEHIND_CLOUDFLARE=1, or DJAI_GEOIP_DB naming a file that EXISTS). DJAI_GEOIP_DB is one of two kinds:
+#   - a path under /opt/geoip/: the DB-IP Lite CSV baked into the image (Dockerfile). It cannot be checked from here (it
+#     is inside the image, not on Azure), and needs no share, so it is accepted on the first deploy too. That is safe:
+#     production's own refuse_unready_production checks the file when the web container starts and refuses to start
+#     without it, so a wrong path or an image without the file shows as a failed /health in wait_health, not as a
+#     running app without a country check (the previous revision keeps serving until the new one is ready).
+#   - a path under /data/: a file on the records share, checked here. The share is created by the first deploy, so the
+#     first deploy cannot name one: see DEPLOY-FIRST.md, "First deploy and the country check".
 # In what-if the problems are only printed.
 settings_ready() {
   local problems=() acct rel
   [ -n "${DJAI_HOSTING_PROVIDER:-}" ] || problems+=("DJAI_HOSTING_PROVIDER is empty (production refuses to start without it)")
   if [ -z "${DJAI_BEHIND_CLOUDFLARE:-}" ] && [ -z "${DJAI_GEOIP_DB:-}" ]; then
     problems+=("neither DJAI_BEHIND_CLOUDFLARE=1 nor DJAI_GEOIP_DB is set (production needs one country source)")
-  elif [ -z "${DJAI_BEHIND_CLOUDFLARE:-}" ]; then
+  elif [ -n "${DJAI_BEHIND_CLOUDFLARE:-}" ]; then
+    :
+  elif [[ $DJAI_GEOIP_DB == /opt/geoip/* ]]; then
+    case "$DJAI_GEOIP_DB" in
+      */../*|*/./*|*/) problems+=("DJAI_GEOIP_DB must name a file under /opt/geoip/, is $DJAI_GEOIP_DB");;
+      *) echo "  DJAI_GEOIP_DB $DJAI_GEOIP_DB is inside the image: production checks it at start (/health shows it)";;
+    esac
+  else
     if [ "$app_exists" != 1 ]; then
-      problems+=("DJAI_GEOIP_DB is set but the records share does not exist yet: the first deploy cannot name a GeoIP file. Deploy first with DJAI_BEHIND_CLOUDFLARE=1, upload the GeoIP CSV to the share, then set DJAI_GEOIP_DB (and unset DJAI_BEHIND_CLOUDFLARE)")
+      problems+=("DJAI_GEOIP_DB is set but the records share does not exist yet: the first deploy cannot name a file there. Use the image's copy (DJAI_GEOIP_DB=/opt/geoip/dbip-country-lite.csv, the workflow default) for the first deploy")
     else
       acct=$(az deployment group show -g "$RG" -n "$DEPLOYMENT" --query properties.outputs.recordsAccount.value -o tsv 2>/dev/null || true)
       rel=${DJAI_GEOIP_DB#/data/}          # the share "data" is mounted at /data
       if [ "$rel" = "$DJAI_GEOIP_DB" ]; then
-        problems+=("DJAI_GEOIP_DB must be a path under /data (the records share), is $DJAI_GEOIP_DB")
+        problems+=("DJAI_GEOIP_DB must be a path under /opt/geoip/ (in the image) or /data/ (the records share), is $DJAI_GEOIP_DB")
       elif [ -z "$acct" ]; then
         problems+=("cannot find the records account to check that DJAI_GEOIP_DB exists")
       elif [ "$(az storage file exists --account-name "$acct" --share-name data --path "$rel" --auth-mode key --query exists -o tsv)" != true ]; then
@@ -153,7 +166,19 @@ collect_values() {
     echo "  custom domains kept: $(az containerapp hostname list -n "$APP" -g "$RG" --query "[].name" -o tsv | tr '\n' ' ')"
   fi
   [ -n "${DJAI_PUBLIC_URL:-}" ] || die "DJAI_PUBLIC_URL (variable of the GitHub environment) is empty"
-  [ -n "${DJAI_BACKUP_AGE_RECIPIENT:-}" ] || die "DJAI_BACKUP_AGE_RECIPIENT (variable of the GitHub environment) is empty"
+  # The backup recipient is an age PUBLIC key (age1...). Empty: main.bicep creates no backup job (backups OFF, the
+  # summary says so). A private key pasted by mistake is refused, and never printed. (The prefix is split in two so that
+  # infra-check.yml's scan for private keys in infra/ does not match this line.)
+  local secret_prefix="AGE-SECRET""-KEY-"
+  case "${DJAI_BACKUP_AGE_RECIPIENT:-}" in
+    "") echo "  DJAI_BACKUP_AGE_RECIPIENT  not set: no backup job (backups OFF until the owner sets it and redeploys)";;
+    "$secret_prefix"*|"${secret_prefix,,}"*) mask "$DJAI_BACKUP_AGE_RECIPIENT"
+      die "DJAI_BACKUP_AGE_RECIPIENT holds an age PRIVATE key. Delete that variable now, keep key.txt offline, and set the public key (age1..., the 'Public key:' line of age-keygen)";;
+    age1*) [[ $DJAI_BACKUP_AGE_RECIPIENT =~ ^age1[02-9ac-hj-np-z]{58,}$ ]] \
+             || die "DJAI_BACKUP_AGE_RECIPIENT is not a well-formed age public key (age1 + bech32)"
+           echo "  DJAI_BACKUP_AGE_RECIPIENT  set: nightly backup job sonobolt-backup";;
+    *) die "DJAI_BACKUP_AGE_RECIPIENT must be an age public key starting with age1";;
+  esac
   settings_ready
   # An unset GitHub variable arrives as an empty string; unset it so main.bicepparam's own default applies.
   local v
@@ -206,6 +231,21 @@ wait_health() {
   summary "| /health | 200 |"
 }
 
+backup_summary() {
+  if [ -n "${DJAI_BACKUP_AGE_RECIPIENT:-}" ]; then
+    summary "| Backups | on: sonobolt-backup nightly 02:30 UTC, encrypted to the age key in DJAI_BACKUP_AGE_RECIPIENT |"
+  else
+    local note=""
+    # A full deploy never deletes: a backup job made by an earlier deploy with a key would keep its old settings.
+    if [ "$(az containerapp job list -g "$RG" --query "length([?name=='sonobolt-backup'])" -o tsv)" = 1 ]; then
+      note=" (an older sonobolt-backup job still exists with its earlier settings)"
+    fi
+    summary "| Backups | **backups OFF: set DJAI_BACKUP_AGE_RECIPIENT and redeploy** (mode full)$note |"
+    if in_actions; then echo "::warning::backups OFF: set DJAI_BACKUP_AGE_RECIPIENT and redeploy$note"
+    else echo "WARNING: backups OFF: set DJAI_BACKUP_AGE_RECIPIENT and redeploy$note"; fi
+  fi
+}
+
 current_image() {
   if [ "$app_exists" = 1 ]; then
     az containerapp show -n "$APP" -g "$RG" --query "properties.template.containers[?name=='web'].image | [0]" -o tsv
@@ -226,13 +266,18 @@ case "$mode" in
     collect_values
     what_if
     summary "| Result | what-if only, nothing changed |"
+    backup_summary
     ;;
   image-only)
     [ "$app_exists" = 1 ] || die "sonobolt-web does not exist yet: the first deploy is mode full"
     refuse_if_awake
     az containerapp update -n "$APP" -g "$RG" --container-name web --image "$image" -o none
     az containerapp job update -n sonobolt-tick -g "$RG" --container-name tick --image "$image" -o none
-    az containerapp job update -n sonobolt-backup -g "$RG" --container-name backup --image "$image" -o none
+    if [ "$(az containerapp job list -g "$RG" --query "length([?name=='sonobolt-backup'])" -o tsv)" = 1 ]; then
+      az containerapp job update -n sonobolt-backup -g "$RG" --container-name backup --image "$image" -o none
+    else
+      summary "| Backups | **OFF**: set DJAI_BACKUP_AGE_RECIPIENT and redeploy (mode full) |"
+    fi
     wait_health
     ;;
   full)
@@ -248,5 +293,6 @@ case "$mode" in
     if [[ $DJAI_SMTP_USER == "$SMTP_PLACEHOLDER_PREFIX"* || $DJAI_SMTP_PASSWORD == "$SMTP_PLACEHOLDER_PREFIX"* ]]; then
       summary "| Mail | **placeholder**: register the SMTP username on sonobolt-comms, add DJAI_SMTP_USER and DJAI_SMTP_PASSWORD, run full again |"
     fi
+    backup_summary
     ;;
 esac

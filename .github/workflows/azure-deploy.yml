@@ -81,15 +81,20 @@ jobs:
           DJAI_STRIPE_SECRET_KEY: ${{ secrets.DJAI_STRIPE_SECRET_KEY }}
           DJAI_STRIPE_WEBHOOK_SECRET: ${{ secrets.DJAI_STRIPE_WEBHOOK_SECRET }}
           SONOBOLT_REGISTRY_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
-          # Variables of the environment: owner facts, not secret.
+          # Variables of the environment: owner facts, not secret. A variable the owner sets wins; an unset one takes the
+          # default after ||, so the first deploy needs no more variables. The addresses are the lines of
+          # src/djai/lean/web/invoices.py OPERATOR and the site footer (site-v3/src/chrome.mjs); the hosting provider
+          # matches Privacy section 3 (Microsoft Azure, UAE North). The GeoIP path is the DB-IP Lite CSV the image
+          # carries (Dockerfile, ENV DJAI_GEOIP_DB); infra/azure-deploy.sh settings_ready explains the in-image path.
           SONOBOLT_REGISTRY_USER: ${{ vars.SONOBOLT_REGISTRY_USER }}
-          DJAI_PUBLIC_URL: ${{ vars.DJAI_PUBLIC_URL }}
+          DJAI_PUBLIC_URL: ${{ vars.DJAI_PUBLIC_URL || 'https://app.sonobolt.com' }}
+          # An age PUBLIC key (age1...). Empty: the nightly backup job is not created (backups OFF, the summary says so).
           DJAI_BACKUP_AGE_RECIPIENT: ${{ vars.DJAI_BACKUP_AGE_RECIPIENT }}
-          DJAI_OPERATOR_ADDRESS: ${{ vars.DJAI_OPERATOR_ADDRESS }}
-          DJAI_OPERATOR_ADDRESS_AR: ${{ vars.DJAI_OPERATOR_ADDRESS_AR }}
-          DJAI_HOSTING_PROVIDER: ${{ vars.DJAI_HOSTING_PROVIDER }}
-          DJAI_SERVER_COUNTRY: ${{ vars.DJAI_SERVER_COUNTRY }}
+          DJAI_OPERATOR_ADDRESS: ${{ vars.DJAI_OPERATOR_ADDRESS || 'Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates' }}
+          DJAI_OPERATOR_ADDRESS_AR: ${{ vars.DJAI_OPERATOR_ADDRESS_AR || 'بوتانيكا، قرية جميرا الدائرية (JVC)، دبي، الإمارات العربية المتحدة' }}
+          DJAI_HOSTING_PROVIDER: ${{ vars.DJAI_HOSTING_PROVIDER || 'Microsoft Azure (UAE North region)' }}
+          DJAI_SERVER_COUNTRY: ${{ vars.DJAI_SERVER_COUNTRY || 'United Arab Emirates' }}
           DJAI_BEHIND_CLOUDFLARE: ${{ vars.DJAI_BEHIND_CLOUDFLARE }}
-          DJAI_GEOIP_DB: ${{ vars.DJAI_GEOIP_DB }}
+          DJAI_GEOIP_DB: ${{ vars.DJAI_GEOIP_DB || '/opt/geoip/dbip-country-lite.csv' }}
           SONOBOLT_MODELS_UPLOADER_OBJECT_ID: ${{ vars.SONOBOLT_MODELS_UPLOADER_OBJECT_ID }}
         run: infra/azure-deploy.sh "$MODE" "$IMAGE"
