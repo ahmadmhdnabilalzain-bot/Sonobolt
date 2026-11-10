@@ -3,9 +3,11 @@
 
     az bicep build --file infra/main.bicep --stdout | python3 infra/tests/check_template.py
     az bicep build --file infra/budget.bicep --stdout | python3 infra/tests/check_template.py budget
+    python3 infra/tests/check_template.py workflow .github/workflows/azure-deploy.yml
 
 Fails (exit 1) when the definition drifts from docs/OPS-PER-USE.md: something adopted would be created, the audio
-store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly.
+store is not write-once / soft-delete free, a secret is written as a literal, or the web app is sized or scaled wrongly;
+and when the deploy workflow loses one of its guards (manual dispatch only, main only, environment, pinned login).
 The compiled template lists resources without symbolic names, so each is found by type and by a fragment of its name.
 """
 import json
@@ -57,6 +59,43 @@ def check_budget(template):
         got = {(n["thresholdType"], n["threshold"]) for n in p["notifications"].values() if n.get("enabled")}
         if got != {("Actual", 80), ("Forecasted", 100)}:
             errors.append(f"budget alerts must be 80% actual and 100% forecast, are {sorted(got)}")
+        # A fixed date breaks a new budget in a later month; a changed date breaks the redeploy (deploy-budget.sh).
+        if default("startDate") != "[utcNow('yyyy-MM-01')]":
+            errors.append(f"budget startDate must default to the first of the current month, is {default('startDate')}")
+    return errors
+
+
+def check_workflow(path):
+    """azure-deploy.yml: the guards that keep production out of reach of a push, a pull request or another branch."""
+    import yaml  # only this mode needs PyYAML
+
+    wf = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
+    on = wf.get("on", wf.get(True))  # YAML 1.1 reads the key `on` as True
+    errors = []
+
+    def need(cond, msg):
+        if not cond:
+            errors.append(msg)
+
+    need(isinstance(on, dict) and set(on) == {"workflow_dispatch"}, f"the only trigger must be workflow_dispatch, is {list(on or [])}")
+    need(wf.get("permissions") == {"id-token": "write", "contents": "read"}, f"permissions changed: {wf.get('permissions')}")
+    need(wf.get("concurrency", {}).get("cancel-in-progress") is False, "a deployment must never be cancelled half way")
+    for name, job in wf.get("jobs", {}).items():
+        need(job.get("environment") == "azure-production", f"{name}: must run in the environment azure-production")
+        need(job.get("if") == "github.ref == 'refs/heads/main'", f"{name}: must be limited to refs/heads/main")
+        need(job.get("timeout-minutes"), f"{name}: needs a timeout")
+        for step in job.get("steps", []):
+            uses = step.get("uses", "")
+            need(not uses or re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", uses), f"{name}: action not pinned by commit: {uses}")
+            run = step.get("run", "")
+            need("${{" not in run, f"{name}: an expression inside a script (pass it through env): {run[:60]}")
+            need("set -x" not in run, f"{name}: set -x would print secret values")
+        login = [s for s in job.get("steps", []) if s.get("uses", "").startswith("azure/login@")]
+        need(len(login) == 1, f"{name}: expected one azure/login step")
+        for s in login:
+            w = s.get("with", {})
+            need(set(w) == {"client-id", "tenant-id", "subscription-id"} and all("vars." in v for v in w.values()),
+                 f"{name}: azure/login must use the three environment variables only (no secret): {w}")
     return errors
 
 
@@ -65,8 +104,13 @@ def main():
         errors = check_budget(json.load(sys.stdin))
         print("\n".join("FAIL: " + e for e in errors) if errors else "ok: budget")
         sys.exit(1 if errors else 0)
+    if sys.argv[1:2] == ["workflow"]:
+        errors = check_workflow(sys.argv[2])
+        print("\n".join("FAIL: " + e for e in errors) if errors else "ok: deploy workflow guards")
+        sys.exit(1 if errors else 0)
+    template = json.load(sys.stdin)
     found = []
-    walk(json.load(sys.stdin), found)
+    walk(template, found)
     errors = []
 
     def need(cond, msg):
@@ -80,14 +124,24 @@ def main():
         return hits[0] if hits else {"properties": {}, "sku": {}}
 
     # 1. adopted, never created. Unreferenced `existing` resources are not in the compiled template, so adoption is
-    # checked in the source, and creation is checked in the output.
+    # checked in the source, and creation is checked in the output. The group is adopted by being the deployment's own
+    # group (resource-group scope; `az deployment group create` fails if it is missing), and the groupGuard stops a
+    # deployment into any other group before anything is created.
     never = ("Microsoft.Resources/resourceGroups", "Microsoft.Consumption/budgets", "Microsoft.Communication/emailServices")
     for r, _ in found:
         need(not r.get("type", "").startswith(never), f"{r['type']} would be created; it must stay `existing`")
+    need(template.get("$schema", "").endswith("/deploymentTemplate.json#"), "main.bicep must be resource-group scoped")
+    variables = template.get("variables", {})
+    need(variables.get("adoptedGroup") == "sonobolt-uae", "the adopted group must be sonobolt-uae")
+    guard = variables.get("groupGuard", "")
+    need("substring(resourceGroup().name, indexOf(" in guard and "adoptedGroup" in guard, f"groupGuard changed: {guard}")
+    first = [r for r in template.get("resources", []) if "identities" in json.dumps(r.get("name"))]
+    need(first and "groupGuard" in json.dumps(first[0]["name"]), "the identities module name must depend on groupGuard")
+    need(all("resourceGroup" not in r and "subscriptionId" not in r for r in template.get("resources", [])),
+         "a module is aimed at another group or subscription")
     root = pathlib.Path(__file__).resolve().parent.parent
     src = "\n".join(f.read_text(encoding="utf-8") for f in root.rglob("*.bicep") if f.name != "gpu-worker.bicep")
-    for decl in (r"'Microsoft\.Resources/resourceGroups@[\d-]+' existing",
-                 r"'Microsoft\.Communication/emailServices@[\d-]+' existing",
+    for decl in (r"'Microsoft\.Communication/emailServices@[\d-]+' existing",
                  r"'Microsoft\.Communication/emailServices/domains@[\d-]+' existing"):
         need(re.search(decl, src), f"not declared `existing`: {decl}")
 
@@ -135,6 +189,7 @@ def main():
     need("cooldownPeriod" not in scale and "rules" not in scale, "web: scale-down delay and rule stay at their defaults")
     ing = web.get("configuration", {}).get("ingress", {})
     need(ing.get("external") is True and ing.get("allowInsecure") is False, "web: external HTTPS ingress only")
+    need("webCustomDomains" in json.dumps(ing.get("customDomains")), "web: ingress must keep the bound custom domains (webCustomDomains)")
     need("additionalPortMappings" not in ing and ing.get("targetPort") == 8000, "web: only port 8000 is exposed (clamd stays inside the replica)")
     cs = {c["name"]: c for c in web.get("template", {}).get("containers", [])}
     need(set(cs) == {"web", "clamd"}, "web: containers must be web + clamd")

@@ -1,20 +1,26 @@
 # Sonobolt infrastructure (part A of docs/OPS-PER-USE.md)
 
-Bicep for Azure, UAE North, pay per use. **Nothing here is deployed**: CI only compiles, lints and checks it offline
-(`.github/workflows/infra-check.yml`, no Azure login). Deploying is a later step, by the owner or by Claude with his login.
+Bicep for Azure, UAE North, pay per use. **Nothing here is deployed yet** (10 Nov 2026) except the budget. CI only compiles,
+lints and checks it offline (`.github/workflows/infra-check.yml`, no Azure login). Deploying is
+`.github/workflows/azure-deploy.yml` (manual, OIDC, after the owner's one-time `setup-github-oidc.sh`) or the owner's laptop;
+runbook `docs/DEPLOY-FIRST.md`.
 
 ## Adopted, never created
 
-`main.bicep` deploys at subscription scope so that these are `existing` references. A missing one fails the deployment;
-none can be created again.
+`main.bicep` deploys at **resource-group scope** into `sonobolt-uae`: `az deployment group create -g sonobolt-uae` fails if
+the group is missing, and the template's `groupGuard` stops a deployment into any other group before anything is created.
+The email service and domain are `existing` references. A missing one fails the deployment; none can be created again.
+(Until 10 Nov 2026 the template was subscription-scoped only to adopt the group; resource-group scope lets the deploy
+identity hold roles on this group alone.)
 
 | Resource | Value |
 |---|---|
 | Resource group | `sonobolt-uae` (UAE North) |
 | Email Communication Service | `sonobolt-email`, domain `notify.sonobolt.com` (referenced in `modules/comms.bicep`) |
 
-The one budget is `sonobolt-subscription-monthly` (US$50, alerts only), defined in `budget.bicep` and deployed apart from
-`main.bicep`. It replaced the portal budget `sonobolt-monthly` ($20, billing account `AzureSignup`) on 10 Nov 2026. CI fails if
+The one budget is `sonobolt-subscription-monthly` (US$50, alerts only, **live since 10 Nov 2026**), defined in `budget.bicep`
+and deployed apart from `main.bicep` with `deploy-budget.sh` (it keeps the live budget's start date, which Azure cannot
+change). It replaced the portal budget `sonobolt-monthly` ($20, billing account `AzureSignup`) on 10 Nov 2026. CI fails if
 `main.bicep` ever creates a budget. See `docs/DEPLOY-FIRST.md`, which is also the runbook for the first deploy.
 
 ## Created, all in `sonobolt-uae`, UAE North
@@ -28,7 +34,7 @@ The one budget is `sonobolt-subscription-monthly` (US$50, alerts only), defined 
 | Web app `sonobolt-web` | `apps.bicep` | min 0, max 1 replica, default scale-down (300 s) and default HTTP scaler. Containers `web` (1.0 vCPU / 1 GiB) + `clamd` (1.0 vCPU / 3 GiB) = 2.0 vCPU / 4.0 GiB. External HTTPS ingress on 8000. Share mounted at `/data`; clamd gets only the share's `clamav` folder. |
 | Jobs `sonobolt-tick` (`*/10 * * * *`), `sonobolt-backup` (`30 2 * * *`), `sonobolt-freshclam` (`17 3 * * *`, UTC) | `apps.bicep` | Same image and share as the web app (freshclam uses the ClamAV image, the version clamd runs). No job is given the web app's address. |
 | Communication Services `sonobolt-comms`, data location UAE, linked to the email domain | `comms.bicep` | `linkEmailDomain=false` until the domain is verified. |
-| Managed identities `sonobolt-id-web`, `-tick`, `-backup` and their roles | `identities.bicep`, `storage.bicep` | web: Blob Data Contributor on the `audio` container + Blob Delegator (user-delegation SAS). tick: Blob Data Contributor on `audio`. backup: Blob Data Contributor on `records-backup`. Optional uploader of the weights: Contributor on `model-weights`. freshclam: none. |
+| Managed identities `sonobolt-id-web`, `-tick`, `-backup` and their roles | `identities.bicep`, `storage.bicep` | web: **Storage Blob Data Contributor** on the `audio` container + **Storage Blob Delegator** on the audio account (user-delegation SAS). tick: Storage Blob Data Contributor on `audio`. backup: Storage Blob Data Contributor on `records-backup`. Optional uploader of the weights: Storage Blob Data Contributor on `model-weights`. No Reader role is assigned. freshclam: none. |
 | GPU worker | `gpu-worker.bicep` | **Stub, not referenced, defines nothing.** Gate 0 decides the provider. |
 
 ## Audio store: how "write-once" and "no soft delete" are enforced
@@ -80,10 +86,14 @@ is read by ARM at deploy time and never appears in a file or an output.
   `tools/ops/backup.py` today has only `make` and `list`, so the name is a proposal.
 - Image: `deploy/Dockerfile` has a python base with `tini`; the jobs override its command.
 
-## Deploy (later; not part of this task)
+## Deploy
 
-Needs Owner (or Contributor + User Access Administrator) on the subscription, and the providers registered:
+Normal route: `.github/workflows/azure-deploy.yml` (modes `what-if`, `image-only`, `full`), which runs `azure-deploy.sh`.
+Its identity `sonobolt-deploy` (created by `setup-github-oidc.sh`) holds, on `sonobolt-uae` only: Contributor, and Role
+Based Access Control Administrator limited by a condition to the two roles above. By hand the deployer needs the same, or
+Owner of the group. Providers registered (done 10 Nov):
 `Microsoft.App Microsoft.OperationalInsights Microsoft.Communication Microsoft.Storage Microsoft.ManagedIdentity Microsoft.Consumption`.
+The manual route below is the laptop fallback; `docs/DEPLOY-FIRST.md` is the full runbook.
 
 ```bash
 az login && az account set --subscription <subscription id>
@@ -96,16 +106,16 @@ az consumption budget show --budget-name sonobolt-subscription-monthly --query a
 # 2. export the values from the table above; the image must be a digest (the template also refuses otherwise)
 case "$SONOBOLT_WEB_IMAGE" in *@sha256:*) ;; *) echo "pin the image by digest"; exit 1;; esac
 #    then WHAT-IF FIRST and read it:
-az deployment sub what-if --location uaenorth --name sonobolt-infra --parameters infra/main.bicepparam
+az deployment group what-if -g sonobolt-uae --name sonobolt-infra --parameters infra/main.bicepparam
 #    it must show only creates (plus no change to the three adopted resources)
 
 # 3. only if the web app has no replica running (a second replica would share the records):
 az containerapp replica list -n sonobolt-web -g sonobolt-uae -o table                    # empty
-az deployment sub create --location uaenorth --name sonobolt-infra --parameters infra/main.bicepparam
+az deployment group create -g sonobolt-uae --name sonobolt-infra --parameters infra/main.bicepparam
 
 # 4. after the deploy
 infra/check-audio-store.sh                                                               # must print no FAIL
-az storage directory create --account-name <sbrec...> --share-name data --name clamav    # clamd's signature folder
+az storage directory create --account-name <sbrec...> --share-name data --name clamav --auth-mode key   # clamd's signature folder
 az containerapp job start -n sonobolt-freshclam -g sonobolt-uae                          # first signatures; clamd cannot start without them
 ```
 
@@ -153,8 +163,10 @@ per run (part C): halving the operations saves about $0.30 a month.
 
 ## Not verified
 
-`az bicep` was not run on this machine (no Azure CLI); the compile and lint result is CI's. Nothing was deployed or what-if'd, so
-these are untested against Azure: Communication Services `dataLocation: UAE`, linking before domain
+Compiled and linted locally with the Bicep CLI 0.39.26 on 10 Nov 2026 (after the move to resource-group scope); the
+subscription-scope what-if of 10 Nov predates that move, so the resource-group what-if is still to be run (`azure-deploy.yml`
+mode `what-if`). The `groupGuard` stop is untested against Azure (the same mechanism as the digest guard, which was). Nothing
+was deployed, so these are untested against Azure: Communication Services `dataLocation: UAE`, linking before domain
 verification, the `clamav/clamav:1.4_base` image running `clamd` and `freshclam` as written (the signatures are read from the
 share with `User clamav`; the share's file mode decides whether that works), `subPath` on a folder that must exist first, SMB `flock`
 on the mount, and the unused-block limit above.

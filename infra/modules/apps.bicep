@@ -5,6 +5,7 @@ param environmentId string
 param storageName string
 
 param webImage string
+param webCustomDomains array
 param clamdImage string
 param registryUsername string = ''
 @secure()
@@ -136,6 +137,7 @@ resource web 'Microsoft.App/containerApps@2025-01-01' = {
         transport: 'auto'
         allowInsecure: false
         traffic: [{ latestRevision: true, weight: 100 }]
+        customDomains: webCustomDomains
       }
       secrets: appSecrets
       registries: registries
