@@ -353,3 +353,4 @@ Includes track analysis.
 - [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
 - [~] DJAI-274 No lawyer: self-filing pack for the UAE copyright registration; no lawyer references.
 - [ ] DJAI-275 Owner listens to our best stems on 3 songs before any stem use in mixes.
+- [~] DJAI-276 Site to 10/10: cinematic dive, musical varied DJ motion, richer inner pages, About with photos and credit logos; keep the press kit in a private release.
