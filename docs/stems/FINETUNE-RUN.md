@@ -53,4 +53,31 @@ rule then applies: the anchor must be shown to count, so an unmeasured anchor is
   `tools/stemtrain/sources.json`; audio and weights stay out of Git.
 - Never: MUSDB, MoisesDB, MedleyDB, Jamendo, DSD100, gilliaan weights or outputs, any NC, ND or SA licence, any file
   from the evaluation windows' tracks.
-- Target: "drums" is kit hits (kick attack and body up to about 150 ms included); 808 and sub tails are not drums.
+- Target: "drums" is kit hits (kick attack and body up to about 150 ms included); 808 and sub notes are bass. The
+  owner's four stems are vocals, drums, bass and melody (everything else).
+- Training data never contains MUSDB or another research-only set: `train.Songs`, `train.render_set` and
+  `sources.check` refuse such paths (`licence_safe.refuse_restricted`, tested). MUSDB18-HQ is approved (10 Nov
+  2026) for evaluation only, downloaded onto the pod from Zenodo and deleted when the evaluation ends.
+
+## Training data for run A (built; rendered on the pod, never uploaded as audio)
+
+| Source | Files | Audio | Licence | Use |
+|---|---|---|---|---|
+| Our DSP renderer (`synth.py`): random kit per song, four-on-the-floor, trance, breakbeat and half-time patterns, supersaw chords, pluck arps, reese or sub bass, 808s (half the songs), risers | code + seed | 600 train songs x 60 s = **10.0 h**; 40 validation songs = 0.67 h | ours | everything |
+| Groove MIDI Dataset v1.0.0, MIDI only | 368 train beats (its own train split) / 46 validation beats | 3.3 MB zip | CC BY 4.0, Google LLC | drum patterns in 40 % of songs |
+| Doctor_Dreamchip, Novation acid pack (Freesound) | 12 | 4.5 min | CC BY 4.0 | synth loops at 128 BPM |
+| 808 one-shots (Freesound: craigjwilliams, Johnnie_Holiday, mm11x9) | 6 | 0.4 min | CC0 | 808s (labelled bass) |
+| Vocals: vocalwarehouse ad-libs, Shyinka gated vocal (Freesound) | 2 | 0.5 min | CC0 | vocals in 30 % of songs |
+| Vocals: Donnie Ozone, "Powerful (Acapella Version)" (Internet Archive) | 1 | 6.9 min | CC BY 4.0 | vocals |
+
+Each file's URL, author, licence and sha256 is in `tools/stemtrain/sources.json`. **Upload to the pod: about
+120 MB** (the 22 files of 115 MB, the 3.3 MB Groove MIDI zip, and the code). The 27 GB of songs (four 16-bit stems each: drums, bass, melody, vocals) are rendered on
+the pod (about 11 s of CPU per 60 s song, measured locally). Evaluation windows are scored on the laptop, so none of
+the owner's songs and no evaluation audio leaves it, except the licence-safe windows if the scoreboard sweep runs on
+the pod (about 0.5 GB as FLAC).
+
+Limits: vocal material is thin (3 files, 7.8 min), so the model learns little about rejecting voice. In the product
+cascade the drums model runs on the mix minus the vocals, which softens this. Freesound files are 128 kbps previews,
+and the uploaders' AI-training preferences were not checked. Producers of the evaluation tracks are excluded
+(deadrobotmusic, Wainwright, Arteshtorm, Pascoe, opticalnoise and others) and tested. Nobody has listened to the
+rendered songs.

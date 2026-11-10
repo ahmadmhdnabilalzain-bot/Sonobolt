@@ -1,11 +1,11 @@
 """Synthetic EDM-style songs with exact stems, for the drums fine-tune (FINETUNE-PLAN 3.2 and 3.3).
 
-``render(seed, seconds, pool=None, grooves=None) -> {"drums", "other", "vocals", "mixture"}``: stereo float32 at
-44.1 kHz, ``drums + other + vocals == mixture`` to float rounding. Everything is DSP we wrote, plus optional CC0 and
+``render(seed, seconds, pool=None, grooves=None) -> {"drums", "bass", "melody", "vocals", "mixture"}``: stereo
+float32 at 44.1 kHz, the four stems summing to ``mixture`` (the owner's four stems; melody is everything else). Everything is DSP we wrote, plus optional CC0 and
 CC BY files from ``sources.json`` (vocals, 808 one-shots, synth loops) and Groove MIDI drum patterns (CC BY 4.0).
 
 Target definition, fixed before rendering: "drums" is kit hits (kick attack and body, about 150 ms); 808 and sub
-notes, risers, sweeps and impacts are "other", even when an 808 sits on a kick.
+notes are "bass" (with the reese or sub line), even when an 808 sits on a kick; risers and sweeps are "melody".
 EDM shaping, inside the stems so the targets stay exact: sidechain ducking of every non-drum part keyed to the kick
 (p 0.7, 3 to 12 dB, release 80 to 250 ms); an 808 under each kick in half the songs (-6 to +3 dB re the kick);
 mastering as a gain envelope computed on the full mix (2 to 12 dB of reduction) and multiplied into every stem.
@@ -224,12 +224,17 @@ def _risers(n, bar_s, bars, rng) -> np.ndarray:
     return pan(place(n, events), rng.uniform(-0.3, 0.3))
 
 
-def _other(n: int, bar_s: float, roots: list[float], kicks: list[float], rng, pool: Pool | None, bpm: int) -> np.ndarray:
-    """Every non-drum, non-vocal part. 808s are here by the target rule."""
-    parts = [_pads(n, bar_s, roots, rng), _arp(n, bar_s, roots, rng), _low(n, bar_s, roots, rng),
-             _risers(n, bar_s, len(roots), rng)]
+def _bass(n: int, bar_s: float, roots: list[float], kicks: list[float], rng, pool: Pool | None) -> np.ndarray:
+    """The low line, plus an 808 under each kick in half the songs. 808s are bass by the target rule."""
+    parts = [_low(n, bar_s, roots, rng)]
     if rng.random() < 0.5:
         parts.append(_808s(n, bar_s, roots, kicks, rng, pool))
+    return sum(p * rng.uniform(0.5, 1.0) for p in parts).astype(np.float32)
+
+
+def _melody(n: int, bar_s: float, roots: list[float], rng, pool: Pool | None, bpm: int) -> np.ndarray:
+    """Chords, arp, risers and, at the loops' tempo, a CC BY synth loop."""
+    parts = [_pads(n, bar_s, roots, rng), _arp(n, bar_s, roots, rng), _risers(n, bar_s, len(roots), rng)]
     if pool and bpm in pool.synth_loops and rng.random() < 0.5:
         loops = pool.synth_loops[bpm]
         parts.append(tile(loops[rng.integers(len(loops))], n) * rng.uniform(0.2, 0.5))
@@ -272,11 +277,14 @@ def render(seed: int, seconds: float = 60.0, pool: Pool | None = None,
     drums = sum(pan(place(n, [(b * beat_s, voices[v], g) for b, v, g in hits if v == name]), spread(name, rng))
                 for name in voices)
     kicks = [b * beat_s for b, v, _ in hits if v == "kick"]
-    other = _other(n, bar_s, _chords(rng, bars), kicks, rng, pool, bpm)
-    if rng.random() < 0.7:
-        other = other * duck(n, kicks, rng.uniform(3, 12), rng.uniform(0.08, 0.25))[:, None]
-    stems = {"drums": balance(drums, other, rng.uniform(-6, 3)), "other": other,
-             "vocals": balance(_vocals(n, rng, pool), other, rng.uniform(-9, 0))}
+    roots = _chords(rng, bars)
+    music = {"bass": _bass(n, bar_s, roots, kicks, rng, pool), "melody": _melody(n, bar_s, roots, rng, pool, bpm)}
+    if rng.random() < 0.7:                                    # sidechain: every non-drum part ducks to the kick
+        g = duck(n, kicks, rng.uniform(3, 12), rng.uniform(0.08, 0.25))[:, None]
+        music = {k: v * g for k, v in music.items()}
+    rest = music["bass"] + music["melody"]
+    stems = {"drums": balance(drums, rest, rng.uniform(-6, 3)), **music,
+             "vocals": balance(_vocals(n, rng, pool), rest, rng.uniform(-9, 0))}
     stems = {k: v / (np.max(np.abs(sum(stems.values()))) + 1e-9) for k, v in stems.items()}
     g = master_gain(sum(stems.values()), rng.uniform(2, 12))[:, None]
     stems = {k: (v * g).astype(np.float32) for k, v in stems.items()}
@@ -285,11 +293,11 @@ def render(seed: int, seconds: float = 60.0, pool: Pool | None = None,
     return {**stems, "mixture": sum(stems.values()).astype(np.float32), "meta": {"seed": seed, "style": str(style), "bpm": bpm}}
 
 
-STEMS = ("drums", "other", "vocals")
+STEMS = ("drums", "bass", "melody", "vocals")
 
 
 def write(song: dict, folder: Path) -> None:
-    """The three stems as 16-bit WAVs; the mixture is their sum, made at load time, so it is exact by construction."""
+    """The four stems as 16-bit WAVs; the mixture is their sum, made at load time, so it is exact by construction."""
     import soundfile as sf
     folder.mkdir(parents=True, exist_ok=True)
     for k in STEMS:

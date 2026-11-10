@@ -26,7 +26,8 @@ def song():
 
 def test_stems_sum_exactly_to_the_mix_and_never_clip(song):
     assert set(synth.STEMS) <= set(song)
-    mix = song["drums"] + song["other"] + song["vocals"]
+    assert synth.STEMS == ("drums", "bass", "melody", "vocals")
+    mix = song["drums"] + song["bass"] + song["melody"] + song["vocals"]
     assert np.array_equal(mix, song["mixture"])
     assert max(np.max(np.abs(song[k])) for k in (*synth.STEMS, "mixture")) <= 0.98 + 1e-6
     assert song["drums"].shape == (8 * synth.SR, 2) and song["drums"].dtype == np.float32
@@ -58,8 +59,8 @@ def test_sidechain_ducks_at_each_kick_by_its_depth_and_recovers():
     assert g[k + int(0.6 * synth.SR)] > 0.99
 
 
-def test_kick_body_is_short_and_808s_render_into_other():
-    """The target rule: drums hold the kick's attack and body (about 150 ms); 808 notes are made by the non-drum part."""
+def test_kick_body_is_short_and_808s_render_into_bass():
+    """The target rule: drums hold the kick's attack and body (about 150 ms); 808 notes are made by the bass part."""
     kick = synth.kit(np.random.default_rng(1))["kick"].astype(np.float64)
     assert np.sum(kick[int(0.15 * synth.SR):] ** 2) < 0.05 * np.sum(kick ** 2)
     eight = synth._808s(2 * synth.SR, 2.0, [55.0], [0.0, 1.0], np.random.default_rng(2), None)
@@ -163,7 +164,7 @@ def test_dataset_chunks_are_aligned_and_the_mix_is_the_sum(tmp_path):
     m2, _ = ds[3]
     assert torch.equal(mix, m2)                                     # fixed: every item is the same chunk
     song = train.read_song(tmp_path / "0000001")
-    assert np.allclose(song["mixture"], song["drums"] + song["other"] + song["vocals"])
+    assert np.allclose(song["mixture"], sum(song[k] for k in synth.STEMS))
 
 
 def test_training_loop_lowers_the_loss_on_a_tiny_model():
