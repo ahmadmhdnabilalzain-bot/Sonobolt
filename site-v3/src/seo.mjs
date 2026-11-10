@@ -3,7 +3,7 @@
 // short, and each search phrase belongs to exactly one page (docs/SEO-AUDIT.md, "Keyword map").
 //
 // Addresses. SONOBOLT_SITE_ORIGIN is the domain this build is served from (default https://sonobolt.com); every canonical,
-// alternate and sitemap entry is absolute on it. SONOBOLT_UAE_ORIGIN (unset until sonobolt.ae is served, DJAI-247) adds the
+// alternate and sitemap entry is absolute on it. SONOBOLT_UAE_ORIGIN (set by site-production.yml when it also deploys sonobolt.ae, DJAI-247) adds the
 // UAE alternates: en-AE and ar-AE on the .ae domain, en and ar on .com, x-default on .com. Each domain is then its own
 // canonical, so the .ae build is the same source built with SONOBOLT_SITE_ORIGIN=https://sonobolt.ae.
 import { MAX_HOURS, AED_PER_HOUR } from './limits.js';
