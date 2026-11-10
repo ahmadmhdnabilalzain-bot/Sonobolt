@@ -13,6 +13,9 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 - [ ] GitHub environment `azure-production` secrets: `GHCR_PULL_TOKEN` (classic token, `read:packages`),
       `DJAI_STRIPE_SECRET_KEY` (live restricted key), `STRIPE_SETUP_KEY` (webhook-endpoint key), later `DJAI_SMTP_USER` and
       `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only.
+- [ ] Stripe account for Sonobolt: the connected live account is QuotesDone (its own Supabase webhook). Owner decision:
+      a separate Stripe account named Sonobolt under the same login (customers see "Sonobolt" at checkout and on card
+      statements), or QuotesDone with a Sonobolt statement descriptor. Then the two restricted keys from that account.
 - [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
 - [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs (after deciding Azure GPU vs RunPod).
 - [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains.
