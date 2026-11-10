@@ -28,8 +28,10 @@ class AppContext:
 
 
 def page(content: str, status: int = 200) -> HTMLResponse:
+    """A page made from the site's ``doc`` template (``compliance.page``). Its policy allows the template's own
+    script only (``sitepage.doc_csp``), whatever text was filled in."""
     return HTMLResponse(content, status_code=status,
-                        headers={**compliance.PAGE_HEADERS, "Content-Security-Policy": sitepage.csp(content)})
+                        headers={**compliance.PAGE_HEADERS, "Content-Security-Policy": sitepage.doc_csp()})
 
 
 def job_or_404(ctx: AppContext, job_id: str) -> dict:

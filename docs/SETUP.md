@@ -140,6 +140,8 @@ Under `C:\Users\Opera\Projects\DJAI-lean\` (sizes from `du -sh`, 5 Nov 2026). No
 
 Scripts, text results and the report from `stemlab/` are in `docs/stems-lab/`; the helper scripts are in `tools/local/`.
 
+Website images (10 Nov 2026, `docs/brand/SITE-10.md`): the five site photographs are in Git as graded AVIF and WebP (`site-v3/assets/photos/`); their full-size originals are not, and are re-downloaded from the `image` addresses in `site-v3/assets/photos/photos.json`, then `python3 site-v3/tools/photos.py <folder>` (Pillow 11.3 or later, for AVIF). DJ Zaino's press kit is not in Git or in a release yet; its two photos go into `site-v3/assets/press/` as `zaino-portrait.webp` and `zaino-expo2020.webp`.
+
 ## 8. Not covered here
 
 GPU or RunPod work (`tools/qa/gpu_test`, `docs/GPU-TEST.md`), Docker and deployment (`deploy/`), the website, and payments or mail settings. Their set-up needs accounts and secrets that belong to the owner.
