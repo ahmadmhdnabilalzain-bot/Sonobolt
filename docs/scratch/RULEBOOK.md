@@ -153,11 +153,12 @@ fine) to set R10 from his ear rather than from a rejection.
 Why: the owner on v1/v2: "way too loud"; on v4, whose voice scratches R10 had pushed 19-24 LU under the music: "I didn't
 hear any scratch" (DJAI-281). A scratch nobody hears serves no transition, so too quiet is trash as well.
 Measured: integrated loudness (pyloudnorm, 400 ms blocks) of the scratch layer over its span (at least 0.45 s) minus the
-music's (the 2 bars before the scratch). Limits: **-18 LU <= scratch - music <= -6.5 LU**, provisional.
+music's (the 2 bars before the scratch). Limits: **-15 LU <= scratch - music <= -6.5 LU**, provisional.
 Where the bounds come from (measured 10 Nov with this rule's own statistic on the exact layers): clips he called too loud:
 v2 technique clips -4.5 LU, v2 transitions -6.0..+1.1 LU (t1_power_in -6.0, t4_throw_fade -5.6), v1 -7.0..+4.1 LU; clips he
-did not hear: v4 -19.3..-23.9 LU. The upper bound sits just under the quietest "too loud" transition, the lower one just
-above the loudest inaudible clip. Limits: the "too loud" clips were synthetic songs with sparse mids, the inaudible ones
+did not hear: all five v4 clips, the voice ones at -15.6 (word hits) and -19.3..-23.9 LU. The upper bound sits just under
+the quietest "too loud" transition, the lower one just above the loudest inaudible voice clip. The v4 stutter (B's own
+first hit chopped, -1.8 LU) was not heard as a scratch either: it sounds like B, which no loudness rule can catch. Limits: the "too loud" clips were synthetic songs with sparse mids, the inaudible ones
 real songs; one listener; a blind ladder (-7 to -17 LU in 2.5 LU steps, `research/scratching/demos-v4/ladder`) is what
 should set both bounds next.
 
