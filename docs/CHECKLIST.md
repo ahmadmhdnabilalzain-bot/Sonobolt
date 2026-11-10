@@ -332,3 +332,4 @@ Includes track analysis.
 - [~] DJAI-251 Scratch sounds: licence check of the owner's sources; blend chain (timing, EQ pocket, shared reverb, ducking, saturation, crackle) in the prototype.
 - [~] DJAI-252 Scratch polish: Haas widening (no mono check, owner), delay throw on the last scratch, parallel compression, end limiter.
 - [~] DJAI-253 Scratch transitions: power-in, hard cut + bridge (demo only; bridge parked), pitch-ramp outro, delay-throw cross-fade; scratch ends just before B's beat 1.
+- [~] DJAI-254 Backspin slam (16th of silence, impact on B's beat 1) and the rules: contrast, energy matching, volume pocket +1-2 dB.
