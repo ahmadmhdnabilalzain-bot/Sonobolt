@@ -115,7 +115,7 @@ function instrument(cv) {
   const stop = () => { on = false; cancelAnimationFrame(raf); };
   size();
   // Reduced motion: one still frame, on a beat (the rings at rest, the playhead a third of the way along).
-  if (reduce) { t0 = performance.now() - BAR * 8 * 1000 / 3; paint(performance.now()); new ResizeObserver(() => { size(); paint(performance.now()); }).observe(cv); return; }
+  if (reduce) { t0 = performance.now() - BAR * 8 * 1000 / 3; paint(performance.now()); new ResizeObserver(() => { size(); paint(performance.now()); }).observe(cv); cv.classList.add('on'); return; }
   new ResizeObserver(() => { size(); if (!on) paint(performance.now()); }).observe(cv);
   new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(cv);
   d.addEventListener('visibilitychange', () => (d.hidden ? stop() : start()));
