@@ -58,6 +58,14 @@ UNPAID = ("The payment was not completed, so this order was cancelled. Nothing w
 HOLD_CANCELLED = "The hold on your card was cancelled, so this order was stopped. Nothing is owed."
 SUBMIT_NOTE = ("This is a hold for the most you can pay. You are charged only for the length of the mix we "
                "deliver, and nothing if we cannot deliver it.")
+# Stripe's hosted page carries the account's QuotesDone name and logo unless a session overrides them
+# (``branding_settings``, API 2025-09-30.clover and later; API_VERSION above is later). Light theme of the brand kit
+# (docs/brand/kit/tokens.css): off-white ground, near-black button, hard corners. Martian Mono and Host Grotesk are not
+# among Stripe's fonts; Inter is the nearest grotesque. Receipts, statements and the terms on that page still name the
+# account (Stripe's own rule), so Sonobolt's emails and invoice are the customer's record (DJAI-249).
+BRANDING = {"display_name": "Sonobolt", "background_color": "#F4F4F2", "button_color": "#0B0B0C",
+            "border_style": "rectangular", "font_family": "inter"}
+HTTPS_URL = re.compile(r"https://[A-Za-z0-9.\-]+(:\d+)?/[^\s\"'<>]*")
 AWAITING, AUTHORIZED, CAPTURED, RELEASED, REFUNDED, CAPTURE_FAILED = (
     "awaiting", "authorized", "captured", "released", "refunded", "capture_failed")
 
@@ -123,6 +131,16 @@ def verify_signature(payload: bytes, header: str, secret: str, now: float,
     expected = hmac.new(secret.encode(), stamp.encode() + b"." + payload, hashlib.sha256).hexdigest()
     if not any(hmac.compare_digest(expected, s) for s in sigs):
         raise SignatureError("no matching signature")
+
+
+def branding(settings) -> dict:
+    """The Checkout Session's ``branding_settings``: Sonobolt's name and colours, and the logo and icon by URL when
+    they are https addresses (``{"type": "url", "url": ...}``; Stripe wants a PNG or JPG of at least 128 px under
+    512 KB)."""
+    images = {kind: {"type": "url", "url": url} for kind, url in (("logo", settings.stripe_logo_url),
+                                                                  ("icon", settings.stripe_icon_url))
+              if HTTPS_URL.fullmatch(url or "")}
+    return {**BRANDING, **images}
 
 
 def flatten(params: dict, prefix: str = "") -> list[tuple[str, str]]:
@@ -239,7 +257,8 @@ class Payments:
             "payment_intent_data": {"capture_method": "manual", "statement_descriptor_suffix": DESCRIPTOR_SUFFIX,
                                     "metadata": {"job_id": job_id, "app": APP},
                                     "description": f"Sonobolt mix {job.get('invoice', {}).get('number', '')}".strip()},
-            "metadata": {"job_id": job_id, "app": APP}, "custom_text": {"submit": {"message": SUBMIT_NOTE}}}
+            "metadata": {"job_id": job_id, "app": APP}, "custom_text": {"submit": {"message": SUBMIT_NOTE}},
+            "branding_settings": branding(self.settings)}
         session = self.gateway.create_checkout(params, f"checkout-{job_id}")
         self._set(job_id, status=AWAITING, session=session["id"], checkout_url=session["url"],
                   session_expires_at=params["expires_at"])

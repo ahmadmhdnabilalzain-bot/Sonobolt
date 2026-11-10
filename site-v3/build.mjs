@@ -79,6 +79,13 @@ for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f)
 const assets = { ...(await minifyShell()), journey, consent: '' };
 
 fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
+// Stripe Checkout's branding_settings (payments.py, settings stripe_logo_url / stripe_icon_url) fetch these by URL: PNG, at
+// least 128 px, under 512 KB. The logo is the ink lockup for the light page; the icon (favicon) is the square app icon.
+for (const [from, to] of [['logo/png/horizontal/sonobolt-horizontal-on-light-1280w.png', 'sonobolt-logo-stripe.png'], ['app/web/icon-512.png', 'sonobolt-icon-stripe.png']]) {
+  const src = path.join('../docs/brand/kit', from);
+  if (fs.statSync(src).size >= 512 * 1024) throw new Error(`${src} is over Stripe's 512 KB limit`);
+  fs.copyFileSync(src, path.join(DIST, 'assets', to));
+}
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
 fs.copyFileSync('src/robots.txt', path.join(DIST, 'robots.txt'));
 
