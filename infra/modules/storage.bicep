@@ -217,7 +217,8 @@ resource backupWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 resource modelsUpload 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(modelsUploaderPrincipalId)) {
   scope: modelsContainer
   name: guid(modelsContainer.id, modelsUploaderPrincipalId, roleBlobDataContributor)
-  properties: { roleDefinitionId: roleBlobDataContributor, principalId: modelsUploaderPrincipalId }
+  // 'User': the owner. setup-github-oidc.sh lets the deploy identity assign roles to a service principal or a user only.
+  properties: { roleDefinitionId: roleBlobDataContributor, principalId: modelsUploaderPrincipalId, principalType: 'User' }
 }
 
 output recordsAccountName string = records.name

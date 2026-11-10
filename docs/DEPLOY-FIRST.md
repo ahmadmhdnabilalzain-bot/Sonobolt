@@ -123,7 +123,7 @@ ever holds one.
 | 5 | Random values | Typed by nobody: the first `full` deploy generates `DJAI_ADMIN_TOKEN`, `DJAI_IP_SALT`, `DJAI_WORKER_RECEIPT_KEY` (`openssl rand -hex 32` on the runner, masked), and every later deploy keeps Azure's values. The owner copies the admin token once into his password manager: Portal > Container Apps > `sonobolt-web` > Settings > Secrets > `admin-token` > show value | secrets `admin-token`, `ip-salt`, `worker-receipt-key` (web only) |
 | 6 | GitHub pull token for the private image | GitHub > Settings > Developer settings > Personal access tokens > **Tokens (classic)** > Generate new token (classic): scope **`read:packages` only**, with an expiry date he notes. A **fine-grained token cannot read `ghcr.io`**: the container registry accepts only classic tokens. Or make the package public and skip this row | GitHub environment secret `GHCR_PULL_TOKEN`; the registry user is the variable `SONOBOLT_REGISTRY_USER` = the owner's login (set by `setup-github-oidc.sh`) > Container Apps secret `registry-password` |
 | 7 | Backup key | `age-keygen -o key.txt` on the owner's machine; the public key (`age1...`) goes to `DJAI_BACKUP_AGE_RECIPIENT`. **key.txt stays offline, never in the repo or on Azure** | GitHub environment **variable** (public key only) |
-| 8 | Owner facts | `DJAI_PUBLIC_URL` (`https://app.sonobolt.com`), `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`; one country source, `DJAI_GEOIP_DB` or `DJAI_BEHIND_CLOUDFLARE=1` (production refuses to start without one). **Open question for the owner:** row 9 keeps `app` grey-clouded (DNS only), so requests do not arrive from Cloudflare's addresses and `DJAI_BEHIND_CLOUDFLARE=1` would leave every country "unverified" (`geo.py`). With row 9 as written the source is `DJAI_GEOIP_DB`: a DB-IP "IP to Country Lite" CSV the owner places on the records share (a path under `/data`). Proxying `app` through Cloudflare instead needs a certificate other than the managed one | GitHub environment **variables**, not secret |
+| 8 | Owner facts | `DJAI_PUBLIC_URL` (`https://app.sonobolt.com`), `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`; one country source, `DJAI_GEOIP_DB` or `DJAI_BEHIND_CLOUDFLARE=1` (production refuses to start without one; the order for the first deploy is under "First deploy and the country check"). **Open question for the owner:** row 9 keeps `app` grey-clouded (DNS only), so requests do not arrive from Cloudflare's addresses and `DJAI_BEHIND_CLOUDFLARE=1` would leave every country "unverified" (`geo.py`). With row 9 as written the source is `DJAI_GEOIP_DB`: a DB-IP "IP to Country Lite" CSV the owner places on the records share (a path under `/data`). Proxying `app` through Cloudflare instead needs a certificate other than the managed one | GitHub environment **variables**, not secret |
 | 9 | Cloudflare DNS for `sonobolt.com` and the custom domain | After the first deploy: `az containerapp show -n sonobolt-web -g sonobolt-uae --query "{fqdn:properties.configuration.ingress.fqdn,verification:properties.customDomainVerificationId}"`. Cloudflare dashboard > sonobolt.com > DNS > Records > add `CNAME app` > that fqdn, **DNS only (grey cloud)**, and `TXT asuid.app` > the verification id. Then the commands under "Custom domain" below. The marketing site stays on Cloudflare Pages: Pages project > Custom domains > `sonobolt.com` and `www` | DNS records, a managed certificate |
 | 10 | `.ae` redirect | Cloudflare > sonobolt.ae > DNS: proxied (orange) placeholder `A @ 192.0.2.1` and `CNAME www` > `sonobolt.ae`; Rules > Redirect Rules > "Redirect from sonobolt.ae and www.sonobolt.ae to https://sonobolt.com/${uri path}", 301, preserve the path. Also: .ae name servers at Tasjeel must point to Cloudflare (the registrar step is still open per `docs/CHECKLIST.md`) | Cloudflare |
 | 11 | GPU quota | the portal form above | Microsoft |
@@ -151,14 +151,15 @@ a short-lived OIDC token, and Entra trusts exactly that. Sessions never see a se
 
    It creates or reuses (safe to run again): the Entra app registration **`sonobolt-deploy`** and its service principal (no
    client secret); a **federated credential** with issuer `https://token.actions.githubusercontent.com`, audience
-   `api://AzureADTokenExchange`, subject `repo:ahmadmhdnabilalzain-bot/djai-engine:environment:azure-production`; and two role
+   `api://AzureADTokenExchange`, subject `repo:ahmadmhdnabilalzain-bot/djai-engine:environment:azure-production:ref:refs/heads/main` (the script sets the repository's OIDC subject template to repo + environment + ref first; it applies to every OIDC workflow of the repository, and `azure-deploy.yml` is the only one; an older credential with the previous subject is replaced); and two role
    assignments **on the resource group `sonobolt-uae` only**: **Contributor**, and **Role Based Access Control
    Administrator** with a condition that allows adding or removing only **Storage Blob Data Contributor** and **Storage
-   Blob Delegator** (the two roles the template assigns). Nothing is granted on the subscription. It prints the three
-   identifiers (client id, tenant id, subscription id; not secrets) and, with `gh`, creates the GitHub environment
-   **`azure-production`** (deployment branch `main` only; the owner as required reviewer where GitHub allows it) and sets
-   the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SONOBOLT_REGISTRY_USER`. Without `gh` it
-   prints the exact clicks.
+   Blob Delegator** (the two roles the template assigns), and only for service principals and users, never groups. Nothing is granted on the subscription. It prints the three
+   identifiers (client id, tenant id, subscription id; not secrets). **GitHub comes first**: with `gh` signed in it creates
+   the environment **`azure-production`** (deployment branch `main` only, read back to confirm; the owner as required
+   reviewer where GitHub allows it), and only then touches Azure. If `gh` is missing or not signed in, or the branch rule
+   cannot be confirmed, it prints the clicks, **exits non-zero without having created anything in Azure**, and the owner
+   re-runs it after fixing that. At the end it sets the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SONOBOLT_REGISTRY_USER`.
 2. The environment's **secrets**, typed by the owner into GitHub only (never in chat, never in a session): repository >
    Settings > Environments > `azure-production` > Environment secrets > Add secret, or `gh secret set NAME --env
    azure-production` (it asks for the value with hidden input): `DJAI_STRIPE_SECRET_KEY` (row 1), `GHCR_PULL_TOKEN`
@@ -166,7 +167,21 @@ a short-lived OIDC token, and Entra trusts exactly that. Sessions never see a se
    (row 4). Not `DJAI_STRIPE_WEBHOOK_SECRET` (row 2).
 3. The environment's **variables** (not secret): `DJAI_PUBLIC_URL`, `DJAI_BACKUP_AGE_RECIPIENT`, `DJAI_OPERATOR_ADDRESS`,
    `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, the country source of row 8; optional `DJAI_SERVER_COUNTRY` (default
-   United Arab Emirates) and `SONOBOLT_MODELS_UPLOADER_OBJECT_ID`.
+   United Arab Emirates) and `SONOBOLT_MODELS_UPLOADER_OBJECT_ID` (the owner's user object id). `full` stops before creating
+   anything if `DJAI_HOSTING_PROVIDER` is empty or no country source is usable (next section), because production refuses
+   to start on either and `/health` would never answer.
+
+### First deploy and the country check (`DJAI_BEHIND_CLOUDFLARE` / `DJAI_GEOIP_DB`)
+
+Production starts only with one country source: `DJAI_BEHIND_CLOUDFLARE=1`, or `DJAI_GEOIP_DB` naming a file that already
+exists. The records share is created by the first deploy, so the first deploy cannot name a GeoIP file (`azure-deploy.sh`
+refuses that with a message). The order, with the grey-clouded `app` of row 8:
+1. First `full`: set `DJAI_BEHIND_CLOUDFLARE=1` and leave `DJAI_GEOIP_DB` unset. The app starts; every country reads
+   "unverified" meanwhile (`geo.py`), which is harmless because no customer exists before the end-to-end test.
+2. Upload the DB-IP "IP to Country Lite" CSV to the records share (`az storage file upload --account-name <sbrec...>
+   --share-name data --source <csv> --path <name>.csv --auth-mode key`).
+3. Set `DJAI_GEOIP_DB=/data/<name>.csv` and clear `DJAI_BEHIND_CLOUDFLARE`; run `full` again (image-only does not change
+   settings). On this run `azure-deploy.sh` checks that the file is on the share and refuses if not.
 
 **Plan limit to know:** in a private repository GitHub offers environments with secrets and branch rules from GitHub Pro up,
 but **required reviewers only on GitHub Enterprise** (public repositories have both on every plan). The script tries the
@@ -214,8 +229,22 @@ Order of events:
 6. DNS and the custom domain (row 9 and "Custom domain" below).
 7. The end-to-end test (below). Next morning: `az consumption usage list` and Cost Management by meter (risk 1).
 
-`stripe-setup.yml` and `azure-deploy.yml` both change `sonobolt-web`; run them one after the other, not at the same time (their
-concurrency groups differ: `stripe-setup` and `azure-production`).
+`stripe-setup.yml` and `azure-deploy.yml` both change `sonobolt-web`; their concurrency groups now match (both
+`azure-production`, no cancel), so GitHub queues the second run until the first ends.
+
+**Small window to know:** `azure-deploy.sh` checks that no replica runs (`refuse_if_awake`) a few seconds before it
+creates the new revision. A visitor who wakes the app in that window gets a replica that can overlap the new revision's for
+a moment, and two replicas would write the same records share. Deploy at a quiet hour with nobody ordering; the first
+deploy has no customer, so it cannot happen there.
+
+**Recommended once, by the owner, after the first deploy** (not done by any script): a delete lock on the resource group, so
+a wrong command or a cleanup cannot remove the email service and everything else in it. It stops deletes only, not updates:
+
+```bash
+az lock create --name keep-sonobolt-uae --lock-type CanNotDelete --resource-group sonobolt-uae
+```
+
+Remove it (`az lock delete --name keep-sonobolt-uae --resource-group sonobolt-uae`) before an intended teardown below.
 
 ### Custom domain (owner, once row 9's two DNS records exist)
 

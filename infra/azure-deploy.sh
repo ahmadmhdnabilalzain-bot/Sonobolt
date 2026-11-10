@@ -11,7 +11,10 @@
 #   full        what-if, then create/update everything from main.bicep (the first deploy, and infrastructure changes),
 #               then the ClamAV signatures if the share has none yet.
 # Every mode except what-if refuses while a web replica is running: a second replica during the revision switch would
-# write the same records share (infra/README.md), and a running replica may be serving an order.
+# write the same records share (infra/README.md), and a running replica may be serving an order. The check happens a few
+# seconds before the create, so there is a small window: a visitor who wakes the app in between gets a replica that can
+# overlap the new revision's for a moment (DEPLOY-FIRST.md says when to deploy). Mode full also refuses, before anything
+# is created, a setting that production would refuse at start (settings_ready), so /health is never waited for in vain.
 #
 # Where each Container Apps secret comes from, in this order (the log names the source, never the value):
 #   1. the environment variable (in Actions: a secret of the GitHub environment azure-production);
@@ -74,6 +77,7 @@ take() { # ENV_VAR container-apps-secret-name fallback(generate|placeholder|requ
       placeholder) val=$WEBHOOK_PLACEHOLDER_PREFIX$(openssl rand -hex 16); from="PLACEHOLDER: run stripe-setup.yml";;
       first-placeholder)
         if [ "$app_exists" != 1 ]; then val=$SMTP_PLACEHOLDER_PREFIX$(openssl rand -hex 8); from="PLACEHOLDER (first deploy): mail fails"
+        elif [ "$mode" = what-if ]; then val="what-if-dummy-$(openssl rand -hex 8)"; from="dummy (what-if only)"
         else missing+=("$var"); from="MISSING"; fi;;
       optional) from="not set";;
       require)
@@ -85,6 +89,39 @@ take() { # ENV_VAR container-apps-secret-name fallback(generate|placeholder|requ
   export "$var=$val"
   [ -n "$val" ] || unset "$var"
   printf '  %-28s %s\n' "$var" "$from"
+}
+
+# What src/djai/lean/web/app.py refuse_unready_production refuses on and this deploy does not fill in itself: the hosting
+# provider (DJAI_SERVER_COUNTRY defaults in main.bicepparam; the email provider is set in modules/apps.bicep) and the
+# country source (DJAI_BEHIND_CLOUDFLARE=1, or DJAI_GEOIP_DB naming a file that EXISTS). The records share is created by the
+# first deploy, so the first deploy cannot name a GeoIP file: see DEPLOY-FIRST.md, "First deploy and the country check".
+# In what-if the problems are only printed.
+settings_ready() {
+  local problems=() acct rel
+  [ -n "${DJAI_HOSTING_PROVIDER:-}" ] || problems+=("DJAI_HOSTING_PROVIDER is empty (production refuses to start without it)")
+  if [ -z "${DJAI_BEHIND_CLOUDFLARE:-}" ] && [ -z "${DJAI_GEOIP_DB:-}" ]; then
+    problems+=("neither DJAI_BEHIND_CLOUDFLARE=1 nor DJAI_GEOIP_DB is set (production needs one country source)")
+  elif [ -z "${DJAI_BEHIND_CLOUDFLARE:-}" ]; then
+    if [ "$app_exists" != 1 ]; then
+      problems+=("DJAI_GEOIP_DB is set but the records share does not exist yet: the first deploy cannot name a GeoIP file. Deploy first with DJAI_BEHIND_CLOUDFLARE=1, upload the GeoIP CSV to the share, then set DJAI_GEOIP_DB (and unset DJAI_BEHIND_CLOUDFLARE)")
+    else
+      acct=$(az deployment group show -g "$RG" -n "$DEPLOYMENT" --query properties.outputs.recordsAccount.value -o tsv 2>/dev/null || true)
+      rel=${DJAI_GEOIP_DB#/data/}          # the share "data" is mounted at /data
+      if [ "$rel" = "$DJAI_GEOIP_DB" ]; then
+        problems+=("DJAI_GEOIP_DB must be a path under /data (the records share), is $DJAI_GEOIP_DB")
+      elif [ -z "$acct" ]; then
+        problems+=("cannot find the records account to check that DJAI_GEOIP_DB exists")
+      elif [ "$(az storage file exists --account-name "$acct" --share-name data --path "$rel" --auth-mode key --query exists -o tsv)" != true ]; then
+        problems+=("DJAI_GEOIP_DB $DJAI_GEOIP_DB is not on the records share yet: upload it first (production refuses a missing file)")
+      fi
+    fi
+  fi
+  [ ${#problems[@]} -eq 0 ] && return 0
+  local pr
+  for pr in "${problems[@]}"; do
+    if [ "$mode" = what-if ]; then echo "  WARNING (full would refuse): $pr"; else echo "  ERROR: $pr" >&2; fi
+  done
+  [ "$mode" = what-if ] || die "production would refuse to start with these settings; nothing was deployed"
 }
 
 collect_values() {
@@ -117,6 +154,7 @@ collect_values() {
   fi
   [ -n "${DJAI_PUBLIC_URL:-}" ] || die "DJAI_PUBLIC_URL (variable of the GitHub environment) is empty"
   [ -n "${DJAI_BACKUP_AGE_RECIPIENT:-}" ] || die "DJAI_BACKUP_AGE_RECIPIENT (variable of the GitHub environment) is empty"
+  settings_ready
   # An unset GitHub variable arrives as an empty string; unset it so main.bicepparam's own default applies.
   local v
   for v in DJAI_OPERATOR_ADDRESS DJAI_OPERATOR_ADDRESS_AR DJAI_HOSTING_PROVIDER DJAI_SERVER_COUNTRY DJAI_BEHIND_CLOUDFLARE \
@@ -139,20 +177,18 @@ clamav_signatures() {
   n=$(az storage file list --account-name "$acct" --share-name data --path clamav --auth-mode key \
         --query "length([?starts_with(name, 'daily.')])" -o tsv)
   [ "${n:-0}" = 0 ] || { echo "ClamAV signatures present"; return 0; }
-  echo "No ClamAV signatures yet: running sonobolt-freshclam once (clamd cannot start without them)"
+  echo "No ClamAV signatures yet: running sonobolt-freshclam once (clamd waits for them)"
   exe=$(az containerapp job start -n sonobolt-freshclam -g "$RG" --query name -o tsv)
-  for i in $(seq 1 60); do
+  for i in $(seq 1 140); do
     status=$(az containerapp job execution show -n sonobolt-freshclam -g "$RG" --job-execution-name "$exe" --query properties.status -o tsv)
     case "$status" in
       Succeeded) break;;
       Failed|Stopped|Degraded) die "freshclam execution $exe ended $status (az containerapp job logs show -n sonobolt-freshclam -g $RG)";;
     esac
-    [ "$i" -lt 60 ] || die "freshclam execution $exe still $status after 15 minutes"
+    [ "$i" -lt 140 ] || die "freshclam execution $exe still $status after 35 minutes"
     sleep 15
   done
-  # clamd of the new revision may have started before the signatures existed; a restart makes it load them.
-  az containerapp revision restart -n "$APP" -g "$RG" \
-    --revision "$(az containerapp show -n "$APP" -g "$RG" --query properties.latestRevisionName -o tsv)" -o none
+  # No restart of the web revision: its clamd container waits for the signature files and then starts (apps.bicep).
 }
 
 wait_health() {

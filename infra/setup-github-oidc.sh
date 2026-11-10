@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # ONE-TIME owner step: let .github/workflows/azure-deploy.yml sign in to Azure with OIDC, so no secret for Azure itself
 # exists anywhere (no client secret, no password). Run it on your own machine where `az login` is done with your account
-# (Owner of the subscription); `gh auth login` is optional. Azure Cloud Shell (bash) also has both tools.
+# (Owner of the subscription) and `gh auth login` is done too: GitHub is set up FIRST, and the script stops before it touches
+# Azure if `gh` is missing or the main-only branch rule cannot be read back. Azure Cloud Shell (bash) has both tools.
 #
 #   bash infra/setup-github-oidc.sh
 #
 # Safe to run again: everything is looked up first and only created when missing. It creates or reuses:
-#   1. Entra app registration "sonobolt-deploy" and its service principal (no client secret is ever created);
-#   2. a federated credential: GitHub may sign in as that app only from a job running in the GitHub environment
-#      "azure-production" of this repository;
-#   3. two role assignments, on the resource group sonobolt-uae only (nothing on the subscription):
+#   1. (GitHub, first) the environment "azure-production" with deployment branch main only, read back to confirm (you as
+#      required reviewer where GitHub allows it), and the repository's OIDC subject template repo+context+ref, so a token's
+#      subject names the environment AND the branch. NOTE: this template applies to every OIDC workflow of the repository;
+#      azure-deploy.yml is the only one;
+#   2. Entra app registration "sonobolt-deploy" and its service principal (no client secret is ever created);
+#   3. a federated credential: GitHub may sign in as that app only from a job running in the environment "azure-production"
+#      on refs/heads/main of this repository (an older credential with the previous subject is replaced);
+#   4. two role assignments, on the resource group sonobolt-uae only (nothing on the subscription):
 #      - Contributor;
 #      - Role Based Access Control Administrator, with a condition: it may add or remove ONLY the two roles the template
-#        assigns (Storage Blob Data Contributor, Storage Blob Delegator; infra/modules/storage.bicep).
-#   4. with `gh`: the GitHub environment "azure-production" (only branch main; you as required reviewer where GitHub allows
-#      it) and its three variables AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID. They are identifiers, not secrets.
+#        assigns (Storage Blob Data Contributor, Storage Blob Delegator; infra/modules/storage.bicep), and only for
+#        service principals and users (no groups);
+#   5. the environment's variables AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, SONOBOLT_REGISTRY_USER (identifiers).
 # It never creates, reads or prints a secret. The secrets of the environment are entered by you afterwards (printed at the end).
 set -euo pipefail
 
@@ -24,7 +29,8 @@ REPO=${REPO:-ahmadmhdnabilalzain-bot/djai-engine}
 DEPLOY_ENV=${DEPLOY_ENV:-azure-production}
 APP_NAME=${APP_NAME:-sonobolt-deploy}
 CRED_NAME=github-${DEPLOY_ENV}
-SUBJECT="repo:${REPO}:environment:${DEPLOY_ENV}"
+# With the subject template repo+context+ref (set below) GitHub's sub claim is repo:OWNER/REPO:environment:NAME:ref:REF.
+SUBJECT="repo:${REPO}:environment:${DEPLOY_ENV}:ref:refs/heads/main"
 
 # Built-in role definition ids (the same in every tenant).
 ROLE_CONTRIBUTOR=b24988ac-6180-42a0-ab88-20f7382dd24c
@@ -36,6 +42,61 @@ say() { printf '\n== %s\n' "$*"; }
 
 command -v az >/dev/null || { echo "az (Azure CLI) is not installed"; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Run 'az login' first."; exit 1; }
+
+# ---- GitHub first: nothing is created in Azure until the environment is limited to main (a federated credential that
+# trusts the environment is only as safe as the environment's branch rule).
+manual_clicks() {
+  cat <<EOF
+Nothing was created in Azure. Do this in the browser (or run 'gh auth login'), then RE-RUN this script:
+GitHub > $REPO > Settings > Environments > New environment > name: $DEPLOY_ENV > Configure environment:
+  - Required reviewers: tick, add yourself; leave "Prevent self-review" OFF (if the box is missing, your plan does not
+    offer it for a private repository; continue without it).
+  - Deployment branches and tags: "Selected branches and tags" > Add rule > main (and no other rule).
+The OIDC subject template can only be set through the API, so 'gh auth login' is needed anyway:
+  echo '{"use_default":false,"include_claim_keys":["repo","context","ref"]}' | gh api -X PUT repos/$REPO/actions/oidc/customization/sub --input -
+EOF
+}
+{ command -v gh >/dev/null && gh auth status >/dev/null 2>&1; } || { echo "gh is missing or not signed in."; manual_clicks; exit 1; }
+
+say "GitHub environment $DEPLOY_ENV of $REPO"
+owner_login=${REPO%%/*}
+owner_id=$(gh api "users/$owner_login" --jq .id)
+branch_only='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}'
+# Required reviewers in a PRIVATE repository need a paid GitHub plan; without it the first call fails and the
+# environment is created with the branch rule only (said below).
+if printf '{"reviewers":[{"type":"User","id":%s}],"prevent_self_review":false,%s}' "$owner_id" "$branch_only" |
+    gh api -X PUT "repos/$REPO/environments/$DEPLOY_ENV" --input - >/dev/null 2>&1; then
+  echo "environment ready; required reviewer: $owner_login"
+elif printf '{%s}' "$branch_only" | gh api -X PUT "repos/$REPO/environments/$DEPLOY_ENV" --input - >/dev/null; then
+  echo "WARNING: GitHub refused a required reviewer on this plan. The environment exists, limited to branch main,"
+  echo "         but a run does not wait for your approval. See docs/DEPLOY-FIRST.md, 'Deploys from GitHub Actions'."
+else
+  echo "GitHub refused to create the environment (environments in private repositories need GitHub Pro or higher)."
+  manual_clicks
+  exit 1
+fi
+if ! gh api "repos/$REPO/environments/$DEPLOY_ENV/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
+  gh api -X POST "repos/$REPO/environments/$DEPLOY_ENV/deployment-branch-policies" -f name=main -f type=branch >/dev/null
+fi
+# Read it back: the policy must be "custom branches" and the rules exactly {main}.
+custom=$(gh api "repos/$REPO/environments/$DEPLOY_ENV" --jq '.deployment_branch_policy.custom_branch_policies')
+rules=$(gh api "repos/$REPO/environments/$DEPLOY_ENV/deployment-branch-policies" --jq '[.branch_policies[].name] | sort | join(",")')
+if [ "$custom" != true ] || [ "$rules" != main ]; then
+  echo "The environment's deployment branches could not be confirmed as 'main only' (custom=$custom, rules=$rules)."
+  manual_clicks
+  exit 1
+fi
+echo "deployment branches: main only (read back)"
+
+# Subject = repo + environment + ref, so the federated credential below also pins the branch.
+echo '{"use_default":false,"include_claim_keys":["repo","context","ref"]}' |
+  gh api -X PUT "repos/$REPO/actions/oidc/customization/sub" --input - >/dev/null ||
+  { echo "Could not set the repository's OIDC subject template."; manual_clicks; exit 1; }
+sub_keys=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '[.use_default, (.include_claim_keys | join(","))] | join(" ")')
+[ "$sub_keys" = "false repo,context,ref" ] || { echo "OIDC subject template reads back as '$sub_keys'."; manual_clicks; exit 1; }
+echo "OIDC subject template: repo, context, ref (read back)"
+
+# ---- Azure
 az account set --subscription "$SUBSCRIPTION_ID"
 TENANT_ID=$(az account show --query tenantId -o tsv)
 SCOPE=$(az group show -n "$RESOURCE_GROUP" --query id -o tsv)          # fails if the group is missing: it is never created
@@ -92,9 +153,14 @@ assign() { # role-id [condition]
 say "Role Contributor on $RESOURCE_GROUP"
 if [ -n "$(assignment_ids "$ROLE_CONTRIBUTOR")" ]; then echo "exists"; else assign "$ROLE_CONTRIBUTOR"; fi
 
-# Microsoft's "constrain roles" condition: a role assignment may be written or deleted only for these two roles.
+# Microsoft's "constrain roles and principal types" condition: a role assignment may be written or deleted only for these
+# two roles and only for a service principal (the template's managed identities) or a user (the optional
+# SONOBOLT_MODELS_UPLOADER_OBJECT_ID, the owner), never for a group. Write has request attributes; delete has none, so
+# delete is checked on the existing assignment (@Resource).
 ALLOWED="$ROLE_BLOB_DATA_CONTRIBUTOR, $ROLE_BLOB_DELEGATOR"
-CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED}))"
+TYPES="'ServicePrincipal', 'User'"
+RA=Microsoft.Authorization/roleAssignments
+CONDITION="((!(ActionMatches{'$RA/write'})) OR (@Request[$RA:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED} AND @Request[$RA:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {$TYPES})) AND ((!(ActionMatches{'$RA/delete'})) OR (@Resource[$RA:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED} AND @Resource[$RA:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {$TYPES}))"
 
 say "Role Based Access Control Administrator on $RESOURCE_GROUP, limited to the two blob roles"
 strip() { tr -d ' \n\t' | tr '[:upper:]' '[:lower:]'; }
@@ -116,47 +182,11 @@ echo "AZURE_CLIENT_ID=$APP_ID"
 echo "AZURE_TENANT_ID=$TENANT_ID"
 echo "AZURE_SUBSCRIPTION_ID=$SUBSCRIPTION_ID"
 
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-  say "GitHub environment $DEPLOY_ENV of $REPO"
-  owner_login=${REPO%%/*}
-  owner_id=$(gh api "users/$owner_login" --jq .id)
-  branch_only='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}'
-  # Required reviewers in a PRIVATE repository need a paid GitHub plan; without it the first call fails and the
-  # environment is created with the branch rule only (said below).
-  if printf '{"reviewers":[{"type":"User","id":%s}],"prevent_self_review":false,%s}' "$owner_id" "$branch_only" |
-      gh api -X PUT "repos/$REPO/environments/$DEPLOY_ENV" --input - >/dev/null 2>&1; then
-    echo "environment ready; required reviewer: $owner_login"
-  elif printf '{%s}' "$branch_only" | gh api -X PUT "repos/$REPO/environments/$DEPLOY_ENV" --input - >/dev/null; then
-    echo "WARNING: GitHub refused a required reviewer on this plan. The environment exists, limited to branch main,"
-    echo "         but a run does not wait for your approval. See docs/DEPLOY-FIRST.md, 'Deploys from GitHub Actions'."
-  else
-    echo "GitHub refused to create the environment (environments in private repositories need GitHub Pro or higher)."
-    echo "Do the clicks below by hand once that is settled."
-    exit 1
-  fi
-  policies=$(gh api "repos/$REPO/environments/$DEPLOY_ENV/deployment-branch-policies" --jq '.branch_policies[].name')
-  if ! printf '%s\n' "$policies" | grep -qx main; then
-    gh api -X POST "repos/$REPO/environments/$DEPLOY_ENV/deployment-branch-policies" -f name=main -f type=branch >/dev/null
-  fi
-  echo "deployment branches: main only"
-  gh variable set AZURE_CLIENT_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$APP_ID"
-  gh variable set AZURE_TENANT_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$TENANT_ID"
-  gh variable set AZURE_SUBSCRIPTION_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$SUBSCRIPTION_ID"
-  gh variable set SONOBOLT_REGISTRY_USER --env "$DEPLOY_ENV" --repo "$REPO" --body "$owner_login"
-else
-  say "No signed-in gh: do this once in the browser"
-  cat <<EOF
-GitHub > $REPO > Settings > Environments > New environment > name: $DEPLOY_ENV > Configure environment:
-  - Required reviewers: tick, add yourself; leave "Prevent self-review" OFF (you approve your own runs).
-    (If the box is missing, your plan does not offer it for a private repository; continue without it.)
-  - Deployment branches and tags: "Selected branches and tags" > Add rule > main.
-  - Environment variables > Add variable, four times:
-      AZURE_CLIENT_ID        = $APP_ID
-      AZURE_TENANT_ID        = $TENANT_ID
-      AZURE_SUBSCRIPTION_ID  = $SUBSCRIPTION_ID
-      SONOBOLT_REGISTRY_USER = ${REPO%%/*}
-EOF
-fi
+say "GitHub environment variables"
+gh variable set AZURE_CLIENT_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$APP_ID"
+gh variable set AZURE_TENANT_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$TENANT_ID"
+gh variable set AZURE_SUBSCRIPTION_ID --env "$DEPLOY_ENV" --repo "$REPO" --body "$SUBSCRIPTION_ID"
+gh variable set SONOBOLT_REGISTRY_USER --env "$DEPLOY_ENV" --repo "$REPO" --body "$owner_login"
 
 say "Your next step: the environment's secrets and owner facts (docs/DEPLOY-FIRST.md, 'Deploys from GitHub Actions')"
 cat <<EOF
