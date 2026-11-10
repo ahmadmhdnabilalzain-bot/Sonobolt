@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import tempfile
 from pathlib import Path
 
@@ -28,6 +29,8 @@ from .audio_io import encode_mp3, load, save_wav
 from .ears import bridge_judge as BJ
 from .ears import scratch_judge as J
 from .scratch_demo_v3 import fit_grid
+
+log = logging.getLogger(__name__)
 
 PAIRS = {
     "pair1_15bpm": dict(a="song23", b="song12", a_exit_est=111.3,
@@ -46,12 +49,16 @@ def load_stems(cache: Path, parts) -> list[tuple[float, dict]]:
     return out
 
 
-def stem_at(parts, t0: float, t1: float, keys=("drums",)) -> tuple[float, dict]:
-    """The excerpt covering [t0, t1] (song seconds): (its offset, its stems)."""
+def stem_at(parts, t0: float, t1: float) -> tuple[float, dict, float, float]:
+    """The excerpt covering most of [t0, t1] (song seconds): (its offset, its stems, the covered t0, t1)."""
+    best = None
     for off, st in parts:
-        if off <= t0 and t1 <= off + len(st["drums"]) / SR:
-            return off, st
-    raise ValueError(f"no stem excerpt covers {t0:.1f}-{t1:.1f} s")
+        a, b = max(t0, off), min(t1, off + len(st["drums"]) / SR)
+        if b > a and (best is None or b - a > best[0]):
+            best = (b - a, off, st, a, b)
+    if best is None:
+        raise ValueError(f"no stem excerpt covers {t0:.1f}-{t1:.1f} s")
+    return best[1], best[2], best[3], best[4]
 
 
 def sung(parts) -> list[tuple[float, float]]:
@@ -59,13 +66,6 @@ def sung(parts) -> list[tuple[float, float]]:
     for off, st in parts:
         iv += [(a + off, b + off) for a, b in C.vocal_intervals(st["vocals"])]
     return sorted(iv)
-
-
-def local_grid(audio: np.ndarray, t0: float, t1: float) -> dict:
-    """``fit_grid`` on [t0, t1] (song seconds): a constant-tempo grid fitted where the bridge uses the song."""
-    g = fit_grid(audio[int(t0 * SR):int(t1 * SR)], SR, seconds=t1 - t0)
-    g["downbeat"] += t0
-    return g
 
 
 def downbeats(g: dict, t0: float, t1: float) -> np.ndarray:
@@ -89,17 +89,25 @@ def pick_exit(g: dict, iv, est: float) -> dict:
     return dict(chosen=best["t"], candidates=rows)
 
 
-def pick_landing(g: dict, iv) -> dict:
-    """B's landing: the first downbeat where B sings; a first onset in the beat before a downbeat (a pickup) lands on that
-    downbeat, any other onset on the downbeat before it."""
+def pick_landing(g: dict, parts) -> dict:
+    """B's landing: the first downbeat of B's LEAD vocal: 50 ms frames within 6 dB of the vocal stem's 95th percentile
+    for at least 1 s (the engine's activity rule at -15 dB also counts quiet intro ad-libs and stem bleed: song 18 hums
+    under its intro at -37 dB from 6 s, its verse starts at -27 dB at 18 s). An entry in the second half of a bar (a
+    pickup: song 12 starts its line 2.2 beats into a bar) lands on the next downbeat, any other on the downbeat before
+    it."""
+    iv = []
+    for off, st in parts:
+        iv += [(a + off, b + off) for a, b in C.vocal_intervals(st["vocals"], rel_db=-6.0) if b - a >= 1.0]
+    iv.sort()
     beat = g["period"]
-    first = next(a for a, b in iv if b - a >= 0.5)
+    first = iv[0][0]
     bar = 4 * beat
     k = np.floor((first - g["downbeat"]) / bar)
     d = g["downbeat"] + k * bar
-    if first - d >= 3 * beat:                   # a pickup on beat 4
+    if first - d >= 2 * beat:                   # a pickup in the bar's second half lands on the next downbeat
         d += bar
-    return dict(landing=round(float(d), 4), first_vocal=round(float(first), 3), pickup=bool(first < d))
+    return dict(landing=round(float(d), 4), first_vocal=round(float(first), 3), pickup=bool(first < d),
+                rule="lead vocal: within 6 dB of the stem's 95th percentile for >= 1 s")
 
 
 def _mp3(out: Path, name: str, audio: np.ndarray) -> None:
@@ -109,17 +117,23 @@ def _mp3(out: Path, name: str, audio: np.ndarray) -> None:
         encode_mp3(wav, out / f"{name}.mp3", "192k")
 
 
-def judge_bridge(br: BB.Bridge, a_audio, b_audio, b_vocal_song: float) -> dict:
+def judge_bridge(br: BB.Bridge, a_audio, b_audio, b_vocal_song: float, a_drums=None, b_drums=None) -> dict:
     p, tm = br.plan, br.plan.tmap
     g = br.gains["master"]
     parts = {k: v * g for k, v in br.parts.items()}
     voices = {k: v * g for k, v in br.voices.items()}
     refs = dict(a=BB.place(a_audio, p.a_offset, p.n) * br.gains["a"] * g, b=BB.place(b_audio, p.b_offset, p.n) * br.gains["b"] * g)
+    for k, parts_, off_ in (("a_drums", a_drums, p.a_offset), ("b_drums", b_drums, p.b_offset)):
+        if parts_:
+            refs[k] = sum(BB.place(st["drums"], off_ - o, p.n) for o, st in parts_)
+    if "b_drums" in refs:
+        refs["b_drums_heard"] = BB.low_cut_until(refs["b_drums"], p.t_land)     # B's lows are held back until the 1
     u_land = (p.layin_bars + p.bridge_bars) * BB.BPB
-    planned = sorted({(round(h.t, 5), h.voice) for h in br.hits if h.t <= p.t_land + 0.01})
+    planned = sorted({(round(h.attack, 5), h.voice, round(h.t, 5)) for h in br.hits if h.t <= p.t_land + 0.01})
     ctx = BJ.Context(a_bpm=p.a_bpm, b_bpm=p.b_bpm, t_layin=float(tm.time_of(0)), t_bar0=p.t_bar0,
                      t_ride_end=float(tm.time_of(p.ride_start_beat + p.ride_beats)), t_b_in=p.t_b_in, t_land=p.t_land,
-                     planned=planned, grid16=list(tm.time_of(np.arange(0, u_land + 0.01, 0.25))),
+                     planned=planned, grid16=list(tm.time_of(np.arange(0, u_land + 4.01, 0.25))),
+                     hit_times_all=sorted(h.attack for h in br.hits),
                      beat_times=list(tm.time_of(np.arange(0, u_land + 1))), b_vocal_onset=b_vocal_song - p.b_offset,
                      playback_ratio=br.report["playback_ratio"],
                      stroke_speeds=br.scratch.stroke_speeds if br.scratch else None,
@@ -127,36 +141,34 @@ def judge_bridge(br: BB.Bridge, a_audio, b_audio, b_vocal_song: float) -> dict:
     return BJ.judge(br.audio.astype(np.float64), parts, voices, refs, ctx, strict=True)
 
 
-def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict) -> dict:
-    priv = out / "private" / name
-    priv.mkdir(parents=True, exist_ok=True)
+def prepare_pair(inputs: Path, cache: Path, spec: dict) -> dict:
+    """Everything the render needs for one pair: songs, grids, A's exit, B's landing, both kits, A's last beat, the plan."""
     a_audio = load(inputs / f"{spec['a']}.mp3").astype(np.float64)
     b_audio = load(inputs / f"{spec['b']}.mp3").astype(np.float64)
     ast, bst = load_stems(cache, spec["a_stems"]), load_stems(cache, spec["b_stems"])
     a_lo = min(o for o, _ in ast)
     a_hi = max(o + len(s["drums"]) / SR for o, s in ast)
-    ga = local_grid(a_audio, max(0.0, spec["a_exit_est"] - 40.0), spec["a_exit_est"] + 10.0)
-    gb = local_grid(b_audio, 0.0, 90.0)
-    a_iv, b_iv = sung(ast), sung(bst)
-    off0, st0 = stem_at(ast, spec["a_exit_est"] - 12.0, spec["a_exit_est"])
-    d_a, ga["snap"] = BB.snap_grid(ga["bpm"], ga["downbeat"] - off0, st0["drums"])
-    ga["downbeat"] = d_a + off0
-    off1, st1 = stem_at(bst, 1.0, 20.0)
-    d_b, gb["snap"] = BB.snap_grid(gb["bpm"], gb["downbeat"] - off1, st1["drums"])
-    gb["downbeat"] = d_b + off1
+    ga = fit_grid(a_audio, SR, 150.0)
+    gb = fit_grid(b_audio, SR, 90.0)
+    a_iv = sung(ast)
+    for g, parts, t in ((ga, ast, spec["a_exit_est"]), (gb, bst, 20.0)):
+        off_, st_, _, _ = stem_at(parts, t - 20.0, t)
+        bpm_, d_, g["refine"] = BB.refine_grid(g["bpm"], g["downbeat"] - off_, st_["drums"])
+        d_, g["backbeat"] = BB.backbeat_phase(bpm_, d_, st_["drums"])
+        g.update(bpm=bpm_, period=60.0 / bpm_, downbeat=d_ + off_)
     ex = pick_exit(ga, [(x, y) for x, y in a_iv if a_lo <= x <= a_hi], spec["a_exit_est"])
     t_exit = ex["chosen"]
-    ld = pick_landing(gb, b_iv)
+    ld = pick_landing(gb, bst)
     # kits: A from its chorus's last bars, B from the bars after its landing (else its intro)
     bar_a, bar_b = 4 * ga["period"], 4 * gb["period"]
-    off, st = stem_at(ast, t_exit - 4 * bar_a, t_exit)
-    kit_a = BB.kit_from_stem(st["drums"], ga["bpm"], ga["downbeat"] - off, "A", span=(t_exit - 4 * bar_a - off, t_exit - off))
+    off, st, s0, s1 = stem_at(ast, t_exit - 4 * bar_a, t_exit)
+    kit_a = BB.kit_from_stem(st["drums"], ga["bpm"], ga["downbeat"] - off, "A", span=(s0 - off, s1 - off))
     b_end = max(o + len(s["drums"]) / SR for o, s in bst)
     k0 = ld["landing"]
     k1 = min(b_end - 0.5, k0 + 8 * bar_b)
     if k1 - k0 < 2 * bar_b:
         k0, k1 = max(0.0, k1 - 8 * bar_b), k1
-    off_b, st_b = stem_at(bst, k0, k1)
+    off_b, st_b, k0, k1 = stem_at(bst, k0, k1)
     kit_b = BB.kit_from_stem(st_b["drums"], gb["bpm"], gb["downbeat"] - off_b, "B", span=(k0 - off_b, k1 - off_b))
     BB.complete(kit_a, kit_b)
     BB.complete(kit_b, kit_a)
@@ -165,21 +177,52 @@ def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict) -> 
     i0 = int((t_exit - beat_a - off) * SR)
     last = (st["vocals"] + st["melody"])[i0:i0 + int(1.25 * beat_a * SR)]
     plan = BB.plan_bridge(ga["bpm"], t_exit, gb["bpm"], ld["landing"])
+    # the scratch's source: B's kick on its landing downbeat (DJAI-282), cut longer than the beat's one-shot (0.35 s):
+    # a 16th stroke at 2x peak runs through ~0.16 s of record, and the 0.19 s cut ran out mid-stroke (pushes peaked at 1.2x)
+    from .scratch_kick import isolate_first_kick
+    try:
+        off_k, st_k, _, _ = stem_at(bst, ld["landing"] - 0.5, ld["landing"] + 0.5)
+        b_kick, b_kick_info = isolate_first_kick(st_k["drums"], ld["landing"] - off_k, length_s=0.35)
+    except ValueError as e:
+        # B has no kick there (song 12's intro and verse: none in its drums stem): A's kick, cut the same way, from A's
+        # last bar (DJAI-282 allows "an identical one"; it is labelled as A's)
+        try:
+            b_kick, b_kick_info = isolate_first_kick(st["drums"], t_exit - bar_a - off, length_s=0.35)
+            b_kick_info = dict(b_kick_info, source="A's kick (B has no kick near its landing)", b_error=str(e))
+        except ValueError as e2:
+            b_kick, b_kick_info = None, dict(source=None, error=f"{e}; {e2}")
+    from .ears.bridge_judge import voice_attacks
+    b_attacks = {v: np.array(sorted(t + o for o, s_ in bst for t in voice_attacks(s_["drums"], v, floor_rel_db=-30.0)))
+                 for v in ("kick", "snare", "hat")}
+    return dict(b_attacks=b_attacks, b_kick=b_kick, b_kick_info=b_kick_info, a_drums=st["drums"], a_drums_off=off, a_audio=a_audio, b_audio=b_audio, ga=ga, gb=gb, ex=ex, t_exit=t_exit, ld=ld, kit_a=kit_a, kit_b=kit_b,
+                last=last, plan=plan, a_stems=ast, b_stems=bst)
+
+
+def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict) -> dict:
+    priv = out / "private" / name
+    priv.mkdir(parents=True, exist_ok=True)
+    for old in out.glob(f"{name}_*.mp3"):          # only what THIS run's gate passes stays in the owner's folder
+        old.unlink()
+    P = prepare_pair(inputs, cache, spec)
+    a_audio, b_audio, ga, gb, ex, t_exit, ld = (P[k] for k in ("a_audio", "b_audio", "ga", "gb", "ex", "t_exit", "ld"))
+    kit_a, kit_b, last, plan = P["kit_a"], P["kit_b"], P["last"], P["plan"]
     results, rows = {}, {}
     variants = [("bridge", True), ("bridge_noscratch", False)]
     for vname, with_scratch in variants:
-        br = BB.render_bridge(a_audio, last, kit_a, b_audio, kit_b, plan, kit_b.hits.get("kick") if with_scratch else None)
-        res = judge_bridge(br, a_audio, b_audio, ld["first_vocal"])
-        meta = dict(pair=name, variant=vname, A=dict(file=spec["a"], grid=ga, exit=ex), B=dict(file=spec["b"], grid=gb,
+        br = BB.render_bridge(a_audio, last, kit_a, b_audio, kit_b, plan, P["b_kick"] if with_scratch else None,
+                              a_drums=(P["a_drums_off"], P["a_drums"]), b_vocal_s=ld["first_vocal"],
+                              b_attacks=P["b_attacks"])
+        res = judge_bridge(br, a_audio, b_audio, ld["first_vocal"], P["a_stems"], P["b_stems"])
+        meta = dict(pair=name, variant=vname, scratch_source=P["b_kick_info"], A=dict(file=spec["a"], grid=ga, exit=ex), B=dict(file=spec["b"], grid=gb,
                     landing=ld), report=br.report, judge=res)
         (priv / f"{vname}.json").write_text(json.dumps(J._py(meta), indent=1, default=str))
         _mp3(priv, vname, br.audio)
         rows[vname] = dict(verdict=res["verdict"], failed=res["failed_blocking"], advisory=res["failed_advisory"],
                            reasons=res["reasons"])
-        print(f"{name} {vname}: {res['verdict']} failed={res['failed_blocking']} advisory={res['failed_advisory']}",
-              flush=True)
+        log.info("%s %s: %s failed=%s advisory=%s", name, vname, res["verdict"], res["failed_blocking"],
+                 res["failed_advisory"])
         for r in res["reasons"]:
-            print("   ", r[:300], flush=True)
+            log.info("    %s", r[:300])
         results[vname] = br
     # the beat alone (with A's echo tail): what the ride sounds like; not a transition, so not gated
     br = results["bridge_noscratch"]
@@ -212,6 +255,7 @@ def main(argv=None):
     ap.add_argument("cache", type=Path)
     ap.add_argument("--pairs", nargs="*")
     a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     run(a.out, a.inputs, a.cache, a.pairs)
 
 

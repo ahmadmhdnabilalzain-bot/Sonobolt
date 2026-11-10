@@ -58,12 +58,18 @@ def _click(n=int(0.08 * SR), f=60.0, decay=0.03):
     return np.sin(2 * np.pi * f * t) * np.exp(-t / decay)
 
 
+def _kick(n=int(0.18 * SR), f=55.0):
+    t = np.arange(n) / SR
+    phase = 2 * np.pi * (f * t + 2 * f * 0.01 * (1 - np.exp(-t / 0.01)))      # a pitch drop, as tests of scratch_kick
+    return np.sin(phase) * np.exp(-t / 0.05)
+
+
 def _kit(label, kick_steps=(0, 8), snare=(4, 12), hat=(0, 2, 4, 6, 8, 10, 12, 14)):
     rng = np.random.default_rng(1 if label == "A" else 2)
     n = int(0.05 * SR)
     hat_x = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.006 * SR)) * 0.3
     sn = rng.standard_normal(int(0.12 * SR)) * np.exp(-np.arange(int(0.12 * SR)) / (0.03 * SR)) * 0.5
-    return BB.Kit(label, dict(kick=_click(), snare=sn, hat=hat_x), dict(kick=list(kick_steps), snare=list(snare),
+    return BB.Kit(label, dict(kick=_kick(), snare=sn, hat=hat_x), dict(kick=list(kick_steps), snare=list(snare),
                   hat=list(hat)), dict(kick=1.0, snare=1.0, hat=1.0))
 
 
@@ -130,7 +136,7 @@ def _song(bpm, seconds, seed, kick_steps=(0, 8)):
     y = 0.05 * np.sin(2 * np.pi * 220 * t) + 0.03 * np.sin(2 * np.pi * 330 * t)
     y = y + 0.003 * rng.standard_normal(n)
     q = 60.0 / bpm / 4
-    k = _click()
+    k = _kick()
     for s in range(int(seconds / q) - 2):
         if s % 16 in kick_steps:
             i = int(round(s * q * SR))
@@ -145,7 +151,7 @@ def bridge():
     b = _song(b_bpm, 60.0, 2)
     p = BB.plan_bridge(a_bpm, 60.0, b_bpm, 30.0)
     last = a[int(59.4 * SR):int(60.2 * SR)]
-    br = BB.render_bridge(a, last, _kit("A"), b, _kit("B"), p, _click(int(0.15 * SR)))
+    br = BB.render_bridge(a, last, _kit("A"), b, _kit("B"), p, np.pad(_kick(), (0, int(0.17 * SR))))
     return br, a, b
 
 
@@ -171,7 +177,7 @@ def _judge(br, a, b, vocal_from_1=0.0):
     u_land = (p.layin_bars + p.bridge_bars) * BB.BPB
     ctx = BJ.Context(a_bpm=p.a_bpm, b_bpm=p.b_bpm, t_layin=float(tm.time_of(0)), t_bar0=p.t_bar0,
                      t_ride_end=float(tm.time_of(p.ride_start_beat + p.ride_beats)), t_b_in=p.t_b_in, t_land=p.t_land,
-                     planned=sorted({(round(h.t, 5), h.voice) for h in br.hits if h.t <= p.t_land + 0.01}),
+                     planned=sorted({(round(h.attack, 5), h.voice, round(h.t, 5)) for h in br.hits if h.t <= p.t_land + 0.01}),
                      grid16=list(tm.time_of(np.arange(0, u_land + 0.01, 0.25))),
                      beat_times=list(tm.time_of(np.arange(0, u_land + 1))), b_vocal_onset=p.t_land + vocal_from_1,
                      playback_ratio=br.report["playback_ratio"], stroke_speeds=br.scratch.stroke_speeds)
@@ -186,7 +192,7 @@ def test_judge_measures_the_ride_and_the_beat(bridge):
     br, a, b = bridge
     res, *_ = _judge(br, a, b)
     for rid in ("BR1", "BR2", "BR7", "BR9", "BR10"):
-        assert _rule(res, rid)["status"] == "pass", _rule(res, rid)
+        assert _rule(res, rid)["status"] == "pass", (rid, _rule(res, rid)["measured"])
     m = _rule(res, "BR1")["measured"]
     assert m["peak_bpm_s"] == pytest.approx(br.plan.ride["peak"], abs=0.6)
     assert _rule(res, "L1")["status"] == "not_checked"
@@ -196,7 +202,7 @@ def test_judge_fails_a_missing_hit(bridge):
     br, a, b = bridge
     res, parts, voices, refs, ctx = _judge(br, a, b)
     v = {k: x.copy() for k, x in voices.items()}
-    t, voice = next((t, vv) for t, vv in ctx.planned if vv == "kick" and t > br.plan.t_bar0 + 1)
+    t, voice = next((r[0], r[1]) for r in ctx.planned if r[1] == "kick" and r[0] > br.plan.t_bar0 + 1)
     i = int(t * SR)
     v["kick"][i - 200:i + int(0.1 * SR)] = 0.0
     res2 = BJ.judge(br.audio.astype(np.float64), parts, v, refs, ctx)

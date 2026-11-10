@@ -3,31 +3,32 @@ from song A to song B, blended with both, with scratches on top.
 
 Demo and gate work only: off by default; nothing in the planner or renderer imports this module.
 
-Design: ``research/bridge/DESIGN.md`` (outside Git), from the owner's spec and lessons L01-L10. In short, counted in the
-owner's bars (bar 0 = the end of A's chorus = the owner's "bar 1"):
+Design: ``research/bridge/DESIGN.md`` (outside Git), from the owner's spec and lessons L01-L10. ``choose_method`` maps the
+BPM gap to the taught method; this module builds the 10-35 BPM rows. Counted in the owner's bars (bar 0 = the end of A's
+chorus = his "bar 1"):
 
-* bars -L..-1: the beat (A's own snare and hat one-shots in A's pattern, on A's grid) comes up under A's chorus end:
-  hats first, snare for the last 2 bars; A's high-pass sweeps up over its last 2 bars (L09/L10's filter that prepares the
-  ear). One low end at a time: the beat's kick (A's own kick) takes over on bar 0, when A stops.
-* bar 0: A stops on the 1 with a short fade. A's last beat goes into an echo whose taps sit on the RIDDEN grid (L08: the
-  echo at the new tempo) plus a long reverb (L10); for gaps over ``LOOP_GAP_BPM`` it is also held as a 1-beat loop, rolled
-  to 1/2 beat in its last bar, high-passed and faded (L09 1-beat loop, L01 slip rolls): the masked ride (A5).
-* bars 0..R-1: the ride. The beat alone (with A's tail) speeds from A's tempo to B's on a smoothstep in beats; the groove
-  morphs voice by voice: hats cross-fade to B's over the ride's first bar, the snare switches to B's on its middle
-  downbeat, the kick on its last. R is the shortest ride whose mean rate is at most ``RATE_MEAN_MAX`` and peak at most
-  ``RATE_PEAK_MAX`` (lessons: 1.6-4 BPM/s means over about 5 bars, measured off their BPM displays).
-* bars R..7: hold at B's tempo in B's pattern; scratches continue (the owner's bars 1-8 carry the scratches).
-* bars 8..15: B's intro, its own audio at its own tempo (never stretched), comes in on its own grid, lows cut until the 1,
-  faded up over 2 bars; the cue-drop scratch build over bars 14-15, silent ``GOLDEN_GAP_MS`` before the 1.
-* bar 16 (the landing): B's vocal bar on the 1; B's lows in, the beat's kick and snare out, its hats decay over a bar.
+* bars -4..-1: A's chorus end at A's own tempo. Over the 16ths after its clap on beat 4 of bar -3 the beat TAKES OVER A's
+  drums (A's drums stem out, the same one-shots in A's pattern on A's grid in), so nothing doubles; A (now vocals and
+  music) is high-passed 30 -> 400 Hz over its last 2 bars (L09/L10's filter that prepares the ear).
+* bar 0: A stops on the 1 (10 ms). A's last beat (vocal+melody stems) goes into an echo whose repeats land on the RIDDEN
+  grid (L08: the echo at the new tempo) and a long reverb (L10); for gaps over ``LOOP_GAP_BPM`` it is also held as a
+  1-beat loop, rolled to 1/2 beat in its last bar, high-passed and faded (L09 loop, L01 slip rolls: the masked ride).
+* bars 0..R-1: the ride. The beat (with A's tail and a small room) speeds from A's tempo to B's on a smoothstep in beats;
+  hats cross-fade to B's over the ride's first bar, the snare switches on its middle downbeat, the kick at its end. R is
+  the shortest ride inside the lessons' rates (mean <= ``RATE_MEAN_MAX``, peak <= ``RATE_PEAK_MAX`` BPM/s).
+* bars R..7: hold at B's tempo in B's pattern. Scratches (B's kick, babies on the off-beats) over the owner's bars 1-8.
+* bars 8..15: B's intro, its own audio at its own tempo (never stretched), comes in on its own grid, lows cut, held
+  ``B_INTRO_DB`` under; the beat's hits follow B's own hits within ``FOLLOW_MS``; its hats and snare recede; the
+  cue-drop build in bars 14-15, silent ``GOLDEN_GAP_MS`` before the 1 or before B's vocal pickup.
+* bar 16 (the landing, the 1): B's lead-vocal bar. B full with its lows, the beat's kick and snare out, hats decay.
 
 Key lock: no song is resampled, the beat's hits are placed on the tempo map (never pitch-shifted) and A's loop repeats
-are re-triggered and cut (a roll), so nothing changes pitch (L01: "otherwise it's gonna go pretty chipmunky").
+are re-triggered and cut, so nothing changes pitch (L01: "otherwise it's gonna go pretty chipmunky").
+Licence: every drum hit comes from the two songs' drums stems; no third-party sample.
+Timing: one detector (``bridge_judge.voice_attacks``) times the songs' hits, the one-shots and the rendered beat; each kit
+keeps its song's micro-timing per voice and step (``Kit.feel``).
 
-Licence: every drum hit comes from the two songs' drums stems (the songs the customer supplied); no third-party sample.
-
-Everything is placed in beats and turned into seconds through one tempo map (``TempoMap``). Values marked "choice" are mine,
-not taught. Nothing here is listening-accepted.
+Values marked "choice" are mine, not taught. Nothing here is listening-accepted.
 """
 from __future__ import annotations
 
@@ -63,7 +64,17 @@ LOOP_LEVEL_DB = -3.0        # choice: A's loop relative to A
 LOOP_HP_HZ = (250.0, 2500.0)  # the loop's high-pass rises over the loop (L09 PRO TIP "echo + high-pass")
 TARGET_LUFS = -14.0         # both songs (the engine's target)
 BEAT_UNDER_DB = -3.0        # choice: the beat alone sits 3 LU under the songs (drums alone at a song's LUFS sound huge)
-SCRATCH_LU = -2.0           # choice inside the scratch judge's provisional -5..+5 LU window (DJAI-283)
+SCRATCH_LU = 0.0            # choice inside the scratch judge's provisional -5..+5 LU window (DJAI-283)
+SCRATCH_PEAK_SPEED = 2.0    # choice: a baby's fastest point (scratch_kick uses 1.5: at 98 BPM its strokes peaked under the
+#                             judge's 1.3x "hand stroke" floor once the record's inertia smoothed them)
+SCRATCH_PRESENCE_DB = 12.0  # choice: lift of the scratch's 250 Hz-2 kHz band (see default_scratch)
+DROP_BOOST_DB = 0.0         # choice: the cue-drop build over B's intro, above the ride's strokes (6 dB made the build
+#                             louder than B's 1: 3-4 LU over the songs, then a drop at the landing)
+B_INTRO_DB = 6.0            # choice: B's intro under its full level until the 1
+BEAT_ROOM_SEND = 0.45       # choice: the beat's room return re the dry beat
+BEAT_ROOM_RT60 = 1.3        # choice: a live room (0.25 / 0.9 s still left 110-150 ms under -60 dBFS at 98 BPM)
+RECEDE = 0.35               # choice: the beat's hats and snare by the last bar before the 1, re full
+FOLLOW_MS = 25.0            # choice: under B's intro a beat hit moves onto B's own hit this close
 GOLDEN_GAP_MS = 30.0        # scratch silent before B's 1 (DJAI-253 golden rule; judge needs >= 20 ms)
 CEILING_DBTP = -1.0
 EDGE_MS = 10.0              # every gain step is a raised-cosine ramp this long: no clicks
@@ -195,40 +206,69 @@ VOICE_BANDS = {"kick": (30.0, 150.0), "snare": (1000.0, 5000.0), "hat": (7000.0,
 
 
 def voice_onsets(drums: np.ndarray, sr: int = SR) -> dict[str, list[float]]:
-    """Attacks per voice in a drums stem: kick = 30-150 Hz (scratch_kick's detector), snare = 1-5 kHz attacks, hat =
-    attacks above 7 kHz. Seconds from the stem's start. A snare on a kick's step is kept (beats 2 and 4 of a
-    four-on-the-floor); which steps are the snare's is read from band energy (``energy_pattern``), not from these."""
-    from .ears import scratch_judge as J
-    from .scratch_kick import kick_onsets
-    kick = kick_onsets(drums, sr)
-    snare = [a["t"] for a in J.attacks(_band(drums, *VOICE_BANDS["snare"], sr), sr, rise_db=9.0, rise_ms=20.0,
-                                        floor_rel_db=-18.0, min_gap_ms=60.0)]
-    hat = [a["t"] for a in J.attacks(_band(drums, 7000.0, None, sr), sr, rise_db=9.0, rise_ms=10.0,
-                                      floor_rel_db=-20.0, min_gap_ms=50.0)]
-    return dict(kick=kick, snare=snare, hat=hat)
+    """Attacks per voice in a drums stem (``bridge_judge.voice_attacks``: kick 30-150 Hz, snare 1-5 kHz, hat above
+    7 kHz; floors -15/-18/-20 dB under the loudest, as scratch_kick's kick detector). Seconds from the stem's start. A
+    snare on a kick's step is kept (beats 2 and 4 of a four-on-the-floor); which steps are the snare's is read from band
+    energy (``energy_pattern``)."""
+    from .ears.bridge_judge import voice_attacks
+    return {v: voice_attacks(drums, v, sr, floor_rel_db=f) for v, f in (("kick", -15.0), ("snare", -18.0), ("hat", -20.0))}
 
 
-def snap_grid(bpm: float, downbeat: float, drums: np.ndarray, sr: int = SR) -> tuple[float, dict]:
-    """``downbeat`` (on the drums stem's clock) moved by the median offset of the stem's snare and hat attacks from the
-    16th grid: the beat tracker's grid sits 10-20 ms after the hits on these songs (measured 10 Nov: song 23 snare -18.9,
-    hat -19.9 ms; song 18 -19.7, -21.1 ms), and the bridge places its hits on the grid, so the grid must be on the hits.
-    Snare/hat attacks are used because the kick detector is smoothed (10 ms) and times kicks later."""
+def backbeat_phase(bpm: float, downbeat: float, drums: np.ndarray, sr: int = SR) -> tuple[float, dict]:
+    """``downbeat`` moved by whole beats so the snare band (1-5 kHz) is loudest on beats 2 and 4 (the backbeat): the
+    30-150 Hz phase rule cannot tell the bar's beats apart under a four-on-the-floor kick (song 22's claps read as beats
+    1 and 3). Only moved when the backbeat pair is at least 3 dB clearer than the current one (choice)."""
+    x = _band(drums, *VOICE_BANDS["snare"], sr)
+    beat = 60.0 / bpm
+    n = int((len(x) / sr - downbeat) / beat) - 1
+    lv = np.full(4, -200.0)
+    acc = [[] for _ in range(4)]
+    for k in range(max(0, int(np.ceil(-downbeat / beat))), n):
+        t = downbeat + k * beat
+        seg = x[int((t - 0.005) * sr):int((t + 0.035) * sr)]
+        if seg.size:
+            acc[k % 4].append(10 * np.log10(np.mean(seg ** 2) + 1e-20))
+    for i in range(4):
+        lv[i] = np.median(acc[i]) if acc[i] else -200.0
+    pair = [(lv[(1 + s) % 4] + lv[(3 + s) % 4]) / 2 - (lv[s % 4] + lv[(2 + s) % 4]) / 2 for s in range(4)]
+    best = int(np.argmax(pair))
+    info = dict(beat_levels_db=[round(float(v - lv.max()), 1) for v in lv], backbeat_margin_db=round(float(pair[0]), 1))
+    if best != 0 and pair[best] - pair[0] >= 3.0:
+        return downbeat + best * beat, dict(info, shifted_beats=best)
+    return downbeat, dict(info, shifted_beats=0)
+
+
+def refine_grid(bpm: float, downbeat: float, drums: np.ndarray, sr: int = SR) -> tuple[float, float, dict]:
+    """(bpm, downbeat) refitted on a drums stem excerpt (time 0 = its start): the stem's snare and hat attacks within a
+    third of a 16th of the given grid are numbered by their 16th and a line is fitted (least squares, twice, outliers
+    over 3 MAD dropped). Keeps the bar phase of the given grid; fixes its tempo and offset where the bridge plays (a
+    whole-song grid extrapolated 100 s, or a beat tracker that locks to 4/3 of the tempo, is not trusted there)."""
     ons = voice_onsets(drums, sr)
+    t = np.array(sorted(ons["snare"] + ons["hat"]))
     q = 60.0 / bpm / 4
-    dev = [((t - downbeat) / q - round((t - downbeat) / q)) * q for t in ons["snare"] + ons["hat"]]
-    if len(dev) < 8:
-        return downbeat, dict(snapped=False, attacks=len(dev))
-    d = float(np.median(dev))
-    return downbeat + d, dict(snapped=True, shift_ms=round(1000 * d, 2), attacks=len(dev),
-                              spread_ms=round(1000 * float(np.median(np.abs(np.array(dev) - d))), 2))
+    info = dict(attacks=int(t.size))
+    for _ in range(2):
+        k = np.round((t - downbeat) / q)
+        d = t - (downbeat + k * q)
+        ok = np.abs(d) < q / 3
+        if ok.sum() < 8:
+            return bpm, downbeat, dict(info, refined=False)
+        med = np.median(np.abs(d[ok] - np.median(d[ok])))
+        ok &= np.abs(d - np.median(d[ok])) <= max(3 * med, 0.002)
+        q, c = np.polyfit(k[ok], t[ok], 1)
+        downbeat = float(c)
+    resid = t[ok] - (downbeat + k[ok] * q)
+    return 15.0 / q, downbeat, dict(info, refined=True, used=int(ok.sum()), bpm=round(15.0 / q, 4),
+                                    resid_ms_median=round(1000 * float(np.median(np.abs(resid))), 2))
 
 
 def energy_pattern(drums: np.ndarray, voice: str, bpm: float, downbeat: float, t0: float, t1: float, sr: int = SR,
                    rise_db: float = 6.0, rel_db: float | None = None) -> tuple[list[int], dict]:
-    """16th steps where ``voice``'s band rises (median over the bars: the 40 ms after the step >= ``rise_db`` over the
-    30 ms before) and is within ``rel_db`` of the loudest such step (snare 4 dB: a kick's click alone sat 5 dB under the
-    snare in 1-5 kHz on song 23's four-on-the-floor; hat 10 dB, its accents vary)."""
-    rel_db = rel_db if rel_db is not None else {"snare": 4.0, "hat": 10.0, "kick": 8.0}[voice]
+    """16th steps of ``voice`` from its band's level in the 40 ms after each step (median over the bars). Hat: steps
+    whose level rises >= ``rise_db`` over the 30 ms before and is within ``rel_db`` (10 dB) of the loudest such step.
+    Snare: the steps within ``rel_db`` (3 dB) of the loudest step, not falling (a kick's click alone sat 5 dB under the
+    snare in 1-5 kHz on song 23's four-on-the-floor; song 12's snap on beat 4 sat 2.8 dB under its beat 2)."""
+    rel_db = rel_db if rel_db is not None else {"snare": 3.0, "hat": 10.0, "kick": 8.0}[voice]
     x = _band(drums, *VOICE_BANDS[voice], sr)
     bar = 240.0 / bpm
     k0, k1 = int(np.ceil((t0 - downbeat) / bar)), int(np.floor((t1 - downbeat) / bar))
@@ -247,9 +287,15 @@ def energy_pattern(drums: np.ndarray, voice: str, bpm: float, downbeat: float, t
             lev[i, st] = db(g - 0.005, g + 0.035)
             rise[i, st] = lev[i, st] - db(g - 0.035, g - 0.005)
     A, R = np.median(lev, axis=0), np.median(rise, axis=0)
-    cand = [st for st in range(STEPS) if R[st] >= rise_db]
-    top = max((A[st] for st in cand), default=-200.0)
-    keep = [st for st in cand if A[st] >= top - rel_db]
+    if voice == "snare":
+        # the loudest steps in 1-5 kHz, whatever rings before them (song 22's claps on 2 and 4 rise only 0.6 dB out of
+        # its off-beat open hats' tails, which rise 33 dB on 2, 6, 10, 14)
+        top = float(A.max())
+        keep = [st for st in range(STEPS) if A[st] >= top - rel_db and R[st] >= -1.0]
+    else:
+        cand = [st for st in range(STEPS) if R[st] >= rise_db]
+        top = max((A[st] for st in cand), default=-200.0)
+        keep = [st for st in cand if A[st] >= top - rel_db]
     return keep, dict(bars=k1 - k0, level_db=[round(float(v - top), 1) for v in A], rise_db=[round(float(v), 1) for v in R])
 
 
@@ -278,7 +324,9 @@ def _cut(m: np.ndarray, t: float, length_s: float, sr: int, fade_ms: float) -> n
     i = max(0, int((t - 0.012) * sr))
     seg = m[i:i + int((length_s + 0.012) * sr)]
     pk = np.abs(seg).max() if seg.size else 0.0
-    j = int(np.argmax(np.abs(seg) >= pk * 10 ** (-36 / 20))) if pk > 0 else 0   # the hit's first sample (36 dB rule)
+    # the hit's first sample: within 24 dB of its peak (scratch_kick's 36 dB kept a soft smear in front of song 22's
+    # hat, which the attack detector timed 10.6 ms early in one context and not in another)
+    j = int(np.argmax(np.abs(seg) >= pk * 10 ** (-24 / 20))) if pk > 0 else 0
     y = seg[j:j + int(length_s * sr)].astype(np.float64).copy()
     a = min(int(0.0005 * sr), len(y))
     y[:a] *= np.linspace(0, 1, a)
@@ -298,7 +346,8 @@ def one_shot(drums: np.ndarray, onsets: list[float], voice: str, others: list[fl
     allon = np.array(sorted(set(list(onsets) + list(others))))
     best = None
     for t in (on_grid if on_grid is not None else onsets):
-        nxt = allon[allon > t + 0.01]
+        nxt = allon[allon > t + 0.05]          # a kick under it is timed ~10 ms late, a clap's own bursts follow within
+        #                                        ~35 ms (song 22): part of this hit, not the next one
         ln = min(length_s, (nxt[0] - t - 0.01) if nxt.size else length_s)
         if ln < 0.04:
             continue
@@ -310,23 +359,65 @@ def one_shot(drums: np.ndarray, onsets: list[float], voice: str, others: list[fl
     if best is None:
         return None, dict(voice=voice, found=False)
     share, t, ln = best
-    y = _cut(m, t, ln, sr, fade_ms=min(30.0, 1000 * ln / 3))
-    if voice == "snare":
-        y = sosfiltfilt(butter(2, 120.0, btype="high", fs=sr, output="sos"), y)
-    elif voice == "hat":
-        y = sosfiltfilt(butter(2, 3000.0, btype="high", fs=sr, output="sos"), y)
+    # high-pass first (kick bleed out), then cut from the hit's first loud sample: cutting first left song 22's hat
+    # with 12 ms of quiet bleed in front of its transient, which the attack detector timed inconsistently
+    hp = {"snare": 120.0, "hat": 3000.0}.get(voice)
+    src = sosfiltfilt(butter(2, hp, btype="high", fs=sr, output="sos"), m) if hp else m
+    y = _cut(src, t, ln, sr, fade_ms=min(30.0, 1000 * ln / 3))
+    y = _sharpen(y, voice, sr)
     return y, dict(voice=voice, found=True, t=round(t, 4), length_s=round(len(y) / sr, 3),
                    band_share_db=round(10 * np.log10(share), 1))
 
 
+def _sharpen(y: np.ndarray, voice: str, sr: int = SR, rel_db: float = -20.0) -> np.ndarray:
+    """The one-shot from 1 ms before the first millisecond of its band within ``rel_db`` of the band's loudest, faded in
+    over that millisecond: a separated hit's slow pre-rise (song 12's snap rose 33 dB over 12 ms) is timed by the attack
+    detector at its start in one context and 10 ms later in another (measured), so it is cut off."""
+    lo, hi = VOICE_BANDS[voice]
+    b = _band(y, lo, hi, sr)
+    w = max(1, int(0.001 * sr))
+    k = len(b) // w
+    if k < 4:
+        return y
+    e = 10 * np.log10(np.mean(b[:k * w].reshape(k, w) ** 2, axis=1) + 1e-20)
+    j = int(np.argmax(e >= e.max() + rel_db))
+    i0 = max(0, (j - 1) * w)
+    out = y[i0:].copy()
+    out[:w] *= np.linspace(0, 1, w)
+    return out
+
+
 @dataclass
 class Kit:
-    """One song's hits and pattern: one-shots (mono), the 16th steps each voice plays, and how they were found."""
+    """One song's hits and pattern: one-shots (mono), the 16th steps each voice plays, and how they were found.
+    ``onset``: seconds from a one-shot's first sample to its attack as the judge's detector times it (``attack_offset``);
+    the hit is placed that much early so its attack sits where the song's own would. ``feel``: where the song plays
+    that voice against the grid (median of its attacks at its pattern's steps; song 22's claps sit ~20 ms behind its
+    hats, which the grid is fitted to): the beat keeps each song's micro-timing."""
     label: str
     hits: dict[str, np.ndarray]
     pattern: dict[str, list[int]]
     gains: dict[str, float]
     report: dict = field(default_factory=dict)
+    onset: dict[str, float] = field(default_factory=dict)
+    feel: dict[str, float] = field(default_factory=dict)     # each voice's median offset from the grid in the song (s)
+    feel_step: dict[str, dict[int, float]] = field(default_factory=dict)   # the same per 16th step, where measured
+
+    def feel_at(self, voice: str, step: int) -> float:
+        return self.feel_step.get(voice, {}).get(step, self.feel.get(voice, 0.0))
+
+
+def attack_offset(x: np.ndarray, voice: str, sr: int = SR) -> float:
+    """Where ``bridge_judge.voice_attacks`` times the attack of one-shot ``x`` (seconds from its first sample; 50 ms of
+    silence padded around). The kits' micro-timing is measured with the same detector in the stems, so placing a hit at
+    grid + feel - offset puts its attack where the song's own would be."""
+    from .ears.bridge_judge import voice_attacks
+    pad = int(0.05 * sr)
+    y = np.concatenate([np.zeros(pad), np.asarray(x, np.float64), np.zeros(pad)])
+    a = voice_attacks(y, voice, sr)
+    # may be negative: the zero-phase band filter rings ahead of a hit that starts from silence (a synthetic kick was
+    # timed 40 ms early); the same filter times the songs' hits, so the offset is kept as measured
+    return a[0] - pad / sr if a else 0.0
 
 
 DEFAULT_PATTERN = {"kick": [0, 8], "snare": [4, 12], "hat": [0, 2, 4, 6, 8, 10, 12, 14]}
@@ -394,7 +485,20 @@ def kit_from_stem(drums: np.ndarray, bpm: float, downbeat: float, label: str, sr
         own = np.sqrt(np.mean(hb[:int(0.04 * sr)] ** 2)) + 1e-12
         gains[v] = float(np.median(lv)) / own if lv else 1.0
     rep["voice_gain_db"] = {v: round(20 * np.log10(max(g, 1e-9)), 1) for v, g in gains.items()}
-    return Kit(label, hits, pats, gains, rep)
+    feel, feel_step = {}, {}
+    q = beat / 4
+    for v in hits:
+        rows = [(step_of(t), ((t - downbeat) / q - round((t - downbeat) / q)) * q) for t in grid_on[v] if step_of(t) in pats[v]]
+        feel[v] = float(np.median([d for _, d in rows])) if len(rows) >= 3 else 0.0
+        per = {}
+        for st in set(s_ for s_, _ in rows):
+            d = [d for s_, d in rows if s_ == st]
+            if len(d) >= 3:
+                per[st] = float(np.median(d))        # song 12's snap sits 11 ms later on beat 4 than on beat 2
+        feel_step[v] = per
+    rep["feel_ms"] = {v: round(1000 * f, 1) for v, f in feel.items()}
+    rep["feel_step_ms"] = {v: {st: round(1000 * f, 1) for st, f in d.items()} for v, d in feel_step.items()}
+    return Kit(label, hits, pats, gains, rep, feel=feel, feel_step=feel_step)
 
 
 def complete(kit: Kit, other: Kit) -> Kit:
@@ -405,6 +509,10 @@ def complete(kit: Kit, other: Kit) -> Kit:
             kit.hits[v] = other.hits[v]
             kit.gains[v] = other.gains[v]
             kit.pattern[v] = list(other.pattern[v])
+            if v in other.onset:
+                kit.onset[v] = other.onset[v]
+            kit.feel[v] = other.feel.get(v, 0.0)
+            kit.feel_step[v] = dict(other.feel_step.get(v, {}))
             kit.report.setdefault("borrowed", []).append(f"{v} from {other.label}")
     return kit
 
@@ -412,11 +520,16 @@ def complete(kit: Kit, other: Kit) -> Kit:
 # ---------------------------------------------------------------- the beat
 @dataclass
 class Hit:
-    t: float
+    t: float                # the grid time (clip seconds)
     beat: float
     voice: str
     kit: str
     gain: float
+    feel: float = 0.0       # the kit's micro-timing for this voice: the attack sounds at t + feel
+
+    @property
+    def attack(self) -> float:
+        return self.t + self.feel
 
 
 def _voice_switch(plan: "Plan") -> dict[str, tuple[float, float]]:
@@ -451,17 +564,26 @@ def beat_hits(kit_a: Kit, kit_b: Kit, plan: "Plan") -> list[Hit]:
                     continue                                   # one low end: B's own drums from the 1
                 a0, a1 = sw[v]
                 w = 0.0 if u < a0 else (1.0 if u >= a1 else (u - a0) / (a1 - a0))
-                g_lay = _layin_gain(v, bar) if bar < 0 else 1.0
+                if plan.takeover:
+                    x0, x1 = plan.takeover_beats()
+                    g_lay = 0.0 if u < x0 else (1.0 if u >= x1 else (u - x0) / (x1 - x0))
+                else:
+                    g_lay = _layin_gain(v, bar) if bar < 0 else 1.0
                 if bar >= plan.bridge_bars:
                     g_lay = max(0.0, 0.6 * (1 - s / STEPS))     # hats decay over the bar after the 1
+                elif v != "kick" and bar >= plan.bridge_bars - plan.blend_bars + B_FADE_BARS:
+                    # B's intro is up with its own top drums: the beat's hats and snare recede to RECEDE by the last
+                    # bar (no doubled top end, no build louder than B's 1); its kick holds the floor until the 1, as
+                    # B's lows are held back until then
+                    k0 = plan.bridge_bars - plan.blend_bars + B_FADE_BARS
+                    x = (bar - k0 + s / STEPS) / max(1, plan.bridge_bars - k0)
+                    g_lay *= 1 - (1 - RECEDE) * x
                 for kit, kw in ((kit_a, 1 - w), (kit_b, w)):
                     if kw <= 1e-6 or v not in kit.hits or s not in kit.pattern.get(v, ()):
                         continue
                     g = kw * g_lay * kit.gains[v] * (1.0 if v != "hat" or s % 4 == 0 else 0.75)
-                    if bar < 0 and plan.layin_level_bar:
-                        g *= plan.layin_level_bar.get(bar, 1.0)
                     if g > 1e-4:
-                        out.append(Hit(float(plan.tmap.time_of(u)), u, v, kit.label, g))
+                        out.append(Hit(float(plan.tmap.time_of(u)), u, v, kit.label, g, kit.feel_at(v, s)))
     return out
 
 
@@ -469,8 +591,11 @@ def render_hits(hits: list[Hit], kits: dict[str, Kit], n: int, sr: int = SR) -> 
     """Each voice's track (mono): every hit's one-shot added at its time (rounded to the sample, 23 us)."""
     out = {v: np.zeros(n) for v in ("kick", "snare", "hat")}
     for h in hits:
-        x = kits[h.kit].hits[h.voice]
-        i = int(round(h.t * sr))
+        k = kits[h.kit]
+        x = k.hits[h.voice]
+        if h.voice not in k.onset:
+            k.onset[h.voice] = attack_offset(x, h.voice, sr)
+        i = int(round((h.attack - k.onset[h.voice]) * sr))
         m = min(len(x), n - i)
         if 0 <= i < n and m > 0:
             out[h.voice][i:i + m] += h.gain * x[:m]
@@ -610,6 +735,7 @@ class ScratchRequest:
     kick_steps: list[int]
     landing_s: float
     n: int
+    stop_s: float | None = None       # nothing sounds from here on: B's vocal pickup when it starts before the 1
 
 
 @dataclass
@@ -632,21 +758,35 @@ def _offbeat_steps(kick_steps: list[int], bar: int) -> list[int]:
     return [s for s in base if s not in kick_steps]
 
 
+def drop_build(bpm: float, bars: int = DROP_BARS, peak_speed: float | None = None):
+    """The cue-drop build before B's 1 (scratch_kick's stroke grid: quarters, then beats and "ands" in the last bar), as
+    babies: push a 16th, pull back in 3/4 of a 16th, the hand starting ``BABY_LEAD_MS`` early. scratch_kick.drop_babies
+    pulls back in 0.9 of a 16th with a 51 ms lead: on the last bar's eighths the next push's lead began inside the
+    return, and every one of those strokes clicked (measured: 7 of 7 at 98 BPM)."""
+    from . import scratch_kick as K
+    from . import scratch_ttm as S
+    peak = peak_speed or SCRATCH_PEAK_SPEED
+    span = S._span(1.0, bpm, peak / 1.875)
+    mv = []
+    for o in K.stroke_steps(bars):
+        mv += [S.Move(o, 1.0, span, lead_ms=S.BABY_LEAD_MS), S.Move(o + 1.0, 0.75, S.CUE)]
+    return S.Pattern("drop_build", bars * STEPS, tuple(mv), (), None, "open",
+                     "quarters, then beats and ands in the last bar: push a 16th, pull 3/4 of a 16th", "cue drop; TTM baby")
+
+
 def default_scratch(req: ScratchRequest) -> ScratchLayer:
     """Babies on B's kick (``scratch_ttm`` record-position renderer: real stroke motion, pitch follows the hand), one bar
-    at a time with that bar's start and end tempo from the map; the cue-drop build (``scratch_kick.drop_babies``) over the
-    "drop" bars; silent ``GOLDEN_GAP_MS`` before the 1. Bus: 60 Hz high-pass (rumble only: the kick's body stays), mono dry,
+    at a time with that bar's start and end tempo from the map; the cue-drop build over the
+    "drop" bars (``drop_build``); silent ``GOLDEN_GAP_MS`` before the 1. Bus: 60 Hz high-pass (rumble only: the kick's body stays), mono dry,
     an echo whose repeats fall on the map's 8ths after the last stroke of each bar (DJAI-252 throw on the last scratch of a
     phrase), a short room; every send high-passed at 300 Hz so the lows stay dry and mono (DJAI-284).
     Stand-in until the scratch prototype's reusable kick-scratch function lands; same interface."""
     from . import scratch_bus as B
-    from . import scratch_kick as K
     from . import scratch_ttm as S
     src = S.Source(np.asarray(req.source, np.float64), "song B's kick (drums stem)", synthetic=False)
     tm, plan = req.tmap, req.plan
     dry = np.zeros(req.n)
     speeds, onsets, rows = [], [], []
-    span = S._span(1.0, S.REF_BPM, K.BABY_PEAK_SPEED / 1.875)
     drop_bars = sorted(b for b, k in req.bars.items() if k == "drop")
     for bar, kind in sorted(req.bars.items()):
         if kind == "drop" and bar != drop_bars[0]:
@@ -655,10 +795,11 @@ def default_scratch(req: ScratchRequest) -> ScratchLayer:
         u0 = (bar + plan.layin_bars) * BPB
         b0, b1 = float(tm.bpm_at(u0)), float(tm.bpm_at(u0 + nb * BPB))
         if kind == "drop":
-            pat = K.drop_babies(0.5 * (b0 + b1), bars=nb)
+            pat = drop_build(0.5 * (b0 + b1), nb)
             pat = S.end_before(pat, b1, GOLDEN_GAP_MS)
         else:
             mv = []
+            span = S._span(1.0, 0.5 * (b0 + b1), SCRATCH_PEAK_SPEED / 1.875)    # sized at this bar's tempo
             for o in _offbeat_steps(req.kick_steps, bar):
                 mv += [S.Move(o, 1.0, span, lead_ms=S.BABY_LEAD_MS), S.Move(o + 1.0, 1.0 / S.BACK_RATIO, S.CUE)]
             pat = S.Pattern(f"offbeat_babies_{bar % 2}", STEPS, tuple(mv), (), None, "open",
@@ -677,9 +818,22 @@ def default_scratch(req: ScratchRequest) -> ScratchLayer:
             speeds.append(dict(t=round(t_bar + w0, 4), min=float(sp.min()), peak=float(sp.max())))
         rows.append(dict(bar=bar, kind=kind, bpm=(round(b0, 2), round(b1, 2)), pattern=pat.name, strokes=len(r.onsets)))
     dry = sosfilt(butter(2, 60.0, btype="high", fs=SR, output="sos"), dry)
+    # a scratched kick lives mostly under 200 Hz (its body is a 50-60 Hz tone): small speakers and the music mask it (the
+    # owner heard none of v4/v5's). A linear presence lift of its 250 Hz-2 kHz part (its attack and upper partials) makes
+    # the strokes stand out there. Saturation was tried first and clicked (tanh drive 3: 33 clicks in 8 bars, drive 1.5:
+    # 12; the judge's click detector, 10 Nov)
+    bp = sosfiltfilt(butter(2, [250.0, 2000.0], btype="band", fs=SR, output="sos"), dry)
+    dry = dry + (10 ** (SCRATCH_PRESENCE_DB / 20) - 1) * bp
     # the golden gap: nothing sounds in the last GOLDEN_GAP_MS before the 1 (the drop pattern already ends early; this
     # also stops any ring of the last stroke)
-    dry = dry * edge_gain(req.n, None, req.landing_s - GOLDEN_GAP_MS / 1000.0, ms=5.0)
+    stop = min(req.landing_s, req.stop_s or req.landing_s)
+    dry = dry * edge_gain(req.n, None, stop - GOLDEN_GAP_MS / 1000.0, ms=5.0)
+    # the build before the 1 plays over B's intro (fully up by then): it is lifted DROP_BOOST_DB so its strokes are not
+    # masked (pair 1 at an even level: 4 of its last 12 strokes under the judge's audibility margin), ramped over a 16th
+    if drop_bars:
+        u_d = (drop_bars[0] + plan.layin_bars) * BPB
+        t_d = float(tm.time_of(u_d))
+        dry = dry * (1 + (10 ** (DROP_BOOST_DB / 20) - 1) * fade_gain(req.n, t_d - 0.06, t_d))
     send = sosfilt(butter(2, 300.0, btype="high", fs=SR, output="sos"), dry)
     # echo on the map's 8ths after the last stroke of each scratched bar
     wet = np.zeros((req.n, 2))
@@ -691,7 +845,11 @@ def default_scratch(req: ScratchRequest) -> ScratchLayer:
         t0 = float(tm.time_of(u0 + last))
         t1 = float(tm.time_of(u0 + last + 0.5))
         i0, i1 = int(t0 * SR), int(t1 * SR)
-        seg = np.stack([send[i0:i1]] * 2, axis=1)
+        seg = np.stack([send[i0:i1]] * 2, axis=1).copy()
+        f = min(int(0.005 * SR), len(seg) // 2)
+        if f:
+            seg[:f] *= np.linspace(0, 1, f)[:, None]
+            seg[-f:] *= np.linspace(1, 0, f)[:, None]      # the send window opens and closes in 5 ms: no clicks
         for k in range(1, 5):
             g = 0.32 ** k
             j = int(round(float(tm.time_of(u0 + last + 0.5 * k)) * SR))
@@ -700,7 +858,7 @@ def default_scratch(req: ScratchRequest) -> ScratchLayer:
                 pan = (0.75, 1.0) if k % 2 else (1.0, 0.75)          # ping-pong above 300 Hz only
                 wet[j:j + mm] += g * seg[:mm] * np.array(pan)
     wet += B.room(send, 0.12, SR, B.room_ir(SR, seconds=0.8, rt60=0.5, seed=11))
-    wet = wet * edge_gain(req.n, None, req.landing_s - 0.005, ms=40.0)[:, None]
+    wet = wet * edge_gain(req.n, None, stop - 0.005, ms=40.0)[:, None]
     dry2 = np.stack([dry, dry], axis=1)
     return ScratchLayer(dry2, wet, speeds, onsets, dict(bars=rows, bus="60 Hz HPF dry mono; 8th echo + room above 300 Hz",
                                                          implementation="bridge_beat.default_scratch (stand-in)"))
@@ -726,7 +884,14 @@ class Plan:
     a_offset: float             # song A time = clip time + a_offset
     b_offset: float             # song B time = clip time + b_offset
     a_loop: bool
-    layin_level_bar: dict | None = None
+    takeover: bool = False      # the beat takes over A's own drums (A's drums stem given): see ``takeover_beats``
+
+    def takeover_beats(self) -> tuple[float, float]:
+        """Beats over which A's drums hand over to the beat: from the 16th after A's clap on beat 4 of bar -3 to the
+        downbeat of bar -2 (choice: a short hand-over, so the two never double a clap or a kick; the same one-shots on
+        the same grid then carry on)."""
+        u1 = (self.layin_bars - 2) * BPB
+        return u1 - 0.75, u1
 
     def bar_time(self, bar: int) -> float:
         return float(self.tmap.time_of((bar + self.layin_bars) * BPB))
@@ -795,10 +960,20 @@ class Bridge:
 
 def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit_a: Kit, b_audio: np.ndarray, kit_b: Kit,
                   plan: Plan, b_kick: np.ndarray | None, scratch_fn: ScratchFn | None = default_scratch,
-                  scratch_lu: float = SCRATCH_LU) -> Bridge:
+                  scratch_lu: float = SCRATCH_LU, a_drums: tuple[float, np.ndarray] | None = None,
+                  b_vocal_s: float | None = None, b_attacks: dict[str, np.ndarray] | None = None) -> Bridge:
     """The bridge clip. ``a_stems_last_beat``: A's vocal+melody stems of the beat before bar 0 ((m, 2), at least one beat
     long; None: A's full audio of that beat, high-passed at 300 Hz); ``b_kick``: B's kick for the scratches (None: no
-    scratches)."""
+    scratches); ``a_drums``: (song-A time of its first sample, A's drums stem (m, 2)) over the lay-in: given, the beat
+    takes over from A's drums (``Plan.takeover_beats``) instead of doubling them (a doubled clap read as a 20-39 ms flam
+    on song 22: its claps rise slowly), and A plays on without its drums under the sweep. ``b_vocal_s``: B's first lead
+    vocal (B's seconds): when it starts before the 1 (a pickup), the scratches stop before it (no scratch over a sung
+    phrase: scratch judge R3; DJAI-253's golden rule). ``b_attacks``: B's drums-stem attacks per voice (B's seconds,
+    ``bridge_judge.voice_attacks``): under B's intro the beat's hits follow B's own hits where B plays one within
+    ``FOLLOW_MS`` (a played song drifts: song 12's snaps sit up to 11 ms off a straight grid before its verse)."""
+    if a_drums is not None and not plan.takeover:
+        from dataclasses import replace as _replace
+        plan = _replace(plan, takeover=True)
     n, tm = plan.n, plan.tmap
     rep = dict(method=plan.method, ride=plan.ride, a_bpm=plan.a_bpm, b_bpm=plan.b_bpm,
                bars=dict(layin=plan.layin_bars, bridge=plan.bridge_bars, blend=plan.blend_bars, ride=plan.ride["bars"]),
@@ -809,6 +984,12 @@ def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit
     ref0, ref1 = plan.bar_time(-plan.layin_bars), plan.t_bar0
     ga = 10 ** ((TARGET_LUFS - lufs(a[int(ref0 * SR):int(ref1 * SR)])) / 20)
     a = a * ga
+    if plan.takeover:
+        off, dr = a_drums
+        x0, x1 = (float(tm.time_of(u)) for u in plan.takeover_beats())
+        w = fade_gain(n, x0, x1)
+        a = a - place(np.asarray(dr, np.float64), plan.a_offset - off, n) * ga * w[:, None]
+        rep["takeover"] = dict(from_s=round(x0, 4), to_s=round(x1, 4), how="A's drums stem out, the beat in")
     a = sweep_tail(a, plan.bar_time(-SWEEP_BARS), plan.t_bar0)
     a = a * edge_gain(n, None, plan.t_bar0)[:, None]
     # ---- A's last beat: the echo on the ridden grid (+ the loop when masked) and a long reverb
@@ -853,16 +1034,40 @@ def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit
                          reverb=dict(send=REVERB_SEND, rt60=2.0))
     # ---- the beat
     hits = beat_hits(kit_a, kit_b, plan)
+    if b_attacks:
+        moved = 0
+        for h in hits:
+            if plan.t_b_in - 0.05 <= h.t <= plan.t_land + 0.05 and h.kit == kit_b.label and h.voice in b_attacks:
+                at = np.asarray(b_attacks[h.voice], float) - plan.b_offset
+                if at.size:
+                    j = int(np.argmin(np.abs(at - h.attack)))
+                    if abs(at[j] - h.attack) <= FOLLOW_MS / 1000:
+                        h.feel, moved = float(at[j] - h.t), moved + 1
+        rep["follow_b"] = dict(hits_moved=moved, within_ms=FOLLOW_MS)
     kits = {kit_a.label: kit_a, kit_b.label: kit_b}
+    # each kit to the same loudness where it plays alone (A's from bar 0 to the snare switch, B's over the hold): song
+    # 18's kit came out 2 LU over song 22's at equal stem balance, a step the ear hears in the middle of the bridge
+    sw = _voice_switch(plan)
+    spans = {kit_a.label: (plan.t_bar0, float(tm.time_of(sw["snare"][0]))),
+             kit_b.label: (float(tm.time_of(sw["kick"][1])), plan.t_b_in)}
+    kg = {}
+    for lab, (t0, t1) in spans.items():
+        own = render_hits([h for h in hits if h.kit == lab], kits, n)
+        x = sum(own.values())[int(t0 * SR):int(t1 * SR)]
+        l = lufs(x) if t1 - t0 > 0.5 else -np.inf
+        kg[lab] = 10 ** ((TARGET_LUFS + BEAT_UNDER_DB - l) / 20) if np.isfinite(l) else 1.0
+    for h in hits:
+        h.gain *= kg[h.kit]
     voices = render_hits(hits, kits, n)
     beat = sum(voices.values())
-    r0, r1 = plan.t_bar0, plan.bar_time(plan.ride["bars"])
-    gb = 10 ** ((TARGET_LUFS + BEAT_UNDER_DB - lufs(beat[int(r0 * SR):int(r1 * SR)])) / 20)
-    voices = {v: x * gb for v, x in voices.items()}
-    for h in hits:
-        h.gain *= gb
-    beat = sum(voices.values())
     beat2 = np.stack([beat, beat], axis=1)                  # mono beat: mono-safe lows by construction
+    # the beat's room: dry one-shots alone left digital silence between the hits once A's echo had gone (pair 2: -200 dB
+    # between hits for seconds, a "dead air" the ear hears as a hole). A short room, sent above 200 Hz (lows stay dry
+    # and mono), fills it as a drum booth would
+    room_in = sosfilt(butter(2, 200.0, btype="high", fs=SR, output="sos"), beat)
+    beat_room = B.room(room_in, BEAT_ROOM_SEND, SR, B.room_ir(SR, seconds=1.6, rt60=BEAT_ROOM_RT60, seed=7))
+    beat2 = beat2 + beat_room
+    rep["beat_room"] = dict(send=BEAT_ROOM_SEND, rt60=BEAT_ROOM_RT60, hp_hz=200.0)
     # ---- song B: placed, lows cut until the 1, faded in over B_FADE_BARS
     b = place(np.asarray(b_audio, np.float64), plan.b_offset, n)
     gbb = 10 ** ((TARGET_LUFS - lufs(b[int(plan.t_land * SR):int((plan.t_land + 4 * 240 / plan.b_bpm) * SR)])) / 20)
@@ -870,6 +1075,16 @@ def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit
     b = low_cut_until(b, plan.t_land)
     b_full = plan.t_b_in + B_FADE_BARS * 240.0 / plan.b_bpm
     b = b * fade_gain(n, plan.t_b_in, b_full)[:, None]
+    # B's intro sits B_INTRO_DB under its full level until the 1 and steps up with its lows ON the 1 (30 ms): with the
+    # beat and the scratches over it, a full-level intro made the bars before the 1 louder than the 1 (3-4 LU, v1's
+    # first pass): the 1 must land, not dip
+    # A vocal pickup before the 1 is sung at full level (stepping up mid-phrase would be a jump the ear hears): B comes
+    # up over 150 ms ending at the pickup instead; its lows still return on the 1
+    t_up = plan.t_land if b_vocal_s is None else min(plan.t_land, b_vocal_s - plan.b_offset - 0.02)
+    ms_up = 30.0 if t_up >= plan.t_land else 150.0
+    up = 10 ** (-B_INTRO_DB / 20) + (1 - 10 ** (-B_INTRO_DB / 20)) * (1 - edge_gain(n, None, t_up, ms=ms_up))
+    b = b * up[:, None]
+    rep["b_intro"] = dict(db=-B_INTRO_DB, full_at_s=round(t_up, 3), pickup=t_up < plan.t_land)
     parts = dict(a=a, a_fx=fx, beat=beat2, b=b)
     # ---- scratches
     layer = None
@@ -877,7 +1092,8 @@ def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit
         bars = {k: "offbeat" for k in range(0, plan.bridge_bars - plan.blend_bars)}
         bars.update({k: "drop" for k in range(plan.bridge_bars - DROP_BARS, plan.bridge_bars)})
         kick_steps = sorted(set(kit_a.pattern.get("kick", [])) | set(kit_b.pattern.get("kick", [])))
-        req = ScratchRequest(np.asarray(b_kick, np.float64), tm, plan, bars, kick_steps, plan.t_land, n)
+        stop = None if b_vocal_s is None else b_vocal_s - plan.b_offset
+        req = ScratchRequest(np.asarray(b_kick, np.float64), tm, plan, bars, kick_steps, plan.t_land, n, stop)
         layer = scratch_fn(req)
         music = a + fx + beat2 + b
         sc = layer.dry + layer.wet
@@ -894,7 +1110,7 @@ def render_bridge(a_audio: np.ndarray, a_stems_last_beat: np.ndarray | None, kit
     from .scratch_transitions import master
     audio, mg = master(list(parts.values()), CEILING_DBTP)
     rep.update(master_gain_db=round(mg, 2), gains_db=dict(A=round(20 * np.log10(ga), 2), B=round(20 * np.log10(gbb), 2),
-                                                           beat=round(20 * np.log10(gb), 2)),
+                                                           beat={k: round(20 * np.log10(v), 2) for k, v in kg.items()}),
                kits=dict(A=kit_a.report, B=kit_b.report), patterns=dict(A=kit_a.pattern, B=kit_b.pattern),
                hits=len(hits), switches={k: [round(v[0], 2), round(v[1], 2)] for k, v in _voice_switch(plan).items()})
     return Bridge(audio, parts, plan, hits, layer, rep, voices, dict(a=ga, b=gbb, master=10 ** (mg / 20)))
