@@ -255,6 +255,11 @@ the injected level (median), close to the 2 dB limit. By tempo (scored): 5.6 % u
 most 0.86. On the bench, with a fixed seed, hiding a leak takes copies at about 12 of the 32 drawn delays (3 dB) and 16
 (12 dB).
 
+**A cost of the change.** A projection de-bleed run from 150 Hz (METHOD-REVERSE 5.3) now covers exactly the band the
+judge reads, so on the bench it hides more of a leak: the reading sits 3.5 dB under truth (it was inside the 3.1 dB
+MUSDB spread when the judge read from 30 Hz). The test for that case now states its bound, 4 dB under truth, instead
+of the train tolerance. Truth mode remains the check.
+
 **Not redone.** The synthetic validation table (`stemcheck_validation.json`, which gates which pairs count) was built
 on the all-bands reading and was not rebuilt for the 150 Hz reading: the rebuild did not finish in the time box and
 was stopped. The pairs it validates are the same ones as before; whether they still track truth on the 150 Hz
