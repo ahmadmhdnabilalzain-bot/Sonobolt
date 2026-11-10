@@ -3,7 +3,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { MAX_HOURS, AED_PER_HOUR, aed } from '../limits.js';
-import about from './about.mjs';
+import { LEDE } from './about.mjs';
+import { PRODUCTS } from '../chrome.mjs';
+import { BEAT } from '../../concepts/lib/tempo.js';
 import { GROUPS, qaCss, qaItem } from './questions.mjs';
 // Home: the places hub (docs/brand/SITE-INTRO-HUB.md). One canvas behind the words, four scenes (Desk, Lock, Driver, Range).
 // With scripts, the page is the hub: a first-visit intro, then the headline and five places, each opened in the page.
@@ -37,7 +39,9 @@ const bars = (k, scale) => cols.map((c, i) => { const h = Math.max(1.5, c[k] * s
 // Two copies side by side make the loop; the second reuses the first's paths.
 const svgOpen = `<svg viewBox="0 0 ${N} 100" preserveAspectRatio="none" aria-hidden="true">`;
 const WAVE = `${svgOpen}<g id="ix-wv"><path class="ix-w1" d="${bars(0, 96)}"/><path class="ix-w2" d="${bars(1, 62)}"/></g></svg>${svgOpen}<use href="#ix-wv"/></svg>`;
-const LOOP_S = (60 / META.meetBpm) * BEATS;   // one loop of the strip, in seconds
+const LOOP_S = BEAT * BEATS;   // one loop of the strip, in seconds, on the site's one clock (124 BPM, concepts/lib/tempo.js)
+// The same peaks, 64 of them as digits 0 to 9, for the Enter dive's waveform ring (concepts/dive.js).
+const WF64 = Array.from({ length: 64 }, (_, i) => Math.round(Math.max(cols[i * 2][0], cols[i * 2 + 1][0]) * 9)).join('');
 
 // The kit's logo reveal (docs/brand/kit/motion/logo-reveal.svg), inline: its own style dropped (it would style every svg on
 // the page) for scoped rules below, and its ids prefixed so they cannot meet the page's.
@@ -53,10 +57,10 @@ const PLACES = [
   ['who', 'Who we are', 'Started by a DJ.', '/about/'],
   ['pricing', 'Pricing', `AED ${AED_PER_HOUR} per hour of mix.`, '/pricing/'],
   ['questions', 'Questions', 'The mix, the price, your songs.', '/questions/'],
-  ['contact', 'Contact and legal', 'support@sonobolt.com', '/contact/'],
+  ['contact', 'Contact', 'support@sonobolt.com', '/contact/'],
 ];
 const num = (i) => String(i + 1).padStart(2, '0');
-const placeRow = ([id, name, line, href], i) => `<li class="hb-a" style="--i:${i + 4}"><a class="hb-i" href="${href}" data-place="${id}"><span class="num">${num(i)}</span><b>${name}</b><span class="hb-d">${line}</span>${CHEV('r')}</a></li>`;
+const placeRow = ([id, name, line, href], i) => `<li class="hb-a" style="--i:${i + 5}"><a class="hb-i" href="${href}" data-place="${id}"><span class="num">${num(i)}</span><b>${name}</b><span class="hb-d">${line}</span>${CHEV('r')}</a></li>`;
 
 // A place's panel: its number and name, a way back, its words.
 const panel = (id, body) => {
@@ -251,22 +255,42 @@ ${qaCss}
   .jr .jr-hero .lede{display:none}
   .hb-cta{margin-top:16px}
 }
-@media (prefers-reduced-motion:reduce){.jr-stage #gl,.jr-stage .jr-still{transition:none}.ix-wave{animation:none}}
+/* The dive's canvas (concepts/dive.js): over the intro's ink, fading in as the line folds into its point. */
+.ix-fly{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:ixfly 220ms var(--out) forwards}
+@keyframes ixfly{to{opacity:1}}
+/* The scene loader: five bars on the beat (124 BPM), shown only when a scene keeps the visitor waiting. */
+.jr-ld{position:absolute;left:50%;top:calc(50% + 40px);display:flex;gap:4px;align-items:center;height:20px;transform:translateX(-50%);opacity:0;transition:opacity 240ms var(--out)}
+.jr-ld i{width:3px;height:100%;border-radius:2px;background:var(--paper);transform:scaleY(.25);animation:jrld .484s var(--in-out) infinite alternate;animation-delay:calc(var(--k,0) * 60ms)}
+.jr-ld i:nth-child(2){--k:1}.jr-ld i:nth-child(3){--k:2}.jr-ld i:nth-child(4){--k:3}.jr-ld i:nth-child(5){--k:4}
+@keyframes jrld{to{transform:scaleY(1)}}
+.jr-wait .jr-ld{opacity:.85}
+/* The product line under the start (wide screens; on a phone it lives in the menu and in Who we are). */
+.hb-pl{display:none}
+.hb-pl li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.hb-pl li.on{color:var(--paper)}
+.pl-pd{display:grid;gap:0;margin-top:24px;border-top:1px solid var(--line)}
+.pl-pd li{padding:12px 0;border-bottom:1px solid var(--line)}
+.pl-pd p{margin:0;display:flex;align-items:center;gap:8px}
+.pl-pd b{font-weight:500}
+.pl-links{font-size:15px}
+@media (min-width:900px) and (min-height:720px){.hb-pl{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:28px;pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){.jr-stage #gl,.jr-stage .jr-still{transition:none}.ix-wave{animation:none}.jr-ld i{animation:none;transform:scaleY(.6)}}
 `,
-  body: `<div class="ix-l" role="dialog" aria-modal="true" aria-label="Welcome to Sonobolt" tabindex="-1">
+  body: `<div class="ix-l" role="dialog" aria-modal="true" aria-label="Welcome to Sonobolt" tabindex="-1" data-wf="${WF64}">
 <button class="ix-skip" type="button" data-ix-go data-ix-skip>Skip intro</button>
 <div class="ix-band" aria-hidden="true"><div class="ix-wave">${WAVE}</div><i class="ix-past"></i></div>
 <i class="ix-line" aria-hidden="true"></i><i class="ix-dot" aria-hidden="true"></i>
 <div class="ix-mark">${REVEAL}</div>
-<p class="ix-cap num" aria-hidden="true">${META.bpmA.toFixed(1)} and ${META.bpmB.toFixed(1)} BPM, meeting at ${META.meetBpm.toFixed(1)}</p>
+<p class="ix-cap" aria-hidden="true">Two songs. One mix.</p>
 <div class="ix-ctl"><button class="btn ix-enter" type="button" data-ix-go data-ix-enter>Enter</button></div>
 </div>
-<div class="jr-stage" aria-hidden="true"><canvas id="gl"></canvas>${STILLS.map(still).join('')}</div>
+<div class="jr-stage" aria-hidden="true"><canvas id="gl"></canvas>${STILLS.map(still).join('')}<div class="jr-ld"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="jr">
 <section data-s class="jr-hero"><div class="words">
 <h1 class="h1"><span class="hb-a" style="--i:0">Bring the songs.</span><span class="hb-a" style="--i:1">We’ll play the set.</span></h1>
 <p class="lede hb-a" style="--i:2">One continuous DJ mix, made from your music.</p>
 <div class="hb-cta hb-a" style="--i:3"><a class="btn" href="/create/" data-own-cta data-go="create">Start a mix</a><p class="small">AED ${AED_PER_HOUR} per hour of mix.</p></div>
+<ul class="hb-pl hb-a" style="--i:4" aria-label="Products">${PRODUCTS.en.map(([n, , h]) => `<li${h ? ' class="on"' : ''}>${n}<span class="pill${h ? ' pill-on' : ''}">${h ? 'Available' : 'Coming soon'}</span></li>`).join('')}</ul>
 </div>
 <nav class="hb" aria-label="Places"><ol class="hb-list">
 ${PLACES.map(placeRow).join('\n')}
@@ -278,7 +302,7 @@ ${PLACES.map(placeRow).join('\n')}
 </div></section>
 <section data-s><div class="words">
 <h2 class="h2">Then comes the hard part.</h2>
-<p class="body">Two songs, one room, a few bars to share it. Sonobolt sets the tempo and builds the transition between them.</p>
+<p class="body">Two songs, one room, a few bars to share it. Sonobolt makes the handover.</p>
 </div></section>
 <section data-s class="low"><div class="words">
 <h2 class="h2">The stage is still yours.</h2>
@@ -303,9 +327,10 @@ ${PLACES.map(placeRow).join('\n')}
 </div>
 <div class="pl">
 ${panel('who', `<h2 class="h2" id="who-h">Started by a DJ.</h2>
-<p class="lede">${about.description}</p>
+<p class="lede">${LEDE}</p>
 <div class="body pl-b"><p>On stage, a DJ brings the energy and reads the crowd. Sonobolt is for the hours outside it, and for music that is yours to use: your own recordings and compositions, and tracks you have commissioned or licensed.</p>
 <p>You bring the songs. They come back as one continuous mix, in one file.</p></div>
+<ul class="pl-pd">${PRODUCTS.en.map(([n, l, h]) => `<li><p><b>${n}</b>${h ? '' : '<span class="pill">Coming soon</span>'}</p><p class="small">${l}</p></li>`).join('')}</ul>
 <p class="pl-more"><a class="link" href="/about/">Read the story</a></p>`)}
 ${panel('pricing', `<h2 class="h2" id="pricing-h">AED ${AED_PER_HOUR} per hour of mix.</h2>
 <p class="lede">Any length up to ${MAX_HOURS} hours. Always one file. No subscription.</p>
@@ -319,14 +344,14 @@ ${panel('questions', `<h2 class="h2" id="questions-h">Questions</h2>
 ${QUESTIONS.map(pick).join('\n')}
 </div>
 <p class="pl-more"><a class="link" href="/questions/">All questions</a></p>`)}
-${panel('contact', `<h2 class="h2" id="contact-h">Contact and legal</h2>
+${panel('contact', `<h2 class="h2" id="contact-h">Contact</h2>
 <dl class="pl-dl">
 <div><dt>Email</dt><dd><a class="link" href="mailto:support@sonobolt.com">support@sonobolt.com</a></dd></div>
 <div><dt>Phone</dt><dd><a class="link num" href="tel:+971567918605">+971 56 791 8605</a></dd></div>
 <div><dt>Company</dt><dd class="body">quotesdone technologies, Botanica, Jumeirah Village Circle (JVC), Dubai, United Arab Emirates</dd></div>
 </dl>
-<ul class="pl-links"><li><a href="/terms/">Terms</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/copyright/">Copyright</a></li><li><a href="/terms/#refunds">Refunds</a></li></ul>
-<p class="pl-more"><a class="link" href="/contact/">Write to us</a></p>`)}
+<p class="pl-more"><a class="link" href="/contact/">Write to us</a></p>
+<ul class="pl-links"><li><a href="/terms/">Terms</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/copyright/">Copyright</a></li><li><a href="/terms/#refunds">Refunds</a></li></ul>`)}
 </div>`,
   script: `<script type="module" src="${assets.journey.entry}"></script>`,
 });

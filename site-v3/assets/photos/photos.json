@@ -1,0 +1,159 @@
+{
+  "note": "Photographs on the marketing site. Each is free for commercial use without attribution under its licence; credits are kept in CREDITS.md anyway. Made by tools/photos.py from the originals (not in Git): graded into the brand, then AVIF and WebP at each width. Edit 'sources' and run the tool again; the build reads 'out'.",
+  "sources": [
+    {
+      "id": "decks",
+      "page": "https://unsplash.com/photos/a-dj-mixing-music-on-a-turntable-in-a-dark-room-8csKVPUIc7g",
+      "image": "https://images.unsplash.com/photo-1722431276177-1ad852721583",
+      "author": "Nereid Ndreu",
+      "authorUrl": "https://unsplash.com/@nereiq",
+      "licence": "Unsplash License",
+      "licenceUrl": "https://unsplash.com/license",
+      "alt": "A hand on a DJ deck in a dark booth, a record spinning beside it",
+      "file": "8csKVPUIc7g",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "blur": []
+    },
+    {
+      "id": "crowd",
+      "page": "https://unsplash.com/photos/silhouetted-crowd-enjoys-a-concert-with-bright-stage-lights-gKgL1WlE5KM",
+      "image": "https://images.unsplash.com/photo-1768053921689-1bc09db904c9",
+      "author": "Nicolás Flor",
+      "authorUrl": "https://unsplash.com/@nicolasflor",
+      "licence": "Unsplash License",
+      "licenceUrl": "https://unsplash.com/license",
+      "alt": "A crowd in silhouette, hands up, under stage lights",
+      "file": "gKgL1WlE5KM",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "blur": [
+        [
+          0.26,
+          0.42,
+          0.68,
+          0.66
+        ]
+      ]
+    },
+    {
+      "id": "speakers",
+      "page": "https://unsplash.com/photos/wall-of-speakers-with-blue-lighting-BTxrgAoebTw",
+      "image": "https://images.unsplash.com/photo-1769461929909-90ad81432709",
+      "author": "Zach M",
+      "authorUrl": "https://unsplash.com/@zachmmalin",
+      "licence": "Unsplash License",
+      "licenceUrl": "https://unsplash.com/license",
+      "alt": "A wall of speakers lit from behind",
+      "file": "BTxrgAoebTw",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "blur": []
+    },
+    {
+      "id": "console",
+      "page": "https://unsplash.com/photos/black-and-white-sound-mixing-console-with-illuminated-faders-ssuTPiPkcWY",
+      "image": "https://images.unsplash.com/photo-1784804538048-a7b036a58528",
+      "author": "Denny Müller",
+      "authorUrl": "https://unsplash.com/@redaquamedia",
+      "licence": "Unsplash License",
+      "licenceUrl": "https://unsplash.com/license",
+      "alt": "Rows of faders on a studio mixing console",
+      "file": "ssuTPiPkcWY",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "blur": []
+    },
+    {
+      "id": "vinyl",
+      "page": "https://unsplash.com/photos/vinyl-record-grooves-in-warm-light-7mIpAy4Wjt4",
+      "image": "https://images.unsplash.com/photo-1789655468428-19d4e3867c6b",
+      "author": "Barney Goodman",
+      "authorUrl": "https://unsplash.com/@bgoodpic",
+      "licence": "Unsplash License",
+      "licenceUrl": "https://unsplash.com/license",
+      "alt": "Light catching the grooves of a record",
+      "file": "7mIpAy4Wjt4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "blur": []
+    }
+  ],
+  "out": {
+    "decks": {
+      "w": 2444,
+      "h": 1628,
+      "widths": [
+        480,
+        960,
+        1600,
+        2400
+      ],
+      "ph": "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAABwAwCdASoYABAAPu1iqU2ppaOiMAgBMB2JaQAAW+zLy1qAgAAA/vKqh3TTaSqzNBqG2zwAAAA="
+    },
+    "crowd": {
+      "w": 2444,
+      "h": 1628,
+      "widths": [
+        480,
+        960,
+        1600,
+        2400
+      ],
+      "ph": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAQBACdASoYABAAPu1yrU+pp6QiMAgBMB2JZQAAW9n0hAsxl6FGTFnIAAD+8qqT2yKNgttqfMDgo70c+Rx7xW2kTv2Hja6w58EmP5DwNprHJHM1an0WsAAA"
+    },
+    "speakers": {
+      "w": 2444,
+      "h": 1373,
+      "widths": [
+        480,
+        960,
+        1600,
+        2400
+      ],
+      "ph": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAwAwCdASoYAA0APu1iqk2ppaQiMAgBMB2JaQAAetExVbQAAP7vChVGWXFdy6k+15Pu4xU/vj1O2jPY35BmLxWyCWwNovHZiAAAAA=="
+    },
+    "console": {
+      "w": 2444,
+      "h": 1628,
+      "widths": [
+        480,
+        960,
+        1600,
+        2400
+      ],
+      "ph": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAADQAwCdASoYABAAPu1yrU+pp6QiMAgBMB2JaQAAQx+9fzsD9p0oJgAA/vDe9z7sbo2YPc/inMnYAFKBj3qLqQAA"
+    },
+    "vinyl": {
+      "w": 2444,
+      "h": 1637,
+      "widths": [
+        480,
+        960,
+        1600,
+        2400
+      ],
+      "ph": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAwCdASoYABAAPu1iqU2ppaOiMAgBMB2JZwAAWphnTmeRaKvkrgAA/u6IbSkl8EblsYHNJFMEsAYGg5Bt7aV+zYjfuOAtTC5AAA=="
+    }
+  }
+}

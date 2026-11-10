@@ -181,7 +181,12 @@ Includes track analysis.
 - [ ] DJAI-139 Founder story, About page, story across the site. No page yet. Press kit in 143.
 - [~] DJAI-140 Hold venue marketing until you approach them. No campaign runs. To fix: "for stores" wording in `pricing.py`.
 - [~] DJAI-143 Press kit used for About; no client logos or implied endorsement. Kit received, page not built, kit not in repo.
-- [~] DJAI-266 Home page as an intro (logo reveal over the measured waveform, Enter dives into the desk) and five places (How it works, Who we are, Pricing, Questions, Contact and legal) over the scenes. Built and checked on emulated phones; not yet seen by you on your phone; frame rate on a phone not measured.
+- [~] DJAI-266 Home page as an intro (logo reveal over the measured waveform, Enter dives into the desk) and five places (How it works, Who we are, Pricing, Questions, Contact) over the scenes. Built and checked on emulated phones; not yet seen by you on your phone; frame rate on a phone not measured.
+- [~] DJAI-276 Site to 10/10: a real dive on Enter, the desk choreographed on one tempo with turntables and speakers, inner pages with depth and light, About with his credits and photos. Built on `claude/site-10-20261110`; waiting for your look and his press photos.
+- [~] DJAI-277 Products as a product line: Sonobolt Mix (available), Sonobolt Studio and Sonobolt Visuals (coming soon); Pricing its own tab. Built, same branch.
+- [~] DJAI-278 No third-party logos; licensed photography across the site, credited; loading motion everywhere. Built, same branch; full-size photo originals can replace the current copies (see `site-v3/assets/photos/CREDITS.md`).
+- [x] DJAI-279 No "legal" in visible labels: Contact, Policies. Applied, same branch.
+- [~] DJAI-280 Lead as a top studio: direction and additions in `docs/brand/SITE-10.md`. Same branch.
 
 ## Mobile and stores
 

@@ -98,7 +98,7 @@ const PERSON = {
 };
 const SITE = { '@type': 'WebSite', '@id': `${COM}/#site`, name: 'Sonobolt', url: `${COM}/`, inLanguage: ['en', 'ar'], publisher: { '@id': `${COM}/#org` } };
 const SERVICE = {
-  '@type': 'Service', '@id': `${COM}/#service`, name: 'Sonobolt DJ mix', serviceType: 'Custom DJ mix from your own songs',
+  '@type': 'Service', '@id': `${COM}/#service`, name: 'Sonobolt Mix', serviceType: 'Custom DJ mix from your own songs',
   description: `One continuous DJ mix made from the songs you upload, up to ${MAX_HOURS} hours, in one file, with a tracklist.`,
   provider: { '@id': `${COM}/#org` }, areaServed: { '@type': 'Country', name: 'United Arab Emirates' },
   offers: {

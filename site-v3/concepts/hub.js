@@ -3,6 +3,7 @@
 // world behind it (lib/page.js `world`), and keeps history, focus and the keyboard right. No three.js here.
 import { markEntered, placeFromHash } from '../src/intro.js';
 import { root, world } from './lib/page.js';
+import { dive } from './dive.js';
 
 // Where each place sits in the world, in section units (0 the hub; 1 to 5 the steps of How it works).
 const SCENE = { who: 3, pricing: 4, questions: 2, contact: 1 };
@@ -36,39 +37,40 @@ export default function hub() {
     const enter = $('[data-ix-enter]', ix);
     // Focus goes into the dialog (not onto a button, so no ring on a phone); Tab reaches Skip and Enter, and Enter enters.
     ix.focus({ preventScroll: true });
-    let gone = false;
+    let gone = false, landed = false;
     const done = (how) => {
       if (gone) return; gone = true;
       markEntered(store); release();
-      root.classList.remove('ix', 'ix-dive', 'ix-fade');
+      root.classList.remove('ix', 'ix-dive', 'ix-fade', 'ix-hold');
       ix.remove();
-      heroIn(how === 'dive' ? 700 : 0);
+      if (!landed) heroIn(how === 'dive' ? 300 : 0); else if (view === 'hub') focusQuiet($('h1', hero));
     };
     const go = (how) => {
       if (gone || root.classList.contains('ix-dive') || root.classList.contains('ix-fade')) return;
       markEntered(store);
-      const impl = world.now();
-      const calm = rm.matches || how === 'skip' || (impl && impl.kind === 'still');
-      if (calm) {
-        // Skip, reduced motion, or the still page: no dive. A cut for Skip, a short fade otherwise.
-        // The fade runs through the Web Animations API, so reduced motion keeps its calm 150 ms (the site's CSS sets
-        // every transition to zero under reduced motion).
+      if (rm.matches || how === 'skip') {
+        // Skip, or reduced motion: no flight. A cut for Skip, a short fade otherwise. The fade runs through the Web
+        // Animations API, so reduced motion keeps its calm 150 ms (the site's CSS sets every transition to zero then).
         W((w) => w.settle());
         if (how === 'skip') { root.classList.add('ix-cut'); setTimeout(() => done('fade'), 60); return; }
-        const ms = rm.matches ? 150 : 240;
-        ix.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
-        root.classList.add('ix-fade'); setTimeout(() => done('fade'), ms);
+        ix.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+        root.classList.add('ix-fade'); setTimeout(() => done('fade'), 150);
         return;
       }
-      // The dive: the layer folds into its point (CSS, 360 ms); the canvas then holds the same point and opens into the desk.
-      root.classList.add('ix-dive', 'ix-hold', 'hb-wait');
-      const handOver = (w) => {
-        if (gone) { w.settle(); return; } // the layer already went (the world was slow): just let the desk in
-        if (w.kind === 'still') { done('fade'); return; }
-        w.dive();
-        requestAnimationFrame(() => requestAnimationFrame(() => done('dive')));
-      };
-      setTimeout(() => { if (world.now()) handOver(world.now()); else { world.get().then(handOver); setTimeout(() => done('fade'), 2500); } }, 360);
+      // The dive (concepts/dive.js): the line folds into its point (CSS), then the camera flies forward through the
+      // world on the beat; at the top of its speed the desk starts its own fly-in underneath and the flight fades
+      // over it. If the desk is not built yet, the flight cruises on the beat until it is (that is the loader).
+      root.classList.add('ix-dive', 'hb-wait');
+      const wave = (ix.dataset.wf || '').split('').map((c) => +c / 9);
+      setTimeout(() => {
+        if (gone) return;
+        dive(ix, {
+          wave,
+          ready: () => { const w = world.now(); return !!w && (w.kind === 'still' || w.ready()); },
+          onPeak: () => { W((w) => (w.kind === 'live' ? w.fly() : w.settle())); landed = true; heroIn(520); },
+          done: () => done('dive'),
+        });
+      }, 200);
     };
     enter?.addEventListener('click', () => go('dive'));
     $('[data-ix-skip]', ix)?.addEventListener('click', () => go('skip'));
@@ -184,11 +186,11 @@ export default function hub() {
   // Start a mix: the world closes into its point, then the app's create page opens.
   $$('[data-go=create]').forEach((a) => a.addEventListener('click', (e) => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || rm.matches) return;
-    e.preventDefault(); root.classList.add('hb-leave');
+    e.preventDefault(); root.classList.add('hb-leave', 'ld');
     W((w) => w.leave());
     setTimeout(() => { location.href = a.href; }, 260);
   }));
-  addEventListener('pageshow', (e) => { if (e.persisted) { root.classList.remove('hb-leave'); W((w) => w.resume()); } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { root.classList.remove('hb-leave', 'ld'); W((w) => w.resume()); } });
 
   // A deep link opens its place at once.
   const first = placeFromHash(location.hash);

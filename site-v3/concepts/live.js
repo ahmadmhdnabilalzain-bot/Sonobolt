@@ -172,6 +172,9 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     if (hubMode()) {
       if (held) { manage(curS, sceneAt(curS)); return; } // the intro covers the canvas: build, draw nothing
       draw(curS = drive(now), lightNow(now));
+      const wait = !!light && light.phase === 'hold' && !light.stay && !isReady(light.target);
+      if (wait && !waitAt) waitAt = now; if (!wait) waitAt = 0;
+      root.classList.toggle('jr-wait', wait && now - waitAt > 250);
     } else draw(readScroll());
     govern(now);
     if (hud && (now | 0) % 500 < 17) hud.textContent = statsText();
@@ -184,7 +187,7 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
   // curS is the section position on screen. travel eases it along the camera path (and through the page's own cuts);
   // light is a jump: close into the point (CLOSE), hold until the target scene is built, open into its shape (OPEN).
   // Any new request takes over from wherever the picture is, so every move can be interrupted.
-  let curS = 0, travel = null, light = null, held = root.classList.contains('ix');
+  let curS = 0, travel = null, light = null, held = root.classList.contains('ix'), waitAt = 0;
   const isReady = (s) => insts[sceneAt(s)]?.status === 'ready';
   function drive(now) {
     if (travel) {
@@ -231,6 +234,9 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     jump: (s) => { const cur = light ? light.target : curS; if (sceneAt(s) === sceneAt(cur) && !light) travelTo(s); else jumpTo(s); },
     // Out of the intro: the canvas starts on the point the intro's line shrank into, then opens into the desk, diving in.
     dive: () => { held = false; curS = 0; travel = null; light = { phase: 'hold', t0: performance.now(), a: [0, Math.PI / 2], b: ENTRY.desk, target: 0, dive: true }; },
+    // The Enter dive's landing (concepts/dive.js): the flight is already over the canvas, so no point of light; the desk
+    // draws at once and its camera comes in from far back and above, braking into the hub.
+    fly: () => { held = false; curS = 0; travel = null; light = isReady(0) ? null : { phase: 'hold', t0: performance.now(), a: [0, Math.PI / 2], b: ENTRY.desk, target: 0, dive: true }; if (!light) { state.arrive = 0; state.dive = 1; } },
     hold: (on) => { held = !!on; },
     // Skip, or a returning visitor: the desk settles in as it always has.
     settle: () => { held = false; state.arrive = 0; state.dive = 0; },
@@ -256,8 +262,9 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     if (q.has('capture')) {
       // Deterministic stepping for stills and measurements: time and scroll are set from outside.
       root.classList.add('jr-capture');
-      window.__seek = async (t, y, arrive = 1) => {
-        if (y != null) scrollTo(0, y); const s = readScroll(y ?? scrollY);
+      // place: a section position to draw instead of the scroll's (the hub shows places, not a scroll).
+      window.__seek = async (t, y, arrive = 1, place = null) => {
+        if (y != null) scrollTo(0, y); const s = place ?? (hubMode() ? 0 : readScroll(y ?? scrollY));
         for (let i = 0; i < 400; i++) { manage(s, ''); const need = PLAN.filter((p) => s >= p.a - .001 && s <= p.b + .001); if (need.every((p) => insts[p.n]?.status === 'ready') && !building) break; await new Promise((r) => setTimeout(r, 25)); }
         state.dt = 1 / 60; state.abs = t; state.t = (T0 + t) % DUR; state.arrive = arrive; draw(s); renderer.getContext().finish();
         return { calls, tris, scene: activeName, held: Object.keys(insts), cut: +cutFade.toFixed(2) };
