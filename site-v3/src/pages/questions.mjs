@@ -4,7 +4,7 @@ const MAIL = '<a class="link" href="mailto:support@sonobolt.com">support@sonobol
 const T = '<a class="link" href="/terms/">Terms</a>';
 const P = '<a class="link" href="/privacy/">Privacy Policy</a>';
 
-const GROUPS = [
+export const GROUPS = [
   { id: 'the-mix', h: 'The mix', q: [
     ['What do I get?', 'One continuous audio file, however long the mix is, as an MP3. It is never split into parts. You also get a tracklist showing the BPM, key and energy of each song. Those three figures are our estimates.'],
     ['How long can a mix be?', `Up to ${MAX_HOURS} hours. You choose the length, and the price follows it.`],
@@ -51,12 +51,29 @@ const GROUPS = [
   ] },
 ];
 
+// One question as a disclosure row, and its styles: also used by the home page's Questions place.
+export const qaCss = `.qa-list{border-bottom:1px solid var(--line)}
+.qa{border-top:1px solid var(--line);interpolate-size:allow-keywords}
+.qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 0;font-size:18px;font-weight:500;line-height:1.3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 120ms;border-radius:4px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"";flex:none;width:8px;height:8px;margin-right:6px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform 240ms var(--out),border-color 120ms}
+.qa[open] summary::after{transform:translateY(2px) rotate(-135deg);border-color:var(--paper)}
+.qa summary:hover::after{border-color:var(--paper)}
+.qa-a{padding:0 0 22px;max-width:62ch;color:var(--soft);text-wrap:pretty}
+.qa-a p{margin:0}
+@supports (selector(::details-content)){
+  .qa::details-content{height:0;overflow:clip;transition-property:height,content-visibility;transition-duration:240ms;transition-timing-function:var(--out);transition-behavior:allow-discrete}
+  .qa[open]::details-content{height:auto}
+}
+@media (min-width:900px){.qa summary{font-size:20px;min-height:64px}.qa-a{font-size:18px}}`;
+export const qaItem = (q, a, id = '') => `<details class="qa"${id ? ` id="${id}"` : ''}><summary>${q}</summary><div class="qa-a"><p>${a}</p></div></details>`;
+
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const group = (g) => `<section class="qa-g" id="${g.id}" aria-labelledby="${g.id}-h">
 <h2 class="h3" id="${g.id}-h">${g.h}</h2>
 <div class="qa-list">
-${g.q.map(([q, a]) => `<details class="qa" id="${slug(q)}"><summary>${q}</summary><div class="qa-a"><p>${a}</p></div></details>`).join('\n')}
+${g.q.map(([q, a]) => qaItem(q, a, slug(q))).join('\n')}
 </div>
 </section>`;
 
@@ -70,26 +87,12 @@ export default {
 .qa-jump a:hover{color:var(--paper)}
 .qa-g{margin-top:56px;display:grid;gap:12px}
 .qa-g:first-of-type{margin-top:64px}
-.qa-list{border-bottom:1px solid var(--line)}
-.qa{border-top:1px solid var(--line);interpolate-size:allow-keywords}
-.qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 0;font-size:18px;font-weight:500;line-height:1.3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 120ms;border-radius:4px}
-.qa summary::-webkit-details-marker{display:none}
-.qa summary::after{content:"";flex:none;width:8px;height:8px;margin-right:6px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform 240ms var(--out),border-color 120ms}
-.qa[open] summary::after{transform:translateY(2px) rotate(-135deg);border-color:var(--paper)}
-.qa summary:hover::after{border-color:var(--paper)}
-.qa-a{padding:0 0 22px;max-width:62ch;color:var(--soft);text-wrap:pretty}
-.qa-a p{margin:0}
-@supports (selector(::details-content)){
-  .qa::details-content{height:0;overflow:clip;transition-property:height,content-visibility;transition-duration:240ms;transition-timing-function:var(--out);transition-behavior:allow-discrete}
-  .qa[open]::details-content{height:auto}
-}
+${qaCss}
 @media (min-width:900px){
   .qa-jump{margin-top:40px;gap:0 28px}
   .qa-g{grid-template-columns:4fr 8fr;gap:48px;margin-top:80px}
   .qa-g:first-of-type{margin-top:96px}
   .qa-g .h3{padding-top:14px}
-  .qa summary{font-size:20px;min-height:64px}
-  .qa-a{font-size:18px}
 }`,
   body: `<div class="page">
 <h1 class="h1 page-h"><span>Questions.</span></h1>

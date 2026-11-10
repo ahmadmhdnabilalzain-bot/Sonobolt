@@ -277,7 +277,8 @@ vec3 lit=vC*(core*1.6+halo)*vOn;vec3 off=vC*core*.06;gl_FragColor=vec4(lit+off,1
     bG.attributes.aOn.needsUpdate = true;
     path(camera, u, s, s.portrait ? .35 : .9);
     // Arrival: from the first frame the camera settles in from a little further back. A scroll finishes it at once.
-    if (s.arrive < 1) { const e = 1 - smooth(s.arrive); camera.translateZ(e * 5.5); camera.translateY(e * 1.4); }
+    // The dive out of the intro (s.dive) starts six times as far back and above, fast and then settling.
+    if (s.arrive < 1) { const e = s.dive ? Math.pow(1 - s.arrive, 3) : 1 - smooth(s.arrive), k = s.dive ? 6 : 1; camera.translateZ(e * 5.5 * k); camera.translateY(e * 1.4 * k); }
     scene.environmentRotation.y = s.px * .14;
   };
   return { scene, camera, exposure: 1.05, vignette: .9, update, own, dispose: () => disposeScene(scene, own) };
