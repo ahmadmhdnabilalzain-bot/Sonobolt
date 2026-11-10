@@ -108,13 +108,24 @@ rendered songs.
 | 4. Leak breakdown (target leak at -28 dB or more on at least 4 windows) | Waits for step 2 | - |
 | Launch windows (owner's songs, guardrails) | Scored on the owner's PC only: the songs do not leave it | owner's PC |
 
-**The pre-registered rule already decides step 0: a void anchor means "do not train for EDM"**
-(`gates.gate0_should_train` returns `train: false` whatever steps 2 to 4 show). The owner chose "fine-tune first"
-(DJAI-241). Going ahead therefore needs a **dated amendment before train-drums is dispatched**, and it is a decision
-for the lead, not taken here. A proposal that keeps the anchor's purpose (evidence that a fine-tune can move this
-leak) without NC weights: replace step 0 by the first train-drums dispatch as a pilot, and stop the run unless, at
-its end, the median melody-in-drums leak on the 13 EDM windows (scored on the pod by `evaluate.py --arms ft`) is at
-least 3 dB lower than ep_17's on both readings. Steps 3 and 4 stay as they are.
+**As registered, a void anchor decides step 0: "do not train for EDM"** (`gates.gate0_should_train` returns
+`train: false` whatever steps 2 to 4 show). The amendment below replaces step 0 before any training number exists.
+
+### Gate 0 amendment of 10 November 2026 (DJAI-268; Claude's technical call, dated before any paid run)
+
+The anchor (gilliaan, CC BY-NC-SA) is void, so "a void anchor means do not train" would stop a run the owner chose
+(DJAI-241). Step 0 is replaced as follows; steps 1 to 4, the held-out set and Gate 2 are unchanged:
+
+- **The first `train-drums` dispatch is a pilot.** At its end, the median melody-in-drums leak on the 13 EDM windows,
+  scored on the pod by `evaluate.py --arms ft` against ep_17 on the same windows, must be at least **3 dB lower** than
+  ep_17's on **both** readings (tonal-safe and loop-safe). If it is not, drums training stops: no `train-drums-cont`,
+  and `train-bass` is not started on the strength of this run.
+- If it passes, `train-drums-cont` and the rest follow in the order below; Gate 2 (the 6 dB bar, 10 of 13 windows and
+  the rest) still decides promotion, and the owner's listening outranks the score.
+- The pilot's number is a measurement on 13 windows from five producers, not a probability; its n and both readings
+  are printed with it. The pilot is committed here as the rule, before the pilot has run.
+- `gates.py` is not edited by this amendment (its `GATE0` stays as registered); the pilot threshold is applied by the
+  lead reading `evaluate.py`'s output. Cost of the pilot: one `train-drums` dispatch, at most US$3.40 (`max_usd`).
 
 **GPU-only:** speed and memory at the training settings, the training runs themselves, and the scoreboard sweep (45
 models). Everything else could run on a CPU that has the audio.
@@ -160,8 +171,9 @@ the artifact; `eval-parts` adds the fine-tuned parts on the same clips. Neither 
 
 ## Jobs for tools/runpod/jobs.json
 
-PR #258's `tools/runpod/jobs.json` is not on this branch, so the entries are here for the lead to add on #258 (or on
-main after it merges), replacing its `stems-finetune-smoke` entry: that one ships neither `tools/qa/stembench` nor
+These entries are now committed in PR #258's `tools/runpod/jobs.json` (with `run_order`, `est_usd_*` and `dispatch_max_usd`
+added; the order and exact dispatch inputs are in `docs/stems/LAUNCH-ORDER.md` there), replacing its first
+`stems-finetune-smoke` entry: that one ships neither `tools/qa/stembench` nor
 `tools/qa/stems_heldout.py`, which Gate 0's `evaluate.py` and the licence-safe fetch need, and 1 h is tight for
 Gate 0 plus the training check. Entry scripts are in `tools/stemtrain/jobs/` (each calls `pod_entry.sh`). All share
 `weights_release: djai-private-stemtrain-weights-20261110` and `weights_globs: ["*.ckpt", "*.pt", "*.pth",
@@ -445,6 +457,34 @@ Gate 0 plus the training check. Entry scripts are in `tools/stemtrain/jobs/` (ea
 
 `RTX PRO 4000 Blackwell` is listed because the 10 November reading had it at US$0.57/h; its exact RunPod id must be
 checked against the read-only run's price list (a wrong id is simply never chosen).
+
+## Can a pod fetch the licence-safe sources itself? (checked 10 November 2026)
+
+`tools/qa/stembench/licence_safe_fetch.py` (PR #251) reads the index's 30 tracks from these hosts only: **17 tracks on
+archive.org** (metadata API `archive.org/metadata/ITEM`, files from `archive.org/download/ITEM/...`, which redirect to
+`iaNNNNNN.us.archive.org` / `dnNN.us.archive.org` storage hosts), **9 on zenodo.org** (REST `zenodo.org/api/records/N`,
+files from `zenodo.org/records/N/files/...`), **4 on freesound.org** (sound page `freesound.org/people/USER/sounds/ID/`,
+then the preview file on `cdn.freesound.org/previews/...`). `eval_clips.py` also needs zenodo.org for MUSDB18-HQ.
+Plus the 22 training source files listed in `sources.json`, which are on freesound.org / cdn.freesound.org and
+archive.org. Nothing else (no login, no key).
+
+HEAD requests from this session (generic user agent):
+
+| Host | Result here | Meaning |
+|---|---|---|
+| archive.org | CONNECT tunnel refused, 403 from the session proxy | proxy allow-list; says nothing about what a pod can reach |
+| zenodo.org | same | same |
+| freesound.org | same | same |
+| cdn.freesound.org | tunnel opens, the server answers **403** | the CDN refuses this session's client; unknown for a pod |
+| `iaNNNN.us.archive.org` storage hosts | not testable (the redirect is behind the refused archive.org) | - |
+
+**Verdict: unverified from here, probably yes on RunPod.** The session proxy is the blocker, not the hosts: RunPod
+Secure Cloud pods have unrestricted public internet, and `licence_safe_fetch.py` uses only these public, login-free
+URLs. The one real risk is the Freesound CDN's 403 (it may refuse data-centre addresses, as it refuses this one). The
+`stems-finetune-smoke` job is the test: its first step fetches the 17 evaluation tracks and prints per-host successes
+and misses before anything is trained, at US$0.30 to 0.62. If Freesound refuses the pod, fall back as described under
+"Blocked" below (the 22 source files, 115 MB, as `src-*` assets of the weights release, listed in the job's `inputs`);
+if archive.org or zenodo.org refuse it, the tracks come from the owner's PC as a private upload.
 
 ## Order, expected cost and the money
 
