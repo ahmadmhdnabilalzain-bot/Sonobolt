@@ -3,18 +3,20 @@ by default: nothing in the engine imports it.
 
 Order (each step switchable in ``BusSettings``):
   1. timing      done upstream: ``scratch_ttm`` puts the audible onset on the grid line and trims raw slices to the transient.
-  2. EQ pocket   high-pass 200 Hz, 4th-order Butterworth (24 dB/oct); peaking dip -2.5 dB at 3.2 kHz, Q 1.4 (RBJ cookbook),
+  2. EQ pocket   high-pass 150 Hz, 4th-order Butterworth (24 dB/oct); peaking dip -2.5 dB at 3.2 kHz, Q 1.4 (RBJ cookbook),
                  about 2.5-4 kHz at half depth. Removes mud and leaves room for vocals.
   3. saturation  tape-style soft clip tanh(drive (x + b)) - tanh(drive b), divided by drive: unity gain for small signals.
      (crush)     optional bit and sample-rate reduction, off by default.
-  4. parallel    "New York" compression: 10:1, attack 1 ms, release 60 ms, threshold 24 dB under the bus input's peak, made up
+  4. parallel    "New York" compression: 10:1, attack 1 ms, release 60 ms (gain smoothed 1 ms, zero phase, so it has no
+                 corners), threshold 24 dB under the bus input's peak, made up
                  to the dry RMS and blended 12 dB under the dry signal; the dry transients pass untouched.
   5. Haas        stereo: left dry, right delayed 14 ms at 0 dB (parameter). No mono guard: the owner's call ("its 2026").
-  6. gain        the channel fader (post-fader sends), then the vinyl crackle/hiss bed (synthesized, -45 dBFS RMS).
+  6. gain        the channel fader (post-fader sends), then the vinyl crackle/hiss bed (synthesized, -45 dBFS RMS; OFF by
+                 default since v2: its sparse impulses were the clicks the owner heard).
   7. limiter     ceiling -1 dBFS, 1.5 ms lookahead (offline: a centred minimum of the needed gain, so no latency), 50 ms release.
   8. ducking     "vocal": the scratch ducks 2.5 dB while a vocal is present; "spotlight": the MUSIC ducks 2.5 dB while the
                  scratch fader is open (attack 5 ms, release 80 ms), returned as a gain curve for the music bus.
-Sends, taken after the EQ: a short algorithmic room (``room``, wet 10%, the same room the music is sent to) and a tempo-synced
+Sends, taken after the EQ: a short algorithmic room (``room``, wet 7%, the same room the music is sent to) and a tempo-synced
 delay throw (1/4 or dotted 1/8, feedback 35%, high-pass 300 Hz and low-pass 6 kHz in the loop), opened only on given windows,
 for the last scratch of a phrase.
 
@@ -26,7 +28,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
-from scipy.signal import butter, fftconvolve, lfilter, sosfilt
+from scipy.signal import butter, fftconvolve, filtfilt, lfilter, sosfilt
 
 from . import SAMPLE_RATE as SR
 
@@ -34,7 +36,7 @@ from . import SAMPLE_RATE as SR
 @dataclass(frozen=True)
 class BusSettings:
     hpf_on: bool = True
-    hpf_hz: float = 200.0
+    hpf_hz: float = 150.0             # v2: 200 Hz in v1 sounded thin
     hpf_order: int = 4
     dip_on: bool = True
     dip_hz: float = 3200.0
@@ -55,14 +57,14 @@ class BusSettings:
     haas_on: bool = True
     haas_ms: float = 14.0
     haas_level_db: float = 0.0
-    crackle_on: bool = True
+    crackle_on: bool = False          # v2: off; the owner heard v1's bed as electrical popping
     crackle_rms_db: float = -45.0
     limiter_on: bool = True
     ceiling_db: float = -1.0
     lookahead_ms: float = 1.5
     limiter_release_ms: float = 50.0
     reverb_on: bool = True
-    reverb_send: float = 0.10           # wet return relative to dry; range 5-15%
+    reverb_send: float = 0.07           # wet return relative to dry; small (v1: 0.10)
     throw_on: bool = False
     throw_note: str = "1/4"             # or "1/8."
     throw_feedback: float = 0.35
@@ -138,15 +140,27 @@ def follower(level: np.ndarray, attack_ms: float, release_ms: float, sr: int = S
     return out
 
 
-def compress_parallel(x: np.ndarray, s: BusSettings, sr: int = SR) -> np.ndarray:
+def ny_gain(x: np.ndarray, s: BusSettings, sr: int = SR, smooth: bool = True) -> np.ndarray:
+    """The parallel compressor's gain curve: 10:1 over a threshold under the input's peak, attack and release on the peak
+    envelope; v2 smooths the gain itself by a 1 ms one-pole forwards and backwards (zero phase), so a transient never puts a
+    corner into it (the unsmoothed attack made click-like edges the detector found)."""
     mono = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
     peak = mono.max()
     if peak <= 0:
-        return x
+        return np.ones(len(mono))
     env = follower(mono, s.ny_attack_ms, s.ny_release_ms, sr)
     thr = peak * 10 ** (s.ny_threshold_db / 20)
-    over = np.maximum(env / thr, 1.0)
-    g = over ** (1.0 / s.ny_ratio - 1.0)
+    g = np.maximum(env / thr, 1.0) ** (1.0 / s.ny_ratio - 1.0)
+    if smooth:
+        c = np.exp(-1.0 / (0.001 * sr))
+        g = filtfilt([1 - c], [1, -c], g)
+    return g
+
+
+def compress_parallel(x: np.ndarray, s: BusSettings, sr: int = SR) -> np.ndarray:
+    if not np.any(x):
+        return x
+    g = ny_gain(x, s, sr)
     wet = x * (g[:, None] if x.ndim == 2 else g)
     rd, rw = np.sqrt(np.mean(x ** 2)), np.sqrt(np.mean(wet ** 2))
     if rw > 0:

@@ -21,7 +21,9 @@ Rules (``Rules``; each transition's ``report`` says how it obeyed them):
   energy    B's first bar (onset density, RMS) sets the scratch: mean record speed >= MEAN_SPEED x max(1, density / 5.7)
             (5.7 tones/s is Hansen P3's mean), and, unless contrast applies, scratch tone density >= B's onset density.
   pocket    the scratch sits ``pocket_db`` (1.5, accepted 1-2) dB louder than A's audio at that moment: K-weighted loudness with
-            400 ms blocks (pyloudnorm) over the scratch's span; where A is silent there, against A's last beat before.
+            400 ms blocks (pyloudnorm) over the scratch's span; where A is silent there, against A's final bar.
+  level     (v2) and never outside -6..0 dB of the music's normal level (A's bars before the transition): the pocket target
+            is clamped into that range, so the scratch is inside the music, not thrown on top of it.
 
 Every threshold is a choice, not measured on songs; nothing here is listening-accepted.
 """
@@ -32,7 +34,7 @@ from dataclasses import dataclass, field, replace
 import librosa
 import numpy as np
 import pyloudnorm
-from scipy.signal import butter, lfilter, resample_poly, sosfilt
+from scipy.signal import butter, resample_poly, sosfilt
 
 from . import SAMPLE_RATE as SR
 from . import scratch_bus as B
@@ -62,6 +64,7 @@ class Rules:
     busy_onsets_s: float = 4.5
     pocket_db: float = 1.5
     pocket_range: tuple[float, float] = (1.0, 2.0)
+    vs_music: tuple[float, float] = (-6.0, 0.0)     # v2: the scratch against the music's normal level, never on top of it
     energy_margin: float = 1.1
 
 
@@ -158,23 +161,33 @@ def synth_crash(seconds: float = 2.5, seed: int = 5, sr: int = SR) -> np.ndarray
     return out / np.abs(out).max()
 
 
-def sweep_hpf(x: np.ndarray, f0: float, f1: float, sr: int = SR, block: int = 64, power: float = 2.0) -> np.ndarray:
-    """High-pass (2nd-order Butterworth, applied twice) whose corner rises from ``f0`` to ``f1``: f(u) = f0 (f1/f0)^(u^power),
-    so it sweeps up fast at the end. Block-wise with the filter state carried across blocks."""
+def sweep_hpf(x: np.ndarray, f0: float, f1: float, sr: int = SR, power: float = 2.0) -> np.ndarray:
+    """High-pass whose corner rises from ``f0`` to ``f1``: f(u) = f0 (f1/f0)^(u^power), sweeping up fast at the end. Two cascaded
+    topology-preserving-transform state-variable filters (Butterworth Q), updated every sample: their state stays valid when
+    the corner moves, so the sweep has no zipper or clicks (v1 switched biquad coefficients every 64 samples)."""
     x = np.asarray(x, dtype=np.float64)
-    y = np.empty_like(x)
-    n = len(x)
-    zi = None
-    for a in range(0, n, block):
-        u = a / max(n - 1, 1)
-        f = f0 * (f1 / f0) ** (u ** power)
-        b_, a_ = butter(2, min(f, 0.45 * sr), btype="high", fs=sr)
-        seg = x[a:a + block]
-        if zi is None:
-            zi = [np.zeros((2,) + x.shape[1:]), np.zeros((2,) + x.shape[1:])]
-        s1, zi[0] = lfilter(b_, a_, seg, axis=0, zi=zi[0])
-        y[a:a + block], zi[1] = lfilter(b_, a_, s1, axis=0, zi=zi[1])
-    return y
+    mono = x.ndim == 1
+    xs = x[:, None] if mono else x
+    n = len(xs)
+    u = np.arange(n) / max(n - 1, 1)
+    g = np.tan(np.pi * np.minimum(f0 * (f1 / f0) ** (u ** power), 0.45 * sr) / sr)
+    y = xs.copy()
+    for q in (0.5412, 1.3066):          # 4th-order Butterworth pole Qs
+        k = 1.0 / q
+        a1 = 1.0 / (1.0 + g * (g + k))
+        out = np.empty_like(y)
+        for c in range(y.shape[1]):
+            s1 = s2 = 0.0
+            col = y[:, c].tolist()
+            res = out[:, c]
+            for i, v in enumerate(col):
+                gi, ai = g[i], a1[i]
+                v1 = ai * (s1 + gi * (v - s2))
+                v2 = s2 + gi * v1
+                s1, s2 = 2 * v1 - s1, 2 * v2 - s2
+                res[i] = v - k * v1 - v2
+        y = out
+    return y[:, 0] if mono else y
 
 
 # ---------------------------------------------------------------- rules
@@ -204,10 +217,12 @@ def _scratch_metrics(r: S.Render, offset: float) -> dict:
                 mean_speed=round(float(np.abs(r.speed[on]).mean()), 2), span=(w[0][0], w[-1][1]))
 
 
-def _pocket_gain(render_bus, a_heard: np.ndarray, span, a_ref_span, rules: Rules) -> tuple[B.BusOut, dict]:
-    """Iterate the bus's channel gain until the scratch is ``pocket_db`` louder than A over ``span``; when A there is silent or
-    more than 10 LU under A over ``a_ref_span`` (its final bar before any cut), against that instead. Passes absorb the
-    limiter."""
+def _pocket_gain(render_bus, a_heard: np.ndarray, span, a_ref_span, rules: Rules, normal_span) -> tuple[B.BusOut, dict]:
+    """Set the bus's channel gain (iterating, so the limiter is absorbed) for the level rules (v2):
+    * pocket: ``pocket_db`` louder than A over ``span`` (A as heard at that moment, faded or ducked); when A there is silent
+      or more than 10 LU under A over ``a_ref_span`` (its final bar before any cut), against that instead;
+    * but always within ``vs_music`` (-6..0 dB) of the music's normal level: A over ``normal_span`` (its bars before the
+      transition, untouched). The pocket target is clamped into that range; ``pocket_applied`` says whether it was."""
     i0, i1 = int(span[0] * SR), int(span[1] * SR)
     if i1 - i0 < int(0.4 * SR):
         mid = (i0 + i1) // 2
@@ -218,16 +233,20 @@ def _pocket_gain(render_bus, a_heard: np.ndarray, span, a_ref_span, rules: Rules
     lref = loudness(a_heard[j0:j1])
     if not np.isfinite(la) or la < lref - 10:
         la, ref = lref, "A's final bar (A silent or near silent under the scratch)"
+    music = loudness(a_heard[int(normal_span[0] * SR):int(normal_span[1] * SR)])
+    want = la + rules.pocket_db
+    target = float(np.clip(want, music + rules.vs_music[0], music + rules.vs_music[1]))
     g = 0.0
-    for _ in range(4):
+    for _ in range(5):
         out = render_bus(g)
         ls = loudness(out.scratch[i0:i1])
-        diff = (ls - la) - rules.pocket_db
+        diff = ls - target
         if abs(diff) < 0.05:
             break
         g -= diff
-    return out, dict(pocket_db=round(ls - la, 2), pocket_ref=ref, scratch_lufs=round(ls, 1), a_lufs=round(la, 1),
-                     scratch_gain_db=round(g, 1))
+    return out, dict(pocket_db=round(ls - la, 2), pocket_ref=ref, pocket_applied=bool(abs(target - want) < 1e-9),
+                     scratch_vs_music_db=round(ls - music, 2), music_lufs=round(music, 1), scratch_lufs=round(ls, 1),
+                     a_lufs=round(la, 1), scratch_gain_db=round(g, 1))
 
 
 def _frame(a: Song, a_final_bar: int, context_bars: int):
@@ -269,8 +288,12 @@ def _finish(kind, parts: dict, tb: float, report: dict, scratch_dry, b_track, ga
     if sm.get("tones"):
         report["energy_ok"] = bool(sm["mean_speed"] >= 0.9 * report["min_speed"] and
                                    (report["busy"] or sm["tone_density"] >= report["b_onsets_s"]))
+    r0, r1 = Rules().pocket_range
     report["pocket_ok"] = bool(report.get("pocket_db") is not None and
-                               Rules().pocket_range[0] <= report["pocket_db"] <= Rules().pocket_range[1])
+                               (r0 - 0.05 <= report["pocket_db"] <= r1 + 0.05 or not report.get("pocket_applied", True)))
+    v0, v1 = Rules().vs_music
+    report["level_ok"] = bool(report.get("scratch_vs_music_db") is not None and
+                              v0 - 0.1 <= report["scratch_vs_music_db"] <= v1 + 0.1)
     return Transition(kind, audio, tb, parts, report)
 
 
@@ -280,15 +303,17 @@ def _bus_settings(busy: bool, **kw) -> B.BusSettings:
 
 
 def render_gap(rules: Rules, s: B.BusSettings) -> float:
-    """The gate closes this long before Tb so that the Haas side and the filters' ring are out by ``gap_ms`` too."""
-    return rules.gap_ms + (s.haas_ms if s.haas_on else 0.0) + 3.0
+    """The gate closes this long before Tb so that the Haas side and the filters' ring are out by ``gap_ms`` too (v2: 20 ms
+    margin; with 3 ms the final mute still caught the Haas side's tail, which the click detector found)."""
+    return rules.gap_ms + (s.haas_ms if s.haas_on else 0.0) + 20.0
 
 
-def _mute_from(y: np.ndarray, t: float, ms: float = 2.0) -> np.ndarray:
+def _mute_from(y: np.ndarray, t: float, ms: float = 5.0) -> np.ndarray:
     return _fade_cut(y, t, ms)
 
 
-def _scratch_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, rules, a_heard, a_ref, throw=(), tb=None):
+def _scratch_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, rules, a_heard, a_ref, throw=(), tb=None,
+                 normal=None):
     x = np.zeros(n)
     gate = np.zeros(n)
     i = int(round(offset * SR))
@@ -315,7 +340,7 @@ def _scratch_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, rule
     def run_dry(g):
         return cut(B.process(x, bpm_bus, replace(s, crackle_on=False), gate=gate, throw_windows=throw, gain_db=g, n_out=n))
 
-    dry, pk = _pocket_gain(run_dry, a_heard, span, a_ref, rules)
+    dry, pk = _pocket_gain(run_dry, a_heard, span, a_ref, rules, normal)
     out = run(pk["scratch_gain_db"])
     return out, dry, m, pk, a_heard
 
@@ -353,7 +378,7 @@ def power_in(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), context
     a_heard = _fade_cut(a_heard * 10 ** (fade / 20)[:, None], tb)
     last = fa + float(S.clock(a.bpm, 16)(14)) - 0.03
     windows = [(x + fa, y + fa) for x, y in r.windows if x + fa >= last] if s.throw_on else []
-    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa, tb), throw=windows, tb=tb)
+    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa, tb), throw=windows, tb=tb, normal=(0.0, fa))
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music_rev = B.room(a_heard + b_track, s.reverb_send) if s.reverb_on else np.zeros((n, 2))
     rep.update(pk, scratch=m, source=kick.label, pattern=pat.name, sends=dict(reverb=s.reverb_on, throw=s.throw_on),
@@ -370,10 +395,8 @@ def cut_bridge(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), conte
     cut = fa + 3 * 60.0 / a.bpm
     ramp = (a.bpm, b.bpm)
     taps = (0, 2, 4, 6) if rep["busy"] else (0, 1, 2, 3, 4, 5, 6, 7)
-    pat = S.transform(16, max(a.bpm, b.bpm), rep["speed"] * (1.5 if rep["busy"] else 1.0), taps=taps)
-    if rep["busy"]:
-        pat = replace(pat, fader=tuple(replace(f, step=f.step - S.TAP_STEPS / 2) if f.state == "closed" else f
-                                       for f in pat.fader))
+    pat = S.transform(16, max(a.bpm, b.bpm), rep["speed"] * (1.5 if rep["busy"] else 1.0), taps=taps,
+                      tap=0.25 if rep["busy"] else 0.4)
     s = _bus_settings(rep["busy"], duck_mode="off", **(bus or {}))
     pat = S.end_before(pat, ramp, render_gap(rules, s))
     ahh = ahh or S.synth_ahh(1.0)
@@ -381,7 +404,7 @@ def cut_bridge(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), conte
     tb = cut + len(r.audio) / SR
     n = int((tb + b_bars * b.bar() + 1.0) * SR)
     a_heard = _fade_cut(_a_track(a, a0, n), cut)
-    out, dry, m, pk, a_heard = _scratch_bus(r, cut, n, ramp, s, rules, a_heard, (fa, cut), tb=tb)
+    out, dry, m, pk, a_heard = _scratch_bus(r, cut, n, ramp, s, rules, a_heard, (fa, cut), tb=tb, normal=(0.0, fa))
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music_rev = B.room(a_heard + b_track, s.reverb_send) if s.reverb_on else np.zeros((n, 2))
     rep.update(pk, scratch=m, source=ahh.label, pattern=f"transform, tempo ramp {a.bpm:g}->{b.bpm:g}", demo_only=True,
@@ -421,7 +444,7 @@ def tape_stop(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), contex
                     "ease-in rising line on beat 4", "DDJT (spin-up); owner's spec")
     pat = S.end_before(pat, a.bpm, render_gap(rules, s))
     r = S.render(pat, a.bpm, ahh)
-    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa - 60.0 / a.bpm, fa), tb=tb)
+    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa - 60.0 / a.bpm, fa), tb=tb, normal=(0.0, fa))
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music_rev = B.room(a_heard + b_track, s.reverb_send) if s.reverb_on else np.zeros((n, 2))
     rep.update(pk, scratch=m, source=ahh.label, pattern=f"tape stop {stop_beats:g} beats (curve {curve:g}) + spin-up to "
@@ -449,7 +472,7 @@ def throw_fade(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), conte
     last_unit = fa + float(S.clock(a.bpm, 16)(14)) - 0.03
     throw = [(x + fa, y + fa) for x, y in r.windows if x + fa >= last_unit]
     a_heard = _fade_cut(_a_track(a, a0, n), tb)
-    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa, tb), throw=throw, tb=tb)
+    out, dry, m, pk, a_heard = _scratch_bus(r, fa, n, a.bpm, s, rules, a_heard, (fa, tb), throw=throw, tb=tb, normal=(0.0, fa))
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music_rev = B.room(a_heard + b_track, s.reverb_send) if s.reverb_on else np.zeros((n, 2))
     tail = np.abs(out.throw).max(axis=1)
@@ -506,7 +529,7 @@ def backspin(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), context
 
     def run(g):
         return B.process(x, a.bpm, s, gain_db=g, n_out=n)
-    out, pk = _pocket_gain(run, a_heard, span, (t4 - 4 * T, t4), rules)
+    out, pk = _pocket_gain(run, a_heard, span, (t4 - 4 * T, t4), rules, (0.0, fa))
     scratch = out.scratch.copy()
     scratch[int(round(t_sil * SR)):int(round(tb * SR))] = 0.0
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)

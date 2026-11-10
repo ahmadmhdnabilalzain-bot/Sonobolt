@@ -69,18 +69,19 @@ def test_high_speed_reading_is_band_limited():
 def test_fader_edges_have_the_set_length_and_closed_is_silent():
     x = sine(1000.0, 4.0)
     deg = 16 * T16 * S.NOMINAL_DEG_S
-    fd = (S.Fader(2, "closed"), S.Fader(4, "open", edge_ms=5.0), S.Fader(8, "click", hold_ms=30.0), S.Fader(12, "closed"))
+    fd = (S.Fader(2, "closed"), S.Fader(4, "open", edge_ms=3.0), S.Fader(8, "click", hold_ms=30.0), S.Fader(12, "closed"))
     p = S.Pattern("g", 16, (S.Move(0, 16, deg, "linear"),), fd, 0.0, "open")
     r = S.render(p, BPM, x)
     ramps = np.flatnonzero((r.gate > 0) & (r.gate < 1))
     runs = np.split(ramps, np.flatnonzero(np.diff(ramps) > 1) + 1)
     lengths = [len(q) for q in runs]
-    assert lengths[0] == pytest.approx(0.002 * SR, abs=2)
-    assert lengths[1] == pytest.approx(0.005 * SR, abs=2)
-    assert all(q == pytest.approx(0.002 * SR, abs=2) for q in lengths[2:])
+    assert S.EDGE_MS == 4.0
+    assert lengths[0] == pytest.approx(0.004 * SR, abs=2)
+    assert lengths[1] == pytest.approx(0.003 * SR, abs=2)
+    assert all(q == pytest.approx(0.004 * SR, abs=2) for q in lengths[2:])
     assert len(lengths) == 5
     assert np.max(np.abs(r.audio[r.gate == 0])) == 0.0
-    closed = r.gate[int((8 * T16 - 0.03 + 0.002) * SR):int((8 * T16 - 0.002) * SR)]
+    closed = r.gate[int((8 * T16 - 0.03 + 0.003) * SR):int((8 * T16 - 0.003) * SR)]
     assert closed.max() == 0.0
 
 
@@ -182,7 +183,7 @@ def test_techniques_make_the_sounds_ttm_describes():
     assert count["chirp"] == 16             # two snippets per chirp (P1 p.11)
     assert count["baby"] == 16              # one per 16th stroke
     assert count["forward_cut"] == 8        # the pull is silent
-    assert count["transform"] == 14         # seven taps per push-pull
+    assert count["transform"] == 16         # a tap on every 16th; the turns fall in the closed gaps
     assert S.transform().fader_start == "closed" and S.flare().fader_start == "open"
     assert not S.baby().fader
 
@@ -193,23 +194,75 @@ def test_forward_cut_pulls_are_silent():
     assert pulling.any() and np.max(np.abs(r.audio[pulling])) < 1e-9
 
 
-def test_synthetic_ahh_is_labelled_and_shaped_like_the_measured_one():
+def test_synthetic_ahh_is_a_voiced_vowel_not_noise():
     s = S.synth_ahh()
     assert s.synthetic and "synthetic" in s.label
     assert len(s.audio) == int(0.7 * SR)
+    assert S.hnr_db(s.audio) > 20.0                     # v1's noise band: about 2 dB
+    assert S.spectral_flatness(s.audio) < 0.01          # v1: 0.02; white noise: about 0.56
+    noise = np.random.default_rng(0).standard_normal(SR)
+    assert S.spectral_flatness(noise) > 0.4 and S.hnr_db(noise) < 0.0
+    seg = s.audio[int(0.1 * SR):int(0.2 * SR)].astype(float)
+    assert peak_hz(seg) == pytest.approx(140.0, rel=0.08) or peak_hz(seg) == pytest.approx(280.0, rel=0.08) or \
+        abs(peak_hz(seg) - 750) < 120                    # strongest component: f0, its octave or a harmonic under F1
     f = np.fft.rfftfreq(len(s.audio), 1 / SR)
     p = np.abs(np.fft.rfft(s.audio)) ** 2
     band = (f > 300) & (f < 3000)
-    centroid = np.sum(f[band] * p[band]) / np.sum(p[band])
-    assert 1000 < centroid < 1800                       # P3: noise band centred about 1.2-1.5 kHz
-    assert np.argmax(np.abs(s.audio) > 0.01) < 0.002 * SR     # transient at the start
+    assert 600 < np.sum(f[band] * p[band]) / np.sum(p[band]) < 1600
+    assert np.argmax(np.abs(s.audio) > 0.01) < 0.002 * SR     # sharp onset
+    with pytest.raises(ValueError):
+        S.synth_ahh(breath_db=-20.0)
     assert S.synth_kick().synthetic
+
+
+def test_joined_turnarounds_do_not_stop_and_are_smooth():
+    for name in ("baby", "transform", "flare_1click", "flare_2click"):
+        r = S.render(S.TECHNIQUES[name](16), BPM, S.synth_ahh())
+        v = np.gradient(r.position_deg) * SR                 # deg/s
+        acc = np.gradient(v) * SR
+        turns = np.flatnonzero(np.sign(v[:-1]) * np.sign(v[1:]) < 0)
+        releases = [S.clock(BPM, 16)(m.step) for m in S.TECHNIQUES[name](16).moves if m.shape == "release"]
+        turns = [i for i in turns if not any(0 <= t - i / SR < 0.06 for t in releases)]   # held, then let go: a real stop
+        assert len(turns) >= 2
+        for i in turns:                                       # through zero with real acceleration: no dwell
+            assert abs(acc[i]) > 500.0
+            around = np.abs(v[max(i - int(0.025 * SR), 0):i + int(0.025 * SR)])
+            assert np.sum(around < 5.0) < 0.010 * SR          # under 5 deg/s for < 10 ms (a stop between strokes: > 30 ms)
+        jerk = np.abs(np.diff(acc))                           # no acceleration jumps outside the release catch
+        assert np.percentile(jerk, 99.9) < 0.05 * np.abs(acc).max()
+
+
+def test_min_jerk_is_the_default_stroke():
+    assert S.Move(0, 1, 10).shape == "min-jerk"
+    p = S.Pattern("mj", 16, (S.Move(0, 16, 100.0),), (), 0.0)
+    r = S.render(p, BPM, S.synth_ahh())
+    u = np.arange(len(r.position_deg)) / len(r.position_deg)
+    expect = 100 * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5)
+    assert np.max(np.abs(r.position_deg - expect)[int(0.01 * SR):-int(0.01 * SR)]) < 0.05
+
+
+def test_flare_clicks_sit_where_the_record_is_fastest():
+    r = S.render(S.flare(16, clicks=1), BPM, S.synth_ahh())
+    v = np.abs(np.gradient(r.position_deg) * SR)
+    closed = np.flatnonzero(r.gate < 0.5)
+    runs = np.split(closed, np.flatnonzero(np.diff(closed) > 1) + 1)
+    for q in runs:
+        mid = q[len(q) // 2]
+        stroke_peak = v[max(mid - int(0.12 * SR), 0):mid + int(0.12 * SR)].max()
+        assert v[mid] > 0.6 * stroke_peak                     # in the fast part of the stroke, away from the turns
+
+
+def test_transform_turns_fall_in_closed_gaps():
+    r = S.render(S.transform(16), BPM, S.synth_ahh())
+    v = np.gradient(r.position_deg)
+    turns = np.flatnonzero(np.sign(v[:-1]) * np.sign(v[1:]) < 0)
+    assert len(turns) >= 2 and all(r.gate[i] == 0.0 for i in turns)
 
 
 def test_slices_are_trimmed_to_their_transient():
     x = np.concatenate([np.zeros(1000), sine(200.0, 0.2)])
     y = S.trim_to_transient(x)
-    assert abs(y[0]) >= 0.5 * 10 ** (-40 / 20)
+    assert y[0] == 0.0 and abs(y[int(0.001 * SR) + 20]) > 0.01          # 1 ms fade-in from the transient
     assert len(x) - 1000 - 5 <= len(y) <= len(x) - 1000
     src = S.from_slice(np.stack([x, x], 1), 0.0, 0.15, "slice")
     assert not src.synthetic and src.audio.shape[1] == 2

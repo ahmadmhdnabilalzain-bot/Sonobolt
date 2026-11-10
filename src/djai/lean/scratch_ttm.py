@@ -45,6 +45,10 @@ MEAN_SPEED = 170.0 / 180.0   # P3 s.5.1.5: mean 170 deg/s against the subjects' 
 SPAN_DEG = 36.0              # P3 Table 1: mean gesture span 36 deg (SD 23)
 BACK_RATIO = 1.11            # P3 s.5.1.5: backward strokes on average 11% faster than forward
 LEAD_MS = 51.0               # P3 Table 1: record and fader move on average 51 ms before the tone onset
+CUT_LEAD_MS = 30.0           # choice (v2): an 8th-note cut leaves its silent return little time; 51 ms made it over 5x
+LEAD_SHARE = 0.2             # choice (v2): a pattern's FIRST stroke starts from rest, so its lead is at least this share of
+                             # it and the record is moving at its onset (a 51 ms lead into a 600 ms min-jerk stroke left it
+                             # nearly still); later strokes follow a joined turnaround and are already moving
 BABY_LEAD_MS = 25.0          # choice: a baby is one continuous back-and-forth, so less preparation than an isolated stroke
 STAB_LEAD_MS = 15.0          # choice: P3 s.5.1.6 "fader switched on immediately after the record gesture starts"
 RELEASE_RAMP_MS = 20.0       # choice: a released record reaches motor speed this fast on a slipmat (no source gives it)
@@ -53,7 +57,9 @@ INERTIA_MS = 3.0             # choice: position smoothing; turns speed steps int
 MIN_RETURN_MS = 15.0         # a CUE return squeezed shorter than this is refused
 CHIRP_SPAN_DEG = 20.0        # P3 s.5.2: chirps use only the first 20 deg of the sample
 # --- fader hand
-EDGE_MS = 2.0                # choice: P1-P3 give the fader as an on/off switch within 1-3 mm of travel, no time in ms
+EDGE_MS = 4.0                # choice (v2, measured): P1-P3 give the fader as an on/off switch within 1-3 mm of travel, no
+                             # time in ms; 2 ms in v1; 4 ms after the edge-length sweep (README of demos-v2): no clicks
+                             # from 2 to 6 ms once the crackle bed was gone, and 4 ms keeps the onset within 1 ms
 CLICK_MS = 30.0              # choice: closed time of a flare click; P3 fader IOI peaks at 1/32-1/8 notes, no click length
 CHIRP_CLOSED_MS = 50.0       # choice: P1 Fig 8 draws 0.1 s silence around the turn at 75 bpm; halved for 16th strokes
 TAP_STEPS = 0.5              # choice: a transform tap stays open a 1/32 note (P3 fader IOI peak at 1/32 notes)
@@ -63,7 +69,7 @@ LEVELS = 2.0 ** (np.arange(13) / 4.0)
 CUTOFF = 0.42
 FIR_TAPS = 127
 
-SHAPES = ("linear", "ease-in", "ease-out", "s-curve", "hold", "release")
+SHAPES = ("min-jerk", "linear", "ease-in", "ease-out", "s-curve", "hold", "release")
 FADER_STATES = ("open", "closed", "click")
 _PEAK = {"linear": 1.0, "ease-in": 2.0, "ease-out": 2.0, "s-curve": np.pi / 2}
 
@@ -81,7 +87,7 @@ class Move:
     step: float
     steps: float
     to: float | _Cue | None = None
-    shape: str = "s-curve"
+    shape: str = "min-jerk"
     unit: str = "deg"
     lead_ms: float = 0.0
     at: float = 0.0          # for a lead stroke: the position crossed on the grid line (degrees from the sticker)
@@ -110,12 +116,12 @@ class Pattern:
 
 @dataclass(frozen=True)
 class Humanise:
-    """Per-stroke variation. Choices: the papers give no per-note timing SD; +-5% speed was asked for (P2 p.7: strokes in a pair
-    rarely cover the same area)."""
+    """Per-stroke variation. Choices: the papers give no per-note timing SD; the owner asked for tight timing (1-2 ms) and a
+    few per cent of speed (P2 p.7: strokes in a pair rarely cover the same area)."""
     seed: int = 0
-    timing_ms: float = 3.0     # SD of record-stroke times, clipped at 2.5 SD
-    speed: float = 0.05        # each stroke's span scaled by U(1 - speed, 1 + speed)
-    fader_ms: float = 1.5      # SD of fader times: the fader is the precise hand (P3 s.5.1.6)
+    timing_ms: float = 1.5     # SD of record-stroke times, clipped at 2.5 SD (v2: pros are tight; v1 had 3 ms)
+    speed: float = 0.03        # each stroke's span scaled by U(1 - speed, 1 + speed)
+    fader_ms: float = 1.0      # SD of fader times: the fader is the precise hand (P3 s.5.1.6)
 
 
 @dataclass(frozen=True)
@@ -146,6 +152,8 @@ def _f(shape: str, u):
         return u * u
     if shape == "ease-out":
         return 1.0 - (1.0 - u) ** 2
+    if shape == "min-jerk":
+        return 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5
     return 0.5 - 0.5 * np.cos(np.pi * u)
 
 
@@ -288,6 +296,10 @@ def _resolve_moves(p: Pattern, bpm, sample_deg, rng) -> list[dict]:
         if isinstance(to, float) and m.shape not in ("hold", "release"):
             to = at + (to - at) * scale
         raw.append(dict(m=m, step=m.step, grid=grid, end=max(end, grid + 1e-4), lead=m.lead_ms / 1000.0, to=to, at=at))
+    # a first stroke starts from rest: give it a longer lead so the record is moving at its onset
+    if raw and raw[0]["lead"] > 0 and raw[0]["m"].shape == "min-jerk":
+        r0 = raw[0]
+        r0["lead"] = max(r0["lead"], LEAD_SHARE * (r0["end"] - r0["grid"]) / (1 - LEAD_SHARE))
     # start times; CUE returns end where the next stroke's lead begins
     for i, s in enumerate(raw):
         s["t0"] = s["grid"] - s["lead"]
@@ -305,15 +317,56 @@ def _resolve_moves(p: Pattern, bpm, sample_deg, rng) -> list[dict]:
             if hm is None:
                 raise ValueError(f"move at step {s['step']}: overlaps the next stroke's lead")
             s["end"] = max(nxt, s["t0"] + 1e-4)
-    # where each lead stroke needs the record before it starts
     for s in raw:
-        s["need"] = None
-        if s["lead"] > 0:
-            if s["m"].shape == "release":
-                s["need"] = s["at"] - _release_dist(s["lead"])
-            else:
-                f0 = float(_f(s["m"].shape, s["lead"] / (s["end"] - s["t0"])))
-                s["need"] = (s["at"] - s["to"] * f0) / (1.0 - f0)
+        s.update(v0=0.0, v1=0.0, a0=0.0, a1=0.0)
+    home = _place_strokes(p, raw)
+    _join(raw)
+    home = _place_strokes(p, raw)
+    for s in raw:
+        dur = s["end"] - s["t0"]
+        if s["m"].shape == "release":
+            s["peak"] = 1.0
+        elif s["m"].shape == "hold":
+            s["peak"] = 0.0
+        elif s["m"].shape == "min-jerk":
+            u = np.linspace(0, 1, 401)
+            q = _quintic(u, s["p0"], s["p1"], s["v0"], s["v1"], s["a0"], s["a1"], dur)
+            s["peak"] = float(np.abs(np.diff(q)).max() * 400 / dur / NOMINAL_DEG_S)
+        else:
+            s["peak"] = abs(s["p1"] - s["p0"]) / dur * _PEAK[s["m"].shape] / NOMINAL_DEG_S
+        s["home"] = home
+    return raw
+
+
+def _quintic(u, p0, p1, v0, v1, a0, a1, d):
+    """Quintic Hermite: position, velocity and acceleration given at both ends; with all four of v and a zero it is the
+    minimum-jerk stroke 10u^3 - 15u^4 + 6u^5 (bell-shaped speed)."""
+    u2 = u * u
+    u3, u4, u5 = u2 * u, u2 * u2, u2 * u2 * u
+    return ((1 - 10 * u3 + 15 * u4 - 6 * u5) * p0 + (u - 6 * u3 + 8 * u4 - 3 * u5) * v0 * d
+            + (0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5) * a0 * d * d + (10 * u3 - 15 * u4 + 6 * u5) * p1
+            + (-4 * u3 + 7 * u4 - 3 * u5) * v1 * d + (0.5 * u3 - u4 + 0.5 * u5) * a1 * d * d)
+
+
+def _need(s) -> float | None:
+    """Where a lead stroke must start so the record crosses ``at`` exactly on its grid line."""
+    if s["lead"] <= 0:
+        return None
+    if s["m"].shape == "release":
+        return s["at"] - _release_dist(s["lead"])
+    dur = s["end"] - s["t0"]
+    u0 = s["lead"] / dur
+    if s["m"].shape == "min-jerk":
+        rest = _quintic(u0, 0.0, s["to"], s["v0"], s["v1"], s["a0"], s["a1"], dur)
+        h0 = 1 - 10 * u0 ** 3 + 15 * u0 ** 4 - 6 * u0 ** 5
+        return float((s["at"] - rest) / h0)
+    f0 = float(_f(s["m"].shape, u0))
+    return (s["at"] - s["to"] * f0) / (1.0 - f0)
+
+
+def _place_strokes(p: Pattern, raw: list[dict]) -> float:
+    for s in raw:
+        s["need"] = _need(s)
     home = p.start if p.start is not None else (raw[0]["need"] if raw and raw[0]["need"] is not None else 0.0)
     pos = home
     for i, s in enumerate(raw):
@@ -331,15 +384,31 @@ def _resolve_moves(p: Pattern, bpm, sample_deg, rng) -> list[dict]:
         else:
             s["p1"] = s["to"]
         dur = s["end"] - s["t0"]
-        if s["m"].shape == "release":
-            s["peak"] = 1.0
-            pos = pos + (_release_dist(dur))
-        elif s["m"].shape == "hold":
-            s["peak"] = 0.0
-        else:
-            s["peak"] = abs(s["p1"] - s["p0"]) / dur * _PEAK[s["m"].shape] / NOMINAL_DEG_S
-            pos = s["p1"]
-    return raw
+        pos = pos + _release_dist(dur) if s["m"].shape == "release" else s["p1"]
+    return home
+
+
+def _join(raw: list[dict]) -> None:
+    """Turnarounds without a stop: where a min-jerk stroke starts the instant the previous one ends and goes the other way,
+    the speed passes through zero with the acceleration of a sine-like back-and-forth (the mean of the two strokes'
+    cosine-equivalent end accelerations), so position, speed and acceleration are continuous (C2). A stroke after a release
+    starts at the released record's speed (the catch). Same-direction neighbours (the tear's stop) are left at rest."""
+    for a, b in zip(raw, raw[1:]):
+        if b["m"].shape != "min-jerk" or abs(b["t0"] - a["end"]) > 1e-6:
+            continue
+        if a["m"].shape == "release":
+            dur = a["end"] - a["t0"]
+            b["v0"] = NOMINAL_DEG_S * min(1.0, dur / (RELEASE_RAMP_MS / 1000.0))
+            continue
+        if a["m"].shape != "min-jerk":
+            continue
+        da, db = a["p1"] - a["p0"], b["p1"] - b["p0"]
+        if da * db >= 0:
+            continue
+        ka = abs(da) / (a["end"] - a["t0"]) ** 2
+        kb = abs(db) / (b["end"] - b["t0"]) ** 2
+        acc = -np.sign(da) * (np.pi ** 2 / 2) * (ka + kb) / 2
+        a["a1"] = b["a0"] = float(acc)
 
 
 def _fader_edges(p: Pattern, bpm, rng) -> list[tuple[float, float, float]]:
@@ -396,6 +465,9 @@ def _position(strokes, home: float, n: int, sr: int) -> np.ndarray:
         elif shape == "hold":
             p[seg] = s["p0"]
             final = s["p0"]
+        elif shape == "min-jerk":
+            p[seg] = _quintic(u, s["p0"], s["p1"], s["v0"], s["v1"], s["a0"], s["a1"], dur)
+            final = s["p1"]
         else:
             p[seg] = s["p0"] + (s["p1"] - s["p0"]) * _f(shape, u)
             final = s["p1"]
@@ -472,7 +544,7 @@ def render(p: Pattern, bpm, sample, *, cue: int | None = None, humanise: Humanis
             raise ValueError(f"humanised stroke at step {s['step']} reaches {s['peak']:.1f}x")
     edges = _fader_edges(p, bpm, rng)
     n = int(round(float(clock(bpm, p.steps)(p.steps)) * sr))
-    home = p.start if p.start is not None else (strokes[0]["need"] if strokes and strokes[0]["need"] is not None else 0.0)
+    home = strokes[0]["home"] if strokes else (p.start or 0.0)
     pdeg = _position(strokes, home, n, sr)
     k = max(int(round(INERTIA_MS / 1000.0 * sr)) | 1, 1)
     if k > 1:
@@ -485,6 +557,8 @@ def render(p: Pattern, bpm, sample, *, cue: int | None = None, humanise: Humanis
     gain = speed_gain(speed) if velocity else np.ones(n)
     gate = _gate(edges, 1.0 if p.fader_start == "open" else 0.0, n, sr)
     env = gain * gate
+    k = min(int(0.003 * sr), n)                 # v2: the render never ends on a step, whatever the pattern leaves open
+    env[n - k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
     y = y * (env[:, None] if y.ndim == 2 else env)
     out = Render(y.astype(np.float32), pdeg, speed, gate, [], bpm, sr)
     out.windows = sound_windows(out, sample_deg)
@@ -591,7 +665,7 @@ def forward_cut(steps: float = 16, bpm: float = REF_BPM) -> Pattern:
     s = _span(1.1, bpm)
     mv, fd = [], []
     for o in _units(steps, 2, "forward_cut"):
-        mv += [Move(o, 1.1, s, lead_ms=LEAD_MS), Move(o + 1.1, 0.9, CUE)]
+        mv += [Move(o, 1.1, s, lead_ms=CUT_LEAD_MS), Move(o + 1.1, 0.9, CUE)]
         fd += [Fader(o, "open"), Fader(o + 1, "closed")]
     return Pattern("forward_cut", steps, tuple(mv), tuple(fd), None, "closed",
                    "8ths: open on the line, push a 16th, dot (cut), silent pull", "TTM L1; Hansen P1 s.4.4, P3 Table 1")
@@ -663,44 +737,62 @@ def tear(steps: float = 16, bpm: float = REF_BPM) -> Pattern:
                    "beats: push-stop-push, pull-stop-pull on 16ths, fader open", "TTM L2; Hansen P1 s.4.3")
 
 
-def transform(steps: float = 16, bpm: float = REF_BPM, speed: float = MEAN_SPEED, taps=(0, 1, 2, 3, 5, 6, 7)) -> Pattern:
-    """TTM: a slow rise over a beat and a slow fall over the next (about normal speed), dashed (fader closed) except short
-    taps open on 16ths; the turn is not tapped. Fader starts closed and always returns closed.
+def _ms_steps(ms: float, bpm: float) -> float:
+    return ms / 1000.0 / (60.0 / bpm / 4.0)
+
+
+
+
+def transform(steps: float = 16, bpm: float = REF_BPM, speed: float = MEAN_SPEED, taps=(0, 1, 2, 3, 4, 5, 6, 7),
+              tap: float = 0.4) -> Pattern:
+    """TTM: a slow rise over about a beat and a slow fall over the next (about normal speed), dashed (fader closed) except
+    short taps open on 16ths. Fader starts closed and always returns closed. The taps open ON the grid lines (the audible
+    onsets) and the record turns in the middle of the closed gap between the last tap of one stroke and the first of the
+    next, so no tap hears a turn; the turns join without a stop.
     Source: TTM guide level 3 "transforming: fader starts closed, tapped open to a rhythm"; P1 p.13 ("relatively long and
     slow strokes, or even at original playback speed"); P2 p.9; DDJT ("wak-ak-ak")."""
     s = _span(4, bpm, speed)
+    turn = 3.5 + tap / 2
     mv, fd = [], []
     for o in _units(steps, 8, "transform"):
-        mv += [Move(o, 4, s, lead_ms=LEAD_MS), Move(o + 4, 4 / BACK_RATIO, CUE)]
+        mv += [Move(o, turn, s, lead_ms=LEAD_MS), Move(o + turn, 8 - turn, CUE)]
         for k in taps:
-            fd += [Fader(o + k, "open"), Fader(o + k + TAP_STEPS, "closed")]
+            fd += [Fader(o + k, "open"), Fader(o + k + tap, "closed")]
     return Pattern("transform", steps, tuple(mv), tuple(fd), None, "closed",
-                   "beat-long push and pull, fader tapped open a 1/32 on each 16th", "TTM L3; Hansen P1 p.13, P2 p.9")
+                   "beat-long push and pull, fader tapped open on each 16th, turns in the closed gaps",
+                   "TTM L3; Hansen P1 p.13, P2 p.9")
 
 
 def flare(steps: float = 16, bpm: float = REF_BPM, clicks: int = 1) -> Pattern:
-    """TTM: fader starts open; each stroke carries ``clicks`` dots (click = close and reopen) spread over it on 16ths, open
-    at the turns. 1-click: push and pull over an 8th each, 4 sounds per beat. 2-click (orbit): push and pull over a dotted
-    8th each, 6 sounds per cycle; two cycles fill three beats and beat 4 is a released forward cut on the next 8th with a fast
-    silent pull, as in P2 (7 of 12 bars end that way).
+    """TTM: fader starts open; each stroke carries ``clicks`` dots (click = close and reopen) on 16ths, open at the turns.
+    1-click: push and pull over about an 8th each, 4 sounds per beat. 2-click (orbit): push and pull over about a dotted 8th
+    each, 6 sounds per cycle; two cycles fill three beats and beat 4 is a released forward cut on the next 8th with a fast
+    silent pull, as in P2 (7 of 12 bars end that way). Each click reopens ON its grid line (the onset) and every stroke is
+    timed so its fastest point sits in the middle of its clicks' closed times: the clicks fall where the record moves
+    fastest and the turns between them join without a stop.
     Source: TTM guide level 3 (flare; 2-click = orbit); P1 s.4.4 p.12 (n-click flare = n gaps, n+1 onsets per stroke); P2 p.7,
     p.9-10 (twin peaks, beat-4 forwards)."""
     if clicks not in (1, 2):
         raise ValueError("clicks must be 1 or 2")
+    h = _ms_steps(CLICK_MS, bpm)
     mv, fd = [], []
     if clicks == 1:
         s = _span(2, bpm)
+        lead_ms, lead = LEAD_MS, _ms_steps(LEAD_MS, bpm)
         for o in _units(steps, 4, "flare"):
-            mv += [Move(o, 2, s, lead_ms=LEAD_MS), Move(o + 2, 2 / BACK_RATIO, CUE)]
+            push = 2 - h + lead                      # centred on o + 1 - h/2, the middle of the click's closed time
+            mv += [Move(o, push, s, lead_ms=lead_ms), Move(o + push, 4 - push, CUE)]
             fd += [Fader(o + 1, "click"), Fader(o + 3, "click")]
         return Pattern("flare_1click", steps, tuple(mv), tuple(fd), None, "open",
-                       "8th push, 8th pull, one click dot in each", "TTM L3; Hansen P1 s.4.4")
+                       "8th push, 8th pull, one click dot in the fast middle of each", "TTM L3; Hansen P1 s.4.4")
     s = _span(3, bpm)
+    lead_ms, lead = LEAD_MS, _ms_steps(LEAD_MS, bpm)
     for b in _units(steps, 16, "flare"):
         for o in (b, b + 6):
-            mv += [Move(o, 3, s, lead_ms=LEAD_MS), Move(o + 3, 3 / BACK_RATIO, CUE)]
+            push = 3 - h + lead                      # centred between its two clicks' closed times
+            mv += [Move(o, push, s, lead_ms=lead_ms), Move(o + push, 6 - push, CUE)]
             fd += [Fader(o + 1, "click"), Fader(o + 2, "click"), Fader(o + 4, "click"), Fader(o + 5, "click")]
-        mv += [Move(b + 12, 2.2, None, "release", lead_ms=RELEASE_RAMP_MS), Move(b + 14.2, 1.8, CUE)]
+        mv += [Move(b + 12, 2.0, None, "release", lead_ms=RELEASE_RAMP_MS), Move(b + 14, 2.0, CUE)]
         fd += [Fader(b + 14, "closed")]
         if b + 16 < steps:
             fd.append(Fader(b + 16, "open"))
@@ -716,10 +808,12 @@ TECHNIQUES = {
 }
 
 
-def release_out(steps: float = 4) -> Pattern:
-    """End of a phrase: release on the grid line, cut on the pattern's end (the next one); P2 p.7, DJAI-058."""
-    return Pattern("release_out", steps, (Move(0, steps, None, "release", lead_ms=RELEASE_RAMP_MS),),
-                   (Fader(steps, "closed"),), None, "open", "45-degree release, dot on the one", "Hansen P2 p.7")
+def release_out(steps: float = 4, bpm: float = REF_BPM) -> Pattern:
+    """End of a phrase: release on the grid line, cut on the pattern's end (the next one), the fader fully shut by then;
+    P2 p.7, DJAI-058."""
+    p = Pattern("release_out", steps, (Move(0, steps, None, "release", lead_ms=RELEASE_RAMP_MS),), (), None, "open",
+                "45-degree release, dot on the one", "Hansen P2 p.7")
+    return end_before(p, bpm, 0.0)
 
 
 def release_in(steps: float) -> Pattern:
@@ -731,7 +825,8 @@ def release_in(steps: float) -> Pattern:
 # ---------------------------------------------------------------- sound sources
 def trim_to_transient(x: np.ndarray, threshold_db: float = -40.0, sr: int = SR) -> np.ndarray:
     """Cut the silence before the first transient (the first sample within ``threshold_db`` of the peak), so the sticker sits on
-    the attack and the onset lands on the grid line; 5 ms fade at the end so a read past it does not click."""
+    the attack and the onset lands on the grid line; 1 ms fade-in and 5 ms fade-out so reads across either end do not
+    click."""
     x = np.asarray(x, dtype=np.float64)
     mono = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
     peak = mono.max() if mono.size else 0.0
@@ -739,6 +834,9 @@ def trim_to_transient(x: np.ndarray, threshold_db: float = -40.0, sr: int = SR) 
         raise ValueError("silent slice")
     i = int(np.argmax(mono >= peak * 10 ** (threshold_db / 20)))
     y = x[i:].copy()
+    a = min(int(0.001 * sr), len(y))          # 1 ms fade-in: the read comes from silence, so a non-zero first sample is a step
+    rise = np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+    y[:a] *= rise[:, None] if y.ndim == 2 else rise
     k = min(int(0.005 * sr), len(y))
     fade = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
     y[len(y) - k:] *= fade[:, None] if y.ndim == 2 else fade
@@ -752,51 +850,100 @@ def from_slice(audio: np.ndarray, start_s: float, length_s: float, label: str, s
     return Source(trim_to_transient(seg, sr=sr), label, synthetic=False)
 
 
-def synth_ahh(seconds: float = 0.7, seed: int = 0, sr: int = SR) -> Source:
-    """SYNTHETIC "ahh", made here, licence-clean. Modelled on the classic scratch "ahhh" as P1 and P3 describe it (not on any
-    recording): a chorus of four sung voices on /a/ (additive harmonics shaped by formants 730 / 1090 / 2440 Hz plus a resonance
-    at 1350 Hz) and breath noise band-passed about 1 kHz wide around 1.35 kHz with its centre swinging 1200-1500 Hz (P3 s.3); the
-    pitch falls 330 cents over the sound, mostly at the end (P3 s.4.1.3; P1 "falling glissando at the end"). Sharp attack."""
+FORMANTS_A = ((750.0, 90.0, 1.0), (1200.0, 110.0, 0.75), (2600.0, 160.0, 0.32), (3400.0, 250.0, 0.18), (4300.0, 320.0, 0.08))
+
+
+def synth_ahh(seconds: float = 0.7, seed: int = 0, f0: float = 140.0, glide_semitones: float = -2.0,
+              breath_db: float = -30.0, tilt: float = 1.5, hf_hz: float = 4500.0, sr: int = SR) -> Source:
+    """SYNTHETIC voiced "ahh", made here, licence-clean (v2; v1 was a breathy noise band the owner heard as white noise).
+    One voice: a band-limited glottal source (harmonic k at 1/k^``tilt``, rolling off gently above ``hf_hz``: a soft
+    glottal closure; a plain sawtooth, 1/k, put a sharp high-frequency pulse into every period that the click detector and
+    the ear take as buzz) around ``f0`` Hz with natural vibrato (5.5 Hz,
+    20 cents, fading in after 120 ms), slow random jitter (0.4%) and shimmer (3%), shaped by /a/ formants F1 750, F2 1200,
+    F3 2600, F4 3400, F5 4300 Hz (bandwidths 90-320 Hz); the pitch glides ``glide_semitones`` down over the syllable, mostly at
+    the end (P1, P3: the classic "ahhh" falls in pitch); a little breath (band 1-4 kHz) ``breath_db`` under the voiced RMS
+    (at least 25 dB under); a sharp onset: a 5 ms consonant-like burst 18 dB under the vowel's peak and a 3 ms voiced attack."""
+    if breath_db > -25.0:
+        raise ValueError("breath must be at least 25 dB under the voice")
     rng = np.random.default_rng(seed)
     n = int(seconds * sr)
     t = np.arange(n) / sr
-    fall = 2.0 ** (-3.3 / 12.0 * (t / seconds) ** 2)
-    formants = ((730, 90, 1.0), (1090, 110, 0.8), (1350, 300, 0.9), (2440, 170, 0.35))
+    lp = butter(2, 12.0, fs=sr, output="sos")
+
+    def slow_noise(depth):
+        w = sosfilt(lp, rng.standard_normal(n + sr))[sr:]
+        return depth * w / max(np.abs(w).max(), 1e-12)
+
+    vib_depth = 20.0 * np.clip((t - 0.12) / 0.2, 0, 1)
+    f = (f0 * 2 ** (glide_semitones / 12 * (t / seconds) ** 1.5) * 2 ** (vib_depth / 1200 * np.sin(2 * np.pi * 5.5 * t))
+         * (1 + slow_noise(0.004)))
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    shimmer = 1 + slow_noise(0.03)
 
     def env(fr):
-        return sum(a / (1 + ((fr - f) / (bw / 2)) ** 2) for f, bw, a in formants) + 0.03
+        return sum(g / np.sqrt(1 + ((fr - fc) / (bw / 2)) ** 2) for fc, bw, g in FORMANTS_A) + 0.002
 
     voiced = np.zeros(n)
-    for v in range(4):
-        f0 = 207.0 * 2 ** (rng.uniform(-12, 12) / 1200) * fall * (1 + 0.004 * np.sin(2 * np.pi * rng.uniform(4.5, 6) * t + rng.uniform(0, 6)))
-        ph = 2 * np.pi * np.cumsum(f0) / sr
-        for k in range(1, int(9000 / 207) + 1):
-            fk = k * f0
-            voiced += (fk < 0.45 * sr) * env(fk) / k ** 0.6 * np.sin(k * ph + rng.uniform(0, 2 * np.pi))
-    voiced /= np.abs(voiced).max()
-    noise = rng.standard_normal(n)
-    lo = sosfilt(butter(2, [850, 1850], btype="band", fs=sr, output="sos"), noise)
-    hi = sosfilt(butter(2, [1000, 2000], btype="band", fs=sr, output="sos"), noise)
-    sweep = 0.5 + 0.5 * np.sin(2 * np.pi * 3.0 * t)
-    breath = (1 - sweep) * lo + sweep * hi
-    breath /= np.abs(breath).max()
-    y = 0.55 * voiced + 0.45 * breath
+    for k in range(1, int(0.45 * sr / f.min()) + 1):
+        fk = k * f
+        voiced += (fk < 0.45 * sr) * env(fk) / k ** tilt / np.sqrt(1 + (fk / hf_hz) ** 4) * np.sin(k * ph)
+    voiced *= shimmer / np.abs(voiced).max()
+    breath = sosfilt(butter(2, [1000, 4000], btype="band", fs=sr, output="sos"), rng.standard_normal(n))
+    breath *= np.sqrt(np.mean(voiced ** 2)) / np.sqrt(np.mean(breath ** 2)) * 10 ** (breath_db / 20)
+    burst = sosfilt(butter(2, [1500, 4500], btype="band", fs=sr, output="sos"), rng.standard_normal(n))
+    burst *= np.exp(-t / 0.0015) * (t < 0.005)
+    burst *= 10 ** (-18 / 20) / max(np.abs(burst).max(), 1e-12)
     a = int(0.003 * sr)
     amp = np.ones(n)
-    amp[:a] = np.linspace(0, 1, a)
+    amp[:a] = np.linspace(0, 1, a) ** 2
     amp *= np.where(t > seconds - 0.15, np.cos(np.clip((t - (seconds - 0.15)) / 0.15, 0, 1) * np.pi / 2) ** 2, 1.0)
-    y = y * amp
-    return Source((0.9 * y / np.abs(y).max()).astype(np.float32), "synthetic ahh (formant + breath, made in code)", True)
+    y = (voiced + breath) * amp + burst
+    return Source((0.9 * y / np.abs(y).max()).astype(np.float32), "synthetic voiced ahh (formants, made in code)", True)
+
+
+def spectral_flatness(x: np.ndarray, sr: int = SR, band=(300.0, 8000.0)) -> float:
+    """Mean over 2048-sample frames of geometric / arithmetic mean power in ``band``: 1 for white noise, near 0 for a clean
+    harmonic sound."""
+    x = np.asarray(x, dtype=np.float64)
+    f = np.fft.rfftfreq(2048, 1 / sr)
+    sel = (f >= band[0]) & (f <= band[1])
+    vals = []
+    for i in range(0, len(x) - 2048, 1024):
+        fr = x[i:i + 2048]
+        if np.sqrt(np.mean(fr ** 2)) < 1e-4:
+            continue
+        p = np.abs(np.fft.rfft(fr * np.hanning(2048)))[sel] ** 2 + 1e-20
+        vals.append(np.exp(np.mean(np.log(p))) / np.mean(p))
+    return float(np.mean(vals)) if vals else 0.0
+
+
+def hnr_db(x: np.ndarray, sr: int = SR, fmin: float = 70.0, fmax: float = 400.0) -> float:
+    """Harmonics-to-noise ratio, median over 40 ms frames: r = peak normalised autocorrelation (each lag normalised by the
+    energy of its overlapping parts) in the pitch-lag range, HNR = 10 log10(r / (1 - r)) (Boersma's form, without his
+    window correction)."""
+    x = np.asarray(x, dtype=np.float64)
+    w = int(0.04 * sr)
+    lo, hi = int(sr / fmax), int(sr / fmin)
+    vals = []
+    for i in range(0, len(x) - w, w // 2):
+        fr = x[i:i + w] - x[i:i + w].mean()
+        if np.sqrt(np.mean(fr ** 2)) < 1e-4:
+            continue
+        rs = [np.dot(fr[:-L], fr[L:]) / np.sqrt(np.dot(fr[:-L], fr[:-L]) * np.dot(fr[L:], fr[L:]) + 1e-30) for L in range(lo, hi)]
+        r = float(np.clip(max(rs), 1e-6, 1 - 1e-6))
+        vals.append(10 * np.log10(r / (1 - r)))
+    return float(np.median(vals)) if vals else -np.inf
 
 
 def synth_kick(seconds: float = 0.35, tune_hz: float = 52.0, sr: int = SR) -> Source:
-    """SYNTHETIC kick, made here: a sine falling from 3x to ``tune_hz`` in about 40 ms, 120 ms decay, plus a 3 ms click."""
+    """SYNTHETIC kick, made here: a sine falling from 3x to ``tune_hz`` in about 40 ms, 120 ms decay, plus a 4 ms beater click
+    band-limited to 1.5-5 kHz (v1's full-band click turned into pops when scratched or spun back fast)."""
     n = int(seconds * sr)
     t = np.arange(n) / sr
     f = tune_hz * (1 + 2 * np.exp(-t / 0.04))
     body = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-t / 0.12)
-    click = np.random.default_rng(7).standard_normal(n) * np.exp(-t / 0.003) * 0.3
-    click = sosfilt(butter(2, 2000, btype="high", fs=sr, output="sos"), click)
+    click = np.random.default_rng(7).standard_normal(n) * np.exp(-t / 0.004) * 0.2
+    click = sosfilt(butter(2, [1500, 5000], btype="band", fs=sr, output="sos"), click)   # v2: band-limited, softer
     y = body + click
     y[-int(0.01 * sr):] *= np.linspace(1, 0, int(0.01 * sr))
     return Source((0.9 * y / np.abs(y).max()).astype(np.float32), "synthetic kick (made in code)", True)

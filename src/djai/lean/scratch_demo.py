@@ -1,13 +1,16 @@
-"""Demo clips for the owner's ear: every sound here is SYNTHESIZED in code (drums, songs A and B, the "ahh", the crash, the vinyl
-bed); nothing is sampled from a record. Audio goes OUTSIDE Git (DJAI-037): ``python -m djai.lean.scratch_demo OUT_DIR``.
+"""Demo clips for the owner's ear: every sound here is SYNTHESIZED in code (drums, songs A and B, the "ahh", the crash);
+nothing is sampled from a record. Audio goes OUTSIDE Git (DJAI-037):
+``python -m djai.lean.scratch_demo OUT_DIR [--before v1_metrics.json] [--v1 v1_demo_dir]``.
 
-Each clip: MP3 192 kbps with the crackle bed and a ``_nocrackle`` twin, a spectrogram PNG, and a line in OUT_DIR/README.md with
-what to listen for and the analysis (true peak, clicks at fader edges and cuts, the transition rules' measures).
+Each clip: MP3 192 kbps, a spectrogram PNG, and a line in OUT_DIR/README.md with what to listen for and the analysis (true
+peak, click detector, loudness against the beat or the music, the transition rules' measures). v2 (owner's review of v1):
+no crackle, voiced vowel, min-jerk strokes joined without stops, phase-timed fader, scratch under the beat.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -170,10 +173,39 @@ def song(kind: str, bpm: float, bars: int, intro_bars: int = 0, outro_last: bool
 
 
 # ---------------------------------------------------------------- analysis
+# ---------------------------------------------------------------- analysis
+def click_spikes(x: np.ndarray, sr: int = SR, hp_hz: float = 4000.0, frame_ms: float = 1.0, side: int = 6,
+                 ratio_db: float = 12.0, floor_dbfs: float = -70.0) -> list[float]:
+    """Clicks: high-pass above ``hp_hz`` (4th order), second difference, energy in 1 ms frames; a frame is a spike when it is
+    ``ratio_db`` above the median of BOTH its 6 frames before and its 6 frames after (a click is short; an onset stays up
+    after it, a decay was up before it) and louder than the frame energy of a ``floor_dbfs`` 6 kHz tone (quieter is
+    inaudible under music). Returns spike times, merged within 3 ms."""
+    m = x.mean(axis=1) if x.ndim == 2 else x
+    h = sosfilt(butter(4, hp_hz, btype="high", fs=sr, output="sos"), m)
+    d2 = np.diff(h, 2)
+    f = int(frame_ms / 1000 * sr)
+    k = len(d2) // f
+    e = 10 * np.log10(np.sum(d2[:k * f].reshape(k, f) ** 2, axis=1) + 1e-30)
+    w = 2 * np.pi * 6000.0 / sr
+    floor = 10 * np.log10(f * 0.5 * ((2 - 2 * np.cos(w)) * 10 ** (floor_dbfs / 20)) ** 2)
+    out = []
+    for i in range(side, k - side):
+        if e[i] > floor and e[i] - max(np.median(e[i - side:i]), np.median(e[i + 1:i + 1 + side])) > ratio_db:
+            t = (i + 0.5) * f / sr
+            if not out or t - out[-1] > 0.003:
+                out.append(t)
+    return out
+
+
+def new_clicks(mix: np.ndarray, music: np.ndarray, sr: int = SR, tol: float = 0.003) -> list[float]:
+    """Spikes in the mix that the music alone (the clean beat or songs, with their own room and gain) does not have."""
+    ref = np.array(click_spikes(music, sr))
+    return [t for t in click_spikes(mix, sr) if not ref.size or np.min(np.abs(ref - t)) > tol]
+
+
 def _click_ratio(y: np.ndarray, at: np.ndarray, sounding: np.ndarray) -> float:
     """Worst |second difference| within 3 ms of the sample indices ``at`` over the worst |second difference| of the sound
-    itself more than 5 ms from them. At or under 1: those moments add no sharper corner than the sound already has (no
-    click); a click would stand far above it."""
+    itself more than 5 ms from them. At or under 1: those moments add no sharper corner than the sound already has."""
     d2 = np.abs(np.diff(y, 2))
     near = np.zeros(len(d2), bool)
     far = np.zeros(len(d2), bool)
@@ -188,19 +220,14 @@ def _click_ratio(y: np.ndarray, at: np.ndarray, sounding: np.ndarray) -> float:
 
 
 def edge_clicks(r: S.Render) -> float:
-    """``_click_ratio`` at the scratch render's fader edges, against the scratch while it sounds."""
     y = r.audio if r.audio.ndim == 1 else r.audio.mean(axis=1)
     edges = np.flatnonzero(np.abs(np.diff(r.gate)) > 1e-6)
     return _click_ratio(y, edges, (r.gate > 0.5) & (np.abs(r.speed) > 0.05))
 
 
-def cut_clicks(tr: X.Transition) -> float:
-    """``_click_ratio`` of everything but B and the crash at A's cuts and at the scratch's end (Tb - gap), against the rest of
-    that sum. B's own attack is meant to be sharp, so it is left out."""
-    y = sum(v for k, v in tr.parts.items() if k not in ("b", "crash")).mean(axis=1)
-    gap = tr.report.get("gap_ms_target", 60.0) / 1000
-    at = [int(round(t * SR)) for t in [*tr.report.get("a_cuts_s", []), tr.tb - gap]]
-    return _click_ratio(y, np.array(at), np.abs(y) > 1e-4)
+def _music_parts(tr: X.Transition) -> np.ndarray:
+    g = 10 ** (tr.report["master_gain_db"] / 20)
+    return sum(v for k, v in tr.parts.items() if k in ("a", "b", "music_reverb", "crash")) * g
 
 
 def spectrogram(x: np.ndarray, path: Path, title: str, marks=()) -> None:
@@ -230,10 +257,11 @@ def _write(out: Path, name: str, audio: np.ndarray) -> str:
 
 
 # ---------------------------------------------------------------- clips
-def technique_clip(pattern: S.Pattern, bars_before: int = 1, bpm: float = BPM, crackle: bool = True,
-                   bus: dict | None = None, source: S.Source | None = None, pocket_db: float = 1.5):
-    """``bars_before`` bars of the beat alone, then the pattern over the beat; scratch ``pocket_db`` louder than the beat
-    (K-weighted, 400 ms blocks, over the scratch's span)."""
+def technique_clip(pattern: S.Pattern, bars_before: int = 1, bpm: float = BPM, crackle: bool = False,
+                   bus: dict | None = None, source: S.Source | None = None, vs_beat_db: float = -4.5):
+    """``bars_before`` bars of the beat alone, then the pattern over the beat. The scratch bus is set so the scratch sits
+    ``vs_beat_db`` against the beat (v2 default -4.5, inside the groove; v1 was +1.5): K-weighted loudness, 400 ms blocks,
+    over the scratch's span, the same room on both. Returns (mix, music alone at the same master gain, info, render)."""
     source = source or S.synth_ahh()
     bar = 240 / bpm
     bars = bars_before + int(np.ceil(pattern.steps / 16))
@@ -251,72 +279,96 @@ def technique_clip(pattern: S.Pattern, bars_before: int = 1, bpm: float = BPM, c
     s = B.settings(crackle_on=crackle, **(bus or {}))
     span = (off + r.windows[0][0], off + r.windows[-1][1])
     i0, i1 = int(span[0] * SR), int(span[1] * SR)
-    la = X.loudness(music[i0:i1])
+    lm = X.loudness(music[i0:i1])
     g = 0.0
     for _ in range(4):
         o = B.process(x, bpm, replace(s, crackle_on=False), gate=gate, gain_db=g, n_out=n)
-        d = X.loudness(o.scratch[i0:i1]) - la - pocket_db
+        d = X.loudness(o.scratch[i0:i1]) - lm - vs_beat_db
         if abs(d) < 0.05:
             break
         g -= d
     o = B.process(x, bpm, s, gate=gate, gain_db=g, n_out=n)
-    mrev = B.room(music, s.reverb_send) if s.reverb_on else 0
-    mix, mg = X.master([music * o.music_gain[:, None], o.scratch, o.reverb + mrev, o.throw])
+    mrev = B.room(music, s.reverb_send) if s.reverb_on else np.zeros_like(music)
+    music_heard = music * o.music_gain[:, None] + mrev
+    mix, mg = X.master([music_heard, o.scratch, o.reverb, o.throw])
+    alone = (music_heard * 10 ** (mg / 20)).astype(np.float32)
+    sc = mix - alone
     info = dict(true_peak_db=round(X.true_peak_db(mix), 2), master_gain_db=round(mg, 2), scratch_gain_db=round(g, 1),
-                edge_click_ratio=round(edge_clicks(r), 2), onsets=len(r.onsets),
+                scratch_vs_beat_db=round(X.loudness(sc[i0:i1]) - X.loudness(alone[i0:i1]), 2),
+                new_clicks=len(new_clicks(mix, alone)), edge_click_ratio=round(edge_clicks(r), 2), onsets=len(r.onsets),
                 peak_speed=round(float(np.abs(r.speed).max()), 2), offset=off)
-    return mix, info, r
+    return mix, alone, info, r
 
 
 DESCRIPTIONS = {
-    "baby": "Even 16ths: every push is an up-sweep 'ah', every pull a reversed down-sweep; the pitch glides through each turn and "
-            "the sound dips at each turn (the record stops). No fader.",
-    "forward_cut": "Only the forward pushes sound, one per 8th, each cut clean on the next 16th; the pull back is silent. Listen "
-                   "for the onset landing with the hats.",
-    "drop": "On each beat the record is let go and plays the 'ahh' at its own pitch for an 8th, then is caught and yanked back "
-            "(audible, reversed and higher).",
-    "chirp": "Two short bright blips per 8th ('chi-rp'): the fader is shut around the top turn, so you hear the push start and "
-             "the pull end only. Uses just the first 20 degrees of the sound.",
-    "tear": "Per beat four sounds from one push and one pull, each split by a stop: the second sound of each pair continues "
-            "the first, it does not restart.",
-    "stab": "Short, high, hard pushes on dotted 8ths (0, 3, 6, 8, 11, 14): higher and louder than the forward cut.",
-    "transform": "Slow push and pull over a beat each; the fader strobes open for a 1/32 on each 16th ('wak-ak-ak'), the turn "
-                 "is never heard.",
-    "flare_1click": "Fader starts open; one click in each 8th-note stroke: four sounds per beat, the turn audible.",
-    "flare_2click": "Orbit: two clicks in each dotted-8th stroke (six sounds per cycle, a 3-against-4 feel), and beat 4 is a "
-                    "released forward cut with a silent pull, as in Hansen & Bresin's measured bars.",
+    "baby": "Even 16ths: every push an up-sweep 'ah', every pull a reversed down-sweep; the turns now pass through without a "
+            "stop, so the motion should sound like one rolling hand. No fader.",
+    "forward_cut": "Only the forward pushes sound, one per 8th, each cut clean on the next 16th; the pull back is silent.",
+    "drop": "On each beat the record is let go and plays the vowel at its own pitch for an 8th, then is caught and pulled "
+            "back (audible, reversed); the catch keeps the record's speed (no jump).",
+    "chirp": "Two short blips per 8th ('chi-rp'): the fader is shut around the top turn. Uses just the first 20 degrees.",
+    "tear": "Per beat four sounds from one push and one pull, each split by a stop (the stop is the technique).",
+    "stab": "Short, high, hard pushes on dotted 8ths (0, 3, 6, 8, 11, 14).",
+    "transform": "Slow push and pull over a beat each; the fader taps open on every 16th, and the record turns in the closed "
+                 "gap between taps, so no tap hears a turn ('wak-ak-ak').",
+    "flare_1click": "Fader open; one click in the fast middle of each 8th-note stroke: four sounds per beat.",
+    "flare_2click": "Orbit: two clicks in each dotted-8th stroke, timed around the stroke's fastest point (six sounds per cycle, "
+                    "a 3-against-4 feel), beat 4 a released forward cut with a silent pull.",
 }
 
+FAVOURITES = ("t4_throw_fade", "transform", "flare_2click")
 
-def run(out: Path) -> dict:
+
+def _routine() -> S.Pattern:
+    return S.concat([S.baby(8), S.forward_cut(8), S.chirp(16), S.tear(8), S.drop(8),
+                     S.chirp(4), S.tear(4), S.baby(4), S.release_out(4)], name="routine")
+
+
+def edge_sweep(lengths=(2.0, 3.0, 4.0, 5.0, 6.0), names=("transform", "flare_2click", "chirp", "forward_cut")) -> dict:
+    """Fader edge length against clicks: for each length, each technique's edge click ratio and new clicks in its clip."""
+    out = {}
+    for ms in lengths:
+        row = {}
+        for name in names:
+            p = S.TECHNIQUES[name](32)
+            p = replace(p, fader=tuple(replace(f, edge_ms=ms) for f in p.fader))
+            _, _, info, _ = technique_clip(p)
+            row[name] = dict(edge_click_ratio=info["edge_click_ratio"], new_clicks=info["new_clicks"])
+        out[f"{ms:g} ms"] = row
+    return out
+
+
+def bus_floor_check() -> dict:
+    """Do saturation and the parallel compressor lift a noise floor? A baby scratch on the vowel through the EQ alone and
+    through EQ + saturation + parallel compression (no Haas, sends, crackle, limiter): flatness and the level of the
+    quietest 5% of sounding 10 ms frames, against the dry render."""
+    r = S.render(S.baby(32), BPM, S.synth_ahh())
+    base = dict(haas_on=False, reverb_on=False, crackle_on=False, limiter_on=False)
+    res = {}
+    for label, kw in (("eq only", dict(saturation_on=False, ny_on=False)), ("eq + saturation + parallel comp", {})):
+        y = B.process(r.audio, BPM, B.settings(**base, **kw)).scratch[:, 0]
+        fr = y[:len(y) // 441 * 441].reshape(-1, 441)
+        lv = 20 * np.log10(np.sqrt(np.mean(fr ** 2, axis=1)) + 1e-12)
+        lv = lv[lv > lv.max() - 60]
+        res[label] = dict(flatness=round(S.spectral_flatness(y), 4),
+                          quiet_frames_below_peak_db=round(float(np.percentile(lv, 5) - lv.max()), 1))
+    return res
+
+
+def run(out: Path, before: dict | None = None, v1_dir: Path | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     results = {}
 
-    def emit(name, mix, mix_nc, info, marks, title):
-        files = [_write(out, name, mix)]
-        if mix_nc is not None:
-            files.append(_write(out, name + "_nocrackle", mix_nc))
+    def emit(name, mix, info, marks, title):
+        info["files"] = [_write(out, name, mix)]
         spectrogram(mix, out / f"{name}.png", title, marks)
-        files.append(f"{name}.png")
-        info["files"] = files
+        info["files"].append(f"{name}.png")
+        if name in FAVOURITES:
+            shutil.copy(out / f"{name}.mp3", out / f"ab_{name}_v2.mp3")
+            if v1_dir is not None and (v1_dir / f"{name}.mp3").exists():
+                shutil.copy(v1_dir / f"{name}.mp3", out / f"ab_{name}_v1.mp3")
+                info["files"] += [f"ab_{name}_v1.mp3", f"ab_{name}_v2.mp3"]
         results[name] = info
-
-    for name, f in S.TECHNIQUES.items():
-        if name == "drop_cut":
-            continue
-        p = f(32)
-        mix, info, r = technique_clip(p)
-        mix_nc, _, _ = technique_clip(p, crackle=False)
-        info.update(pattern=p.ttm, source=p.source)
-        emit(f"{name}", mix, mix_nc, info, [info["offset"] + t for t in r.onsets], f"{name} (synthetic ahh, 96 BPM)")
-
-    routine = S.concat([S.baby(8), S.forward_cut(8), S.chirp(16), S.tear(8), S.drop(8),
-                        S.chirp(4), S.tear(4), S.baby(4), S.release_out(4)], name="routine")
-    mix, info, r = technique_clip(routine)
-    mix_nc, _, _ = technique_clip(routine, crackle=False)
-    info.update(pattern="bar 1: baby, forward cut | bar 2: chirp | bar 3: tear, drop | bar 4: chirp, tear, baby, release "
-                "forward cut on the one")
-    emit("routine_basic_five", mix, mix_nc, info, [info["offset"] + t for t in r.onsets], "routine: basic five over 4 bars")
 
     a96 = song("A", 96, 8)
     a96_outro = song("A", 96, 8, outro_last=True)
@@ -324,56 +376,84 @@ def run(out: Path) -> dict:
     b125 = song("B", 125, 8, intro_bars=0)
     loop = drum_loop(8)
     drums = X.Song(0.7 * loop / np.abs(loop).max(), 96, 0.0, "synthetic drum loop")
-    jobs = [
-        ("flourish_baby_release", lambda **k: X.power_in(drums, 3, b96, from_beat=1, throw=True, **k),
-         "1 bar of baby on B's first kick over the outgoing beat (spotlight: the beat ducks 2.5 dB while the fader is open), "
-         "a delay throw on the last stroke, scratch silent 60 ms before B's beat 1, then B plays."),
-        ("t1_power_in", lambda **k: X.power_in(a96_outro, 7, b96, **k),
-         "A's outro bar fades 6 dB; B's first kick is baby-scratched on beats 2, 3, 4 (spotlight ducking), stops 60 ms "
-         "before B's beat 1, then B plays."),
-        ("t1_power_in_busyA", lambda **k: X.power_in(a96, 7, b96, **k),
-         "The same with A busy (full beat to the end): the contrast rule makes it one sharp, dry cut stroke on each of "
-         "beats 2, 3, 4, no reverb."),
-        ("t2_cut_bridge_96to125", lambda **k: X.cut_bridge(a96, 7, b125, **k),
-         "DEMO ONLY (parked bridge item). A cuts on beat 4 (4 ms fade, no click); a one-bar transformer ramps 96 to 125 "
-         "BPM; B enters on its beat 1 at 125."),
-        ("t3_tape_stop", lambda **k: X.tape_stop(a96, 7, b96, **k),
-         "A's whole mix slows to a stop over beats 1-3 (pitch falling), then a spin-up scratch rises on beat 4 and "
-         "stops 60 ms before B's beat 1."),
-        ("t4_throw_fade", lambda **k: X.throw_fade(a96_outro, 7, b96, **k),
-         "Chirps on A's beat 4; the last one is thrown into a 1/4 delay (feedback 45%, 300 Hz-6 kHz) that echoes into "
-         "B's clean intro; A cuts to black at the bar line."),
-        ("t5_backspin_96to125", lambda **k: X.backspin(a96, 7, b125, **k),
-         "DEMO ONLY for the tempo jump. A plays to beat 4, is thrown back at -4x (pitch jumps up and falls) with the "
-         "high-pass sweeping 200 Hz to 2.5 kHz; one 16th of dead silence; B slams in at 125 with a synthesized crash."),
-        ("t5_backspin_96to96", lambda **k: X.backspin(a96, 7, b96, **k),
-         "The same at equal tempo: B (96) enters on the bar line with the crash."),
-    ]
-    for name, fn, what in jobs:
+    jobs = {
+        "t4_throw_fade": (lambda: X.throw_fade(a96_outro, 7, b96),
+                          "Chirps on A's beat 4; the last one is thrown into a 1/4 delay (feedback 45%, 300 Hz-6 kHz) that "
+                          "echoes into B's clean intro; A cuts to black at the bar line."),
+        "flourish_baby_release": (lambda: X.power_in(drums, 3, b96, from_beat=1, throw=True),
+                                  "One bar of baby on B's first kick over the outgoing beat (spotlight ducking), a delay "
+                                  "throw on the last stroke, scratch silent 60 ms before B's beat 1, then B plays."),
+        "t1_power_in": (lambda: X.power_in(a96_outro, 7, b96),
+                        "A's outro bar fades 6 dB; B's first kick is baby-scratched on beats 2, 3, 4 (spotlight), stops "
+                        "60 ms before B's beat 1, then B plays."),
+        "t1_power_in_busyA": (lambda: X.power_in(a96, 7, b96),
+                              "The same with A busy: the contrast rule makes it one sharp, dry cut stroke on each of beats "
+                              "2, 3, 4."),
+        "t2_cut_bridge_96to125": (lambda: X.cut_bridge(a96, 7, b125),
+                                  "DEMO ONLY (parked bridge item). A cuts on beat 4 (4 ms fade); a one-bar transformer ramps "
+                                  "96 to 125 BPM; B enters on its beat 1."),
+        "t3_tape_stop": (lambda: X.tape_stop(a96, 7, b96),
+                         "A's whole mix slows to a stop over beats 1-3, then a spin-up scratch rises on beat 4 and stops "
+                         "60 ms before B's beat 1."),
+        "t5_backspin_96to125": (lambda: X.backspin(a96, 7, b125),
+                                "DEMO ONLY for the tempo jump. A to beat 4, thrown back (pitch jumps up and falls) with the "
+                                "high-pass sweeping 200 Hz to 2.5 kHz; one 16th of dead silence; B at 125 with a crash."),
+        "t5_backspin_96to96": (lambda: X.backspin(a96, 7, b96), "The same at equal tempo."),
+    }
+
+    def do_transition(name):
+        fn, what = jobs[name]
         tr = fn()
-        tr_nc = None if "backspin" in name else fn(bus={"crackle_on": False})   # the backspin has no crackle bed
         rep = tr.report
-        rep["click_ratio_at_cuts"] = round(cut_clicks(tr), 2)
+        rep["new_clicks"] = len(new_clicks(tr.audio, _music_parts(tr)))
         rep["what"] = what
-        emit(name, tr.audio, None if tr_nc is None else tr_nc.audio, rep, [tr.tb], f"{name} (synthetic songs)")
-    (out / "analysis.json").write_text(json.dumps(results, indent=1, default=str))
-    (out / "README.md").write_text(readme(results), encoding="utf-8")
+        emit(name, tr.audio, rep, [tr.tb], f"{name} (synthetic songs, v2)")
+
+    def do_technique(name, p):
+        mix, _, info, r = technique_clip(p)
+        info.update(pattern=p.ttm, source=p.source)
+        emit(name, mix, info, [info["offset"] + t for t in r.onsets], f"{name} (synthetic voiced ahh, 96 BPM, v2)")
+
+    do_transition("t4_throw_fade")                      # the owner's favourites first
+    do_technique("transform", S.transform(32))
+    do_technique("flare_2click", S.flare(32, clicks=2))
+    for name, f in S.TECHNIQUES.items():
+        if name not in results and name != "drop_cut":
+            do_technique(name, f(32))
+    r = _routine()
+    mix, _, info, rr = technique_clip(r)
+    info.update(pattern="bar 1: baby, forward cut | bar 2: chirp | bar 3: tear, drop | bar 4: chirp, tear, baby, release "
+                "forward cut on the one")
+    emit("routine_basic_five", mix, info, [info["offset"] + t for t in rr.onsets], "routine: basic five over 4 bars (v2)")
+    for name in jobs:
+        if name not in results:
+            do_transition(name)
+    v1 = np.load(_V1_AHH) if _V1_AHH and Path(_V1_AHH).exists() else None
+    v2 = S.synth_ahh().audio
+    extra = dict(ahh=dict(v2=dict(flatness=round(S.spectral_flatness(v2), 4), hnr_db=round(S.hnr_db(v2), 1))),
+                 edge_sweep=edge_sweep(), bus_floor=bus_floor_check())
+    if v1 is not None:
+        extra["ahh"]["v1"] = dict(flatness=round(S.spectral_flatness(v1), 4), hnr_db=round(S.hnr_db(v1), 1))
+    (out / "analysis.json").write_text(json.dumps(dict(clips=results, extra=extra, before=before), indent=1, default=str))
+    (out / "README.md").write_text(readme(results, extra, before or {}), encoding="utf-8")
     return results
 
 
-CHAIN = """| Step | Default | Switch / parameter |
-|---|---|---|
-| 1 Timing | audible onset on the grid line (fader edge centred on it, or the record crossing the sample's first transient on it); the hand's 51 ms lead happens before; raw slices trimmed to the transient | `Move.lead_ms`, `trim_to_transient` |
-| 2 EQ pocket | high-pass 200 Hz, 24 dB/oct; peaking dip -2.5 dB at 3.2 kHz, Q 1.4 | `hpf_on/hpf_hz/hpf_order`, `dip_on/dip_hz/dip_db/dip_q` |
-| 3 Saturation | tape-style soft clip, drive 1.3, slight bias (even harmonics) | `saturation_on/drive/bias` |
-| 3b Crush | off: 12 bits, hold 2 samples when on | `crush_on/crush_bits/crush_hold` |
-| 4 Parallel "New York" compression | 10:1, attack 1 ms, release 60 ms, threshold 24 dB under the bus peak, made up to the dry RMS, blended 12 dB under the dry | `ny_*` |
-| 5 Haas | right side delayed 14 ms, 0 dB; no mono guard (owner: "no one use mono. its 2026") | `haas_on/haas_ms/haas_level_db` |
-| 6 Channel gain + crackle bed | gain set by the pocket rule; synthesized vinyl hiss + crackle at -45 dBFS RMS under the scratches | `crackle_on/crackle_rms_db` |
-| 7 Limiter | ceiling -1 dBFS, 1.5 ms lookahead, 50 ms release | `limiter_on/ceiling_db/lookahead_ms` |
-| 8 Ducking | "vocal": scratch -2.5 dB while a vocal is present (needs the vocal stem; the demos have no vocal, so nothing ducks in the technique clips and the routine); "spotlight": the music -2.5 dB while the scratch fader is open, attack 5 ms, release 80 ms | `duck_mode/duck_db/duck_attack_ms/duck_release_ms` |
-| Send: room | wet 10% (range 5-15%), one short algorithmic room (RT60 0.35 s) shared with the music, taken after the EQ | `reverb_on/reverb_send`; in the engine it should be the mix's own space |
-| Send: delay throw | off unless asked: 1/4 (or dotted 1/8), feedback 35% (45% in type 4), high-pass 300 Hz and low-pass 6 kHz in the loop, opened only on the last scratch of a phrase | `throw_*` |
+_V1_AHH = ""
+
+
+CHAIN = """| Step | Default (v2) | v1 | Switch / parameter |
+|---|---|---|---|
+| 1 Timing | audible onset on the grid line (fader edge centred on it, or the record crossing the vowel's first transient on it); the hand's lead happens before | same | `Move.lead_ms`, `trim_to_transient` |
+| 2 EQ pocket | high-pass **150 Hz**, 24 dB/oct; dip -2.5 dB at 3.2 kHz, Q 1.4 | 200 Hz | `hpf_*`, `dip_*` |
+| 3 Saturation | soft clip, drive 1.3 | same | `saturation_on/drive/bias` |
+| 4 Parallel compression | 10:1, 1 ms / 60 ms, 24 dB under peak, blended -12 dB | same | `ny_*` |
+| 5 Haas | right side 14 ms later, 0 dB | same | `haas_*` |
+| 6 Gain + crackle | gain set by the level rule; crackle **off** (opt-in) | crackle on, -45 dBFS | `crackle_on/crackle_rms_db` |
+| 7 Limiter | -1 dBFS, 1.5 ms lookahead | same | `limiter_*` |
+| 8 Ducking | vocal mode (no vocal in these demos, so no ducking); spotlight for transitions 1 and 4 | same | `duck_*` |
+| Room send | **7%**, the same room on the beat | 10% | `reverb_send` |
+| Delay throw | only on the last scratch of a phrase (flourish, type 4) | same | `throw_*` |
 """
 
 
@@ -381,94 +461,123 @@ def _fmt(v):
     return "-" if v is None else (f"{v:g}" if isinstance(v, float) else str(v))
 
 
-def readme(res: dict) -> str:
-    L = ["# Scratch prototype demos (10 Nov 2026)", "",
-         "Everything you hear is **synthesized in code**: the drum loop, songs A and B, the \"ahh\" scratch sound, the kick, the "
-         "crash and the vinyl crackle. No record, sample pack or customer audio. The scratch sound is a stand-in for the classic "
-         "\"ahhh\" as Hansen describes it (a noise band about 1 kHz wide centred 1.2-1.5 kHz with a falling pitch), not a copy. "
-         "Words as scratch sources come later (licence check running).", "",
-         "Status: implemented and measured on these synthetic clips only. Nothing is listening-accepted; nothing is wired into "
-         "customer mixes (off by default). Code: `src/djai/lean/scratch_ttm.py`, `scratch_bus.py`, `scratch_transitions.py`, "
-         "`scratch_demo.py` on branch `claude/scratch-prototype-20261110`. Regenerate: `python -m djai.lean.scratch_demo <dir>`.", "",
-         "Every clip has a twin `_nocrackle.mp3` without the vinyl bed so you can judge the bed (the backspin clips have no bed: "
-         "their silent 16th must be dead silent). The `.png` next to each is its spectrogram (0-8 kHz; cyan lines = intended "
-         "onsets, or B's beat 1). Peaks are 4x-oversampled true peaks; all clips are at or under -1 dBFS.", "",
-         "## The scratch bus (every scratch goes through it, in this order)", "", CHAIN,
-         "## Techniques (96 BPM, synthetic ahh): one bar of the beat alone, then two bars of the technique", "",
-         "The scratch sits 1.5 dB above the beat (K-weighted loudness, 400 ms blocks, over the scratch's span). Click ratio: the "
-         "sharpest corner within 3 ms of a fader edge over the sharpest corner of the scratch itself away from edges; at or "
-         "under 1 means the edges add nothing click-like.", "",
-         "| Clip | Pattern (TTM) | Source | Listen for | True peak dBFS | Click ratio | Peak speed |",
-         "|---|---|---|---|---|---|---|"]
+def readme(res: dict, extra: dict, before: dict) -> str:
+    def b(name, key):
+        return _fmt(before.get(name, {}).get(key))
+
+    ah = extra["ahh"]
+    L = ["# Scratch prototype demos, v2 (10 Nov 2026)", "",
+         "Everything is **synthesized in code** (drums, songs A and B, the vowel, the kick, the crash). Implemented and measured "
+         "on these synthetic clips only; not listening-accepted; nothing is wired into customer mixes. Code on branch "
+         "`claude/scratch-prototype-20261110`.", "",
+         "**Start with the A/B pairs of your three favourites:** `ab_t4_throw_fade_v1.mp3` / `ab_t4_throw_fade_v2.mp3`, "
+         "`ab_transform_v1.mp3` / `ab_transform_v2.mp3`, `ab_flare_2click_v1.mp3` / `ab_flare_2click_v2.mp3` (v1 exactly as you "
+         "heard it, with the crackle bed).", "",
+         "## What changed from v1, and why", "",
+         "1. **Popping and clicks.** The click detector (below) found that v1's vinyl crackle bed alone made the clicks you "
+         "heard: 81-114 per technique clip, up to 38 per transition; with the bed off, v1's technique clips had none. The bed "
+         "is now off by default (still a parameter, `crackle_on`). Then every other source was hunted with the detector and "
+         "fixed: (a) the new voiced vowel at first buzzed (a plain sawtooth glottal pulse puts a sharp high-frequency tick "
+         "into every 7 ms period: 92 detector hits in one 0.7 s vowel); a softer glottal closure removed all of them; (b) the "
+         "parallel compressor's 1 ms attack put corners into its gain: the gain is now smoothed (1 ms, zero phase), the "
+         "attack is unchanged; (c) the synthetic kick's full-band 3 ms click turned into pops when scratched or spun back at "
+         "4x: it is now band-limited and softer; (d) a slice cut exactly at its transient started on a non-zero sample: "
+         "1 ms fade-in; (e) the golden-rule mute caught the Haas side's tail: wider margin; (f) a cut that landed on the "
+         "render's last sample was truncated: renders now end with a 3 ms fade; (g) the backspin's sweeping high-pass "
+         "switched coefficients every 64 samples: now a per-sample state-variable filter. Fader edges: 2 ms -> **4 ms** "
+         "(sweep below: no clicks at any length once the bed was gone; 4 ms keeps the audible onset within 1 ms of the "
+         "grid). Turnarounds are continuous in position, speed and acceleration; the speed-to-level law is continuous "
+         "through zero; the 13 band-limited copies are blended by the (continuous) speed, so no zipper.",
+         f"2. **White noise.** The scratch sound is now a **voiced vowel**: one sung /a/ at 140 Hz with vibrato and slight "
+         f"jitter, formants 750 / 1200 / 2600 / 3400 / 4300 Hz, a 2-semitone fall, breath 30 dB under the voice, a short sharp "
+         f"onset. Spectral flatness (1 = white noise) {_fmt(ah.get('v1', {}).get('flatness'))} in v1 -> "
+         f"{_fmt(ah['v2']['flatness'])}; harmonics-to-noise ratio {_fmt(ah.get('v1', {}).get('hnr_db'))} dB -> "
+         f"{_fmt(ah['v2']['hnr_db'])} dB.",
+         "3. **Too loud, not blending.** Technique clips: the scratch now sits **4.5 dB under the beat** (v1: +1.4 dB over it), "
+         "same K-weighted loudness measure, same span; the room send is smaller (7%) and the same room is on the beat; the "
+         "high-pass is 150 Hz instead of 200 so it is less thin. Transitions: the scratch is kept within **-6..0 dB of the "
+         "music's normal level** (A's bars before the transition); the +1.5 dB pocket over A at that moment is kept only "
+         "inside that range.",
+         "4. **Not smooth (\"first day on the decks\").** Every stroke is now a minimum-jerk trajectory (bell-shaped speed). "
+         "Where a stroke turns straight into the next (baby, flares, transform, the cut's return), the turn passes through "
+         "zero speed without stopping: position, speed and acceleration are continuous, like a hand rolling back and forth. "
+         "Only the tear keeps its deliberate stop. A catch after a release keeps the record's speed. The fader is timed to the "
+         "stroke: flare clicks sit around each stroke's fastest point, the transform's taps avoid the turns (the record turns "
+         "in the closed gap); the audible onsets stay on the grid. A pattern's first stroke starts from rest, so its lead "
+         "is longer (at least a fifth of the stroke) and the record is already moving at the first onset. Humanisation, "
+         "when used, is now 1.5 ms (record) and 1 ms (fader); the demos use none.", "",
+         "## The scratch bus", "", CHAIN, "",
+         "## Measurements", "",
+         "**Click detector** (also a unit test over every demo type): high-pass above 4 kHz, second difference, energy in 1 ms "
+         "frames; a click is a frame 12 dB above the median of both its 6 frames before and its 6 after. 'New clicks' = "
+         "spikes in the clip that the music alone (the same beat or songs, room and gain, without the scratch) does not have.",
+         "", "Fader edge length sweep (worst edge corner over the sound's own worst corner; new clicks):", "",
+         "| Edge | " + " | ".join(next(iter(extra["edge_sweep"].values())).keys()) + " |",
+         "|---|" + "---|" * len(next(iter(extra["edge_sweep"].values()))), ]
+    for ms, row in extra["edge_sweep"].items():
+        L.append(f"| {ms} | " + " | ".join(f"{v['edge_click_ratio']}; {v['new_clicks']}" for v in row.values()) + " |")
+    L += ["", "Does the bus lift a noise floor? A baby scratch on the vowel through the EQ alone, and through EQ + saturation + "
+          "parallel compression (quiet frames = 5th percentile of the sounding 10 ms frames, under the peak; a lifted floor "
+          "would bring them up). HNR is not shown: it is meaningless on a sound whose pitch glides all the time.", "",
+          "| Chain | Flatness | Quiet frames dB |", "|---|---|---|"]
+    for k, v in extra["bus_floor"].items():
+        L.append(f"| {k} | {v['flatness']} | {v['quiet_frames_below_peak_db']} |")
+    L += ["", "The edge length barely changes the corner ratio once the crackle bed is gone; 4 ms is used because it is in "
+          "the range you asked for and keeps the onset within 1 ms of the grid."]
+    L += ["", "## Techniques (96 BPM, voiced vowel): one bar of the beat alone, then two bars", "",
+          "| Clip | Pattern (TTM) | Listen for | Scratch vs beat dB (v1 -> v2) | New clicks (v1 -> v2) | Edge ratio | "
+          "True peak dBFS |", "|---|---|---|---|---|---|---|"]
     for k, v in res.items():
         if k in DESCRIPTIONS:
-            L.append(f"| `{k}.mp3` | {v.get('pattern')} | {v.get('source')} | {DESCRIPTIONS[k]} | {_fmt(v.get('true_peak_db'))} | "
-                     f"{_fmt(v.get('edge_click_ratio'))} | {_fmt(v.get('peak_speed'))}x |")
+            L.append(f"| `{k}.mp3` | {v.get('pattern')} | {DESCRIPTIONS[k]} | {b(k, 'scratch_vs_beat_db')} -> "
+                     f"{_fmt(v.get('scratch_vs_beat_db'))} | {b(k, 'new_clicks')} -> {v.get('new_clicks')} | "
+                     f"{_fmt(v.get('edge_click_ratio'))} | {_fmt(v.get('true_peak_db'))} |")
     v = res.get("routine_basic_five", {})
-    L += ["", "## Routine: the basic five over 4 bars (default bus: vocal-duck mode, Haas widening on)", "",
-          f"`routine_basic_five.mp3`: one bar of beat, then {v.get('pattern')}. Listen for the phrase flowing from one "
-          "technique to the next without gaps or level jumps, and ending on a released 'ahh' cut exactly on the one. "
-          f"True peak {_fmt(v.get('true_peak_db'))} dBFS, click ratio {_fmt(v.get('edge_click_ratio'))}.", "",
-          "## Transitions between two songs (synthetic A and B)", "",
-          "A = boom-bap in A minor, 96 BPM (its 'outro' variant ends with kick and bass on 1 and 3, no hats or snare). B = house "
-          "in D minor, 96 or 125 BPM, its first bars a clean intro (kick and offbeat hats) in the 96 version. Two bars of A, A's "
-          "final bar, then B. Rules on every clip:", "",
-          "- **Golden rule:** the scratch is silent 60 ms before B's beat 1 (type 5: one 16th of dead silence). B's beat 1 is on "
-          "the grid to the sample.",
-          "- **Contrast:** A is busy when its final bar is at or over -20 dBFS RMS and 4.5 onsets/s; then the scratch is minimal, "
-          "sharp and dry (half the events, short gates, no sends). Type 4 is refused for a busy A.",
-          "- **Energy:** B's first bar sets the scratch's speed (mean speed at least Hansen's mean, scaled up with B's onset "
-          "density over his 5.7 tones/s) and, unless contrast applies, its tone density at least B's.",
-          "- **Pocket:** the scratch is 1-2 dB louder (target 1.5) than A at that moment (K-weighted, 400 ms blocks); where A is "
-          "silent or near silent there, than A's final bar.", "",
-          "| Clip | What happens / listen for | A busy (RMS, onsets/s) | B onsets/s | Scratch tones, density, mean speed | "
-          "Pocket dB (against) | Gap ms | B beat 1 error ms | Sends | Click ratio at cuts | True peak |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    L += ["", f"**Routine** `routine_basic_five.mp3` (4 bars): {v.get('pattern')}. Scratch vs beat "
+          f"{b('routine_basic_five', 'scratch_vs_beat_db')} -> {_fmt(v.get('scratch_vs_beat_db'))} dB; new clicks "
+          f"{b('routine_basic_five', 'new_clicks')} -> {v.get('new_clicks')}; true peak {_fmt(v.get('true_peak_db'))} dBFS.", "",
+          "## Transitions (synthetic songs A and B)", "",
+          "Rules: golden rule (scratch silent 60 ms before B's beat 1; backspin: one dead 16th), B's beat 1 on the grid, "
+          "contrast (busy A: minimal, sharp, dry), energy (speed and density from B's first bar), level (pocket +1.5 dB over "
+          "A at that moment, clamped to -6..0 dB of the music's normal level).", "",
+          "| Clip | What / listen for | Scratch vs music dB (v1 -> v2) | Pocket over A dB (pocket kept?) | New clicks (v1 -> "
+          "v2) | Gap ms | B beat 1 error ms | Busy A | Energy ok | True peak |", "|---|---|---|---|---|---|---|---|---|---|"]
     for k, v in res.items():
         if "what" not in v:
             continue
-        sc = v.get("scratch", {})
-        extra = ""
-        if v.get("silent_16th") is not None:
-            extra = f"; silent 16th: {v['silent_16th']}"
-        if v.get("throw_tail_bars_to_minus60dB") is not None:
-            extra = (f"; echo tail {v['throw_tail_bars_to_minus40dB']} bars to -40 dB, {v['throw_tail_bars_to_minus60dB']} "
-                     "bars to -60 dB")
-        L.append(f"| `{k}.mp3` | {v['what']} ({v.get('pattern')}; source: {v.get('source')}{extra}) | "
-                 f"{v.get('busy')} ({_fmt(v.get('a_rms_db'))}, {_fmt(v.get('a_onsets_s'))}) | {_fmt(v.get('b_onsets_s'))} | "
-                 f"{sc.get('tones')}, {_fmt(sc.get('tone_density'))}/s, {_fmt(sc.get('mean_speed'))}x | "
-                 f"{_fmt(v.get('pocket_db'))} ({v.get('pocket_ref')}) | {_fmt(v.get('gap_ms_measured'))} | "
-                 f"{_fmt(v.get('b_beat1_error_ms'))} | {v.get('sends')} | {_fmt(v.get('click_ratio_at_cuts'))} | "
-                 f"{_fmt(v.get('true_peak_db'))} |")
-    L += ["", "Notes on the table: 'Gap ms' is from the scratch's last non-silent sample (above -80 dBFS) to B's beat 1; where "
-          "it is over 60 the scratch's last sound ended earlier anyway (for example a tap that closed before the cut-off). "
-          "Energy check passes when mean speed >= 0.9 x the required speed and (unless contrast applies) tone density >= B's "
-          "onsets/s.", "",
-          "## Known weaknesses (honest)", "",
-          "- Only synthetic sources. The 'ahh' is a model of a description, not the real sound; real words and hits are not "
-          "tested, and Hansen's gesture numbers were measured on one sample only.",
-          "- Strokes are smooth textbook curves (cosine, ease-in/out) with optional +-5% speed and 3 ms timing jitter; real "
-          "hands have uneven speed within a stroke (Hansen & Bresin: 'not straight lines'). No platter noise, needle or "
-          "slipmat friction model.",
-          "- Several numbers are choices with no source: 2 ms fader edge, 30 ms flare click, 50 ms chirp closed time, 20 ms "
-          "release ramp, 25 ms baby lead, the velocity-to-level law, the busy and energy thresholds, the 1.5 dB pocket target.",
-          "- The onset counter (spectral flux, absolute threshold) undercounts quiet hi-hats; the busy and energy decisions "
-          "lean on it.",
-          "- The room and the delay are simple; in the engine the room should match the mix's own space. The delay tail at 45% "
-          "feedback falls about 7 dB per beat, so it is audible for about 1.5 bars, not the 2-4 bars asked: raise "
-          "`throw_feedback` to about 0.6 for a longer tail.",
-          "- Types 2 and 5 with a tempo jump are demo-only (parked bridge item DJAI-235/237).",
-          "- Analysis is not listening: the click ratio, peaks and loudness numbers say nothing about whether it sounds like a "
-          "DJ. Only your ear decides.", ""]
+        L.append(f"| `{k}.mp3` | {v['what']} | {b(k, 'scratch_vs_music_db')} -> {_fmt(v.get('scratch_vs_music_db'))} | "
+                 f"{_fmt(v.get('pocket_db'))} ({v.get('pocket_applied')}) | {b(k, 'new_clicks')} -> {v.get('new_clicks')} | "
+                 f"{_fmt(v.get('gap_ms_measured'))} | {_fmt(v.get('b_beat1_error_ms'))} | {v.get('busy')} | "
+                 f"{v.get('energy_ok')} | {_fmt(v.get('true_peak_db'))} |")
+    L += ["", "## Remaining weaknesses (honest)", "",
+          "- **The sound is still synthetic.** A voiced vowel from formulas is cleaner than v1's noise band but it is not a "
+          "recorded voice: no real breath, no room, no singer's attack. My estimate is that most of what is left between "
+          "these clips and a 3Style DJ is the source sound, and the rest is the hand: real strokes vary in speed within a "
+          "stroke and from stroke to stroke in musical ways that smooth curves do not have. The licence-cleared recorded "
+          "samples (local session) are the real fix for the sound.",
+          "- The click detector finds clicks; it cannot hear 'amateur'. Smoothness here is a property of the curves "
+          "(continuous speed and acceleration), not a listening result.",
+          "- Below the detector's audibility floor (-70 dBFS) the tape-stop clip still has 2 tiny edges where the final mute "
+          "meets the filters' ring-down; they are 45 dB or more under the scratch.",
+          "- The 4 ms edge, the 30 ms flare click, the -4.5 dB level, the -6..0 dB range and the busy and energy thresholds are "
+          "choices, not measurements; each is a parameter.",
+          "- Types 2 and 5 with a tempo jump are demo-only (parked bridge item DJAI-235/237).", ""]
     return "\n".join(L)
 
 
 def main(argv=None):
+    global _V1_AHH
     ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo")
     ap.add_argument("out", type=Path)
+    ap.add_argument("--before", type=Path, help="v1 metrics JSON (measured with the v1 code)")
+    ap.add_argument("--v1", type=Path, help="folder of the v1 demo MP3s, for the A/B pairs")
+    ap.add_argument("--v1-ahh", default="", help="v1's synthetic ahh as .npy, for the before/after vowel measures")
     a = ap.parse_args(argv)
-    res = run(a.out)
-    print(json.dumps({k: {kk: v.get(kk) for kk in ("true_peak_db", "edge_click_ratio", "golden_ok", "b_on_grid", "pocket_db")}
+    _V1_AHH = a.v1_ahh
+    before = json.loads(a.before.read_text()) if a.before else None
+    res = run(a.out, before, a.v1)
+    print(json.dumps({k: {kk: v.get(kk) for kk in ("true_peak_db", "new_clicks", "scratch_vs_beat_db",
+                                                   "scratch_vs_music_db", "golden_ok", "b_on_grid")}
                       for k, v in res.items()}, indent=1))
 
 

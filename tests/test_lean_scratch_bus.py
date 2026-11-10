@@ -18,9 +18,9 @@ def test_high_pass_corner_and_slope():
     w, h = sosfreqz(B.hpf_sos(DEF), worN=1 << 16, fs=SR)
     mag = db(np.abs(h) + 1e-20)
     corner = w[np.argmax(mag > -3.0)]
-    assert corner == pytest.approx(200.0, rel=0.10)
-    at50 = mag[np.argmin(np.abs(w - 50.0))]
-    assert at50 < -40.0                       # two octaves under: 24 dB/oct or steeper
+    assert corner == pytest.approx(150.0, rel=0.10)          # v2: 150 Hz (v1: 200)
+    at37 = mag[np.argmin(np.abs(w - 37.5))]
+    assert at37 < -40.0                       # two octaves under: 24 dB/oct or steeper
     assert abs(mag[np.argmin(np.abs(w - 1000.0))]) < 0.1
 
 
@@ -87,6 +87,18 @@ def test_parallel_compression_keeps_the_dry_transients():
     assert np.abs(y).max() >= np.abs(x).max() * 0.99
     wet = (y - x) / 10 ** (DEF.ny_blend_db / 20)
     assert np.sqrt(np.mean(wet ** 2)) == pytest.approx(np.sqrt(np.mean(x ** 2)), rel=1e-6)
+
+
+def test_v2_defaults():
+    assert not DEF.crackle_on and DEF.reverb_send == pytest.approx(0.07) and DEF.hpf_hz == 150.0
+
+
+def test_parallel_compression_gain_has_no_corners():
+    t = np.arange(SR) / SR
+    x = np.sin(2 * np.pi * 700 * t) * (t % 0.25 < 0.12) * 0.5
+    rough = np.abs(np.diff(B.ny_gain(x, DEF, smooth=False), 2)).max()
+    smooth = np.abs(np.diff(B.ny_gain(x, DEF), 2)).max()
+    assert smooth < 0.1 * rough
 
 
 def test_crackle_bed_level():
