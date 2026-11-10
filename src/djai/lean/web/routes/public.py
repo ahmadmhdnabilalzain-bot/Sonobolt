@@ -53,9 +53,7 @@ def public_config(ctx: AppContext) -> dict:
                            if pricing.clean_available() else {}),
                         "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
                         "billing": "delivered length (the quote, the estimate plus 10%, is the maximum)"},
-            "length_estimate": {"dj_seconds_per_song": pricing.DJ_SECONDS_PER_SONG,
-                                "dj_fixed_seconds": pricing.DJ_FIXED_SECONDS, "full_band": pricing.FULL_BAND,
-                                "hold_margin_percent": pricing.HOLD_MARGIN_PERCENT},
+            # DJAI-272: the length estimate's constants are not published; /api/quote gives the answer for these songs
             "retention_hours": settings.retention_hours,
             "rights_statement": shown["dj"]["rights"]["en"], "age_statement": AGE_STATEMENT,
             "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),

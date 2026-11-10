@@ -1,5 +1,11 @@
 # How the EDM drum winner was made, and our fine-tune plan
 
+> **Update 9 November 2026 (DJAI-212).** MUSDB18 is research-only and is no longer used for any stems scoring, calibration or
+> evaluation: the owner's rule is "safe 100% legally", and the question of whether MUSDB may still be used for evaluation is
+> answered no. Where this page describes measuring or judging on MUSDB clips, those are historical numbers. Evaluation and
+> truth mode now use the licence-safe set in [LICENCE-SAFE-SET.md](LICENCE-SAFE-SET.md) (30 CC0/CC BY tracks; no Arabic/world,
+> no trap/808, thin on metal).
+
 Written 9 November 2026 for Sonobolt (code name DJAI), ledger DJAI-195. The owner asked us on 8 November to "understand how did they achieve that number" and to "reverse engineer the method", so that we have our own numbers rather than copying someone else's.
 
 This document works through one decisive case: gilliaan's BS-RoFormer drums model. It also covers becruily's Deux model. The work was research and planning only:
@@ -419,7 +425,7 @@ This is research, not legal advice; a lawyer should confirm before launch. The f
    - If non-commercial terms ever attach to derived weights, any fine-tune of ep_17 inherits that. Fine-tuning does not clean it.
 2. The trainer of ep_17 accepted MUSDB's terms; we did not. **Our** exposure is as a downstream user of weights, the position the owner already accepted for the launch set (`METHOD-REVERSE.md` §4). Our fine-tune adds no new non-commercial act **as long as our own training data is clean**. That is why §3.2 excludes every non-commercial and educational dataset.
 3. **Evaluation on MUSDB** for a commercial product is itself arguably a commercial use of an educational-only dataset. This plan does not need MUSDB: Gate 2 uses our synthetic held-out set (exact truth) and the judge on our own windows (no truth needed).
-   - Whether to keep using MUSDB for evaluation is an **owner decision**, listed below.
+   - Decided on 9 November 2026 (DJAI-212): MUSDB is not used for evaluation either.
 4. **The clean way out costs real money.** Training from scratch on cleared data, or licensing stems or weights whose author documents licensed data, is the only way to remove the inherited risk.
    - gilliaan says the same of his own field: "you'll have to train it yourself or license it" (his reply on HF discussion #1).
 
@@ -441,7 +447,7 @@ This is research, not legal advice; a lawyer should confirm before launch. The f
    - first, the s30 re-score with the PR #220 judge, and whether gilliaan's weights may be re-run for that internal measurement;
    - then, pick at least 8 EDM, 5 metal and 5 world/funk evaluation windows.
 2. If Gate 0 says train: approve run A with a **US$6 ceiling**.
-3. Decide whether MUSDB may still be used for **evaluation** of a commercial product (§4, point 3).
+3. ~~Decide whether MUSDB may still be used for evaluation~~ Decided (DJAI-212): no.
 4. Accept or reject the inherited ep_17 lineage for a fine-tune (§4, point 1), or fund the clean route instead (§4, point 4).
 
 ## Sources read for this document

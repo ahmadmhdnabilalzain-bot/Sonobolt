@@ -8,7 +8,7 @@ separations. The judge counts a pair only where rho >= 0.6 (``stemcheck_full.val
 
 Default OUT is the judge's own ``stemcheck_validation.json``. Synthetic songs only (code-synthesised kit, formant
 voice, an 808-style sub bass added here): a pair that tracks truth here is not shown to track it on real
-recordings. Rebuild it on MUSDB18-HQ clips (truth plus each model's estimates) once those are measured.
+recordings. Rebuild it on licence-safe clips (truth plus each model's estimates; licence_safe.py) once those are measured.
 """
 from __future__ import annotations
 

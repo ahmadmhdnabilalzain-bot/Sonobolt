@@ -29,8 +29,14 @@ REPO=${REPO:-ahmadmhdnabilalzain-bot/djai-engine}
 DEPLOY_ENV=${DEPLOY_ENV:-azure-production}
 APP_NAME=${APP_NAME:-sonobolt-deploy}
 CRED_NAME=github-${DEPLOY_ENV}
-# With the subject template repo+context+ref (set below) GitHub's sub claim is repo:OWNER/REPO:environment:NAME:ref:REF.
-SUBJECT="repo:${REPO}:environment:${DEPLOY_ENV}:ref:refs/heads/main"
+# With the subject template repo+context+ref (set below) GitHub's sub claim is repo:OWNER/REPO:environment:NAME:ref:REF,
+# except that repositories created after 15 July 2026 (this one) get GitHub's immutable subject: the owner's and the
+# repository's numeric ids follow their names, repo:OWNER@OWNER_ID/REPO@REPO_ID:... (GitHub changelog 2026-04-23).
+# The first azure-deploy run on 10 Nov 2026 was refused (AADSTS700213) with exactly that subject. The ids never change,
+# even if the repository is renamed or moved; they are read from GitHub when gh is signed in, else these defaults.
+OWNER_ID=${OWNER_ID:-$(gh api "repos/$REPO" --jq .owner.id 2>/dev/null || echo 286641016)}
+REPO_ID=${REPO_ID:-$(gh api "repos/$REPO" --jq .id 2>/dev/null || echo 1408814680)}
+SUBJECT="repo:${REPO%%/*}@${OWNER_ID}/${REPO##*/}@${REPO_ID}:environment:${DEPLOY_ENV}:ref:refs/heads/main"
 
 # Built-in role definition ids (the same in every tenant).
 ROLE_CONTRIBUTOR=b24988ac-6180-42a0-ab88-20f7382dd24c

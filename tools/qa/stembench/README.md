@@ -23,6 +23,22 @@ To offset this, `real_songs.py` also moves the real vocal stem of two CC songs i
 Separators find these mixes easier than real songs: HTDemucs reaches about 16 dB SDR here and scores far
 lower on real songs. Do not read a bench pass as a real-song pass.
 
+## Real stems: the licence-safe set (DJAI-212)
+
+Real multitracks with a commercial-OK licence (CC0, CC BY) live outside the repository; `licence_safe_index.json`
+lists them (licence, attribution, sha256, the role of every file) and `licence_safe.py` reads them. The reference mix
+is the sum of the stems. `calibrate_judge.py` (plan and results: docs/stems/JUDGE-CALIBRATION.md) and
+`tools/qa/stems_heldout.py` use only this set. MUSDB18, DSD100, MedleyDB and MoisesDB are research-only or
+non-commercial: those tools refuse a path that names them. What qualified and what did not:
+docs/stems/LICENCE-SAFE-SET.md. Attributions: third_party/licence-safe-music/NOTICE.md.
+
+    python tools/qa/stembench/calibrate_judge.py train ROOT OUT   # then select, bass_rule, test, finalize
+    python tools/qa/stembench/licence_safe_build.py check ROOT    # sha256 of every file against the index
+    python tools/qa/stembench/licence_safe_build.py notice        # rewrite the attribution file from the index
+    python tools/qa/stembench/licence_safe_fetch.py fetch ROOT     # fetch every track from its public host, sha256-checked
+    python tools/qa/stembench/licence_safe_fetch.py clips ROOT ROOT/_clips   # only the windows the tools read (~1 GB)
+    bash tools/qa/stembench/grid2.sh ROOT OUT                     # stage C: second grid, then test read 3
+
 ## Calibration (4 songs, 60 s each)
 
 Truth: 4/4 pass at 10.0, with and without word timings. Leaks are injected so the stems still sum to the mix.

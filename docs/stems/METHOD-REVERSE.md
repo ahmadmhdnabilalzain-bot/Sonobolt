@@ -1,5 +1,11 @@
 # How the top separators reach their scores, and our method on top
 
+> **Update 9 November 2026 (DJAI-212).** MUSDB18 is research-only and is no longer used for any stems scoring, calibration or
+> evaluation: the owner's rule is "safe 100% legally", and the question of whether MUSDB may still be used for evaluation is
+> answered no. Where this page describes measuring or judging on MUSDB clips, those are historical numbers. Evaluation and
+> truth mode now use the licence-safe set in [LICENCE-SAFE-SET.md](LICENCE-SAFE-SET.md) (30 CC0/CC BY tracks; no Arabic/world,
+> no trap/808, thin on metal).
+
 Written 8 November 2026 for Sonobolt (code name DJAI), ledger DJAI-195. The owner asked us to understand how the top separators reach their numbers, reverse the method, and build our own scoring on top, without a 120-hour training run. The target is no genre below 8 on our judge, with a mean of 8.5 to 9. Arabic is out for now.
 
 This document reads the actual model code and configs, not only the papers. It explains mechanically why each model family scores what it does. It separates what is fixed in trained weights from what we control at inference, and specifies our method as stated rules: "when X, do Y, because Z, source S", each with a predicted effect and how the prediction will be checked. Nothing here processed audio, trained a model or spent money. The parallel measurement run (branch `claude/stem-models-research-20261105`, `tools/stemlab/`) had not published its numbers when this was written; its results block in `docs/STEM-MODELS-RESEARCH.md` was still the empty `<!-- STEMLAB-RESULTS -->` marker. Section 5 says exactly which of its tables checks each prediction. The owner's ear outranks every number here.

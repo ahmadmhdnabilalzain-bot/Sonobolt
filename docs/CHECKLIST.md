@@ -181,13 +181,6 @@ Includes track analysis.
 - [ ] DJAI-139 Founder story, About page, story across the site. No page yet. Press kit in 143.
 - [~] DJAI-140 Hold venue marketing until you approach them. No campaign runs. To fix: "for stores" wording in `pricing.py`.
 - [~] DJAI-143 Press kit used for About; no client logos or implied endorsement. Kit received, page not built, kit not in repo.
-- [~] DJAI-266 Home page as an intro (logo reveal over the measured waveform, Enter dives into the desk) and five places (How it works, Who we are, Pricing, Questions, Contact) over the scenes. Built and checked on emulated phones; not yet seen by you on your phone; frame rate on a phone not measured.
-- [~] DJAI-276 Site to 10/10: a real dive on Enter, the desk choreographed on one tempo with turntables and speakers, inner pages with depth and light, About with his credits and photos. Built on `claude/site-10-20261110`; waiting for your look and his press photos.
-- [~] DJAI-277 Products as a product line: Sonobolt Mix (available), Sonobolt Studio and Sonobolt Visuals (coming soon); Pricing its own tab. Built, same branch.
-- [~] DJAI-278 No third-party logos; licensed photography across the site, credited; loading motion everywhere. Built, same branch; full-size photo originals can replace the current copies (see `site-v3/assets/photos/CREDITS.md`).
-- [x] DJAI-279 No "legal" in visible labels: Contact, Policies. Applied, same branch.
-- [x] DJAI-288 No blur patch in any photo (crowd photo replaced); credits as an editorial list, not tiles; no other card grids. Same branch.
-- [~] DJAI-280 Lead as a top studio: direction and additions in `docs/brand/SITE-10.md`. Same branch.
 
 ## Mobile and stores
 
@@ -323,4 +316,55 @@ Includes track analysis.
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
 - [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
 - [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).
-- [~] DJAI-261 Country source = DB-IP "IP to Country Lite" file baked into the image at build time, CC BY 4.0 credit, monthly re-publish refreshes it (built; image workflow to confirm the download).
+- [~] DJAI-238 Launch = sonobolt.com live for the owner (social later); trial mix with 10 nearby-BPM songs, no bridge.
+- [~] DJAI-239 Caps: Azure US$50/month (80% alert); fine-tune US$24 total, US$6 per run.
+- [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
+- [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better.
+- [~] DJAI-242 Order of work: merges on green CI at the exact head (blocked by GitHub Actions billing since 10 Nov 10:30 UTC); #246, #239; secret-free workflows (#254 Azure OIDC, #258 Stripe and RunPod); #254/#257 then deploy; fine-tune to the four-stem scoreboard. No secrets in chat.
+- [~] DJAI-243 Scratching: study the owner's 15 YouTube lessons (fetched 10 Nov into the private draft release djai-private-scratch-lessons-20261110), report what was learned, then build it in our code with demo clips for his ear. Bridge stays parked.
+- [~] DJAI-244 More parallel agents; Sonnet or Haiku for simple tasks.
+- [~] DJAI-245 Browser and laptop items kept as points in docs/OWNER-LATER.md; a local session does them in Edge, the owner only for passwords and payments.
+- [~] DJAI-246 No RunPod top-up now: runs spend inside the about US$13 balance (floor 0), refill after; US$24 total holds.
+- [ ] DJAI-247 UAE visitors on sonobolt.ae (SEO), others on sonobolt.com: both domains serve the site with hreflang, no IP redirect (proposal awaiting his OK); .ae name servers at Tasjeel first.
+- [x] DJAI-248 One Stripe account (QuotesDone); statement QUOTESDONE* SONOBOLT; invoices "Sonobolt, a service of Quotesdone Technologies" (already in code).
+- [~] DJAI-249 Sonobolt letterhead invoice and Sonobolt-branded Stripe payment page, distinct from QuotesDone documents.
+- [~] DJAI-250 Scratch prototype: play-position curve + fader gate on the beat grid; demo clips for his ear first.
+- [~] DJAI-251 Scratch sounds: licence check of the owner's sources; blend chain (timing, EQ pocket, shared reverb, ducking, saturation, crackle) in the prototype.
+- [~] DJAI-252 Scratch polish: Haas widening (no mono check, owner), delay throw on the last scratch, parallel compression, end limiter.
+- [~] DJAI-253 Scratch transitions: power-in, hard cut + bridge (demo only; bridge parked), pitch-ramp outro, delay-throw cross-fade; scratch ends just before B's beat 1.
+- [~] DJAI-254 Backspin slam (16th of silence, impact on B's beat 1) and the rules: contrast, energy matching, volume pocket +1-2 dB.
+- [x] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off: checked 10 Nov, already off in live, and QuotesDone requires them off.
+- [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
+- [ ] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear.
+- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones.
+- [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
+- [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
+- [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step.
+- [ ] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch).
+- [~] DJAI-264 Scratch rulebook + judge + gate, calibrated on his rejections and his lessons; demos only after the judge passes.
+- [~] DJAI-265 Stems in parallel: #251 second grid and held-out clip; #255 runnable; scoreboard harness; RunPod runs after #258.
+- [~] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production.
+- [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps.
+- [~] DJAI-268 Gate 0 amended: drums pilot must cut melody-in-drums leak by 3 dB on the 13 EDM windows.
+- [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar.
+- [~] DJAI-270 Security review against the owner's CWE list, fixes with tests.
+- [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts.
+- [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
+- [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
+- [~] DJAI-274 No lawyer: self-filing pack for the UAE copyright registration; no lawyer references.
+- [ ] DJAI-275 Owner listens to our best stems on 3 songs before any stem use in mixes.
+- [~] DJAI-276 Site to 10/10: cinematic dive, musical varied DJ motion, richer inner pages, About with photos and credit logos; keep the press kit in a private release.
+- [~] DJAI-277 Products line: DJ mix active; production and lyric videos coming soon; no duplicate Pricing.
+- [~] DJAI-278 No logos; licensed music photos, well compressed; loading animations everywhere.
+- [~] DJAI-279 No "legal" in site labels: "Contact"; footer "Policies".
+- [~] DJAI-280 Site work led as a top studio would: own creative direction beyond the owner's notes.
+- [~] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks.
+- [~] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples.
+- [~] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion.
+- [~] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept.
+- [~] DJAI-285 Scratches over blends; big-BPM bridge with an instrumental beat and scratches on top.
+- [~] DJAI-286 Human scratch dynamics: build-up arc, per-stroke variation, on B's grid; judge rejects robotic strokes.
+- [~] DJAI-287 Scratch v7: last ~2 s only, clean kick tuned to B's key, level of pair 1 C.
+- [~] DJAI-288 Site 8/10: replace blurred crowd photo; credits without AI-style boxes.
+- [ ] DJAI-289 Scratch demos paused until ours measure close to real battle scratches (needs the competition routines).
+- [~] DJAI-290 Analyse the owner's scratch reference; rebuild by matching its measured motion, fader and levels.
