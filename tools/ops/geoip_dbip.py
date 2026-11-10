@@ -20,6 +20,8 @@ import urllib.request
 from datetime import date
 from ipaddress import ip_address
 
+USER_AGENT = "sonobolt-build/1.0 (+https://sonobolt.com; GeoIP country table at image build)"
+
 URL = "https://download.db-ip.com/free/dbip-country-lite-{year:04d}-{month:02d}.csv.gz"
 MIN_ROWS = 200_000          # the Lite file has roughly 500 000 rows (IPv4 and IPv6); a stub or an error page has none
 MIN_BYTES = 2_000_000       # uncompressed, about 10 MB in practice
@@ -55,7 +57,10 @@ def validate(raw: bytes, min_rows: int = MIN_ROWS, min_bytes: int = MIN_BYTES) -
 
 def fetch_one(year: int, month: int) -> bytes:
     url = URL.format(year=year, month=month)
-    with urllib.request.urlopen(url, timeout=120) as resp:           # noqa: S310 - fixed https URL
+    # An honest client name: DB-IP's server refuses Python's default "Python-urllib" agent (403 on the GitHub runner,
+    # 10 Nov 2026).
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=120) as resp:           # noqa: S310 - fixed https URL
         packed = resp.read(MAX_BYTES + 1)
     if len(packed) > MAX_BYTES:
         raise ValueError("download too large")
