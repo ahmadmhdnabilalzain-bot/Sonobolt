@@ -39,6 +39,8 @@ LEVEL_LUFS_MIN = -5.0              # he heard NO scratch in any clip at or under
 AUDIBLE_DB = 3.0                   # R32: in each stroke the scratch stands this far over the music in at least one band ...
 AUDIBLE_BANDS = (200.0, 8000.0)    # R32: ... of the 1/3-octave bands here (small speakers play little under 150-200 Hz)
 STROKE_SWEEP_MIN = 0.5             # R33: each stroke's record speed sweeps by at least this (x nominal) ...
+HUMAN_CV = 0.08                    # R34: stroke peak speed and duration vary at least this much (coefficient of variation)
+SAME_STROKES_MAX = 0.2             # R34: at most this share of neighbouring strokes identical (within 1 %)
 STROKE_PEAK_MIN = 1.3              # R33: ... and peaks at least this fast: a hand stroke, not a sample retriggered at 1x
 GRID_OFFSET_MS = 30.0              # R5: common offset of the struck attacks from the grid (feel + detector lag)
 GRID_SPREAD_MS = 25.0              # R5: median scatter around it (lesson 12 and Bronxio: 11-23 ms; random placement at
@@ -682,13 +684,15 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         beat = 60.0 / ctx.bpm_a
         nb = ctx.drop_bars
         grid = [ctx.tb - nb * 4 * beat + q * beat for q in range((nb - 1) * 4)] + \
-               [ctx.tb - 4 * beat + e * beat / 2 for e in range(8)]
+               [ctx.tb - 4 * beat + e * beat / 2 for e in range(8)] + \
+               [ctx.tb - beat + x * beat / 4 for x in range(4)]          # sixteenths in the last beat (DJAI-286)
         off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb]
         bad = [round(o, 1) for o in off if o > DROP_GRID_MS]
-        add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar)", True,
+        add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar; 16ths in the last beat)", True,
             "pass" if off and not bad else ("not_checked" if not off else "fail"),
             dict(attacks=len(off), worst_ms=max(off) if off else None, off_grid_ms=bad[:8]),
-            f"every struck attack within {DROP_GRID_MS:g} ms of a quarter (an eighth in the last bar)")
+            f"every struck attack within {DROP_GRID_MS:g} ms of a quarter (an eighth in the last bar, a 16th in the last "
+            "beat)")
     else:
         for rid, title in (("R29", "the drop: B lands on the 1"), ("R30", "the drop: A is out at B's 1"),
                            ("R31", "the drop's strokes only on its grid")):
@@ -722,6 +726,29 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
                  peaks=[round(st["peak"], 2) for st in ctx.stroke_speeds][:16]),
             f"every sounding stroke: speed range >= {STROKE_SWEEP_MIN:g}x and peak >= {STROKE_PEAK_MIN:g}x",
             "reads the renderer's record-position curve (declared), like R11; the audio alone cannot give record speed")
+    # ---- R34 not robotic (DJAI-286): strokes vary like a hand, and the density builds toward B
+    ss = ctx.stroke_speeds
+    if ss and len(ss) >= 4 and all("dur" in x for x in ss):
+        pk = np.array([x["peak"] for x in ss])
+        du = np.array([x["dur"] for x in ss])
+        cv_pk, cv_du = float(np.std(pk) / np.mean(pk)), float(np.std(du) / np.mean(du))
+        same = float(np.mean([abs(pk[i + 1] - pk[i]) / pk[i] < 0.01 and abs(du[i + 1] - du[i]) / du[i] < 0.01
+                              for i in range(len(ss) - 1)]))
+        ts = np.array([x["t"] for x in ss])
+        mid = (ts.min() + ctx.tb) / 2 if ctx.tb is not None else float(np.median(ts))
+        early, late = int(np.sum(ts < mid)), int(np.sum(ts >= mid))
+        ok = cv_pk >= HUMAN_CV and cv_du >= HUMAN_CV and same <= SAME_STROKES_MAX and late > early
+        add("R34", "not robotic: strokes vary and the density builds toward B", True, "pass" if ok else "fail",
+            dict(cv_peak_speed=cv_pk, cv_duration=cv_du, identical_neighbour_share=same, strokes_first_half=early,
+                 strokes_second_half=late),
+            f"peak-speed and duration CV >= {HUMAN_CV:.0%}, <= {SAME_STROKES_MAX:.0%} identical neighbours, more strokes "
+            "in the second half", "from the renderer's stroke list (declared), as R33")
+    elif ss is None:
+        add("R34", "not robotic: strokes vary and the density builds toward B", True, "not_checked",
+            note="no stroke list given")
+    else:
+        add("R34", "not robotic: strokes vary and the density builds toward B", True, "not_checked",
+            note="fewer than 4 strokes, or no durations")
     add("R23", "no tempo ramp under the scratch", False, "fail" if ctx.tempo_ramp else "pass",
         dict(tempo_ramp=ctx.tempo_ramp), "no lesson rides tempo under a scratch")
     add("R24", "musical sense: it belongs to the beat and adds to the transition", True, "not_checked",
@@ -739,7 +766,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
 
 NEEDS_DRY = ("R1", "R3", "R7", "R8", "R21")      # rules measured on the dry scratch
-STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31", "R33")   # blocking rules that need only what the engine has
+STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31", "R33", "R34")   # blocking rules that need only what the engine has
 
 
 def _verdict(rules: list[Rule], strict: bool) -> dict:

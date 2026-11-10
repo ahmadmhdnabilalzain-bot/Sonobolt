@@ -59,7 +59,7 @@ def _clean_transition(level_gain=0.3, gap=0.06, starts=None, source=None):
     b = _beat(1)
     music[int(tb * SR):int(tb * SR) + len(b)] += b
     if starts is None:
-        starts = [2 * BAR + k * 2 * T16 for k in range(7)]
+        starts = [2 * BAR + k * T16 for k in (0, 4, 8, 10, 12, 13, 14)]      # builds toward B (R34)
     sc = _scratch_hits(n, starts, gain=level_gain)
     cut = int((tb - gap) * SR)
     sc[cut:] = 0
@@ -68,7 +68,9 @@ def _clean_transition(level_gain=0.3, gap=0.06, starts=None, source=None):
     ctx = J.Context(bpm_a=BPM, bpm_b=BPM, downbeat_a=0.0, tb=tb, vocal=[], history=[], key_b_pitch_classes=None,
                     source=source or J.Source(kind="licensed_recording", label="test CC0 hit", licence="CC0"),
                     technique="cut", sends={"reverb": False, "throw": False},
-                    stroke_speeds=[dict(t=t, min=0.0, peak=1.8) for t in starts])
+                    stroke_speeds=[dict(t=t, min=0.0, peak=1.8 * (1 + 0.15 * ((j * 7) % 5 - 2) / 2),
+                                        dur=0.06 * (1 + 0.12 * ((j * 3) % 4 - 1.5) / 1.5))
+                                   for j, t in enumerate(starts)])
     return st(mix), st(sc), ctx
 
 
@@ -424,3 +426,15 @@ def test_an_inaudible_stroke_and_a_retriggered_sample_are_trash():
     assert "R32" in res["failed_blocking"]
     loud = sc * 3.0
     assert _rule(J.judge(music + loud, loud, _clean_transition(level_gain=0.3)[2]), "R32")["status"] == "pass"
+
+
+
+def test_robotic_strokes_and_a_density_that_does_not_build_fail():
+    """DJAI-286: the same stroke again and again reads as an effect button; a scratch builds toward B."""
+    mix, sc, ctx = _clean_transition()
+    assert _rule(J.judge(mix, sc, ctx), "R34")["status"] == "pass", _rule(J.judge(mix, sc, ctx), "R34")["measured"]
+    ctx.stroke_speeds = [dict(t=s["t"], min=0.0, peak=1.8, dur=0.06) for s in ctx.stroke_speeds]
+    assert "R34" in J.judge(mix, sc, ctx)["failed_blocking"]
+    mix, sc, ctx = _clean_transition()
+    ctx.stroke_speeds = [dict(s, t=2 * BAR + 0.01 * j) for j, s in enumerate(ctx.stroke_speeds)]   # all crammed early
+    assert "R34" in J.judge(mix, sc, ctx)["failed_blocking"]

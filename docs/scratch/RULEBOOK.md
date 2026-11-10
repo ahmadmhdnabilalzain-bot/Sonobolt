@@ -291,6 +291,14 @@ Why: the v5 stabs played B's kick at a constant 1x, which reads as an extra drum
 Measured: from the renderer's record-position curve (declared, like R11). In every sounding stroke the record's speed
 must sweep by at least 0.5x and peak at 1.3x or more. The audio alone cannot give the record's speed.
 
+**R34 Not robotic.** (blocking; strict when not given) DJAI-286
+Why: the owner, as a DJ: "you cannot go front and back always at the same speed". Real scratching is gradual and human;
+it must not sound like someone pressing an effect button.
+Measured: from the renderer's stroke list (declared). The coefficient of variation of the strokes' peak speed and of their
+duration must each be at least 8 %. At most 20 % of neighbouring strokes may be identical (within 1 %). There must be
+more strokes in the second half of the section than in the first, so the density builds toward B. R31's grid also
+admits 16ths in the last beat.
+
 ### What the judge cannot hear
 
 **R24 Musical sense: it belongs to the beat and adds to the transition.** (blocking in intent) **Not measurable yet.**
@@ -310,8 +318,8 @@ is not recoverable); the renderer reports it [OWN DJAI-254].
 ## The "trash" verdict
 
 FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18, and for a
-kick drop R28-R31, and R32/R33 always. In strict mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11, R17, R30, R31
-or R33 could not be checked for lack of context. Blocking rules R4 and R24 are
+kick drop R28-R31, and R32-R34 always. In strict mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11, R17, R30, R31,
+R33 or R34 could not be checked for lack of context. Blocking rules R4 and R24 are
 always "not checked": a PASS never claims them.
 
 Count: 30 rule entries (R0 "there is a scratch", R1-R27, R7b, R10b). 25 have a computable check: 17 blocking (R0, R1,
