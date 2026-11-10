@@ -15,8 +15,9 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only.
 - [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
 - [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs (after deciding Azure GPU vs RunPod).
-- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy), Pages custom domains, sonobolt.ae redirect and its
-      name servers at Tasjeel.
+- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains.
+- [ ] sonobolt.ae as the UAE site (DJAI-247): its name servers at Tasjeel, then the site on both domains with hreflang
+      (no IP redirect).
 - [ ] Country source for the app host: GeoIP file or Cloudflare proxying (owner decision).
 - [ ] RunPod: no top-up now (owner, 10 Nov: about US$13 there). He refills once these runs finish. **Owner**: payment.
 

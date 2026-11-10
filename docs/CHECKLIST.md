@@ -325,3 +325,4 @@ Includes track analysis.
 - [~] DJAI-244 More parallel agents; Sonnet or Haiku for simple tasks.
 - [~] DJAI-245 Browser and laptop items kept as points in docs/OWNER-LATER.md; a local session does them in Edge, the owner only for passwords and payments.
 - [~] DJAI-246 No RunPod top-up now: runs spend inside the about US$13 balance (floor 0), refill after; US$24 total holds.
+- [ ] DJAI-247 UAE visitors on sonobolt.ae (SEO), others on sonobolt.com: both domains serve the site with hreflang, no IP redirect (proposal awaiting his OK); .ae name servers at Tasjeel first.
