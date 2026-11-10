@@ -1,6 +1,13 @@
 # Only what deploy/Dockerfile copies goes into the build context.
+# docs/legal: only the six customer documents the app serves (compliance.LEGAL_DOCS, English and Arabic); the drafting
+# notes, red-team and briefs next to them stay out of the image (DJAI-272).
 *
 !constraints-lean.txt
 !src
-!docs/legal
+!docs/legal/TERMS.md
+!docs/legal/TERMS.ar.md
+!docs/legal/PRIVACY.md
+!docs/legal/PRIVACY.ar.md
+!docs/legal/COPYRIGHT.md
+!docs/legal/COPYRIGHT.ar.md
 **/__pycache__

@@ -316,3 +316,6 @@ Includes track analysis.
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
 - [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
 - [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).
+- [~] DJAI-272 Method stays private: nothing public says how a mix is made (audit and fixes in PR, `docs/legal/METHOD-EXPOSURE.md`; open PRs #266 and #268 need the listed copy changes).
+- [~] DJAI-273 IP protection, not a patent: copyright registration for code and written works, method as trade secret, name and logo by trademark (`docs/legal/IP-FILING.md`).
+- [~] DJAI-274 No lawyer: documents stand on their own; self-filing pack for the Ministry's Intellectual Works Rights Registration and a deposit without the mixing engine (`tools/legal/ip_deposit.py`).

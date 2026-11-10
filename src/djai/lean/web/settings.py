@@ -77,6 +77,9 @@ class Settings:
     # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
     # B11 must exist before anything reads it as on.
     analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
+    # DJAI-272: the API's machine-readable description (/openapi.json) for local development only; off by default and
+    # never served when ``production`` is set (app.create_app).
+    openapi: bool = field(default_factory=lambda: os.environ.get("DJAI_OPENAPI") == "1")
     # B10: facts only the owner can give. ``DJAI_PRODUCTION=1`` (set in deploy/Dockerfile) refuses to start
     # while any is empty (``owner_values_missing``); nothing here is guessed. The address he gave on 8 Nov 2026
     # is in ``invoices.OPERATOR``; ``DJAI_OPERATOR_ADDRESS`` (and ``_AR``) only replace it.
