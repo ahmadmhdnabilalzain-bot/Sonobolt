@@ -22,7 +22,7 @@ permissions:
   id-token: write   # OIDC token for azure/login; no Azure secret is stored in GitHub
 
 concurrency:
-  group: stripe-setup
+  group: azure-production          # the same group as azure-deploy.yml: both change sonobolt-web
   cancel-in-progress: false
 
 jobs:
