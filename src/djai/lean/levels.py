@@ -3,9 +3,10 @@
 * Every song is gained so its own true peak (on the part that is played) sits at
   ``SONG_PEAK_DBTP`` (-3 dBTP): a song peaking at -6 gets +3 dB, one peaking at
   -0.3 gets -2.7 dB.  Static gain only.
-* The finished mix goes through one true-peak brickwall at ``MASTER_CEILING_DBTP``
-  (-3 dBTP).  With one bass at a time the overlaps only add a dB or two, so the
-  limiter works rarely and lightly; the report says how much it did.
+* The finished mix is held under ``MASTER_CEILING_DBTP`` (-3 dBTP) by the gain ride
+  (``gainride``): a gradual dip in the loud stretches, not a limiter.  The true-peak
+  brickwall here (``master_limit`` / ``block_gains``) is the last-resort clamp after
+  the ride, and the offline DAW renderer's master.
 
 True peak is measured on a 4x oversampled signal (ITU-R BS.1770 style), in
 chunks so hour-long sets stay within memory.

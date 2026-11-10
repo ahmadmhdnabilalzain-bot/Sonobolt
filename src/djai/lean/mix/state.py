@@ -42,6 +42,7 @@ class RenderState:
     cue_windows: list[tuple] = field(default_factory=list)    # tempo-cut decks: (cue frame, bar, beats, window, deck index)
     seam_rows: list[dict] = field(default_factory=list)       # post-handover fader rides (seam_ride)
     melody_rows: list[dict] = field(default_factory=list)     # per blend join: the melody's band dips (melody_dips)
+    ride: tuple | None = None         # (envelope, report row) of the master gain ride, planned before the lift guard
     prev_track: tuple | None = None   # previous deck's (offset, mono) for the beat alignment
     prev_end: int | None = None       # previous deck's end, output frames
     prev_tail: tuple | None = None    # previous deck's (offset, stereo tail) for the intro ride

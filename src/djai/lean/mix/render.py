@@ -1,17 +1,20 @@
 """Render a planned set: every deck warped, mixed and summed on one disk-backed buffer, then mastered."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from .. import SAMPLE_RATE
-from ..audio_io import encode_mp3, true_peak_dbtp, write_json
+from ..audio_io import decode_to_wav, encode_mp3, true_peak_dbtp, write_json
+from ..gainride import apply_envelope, plan_encoder_correction, ride_row
 from ..manifest import run_manifest
 from ..stretch import warp
 from .align import PHASE_BARS, align_incoming
-from .buffer import SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, scale_wav, stream_master_limit
+from .buffer import (SIGNALS_F32_MAX_MIN, WAV_KEEP_MAX_S, WavBuffer, open_wav_frames, ride_wav,
+                     stream_master_limit)
 from .deck import INTRO_BARS, Deck, bar_beats, cue_bar, vbar
 from .effects import echo_and_riser, hp_sweep, place_join_effects
 from .keyclash import key_rule, tame_melody
@@ -23,6 +26,10 @@ from .state import DeckPass, RenderState
 from .tempo import build_bar_map
 
 
+log = logging.getLogger(__name__)
+
+ENCODER_PASSES = 3        # local corrections of the MP3's overshoot (each re-encodes and re-measures)
+FINAL_PASS_EXTRA_DB = 0.3  # the last correction rides this much deeper than the others
 BASS_HELD_DB = -24.0      # incoming bass stem while it waits (study: -7 to -34 dB in its first 2 bars)
 
 
@@ -61,30 +68,70 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
                        sig_dtype=sig_dtype, rules=rules, units=units)
 
 
-def _master_files(st: RenderState) -> tuple:
-    """True-peak brickwall on the buffer, then mix.wav and mix.mp3 on disk with one small trim if an encoder
-    overshoots. Returns (limiter row, uniform gain dB, WAV and MP3 true peaks, frames)."""
-    out, rate, ceiling_dbtp, buf, wav, out_dir = st.out, st.rate, st.ceiling_dbtp, st.buf, st.wav, st.out_dir
-    # DJAI-068: songs arrive peak-normalised to -3 dBTP; the master is a true-peak
-    # brickwall at the same ceiling (no make-up gain, no compression)
-    lim = stream_master_limit(out, rate, ceiling_dbtp, buf)
-    gain_db = 0.0
-    n_frames = len(out)
-    st.out = out = None
-    buf.finalize(n_frames)            # mix.wav is complete on disk (header + trimmed length)
-    mp3 = out_dir / "mix.mp3"
+def _ride_and_clamp(st: RenderState) -> dict:
+    """The master on the render buffer: the gain ride planned in ``place_join_effects`` (owner rule 9 Nov 2026: ease
+    the gain down over ~10 s before a loud peak and back up after it; no compression, no brickwall), then the
+    true-peak clamp as last resort. DJAI-068: songs arrive peak-normalised to -3 dBTP, so there is no make-up gain.
+    Returns the limiter row."""
+    env, ride = st.ride
+    apply_envelope(st.out, env, st.buf)
+    st.buf.drop()
+    clamp = stream_master_limit(st.out, st.rate, st.ceiling_dbtp, st.buf)
+    return {"mode": "gain_ride", "ceiling_dbtp": st.ceiling_dbtp, "input_true_peak_dbtp": ride["input_true_peak_dbtp"],
+            "output_true_peak_dbtp_estimate": clamp["output_true_peak_dbtp_estimate"],
+            # the critic reads these two: the largest gain taken off anywhere, and the share of time a true limiter works
+            "max_gain_reduction_db": max(ride["max_gain_reduction_db"], clamp["max_gain_reduction_db"]),
+            "max_reduction_at_s": ride["max_reduction_at_s"], "fraction_limited": clamp["fraction_limited"],
+            "ride": ride, "clamp": clamp}
+
+
+def encode_within_ceiling(wav: Path, mp3: Path, rate: int, ceiling_dbtp: float) -> dict:
+    """Encode ``mp3`` from ``wav`` and bring the decoded MP3's true peak under the ceiling by riding down the spots
+    where the encoder overshoots (``gainride.plan_encoder_correction``), re-encoding and re-measuring after every
+    correction. There are at most ``ENCODER_PASSES`` corrections and the last one rides deeper
+    (``FINAL_PASS_EXTRA_DB``). The file is never scaled as a whole: if the MP3 is still over after that, the row says
+    ``ceiling_exceeded`` and the critic fails the mix.
+
+    Decisions and the check use one meter, ``gainride.measure`` (4x oversampled, on the decoded file); the WAV needs
+    no check of its own because the clamp already holds it under the ceiling with that meter. FFmpeg's true peaks
+    (rounded to 0.1 dB, its own oversampler) are reported by the caller, never decided on."""
     encode_mp3(wav, mp3)
-    mp3_tp = true_peak_dbtp(mp3)
-    wav_tp = true_peak_dbtp(wav)
-    worst = max(mp3_tp, wav_tp)
-    if worst > ceiling_dbtp:   # encoder/inter-sample overshoot: one small trim, re-encode
-        extra = (worst - ceiling_dbtp) + 0.05
-        gain_db -= extra
-        scale_wav(wav, float(10 ** (-extra / 20)))
+    applied = []
+    for attempt in range(ENCODER_PASSES + 1):
+        decoded = mp3.with_suffix(".decoded.wav")
+        decode_to_wav(mp3, decoded)
+        frames = open_wav_frames(decoded)
+        deeper = FINAL_PASS_EXTRA_DB if attempt == ENCODER_PASSES - 1 else 0.0
+        env, mp3_peak = plan_encoder_correction(frames, rate, ceiling_dbtp, deeper)
+        del frames
+        decoded.unlink()
+        if attempt == 0:
+            peak_before = mp3_peak
+        if mp3_peak <= ceiling_dbtp or attempt == ENCODER_PASSES:
+            break
+        ride_wav(wav, env)
         encode_mp3(wav, mp3)
-        mp3_tp = true_peak_dbtp(mp3)
-        wav_tp = true_peak_dbtp(wav)
-    return lim, gain_db, wav_tp, mp3_tp, n_frames
+        applied.append(env)
+    exceeded = bool(mp3_peak > ceiling_dbtp)
+    if exceeded:
+        log.error("master: the MP3 true peak is %.2f dBTP, over the %.1f ceiling, after %d local corrections",
+                  mp3_peak, ceiling_dbtp, len(applied))
+    return {"mp3_true_peak_before_dbtp": round(peak_before, 2), "mp3_true_peak_dbtp": round(mp3_peak, 2),
+            "corrections": len(applied), "ceiling_exceeded": exceeded,
+            **(ride_row(applied[0], rate) if applied else {"max_gain_reduction_db": 0.0, "n_rides": 0})}
+
+
+def _master_files(st: RenderState) -> tuple:
+    """Ride and clamp the buffer, then write mix.wav and mix.mp3 under the ceiling (``encode_within_ceiling``).
+    Returns (limiter row, WAV and MP3 true peaks as FFmpeg measures them, frames)."""
+    lim = _ride_and_clamp(st)
+    n_frames = len(st.out)
+    st.out = None                     # release the mapping before the buffer is finalised
+    st.buf.finalize(n_frames)         # mix.wav is complete on disk (header + trimmed length)
+    mp3 = st.out_dir / "mix.mp3"
+    lim["encoder_correction"] = encode_within_ceiling(st.wav, mp3, st.rate, st.ceiling_dbtp)
+    lim["ceiling_exceeded"] = lim["encoder_correction"]["ceiling_exceeded"]
+    return lim, true_peak_dbtp(st.wav), true_peak_dbtp(mp3), n_frames
 
 
 def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
@@ -116,9 +163,10 @@ def _write_diagnostics(st: RenderState, n_frames: int, report: dict) -> None:
 
 def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: list) -> dict:
     """Master the finished buffer, write every file of the render, return the report."""
-    lim, gain_db, wav_tp, mp3_tp, n_frames = _master_files(st)
+    lim, wav_tp, mp3_tp, n_frames = _master_files(st)
     master = open_wav_frames(st.wav)
-    report = build_report(st, master, lim, gain_db, wav_tp, mp3_tp, n_frames, rides, riser_levels, lift_rows)
+    # no uniform gain any more (the master is the ride); the report key stays for the critics and the golden
+    report = build_report(st, master, lim, 0.0, wav_tp, mp3_tp, n_frames, rides, riser_levels, lift_rows)
     del master
     _write_diagnostics(st, n_frames, report)
     return report

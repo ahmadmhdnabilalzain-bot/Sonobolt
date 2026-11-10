@@ -9,6 +9,8 @@ def _web_mail_goes_to_a_file(request, tmp_path, monkeypatch):
     if request.module.__name__.startswith("test_lean_web"):
         monkeypatch.setenv("DJAI_MAIL_DRYRUN", str(tmp_path / "mail.jsonl"))
         monkeypatch.delenv("DJAI_SMTP_HOST", raising=False)
+        monkeypatch.setenv("DJAI_ALERT_INTERVAL_S", "0")          # no background loop: a test calls alerts.tick and notices.tick itself
+        monkeypatch.setenv("DJAI_ALERT_EMAIL", "")          # no operator alert in a test's mail file unless it asks (test_lean_web_alerts.py)
         monkeypatch.delenv("DJAI_CLAMD", raising=False)          # no scanner unless a test starts its own (test_lean_web_avscan.py)
 
 

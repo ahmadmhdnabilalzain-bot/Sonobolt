@@ -227,7 +227,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
-    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
+    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 24 and s.revise_rounds == 0
     assert s.service_area == "AE" and s.analytics is False and s.production is False
 
 
@@ -280,12 +280,12 @@ def test_email_failure_holds_the_mix_and_the_clock_starts_at_success(tmp_path, m
         assert job["delivery"]["last_error"] == "SMTPServerDisconnected"          # no address in the record
         public = client.get(f"/api/jobs/{jid}").json()
         assert public["state"] == "ready" and public["emailed"] is False and public["expires_at"] is None
-        clock.t += 48 * H                                                         # past the old 24 h: nothing is lost
+        clock.t += 12 * H                                                         # the 24 h clock has not started: nothing is lost
         assert manager.cleanup_expired() == []
         assert detail(client, jid)["delivery"]["attempts"] >= 2
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
         monkeypatch.setattr(mail, "transport", real)
-        clock.t += 7 * H
+        clock.t += 5 * H
         assert manager.cleanup_expired() == []
         job = detail(client, jid)
         assert job["delivery"]["state"] == "sent" and job["expires_at"] == pytest.approx(clock.t + 24 * H)
@@ -372,7 +372,7 @@ def test_after_the_cap_the_order_is_void_not_charged(tmp_path, monkeypatch):
     with make(tmp_path, clock=clock) as client:
         manager = client.app.state.manager
         jid, _ = finished(client)
-        clock.t += 72 * H
+        clock.t += 25 * H          # past the 24 h the email is retried
         assert manager.cleanup_expired() == [jid]
         public = client.get(f"/api/jobs/{jid}").json()
         assert public["state"] == "failed" and public["expired"] is True
@@ -401,7 +401,9 @@ def test_resend_is_the_owners_and_gives_a_new_link_and_period(tmp_path):
         assert "token_sha256" not in r.json()["delivery"]
         new = link_path(emails(tmp_path)[1])
         assert new != old and client.get(old).status_code == 404 and client.get(new).status_code == 200
-        assert detail(client, jid)["expires_at"] == pytest.approx(clock.t + 24 * H)
+        job = detail(client, jid)          # a fresh period, but never past 48 hours from the order: 23 h here
+        assert job["expires_at"] == pytest.approx(min(clock.t + 24 * H, job["created_at"] + 48 * H))
+        assert job["expires_at"] < clock.t + 24 * H
         clock.t += 25 * H
         client.app.state.manager.cleanup_expired()
         assert client.post(f"/api/admin/jobs/{jid}/resend", headers=ADMIN).status_code == 409
