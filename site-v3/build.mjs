@@ -23,14 +23,33 @@ const minifyShell = async () => ({
 // 'mix:<name>' resolves to one array of concepts/data/mix.js, decoded at load; 'mix:spec40' is the 40 bands Desk's analyser shows.
 const MIX = await import(pathToFileURL(path.resolve('concepts/data/mix.js')).href);
 const spec40 = (() => { const a = Buffer.from(MIX.spec, 'base64'), nb = MIX.META.specBands, m = a.length / nb | 0, o = Buffer.alloc(m * 40); for (let i = 0; i < m; i++) for (let c = 0; c < 40; c++) o[i * 40 + c] = a[i * nb + Math.round(c * (nb - 1) / 39)]; return o.toString('base64'); })();
+// DJAI-272: of the reference transition's measured facts, only what a scene draws is shipped. The rest (where the swap,
+// the echo and the handover fall, each song's own tempo, the loudness figures) describes how the join was made.
+const META_SHIPPED = ['dur', 'bars', 'wfRate', 'lvRate', 'rdRate', 'specRate', 'specBands', 'meetBpm', 'alignMs'];
+const metaShipped = Object.fromEntries(META_SHIPPED.map((k) => { if (MIX.META[k] == null) throw new Error('mix META has no ' + k); return [k, MIX.META[k]]; }));
 const mix = { name: 'mix', setup(b) {
   b.onResolve({ filter: /^mix:/ }, (a) => ({ path: a.path.slice(4), namespace: 'mix' }));
   b.onLoad({ filter: /.*/, namespace: 'mix' }, (a) => {
-    const v = a.path === 'spec40' ? spec40 : MIX[a.path];
+    const v = a.path === 'spec40' ? spec40 : a.path === 'META' ? metaShipped : MIX[a.path];
     if (v == null) throw new Error('no measured array ' + a.path);
     return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `const s = atob(${JSON.stringify(v)}), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); export default a;` };
   });
 } };
+// DJAI-272: nothing that leaves this build names how a mix is made. Every text file written (pages, scripts, robots,
+// headers) is read back: no model, library, provider or dataset name, and no source map. Legal pages included.
+const METHOD_NAMES = /roformer|demucs|mdx-?net|cnn14|\bpanns|whisper|beat[ _-]?this|madmom|librosa|essentia|allin1|basic[ _-]?pitch|audiobox|mvsep|runpod|musdb|audioset|rubberband|pyloudnorm|veracity/i;
+const HTML_ONLY = /\bGPU\b|\bcritic\b|\bcuda\b|\bpytorch\b|\btorch\b/i;          // three.js speaks of WebGPU in its own code
+function checkShipped(dir) {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(dir)) {
+    if (/\.map$/i.test(f)) throw new Error(`source map in the build: ${f}`);
+    if (!/\.(html|js|mjs|css|txt|json|xml|svg|webmanifest)$|_headers$|_redirects$/i.test(f)) continue;
+    const text = fs.readFileSync(f, 'utf8'), m = text.match(METHOD_NAMES) || (/\.html$/i.test(f) && text.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').match(HTML_ONLY));
+    if (m) throw new Error(`method word "${m[0]}" in ${f}`);
+    if (/sourceMappingURL/.test(text)) throw new Error(`source map link in ${f}`);
+  }
+}
+
 if (process.argv.includes('--app')) {
   const built = await build({
     entryPoints: { auth: 'src/app/auth.js', create: 'src/app/create.js', mixes: 'src/app/mixes.js', account: 'src/app/account.js' },
@@ -42,7 +61,8 @@ if (process.argv.includes('--app')) {
   const W_OUT = path.join(APP_OUT, 'assets', 'w');
   const wb = await build({
     entryPoints: { world: 'src/app/world/world.js' }, bundle: true, splitting: true, format: 'esm', minify: true, write: false,
-    nodePaths: ['concepts/node_modules'], outdir: W_OUT, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],
+    // legalComments 'eof': three.js's MIT notice (its one @license comment) must travel with the copy we ship; no other comment does.
+    nodePaths: ['concepts/node_modules'], outdir: W_OUT, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'eof', logLevel: 'warning', metafile: true, plugins: [mix],
   });
   const worldEntry = '/assets/w/' + path.basename(Object.keys(wb.metafile.outputs).find((f) => wb.metafile.outputs[f].entryPoint === 'src/app/world/world.js'));
   for (const [k, v] of Object.entries(js)) if (/<\/script|\{\{SITE_URL\}\}/i.test(v)) throw new Error(`script ${k} would break the page or its CSP hash`);
@@ -66,6 +86,7 @@ if (process.argv.includes('--app')) {
     fs.writeFileSync(out, html);
     console.log('app page', p.path, html.length);
   }
+  checkShipped(APP_OUT);
   process.exit(0);
 }
 
@@ -81,7 +102,7 @@ await build({
 });
 const jr = await build({
   entryPoints: { home: 'concepts/journey.js' }, bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js', 'j'),
-  entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],
+  entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'eof', logLevel: 'warning', metafile: true, plugins: [mix],          // eof: three.js's MIT notice
 });
 // No module preloads: on a slow line they took bandwidth from the words and the hero still (Lighthouse mobile LCP 2.2 s with, 1.3 s without).
 const outs = jr.metafile.outputs, url = (f) => '/' + path.relative(DIST, f).split(path.sep).join('/');
@@ -145,6 +166,7 @@ fs.copyFileSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'
 // Old marketing addresses of the pages that now live on the app host.
 fs.writeFileSync(path.join(DIST, '_redirects'), ['create', 'sign-in', 'sign-up', 'my-mixes'].flatMap((n) => [`/${n}/ ${APP_URL}/${n}/ 302`, `/${n} ${APP_URL}/${n}/ 302`]).join('\n') + '\n');
 console.log('app url', APP_URL);
+checkShipped(DIST);
 
 console.log('pages', files.length);
 

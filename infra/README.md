@@ -61,7 +61,7 @@ An unset required one stops `az deployment ... what-if` at compile time (length 
 | Variable | What | Secret |
 |---|---|---|
 | `SONOBOLT_WEB_IMAGE` | image reference, by digest | no |
-| `SONOBOLT_REGISTRY_USER`, `SONOBOLT_REGISTRY_TOKEN` | only if the GitHub image is private | token: yes |
+| `SONOBOLT_REGISTRY_USER`, `SONOBOLT_REGISTRY_TOKEN` | needed: the GitHub image is private and must stay private (DJAI-272; the image holds the engine's source). A read-only token (`read:packages`) | token: yes |
 | `DJAI_PUBLIC_URL` | `https://...` customers see | no |
 | `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD` | Azure Communication Services SMTP credentials (Entra app, created by the owner in the portal) | yes |
 | `DJAI_STRIPE_SECRET_KEY`, `DJAI_STRIPE_WEBHOOK_SECRET` | restricted live key and webhook secret (deploy/README) | yes |

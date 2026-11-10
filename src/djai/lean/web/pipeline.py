@@ -322,8 +322,8 @@ class JobRun:
             by_id[d["id"]]["error"] = d["reason"]
         self.order = planned["order"]
         if len(self.order) < 2:
-            raise JobError("Fewer than two of these songs can be blended (tempos more than 10 BPM apart"
-                           " or no chorus found). Add songs with closer tempos.")
+            raise JobError("Fewer than two of these songs can be joined into a mix. "          # DJAI-272: no rule named
+                           "Add songs that are closer in tempo.")
         atomic_write_json(self.out / "set_plan.json", {"order": self.order, "plan": plan,
                                                        "requested": {"shape": req.get("shape"),
                                                                      "start": self.start, "end": self.end,
