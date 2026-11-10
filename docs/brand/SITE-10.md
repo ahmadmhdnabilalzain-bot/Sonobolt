@@ -46,7 +46,7 @@ At the hub the camera cycles five shots, each held 4 bars, the move to the next 
 
 ## 3. The hub
 
-Kept as the owner liked it (layout, phone rows). Changed: "Contact and legal" is "Contact" (the four documents sit quietly at the bottom of its panel and in the footer); the product line sits under Start a mix on wide screens and in the Who we are panel; step 2 of How it works reads "Sonobolt makes the handover." (DJAI-272). Fixed on the way: the Who we are panel's lede printed the word "undefined" since the SEO branch moved About's description.
+Kept as the owner liked it (layout, phone rows). Changed: "Contact and legal" is "Contact" (the four documents sit quietly at the bottom of its panel and in the footer); the product line sits under Start a mix on wide screens and in the Who we are panel; step 2 of How it works reads "Sonobolt makes the handover." (DJAI-272). Fixed on the way: the Who we are panel's lede printed the word "undefined" since the SEO branch moved About's description; and from 900 to about 1180 px wide the headline ran under the places column (measured: its text ended at 767 to 805 px with the column starting at 436 to 716 px). The headline now sizes to its own column (checked at 900x600, 960x600, 1024x768, 1180x820, 1280x720, 1440x900 and 1920x1080), and the place rows tighten on screens under 760 px tall.
 
 ## 4. Inner pages (`src/pages/_stage.mjs`, `src/fx.js`, `src/css/site.css`)
 

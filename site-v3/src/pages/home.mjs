@@ -231,6 +231,8 @@ ${qaCss}
   .jr .jr-hero{padding-top:calc(var(--head) + 104px);padding-bottom:56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);grid-template-rows:auto 1fr;column-gap:64px;align-items:start}
   .jr-hero .words{grid-row:1/3}
   .hb{grid-column:2;grid-row:1/3;margin:0;padding:0;align-self:end}
+  /* The headline fits its own column (the places take 400 px and the gap 64): between 900 and 1200 px it used to run under them. */
+  .jr .jr-hero .h1{font-size:min(6rem,calc((100vw - 2 * var(--m) - 464px) / 8.4))}
   .hb::before{inset:-48px -48px -40px -48px;background:radial-gradient(farthest-side at 60% 60%,rgba(11,11,12,.88),rgba(11,11,12,.62) 64%,rgba(11,11,12,0))}
   .hb-i{grid-template-columns:44px 1fr auto;grid-template-rows:auto auto;min-height:80px;padding:14px 0;row-gap:2px}
   .hb-i .num{grid-row:1/3;align-self:start;padding-top:5px}
@@ -273,6 +275,7 @@ ${qaCss}
 .pl-pd p{margin:0;display:flex;align-items:center;gap:8px}
 .pl-pd b{font-weight:500}
 .pl-links{font-size:15px}
+@media (min-width:900px) and (max-height:760px){.hb-i{min-height:64px;padding:8px 0}.jr .jr-hero{padding-top:calc(var(--head) + 56px)}}
 @media (min-width:900px) and (min-height:720px){.hb-pl{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:28px;pointer-events:auto}}
 @media (prefers-reduced-motion:reduce){.jr-stage #gl,.jr-stage .jr-still{transition:none}.ix-wave{animation:none}.jr-ld i{animation:none;transform:scaleY(.6)}}
 `,
