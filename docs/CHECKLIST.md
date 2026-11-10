@@ -362,3 +362,4 @@ Includes track analysis.
 - [~] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples.
 - [~] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion.
 - [~] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept.
+- [~] DJAI-285 Scratches over blends; big-BPM bridge with an instrumental beat and scratches on top.
