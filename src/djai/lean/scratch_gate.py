@@ -32,6 +32,7 @@ class ScratchRender:
     context: J.Context
     scratch_dry: np.ndarray | None = None
     label: str = ""
+    a_heard: np.ndarray | None = None  # song A alone as it plays (a scratch drop's "A is out", R30)
 
 
 @dataclass
@@ -59,7 +60,7 @@ def gate_transition(render_scratch: Callable[[], ScratchRender], render_plain: C
         res = GateResult(render_plain(), False, "ERROR", None, reason)
         _note(reasons, res, tag)
         return res
-    j = J.judge(r.mix, r.scratch, r.context, scratch_dry=r.scratch_dry, strict=strict)
+    j = J.judge(r.mix, r.scratch, r.context, scratch_dry=r.scratch_dry, a_heard=r.a_heard, strict=strict)
     if j["verdict"] == "PASS":
         unchecked = ", ".join(j["not_checked"]) or "none"
         reason = (f"{tag}: scratch kept ({r.label or r.context.technique}), judge PASS, score {j['score']} "
