@@ -358,3 +358,4 @@ Includes track analysis.
 - [~] DJAI-278 No logos; licensed music photos, well compressed; loading animations everywhere.
 - [~] DJAI-279 No "legal" in site labels: "Contact"; footer "Policies".
 - [~] DJAI-280 Site work led as a top studio would: own creative direction beyond the owner's notes.
+- [~] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks.
