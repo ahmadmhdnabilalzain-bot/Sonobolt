@@ -162,6 +162,16 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**10 Nov 2026, cloud session (newest first; the table below is 5 Nov).** Detail: `docs/handover/2026-11-10.md` (branch `claude/handover-20261110`).
+- **Blocker for every merge: GitHub Actions billing.** Since 10:30 UTC every job is refused ("recent account payments have failed or your spending limit needs to be increased"; the repo is private). Nothing merges without green CI on the exact head, so #248, #252, #256, #246, #239 and the rest wait. Owner: GitHub > Settings > Billing and plans.
+- Merged: #247 (green at its exact head). #248 was updated with main and then hit the billing refusal.
+- #246: tempo line only touched by its own view; app pages rebuilt. 159 web and two-shapes tests pass locally.
+- #239: the e2e failure was the WebGL world drawn on the CPU (no GPU on CI) starving the page; the world is now one still frame on a software renderer. e2e: 1 core fail -> pass; 2 cores 162 s -> 53-61 s, 3 of 3 pass. Merges after #246.
+- #257: publish is manual on main only and needs green lean and site CI for the commit; push paths restored.
+- #254: review fixes and the OIDC deploy workflow (`azure-deploy.yml`, `infra/setup-github-oidc.sh`); template moved to resource-group scope. Offline checks only.
+- #258: Stripe webhook setup and allow-listed RunPod runs (US$24 total, US$6 a run). Unit tests only; nothing has run against Stripe, Azure or RunPod.
+- Scratching (DJAI-243): the owner's 15 YouTube lessons could not be fetched from the cloud (YouTube's bot check); the owner fetches them on his PC into a private draft release.
+
 Measured on 5 November 2026. Nobody has listened to any of these unless it says so; the owner's ear outranks every score.
 
 | Area | Latest result | Where |
