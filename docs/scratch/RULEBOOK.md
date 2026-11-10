@@ -265,15 +265,19 @@ frames (within 20 dB of its loudest), the music's lows are within 6 dB of the sc
 
 **R29 The drop: B lands on the 1.** (blocking for a drop)
 Measured: the first attack of the music from 30 ms before B's 1 must lie within ±10 ms of B's 1. The attack detector
-times 1-3 ms after an onset.
+times 1-3 ms after an onset. For a kick scratch (`percussive`), the check runs on the music's 30-150 Hz band, with
+smoothed attacks, from 60 ms before the 1. In a blend B already plays before its 1 with its lows cut, so its
+full-energy downbeat is the first low attack (DJAI-285).
 
 **R30 The drop: A is out.** (blocking for a drop; strict mode fails it when A alone is not given)
 Measured: A alone, from 0.5 s after B's 1, at least 40 dB under its last bar. That allows a hard cut or a brake of up to
 0.5 s.
 
 **R31 The drop's strokes are only on its grid.** (blocking for a drop; strict when not checkable)
-Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, or of an
-eighth in the last bar.
+Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, of an
+eighth in the last bar, or of a 16th in the last beat. Only attacks out of near-silence are timed: the 25 ms before them
+must be 20 dB or more under the attack's peak. An attack inside a sounding stroke, such as a baby's audible pull, is part
+of that stroke (DJAI-286).
 
 ### Audible, and a hand movement (DJAI-283)
 

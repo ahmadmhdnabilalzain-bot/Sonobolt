@@ -662,8 +662,15 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         add("R28", "low ends apart: A's lows are down under the kick scratch", True, na, note="not a percussive source")
     if trans and ctx.drop:
         bt = 60.0 / (ctx.bpm_b or ctx.bpm_a)
-        j0, j1 = int(max(0.0, ctx.tb - 0.03) * sr), int((ctx.tb + bt) * sr)
-        b_acts = [a["t"] + j0 / sr for a in attacks(music[j0:j1], sr, floor_rel_db=-24.0)]
+        j0, j1 = int(max(0.0, ctx.tb - (0.06 if ctx.percussive else 0.03)) * sr), int((ctx.tb + bt) * sr)
+        # a kick drop lands in the lows: in a blend B already plays before its 1 (lows cut), so its full-energy downbeat
+        # is the first 30-150 Hz attack (DJAI-285); a hard-cut drop has no B before it and the full band is used
+        seg_b = music[j0:j1]
+        if ctx.percussive:
+            seg_b = sosfilt(butter(4, list(LOW_BAND), btype="band", fs=sr, output="sos"), mono(seg_b))
+        b_acts = [a["t"] + j0 / sr for a in (attacks(seg_b, sr, rise_db=9.0, rise_ms=25.0, floor_rel_db=-24.0,
+                                                     smooth_ms=PERC_SMOOTH_MS) if ctx.percussive
+                                             else attacks(seg_b, sr, floor_rel_db=-24.0))]
         if b_acts:
             err = (b_acts[0] - ctx.tb) * 1000
             add("R29", "the drop: B lands on the 1", True, "pass" if abs(err) <= DROP_TOL_MS else "fail",
@@ -686,7 +693,15 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         grid = [ctx.tb - nb * 4 * beat + q * beat for q in range((nb - 1) * 4)] + \
                [ctx.tb - 4 * beat + e * beat / 2 for e in range(8)] + \
                [ctx.tb - beat + x * beat / 4 for x in range(4)]          # sixteenths in the last beat (DJAI-286)
-        off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb]
+        # strokes START on the grid; an attack inside a sounding stroke (a baby's audible pull) is part of that stroke:
+        # only attacks out of near-silence (the 25 ms before them >= 20 dB under the attack's peak) are timed
+        fdb = frames_db(dry, 0.001, sr)
+
+        def from_silence(a):
+            i = int(a["t"] * 1000)
+            pre = fdb[max(0, i - 30):max(0, i - 5)]
+            return not len(pre) or float(pre.max()) <= a["peak_db"] - 20.0
+        off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb and from_silence(a)]
         bad = [round(o, 1) for o in off if o > DROP_GRID_MS]
         add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar; 16ths in the last beat)", True,
             "pass" if off and not bad else ("not_checked" if not off else "fail"),
