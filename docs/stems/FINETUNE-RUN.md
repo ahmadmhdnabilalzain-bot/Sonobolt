@@ -111,3 +111,19 @@ today's US$0.59/h with disk; at US$0.27/h each line roughly halves):
 **Not ready for run V:** clean vocal material is 3 files, 7.8 minutes (ccMixter refuses scripted downloads), far too
 little to fine-tune a vocals model. A vocals run needs CC BY a cappellas that the owner downloads by hand in a
 browser, about 2 hours or more of them.
+
+## Status, 10 November 2026: paused on the owner's word (laptop overloaded)
+
+All local CPU work was stopped and nothing paid ran: **US$0 spent** (one read-only balance check, no pod).
+
+- **Gate 0: not complete.** No window was scored. The s30 pass was still running when it was stopped, on a CPU
+  shared with another agent's job, so `results.jsonl` is empty. Step 0's anchor is void by the plan's own rule,
+  because gilliaan was not run (licence decision above). Steps 2 to 4 (ep_17 on the 13 EDM windows) are open.
+  **Resume on RunPod only.**
+- **Smoke test, measured on CPU.** Preflight: the one-head model equals ep_17's 4-stem drums head (max abs
+  difference 0.0, one 4 s synthetic song). Training (2 s chunks, batch 2, one fixed batch, lr 1e-4): loss 8.37, 7.87,
+  5.11, 2.23 over the first four steps. The process then died with no traceback, most likely out of memory on the
+  shared laptop, so no checkpoint or end-of-run validation was written. A rerun at batch 1 and 1 s chunks was
+  stopped by the pause. Baseline validation (n = 1 synthetic song): ep_17 drums SDR 6.36 dB, bleedless 7.2.
+- **Next.** Merge the fine-tune and sweep modes to `main` (paid runs start only there). Then get a balance top-up
+  or a new floor, and run Gate 0, the smoke test and run A on the pod.
