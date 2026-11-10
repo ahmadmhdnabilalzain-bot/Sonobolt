@@ -26,7 +26,7 @@ python -m djai.lean.cli set SONGS... --work WORK/tracks --mvsep-root STEMS --out
 ```
 
 `--mvsep-root DIR` uses MVSEP BS-RoFormer SW stems from `DIR/<song stem>/`
-(drums, bass, guitar, piano, other, vocals); without it HTDemucs runs locally.
+(drums, bass, guitar, piano, other, vocals); without it the CLI uses stems already cached in the work folder, else runs HTDemucs locally (`analyze.separate`). The web app separates with BS-RoFormer (`stems_local.py`) or MVSEP (`DJAI_STEMS_BACKEND`) and writes the result into that cache.
 
 Modules: `grid`, `analyze`, `lyrics`, `sections`, `intro`, `stretch`, `mix`,
 `fx` (40 synthesized transition effects, copyright-free), `setplan` (Camelot
@@ -40,7 +40,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 
 | Stage | Method | Requirement IDs |
 | --- | --- | --- |
-| Stems | HTDemucs (drums/bass/other/vocals), local CPU | DJAI-027 |
+| Stems | CLI: HTDemucs (drums/bass/other/vocals), local CPU. Web app: BS-RoFormer (`stems_local.py`) or MVSEP (`web/stems.py`) | DJAI-027 |
 | Grid | Beat This! `final0`; beats numbered against one fitted tempo (missed/extra detections can't shift the bar count); regular grid when drift < 25 ms with ≤ 10 % off-grid detections and no long off-grid run, else cleaned raw beats; bar phase = modal downbeat vote, half-bar ties resolved by kick strength; snapped to drum transients | DJAI-006/011 |
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |

@@ -355,7 +355,7 @@ def test_music_own_change_does_not_mute_the_fill(groove_amp):
     info = fills.place_fill(t, fill, n, rate=RATE, expect=expect, fullband_max_db=-1.0)
     added = t.astype(np.float64) - under
     w = fills.audit_window(fill[1], len(fill[0]), RATE)
-    assert fills._db(np.mean(added[-w:] ** 2) / np.mean(under[-w:] ** 2)) > -20.0
+    assert fills._power_db(np.mean(added[-w:] ** 2) / np.mean(under[-w:] ** 2)) > -20.0
     assert info["gain_db"] > info["floor_gain_db"] - 12.0
     assert info["limit"] == "fullband"
 
