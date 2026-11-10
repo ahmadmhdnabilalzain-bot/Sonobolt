@@ -465,7 +465,7 @@ def test_a_tuned_kick_must_sit_on_bs_tonic_or_fifth_and_the_scratch_must_be_shor
     assert _rule(r, "R35")["status"] == "pass" and _rule(r, "R11")["status"] == "pass"
     ctx.source_f0_hz = 43.65                            # F1: a semitone off
     assert "R35" in J.judge(mix, sc, ctx)["failed_blocking"]
-    long_mix, long_sc, long_ctx = _clean_transition(starts=[2 * BAR + k * T16 for k in (0, 4, 8, 10, 12, 13, 14)])
+    long_mix, long_sc, long_ctx = _clean_transition(starts=[BAR + k * T16 for k in (8, 12, 16, 20, 24, 28, 30)])  # > 3.7 s
     assert "R36" in J.judge(long_mix, long_sc, long_ctx)["failed_blocking"]
     voice = _clean_transition(source=J.Source(kind="synthetic", label="voiced vowel", synthetic=True))
     assert "R11" in J.judge(*voice)["failed_blocking"]  # a synthesized voice stays refused
@@ -479,3 +479,20 @@ def test_frame_times_use_the_real_frame_length():
     assert abs(a - 11.5) < 0.006 and abs(b - 12.0) < 0.006
     segs = J.stroke_segments(x)
     assert len(segs) == 1 and abs(segs[0][1] - 12.0) < 0.006
+
+
+def test_the_reference_rules_and_the_learned_ear_run_with_a_stand_in_model():
+    """DJAI-294: R37-R46 on; the ear is the Cnn14 tagger in production, a stand-in model here."""
+    from djai.lean.ears.scratch_ear import SCRATCHING, ScratchEar
+    probs = np.zeros(527)
+    probs[SCRATCHING] = 0.5
+    ear = ScratchEar(model=lambda y: probs)
+    mix, sc, ctx = _clean_transition()
+    ctx.reference_rules = True
+    res = J.judge(mix, sc, ctx, ear=ear)
+    ids = {r["id"]: r for r in res["rules"]}
+    for rid in ("R37", "R38", "R39", "R40", "R42", "R43", "R44", "R46"):
+        assert ids[rid]["status"] in ("pass", "fail"), rid
+    assert ids["R46"]["status"] == "pass" and ids["R46"]["measured"]["max"] == 0.5
+    probs[SCRATCHING] = 0.01
+    assert "R46" in J.judge(mix, sc, ctx, ear=ear)["failed_blocking"]
