@@ -15,6 +15,8 @@ import { makeBeforeSend } from './consent-filter.js';
 
   const load = () => {
     if (window.posthog) return;
+    // A page pre-rendered in the background (seo.mjs, Speculation Rules) counts only once someone actually opens it.
+    if (d.prerendering) { d.addEventListener('prerenderingchange', load, { once: true }); return; }
     // The standard PostHog loader, reduced to the calls this page makes. Runs only after Accept.
     const ph = window.posthog = [];
     ph._i = [];

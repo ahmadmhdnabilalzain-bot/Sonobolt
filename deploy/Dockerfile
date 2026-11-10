@@ -54,7 +54,7 @@ ENV PIP_CONSTRAINT=/tmp/constraints-lean.txt
 # Debian's FFmpeg is built with librubberband (needed for >2 % tempo changes);
 # the grep fails the build if a future base image drops it.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini \
+ && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini age \
  && rm -rf /var/lib/apt/lists/* \
  && ffmpeg -hide_banner -filters | grep -q rubberband
 
@@ -74,6 +74,8 @@ WORKDIR /app
 COPY src /app/src
 COPY docs/legal /app/docs/legal
 COPY --from=geoip /opt/geoip /opt/geoip
+# The nightly backup job (python -m tools.ops.backup_job, infra/README.md part D): records-only tar + `age` + Blob REST.
+COPY tools/ops /app/tools/ops
 
 RUN useradd --create-home --uid 1000 djai \
  && mkdir -p /data/djai/tmp && chown -R djai:djai /data

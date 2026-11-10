@@ -106,11 +106,11 @@ ${html}
 }
 
 // Each legal document in English and Arabic: [{ path: name, ... }, { path: 'ar/' + name, ... }].
-export function legalPages(name, file, meta, opts = {}) {
+export function legalPages(name, file, opts = {}) {          // titles and descriptions: src/seo.mjs
   const en = '/' + name + '/', ar = '/ar/' + name + '/';
   return [
-    { path: name, ...meta.en, legal: true, css: legalCss, alt: ar, body: legal(`src/legal/${file}.md`, { ...opts, lang: 'en', alt: ar }) },
-    { path: 'ar/' + name, ...meta.ar, lang: 'ar', legal: true, css: legalCss, alt: en, body: legal(`src/legal/${file}.ar.md`, { ...opts, lang: 'ar', alt: en }) },
+    { path: name, legal: true, css: legalCss, alt: ar, body: legal(`src/legal/${file}.md`, { ...opts, lang: 'en', alt: ar }) },
+    { path: 'ar/' + name, lang: 'ar', legal: true, css: legalCss, alt: en, body: legal(`src/legal/${file}.ar.md`, { ...opts, lang: 'ar', alt: en }) },
   ];
 }
 

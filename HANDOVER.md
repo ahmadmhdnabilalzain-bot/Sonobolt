@@ -162,6 +162,16 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 
 ## Latest results
 
+**10 Nov 2026, cloud session (newest first; the table below is 5 Nov).** Detail: `docs/handover/2026-11-10.md` (branch `claude/handover-20261110`).
+- **Blocker for every merge: GitHub Actions billing.** Since 10:30 UTC every job is refused ("recent account payments have failed or your spending limit needs to be increased"; the repo is private). Nothing merges without green CI on the exact head, so #248, #252, #256, #246, #239 and the rest wait. Owner: GitHub > Settings > Billing and plans.
+- Merged: #247 (green at its exact head). #248 was updated with main and then hit the billing refusal.
+- #246: tempo line only touched by its own view; app pages rebuilt. 159 web and two-shapes tests pass locally.
+- #239: the e2e failure was the WebGL world drawn on the CPU (no GPU on CI) starving the page; the world is now one still frame on a software renderer. e2e: 1 core fail -> pass; 2 cores 162 s -> 53-61 s, 3 of 3 pass. Merges after #246.
+- #257: publish is manual on main only and needs green lean and site CI for the commit; push paths restored.
+- #254: review fixes and the OIDC deploy workflow (`azure-deploy.yml`, `infra/setup-github-oidc.sh`); template moved to resource-group scope. Offline checks only.
+- #258: Stripe webhook setup and allow-listed RunPod runs (US$24 total, US$6 a run). Unit tests only; nothing has run against Stripe, Azure or RunPod.
+- Scratching (DJAI-243): the owner's 15 YouTube lessons could not be fetched from the cloud (YouTube's bot check); the owner fetches them on his PC into a private draft release.
+
 Measured on 5 November 2026. Nobody has listened to any of these unless it says so; the owner's ear outranks every score.
 
 | Area | Latest result | Where |
@@ -173,6 +183,7 @@ Measured on 5 November 2026. Nobody has listened to any of these unless it says 
 | Own separator | Code, study and plan, untrained. About US$120 to train with about a 3% chance of 8 on public data. Owner declined paid training without a guarantee | #196, `docs/OWN-STEMS-PLAN.md` |
 | Lyric video | 9:16, true 60 fps. Owner's sample: language en 0.95, word error rate 7.8% from audio alone. Sync: median 40 ms, p95 266 ms against human marks (target p95 60 ms). Owner: first video's timing fine, second not; looks like PowerPoint, needs emotion and story. Paused | #195 |
 | Website | Live at https://sonobolt-preview.pages.dev/ (noindex, "Under development"): four concept prototypes and real pages. Owner chose to combine all four into one journey (Desk, Lock, Driver, Range); not built. Phone speed check: owner says fine. Background must feel alive throughout | `site-v3/`, `docs/brand/SITE-V3-CONCEPTS.md` |
+| Site search and phones (10 Nov) | Titles, descriptions, canonical, hreflang across sonobolt.com (English) and sonobolt.ae (Arabic), one canonical per page (DJAI-247), JSON-LD, sitemap.xml, robots Sitemap line, share card, icons, bilingual 404, contact page without its non-sending form, phone bottom CTA; app pages: skeletons, view transitions, undo toast, swipe-down sheet, inline errors. Inner pages Lighthouse 100; 104 phone checks pass (emulated, no real phone). Open: `app.sonobolt.com` does not resolve, so every Start-a-mix link is dead until the app is live; Search Console verification is the owner's | `docs/SEO-AUDIT.md`, `docs/SEO-OWNER.md`, `site-v3/src/seo.mjs` |
 | Code | Largest function 474 -> 230 lines; functions over 100 lines 28 -> 25; sound hash unchanged. Left: djedit, setplan, duplicates, imports, 11 legacy modules genre.py reaches | `docs/ARCHITECTURE.md`, `docs/PROGRESS.md` |
 | Domains | sonobolt.com and sonobolt.ae on Cloudflare (Free), mail records live, owner's test email in and out worked. sonobolt.com verification notice was still showing; .ae company name save failed at Tasjeel | Tasjeel and Cloudflare dashboards |
 | Owner's PC | Clean-up: about 65 GB cleared; the remaining 50.5 GB needs `tools/local/clean_sonobolt.py --go` run by the owner | `tools/local/` |

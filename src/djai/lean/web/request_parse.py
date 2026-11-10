@@ -257,7 +257,7 @@ def parse_request(text: str | None, titles: dict[str, str] | None = None) -> dic
     # ---- energy shape
     if re.search(_TEMPO, t_energy, flags=re.I):
         res["tempo_ours"] = True
-        res["warnings"].append("Sonobolt sets the tempo and the BPM order of the mix; "
+        res["warnings"].append("Sonobolt sets the tempo and the running order of the mix; "
                                "only the energy direction is yours to choose.")
     shape, why = _shape(t_energy, res["warnings"])
     if shape is not None:

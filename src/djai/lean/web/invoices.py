@@ -212,9 +212,116 @@ def _length_ar(minutes) -> str:
     return " و".join(x for x in (f"{h} ساعة" if h else "", f"{m} دقيقة" if m else "") if x) or "0 دقيقة"
 
 
+
+# The letterhead (DJAI-249: the invoice a customer gets is a Sonobolt document, not a QuotesDone one). The
+# lockup is the brand kit's horizontal logo for a dark ground, copied into the app's assets by
+# ``site-v3/build.mjs --app``; colours and type are the light theme of docs/brand/kit/tokens.css.
+LOGO = "/assets/sonobolt-horizontal-on-dark.svg"
+LOGO_SIZE = (170, 28)          # the lockup's 462.9 x 76.4 viewBox at 28 px high (the kit's minimum is 20 px)
+FOOTER_LINE = "Sonobolt is a service of Quotesdone Technologies"
+FOOTER_LINE_AR = "Sonobolt خدمة تقدّمها كوتس دن للتكنولوجيا"
+# back-translation: "Sonobolt is a service provided by Quotesdone Technologies"
+STYLE = """
+ @font-face { font-family: "Host Grotesk"; src: url(/assets/fonts/host-grotesk.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+ @font-face { font-family: "Martian Mono"; src: url(/assets/fonts/martian-mono.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+ :root { --ink: #0B0B0C; --paper: #F4F4F2; --surface: #EAEAE7; --sheet: #FFFFFF; --line: #D4D4D0; --line-strong: #77777C;
+         --muted: #55555A; --muted-on-ink: #A8A8AD; --danger: #AE3126; --danger-surface: #F6E3E0; --success: #1C6B45;
+         --success-surface: #DFEDE5; --ink-hover: #2E2E32;
+         --body: "Host Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+         --mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace; }
+ * { box-sizing: border-box; }
+ html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+ body { margin: 0; padding: 32px 16px 48px; background: var(--surface); color: var(--ink); font: 400 14px/1.55 var(--body);
+        -webkit-font-smoothing: antialiased; }
+ .sheet { max-width: 794px; margin: 0 auto; background: var(--sheet); }
+ .ar { display: block; text-align: right; }
+ .num { font-family: var(--mono); font-size: 13px; letter-spacing: 0; }
+ .band { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+         background: var(--ink); color: var(--paper); padding: 24px 48px; }
+ .logo { display: block; height: 28px; width: auto; }
+ h1 { margin: 0; font: 400 25px/1.25 var(--mono); letter-spacing: -.02em; text-align: right; }
+ h1 .ar { display: inline; font-family: var(--body); font-weight: 500; }
+ h1 .sep { color: var(--muted-on-ink); padding: 0 8px; }
+ .body { padding: 32px 48px 0; }
+ h2 { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 8px; padding-bottom: 4px;
+      border-bottom: 1px solid var(--ink); font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--ink); }
+ h2 .ar { letter-spacing: 0; }
+ dl { margin: 0; } dt { color: var(--muted); font-size: 13px; } dd { margin: 0; }
+ .pair { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+ .pair > .ar { margin-left: auto; }
+ .facts { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 16px 24px; padding-bottom: 24px;
+          border-bottom: 1px solid var(--line); }
+ .facts dd { margin-top: 4px; } .facts.three { grid-template-columns: 1.3fr 1fr 2fr; }
+ .facts .big { font: 400 16px/1.4 var(--mono); white-space: nowrap; }
+ .status { display: inline-block; padding: 4px 12px; border: 1px solid var(--ink); border-radius: 2px; font-size: 13px; font-weight: 500;
+           line-height: 1.25; }
+ .status .ar { margin-top: 2px; }
+ .status.paid { color: var(--success); background: var(--success-surface); border-color: var(--success); }
+ .status.void { color: var(--danger); background: var(--danger-surface); border-color: var(--danger); }
+ .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; margin-top: 24px; }
+ .party p { margin: 0; } .party .brand { font-weight: 600; font-size: 16px; }
+ .party .muted, .muted { color: var(--muted); }
+ section { margin-top: 32px; }
+ .details { display: grid; grid-template-columns: 240px 1fr; gap: 8px 24px; }
+ code { font: 400 12px/1.55 var(--mono); overflow-wrap: anywhere; }
+ table { width: 100%; border-collapse: collapse; }
+ th, td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+ th { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted); border-bottom-color: var(--ink); }
+ .r { text-align: right; white-space: nowrap; padding-right: 0; padding-left: 8px; }
+ .total td { border-bottom: 0; border-top: 2px solid var(--ink); padding-top: 16px; font-weight: 500; font-size: 16px; }
+ .total .num { font-size: 20px; }
+ .note { margin: 16px 0 0; color: var(--muted); }
+ .notes p { margin: 0; color: var(--muted); }
+ .legal { margin-top: 48px; padding: 24px 48px 32px; border-top: 1px solid var(--line); background: var(--paper);
+          font-size: 13px; line-height: 1.5; color: var(--muted); }
+ .legal .lead { margin: 0 0 12px; color: var(--ink); font-weight: 500; }
+ .legal .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+ .legal p { margin: 0; } .legal .contact { margin-top: 12px; color: var(--ink); }
+ .actions { max-width: 794px; margin: 24px auto 0; }
+ .print { min-height: 48px; padding: 0 24px; border: 0; border-radius: 2px; background: var(--ink); color: var(--paper);
+          font: 500 16px var(--body); cursor: pointer; }
+ .print:hover { background: var(--ink-hover); }
+ .print:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+ @media (max-width: 520px) {
+   body { padding: 0 0 32px; background: var(--sheet); }
+   .band { padding: 16px; } .logo { height: 24px; } h1 { font-size: 20px; }
+   .body { padding: 24px 16px 0; } .legal { padding: 24px 16px; }
+   .facts, .facts.three { grid-template-columns: 1fr 1fr; } .facts .big { font-size: 15px; }
+   .parties, .legal .cols { grid-template-columns: 1fr; }
+   .details { grid-template-columns: 1fr; gap: 0; } .details dd { margin: 2px 0 12px; }
+   thead { display: none; }
+   tr { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+   td { padding: 0; border: 0; } td.r { padding: 0; text-align: left; }
+   tr td:first-child { grid-column: 1 / -1; margin-bottom: 4px; } tr td:last-child { text-align: right; }
+   tr.total { grid-template-columns: 1fr auto; border-bottom: 0; border-top: 2px solid var(--ink); padding-top: 16px; }
+   tr.total td:first-child { grid-column: auto; } .total td { border: 0; padding: 0; }
+   .actions { padding: 0 16px; } .print { width: 100%; }
+ }
+ @page { size: A4; margin: 12mm 12mm 14mm; }
+ @media print {
+   body { padding: 0; background: var(--sheet); font-size: 11px; line-height: 1.45; }
+   .sheet { max-width: none; }
+   .band { padding: 16px 24px; }
+   .body { padding: 16px 24px 0; }
+   dt, h2, th, .status, .num { font-size: 11px; } code { font-size: 10px; }
+   section { margin-top: 16px; } .facts { padding-bottom: 12px; gap: 12px 24px; } .parties { margin-top: 16px; }
+   .facts .big { font-size: 14px; } .party .brand { font-size: 13px; }
+   .details { gap: 4px 24px; }
+   th, td { padding-top: 8px; padding-bottom: 8px; } .total td { padding-top: 12px; font-size: 13px; } .total .num { font-size: 16px; }
+   .note { margin-top: 8px; }
+   .legal { margin-top: 24px; padding: 12px 24px; font-size: 10px; }
+   .actions { display: none; }
+   .band, .facts, .party, tr, .total, .note, .notes, .legal { break-inside: avoid; }
+   h2 { break-after: avoid; }
+ }
+"""
+
+
 def render_html(inv: dict, retention_hours: float = 24) -> str:
-    """Self-contained printable page in English and Arabic (white, A4-friendly; "Print / Save as PDF").
-    Each Arabic text is followed by its back-translation in a comment."""
+    """Self-contained printable page in English and Arabic: the Sonobolt letterhead (a dark band with the logo and
+    the title, the seller and the customer, the order, the items, the totals, the notes, and a footer naming
+    Quotesdone Technologies with its licence and address), A4 in print, one column on a phone. Each Arabic text is
+    followed by its back-translation in a comment."""
     e = lambda x: html.escape(str(x if x is not None else ""))       # noqa: E731
 
     def bi(en, ar) -> str:
@@ -224,7 +331,7 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
     rows = "".join(
         f"<tr><td>{bi(line['description'], PRESET_AR.get(line['code'].removeprefix('mix_'), '') + ' — ' + _length_ar(line['minutes']))}</td>"
         f"<td class=r>{line['quantity_hours']:g} h</td>"
-        f"<td class=r>{e(cur)} {e(line['unit_price'])} / h</td><td class=r>{e(cur)} {e(line['amount'])}</td></tr>"
+        f"<td class=\"r num\">{e(cur)} {e(line['unit_price'])} / h</td><td class=\"r num\">{e(cur)} {e(line['amount'])}</td></tr>"
         for line in inv["lines"])
     req = inv.get("requested") or {"length": inv["length"], "hours": inv["hours"], "minutes": inv["minutes"]}
     dlv = inv.get("delivered")
@@ -242,7 +349,7 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                        f"at most {maximum}",
                        f"قيد الانتظار — يُحدَّد المبلغ النهائي وفق المدة المسلَّمة عند جاهزية المكس، بحد أقصى {maximum}")
         # "pending: the final amount is set by the delivered length when the mix is ready, at most ..."
-    clean_row = (f"<dt>{bi('Clean mix', 'مكس نظيف')}</dt><dd>"
+    clean_row = (f"<dt class=\"pair\">{bi('Clean mix', 'مكس نظيف')}</dt><dd class=\"pair\">"
                  f"{bi('yes — requested (clean processing is a later feature)', 'نعم — مطلوب (المعالجة النظيفة ميزة لاحقة)')}</dd>"
                  if inv["clean"] else "")          # "yes, requested (clean processing is a later feature)"
     final = inv.get("billing", "final") == "final"
@@ -250,7 +357,7 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
                      "الإجمالي (درهم إماراتي)" if final else "إجمالي عرض السعر (الحد الأقصى) (درهم إماراتي)")
     # "Total (UAE dirham)" / "Total of the quote (the maximum) (UAE dirham)"
     quoted = f"{cur} {inv.get('quoted_total')}"
-    quote_note = ("<p class=\"muted\">" + bi(
+    quote_note = ("<p class=\"note\">" + bi(
         f"Quoted for the requested length: {quoted}. Billed for the delivered length, never more than the quote.",
         f"عرض السعر للمدة المطلوبة: {quoted}. تُحتسب الفاتورة وفق المدة المسلَّمة، ولا تتجاوز عرض السعر أبداً.")
         + "</p>" if inv.get("billing") == "final" and inv.get("quoted_total") else "")
@@ -259,7 +366,7 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
 
     def when(ts):
         return datetime.fromtimestamp(ts, timezone.utc).strftime("%d %B %Y, %H:%M UTC")
-    delivered_at = (f"<dt>{bi('Date delivered', 'تاريخ التسليم')}</dt><dd>{e(when(inv['delivered_at']))}</dd>"
+    delivered_at = (f"<div><dt class=\"pair\">{bi('Date delivered', 'تاريخ التسليم')}</dt><dd>{e(when(inv['delivered_at']))}</dd></div>"
                     if inv.get("delivered_at") else "")
     if inv.get("status") == "void":
         status = bi(inv["status_note"], "ملغاة — لا يُستحق أي مبلغ")          # "void, no amount is owed"
@@ -272,14 +379,21 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
         # "unpaid (online payment is not yet switched on)"
     else:
         status = e(inv["status_note"])
+    tone = {"paid": "paid", "void": "void"}.get(inv.get("status"), "due")
     who = inv.get("customer")
-    billed = (f"{e(who['name'])}<br>{e(who['email'])}" if who
+    billed = (f"<b>{e(who['name'])}</b><br>{e(who['email'])}" if who
               else bi("The name and email given with the order (on file, not shown on this link)",
                       "الاسم والبريد الإلكتروني المقدَّمان مع الطلب (محفوظان لدينا، ولا يظهران في هذا الرابط)"))
     # "The name and email given with the order (kept by us, and not shown on this link)"
     s = {**OPERATOR, **(inv.get("seller_details") or {})}
-    seller = (f"<b>{e(s['name'])}</b>{bi(s['service'], s['service_ar'])}{bi(s['legal_form'], s['legal_form_ar'])}{bi(s['licence'], s['licence_ar'])}"
-              f"{bi(s['address'], s['address_ar'])}{e(s['phone'])} · {e(s['email'])}")
+    # Cabinet Resolution 66/2023 Art 6(1): the seller is named on the invoice, with its address and contact.
+    seller = (f"<p class=\"brand\">Sonobolt</p><p>{bi(s['service'], s['service_ar'])}</p>"
+              f"<p><b>{e(s['name'])}</b></p><p class=\"muted\">{bi(s['address'], s['address_ar'])}</p>"
+              f"<p class=\"muted\">{e(s['phone'])} · {e(s['email'])}</p>")
+    footer = (f"<p class=\"lead pair\">{bi(FOOTER_LINE, FOOTER_LINE_AR)}</p>"
+              f"<div class=\"cols\"><p>{e(s['name'])}<br>{e(s['legal_form'])} · {e(s['licence'])}<br>{e(s['address'])}</p>"
+              f"<p lang=\"ar\" dir=\"rtl\">{e(s['legal_form_ar'])} · {e(s['licence_ar'])}<br>{e(s['address_ar'])}</p></div>"
+              f"<p class=\"contact\">{e(s['phone'])} · {e(s['email'])} · {e(s.get('general_email', ''))}</p>")
     online = bool(inv.get("payment"))
     notes = bi("Prices are pro-rata to the minute of the delivered mix. "
                + ("You pay by card through Stripe: the quote is held on your card and only the final amount is "
@@ -295,49 +409,48 @@ def render_html(inv: dict, retention_hours: float = 24) -> str:
     # Stripe: the quote amount is held on your card and only the final amount is charged. | Payment is not yet
     # collected online.] The mix's audio file is deleted N hours after its download link is sent by email, and
     # this invoice is kept."
+    # New headings: "من" = "From"; "تفاصيل الطلب" = "Order details"; "ملاحظات" = "Notes"; "الحالة" = "Status".
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Invoice {e(inv['number'])}</title>
-<style>
- @font-face {{ font-family: "Host Grotesk"; src: url(/assets/fonts/host-grotesk.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }}
- body {{ font: 400 15px/1.5 "Host Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; color: #0B0B0C;
-        background: #fff; max-width: 780px; margin: 0 auto; padding: 40px 20px 64px; -webkit-font-smoothing: antialiased; }}
- .wm {{ display: block; height: 22px; width: auto; margin-bottom: 40px; }}
- h1 {{ font-size: 34px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; margin: 0; }} .muted {{ color: #5E5E60; }} .ar {{ display: block; text-align: right; }}
- .head {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }}
- table {{ width: 100%; border-collapse: collapse; margin: 24px 0; }}
- th, td {{ padding: 12px 8px 12px 0; border-bottom: 1px solid #D8D8D6; text-align: left; vertical-align: top; }}
- th {{ font-size: 12px; font-weight: 500; letter-spacing: .04em; color: #5E5E60; }}
- .r {{ text-align: right; white-space: nowrap; padding-right: 0; }} .total td {{ font-weight: 500; font-size: 18px; border-bottom: 0; }}
- .status {{ display: inline-block; padding: 4px 12px; border: 1px solid #0B0B0C; border-radius: 999px; font-size: 12px; font-weight: 500; }}
- dl {{ display: grid; grid-template-columns: 190px 1fr; gap: 8px 16px; margin: 0; }} dt {{ color: #5E5E60; }} dd {{ margin: 0; }}
- code {{ font-size: 13px; overflow-wrap: anywhere; }}
- .print {{ margin-top: 32px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 999px; background: #0B0B0C; color: #F4F4F2; font: 500 16px "Host Grotesk", system-ui, sans-serif; cursor: pointer; }}
- @media print {{ .print {{ display: none; }} body {{ padding: 0; }} }}
- @media (max-width: 520px) {{ dl {{ grid-template-columns: 1fr; gap: 2px; }} dd {{ margin-bottom: 12px; }} h1 {{ font-size: 28px; }} }}
-</style></head><body>
-<img class="wm" src="/assets/wordmark-ink.svg" alt="Sonobolt" width="113" height="22">
-<div class="head">
- <div><h1>{bi('Invoice', 'فاتورة')}</h1><div class="muted" style="margin-top:8px">{seller}</div></div>
- <div style="text-align:right"><div><b>{e(inv['number'])}</b></div><div class="muted">{e(when(inv['issued_at']))}</div>
-  <div style="margin-top:6px"><span class="status" id="status">{status}</span></div></div>
-</div>
-<dl>
- <dt>{bi('Invoice number', 'رقم الفاتورة')}</dt><dd>{e(inv['number'])}</dd>
- <dt>{bi('Date of issue', 'تاريخ الإصدار')}</dt><dd>{e(when(inv['issued_at']))}</dd>
+<title>Sonobolt invoice {e(inv['number'])}</title>
+<style>{STYLE}</style></head><body>
+<main class="sheet">
+<header class="band">
+ <img class="logo" src="{LOGO}" alt="Sonobolt" width="{LOGO_SIZE[0]}" height="{LOGO_SIZE[1]}">
+ <h1>Invoice<span class="sep" aria-hidden="true">/</span><span class="ar" lang="ar" dir="rtl">فاتورة</span></h1>
+</header>
+<div class="body">
+<dl class="facts{"" if delivered_at else " three"}">
+ <div><dt class="pair">{bi('Invoice number', 'رقم الفاتورة')}</dt><dd class="big">{e(inv['number'])}</dd></div>
+ <div><dt class="pair">{bi('Date of issue', 'تاريخ الإصدار')}</dt><dd>{e(when(inv['issued_at']))}</dd></div>
  {delivered_at}
- <dt>{bi('Billed to', 'العميل')}</dt><dd>{billed}</dd>
- <dt>{bi('Order (job id)', 'رقم الطلب')}</dt><dd><code>{e(inv['job_id'])}</code></dd>
- <dt>{bi('Style', 'النوع')}</dt><dd>{bi(inv['preset_label'], PRESET_AR.get(inv['preset'], ''))}</dd>
- <dt>{bi('Requested length', 'المدة المطلوبة')}</dt><dd>{bi(f"{req['length']} ({req['hours']:g} h)", _length_ar(req.get('minutes', round(req['hours'] * 60))))}</dd>
- <dt>{bi('Delivered length', 'المدة المسلَّمة')}</dt><dd>{delivered}</dd>
- {clean_row}
+ <div><dt class="pair">{bi('Status', 'الحالة')}</dt><dd><span class="status {tone}" id="status">{status}</span></dd></div>
 </dl>
+<div class="parties">
+ <div class="party"><h2>{bi('From', 'من')}</h2>{seller}</div>
+ <div class="party"><h2>{bi('Billed to', 'العميل')}</h2><p>{billed}</p></div>
+</div>
+<section>
+ <h2>{bi('Order details', 'تفاصيل الطلب')}</h2>
+ <dl class="details">
+  <dt class="pair">{bi('Order (job id)', 'رقم الطلب')}</dt><dd><code>{e(inv['job_id'])}</code></dd>
+  <dt class="pair">{bi('Style', 'النوع')}</dt><dd class="pair">{bi(inv['preset_label'], PRESET_AR.get(inv['preset'], ''))}</dd>
+  <dt class="pair">{bi('Requested length', 'المدة المطلوبة')}</dt><dd class="pair">{bi(f"{req['length']} ({req['hours']:g} h)", _length_ar(req.get('minutes', round(req['hours'] * 60))))}</dd>
+  <dt class="pair">{bi('Delivered length', 'المدة المسلَّمة')}</dt><dd class="pair">{delivered}</dd>
+  {clean_row}
+ </dl>
+</section>
+<section>
 <table>
  <thead><tr><th>{bi('Item', 'البند')}</th><th class=r>{bi('Quantity', 'الكمية')}</th><th class=r>{bi('Unit price', 'سعر الوحدة')}</th><th class=r>{bi('Amount', 'المبلغ')}</th></tr></thead>
  <tbody>{rows}
- <tr class="total"><td colspan=3>{total_label}</td><td class=r>{e(cur)} {e(inv['total_amount'])}</td></tr></tbody>
+ <tr class="total"><td colspan=3>{total_label}</td><td class="r num">{e(cur)} {e(inv['total_amount'])}</td></tr></tbody>
 </table>
-{quote_note}<p class="muted">{notes}</p>
-<button class="print" onclick="window.print()">Print / Save as PDF · طباعة / حفظ بصيغة PDF</button>
+{quote_note}
+</section>
+<section class="notes"><h2>{bi('Notes', 'ملاحظات')}</h2><p>{notes}</p></section>
+</div>
+<footer class="legal">{footer}</footer>
+</main>
+<div class="actions"><button class="print" onclick="window.print()">Print / Save as PDF · طباعة / حفظ بصيغة PDF</button></div>
 </body></html>"""

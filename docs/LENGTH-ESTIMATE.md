@@ -35,7 +35,6 @@ Response 200:
     "songs": 50, "minutes": 72, "length": "1 h 12 min",
     "low_minutes": 66, "low_length": "1 h 6 min",
     "high_minutes": 78, "high_length": "1 h 18 min",
-    "method": "50 songs × ≈1.4 min of mix each (...), plus the intro",
     "price": {"total_amount": "118.80", "total": "AED 118.80", "currency": "AED"}
   },
   "quote": {
@@ -60,8 +59,8 @@ Response 200:
 * Errors are HTTP 400 `{"detail": "..."}` with text fit to show: fewer than 2 songs; unknown preset; clean; and a mix
   over the longest we make: `These songs make a mix of about 4 h 18 min; the longest we make is 4 h. Please remove
   some songs.` (422 for a malformed body, e.g. a negative length).
-* `GET /api/config` has `length_estimate` (`dj_seconds_per_song`, `dj_fixed_seconds`, `full_band`) and still
-  `pricing.max_hours`, `min_files`, `max_files`.
+* `GET /api/config` has `pricing.max_hours`, `min_files`, `max_files`. Since DJAI-272 (10 Nov 2026) neither it nor the
+  quote publishes the estimate's constants or its `method` sentence: the method is in this file and `pricing.py` only.
 
 ### `POST /api/jobs` (multipart, signed in, as before)
 

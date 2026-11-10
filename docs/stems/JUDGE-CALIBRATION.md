@@ -1,38 +1,60 @@
-# Stem judge chance level: calibration plan (pre-registered)
+# Stem judge chance level: calibration on licence-safe music (pre-registered)
 
-Written and committed **before** any MUSDB18-HQ number was computed with the full-range judge
-(`src/djai/lean/ears/stemcheck_full.py`, PR #220). The results section is added below this plan only after the
-parameters are frozen on the train split, and the test split is read only after that freeze commit.
+Written and committed **before** any number was computed on the licence-safe set. The results section is added below
+the plan only after the parameters are frozen on the train tracks, and the test tracks are read only after that freeze
+commit, once, with the read counted.
+
+**Why this page was rewritten (DJAI-212, 9 November 2026).** The first calibration used MUSDB18-HQ, whose licence is
+research-only. The owner's rule is "safe 100% legally", so MUSDB is no longer used for any stems scoring or
+calibration. Its numbers are kept as a record only, marked as such, in
+[JUDGE-CALIBRATION-MUSDB-HISTORICAL.md](JUDGE-CALIBRATION-MUSDB-HISTORICAL.md) and
+`musdb-calibration-HISTORICAL.json`. The MUSDB choices are **not** a prior here: the selection starts from the grid
+again and may land on different parameters. What qualified instead, and what did not, is in
+[LICENCE-SAFE-SET.md](LICENCE-SAFE-SET.md).
 
 ## Why
 
-The leak reading subtracts a chance level (the stem projected on a time-shifted reference). Review of 995748ad
-showed the chance level was picked on a few synthetic bench songs and failed on unseen ones (false leaks on clean
-stems; a looped 808 read 3 to 5 dB low; copies at published delays hid leaks). Every free parameter is now chosen
-on real stems with a stated objective.
+The leak reading subtracts a chance level (the stem projected on a time-shifted reference). Review of 995748ad showed
+the chance level was picked on a few synthetic bench songs and failed on unseen ones (false leaks on clean stems; a
+looped 808 read 3 to 5 dB low; copies at published delays hid leaks). Every free parameter is chosen on real stems
+with a stated objective.
 
-## Data
+## Data (what is different from the MUSDB plan)
 
-- MUSDB18-HQ (`datasets/musdb18hq/musdb18hq.zip`, research use only, no audio leaves the PC or enters Git).
-- **Train** split (100 tracks): every choice below. **Test** split (50 tracks): report only, after the freeze.
-- One 30 s window per track at 44.1 kHz stereo: the start on a 5 s grid that maximises the quietest of the four
-  stems' RMS, so all four sources play. Layout: drums, bass, vocals, melody (= other).
-- Tempo per clip from `librosa.beat.beat_track` on the mixture, for reporting by tempo only.
+- **30 tracks** from `tools/qa/stembench/licence_safe_index.json`: CC0 or CC BY (3.0, 4.0) only, real recordings
+  and kit-style multitracks. 17 have vocals; 13 are instrumental (EDM, dubstep, house, trance, drum and bass). Audio
+  is outside Git. File names fix each file's role (drums incl. percussion, bass, vocals, melody = everything else);
+  the rules are in `licence_safe_build.py`.
+- **The reference mix is the sum of the stems.** The authors' masters do not null against their stems, so a master
+  is never used.
+- **Split by track, fixed before any number was computed:** a track is in the test split when
+  `int(sha256(id)) % 3 == 0`. That gives **20 train and 10 test tracks** (6 of the test tracks have vocals).
+  Nothing about the audio was looked at to make the split.
+- **Up to three non-overlapping 30 s windows per track** at 44.1 kHz stereo, each starting on a 5 s grid at the
+  start that maximises the quietest present stem's RMS (the MUSDB rule, applied to the roles a track has; windows
+  are taken best first). Clips from one track are correlated, so n counts clips and the number of tracks is stated
+  next to it. The split is by track, so no track is in both splits.
+- Tracks without vocals (or bass) skip the injections that need them; the copies attack runs on tracks with vocals.
+- Half the tracks are MP3 or Ogg Vorbis stems (lossy); the rest are WAV. This is a limit of what is licensed.
+- Tempo per window from `librosa.beat.beat_track` on the sum, for reporting by tempo only.
+
+Everything below this line is unchanged from the MUSDB plan and was fixed before any licence-safe number existed.
 
 ## Measures (all on true stems; nothing here uses a separator)
 
-- **Clean false leak**: each of the 12 ordered pairs on the true stems. A false leak is a reading at or above the
-  warn line (into drums -38 dB, into anything else -30 dB: the old judge's lines, not tuned here). Pairs whose
-  source is below -40 dB re the mix are skipped as silent. Rate per class (into drums, into others) and overall.
-  MUSDB stems come from real sessions and can hold real mic bleed, so this rate is an upper bound on false leaks.
-- **Injected leaks** at warn + 6 dB (into drums -32 dB, into others -24 dB), each moving part of the source into the
-  destination so the stems still sum to the mix: (a) vocals into drums; (b) melody into drums; (c) bass below 60 Hz
-  into drums (sub-bass; clips whose bass has under 1 % of its power below 60 Hz are skipped); (d) vocals into
-  drums in the side channel only (anti-phase in L and R); (e) vocals into melody. Counted only where the clean
-  reading of that pair is at least 10 dB under the injected level. **Detection**: reading at or above the warn
-  line. **Bias**: reading minus injected level, in dB.
-- **Copies attack** (test split only): the -32 dB vocals-into-drums leak plus 7, 9, 12 and 16 copies of it at
-  random delays inside the shift range; the drop of the reading against the leak alone.
+- **Clean false leak**: each ordered pair of the stems a track has, on the true stems. A false leak is a reading at or
+  above the warn line (into drums -38 dB, into anything else -30 dB: the old judge's lines, not tuned here). Pairs
+  whose source is below -40 dB re the mix are skipped as silent. Rate per class (into drums, into others) and
+  overall. Real sessions can hold real mic bleed and bus processing, so this rate is an upper bound on false leaks.
+- **Injected leaks** at warn + 6 dB (into drums -32 dB, into others -24 dB), each moving part of the source into
+  the destination so the stems still sum to the mix: (a) vocals into drums; (b) melody into drums; (c) bass below 60
+  Hz into drums (sub-bass; clips whose bass has under 1 % of its power below 60 Hz are skipped); (d) vocals into
+  drums in the side channel only; (e) vocals into melody. Counted only where the clean reading of that pair is at
+  least 10 dB under the injected level. **Detection**: reading at or above the warn line. **Bias**: reading minus
+  injected level, in dB.
+- **Copies attack** (test split only): the -32 dB vocals-into-drums leak plus 4, 6 and 9 copies of it at random
+  delays inside the shift range, and at the former public pool's delays; the drop of the reading against the leak
+  alone.
 
 ## Constraints (the objective)
 
@@ -41,178 +63,268 @@ on real stems with a stated objective.
 3. |median bias| <= 2 dB for each injection type.
 
 **Selection rule**: among grid points meeting 1 to 3 on train, the one with the smallest worst-case |median bias|;
-ties within 0.1 dB go to the lower false-leak rate, then to fewer shifts. If no point meets all three, that is
-said plainly, and two readings are kept: *loop-safe* (smallest worst-case |median bias| with detection >= 95 %) and
-*tonal-safe* (smallest false-leak rate with detection >= 95 %), with the trade-off in the judge's LIMITS. Truth
-mode stays the authority wherever truth exists.
+ties within 0.1 dB go to the lower false-leak rate, then to fewer shifts. If no point meets all three, that is said
+plainly, and two readings are kept: *loop-safe* (smallest worst-case |median bias| with detection >= 95 %) and
+*tonal-safe* (smallest false-leak rate with detection >= 95 %), with the trade-off in the judge's LIMITS. A type no
+grid point reaches 95 % on cannot filter anything and is reported as unmet. Truth mode stays the authority wherever
+truth exists.
 
 ## Grid (every free parameter of the chance level)
 
-- Chance level: the q-th percentile of the shifted readings, q in {50, 60, 70, 75, 80, 90, 95}; the analytic
-  level for independent cells (sum |A|^2 |R|^2 / sum |R|^2); and the larger of the analytic level and q = 50.
-- Shift range: 5 to {60, 150, 300} frames (0.1 to 1.4, 3.5, 7 s), from a fixed pool of 64 log-spaced delays.
-- Shift count: {16, 32}, drawn per call with a seed derived from a hash of the stem and reference audio, so the
-  delays are reproducible per song but not predictable from the code.
+- Chance level: the q-th percentile of the shifted readings, q in {50, 60, 70, 75, 80, 90, 95}; the analytic level
+  for independent cells; and the larger of the analytic level and q = 50.
+- Shift range: 5 to {60, 150, 300} frames, from a fixed pool of 64 log-spaced delays in the grid run; production
+  draws from the whole 5 to 300 range.
+- Shift count: {16, 32}, drawn per call with a seed derived from a hash of the stem and reference audio.
 - Aggregation: sum over groups then clip at zero, or clip each group at zero then sum.
-- Minimum group: {2 s, 4 s}, with at least 4096 cells per second of minimum group (8192 or 16384).
+- Minimum group: {2 s, 4 s}, with at least 4096 cells per second of minimum group.
 
 Not tuned: warn lines and severities (the old judge's), band edges, STFT size. Test tolerances come from the train
 spread: an injected leak passes where its bias lies within the train median +- 2 sigma (sigma = 1.4826 x MAD).
 
-Script: `tools/qa/stembench/calibrate_judge.py`.
+## Bass pairs: the rule, fixed now
 
-## Results (added after the freeze, commit a54e7cce)
+Pairs into or out of a bass stem are judged by a rule chosen on the **train tracks only**, with the tonal-safe
+readings recomputed under the production delay draw.
 
-**The target was not met.** No grid point detects 95 % of sub-bass leaks (best: 92 %, analytic chance level),
-and every point whose clean false-leak rate is 5 % or less reads sub-bass leaks at least 3 dB low and detects at
-most 71 % of them. On the other four injection types, 188 of 196 points meet both detection and bias.
-
-**Deviation, disclosed.** The plan did not say what to do when no point reaches 95 % detection for a type. Sub-bass
-was dropped from the detection filter, because no point reaches it. The filter was applied to the other four
-types, and sub-bass is reported as unmet. This changed neither chosen point.
-
-So the rule keeps two readings (`stemcheck_full.CHANCE`, `CHANCE_LOOP`; numbers in `stemcheck_calibration.json`):
-
-| Reading | Chance level | Role |
-|---|---|---|
-| Tonal-safe | 95th percentile of 32 delays (0.1 to 7 s) drawn per call from an audio hash; sum then clip; 4 s groups | findings and `score_full` |
-| Loop-safe | analytic (sum \|A\|^2 \|R\|^2 / sum \|R\|^2); 4 s groups | reported as `loop_safe_db`, never scored |
-
-| Split | Reading | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
-|---|---|---|---|---|---|---|---|
-| Train (100) | tonal-safe | 1.7 / 0.2 / 0.6 % | 97 %, -1.1 ± 1.0 | 97 %, -1.9 ± 1.4 | 38 %, -8.5 ± 8.4 | 100 %, -0.2 ± 0.2 | 95 %, -1.4 ± 1.1 |
-| Train (100) | loop-safe | 15.3 / 4.9 / 7.5 % | 99 %, 0.0 ± 0.6 | 100 %, -0.6 ± 1.2 | 89 %, -2.1 ± 2.0 | 100 %, +0.2 ± 0.3 | 99 %, -0.5 ± 0.6 |
-| **Test (50)** | tonal-safe | **0.0 / 0.4 / 0.3 %** | 100 %, -0.8 ± 0.7 | 92 %, -2.3 ± 1.3 | 53 %, -5.5 ± 5.1 | 100 %, -0.2 ± 0.2 | 98 %, -1.2 ± 0.9 |
-| **Test (50)** | loop-safe | 11.3 / 6.0 / 7.3 % | 100 %, -0.2 ± 0.6 | 100 %, -1.0 ± 1.2 | 100 % (n 15), -1.8 ± 0.6 | 100 %, +0.1 ± 0.2 | 97 %, -0.6 ± 0.6 |
-
-Each injected cell gives the detection rate at warn + 6 dB, then the median bias ± sigma in dB (sigma = 1.4826 x
-MAD). The n per cell varies, because a clip counts only where the clean reading of that pair is 10 dB under the
-injected level. The loop-safe reading's own clean readings exclude many sub-bass clips that way (n 15 on test).
-
-**By tempo (test, tonal-safe).** False leaks were 0 % under 100 BPM (10 clips), 0.6 % at 100 to 125 BPM (26
-clips) and 0 % above 125 BPM (14 clips). Melody>drums detection was 70 % under 100 BPM. Sub-bass median bias was
--3.6, -5.5 and -13.9 dB in the same three bands.
-
-**Delayed copies (test).** The attack adds the -32 dB vocal leak plus copies at k random delays inside 7 s. The
-table gives the drop of the reading in dB:
-
-| Copies | 7 | 9 | 12 | 16 |
-|---|---|---|---|---|
-| Tonal-safe: median, worst | 0.4, 8.1 | 0.5, 53.8 | 1.6, 58.0 | 2.3, 57.6 |
-| Loop-safe: median, worst | 0.0, 0.9 | 0.0, 2.3 | 0.0, 1.7 | 0.1, 1.5 |
-
-The per-audio delays stop copies from being aimed at the delays the judge uses. But on some clips, many copies
-still raise the 95th percentile enough to read the leak at the floor. The analytic level uses no delays, so it
-resists copies.
-
-**What this means.**
-- Use the tonal-safe reading to rank and flag. It does not see sub-bass leaks reliably.
-- Read sub-bass from `loop_safe_db`, and never trust a clean `score_full` on an 808-heavy genre without truth mode.
-- MUSDB stems carry real mic bleed, so every false-leak rate here is an upper bound.
-
-## Post-freeze changes after review of 2aaad998 (nothing retuned)
-
-> **Superseded for bass pairs.** This section is the record of an intermediate step. The addendum below replaced
-> change 2: bass pairs are now reported with both readings but **not scored** (`bass_scored: false`), and truth
-> mode decides bass leaks. The current meaning of an 8 is in the addendum's results.
-
-1. **Security fix: chance delays.** The judge drew its 32 delays from a public pool of 57, so copies of a source
-   placed at pool delays usually hit them (bench: 4 copies read 12 dB clean, 6 copies 60 dB clean). The delays are
-   now drawn from the whole 5 to 300 frame range (296 delays), still seeded by the audio. The grid point is
-   unchanged.
-2. **Scoring: bass pairs use loop-safe** (superseded: bass pairs are not scored, see the addendum). Every pair into or out of a bass stem is now scored on the loop-safe
-   reading. Vocal, melody and drums pairs stay on tonal-safe. The tonal-safe reading detected sub-bass leaks
-   about half the time, and only a third of the time above 125 BPM.
-
-The test split was read once more with both changes:
-
-| Test (50) | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal | Vocal>melody |
-|---|---|---|---|---|---|---|
-| Tonal-safe, new delays | 1.3 / 1.3 / 1.3 % | 100 %, -0.9 | 92 %, -2.0 | 63 %, -4.8 | 100 %, -0.2 | 98 %, -1.3 |
-| Loop-safe (no delays; unchanged) | 11.3 / 6.0 / 7.3 % | 100 %, -0.2 | 100 %, -1.0 | 100 % (n 15), -1.8 | 100 %, +0.1 | 97 %, -0.6 |
-| **Hybrid, as scored** | **8.7 / 4.9 / 5.8 %** | 100 %, -0.9 | 92 %, -2.0 | 100 % (n 15), -1.8 | 100 %, -0.2 | 98 %, -1.3 |
-
-The scored hybrid is over the 5 % false-leak line: 5.8 % overall and 8.7 % into drums. All of the excess comes
-from bass pairs read loop-safe. These are upper bounds, because MUSDB stems carry real bleed. Tonal-safe sub-bass
-detection by tempo band (under 100, 100 to 125, over 125 BPM) was 88 %, 70 % and 33 %.
-
-**Copies attack, drop of the reading in dB (median / worst over 50 clips):**
-
-| Copies | random 4 | random 6 | random 9 | former pool 4 | former pool 6 | former pool 9 |
-|---|---|---|---|---|---|---|
-| Tonal-safe | 0.3 / 7.6 | 0.5 / 6.4 | 0.7 / 6.1 | 0.3 / 9.6 | 0.3 / 7.2 | 1.1 / 58.0 |
-| Loop-safe | 0.0 / 0.6 | 0.0 / 0.5 | 0.0 / 1.0 | 0.0 / 1.6 | 0.0 / 1.9 | 0.0 / 0.6 |
-
-Drawing from the whole range removed most of the aimed advantage: the median and worst drops at former-pool
-delays now look like those at random delays, except one clip at 9 pool copies. But copies at any delays still
-raise the tonal-safe chance level on some clips by 6 to 10 dB. **Vocal and melody pairs can therefore be lowered
-by delayed copies of the source.** The loop-safe reading moved at most 1.9 dB, but see the addendum: it is not
-scored.
-
-**What an 8 meant at this step (superseded: the addendum removed bass pairs from the score).** `score_full` >= 8
-with no blocking finding meant no validated pair read over its warn line:
-- **Vocal, melody and drums pairs (tonal-safe):** at warn + 6 dB, vocal and side leaks were caught 100 % of the
-  time on test and melody leaks 92 %. Delayed copies can lower these readings.
-- **Bass pairs (loop-safe):** sub-bass leaks were caught 100 % (n 15). About 9 % of clean drums and bass pairs on
-  MUSDB read over the line, so an 8 can be withheld by a bleed or chance reading in a bass pair; check it with
-  truth mode or by ear.
-- **Truth mode stays the authority wherever true stems exist.**
-
-## Addendum, pre-registered before computing: the rule for bass pairs (review of 19c0b336)
-
-Review found that scoring bass pairs on the loop-safe reading gives false findings on exactly tuned clean stems:
-bench song 2 (140 BPM) read `melody_in_bass` 11.2 dB over its warn line. The rule for pairs into or out of a bass
-stem is now chosen on the **train split only**. The tonal-safe readings are recomputed there with the current
-full-range delays.
-
-- **Candidates:**
-  - tonal-safe;
-  - loop-safe;
-  - agreement: a finding only when both readings are at or over the warn line. The scored value is the lower of
-    the two, and a pair where only one reading crosses is reported as `uncertain` and not scored.
-- **Objective**, fixed now: the false-finding rate on the 6 bass pairs of clean train stems must be <= 1 % overall
-  and <= 1 % in each tempo band (under 100, 100 to 125, over 125 BPM). The 1 % allows for real bleed in MUSDB.
-- **Selection:**
-  - Among the candidates that meet the objective, pick the highest sub-bass detection on train (warn + 6 dB).
-    Ties go to tonal-safe, then agreement.
-  - If none meets it, bass pairs are reported but not scored, and are marked unvalidated. Truth mode decides
-    where true stems exist.
+- **Candidates:** tonal-safe; loop-safe; agreement (a finding only when both readings are at or over the warn line;
+  the scored value is the lower; one crossing alone is `uncertain` and not scored).
+- **Objective:** the false-finding rate on the bass pairs of clean train stems must be <= 1 % overall and <= 1 % in
+  each tempo band (under 100, 100 to 125, over 125 BPM).
+- **Selection:** among candidates that meet it, the highest sub-bass detection on train (warn + 6 dB); ties go to
+  tonal-safe, then agreement. If none meets it, bass pairs are reported but not scored and are marked unvalidated.
 - **Reporting:** detection is reported as it comes out.
-- **Bench:** the synthetic bench songs are not used in the choice. The tests check every clean bench song and the
-  four synthetic tempos against `scored_db` afterwards.
 
-**Test split reads so far:** twice. Once after the freeze (a54e7cce), once after the delay fix (post-freeze
-table). The final table below is the third read, made once, after this rule is fixed.
+## If the selection differs from the code
 
-### Results of the addendum
+`stemcheck_full.CHANCE` and `CHANCE_LOOP` are set to the new selection, and the MUSDB constants are removed. If the
+bass rule selects a candidate, `scored_db` is changed to match; if none, it stays unscored. Tests take their
+tolerances from `stemcheck_calibration.json`.
 
-On train, with the tonal-safe readings recomputed under the current delays, no candidate met the objective:
+## Counting reads of the test tracks
 
-| Rule | False findings, bass pairs of clean stems | <100 / 100-125 / >125 BPM | Sub-bass detection (warn + 6 dB) |
-|---|---|---|---|
-| Tonal-safe | 1.5 % | 0.0 / 1.9 / 2.4 % | 47 % (n 81) |
-| Loop-safe | 10.7 % | 12.6 / 8.5 / 11.9 % | 89 % (n 45) |
-| Agreement | 1.5 % | 0.0 / 1.9 / 2.4 % | 47 % (n 81) |
+`calibrate_judge.py test` writes `test_reads.txt` in the run directory and increments it on every run. The number of
+reads is printed in the results and written into `stemcheck_calibration.json`. The plan is one read.
 
-So, as pre-registered, **bass pairs are reported (both readings) and not scored**, and are marked unvalidated.
-Agreement equals tonal-safe here, because the tonal-safe reading of a bass pair is almost never above the
-loop-safe one.
+## Results on the train tracks (frozen before the test tracks were read)
 
-**The final table is the third read of the test split**: once after the freeze, once after the delay fix, and
-this one.
+Train: 20 tracks, 56 windows (29 with vocals). Full grid run of 196 points with the production delay draw
+(about 3.5 hours on 20 cores).
 
-| Test (50), as scored | Value |
+**The target was not met, and the pre-registered rule picks a degenerate point.** No grid point reaches clean
+false leaks <= 5 % with detection >= 95 % and |bias| <= 2 dB on all five injection types. Sub-bass is reached by 4
+points, so unlike the MUSDB run it filters, and only two points pass the detection filter on every type
+(`analytic|300|16|sum|4` and its `clip` twin). Applying the plan literally therefore gives **the same point for both
+readings**: the analytic chance level, with 17.5 % clean false leaks over all 498 pairs (21.7 % into drums, 15.8 %
+into others). 74 of the 87 false leaks are bass pairs; the other 13, of 228 scored pairs, are 5.7 %.
+
+| Pre-registered pick, train (56 windows) | Value |
 |---|---|
-| False leaks on the 6 non-bass pairs of clean stems | **0 of 300**: 0 % in each tempo band |
-| Vocal>drums | 100 %, -0.9 ± 0.9 dB |
-| Melody>drums | 92 %, -2.0 ± 1.3 dB (70 % under 100 BPM) |
-| Side-only vocal>drums | 100 %, -0.2 ± 0.2 dB |
-| Vocal>melody | 98 %, -1.3 ± 0.8 dB |
-| Sub-bass>drums | not scored. Reported loop-safe: 100 % (n 15), -1.8 dB. Tonal-safe: 63 %, -4.8 dB |
+| Clean false leaks, all pairs (drums / others / all) | 21.7 / 15.8 / 17.5 % |
+| Clean false leaks, the 6 non-bass pairs (what is scored) | 7 of 85 into drums, 6 of 143 into others: 5.7 % |
+| Vocals>drums | 96 % detected (n 26), bias -0.04 dB |
+| Melody>drums | 100 % (n 31), -1.12 dB |
+| Sub-bass>drums | 100 % (n 20), -0.58 dB |
+| Side-only vocals>drums | 96 % (n 26), +0.32 dB |
+| Vocals>melody | 95 % (n 21), -0.07 dB |
 
-On these MUSDB stems, every tonal-safe false leak came from a bass pair.
+### Amendment, made after seeing these train results and before the test tracks were read
 
-**What an 8 means now.** No validated vocal, melody or drums pair reads over its warn line by the tonal-safe
-reading, and there is no blocking finding. It says nothing about bass leaks, and delayed copies of a source at the
-judge's drawn delays can lower the tonal-safe reading. A bench test with a fixed seed shows the size: copies at 4
-drawn delays lowered it 3.3 dB, at 6 to the floor; copies at 4 other delays moved it 0.4 dB the other way.
+Bass pairs are not scored (the rule below confirms it), so forcing the scored pairs' reading to also satisfy sub-bass
+detection is the wrong filter. The reading that scores the other pairs is chosen on those pairs alone: false leaks
+on the six non-bass pairs <= 5 % overall and per class, detection >= 95 % and |median bias| <= 2 dB on the four
+non-bass injection types, smallest worst-case |median bias| with the original tie-breaks. Only grid points with
+`shift_max` 300 compete: the delays must come from the whole 5 to 300 frame range, the fix after the security
+review of 2aaad998 (a narrow range is easy to aim copies at; without this limit the pick was `q60|60|16`). 20 points
+qualify. **This is a choice made after looking at train data, on train data only**, and it changes the scored
+reading from the literal pick to `q70|300|32|sum|4` (70th percentile of 32 delays, sum then clip, 4 s groups). The
+pre-registered pick stays as the loop-safe reading, reported and not scored. Both are read once on the test tracks.
+
+| Amended scored reading `q70|300|32|sum|4`, train | Value |
+|---|---|
+| Clean false leaks, the 6 non-bass pairs | 4 of 85 into drums, 1 of 143 into others: 2.2 % |
+| Clean false leaks, all 12 pairs | 15.2 % into drums, 9.7 % into others, 11.2 % (all the excess is bass pairs) |
+| Vocals>drums | 96 % (n 27), bias -0.33 dB |
+| Melody>drums | 98 % (n 47), -1.27 dB |
+| Side-only vocals>drums | 96 % (n 27), +0.15 dB |
+| Vocals>melody | 96 % (n 27), -0.42 dB |
+| Sub-bass>drums (not scored) | 91 % (n 32), -1.44 dB |
+
+### Bass pairs (rule fixed above, train only)
+
+| Rule | False findings on the 6 bass pairs of clean stems | under 100 / 100 to 125 / over 125 BPM | Sub-bass detection |
+|---|---|---|---|
+| Tonal-safe (`q70`) | 18.9 % | 20.0 / 15.3 / 20.3 % | 91 % (n 32) |
+| Loop-safe (analytic) | 27.4 % | 32.5 / 22.2 / 28.5 % | 100 % (n 20) |
+| Agreement | 18.9 % | 20.0 / 15.3 / 20.3 % | 91 % (n 32) |
+
+None meets the 1 % objective, so, as pre-registered, **bass pairs are reported (both readings) and not scored**
+and are marked unvalidated. This is the same outcome as on MUSDB, with much larger rates: here bass pairs of clean
+stems read over the line in about a fifth to a quarter of cases. The causes were not investigated; candidates are
+bus processing, shared reverb and sidechain in the producers' exports, looped material, and MP3/Ogg stems.
+
+Test tolerances (train median +- 2 sigma of the bias, dB): scored reading vocals>drums [-1.16, 0.50], melody>drums
+[-2.84, 0.30], side-only [-0.35, 0.65], vocals>melody [-2.47, 1.63], sub-bass [-4.46, 1.59]; loop-safe vocals>drums
+[-0.74, 0.66], melody>drums [-2.40, 0.16], side-only [-0.33, 0.97], vocals>melody [-1.85, 1.71], sub-bass
+[-4.09, 2.93].
+
+## Stage A: results on the test tracks, first read (superseded by stage B below)
+
+10 tracks (6 with vocals), 28 windows, **first read** (`test_reads.txt` = 1), after the freeze commit f3a72023. This reading counted every band from 30 Hz up.
+Each injected cell: detection at warn + 6 dB, then median bias +- sigma in dB (sigma = 1.4826 x MAD); n is the number
+of windows where the clean reading of that pair was 10 dB under the injected level.
+
+| Test (28 windows) | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|---|
+| **As scored** (q70, 6 non-bass pairs) | **9.1 / 2.6 / 5.0 %** (6 of 120) | 100 %, -0.27 +- 0.54 (n 16) | 100 %, -1.00 +- 0.97 (n 22) | not scored | 100 %, +0.28 +- 0.26 (n 16) | 93 %, -0.32 +- 0.40 (n 15) |
+| `q70`, all 12 pairs | 11.1 / 9.9 / 10.2 % (264 pairs) | same | same | 95 %, -2.15 +- 1.13 (n 19) | same | same |
+| Loop-safe (analytic), all 12 pairs | 18.1 / 14.1 / 15.2 % | 100 %, +0.08 (n 15) | 100 %, -0.76 (n 16) | 100 %, -1.44 (n 16) | 100 %, +0.36 (n 15) | 100 %, -0.24 (n 14) |
+
+Every injected bias lies inside the train tolerance. **The scored reading misses its own 5 % false-leak line on test:
+6 of 120 clean non-bass readings (5.0 %, 9.1 % into drums) cross the warn line.** All 6 are melody in drums or drums
+in melody, in four tracks (J.C.MAC, two Wainwright tracks, one Arteshtorm track); none occurred in the 90
+non-bass readings of the AlbumDB, Van Klimen or Mirage windows with vocals. By tempo (scored, false leaks): 11 % under
+100 BPM (3 windows), 1.9 % at 100 to 125 (11 windows), 6.3 % over 125 (14 windows). With 6 events the rate is
+uncertain by several points either way.
+
+**Delayed copies (16 windows with vocals).** The attack adds the -32 dB vocal leak plus 4, 6 or 9 copies at random
+delays or at the former public pool's delays. Drop of the reading in dB, median / worst: scored reading
+-0.01 / 0.39, -0.11 / 0.37, 0.18 / 1.37 (random 4, 6, 9) and 0.06 / 0.43, 0.02 / 1.20, 0.25 / 0.48 (pool 4, 6, 9);
+loop-safe at most 0.85. No copy attack lowered a reading by more than 1.4 dB here. On MUSDB the worst drop was 6 to
+10 dB; this set has fewer windows and a different mix of music, so it does not show that the weakness is gone.
+
+### Against the MUSDB numbers (historical, different music; do not read as an improvement or a regression)
+
+| | MUSDB18-HQ test (50 tracks, final read) | Licence-safe test (10 tracks, 28 windows) |
+|---|---|---|
+| False leaks on the scored non-bass pairs | 0 of 300 | 6 of 120 (5.0 %) |
+| Vocal>drums / melody>drums detected | 100 % / 92 % | 100 % / 100 % |
+| Vocal>melody detected | 98 % | 93 % |
+| Sub-bass>drums, tonal-safe | 63 % (53 % in the first read) | 95 % |
+| Bass pairs of clean stems read over the line (train) | tonal-safe 1.5 % | tonal-safe 18.9 % |
+| Scored reading | `q95|300|32|sum|4` | `q70|300|32|sum|4` |
+
+The licence-safe stems are harder for false leaks: these are DAW exports, many lossy, many from electronic
+producers whose drums and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer
+artists, so every rate here has a wide interval. The pre-registered target (5 % or less) was not met on test either.
+
+## Stage B: non-bass pairs read from 150 Hz up (second amendment, made after CI failed a clean 808 bench song)
+
+**What failed.** On the first push, the clean 96 BPM bench song with an 808 read `melody_in_drums` at -37.4 dB on the
+CI runner, over the -38 dB line (it read just under it on the laptop). The same bench songs read, in the `q70`
+calibrated reading: melody in drums -44.4 dB (96 BPM), -39.3 dB (140 BPM), drums in melody -36.7 dB (140 BPM). The
+bands say why: **all of it is below 150 Hz** (-43.9, -39.1 and -36.8 dB there) while everything above 150 Hz is under
+-55 dB. Below 150 Hz the judge's bands are 3 to 5 FFT bins wide, so the chance level rests on very few cells, and tuned
+kicks, 808s and low notes are coherent with one another by construction. The lower percentile (`q70` instead of
+`q95`) subtracts less of that chance, so it let the low band through. It is the same weakness that keeps bass pairs
+unscored; it was never fixed for the low band of the other pairs. The same cause is the likely source of the false
+leaks on the licence-safe test tracks (all melody in drums or drums in melody, in electronic or hip-hop tracks).
+
+**The change.** Pairs that do not involve a bass stem are now read from 150 Hz up (`stemcheck_full.LOW_HZ`); their
+level below 150 Hz is still reported in `by_band_db`. Bass pairs keep the whole range. The chosen parameters were
+**not** re-selected (a second full grid is 3.5 hours): `q70|300|32|sum|4` and the analytic loop-safe point were
+re-measured on the same train windows with the new reading, then the test tracks were read again.
+**This is the second read of the test tracks, counted** (`test_reads.txt` = 2). Both stages are in this page.
+
+| Train, 56 windows, 150 Hz up | Clean false leaks, 6 non-bass pairs (drums / others / all) | Vocal>drums | Melody>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|
+| Stage A (all bands) | 4 of 85, 1 of 143: 2.2 % | 96 %, -0.33 | 98 %, -1.27 | 96 %, +0.15 | 96 %, -0.42 |
+| **Stage B (scored)** | **0 of 85, 1 of 143: 0.4 %** | 96 %, -0.19 (n 28) | 100 %, -1.87 (n 53) | 96 %, +0.17 (n 28) | 96 %, -0.46 (n 27) |
+
+Bass pairs and sub-bass are unchanged by stage B (still the whole range): bass-pair false findings 18.9 % tonal-safe,
+27.4 % loop-safe, so they stay unscored; sub-bass detected 91 % (n 32) and 100 % (n 20), reported only. New test
+tolerances (train median +- 2 sigma, dB): vocals>drums [-0.98, 0.60], melody>drums [-4.15, 0.41], side [-0.44, 0.78],
+vocals>melody [-2.54, 1.62], sub-bass [-4.46, 1.59].
+
+| Test (28 windows), second read | Clean false leaks (drums / others / all) | Vocal>drums | Melody>drums | Sub-bass>drums | Side vocal>drums | Vocal>melody |
+|---|---|---|---|---|---|---|
+| **As scored** (q70 from 150 Hz, 6 non-bass pairs) | **6.8 / 1.3 / 3.3 %** (4 of 120) | 100 %, -0.27 +- 0.54 (n 16) | 100 %, -1.89 +- 1.39 (n 25) | not scored | 100 %, +0.25 +- 0.30 (n 16) | 93 %, -0.31 +- 0.43 (n 15) |
+| `q70`, all 12 pairs | 9.7 / 9.4 / 9.5 % (264 pairs) | same | same | 95 %, -2.15 (n 19) | same | same |
+| Loop-safe (analytic), all 12 pairs | 12.5 / 13.5 / 13.3 % | 100 %, +0.05 (n 15) | 100 %, -1.56 (n 20) | 100 %, -1.44 (n 16) | 100 %, +0.33 (n 15) | 100 %, -0.25 (n 14) |
+
+**Against the objective.** Scored false leaks overall 3.3 % (limit 5 %) but 6.8 % into drums (limit 5 % per class):
+4 of 120 readings, all melody in drums (3) or drums in melody (1), in three tracks (J.C.MAC, Wainwright "Under The
+Over", Arteshtorm "Mirage or quantum"). Those are instrumental electronic or hip-hop exports whose "melody" role is
+everything not labelled drums, bass or vocals, so some of those readings may be real percussion inside a melody-named
+stem; nobody listened. Every injected bias lies inside its train tolerance. Melody>drums is now read 1.9 dB under
+the injected level (median), close to the 2 dB limit. By tempo (scored): 5.6 % under 100 BPM (3 windows), 1.9 % at
+100 to 125 (11), 4.2 % over 125 (14).
+
+**Delayed copies (16 windows with vocals).** Drop of the scored reading in dB, median / worst: random 4, 6, 9 copies
+-0.01 / 0.38, -0.11 / 0.35, 0.18 / 1.36; former-pool 4, 6, 9 copies 0.06 / 0.37, 0.03 / 1.19, 0.25 / 0.48; loop-safe at
+most 0.86. On the bench, with a fixed seed, hiding a leak takes copies at about 12 of the 32 drawn delays (3 dB) and 16
+(12 dB).
+
+**A cost of the change.** A projection de-bleed run from 150 Hz (METHOD-REVERSE 5.3) now covers exactly the band the
+judge reads, so on the bench it hides more of a leak: the reading sits 3.5 dB under truth (it was inside the 3.1 dB
+MUSDB spread when the judge read from 30 Hz). The test for that case now states its bound, 4 dB under truth, instead
+of the train tolerance. Truth mode remains the check.
+
+**Validation table rebuilt on the 150 Hz reading (10 November 2026).** `tools/qa/stembench/validate_judge.py` was
+re-run on the head of this PR (4 synthetic bench songs of 30 s, 9 separations each, 14 minutes on 4 cores; it needs no
+outside audio) and `stemcheck_validation.json` replaced. Spearman rho against truth, old (all bands) to new (150 Hz
+up), 3-stem layout: vocals>drums 0.968 to 0.965, melody>drums 0.997 to 0.853, drums>vocals 0.995 to 0.876,
+melody>vocals 0.984 to 0.958, drums>melody 0.936 to 0.875, vocals>melody 0.983 to 0.967; 4-stem layout (bass added)
+lowest values: melody>drums 0.836, bass>melody 0.889, bass>drums 0.885. **All 18 pairs stay at or above the 0.6 line,
+so the set of counted pairs is unchanged**, but rho fell on every drums and melody pair. The data is synthetic only
+(code-made kit, formant voice, 808-style bass); it does not show that these pairs track truth on real recordings.
+The second full grid was **not** run (3.5 hours): the chosen parameters come from the all-bands grid, re-measured
+only on the train windows.
+
+**Status of the objective, stated plainly.** The per-class false-leak limit is **not passed**: into drums 6.8 % on
+test (4 of 120 non-bass readings) against the 5 % limit; overall 3.3 % is under its limit. The scored reading is
+therefore not accepted as meeting the pre-registered target. Bass pairs are unscored and unvalidated.
+
+### Against the MUSDB numbers (historical, different music; do not read as an improvement or a regression)
+
+| | MUSDB18-HQ test (50 tracks, final read) | Licence-safe test, stage B (10 tracks, 28 windows) |
+|---|---|---|
+| False leaks on the scored non-bass pairs | 0 of 300 | 4 of 120 (3.3 %) |
+| Vocal>drums / melody>drums detected | 100 % / 92 % | 100 % / 100 % |
+| Vocal>melody detected | 98 % | 93 % |
+| Sub-bass>drums, tonal-safe (not scored) | 63 % (53 % in the first read) | 95 % |
+| Bass pairs of clean stems read over the line (train) | tonal-safe 1.5 % | tonal-safe 18.9 % |
+| Scored reading | `q95|300|32|sum|4`, 30 Hz up | `q70|300|32|sum|4`, 150 Hz up |
+
+The licence-safe stems are harder for false leaks: DAW exports, many lossy, many from electronic producers whose drums
+and melody share bus processing, reverb or sampled loops. They are also fewer and from fewer artists, so every rate
+here has a wide interval (4 events). The pre-registered per-class target was not met on test; the overall one was.
+
+## Stage C: a second grid on the 150 Hz reading (planned 10 November 2026, not run)
+
+**Why.** Stage B re-measured the stage A pick (`q70|300|32|sum|4`) under the 150 Hz reading instead of selecting
+again, and its drums class misses the 5 % line on test (6.8 %, 4 of 120). A grid run on the current code can pick a
+different chance level for the new reading; a higher percentile subtracts more chance and should lower the drums false
+leaks, at some cost in detection and bias. That is a hypothesis; nothing has been measured.
+
+**Plan, fixed before any stage C number exists.**
+
+- Points: the 68 grid points with `shift_max` 300 (`calibrate_judge.grid300`), which are exactly the points the
+  amended rule lets compete, plus the analytic loop-safe points. The rest of the grid cannot be chosen, so it is not run.
+- Selection, bass rule and tolerances: unchanged (the amended rule above, on the six non-bass pairs; the bass rule;
+  train median +- 2 sigma).
+- Test tracks: read once more, counted. Reads 1 and 2 were stages A and B, so this is **read 3**; the run directory
+  starts at 2 (`grid2.sh` writes it). With three reads of the same 10 tracks the test split is no longer clean
+  held-out data for this judge, and the results page will say so; a fresh check needs tracks never read (none qualify
+  today, LICENCE-SAFE-SET.md).
+- If the pick differs from `stemcheck_full.CHANCE`, the constant changes in a reviewed commit, as for stage A.
+- Command: `bash tools/qa/stembench/grid2.sh ROOT OUT_DIR` (train300, select, bass_rule, test, finalize). Cost is
+  estimated, not measured: about a third of the full grid's 70 core-hours (at most 48 distinct delays per pair instead of up to 144), so
+  about 1.2 h on 20 cores or about 6 h on 4.
+
+**Status: not run.** The licence-safe audio is on the owner's PC only. The cloud session's network refuses
+archive.org, zenodo.org and freesound.org (and Freesound's CDN answers 403), so the set cannot be fetched there.
+`tools/qa/stembench/licence_safe_fetch.py` now fetches every track from its public host and checks each file
+against the index's sha256 (tested on fake hosts only; it has not yet run against the real hosts), and
+`licence_safe_fetch.py clips` writes just the windows the tools read (about 1 GB as 24-bit FLAC) for a small disk.
+Ways to run stage C, in order of cost: on the owner's PC (`grid2.sh` on the existing folder, about 1.2 h); in a cloud
+session after the windows are put in a private draft release (by the local session, or by a networked job); on a
+RunPod pod (CPU-bound, so a poor use of GPU money; a 4-vCPU pod would need more than one pod life).
+
+## What an 8 means now
+
+`score_full` >= 8 with no blocking finding means no validated vocal, melody or drums pair reads over its warn line by
+the `q70` reading above 150 Hz. About 1 clean pair in 30 on this set reads over the line anyway (more in instrumental
+electronic tracks, and into drums), so a withheld 8 can be a false alarm; truth mode or listening decides. Leaks that
+sit only below 150 Hz are reported (`by_band_db`) and not scored in non-bass pairs, and bass pairs are not scored at all
+(about a fifth of clean bass pairs read over the line), so an 808 leak is not in `score_full`. Nobody has listened.

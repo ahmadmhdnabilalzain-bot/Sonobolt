@@ -1,0 +1,37 @@
+name: RunPod sweep
+
+# Hourly, from main only (scheduled workflows run on the default branch). Terminates `sonobolt-run-*` pods that are more
+# than an hour past the deadline encoded in their name (a pod deletes itself at that deadline, so one still alive has
+# leaked). Other pods are never touched. Needs RUNPOD_API_KEY in the GitHub environment `runpod`; without it the run
+# fails with a clear message. docs/SECRET-FREE-WORKFLOWS.md.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runpod-sweep   # its own group: it must not wait behind (or displace) a 6-hour run in `runpod`
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: runpod
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Terminate stale pods of ours
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          if [ -z "$RUNPOD_API_KEY" ]; then
+            echo "::error::RUNPOD_API_KEY is not set in the GitHub environment 'runpod' (owner step: docs/SECRET-FREE-WORKFLOWS.md)"
+            exit 1
+          fi
+          python3 tools/runpod/runner.py sweep

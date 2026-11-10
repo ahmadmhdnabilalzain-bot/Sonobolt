@@ -77,6 +77,9 @@ class Settings:
     # B11/B12: the order and job pages load no analytics. The one switch for it, off; the consent banner of
     # B11 must exist before anything reads it as on.
     analytics: bool = field(default_factory=lambda: os.environ.get("DJAI_ANALYTICS") == "1")
+    # DJAI-272: the API's machine-readable description (/openapi.json) for local development only; off by default and
+    # never served when ``production`` is set (app.create_app).
+    openapi: bool = field(default_factory=lambda: os.environ.get("DJAI_OPENAPI") == "1")
     # B10: facts only the owner can give. ``DJAI_PRODUCTION=1`` (set in deploy/Dockerfile) refuses to start
     # while any is empty (``owner_values_missing``); nothing here is guessed. The address he gave on 8 Nov 2026
     # is in ``invoices.OPERATOR``; ``DJAI_OPERATOR_ADDRESS`` (and ``_AR``) only replace it.
@@ -94,6 +97,12 @@ class Settings:
     stripe_secret_key: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_SECRET_KEY", "").strip(), repr=False)
     stripe_webhook_secret: str = field(default_factory=lambda: os.environ.get("DJAI_STRIPE_WEBHOOK_SECRET", "").strip(), repr=False)
     checkout_minutes: float = field(default_factory=lambda: _env_float("DJAI_CHECKOUT_MINUTES", 60))
+    # The logo and icon Stripe's payment page shows instead of the account's QuotesDone ones (DJAI-249): PNG files the
+    # marketing site serves (site-v3/build.mjs), fetched by Stripe, so public https addresses. Empty sends none.
+    stripe_logo_url: str = field(default_factory=lambda: os.environ.get(
+        "DJAI_STRIPE_LOGO_URL", "https://sonobolt.com/assets/sonobolt-logo-stripe.png").strip())
+    stripe_icon_url: str = field(default_factory=lambda: os.environ.get(
+        "DJAI_STRIPE_ICON_URL", "https://sonobolt.com/assets/sonobolt-icon-stripe.png").strip())
 
     def __post_init__(self):
         if self.service_area not in ("AE", "AE-DU"):

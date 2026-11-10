@@ -4,7 +4,7 @@ const MAIL = '<a class="link" href="mailto:support@sonobolt.com">support@sonobol
 const T = '<a class="link" href="/terms/">Terms</a>';
 const P = '<a class="link" href="/privacy/">Privacy Policy</a>';
 
-const GROUPS = [
+export const GROUPS = [
   { id: 'the-mix', h: 'The mix', q: [
     ['What do I get?', 'One continuous audio file, however long the mix is, as an MP3. It is never split into parts. You also get a tracklist showing the BPM, key and energy of each song. Those three figures are our estimates.'],
     ['How long can a mix be?', `Up to ${MAX_HOURS} hours. You choose the length, and the price follows it.`],
@@ -12,11 +12,11 @@ const GROUPS = [
     ["What's the difference between DJ mix and Full songs?", 'In a DJ mix, songs are shortened and joined by transitions, one into the next. In Full songs, every song plays whole, joined to the next.'],
     ['Can I use a playlist from a streaming app?', "No. Sonobolt works from audio files you have the rights to use, and a streaming subscription doesn't give those rights. Your own recordings, and music you have licensed or commissioned, all work."],
     ['Can I skip ahead?', 'Yes. The mix is one audio file, so you move through it in your player like any long recording. The tracklist shows where each song starts.'],
-    ['Can I set the order?', 'Sonobolt orders your songs by energy and BPM. Choose how the mix moves: low to high, building the energy to end on a peak, or high to low, starting strong and ending calm. You can also add a request in your own words, such as the song to start or end with.'],
+    ['Can I set the order?', 'Sonobolt sets the running order. Choose how the mix moves: low to high, building the energy to end on a peak, or high to low, starting strong and ending calm. You can also add a request in your own words, such as the song to start or end with.'],
     ['Can I edit the mix afterwards?', 'No. You receive one finished file. Length, style, order and your request are all set before you start.'],
     ['Will all my songs be in the mix?', "Usually, but not always. A song that can't be used, or doesn't fit with the others, stays out, and your order page tells you which. If that makes the mix shorter than you ordered, you pay only for the length delivered."],
     ['How does it work?', `The method is ours. What happens to your files is no secret: it's all below, and in the ${T} and ${P}.`],
-    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Software also checks every finished mix. If that check fails, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
+    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Every finished mix is checked before it reaches you. If something looks wrong, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
     ['How long does it take?', "It depends on how many songs you bring and how long the mix runs, and longer mixes take longer. You don't have to wait for it. Once your songs have uploaded you can close the page, and we'll email your link when your mix is ready."],
     // Omitted on purpose: "Does it work with any language or genre?" The copy marks it MUST BE TRUE: no answer ships until the owner has heard Arabic and mixed-language mixes.
   ] },
@@ -51,26 +51,8 @@ const GROUPS = [
   ] },
 ];
 
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-const group = (g) => `<section class="qa-g" id="${g.id}" aria-labelledby="${g.id}-h">
-<h2 class="h3" id="${g.id}-h">${g.h}</h2>
-<div class="qa-list">
-${g.q.map(([q, a]) => `<details class="qa" id="${slug(q)}"><summary>${q}</summary><div class="qa-a"><p>${a}</p></div></details>`).join('\n')}
-</div>
-</section>`;
-
-export default {
-  path: 'questions',
-  title: 'Questions',
-  description: 'Straight answers on the mix, the price, your songs and your rights.',
-  css: `
-.qa-jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:28px;max-width:60ch}
-.qa-jump a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:16px;transition:color 120ms}
-.qa-jump a:hover{color:var(--paper)}
-.qa-g{margin-top:56px;display:grid;gap:12px}
-.qa-g:first-of-type{margin-top:64px}
-.qa-list{border-bottom:1px solid var(--line)}
+// One question as a disclosure row, and its styles: also used by the home page's Questions place.
+export const qaCss = `.qa-list{border-bottom:1px solid var(--line)}
 .qa{border-top:1px solid var(--line);interpolate-size:allow-keywords}
 .qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 0;font-size:18px;font-weight:500;line-height:1.3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color 120ms;border-radius:4px}
 .qa summary::-webkit-details-marker{display:none}
@@ -83,13 +65,35 @@ export default {
   .qa::details-content{height:0;overflow:clip;transition-property:height,content-visibility;transition-duration:240ms;transition-timing-function:var(--out);transition-behavior:allow-discrete}
   .qa[open]::details-content{height:auto}
 }
+@media (min-width:900px){.qa summary{font-size:20px;min-height:64px}.qa-a{font-size:18px}}`;
+export const qaItem = (q, a, id = '') => `<details class="qa"${id ? ` id="${id}"` : ''}><summary>${q}</summary><div class="qa-a"><p>${a}</p></div></details>`;
+
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const group = (g) => `<section class="qa-g" id="${g.id}" aria-labelledby="${g.id}-h">
+<h2 class="h3" id="${g.id}-h">${g.h}</h2>
+<div class="qa-list">
+${g.q.map(([q, a]) => qaItem(q, a, slug(q))).join('\n')}
+</div>
+</section>`;
+
+export default {
+  path: 'questions',
+  faq: GROUPS.flatMap((g) => g.q),          // the FAQPage structured data (src/seo.mjs)
+  // Title and description: src/seo.mjs.
+  sticky: true,
+  css: `
+.qa-jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:28px;max-width:60ch}
+.qa-jump a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:16px;transition:color 120ms}
+.qa-jump a:hover{color:var(--paper)}
+.qa-g{margin-top:56px;display:grid;gap:12px}
+.qa-g:first-of-type{margin-top:64px}
+${qaCss}
 @media (min-width:900px){
   .qa-jump{margin-top:40px;gap:0 28px}
   .qa-g{grid-template-columns:4fr 8fr;gap:48px;margin-top:80px}
   .qa-g:first-of-type{margin-top:96px}
   .qa-g .h3{padding-top:14px}
-  .qa summary{font-size:20px;min-height:64px}
-  .qa-a{font-size:18px}
 }`,
   body: `<div class="page">
 <h1 class="h1 page-h"><span>Questions.</span></h1>
