@@ -18,7 +18,7 @@ Account: the owner's existing QuotesDone Stripe account, no new account. Its sta
 
 ## Left
 
-- `site-v3/src/create/app.js` is a simulation with no call to `/api/jobs`, so nothing to change there yet; the real order page (`static/index.html`) sends the key and follows `checkout_url`. Whatever page calls the API for real must send `Idempotency-Key`.
+- `site-v3/src/app/create.js` posts to `/api/jobs` with the `Idempotency-Key` header and follows `checkout_url`; the old order page `static/index.html` no longer exists on main. Whatever page calls the API must send `Idempotency-Key`.
 - Terms 10.4 wording ("until online checkout is switched on") and a native check of the Arabic invoice strings: a legal pass.
 - Not handled: disputes (`charge.dispute.*`) arrive in the dashboard.
 
