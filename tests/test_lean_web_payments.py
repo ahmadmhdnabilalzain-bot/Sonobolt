@@ -49,7 +49,7 @@ class FakeGateway:
     def create_checkout(self, params, idem):
         self._do("create_checkout", params, idem)
         n = len(self.names("create_checkout"))
-        return {"id": f"cs_test_{n}", "url": f"https://checkout.stripe.test/c/pay/cs_test_{n}"}
+        return {"id": f"cs_test_{n}", "url": f"https://checkout.stripe.com/c/pay/cs_test_{n}"}
 
     def expire_checkout(self, session_id):
         self._do("expire_checkout", session_id)
@@ -153,7 +153,7 @@ def test_an_order_waits_for_payment_and_nothing_is_processed(tmp_path):
     with client:
         body = order(client)
         jid = body["id"]
-        assert body["checkout_url"].startswith("https://checkout.stripe.test/")
+        assert body["checkout_url"].startswith("https://checkout.stripe.com/")
         assert body["job"]["state"] == "awaiting_payment" and body["invoice"]["status"] == "unpaid"
         time.sleep(0.4)
         job = detail(client, jid)

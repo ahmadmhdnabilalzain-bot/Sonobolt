@@ -249,6 +249,7 @@ def purge_job_audio(manager, job: dict, now: float) -> None:
     if job.get("error"):
         job["error"] = job.get("error_type") or "failed"
     job["log"] = []              # engine output has no place in a record kept for years
+    (job.get("result") or {}).pop("mix_shape", None)          # the picture of the mix goes with the mix
     job["audio_deleted_at"] = now
 
 
