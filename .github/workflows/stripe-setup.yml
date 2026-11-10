@@ -1,0 +1,63 @@
+name: Stripe setup
+
+# Manual only, from main only. Reads (check) or sets up the Stripe webhook for the app without any session holding a
+# key: STRIPE_SETUP_KEY is an environment secret of `azure-production`, entered by the owner in GitHub's UI. A new
+# signing secret goes from Stripe straight into the Container App (OIDC login, no Azure secret in GitHub) and is never
+# printed. docs/SECRET-FREE-WORKFLOWS.md; the tool is tools/ops/stripe_setup.py.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: check (read-only), create-webhook, or roll-webhook-secret (new endpoint and secret, old one deleted)
+        default: check
+        type: choice
+        options: [check, create-webhook, roll-webhook-secret]
+      confirm:
+        description: for create-webhook or roll-webhook-secret, type the mode's name again
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  id-token: write   # OIDC token for azure/login; no Azure secret is stored in GitHub
+
+concurrency:
+  group: stripe-setup
+  cancel-in-progress: false
+
+jobs:
+  stripe:
+    if: github.ref == 'refs/heads/main'   # branch code never reaches the environment's secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: azure-production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Azure login (OIDC)
+        id: az
+        if: vars.AZURE_CLIENT_ID != ''
+        continue-on-error: ${{ inputs.mode == 'check' }}   # check still reads Stripe without Azure
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906   # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Stripe webhook (${{ inputs.mode }})
+        env:
+          STRIPE_SETUP_KEY: ${{ secrets.STRIPE_SETUP_KEY }}
+          DJAI_STRIPE_SECRET_KEY: ${{ secrets.DJAI_STRIPE_SECRET_KEY }}   # optional; only its prefix class is reported
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+          AZURE_READY: ${{ steps.az.outcome == 'success' }}
+          PYTHONPATH: src
+          AZURE_EXTENSION_USE_DYNAMIC_INSTALL: yes_without_prompt   # in case `az containerapp` is an extension here
+        run: python3 tools/ops/stripe_setup.py "$MODE" --confirm "$CONFIRM" --azure "$AZURE_READY" --out stripe-setup-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stripe-setup-report
+          path: stripe-setup-out/
+          retention-days: 7
+          if-no-files-found: ignore
