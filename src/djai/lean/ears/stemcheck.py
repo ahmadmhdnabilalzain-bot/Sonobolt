@@ -37,7 +37,8 @@ N_FFT, HOP = 2048, 512         # 93 ms / 23 ms at the 22.05 kHz analysis rate
 FPS = SR / HOP
 
 
-def _db(p, floor=1e-14):
+def power_db(p, floor=1e-14):
+    """Power (mean square) to dB, 10 log10, floored so silence stays finite. Amplitude levels are 20 log10."""
     return 10.0 * np.log10(np.maximum(p, floor))
 
 
@@ -103,8 +104,8 @@ def sum_check(mix, stems: dict, rate: int) -> dict:
     edges = range(0, max(1, n - b + 1), b)
     worst = max(((_p(r[i:i + b]) / (_p(mix[i:i + b]) + 1e-14), i) for i in edges if _p(mix[i:i + b]) > 1e-7),
                 default=(0.0, 0))
-    return {"residual_db": _db(_p(r) / (_p(mix[:n]) + 1e-14)), "worst_5s_db": _db(worst[0]), "worst_s": worst[1] / rate,
-            "gain_db": _db(_p(s) / (_p(mix[:n]) + 1e-14))}
+    return {"residual_db": power_db(_p(r) / (_p(mix[:n]) + 1e-14)), "worst_5s_db": power_db(worst[0]), "worst_s": worst[1] / rate,
+            "gain_db": power_db(_p(s) / (_p(mix[:n]) + 1e-14))}
 
 
 # --------------------------------------------------------------------------- TF helpers
@@ -179,15 +180,15 @@ def coherent_leak(A, B, PA=None, PB=None, shifts=(5, 13, 29, 47)) -> dict:
     total = max(float(leak.sum()), 0.0)
     pa = float(PA.sum()) + 1e-20
     worst = float(blocks[int(np.argmax(leak))] / FPS) if len(leak) else None
-    return {"re_stem_db": _db(total / pa, 1e-9), "re_source_db": _db(total / (pb + 1e-20), 1e-9), "time_s": worst}
+    return {"re_stem_db": power_db(total / pa, 1e-9), "re_source_db": power_db(total / (pb + 1e-20), 1e-9), "time_s": worst}
 
 
 def ridge_contrast(A, B, frames: np.ndarray | None = None, lo=200.0, hi=4000.0) -> dict:
     """Phase-free: how much louder A is exactly on B's spectral ridges (its harmonics, its formant-shaped
     partials) than 4-5 bins beside them, in the frames given. 0 dB for independent sources."""
     a, b = _bin(lo), _bin(hi)
-    la = _db(np.abs(A[a - 6:b + 6]) ** 2)
-    lb = _db(np.abs(B[a - 6:b + 6]) ** 2)
+    la = power_db(np.abs(A[a - 6:b + 6]) ** 2)
+    lb = power_db(np.abs(B[a - 6:b + 6]) ** 2)
     active = lb.max(axis=0) > np.percentile(lb.max(axis=0), 95) - 30
     use = active if frames is None else active & frames[:A.shape[1]]
     if use.sum() < FPS:
@@ -210,7 +211,7 @@ def tonal_in_drums(D, gaps: np.ndarray) -> dict:
     the ridge share of the between-hit energy read melody leak (or tuned percussion: see limits)."""
     a, b = _bin(250), _bin(2000)
     P = np.abs(D[a - 8:b + 8]) ** 2
-    r = _ridges(_db(P), 10.0)
+    r = _ridges(power_db(P), 10.0)
     r[:8] = r[-8:] = False
     wide = binary_dilation(r, structure=np.ones((3, 1), bool))
     long = binary_opening(wide, structure=np.ones((1, 14), bool))
@@ -220,9 +221,9 @@ def tonal_in_drums(D, gaps: np.ndarray) -> dict:
     gp = gaps[:P.shape[1]]
     pg = float(P[:, gp].sum()) + 1e-20
     voice = (np.abs(D[_bin(300):_bin(3400)]) ** 2).sum(axis=0)
-    return {"sustained_db": _db(float((P * long).sum()) / total, 1e-9),
-            "gap_tonal_db": _db(float((P * wide)[:, gp].sum()) / pg, 1e-9),
-            "gap_voice_band_db": _db(float(voice[gp].sum()) / max(int(gp.sum()), 1) * D.shape[1] / total, 1e-9),
+    return {"sustained_db": power_db(float((P * long).sum()) / total, 1e-9),
+            "gap_tonal_db": power_db(float((P * wide)[:, gp].sum()) / pg, 1e-9),
+            "gap_voice_band_db": power_db(float(voice[gp].sum()) / max(int(gp.sum()), 1) * D.shape[1] / total, 1e-9),
             "gap_share": float(gp.mean()), "time_s": float(np.argmax(blk) * 215 / FPS)}
 
 
@@ -234,8 +235,8 @@ def sung_mask(words, n_frames: int, fps: float, V):
     sung: ``coherent_leak`` reads that one."""
     a, b = _bin(150), _bin(3000)
     P = np.abs(V[a:b]) ** 2
-    lvl = _db(P.sum(axis=0))
-    voiced = ((P * _ridges(_db(P), 12.0)).sum(axis=0) > 0.25 * P.sum(axis=0)) & (lvl > np.percentile(lvl, 95) - 30)
+    lvl = power_db(P.sum(axis=0))
+    voiced = ((P * _ridges(power_db(P), 12.0)).sum(axis=0) > 0.25 * P.sum(axis=0)) & (lvl > np.percentile(lvl, 95) - 30)
     if words is not None:
         src = "word timings and vocal stem harmonic ridges"
         spans = sorted((float(w["start"]), float(w["end"])) for w in words)
@@ -270,7 +271,7 @@ def vocal_floor(v, sung, unsung, fps: float) -> dict:
     ref = float(np.percentile(su, 95)) + 1e-14
     q = float(np.percentile(un, 25))
     j = np.nonzero(unsung[k])[0]
-    return {"floor_db": _db(q / ref), "unsung_s": float(un.size * 0.5), "time_s": float(j[int(np.argmax(un))] * 0.5)}
+    return {"floor_db": power_db(q / ref), "unsung_s": float(un.size * 0.5), "time_s": float(j[int(np.argmax(un))] * 0.5)}
 
 
 def sung_vs_unsung(D, sung, unsung) -> dict:
@@ -285,7 +286,7 @@ def sung_vs_unsung(D, sung, unsung) -> dict:
         sec = e[:n][m & playing]
         if sec.size < 4 * FPS:
             return {"delta_db": None}
-        vals[k] = _db(float(np.percentile(sec, 25))) - _db(float(np.percentile(sec, 90)))
+        vals[k] = power_db(float(np.percentile(sec, 25))) - power_db(float(np.percentile(sec, 90)))
     return {"delta_db": vals["sung"] - vals["unsung"]}
 
 
@@ -308,18 +309,18 @@ def hit_leak(y_hf, d_hf, hits) -> float | None:
         if t < 50 or t + 30 >= len(ey):
             continue
         dp, dq = ed[t:t + 25].mean(), ed[t - 45:t - 15].mean()
-        if _db(dp) - _db(dq) < 6.0:
+        if power_db(dp) - power_db(dq) < 6.0:
             continue
         gain.append(ey[t:t + 25].mean() - ey[t - 45:t - 15].mean())
         ref.append(dp)
-    return _db(max(float(np.median(gain)), 0.0) / (float(np.median(ref)) + 1e-14), 1e-9) if len(gain) >= 8 else None
+    return power_db(max(float(np.median(gain)), 0.0) / (float(np.median(ref)) + 1e-14), 1e-9) if len(gain) >= 8 else None
 
 
 def chopped_hits(d, hits) -> dict:
     """Hits whose decay is cut: a >= 24 dB fall within 10 ms, within 30 dB of the hit's peak, not
     recovering for 30 ms. The fastest natural decays here (closed hats) fall about 5 dB in 10 ms."""
     x = band(d, SR, 200.0, None, order=2)
-    e = _db(_env(x, 5.0))
+    e = power_db(_env(x, 5.0))
     n, bad, first = 0, 0, None
     ts = (np.asarray(hits) * 1000 // SR).astype(int)
     for k, t in enumerate(ts):
@@ -352,10 +353,10 @@ def pre_echo(d, mix) -> dict:
         pk = ed[t:t + 10].max()
         floor = pk * 1e-6                       # a gated silence before the hit must not read as a rise
         base, pre = max(ed[t - 45:t - 25].mean(), floor), max(ed[t - 14:t - 4].mean(), floor)
-        if _db(pk) - _db(base) < 15.0:          # needs a clear HF attack over what precedes it
+        if power_db(pk) - power_db(base) < 15.0:          # needs a clear HF attack over what precedes it
             continue
-        rd.append(_db(pre) - _db(base))
-        rm.append(_db(max(em[t - 14:t - 4].mean(), floor)) - _db(max(em[t - 45:t - 25].mean(), floor)))
+        rd.append(power_db(pre) - power_db(base))
+        rm.append(power_db(max(em[t - 14:t - 4].mean(), floor)) - power_db(max(em[t - 45:t - 25].mean(), floor)))
     if len(rd) < 8:
         return {"rise_db": None, "mix_rise_db": None, "hits": len(rd)}
     return {"rise_db": float(np.percentile(rd, 25)), "mix_rise_db": float(np.percentile(rm, 25)), "hits": len(rd)}
@@ -365,7 +366,7 @@ def gating(x, mix) -> dict:
     """Stem chopped on and off while the mix goes on: >= 30 dB falls within 20 ms from within 35 dB of the
     stem's loud level with the mix within 10 dB, per minute, and the share of playing time at digital
     silence (< -90 dBFS with the mix within 30 dB of its median)."""
-    e, m = _db(_env(x, 10.0, SR / 200.0), 1e-12), _db(_env(mix, 10.0, SR / 200.0), 1e-12)
+    e, m = power_db(_env(x, 10.0, SR / 200.0), 1e-12), power_db(_env(mix, 10.0, SR / 200.0), 1e-12)
     n = min(len(e), len(m))
     if n < 200:
         return {"steps_per_min": None, "silent_share": None, "time_s": None}
@@ -390,7 +391,7 @@ def musical_noise(x) -> dict:
     top = np.percentile(P, 99.9)
     if top <= 1e-14:
         return {"spottiness_db": None}
-    L = _db(P / top, 1e-11)
+    L = power_db(P / top, 1e-11)
     mean = uniform_filter(L, size=(5, 9), mode="nearest")
     use = (mean > -55.0) & (mean < -25.0)
     return {"spottiness_db": float(np.std((L - mean)[use])) if use.mean() > 0.01 else None}
@@ -418,7 +419,7 @@ def measure(mix, drums, vocals, melody, rate: int = SAMPLE_RATE, words=None) -> 
     dhf = band(d, SR, 6000.0, 10500.0, order=2)
     return {
         "duration_s": n / rate,
-        "level_re_mix_db": {k: _db(_p(fixed[k]) / (_p(mix[:n]) + 1e-14)) for k in fixed},
+        "level_re_mix_db": {k: power_db(_p(fixed[k]) / (_p(mix[:n]) + 1e-14)) for k in fixed},
         "alignment": al, "sum": sm,
         "leak": {"vocals_in_drums": coherent_leak(Zd, Zv, Pd, Pv), "vocals_in_melody": coherent_leak(Zm, Zv, Pm, Pv),
                  "melody_in_drums": coherent_leak(Zd, Zm, Pd, Pm), "drums_in_melody": coherent_leak(Zm, Zd, Pm, Pd),
