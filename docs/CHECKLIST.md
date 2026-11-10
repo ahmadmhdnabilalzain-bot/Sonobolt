@@ -356,3 +356,4 @@ Includes track analysis.
 - [~] DJAI-276 Site to 10/10: cinematic dive, musical varied DJ motion, richer inner pages, About with photos and credit logos; keep the press kit in a private release.
 - [~] DJAI-277 Products line: DJ mix active; production and lyric videos coming soon; no duplicate Pricing.
 - [~] DJAI-278 No logos; licensed music photos, well compressed; loading animations everywhere.
+- [~] DJAI-279 No "legal" in site labels: "Contact"; footer "Policies".
