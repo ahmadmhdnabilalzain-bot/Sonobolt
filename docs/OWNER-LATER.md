@@ -14,6 +14,8 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       `DJAI_STRIPE_SECRET_KEY` (live restricted key), `STRIPE_SETUP_KEY` (webhook-endpoint key), later `DJAI_SMTP_USER` and
       `DJAI_SMTP_PASSWORD`. **Owner**: sign-ins only.
 - [x] Stripe account: QuotesDone's (owner, DJAI-248); the two restricted keys come from it.
+- [ ] Stripe Dashboard > Settings > Customer emails: switch off "Successful payments" and "Refunds" (DJAI-255), after
+      checking QuotesDone does not rely on Stripe's receipts; if it does, leave them on and ask the owner.
 - [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
 - [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs (after deciding Azure GPU vs RunPod).
 - [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains.
