@@ -316,4 +316,4 @@ Includes track analysis.
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
 - [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
 - [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).
-- [~] DJAI-238 Country source = DB-IP "IP to Country Lite" file baked into the image at build time, CC BY 4.0 credit, monthly re-publish refreshes it (built; image workflow to confirm the download).
+- [~] DJAI-261 Country source = DB-IP "IP to Country Lite" file baked into the image at build time, CC BY 4.0 credit, monthly re-publish refreshes it (built; image workflow to confirm the download).
