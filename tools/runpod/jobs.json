@@ -1,0 +1,19 @@
+{
+ "_about": "Allow-list for .github/workflows/runpod-run.yml (tools/runpod/runner.py). A dispatch names one key of `jobs`; nothing else can run. entry: the pod script, run with bash from the unpacked `ship` paths; it gets IN_DIR (inputs), OUT_DIR (everything to bring back), POD_DEADLINE_S and POD_DEADLINE_AT (when it is killed, 10 minutes before the pod deletes itself), and REHEARSE=1 on a CPU rehearsal. ship: git paths archived at the dispatched ref. gpus: RunPod Secure Cloud GPU type ids in order of preference. weights_release: a private DRAFT GitHub release for files matching weights_globs (never Git, never the artifact). inputs: optional {release, patterns} downloaded on the runner from a private draft release and pushed to the pod.",
+ "jobs": {
+  "stems-finetune-smoke": {
+   "_note": "tools/stemtrain/pod_entry.sh lands with PR #255 (branch claude/stems-finetune-20261110). Until it is on the dispatched ref this job refuses before anything is started.",
+   "entry": "tools/stemtrain/pod_entry.sh",
+   "ship": ["constraints-lean.txt", "src/djai/__init__.py", "src/djai/lean", "tools/stemtrain"],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": ["NVIDIA RTX A5000", "NVIDIA RTX A4500", "NVIDIA L4"],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.60,
+   "disk_gb": 80,
+   "max_hours": 1.0,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": ["*.ckpt", "*.pt", "*.pth", "*.safetensors"]
+  }
+ }
+}

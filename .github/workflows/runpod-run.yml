@@ -1,0 +1,89 @@
+name: RunPod run
+
+# Manual only. Runs one allow-listed job (tools/runpod/jobs.json) on one RunPod Secure Cloud pod. The default reads the
+# balance and prices and starts nothing. RUNPOD_API_KEY (repository secret) and the GitHub token stay on this runner;
+# the pod gets neither. Money rules: tools/runpod/budget.json and tools/runpod/runner.py. docs/SECRET-FREE-WORKFLOWS.md.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: a job name from tools/runpod/jobs.json
+        required: true
+        type: string
+      mode:
+        description: read-only, rehearse (the pod script on this runner's CPU, no RunPod spend) or paid (starts a pod)
+        default: read-only
+        type: choice
+        options: [read-only, rehearse, paid]
+      max_usd:
+        description: paid only, the most this run may spend in USD (at most 6.00)
+        default: ''
+        type: string
+      baseline:
+        description: paid only, the RunPod balance the read-only run printed (USD)
+        default: ''
+        type: string
+
+permissions:
+  contents: write   # the runner reads and writes the private draft releases. The pod never gets this token
+
+concurrency:
+  group: runpod-run   # one paid pod at a time, so two runs cannot both pass the floor check
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      JOB: ${{ inputs.job }}
+    steps:
+      - run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"   # the pod's life fits inside this job's 6 h
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Paid runs start only from main
+        if: inputs.mode == 'paid' && github.ref != 'refs/heads/main'
+        run: |
+          echo "REFUSED: paid mode runs only from main (branch code must not reach the RunPod key)"
+          exit 2
+      - name: Job against the allow-list (no secret)
+        if: inputs.mode != 'read-only'
+        run: python3 tools/runpod/runner.py check
+      - name: Balance, prices, plan and budget (read-only)
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 tools/runpod/runner.py dryrun
+      - name: Free disk for the rehearsal image
+        if: inputs.mode == 'rehearse'
+        run: |
+          docker image prune -af > /dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/.ghcup /usr/lib/jvm /usr/share/swift
+          df -h /
+      - name: Rehearse the pod script on CPU
+        if: inputs.mode == 'rehearse'
+        timeout-minutes: 70
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/runpod/runner.py rehearse
+      - name: Paid run
+        if: inputs.mode == 'paid' && github.ref == 'refs/heads/main'
+        timeout-minutes: 340
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          MAX_USD: ${{ inputs.max_usd }}
+          BASELINE_BALANCE: ${{ inputs.baseline }}
+        run: python3 tools/runpod/runner.py run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runpod-run-${{ github.run_id }}
+          path: runpod-out/   # numbers, logs and small text only; weights go to the job's draft release
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Terminate our pods, list all pods
+        if: always()
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 tools/runpod/runner.py cleanup

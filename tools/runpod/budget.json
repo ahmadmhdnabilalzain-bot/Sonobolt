@@ -1,0 +1,6 @@
+{
+ "total_cap_usd": 24,
+ "per_run_cap_usd": 6,
+ "balance_floor_usd": null,
+ "basis": "The owner approved US$24 in total for the stems fine-tune, at most US$6 a run (10 Nov 2026). Set balance_floor_usd once, after the owner's top-up: the RunPod balance the read-only mode prints before the first paid run, minus 24.00. Paid mode refuses while it is null or negative. The floor counts spend by balance, so a later top-up would add to what may be spent: raise the floor by the same amount in a commit."
+}
