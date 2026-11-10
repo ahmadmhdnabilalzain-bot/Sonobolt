@@ -5,7 +5,7 @@ multi-resolution STFT, as both parents used).
 usage:
   python tools/stemtrain/train.py render CONFIG SOURCES DATA [--workers N] [--train N --val N --seconds S]
   python tools/stemtrain/train.py preflight CONFIG WEIGHTS
-  python tools/stemtrain/train.py train CONFIG WEIGHTS DATA OUT [--max-steps N] [--chunk N] [--val-songs N]
+  python tools/stemtrain/train.py train CONFIG WEIGHTS DATA OUT [--max-steps N] [--chunk N] [--batch N] [--val-songs N]
                                         [--lr X] [--fixed-batch] [--spent USD]
 
 ``render`` writes DATA/train and DATA/val (synth.py with sources.json's files). ``preflight`` proves the one-head
@@ -272,12 +272,15 @@ def main(argv=None) -> None:
     ap.add_argument("--seconds", type=float)
     ap.add_argument("--max-steps", type=int)
     ap.add_argument("--chunk", type=int)
+    ap.add_argument("--batch", type=int, help="override training.batch_size (the CPU smoke test)")
     ap.add_argument("--val-songs", type=int)
     ap.add_argument("--lr", type=float)
     ap.add_argument("--fixed-batch", action="store_true")
     ap.add_argument("--spent", type=float, default=0.0, help="US$ of pod time spent before training started")
     a = ap.parse_args(argv)
     cfg = read_yaml(a.config)
+    if a.batch:
+        cfg["training"]["batch_size"] = a.batch
     if a.cmd == "render":
         src, data = a.paths
         d = cfg["data"]
