@@ -1,5 +1,5 @@
 import { AED_PER_HOUR, MAX_HOURS } from './limits.js';
-import { headTags, meta } from './seo.mjs';
+import { headTags, bodyTags, meta } from './seo.mjs';
 // Page shell shared by every page: head, header, dropdown, phone sheet, footer.
 import fs from 'node:fs';
 
@@ -191,7 +191,7 @@ ${consent ? consentBox(lang) : ''}
 <script>${assets.nav}</script>
 ${consent ? `<script>${assets.consent}</script>` : ''}
 ${page.script || ''}
-</body>
+${page.app ? '' : bodyTags(page) + '\n'}</body>
 </html>
 `;
 }

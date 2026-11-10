@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { HEAD, check, headTags, sitemap, robots, meta } from '../src/seo.mjs';
+import { HEAD, check, headTags, bodyTags, sitemap, robots, meta } from '../src/seo.mjs';
 import { render } from '../src/chrome.mjs';
 
 // Every marketing page, as the build loads them (the home page with a stand-in for its bundled scenes).
@@ -35,7 +35,7 @@ test('canonical is absolute, alternates are absolute and reciprocal, structured 
     const h = headTags(p);
     if (meta(p).noindex) { assert.match(h, /name="robots" content="noindex"/); continue; }
     assert.match(h, new RegExp(`rel="canonical" href="https://sonobolt.com/${p.path ? p.path + '/' : ''}"`));
-    const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const ld = JSON.parse(bodyTags(p).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(ld['@graph'].some((n) => n['@type'] === 'Organization' && n.legalName === 'quotesdone technologies'));
     for (const [, u] of alt(p)) assert.match(u, /^https:\/\//);
     if (p.alt) {
@@ -47,7 +47,7 @@ test('canonical is absolute, alternates are absolute and reciprocal, structured 
 
 test('the questions page carries every question as FAQPage data, as plain text', () => {
   const q = pages.find((p) => p.path === 'questions');
-  const ld = JSON.parse(headTags(q).match(/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const ld = JSON.parse(bodyTags(q).match(/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
   assert.equal(faq.mainEntity.length, q.faq.length);
   for (const e of faq.mainEntity) assert.ok(!/[<>]/.test(e.acceptedAnswer.text), e.name);

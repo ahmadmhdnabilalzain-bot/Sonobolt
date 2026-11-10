@@ -175,9 +175,14 @@ export function headTags(p) {
     '<meta property="og:image:alt" content="Sonobolt">',
     '<meta name="twitter:card" content="summary_large_image">',
   ];
-  if (!m.noindex) tags.push(`<script type="application/ld+json">${graph(p, m)}</script>`);
-  tags.push(`<script type="speculationrules">${SPECULATE}</script>`);
   return tags.join('\n');
+}
+
+// What goes at the end of <body>: the structured data and the pre-rendering rules. Search engines read JSON-LD anywhere in
+// the page; at the end it does not delay the first paint.
+export function bodyTags(p) {
+  const m = meta(p);
+  return [m.noindex ? '' : `<script type="application/ld+json">${graph(p, m)}</script>`, `<script type="speculationrules">${SPECULATE}</script>`].filter(Boolean).join('\n');
 }
 
 // Checks the build runs over every marketing page: titles at most 60 characters, descriptions 110 to 160, none repeated.
