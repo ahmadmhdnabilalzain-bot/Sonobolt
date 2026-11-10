@@ -130,7 +130,7 @@ backspin in the mix. No history: "not checked" (strict: failure).
 
 ### Level
 
-**R10 No louder than the music where they compete (1-4 kHz).** (blocking)
+**R10 No louder than the music where they compete (1-4 kHz).** (advisory since 10 Nov 2026, DJAI-281; was blocking)
 Why: owner on v1: "really louder than the beat itself", "not blending"; on v2: "way too loud ... I can hear it with my ear
 without looking at any meter" [OWN DJAI-257, DJAI-263]. The ear is most sensitive at 2-5 kHz [WP2]; a scratch's energy is
 there (Hansen's "ahhh" is a band about 1 kHz wide centred 1.2-1.5 kHz, pitch mean 1.5 kHz, spectral centroid 3.6 kHz [H3]).
@@ -149,11 +149,21 @@ dB and lesson 12 at +9..+12 dB; it uses a different statistic from this rule's p
 missing:** a level sweep heard by the owner (one transition at -12..+6 dB in 3 dB steps, he names the loudest that is
 fine) to set R10 from his ear rather than from a rejection.
 
-**R10b K-weighted loudness under the music.** (advisory)
-Why: as R10; a broadband cross-check.
-Measured: integrated loudness (pyloudnorm, 400 ms blocks) of the scratch layer over its span minus the music's (2 bars
-before); limit -8 LU (v2 at -4.5 LU was "way too loud"). Advisory: the same owner-verdict origin as R10, and a stutter of
-B's own first hit at B's level (v3) is meant to be as loud as B.
+**R10b Audible, but under the music (K-weighted loudness).** (blocking since 10 Nov 2026, DJAI-281; was advisory)
+Why: the owner on v1/v2: "way too loud"; on v4, whose voice scratches R10 had pushed 19-24 LU under the music: "I didn't
+hear any scratch" (DJAI-281). A scratch nobody hears serves no transition, so too quiet is trash as well.
+Measured: integrated loudness (pyloudnorm, 400 ms blocks) of the scratch layer over its span (at least 0.45 s) minus the
+music's (the 2 bars before the scratch). Limits: **-18 LU <= scratch - music <= -6.5 LU**, provisional.
+Where the bounds come from (measured 10 Nov with this rule's own statistic on the exact layers): clips he called too loud:
+v2 technique clips -4.5 LU, v2 transitions -6.0..+1.1 LU (t1_power_in -6.0, t4_throw_fade -5.6), v1 -7.0..+4.1 LU; clips he
+did not hear: v4 -19.3..-23.9 LU. The upper bound sits just under the quietest "too loud" transition, the lower one just
+above the loudest inaudible clip. Limits: the "too loud" clips were synthetic songs with sparse mids, the inaudible ones
+real songs; one listener; a blind ladder (-7 to -17 LU in 2.5 LU steps, `research/scratching/demos-v4/ladder`) is what
+should set both bounds next.
+
+**Why R10 lost its vote.** R10 compares the scratch's 1-4 kHz p90 with the music's band MEDIAN; for a peaky voice scratch
+over music with little 1-4 kHz content the two level measures sit 20 dB apart (R10 = -3 dB came out at R10b = -24 LU). R10
+stays as an advisory report.
 
 ### Sound source and artefacts
 
@@ -254,12 +264,12 @@ is not recoverable); the renderer reports it [OWN DJAI-254].
 
 ## The "trash" verdict
 
-FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10, R11, R12, R13, R14, R15, R17, R18. In strict mode
-(the gate) also when R1, R3, R7, R8, R9, R11 or R17 could not be checked for lack of context. Blocking rules R4 and R24 are
+FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18. In strict
+mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11 or R17 could not be checked for lack of context. Blocking rules R4 and R24 are
 always "not checked": a PASS never claims them.
 
 Count: 30 rule entries (R0 "there is a scratch", R1-R27, R7b, R10b). 25 have a computable check: 17 blocking (R0, R1,
-R2, R3, R5, R7, R7b, R8, R9, R10, R11, R12, R13, R14, R15, R17, R18) and 8 advisory (R6, R10b, R16, R19, R20, R21, R22,
+R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18) and 8 advisory (R6, R10, R16, R19, R20, R21, R22,
 R23). 5 are not measurable yet (R4, R24, R25 (rise time reported, no threshold), R26, R27).
 
 ## Calibration (10 Nov 2026; `tools/qa/scratch_judge_calibrate.py`, outputs outside Git)

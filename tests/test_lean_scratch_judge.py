@@ -48,7 +48,7 @@ def _scratch_hits(n, starts, f=1500.0, gain=0.05, seed=3):
     return y
 
 
-def _clean_transition(level_gain=0.01, gap=0.06, starts=None, source=None):
+def _clean_transition(level_gain=0.07, gap=0.06, starts=None, source=None):
     """A: three bars of beat; B: the same beat from its beat 1 at 3 bars; the scratch: 1/16 hits on A's last bar,
     ending ``gap`` s before B's beat 1."""
     tb = 3 * BAR
@@ -155,8 +155,16 @@ def test_too_loud_is_trash():
     mix, sc, ctx = _clean_transition(level_gain=0.8)
     res = J.judge(mix, sc, ctx)
     assert res["verdict"] == "FAIL" and res["trash"]
-    assert "R10" in res["failed_blocking"]
+    assert "R10b" in res["failed_blocking"] and "R10" in res["failed_advisory"]
     assert res["score"] <= 4.0
+
+
+def test_too_quiet_to_hear_is_trash_too():
+    """DJAI-281: the owner heard no scratch in clips 19-24 LU under the music."""
+    mix, sc, ctx = _clean_transition(level_gain=0.01)
+    res = J.judge(mix, sc, ctx)
+    assert "R10b" in res["failed_blocking"]
+    assert _rule(res, "R10b")["measured"]["scratch_minus_music_lu"] < J.LEVEL_LUFS_MIN
 
 
 def test_a_synthetic_source_is_trash_even_when_it_measures_clean():
@@ -275,7 +283,7 @@ def test_gate_falls_back_to_the_plain_transition_on_fail_and_says_why():
     assert not out.used_scratch and out.verdict == "FAIL"
     assert np.array_equal(out.audio, _plain())
     assert out.history_entry == ""
-    assert "R10" in reasons[0]["failed"] and "plain transition used" in reasons[0]["reason"]
+    assert "R10b" in reasons[0]["failed"] and "plain transition used" in reasons[0]["reason"]
 
 
 def test_gate_is_strict_about_missing_context():
