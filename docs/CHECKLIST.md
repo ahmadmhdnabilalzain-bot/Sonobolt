@@ -346,3 +346,4 @@ Includes track analysis.
 - [~] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production.
 - [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps.
 - [~] DJAI-268 Gate 0 amended: drums pilot must cut melody-in-drums leak by 3 dB on the 13 EDM windows.
+- [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar.
