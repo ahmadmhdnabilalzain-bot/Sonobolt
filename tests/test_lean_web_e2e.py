@@ -20,6 +20,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
+from djai.lean.web.routes import orders  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, sign_in, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
@@ -595,7 +596,9 @@ def test_probe_accepts_only_audio_containers(monkeypatch, stdout, seconds):
         assert jobs.LeanEngine().probe("x.mp3") == seconds
 
 
-def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_path):
+def test_a_job_that_got_past_the_order_check_but_cannot_finish_fails_plainly(tmp_path, monkeypatch):
+    """The job's own check is the net under the order's (test_lean_web_life.py): a server slower than estimated."""
+    monkeypatch.setattr(orders, "stems_overrun_hours", lambda *a: None)
     class Slow(FakeEngine):
         def stems_seconds(self, audio_s):
             return 400 * 3600.0
@@ -606,13 +609,13 @@ def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_pat
         assert j["status"] == "failed" and eng.separated == []
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
         said = views.public_job(j)["message"]             # not swapped for the generic line
-        assert "about 400 hours" in said and "at most 96" in said
+        assert "about 400 hours" in said and "at most 24" in said
 
 
 def test_a_job_that_fits_or_has_no_estimate_runs(tmp_path):
     class Fine(FakeEngine):
         def stems_seconds(self, audio_s):
-            return 0.5 * 96 * 3600.0
+            return 0.5 * 24 * 3600.0
     for eng in (Fine(), type("Gpu", (Fine,), {"stems_seconds": lambda self, s: None})()):
         client, _ = make(tmp_path / type(eng).__name__, eng)
         with client:

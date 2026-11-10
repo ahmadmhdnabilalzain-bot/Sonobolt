@@ -26,7 +26,7 @@ import pytest
 import soundfile as sf
 from scipy.signal import butter, sosfilt
 
-from djai.lean import stretch
+from djai.lean import gainride, stretch
 from djai.lean.mix import Deck, plan, render
 from djai.lean.mix.deck import TEMPO_CUT, Shape
 
@@ -147,8 +147,8 @@ def differences(want: dict, got: dict) -> list[str]:
     return out
 
 
-@pytest.fixture(scope="module")
-def rendered(tmp_path_factory):
+def render_golden_set(out: Path, *, ride: bool = True) -> dict:
+    """The golden set rendered into ``out`` (the report). ``ride=False`` plans no master gain ride."""
     def rubberband_stand_in(pcm, tempo, rate, pitch=1.0):
         assert pitch == 1.0 and abs(tempo - 1.0) <= stretch.VARISPEED_MAX, "the golden scenario must stay within varispeed"
         return stretch.varispeed(pcm, tempo, rate)
@@ -156,15 +156,46 @@ def rendered(tmp_path_factory):
     with pytest.MonkeyPatch.context() as mp:
         mp.delenv("DJAI_SOUND_LIB", raising=False)     # synthesized kit: same result on CI
         mp.setattr(stretch, "rubberband", rubberband_stand_in)
+        if not ride:
+            mp.setattr(gainride, "plan_envelope", lambda peaks, ms, rate, target: np.zeros(len(peaks)))
         decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12, camelot="8A"),     # blend
                  _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # big-gap join
                        stem_intro=True, level=0.7),
                  _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # tempo cut and bridge
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
-        out = tmp_path_factory.mktemp("golden")
-        report = render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True,
-                                    techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE)
-        return fingerprint(out, report)
+        return render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True,
+                                  techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE)
+
+
+@pytest.fixture(scope="module")
+def rendered_set(tmp_path_factory):
+    out = tmp_path_factory.mktemp("golden")
+    return out, render_golden_set(out)
+
+
+@pytest.fixture(scope="module")
+def rendered(rendered_set):
+    return fingerprint(*rendered_set)
+
+
+def test_the_master_ride_moves_bars_only_inside_its_windows(rendered_set, tmp_path):
+    """The same set with no master ride differs from it only where a ride was reported, and by no more than
+    the ride's depth: nothing else in the master moves a bar."""
+    out, report = rendered_set
+    plain = render_golden_set(tmp_path, ride=False)
+    rides = report["master"]["limiter"]["ride"]["rides"]
+    assert rides, "the golden set must contain a ride, or this test checks nothing"
+    bounds = report["bar_bounds_s"]
+    with_ride, without = _bar_levels(out / "mix.wav", bounds), _bar_levels(tmp_path / "mix.wav", bounds)
+    for band, vals in with_ride.items():
+        for i, (a, b) in enumerate(zip(bounds, bounds[1:])):
+            moved = vals[i] - without[band][i]
+            window = [r for r in rides if r["start_s"] < b and r["end_s"] > a]
+            if not window:
+                assert abs(moved) <= DB_TOLERANCE, f"{band}[{i}] moved {moved:+.3f} dB outside every ride window"
+            else:
+                assert -max(r["reduction_db"] for r in window) - DB_TOLERANCE <= moved <= DB_TOLERANCE, (band, i, moved)
+    assert plain["master"]["limiter"]["ride"]["n_rides"] == 0
 
 
 def test_render_matches_golden(rendered):

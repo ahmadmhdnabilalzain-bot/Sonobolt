@@ -251,13 +251,15 @@ def critique(ctx, env: np.ndarray | None = None) -> list[Finding]:
             {"action": "lower_master", "param": "levels.MASTER_CEILING_DBTP / master gain",
              "delta_db": -(tp - ceiling + 0.1)}))
     mp3_tp = master.get("mp3_true_peak_dbtp")
-    if mp3_tp is not None and mp3_tp > ceiling + 0.2:
+    lim = master.get("limiter") or {}
+    unfixed = bool(lim.get("ceiling_exceeded"))      # the render's own check failed
+    if mp3_tp is not None and (mp3_tp > ceiling + 0.2 or unfixed):
         out.append(Finding(
-            "levels", "true_peak_over_mp3", None, ramp(mp3_tp - ceiling, 0.2, 2.0, 0.3, 0.8),
-            "MP3 peaks over the ceiling", f"The MP3 peaks at {mp3_tp:.2f} dBTP (ceiling {ceiling:.1f}).",
+            "levels", "true_peak_over_mp3", None, 1.0 if unfixed else ramp(mp3_tp - ceiling, 0.2, 2.0, 0.3, 0.8),
+            "MP3 peaks over the ceiling", f"The MP3 peaks at {mp3_tp:.2f} dBTP (ceiling {ceiling:.1f})"
+            + (" after the local gain rides: the render could not bring it under." if unfixed else "."),
             {"mp3_true_peak_dbtp": mp3_tp}, {"action": "lower_master", "param": "master gain",
                                              "delta_db": -(mp3_tp - ceiling + 0.1)}))
-    lim = master.get("limiter") or {}
     gr, frac = float(lim.get("max_gain_reduction_db") or 0.0), float(lim.get("fraction_limited") or 0.0)
     if gr > GR_DB or frac > GR_FRACTION:
         sev = max(ramp(gr, GR_DB, 9.0, 0.3, 0.9), ramp(frac, GR_FRACTION, 0.9, 0.2, 0.7))
