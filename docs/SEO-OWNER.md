@@ -42,20 +42,27 @@ Every "Start a mix", "Sign in" and "My mixes" link on the live site points at `h
 not resolve yet (checked 10 November 2026). Until the app is live, a visitor who presses the main button gets a browser
 error, and a crawler records a dead link on every page. The fix is the app go-live (`app-domain.yml`), not a site change.
 
-## 4. sonobolt.ae (DJAI-247, when its name servers are at Cloudflare)
+## 4. sonobolt.ae (DJAI-247)
 
-The proposal in DJAI-247 is ready in code: the same site on both domains, each its own canonical, `.ae` marked as the UAE
-version. What it takes:
+Built in: `site-production.yml` (input `with_ae`, on by default) builds the same pages a second time for
+`https://sonobolt.ae` and deploys them to their own Pages project, `sonobolt-site-ae`. With `attach_domains` on, it
+attaches `sonobolt.ae` and `www.sonobolt.ae` to that project and writes their proxied CNAME records, as it does for
+.com. Both builds carry the same language map: `en` and `ar` on sonobolt.com, `en-AE` and `ar-AE` on sonobolt.ae,
+`x-default` on sonobolt.com. Each domain is its own canonical and has its own sitemap. There is no redirect by visitor
+location, because Googlebot crawls mostly from the US and would never see the .ae pages.
 
-1. Tasjeel: point `sonobolt.ae` name servers at Cloudflare (owner, in the browser).
-2. A second production build with `SONOBOLT_SITE_ORIGIN=https://sonobolt.ae`, into its own Pages project (or the same
-   project's second domain with a separate deploy), and `SONOBOLT_UAE_ORIGIN=https://sonobolt.ae` set for **both**
-   builds. Every page then carries `en`/`ar` (sonobolt.com), `en-AE`/`ar-AE` (sonobolt.ae) and `x-default`
-   (sonobolt.com), and each build's sitemap lists its own domain.
-3. A second Search Console Domain property for `sonobolt.ae` (step 1 with zone `sonobolt.ae`), and its sitemap.
-4. No redirect by visitor location: Googlebot crawls mostly from the US and would never see the `.ae` pages.
+Two projects instead of one: one project serves the same files on every domain it has, and a static page cannot name a
+different canonical for each host.
 
-Until then nothing on the site mentions `.ae`.
+What the owner does:
+
+1. Check that the sonobolt.ae zone is active on Cloudflare (Tasjeel name servers) and that the production token has
+   DNS Edit on it. If it does not, the attach step stops with "zone sonobolt.ae not visible to the token".
+2. Run site-production as usual.
+3. Add a second Search Console Domain property for `sonobolt.ae` (step 1, zone `sonobolt.ae` in the workflow) and
+   submit `https://sonobolt.ae/sitemap.xml` (step 2).
+
+To deploy .com alone, untick `with_ae`. The .ae alternates then drop out of both builds' pages.
 
 ## 5. Links from other sites (backlinks)
 

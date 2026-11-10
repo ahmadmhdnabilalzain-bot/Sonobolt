@@ -85,3 +85,20 @@ test('the phone menu button is labelled in the page language, both ways', () => 
   const ar = html(pages.find((p) => p.path === 'ar/terms'));
   assert.match(ar, /class="burger" aria-label="فتح القائمة" data-open="فتح القائمة" data-close="إغلاق القائمة"/);
 });
+
+test('with sonobolt.ae (DJAI-247): each domain is its own canonical, .ae is the UAE version, .com the default', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const probe = `import('./src/seo.mjs').then(({ headTags, sitemap, robots }) => { const p = { path: 'terms', alt: '/ar/terms/' };
+    console.log(JSON.stringify({ head: headTags(p), map: sitemap([p]), robots: robots('') })); })`;
+  const run = (origin) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', probe], { env: { ...process.env, SONOBOLT_SITE_ORIGIN: origin, SONOBOLT_UAE_ORIGIN: 'https://sonobolt.ae' }, encoding: 'utf8' }));
+  const com = run('https://sonobolt.com'), ae = run('https://sonobolt.ae');
+  assert.match(com.head, /rel="canonical" href="https:\/\/sonobolt\.com\/terms\/"/);
+  assert.match(ae.head, /rel="canonical" href="https:\/\/sonobolt\.ae\/terms\/"/);
+  for (const h of [com.head, ae.head]) {
+    for (const [l, u] of [['en', 'https://sonobolt.com/terms/'], ['ar', 'https://sonobolt.com/ar/terms/'], ['en-AE', 'https://sonobolt.ae/terms/'], ['ar-AE', 'https://sonobolt.ae/ar/terms/'], ['x-default', 'https://sonobolt.com/terms/']]) {
+      assert.ok(h.includes(`hreflang="${l}" href="${u}"`), `${l} in ${h}`);
+    }
+  }
+  assert.match(ae.map, /<loc>https:\/\/sonobolt\.ae\/terms\/<\/loc>/);
+  assert.match(ae.robots, /Sitemap: https:\/\/sonobolt\.ae\/sitemap\.xml/);
+});
