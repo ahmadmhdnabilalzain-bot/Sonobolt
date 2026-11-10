@@ -34,7 +34,7 @@ PLACEHOLDER_RE = re.compile(r"\[[A-Z][A-Z ]+\]")
 LEGAL_DOCS = {"terms": ("TERMS.md", "Terms of Service"), "privacy": ("PRIVACY.md", "Privacy Policy"),
               "copyright": ("COPYRIGHT.md", "Copyright Policy")}
 # These pages are the site's doc template (static/site/doc, built from site-v3) with the text put in; its one script, the menu,
-# is allowed by its hash (sitepage.csp), and the pages post only to themselves.
+# is allowed by its hash (sitepage.doc_csp), and the pages post only to themselves.
 PAGE_HEADERS = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
 DRAFT_BANNER = ('<p class="draft" role="status"><span><b>Draft.</b> This document is not final: '
                 'the items in square brackets are still to be filled in.</span></p>')

@@ -60,6 +60,7 @@ is held for an internal review instead of delivered (``jobs.Settings.hold_reject
 from __future__ import annotations
 
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -69,7 +70,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import alerts, avscan, background, compliance, mail, notices, payments, security
-from .accounts import Accounts
+from .accounts import Accounts, review_problems
 from .context import AppContext
 from .guards import install_upload_gate, redact_access_log
 from .jobs import JobManager, Settings
@@ -104,7 +105,8 @@ def refuse_unready_production(settings: Settings) -> None:
     job fails at ``mail_hold_hours``). Nothing is filled in for him. It also needs a strong admin token, the proxy
     header trusted, an https public URL and the clamd that scans every upload for malware (``avscan.py``). The job age
     limit may not exceed 24 hours, the limit plus the mail hold 48, the retention 24, and the operator alert address
-    (``DJAI_ALERT_EMAIL``, ``alerts.py``) may not be empty."""
+    (``DJAI_ALERT_EMAIL``, ``alerts.py``) may not be empty. A fixed App Review code (``DJAI_REVIEW_CODE``) needs a
+    closing date at most 30 days ahead (``accounts.review_problems``)."""
     if not settings.production:
         return
     if os.environ.get("DJAI_DEV_AUTH") == "1":          # no development sign-in may ever reach production
@@ -135,6 +137,7 @@ def refuse_unready_production(settings: Settings) -> None:
         missing.append("DJAI_ALERT_EMAIL (the address that is told when a job fails, is late or a payment cannot be taken)")
     missing += payments.key_problems(settings) + payments.hold_window_problems(settings)          # no test key; a hold must outlast its job
     missing += avscan.config_problems()          # every upload is scanned for malware by clamd, or none is accepted
+    missing += review_problems(time.time())          # a fixed sign-in code only inside a dated review window
     if missing:
         raise RuntimeError("DJAI_PRODUCTION=1, but these are not set: " + ", ".join(missing))
 

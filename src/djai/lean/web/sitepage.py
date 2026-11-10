@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
-from .security import _sha256_source, page_csp
+from .security import page_csp
 
 SITE = Path(__file__).resolve().parent / "static" / "site"
 SITE_TOKEN = "{{SITE_URL}}"
@@ -43,12 +43,11 @@ def read(name: str) -> str:
     return file.read_text(encoding="utf-8")
 
 
-def csp(page: str) -> str:
-    """The policy for a page held as text: its own inline scripts by hash, nothing else runs (as ``security.page_csp``)."""
-    hashes = " ".join(_sha256_source(s) for s in re.findall(r"<script>(.*?)</script>", page, flags=re.S))
-    return (f"default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-            "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
-            "form-action 'self'; object-src 'none'")
+def doc_csp() -> str:
+    """The policy for a page built from the ``doc`` template (legal pages, the notice answer): that template's own
+    inline scripts by hash, read from the file, never from the finished page. Hashing the finished page would allow
+    any ``<script>`` that reached it through a filled-in value, and the policy is there for exactly that case."""
+    return page_csp(SITE / "doc" / "index.html")
 
 
 def site_page(file: Path, status: int = 200, **values) -> HTMLResponse:
