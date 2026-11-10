@@ -1,0 +1,342 @@
+{
+ "mode": "ours:/home/user/research/scratching/demos-v6-kick/private/pair2:blend_scratch_B",
+ "method": "exact stems of our render (scratch layer as heard; music = mix - layer)",
+ "seconds": 2.6,
+ "mix_lufs": -16.84964579535,
+ "grid": {
+  "bpm": 99.96586183574986,
+  "downbeat": 9.603278382947769,
+  "given": true
+ },
+ "loudness_windows": [
+  {
+   "t": 0.0,
+   "scratch_lufs": -17.080981405483247,
+   "beat_lufs": -25.05381043392597,
+   "diff": 7.97
+  }
+ ],
+ "scratch_minus_beat_lu": {
+  "median": 7.97,
+  "p10": 7.97,
+  "p90": 7.97,
+  "windows": 1
+ },
+ "scratch_lufs_integrated": -17.262070280425025,
+ "beat_lufs_integrated": -25.24333988687292,
+ "strokes": [
+  {
+   "t": 0.05,
+   "dur_ms": 30.0,
+   "gap_ms": null,
+   "rise_ms": 5.0,
+   "fall_ms": 15.0,
+   "edge_in_db_5ms": 39.9,
+   "edge_out_db_5ms": 7.2,
+   "level_db": -27.6
+  },
+  {
+   "t": 0.2,
+   "dur_ms": 100.0,
+   "gap_ms": 120.0,
+   "rise_ms": 5.0,
+   "fall_ms": 65.0,
+   "edge_in_db_5ms": 52.5,
+   "edge_out_db_5ms": 12.4,
+   "level_db": -10.1,
+   "speed_peak": 0.99,
+   "speed_min": 0.98,
+   "speed_med": 0.98,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": -0.67
+  },
+  {
+   "t": 0.31,
+   "dur_ms": 75.0,
+   "gap_ms": 10.0,
+   "rise_ms": 45.0,
+   "fall_ms": 10.0,
+   "edge_in_db_5ms": 14.0,
+   "edge_out_db_5ms": 21.3,
+   "level_db": -13.7
+  },
+  {
+   "t": 0.5,
+   "dur_ms": 80.0,
+   "gap_ms": 115.0,
+   "rise_ms": 5.0,
+   "fall_ms": 50.0,
+   "edge_in_db_5ms": 46.6,
+   "edge_out_db_5ms": 18.7,
+   "level_db": -10.1
+  },
+  {
+   "t": 0.605,
+   "dur_ms": 75.0,
+   "gap_ms": 25.0,
+   "rise_ms": 35.0,
+   "fall_ms": 20.0,
+   "edge_in_db_5ms": 10.1,
+   "edge_out_db_5ms": 3.3,
+   "level_db": -13.2
+  },
+  {
+   "t": 0.795,
+   "dur_ms": 85.0,
+   "gap_ms": 115.0,
+   "rise_ms": 5.0,
+   "fall_ms": 50.0,
+   "edge_in_db_5ms": 35.6,
+   "edge_out_db_5ms": 12.3,
+   "level_db": -10.1,
+   "speed_peak": 0.98,
+   "speed_min": 0.98,
+   "speed_med": 0.98,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 0.915,
+   "dur_ms": 60.0,
+   "gap_ms": 35.0,
+   "rise_ms": 40.0,
+   "fall_ms": 10.0,
+   "edge_in_db_5ms": 8.7,
+   "edge_out_db_5ms": 22.6,
+   "level_db": -13.0
+  },
+  {
+   "t": 1.1,
+   "dur_ms": 90.0,
+   "gap_ms": 125.0,
+   "rise_ms": 5.0,
+   "fall_ms": 55.0,
+   "edge_in_db_5ms": 39.7,
+   "edge_out_db_5ms": 9.5,
+   "level_db": -9.9
+  },
+  {
+   "t": 1.225,
+   "dur_ms": 65.0,
+   "gap_ms": 35.0,
+   "rise_ms": 35.0,
+   "fall_ms": 10.0,
+   "edge_in_db_5ms": 10.1,
+   "edge_out_db_5ms": 25.7,
+   "level_db": -13.6
+  },
+  {
+   "t": 1.4,
+   "dur_ms": 95.0,
+   "gap_ms": 110.0,
+   "rise_ms": 5.0,
+   "fall_ms": 50.0,
+   "edge_in_db_5ms": 40.5,
+   "edge_out_db_5ms": 20.4,
+   "level_db": -10.5
+  },
+  {
+   "t": 1.515,
+   "dur_ms": 75.0,
+   "gap_ms": 20.0,
+   "rise_ms": 50.0,
+   "fall_ms": 5.0,
+   "edge_in_db_5ms": 9.7,
+   "edge_out_db_5ms": 26.3,
+   "level_db": -13.2
+  },
+  {
+   "t": 1.7,
+   "dur_ms": 75.0,
+   "gap_ms": 110.0,
+   "rise_ms": 5.0,
+   "fall_ms": 45.0,
+   "edge_in_db_5ms": 41.3,
+   "edge_out_db_5ms": 16.3,
+   "level_db": -10.0
+  },
+  {
+   "t": 1.81,
+   "dur_ms": 70.0,
+   "gap_ms": 35.0,
+   "rise_ms": 40.0,
+   "fall_ms": 10.0,
+   "edge_in_db_5ms": 13.2,
+   "edge_out_db_5ms": 25.8,
+   "level_db": -13.5
+  },
+  {
+   "t": 2.0,
+   "dur_ms": 110.0,
+   "gap_ms": 120.0,
+   "rise_ms": 10.0,
+   "fall_ms": 70.0,
+   "edge_in_db_5ms": 40.0,
+   "edge_out_db_5ms": 20.6,
+   "level_db": -10.0
+  },
+  {
+   "t": 2.155,
+   "dur_ms": 135.0,
+   "gap_ms": 45.0,
+   "rise_ms": 80.0,
+   "fall_ms": 35.0,
+   "edge_in_db_5ms": 29.1,
+   "edge_out_db_5ms": 27.2,
+   "level_db": -17.3,
+   "speed_peak": 1.21,
+   "speed_min": 1.05,
+   "speed_med": 1.14,
+   "speed_peak_pos": 0.36,
+   "pitch_slope": 0.16
+  },
+  {
+   "t": 2.31,
+   "dur_ms": 110.0,
+   "gap_ms": 20.0,
+   "rise_ms": 10.0,
+   "fall_ms": 55.0,
+   "edge_in_db_5ms": 36.4,
+   "edge_out_db_5ms": 31.5,
+   "level_db": -10.9,
+   "speed_peak": 0.98,
+   "speed_min": 0.98,
+   "speed_med": 0.98,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 2.455,
+   "dur_ms": 70.0,
+   "gap_ms": 35.0,
+   "rise_ms": 55.0,
+   "fall_ms": 0.0,
+   "edge_in_db_5ms": 8.8,
+   "edge_out_db_5ms": 42.8,
+   "level_db": -16.3
+  }
+ ],
+ "rest_pitch_hz": 61.4024335198065,
+ "stroke_stats": {
+  "dur_ms": {
+   "p10": 63.0,
+   "median": 75.0,
+   "p90": 110.0,
+   "n": 17
+  },
+  "gap_ms": {
+   "p10": 20.0,
+   "median": 40.0,
+   "p90": 120.0,
+   "n": 16
+  },
+  "rise_ms": {
+   "p10": 5.0,
+   "median": 10.0,
+   "p90": 52.0,
+   "n": 17
+  },
+  "fall_ms": {
+   "p10": 8.0,
+   "median": 35.0,
+   "p90": 59.0,
+   "n": 17
+  },
+  "sharp_in_share": 0.59,
+  "sharp_out_share": 0.59,
+  "speed_peak": {
+   "p10": 0.98,
+   "median": 0.98,
+   "p90": 1.14,
+   "n": 4
+  },
+  "speed_min": {
+   "p10": 0.98,
+   "median": 0.98,
+   "p90": 1.03,
+   "n": 4
+  },
+  "speed_range_oct": {
+   "p10": 0.0,
+   "median": 0.01,
+   "p90": 0.15,
+   "n": 4
+  },
+  "peak_pos": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.25,
+   "n": 4
+  },
+  "pitched_share": 0.24
+ },
+ "timbre": {
+  "centroid_hz": {
+   "p10": 67.22,
+   "median": 152.42,
+   "p90": 1091.52,
+   "n": 112
+  },
+  "rolloff85_hz": {
+   "p10": 64.6,
+   "median": 129.2,
+   "p90": 1707.58,
+   "n": 112
+  },
+  "rolloff10_hz": {
+   "p10": 21.53,
+   "median": 86.13,
+   "p90": 172.27,
+   "n": 112
+  },
+  "flatness": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "n": 112
+  },
+  "voiced_share": 0.07
+ },
+ "rhythm": {
+  "sixteenth_histogram": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  "deviation_ms": {
+   "p10": -39.43,
+   "median": 0.31,
+   "p90": 5.09,
+   "n": 17
+  },
+  "abs_deviation_ms": {
+   "p10": 0.37,
+   "median": 5.05,
+   "p90": 39.43,
+   "n": 17
+  },
+  "on_8th_share": 0.47,
+  "on_beat_share": 0.24,
+  "swing_ms": -34.9,
+  "strokes_per_bar": {
+   "p10": 2.5,
+   "median": 8.5,
+   "p90": 14.5,
+   "n": 2
+  },
+  "strokes_per_beat": 3.92
+ }
+}
