@@ -83,7 +83,8 @@ is read by ARM at deploy time and never appears in a file or an output.
   no webhook secret, admin token, IP salt or receipt key, so the tick entry point must not require them at start-up.
 - Part D: the entry point `python -m tools.ops.backup_job` (parameter `backupCommand`) reads `/data/djai`, encrypts to
   `DJAI_BACKUP_AGE_RECIPIENT`, writes to `DJAI_BACKUP_ACCOUNT` / `DJAI_BACKUP_CONTAINER` and keeps `DJAI_BACKUP_KEEP` (14) copies.
-  `tools/ops/backup.py` today has only `make` and `list`, so the name is a proposal.
+  Implemented in `tools/ops/backup_job.py` (records only, via the allow-list in `tools/ops/backup.py`; `age` from the
+  image; Blob REST with the job's managed identity; 14 copies so a purged record leaves the backups within 14 days).
 - Image: `deploy/Dockerfile` has a python base with `tini`; the jobs override its command.
 
 ## Deploy
