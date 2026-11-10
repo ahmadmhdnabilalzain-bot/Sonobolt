@@ -371,3 +371,4 @@ Includes track analysis.
 - [~] DJAI-291 Measure the scratch transitions in the owner's second reference; make them the target.
 - [x] DJAI-292 Website accepted by the owner (10 Nov).
 - [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128.
+- [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
