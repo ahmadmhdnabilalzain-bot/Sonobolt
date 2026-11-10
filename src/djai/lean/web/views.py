@@ -7,8 +7,11 @@ import re
 # Owner, 5 Nov 2026: the process stays private. State and overall percent only; the detail is for admins.
 # Stage shares are the time a real job spends in each (5 Nov e2e, DJ mix and full songs averaged).
 STAGE_SHARE = {"upload": 0.01, "stems": 0.20, "analysis": 0.57, "planning": 0.01, "rendering": 0.21}
-MACHINERY = re.compile(r"stem|model|critic|render|analy[sz]|demucs|whisper|mvsep|separat|profil|plann|\w*(?:Error|"
-                       r"Exception|Timeout)\b|traceback|\.py\b|\.mp3\b", re.I)
+# DJAI-272: a failure message that names a part of the engine, a tool, a rule's threshold or a file path is replaced by
+# the generic one, so no error tells a customer how the mix is made.
+MACHINERY = re.compile(r"stem|model|critic|render|analy[sz]|demucs|whisper|mvsep|separat|profil|plann|roformer|beat.?this|"
+                       r"cnn14|librosa|ffmpeg|rubberband|torch|cuda|gpu|runpod|chorus|phrase|downbeat|camelot|\bbpm\b|"
+                       r"\w*(?:Error|Exception|Timeout)\b|traceback|\.py\b|\.mp3\b|\.json\b|[\\/]\w+[\\/]", re.I)
 GENERIC_FAILURE = "Something went wrong on our side. Your invoice is void and you owe nothing."
 HELD = ("Our automatic check flagged parts of this mix, so a member of our team is listening before it goes "
         "further. They hear it only to judge its quality.")

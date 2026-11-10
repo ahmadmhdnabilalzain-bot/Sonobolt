@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 from .. import ModelError
-from . import pricing
+from . import pricing, shape
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
 from .util import atomic_write_json, event, link_or_copy
@@ -311,8 +311,7 @@ class JobRun:
         # hold). A ceiling that held every render inside the hold (hold / 1.11 played) drops about 15% of the songs of
         # nearly every order.
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
-                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX,
-                           open_high=bool(req.get("open_high")))
+                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX)
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
@@ -323,11 +322,10 @@ class JobRun:
             by_id[d["id"]]["error"] = d["reason"]
         self.order = planned["order"]
         if len(self.order) < 2:
-            raise JobError("Fewer than two of these songs can be blended (tempos more than 10 BPM apart"
-                           " or no chorus found). Add songs with closer tempos.")
+            raise JobError("Fewer than two of these songs can be joined into a mix. "          # DJAI-272: no rule named
+                           "Add songs that are closer in tempo.")
         atomic_write_json(self.out / "set_plan.json", {"order": self.order, "plan": plan,
                                                        "requested": {"shape": req.get("shape"),
-                                                                     "open_high": bool(req.get("open_high")),
                                                                      "start": self.start, "end": self.end,
                                                                      "minutes": self.minutes}})
         self.log("order: " + " → ".join(by_id[s]["title"] for s in self.order))
@@ -394,6 +392,12 @@ class JobRun:
         notes = tempo_cut_notes(report, self.by_id)
         notes += left_out_notes(self.songs)
         result["transition_notes"] = notes
+        # The Ready page's landscape: the mix's coarse band levels, made once here so no web request decodes audio.
+        # A picture only: a mix it cannot be read from still goes out (the page then shows its calm landscape).
+        try:
+            result["mix_shape"] = shape.compute(self.out / "mix.mp3", result["duration_s"])
+        except ValueError:
+            result["mix_shape"] = None
         if result.get("transition_notes"):
             result["note"] = " ".join(x for x in [result.get("note")] + result["transition_notes"] if x)
         if (self.out / "revise_log.json").is_file():          # for the owner; the customer view leaves it out

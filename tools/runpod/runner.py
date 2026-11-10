@@ -1,0 +1,638 @@
+#!/usr/bin/env python3
+"""Generic RunPod runner, the GitHub-runner side of .github/workflows/runpod-run.yml.
+
+It runs one job from the allow-list tools/runpod/jobs.json on one Secure Cloud pod, with the safety rules of
+tools/qa/gpu_test/driver.py (imported, not copied): RUNPOD_API_KEY and GH_TOKEN stay on this runner and are never
+printed; the pod gets neither, only a throwaway SSH key's public half; it deletes itself at a fixed time whatever
+happens here; cleanup terminates our pods by name. Code goes to the pod as a `git archive` of the job's `ship` paths.
+What comes back: small text files (numbers, logs) as the workflow artifact; files matching the job's weights_globs to
+its private DRAFT release (as gpu_test reads its inputs from one); anything else (audio, stems) is listed and dropped.
+
+Money (tools/runpod/budget.json): at most min(max_usd, per_run_cap_usd, 6.00) a run, and at most total_cap_usd in all,
+held as a balance floor (the balance before the first paid run minus the total). A pod's life is cut so its worst case,
+(price + disk) x hours, stays within min(max_usd, balance - floor); no pod when that leaves under 30 minutes.
+
+Commands: check (allow-list, no secret), dryrun (read-only), rehearse (the pod script on this runner's CPU, no RunPod
+spend), run (paid; main only), cleanup (always; ends our pods, only reports other pods), sweep (scheduled; ends our pods
+past their deadline). Exit codes: 0 done, 1 failed, 2 refused.
+
+A pod's name is POD_PREFIX + job + "-" + the epoch second it deletes itself, so a sweep needs no creation time.
+"""
+from __future__ import annotations
+
+import fnmatch
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("gpu_test_driver", HERE.parent / "qa/gpu_test/driver.py")
+D = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(D)
+
+POD_PREFIX = "sonobolt-run-"          # cleanup touches only pods whose name starts with this
+HARD_MAX_PER_RUN = 6.00               # the owner's per-run cap; budget.json cannot raise it
+MIN_POD_S = 30 * 60
+SAFETY_S = 5 * 60                     # off the money-derived life: billing granularity, termination lag
+BOOT_LIMIT_S = 15 * 60
+JOB_LIMIT_S = 340 * 60                # the paid step's timeout in the workflow
+FETCH_S = 10 * 60                     # time kept at the end of a pod's life to copy its outputs back
+DISK_USD_PER_GB_MONTH = 0.10          # RunPod container disk while running (stemlab: 120 GB ~ US$0.02/h)
+TEXT_EXT = {".json", ".jsonl", ".txt", ".log", ".csv", ".tsv", ".md", ".yaml", ".yml"}
+TEXT_MAX_BYTES, ARTIFACT_MAX_BYTES = 5 << 20, 50 << 20
+ASSET_MAX_BYTES = 2 << 30             # GitHub's per-asset limit
+OUT = Path("runpod-out")
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
+RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
+VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
+REPO = D.REPO
+
+
+# What RunPod says when a card has no free machine (HTTP 500 from POST /pods, same text as gpu_test/driver.py meets).
+# Only this answer means "no pod exists, try the next card"; any other failure may have created a pod.
+NO_CAPACITY = ("no instances currently available", "no longer any instances available", "there are no instances")
+
+
+class Refused(Exception):
+    """A precondition failed before anything was started or spent."""
+
+
+class CreateFailed(Exception):
+    """POST /pods failed in a way that may still have created (and be billing) a pod. Our pods were terminated."""
+
+
+def no_capacity(e) -> bool:
+    """True for RunPod's no-capacity answer. Reads the error body; never prints it."""
+    try:
+        body = e.read().decode("utf-8", "replace").lower()
+    except Exception:          # noqa: BLE001
+        return False
+    return any(m in body for m in NO_CAPACITY)
+
+
+def is_ours(p) -> bool:
+    return str(p.get("name", "")).startswith(POD_PREFIX)
+
+
+def deadline_of(name: str) -> int | None:
+    """The epoch second encoded at the end of one of our pod names, else None."""
+    m = re.fullmatch(re.escape(POD_PREFIX) + r".*-(\d{10})", str(name))
+    return int(m.group(1)) if m else None
+
+
+# ------------------------------------------------------------------ allow-list
+def load(name):
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+def safe_path(p) -> bool:
+    return (isinstance(p, str) and p and not p.startswith(("/", "-")) and ".." not in Path(p).parts
+            and re.fullmatch(r"[A-Za-z0-9_./-]+", p) is not None)
+
+
+def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
+    """The job's entry from the allow-list, checked. `exists(path)` says whether a git path is at the ref."""
+    if not isinstance(name, str) or not NAME.fullmatch(name):
+        raise Refused(f"job name {name!r} is not of the form [a-z0-9-]")
+    job = (jobs.get("jobs") or {}).get(name)
+    if job is None:
+        raise Refused(f"job {name!r} is not in tools/runpod/jobs.json; allowed: {', '.join(sorted(jobs.get('jobs') or {}))}")
+    ship, entry = job.get("ship") or [], job.get("entry")
+    if not safe_path(entry) or not all(safe_path(p) for p in ship) or not ship:
+        raise Refused(f"job {name}: entry and ship must be relative repository paths")
+    if not any(entry == p or entry.startswith(p.rstrip("/") + "/") for p in ship):
+        raise Refused(f"job {name}: the entry {entry} is not inside the shipped paths")
+    gpus = job.get("gpus")
+    if not isinstance(gpus, list) or not gpus or not all(isinstance(g, str) and g for g in gpus):
+        raise Refused(f"job {name}: gpus must be a list of RunPod GPU type ids")
+    checks = [(0 < float(job.get("max_price_per_hr", 0)) <= 2.0, "max_price_per_hr in (0, 2]"),
+              (10 <= int(job.get("disk_gb", 0)) <= 500, "disk_gb in [10, 500]"),
+              (0 < float(job.get("max_hours", 0)) <= 6, "max_hours in (0, 6]"),
+              (int(job.get("min_vram_gb", 0)) >= 0, "min_vram_gb >= 0"),
+              (isinstance(job.get("image"), str) and re.fullmatch(r"[a-z0-9./_:-]+", job["image"] or ""), "image")]
+    for ok, what in checks:
+        if not ok:
+            raise Refused(f"job {name}: {what}")
+    rel = job.get("weights_release")
+    if rel is not None and not RELEASE.fullmatch(rel):
+        raise Refused(f"job {name}: weights_release must be named djai-private-...")
+    inp = job.get("inputs")
+    if inp is not None and (not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns")):
+        raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
+    vers = job.get("versions")
+    if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
+        raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
+    vin = job.get("version_inputs")
+    if vin is not None and (not rel or not isinstance(vin, dict) or set(vin) - set(vers or [])
+                            or not all(isinstance(v, list) and v and all(isinstance(x, str) and x for x in v) for v in vin.values())):
+        raise Refused(f"job {name}: version_inputs needs weights_release and patterns per listed version")
+    pre = job.get("listen_release_prefix")
+    if pre is not None and (not re.fullmatch(r"djai-private-[a-z0-9-]{1,60}", pre) or not job.get("listen_globs") or not vers):
+        raise Refused(f"job {name}: listen_release_prefix needs djai-private-..., listen_globs and versions")
+    missing = [p for p in [entry, *ship] if not exists(p)]
+    if missing:
+        raise Refused(f"job {name}: not at this ref: {', '.join(missing)}"
+                      + (" (" + job["_note"] + ")" if job.get("_note") else ""))
+    return {**job, "name": name}
+
+
+def git_has(path: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], capture_output=True).returncode == 0
+
+
+# ------------------------------------------------------------------ money
+def disk_usd_per_hr(disk_gb: float) -> float:
+    """Rounded up to the cent: 40 GB -> 0.01, 120 GB -> 0.02 (stemlab's figures)."""
+    return math.ceil(disk_gb * DISK_USD_PER_GB_MONTH / 720 * 100) / 100
+
+
+def run_cap(max_usd, budget: dict) -> float:
+    """The cap for this run: min(max_usd, per_run_cap_usd, 6.00). Refuses a missing or out-of-range value."""
+    try:
+        v = float(max_usd)
+    except (TypeError, ValueError):
+        raise Refused("max_usd must be a number of US dollars, e.g. 2.50") from None
+    limit = min(float(budget["per_run_cap_usd"]), HARD_MAX_PER_RUN)
+    if not 0 < v <= limit or not math.isfinite(v):
+        raise Refused(f"max_usd {max_usd} must be above 0 and at most {limit:.2f}")
+    return v
+
+
+def floor_of(budget: dict, balance: float | None = None) -> float:
+    """The committed balance floor. Unset or negative: refused, with the value to commit when the balance is known."""
+    f = budget.get("balance_floor_usd")
+    total = float(budget["total_cap_usd"])
+    if f is None:
+        hint = (f" After the read-only reading, and only if no paid run has happened under this budget, commit "
+                f"balance_floor_usd = max(0, {balance:.4f} - {total:.2f}) = {max(0.0, balance - total):.4f} in tools/runpod/budget.json "
+                f"on main." if balance is not None else "")
+        raise Refused("balance_floor_usd is not set in tools/runpod/budget.json." + hint)
+    f = float(f)
+    if f < 0:
+        raise Refused(f"balance_floor_usd {f:.4f} is below zero; it is max(0, balance - {total:.0f}) (DJAI-246)")
+    return f
+
+
+def room_usd(max_usd: float, balance: float, floor: float, budget: dict) -> float:
+    """What this run may spend: min(max_usd, balance - floor, total cap)."""
+    return max(0.0, min(max_usd, balance - floor, float(budget["total_cap_usd"])))
+
+
+def pod_life_s(rate: float, disk_rate: float, room: float, max_hours: float, job_left_s: float) -> int:
+    """Seconds of pod life such that (rate + disk_rate) x hours <= room, within the job's own limits."""
+    money_s = room / (rate + disk_rate) * 3600 - SAFETY_S
+    return int(max(0, min(money_s, max_hours * 3600, job_left_s)))
+
+
+def job_left_s(now=None) -> float:
+    t0 = int(os.environ.get("JOB_T0") or time.time())
+    return JOB_LIMIT_S - ((now or time.time()) - t0) - 15 * 60
+
+
+def plan(rows: list[dict], job: dict) -> list[dict]:
+    """The job's GPUs in its order of preference, in stock, at or under its price and VRAM floor."""
+    ok = [r for r in rows if r["id"] in job["gpus"] and r["price"] <= float(job["max_price_per_hr"])
+          and r["vram"] >= int(job.get("min_vram_gb", 0)) and r["stock"] in ("High", "Medium", "Low")]
+    return sorted(ok, key=lambda r: job["gpus"].index(r["id"]))
+
+
+def paid_preconditions(ref: str, budget: dict, max_usd, baseline, balance: float) -> tuple[float, float]:
+    """(cap for this run, floor), or Refused. Order: branch, cap, floor, baseline."""
+    if ref != "refs/heads/main":
+        raise Refused(f"paid mode runs only from refs/heads/main (this is {ref or 'no ref'}): branch code must not "
+                      "reach the RunPod key")
+    cap = run_cap(max_usd, budget)
+    floor = floor_of(budget, balance)
+    try:
+        typed = float(baseline)
+    except (TypeError, ValueError):
+        raise Refused("baseline must be the balance the read-only run printed") from None
+    if abs(typed - balance) > 0.01:          # a stale baseline would hide spend since that reading
+        raise Refused(f"typed baseline {typed:.4f} is not the balance {balance:.4f}: run read-only again")
+    if balance - floor < 0.01:
+        raise Refused(f"the balance {balance:.4f} is at the floor {floor:.4f}: the budget is spent")
+    return cap, floor
+
+
+# ------------------------------------------------------------------ the RunPod side (gpu_test's calls)
+class Api:
+    """RunPod calls through tools/qa/gpu_test/driver.py. Tests replace this object."""
+    balance = staticmethod(lambda: D.balance())
+    gpu_list = staticmethod(lambda: D.gpu_list())
+    pods = staticmethod(lambda: D.rest("GET", "/pods"))
+    create = staticmethod(lambda body: D.rest("POST", "/pods", body))
+    terminate = staticmethod(lambda pid: D.terminate(pid))
+    gone = staticmethod(lambda pid: D.pod_gone(pid))
+    address = staticmethod(lambda pid, limit_s: D.ssh_address(pid, limit_s))
+
+
+# The pod's start command: gpu_test's (self-deletion at POD_EXPIRES_AT, key-only SSH) up to the point where it waits
+# for its work; then the job's entry, killed FETCH_S before the pod's end, its exit code, a wait for the runner to fetch, self-deletion.
+_HEAD = D.BOOT.split("until [ -f /root/in/go ]")[0]
+BOOT = _HEAD + r'''mkdir -p /root/in/out /root/in/work /root/in/inputs
+until [ -f /root/in/go ]; do sleep 2; done
+cd /root/in/work && tar xzf /root/in/code.tgz
+ENTRY_S=$(( POD_EXPIRES_AT - FETCH_S - $(date +%s) )); [ "$ENTRY_S" -gt 60 ] || ENTRY_S=60
+IN_DIR=/root/in/inputs OUT_DIR=/root/in/out RESULT_PATH=/root/in/out/results.json POD_DEADLINE_S=$ENTRY_S \
+  POD_DEADLINE_AT=$(( $(date +%s) + ENTRY_S )) timeout "$ENTRY_S" bash "$JOB_ENTRY" > /root/in/out/entry.log 2>&1
+echo $? > /root/in/out/exit_code
+touch /root/in/done
+for i in $(seq 150); do [ -f /root/in/fetched ] && break; sleep 2; done
+self_delete
+[ -n "$RUNPOD_POD_ID" ] && sleep infinity
+exit 0
+'''
+
+
+def prepare(job: dict, workdir: Path) -> tuple[str, str]:
+    """code.tgz of the job's paths at HEAD, its inputs from a private draft release, a throwaway SSH key."""
+    subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
+    inputs = workdir / "inputs"
+    inputs.mkdir(exist_ok=True)
+    if job.get("inputs"):
+        pats = [x for p in job["inputs"]["patterns"] for x in ("--pattern", p)]
+        subprocess.run(["gh", "release", "download", job["inputs"]["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+    extra = (job.get("version_inputs") or {}).get(job.get("version"))
+    if extra:
+        pats = [x for p in extra for x in ("--pattern", p)]
+        subprocess.run(["gh", "release", "download", job["weights_release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+    d = tempfile.mkdtemp()
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{d}/k"], check=True)
+    return f"{d}/k", Path(f"{d}/k.pub").read_text().strip()
+
+
+def ssh_out(box, cmd: str) -> str:
+    try:
+        r = subprocess.run(["ssh", *box.o, "-p", box.port, box.target, cmd], capture_output=True, text=True, timeout=60)
+        return r.stdout if r.returncode == 0 else ""
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def fetch_out(box, dest: Path) -> bool:
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        r = subprocess.run(["scp", *box.o, "-P", box.port, "-r", f"{box.target}:/root/in/out/.", str(dest)],
+                           capture_output=True, timeout=FETCH_S)
+        return r.returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, int | None, Path]:
+    """Push the work, wait for the entry, bring OUT_DIR back. Returns (why it ended, entry exit code, local out)."""
+    start, got = time.time(), workdir / "pod-out"
+    while not box.ssh("test -d /root/in/out"):
+        if time.time() - start > BOOT_LIMIT_S:
+            return "no SSH within the boot limit", None, got
+        if gone():
+            return "pod vanished", None, got
+        time.sleep(10)
+    print(f"SSH ready after {round(time.time() - start)} s", flush=True)
+    paths = [str(workdir / "code.tgz")] + ([str(workdir / "inputs")] if any((workdir / "inputs").iterdir()) else [])
+    if not box.push(*paths) or not box.ssh("touch /root/in/go"):
+        return "push failed", None, got
+    why, last = None, 0.0
+    while why is None:
+        time.sleep(30)
+        if box.ssh("test -f /root/in/done"):
+            why = "done"
+        elif time.time() - start > limit_s:
+            why = "time limit"
+        elif gone():
+            return "pod vanished", None, got
+        elif time.time() - last > 300:
+            last = time.time()
+            tail = ssh_out(box, "tail -n 3 /root/in/out/entry.log").strip()
+            print(f"{round(time.time() - start)} s:", tail[-400:] or "(no log yet)", flush=True)
+    fetched = fetch_out(box, got)
+    box.ssh("touch /root/in/fetched")
+    code = None
+    try:
+        code = int((got / "exit_code").read_text().strip())
+    except (OSError, ValueError):
+        pass
+    return why if fetched else why + "; outputs not fetched", code, got
+
+
+# ------------------------------------------------------------------ what comes back
+def sort_outputs(src: Path, job: dict) -> dict:
+    """Split the pod's outputs: weights (to the draft release), small text (to the artifact), the rest dropped."""
+    res = {"weights": [], "listen": [], "text": [], "dropped": []}
+    total = 0
+    for f in sorted(p for p in src.rglob("*") if p.is_file()) if src.exists() else []:
+        rel, size = f.relative_to(src).as_posix(), f.stat().st_size
+        if any(fnmatch.fnmatch(f.name, g) for g in job.get("listen_globs") or []) and size <= ASSET_MAX_BYTES:
+            res["listen"].append((f, rel, size))          # the owner's listening set: a private draft release, never the artifact
+        elif any(fnmatch.fnmatch(f.name, g) for g in job.get("weights_globs") or []):
+            res["weights"].append((f, rel, size))
+        elif f.suffix.lower() in TEXT_EXT and size <= TEXT_MAX_BYTES and total + size <= ARTIFACT_MAX_BYTES:
+            total += size
+            res["text"].append((f, rel, size))
+        else:
+            res["dropped"].append((f, rel, size))
+    return res
+
+
+def release_is_draft(tag: str, create: bool) -> bool:
+    r = subprocess.run(["gh", "release", "view", tag, "-R", REPO, "--json", "isDraft", "-q", ".isDraft"],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        return r.stdout.strip() == "true"
+    if not create:
+        return False
+    c = subprocess.run(["gh", "release", "create", tag, "-R", REPO, "--draft", "--title", tag,
+                        "--notes", "Private weights from tools/runpod/runner.py. Never in Git."], capture_output=True)
+    return c.returncode == 0
+
+
+def deliver(sorted_out: dict, job: dict, run_id: str, dest: Path, upload: bool) -> dict:
+    """Text files into the artifact folder; weights to the draft release when `upload`; a record of everything."""
+    rec = {"text": [], "weights": [], "listen": [], "dropped": [[rel, size] for _, rel, size in sorted_out["dropped"]]}
+    dest.mkdir(parents=True, exist_ok=True)
+    for f, rel, size in sorted_out["text"]:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest / rel)
+        rec["text"].append([rel, size])
+    tag = job.get("weights_release")
+    ok_release = bool(upload and tag and sorted_out["weights"]) and release_is_draft(tag, create=True)
+    for f, rel, size in sorted_out["weights"]:
+        asset = f"{job['name']}-{run_id}-{rel.replace('/', '_')}"
+        state = "not uploaded (rehearsal)" if not upload else "not uploaded (no draft release)"
+        if ok_release and size > ASSET_MAX_BYTES:
+            state = "not uploaded (over 2 GiB)"
+        elif ok_release:
+            staged = f.with_name(asset)
+            f.rename(staged)
+            r = subprocess.run(["gh", "release", "upload", tag, str(staged), "--clobber", "-R", REPO], capture_output=True)
+            state = f"in draft release {tag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
+        rec["weights"].append([rel, size, asset, state])
+    ltag = listen_tag(job)
+    ok_listen = bool(upload and ltag and sorted_out["listen"]) and release_is_draft(ltag, create=True)
+    for f, rel, size in sorted_out["listen"]:
+        asset = rel.replace("/", "__")
+        state = "not uploaded (rehearsal)" if not upload else "not uploaded (no draft release)"
+        if ok_listen:
+            staged = f.with_name(asset)
+            f.rename(staged)
+            r = subprocess.run(["gh", "release", "upload", ltag, str(staged), "--clobber", "-R", REPO], capture_output=True)
+            state = f"in draft release {ltag}" if r.returncode == 0 else f"upload failed (exit {r.returncode})"
+        rec["listen"].append([rel, size, asset, state])
+    return rec
+
+
+def listen_tag(job: dict, today: str | None = None) -> str | None:
+    """djai-private-stems-listen-<version>-<UTC date>: one private draft release per version and day."""
+    if not job.get("listen_release_prefix"):
+        return None
+    return f"{job['listen_release_prefix']}-{job['version']}-{today or time.strftime('%Y%m%d', time.gmtime())}"
+
+
+# ------------------------------------------------------------------ commands
+def job_from_env(exists=None) -> dict:
+    job = validate_job(os.environ.get("JOB", ""), load("jobs.json"), exists or git_has)
+    return with_version(job, os.environ.get("JOB_VERSION", ""))
+
+
+def with_version(job: dict, version: str) -> dict:
+    """A job with `versions` needs one of them named (workflow input `version`); any other job takes none."""
+    vers = job.get("versions")
+    if vers is None:
+        if version:
+            raise Refused(f"job {job['name']} takes no version (got {version!r})")
+        return job
+    if version not in vers:
+        raise Refused(f"job {job['name']} needs version, one of: {', '.join(vers)} (got {version!r})")
+    return {**job, "version": version}
+
+
+def check() -> int:
+    job = job_from_env()
+    print(f"job {job['name']}: entry {job['entry']}, ships {', '.join(job['ship'])}; GPUs {', '.join(job['gpus'])}; "
+          f"at most US${job['max_price_per_hr']:.2f}/h, {job['disk_gb']} GB disk, {job['max_hours']} h")
+    return 0
+
+
+def dryrun(api=Api) -> int:
+    budget = load("budget.json")
+    job = job_from_env(lambda p: True)          # read-only also reports a job whose entry is not merged yet
+    missing = [p for p in [job["entry"], *job["ship"]] if not git_has(p)]
+    bal = api.balance()
+    print(f"balance USD {bal:.4f}")
+    rows = api.gpu_list()
+    for r in rows:
+        if r["id"] in job["gpus"] or r["price"] <= float(job["max_price_per_hr"]):
+            print(f"{r['price']:.3f} {r['vram']:>3} GB stock {r['stock']} {r['id']}{'  <- job' if r['id'] in job['gpus'] else ''}")
+    cards = plan(rows, job)
+    print("plan:", [(r["id"], r["price"]) for r in cards] or "no card of the job's list in stock at its price")
+    rep = {"job": job["name"], "balance": bal, "plan": cards, "missing_at_ref": missing, "budget": budget}
+    f = budget.get("balance_floor_usd")
+    if f is None:
+        print(f"floor: not set. If no paid run has happened under this budget, the floor to commit is "
+              f"{bal:.4f} - {budget['total_cap_usd']:.2f} = {bal - budget['total_cap_usd']:.4f}"
+              + ("  (negative: the owner tops up RunPod first)" if bal < budget["total_cap_usd"] else ""))
+    else:
+        room = room_usd(min(float(budget["per_run_cap_usd"]), HARD_MAX_PER_RUN), bal, float(f), budget)
+        rep["room_this_run_usd"] = room
+        print(f"floor {float(f):.4f}: at most US${room:.2f} for the next run")
+        if cards:
+            life = pod_life_s(cards[0]["price"], disk_usd_per_hr(job["disk_gb"]), room, job["max_hours"], JOB_LIMIT_S - 15 * 60)
+            print(f"pod life on {cards[0]['id']} at that cap: {life / 3600:.2f} h")
+    if missing:
+        print("paid and rehearse would refuse: not at this ref:", ", ".join(missing))
+    ours = [p for p in api.pods() if str(p.get("name", "")).startswith(POD_PREFIX)]
+    print("pods named", POD_PREFIX + "*:", len(ours))
+    OUT.mkdir(exist_ok=True)
+    (OUT / "readonly.json").write_text(json.dumps(rep, indent=1))
+    return 0
+
+
+def run(api=Api, driver=None) -> int:
+    """Paid: one pod, from creation to confirmed termination."""
+    budget = load("budget.json")
+    job = job_from_env()
+    bal = api.balance()
+    cap, floor = paid_preconditions(os.environ.get("GITHUB_REF", ""), budget, os.environ.get("MAX_USD"),
+                                    os.environ.get("BASELINE_BALANCE"), bal)
+    room = room_usd(cap, bal, floor, budget)
+    disk = disk_usd_per_hr(job["disk_gb"])
+    cards = plan(api.gpu_list(), job)
+    if not cards:
+        raise Refused(f"no card of {job['gpus']} in Secure Cloud stock at or under US${job['max_price_per_hr']}/h")
+    print(f"balance {bal:.4f}, floor {floor:.4f}, cap this run US${cap:.2f}: may spend US${room:.2f}", flush=True)
+    workdir = Path(tempfile.mkdtemp(prefix="runpod-"))
+    keys = None
+    rec = {"job": job["name"], "balance_before": bal, "floor": floor, "cap_usd": cap, "room_usd": room}
+    fits = [(g, pod_life_s(g["price"], disk, room, float(job["max_hours"]), job_left_s())) for g in cards]
+    for g, life in fits:
+        print(f"{g['id']} at US${g['price']}/h: pod life {life} s", flush=True)
+    fits = [(g, life) for g, life in fits if life >= MIN_POD_S]
+    if not fits:
+        raise Refused(f"no card gets 30 minutes of pod life within US${room:.2f} and the job's time")
+    for g, life in fits:
+        keys = keys or prepare(job, workdir)
+        try:
+            out = (driver or run_pod)(api, job, g, life, disk, keys, workdir)
+        except CreateFailed as e:
+            print("STOP:", e)
+            rec["ended"] = f"create failed: {e}"
+            break
+        if out is None:
+            continue          # no capacity: no pod, no charge; next card
+        rec.update(out)
+        break
+    else:
+        print("STOP: no card could be created")
+        rec["ended"] = "no pod created"
+    try:
+        rec["balance_after_may_lag"] = api.balance()
+    except Exception as e:          # noqa: BLE001
+        rec["balance_after_may_lag"] = f"unreadable ({type(e).__name__})"
+    OUT.mkdir(exist_ok=True)
+    (OUT / "run.json").write_text(json.dumps(rec, indent=1, default=str))
+    print("ended:", rec.get("ended"), "| entry exit:", rec.get("exit_code"), "| estimate US$", rec.get("cost_estimate_usd"))
+    return 0 if rec.get("ended") == "done" and rec.get("exit_code") == 0 else 1
+
+
+def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
+    k, pub = keys
+    created_at = time.time()
+    body = {"name": f"{POD_PREFIX}{job['name']}-{int(created_at + life)}", "imageName": job["image"], "gpuTypeIds": [g["id"]], "gpuCount": 1,
+            "cloudType": D.CLOUD, "interruptible": False, "containerDiskInGb": int(job["disk_gb"]), "volumeInGb": 0,
+            "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
+            "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
+            "env": {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(created_at + life)), "JOB_ENTRY": job["entry"],
+                    "FETCH_S": str(FETCH_S), **({"JOB_VERSION": job["version"]} if job.get("version") else {})}}
+    try:
+        pod = api.create(body)
+    except OSError as e:          # HTTPError, timeouts, resets
+        if isinstance(e, D.urllib.error.HTTPError) and no_capacity(e):          # no pod exists, so no charge
+            print(f"{g['id']}: no capacity (create answered {e.code}); trying the next card")
+            return None
+        # a 5xx or a timeout may have created the pod anyway: end every pod of ours and do not try another card
+        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}); terminating our pods")
+        terminate_ours(api)
+        raise CreateFailed(f"POST /pods failed with {getattr(e, 'code', type(e).__name__)}, not a no-capacity answer") from None
+    pid = pod["id"]
+    rate = float(pod.get("adjustedCostPerHr") or pod.get("costPerHr") or g["price"])
+    rec = {"gpu": g["id"], "listed_price": g["price"], "cost_per_hr": rate, "disk_usd_per_hr": disk, "pod_id": pid,
+           "pod_life_s": life, "worst_case_usd": round((g["price"] + disk) * life / 3600, 4)}
+    print(f"pod {pid} on {g['id']} at {rate} USD/h, life {life} s, worst case US${rec['worst_case_usd']}", flush=True)
+    why, code = None, None
+    try:
+        if rate > g["price"] + 0.005 or rate > float(job["max_price_per_hr"]) or (pod.get("volumeInGb") or 0) > 0 \
+                or pod.get("networkVolume"):
+            why = "refused: price or storage is not what was asked for"
+        else:
+            addr = api.address(pid, BOOT_LIMIT_S)
+            if not addr:
+                why = "no public SSH address within the boot limit"
+            else:
+                left = life - (time.time() - created_at) - 4 * 60
+                why, code, got = drive(D.Box(k, *addr), workdir, left, lambda: api.gone(pid))
+                rec["outputs"] = deliver(sort_outputs(got, job), job, os.environ.get("GITHUB_RUN_ID", "local"),
+                                         OUT / job["name"], upload=True)
+    except Exception as e:          # noqa: BLE001 - recorded; the pod is still terminated below
+        why = f"runner error: {type(e).__name__}: {str(e)[:200]}"
+    finally:
+        rec["terminated_confirmed"] = api.terminate(pid)
+        rec["billed_s_estimate"] = round(time.time() - created_at)
+        rec["cost_estimate_usd"] = round((rate + disk) * rec["billed_s_estimate"] / 3600, 4)
+        rec["ended"], rec["exit_code"] = why, code
+    return rec
+
+
+def rehearse() -> int:
+    """The pod's start command and image on this runner's CPU (REHEARSE=1), over SSH as on a pod. No RunPod call."""
+    job = job_from_env()
+    workdir = Path(tempfile.mkdtemp(prefix="rehearse-"))
+    k, pub = prepare(job, workdir)
+    env = {"PUBLIC_KEY": pub, "POD_EXPIRES_AT": str(int(time.time() + 3600)), "JOB_ENTRY": job["entry"],
+           "FETCH_S": str(FETCH_S), "REHEARSE": "1",
+           **({"JOB_VERSION": job["version"]} if job.get("version") else {})}
+    args = ["docker", "run", "-d", "--name", "runpod-rehearsal", "-p", "127.0.0.1:2222:22"] + [x for n in env for x in ("-e", n)]
+    subprocess.run(args + ["--entrypoint", "/bin/bash", job["image"], "-c", BOOT], env={**os.environ, **env}, check=True,
+                   stdout=subprocess.DEVNULL)
+    try:
+        why, code, got = drive(D.Box(k, "127.0.0.1", 2222), workdir, 3300)
+    finally:
+        subprocess.run(["docker", "rm", "-f", "runpod-rehearsal"], capture_output=True)
+    rec = {"job": job["name"], "ended": why, "exit_code": code,
+           "outputs": deliver(sort_outputs(got, job), job, "rehearsal", OUT / job["name"], upload=False)}
+    OUT.mkdir(exist_ok=True)
+    (OUT / "rehearsal.json").write_text(json.dumps(rec, indent=1))
+    print("ended", why, "| entry exit", code)
+    return 0 if why == "done" and code == 0 else 1
+
+
+def terminate_ours(api, only=lambda p: True) -> None:
+    for p in api.pods():
+        if is_ours(p) and p.get("desiredStatus") != "TERMINATED" and only(p):
+            print("terminating", p["id"], p.get("name"), "gone:", api.terminate(p["id"]))
+
+
+def report_pods(api) -> int:
+    """Lists every pod. Returns how many of ours are still alive; pods that are not ours (gpu-test's, the owner's) are
+    only reported."""
+    bad = 0
+    for p in api.pods():
+        alive = p.get("desiredStatus") != "TERMINATED"
+        print("pod", p.get("id"), p.get("desiredStatus"), p.get("name"))
+        if alive and is_ours(p):
+            bad += 1
+            print("FAILURE: a pod of ours is still on the account:", p.get("id"), p.get("name"))
+        elif alive:
+            print("NOTE: not created by runpod-run, left alone:", p.get("id"), p.get("name"))
+    print("our pods left:", bad)
+    return bad
+
+
+def cleanup(api=Api) -> int:
+    """Always. Terminates our pods (name prefix), lists every pod, fails only on a pod of ours still running."""
+    terminate_ours(api)
+    return 1 if report_pods(api) else 0
+
+
+def sweep(api=Api, now=None) -> int:
+    """Scheduled. Terminates our pods more than an hour past the deadline in their name (a pod deletes itself at that
+    deadline, so one still alive an hour later has leaked). Pods of ours with no readable deadline are reported."""
+    now = time.time() if now is None else now
+    stale = lambda p: (deadline_of(p.get("name")) or now) + 3600 < now          # noqa: E731
+    terminate_ours(api, stale)
+    left = 0
+    for p in api.pods():
+        if is_ours(p) and p.get("desiredStatus") != "TERMINATED":
+            if stale(p):
+                left += 1
+                print("FAILURE: a stale pod of ours is still on the account:", p.get("id"), p.get("name"))
+            elif deadline_of(p.get("name")) is None:
+                print("NOTE: no deadline in the name, left alone:", p.get("id"), p.get("name"))
+            else:
+                print("running within its deadline:", p.get("id"), p.get("name"))
+    return 1 if left else 0
+
+
+def main(argv) -> int:
+    cmds = {"check": check, "dryrun": dryrun, "rehearse": rehearse, "run": run, "cleanup": cleanup, "sweep": sweep}
+    if len(argv) != 2 or argv[1] not in cmds:
+        print("usage: runner.py " + "|".join(cmds))
+        return 2
+    try:
+        return cmds[argv[1]]()
+    except Refused as e:
+        print("REFUSED:", e)
+        OUT.mkdir(exist_ok=True)
+        (OUT / "refused.json").write_text(json.dumps({"command": argv[1], "refused": str(e)}, indent=1))
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

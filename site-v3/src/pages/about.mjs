@@ -2,8 +2,8 @@ const list = (a) => `<ul class="ab-list">${a.map((t) => `<li>${t}</li>`).join(''
 
 export default {
   path: 'about',
-  title: 'Started by a DJ.',
-  description: 'Sonobolt was founded by Ahmad Al Zain, known on stage as DJ Zaino, a Dubai-based open-format DJ and music producer.',
+  // Title and description: src/seo.mjs.
+  sticky: true,
   current: 'about',
   css: `
 .ab-top{display:grid;gap:28px;justify-items:start}
@@ -80,6 +80,6 @@ ${list(['An oriental remix of the official PUBG theme', 'Catwalk music for Fashi
 </div>
 </section>
 
-<div class="ab-end"><a class="btn" href="/create/">Start a mix</a></div>
+<div class="ab-end"><a class="btn" href="/create/" data-own-cta>Start a mix</a></div>
 </div>`,
 };

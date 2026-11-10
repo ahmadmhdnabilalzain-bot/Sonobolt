@@ -63,8 +63,10 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import alerts, avscan, background, compliance, mail, notices, payments, security
 from .accounts import Accounts
@@ -79,9 +81,22 @@ from .settings import MAX_JOB_AGE_LIMIT_H, MAX_LIFE_H, MAX_RETENTION_H
 # Orders a day from everyone together. Fairness is per account and per address (routes/orders.py, guards.py); this
 # is only a safety net against a flood, and reaching it logs an ALERT for the operator (compliance.RateLimit).
 ORDERS_SAFETY_NET = 2000
+# Quote and parse answers are cheap but unauthenticated, and the page asks for them as it goes (every song change, every
+# Confirm step): a generous limit per address. No overall limit (as accounts.opens_per_ip): a shared counter would let
+# a few clients lock everyone out.
+READS_PER_HOUR = 600
 
 
 ADMIN_TOKEN_MIN = 32
+# DJAI-272: a malformed request is told only that; FastAPI's default 422 lists field names, the validator's own error
+# types and a link to its documentation, which describe the API to whoever probes it.
+INVALID_REQUEST = "That request could not be read. Please reload the page and try again."
+
+
+def openapi_url(settings: Settings) -> str | None:
+    """DJAI-272: no published description of the API. ``/openapi.json`` would list every route and schema; it is
+    served only when a developer asks for it (``DJAI_OPENAPI=1``) and never in production."""
+    return "/openapi.json" if settings.openapi and not settings.production else None
 
 
 def refuse_unready_production(settings: Settings) -> None:
@@ -153,7 +168,12 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
             accounts.stop()
             manager.stop()
 
-    app = FastAPI(title="Sonobolt", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Sonobolt", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=openapi_url(settings))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, _exc: RequestValidationError):
+        return JSONResponse({"detail": INVALID_REQUEST}, status_code=422)
+
     app.state.manager = manager
     app.state.settings = settings
     accounts = Accounts(manager.data, settings, manager.clock, lambda doc, lang: public.served_doc(settings, doc, lang))
@@ -162,6 +182,7 @@ def create_app(settings: Settings | None = None, engine=None, clock=None, gatewa
     ctx = AppContext(settings, manager, notices=compliance.JsonLog(manager.data / "notices.jsonl"), strikes=strikes,
                      notice_limit=compliance.RateLimit(), job_limit=compliance.RateLimit(per_client=settings.jobs_per_hour,
                                                                     overall=ORDERS_SAFETY_NET),
+                     read_limit=compliance.RateLimit(per_client=READS_PER_HOUR, overall=10 ** 9),
                      blocklist=compliance.JsonLog(manager.data / "blocklist.jsonl"), accounts=accounts)
     manager.record_logs = [ctx.notices, strikes.log, ctx.blocklist]          # Privacy 4: 6 years from the notice
 

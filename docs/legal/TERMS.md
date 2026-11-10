@@ -33,9 +33,9 @@ In brief, and without replacing the clauses below:
 
 2.1 You upload audio files and choose the style of mix you want. We estimate the length of the mix from your songs and show it to you before you pay (clause 10.2). Our software then:
 
-- checks the files and analyses tempo, beats, key, energy and song structure;
-- separates each song into stems (vocals, drums, bass and other parts) and transcribes the vocals (our own software finds the words, and we use no outside lyrics source), using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends;
-- changes tempo, cuts and rearranges the audio, adds transitions, and renders a single mix; and
+- checks your files and analyses each song;
+- prepares each song for mixing, using software that runs on servers we rent in the United Arab Emirates, including a temporary machine that we start for your order and delete when it ends (where it needs the words in the vocals, our own software finds them, and we use no outside lyrics source);
+- sets the running order, edits the songs, joins them with transitions and renders a single mix; and
 - checks the mix automatically and delivers it by emailing you a private download link.
 
 2.2 The Services. For each job you choose one of these services ("Services"). The last column lists the acts each Service needs, which are the acts you license to us for it (clause 6.6).
@@ -225,8 +225,12 @@ You may not:
 - give false information in a confirmation, or tick a box for someone else without their authority;
 - avoid a suspension, a termination or our repeat-infringer policy, including by opening another account;
 - resell the Service or give others access to it without our written agreement;
-- reverse engineer the Service, scrape it, overload it, probe its security or introduce malicious code, unless the law gives you a right we cannot exclude; or
+- copy, decompile, disassemble or reverse engineer the Service or its software, or try to work out how the Service makes a mix, including by studying or analysing its outputs for that purpose, unless the law gives you a right we cannot exclude;
+- use bots, scrapers, crawlers, scripts or other automated means to access or use the Service, except through a feature we offer for that purpose, or overload the Service, probe its security or introduce malicious code;
+- use the Service or its outputs to build, train, test or improve a product, service, software or machine-learning model that makes mixes or competes with the Service; or
 - use the Service or its outputs to train machine-learning models.
+
+Our software, its methods and the way the Service makes a mix are our confidential information and trade secrets. These Terms give you no right in them, and nothing we publish or deliver to you discloses them. All rights in the Service and its software are ours, apart from your own audio and what clauses 6 and 7 say about your mix.
 
 ## 12. Copyright complaints and repeat infringers
 
