@@ -86,9 +86,10 @@ must checkpoint and continue over several dispatches (the entry gets `POD_DEADLI
    (Settings > Environments, deployment branches: `main` only, no required reviewers), add `RUNPOD_API_KEY` there
    (GitHub UI, or `gh secret set RUNPOD_API_KEY --env runpod`, which prompts), then delete the repository-level
    `RUNPOD_API_KEY`. Until then the workflows find no key and fail at once with a message saying so.
-1. **RunPod top-up, about US$23**, in RunPod's billing page. On 10 Nov the balance was US$13.59 against the old
-   stemlab floor of US$11.84; the US$24 budget above that floor needs about US$35.84. Then a session runs the read-only
-   mode and commits `balance_floor_usd` = that balance minus 24 (paid mode refuses until then).
+1. **RunPod balance** (DJAI-246): no top-up now; the owner refills after these runs. A session runs the read-only mode
+   and commits `balance_floor_usd` = max(0, balance - 24), so the first runs spend inside the balance there (about
+   US$13 on 10 Nov). After his refill, the floor is raised to new balance - (24 - spent so far), so the total stays
+   within US$24 (paid mode refuses until a floor is committed).
 2. **Stripe**: create a restricted key (live mode) with Webhook Endpoints: Write and store it as `STRIPE_SETUP_KEY` in
    `azure-production`. Run `create-webhook` only after `https://app.sonobolt.com` answers.
 3. **Azure OIDC**: the app registration, federated credential and environment variables in `docs/DEPLOY-FIRST.md`.

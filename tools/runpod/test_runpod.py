@@ -100,14 +100,14 @@ def test_plan_follows_the_jobs_preference_and_limits():
 
 # ------------------------------------------------------------------ the floor rule and paid preconditions
 def test_floor_unset_refuses_and_names_the_value_to_commit():
-    with pytest.raises(R.Refused, match=r"balance_floor_usd = 36\.5900 - 24\.00 = 12\.5900"):
+    with pytest.raises(R.Refused, match=r"balance_floor_usd = max\(0, 36\.5900 - 24\.00\) = 12\.5900"):
         R.floor_of({**BUDGET, "balance_floor_usd": None}, 36.59)
     with pytest.raises(R.Refused, match="not set"):
         R.floor_of({**BUDGET, "balance_floor_usd": None})
 
 
-def test_negative_floor_refuses_until_top_up():
-    with pytest.raises(R.Refused, match="tops up"):
+def test_negative_floor_refuses():
+    with pytest.raises(R.Refused, match="below zero"):
         R.floor_of({**BUDGET, "balance_floor_usd": 13.59 - 24})
 
 
@@ -193,7 +193,7 @@ def test_paid_run_refusals_start_nothing(paid_env, monkeypatch):
 
 def test_paid_run_refuses_unset_floor(paid_env):
     paid_env["budget.json"] = {**BUDGET, "balance_floor_usd": None}
-    with pytest.raises(R.Refused, match=r"= 20\.0000 - 24\.00 = -4\.0000"):
+    with pytest.raises(R.Refused, match=r"max\(0, 20\.0000 - 24\.00\) = 0\.0000"):
         R.run(FakeApi(), lambda *a: pytest.fail("no pod"))
 
 

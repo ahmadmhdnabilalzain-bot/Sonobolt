@@ -161,13 +161,12 @@ def floor_of(budget: dict, balance: float | None = None) -> float:
     total = float(budget["total_cap_usd"])
     if f is None:
         hint = (f" After the read-only reading, and only if no paid run has happened under this budget, commit "
-                f"balance_floor_usd = {balance:.4f} - {total:.2f} = {balance - total:.4f} in tools/runpod/budget.json "
+                f"balance_floor_usd = max(0, {balance:.4f} - {total:.2f}) = {max(0.0, balance - total):.4f} in tools/runpod/budget.json "
                 f"on main." if balance is not None else "")
         raise Refused("balance_floor_usd is not set in tools/runpod/budget.json." + hint)
     f = float(f)
     if f < 0:
-        raise Refused(f"balance_floor_usd {f:.4f} is below zero: the balance does not cover the US${total:.0f} budget; "
-                      "the owner tops up RunPod first, then the floor is set again")
+        raise Refused(f"balance_floor_usd {f:.4f} is below zero; it is max(0, balance - {total:.0f}) (DJAI-246)")
     return f
 
 
