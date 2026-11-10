@@ -736,12 +736,19 @@ def stab(steps: float = 16, bpm: float = REF_BPM, rhythm=(0, 3, 6, 8, 11, 14)) -
                    "dotted 8ths: steep short push, open on the line, dot a 1/32 later", "TTM L2; Hansen P2 p.9, P3 s.5.1.6")
 
 
-def chirp(steps: float = 16, bpm: float = REF_BPM, span: float = CHIRP_SPAN_DEG) -> Pattern:
+def chirp(steps: float = 16, bpm: float = REF_BPM, span: float = CHIRP_SPAN_DEG, on_grid: bool = False) -> Pattern:
     """TTM: on each 8th a small fast peak (push then pull over the first 20 degrees) with a click dot at the top: the fader is
     closed around the turn, so two short sounds ("chi-rp") per peak.
     Source: TTM guide level 2 "baby + click at the top of the scratch"; P1 p.11-12; P3 s.5.2 (first 20 deg of the sample,
     direction change halfway between two tones)."""
     mv, fd = [], []
+    if on_grid:     # v4: the push fills its 16th and the click reopens ON the next 16th, so both sounds start on the grid
+        for o in _units(steps, 2, "chirp"):
+            mv += [Move(o, 1.0, span, lead_ms=BABY_LEAD_MS), Move(o + 1.0, 1.0 / BACK_RATIO, CUE)]
+            fd.append(Fader(o + 1.0, "click", hold_ms=CHIRP_CLOSED_MS))
+        return Pattern("chirp_on_grid", steps, tuple(mv), tuple(fd), None, "open",
+                       "8ths: push a 16th, click closed into the next 16th line, pull from it",
+                       "TTM L2; Hansen P1 p.11-12, P3 s.5.2; v4 judge R5 (v3's second sound sat 33 ms before the 16th)")
     for o in _units(steps, 2, "chirp"):
         mv += [Move(o, 0.6, span, lead_ms=BABY_LEAD_MS), Move(o + 0.6, 0.6 / BACK_RATIO, CUE)]
         fd.append(Fader(o + 0.6, "click", hold_ms=CHIRP_CLOSED_MS, align="centre"))

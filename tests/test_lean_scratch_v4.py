@@ -164,3 +164,68 @@ def test_pick_bar_prefers_a_vocal_free_phrase_end():
     p = V4.pick_bar(a, sung, [7, 15, 23], bars=2)
     assert p["chosen"] == 15
     assert p["table"][0]["sung_share"] == 0.0
+
+
+# ---------------------------------------------------------------- grid phase, tuning by chroma, level fit, on-grid chirps
+def _clicks_song(bpm=98.0, bars=24, early_ms=24.0):
+    """Hits on every 8th, ``early_ms`` before the grid line at downbeat 0.5 s (a beat tracker's late grid)."""
+    t16 = 60.0 / bpm / 4
+    n = int((0.5 + bars * 16 * t16 + 1) * SR)
+    y = np.zeros(n)
+    hit = np.random.default_rng(0).standard_normal(int(0.02 * SR)) * np.exp(-np.arange(int(0.02 * SR)) / (0.004 * SR))
+    for k in range(0, bars * 16, 2):
+        i = int(round((0.5 + k * t16 - early_ms / 1000) * SR))
+        y[i:i + len(hit)] += 0.5 * hit
+    st = np.stack([y, y], axis=1)
+    return X.Song(st, bpm, 0.5, "clicks")
+
+
+def test_phase_aligned_moves_a_late_grid_onto_the_hits():
+    s = _clicks_song()
+    ph = V4.onset_phase_ms(s.audio, s.bpm, s.downbeat)
+    assert ph["median_ms"] == pytest.approx(-24.0, abs=4.0)
+    s2, info = V4.phase_aligned(s)
+    assert info["applied"] and abs(info["after"]["median_ms"]) < 4.0
+    assert s2.downbeat == pytest.approx(0.5 - 0.024, abs=0.004)
+
+
+def test_snap_downbeat_takes_the_nearest_attack_not_the_loudest():
+    s = _clicks_song(early_ms=0.0)
+    y = s.audio.copy()
+    i = int(round((0.5 + 0.03) * SR))                     # a louder hit 30 ms after the beat (a roll)
+    y[i:i + int(0.02 * SR)] += 2.0 * np.random.default_rng(1).standard_normal((int(0.02 * SR), 2)) * 0.3
+    s2, info = V4.snap_downbeat(X.Song(y, s.bpm, s.downbeat, "b"))
+    assert abs(s2.downbeat - 0.5) < 0.006
+
+
+def test_best_tuning_puts_a_tone_on_the_scale():
+    x = _tone(277.18, 1.0)                                # C#4: not in C major
+    st, info = V4.best_tuning(x, 277.18, [0, 2, 4, 5, 7, 9, 11])
+    assert abs(st) <= 2.05 and abs(st - round(st)) < 0.01      # chroma leaks, so the nearest note is not always the best fit
+    assert info["in_key_share"] > V4.key_fit(x, [0, 2, 4, 5, 7, 9, 11]) + 0.2
+
+
+def test_fit_level_lowers_the_scratch_until_the_judges_r10_has_its_margin():
+    a, b = _songs()
+    word = S.Source(S.trim_to_transient(_tone(1500.0, 0.3, 0.5)), "loud test word", synthetic=True)
+    src = J.Source(kind="licensed_recording", label="w", licence="CC0")
+    tr, ctx, info, steps = V4.fit_level(lambda t: X.word_hits(a, 5, b, word, target_db=t, k_cap_db=40.0), a, 5, b, [], [],
+                                        [0, 2, 4, 5, 7, 9, 11], src, "word hits", target_db=30.0)
+    assert steps[0]["r10_db"] > 0 > steps[-1]["r10_db"]
+    assert steps[-1]["r10_db"] == pytest.approx(-V4.LEVEL_MARGIN_DB, abs=0.3)
+
+
+def test_on_grid_chirp_opens_both_sounds_on_16ths():
+    p = S.chirp(4, 98.0, on_grid=True)
+    clicks = [f for f in p.fader if f.state == "click"]
+    assert [f.step for f in clicks] == [1.0, 3.0] and all(f.align != "centre" for f in clicks)
+    S.validate(p, 98.0, 200.0)
+
+
+def test_stutter_gain_and_trim():
+    a, b = _songs()
+    t0 = X.stutter_intro(a, 5, b)
+    t1 = X.stutter_intro(a, 5, b, trim=True, gain_db=-6.0)
+    r0 = np.sqrt(np.mean(t0.parts["scratch"] ** 2))
+    r1 = np.sqrt(np.mean(t1.parts["scratch"] ** 2))
+    assert r1 < r0 * 0.6 and t1.report["golden_ok"]

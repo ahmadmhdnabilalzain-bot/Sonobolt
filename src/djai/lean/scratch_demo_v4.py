@@ -21,6 +21,7 @@ context, the gate's verdict with every rule), ``<name>.png``. Nobody has listene
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 from pathlib import Path
 
@@ -39,6 +40,7 @@ from .ears import scratch_judge as J
 A_EXCERPT = (10.0, 82.0)     # seconds of A (unstretched) separated for vocal activity (BS-Roformer on a CPU: ~15 s/s)
 B_EXCERPT = (0.0, 22.0)      # seconds of B from its start
 MAX_TUNE_ST = 6.0
+TUNE_TOLERANCE = 0.02     # in-key chroma share within this of the best counts as as good (choice)
 
 
 # ---------------------------------------------------------------- sources
@@ -77,23 +79,93 @@ def speed_shift(x: np.ndarray, semitones: float, sr: int = SR) -> np.ndarray:
     return resample_poly(np.asarray(x, np.float64), up, down, axis=0)
 
 
+def key_fit(x: np.ndarray, pitch_classes, sr: int = SR) -> float:
+    """Share of ``x``'s chroma inside the scale (the judge's R17 measure, ``scratch_judge.chroma_profile``)."""
+    p = J.chroma_profile(x, sr)
+    return float(p[list(pitch_classes)].sum()) if p is not None else 0.0
+
+
+def best_tuning(x: np.ndarray, f0: float | None, pitch_classes, sr: int = SR, max_st: float = MAX_TUNE_ST) -> tuple[float, dict]:
+    """Record-speed shift (semitones) that puts the most of ``x``'s chroma in B's scale: the f0 is first moved onto the
+    equal-tempered grid (cents only), then whole semitones up to ``max_st`` either way are tried; the smallest shift within ``TUNE_TOLERANCE``
+    of the best share wins. A word glides and has formants, so its median f0 alone (``tune_shift``) can leave most of its energy off the scale."""
+    base = 0.0
+    if f0:
+        midi = 69 + 12 * np.log2(f0 / 440.0)
+        base = float(round(midi) - midi)
+    rows = []
+    for k in range(-int(max_st), int(max_st) + 1):
+        st = base + k
+        if abs(st) > max_st:
+            continue
+        rows.append((round(key_fit(speed_shift(x, st, sr), pitch_classes, sr), 4), -abs(st), st))
+    top = max(r[0] for r in rows)
+    ok = [r for r in rows if r[0] >= top - TUNE_TOLERANCE]          # chroma leaks: near-ties are ties; the smallest shift
+    best = max(ok, key=lambda r: (r[1], r[0]))                      # keeps the voice most natural
+    return best[2], dict(tried=[(round(r[2], 2), r[0]) for r in sorted(rows, key=lambda r: r[2])], in_key_share=best[0])
+
+
 def voice_source(path: Path, label: str, pitch_classes=None, sr: int = SR) -> tuple[S.Source, dict]:
-    """A Citizen DJ clip as a scratch source: mono, at ``sr``, tuned onto B's scale by speed, trimmed to its transient."""
+    """A Citizen DJ clip as a scratch source: mono, at ``sr``, tuned onto B's scale by speed (``best_tuning``), trimmed to
+    its transient."""
     import librosa
     x = load(path).astype(np.float64)          # audio_io.load resamples to the engine's rate
     m = x.mean(axis=1)
     f0 = f0_median(m, sr)
-    st = tune_shift(f0, pitch_classes) if (f0 and pitch_classes) else 0.0
+    st, fit = best_tuning(m, f0, pitch_classes, sr) if pitch_classes else (0.0, {})
     y = speed_shift(m, st, sr)
     y = S.trim_to_transient(y, sr=sr)
     info = dict(file=Path(path).name, f0_hz=round(f0, 1) if f0 else None, tuned_semitones=round(st, 2),
                 tuned_f0_hz=round(f0 * 2 ** (st / 12), 1) if f0 else None,
-                tuned_note=librosa.hz_to_note(f0 * 2 ** (st / 12)) if f0 else None, seconds=round(len(y) / sr, 3))
+                tuned_note=librosa.hz_to_note(f0 * 2 ** (st / 12)) if f0 else None, seconds=round(len(y) / sr, 3),
+                key_fit=fit)
     return S.Source(y, label, synthetic=False), info
 
 
 def _jsource(d: C.Declared) -> J.Source:
     return J.Source(kind=d.kind, label=d.label, song=d.song, licence=d.licence, synthetic=False)
+
+
+# ---------------------------------------------------------------- grid phase
+def onset_phase_ms(audio: np.ndarray, bpm: float, downbeat: float, seconds: tuple[float, float] = (0.0, 90.0),
+                   sr: int = SR) -> dict:
+    """How far the song's own struck attacks sit from its fitted 1/16 grid: the median signed deviation (ms) of the attacks
+    the judge detects (``scratch_judge.attacks``, the same detector R5/R6 use) within +-60 ms of a grid line. Negative =
+    the hits come before the grid (the grid is late)."""
+    i0, i1 = int(seconds[0] * sr), int(seconds[1] * sr)
+    t = [x["t"] + seconds[0] for x in J.attacks(audio[i0:i1], sr, floor_rel_db=-24.0)]
+    d = np.array(J.grid_deviation_ms(t, bpm, downbeat)) if t else np.zeros(0)
+    d = d[np.abs(d) <= 60.0]
+    return dict(attacks=int(d.size), median_ms=round(float(np.median(d)), 1) if d.size else 0.0,
+                abs_median_ms=round(float(np.median(np.abs(d))), 1) if d.size else 0.0)
+
+
+def phase_aligned(song: X.Song) -> tuple[X.Song, dict]:
+    """``song`` with its grid moved onto its own attacks (``onset_phase_ms``). v3's librosa grid sat about 24 ms after the
+    hits of A (measured 10 Nov on run2: median -23.6 ms over 41 attacks), so every scratch placed on that grid flammed
+    against A's drums (R6) and B's entry was cut 24 ms into its first kick."""
+    ph = onset_phase_ms(song.audio, song.bpm, song.downbeat)
+    if ph["attacks"] < 8:
+        return song, dict(ph, applied=False)
+    down = song.downbeat + ph["median_ms"] / 1000.0
+    after = onset_phase_ms(song.audio, song.bpm, down)
+    return X.Song(song.audio, song.bpm, down, song.label), dict(ph, applied=True, after=after)
+
+
+def snap_downbeat(song: X.Song, window_ms: float = 20.0) -> tuple[X.Song, dict]:
+    """B's beat 1: the grid moved onto B's own attacks (``phase_aligned``), then onto the attack nearest to that downbeat
+    within ``window_ms``, so B enters on its own first hit. Nearest, not loudest: song B (playlist #18) opens with a roll
+    whose loudest hit is 38 ms after the beat (measured 10 Nov; the loudest-hit rule put B's entry there)."""
+    aligned, ph = phase_aligned(song)
+    t0 = max(0.0, aligned.downbeat - 0.2)
+    seg = aligned.audio[int(t0 * SR):int((aligned.downbeat + 0.2) * SR)]
+    acts = [a["t"] + t0 for a in J.attacks(seg, SR, floor_rel_db=-24.0)]
+    near = [t for t in acts if abs(t - aligned.downbeat) <= window_ms / 1000.0]
+    if not near:
+        return aligned, dict(ph, snap_ms=0.0)
+    t = min(near, key=lambda v: abs(v - aligned.downbeat))
+    return X.Song(aligned.audio, aligned.bpm, t, aligned.label), dict(ph, snap_ms=round(1000 * (t - aligned.downbeat), 1),
+                                                                     downbeat_s=round(t, 4))
 
 
 # ---------------------------------------------------------------- context per clip
@@ -133,6 +205,34 @@ def gate(tr: X.Transition, ctx: J.Context, label: str) -> G.GateResult:
     layer, dry = layers(tr)
     return G.gate_transition(lambda: G.ScratchRender(tr.audio, layer, ctx, scratch_dry=dry, label=label),
                              lambda: plain(tr), transition_label=label, strict=True)
+
+
+LEVEL_MARGIN_DB = 3.0      # choice: the scratch's R10 measure sits this far under the judge's limit (the owner: "too loud")
+
+
+def fit_level(fn, a: X.Song, bar: int, b: X.Song, a_iv, b_iv, pcs, decl, tech, target_db: float, tries: int = 4,
+              margin_db: float = LEVEL_MARGIN_DB, exact: bool = False):
+    """Render ``fn(target_db)`` and lower the target until the judge's own R10 measure (scratch 1-4 kHz p90 over the music's
+    normal level) is at least ``margin_db`` under its limit; ``exact``: brought to exactly that (a level sweep for the
+    owner's ear). ``fn`` without a level (B's own hits at B's level) is
+    rendered once (no argument). Returns the transition, its context and the steps taken."""
+    steps = []
+    t = target_db
+    for _ in range(tries):
+        if inspect.signature(fn).parameters:
+            tr = fn(t)
+        else:                       # a fixed render (v3 as it was, or B's own hits at B's level)
+            tr, t = fn(), None
+        ctx, cinfo = clip_context(tr, a, bar, b, a_iv, b_iv, pcs, decl, tech)
+        layer, dry = layers(tr)
+        r10 = next(r for r in J.judge(tr.audio, layer, ctx, scratch_dry=dry)["rules"] if r["id"] == "R10")
+        lvl = r10["measured"].get("scratch_p90_over_music_db")
+        steps.append(dict(target_db=t, r10_db=None if lvl is None else round(lvl, 2)))
+        over = (lvl or -99.0) - (J.LEVEL_MAX_DB - margin_db)
+        if t is None or abs(over) <= 0.05 or (over < 0 and not exact):
+            break
+        t -= over
+    return tr, ctx, cinfo, steps
 
 
 # ---------------------------------------------------------------- choosing A's bar
@@ -201,9 +301,13 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
     rules = X.Rules()
     an = analyse(a_path, b_path, cache, settings)
     pcs = an["key"]["pitch_classes"]
-    b, b_info = V3.real_song(b_path, "song B")
-    a, a_info = V3.real_song(a_path, "song A", stretch_to=b.bpm)
-    a_raw, a_raw_info = V3.real_song(a_path, "song A (not stretched)")
+    b3, b_info = V3.real_song(b_path, "song B")
+    a3, a_info = V3.real_song(a_path, "song A", stretch_to=b3.bpm)
+    a3_raw, a_raw_info = V3.real_song(a_path, "song A (not stretched)")
+    # v4 grids: moved onto each song's own attacks; the v3 re-renders keep v3's grids
+    b, b_info["phase"] = snap_downbeat(b3)
+    a, a_info["phase"] = phase_aligned(a3)
+    a_raw, a_raw_info["phase"] = phase_aligned(a3_raw)
     tempo = a_info.get("stretched_by", 1.0)
     a_iv = [(x / tempo, y / tempo) for x, y in an["a_iv_raw"]]     # A's sung intervals on the stretched A
     for inf, s in ((a_info, a), (a_raw_info, a_raw)):
@@ -224,7 +328,7 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
         src, info = voice_source(sounds / "clips" / rows[name]["file"], f"Citizen DJ '{name}' (Tony Schwartz Collection)", pcs)
         return src, info, _jsource(C.declared_from_manifest(man, name))
 
-    first_hit = S.from_slice(b.audio, b.downbeat, 0.47, "song B's first 0.47 s from its downbeat (L15)")
+    first_hit = S.from_slice(b3.audio, b3.downbeat, 0.47, "song B's first 0.47 s from its downbeat (L15)")
     b_decl = J.Source(kind="song_stem", label="song B's own first hit", song="B")
     uh = V3.bronxio_uh(bronxio)
     uh_decl = J.Source(kind="licensed_recording", label="Bronxio 'uh' (freesound 239467)", licence="CC0")
@@ -234,32 +338,36 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
     target = ov.get("target_db", X.BAND_VS_MUSIC_DB)
     jobs = {
         # v3, re-rendered and judged with the real inputs (the bars v3 used)
-        "v3r_stutter_intro": (lambda: X.stutter_intro(a, 15, b), a, 15, b_decl, "L15 stutter intro", dict(source_info=None)),
-        "v3r_power_in_b_first_hit": (lambda: X.phrase_in(a, 15, b, first_hit), a, 15, b_decl, "phrase", {}),
-        "v3r_handoff_phrase": (lambda: X.phrase_in(a, V3.quiet_bar(a, rules, [15, 11, 19, 7, 23, 27, 31]), b, uh, seed=1), a,
-                               V3.quiet_bar(a, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "phrase", {}),
-        "v3r_throw_fade_echo_at_b": (lambda: X.throw_fade3(a_raw, V3.quiet_bar(a_raw, rules, [15, 11, 19, 7, 23, 27, 31]), b, uh),
-                                     a_raw, V3.quiet_bar(a_raw, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "echo_out", {}),
+        "v3r_stutter_intro": (lambda: X.stutter_intro(a3, 15, b3), a3, 15, b_decl, "L15 stutter intro", dict(source_info=None)),
+        "v3r_power_in_b_first_hit": (lambda: X.phrase_in(a3, 15, b3, first_hit), a3, 15, b_decl, "phrase", {}),
+        "v3r_handoff_phrase": (lambda: X.phrase_in(a3, V3.quiet_bar(a3, rules, [15, 11, 19, 7, 23, 27, 31]), b3, uh, seed=1), a3,
+                               V3.quiet_bar(a3, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "phrase", {}),
+        "v3r_throw_fade_echo_at_b": (lambda: X.throw_fade3(a3_raw, V3.quiet_bar(a3_raw, rules, [15, 11, 19, 7, 23, 27, 31]), b3, uh),
+                                     a3_raw, V3.quiet_bar(a3_raw, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "echo_out", {}),
         # v4: a vocal-free final bar of A, Citizen DJ voices tuned to B's scale
-        "v4_stutter_intro": (lambda: X.stutter_intro(a, k1, b), a, k1, b_decl, "L15 stutter intro", {}),
-        "v4_word_hits": (lambda: X.word_hits(a, k1, b, word, target_db=target), a, k1, word_decl, "word hits",
+        # stutter: t = BAND_VS_MUSIC_DB plays B's own hits at B's level (L15); the level fit only ever lowers it
+        "v4_stutter_intro": (lambda t: X.stutter_intro(a, k1, b, trim=True, gain_db=t - X.BAND_VS_MUSIC_DB), a, k1, b_decl, "L15 stutter intro", {}),
+        "v4_word_hits": (lambda t: X.word_hits(a, k1, b, word, target_db=t), a, k1, word_decl, "word hits",
                          dict(source_info=word_info)),
-        "v4_baby_ahh_power_in": (lambda: X.phrase_in(a, k2, b, ahh, bars=1, seed=ov.get("seed", 0), target_db=target), a, k2,
+        "v4_baby_ahh_power_in": (lambda t: X.phrase_in(a, k2, b, ahh, bars=1, seed=ov.get("seed", 0), target_db=t), a, k2,
                                  ahh_decl, "phrase", dict(source_info=ahh_info)),
-        "v4_handoff_phrase_ahh": (lambda: X.phrase_in(a, k2, b, ahh, seed=ov.get("seed", 0) + 1, target_db=target), a, k2,
+        "v4_handoff_phrase_ahh": (lambda t: X.phrase_in(a, k2, b, ahh, seed=ov.get("seed", 0) + 1, target_db=t), a, k2,
                                   ahh_decl, "phrase", dict(source_info=ahh_info)),
-        "v4_throw_fade_yeah": (lambda: X.throw_fade3(a_raw, kr, b, yeah, target_db=target), a_raw, kr, yeah_decl, "echo_out",
+        "v4_throw_fade_yeah": (lambda t: X.throw_fade3(a_raw, kr, b, yeah, target_db=t, chirp_on_grid=True), a_raw, kr, yeah_decl, "echo_out",
                                dict(source_info=yeah_info)),
     }
     res_all = {}
     for name, (fn, song_a, bar, decl, tech, extra) in jobs.items():
         if only and name not in only:
             continue
-        tr = fn()
-        iv = an["a_iv_raw"] if song_a is a_raw else a_iv
-        ctx, cinfo = clip_context(tr, song_a, bar, b, iv, an["b_iv"], pcs, decl, tech)
+        raw = song_a is a_raw or song_a is a3_raw
+        song_b = b3 if name.startswith("v3r") else b
+        iv = an["a_iv_raw"] if raw else a_iv
+        tr, ctx, cinfo, levels = fit_level(fn, song_a, bar, song_b, iv, an["b_iv"], pcs, decl, tech, target,
+                                           margin_db=ov.get("margin", LEVEL_MARGIN_DB), exact="margin" in ov)
+        cinfo["level_fit"] = levels
         res = gate(tr, ctx, name)
-        meta = dict(A=dict(**(a_raw_info if song_a is a_raw else a_info), final_bar_index=bar,
+        meta = dict(A=dict(**(a_raw_info if raw else a_info), final_bar_index=bar,
                            final_bar_start_in_clip_s=round(tr.tb - song_a.bar(), 4)),
                     B=dict(**b_info, first_downbeat_in_clip_s=round(tr.tb, 4)),
                     judge_context=judge_context_json(ctx), context_info=cinfo, analysis=dict(
@@ -288,12 +396,12 @@ def main(argv=None):
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--weights", default=None, help="stem weights folder (default DJAI_STEM_WEIGHTS)")
     ap.add_argument("--set", nargs="*", default=[], help="overrides key=value (bar1, bar2, bar_raw, ahh, word, throw_word, "
-                                                         "seed, target_db)")
+                                                         "seed, target_db, margin)")
     a = ap.parse_args(argv)
     ov = {}
     for kv in a.set:
         k, v = kv.split("=", 1)
-        ov[k] = v if k in ("ahh", "word", "throw_word") else (float(v) if k == "target_db" else int(v))
+        ov[k] = v if k in ("ahh", "word", "throw_word") else (float(v) if k in ("target_db", "margin") else int(v))
     run(a.out, a.a, a.b, a.sounds, a.bronxio, a.cache or a.out / "cache", a.only,
         {"weights_dir": a.weights} if a.weights else None, ov)
 

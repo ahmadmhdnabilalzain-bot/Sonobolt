@@ -681,7 +681,7 @@ def phrase_in(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules
 
 def stutter_intro(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), context_bars: int = 1, b_bars: int = 2,
                   steps=(12, 13, 14, 15), lengths=(0.55, 0.4, 0.7, 0.5), chunk_s: float = 0.47,
-                  a_until_step: int = 12) -> Transition:
+                  a_until_step: int = 12, trim: bool = False, gain_db: float = 0.0) -> Transition:
     """v3, L15: B's first ``chunk_s`` (from its downbeat; L15 took 0.044-0.511 s) played as hard-gated hits on the 16ths
     ``steps`` of A's final bar (default the last four, as in the lesson's audio: four ~60 ms hits one 16th apart, the last a
     16th before the song), each ``lengths`` of a 16th long (varied, L15), the last one ending at least ``gap_ms`` before B's
@@ -695,6 +695,8 @@ def stutter_intro(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), co
     n = int((tb + b_bars * b.bar() + 1.0) * SR)
     i0 = int(round(b.downbeat * SR))
     chunk = b.audio[i0:i0 + int(chunk_s * SR)].astype(np.float64)
+    if trim:            # v4: each hit starts on B's first transient, not on wherever the grid put B's downbeat
+        chunk = S.trim_to_transient(b.audio[max(0, i0 - int(0.04 * SR)):i0 + int(chunk_s * SR)].astype(np.float64))
     hits = np.zeros((n, 2))
     e = int(0.004 * SR)
     ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, e))
@@ -709,14 +711,15 @@ def stutter_intro(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), co
         g[:e] = ramp                    # 4 ms edges: hold-only gate (L12/L14 volume envelope)
         g[-e:] = ramp[::-1]
         j = int(round(t * SR))
-        hits[j:j + k] += chunk[:k] * g[:, None]
+        hits[j:j + k] += chunk[:k] * g[:, None] * 10 ** (gain_db / 20)
         placed.append(dict(step=st, t=round(t, 4), ms=round(1000 * k / SR, 1)))
     cut = fa + a_until_step * T
     a_heard = _fade_cut(_a_track(a, a0, n), cut)
     b_track = _place(n, b.audio[i0:], tb)
     rep.update(scratch=dict(tones=len(placed), span=(placed[0]["t"], placed[-1]["t"] + placed[-1]["ms"] / 1000)),
                hits=placed, source=f"{b.label}: its first {chunk_s:g} s", pattern="L15 stutter intro", a_cuts_s=[cut],
-               sends=dict(reverb=False), scratch_gain_db=0.0, level_against="B itself (L15: same level as the song)")
+               sends=dict(reverb=False), scratch_gain_db=gain_db,
+               level_against="B itself (L15: same level as the song)" if gain_db == 0 else f"B itself {gain_db:+.1f} dB")
     first_beat = b_track[int(round(tb * SR)):int(round((tb + 60.0 / b.bpm) * SR))]
     hit_rms = [rms_db(hits[int(h["t"] * SR):int((h["t"] + h["ms"] / 1000) * SR)]) for h in placed]
     rep["levels"] = dict(hits_rms_dbfs=[round(v, 1) for v in hit_rms], b_first_beat_rms_dbfs=round(rms_db(first_beat), 1),
@@ -803,8 +806,9 @@ def echo_out(a_seg: np.ndarray, bpm_b: float, n_out: int, feedback: float = 0.45
 
 
 def throw_fade3(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), context_bars: int = 1,
-                b_bars: int = 2, bus: dict | None = None, target_db: float = BAND_VS_MUSIC_DB) -> Transition:
-    """v3 type 4: chirps on A's beat 4 on a real scratch source, the last one thrown into a delay at B's tempo (L08); A's
+                b_bars: int = 2, bus: dict | None = None, target_db: float = BAND_VS_MUSIC_DB,
+                chirp_on_grid: bool = False) -> Transition:
+    """v3 type 4 (``chirp_on_grid``: v4's chirps, both sounds starting on a 16th): chirps on A's beat 4 on a real scratch source, the last one thrown into a delay at B's tempo (L08); A's
     last beat echoed out at B's tempo with a lot of reverb, a rising high-pass and the fader down (L08, L10); B on the one.
     Works across a tempo change: everything echoing is at B's tempo."""
     rep = assess(a, a_final_bar, b, rules)
@@ -814,7 +818,7 @@ def throw_fade3(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rul
     T = 60.0 / a.bpm / 4
     t4 = fa + 12 * T
     n = int((tb + b_bars * b.bar() + 1.5) * SR)
-    pat = S.concat([S.Pattern("rest", 12, (), (), None, "closed"), S.chirp(4, a.bpm)])
+    pat = S.concat([S.Pattern("rest", 12, (), (), None, "closed"), S.chirp(4, a.bpm, on_grid=chirp_on_grid)])
     s = B.settings(**{**LESSON_BUS, "throw_on": True, "throw_note": "1/4", "throw_feedback": 0.45,
                       "throw_level_db": -3.0, **(bus or {})})
     pat = S.end_before(pat, a.bpm, render_gap(rules, s))
