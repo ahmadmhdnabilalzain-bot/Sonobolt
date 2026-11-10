@@ -1,0 +1,272 @@
+{
+ "mode": "ours:/home/user/research/scratching/demos-v5-kick/private/pair2:kick_stabs_C",
+ "method": "exact stems of our render (scratch layer as heard; music = mix - layer)",
+ "seconds": 2.6,
+ "mix_lufs": -23.684120098728,
+ "grid": {
+  "bpm": 99.96586183574986,
+  "downbeat": 4.801639191473884,
+  "given": true
+ },
+ "loudness_windows": [
+  {
+   "t": 0.0,
+   "scratch_lufs": -29.454887516311544,
+   "beat_lufs": -24.722886316609795,
+   "diff": -4.73
+  }
+ ],
+ "scratch_minus_beat_lu": {
+  "median": -4.73,
+  "p10": -4.73,
+  "p90": -4.73,
+  "windows": 1
+ },
+ "scratch_lufs_integrated": -29.546543194940657,
+ "beat_lufs_integrated": -24.887930588205847,
+ "strokes": [
+  {
+   "t": 0.2,
+   "dur_ms": 120.0,
+   "gap_ms": null,
+   "rise_ms": 15.0,
+   "fall_ms": 60.0,
+   "edge_in_db_5ms": 89.1,
+   "edge_out_db_5ms": 86.8,
+   "level_db": -19.2,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 0.5,
+   "dur_ms": 120.0,
+   "gap_ms": 180.0,
+   "rise_ms": 15.0,
+   "fall_ms": 60.0,
+   "edge_in_db_5ms": 89.0,
+   "edge_out_db_5ms": 88.1,
+   "level_db": -19.1,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 0.8,
+   "dur_ms": 125.0,
+   "gap_ms": 180.0,
+   "rise_ms": 15.0,
+   "fall_ms": 65.0,
+   "edge_in_db_5ms": 88.4,
+   "edge_out_db_5ms": 83.4,
+   "level_db": -19.4,
+   "speed_peak": 1.02,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 1.0,
+   "pitch_slope": 0.11
+  },
+  {
+   "t": 1.1,
+   "dur_ms": 125.0,
+   "gap_ms": 175.0,
+   "rise_ms": 15.0,
+   "fall_ms": 70.0,
+   "edge_in_db_5ms": 86.1,
+   "edge_out_db_5ms": 82.7,
+   "level_db": -19.6,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 1.4,
+   "dur_ms": 125.0,
+   "gap_ms": 175.0,
+   "rise_ms": 15.0,
+   "fall_ms": 70.0,
+   "edge_in_db_5ms": 85.2,
+   "edge_out_db_5ms": 83.1,
+   "level_db": -20.1,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 1.705,
+   "dur_ms": 120.0,
+   "gap_ms": 180.0,
+   "rise_ms": 15.0,
+   "fall_ms": 90.0,
+   "edge_in_db_5ms": 89.5,
+   "edge_out_db_5ms": 84.5,
+   "level_db": -19.7,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 2.005,
+   "dur_ms": 120.0,
+   "gap_ms": 180.0,
+   "rise_ms": 15.0,
+   "fall_ms": 60.0,
+   "edge_in_db_5ms": 89.1,
+   "edge_out_db_5ms": 86.3,
+   "level_db": -19.3,
+   "speed_peak": 1.0,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 0.0,
+   "pitch_slope": 0.0
+  },
+  {
+   "t": 2.305,
+   "dur_ms": 120.0,
+   "gap_ms": 180.0,
+   "rise_ms": 15.0,
+   "fall_ms": 60.0,
+   "edge_in_db_5ms": 89.1,
+   "edge_out_db_5ms": 87.7,
+   "level_db": -19.1,
+   "speed_peak": 1.03,
+   "speed_min": 1.0,
+   "speed_med": 1.0,
+   "speed_peak_pos": 1.0,
+   "pitch_slope": 0.18
+  }
+ ],
+ "rest_pitch_hz": 60.0,
+ "stroke_stats": {
+  "dur_ms": {
+   "p10": 120.0,
+   "median": 120.0,
+   "p90": 125.0,
+   "n": 8
+  },
+  "gap_ms": {
+   "p10": 175.0,
+   "median": 180.0,
+   "p90": 180.0,
+   "n": 7
+  },
+  "rise_ms": {
+   "p10": 15.0,
+   "median": 15.0,
+   "p90": 15.0,
+   "n": 8
+  },
+  "fall_ms": {
+   "p10": 60.0,
+   "median": 62.5,
+   "p90": 76.0,
+   "n": 8
+  },
+  "sharp_in_share": 1.0,
+  "sharp_out_share": 1.0,
+  "speed_peak": {
+   "p10": 1.0,
+   "median": 1.0,
+   "p90": 1.02,
+   "n": 8
+  },
+  "speed_min": {
+   "p10": 1.0,
+   "median": 1.0,
+   "p90": 1.0,
+   "n": 8
+  },
+  "speed_range_oct": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.03,
+   "n": 8
+  },
+  "peak_pos": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 1.0,
+   "n": 8
+  },
+  "pitched_share": 1.0
+ },
+ "timbre": {
+  "centroid_hz": {
+   "p10": 50.7,
+   "median": 80.46,
+   "p90": 1764.9,
+   "n": 112
+  },
+  "rolloff85_hz": {
+   "p10": 64.6,
+   "median": 107.67,
+   "p90": 3615.42,
+   "n": 112
+  },
+  "rolloff10_hz": {
+   "p10": 21.53,
+   "median": 43.07,
+   "p90": 105.51,
+   "n": 112
+  },
+  "flatness": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "n": 112
+  },
+  "voiced_share": 0.25
+ },
+ "rhythm": {
+  "sixteenth_histogram": [
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0
+  ],
+  "deviation_ms": {
+   "p10": 0.52,
+   "median": 0.81,
+   "p90": 5.28,
+   "n": 8
+  },
+  "abs_deviation_ms": {
+   "p10": 0.52,
+   "median": 0.81,
+   "p90": 5.28,
+   "n": 8
+  },
+  "on_8th_share": 1.0,
+  "on_beat_share": 0.5,
+  "swing_ms": null,
+  "strokes_per_bar": {
+   "p10": 8.0,
+   "median": 8.0,
+   "p90": 8.0,
+   "n": 1
+  },
+  "strokes_per_beat": 1.85
+ }
+}
