@@ -627,7 +627,7 @@ def _band_gain(render_bus, music_heard: np.ndarray, span, normal_span, rules: "R
 
 
 def _phrase_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, music_heard, span_normal, tb, rules,
-                target_db, throw=()):
+                target_db, throw=(), k_cap_db: float = K_CAP_DB):
     x = np.zeros(n)
     i = int(round(offset * SR))
     x[i:i + len(r.audio)] = r.audio if r.audio.ndim == 1 else r.audio.mean(axis=1)
@@ -639,7 +639,7 @@ def _phrase_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, music
         o = B.process(x, bpm, s, throw_windows=throw, gain_db=g, n_out=n)
         o.scratch = _mute_from(o.scratch, end)
         return o
-    out, lv = _band_gain(run, music_heard, span, span_normal, rules, target_db)
+    out, lv = _band_gain(run, music_heard, span, span_normal, rules, target_db, k_cap_db)
     return out, m, span, lv
 
 
@@ -652,7 +652,7 @@ def _drums_for(a: Song, a0: float, offset: float, bars: int) -> np.ndarray:
 
 def phrase_in(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), bars: int = 2,
               context_bars: int = 1, b_bars: int = 2, seed: int = 0, bus: dict | None = None,
-              target_db: float = BAND_VS_MUSIC_DB, variation: float = 0.2) -> Transition:
+              target_db: float = BAND_VS_MUSIC_DB, variation: float = 0.2, k_cap_db: float = K_CAP_DB) -> Transition:
     """v3 power-in / hand-off: a composed phrase (``scratch_phrase``) over A's last ``bars`` bars, answering A's drums,
     building over its last bar, silent ``gap_ms`` before B's beat 1; A plays to the bar line and cuts; B on the one.
     Beat-matched: B's tempo must equal A's (time-stretch A first)."""
@@ -669,7 +669,7 @@ def phrase_in(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules
     pat = S.end_before(ph.pattern, a.bpm, render_gap(rules, s))
     r = S.render(pat, a.bpm, source)
     a_heard = _fade_cut(_a_track(a, a0, n), tb)
-    out, m, span, lv = _phrase_bus(r, start, n, a.bpm, s, a_heard, (0.0, start), tb, rules, target_db)
+    out, m, span, lv = _phrase_bus(r, start, n, a.bpm, s, a_heard, (0.0, start), tb, rules, target_db, k_cap_db=k_cap_db)
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music = a_heard + b_track
     rep.update(lv, scratch=m, source=source.label, pattern=pat.ttm, units=[(u["step"], u["kind"]) for u in ph.units],
@@ -807,7 +807,7 @@ def echo_out(a_seg: np.ndarray, bpm_b: float, n_out: int, feedback: float = 0.45
 
 def throw_fade3(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), context_bars: int = 1,
                 b_bars: int = 2, bus: dict | None = None, target_db: float = BAND_VS_MUSIC_DB,
-                chirp_on_grid: bool = False) -> Transition:
+                chirp_on_grid: bool = False, k_cap_db: float = K_CAP_DB) -> Transition:
     """v3 type 4 (``chirp_on_grid``: v4's chirps, both sounds starting on a 16th): chirps on A's beat 4 on a real scratch source, the last one thrown into a delay at B's tempo (L08); A's
     last beat echoed out at B's tempo with a lot of reverb, a rising high-pass and the fader down (L08, L10); B on the one.
     Works across a tempo change: everything echoing is at B's tempo."""
@@ -832,7 +832,8 @@ def throw_fade3(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rul
     a_heard[i4:] = dry
     a_wet = np.zeros((n, 2))
     a_wet[i4:] = wet
-    out, m, span, lv = _phrase_bus(r, fa, n, b.bpm, s, a_heard, (0.0, fa), tb, rules, target_db, throw=throw)
+    out, m, span, lv = _phrase_bus(r, fa, n, b.bpm, s, a_heard, (0.0, fa), tb, rules, target_db, throw=throw,
+                                   k_cap_db=k_cap_db)
     b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
     music = a_heard + a_wet + b_track
     rep.update(lv, scratch=m, source=source.label, pattern="chirps on beat 4; echo-out of A's last beat at B's tempo",

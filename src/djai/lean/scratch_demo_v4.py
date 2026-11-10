@@ -207,31 +207,34 @@ def gate(tr: X.Transition, ctx: J.Context, label: str) -> G.GateResult:
                              lambda: plain(tr), transition_label=label, strict=True)
 
 
-LEVEL_MARGIN_DB = 3.0      # choice: the scratch's R10 measure sits this far under the judge's limit (the owner: "too loud")
+LU_TARGET = -12.0          # scratch layer minus music, K-weighted (the judge's R10b statistic): the middle of the ladder
+#                            between the clips the owner called too loud (about -6 LU) and the ones he did not hear (-19..-24
+#                            LU), DJAI-281. A choice until his blind ladder answers.
+NO_K_CAP = 40.0            # the transitions' K-weighted cap switched off: the fit below sets the loudness
 
 
-def fit_level(fn, a: X.Song, bar: int, b: X.Song, a_iv, b_iv, pcs, decl, tech, target_db: float, tries: int = 4,
-              margin_db: float = LEVEL_MARGIN_DB, exact: bool = False):
-    """Render ``fn(target_db)`` and lower the target until the judge's own R10 measure (scratch 1-4 kHz p90 over the music's
-    normal level) is at least ``margin_db`` under its limit; ``exact``: brought to exactly that (a level sweep for the
-    owner's ear). ``fn`` without a level (B's own hits at B's level) is
-    rendered once (no argument). Returns the transition, its context and the steps taken."""
+def fit_level(fn, a: X.Song, bar: int, b: X.Song, a_iv, b_iv, pcs, decl, tech, start: float, lu_target: float = LU_TARGET,
+              tries: int = 6):
+    """Render ``fn(t)`` and move ``t`` (dB, linear in the scratch's gain) until the judge's R10b measure (the scratch layer's
+    K-weighted loudness minus the music's) is ``lu_target`` within 0.1 LU. ``fn`` without an argument (v3 as it was) is
+    rendered once. Returns the transition, its context and the steps taken. (v4's first version fitted R10 instead, the
+    band p90: the owner heard no scratch at the levels it chose, DJAI-281.)"""
     steps = []
-    t = target_db
+    t = start
     for _ in range(tries):
         if inspect.signature(fn).parameters:
             tr = fn(t)
-        else:                       # a fixed render (v3 as it was, or B's own hits at B's level)
+        else:                       # a fixed render (v3 as it was)
             tr, t = fn(), None
         ctx, cinfo = clip_context(tr, a, bar, b, a_iv, b_iv, pcs, decl, tech)
         layer, dry = layers(tr)
-        r10 = next(r for r in J.judge(tr.audio, layer, ctx, scratch_dry=dry)["rules"] if r["id"] == "R10")
-        lvl = r10["measured"].get("scratch_p90_over_music_db")
-        steps.append(dict(target_db=t, r10_db=None if lvl is None else round(lvl, 2)))
-        over = (lvl or -99.0) - (J.LEVEL_MAX_DB - margin_db)
-        if t is None or abs(over) <= 0.05 or (over < 0 and not exact):
+        rb = next(r for r in J.judge(tr.audio, layer, ctx, scratch_dry=dry)["rules"] if r["id"] == "R10b")
+        lu = rb["measured"].get("scratch_minus_music_lu")
+        steps.append(dict(t=None if t is None else round(t, 2), r10b_lu=None if lu is None else round(lu, 2),
+                          master_gain_db=tr.report.get("master_gain_db")))
+        if t is None or lu is None or abs(lu - lu_target) <= 0.1:
             break
-        t -= over
+        t -= lu - lu_target
     return tr, ctx, cinfo, steps
 
 
@@ -345,15 +348,18 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
         "v3r_throw_fade_echo_at_b": (lambda: X.throw_fade3(a3_raw, V3.quiet_bar(a3_raw, rules, [15, 11, 19, 7, 23, 27, 31]), b3, uh),
                                      a3_raw, V3.quiet_bar(a3_raw, rules, [15, 11, 19, 7, 23, 27, 31]), uh_decl, "echo_out", {}),
         # v4: a vocal-free final bar of A, Citizen DJ voices tuned to B's scale
-        # stutter: t = BAND_VS_MUSIC_DB plays B's own hits at B's level (L15); the level fit only ever lowers it
+        # stutter: t = BAND_VS_MUSIC_DB plays B's own hits at B's level (L15)
         "v4_stutter_intro": (lambda t: X.stutter_intro(a, k1, b, trim=True, gain_db=t - X.BAND_VS_MUSIC_DB), a, k1, b_decl, "L15 stutter intro", {}),
-        "v4_word_hits": (lambda t: X.word_hits(a, k1, b, word, target_db=t), a, k1, word_decl, "word hits",
+        "v4_word_hits": (lambda t: X.word_hits(a, k1, b, word, target_db=t, k_cap_db=NO_K_CAP), a, k1, word_decl, "word hits",
                          dict(source_info=word_info)),
-        "v4_baby_ahh_power_in": (lambda t: X.phrase_in(a, k2, b, ahh, bars=1, seed=ov.get("seed", 0), target_db=t), a, k2,
+        "v4_baby_ahh_power_in": (lambda t: X.phrase_in(a, k2, b, ahh, bars=1, seed=ov.get("seed", 0), target_db=t,
+                                                           k_cap_db=NO_K_CAP), a, k2,
                                  ahh_decl, "phrase", dict(source_info=ahh_info)),
-        "v4_handoff_phrase_ahh": (lambda t: X.phrase_in(a, k2, b, ahh, seed=ov.get("seed", 0) + 1, target_db=t), a, k2,
+        "v4_handoff_phrase_ahh": (lambda t: X.phrase_in(a, k2, b, ahh, seed=ov.get("seed", 0) + 1, target_db=t,
+                                                            k_cap_db=NO_K_CAP), a, k2,
                                   ahh_decl, "phrase", dict(source_info=ahh_info)),
-        "v4_throw_fade_yeah": (lambda t: X.throw_fade3(a_raw, kr, b, yeah, target_db=t, chirp_on_grid=True), a_raw, kr, yeah_decl, "echo_out",
+        "v4_throw_fade_yeah": (lambda t: X.throw_fade3(a_raw, kr, b, yeah, target_db=t, chirp_on_grid=True,
+                                                         k_cap_db=NO_K_CAP), a_raw, kr, yeah_decl, "echo_out",
                                dict(source_info=yeah_info)),
     }
     res_all = {}
@@ -364,7 +370,7 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
         song_b = b3 if name.startswith("v3r") else b
         iv = an["a_iv_raw"] if raw else a_iv
         tr, ctx, cinfo, levels = fit_level(fn, song_a, bar, song_b, iv, an["b_iv"], pcs, decl, tech, target,
-                                           margin_db=ov.get("margin", LEVEL_MARGIN_DB), exact="margin" in ov)
+                                           lu_target=ov.get("lu", LU_TARGET))
         cinfo["level_fit"] = levels
         res = gate(tr, ctx, name)
         meta = dict(A=dict(**(a_raw_info if raw else a_info), final_bar_index=bar,
@@ -385,6 +391,40 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
     return res_all
 
 
+LADDER_LU = (-7.0, -9.5, -12.0, -14.5, -17.0)   # A..E: just under the quietest "too loud" clip (-6.0 LU) down 10 LU
+
+
+def ladder(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cache: Path,
+           clips=("v4_baby_ahh_power_in", "v4_throw_fade_yeah"), steps=LADDER_LU, settings: dict | None = None) -> dict:
+    """A blind level ladder for the owner's ear (DJAI-281): each clip at each R10b step, everything else identical (same
+    render, timing, fader, bus and limiter; only the scratch channel's gain moves). Files are named by step letter only
+    (A loudest .. E quietest); the letter-to-LU key and every judgement go to ``out/private`` (not for him). The middle
+    step's scratch layer is also written alone (``<clip>_solo.mp3``) so he can hear what the scratch is."""
+    import shutil
+    private = out / "private"
+    private.mkdir(parents=True, exist_ok=True)
+    key, letters = {}, "ABCDEFGH"[:len(steps)]
+    for lu, letter in zip(steps, letters):
+        d = private / f"step_{letter}"
+        res = run(d, a_path, b_path, sounds, bronxio, cache, list(clips), settings, {"lu": lu})
+        for name, meta in res.items():
+            f = f"{name}_{letter}.mp3"
+            shutil.copy(d / f"{name}.mp3", out / f)
+            r = meta["rules"]
+            key[f] = dict(step=letter, target_lu=lu, r10b_lu=round(r["R10b"]["measured"]["scratch_minus_music_lu"], 2),
+                          r10_db=round(r["R10"]["measured"]["scratch_p90_over_music_db"], 2), gate=meta["gate"]["verdict"],
+                          failed_blocking=meta["gate"]["failed_blocking"], failed_advisory=meta["gate"]["failed_advisory"],
+                          master_gain_db=meta["report"]["master_gain_db"], true_peak_dbtp=round(
+                              r["R15"]["measured"]["true_peak_dbtp"], 2), new_clicks=r["R14"]["measured"]["new_clicks"])
+            if letter == letters[len(letters) // 2]:
+                import soundfile as sf
+                layer, _ = sf.read(str(d / f"{name}_scratch.wav"), always_2d=True)
+                V3._write_mp3(out, f"{name}_solo", layer)
+                key[f"{name}_solo.mp3"] = dict(step=letter, what="the scratch layer alone, at that step's level")
+    (private / "KEY.json").write_text(json.dumps(key, indent=1, default=J._py))
+    return key
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo_v4")
     ap.add_argument("out", type=Path)
@@ -395,15 +435,20 @@ def main(argv=None):
     ap.add_argument("--cache", type=Path, default=None)
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--weights", default=None, help="stem weights folder (default DJAI_STEM_WEIGHTS)")
+    ap.add_argument("--ladder", action="store_true", help="render the blind level ladder (LADDER_LU) into OUT")
     ap.add_argument("--set", nargs="*", default=[], help="overrides key=value (bar1, bar2, bar_raw, ahh, word, throw_word, "
-                                                         "seed, target_db, margin)")
+                                                         "seed, target_db, lu)")
     a = ap.parse_args(argv)
     ov = {}
     for kv in a.set:
         k, v = kv.split("=", 1)
-        ov[k] = v if k in ("ahh", "word", "throw_word") else (float(v) if k in ("target_db", "margin") else int(v))
-    run(a.out, a.a, a.b, a.sounds, a.bronxio, a.cache or a.out / "cache", a.only,
-        {"weights_dir": a.weights} if a.weights else None, ov)
+        ov[k] = v if k in ("ahh", "word", "throw_word") else (float(v) if k in ("target_db", "lu") else int(v))
+    st = {"weights_dir": a.weights} if a.weights else None
+    if a.ladder:
+        for f, v in ladder(a.out, a.a, a.b, a.sounds, a.bronxio, a.cache or a.out / "cache", settings=st).items():
+            print(f, v)
+        return
+    run(a.out, a.a, a.b, a.sounds, a.bronxio, a.cache or a.out / "cache", a.only, st, ov)
 
 
 if __name__ == "__main__":

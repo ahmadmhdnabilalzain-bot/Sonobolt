@@ -205,14 +205,14 @@ def test_best_tuning_puts_a_tone_on_the_scale():
     assert info["in_key_share"] > V4.key_fit(x, [0, 2, 4, 5, 7, 9, 11]) + 0.2
 
 
-def test_fit_level_lowers_the_scratch_until_the_judges_r10_has_its_margin():
+def test_fit_level_brings_the_scratch_to_the_r10b_target():
     a, b = _songs()
-    word = S.Source(S.trim_to_transient(_tone(1500.0, 0.3, 0.5)), "loud test word", synthetic=True)
+    word = S.Source(S.trim_to_transient(_tone(1500.0, 0.3, 0.5)), "test word", synthetic=True)
     src = J.Source(kind="licensed_recording", label="w", licence="CC0")
-    tr, ctx, info, steps = V4.fit_level(lambda t: X.word_hits(a, 5, b, word, target_db=t, k_cap_db=40.0), a, 5, b, [], [],
-                                        [0, 2, 4, 5, 7, 9, 11], src, "word hits", target_db=30.0)
-    assert steps[0]["r10_db"] > 0 > steps[-1]["r10_db"]
-    assert steps[-1]["r10_db"] == pytest.approx(-V4.LEVEL_MARGIN_DB, abs=0.3)
+    for lu in (-8.0, -15.0):
+        tr, ctx, info, steps = V4.fit_level(lambda t: X.word_hits(a, 5, b, word, target_db=t, k_cap_db=V4.NO_K_CAP), a, 5,
+                                            b, [], [], [0, 2, 4, 5, 7, 9, 11], src, "word hits", start=-6.0, lu_target=lu)
+        assert steps[-1]["r10b_lu"] == pytest.approx(lu, abs=0.15)
 
 
 def test_on_grid_chirp_opens_both_sounds_on_16ths():
