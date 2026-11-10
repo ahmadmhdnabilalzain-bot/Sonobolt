@@ -1,6 +1,6 @@
 # Sonobolt site v3
 
-Static site, no framework. The home page at `/` is one scroll through four scenes, Desk, Lock, Driver and Range, then a close with the start-a-mix call (owner decision DJAI-186). The working pages follow. Every page carries an "Under development" mark. Words: `docs/brand/copy/v3/`. Brand: `docs/brand/kit/`.
+Static site, no framework. The home page at `/` is the places hub (DJAI-266, `docs/brand/SITE-INTRO-HUB.md`): a first-visit intro, then the headline, Start a mix and five places shown one at a time over the four scenes, Desk, Lock, Driver and Range (DJAI-186). Without scripts it is one plain page with every word in flow. The working pages follow. Every page carries an "Under development" mark. Words: `docs/brand/copy/v3/`. Brand: `docs/brand/kit/`.
 
 The Zip concept was rejected on 5 November 2026 and lives only in tag `archive/website-rejected-20261105`. The four separate concept pages that the home page replaced live only in tag `archive/site-v3-concepts-20261108`.
 
@@ -23,8 +23,9 @@ node tools/serve.mjs 4320                  # http://localhost:4320/   add ?hud f
 | `src/legal/` | Terms, Privacy and Copyright texts, rendered as written; `<!-- -->` notes are stripped and the build fails if one reaches a page. `*.ar.md` are the Arabic copies at `/ar/terms/`, `/ar/privacy/`, `/ar/copyright/` (right to left, Arabic chrome, language switch); for now short placeholders until the English text is final |
 | `src/consent.js` | The analytics question (PostHog). Built only when `SONOBOLT_POSTHOG_KEY` (`phc_...`) and `SONOBOLT_POSTHOG_HOST` (`https://eu.i.posthog.com` or `https://us.i.posthog.com`) are set at build time. Without them no banner, no script and nothing of PostHog reaches a page. With them: nothing loads until Accept; Reject, Do Not Track and Global Privacy Control send nothing; "Cookie settings" in the footer withdraws; session replay off until a staging check with a real key; an allowlist, closed by default: only `$pageview` and `$pageleave`, only named properties whose values have the expected type and shape, only from the site's own pages; URLs cut to origin and path, a referrer from any other Sonobolt address drops the event, anyone else's referrer keeps its origin; autocapture, flags and surveys off. `.github/workflows/site-tests.yml` runs the tests and both builds on every PR. Pages with `noFooter` get a slim footer: identity, cookie settings, language |
 | `src/limits.js` | `MAX_HOURS`, the longest mix every page and the order screen offer. Must equal the app's cap |
-| `test/` | `npm test`: the legal renderer, what the PostHog filter (`src/consent-filter.js`) lets through, the app pages, and the search metadata (`seo.test.mjs`: titles, descriptions, canonical, alternates, JSON-LD, sitemap, robots, share card, image alt text) |
-| `concepts/journey.js` | The home page's runtime: one renderer, scroll to scene, loading and freeing scenes, the cuts, the quality ladder, `?hud` |
+| `test/` | `npm test`: the legal renderer, what the PostHog filter (`src/consent-filter.js`) lets through, the app pages, the search metadata (`seo.test.mjs`: titles, descriptions, canonical, alternates, JSON-LD, sitemap, robots, share card, image alt text), the intro gate (`intro.test.mjs`) and the home page (`home.test.mjs`) |
+| `concepts/journey.js` | The home page's entry: starts the hub, then the live scenes (`live.js`: one renderer, loading and freeing scenes, the cuts, the hub's travel and jumps, the quality ladder, `?hud`) or the stills |
+| `concepts/hub.js`, `src/intro.js` | The hub: intro, Enter dive, places, panels, the five steps, history, focus, keyboard and swipe. `src/intro.js` decides who sees the intro (run in the page's head) and is tested in `test/intro.test.mjs` |
 | `concepts/scenes/` | `desk.js`, `lock.js`, `driver.js`, `range.js`. Each builds its own scene and camera path and frees them on request |
 | `concepts/lib/`, `concepts/data/mix.js` | Shared maths, materials and depth of field; the measured numbers of one real mix (no audio) |
 | `concepts/tools/` | `stills.mjs` (renders `assets/scenes/*.webp`), `perf.mjs` (frame times per scene), `derive.py` (makes `data/mix.js`) |
@@ -33,6 +34,17 @@ node tools/serve.mjs 4320                  # http://localhost:4320/   add ?hud f
 | `tools/` | `fonts.mjs` (font subsets), `serve.mjs` |
 
 ## The home page
+
+### Intro and places (DJAI-266)
+
+| What | How |
+|---|---|
+| Intro | First visit to `/` only: the kit's logo reveal over the reference mix's measured waveform, scrolling at its tempo into a playhead; Skip at top right, Esc skips. Enter folds it into a point; the canvas opens the desk out of that point with the camera diving in. Returning visitors (`localStorage` `sb-entered`), any `#place`, a visit from another page of the site or from a search result go straight in. `?intro` forces it, `?nointro` turns it off |
+| Hub | Headline, Start a mix (the app's create page), and five places: How it works (`#how`, the five steps below over the four scenes), Who we are (`#who`, Driver), Pricing (`#pricing`, Range), Questions (`#questions`, Lock), Contact and legal (`#contact`, the desk). Each place has its own address and history entry |
+| Moves | Steps travel along the camera path through the page's own cuts; a place in another scene closes into the point of light and opens into that scene's own shape. Any move can be interrupted. One scene is held outside a cut |
+| Without | No scripts: the plain page (headline, places as links to the full pages, the five steps, the four places' summaries). Reduced motion: nothing moves, Enter fades (150 ms), stills. Save-Data, no WebGL2: stills |
+
+### The scenes
 
 | Scene | Words over it | Picture | Cut out of it |
 |---|---|---|---|
