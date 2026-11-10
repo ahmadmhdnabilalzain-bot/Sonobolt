@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import fills
+from . import fills, loudness
 from .fx import sweep_for
 from .limiter import gain_curve
 from .loudness import _lufs, short_term_lufs
@@ -167,10 +167,6 @@ def _drums(x: np.ndarray, pattern: dict, beats: np.ndarray, voices: dict, gen: n
                 _add(x, voices[name], at, g * (1.0 + 0.06 * float(gen.uniform(-1, 1))))
 
 
-def _rms(x: np.ndarray) -> float:
-    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if len(x) else 0.0
-
-
 def _bars(d: Deck, first: int, last: int) -> list[int]:
     return [int(d.bar_frames[vbar(d, k)]) for k in range(first, last + 1)]
 
@@ -186,17 +182,17 @@ def _riff(d: Deck, first: int, last: int, out_lens: list[int], rate: int, low_en
         return None
     instr = np.asarray(d.mix[:src[-1]], np.float32) - np.asarray(d.vocals[:src[-1]], np.float32)
     low = sosfilt(butter(4, 160.0, "low", fs=rate, output="sos"), instr, axis=0).astype(np.float32)
-    if _rms(other[src[0]:]) < SILENT_RMS:
+    if loudness.rms(other[src[0]:]) < SILENT_RMS:
         other = low * 0.8
     elif low_end:
         other = other + low * 0.8
-    if _rms(other[src[0]:]) < SILENT_RMS:
+    if loudness.rms(other[src[0]:]) < SILENT_RMS:
         return None
     return warp(other, src, out_lens, rate)
 
 
 def _level_to(riff: np.ndarray, drums: np.ndarray, db: float) -> np.ndarray:
-    return riff * (max(_rms(drums), 1e-4) * 10 ** (db / 20) / max(_rms(riff), 1e-9))
+    return riff * (max(loudness.rms(drums), 1e-4) * 10 ** (db / 20) / max(loudness.rms(riff), 1e-9))
 
 
 def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0, prev_style: str | None = None,
@@ -230,7 +226,7 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
     x = np.zeros((n, 2), np.float64)
     for k, sec in enumerate(sections):
         _drums(x, sec, beats[k * bpb:(k + 1) * bpb + 1], voices, gen, bpb)
-    drums_rms = _rms(x)
+    drums_rms = loudness.rms(x)
     kit, riff = x.copy(), np.zeros_like(x)
     if spec["riser"] and ramp:
         a0, a1 = int(edges[head]), int(edges[head + ramp])
@@ -251,7 +247,7 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
                                   style=spec["genre"])
     fill = sosfilt(butter(2, fmeta["hp_hz"], "high", fs=rate, output="sos"), np.asarray(fill, np.float64), axis=0)
     if len(fill) < n:
-        fill = fill * 0.55 * min(1.0, 2.0 * drums_rms / max(_rms(fill), 1e-9))
+        fill = fill * 0.55 * min(1.0, 2.0 * drums_rms / max(loudness.rms(fill), 1e-9))
         x[n - len(fill):] += fill
         kit[n - len(fill):] += fill
     edge = max(2, int(EDGE_S * rate))
@@ -274,7 +270,7 @@ def build_bridge(a: Deck, b: Deck, a_bpm: float, b_bpm: float, *, index: int = 0
 def _section_levels(br: Bridge, gain: np.ndarray) -> dict:
     """RMS dBFS of the kit and the riff per bridge section, under the fader curve ``gain``."""
     def level(layer: np.ndarray, a: int, b: int) -> float | None:
-        v = _rms(layer[a:b] * gain[a:b, None])
+        v = loudness.rms(layer[a:b] * gain[a:b, None])
         return round(20 * float(np.log10(v)), 2) if v > 1e-6 else None
     out, a, k = {}, 0, 0
     for name in ("head", "ramp", "tail"):

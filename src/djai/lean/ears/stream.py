@@ -30,7 +30,6 @@ Memory: chunks of ~24 s plus the per-ms envelopes (3 x 8 bytes x 1000 /s:
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import warnings
 from pathlib import Path
@@ -589,15 +588,3 @@ def window_db(read, n: int, win: int) -> np.ndarray:
         out[a // win:b // win] = 10 * np.log10(
             np.mean(x.reshape(-1, win).astype(np.float64) ** 2, axis=1) + 1e-12)
     return out
-
-
-def rss_mb() -> float:
-    """Current resident set of this process (MB), from /proc (Linux) or 0."""
-    try:
-        with open(f"/proc/{os.getpid()}/status") as f:
-            for line in f:
-                if line.startswith("VmRSS:"):
-                    return int(line.split()[1]) / 1024
-    except OSError:
-        pass
-    return 0.0

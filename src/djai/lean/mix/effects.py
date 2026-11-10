@@ -1,10 +1,13 @@
 """What the outgoing bar carries: echo-out, filter sweep, riser, and the lift guard at the join."""
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 from scipy.signal import butter, sosfilt
 
 from ..fills import AUDIBLE_MIN_DB, novelty_audibility
+from ..gainride import gain_at, plan_ride
 from ..transition_fx import effect_for, place_join_effect
 from .buffer import _last_sounding
 from .deck import bar_beats
@@ -70,20 +73,25 @@ def hp_sweep(x: np.ndarray, rate: int, f0: float = CUT_SWEEP_HZ[0], f1: float = 
     return out
 
 
-def _novelty(out: np.ndarray, end: int, win: int, bar_n: int, rate: int) -> dict | None:
+def _novelty(out: np.ndarray, end: int, win: int, bar_n: int, rate: int, gain=None) -> dict | None:
     """``ears.fxcheck``'s estimate of what a join window adds over the groove: the
-    window [end - win, end) against the same window one and two bars earlier."""
+    window [end - win, end) against the same window one and two bars earlier.
+    ``gain`` (frame -> linear) is the master ride not yet applied: each window is judged at the gain it will have."""
     if end - 2 * bar_n - win < 0 or win < 256:
         return None
     exp = [np.array(out[end - k * bar_n - win:end - k * bar_n]) for k in (1, 2)]
+    if gain is not None:
+        exp = [e * gain(end - k * bar_n - win // 2) for k, e in zip((1, 2), exp)]
     if min(float(np.mean(np.square(e, dtype=np.float64))) for e in exp) < 1e-7:
         return None           # (near) silent groove: nothing to judge against
     under = np.array(out[end - win:end])
+    if gain is not None:
+        under = under * gain(end - win // 2)
     return novelty_audibility(np.zeros_like(under), under, exp, rate, window=win)
 
 
 def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: int,
-                riser_added, in_window) -> dict:
+                riser_added, in_window, gain=None) -> dict:
     """Fill + riser + the incoming intro's own end lift share the join's last beat
     (the critic cannot tell them apart: a +4.2 dB "fill" at 8:51 was the three
     stacked). When their full-band novelty over the groove exceeds ``LIFT_MAX_DB``
@@ -93,7 +101,8 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     ``RISER_KEEP_DB`` in its own window, the last beat (DJAI-085: audible and a flavour). A dip can
     take away what the riser's audibility leaned on (it was placed over the deck's own lift): its
     head, before the last half beat, then comes back up as far as the limit allows. Judged after
-    the overlap ride, whose release rises under this very window."""
+    the overlap ride, whose release rises under this very window, and at the master gain ride's gain
+    (``gain``), which is applied only after this guard."""
     beat = max(256, bar_n // max(1, bpb))
     half = max(256, beat // 2)
     wins = (beat, half)
@@ -101,7 +110,7 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
     ends = [end] + ([in_window[2]] if in_window is not None and abs(in_window[2] - end) > 2 else [])
 
     def worst(ws=wins):
-        r = [_novelty(out, e, w, bar_n, rate) for w in ws for e in ends]
+        r = [_novelty(out, e, w, bar_n, rate, gain) for w in ws for e in ends]
         r = [x for x in r if x]
         return max((max(x["fullband_db"], x["phone_fullband_db"]) for x in r), default=-99.0)
     row = {"join": int(k), "end_s": round(end / rate, 3), "before_db": round(worst(), 2),
@@ -115,7 +124,7 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
 
     def heard():
         """What the effect's own window, the last beat, still adds over the groove."""
-        r = _novelty(out, end, beat, bar_n, rate)
+        r = _novelty(out, end, beat, bar_n, rate, gain)
         return min(r["region_snr_db"], r["phone_region_snr_db"]) if r else 99.0
 
     def dip_to(db_):
@@ -197,8 +206,9 @@ def _lift_guard(out: np.ndarray, k: int, end: int, bar_n: int, bpb: int, rate: i
 
 
 def place_join_effects(st: RenderState) -> tuple[list, list, list]:
-    """Once every deck is in: the master ride over each overlap, then each join's riser and the lift guard,
-    then the cue fills of intros that play alone. Returns (rides, riser rows, lift-guard rows)."""
+    """Once every deck is in: the ride over each overlap, then each join's riser, then the master gain ride is
+    planned (``st.ride``; applied later by the master stage) and each join's lift guard judges its join at that
+    ride's gain, then the cue fills of intros that play alone. Returns (rides, riser rows, lift-guard rows)."""
     out, buf, rate, ceiling_dbtp, decks = st.out, st.buf, st.rate, st.ceiling_dbtp, st.decks
     overlaps, risers, events, cut_rows, bridge_rows = st.overlaps, st.risers, st.events, st.cut_rows, st.bridge_rows
     lift_windows, cue_windows = st.lift_windows, st.cue_windows
@@ -209,13 +219,14 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
         rides.append(overlap_ride(out, a, b, r, rate, ceiling_dbtp))
         buf.drop()
     riser_levels = []
-    lift_rows = []
+    placed = []
     for rz in risers:
         end = rz["end"]
         if end - len(rz["pcm"]) < 0 or end > len(out):
             continue
         row = place_join_effect(out, rz, rate)
         riser_levels.append(row)
+        placed.append((rz, row))
         if row.get("preset") != rz["preset"]:
             for ev in events:
                 if ev.get("event") == "echo_out_and_riser" and ev["deck"] == decks[rz["join"]].name:
@@ -223,12 +234,16 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
             for cr in cut_rows + bridge_rows:
                 if cr["from"] == decks[rz["join"]].name:
                     cr["riser"] = row["preset"]
-        lift_rows.append(_lift_guard(out, rz["join"], end, rz["grid_bar"], rz["grid_beats"], rate, row.get("added"),
-                                     lift_windows.get(rz["join"])))
+    st.ride = plan_ride(out, rate, ceiling_dbtp, buf)
+    gain = partial(gain_at, st.ride[0])
+    lift_rows = []
+    for rz, row in placed:
+        lift_rows.append(_lift_guard(out, rz["join"], rz["end"], rz["grid_bar"], rz["grid_beats"], rate, row.get("added"),
+                                     lift_windows.get(rz["join"]), gain))
         row.pop("added", None)
     for end, bar_n, bpb, win, k in cue_windows:
         if end <= len(out):
-            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win),
+            lift_rows.append({**_lift_guard(out, k - 1, end, bar_n, bpb, rate, None, win, gain),
                               "at": "cue after tempo cut" if k else "first cue"})
     buf.drop()
     return rides, riser_levels, lift_rows
