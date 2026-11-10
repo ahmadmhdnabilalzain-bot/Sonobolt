@@ -19,6 +19,19 @@ recipe alike. The role rules (file names) gave that song one file as "drums" and
 the whole drum kit or the whole vocal, so those two SDRs say nothing about the models. Its melody and bass SDR and the
 judge scores are still usable. The two AlbumDB clips are one album by one band.
 
+**Where clip 4 comes from (checked 10 November 2026).** `wainwright-fdt-y` is the Internet Archive item
+`andrewrichardwainwright_hotmail_Mix_20170420` ("FDT Y stems", uploader andrewrichardwainwright@hotmail.co.uk,
+licence URL http://creativecommons.org/licenses/by/3.0/, description "Funky EDM stems ... 140bpm, all uses
+permitted"), read from https://archive.org/metadata/andrewrichardwainwright_hotmail_Mix_20170420. The five stems the
+index uses are the item's original VBR MP3s, about 6 MB each, 30.4 MB in all:
+`https://archive.org/download/andrewrichardwainwright_hotmail_Mix_20170420/stem%20bass.mp3`, and the same with
+`stem%20combi%201.mp3`, `stem%20combi%202.mp3`, `stem%20drums.mp3`, `stem%20keys.mp3` (the item's `mix.mp3` is the
+master and is not used; its Ogg and PNG files are archive.org's derivatives). The index pins each file's sha256;
+archive.org publishes MD5 and SHA-1 only, so the match is checked after download. The cloud session cannot reach
+archive.org; `python tools/qa/stembench/licence_safe_fetch.py fetch ROOT --tracks wainwright-fdt-y` fetches and
+checks them on any machine that can (a RunPod pod, a GitHub runner, the owner's PC). The source calls it "Funky EDM",
+140 BPM; the index says "electronic" and this page said "house": nobody has listened.
+
 ## Results (mean of the 3 complete clips; judge out of 10, SDR in dB)
 
 | Recipe | Judge | Drums | Vocals | Melody | Bass |
