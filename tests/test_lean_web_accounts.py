@@ -489,7 +489,8 @@ def test_production_refuses_the_development_sign_in(tmp_path, monkeypatch):
         refuse_unready_production(Settings(data_dir=tmp_path, production=True))
 
 
-def test_distributed_guessing_is_capped_at_20_an_hour_per_email(env, caplog):
+def test_distributed_guessing_locks_the_email_after_10_a_day(env, caplog):
+    """Owner's decision D3 (docs/SECURITY-CWE-REVIEW.md): the daily lock trips before the hourly cap of 20."""
     _, app, clock, _ = env
     accounts = app.state.accounts
     statuses = []
@@ -500,29 +501,40 @@ def test_distributed_guessing_is_capped_at_20_an_hour_per_email(env, caplog):
                 accounts.check_code("victim@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
             except Exception as exc:          # noqa: BLE001
                 statuses.append(exc.status_code)
-    assert statuses.count(400) == acc.WRONG_PER_EMAIL_HOUR and set(statuses[acc.WRONG_PER_EMAIL_HOUR:]) == {429}
+    assert statuses.count(400) == acc.LOCK_WRONG and set(statuses[acc.LOCK_WRONG:]) == {429}
     assert sum("ALERT" in r.getMessage() for r in caplog.records) == 1
-    clock.t += 3600
+    clock.t += 3600          # an hour is not enough
+    accounts.issue("victim@example.com", "signin", "attacker-99")
     with pytest.raises(Exception) as again:
         accounts.check_code("victim@example.com", "000000", "198.51.99.7", ("signin",), "attacker-99")
-    assert again.value.status_code == 400          # the hour has passed
+    assert again.value.status_code == 429
 
 
-def test_the_owners_browser_still_signs_in_during_an_attack(env):
-    client, app, _, mail = env
+def test_the_owners_browser_still_signs_in_while_strangers_are_under_the_lock(env):
+    """Below the daily lock, the owner's own browser has its own hourly allowance; at the lock (owner's decision D3)
+    everyone waits 24 hours, the owner too, and then signs in as before."""
+    client, app, clock, mail = env
     sign_up_fully(client, mail)          # this browser is now known to the account
     client.cookies.delete(acc.SESSION_COOKIE)          # its session ended (expired), its binding kept
     accounts = app.state.accounts
-    for i in range(acc.WRONG_PER_EMAIL_HOUR):          # strangers use up the hour
+    for i in range(acc.LOCK_WRONG - 1):          # strangers just under the lock
         accounts.issue("layla@example.com", "signin", f"attacker-{i}")
         with pytest.raises(Exception):
             accounts.check_code("layla@example.com", "000000", f"198.51.{i}.7", ("signin",), f"attacker-{i}")
-    accounts.issue("layla@example.com", "signin", "attacker-x")
-    with pytest.raises(Exception) as locked:
-        accounts.check_code("layla@example.com", "000000", "198.51.9.9", ("signin",), "attacker-x")
-    assert locked.value.status_code == 429
     assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
     r = client.post("/api/auth/verify", json={"email": "layla@example.com", "code": code_in(mail, "layla@example.com")})
+    assert r.status_code == 200 and r.json()["signed_in"]
+    client.cookies.delete(acc.SESSION_COOKIE)
+    accounts.issue("layla@example.com", "signin", "attacker-x")
+    with pytest.raises(Exception):          # the 10th wrong code: locked
+        accounts.check_code("layla@example.com", "000000", "198.51.9.9", ("signin",), "attacker-x")
+    before = len(mails(mail, "layla@example.com"))
+    assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
+    assert len(mails(mail, "layla@example.com", wait=False)) == before          # nothing mailed during the lock
+    clock.t += acc.LOCK_S
+    assert client.post("/api/auth/signin", json={"email": "layla@example.com"}).status_code == 202
+    r = client.post("/api/auth/verify", json={"email": "layla@example.com",
+                                              "code": new_code(mail, "layla@example.com", before)})
     assert r.status_code == 200 and r.json()["signed_in"]
 
 
@@ -568,7 +580,7 @@ def test_concurrent_guesses_cannot_pass_the_cap(env):
         t.start()
     for t in threads:
         t.join()
-    assert results.count(400) == acc.WRONG_PER_EMAIL_HOUR and results.count(429) == 60 - acc.WRONG_PER_EMAIL_HOUR
+    assert results.count(400) == acc.LOCK_WRONG and results.count(429) == 60 - acc.LOCK_WRONG
 
 
 def test_guesses_without_a_code_owed_do_not_count(env):
@@ -701,7 +713,7 @@ def test_unknown_emails_count_and_lock_like_known_ones(env):
                 r = browser.post("/api/auth/verify", json={"email": email, "code": "000000"})
                 got.append((r.status_code, r.json()["detail"]))
         answers[email] = got
-    assert (429, "Too many tries. Please wait a few minutes and try again.") in answers["layla@example.com"]
+    assert (429, acc.LOCKED) in answers["layla@example.com"]          # the daily lock, for both alike
     assert answers["layla@example.com"] == answers["nobody@example.com"]
 
 

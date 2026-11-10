@@ -93,6 +93,12 @@ CODE_TRIES = 5                      # wrong tries per code, then it is dead
 WRONG_PER_EMAIL_HOUR = 20           # wrong codes per email per hour from strangers: odds of a guess <= 20 / 10**6
 WRONG_KNOWN_HOUR = 10               # and from the owner's own browsers, a separate bucket: <= 30 / 10**6 in all
 INBOX_PER_HOUR, INBOX_PER_DAY = 5, 20          # codes mailed to one inbox
+# The daily lock (owner's decision, 10 Nov 2026, docs/SECURITY-CWE-REVIEW.md D3): 10 wrong sign-in or sign-up codes for
+# one email within 24 hours, from anyone, lock that email for 24 hours: no code is mailed to it and no code is accepted
+# for it, the right one included. The answers stay the ones every email gets, so the lock tells nobody whether the
+# email has an account. The account-deletion code (signed in, its own code) is neither counted nor locked.
+LOCK_WRONG, LOCK_SPAN_S, LOCK_S = 10, 86400, 86400
+LOCKED = "Too many wrong codes for this email address. For your safety, sign-in to it is paused for 24 hours."
 SESSION_TTL_S = 30 * 86400          # absolute: sign in again after 30 days
 SESSION_IDLE_S = 7 * 86400          # and after 7 days unused
 SESSION_TOUCH_S = 600               # last use is written at most this often
@@ -108,6 +114,7 @@ STATE_VERSION = 1
 # are 2 MB; the counters (one entry per email asked about, for up to a day) may use as much again. New codes get a
 # 503 past either number, and the byte budget does not count the opened documents (they have their own cap).
 MAX_CODES = 1000
+ADDED_WINDOWS = ("wrong_day", "email_lock")          # counters added after version 1: a file without them is still sound
 MAX_STATE_BYTES = 4 * 1024 * 1024
 MAX_OPENED = 2000                   # about 600 bytes each; past it the oldest opening is dropped, never refused
 PURGE_S = 600                       # the accounts thread, and the tick job, drop expired state this often
@@ -376,8 +383,10 @@ class Accounts:
         self._opened: dict[str, dict] = {}         # SHA-256 of the opened-documents cookie -> {doc: when, which}
         self.wrong_per_email, self.wrong_known = Window(3600), Window(3600)
         self.inbox_hour, self.inbox_day = Window(3600), Window(86400)
+        self.wrong_day, self.email_lock = Window(LOCK_SPAN_S), Window(LOCK_S)          # the daily lock
         self._windows = {"wrong_per_email": self.wrong_per_email, "wrong_known": self.wrong_known,
-                         "inbox_hour": self.inbox_hour, "inbox_day": self.inbox_day}
+                         "inbox_hour": self.inbox_hour, "inbox_day": self.inbox_day,
+                         "wrong_day": self.wrong_day, "email_lock": self.email_lock}
         # no overall cap: one would let anyone stop every sign-in for a day
         self.sends_per_email = RateLimit(per_client=3, overall=10 ** 9, window_s=900)          # per email and address
         self.sends_per_ip = RateLimit(per_client=10, overall=10 ** 9)
@@ -443,7 +452,8 @@ class Accounts:
                         and all(f in v[d] for f in ("opened_at_utc", "lang", "sha256", "version"))
                         for d in DOCS if d in v)):
                     raise ValueError("opened")
-            windows = {name: Window.parse(stored[name]) for name in self._windows}
+            windows = {name: Window.parse(stored[name] if name not in ADDED_WINDOWS else stored.get(name, {}))
+                       for name in self._windows}
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise Corrupt(type(exc).__name__) from None
         self._codes, self._opened = codes, opened
@@ -578,6 +588,11 @@ class Accounts:
             self._codes[f"{email}|{purpose}|{sha(bound_to)}"] = entry
         return None if fixed else code
 
+    def locked(self, email: str) -> bool:
+        """The email is under the daily lock (``LOCK_WRONG`` wrong codes within 24 hours)."""
+        with self._state():
+            return bool(self.email_lock.count(email, self.clock()))
+
     def check_code(self, email: str, code: str | None, ip: str, purposes: tuple[str, ...],
                    bound_to: str | None, known: bool = False) -> tuple[str, dict]:
         """(purpose, payload) once a code this browser asked for matches; it is gone after that or after its 5th
@@ -586,12 +601,17 @@ class Accounts:
         that signed in before, or a signed-in deletion) in a separate bucket, so strangers cannot lock the owner
         out and the odds of guessing a 6-digit code stay under 30 in 1,000,000 an hour. The inbox cap (5 codes an
         hour, 5 tries each) bounds it again. An email without an account holds a decoy code (``start_signin``),
-        so it counts and refuses exactly like one with an account."""
+        so it counts and refuses exactly like one with an account. On top: the daily lock (``LOCK_WRONG`` wrong
+        sign-in or sign-up codes for the email in 24 hours lock it for 24 hours, 429 ``LOCKED`` for every try,
+        whether or not the email has an account), which bounds a slow guesser to 10 tries a day."""
         now = self.clock()
         if not self.checks_per_ip.allow(ip_key(ip), now):
             raise HTTPException(429, "Too many tries. Please wait a few minutes and try again.")
         typed = re.sub(r"\s", "", code or "")[:12]
+        lockable = "delete" not in purposes
         with self._state():
+            if lockable and self.email_lock.count(email, now):          # locked: not even the right code
+                raise HTTPException(429, LOCKED)
             keys = [f"{email}|{p}|{sha(bound_to)}" for p in purposes] if bound_to else []
             owed = [(k, self._codes[k]) for k in keys if k in self._codes and self._codes[k]["expires"] > now]
             if not owed:          # no code owed to this browser: nothing to guess, so nothing counts
@@ -611,6 +631,12 @@ class Accounts:
                 c["tries"] += 1
                 if c["tries"] >= CODE_TRIES:
                     del self._codes[k]
+            if lockable and self.wrong_day.try_add(email, now) >= LOCK_WRONG:
+                self.email_lock.try_add(email, now)
+                for k in [k for k in self._codes if k.startswith(email + "|") and not k.startswith(email + "|delete|")]:
+                    del self._codes[k]          # codes owed to other browsers die too
+                log.error("ALERT: %d wrong sign-in codes in 24 hours for one email (account %s); it is locked for 24 "
+                          "hours.", LOCK_WRONG, (self.by_email(email) or {}).get("id"))
         if reserved == cap:          # once, as it trips: one reservation gets this number
             log.error("ALERT: %d wrong sign-in codes in an hour for one email (account %s); further guesses are "
                       "refused for an hour.", WRONG_PER_EMAIL_HOUR, (self.by_email(email) or {}).get("id"))
@@ -700,6 +726,8 @@ class Accounts:
         born = check_dob(dob, now)
         docs, shown = self.check_acceptance(http, accept, statement_sha256)
         self.limit_sends(email, real_client_ip(http, self.settings), new_code=True)
+        if self.locked(email):          # the same answer, and nothing mailed or kept
+            return email, None
         pending = {"name": name, "phone": phone, "email": email, "dob": born,          # built either way: same time
                    **self._acceptance(http, docs, shown, now, platform, app_version)}
         exists = self.by_email(email) is not None
@@ -710,6 +738,8 @@ class Accounts:
         so its requests, guesses, limits and timing match an email with one."""
         email = normal_email(email)
         self.limit_sends(email, real_client_ip(http, self.settings), new_code=True)
+        if self.locked(email):          # the same answer, and nothing mailed
+            return email, None
         exists = self.by_email(email) is not None
         code = self.issue(email, "signin", bound_to)
         return email, code if exists else None

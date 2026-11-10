@@ -146,3 +146,130 @@ def test_legal_pages_keep_their_menu_script(tmp_path):
     page = context.page(body, status)
     assert status == 200 and script_hashes(page.headers["Content-Security-Policy"])
     assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
+
+
+# ---------------------------------------------------------------- F3: the daily lock on code guessing (decision D3)
+VICTIM = "victim@example.com"
+
+
+def wrong(a: acc.Accounts, email: str, n: int, start: int = 0) -> list[int]:
+    """``n`` wrong codes for ``email``, each from a new browser and address that asked for a code first."""
+    out = []
+    for i in range(start, start + n):
+        a.issue(email, "signin", f"b{i}")
+        try:
+            a.check_code(email, "000000", f"198.51.{i}.7", ("signin",), f"b{i}")
+            out.append(200)
+        except HTTPException as exc:
+            out.append(exc.status_code)
+    return out
+
+
+def test_the_lock_engages_at_the_tenth_wrong_code_in_24_hours(tmp_path):
+    clock = Clock()
+    a = accounts(tmp_path, True, clock)
+    for i in range(acc.LOCK_WRONG - 1):          # spread over the day: still counted together
+        assert wrong(a, VICTIM, 1, start=i) == [400]
+        clock.t += 2 * 3600
+    assert not a.locked(VICTIM)
+    assert wrong(a, VICTIM, 1, start=50) == [400]          # the tenth
+    assert a.locked(VICTIM)
+    assert wrong(a, VICTIM, 3, start=60) == [429, 429, 429]
+
+
+def test_wrong_codes_spread_over_more_than_24_hours_do_not_lock(tmp_path):
+    clock = Clock()
+    a = accounts(tmp_path, True, clock)
+    for i in range(3 * acc.LOCK_WRONG):
+        assert wrong(a, VICTIM, 1, start=i) == [400]
+        clock.t += 3 * 3600          # 8 a day
+    assert not a.locked(VICTIM)
+
+
+def test_the_right_code_is_refused_during_the_lock(tmp_path):
+    clock = Clock()
+    a = accounts(tmp_path, True, clock)
+    code = a.issue(VICTIM, "signin", "owner")          # the owner's own code, asked for before the attack
+    wrong(a, VICTIM, acc.LOCK_WRONG)
+    with pytest.raises(HTTPException) as err:
+        a.check_code(VICTIM, code, "203.0.113.9", ("signin",), "owner", known=True)
+    assert err.value.status_code == 429 and err.value.detail == acc.LOCKED
+
+
+def test_the_lock_ends_after_24_hours(tmp_path):
+    clock = Clock()
+    a = accounts(tmp_path, True, clock)
+    wrong(a, VICTIM, acc.LOCK_WRONG)
+    clock.t += acc.LOCK_S - 60
+    assert a.locked(VICTIM)
+    clock.t += 60
+    assert not a.locked(VICTIM)
+    code = a.issue(VICTIM, "signin", "owner")
+    assert a.check_code(VICTIM, code, "203.0.113.9", ("signin",), "owner")[0] == "signin"
+
+
+def test_other_emails_are_not_affected_by_the_lock(tmp_path):
+    a = accounts(tmp_path, True, Clock())
+    wrong(a, VICTIM, acc.LOCK_WRONG)
+    other = "someone@example.com"
+    code = a.issue(other, "signin", "their-browser")
+    assert not a.locked(other)
+    assert a.check_code(other, code, "198.51.100.1", ("signin",), "their-browser")[0] == "signin"
+
+
+def test_the_account_deletion_code_is_neither_counted_nor_locked(tmp_path):
+    a = accounts(tmp_path, True, Clock())
+    wrong(a, VICTIM, acc.LOCK_WRONG)
+    code = a.issue(VICTIM, "delete", "A-1")
+    assert a.check_code(VICTIM, code, "203.0.113.9", ("delete",), "A-1", known=True)[0] == "delete"
+
+
+def test_no_code_is_mailed_during_the_lock_and_the_answer_is_the_same(tmp_path, monkeypatch):
+    """Through the routes: an email with an account and one without get the same 202 and nothing is mailed."""
+    from fastapi.testclient import TestClient
+    from types import SimpleNamespace as NS
+    from djai.lean.web import mail
+    from djai.lean.web.app import create_app
+    from djai.lean.web.jobs import Settings
+    from djai.lean.web.routes import auth as auth_routes
+    from test_lean_web import FakeEngine
+
+    class Now:
+        def __init__(self, target, args=(), daemon=None):
+            self.target, self.args = target, args
+
+        def start(self):
+            self.target(*self.args)
+    monkeypatch.setattr(auth_routes, "threading", NS(Thread=Now))
+    box = tmp_path / "mail.jsonl"
+    monkeypatch.setenv("DJAI_MAIL_DRYRUN", str(box))
+    clock = Clock()
+    app = create_app(Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, public_url="https://mix.example.test",
+                              mail_dryrun=box), FakeEngine(), clock=clock)
+    accounts_ = app.state.accounts
+    accounts_._db["accounts"]["A-1"] = {"id": "A-1", "name": "V", "phone": "+971501234567", "email": VICTIM,
+                                        "terms_version": "x"}
+    answers = {}
+    with TestClient(app, base_url="https://testserver") as client:
+        client.get("/")
+        client.headers["X-CSRF-Token"] = client.cookies.get(security.CSRF_COOKIE)
+        for email in (VICTIM, "nobody@example.com"):
+            wrong(accounts_, email, acc.LOCK_WRONG)
+            r = client.post("/api/auth/signin", json={"email": email})
+            answers[email] = (r.status_code, r.json())
+    assert answers[VICTIM] == answers["nobody@example.com"] and answers[VICTIM][0] == 202
+    assert not [m for m in mail.read_dryrun(box) if m["to"] == VICTIM]
+
+
+def test_a_state_file_from_before_the_lock_still_loads(tmp_path):
+    """An upgrade must not quarantine the sign-in state: version-1 files without the two new counters are sound."""
+    import json
+    a = accounts(tmp_path, True, Clock())
+    code = a.issue(VICTIM, "signin", "b")
+    path = tmp_path / "data" / "accounts" / acc.STATE_FILE
+    old = json.loads(path.read_text(encoding="utf-8"))
+    for k in acc.ADDED_WINDOWS:
+        old.pop(k)
+    path.write_text(json.dumps(old), encoding="utf-8")
+    fresh = accounts(tmp_path, True, Clock())
+    assert fresh.check_code(VICTIM, code, "198.51.100.1", ("signin",), "b")[0] == "signin"
