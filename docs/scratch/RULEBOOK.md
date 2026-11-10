@@ -153,7 +153,11 @@ fine) to set R10 from his ear rather than from a rejection.
 Why: the owner on v1/v2: "way too loud"; on v4, whose voice scratches R10 had pushed 19-24 LU under the music: "I didn't
 hear any scratch" (DJAI-281). A scratch nobody hears serves no transition, so too quiet is trash as well.
 Measured: integrated loudness (pyloudnorm, 400 ms blocks) of the scratch layer over its span (at least 0.45 s) minus the
-music's (the 2 bars before the scratch). Limits: **-15 LU <= scratch - music <= -6.5 LU**, provisional.
+music's (the 2 bars before the scratch). Limits since DJAI-283: **-5 LU <= scratch - music <= +5 LU**, provisional
+until he picks from the -4..+4 LU ladder. The window below was replaced: he heard no scratch at all in any clip at
+or under -7 LU (v4 and the v5 kick drop). Of v5 he heard only pair 2 at -11 LU, "only if you focus" (DJAI-284). The
+-6.5 LU ceiling came from v1/v2 over synthetic songs, where "too loud" was most likely harshness and clicks, not
+level. History of the earlier bounds:
 Where the bounds come from (measured 10 Nov with this rule's own statistic on the exact layers): clips he called too loud:
 v2 technique clips -4.5 LU, v2 transitions -6.0..+1.1 LU (t1_power_in -6.0, t4_throw_fade -5.6), v1 -7.0..+4.1 LU; clips he
 did not hear: all five v4 clips, the voice ones at -15.6 (word hits) and -19.3..-23.9 LU. The upper bound sits just under
@@ -271,6 +275,22 @@ Measured: A alone, from 0.5 s after B's 1, at least 40 dB under its last bar. Th
 Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, or of an
 eighth in the last bar.
 
+### Audible, and a hand movement (DJAI-283)
+
+**R32 Audible in every stroke.** (blocking)
+Why: the owner heard no scratch in v4 or v5. A loudness average over the whole scratch can pass while each stroke is
+buried.
+Measured: the dry scratch's strokes are runs of 5 ms frames within 20 dB of its loudest, split by gaps of 20 ms or more.
+For each stroke, the 1/3-octave band levels of the dry scratch and of the music (everything else, including A's filter
+sweep and echo-out and the scratch's own sends) are compared from 200 Hz to 8 kHz. Every stroke must stand at least 3 dB
+over the music in at least one band. Bands under 200 Hz are left out because phones and laptops play little there.
+Limits: this is a band-wise level comparison, not a masking model (no spreading, no threshold in quiet).
+
+**R33 Each stroke is a hand movement, not a retriggered sample.** (blocking; strict when not given)
+Why: the v5 stabs played B's kick at a constant 1x, which reads as an extra drum hit, not a scratch.
+Measured: from the renderer's record-position curve (declared, like R11). In every sounding stroke the record's speed
+must sweep by at least 0.5x and peak at 1.3x or more. The audio alone cannot give the record's speed.
+
 ### What the judge cannot hear
 
 **R24 Musical sense: it belongs to the beat and adds to the transition.** (blocking in intent) **Not measurable yet.**
@@ -290,8 +310,8 @@ is not recoverable); the renderer reports it [OWN DJAI-254].
 ## The "trash" verdict
 
 FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18, and for a
-kick drop R28-R31. In strict mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11, R17, R30 or R31 could not be checked
-for lack of context. Blocking rules R4 and R24 are
+kick drop R28-R31, and R32/R33 always. In strict mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11, R17, R30, R31
+or R33 could not be checked for lack of context. Blocking rules R4 and R24 are
 always "not checked": a PASS never claims them.
 
 Count: 30 rule entries (R0 "there is a scratch", R1-R27, R7b, R10b). 25 have a computable check: 17 blocking (R0, R1,
