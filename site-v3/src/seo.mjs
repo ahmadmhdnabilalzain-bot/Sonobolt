@@ -132,7 +132,8 @@ function alternates(p) {
   return out.length > 1 ? out : [];
 }
 
-export const meta = (p) => ({ ...(HEAD[p.path || ''] || {}), title: (HEAD[p.path || ''] || p).title, description: (HEAD[p.path || ''] || p).description });
+// A page's search metadata: its HEAD entry, or (a page added elsewhere and not yet listed) its own title and description.
+export const meta = (p) => HEAD[p.path || ''] || { title: p.title, description: p.description };
 
 function graph(p, m) {
   const url = at(ORIGIN, p.path), nodes = [ORG, SITE];

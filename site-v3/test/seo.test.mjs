@@ -1,5 +1,6 @@
-// Search metadata (src/seo.mjs): every marketing page has a short, unique title and description, an absolute canonical,
-// language alternates that point both ways, structured data that parses, and a sitemap without the 404 page.
+// Search metadata (src/seo.mjs) and the site checklist (DJAI-271): every marketing page has a short, unique title and
+// description, an absolute canonical, language alternates that point both ways, structured data that parses, a share
+// card, alt text on every image and one h1; the sitemap and robots.txt; the 404 and thank-you pages stay out of search.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

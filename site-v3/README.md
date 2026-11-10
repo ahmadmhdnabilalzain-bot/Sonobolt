@@ -73,3 +73,5 @@ The order: the page sends `POST /api/jobs` with the files, `preset`, `hours`, th
 ## Deploy
 
 `.github/workflows/site-preview.yml` builds this folder and deploys `dist/` to the Cloudflare Pages project `sonobolt-preview` when `site-v3/**` changes on `main`, or by hand. It sets `noindex` headers and `Disallow: /`, refuses audio or secrets in `dist/`, and never attaches a custom domain.
+
+`site-production.yml` deploys `dist/` to sonobolt.com (manual, typed confirmation); it checks out full history so the sitemap's `lastmod` dates are real. `search-console-dns.yml` writes Google Search Console's verification TXT record on the zone (`docs/SEO-OWNER.md`).
