@@ -6,9 +6,10 @@
 // length from the browser's audio metadata, asks /api/quote, and shows the estimate, the price at it and the hold (the
 // estimate plus 10%). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
 import { create } from './copy.mjs';
-import { Meter, reduced, world } from '../ui/parts.js';
+import { Meter, world } from '../ui/parts.js';
 import { idle } from '../ui/idle.js';
 import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './api.js';
+import { swapView, toast, sheet, cache } from './ui.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
@@ -22,10 +23,10 @@ const requestText = () => [S.move, S.request.trim()].filter(Boolean).join('. ');
 const SITE = (document.querySelector('meta[name=site-url]') || {}).content || '';          // the marketing site, set by the server
 const sign = (p) => `${to(p)}?next=/create/`;
 
+// One screen replaced by the next (ui.js: a view transition, or the fade where there is none). The first screen replaces
+// the loading skeleton the same way; a page with nothing yet on it changes at once.
 function show(html, mount) {
-  // scrollTo forces the new screen's layout at once; skip it when the page is already at the top
-  const swap = () => { app.innerHTML = html; app.style.opacity = 1; if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); };
-  if (reduced() || !app.firstElementChild || app.querySelector('noscript')) swap(); else { app.style.opacity = 0; setTimeout(swap, 160); }
+  swapView(app, () => { app.innerHTML = html; if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); }, { instant: !app.firstElementChild });          // scrollTo forces a layout: only when not at the top already
 }
 
 // --------------------------------------------------------------- gates
@@ -37,7 +38,9 @@ const termsGate = () => show(`<div class="ap-head"><h1 class="h2">${T.termsGate}
 function newView() {
   const c = S.cfg;
   world({ view: 'create', files: S.files.slice(), sent: [], job: null });          // each song becomes a lane, read in this browser
-  show(`<div class="ap-head"><h1 class="h2">${T.title}</h1></div>
+  const welcome = cache.get('welcome');
+  if (welcome) cache.set('welcome', 0);
+  show(`<div class="ap-head"><h1 class="h2">${T.title}</h1>${welcome ? `<p class="lede">${T.welcome}</p>` : ''}</div>
 <div class="drop" data-drop>
 <div class="drop-meter"><canvas data-drop-meter aria-hidden="true"></canvas></div>
 <p class="drop-t" data-drop-t>${matchMedia('(hover:none)').matches ? T.dropTouch : T.drop}</p>
@@ -103,7 +106,12 @@ function rows() {
     const li = document.createElement('li');
     li.className = 'row';
     li.innerHTML = `<div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">${isZip(f) ? T.zip : ''} ${size(f.size)}</span><button class="row-x" type="button" aria-label="${esc(T.remove(f.name))}"></button></div>`;
-    li.querySelector('.row-x').addEventListener('click', () => { S.files.splice(S.files.indexOf(f), 1); refresh(); });
+    // Removing is instant, and the toast offers it back for a few seconds, in its old place.
+    li.querySelector('.row-x').addEventListener('click', () => {
+      const at = S.files.indexOf(f);
+      S.files.splice(at, 1); refresh();
+      toast(T.removed(f.name), T.undo, () => { if ($('[data-opts]', app) && !S.files.includes(f)) { S.files.splice(Math.min(at, S.files.length), 0, f); refresh(); } });
+    });
     rowsOut.append(li);
   });
   list.replaceChildren(rowsOut);
@@ -292,11 +300,14 @@ function place() {
 function jobView(id) {
   S.id = id; S.said = '';
   world({ view: 'job', job: null, sent: [], checking: false });
-  show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p></div>
+  show(`<div class="ap-head"><h1 class="h2" data-title><span class="sk-b w1"></span></h1><p class="lede" data-lede><span class="sk-b"></span></p></div>
 <div class="go2" data-actions></div><div class="after" data-after></div>
 <dialog class="dlg" data-dlg><h2 class="h3">${T.withdrawQ}</h2><p class="small">${T.withdrawD}</p><div class="go2"><button class="btn" type="button" data-dlg-yes>${T.withdrawYes}</button><button class="btn btn-line" type="button" data-dlg-no>${T.withdrawNo}</button></div></dialog>`, () => {
     $('[data-dlg-no]', app).addEventListener('click', () => $('[data-dlg]', app).close());
     $('[data-dlg-yes]', app).addEventListener('click', withdraw);
+    sheet($('[data-dlg]', app));
+    const seen = cache.get(`job_${id}`);          // the last state this tab saw, shown at once, then the fresh one
+    if (seen) paint(seen);
     poll();
   });
 }
@@ -307,6 +318,7 @@ async function poll() {
   if (id !== S.id || !$('[data-title]', app)) return;
   if (r.status === 404) { paint(null); return; }
   if (!r.ok) { S.timer = setTimeout(poll, 4000); return; }
+  cache.set(`job_${id}`, r.body);
   paint(r.body);
   const s = r.body.state;
   if (s === 'uploading' || s === 'composing' || s === 'awaiting_payment') S.timer = setTimeout(poll, 2000);

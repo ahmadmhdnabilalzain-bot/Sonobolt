@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { render, retarget } from './src/chrome.mjs';
+import { check as checkSeo, sitemap, robots } from './src/seo.mjs';
 import appPages from './src/app/pages.mjs';
 
 // Two builds from one source. `node build.mjs` is the marketing site (dist/, Cloudflare Pages). `node build.mjs --app` writes the
@@ -18,6 +20,18 @@ const minifyShell = async () => ({
   nav: (await transform(fs.readFileSync('src/nav.js', 'utf8'), { minify: true, target: 'es2019' })).code.trim(),
   css: (await transform(fs.readFileSync('src/css/site.css', 'utf8'), { loader: 'css', minify: true })).code.trim(),
 });
+
+// The icons (docs/brand/kit/app/web), the link-preview card (docs/brand/kit/social) and the web manifest, for both builds.
+const KIT = '../docs/brand/kit';
+function icons(assetsDir) {
+  fs.mkdirSync(path.join(assetsDir, 'icons'), { recursive: true });
+  for (const f of ['favicon-16.png', 'favicon-32.png', 'apple-touch-icon-180.png', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(KIT, 'app/web', f), path.join(assetsDir, 'icons', f));
+  fs.copyFileSync(path.join(KIT, 'social/open-graph-1200x630.png'), path.join(assetsDir, 'og.png'));
+  fs.writeFileSync(path.join(assetsDir, 'site.webmanifest'), JSON.stringify({
+    name: 'Sonobolt', short_name: 'Sonobolt', start_url: '/', display: 'standalone', background_color: '#0B0B0C', theme_color: '#0B0B0C',
+    icons: [{ src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
+  }) + '\n');
+}
 
 // The home page's scenes (concepts/journey.js): split so each scene, and each measured array it reads, is its own chunk.
 // 'mix:<name>' resolves to one array of concepts/data/mix.js, decoded at load; 'mix:spec40' is the 40 bands Desk's analyser shows.
@@ -71,6 +85,7 @@ if (process.argv.includes('--app')) {
   fs.mkdirSync(path.join(APP_OUT, 'assets', 'fonts'), { recursive: true });
   for (const f of ['host-grotesk.woff2', 'martian-mono.woff2']) fs.copyFileSync(path.join('assets/fonts', f), path.join(APP_OUT, 'assets/fonts', f));
   fs.copyFileSync('assets/favicon.svg', path.join(APP_OUT, 'assets/favicon.svg'));
+  icons(path.join(APP_OUT, 'assets'));
   fs.mkdirSync(W_OUT, { recursive: true });
   for (const f of wb.outputFiles) { fs.writeFileSync(f.path, f.text); console.log('world', path.basename(f.path), f.contents.length, 'gz', gzipSync(f.contents).length); }
   // The wordmark in ink, for the printable invoice (a white page; an <img> cannot take currentColor).
@@ -94,12 +109,6 @@ const DIST = 'dist';
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-// The contact form's script. (Sign up, sign in, create and my mixes are the app's own pages: `--app`.)
-await build({
-  entryPoints: { forms: 'src/pages-js/forms.js' },
-  bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'),
-  chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning',
-});
 const jr = await build({
   entryPoints: { home: 'concepts/journey.js' }, bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js', 'j'),
   entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'eof', logLevel: 'warning', metafile: true, plugins: [mix],          // eof: three.js's MIT notice
@@ -120,16 +129,26 @@ for (const [from, to] of [['logo/png/horizontal/sonobolt-horizontal-on-light-128
   fs.copyFileSync(src, path.join(DIST, 'assets', to));
 }
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
-fs.copyFileSync('src/robots.txt', path.join(DIST, 'robots.txt'));
+fs.writeFileSync(path.join(DIST, 'robots.txt'), robots(fs.readFileSync('src/robots.txt', 'utf8')));
+icons(path.join(DIST, 'assets'));
 
 const pagesDir = 'src/pages';
 const files = fs.readdirSync(pagesDir).filter((f) => f.endsWith('.mjs') && !f.startsWith('_'));
-const all = [];
+const all = [], source = new Map();
 for (const f of files) {
   const mod = await import(pathToFileURL(path.resolve(pagesDir, f)).href);
   const def = typeof mod.default === 'function' ? mod.default(assets) : mod.default;
-  all.push(...(Array.isArray(def) ? def : [def]));
+  for (const p of Array.isArray(def) ? def : [def]) {
+    all.push(p);
+    const ar = (p.path || '').startsWith('ar/'), name = (p.path || '').replace(/^ar\//, '').toUpperCase();
+    source.set(p, [path.join(pagesDir, f), ...(p.legal ? [`src/legal/${name}${ar ? '.ar' : ''}.md`] : [])]);
+  }
 }
+// Titles at most 60 characters, descriptions 110 to 160, none repeated (src/seo.mjs).
+checkSeo(all);
+// The sitemap's lastmod is the day the page's own source last changed in git (none when git cannot say).
+const changed = (p) => { try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...source.get(p)], { encoding: 'utf8' }).trim(); } catch (_) { return ''; } };
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap(all, changed));
 
 // PostHog (CODE-CHANGES B11, B12): only with a project key at build time. Without one, no banner, no script, nothing of PostHog on any page.
 // The consent is stored with the Privacy Policy version, so a new version asks again. Events are sent only from the site's own pages.
@@ -162,7 +181,9 @@ for (const p of all) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
 }
-fs.copyFileSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
+// Cloudflare Pages serves 404.html, with status 404, for any address it does not have. /404/ itself would answer 200.
+fs.renameSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
+fs.rmdirSync(path.join(DIST, '404'));
 // Old marketing addresses of the pages that now live on the app host.
 fs.writeFileSync(path.join(DIST, '_redirects'), ['create', 'sign-in', 'sign-up', 'my-mixes'].flatMap((n) => [`/${n}/ ${APP_URL}/${n}/ 302`, `/${n} ${APP_URL}/${n}/ 302`]).join('\n') + '\n');
 console.log('app url', APP_URL);

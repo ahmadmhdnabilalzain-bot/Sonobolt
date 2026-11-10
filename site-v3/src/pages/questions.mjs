@@ -16,7 +16,7 @@ export const GROUPS = [
     ['Can I edit the mix afterwards?', 'No. You receive one finished file. Length, style, order and your request are all set before you start.'],
     ['Will all my songs be in the mix?', "Usually, but not always. A song that can't be used, or doesn't fit with the others, stays out, and your order page tells you which. If that makes the mix shorter than you ordered, you pay only for the length delivered."],
     ['How does it work?', `The method is ours. What happens to your files is no secret: it's all below, and in the ${T} and ${P}.`],
-    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Software also checks every finished mix. If that check fails, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
+    ['Is it software or a person?', 'Software makes the mix. No person chooses the order or the edits. Every finished mix is checked before it reaches you. If something looks wrong, one of our team reviews the mix to decide whether it should go out, and only to judge its quality.'],
     ['How long does it take?', "It depends on how many songs you bring and how long the mix runs, and longer mixes take longer. You don't have to wait for it. Once your songs have uploaded you can close the page, and we'll email your link when your mix is ready."],
     // Omitted on purpose: "Does it work with any language or genre?" The copy marks it MUST BE TRUE: no answer ships until the owner has heard Arabic and mixed-language mixes.
   ] },
@@ -79,8 +79,9 @@ ${g.q.map(([q, a]) => qaItem(q, a, slug(q))).join('\n')}
 
 export default {
   path: 'questions',
-  title: 'Questions',
-  description: 'Straight answers on the mix, the price, your songs and your rights.',
+  faq: GROUPS.flatMap((g) => g.q),          // the FAQPage structured data (src/seo.mjs)
+  // Title and description: src/seo.mjs.
+  sticky: true,
   css: `
 .qa-jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:28px;max-width:60ch}
 .qa-jump a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:16px;transition:color 120ms}
