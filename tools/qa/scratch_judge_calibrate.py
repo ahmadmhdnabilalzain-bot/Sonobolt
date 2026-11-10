@@ -334,7 +334,9 @@ def context_from_meta(meta: dict):
         return J.Context(bpm_a=jc["bpm_a"], downbeat_a=jc["downbeat_a"], bpm_b=jc["bpm_b"], tb=jc["tb"], mode="transition",
                          vocal=[tuple(v) for v in jc["vocal"]] if jc.get("vocal") is not None else None, source=src,
                          added_sounds=added, technique=jc.get("technique", ""), key_b_pitch_classes=jc.get("key_b_pitch_classes"),
-                         history=jc.get("history"), sends=jc.get("sends"), tempo_ramp=bool(jc.get("tempo_ramp", False)))
+                         history=jc.get("history"), sends=jc.get("sends"), tempo_ramp=bool(jc.get("tempo_ramp", False)),
+                         percussive=bool(jc.get("percussive", False)), drop=bool(jc.get("drop", False)),
+                         drop_bars=int(jc.get("drop_bars", 2)))
     label = str(rep.get("source", ""))
     if "CC0" in label:
         src = J.Source(kind="licensed_recording", label=label, licence="CC0")
@@ -374,8 +376,15 @@ def judge_clip_dir(d: Path, decoded: Path | None = None, strict: bool = False, p
             assert sr3 == SR
             n = min(n, len(dry))
             dry = dry[:n]
+        a_alone = None
+        if meta.get("a_stem"):                     # a scratch drop: song A alone (R30)
+            a_alone, sr4 = sf.read(d / meta["a_stem"], always_2d=True)
+            assert sr4 == SR
+            n = min(n, len(a_alone))
+            a_alone = a_alone[:n]
+            dry = dry[:n] if dry is not None else None
         ctx = context_from_meta(meta)
-        res = J.judge(mix[:n], sc[:n], ctx, scratch_dry=dry, strict=strict)
+        res = J.judge(mix[:n], sc[:n], ctx, scratch_dry=dry, a_heard=a_alone, strict=strict)
         rows.append(dict(name=j.stem, verdict=res["verdict"], score=res["score"], failed=res["failed_blocking"],
                          advisory=res["failed_advisory"], not_checked=res["not_checked"], reasons=res["reasons"],
                          measured={r["id"]: r["measured"] for r in res["rules"]}))
