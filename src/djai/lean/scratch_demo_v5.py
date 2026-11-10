@@ -20,6 +20,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from . import SAMPLE_RATE as SR
 from . import scratch_context as C
@@ -27,6 +28,7 @@ from . import scratch_demo_v3 as V3
 from . import scratch_demo_v4 as V4
 from . import scratch_gate as G
 from . import scratch_kick as K
+from . import scratch_transitions as X
 from . import scratch_ttm as S
 from .audio_io import load
 from .ears import scratch_judge as J
@@ -69,6 +71,25 @@ def drums_at(parts, t: float) -> tuple[float, np.ndarray]:
     raise ValueError(f"no drums stem covers {t:.2f} s")
 
 
+def first_kick_bar(b, parts, max_bars: int = 8, window_ms: float = 40.0):
+    """B's cue point: its first downbeat that carries a kick (the stem's 30-150 Hz onsets). A song whose first bars have
+    no kick (playlist #23 opens with percussion only; its first kick on a downbeat is bar 2) is cued, and dropped, from
+    that bar, as a DJ sets the cue on the first kick."""
+    ons = []
+    for off, st in parts:
+        ons += [t + off for t in K.kick_onsets(st["drums"])]
+    for k in range(max_bars):
+        t = b.bar_start(k)
+        near = [o for o in ons if abs(o - t) <= window_ms / 1000.0]
+        if near:
+            o = min(near, key=lambda v: abs(v - t))
+            if k == 0:
+                return b, dict(bar=0, note="B's first beat carries a kick")
+            return X.Song(b.audio, b.bpm, o, b.label), dict(bar=k, downbeat_s=round(o, 4), note=(
+                f"B's first {k} bar(s) have no kick on the downbeat; cue and drop from bar {k}"))
+    raise ValueError("no kick on any of B's first downbeats")
+
+
 def drop_context(tr, a, bar, b, a_iv, b_iv, pcs, decl, technique):
     ctx, info = V4.clip_context(tr, a, bar, b, a_iv, b_iv, pcs, decl, technique)
     ctx.percussive, ctx.drop, ctx.drop_bars = True, True, 2
@@ -98,13 +119,14 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict) -
     pick = V4.pick_bar(a, a_iv, cands, bars=2)
     bar = pick["chosen"]
     key = C.key_scale(load(playlist / spec["b"]).astype(np.float64))
+    b, cue = first_kick_bar(b, bst)
     off, drums = drums_at(bst, b.downbeat)
     kick, kinfo = K.isolate_first_kick(drums, b.downbeat - off)
+    kinfo["cue"] = cue
     kick_src = K.kick_source(kick, "song B's first-beat kick (drums stem)")
     full_src = S.from_slice(b.audio, b.downbeat, len(kick) / SR, "song B's full audio at its first beat (as long as the kick)")
     decl_kick = J.Source(kind="song_stem", label="song B's first-beat kick, isolated from B's drums stem", song="B")
     decl_full = J.Source(kind="song_stem", label="song B's full audio at its first beat", song="B")
-    import soundfile as sf
     sf.write(str(priv / "kick_source.wav"), kick.astype(np.float32), SR, subtype="FLOAT")
     jobs = [(f"kick_stabs_{L}", "stabs", kick_src, decl_kick, lu) for L, lu in zip("ABCDE", LADDER_LU)]
     jobs += [("kick_babies", "babies", kick_src, decl_kick, LADDER_LU[MIDDLE]),
@@ -122,8 +144,11 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict) -
                     B=dict(**b_info, first_downbeat_in_clip_s=round(tr.tb, 4)), judge_context=V4.judge_context_json(ctx),
                     context_info=cinfo, kick=kinfo, key=key, target_lu=lu, pattern=pattern, bar_pick=pick)
         meta["judge_context"].update(percussive=True, drop=True, drop_bars=2)
+        meta["a_stem"] = f"{name}_a.wav"
         m = V4._save(priv, name, tr, res, meta)
         layer, _ = V4.layers(tr)
+        sf.write(str(priv / f"{name}_a.wav"), (tr.parts["a"] * 10 ** (tr.report["master_gain_db"] / 20)).astype(np.float32),
+                 SR, subtype="FLOAT")
         rows[name] = dict(verdict=m["gate"]["verdict"], failed=m["gate"]["failed_blocking"],
                           advisory=m["gate"]["failed_advisory"], target_lu=lu,
                           r10b_lu=round(m["rules"]["R10b"]["measured"]["scratch_minus_music_lu"], 2),
@@ -147,9 +172,11 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict) -
 def run(out: Path, playlist: Path, cache: Path, pairs=None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     res = {p: render_pair(out, playlist, cache, p, PAIRS[p]) for p in (pairs or PAIRS)}
-    key = {p: {n: dict(target_lu=r["target_lu"], r10b_lu=r["r10b_lu"], verdict=r["verdict"], failed=r["failed"])
-               for n, r in s["clips"].items()} for p, s in res.items()}
-    (out / "private" / "KEY.json").write_text(json.dumps(key, indent=1, default=J._py))
+    keyf = out / "private" / "KEY.json"
+    key = json.loads(keyf.read_text()) if keyf.exists() else {}
+    key.update({p: {n: dict(target_lu=r["target_lu"], r10b_lu=r["r10b_lu"], verdict=r["verdict"], failed=r["failed"],
+                            delivered=r["verdict"] == "PASS") for n, r in s["clips"].items()} for p, s in res.items()})
+    keyf.write_text(json.dumps(key, indent=1, default=J._py))
     return res
 
 
