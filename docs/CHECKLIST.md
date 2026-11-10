@@ -343,3 +343,4 @@ Includes track analysis.
 - [ ] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch).
 - [~] DJAI-264 Scratch rulebook + judge + gate, calibrated on his rejections and his lessons; demos only after the judge passes.
 - [~] DJAI-265 Stems in parallel: #251 second grid and held-out clip; #255 runnable; scoreboard harness; RunPod runs after #258.
+- [~] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production.
