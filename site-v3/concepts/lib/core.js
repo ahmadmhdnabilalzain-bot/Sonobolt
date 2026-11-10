@@ -45,6 +45,8 @@ vec2 q=vU-.5;col*=1.-uV*dot(q,q)*1.6;float g=fract(52.9829189*fract(dot(gl_FragC
 // Camera path. Keys per layout, each at u (0..1 of the scene's stretch of page): p position, t target, fov, focus [dist, range, blur].
 // Between two keys the move eases, and rests a little at each key so the camera is still while that key's words are read.
 const V = new THREE.Vector3(), T = new THREE.Vector3();
+// Where the last cameraPath call looked (read by a scene that blends another camera with the path).
+export const pathTarget = T;
 export function cameraPath(keys) {
   return (camera, u, state, sway = .4) => {
     const set = state.portrait ? keys.phone : keys.wide;

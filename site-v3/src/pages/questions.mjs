@@ -1,4 +1,6 @@
 import { MAX_HOURS, AED_PER_HOUR, aed } from '../limits.js';
+import { stage, stageHead } from './_stage.mjs';
+import { icon } from '../icons.mjs';
 // Answers are HTML strings. Internal links carry the trailing slash.
 const MAIL = '<a class="link" href="mailto:support@sonobolt.com">support@sonobolt.com</a>';
 const T = '<a class="link" href="/terms/">Terms</a>';
@@ -70,8 +72,9 @@ export const qaItem = (q, a, id = '') => `<details class="qa"${id ? ` id="${id}"
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const group = (g) => `<section class="qa-g" id="${g.id}" aria-labelledby="${g.id}-h">
-<h2 class="h3" id="${g.id}-h">${g.h}</h2>
+const ICON = { 'the-mix': 'wave', djs: 'disc', 'price-and-payment': 'coin', 'your-songs-and-your-mix': 'shield', rights: 'file', 'about-sonobolt': 'people' };
+const group = (g) => `<section class="sec qa-g" data-rv id="${g.id}" aria-labelledby="${g.id}-h">
+<h2 class="h3 sec-h" id="${g.id}-h">${icon(ICON[g.id] || 'list')}${g.h}</h2>
 <div class="qa-list">
 ${g.q.map(([q, a]) => qaItem(q, a, slug(q))).join('\n')}
 </div>
@@ -82,22 +85,21 @@ export default {
   faq: GROUPS.flatMap((g) => g.q),          // the FAQPage structured data (src/seo.mjs)
   // Title and description: src/seo.mjs.
   sticky: true,
+  head: stageHead('console'),
   css: `
-.qa-jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:28px;max-width:60ch}
-.qa-jump a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:16px;transition:color 120ms}
-.qa-jump a:hover{color:var(--paper)}
-.qa-g{margin-top:56px;display:grid;gap:12px}
-.qa-g:first-of-type{margin-top:64px}
+.qa-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.qa-jump a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:15px;box-shadow:inset 0 0 0 1px #3A3A3D;background:rgba(11,11,12,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:color 120ms,box-shadow 120ms}
+.qa-jump a:hover{color:var(--paper);box-shadow:inset 0 0 0 1px var(--paper)}
+.qa-g{scroll-margin-top:calc(var(--head) + 16px)}
 ${qaCss}
-@media (min-width:900px){
-  .qa-jump{margin-top:40px;gap:0 28px}
-  .qa-g{grid-template-columns:4fr 8fr;gap:48px;margin-top:80px}
-  .qa-g:first-of-type{margin-top:96px}
-  .qa-g .h3{padding-top:14px}
-}`,
-  body: `<div class="page">
-<h1 class="h1 page-h"><span>Questions.</span></h1>
-<nav class="qa-jump" aria-label="Question groups">${GROUPS.map((g) => `<a href="#${g.id}">${g.h}</a>`).join('')}</nav>
+@media (min-width:900px){.qa-g .sec-h{padding-top:14px}}`,
+  body: `${stage({
+    id: 'console', motif: 'lock', pos: '40% 60%',
+    h1: '<h1 class="h1"><span>Questions.</span></h1>',
+    lede: '<p class="lede">The mix, the price, your songs and your rights, answered plainly.</p>',
+    cta: `<nav class="qa-jump" aria-label="Question groups">${GROUPS.map((g) => `<a href="#${g.id}">${g.h}</a>`).join('')}</nav>`,
+  })}
+<div class="pg-b">
 ${GROUPS.map(group).join('\n')}
 </div>`,
   // Opens the question a link points at, and again if the hash changes on the page.

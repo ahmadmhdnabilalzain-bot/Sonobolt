@@ -118,9 +118,15 @@ const outs = jr.metafile.outputs, url = (f) => '/' + path.relative(DIST, f).spli
 const journey = { entry: url(Object.keys(outs).find((f) => outs[f].entryPoint === 'concepts/journey.js')) };
 for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f).size, 'gz', gzipSync(fs.readFileSync(f)).length);
 
-const assets = { ...(await minifyShell()), journey, consent: '' };
+// The inner pages' motion (src/fx.js): photo fade-in, sections landing, each page's instrument. One small module, deferred.
+const fxb = await build({ entryPoints: { fx: 'src/fx.js' }, bundle: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'), entryNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true });
+const fx = url(Object.keys(fxb.metafile.outputs).find((f) => f.endsWith('.js')));
+console.log('fx', fx, fs.statSync(path.join(DIST, fx)).size, 'gz', gzipSync(fs.readFileSync(path.join(DIST, fx))).length);
 
-fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
+const assets = { ...(await minifyShell()), journey, fx, consent: '' };
+
+// The photo manifest and credits stay in the source; the encoded photos are copied.
+fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true, filter: (f) => !/photos[\\/](photos\.json|CREDITS\.md)$/.test(f) });
 // Stripe Checkout's branding_settings (payments.py, settings stripe_logo_url / stripe_icon_url) fetch these by URL: PNG, at
 // least 128 px, under 512 KB. The logo is the ink lockup for the light page; the icon (favicon) is the square app icon.
 for (const [from, to] of [['logo/png/horizontal/sonobolt-horizontal-on-light-1280w.png', 'sonobolt-logo-stripe.png'], ['app/web/icon-512.png', 'sonobolt-icon-stripe.png']]) {
