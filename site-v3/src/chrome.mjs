@@ -1,4 +1,5 @@
 import { AED_PER_HOUR, MAX_HOURS } from './limits.js';
+import { headTags, meta } from './seo.mjs';
 // Page shell shared by every page: head, header, dropdown, phone sheet, footer.
 import fs from 'node:fs';
 
@@ -43,8 +44,8 @@ export const NAV = {
 
 // Words of the shell. Arabic pages get Arabic chrome and right-to-left layout.
 const W = {
-  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
-  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مكس', menu: 'فتح القائمة', menus: 'القوائم', mixes: 'مكساتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
+  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', close: 'Close menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
+  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مكس', menu: 'فتح القائمة', close: 'إغلاق القائمة', menus: 'القوائم', mixes: 'مكساتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
 };
 const AR_LEGAL = { '/terms/': '/ar/terms/', '/privacy/': '/ar/privacy/', '/copyright/': '/ar/copyright/', '/terms/#refunds': '/ar/terms/#refunds' };
 const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
@@ -89,7 +90,7 @@ function header(current, lang) {
 </nav>
 <a class="signin" href="/sign-in/"${cur('signin')}>${w.signin}</a>
 <a class="btn btn-sm hd-cta" href="/create/">${w.start}</a>
-<button class="burger" aria-label="${w.menu}" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button>
+<button class="burger" aria-label="${w.menu}" data-open="${w.menu}" data-close="${w.close}" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button>
 </div>
 <div class="dd" aria-label="${w.menus}"><div class="dd-bg"></div>${panel('product', nav.product)}${panel('support', nav.support)}</div>
 </header>
@@ -144,27 +145,36 @@ export function retarget(html, mode, appUrl = '') {
   });
 }
 
-// page: { path, title, description, current, body, css, script, head, noFooter (slim footer only), lang, alt }
+// page: { path, title, description, current, body, css, script, head, noFooter (slim footer only), lang, alt, sticky (the phone's
+// bottom "Start a mix" bar) }
 // lang 'ar' renders right to left with Arabic chrome; alt is the same page in the other language.
 export function render(page, assets) {
   const lang = page.lang || 'en', other = lang === 'ar' ? 'en' : 'ar';
   const consent = Boolean(assets.consent);
   // A page the app serves, in Arabic: the app's own links stay in Arabic (/ar/create/ ...).
   const fix = (s) => (page.app && lang === 'ar' ? s.replace(/href="\/(create|sign-in|sign-up|my-mixes)\//g, 'href="/ar/$1/') : s);
-  const fav = '/assets/favicon.svg';
+  // Marketing pages take their title, description, canonical, alternates and structured data from seo.mjs. The app's pages
+  // (noindex, on the app host) keep relative alternates, which their script reads to remember the language (app/api.js).
+  const m = page.app ? page : meta(page);
   return `<!doctype html>
 <html lang="${lang === 'ar' ? 'ar' : 'en-GB'}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${page.title}</title>
-<meta name="description" content="${page.description}">
+<title>${m.title}</title>
+<meta name="description" content="${m.description}">
 <meta name="theme-color" content="#0B0B0C">
-<meta property="og:title" content="${page.title}">
-<meta property="og:description" content="${page.description}">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="${m.title}">
+<meta property="og:description" content="${m.description}">
 <meta property="og:type" content="website">
-<link rel="icon" href="${fav}" type="image/svg+xml">
-${page.alt ? `<link rel="alternate" hreflang="${lang}" href="/${page.path ? page.path + '/' : ''}"><link rel="alternate" hreflang="${other}" href="${page.alt}"><link rel="alternate" hreflang="x-default" href="${lang === 'en' ? '/' + page.path + '/' : page.alt}">` : ''}
+${page.app ? '' : headTags(page)}
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/icons/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+${page.app && page.alt ? `<link rel="alternate" hreflang="${lang}" href="/${page.path ? page.path + '/' : ''}"><link rel="alternate" hreflang="${other}" href="${page.alt}"><link rel="alternate" hreflang="x-default" href="${lang === 'en' ? '/' + page.path + '/' : page.alt}">` : ''}
 <link rel="preload" href="/assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 ${page.head || ''}
 <style>${assets.css}${page.css || ''}</style>
@@ -175,6 +185,7 @@ ${page.app && process.env.SONOBOLT_DEV_MARK !== '1' ? '' : `<div class="dev"><di
 <main id="main" tabindex="-1">
 ${page.body}
 </main>
+${page.sticky ? `<div class="mcta" data-mcta hidden><p class="mcta-p">${W[lang].price}</p><a class="btn" href="/create/">${W[lang].start}</a></div>` : ''}
 ${footer(lang, page.alt, consent, page.noFooter, fix)}
 ${consent ? consentBox(lang) : ''}
 <script>${assets.nav}</script>

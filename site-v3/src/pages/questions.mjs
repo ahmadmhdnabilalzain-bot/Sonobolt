@@ -62,8 +62,9 @@ ${g.q.map(([q, a]) => `<details class="qa" id="${slug(q)}"><summary>${q}</summar
 
 export default {
   path: 'questions',
-  title: 'Questions',
-  description: 'Straight answers on the mix, the price, your songs and your rights.',
+  faq: GROUPS.flatMap((g) => g.q),          // the FAQPage structured data (src/seo.mjs)
+  // Title and description: src/seo.mjs.
+  sticky: true,
   css: `
 .qa-jump{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:28px;max-width:60ch}
 .qa-jump a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:16px;transition:color 120ms}

@@ -2,8 +2,7 @@ import { formCss } from './_md.mjs';
 
 export default {
   path: 'contact',
-  title: 'Contact',
-  description: 'support@sonobolt.com or +971 56 791 8605. quotesdone technologies, Jumeirah Village Circle, Dubai, UAE.',
+  // Title and description: src/seo.mjs.
   css: `${formCss}
 .ct{display:grid;gap:56px;margin-top:48px}
 .ct-form .form{max-width:none}
@@ -17,7 +16,6 @@ export default {
 .ct-form{display:grid;gap:20px;align-content:start;max-width:440px}
 .ct-form .h3{margin:0}
 .ct-form .preview{max-width:none}
-.again{margin-top:4px}
 @media (min-width:900px){
   .ct{grid-template-columns:5fr 6fr;gap:96px;margin-top:96px}
   .ct-big{font-size:34px}
@@ -38,7 +36,7 @@ export default {
 <div class="ct-form">
 <h2 class="h3" id="send">Send a message</h2>
 <p class="preview"><span><b>Preview.</b> This form doesn't send yet. Email us and we'll answer.</span></p>
-<form class="form" data-form="contact" novalidate aria-labelledby="send">
+<form class="form" data-form="contact" action="/contact/thanks/" novalidate aria-labelledby="send">
 <div class="field">
 <label for="c-name">Name</label>
 <input class="input" id="c-name" name="name" type="text" autocomplete="name" aria-describedby="c-name-e" data-empty="Please enter your name.">
@@ -56,10 +54,6 @@ export default {
 </div>
 <button class="btn" type="submit">Send message</button>
 </form>
-<div class="result" data-result role="status" hidden>
-<p data-result-text></p>
-<button class="btn btn-line again" type="button" data-again>Write another</button>
-</div>
 </div>
 </div>
 </div>`,

@@ -16,9 +16,10 @@
     last = y;
   };
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  onScroll();
+  // Measured first, then written in the next frame: reading a size after a class change would force a layout.
   const hero = d.querySelector('[data-scene=hero]');
   if (hero) heroEnd = hero.offsetHeight * 0.5;
+  requestAnimationFrame(onScroll);
 
   // The small header button hides while the page's own button is on screen. Two identical buttons never share a screen.
   const cta = d.querySelector('.hd-cta'), own = d.querySelectorAll('[data-own-cta]');
@@ -65,13 +66,27 @@
       cur = null;
       if (refocus) t.focus();
     };
-    const later = () => { clearTimeout(closeT); closeT = setTimeout(() => hide(), 120); };
+    // Safe triangle: on its way from a tab down to the open panel the pointer may cross the gap or another tab. While it is
+    // still moving inside the triangle between where it left the tab and the panel's two top corners, nothing switches or
+    // closes; once it rests (no movement for 150 ms) or leaves the triangle, the usual timings apply.
+    let from = null, pt = null;
+    d.addEventListener('pointermove', (e) => { if (cur && e.pointerType === 'mouse') pt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
+    const aiming = () => {
+      const set = dd.querySelector('.dd-set.on');
+      if (!from || !pt || !set || performance.now() - pt.t > 150) return false;
+      const r = set.getBoundingClientRect(), b = { x: r.left, y: r.top }, c = { x: r.right, y: r.top };
+      const side = (p, q, w) => (p.x - w.x) * (q.y - w.y) - (q.x - w.x) * (p.y - w.y);
+      const s1 = side(pt, from, b), s2 = side(pt, b, c), s3 = side(pt, c, from);
+      return !((s1 < 0 || s2 < 0 || s3 < 0) && (s1 > 0 || s2 > 0 || s3 > 0));
+    };
+    const wait = (fn, ms, tries = 6) => setTimeout(function again() { if (tries-- > 0 && aiming()) closeT = openT = setTimeout(again, 100); else fn(); }, ms);
+    const later = () => { clearTimeout(closeT); closeT = wait(() => hide(), 120); };
     tabs.forEach((t) => {
       t.setAttribute('role', 'button');
       t.setAttribute('aria-expanded', 'false');
       t.setAttribute('aria-haspopup', 'true');
-      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(openT); clearTimeout(closeT); openT = setTimeout(() => show(t), cur ? 0 : 60); } });
-      t.addEventListener('pointerleave', (e) => { clearTimeout(openT); if (e.pointerType === 'mouse') later(); });
+      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(openT); clearTimeout(closeT); openT = cur && cur !== t ? wait(() => show(t), 0) : setTimeout(() => show(t), cur ? 0 : 60); } });
+      t.addEventListener('pointerleave', (e) => { clearTimeout(openT); if (e.pointerType === 'mouse') { if (t === cur) from = { x: e.clientX, y: e.clientY }; later(); } });
       t.addEventListener('click', (e) => { e.preventDefault(); cur === t ? hide() : show(t); });
       t.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(t, true); }
@@ -98,7 +113,7 @@
     const setOpen = (on, refocus) => {
       root.classList.toggle('menu-open', on);
       burger.setAttribute('aria-expanded', on ? 'true' : 'false');
-      burger.setAttribute('aria-label', on ? 'Close menu' : 'Open menu');
+      burger.setAttribute('aria-label', on ? burger.dataset.close : burger.dataset.open);          // in the page's language
       if (main) main.inert = on;
       if (ft) ft.inert = on;
       sheet.inert = !on;
@@ -129,5 +144,27 @@
       setTimeout(() => { location.href = href; }, 200);
     }));
     addEventListener('resize', () => { if (fine()) setOpen(false); });
+  }
+
+  // Phones: the bottom "Start a mix" bar (chrome.mjs, pages with `sticky`). It rises once the visitor has scrolled past the
+  // first screen and no button of the page itself is in view, and drops away over the footer, while the menu is open and
+  // while the cookie question is showing. Off screen it is inert, so the keyboard never lands on it.
+  const bar = d.querySelector('[data-mcta]');
+  if (bar && 'IntersectionObserver' in window) {
+    const seen = new Set(), cz = d.querySelector('[data-cz]');
+    let past = false;
+    const update = () => {
+      const on = !fine() && past && !seen.size && !root.classList.contains('menu-open') && !(cz && !cz.hidden);
+      bar.classList.toggle('on', on);
+      bar.inert = !on;
+    };
+    const io = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); update(); });
+    [...own, d.querySelector('.ft')].filter(Boolean).forEach((n) => io.observe(n));
+    addEventListener('scroll', () => { const p = scrollY > innerHeight * 0.6; if (p !== past) { past = p; update(); } }, { passive: true });
+    addEventListener('sonobolt:menu', update);
+    addEventListener('resize', update, { passive: true });
+    if (cz) new MutationObserver(update).observe(cz, { attributes: true, attributeFilter: ['hidden'] });
+    bar.hidden = false;
+    update();
   }
 })();

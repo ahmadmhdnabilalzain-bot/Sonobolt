@@ -1,10 +1,7 @@
-// Contact. No mail service exists yet, so every outcome here says so.
-const $ = (s, r = document) => r.querySelector(s);
-const show = (el) => { el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
-
-// Contact: check on submit, say what to do, then a mock confirmation.
+// Contact. No mail service exists yet: the thank-you page says nothing was sent.
+// Contact: check each field inline (aria-invalid, the message under the field, focus on the first one wrong), then the
+// thank-you page.
 document.querySelectorAll('[data-form=contact]').forEach((form) => {
-  const res = $('[data-result]', form.parentElement), text = $('[data-result-text]', res);
   const fields = [...form.querySelectorAll('[data-empty]')];
   const msg = (f) => {
     const v = f.value.trim();
@@ -26,14 +23,6 @@ document.querySelectorAll('[data-form=contact]').forEach((form) => {
     e.preventDefault();
     const bad = fields.filter((f) => mark(f));
     if (bad.length) { bad[0].focus(); return; }
-    text.textContent = `Thanks, ${form.elements.name.value.trim()}. This is a preview, so nothing was sent. Email support@sonobolt.com and we'll answer.`;
-    form.hidden = true;
-    show(res);
-  });
-  $('[data-again]', res).addEventListener('click', () => {
-    form.reset();
-    res.hidden = true;
-    form.hidden = false;
-    form.elements.name.focus();
+    location.assign(form.action);          // the thank-you page (contact/thanks), noindex
   });
 });
