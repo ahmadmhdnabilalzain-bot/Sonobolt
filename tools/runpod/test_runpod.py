@@ -92,7 +92,7 @@ def test_listen_tag_and_routing_and_upload(tmp_path, monkeypatch):
         (src / f).write_bytes(b"1")
     got = R.sort_outputs(src, j)
     assert sorted(r for _, r, _ in got["listen"]) == ["listen/06-x/vocals.flac", "listen/LISTENING-SHEET.md", "listen/residual.json"]
-    assert [r for _, r, _ in got["text"]] == ["entry.log"] and [r for _, r, _ in got["dropped"]] == ["w/ep.ckpt", "x.wav"]
+    assert [r for _, r, _ in got["text"]] == ["entry.log"] and [r for _, r, _ in got["dropped"]] == ["x.wav"] and [r for _, r, _ in got["weights"]] == ["w/ep.ckpt"]
     assert not any(r.endswith(".flac") for _, r, _ in got["text"])      # audio never reaches the workflow artifact
     calls = []
     monkeypatch.setattr(R, "release_is_draft", lambda tag, create: calls.append(tag) or True)
