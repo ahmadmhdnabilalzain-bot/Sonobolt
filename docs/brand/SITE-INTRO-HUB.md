@@ -1,6 +1,6 @@
 # Home page: intro, Enter dive and the places hub
 
-10 November 2026. DJAI-266. Owner's request the same day: keep the animation (the desk, the speakers, the waves), lose the long scroll with gaps; on opening the site a short logo reveal over audio motion, then "Enter" so it feels like diving in, then categories (start a mix, who we are, and the rest): the same information, presented as places, more interactive, and good on a phone. He later said a 3 to 4 s intro is fine and that it goes straight to the live site (no separate prototype).
+10 November 2026. DJAI-266. Owner's request the same day: keep the animation (the desk, the speakers, the waves), lose the long scroll with gaps; on opening the site a short logo reveal over audio motion, then "Enter" so it feels like diving in, then categories (start a mix, who we are, and the rest): the same information, presented as places, more interactive, and good on a phone. He later said a 3 to 4 s intro is fine and that it goes straight to the live site (no separate prototype), and set the bar: "I want people to be amazed, like, oh, it seems like this company is really doing well and they are a high tech company and definitely not small in size." So: motion that is smooth and can be interrupted, exact type and spacing, no dead zones between places, nothing overflowing at 360 to 430 px, a working phone menu.
 
 Where this design comes from: the lead's written decisions in the task (first visit only, Skip, deep links straight in, content stays in the HTML, reduced motion calm, still version for Save-Data and no WebGL, places reuse the scenes, phone first-class). There is no drawing. The pieces below are the site's own (`site-v3/src/css/site.css`, the header, the four scenes in `concepts/scenes/`, the cut of light in `concepts/live.js`). New pieces: the intro layer, the places list, the place panel and the story bar. The page they live on is `/` only; every other page is unchanged.
 
@@ -43,7 +43,8 @@ The layer is a layer, not a gate: every word of the page is in the HTML undernea
 | 0 | Ink. Skip (top right, always there) and the now line: a vertical hairline in the middle of the screen, the playhead |
 | 0 to 9.84 s, looping | The measured mix's waveform (`concepts/data/mix.js`: both decks' peaks, 16 beats from bar 4, 8 columns a beat) scrolls right to left into the line, at the mix's own tempo (97.6 BPM). The played side, left of the line, is dimmed, as DJ software does. A CSS transform on one strip, so it runs on the compositor and stays smooth while three.js and the desk are built behind it |
 | 0 to 480 ms | The kit's logo reveal (`docs/brand/kit/motion/logo-reveal.svg`): symbol halves slide in 0 to 240 ms, letters cut in 30 ms apart |
-| 720 ms | Enter arrives (slides up 8 px, 240 ms, ease-snap) and takes focus |
+| 720 ms | Enter arrives (slides up 8 px, 240 ms, ease-snap). Focus is on the dialog itself from the start, so a keyboard reaches Skip and Enter with Tab and the Enter key enters; no focus ring is drawn on a phone |
+| 0 / 1 s | three.js is fetched at once; the desk is built from 1 s, behind the layer. Building it takes the main thread, and recorded here it held the logo's letters and the Enter button back by about 3 s when it ran from the start |
 
 ### Dive (Enter)
 
@@ -51,7 +52,7 @@ The layer is a layer, not a gate: every word of the page is in the HTML undernea
 |---|---|
 | 0 to 120 ms | Logo, Enter and Skip leave (opacity, 120 ms, ease-exit) |
 | 0 to 240 ms | The waveform folds into the line (scaleY to 0, ease-exit) |
-| 120 to 360 ms | The line shrinks to a point (scaleY to 0.01, ease-exit) |
+| 120 to 360 ms | The line shrinks to a point (scaleY to 0.01, ease-exit), and a soft dot like the canvas's point of light grows on it (120 ms from 240 ms), so the handover has no empty frame |
 | 360 ms | The layer goes; the canvas is already drawing ink and the same point (the site's cut of light) |
 | then | When the desk is built (usually during the intro), the point opens into the desk's lit meter column and fades (520 ms) while the camera dives in from far back and above, fast then settling (1.6 s, cubic ease-out). If the desk is not built yet, the point holds until it is, as at every cut |
 | 600 ms after the opening | The hub's words arrive: headline lines and places slide up 12 px, 240 ms, 40 ms apart |
@@ -124,9 +125,31 @@ Nothing waits on an animation to become usable: the panel, the step words and th
 - The intro adds no words of its own beyond the wordmark's name and the two buttons; it is never shown without the script, nor to a visitor from a search result.
 - The full pages (`/about/`, `/pricing/`, `/questions/`, `/contact/`, legal) are unchanged and are what the places link to.
 
-## What this does not show, and limits
+## Measured here (10 November 2026)
 
-- No phone has run it. Frame times below are from this session's machine (headless Chromium, software or GPU as stated), not an iPhone.
+Headless Chromium, Playwright, on a cloud machine with **no GPU** (WebGL by SwiftShader, software). Screenshots and clips: `/home/user/research/site-intro/` (outside Git).
+
+| Check | iPhone 14 (390 x 664 visible) | iPhone 15 (393 x 659) | Pixel 7 (412 x 839) | Android 360 x 720 | 430 x 739 | 1440 x 900 |
+|---|---|---|---|---|---|---|
+| Horizontal overflow (intro, hub, each panel, each step) | none | none | none | none | none | none |
+| Hub fits the visible screen (last place's bottom / height, px) | 648 / 664 | 643 / 659 | 823 / 839 | 704 / 720 | 723 / 739 | 844 / 900 |
+| Place rows (px high) | 52 | 52 | 52 | 52 | 52 | 80 |
+| Phone menu opens and Esc closes it | yes | yes | yes | yes | yes | (desktop menus) |
+| Tab in the intro: Skip, then Enter; Enter key enters; the flag is stored | yes | yes | yes | yes | yes | yes |
+| Each panel: its address, focus on its heading, the hub inert; closed by Back, Esc and the button, focus back on its place | yes | yes | yes | yes | yes | yes |
+| How it works: 01 to 05 by arrow key, Next off on the last; Esc closes | yes | yes | yes | yes | yes | yes |
+| Returning visit: no intro. `/#questions` in a new browser: no intro, the panel open | yes | yes | yes | yes | yes | yes |
+| Script errors | none | none | none | none | none | none |
+
+Reduced motion (iPhone 14): no waveform motion, the full logo at once, Enter fades the layer (opacity 0.38 at 80 ms, gone by 150 ms), stills. No scripts: the intro never shows; every place's words are on the plain page.
+
+Reveal timing in the recording, live mode: last letter of the wordmark visible by 600 ms, Enter by 900 ms (phone and desktop).
+
+**Frame times are not measured.** With software WebGL the canvas draws at 3 to 5 frames a second here, so the clips show this machine and not a phone, and the page's own frame readout (`?hud`, `window.__stats()`) is meaningless on it. The JavaScript the hub adds per frame is a few arithmetic steps; the cost on a phone is the scenes', as measured before on a PC GPU (`SITE-V3-CONCEPTS.md`).
+
+## Limits
+
+- No phone has run it. Open the live site with `?hud` on the phone to read real frame times.
 - The desk is rebuilt each time the visitor goes back to the hub from another scene; on a phone that is the known main-thread build (about 1 s measured earlier on the PC at 4x slower CPU). The light holds while it happens.
 - The waveform in the intro is the reference mix's measured peaks (numbers only, no audio), the same mix the scenes use; nobody has confirmed that run sounds good.
 - The search-engine referrer rule is a choice made here; it is one line in `shouldIntro` to remove.

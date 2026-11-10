@@ -181,6 +181,7 @@ Includes track analysis.
 - [ ] DJAI-139 Founder story, About page, story across the site. No page yet. Press kit in 143.
 - [~] DJAI-140 Hold venue marketing until you approach them. No campaign runs. To fix: "for stores" wording in `pricing.py`.
 - [~] DJAI-143 Press kit used for About; no client logos or implied endorsement. Kit received, page not built, kit not in repo.
+- [~] DJAI-266 Home page as an intro (logo reveal over the measured waveform, Enter dives into the desk) and five places (How it works, Who we are, Pricing, Questions, Contact and legal) over the scenes. Built and checked on emulated phones; not yet seen by you on your phone; frame rate on a phone not measured.
 
 ## Mobile and stores
 
