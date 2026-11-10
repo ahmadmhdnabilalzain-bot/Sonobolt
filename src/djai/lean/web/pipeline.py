@@ -27,6 +27,33 @@ DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may excee
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
 
 
+def stems_overrun_hours(eng, audio_s: float, budget_s: float, falling_back: bool = False) -> float | None:
+    """The hours the stems of ``audio_s`` seconds of songs would take on this server when that is more than
+    ``STEMS_SHARE_OF_AGE`` of ``budget_s``, else None: it fits, or the engine has no estimate (a GPU: nothing is
+    measured there). Used by the order (before payment) and by the job."""
+    estimate = getattr(eng, "stems_seconds", None)
+    need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+    return need / 3600 if need is not None and need > STEMS_SHARE_OF_AGE * budget_s else None
+
+
+def remaining_audio_seconds(job: dict) -> float:
+    """Seconds of songs whose stems a queued or running job still has to make: its probed songs without stems, or,
+    before it has probed them, the total its order recorded."""
+    songs = [s for s in job.get("songs") or [] if s.get("status") != "refused"]
+    if songs and all(s.get("duration_s") for s in songs):
+        return sum(s["duration_s"] for s in songs if not s.get("stems"))
+    return float(((job.get("order") or {}).get("estimate") or {}).get("audio_seconds") or 0)
+
+
+def backlog_audio_seconds(manager) -> float:
+    """The songs waiting for stems ahead of a new order: every queued or running job. Jobs still awaiting payment
+    are not counted: they hold no place until their card hold is confirmed, so the sum can be a little low. The
+    job's own check (``refuse_if_too_slow``) is the net for that."""
+    with manager._lock:
+        return sum(remaining_audio_seconds(job) for job in manager._jobs.values()
+                   if job.get("status") in ("queued", "running"))
+
+
 class JobError(Exception):
     """A user-facing failure (message is shown on the page)."""
 
@@ -79,14 +106,15 @@ class JobRun:
             raise JobError(f"Fewer than {self.settings.min_files} usable songs {when}; a mix needs at least two.")
 
     def refuse_if_too_slow(self, songs: list[dict], falling_back: bool = False) -> None:
-        """A job that can't finish before the age limit stops now, not days from now."""
-        estimate = getattr(self.eng, "stems_seconds", None)
-        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
-        need = None if not callable(estimate) else estimate(audio_s, True) if falling_back else estimate(audio_s)
+        """A job that can't finish before the age limit stops now, not days from now. Orders that could not are
+        refused before payment (``stems_overrun_hours``, ``routes.orders``), so this is the net for a slower server
+        or a fallback."""
         limit = self.settings.max_job_age_hours * 3600
-        if need is not None and need > STEMS_SHARE_OF_AGE * (limit - (self.mgr.clock() - self.job["created_at"])):
-            event("job_too_slow", job=self.job["id"], need_hours=round(need / 3600, 1))
-            raise JobError(f"These songs would take about {need / 3600:.0f} hours on this server, and a job may take at "
+        audio_s = sum(s["duration_s"] for s in songs if not s.get("stems"))
+        hours = stems_overrun_hours(self.eng, audio_s, limit - (self.mgr.clock() - self.job["created_at"]), falling_back)
+        if hours is not None:
+            event("job_too_slow", job=self.job["id"], need_hours=round(hours, 1))
+            raise JobError(f"These songs would take about {hours:.0f} hours on this server, and a job may take at "
                            f"most {limit / 3600:.0f}. Nothing is owed for it. Please send fewer or shorter songs.")
 
     # ---------------------------------------------------------------- the run
@@ -283,8 +311,7 @@ class JobRun:
         # hold). A ceiling that held every render inside the hold (hold / 1.11 played) drops about 15% of the songs of
         # nearly every order.
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
-                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX,
-                           open_high=bool(req.get("open_high")))
+                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX)
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
@@ -299,7 +326,6 @@ class JobRun:
                            " or no chorus found). Add songs with closer tempos.")
         atomic_write_json(self.out / "set_plan.json", {"order": self.order, "plan": plan,
                                                        "requested": {"shape": req.get("shape"),
-                                                                     "open_high": bool(req.get("open_high")),
                                                                      "start": self.start, "end": self.end,
                                                                      "minutes": self.minutes}})
         self.log("order: " + " → ".join(by_id[s]["title"] for s in self.order))

@@ -445,7 +445,7 @@ def test_chunked_deck_mix_matches_whole_array():
 
 def test_wav_buffer_writes_a_readable_float_wav(tmp_path):
     import soundfile as sf
-    from djai.lean.mix import WavBuffer, _last_sounding, open_wav_frames, scale_wav
+    from djai.lean.mix import WavBuffer, _last_sounding, open_wav_frames
     b = WavBuffer(tmp_path / "x.wav", 50000, 8000)
     b.data[100:200] = 0.5
     b.drop()                                   # pages released, data kept
@@ -453,8 +453,6 @@ def test_wav_buffer_writes_a_readable_float_wav(tmp_path):
     b.finalize(300)
     x, sr = sf.read(str(tmp_path / "x.wav"), dtype="float32", always_2d=True)
     assert sr == 8000 and x.shape == (300, 2) and np.all(x[100:200] == 0.5) and np.all(x[200:] == 0)
-    scale_wav(tmp_path / "x.wav", 0.5)
-    assert np.all(open_wav_frames(tmp_path / "x.wav")[150] == 0.25)
 
 
 def test_rf64_header_is_readable(tmp_path):

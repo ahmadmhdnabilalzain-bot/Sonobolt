@@ -17,7 +17,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.engine import LeanEngine  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from djai.lean.web.planning import opener_hook, plan_set, plan_shape  # noqa: E402
+from djai.lean.web import planning  # noqa: E402
+from djai.lean.web.planning import plan_set  # noqa: E402
 from djai.lean.web.quality import quality_summary  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
 from test_lean_web import CREATE_JS, THREE, FakeEngine, sign_in, critic_report, post, song, detail, wait_for  # noqa: E402
@@ -39,39 +40,34 @@ def finished(client, jid):
 
 # ---------------------------------------------------------------- request -> shape
 
-@pytest.mark.parametrize("text,shape,open_high,start,end", [
-    ("build up", "build", False, None, None),
-    ("warm it up slowly", "build", False, None, None),
-    ("start calm, end high", "build", False, None, None),
-    ("start high", "start_high", False, None, None),
-    ("start with a banger", "start_high", False, None, None),
-    ("start high and end with a peak", "start_high", False, None, None),
-    ("end with a peak", "peak_end", False, None, None),
-    ("peak at the end", "peak_end", False, None, None),
-    ("end calm", "low_end", False, None, None),
-    ("build up and end calm", "low_end", False, None, None),
-    ("start high energy, end calm", "low_end", True, None, None),
-    ("start high, end calm, end with blinding lights", "low_end", True, None, "04"),
-    ("start with say it right and end calm", "low_end", False, "01", None),
-    ("warm up then peak then cool down", "peak_middle", False, None, None),
-    ("warm up, peak, cool down", "peak_middle", False, None, None),
-    ("start calm and end calm", "peak_middle", False, None, None),
-    ("high energy to calm", "descend", False, None, None),
-    ("descending energy please", "descend", False, None, None),
-    ("start with 3 daqat, end with blinding lights", "build", False, "02", "04"),
-    ("shape: peak_end", "peak_end", False, None, None),
-    ("keep my order, end calm", "as_given", False, None, None),
+@pytest.mark.parametrize("text,shape,start,end", [
+    ("build up", "build", None, None),
+    ("warm it up slowly", "build", None, None),
+    ("start calm, end high", "build", None, None),
+    ("end with a peak", "build", None, None),
+    ("peak at the end", "build", None, None),
+    ("start high", "descend", None, None),
+    ("start with a banger", "descend", None, None),
+    ("end calm", "descend", None, None),
+    ("start high energy, end calm", "descend", None, None),
+    ("start high, end calm, end with blinding lights", "descend", None, "04"),
+    ("start with say it right and end calm", "descend", "01", None),
+    ("high energy to calm", "descend", None, None),
+    ("descending energy please", "descend", None, None),
+    ("start with 3 daqat, end with blinding lights", "build", "02", "04"),
+    ("shape: peak_end", "build", None, None),          # internal shape names are not customer words
+    ("keep my order, end calm", "descend", None, None),
 ])
-def test_parse_new_shapes(text, shape, open_high, start, end):
+def test_parse_two_shapes(text, shape, start, end):
     r = parse_request(text, TITLES)
-    assert (r["shape"], r["open_high"], r["start"], r["end"]) == (shape, open_high, start, end), r
+    assert (r["shape"], r["start"], r["end"]) == (shape, start, end), r
     assert r["understood"][0].startswith("Energy: ")
 
 
 def test_parse_shape_text_is_plain_words():
     r = parse_request("start high energy, end calm", TITLES)
-    assert "calm ending" in r["shape_text"] and "_" not in r["shape_text"]
-    assert parse_request("", TITLES)["open_high"] is False
+    assert "ends calm" in r["shape_text"] and "_" not in r["shape_text"]
+    assert "open_high" not in r
 
 
 # ---------------------------------------------------------------- planning
@@ -84,32 +80,15 @@ def _profiles(*spec):
 SIX = _profiles((118, 0.2), (119, 0.35), (120, 0.5), (121, 0.65), (122, 0.8), (123, 0.95))
 
 
-def test_open_high_puts_the_hook_first_and_ends_calm():
-    assert opener_hook(SIX) == "05"                       # second most energetic song
-    r = plan_set(SIX, {p["id"]: 3.0 for p in SIX}, shape="low_end", start=None, end=None, minutes=None,
-                 open_high=True)
-    o = r["order"]
-    assert o[0] == "05" and sorted(o) == [p["id"] for p in SIX]
-    e = {p["id"]: p["energy"] for p in SIX}
-    peak = o.index("06")
-    assert peak < len(o) - 1 and e[o[-1]] < e["06"]       # calm ending after the peak
-    assert r["plan"]["opener"]["id"] == "05" and not r["plan"]["opener"]["requested"]
-
-
-def test_open_high_uses_requested_opener():
-    r = plan_shape(SIX, shape="low_end", start="04", end=None, open_high=True)
-    assert r["order"][0] == "04" and r["opener"]["requested"]
-
-
-def test_plan_set_passes_client_shape_to_planner():
+def test_plan_set_passes_client_shape_to_planner(monkeypatch):
     calls = []
 
     def fake(profiles, *, energy_shape, start, end):
         calls.append((energy_shape, start, end))
         return {"order": [p["id"] for p in profiles], "unplaced": []}
-    for shape in ("start_high", "peak_end", "low_end", "peak_middle", "descend", "build"):
-        plan_set(SIX, {p["id"]: 3.0 for p in SIX}, shape=shape, start=None, end="02", minutes=None,
-                 plan_order=fake)
+    monkeypatch.setattr(planning, "_plan_order", fake)
+    for shape in ("descend", "build"):
+        plan_set(SIX, {p["id"]: 3.0 for p in SIX}, shape=shape, start=None, end="02", minutes=None)
         assert calls[-1] == (shape, None, "02")
 
 
@@ -117,11 +96,8 @@ def test_short_set_keeps_the_whole_energy_curve():
     played = {p["id"]: 3.0 for p in SIX}
     r = plan_set(SIX, played, shape="build", start=None, end=None, minutes=8)
     assert len(r["order"]) == 3 and r["order"][0] == "01" and r["order"][-1] == "06"   # still builds to the top
-    low = plan_set(SIX, played, shape="low_end", start=None, end=None, minutes=11)
-    e = {p["id"]: p["energy"] for p in SIX}
-    assert "06" in low["order"] and e[low["order"][-1]] < e["06"]                      # calm ending kept
-    kept = plan_set(SIX, played, shape="as_given", start=None, end=None, minutes=8)
-    assert kept["order"] == ["01", "02", "03"]                                        # upload order: a prefix
+    down = plan_set(SIX, played, shape="descend", start=None, end=None, minutes=8)
+    assert len(down["order"]) == 3 and down["order"][0] == "06" and down["order"][-1] == "01"   # still falls from the top
 
 
 # ---------------------------------------------------------------- LeanEngine adapter (no real render)
@@ -180,27 +156,27 @@ def test_pipeline_uses_djedit_lengths_and_client_shape(tmp_path, monkeypatch):
         jid = post(client, THREE, request="end with a peak").json()["id"]
         j = finished(client, jid)
         assert j["status"] == "done", j.get("error")
-        assert shapes and set(shapes) == {"peak_end"}
-        assert j["result"]["shape"] == "peak_end" and "peak" in j["result"]["shape_text"]
+        assert shapes and set(shapes) == {"build"}
+        assert j["result"]["shape"] == "build" and "peak" in j["result"]["shape_text"]
         jd = tmp_path / "data" / "jobs" / jid
         assert sorted(Path(w).name for w in eng.played_dirs) == ["01", "02", "03"]
         assert all(Path(w).parent == jd / "work" / "tracks" for w in eng.played_dirs)
         out, work_dirs = eng.critiqued[0]
         assert out == jd / "out" and work_dirs == [jd / "work" / "tracks"]
         plan = json.loads((jd / "out" / "set_plan.json").read_text())
-        assert plan["requested"]["shape"] == "peak_end" and plan["requested"]["open_high"] is False
+        assert plan["requested"]["shape"] == "build" and "open_high" not in plan["requested"]
 
 
-def test_pipeline_start_high_end_calm_opens_with_hook(tmp_path):
+def test_pipeline_start_high_end_calm_falls_from_the_top(tmp_path):
     files = [(f"Song {k}.mp3", song(118 + k, energy=e, tag=str(k))) for k, e in enumerate((0.2, 0.4, 0.6, 0.8, 0.95))]
     client, _ = make(tmp_path)
     with client:
         jid = post(client, files, request="start high energy, end calm").json()["id"]
         j = finished(client, jid)
         assert j["status"] == "done", j.get("error")
-        assert j["request"]["shape"] == "low_end" and j["request"]["open_high"] is True
+        assert j["request"]["shape"] == "descend" and "open_high" not in j["request"]
         order = j["result"]["order"]
-        assert order[0] == "04" and order[-1] != "05"           # 2nd most energetic opens; calm ending
+        assert order[0] == "05" and order[-1] == "01"           # the most energetic opens, the calmest closes
 
 
 def test_passing_mix_is_delivered_with_friendly_quality(tmp_path):

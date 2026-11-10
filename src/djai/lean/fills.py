@@ -51,6 +51,7 @@ from scipy.signal import butter, sosfilt
 
 from . import SAMPLE_RATE
 from . import fx as _fx
+from . import loudness
 from .sounds import SoundLibrary
 
 FILL_KINDS = ("clap_roll", "snare_roll", "tom_fill", "perc_fill", "sweep", "clap_roll+sweep")
@@ -558,11 +559,8 @@ def make_fill(kind: str, beat_s: float, rate: int = SAMPLE_RATE, *, length_beats
 # placement and audibility
 # --------------------------------------------------------------------------- #
 
-def _rms(x) -> float:
-    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if np.size(x) else 0.0
 
-
-def _db(x: float) -> float:
+def _power_db(x: float) -> float:
     return float(10 * np.log10(max(x, 1e-30)))
 
 
@@ -606,13 +604,13 @@ def _region(pf: np.ndarray, pm: np.ndarray):
         f, m = pf[i:i + k].sum(), pm[i:i + k].sum()
         if f / tot < MIN_FILL_SHARE:
             continue
-        snr = _db(f) - _db(m)
+        snr = _power_db(f) - _power_db(m)
         if best is None or snr > best[0]:
             best = (snr, i)
     if best is None:                                        # spread-out fill: use its loudest region
         sums = np.convolve(pf, np.ones(k), "valid")
         i = int(np.argmax(sums))
-        best = (_db(pf[i:i + k].sum()) - _db(pm[i:i + k].sum()), i)
+        best = (_power_db(pf[i:i + k].sum()) - _power_db(pm[i:i + k].sum()), i)
     snr, i = best
     return snr, (BARK_EDGES[i], BARK_EDGES[i + k])
 
@@ -658,12 +656,12 @@ def audibility(fill: np.ndarray, music: np.ndarray, rate: int = SAMPLE_RATE, *,
         snr, reg = _region(_band_power(ff, rate), _band_power(mm, rate))
         out[f"{tag}region_snr_db"] = round(snr, 2)
         out[f"{tag}region_hz"] = reg
-        out[f"{tag}fullband_db"] = round(_db(np.mean(ff ** 2)) - _db(np.mean(mm ** 2)), 2)
+        out[f"{tag}fullband_db"] = round(_power_db(np.mean(ff ** 2)) - _power_db(np.mean(mm ** 2)), 2)
         if not tag:                                         # informational: the clap/snare band
             pf, pm = _band_power(ff, rate), _band_power(mm, rate)
             e = np.asarray(BARK_EDGES)
             sel = (e[:-1] >= 2000) & (e[1:] <= 6400)
-            out["snr_2k_6k_db"] = round(_db(pf[sel].sum()) - _db(pm[sel].sum()), 2)
+            out["snr_2k_6k_db"] = round(_power_db(pf[sel].sum()) - _power_db(pm[sel].sum()), 2)
     out["window_s"] = round(w / rate, 3)
     out["audible"] = bool(min(out["region_snr_db"], out["phone_region_snr_db"]) >= target_db - 0.05
                           and out["fullband_db"] <= FULLBAND_MAX_DB + 0.05
@@ -710,7 +708,7 @@ def novelty_audibility(fill: np.ndarray, under: np.ndarray, expect, rate: int = 
             snr, reg = _region(pf, pm)
         out[f"{tag}region_snr_db"] = round(float(snr), 2)
         out[f"{tag}region_hz"] = reg
-        out[f"{tag}fullband_db"] = round(_db(pf.sum()) - _db(pm.sum()), 2)
+        out[f"{tag}fullband_db"] = round(_power_db(pf.sum()) - _power_db(pm.sum()), 2)
     out["window_s"] = round(w / rate, 3)
     out["method"] = "novelty vs the same window 1-2 bars earlier"
     out["audible"] = bool(min(out["region_snr_db"], out["phone_region_snr_db"]) >= target_db - 0.05
@@ -846,7 +844,7 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
     if music_ref_segment is None:
         music_ref_segment = target[max(0, start - int(REF_PAD_S * rate)):end]
     ref = np.asarray(music_ref_segment, dtype=np.float64)
-    ref_rms = _rms(ref)
+    ref_rms = loudness.rms(ref)
     ref_peak = float(np.abs(ref).max()) if ref.size else 0.0
     silent = ref_rms < 1e-6
     if silent:
@@ -858,7 +856,7 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
         return base
     g_floor = ref_rms * 10 ** (level_db / 20) / f_rms
     win = audit_window(meta, len(y), rate)
-    measurable = target_db is not None and not silent and _rms(under[-win:]) > 1e-6
+    measurable = target_db is not None and not silent and loudness.rms(under[-win:]) > 1e-6
     sum_lim = max(ref_peak, float(np.abs(under).max()) if under.size else 0.0) * 10 ** (SUM_PEAK_DB / 20)
     g, limit, env = g_floor, "floor", None
     phone_max = PHONE_FULLBAND_MAX_DB + (fullband_max_db - FULLBAND_MAX_DB)
@@ -924,7 +922,7 @@ def place_fill(target: np.ndarray, fill, end_frame: int, level_db: float | None 
     y[-1] = 0.0
     target[start:end] += y.astype(target.dtype)
     aud = audibility(y, under, rate, window=win) \
-        if _rms(under[-win:]) > 1e-6 else None
+        if loudness.rms(under[-win:]) > 1e-6 else None
     if aud is not None and exp:
         aud["novelty"] = novelty_audibility(y, under, exp, rate, window=win,
                                             fullband_max_db=caps[0] if measurable else fullband_max_db)

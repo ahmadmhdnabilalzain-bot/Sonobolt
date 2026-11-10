@@ -36,6 +36,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.signal import butter, istft, sosfiltfilt
 
+from . import loudness
+
 N_FFT = 2048
 HOP = 512
 FADE_IN_S = 0.025
@@ -472,10 +474,6 @@ def render_fx(preset: FxPreset | str, frames: int, rate: int, seed: int = 0, *,
     return _finish(np.nan_to_num(np.asarray(x, dtype=np.float64)), preset, rate)
 
 
-def _rms(x: np.ndarray) -> float:
-    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if x.size else 0.0
-
-
 def loudest_window_rms(x: np.ndarray, rate: int, win_s: float = LEVEL_WINDOW_S) -> float:
     """RMS (over both channels) of the loudest ``win_s`` window of ``x``."""
     ms = np.square(np.asarray(x, dtype=np.float64))
@@ -507,7 +505,7 @@ def place_fx(fx: np.ndarray, music_ref: np.ndarray, rate: int,
     ``music_ref`` is treated as -20 dBFS RMS with peak 1.0 (auditioning)."""
     fx = np.asarray(fx, dtype=np.float64)
     ref = np.asarray(music_ref, dtype=np.float64)
-    ref_rms, ref_peak = _rms(ref), (float(np.abs(ref).max()) if ref.size else 0.0)
+    ref_rms, ref_peak = loudness.rms(ref), (float(np.abs(ref).max()) if ref.size else 0.0)
     if ref_rms < 1e-6:
         ref_rms, ref_peak = SILENT_REF_RMS, 1.0
     fx_rms, fx_peak = loudest_window_rms(fx, rate), float(np.abs(fx).max()) if fx.size else 0.0

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,13 @@ from djai.lean.web import payments as pay  # noqa: E402
 from djai.lean.web import pricing  # noqa: E402
 
 DATA = json.loads((Path(__file__).parents[1] / "docs" / "length-calibration.json").read_text(encoding="utf-8"))["dj"]
+
+
+def wait_until(condition, timeout=30.0):          # a ceiling, not a wait: a loaded runner is slow
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "timeout waiting for the condition"
+        time.sleep(0.02)
 
 
 def ten(n=10, dur=200):
@@ -315,8 +323,10 @@ def test_the_card_hold_is_released_when_every_song_is_refused(tmp_path):
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "failed" and "usable songs" in j["error"]
         assert gw.names("capture") == []          # nothing is taken
+        # The job is marked failed first and the hold released just after, so wait for the record, not the job.
+        wait_until(lambda: payment(app, jid)["status"] == "released")
         assert ("cancel", "pi_test_1", "cancel-pi_test_1") in gw.calls          # the hold is cancelled
-        assert gw.intents["pi_test_1"]["status"] == "canceled" and payment(app, jid)["status"] == "released"
+        assert gw.intents["pi_test_1"]["status"] == "canceled"
         assert client.get(f"/api/jobs/{jid}/invoice").json()["status"] == "void"
 
 
