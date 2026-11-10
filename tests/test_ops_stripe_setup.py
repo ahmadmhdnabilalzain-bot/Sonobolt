@@ -330,6 +330,17 @@ def test_roll_creates_stores_restarts_then_deletes_old(env, capsys):
     assert_nothing_secret(env, capsys)
 
 
+def test_another_apps_endpoint_on_the_same_account_is_never_touched(env, capsys):
+    """The Stripe account also serves another business: an endpoint at any other URL is left exactly as it is."""
+    other = endpoint("we_other", url="https://other-app.example.com/stripe_webhook", events=("checkout.session.completed",))
+    for mode, confirm in (("create-webhook", "create-webhook"), ("roll-webhook-secret", "roll-webhook-secret")):
+        fake = FakeStripe([other, endpoint("we_a")])
+        rc, rep, fake, az = run(env, mode, confirm=confirm, fake=fake, az=FakeAz(value=AZ_PLACEHOLDER))
+        assert rc == 0 and fake.eps["we_other"] == other
+        assert all(c[1] != "/v1/webhook_endpoints/we_other" for c in fake.calls)
+    capsys.readouterr()
+
+
 def test_roll_keeps_old_endpoint_when_azure_refuses(env, capsys):
     rc, rep, fake, az = run(env, "roll-webhook-secret", confirm="roll-webhook-secret",
                             fake=FakeStripe([endpoint("we_a")]), az=FakeAz(set_ok=False))
