@@ -350,3 +350,4 @@ Includes track analysis.
 - [~] DJAI-270 Security review against the owner's CWE list, fixes with tests.
 - [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts.
 - [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
+- [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
