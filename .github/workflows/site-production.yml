@@ -3,7 +3,8 @@
 # PostHog client key and host from repository variables reach the build (the preview never gets them, so preview
 # traffic is not counted). Secrets are referenced by name only (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; put them
 # in the "production" environment so they can differ from the preview's). Rollback: run it again with `ref` set to an
-# earlier commit or tag. Attaching the custom domain is a dashboard step for the owner, not done here.
+# earlier commit or tag. With `attach_domains` (default on) the run also attaches sonobolt.com and www.sonobolt.com to
+# the Pages project and writes their proxied CNAME records (token: Pages Write + DNS Edit on the zone, DJAI-260 notes).
 #
 # First deploy that carries a PostHog key: PostHog's data processing agreement must be signed first (PostHog >
 # Organization > Legal documents, status "signed"); tick `posthog_dpa_signed` to say so.
@@ -23,6 +24,10 @@ on:
         description: PostHog DPA shows "signed" (needed whenever SONOBOLT_POSTHOG_KEY is set)
         type: boolean
         default: false
+      attach_domains:
+        description: Attach sonobolt.com, sonobolt.ae and their www hosts to the Pages project and write their DNS records
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -48,12 +53,11 @@ jobs:
       DPA_SIGNED: ${{ inputs.posthog_dpa_signed }}
     steps:
       - name: Guards
-        env:
-          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+        working-directory: .          # runs before checkout: site-v3 does not exist yet
         run: |
           [ "$CONFIRM" = "deploy-production" ] || { echo "confirm must be deploy-production"; exit 1; }
-          if [ -n "$POSTHOG_KEY" ] && [ "$DPA_SIGNED" != "true" ]; then
-            echo "SONOBOLT_POSTHOG_KEY is set: tick posthog_dpa_signed once PostHog's DPA shows signed"; exit 1
+          if [ "$DPA_SIGNED" != "true" ]; then
+            echo "::warning::posthog_dpa_signed is not ticked: the site is built WITHOUT PostHog analytics (no key in the build)."
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -71,8 +75,12 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          SONOBOLT_POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
-          SONOBOLT_POSTHOG_HOST: ${{ vars.SONOBOLT_POSTHOG_HOST }}
+          # The marketing pages link to the app's own pages (sign up, create); without this they would point at the
+          # local development server.
+          SONOBOLT_APP_URL: ${{ vars.SONOBOLT_APP_URL || 'https://app.sonobolt.com' }}
+          # Analytics only once PostHog's DPA is confirmed signed (the run's tick); otherwise no key reaches the build.
+          SONOBOLT_POSTHOG_KEY: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_KEY || '' }}
+          SONOBOLT_POSTHOG_HOST: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_HOST || '' }}
 
       - name: Check dist (no audio, no secrets)
         run: |
@@ -99,10 +107,40 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true --commit-message="production $(git rev-parse --short HEAD)"
 
+      - name: Attach sonobolt.com, sonobolt.ae and their www, and their DNS records
+        if: inputs.attach_domains
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ZONES: sonobolt.com sonobolt.ae
+        run: |
+          set -euo pipefail
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          base="https://api.cloudflare.com/client/v4"
+          target="$PROJECT.pages.dev"
+          have=$(api "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" | jq -r '.result[].name')
+          for ZONE in $ZONES; do
+            zid=$(api "$base/zones?name=$ZONE" | jq -r '.result[0].id // empty')
+            [ -n "$zid" ] || { echo "zone $ZONE not visible to the token"; exit 1; }
+            for host in "$ZONE" "www.$ZONE"; do
+              if grep -qx "$host" <<<"$have"; then echo "Pages domain $host: already attached"
+              else api -X POST "$base/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" -d "$(jq -n --arg n "$host" '{name:$n}')" >/dev/null
+                   echo "Pages domain $host: attached"; fi
+              rec=$(api "$base/zones/$zid/dns_records?name=$host")
+              clash=$(jq -r '[.result[] | select(.type=="A" or .type=="AAAA" or (.type=="CNAME" and .content != "'"$target"'"))] | length' <<<"$rec")
+              [ "$clash" = "0" ] || { echo "$host already has other A/AAAA/CNAME records; not touching them"; jq -r '.result[] | "  \(.type) \(.content)"' <<<"$rec"; exit 1; }
+              if [ "$(jq -r '[.result[] | select(.type=="CNAME")] | length' <<<"$rec")" = "0" ]; then
+                api -X POST "$base/zones/$zid/dns_records" -d "$(jq -n --arg n "$host" --arg c "$target" '{type:"CNAME",name:$n,content:$c,proxied:true,ttl:1,comment:"Sonobolt marketing site (site-production.yml)"}')" >/dev/null
+                echo "DNS $host -> $target: created (proxied)"
+              else echo "DNS $host -> $target: already there"; fi
+            done
+            echo "- domains: \`$ZONE\`, \`www.$ZONE\` -> \`$target\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
       - name: Record what went out
         env:
           REF: ${{ inputs.ref }}
-          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+          POSTHOG_KEY: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_KEY || '' }}
         run: |
           {
             echo "### Production deploy"

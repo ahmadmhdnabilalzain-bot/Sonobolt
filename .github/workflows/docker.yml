@@ -3,18 +3,25 @@ name: Docker image
 # Builds deploy/Dockerfile (never built on Linux before this job) and starts the container: /health must answer,
 # the engine's libraries must import, and a production start without its settings must refuse. Also checks that
 # deploy/Caddyfile parses. Not a required check; it runs when the image or what goes into it changes.
+# Publishing is manual: a `workflow_dispatch` on main runs the checks below, then the `publish` job pushes the tested image
+# to the private package ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web, tagged with the commit SHA (never `latest`), and
+# writes the immutable `image@sha256:...` reference to the job summary. That reference is the `image` input of
+# azure-deploy.yml (SONOBOLT_WEB_IMAGE in infra/main.bicep). A push to main only tests; nothing is published by a push.
 on:
   push:
     branches: [main]
     paths:
       - 'deploy/**'
+      - 'tools/ops/geoip_dbip.py'
       - 'src/**'
       - 'constraints-lean.txt'
       - '.dockerignore'
       - '.github/workflows/docker.yml'
+  workflow_dispatch:
   pull_request:
     paths:
       - 'deploy/**'
+      - 'tools/ops/geoip_dbip.py'
       - 'src/**'
       - 'constraints-lean.txt'
       - '.dockerignore'
@@ -41,8 +48,18 @@ jobs:
       - name: Free runner disk
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
       - name: Build the image
-        run: docker build -f deploy/Dockerfile -t djai-web:ci .
+        # The layers go to the Actions cache; `publish` reuses them, so the image is compiled once.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          load: true
+          tags: djai-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Engine libraries import (CPU torch, no demucs)
         run: >
@@ -108,3 +125,66 @@ jobs:
         run: |
           docker logs djai || true
           docker logs caddy || true
+
+  publish:
+    # Manual, main only, and only after the image checks above passed in this run AND the commit's own CI (the lean
+    # pipeline tests and the site tests) is green: an image is never published from a commit whose tests failed.
+    needs: image
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    env:
+      IMAGE: ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web
+    steps:
+      - name: The commit's CI is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail=0
+          for wf in lean-tests.yml site-tests.yml; do
+            got=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/runs?head_sha=${GITHUB_SHA}&status=completed&per_page=1" \
+              --jq '.workflow_runs[0].conclusion // "missing"')
+            echo "${wf}: ${got}"
+            [ "$got" = "success" ] || fail=1
+          done
+          [ "$fail" = "0" ] || { echo "Publish refused: wait for green CI on ${GITHUB_SHA} and dispatch again."; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          sbom: true
+          provenance: mode=max
+
+      - name: Write the digest reference to the summary
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Web image"
+            echo
+            echo "Set \`SONOBOLT_WEB_IMAGE\` to:"
+            echo
+            echo '```'
+            echo "${IMAGE}@${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

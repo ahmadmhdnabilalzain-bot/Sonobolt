@@ -23,8 +23,10 @@ DJ rules encoded here (user requirements, playlist #24 work):
 * **Key** alone never decides the order: it is reported per joint, and only
   ``mix`` and the critics act on it.
 * **Energy** usually builds from low to high with the highest song last;
-  client requests are supported through ``energy_shape`` (``build``,
-  ``descend``, ``peak_middle``, ``as_given``) and fixed ``start``/``end`` songs.
+  the customer's two choices are ``energy_shape`` ``build`` (low to high, ends on a peak) and
+  ``descend`` (high to low); both order by energy and BPM together. The other shapes
+  (``start_high``, ``peak_end``, ``low_end``, ``peak_middle``, ``as_given``) stay for the
+  command line and the reasoning/critic code. Fixed ``start``/``end`` songs are supported.
   Adjacent songs may not drop energy by more than ``max_energy_drop`` (default
   ``MAX_ENERGY_DROP``) nor jump by more than ``max_energy_jump`` against the
   shape's direction (mirrored for ``descend``); a violating joint costs
@@ -608,8 +610,11 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
 SHAPES = ("build", "start_high", "peak_end", "low_end", "descend", "peak_middle", "as_given")
 SHAPE_WEIGHT = 6.0      # cost per unit |energy - positional target energy| (rising curve by rank)
 RANK_WEIGHT = 25.0      # x ((energy rank - position) / (n - 1))^2 per song: rising trend, low enough that noise-level energy swaps do not outvote chords
-BPM_SHAPE_WEIGHT = 0.4  # cost per 10 BPM |bpm - positional target bpm| (BPM rising: secondary)
-BREAK_PENALTY = 1000.0  # per big gap (setlogic.tempo_cost): dominates every other term
+BPM_SHAPE_WEIGHT = 5.0  # cost per 10 BPM |bpm - positional target bpm|: tempo follows the energy curve (rising for
+                        # build, falling for descend) as a strong co-key (was 0.4; measured in docs/PROGRESS.md)
+BREAK_PENALTY = 1000.0  # per big gap (setlogic.tempo_cost): dominates every other term except DIRECTION_PENALTY
+DIRECTION_PENALTY = 1e5  # x how far build/descend's energy trend (Spearman, in the chosen direction) falls below 0:
+                         # the customer's direction is never traded for fewer big gaps (a few of them cost less)
 FORBID_PENALTY = 1e6    # a pair taken out to see what avoiding it costs (setlogic.explain)
 MAX_RUNNING_DROP = 0.15 # a song may sit at most this far below the running peak (rising stretch)
 MAX_WINDOW_DROP = 0.20  # ... and at most this far below the highest of the last few songs
@@ -758,6 +763,10 @@ class _Problem:
                             m[i][j] -= FORBID_PENALTY
             self.trans[d] = m
         self.pos = [[-sum(self.position_costs(j, k)) for k in range(self.n)] for j in range(self.n)]
+        self.slots = np.arange(self.n) - (self.n - 1) / 2
+        self.rank_dev = np.asarray(self.rank_target) - np.mean(self.rank_target)
+        self.trend_scale = float(np.linalg.norm(self.rank_dev) * np.linalg.norm(self.slots))
+        self.hold_direction = shape in ("build", "descend") and self.trend_scale > 0
 
     def position_costs(self, j: int, k: int) -> tuple[float, float]:
         """What song ``j`` costs at position ``k``: (energy role, BPM arc)."""
@@ -775,12 +784,21 @@ class _Problem:
     def edge(self, i: int, j: int, k: int) -> float:       # transition into position k
         return self.trans[self.dirs[k]][i][j]
 
+    def direction_cost(self, order: list[int]) -> float:
+        """0 while the energy trend runs the chosen way; ``DIRECTION_PENALTY`` x its shortfall below 0 otherwise.
+        The trend is the Spearman correlation of the songs' energy ranks (``rank_target``, noise-level ties shared)
+        with position, signed for the shape. Only build and descend hold it: the customer chose that direction."""
+        if not self.hold_direction:
+            return 0.0
+        trend = float(self.rank_dev[order] @ self.slots) / self.trend_scale
+        return DIRECTION_PENALTY * max(0.0, -trend)
+
     def objective(self, order: list[int]) -> float:
-        """Positional terms + joints (edge-decomposable) - running-drop cost (not
+        """Positional terms + joints (edge-decomposable) - running-drop and direction cost (not
         decomposable: handled by the local search, not by the DP)."""
         s = sum(self.pos[j][k] for k, j in enumerate(order))
         s += sum(self.edge(order[k - 1], order[k], k) for k in range(1, len(order)))
-        return s - self.running(order)
+        return s - self.running(order) - self.direction_cost(order)
 
 
 def _solve_dp(pr: _Problem, start: int | None, end: int | None) -> list[int]:

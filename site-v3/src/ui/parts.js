@@ -14,8 +14,16 @@ const loop = (now) => {
 export function run(a) { active.add(a); if (!raf) raf = requestAnimationFrame(loop); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && active.size && !raf) raf = requestAnimationFrame(loop); });
 
+const sizes = new WeakMap(), meters = new WeakMap();          // canvas -> its CSS size, kept by the observer below; -> its Meter
+const watch = new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) {
+    if (!target.isConnected) { watch.unobserve(target); continue; }          // the screen it was on has been replaced
+    sizes.set(target, contentRect);
+    const m = meters.get(target); if (m) run(m);
+  }
+});
 function fit(canvas) {
-  const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const r = sizes.get(canvas) || { width: 0, height: 0 }, d = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   return { w: r.width, h: r.height, d };
@@ -28,7 +36,7 @@ export class Meter {
     this.c = canvas; this.g = canvas.getContext('2d');
     this.p = opts.p ?? 0; this.part = 0; this.target = this.p; this.from = this.p; this.at = -1e9; this.dur = 0; this.partAt = -1e9; this.partTo = 0; this.partFrom = 0;
     this.pad = opts.pad ?? 0; this.knob = !!opts.knob;
-    addEventListener('resize', () => run(this), { passive: true });
+    meters.set(canvas, this); watch.observe(canvas);          // its first size, and every change of size, redraws it
     run(this);
   }
   to(p, dur = 240) {
@@ -62,4 +70,11 @@ export class Meter {
     g.globalAlpha = 1;
     return busy;
   }
+}
+
+// The living canvas behind the page (src/app/world/, a separate module). Page scripts tell it what the customer is doing;
+// it may not be there at all (no WebGL, Save-Data, a blocked module), so this never waits and never throws.
+export function world(patch) {
+  window.__sbw = Object.assign(window.__sbw || {}, patch);
+  dispatchEvent(new Event('sbworld'));
 }

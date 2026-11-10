@@ -3,7 +3,8 @@
 A small, direct path from ordinary recordings to a beat-aligned DJ mix:
 
 * ``grid``     – beat/bar grid from Beat This! estimates
-* ``stems``    – HTDemucs four-stem separation (cached on disk)
+* ``stems_local`` – BS-RoFormer four-stem separation on this machine
+                    (``web.stems`` fetches stems from MVSEP instead when that backend is enabled)
 * ``lyrics``   – faster-whisper word timestamps on the vocal stem
 * ``sections`` – chorus occurrences from bar self-similarity + repeated lyrics
 * ``intro``    – eight-bar instrumental intro built from the song's own stems
