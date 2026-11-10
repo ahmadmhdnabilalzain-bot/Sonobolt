@@ -146,12 +146,19 @@ def band_frames_db(x: np.ndarray, lo: float, hi: float, frame_s: float = 0.05, s
 
 
 def frames_db(x: np.ndarray, frame_s: float = 0.005, sr: int = SR) -> np.ndarray:
+    """Power (dB) per frame of ``frame_seconds(frame_s)`` (a whole number of samples)."""
     y = mono(x)
-    w = max(1, int(frame_s * sr))
+    w = max(1, int(round(frame_s * sr)))
     k = len(y) // w
     if k == 0:
         return np.array([-120.0])
     return db(np.mean(y[:k * w].reshape(k, w) ** 2, axis=1))
+
+
+def frame_seconds(frame_s: float, sr: int = SR) -> float:
+    """The real length of a ``frames_db`` frame: ``round(frame_s * sr)`` samples (5 ms at 44.1 kHz is 220 samples, 4.989 ms;
+    counting it as 5 ms put times 0.23 % late, 23 ms at 10 s, which broke R7's 20 ms gap on long clips)."""
+    return max(1, int(round(frame_s * sr))) / sr
 
 
 def audible_span(x: np.ndarray, rel_db: float = -40.0, abs_db: float = -70.0, sr: int = SR) -> tuple[float, float] | None:
@@ -160,7 +167,8 @@ def audible_span(x: np.ndarray, rel_db: float = -40.0, abs_db: float = -70.0, sr
     on = np.flatnonzero((f >= f.max() + rel_db) & (f >= abs_db))
     if not len(on):
         return None
-    return on[0] * 0.005, (on[-1] + 1) * 0.005
+    d = frame_seconds(0.005, sr)
+    return on[0] * d, (on[-1] + 1) * d
 
 
 def true_peak_db(x: np.ndarray) -> float:
@@ -352,13 +360,14 @@ def stroke_segments(x: np.ndarray, sr: int = SR, rel_db: float = -20.0, gap_ms: 
         if v:
             if start is None:
                 start = i
-            elif (i - last) * 5.0 >= gap_ms:
+            elif (i - last) * frame_seconds(0.005, sr) * 1000 >= gap_ms:
                 out.append((start, last + 1))
                 start = i
             last = i
     if start is not None:
         out.append((start, last + 1))
-    return [(a * 0.005, b * 0.005) for a, b in out if (b - a) * 5.0 >= min_ms]
+    d = frame_seconds(0.005, sr)
+    return [(a * d, b * d) for a, b in out if (b - a) * d * 1000 >= min_ms]
 
 
 def third_octave_db(x: np.ndarray, sr: int = SR, lo: float = None, hi: float = None) -> np.ndarray:
@@ -439,7 +448,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         add("R3", "never over a sung vocal of either song", True, "not_checked", note="no vocal activity given")
     else:
         f = frames_db(dry, 0.01, sr)
-        t = (np.arange(len(f)) + 0.5) * 0.01
+        t = (np.arange(len(f)) + 0.5) * frame_seconds(0.01, sr)
         on = f >= f.max() - 40
         sung = np.zeros(len(f), bool)
         for a, b in ctx.vocal:
@@ -707,7 +716,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
         fdb = frames_db(dry, 0.001, sr)
 
         def from_silence(a):
-            i = int(a["t"] * 1000)
+            i = int(a["t"] / frame_seconds(0.001, sr))
             pre = fdb[max(0, i - 40):max(0, i - 15)]     # the smoothed detector times up to ~10 ms into the attack
             return not len(pre) or float(pre.max()) <= a["peak_db"] - 20.0
         starts = [a["t"] for a in acts if a["t"] < ctx.tb and from_silence(a)]
