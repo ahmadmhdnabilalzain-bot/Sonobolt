@@ -49,6 +49,11 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       nothing to ask him; the runner's floor keeps spend inside the balance.
 
 ## Laptop terminal
+- [ ] Licence-safe stem audio for #251's second calibration grid (DJAI-268): it lives only on the owner's PC
+      (`DJAI-lean/datasets/licence-safe`). Either run `bash tools/qa/stembench/grid2.sh <that dir> <out>` there (about
+      1.2 h on 20 cores; branch claude/stems-licence-safe-20261109) and push the outputs, or upload the windows
+      (`licence_safe_fetch.py clips`, about 1 GB) to a private draft release for a pod. **Local**, only if the pod cannot
+      fetch the public sources itself.
 - [ ] Scratch competition routines (DJAI-263): about 6-10 videos, e.g. Red Bull 3Style world finals and DMC world
       finals winning sets (720p, with subtitles if any), into the private draft release
       `djai-private-scratch-routines-20261110` with a MANIFEST (links, sha256), as for the lessons. Research use while

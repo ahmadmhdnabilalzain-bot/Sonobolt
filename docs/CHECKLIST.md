@@ -344,3 +344,5 @@ Includes track analysis.
 - [~] DJAI-264 Scratch rulebook + judge + gate, calibrated on his rejections and his lessons; demos only after the judge passes.
 - [~] DJAI-265 Stems in parallel: #251 second grid and held-out clip; #255 runnable; scoreboard harness; RunPod runs after #258.
 - [~] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production.
+- [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps.
+- [~] DJAI-268 Gate 0 amended: drums pilot must cut melody-in-drums leak by 3 dB on the 13 EDM windows.
