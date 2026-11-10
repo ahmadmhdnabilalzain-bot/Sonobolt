@@ -486,6 +486,8 @@ and misses before anything is trained, at US$0.30 to 0.62. If Freesound refuses 
 "Blocked" below (the 22 source files, 115 MB, as `src-*` assets of the weights release, listed in the job's `inputs`);
 if archive.org or zenodo.org refuse it, the tracks come from the owner's PC as a private upload.
 
+Listening set (DJAI-275): job `listen-render` (`tools/stemtrain/listen_render.py`, `pod_entry.sh listen`, entry `jobs/listen-render.sh`; its `jobs.json` entry is on #258) renders 3 fixed songs, version baseline then best.
+
 Last gate (DJAI-275): after the scoreboard, the best version renders the baseline listening set's 3 songs into the private draft release `djai-private-stems-listen-best-<date>` with a listening sheet; no stem-based feature uses the new stems until the owner accepts by ear (see `docs/stems/LAUNCH-ORDER.md` on #258).
 
 ## Order, expected cost and the money
