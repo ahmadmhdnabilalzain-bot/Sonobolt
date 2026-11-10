@@ -260,10 +260,20 @@ judge reads, so on the bench it hides more of a leak: the reading sits 3.5 dB un
 MUSDB spread when the judge read from 30 Hz). The test for that case now states its bound, 4 dB under truth, instead
 of the train tolerance. Truth mode remains the check.
 
-**Not redone.** The synthetic validation table (`stemcheck_validation.json`, which gates which pairs count) was built
-on the all-bands reading and was not rebuilt for the 150 Hz reading: the rebuild did not finish in the time box and
-was stopped. The pairs it validates are the same ones as before; whether they still track truth on the 150 Hz
-reading is unchecked. The second full grid was also not run (see above).
+**Validation table rebuilt on the 150 Hz reading (10 November 2026).** `tools/qa/stembench/validate_judge.py` was
+re-run on the head of this PR (4 synthetic bench songs of 30 s, 9 separations each, 14 minutes on 4 cores; it needs no
+outside audio) and `stemcheck_validation.json` replaced. Spearman rho against truth, old (all bands) to new (150 Hz
+up), 3-stem layout: vocals>drums 0.968 to 0.965, melody>drums 0.997 to 0.853, drums>vocals 0.995 to 0.876,
+melody>vocals 0.984 to 0.958, drums>melody 0.936 to 0.875, vocals>melody 0.983 to 0.967; 4-stem layout (bass added)
+lowest values: melody>drums 0.836, bass>melody 0.889, bass>drums 0.885. **All 18 pairs stay at or above the 0.6 line,
+so the set of counted pairs is unchanged**, but rho fell on every drums and melody pair. The data is synthetic only
+(code-made kit, formant voice, 808-style bass); it does not show that these pairs track truth on real recordings.
+The second full grid was **not** run (3.5 hours): the chosen parameters come from the all-bands grid, re-measured
+only on the train windows.
+
+**Status of the objective, stated plainly.** The per-class false-leak limit is **not passed**: into drums 6.8 % on
+test (4 of 120 non-bass readings) against the 5 % limit; overall 3.3 % is under its limit. The scored reading is
+therefore not accepted as meeting the pre-registered target. Bass pairs are unscored and unvalidated.
 
 ### Against the MUSDB numbers (historical, different music; do not read as an improvement or a regression)
 
