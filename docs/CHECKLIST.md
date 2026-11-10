@@ -347,3 +347,4 @@ Includes track analysis.
 - [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps.
 - [~] DJAI-268 Gate 0 amended: drums pilot must cut melody-in-drums leak by 3 dB on the 13 EDM windows.
 - [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar.
+- [~] DJAI-270 Security review against the owner's CWE list, fixes with tests.
