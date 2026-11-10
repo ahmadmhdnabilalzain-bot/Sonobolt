@@ -24,7 +24,7 @@ ROWS = [{"id": "NVIDIA L4", "vram": 24, "price": 0.59, "stock": "High"},
 # ------------------------------------------------------------------ the committed files
 def test_committed_budget_and_jobs():
     b = R.load("budget.json")
-    assert b["total_cap_usd"] == 24 and b["per_run_cap_usd"] == 6 and b["balance_floor_usd"] is None
+    assert b["total_cap_usd"] == 24 and b["per_run_cap_usd"] == 6 and b["balance_floor_usd"] == 0.0     # max(0, 13.59 - 24), DJAI-246
     jobs = R.load("jobs.json")
     j = R.validate_job("stems-finetune-smoke", jobs)          # shape only; the entry lands with PR #255
     assert j["entry"] == "tools/stemtrain/pod_entry.sh" and j["weights_release"].startswith("djai-private-")
@@ -34,6 +34,35 @@ def test_committed_budget_and_jobs():
 def test_example_job_refuses_while_its_entry_is_missing():
     with pytest.raises(R.Refused, match="not at this ref: tools/stemtrain/pod_entry.sh"):
         R.validate_job("stems-finetune-smoke", R.load("jobs.json"), lambda p: p != "tools/stemtrain/pod_entry.sh")
+
+
+STEMS_ORDER = ["stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts",
+               "train-bass", "train-bass-cont", "eval-parts"]    # docs/stems/LAUNCH-ORDER.md
+
+
+def test_every_committed_job_is_valid_and_costed_within_the_cap():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    for name in jobs["jobs"]:
+        j = R.validate_job(name, jobs)
+        assert j["entry"].startswith("tools/stemtrain/") and j["weights_release"] == "djai-private-stemtrain-weights-20261110"
+        assert j["max_price_per_hr"] <= 0.60 and j["max_hours"] <= 5.5
+        assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
+        if name.endswith("-cont"):
+            assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
+    assert {"stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
+            "train-bass-cont", "train-vocals"} == set(jobs["jobs"])
+    # the order, from first to last, costs at most the owner's total (expected high end; eval-parts runs twice)
+    high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
+    assert high == pytest.approx(17.26) and high <= b["total_cap_usd"]
+    orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
+    assert orders == sorted(orders)
+
+
+def test_floor_zero_is_accepted_and_the_balance_bounds_the_room():
+    b = R.load("budget.json")
+    assert R.floor_of(b) == 0.0
+    assert R.room_usd(3.40, 13.59, R.floor_of(b), b) == pytest.approx(3.40)
+    assert R.room_usd(3.40, 2.00, R.floor_of(b), b) == pytest.approx(2.00)    # never below a zero balance
 
 
 # ------------------------------------------------------------------ allow-list
