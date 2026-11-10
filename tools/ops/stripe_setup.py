@@ -8,9 +8,12 @@ prefix classes, endpoint ids, URLs, statuses and event names. Standard library o
 Modes
   check (default)        key mode, the webhook endpoints, whether one for the app's URL has exactly the app's events,
                          the runtime key's class (if DJAI_STRIPE_SECRET_KEY reaches the job), and whether the Container
-                         App holds the secret `stripe-webhook-secret` (names only, when Azure is logged in).
-  create-webhook         needs --confirm create-webhook and a working Azure login. Idempotent: a correct endpoint is
-                         left alone; an endpoint for the URL with other events (or disabled) is updated; else a new one
+                         App holds a real `stripe-webhook-secret` (when Azure is logged in): real, placeholder (the
+                         azure-deploy.sh value `whsec_placeholder...`, which matches no signature) or absent. The value
+                         is masked at once and only its prefix is looked at; it is never printed.
+  create-webhook         needs --confirm create-webhook and a working Azure login. Idempotent: a correct endpoint whose
+                         secret Azure holds (not a placeholder) is left alone, else it is rolled, since Stripe shows a
+                         secret only once; an endpoint for the URL with other events (or disabled) is updated; else a new one
                          is created, its signing secret goes straight into the Container App and the active revisions
                          restart. If Azure refuses the secret, the new endpoint is deleted again.
   roll-webhook-secret    needs --confirm roll-webhook-secret and Azure. Stripe returns an endpoint's secret only when it
@@ -40,6 +43,8 @@ WEBHOOK_PATH = "/api/stripe/webhook"
 DEFAULT_URL = "https://app.sonobolt.com" + WEBHOOK_PATH
 # infra/modules/apps.bicep: secret `stripe-webhook-secret` -> env DJAI_STRIPE_WEBHOOK_SECRET in the web container.
 AZ_APP, AZ_GROUP, AZ_SECRET = "sonobolt-web", "sonobolt-uae", "stripe-webhook-secret"
+# infra/azure-deploy.sh (WEBHOOK_PLACEHOLDER_PREFIX) creates the secret as this prefix + random hex until this tool runs.
+PLACEHOLDER_PREFIX = "whsec_placeholder"
 API = "https://api.stripe.com"
 KEY_CLASSES = ("sk_live", "rk_live", "sk_test", "rk_test")
 CONFIRM = {"create-webhook": "create-webhook", "roll-webhook-secret": "roll-webhook-secret"}
@@ -173,6 +178,26 @@ class Azure:
             return None
         return {x.strip() for x in r.stdout.splitlines() if x.strip()} if r.returncode == 0 else None
 
+    def secret_state(self) -> str | None:
+        """`real`, `placeholder` or `absent` for the webhook secret; None when Azure cannot be read. The value is read
+        (az prints it to the captured stdout, not to the log), masked at once, and only its prefix is compared."""
+        names = self.secret_names()
+        if names is None:
+            return None
+        if AZ_SECRET not in names:
+            return "absent"
+        try:
+            r = self._az("secret", "show", "--secret-name", AZ_SECRET, "--query", "value", "-o", "tsv")
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        value = (r.stdout or "").strip()
+        mask(value)
+        if r.returncode != 0:
+            return None
+        if not value:
+            return "absent"
+        return "placeholder" if value.startswith(PLACEHOLDER_PREFIX) else "real"
+
     def set_secret(self, value: str) -> bool:
         try:
             r = self._az("secret", "set", "--secrets", f"{AZ_SECRET}=@-", "-o", "none", stdin=value)
@@ -231,7 +256,7 @@ def survey(stripe: Stripe, url: str) -> tuple[list[dict], list[dict], str]:
     return eps, mine, verdict
 
 
-def next_step(verdict: str, azure_secret: bool | None) -> str:
+def next_step(verdict: str, azure_secret: bool | None, state: str | None = None) -> str:
     if verdict == "no endpoint for the URL":
         return "run mode create-webhook"
     if verdict == "several endpoints for the URL":
@@ -239,8 +264,10 @@ def next_step(verdict: str, azure_secret: bool | None) -> str:
     if verdict.startswith("endpoint for the URL has other"):
         return "run mode create-webhook (it updates the events; the signing secret is unchanged)"
     if azure_secret is False:
-        return ("the Container App has no stripe-webhook-secret and Stripe will not show this endpoint's secret again: "
-                "run mode roll-webhook-secret")
+        why = ("holds only the placeholder from azure-deploy.sh" if state == "placeholder"
+               else "has no stripe-webhook-secret")
+        return (f"the Container App {why} and Stripe will not show this endpoint's secret again, so the app rejects "
+                "every event: run mode create-webhook (it rolls the secret: new endpoint, store, restart, delete old)")
     if azure_secret is None:
         return "Azure was not read: cannot tell whether the Container App holds stripe-webhook-secret"
     return ("nothing to do. Not checked: that the secret in Azure belongs to this endpoint (send a test event from the "
@@ -251,6 +278,7 @@ class Run:
     def __init__(self, mode, url, out_dir, stripe, azure, azure_ready, setup_key, runtime_key):
         self.mode, self.url, self.out = mode, url, Path(out_dir)
         self.stripe, self.azure, self.azure_ready = stripe, azure, azure_ready
+        self.az_state, self.az_read, self.stored = None, False, False
         self.report = {"mode": mode, "target_url": url, "required_events": list(REQUIRED_EVENTS),
                        "api_version_app": API_VERSION, "setup_key_class": key_class(setup_key),
                        "runtime_key": runtime_key_report(runtime_key), "actions": []}
@@ -259,11 +287,12 @@ class Run:
         print(what, flush=True)
         self.report["actions"].append(what)
 
-    def azure_secret(self) -> bool | None:
-        if not self.azure_ready:
-            return None
-        names = self.azure.secret_names()
-        return None if names is None else AZ_SECRET in names
+    def secret_state(self) -> str | None:
+        """The Container App's webhook secret: real, placeholder, absent, or None when not read. Read once."""
+        if not self.az_read:
+            self.az_state = self.azure.secret_state() if self.azure_ready else None
+            self.az_read = True
+        return self.az_state
 
     def finish(self, rc: int) -> int:
         r = self.report
@@ -276,7 +305,8 @@ class Run:
                   f"; production accepts: {'yes' if r['runtime_key']['production_accepts'] else 'no'}")),
                 ("Target URL", r["target_url"]), ("Required events", ", ".join(r["required_events"])),
                 ("Verdict", r.get("verdict", "")), ("Azure holds stripe-webhook-secret",
-                                                     {True: "yes", False: "no", None: "not read"}[r.get("azure_secret")]),
+                                                     {"real": "yes", "placeholder": "placeholder in Azure",
+                                                      "absent": "no", None: "not read"}[r.get("azure_secret_state")]),
                 ("Actions", "; ".join(r["actions"]) or "none"), ("Next", r.get("next", "")), ("Exit", str(rc))]
         md = ["## Stripe setup", "", "| | |", "|---|---|"] + [f"| {k} | {str(v).replace('|', '/')} |" for k, v in rows]
         if r.get("endpoints"):
@@ -310,7 +340,7 @@ class Run:
         if self.mode != "check":
             if confirm != CONFIRM[self.mode]:
                 return self.refuse(f"mode {self.mode} needs confirm = {CONFIRM[self.mode]}")
-            if not self.azure_ready or self.azure.secret_names() is None:
+            if self.secret_state() is None:
                 return self.refuse("Azure is not logged in or the Container App cannot be read: a new signing secret "
                                    "would have nowhere to go")
         try:
@@ -327,8 +357,10 @@ class Run:
             r["stripe_error"] = str(e)
             print("Stripe refused:", e)
             rc = 1
-        r["azure_secret"] = self.azure_secret()
-        r.setdefault("next", next_step(r.get("verdict", verdict), r["azure_secret"]))
+        state = "real" if self.stored else self.secret_state()          # a secret just stored is not read back
+        r["azure_secret_state"] = state
+        r["azure_secret"] = None if state is None else state == "real"
+        r.setdefault("next", next_step(r.get("verdict", verdict), r["azure_secret"], state))
         return self.finish(rc)
 
     def do_check(self, mine, verdict) -> int:
@@ -338,6 +370,10 @@ class Run:
         if len(mine) > 1:
             self.report["next"] = next_step(verdict, None)
             return self.refuse_inline("several endpoints for the URL; create-webhook will not pick one")
+        if mine and self.secret_state() != "real":
+            # Stripe shows a signing secret only at creation, so an endpoint whose secret Azure lacks is rolled
+            self.act(f"Azure holds {self.secret_state()} instead of a real secret: rolling {mine[0]['id']}")
+            return self.create_and_store(delete_after=[mine[0]["id"]])
         if mine and mine[0]["correct"]:
             self.act(f"nothing changed: {mine[0]['id']} already has exactly the events")
             return 0
@@ -374,6 +410,7 @@ class Run:
             self.stripe.delete(eid)
             self.act(f"Azure refused the secret, so {eid} was deleted again; nothing else changed")
             return 1
+        self.stored = True
         self.act(f"stored the signing secret in {AZ_APP} as {AZ_SECRET}")
         try:
             self.act("restarted revision(s): " + (", ".join(self.azure.restart()) or "none active"))

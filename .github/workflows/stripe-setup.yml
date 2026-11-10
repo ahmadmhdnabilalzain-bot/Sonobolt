@@ -28,18 +28,18 @@ concurrency:
 jobs:
   stripe:
     if: github.ref == 'refs/heads/main'   # branch code never reaches the environment's secrets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: azure-production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - name: Azure login (OIDC)
         id: az
         if: vars.AZURE_CLIENT_ID != ''
         continue-on-error: ${{ inputs.mode == 'check' }}   # check still reads Stripe without Azure
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906   # v3.1.0
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1 (the version azure-deploy.yml uses)
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -54,7 +54,7 @@ jobs:
           PYTHONPATH: src
           AZURE_EXTENSION_USE_DYNAMIC_INSTALL: yes_without_prompt   # in case `az containerapp` is an extension here
         run: python3 tools/ops/stripe_setup.py "$MODE" --confirm "$CONFIRM" --azure "$AZURE_READY" --out stripe-setup-out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: stripe-setup-report

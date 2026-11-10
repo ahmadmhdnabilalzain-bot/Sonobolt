@@ -13,7 +13,10 @@ held as a balance floor (the balance before the first paid run minus the total).
 (price + disk) x hours, stays within min(max_usd, balance - floor); no pod when that leaves under 30 minutes.
 
 Commands: check (allow-list, no secret), dryrun (read-only), rehearse (the pod script on this runner's CPU, no RunPod
-spend), run (paid; main only), cleanup (always). Exit codes: 0 done, 1 failed, 2 refused.
+spend), run (paid; main only), cleanup (always; ends our pods, only reports other pods), sweep (scheduled; ends our pods
+past their deadline). Exit codes: 0 done, 1 failed, 2 refused.
+
+A pod's name is POD_PREFIX + job + "-" + the epoch second it deletes itself, so a sweep needs no creation time.
 """
 from __future__ import annotations
 
@@ -52,8 +55,36 @@ RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 REPO = D.REPO
 
 
+# What RunPod says when a card has no free machine (HTTP 500 from POST /pods, same text as gpu_test/driver.py meets).
+# Only this answer means "no pod exists, try the next card"; any other failure may have created a pod.
+NO_CAPACITY = ("no instances currently available", "no longer any instances available", "there are no instances")
+
+
 class Refused(Exception):
     """A precondition failed before anything was started or spent."""
+
+
+class CreateFailed(Exception):
+    """POST /pods failed in a way that may still have created (and be billing) a pod. Our pods were terminated."""
+
+
+def no_capacity(e) -> bool:
+    """True for RunPod's no-capacity answer. Reads the error body; never prints it."""
+    try:
+        body = e.read().decode("utf-8", "replace").lower()
+    except Exception:          # noqa: BLE001
+        return False
+    return any(m in body for m in NO_CAPACITY)
+
+
+def is_ours(p) -> bool:
+    return str(p.get("name", "")).startswith(POD_PREFIX)
+
+
+def deadline_of(name: str) -> int | None:
+    """The epoch second encoded at the end of one of our pod names, else None."""
+    m = re.fullmatch(re.escape(POD_PREFIX) + r".*-(\d{10})", str(name))
+    return int(m.group(1)) if m else None
 
 
 # ------------------------------------------------------------------ allow-list
@@ -401,7 +432,12 @@ def run(api=Api, driver=None) -> int:
         raise Refused(f"no card gets 30 minutes of pod life within US${room:.2f} and the job's time")
     for g, life in fits:
         keys = keys or prepare(job, workdir)
-        out = (driver or run_pod)(api, job, g, life, disk, keys, workdir)
+        try:
+            out = (driver or run_pod)(api, job, g, life, disk, keys, workdir)
+        except CreateFailed as e:
+            print("STOP:", e)
+            rec["ended"] = f"create failed: {e}"
+            break
         if out is None:
             continue          # no capacity: no pod, no charge; next card
         rec.update(out)
@@ -422,7 +458,7 @@ def run(api=Api, driver=None) -> int:
 def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
     k, pub = keys
     created_at = time.time()
-    body = {"name": POD_PREFIX + job["name"], "imageName": job["image"], "gpuTypeIds": [g["id"]], "gpuCount": 1,
+    body = {"name": f"{POD_PREFIX}{job['name']}-{int(created_at + life)}", "imageName": job["image"], "gpuTypeIds": [g["id"]], "gpuCount": 1,
             "cloudType": D.CLOUD, "interruptible": False, "containerDiskInGb": int(job["disk_gb"]), "volumeInGb": 0,
             "ports": ["22/tcp"], "minVCPUPerGPU": 4, "minRAMPerGPU": 16,
             "dockerEntrypoint": ["/bin/bash", "-c"], "dockerStartCmd": [BOOT],
@@ -430,9 +466,14 @@ def run_pod(api, job, g, life, disk, keys, workdir) -> dict | None:
                     "FETCH_S": str(FETCH_S)}}
     try:
         pod = api.create(body)
-    except D.urllib.error.HTTPError as e:      # no capacity and the like: no pod exists, so no charge
-        print(f"{g['id']}: create answered {e.code}; trying the next card")
-        return None
+    except OSError as e:          # HTTPError, timeouts, resets
+        if isinstance(e, D.urllib.error.HTTPError) and no_capacity(e):          # no pod exists, so no charge
+            print(f"{g['id']}: no capacity (create answered {e.code}); trying the next card")
+            return None
+        # a 5xx or a timeout may have created the pod anyway: end every pod of ours and do not try another card
+        print(f"{g['id']}: create failed ({getattr(e, 'code', type(e).__name__)}); terminating our pods")
+        terminate_ours(api)
+        raise CreateFailed(f"POST /pods failed with {getattr(e, 'code', type(e).__name__)}, not a no-capacity answer") from None
     pid = pod["id"]
     rate = float(pod.get("adjustedCostPerHr") or pod.get("costPerHr") or g["price"])
     rec = {"gpu": g["id"], "listed_price": g["price"], "cost_per_hr": rate, "disk_usd_per_hr": disk, "pod_id": pid,
@@ -484,23 +525,55 @@ def rehearse() -> int:
     return 0 if why == "done" and code == 0 else 1
 
 
-def cleanup(api=Api) -> int:
-    """Always. Terminates our pods (name prefix), lists every pod, fails on any still running."""
+def terminate_ours(api, only=lambda p: True) -> None:
     for p in api.pods():
-        if str(p.get("name", "")).startswith(POD_PREFIX) and p.get("desiredStatus") != "TERMINATED":
+        if is_ours(p) and p.get("desiredStatus") != "TERMINATED" and only(p):
             print("terminating", p["id"], p.get("name"), "gone:", api.terminate(p["id"]))
+
+
+def report_pods(api) -> int:
+    """Lists every pod. Returns how many of ours are still alive; pods that are not ours (gpu-test's, the owner's) are
+    only reported."""
     bad = 0
     for p in api.pods():
+        alive = p.get("desiredStatus") != "TERMINATED"
         print("pod", p.get("id"), p.get("desiredStatus"), p.get("name"))
-        if p.get("desiredStatus") != "TERMINATED":
+        if alive and is_ours(p):
             bad += 1
-            print("FAILURE: a pod is still on the account:", p.get("id"), p.get("name"))
-    print("pods left:", bad)
-    return 1 if bad else 0
+            print("FAILURE: a pod of ours is still on the account:", p.get("id"), p.get("name"))
+        elif alive:
+            print("NOTE: not created by runpod-run, left alone:", p.get("id"), p.get("name"))
+    print("our pods left:", bad)
+    return bad
+
+
+def cleanup(api=Api) -> int:
+    """Always. Terminates our pods (name prefix), lists every pod, fails only on a pod of ours still running."""
+    terminate_ours(api)
+    return 1 if report_pods(api) else 0
+
+
+def sweep(api=Api, now=None) -> int:
+    """Scheduled. Terminates our pods more than an hour past the deadline in their name (a pod deletes itself at that
+    deadline, so one still alive an hour later has leaked). Pods of ours with no readable deadline are reported."""
+    now = time.time() if now is None else now
+    stale = lambda p: (deadline_of(p.get("name")) or now) + 3600 < now          # noqa: E731
+    terminate_ours(api, stale)
+    left = 0
+    for p in api.pods():
+        if is_ours(p) and p.get("desiredStatus") != "TERMINATED":
+            if stale(p):
+                left += 1
+                print("FAILURE: a stale pod of ours is still on the account:", p.get("id"), p.get("name"))
+            elif deadline_of(p.get("name")) is None:
+                print("NOTE: no deadline in the name, left alone:", p.get("id"), p.get("name"))
+            else:
+                print("running within its deadline:", p.get("id"), p.get("name"))
+    return 1 if left else 0
 
 
 def main(argv) -> int:
-    cmds = {"check": check, "dryrun": dryrun, "rehearse": rehearse, "run": run, "cleanup": cleanup}
+    cmds = {"check": check, "dryrun": dryrun, "rehearse": rehearse, "run": run, "cleanup": cleanup, "sweep": sweep}
     if len(argv) != 2 or argv[1] not in cmds:
         print("usage: runner.py " + "|".join(cmds))
         return 2

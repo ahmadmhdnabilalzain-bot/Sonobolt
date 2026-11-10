@@ -21,6 +21,8 @@ import stripe_setup as S  # noqa: E402
 SETUP_KEY = "rk_live_SETUPKEYdoNotPrint0123456789"
 RUNTIME_KEY = "rk_live_RUNTIMEKEYdoNotPrint987654"
 WHSEC = "whsec_SIGNINGSECRETdoNotPrint_abcdef"
+AZ_REAL = "whsec_AZUREREALVALUEdoNotPrint_123456"
+AZ_PLACEHOLDER = "whsec_placeholder_stripe_setup_has_not_run_0123456789abcdef"
 URL = S.DEFAULT_URL
 
 
@@ -74,8 +76,9 @@ class FakeStripe:
 class FakeAz:
     """subprocess.run stand-in for `az containerapp ...`."""
 
-    def __init__(self, secrets=("stripe-secret-key",), set_ok=True, readable=True, restart_ok=True):
+    def __init__(self, secrets=("stripe-secret-key",), set_ok=True, readable=True, restart_ok=True, value=AZ_REAL):
         self.secrets, self.set_ok, self.readable, self.restart_ok = set(secrets), set_ok, readable, restart_ok
+        self.value = value          # what `secret show` returns for stripe-webhook-secret
         self.calls, self.stored = [], None
 
     def __call__(self, args, input=None, **kw):
@@ -84,6 +87,9 @@ class FakeAz:
         out, rc = "", 0
         if args[2:4] == ["secret", "list"]:
             out, rc = "\n".join(sorted(self.secrets)), 0 if self.readable else 1
+        elif args[2:4] == ["secret", "show"]:
+            assert "--secret-name" in args and "value" in args
+            out = self.value + "\n"
         elif args[2:4] == ["secret", "set"]:
             assert f"{S.AZ_SECRET}=@-" in args
             rc = 0 if self.set_ok else 1
@@ -124,11 +130,13 @@ def assert_nothing_secret(env, capsys, allow_mask=False):
     out = capsys.readouterr()
     text = out.out + out.err
     files = (env / "summary.md").read_text() + (env / "out" / "report.json").read_text()
-    for s in (SETUP_KEY, RUNTIME_KEY, WHSEC):
+    for s in (SETUP_KEY, RUNTIME_KEY, WHSEC, AZ_REAL, AZ_PLACEHOLDER):
         assert s not in files
         lines = [ln for ln in text.splitlines() if s in ln]
         if allow_mask and s == WHSEC:
-            assert lines == [f"::add-mask::{WHSEC}"]
+            assert all(ln == f"::add-mask::{WHSEC}" for ln in lines) and len(lines) <= 1
+        elif allow_mask and s in (AZ_REAL, AZ_PLACEHOLDER):
+            assert all(ln == f"::add-mask::{s}" for ln in lines)
         else:
             assert not lines, s
 
@@ -182,7 +190,20 @@ def test_check_correct_endpoint_and_secret_in_azure(env, capsys):
 
 def test_check_correct_endpoint_but_no_secret_in_azure_says_roll(env, capsys):
     rc, rep, *_ = run(env, fake=FakeStripe([endpoint()]))
-    assert rep["azure_secret"] is False and "roll-webhook-secret" in rep["next"]
+    assert rep["azure_secret"] is False and rep["azure_secret_state"] == "absent" and "create-webhook" in rep["next"]
+
+
+def test_check_placeholder_in_azure_says_create_webhook(env, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    rc, rep, fake, az = run(env, fake=FakeStripe([endpoint()]),
+                            az=FakeAz(secrets=("stripe-webhook-secret",), value=AZ_PLACEHOLDER))
+    assert rc == 0 and rep["azure_secret_state"] == "placeholder" and rep["azure_secret"] is False
+    assert "placeholder" in rep["next"] and "run mode create-webhook" in rep["next"]
+    assert "placeholder in Azure" in (env / "summary.md").read_text()
+    assert [c[0] for c in fake.calls] == ["GET"]
+    assert len([c for c in az.calls if c[0][2:4] == ["secret", "show"]]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert [ln for ln in lines if AZ_PLACEHOLDER in ln] == [f"::add-mask::{AZ_PLACEHOLDER}"]    # masked, never shown
 
 
 def test_check_wrong_events_and_test_runtime_key(env, capsys, monkeypatch):
@@ -241,6 +262,32 @@ def test_create_is_idempotent(env, capsys):
                             az=FakeAz(secrets=("stripe-webhook-secret",)))
     assert rc == 0 and [c[0] for c in fake.calls] == ["GET"] and az.stored is None
     assert "nothing changed" in rep["actions"][0]
+
+
+def test_create_with_correct_endpoint_but_placeholder_secret_rolls(env, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    az = FakeAz(secrets=("stripe-webhook-secret",), value=AZ_PLACEHOLDER)
+    rc, rep, fake, az = run(env, "create-webhook", confirm="create-webhook", fake=FakeStripe([endpoint()]), az=az)
+    assert rc == 0 and az.stored == WHSEC and list(fake.eps) == ["we_new1"]
+    assert [c[0] for c in fake.calls] == ["GET", "POST", "DELETE"]          # new endpoint first, old one last
+    assert "rolling we_old" in rep["actions"][0] and rep["azure_secret_state"] == "real"
+    assert any(c[0][2:4] == ["revision", "restart"] for c in az.calls)
+    assert_nothing_secret(env, capsys, allow_mask=True)
+
+
+def test_create_with_correct_endpoint_and_absent_secret_rolls(env, capsys):
+    rc, rep, fake, az = run(env, "create-webhook", confirm="create-webhook", fake=FakeStripe([endpoint()]))
+    assert rc == 0 and az.stored == WHSEC and list(fake.eps) == ["we_new1"]
+    assert_nothing_secret(env, capsys)
+
+
+def test_create_with_real_secret_and_correct_endpoint_changes_nothing(env, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    rc, rep, fake, az = run(env, "create-webhook", confirm="create-webhook", fake=FakeStripe([endpoint()]),
+                            az=FakeAz(secrets=("stripe-webhook-secret",)))
+    assert rc == 0 and [c[0] for c in fake.calls] == ["GET"] and az.stored is None
+    assert "nothing changed" in rep["actions"][0] and rep["azure_secret_state"] == "real"
+    assert_nothing_secret(env, capsys, allow_mask=True)
 
 
 def test_create_updates_wrong_events_and_disabled(env, capsys):

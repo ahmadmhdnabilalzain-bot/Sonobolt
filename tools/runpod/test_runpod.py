@@ -1,5 +1,6 @@
 """tools/runpod/runner.py: cap math, the floor rule, the allow-list and the refusal paths. RunPod is a fake; nothing
 reaches the network or starts a pod. Run: python -m pytest tools/runpod/test_runpod.py"""
+import io
 import json
 import sys
 from pathlib import Path
@@ -218,6 +219,48 @@ def test_paid_run_next_card_when_no_capacity(paid_env):
     assert R.run(FakeApi(), driver) == 0 and tried == ["NVIDIA RTX A5000", "NVIDIA L4"]
 
 
+def http_error(code, body):
+    return R.D.urllib.error.HTTPError("https://rest.runpod.io/v1/pods", code, "x", {}, io.BytesIO(body))
+
+
+def test_run_pod_no_capacity_answer_tries_the_next_card(paid_env, tmp_path):
+    api = FakeApi()
+
+    def create(body):
+        raise http_error(500, b'{"error":"create pod: There are no instances currently available","status":500}')
+
+    api.create = create
+    assert R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path) is None
+    assert api.terminated == []
+
+
+@pytest.mark.parametrize("err", [http_error(500, b"internal error"), http_error(502, b""), TimeoutError("timed out")])
+def test_run_pod_other_create_errors_end_our_pods_and_stop(paid_env, tmp_path, err):
+    api = FakeApi(pods=[{"id": "ghost", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"},
+                        {"id": "theirs", "name": "owner-pod", "desiredStatus": "RUNNING"}])
+
+    def create(body):
+        raise err
+
+    api.create = create
+    with pytest.raises(R.CreateFailed):
+        R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3600, 0.02, ("k", "pub"), tmp_path)
+    assert api.terminated == ["ghost"]
+
+
+def test_paid_run_does_not_try_another_card_after_an_unclear_create_error(paid_env):
+    api = FakeApi(pods=[{"id": "ghost", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"}])
+    tried = []
+
+    def create(body):
+        tried.append(body["gpuTypeIds"])
+        raise http_error(500, b"boom")
+
+    api.create = create
+    assert R.run(api) == 1 and len(tried) == 1 and api.terminated == ["ghost"]
+    assert "create failed" in json.loads(Path("runpod-out/run.json").read_text())["ended"]
+
+
 def test_run_pod_refuses_a_dearer_pod_and_terminates_it(paid_env, monkeypatch, tmp_path):
     api = FakeApi()
     api.create = lambda body: {"id": "pod9", "costPerHr": 0.90}
@@ -231,7 +274,8 @@ def test_run_pod_body_and_self_deletion_time(paid_env, tmp_path):
     t = R.time.time()
     rec = R.run_pod(api, {**JOB, "name": "smoke"}, ROWS[1], 3000, 0.02, ("k", "ssh-ed25519 PUB"), tmp_path)
     body = api.created[0]
-    assert body["name"] == "sonobolt-run-smoke" and body["cloudType"] == "SECURE" and body["interruptible"] is False
+    assert body["name"].startswith("sonobolt-run-smoke-") and R.deadline_of(body["name"]) == int(body["env"]["POD_EXPIRES_AT"])
+    assert body["cloudType"] == "SECURE" and body["interruptible"] is False
     assert body["volumeInGb"] == 0 and body["containerDiskInGb"] == 80 and body["gpuTypeIds"] == ["NVIDIA RTX A5000"]
     assert abs(int(body["env"]["POD_EXPIRES_AT"]) - (t + 3000)) < 5
     assert set(body["env"]) == {"PUBLIC_KEY", "POD_EXPIRES_AT", "JOB_ENTRY", "FETCH_S"}          # no token, no key
@@ -261,8 +305,22 @@ def test_cleanup_terminates_only_ours_and_fails_on_leftovers():
     api = FakeApi(pods=[{"id": "a", "name": "sonobolt-run-smoke", "desiredStatus": "RUNNING"},
                         {"id": "b", "name": "someone-else", "desiredStatus": "TERMINATED"}])
     assert R.cleanup(api) == 0 and api.terminated == ["a"]
-    api = FakeApi(pods=[{"id": "c", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"}])
-    assert R.cleanup(api) == 1 and api.terminated == []
+    api = FakeApi(pods=[{"id": "c", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"}])          # not ours
+    assert R.cleanup(api) == 0 and api.terminated == []
+    api = FakeApi(pods=[{"id": "d", "name": "sonobolt-run-smoke-1", "desiredStatus": "RUNNING"}])
+    api.terminate = lambda pid: False          # could not be ended: the leak fails the job
+    assert R.cleanup(api) == 1
+
+
+def test_sweep_ends_only_our_pods_an_hour_past_their_deadline():
+    now = 2_000_000_000
+    pods = [{"id": "old", "name": f"sonobolt-run-smoke-{now - 3601}", "desiredStatus": "RUNNING"},
+            {"id": "live", "name": f"sonobolt-run-smoke-{now + 600}", "desiredStatus": "RUNNING"},
+            {"id": "grace", "name": f"sonobolt-run-smoke-{now - 3000}", "desiredStatus": "RUNNING"},
+            {"id": "other", "name": f"sonobolt-gpu-test", "desiredStatus": "RUNNING"},
+            {"id": "plain", "name": "sonobolt-run-smoke", "desiredStatus": "RUNNING"}]
+    api = FakeApi(pods=pods)
+    assert R.sweep(api, now) == 0 and api.terminated == ["old"]
 
 
 def test_main_reports_refusal_with_exit_2(monkeypatch, tmp_path):
