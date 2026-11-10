@@ -351,3 +351,4 @@ Includes track analysis.
 - [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts.
 - [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
 - [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
+- [~] DJAI-274 No lawyer: self-filing pack for the UAE copyright registration; no lawyer references.
