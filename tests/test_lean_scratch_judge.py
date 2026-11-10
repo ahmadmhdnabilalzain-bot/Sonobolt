@@ -469,3 +469,13 @@ def test_a_tuned_kick_must_sit_on_bs_tonic_or_fifth_and_the_scratch_must_be_shor
     assert "R36" in J.judge(long_mix, long_sc, long_ctx)["failed_blocking"]
     voice = _clean_transition(source=J.Source(kind="synthetic", label="voiced vowel", synthetic=True))
     assert "R11" in J.judge(*voice)["failed_blocking"]  # a synthesized voice stays refused
+
+
+def test_frame_times_use_the_real_frame_length():
+    """5 ms frames are 220 samples at 44.1 kHz; counting them as 5 ms put a span ending at 12 s 28 ms late (R7)."""
+    x = np.zeros(int(13 * SR))
+    x[int(11.5 * SR):int(12.0 * SR)] = 0.3 * np.sin(2 * np.pi * 1000 * np.arange(int(0.5 * SR)) / SR)
+    a, b = J.audible_span(x)
+    assert abs(a - 11.5) < 0.006 and abs(b - 12.0) < 0.006
+    segs = J.stroke_segments(x)
+    assert len(segs) == 1 and abs(segs[0][1] - 12.0) < 0.006
