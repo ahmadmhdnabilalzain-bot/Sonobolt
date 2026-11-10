@@ -12,7 +12,7 @@ import { swapView, toast, sheet, cache } from './ui.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
@@ -147,16 +147,17 @@ function refusal(r) {
   return m ? T.tooLong(C.hm(m[1]), C.hm(m[2])) : problem(r);
 }
 async function estimate() {
-  S.qt = null; S.qkey = '';
+  S.qt = null; S.qkey = ''; S.noQuote = false;
   if (S.pend || unknown() || secs().length < 2) { describe(); return; }
   const seq = ++S.seq, key = qkey();
   const r = await call('/api/quote', { json: { preset: S.preset, clean: false, song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   if (r.ok) { S.qt = r.body; S.qkey = key; }
-  describe(r.ok ? '' : refusal(r));
+  S.noQuote = r.status === 429;          // too many previews: the order is priced by the server all the same
+  describe(r.ok || S.noQuote ? '' : refusal(r));
 }
 function describe(error = '') {
-  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && unknown();
+  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && (unknown() || S.noQuote);
   const e = q && q.estimate;
   const line = $('[data-est-line]', app);
   line.className = q ? 'est-l' : 'small';          // the price is the big line; a waiting or refusing sentence is plain text
@@ -195,8 +196,9 @@ function confirmView(notice = '') {
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
-${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
+<div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
+<p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
 <div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
@@ -208,6 +210,9 @@ ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence'
 }
 
 function mountConfirm(notice = '') {
+  const tempo = $('[data-tempo]', app);          // this view's own line: an answer that arrives after the view changed touches nothing
+  call('/api/parse', { json: { text: requestText(), titles: S.files.map((f) => f.name) } })
+    .then((r) => { if (tempo.isConnected && r.ok && r.body.tempo_ours) tempo.style.visibility = 'visible'; });
   $('[data-order-err]', app).textContent = notice;
   $('[data-who]', app).textContent = S.me ? T.toEmail(S.me.account.email) : '';
   $('[data-back]', app).addEventListener('click', newView);

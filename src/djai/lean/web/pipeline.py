@@ -311,8 +311,7 @@ class JobRun:
         # hold). A ceiling that held every render inside the hold (hold / 1.11 played) drops about 15% of the songs of
         # nearly every order.
         planned = plan_set(self.profiles, self.played, shape=req.get("shape", "build"), start=self.start,
-                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX,
-                           open_high=bool(req.get("open_high")))
+                           end=self.end, minutes=(self.minutes or self.settings.max_minutes) * pricing.PLAYED_PER_MIX)
         plan = planned["plan"]
         for u in plan.get("unplaced") or []:
             if u["id"] in by_id:
@@ -327,7 +326,6 @@ class JobRun:
                            " or no chorus found). Add songs with closer tempos.")
         atomic_write_json(self.out / "set_plan.json", {"order": self.order, "plan": plan,
                                                        "requested": {"shape": req.get("shape"),
-                                                                     "open_high": bool(req.get("open_high")),
                                                                      "start": self.start, "end": self.end,
                                                                      "minutes": self.minutes}})
         self.log("order: " + " → ".join(by_id[s]["title"] for s in self.order))
