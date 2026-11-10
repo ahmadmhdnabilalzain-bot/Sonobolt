@@ -368,3 +368,4 @@ Includes track analysis.
 - [~] DJAI-288 Site 8/10: replace blurred crowd photo; credits without AI-style boxes.
 - [ ] DJAI-289 Scratch demos paused until ours measure close to real battle scratches (needs the competition routines).
 - [~] DJAI-290 Analyse the owner's scratch reference; rebuild by matching its measured motion, fader and levels.
+- [~] DJAI-291 Measure the scratch transitions in the owner's second reference; make them the target.
