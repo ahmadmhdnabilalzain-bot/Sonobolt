@@ -150,6 +150,8 @@ export default (assets) => ({
 @keyframes ixin{from{opacity:0;transform:translateY(8px)}}
 .ix-skip{position:absolute;top:max(6px,env(safe-area-inset-top));inset-inline-end:calc(var(--m) - 12px);min-height:44px;padding:0 12px;font-size:15px;font-weight:500;color:var(--soft);border-radius:999px;transition:color 120ms,opacity 120ms var(--in-out)}
 .ix-skip:hover{color:var(--paper)}
+.ix-dot{position:absolute;left:calc(50% - 48px);top:calc(50% - 48px);width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,var(--paper) 0 3px,rgba(244,244,242,.42) 5px,rgba(244,244,242,.12) 18px,rgba(244,244,242,0) 48px);transform:scale(0);transition:transform 120ms var(--out) 240ms}
+.ix-dive .ix-dot{transform:none}
 .ix-dive .ix-band{transform:scaleY(0)}
 .ix-dive .ix-line{transform:scaleY(.012)}
 .ix-dive .ix-mark,.ix-dive .ix-ctl{opacity:0;transform:translateY(-8px)}
@@ -252,7 +254,7 @@ ${qaCss}
   body: `<div class="ix-l" role="dialog" aria-modal="true" aria-label="Welcome to Sonobolt" tabindex="-1">
 <button class="ix-skip" type="button" data-ix-go data-ix-skip>Skip intro</button>
 <div class="ix-band" aria-hidden="true"><div class="ix-wave">${WAVE}</div><i class="ix-past"></i></div>
-<i class="ix-line" aria-hidden="true"></i>
+<i class="ix-line" aria-hidden="true"></i><i class="ix-dot" aria-hidden="true"></i>
 <div class="ix-mark">${REVEAL}</div>
 <p class="ix-cap num" aria-hidden="true">${META.bpmA.toFixed(1)} and ${META.bpmB.toFixed(1)} BPM, meeting at ${META.meetBpm.toFixed(1)}</p>
 <div class="ix-ctl"><button class="btn ix-enter" type="button" data-ix-go data-ix-enter>Enter</button></div>

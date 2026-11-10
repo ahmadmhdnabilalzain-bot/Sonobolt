@@ -63,7 +63,7 @@ export default function hub() {
       // The dive: the layer folds into its point (CSS, 360 ms); the canvas then holds the same point and opens into the desk.
       root.classList.add('ix-dive', 'ix-hold', 'hb-wait');
       const handOver = (w) => {
-        if (gone) return;
+        if (gone) { w.settle(); return; } // the layer already went (the world was slow): just let the desk in
         if (w.kind === 'still') { done('fade'); return; }
         w.dive();
         requestAnimationFrame(() => requestAnimationFrame(() => done('dive')));
