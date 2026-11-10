@@ -12,7 +12,8 @@ Pattern format (close to TTM: x = 16th notes, y = position in the sample, dot = 
   ``Move(step, steps, to, shape)``: the record hand. ``to`` is the position in degrees from the start mark (the sticker,
   0 = the sound's first transient; negative = the silent lead-in groove) or, with ``unit="frac"``, a fraction of the sample.
   ``to=CUE`` returns the record to where the next stroke needs it. Shapes: linear, ease-in, ease-out, s-curve, hold, release
-  (let go: the platter takes the record to normal speed in ``RELEASE_RAMP_MS``).
+  (let go: the platter takes the record to normal speed in ``RELEASE_RAMP_MS``), dive (v3, a cut-type hit: the record is at
+  full speed on the grid line and slows as (1 - u)^2, so the sound starts high and falls, like L12/L14's sampler pitch decay).
   ``lead_ms``: the hand starts this long before the grid line (Hansen P3: record and fader move 51 ms before the onset), from
   a pre-roll position solved so the record crosses ``at`` (default the transient) exactly ON the grid line. The lead never
   shifts the audible onset.
@@ -69,7 +70,9 @@ LEVELS = 2.0 ** (np.arange(13) / 4.0)
 CUTOFF = 0.42
 FIR_TAPS = 127
 
-SHAPES = ("min-jerk", "linear", "ease-in", "ease-out", "s-curve", "hold", "release")
+SHAPES = ("min-jerk", "dive", "linear", "ease-in", "ease-out", "s-curve", "hold", "release")
+DIVE_K = 2.0                 # v3: a dive's speed falls as (1 - u)^k after the onset: concave, fast at first (L12/L14: pitch
+                             # envelope DECAY only, tension decreased: each hit starts high and drops fast to the root)
 FADER_STATES = ("open", "closed", "click")
 _PEAK = {"linear": 1.0, "ease-in": 2.0, "ease-out": 2.0, "s-curve": np.pi / 2}
 
@@ -332,6 +335,8 @@ def _resolve_moves(p: Pattern, bpm, sample_deg, rng) -> list[dict]:
             u = np.linspace(0, 1, 401)
             q = _quintic(u, s["p0"], s["p1"], s["v0"], s["v1"], s["a0"], s["a1"], dur)
             s["peak"] = float(np.abs(np.diff(q)).max() * 400 / dur / NOMINAL_DEG_S)
+        elif s["m"].shape == "dive":
+            s["peak"] = abs(_dive_peak(s)) / NOMINAL_DEG_S
         else:
             s["peak"] = abs(s["p1"] - s["p0"]) / dur * _PEAK[s["m"].shape] / NOMINAL_DEG_S
         s["home"] = home
@@ -348,8 +353,17 @@ def _quintic(u, p0, p1, v0, v1, a0, a1, d):
             + (-4 * u3 + 7 * u4 - 3 * u5) * v1 * d + (0.5 * u3 - u4 + 0.5 * u5) * a1 * d * d)
 
 
+def _dive_peak(s) -> float:
+    """Peak speed (deg/s) of a dive: reached on the grid line (after a raised-cosine rise over the lead, in the silent
+    pre-roll); from there the record covers ``to - at`` while slowing as (1 - u)^k."""
+    d2 = max(s["end"] - s["grid"], 1e-6)
+    return (s["to"] - s["at"]) * (DIVE_K + 1) / d2
+
+
 def _need(s) -> float | None:
     """Where a lead stroke must start so the record crosses ``at`` exactly on its grid line."""
+    if s["m"].shape == "dive":
+        return s["at"] - _dive_peak(s) * s["lead"] / 2
     if s["lead"] <= 0:
         return None
     if s["m"].shape == "release":
@@ -467,6 +481,17 @@ def _position(strokes, home: float, n: int, sr: int) -> np.ndarray:
             final = s["p0"]
         elif shape == "min-jerk":
             p[seg] = _quintic(u, s["p0"], s["p1"], s["v0"], s["v1"], s["a0"], s["a1"], dur)
+            final = s["p1"]
+        elif shape == "dive":
+            vp, lead, d2 = _dive_peak(s), s["lead"], max(s["end"] - s["grid"], 1e-6)
+            tau = t[seg] - s["t0"]
+            rise = tau < lead
+            q = np.empty(len(tau))
+            if lead > 0:
+                q[rise] = s["p0"] + vp * (tau[rise] / 2 - lead / (2 * np.pi) * np.sin(np.pi * tau[rise] / lead))
+            w = (tau[~rise] - lead) / d2
+            q[~rise] = s["at"] + vp * d2 * (1 - (1 - w) ** (DIVE_K + 1)) / (DIVE_K + 1)
+            p[seg] = q
             final = s["p1"]
         else:
             p[seg] = s["p0"] + (s["p1"] - s["p0"]) * _f(shape, u)

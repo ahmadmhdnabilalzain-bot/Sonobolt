@@ -285,10 +285,12 @@ def _finish(kind, parts: dict, tb: float, report: dict, scratch_dry, b_track, ga
     report.update(_check_b(b_track, tb))
     report.update(master_gain_db=round(g, 2), true_peak_db=round(true_peak_db(audio), 2))
     sm = report.get("scratch", {})
-    if sm.get("tones"):
+    if sm.get("tones") and sm.get("mean_speed") is not None:
         report["energy_ok"] = bool(sm["mean_speed"] >= 0.9 * report["min_speed"] and
                                    (report["busy"] or sm["tone_density"] >= report["b_onsets_s"]))
     r0, r1 = Rules().pocket_range
+    if report.get("pocket_db") is None:          # v3 transitions use the band rule instead
+        return Transition(kind, audio, tb, parts, report)
     report["pocket_ok"] = bool(report.get("pocket_db") is not None and
                                (r0 - 0.05 <= report["pocket_db"] <= r1 + 0.05 or not report.get("pocket_applied", True)))
     v0, v1 = Rules().vs_music
@@ -547,3 +549,235 @@ def backspin(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), context
 
 
 TYPES = {"power_in": power_in, "cut_bridge": cut_bridge, "tape_stop": tape_stop, "throw_fade": throw_fade, "backspin": backspin}
+
+
+# ---------------------------------------------------------------- v3: from the owner's 15 lessons
+LESSON_BUS = dict(saturation_on=False, ny_on=False, haas_on=False, reverb_on=False, crackle_on=False, duck_mode="off")
+"""v3 default for scratches: no lesson processes the scratch (lessons summary, comparison 6) and the owner said "duck
+nothing and add no space effects ... except what the lessons show"; the EQ pocket (HPF 150 Hz, 3.2 kHz dip) and the
+-1 dBFS limiter stay."""
+BAND = (1000.0, 4000.0)
+BAND_VS_MUSIC_DB = -6.0
+K_CAP_DB = -10.0             # v3: and never more than this K-weighted against the music (v2 sat near -7 band-wise; too loud)
+"""v3 level: the scratch's 1-4 kHz power against the music's 1-4 kHz power over the scratch's span (a choice: v2 was about
+-1 dB there and the owner heard it as far too loud; L12's producer put scratches about +10 dB over his beat in that band;
+see the demos-v3 README)."""
+
+
+def band_power_db(x: np.ndarray, sr: int = SR, band=BAND) -> float:
+    m = _mono(np.asarray(x, dtype=np.float64))
+    if not np.any(m):
+        return -np.inf
+    f = np.fft.rfftfreq(len(m), 1 / sr)
+    p = np.abs(np.fft.rfft(m)) ** 2
+    sel = (f >= band[0]) & (f < band[1])
+    return float(10 * np.log10(p[sel].sum() / len(m) + 1e-30))
+
+
+def level_report(scratch: np.ndarray, music: np.ndarray, span, sr: int = SR) -> dict:
+    """Scratch alone against the music alone over ``span``: 1-4 kHz, broadband, K-weighted (pyloudnorm, 400 ms blocks)
+    and, when mosqito is installed, Zwicker (ISO 532-1) loudness of music+scratch over music alone."""
+    i0, i1 = int(span[0] * sr), int(span[1] * sr)
+    s, m = scratch[i0:i1], music[i0:i1]
+    out = dict(band_1_4k_db=round(band_power_db(s) - band_power_db(m), 2),
+               broadband_db=round(rms_db(s) - rms_db(m), 2),
+               k_weighted_db=round(loudness(s) - loudness(m), 2) if i1 - i0 >= int(0.4 * sr) else None)
+    try:
+        from mosqito.sq_metrics import loudness_zwtv      # deferred: optional analysis dependency
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            nm = loudness_zwtv(_mono(m + s), sr, field_type="free")[0].mean()
+            nb = loudness_zwtv(_mono(m), sr, field_type="free")[0].mean()
+        out["zwicker_rise_pct"] = round(100 * (nm / max(nb, 1e-9) - 1), 1)
+    except Exception:              # mosqito missing or the span too short: report without it
+        out["zwicker_rise_pct"] = None
+    return out
+
+
+def _span_idx(span, n_min_s: float = 0.4):
+    i0, i1 = int(span[0] * SR), int(span[1] * SR)
+    if i1 - i0 < int(n_min_s * SR):
+        mid = (i0 + i1) // 2
+        i0, i1 = max(mid - int(n_min_s / 2 * SR), 0), mid + int(n_min_s / 2 * SR)
+    return i0, i1
+
+
+def _band_gain(render_bus, music_heard: np.ndarray, span, normal_span, rules: "Rules", target_db: float,
+               k_cap_db: float = K_CAP_DB):
+    """Channel gain for the v3 level rule: the scratch's 1-4 kHz power ``target_db`` against the music, AND its K-weighted
+    loudness at most ``k_cap_db`` against the music, whichever is quieter (a kick slice has little 1-4 kHz, and the band
+    rule alone would push it far over the music). The music is what plays under the scratch, but never taken lower than its
+    normal level (``normal_span``) minus 6 dB, so a fade or a cut does not drag the scratch down with it."""
+    i0, i1 = _span_idx(span)
+    j0, j1 = int(normal_span[0] * SR), int(normal_span[1] * SR)
+    ref_b = max(band_power_db(music_heard[i0:i1]), band_power_db(music_heard[j0:j1]) - 6.0)
+    ref_k = max(loudness(music_heard[i0:i1]), loudness(music_heard[j0:j1]) - 6.0)
+    g, bound = 0.0, None
+    for _ in range(6):
+        out = render_bus(g)
+        db = band_power_db(out.scratch[i0:i1]) - ref_b - target_db
+        dk = loudness(out.scratch[i0:i1]) - ref_k - k_cap_db
+        d = max(db, dk)
+        bound = "1-4 kHz band" if db >= dk else "K-weighted cap"
+        if abs(d) < 0.05:
+            break
+        g -= d
+    return out, dict(scratch_gain_db=round(g, 1), level_bound=bound, band_target_db=target_db, k_cap_db=k_cap_db)
+
+
+def _phrase_bus(r: S.Render, offset: float, n: int, bpm, s: B.BusSettings, music_heard, span_normal, tb, rules,
+                target_db, throw=()):
+    x = np.zeros(n)
+    i = int(round(offset * SR))
+    x[i:i + len(r.audio)] = r.audio if r.audio.ndim == 1 else r.audio.mean(axis=1)
+    m = _scratch_metrics(r, offset)
+    span = m["span"] or (offset, offset + len(r.audio) / SR)
+    end = tb - rules.gap_ms / 1000.0
+
+    def run(g):
+        o = B.process(x, bpm, s, throw_windows=throw, gain_db=g, n_out=n)
+        o.scratch = _mute_from(o.scratch, end)
+        return o
+    out, lv = _band_gain(run, music_heard, span, span_normal, rules, target_db)
+    return out, m, span, lv
+
+
+def _drums_for(a: Song, a0: float, offset: float, bars: int) -> np.ndarray:
+    from .scratch_phrase import drum_curve
+    T = 60.0 / a.bpm / 4
+    times = a0 + offset + np.arange(bars * 16) * T
+    return drum_curve(a.audio, SR, times)
+
+
+def phrase_in(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), bars: int = 2,
+              context_bars: int = 1, b_bars: int = 2, seed: int = 0, bus: dict | None = None,
+              target_db: float = BAND_VS_MUSIC_DB, variation: float = 0.2) -> Transition:
+    """v3 power-in / hand-off: a composed phrase (``scratch_phrase``) over A's last ``bars`` bars, answering A's drums,
+    building over its last bar, silent ``gap_ms`` before B's beat 1; A plays to the bar line and cuts; B on the one.
+    Beat-matched: B's tempo must equal A's (time-stretch A first)."""
+    from .scratch_phrase import compose
+    if abs(a.bpm - b.bpm) > 0.05:
+        raise ValueError("phrase_in is beat-matched: A and B need the same tempo")
+    rep = assess(a, a_final_bar, b, rules)
+    a0, fa, tb = _frame(a, a_final_bar, context_bars + bars - 1)
+    start = tb - bars * a.bar()
+    n = int((tb + b_bars * b.bar() + 1.0) * SR)
+    drums = _drums_for(a, a0, start, bars)
+    ph = compose(bars, a.bpm, drums=drums, seed=seed, variation=variation, build_bars=1)
+    s = B.settings(**{**LESSON_BUS, **(bus or {})})
+    pat = S.end_before(ph.pattern, a.bpm, render_gap(rules, s))
+    r = S.render(pat, a.bpm, source)
+    a_heard = _fade_cut(_a_track(a, a0, n), tb)
+    out, m, span, lv = _phrase_bus(r, start, n, a.bpm, s, a_heard, (0.0, start), tb, rules, target_db)
+    b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
+    music = a_heard + b_track
+    rep.update(lv, scratch=m, source=source.label, pattern=pat.ttm, units=[(u["step"], u["kind"]) for u in ph.units],
+               blocks=ph.blocks, drum_curve=[round(float(v), 2) for v in drums], a_cuts_s=[tb], sends=dict(reverb=False))
+    rep["levels"] = level_report(out.scratch, music, span)
+    parts = dict(a=a_heard, b=b_track, scratch=out.scratch)
+    return _finish("phrase_in", parts, tb, rep, out.scratch, b_track, rules.gap_ms)
+
+
+def stutter_intro(a: Song, a_final_bar: int, b: Song, rules: Rules = Rules(), context_bars: int = 1, b_bars: int = 2,
+                  steps=(12, 13, 14, 15), lengths=(0.55, 0.4, 0.7, 0.5), chunk_s: float = 0.47,
+                  a_until_step: int = 12) -> Transition:
+    """v3, L15: B's first ``chunk_s`` (from its downbeat; L15 took 0.044-0.511 s) played as hard-gated hits on the 16ths
+    ``steps`` of A's final bar (default the last four, as in the lesson's audio: four ~60 ms hits one 16th apart, the last a
+    16th before the song), each ``lengths`` of a 16th long (varied, L15), the last one ending at least ``gap_ms`` before B's
+    beat 1. No pitch, no processing, at B's own level (L15: the chops measured at the song's own level). A plays to step
+    ``a_until_step`` of its final bar and cuts (4 ms), so the hits fill the gap (drop on the one, L01/L08/L10)."""
+    if len(steps) != len(lengths) or not 3 <= len(steps) <= 5:
+        raise ValueError("3-5 hits, one length each")
+    rep = assess(a, a_final_bar, b, rules)
+    a0, fa, tb = _frame(a, a_final_bar, context_bars)
+    T = 60.0 / a.bpm / 4
+    n = int((tb + b_bars * b.bar() + 1.0) * SR)
+    i0 = int(round(b.downbeat * SR))
+    chunk = b.audio[i0:i0 + int(chunk_s * SR)].astype(np.float64)
+    hits = np.zeros((n, 2))
+    e = int(0.004 * SR)
+    ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, e))
+    placed = []
+    for st, ln in zip(steps, lengths):
+        t = fa + st * T
+        dur = min(ln * T, chunk_s, tb - rules.gap_ms / 1000.0 - t)
+        k = int(dur * SR)
+        if k <= 2 * e:
+            raise ValueError(f"hit at step {st} leaves no room before B")
+        g = np.ones(k)
+        g[:e] = ramp                    # 4 ms edges: hold-only gate (L12/L14 volume envelope)
+        g[-e:] = ramp[::-1]
+        j = int(round(t * SR))
+        hits[j:j + k] += chunk[:k] * g[:, None]
+        placed.append(dict(step=st, t=round(t, 4), ms=round(1000 * k / SR, 1)))
+    cut = fa + a_until_step * T
+    a_heard = _fade_cut(_a_track(a, a0, n), cut)
+    b_track = _place(n, b.audio[i0:], tb)
+    rep.update(scratch=dict(tones=len(placed), span=(placed[0]["t"], placed[-1]["t"] + placed[-1]["ms"] / 1000)),
+               hits=placed, source=f"{b.label}: its first {chunk_s:g} s", pattern="L15 stutter intro", a_cuts_s=[cut],
+               sends=dict(reverb=False), scratch_gain_db=0.0, level_against="B itself (L15: same level as the song)")
+    first_beat = b_track[int(round(tb * SR)):int(round((tb + 60.0 / b.bpm) * SR))]
+    hit_rms = [rms_db(hits[int(h["t"] * SR):int((h["t"] + h["ms"] / 1000) * SR)]) for h in placed]
+    rep["levels"] = dict(hits_rms_dbfs=[round(v, 1) for v in hit_rms], b_first_beat_rms_dbfs=round(rms_db(first_beat), 1),
+                         note="the hits are B's own audio at B's level (L15)")
+    parts = dict(a=a_heard, b=b_track, scratch=hits)
+    tr = _finish("stutter_intro", parts, tb, rep, hits, b_track, rules.gap_ms)
+    tr.report["energy_ok"] = None
+    return tr
+
+
+def echo_out(a_seg: np.ndarray, bpm_b: float, n_out: int, feedback: float = 0.45, reverb_send: float = 0.35,
+             hpf=(40.0, 1500.0), note: str = "1/4") -> tuple[np.ndarray, np.ndarray]:
+    """L08/L10 echo-out on A's last beat: A's dry part high-passed with a rising corner and faded to silence, and a wet part:
+    a delay synced to B's tempo (L08: "set the echo to the new tempo"), 300 Hz-6 kHz in the loop, plus a lot of reverb
+    (L10: "a lot of echo and a lot of reverb ... filter off and volume down"). Returns (dry, wet), both (n_out, 2)."""
+    n = len(a_seg)
+    dry = sweep_hpf(a_seg, hpf[0], hpf[1])
+    fade = np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    dry = dry * fade[:, None]
+    dry_out = np.zeros((n_out, 2))
+    dry_out[:n] = dry
+    s = B.settings(throw_feedback=feedback, throw_note=note, throw_level_db=-3.0)
+    send = np.zeros(n_out)
+    send[:n] = _mono(a_seg)
+    echo = B.delay_throw(send, [(0.0, n / SR)], bpm_b, s, SR, n_out)
+    ir = B.room_ir(SR, seconds=2.5, rt60=1.8, seed=3)
+    rev = B.room(send, reverb_send, SR, ir)
+    return dry_out, echo + rev
+
+
+def throw_fade3(a: Song, a_final_bar: int, b: Song, source: S.Source, rules: Rules = Rules(), context_bars: int = 1,
+                b_bars: int = 2, bus: dict | None = None, target_db: float = BAND_VS_MUSIC_DB) -> Transition:
+    """v3 type 4: chirps on A's beat 4 on a real scratch source, the last one thrown into a delay at B's tempo (L08); A's
+    last beat echoed out at B's tempo with a lot of reverb, a rising high-pass and the fader down (L08, L10); B on the one.
+    Works across a tempo change: everything echoing is at B's tempo."""
+    rep = assess(a, a_final_bar, b, rules)
+    if rep["busy"]:
+        raise ValueError("contrast rule: A is busy; a delay throw needs a send the rule forbids")
+    a0, fa, tb = _frame(a, a_final_bar, context_bars)
+    T = 60.0 / a.bpm / 4
+    t4 = fa + 12 * T
+    n = int((tb + b_bars * b.bar() + 1.5) * SR)
+    pat = S.concat([S.Pattern("rest", 12, (), (), None, "closed"), S.chirp(4, a.bpm)])
+    s = B.settings(**{**LESSON_BUS, "throw_on": True, "throw_note": "1/4", "throw_feedback": 0.45,
+                      "throw_level_db": -3.0, **(bus or {})})
+    pat = S.end_before(pat, a.bpm, render_gap(rules, s))
+    r = S.render(pat, a.bpm, source)
+    last = fa + float(S.clock(a.bpm, 16)(14)) - 0.03
+    throw = [(x + fa, y + fa) for x, y in r.windows if x + fa >= last]
+    a_full = _a_track(a, a0, n)
+    i4, ib = int(round(t4 * SR)), int(round(tb * SR))
+    dry, wet = echo_out(a_full[i4:ib], b.bpm, n - i4)
+    a_heard = a_full.copy()
+    a_heard[i4:] = dry
+    a_wet = np.zeros((n, 2))
+    a_wet[i4:] = wet
+    out, m, span, lv = _phrase_bus(r, fa, n, b.bpm, s, a_heard, (0.0, fa), tb, rules, target_db, throw=throw)
+    b_track = _place(n, b.audio[int(round(b.downbeat * SR)):], tb)
+    music = a_heard + a_wet + b_track
+    rep.update(lv, scratch=m, source=source.label, pattern="chirps on beat 4; echo-out of A's last beat at B's tempo",
+               echo_bpm=b.bpm, a_cuts_s=[tb], sends=dict(reverb=True, throw=True))
+    rep["levels"] = level_report(out.scratch, music, span)
+    parts = dict(a=a_heard, music_reverb=a_wet, b=b_track, scratch=out.scratch, throw=out.throw)
+    return _finish("throw_fade3", parts, tb, rep, out.scratch, b_track, rules.gap_ms)
