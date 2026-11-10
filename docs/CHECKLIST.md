@@ -328,3 +328,4 @@ Includes track analysis.
 - [ ] DJAI-247 UAE visitors on sonobolt.ae (SEO), others on sonobolt.com: both domains serve the site with hreflang, no IP redirect (proposal awaiting his OK); .ae name servers at Tasjeel first.
 - [x] DJAI-248 One Stripe account (QuotesDone); statement QUOTESDONE* SONOBOLT; invoices "Sonobolt, a service of Quotesdone Technologies" (already in code).
 - [~] DJAI-249 Sonobolt letterhead invoice and Sonobolt-branded Stripe payment page, distinct from QuotesDone documents.
+- [~] DJAI-250 Scratch prototype: play-position curve + fader gate on the beat grid; demo clips for his ear first.
