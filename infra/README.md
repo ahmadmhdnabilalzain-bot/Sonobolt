@@ -13,10 +13,9 @@ none can be created again.
 | Resource group | `sonobolt-uae` (UAE North) |
 | Email Communication Service | `sonobolt-email`, domain `notify.sonobolt.com` (referenced in `modules/comms.bicep`) |
 
-The budget `sonobolt-monthly` ($20, billing account `AzureSignup`) is **not referenced by this template**: ARM does not
-check it and nothing here can change it. CI fails if `main.bicep` ever creates a budget. The subscription budget
-`sonobolt-subscription-monthly` (US$50, alerts only) is its own file, `budget.bicep`, deployed and checked separately; see
-`docs/DEPLOY-FIRST.md`, which is also the runbook for the first deploy.
+The one budget is `sonobolt-subscription-monthly` (US$50, alerts only), defined in `budget.bicep` and deployed apart from
+`main.bicep`. It replaced the portal budget `sonobolt-monthly` ($20, billing account `AzureSignup`) on 10 Nov 2026. CI fails if
+`main.bicep` ever creates a budget. See `docs/DEPLOY-FIRST.md`, which is also the runbook for the first deploy.
 
 ## Created, all in `sonobolt-uae`, UAE North
 
@@ -92,7 +91,7 @@ az login && az account set --subscription <subscription id>
 # 1. read-only checks of what is adopted
 az group show -n sonobolt-uae --query location -o tsv                                    # uaenorth
 az resource show -g sonobolt-uae -n sonobolt-email --resource-type Microsoft.Communication/emailServices --query properties.dataLocation -o tsv
-az consumption budget show --budget-name sonobolt-monthly --query amount                # 20 (informational; the budget is not part of this template)
+az consumption budget show --budget-name sonobolt-subscription-monthly --query amount   # 50 (deployed from budget.bicep, not main.bicep)
 
 # 2. export the values from the table above; the image must be a digest (the template also refuses otherwise)
 case "$SONOBOLT_WEB_IMAGE" in *@sha256:*) ;; *) echo "pin the image by digest"; exit 1;; esac

@@ -19,6 +19,11 @@ create a new one, so there is no `rg-sonobolt-prod`.
 
 ### The budget alerts; it does not stop spending
 
+Exactly one budget exists. The portal budget `sonobolt-monthly` (US$20, billing account `AzureSignup`, ledger DJAI-220) was
+**replaced**: the Bicep-managed `sonobolt-subscription-monthly` was created, then the old one deleted on 10 Nov 2026. Both
+scopes were listed afterwards: one budget in total. (`az consumption budget list` shows only the subscription scope; the
+billing-account budget needs the billing-scope REST path.)
+
 A Cost Management budget sends an email when a threshold is crossed. It does **not** stop, pause or delete anything, and cost data
 lags by hours. The real limits are the design: web max 1 replica, no standing GPU, a log cap of 0.1 GB a day, and the GPU worker
 being absent from the template. The 100% alert is on the **forecast**, so it fires before the month is over; the 80% alert is on
