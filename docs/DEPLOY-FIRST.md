@@ -13,7 +13,7 @@ create a new one, so there is no `rg-sonobolt-prod`.
 |---|---|
 | Resource providers | Registered (free): `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Quota`, `Microsoft.Network`. Already registered: `Microsoft.Communication`, `Microsoft.Consumption`, `Microsoft.CostManagement`, `Microsoft.Compute`, `Microsoft.Authorization`. |
 | Budget | `sonobolt-subscription-monthly`, US$50 per month, subscription scope, `infra/budget.bicep`. Emails to `management@quotesdone.com` at 80% of **actual** and 100% **forecast**. |
-| What-if of `main.bicep` | Succeeded against the live subscription: 30 creates, 5 role assignments Azure cannot preview, 4 `Ignore` (the adopted group, email service and domain), no change to anything adopted. No template fix was needed. |
+| What-if of `main.bicep` | Succeeded against the live subscription, again on 10 Nov after merging main (#243): 23 creates, 4 role assignments Azure cannot preview (a fifth only if a weights uploader is given), 3 `Ignore` (the adopted group, email service and domain), no change to anything adopted. No template fix was needed. |
 | Digest guard | Tested against Azure: an image tagged `:latest` stops the what-if at `webDigest`. |
 | GPU quota | Not requested yet; see "GPU quota" below. |
 
@@ -49,7 +49,7 @@ Prices: Azure retail price API, UAE North, read 10 Nov 2026. Free monthly grants
 | Storage `sbaud...` containers `audio`, `model-weights` | Standard_LRS, Hot, shared key off, no soft delete | $0.09 (4.4 GB of weights) | audio costs cents per GB-day while held |
 | Storage `sbbak...` container `records-backup` | Standard_GRS, shared key off | cents | none |
 | Communication Services `sonobolt-comms` (UAE) | linked to the verified `notify.sonobolt.com` | $0 standing; per email cents | per email |
-| Managed identities `-web`, `-tick`, `-backup`; 5 role assignments | none | $0 | $0 |
+| Managed identities `-web`, `-tick`, `-backup`; 4 role assignments (5 with a weights uploader) | none | $0 | $0 |
 | Budget `sonobolt-subscription-monthly` | free | $0 | n/a |
 | **Total at idle** | | **about $0.75 to $1 a month** | web **$0.216** |
 
