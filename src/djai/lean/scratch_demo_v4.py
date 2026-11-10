@@ -20,6 +20,8 @@ context, the gate's verdict with every rule), ``<name>.png``. Nobody has listene
 """
 from __future__ import annotations
 
+import logging
+
 import argparse
 import inspect
 import json
@@ -36,6 +38,8 @@ from . import scratch_transitions as X
 from . import scratch_ttm as S
 from .audio_io import load
 from .ears import scratch_judge as J
+
+log = logging.getLogger(__name__)
 
 A_EXCERPT = (10.0, 82.0)     # seconds of A (unstretched) separated for vocal activity (BS-Roformer on a CPU: ~15 s/s)
 B_EXCERPT = (0.0, 22.0)      # seconds of B from its start
@@ -381,8 +385,7 @@ def run(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, cach
                     **{k: v for k, v in extra.items() if v is not None})
         res_all[name] = _save(out, name, tr, res, meta)
         g = res_all[name]["gate"]
-        print(f"{name:28s} {g['verdict']:5s} score={g['score']} failed={g['failed_blocking']} advisory={g['failed_advisory']}",
-              flush=True)
+        log.info(f"{name:28s} {g['verdict']:5s} score={g['score']} failed={g['failed_blocking']} advisory={g['failed_advisory']}",)
     summary = dict(analysis=an, picks=dict(two_bars=pick2, one_bar=pick1, unstretched=pick_raw, used=dict(bar2=k2, bar1=k1,
                                                                                                          bar_raw=kr)),
                    A=a_info, A_unstretched=a_raw_info, B=b_info,
@@ -426,6 +429,7 @@ def ladder(out: Path, a_path: Path, b_path: Path, sounds: Path, bronxio: Path, c
 
 
 def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo_v4")
     ap.add_argument("out", type=Path)
     ap.add_argument("a", type=Path)

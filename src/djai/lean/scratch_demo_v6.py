@@ -18,6 +18,8 @@ layer alone at C, normalised to -16 LUFS). For each clip, ``private/<pair>/`` ho
 """
 from __future__ import annotations
 
+import logging
+
 import argparse
 import json
 import shutil
@@ -37,6 +39,8 @@ from . import scratch_layer as L
 from . import scratch_transitions as X
 from .audio_io import load
 from .ears import scratch_judge as J
+
+log = logging.getLogger(__name__)
 
 LADDER_LU = (4.0, 2.0, 0.0, -2.0, -4.0)    # A .. E (A loudest), inside the provisional R10b window -5..+5 LU
 MIDDLE = 2
@@ -172,8 +176,8 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict, s
                           R31=r["R31"]["measured"], clicks=r["R14"]["measured"]["new_clicks"],
                           true_peak=round(r["R15"]["measured"]["true_peak_dbtp"], 2),
                           master_gain_db=m["report"]["master_gain_db"])
-        print(f"{pair} {name:22s} {rows[name]['verdict']} failed={rows[name]['failed']} advisory={rows[name]['advisory']} "
-              f"R10b={rows[name]['r10b_lu']} R32={r['R32']['measured']}", flush=True)
+        log.info(f"{pair} {name:22s} {rows[name]['verdict']} failed={rows[name]['failed']} advisory={rows[name]['advisory']} "
+              f"R10b={rows[name]['r10b_lu']} R32={r['R32']['measured']}")
         if m["gate"]["verdict"] == "PASS":
             shutil.copy(priv / f"{name}.mp3", out / f"{pair}_{name}.mp3")
         if name == f"blend_scratch_{'ABCDE'[MIDDLE]}":     # the layer alone, normalised: its level step does not matter
@@ -196,6 +200,7 @@ def run(out: Path, playlist: Path, cache: Path, pairs=None, seed: int = 1) -> di
 
 
 def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo_v6")
     ap.add_argument("out", type=Path)
     ap.add_argument("playlist", type=Path)

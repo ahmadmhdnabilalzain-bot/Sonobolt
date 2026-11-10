@@ -16,6 +16,8 @@ is copied out. ``python -m djai.lean.scratch_demo_v7 OUT PLAYLIST_DIR CACHE_DIR 
 """
 from __future__ import annotations
 
+import logging
+
 import argparse
 import json
 import shutil
@@ -37,6 +39,8 @@ from . import scratch_ttm as S
 from .audio_io import load
 from .ears import scratch_judge as J
 from .setplan import estimate_key
+
+log = logging.getLogger(__name__)
 
 LEVELS = {"C": 0.0, "B": 2.0, "D": -2.0}      # C is the main clip (his "felt smooth" level), B louder, D quieter
 CLIMAX_BEATS = 3
@@ -113,9 +117,9 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict, s
                           R31=r["R31"]["measured"], R28=r["R28"]["measured"], R29=r["R29"]["measured"],
                           clicks=r["R14"]["measured"]["new_clicks"], true_peak=round(r["R15"]["measured"]["true_peak_dbtp"], 2),
                           master_gain_db=m["report"]["master_gain_db"], scratch_s=round(tr.tb - span[0], 3))
-        print(f"{pair} {name} {rows[name]['verdict']} failed={rows[name]['failed']} advisory={rows[name]['advisory']} "
+        log.info(f"{pair} {name} {rows[name]['verdict']} failed={rows[name]['failed']} advisory={rows[name]['advisory']} "
               f"R10b={rows[name]['r10b_lu']} R32={r['R32']['measured']} R35={r['R35']['measured']} "
-              f"R36={r['R36']['measured']}", flush=True)
+              f"R36={r['R36']['measured']}")
         if m["gate"]["verdict"] == "PASS":
             shutil.copy(priv / f"{name}.mp3", out / f"{pair}_{name}.mp3")
         if letter == "C":
@@ -138,6 +142,7 @@ def run(out: Path, playlist: Path, cache: Path, pairs=None, seed: int = 1) -> di
 
 
 def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     ap = argparse.ArgumentParser(prog="python -m djai.lean.scratch_demo_v7")
     ap.add_argument("out", type=Path)
     ap.add_argument("playlist", type=Path)
