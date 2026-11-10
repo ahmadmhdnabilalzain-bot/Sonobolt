@@ -329,3 +329,4 @@ Includes track analysis.
 - [x] DJAI-248 One Stripe account (QuotesDone); statement QUOTESDONE* SONOBOLT; invoices "Sonobolt, a service of Quotesdone Technologies" (already in code).
 - [~] DJAI-249 Sonobolt letterhead invoice and Sonobolt-branded Stripe payment page, distinct from QuotesDone documents.
 - [~] DJAI-250 Scratch prototype: play-position curve + fader gate on the beat grid; demo clips for his ear first.
+- [~] DJAI-251 Scratch sounds: licence check of the owner's sources; blend chain (timing, EQ pocket, shared reverb, ducking, saturation, crackle) in the prototype.
