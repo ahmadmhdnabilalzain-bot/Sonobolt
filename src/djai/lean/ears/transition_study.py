@@ -58,20 +58,6 @@ def novelty(feat: np.ndarray, half: int) -> np.ndarray:
     return out
 
 
-def pick_peaks(curve: np.ndarray, min_sep: int, min_height: float) -> np.ndarray:
-    """Strongest-first peak picking with a minimum separation."""
-    order = np.argsort(curve)[::-1]
-    taken = np.zeros(len(curve), bool)
-    keep = []
-    for i in order:
-        if curve[i] < min_height:
-            break
-        if not taken[i]:
-            keep.append(i)
-            taken[max(0, i - min_sep):i + min_sep + 1] = True
-    return np.array(sorted(keep), int)
-
-
 def mel_power(x: np.ndarray, rate: int = RATE, n_fft: int = 2048, hop: int = 512, bands: int = 64,
               fmin: float = 30.0, fmax: float = 11000.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(frames x bands power, frame times, band centres)."""
@@ -334,17 +320,6 @@ def _gate_depth(x: np.ndarray, rate: int, start: float, end: float) -> float:
         return 0.0
     p = np.array([np.mean(seg[i:i + w] ** 2) for i in range(0, len(seg) - w, w)])
     return float(db(np.percentile(p, 95)) - db(np.percentile(p, 10)))
-
-
-def scratch_style(p: dict) -> str:
-    """Coarse name for a passage. Low strength by construction: audio only, no fader data."""
-    if p["gate_db"] >= 25 and p["rate_per_s"] >= 8:
-        return "transformer_or_flare_like"
-    if p["gate_db"] >= 18 and abs(p["up_share"] - 0.5) >= 0.2:
-        return "chirp_like"
-    if p["flip_ratio"] >= 0.6:
-        return "baby_like"
-    return "other_scratch"
 
 
 def loop_repeats(x: np.ndarray, rate: int, beat_s: float,

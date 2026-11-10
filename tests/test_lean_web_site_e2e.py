@@ -252,7 +252,7 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             browser = launch(p)
             page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
             expect = sync_api.expect
-            page.route("https://checkout.stripe.test/**", lambda route: route.fulfill(body="<title>Stripe</title>", content_type="text/html"))
+            page.route("https://checkout.stripe.com/**", lambda route: route.fulfill(body="<title>Stripe</title>", content_type="text/html"))
             page.goto(f"{base}/sign-in/?next=/create/")
             page.fill("#f-email", email)
             page.click("form[data-form] button[type=submit]")
@@ -267,7 +267,7 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             for k in ("rights", "age", "residence", "terms"):
                 page.check(f"[data-t={k}]")
             page.click("[data-place]")
-            page.wait_for_url("https://checkout.stripe.test/**")
+            page.wait_for_url("https://checkout.stripe.com/**")
             (job_id,) = app.state.manager._jobs
             assert len(gw.names("create_checkout")) == 1
             (_, params, _), = gw.names("create_checkout")
@@ -277,7 +277,7 @@ def test_with_stripe_on_the_order_goes_to_checkout_and_the_return_finds_the_job(
             page.wait_for_url(f"{base}/create/#job={job_id}")
             expect(page.locator("[data-title]")).to_have_text("Waiting for your payment.")
             page.click("[data-pay]")          # back to the same checkout page, not a second order
-            page.wait_for_url("https://checkout.stripe.test/**")
+            page.wait_for_url("https://checkout.stripe.com/**")
 
             gw.hold("pi_test_1", app.state.manager._jobs[job_id])
             assert send(app, intent_event("evt_1", job_id, "pi_test_1")).status_code == 200

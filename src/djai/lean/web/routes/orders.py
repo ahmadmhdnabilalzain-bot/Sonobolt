@@ -32,7 +32,7 @@ from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
 from ..invoices import iso
-from ..pipeline import MIN_SONG_SECONDS
+from ..pipeline import MIN_SONG_SECONDS, backlog_audio_seconds, stems_overrun_hours
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
 from .. import statements
@@ -42,6 +42,20 @@ CHUNK = 1 << 20
 TRUE = ("1", "true", "on", "yes")
 PROBE_THREADS = 8
 DISK_FULL = "The server is short of disk space. Please try again later."
+# English, then Arabic. The first: these songs alone are more than this server can separate in the job age limit.
+TOO_SLOW = ("This server could not make a mix from these songs within {limit:g} hours (their separation alone would "
+            "take about {need:.0f}). Nothing was charged. Please send fewer or shorter songs.\n"
+            # "This server cannot make a mix from these songs within N hours (separating them alone would take about
+            # M hours). Nothing was charged. Please send fewer or shorter songs."
+            "لا يستطيع هذا الخادم إنجاز مكس من هذه الأغاني خلال {limit:g} ساعة (فصلها وحده يستغرق نحو {need:.0f} ساعة). "
+            "لم يُخصم أي مبلغ. يُرجى إرسال عدد أقل من الأغاني أو أغانٍ أقصر.")
+# The second: with the songs already waiting, this order would not be done in time.
+BUSY = ("We are busy right now, so this order would not be finished in time. Nothing was charged. Please try again "
+        "later.\n"
+        # "We are busy at the moment, so this order would not be completed in time. No amount was charged. Please
+        # try again later."
+        "نحن مشغولون حالياً، ولذلك لن يكتمل هذا الطلب في الوقت المناسب. لم يُخصم أي مبلغ. يُرجى المحاولة لاحقاً.")
+BUSY_RETRY_AFTER_S = "3600"
 SERVICE_COUNTRY = "AE"          # Terms 4.5
 ACCOUNT_ACTIVE_JOBS = 2         # mixes one account may have queued or in the making
 ACCOUNT_DAILY_ORDERS = 10       # orders one account may place in 24 hours
@@ -368,13 +382,27 @@ class PriceChanged(HTTPException):
         self.priced = priced
 
 
+def _check_capacity(ctx: AppContext, audio_s: float, songs: int) -> None:
+    """Refuse, before anything is held, an order the job would fail after payment because the stems cannot be made
+    within the job age limit: on their own (``TOO_SLOW``), or behind the songs already waiting (``BUSY``). A GPU server
+    has no estimate (``stems_seconds`` is None), so nothing is refused there."""
+    engine, limit_h = ctx.manager.engine, ctx.settings.max_job_age_hours
+    alone = stems_overrun_hours(engine, audio_s, limit_h * 3600)
+    if alone is not None:
+        event("upload_refused", reason="too_slow", songs=songs, need_hours=round(alone, 1))
+        raise HTTPException(400, TOO_SLOW.format(limit=limit_h, need=alone))
+    if stems_overrun_hours(engine, audio_s + backlog_audio_seconds(ctx.manager), limit_h * 3600) is not None:
+        event("upload_refused", reason="busy", songs=songs)
+        raise HTTPException(503, BUSY, headers={"Retry-After": BUSY_RETRY_AFTER_S})
+
+
 def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], order: CheckedOrder,
                  quote_total: str | None) -> tuple[CheckedOrder, dict]:
     """Estimate the mix from the songs as the server's own ffprobe reads them (never the client's numbers) and
     price it: (the order with its real quote, the estimate). The quote is the most the customer can pay (the top of
     the estimate's band, at most the longest mix). Refused, and the uploads deleted, when the songs make a mix over
-    the longest we make, when too few are usable songs, when the disk cannot hold it, or when the price is not the
-    one the customer was shown (``quote_total``)."""
+    the longest we make, when too few are usable songs, when this server could not separate them within the job age
+    limit, when the disk cannot hold it, or when the price is not the one the customer was shown (``quote_total``)."""
     settings, up = ctx.settings, jd / "uploads"
 
     def seconds(m: dict) -> float:
@@ -391,6 +419,7 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
             raise HTTPException(400, f"Fewer than {settings.min_files} of these files are songs we can use (readable, "
                                      f"between {MIN_SONG_SECONDS} seconds and {settings.max_song_minutes:g} minutes). "
                                      "Please check them and add more.")
+        _check_capacity(ctx, sum(secs), len(stored))
         priced = quote_for(ctx, order.preset, secs, order.clean)
         q = priced["quote"]
         if not ctx.manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):
@@ -401,7 +430,7 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
     except HTTPException:
         _discard_order(ctx, jd, job_id, "order_refused")
         raise
-    return replace(order, quote=q), priced["estimate"]
+    return replace(order, quote=q), {**priced["estimate"], "audio_seconds": round(sum(secs))}
 
 
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,

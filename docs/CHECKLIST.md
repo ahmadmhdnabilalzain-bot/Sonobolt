@@ -320,3 +320,4 @@ Includes track analysis.
 - [~] DJAI-239 Caps: Azure US$50/month (80% alert); fine-tune US$24 total, US$6 per run.
 - [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
 - [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better.
+- [~] DJAI-261 Country source = DB-IP "IP to Country Lite" file baked into the image at build time, CC BY 4.0 credit, monthly re-publish refreshes it (built; image workflow to confirm the download).

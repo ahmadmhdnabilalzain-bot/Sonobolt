@@ -3,4 +3,5 @@
 !constraints-lean.txt
 !src
 !docs/legal
+!tools/ops/geoip_dbip.py
 **/__pycache__

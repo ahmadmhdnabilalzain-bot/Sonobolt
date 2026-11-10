@@ -1,16 +1,18 @@
 // Sonobolt on Azure, UAE North, pay per use. Part A of docs/OPS-PER-USE.md. Nothing here is deployed by CI.
 //
-// Scope is the subscription so that the resource group can be ADOPTED as `existing`: a missing group fails the
-// deployment instead of being created. The same holds for the Email Communication Service and its domain
-// (modules/comms.bicep). Everything else is created inside the group sonobolt-uae.
-// The budget sonobolt-monthly lives on the billing account (AzureSignup): this template does not reference, create
-// or change it, and ARM does not check it. infra/tests/check_template.py fails if a budget is ever created here.
-targetScope = 'subscription'
+// Scope is the resource group sonobolt-uae, which is ADOPTED: `az deployment group create -g sonobolt-uae` fails if the
+// group is missing (nothing creates it), and the guard below stops a deployment into any other group. Resource-group
+// scope also means the deploy identity of .github/workflows/azure-deploy.yml needs roles on this group only
+// (infra/setup-github-oidc.sh). The Email Communication Service and its domain are adopted too (modules/comms.bicep).
+// The one budget (US$50, subscription scope) is the separate file infra/budget.bicep (docs/DEPLOY-FIRST.md). This template
+// does not create it; infra/tests/check_template.py fails if a budget is ever created here.
+targetScope = 'resourceGroup'
 
 // ---- adopted, never created
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' existing = {
-  name: 'sonobolt-uae'
-}
+var adoptedGroup = 'sonobolt-uae'
+// Deploy-time guard, the same trick as webDigest below: in any other group indexOf is -1, substring rejects it, and ARM
+// stops the what-if and the deployment at the identities module name, before anything is created (error names groupGuard).
+var groupGuard = substring(resourceGroup().name, indexOf('|${adoptedGroup}|', '|${resourceGroup().name}|'))
 
 var emailServiceName = 'sonobolt-email'
 var emailDomainName = 'notify.sonobolt.com'
@@ -21,7 +23,7 @@ var emailDomainName = 'notify.sonobolt.com'
 param location string = 'uaenorth'
 
 @minLength(1)
-@description('The app image, for example ghcr.io/ahmadmhdnabilalzain-bot/djai-engine@sha256:... (a digest, not a moving tag).')
+@description('The app image, for example ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:... (a digest, not a moving tag).')
 param webImage string
 
 // clamav/clamav 1.4_base (no bundled signatures), multi-arch index digest read from Docker Hub on 9 Nov 2026.
@@ -33,6 +35,11 @@ param clamdImage string = 'docker.io/clamav/clamav@sha256:109477fb9dedf7b4542d0f
 param registryUsername string = ''
 @secure()
 param registryPassword string = ''
+
+// A full deploy PUTs the whole app: a hostname bound by `az containerapp hostname bind` and missing here would be unbound.
+// infra/azure-deploy.sh reads the live app's list into SONOBOLT_WEB_CUSTOM_DOMAINS before every full deploy.
+@description('Custom domains already bound to sonobolt-web: [{ name, certificateId, bindingType }], as the live app lists them.')
+param webCustomDomains array = []
 
 @minLength(9)
 @description('The https URL customers see, for example https://app.sonobolt.com (the custom domain is bound by the owner afterwards).')
@@ -51,9 +58,8 @@ param linkEmailDomain bool = true
 @description('Data location of Communication Services; must match the Email Communication Service (UAE).')
 param commsDataLocation string = 'UAE'
 
-@minLength(1)
-@description('The age PUBLIC key the nightly backup encrypts to. The private key stays offline with the owner.')
-param backupAgeRecipient string
+@description('The age PUBLIC key (age1...) the nightly backup encrypts to; the private key stays offline with the owner. Empty: the backup job and its write role are not created (backups OFF; the deploy summary says so), for the first deploy before the owner has made the key.')
+param backupAgeRecipient string = ''
 
 @description('Entry point of the nightly backup (part D, tools/ops). It reads /data and writes age-encrypted archives to the backup container.')
 param backupCommand array = ['python', '-m', 'tools.ops.backup_job']
@@ -91,6 +97,7 @@ var audioContainerName = 'audio'
 var modelsContainerName = 'model-weights'
 var backupContainerName = 'records-backup'
 var shareName = 'data'
+var backupEnabled = !empty(backupAgeRecipient)
 
 // Deploy-time guard: Bicep has no fail(). For an image without "@sha256:", indexOf is -1 and substring rejects a negative
 // start index, so ARM stops the deployment (and the what-if) while evaluating the module name below, before anything is
@@ -99,14 +106,12 @@ var webDigest = substring(webImage, indexOf(webImage, '@sha256:'))
 var clamdDigest = substring(clamdImage, indexOf(clamdImage, '@sha256:'))
 
 module identities 'modules/identities.bicep' = {
-  name: 'identities'
-  scope: rg
+  name: 'identities-${groupGuard}'
   params: { location: location }
 }
 
 module storage 'modules/storage.bicep' = {
   name: 'storage'
-  scope: rg
   params: {
     location: location
     audioContainerName: audioContainerName
@@ -117,13 +122,13 @@ module storage 'modules/storage.bicep' = {
     webPrincipalId: identities.outputs.web.principalId
     tickPrincipalId: identities.outputs.tick.principalId
     backupPrincipalId: identities.outputs.backup.principalId
+    backupEnabled: backupEnabled
     modelsUploaderPrincipalId: modelsUploaderPrincipalId
   }
 }
 
 module platform 'modules/platform.bicep' = {
   name: 'platform'
-  scope: rg
   params: {
     location: location
     recordsAccountName: storage.outputs.recordsAccountName
@@ -133,7 +138,6 @@ module platform 'modules/platform.bicep' = {
 
 module comms 'modules/comms.bicep' = {
   name: 'comms'
-  scope: rg
   params: {
     emailServiceName: emailServiceName
     emailDomainName: emailDomainName
@@ -144,12 +148,12 @@ module comms 'modules/comms.bicep' = {
 
 module apps 'modules/apps.bicep' = {
   name: 'apps-${uniqueString(webDigest, clamdDigest)}'
-  scope: rg
   params: {
     location: location
     environmentId: platform.outputs.environmentId
     storageName: platform.outputs.storageName
     webImage: webImage
+    webCustomDomains: webCustomDomains
     clamdImage: clamdImage
     registryUsername: registryUsername
     registryPassword: registryPassword
@@ -177,7 +181,7 @@ module apps 'modules/apps.bicep' = {
   }
 }
 
-output adoptedResourceGroup string = rg.name
+output adoptedResourceGroup string = resourceGroup().name
 output webFqdn string = apps.outputs.webFqdn
 output audioAccount string = storage.outputs.audioAccountName
 output backupAccount string = storage.outputs.backupAccountName

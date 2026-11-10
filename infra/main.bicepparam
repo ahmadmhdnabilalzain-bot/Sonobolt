@@ -3,6 +3,7 @@
 using './main.bicep'
 
 param webImage = readEnvironmentVariable('SONOBOLT_WEB_IMAGE', '')
+param webCustomDomains = json(readEnvironmentVariable('SONOBOLT_WEB_CUSTOM_DOMAINS', '[]'))
 param registryUsername = readEnvironmentVariable('SONOBOLT_REGISTRY_USER', '')
 param registryPassword = readEnvironmentVariable('SONOBOLT_REGISTRY_TOKEN', '')
 param publicUrl = readEnvironmentVariable('DJAI_PUBLIC_URL', '')

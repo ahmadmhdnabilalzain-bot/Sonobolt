@@ -374,7 +374,7 @@ def test_legal_hold_stops_the_deletion_until_it_is_lifted(tmp_path):
 
 def test_a_cleanup_run_never_touches_a_job_still_running(tmp_path):
     eng = Gated()
-    client, mgr, clock = make(tmp_path, eng)
+    client, mgr, clock = make(tmp_path, eng, max_job_age_hours=96)          # this is about the 24 h retention, not the age limit
     with client:
         jid = post(client, THREE[:2]).json()["id"]
         wait_for(client, jid, lambda j: j["stage"] == "rendering")

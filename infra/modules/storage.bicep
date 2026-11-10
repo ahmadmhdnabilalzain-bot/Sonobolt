@@ -11,6 +11,8 @@ param uploadOrigins array
 param webPrincipalId string
 param tickPrincipalId string
 param backupPrincipalId string
+@description('False while no age recipient is set: the backup job does not exist, so its identity gets no write role either.')
+param backupEnabled bool
 @description('Optional: who uploads the model weights (Storage Blob Data Contributor on the models container only).')
 param modelsUploaderPrincipalId string = ''
 
@@ -208,7 +210,7 @@ resource tickAudio 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   properties: { roleDefinitionId: roleBlobDataContributor, principalId: tickPrincipalId, principalType: 'ServicePrincipal' }
 }
 
-resource backupWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+resource backupWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (backupEnabled) {
   scope: backupContainer
   name: guid(backupContainer.id, backupPrincipalId, roleBlobDataContributor)
   properties: { roleDefinitionId: roleBlobDataContributor, principalId: backupPrincipalId, principalType: 'ServicePrincipal' }
@@ -217,7 +219,8 @@ resource backupWrite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 resource modelsUpload 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(modelsUploaderPrincipalId)) {
   scope: modelsContainer
   name: guid(modelsContainer.id, modelsUploaderPrincipalId, roleBlobDataContributor)
-  properties: { roleDefinitionId: roleBlobDataContributor, principalId: modelsUploaderPrincipalId }
+  // 'User': the owner. setup-github-oidc.sh lets the deploy identity assign roles to a service principal or a user only.
+  properties: { roleDefinitionId: roleBlobDataContributor, principalId: modelsUploaderPrincipalId, principalType: 'User' }
 }
 
 output recordsAccountName string = records.name

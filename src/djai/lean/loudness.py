@@ -10,6 +10,11 @@ def db(p: float | np.ndarray, floor: float = 1e-12):
     return 10.0 * np.log10(np.maximum(p, floor))
 
 
+def rms(x: np.ndarray) -> float:
+    """Root-mean-square amplitude of a signal (0.0 for an empty one)."""
+    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if np.size(x) else 0.0
+
+
 def rms_db(x: np.ndarray) -> float:
     """Mean-square level of a signal in dB (10 log10 of the mean power, +1e-12 so silence reads -120)."""
     return float(10 * np.log10(np.mean(np.square(x, dtype=np.float64)) + 1e-12))

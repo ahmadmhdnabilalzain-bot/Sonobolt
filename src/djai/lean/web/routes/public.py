@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from pydantic import BaseModel, Field
 
 from .. import compliance, health, invoices, pricing, statements
+from ..accounts import ip_key
 from ..context import AppContext, page, quote_for
 from ..guards import real_client_ip
 from ..sitepage import SITE, site_page
@@ -20,7 +21,7 @@ from ..statements import AGE_STATEMENT, TERMS_STATEMENT, delivery_statement
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 SITE_PAGES = ("create", "sign-in", "sign-up", "my-mixes", "account")          # the site's own pages (sitepage.py)
-MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml"}
+MEDIA = {".woff2": "font/woff2", ".svg": "image/svg+xml", ".js": "text/javascript"}          # .js: the world modules (assets/w/)
 
 
 class ParseIn(BaseModel):
@@ -154,14 +155,20 @@ def router(ctx: AppContext) -> APIRouter:
     def config():
         return public_config(ctx)
 
+    def within_read_limit(http: Request) -> None:
+        if not ctx.read_limit.allow(ip_key(real_client_ip(http, settings)), manager.clock()):
+            raise HTTPException(429, "Too many requests. Please wait a moment and try again.")
+
     @r.post("/api/quote")
-    def quote(body: QuoteIn):
+    def quote(body: QuoteIn, http: Request):
+        within_read_limit(http)
         if len(body.song_seconds) < ctx.settings.min_files:
             raise HTTPException(400, f"Add at least {ctx.settings.min_files} songs; a mix blends songs together.")
         return quote_for(ctx, body.preset, body.song_seconds, body.clean)
 
     @r.post("/api/parse")
-    def parse(body: ParseIn):
+    def parse(body: ParseIn, http: Request):
+        within_read_limit(http)
         titles = {f"{i + 1:02d}": display_title(t) for i, t in enumerate(body.titles[:200])}
         return parse_request(body.text[:2000], titles)
 
