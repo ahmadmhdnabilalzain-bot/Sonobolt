@@ -103,14 +103,17 @@ Lighthouse 12, mobile (simulated 4G, 4x CPU), performance / accessibility / best
 | Page | Before (SEO branch) | After | LCP before / after | CLS | Bytes before / after |
 |---|---|---|---|---|---|
 | /about/ | 100/100/100/100 | 100/100/100/100 | 0.90 / 1.36 s | 0 | 28 / 60 KB |
-| /pricing/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.35 s | 0 | 32 / 54 KB |
-| /questions/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.50 s | 0 | 31 / 62 KB |
+| /pricing/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.43 s | 0 | 32 / 54 KB |
+| /questions/ | 100/100/100/100 | 99 to 100/100/100/100 | 1.05 / 1.50 s | 0 | 31 / 62 KB |
 | /contact/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.35 s | 0 | 31 / 61 KB |
-| /terms/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.20 s | 0 | 41 / 46 KB |
-| /ar/terms/ | 99/100/100/100 | 100/100/100/100 | 1.06 / 1.14 s | 0 | 45 / 50 KB |
+| /terms/ | 100/100/100/100 | 100/100/100/100 | 1.05 / 1.15 s | 0 | 41 / 46 KB |
+| /ar/terms/ | 99/100/100/100 | 100/100/100/100 | 1.06 / 1.15 s | 0 | 45 / 50 KB |
+
+Two runs of the final build; total blocking time on Questions read 0 ms in one and 106 ms in the other (this machine's noise), hence 99 to 100.
 
 - No horizontal overflow on any inner page or the hub at iPhone 14, Pixel 7 and 1440 px; no script errors.
-- The dive: 60 frames a second on the 1440 px desktop here, and through its first 1.6 s on the emulated iPhone; the long frames that followed were the desk's first software-rendered WebGL frames. **Phone frame rates are not measured** (no GPU here); the hub clips in the research folder are rendered frame by frame from the page's capture mode at real timing, not recorded live.
+- The dive: 60 frames a second on the 1440 px desktop here, and through its first 1.6 s on the emulated iPhone; the long frames that followed were the desk's first software-rendered WebGL frames. **Phone frame rates are not measured** (no GPU here). Clips: `dive/intro-dive-{desk,iphone,pixel}.mp4` (recorded live; the desk's frames after landing are software-rendered, so slower than on a phone) and `hub/hub-routine-desktop-1280x720.mp4`, `hub/hub-routine-phone-390x844.mp4` (40 s each, rendered frame by frame from the page's capture mode at real timing, not recorded live). `INDEX.txt` in that folder lists everything.
+- The pricing page's length lines grow as the table comes into view (an arrival, not a scroll-linked animation): scroll-linked storytelling was not added, to keep the pages light.
 
 ## 10. Limits
 
