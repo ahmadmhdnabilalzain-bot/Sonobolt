@@ -699,7 +699,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
         def from_silence(a):
             i = int(a["t"] * 1000)
-            pre = fdb[max(0, i - 30):max(0, i - 5)]
+            pre = fdb[max(0, i - 40):max(0, i - 15)]     # the smoothed detector times up to ~10 ms into the attack
             return not len(pre) or float(pre.max()) <= a["peak_db"] - 20.0
         off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb and from_silence(a)]
         bad = [round(o, 1) for o in off if o > DROP_GRID_MS]

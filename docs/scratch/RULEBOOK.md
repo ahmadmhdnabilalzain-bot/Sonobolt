@@ -275,8 +275,8 @@ Measured: A alone, from 0.5 s after B's 1, at least 40 dB under its last bar. Th
 
 **R31 The drop's strokes are only on its grid.** (blocking for a drop; strict when not checkable)
 Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, of an
-eighth in the last bar, or of a 16th in the last beat. Only attacks out of near-silence are timed: the 25 ms before them
-must be 20 dB or more under the attack's peak. An attack inside a sounding stroke, such as a baby's audible pull, is part
+eighth in the last bar, or of a 16th in the last beat. Only attacks out of near-silence are timed: the 25 ms ending 15 ms
+before them must be 20 dB or more under the attack's peak. An attack inside a sounding stroke, such as a baby's audible pull, is part
 of that stroke (DJAI-286).
 
 ### Audible, and a hand movement (DJAI-283)
