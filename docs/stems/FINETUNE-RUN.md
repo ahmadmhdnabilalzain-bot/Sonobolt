@@ -81,3 +81,33 @@ cascade the drums model runs on the mix minus the vocals, which softens this. Fr
 and the uploaders' AI-training preferences were not checked. Producers of the evaluation tracks are excluded
 (deadrobotmusic, Wainwright, Arteshtorm, Pascoe, opticalnoise and others) and tested. Nobody has listened to the
 rendered songs.
+
+## Spending: what the GPU runs would cost, and what stops them today
+
+**Read on 10 November 2026, 23:50 UTC** (the `gpu-test` workflow's read-only mode on `main`; nothing started):
+RunPod balance **US$13.5936**. Secure Cloud had **no RTX A5000** (US$0.27/h) in stock; the cheapest 24 GB cards
+were the RTX PRO 4000 Blackwell at US$0.57/h and the L4 at US$0.59/h. A pod also pays about US$0.02/h for its disk.
+
+**Blockers before any paid run (none is ours to clear):**
+
+1. **Balance floor.** `tools/stemlab/spend.json` and the brief keep the balance above US$11.8368, so only
+   **US$1.76** can be spent today. The owner's US$24 cap needs a balance of at least US$35.84, so a top-up of
+   about **US$22.25**, or a new floor from the owner.
+2. **Paid runs start only from `main`.** `gpu-test.yml` refuses a paid mode on a branch, so changed code cannot reach
+   the RunPod secret. The fine-tune and sweep modes must be merged first, and merging is not this agent's to do.
+3. **Gate 0** (below).
+
+**Expected cost per run, in order, with the running total** (A5000-class speed, which is not measured; the price is
+today's US$0.59/h with disk; at US$0.27/h each line roughly halves):
+
+| Run | Pod hours (range) | Expected | Running total | Ceiling |
+|---|---|---|---|---|
+| Scoreboard sweep: 15 public models and the cascade on the 30 licence-safe windows and 50 MUSDB test clips of 30 s, judge on the pod's CPUs, MUSDB deleted at the end | 2.5 (1.5 to 4) | US$1.50 | US$1.50 | US$6 |
+| Run A, drums (this PR) | 9.6 (5.4 to 18) | US$5.70 | US$7.20 | US$6: the budget guard stops training at US$5.40 |
+| Run V, vocals (SYH Mel-Band Big, about 2.8 times ep_17's size) | about 10 | about US$5.90 | about US$13.10 | US$6 |
+| Run Bass | about 9.6 | about US$5.70 | about US$18.80 | US$6 |
+| The Sonobolt parts on the same songs | 0.7 | US$0.40 | about US$19.20 | |
+
+**Not ready for run V:** clean vocal material is 3 files, 7.8 minutes (ccMixter refuses scripted downloads), far too
+little to fine-tune a vocals model. A vocals run needs CC BY a cappellas that the owner downloads by hand in a
+browser, about 2 hours or more of them.
