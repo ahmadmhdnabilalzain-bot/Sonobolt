@@ -168,6 +168,8 @@ export default (assets) => ({
 .hb-open .jr-hero{visibility:hidden}
 .hb-open{overflow:hidden}
 .hb-wait .hb-a{opacity:0;transform:translateY(12px)}
+.hb-wait .hb{opacity:0}
+.hb-in .hb{transition:opacity 240ms var(--out) 120ms}
 .hb-in .hb-a{transition:opacity 240ms var(--out),transform 240ms var(--out);transition-delay:calc(var(--i) * 40ms)}
 .hb-leave .jr,.hb-leave .pl,.hb-leave .st{opacity:0;transition:opacity 120ms var(--in-out)}
 html:not(.hub) [data-back]{display:none}
