@@ -68,7 +68,7 @@ def test_the_file_holds_the_hmac_never_the_code_and_the_pending_sign_up(two):
     code = m.issue(EMAIL, "signup", "browser-1", pending)
     state = stored(data)
     assert state["v"] == acc.STATE_VERSION and set(state) == {
-        "v", "codes", "opened", "wrong_per_email", "wrong_known", "inbox_hour", "inbox_day"}
+        "v", "codes", "opened", "wrong_per_email", "wrong_known", "inbox_hour", "inbox_day", "wrong_day", "email_lock"}
     [(key, entry)] = state["codes"].items()
     assert key == f"{EMAIL}|signup|{acc.sha('browser-1')}"
     assert entry == {"purpose": "signup", "hash": m._code_hash(EMAIL, "signup", code), "expires": clock.t + acc.CODE_TTL_S,
@@ -199,8 +199,9 @@ def test_concurrent_guesses_on_separate_managers_cannot_pass_the_cap(two):
         t.start()
     for t in threads:
         t.join()
-    assert sorted(results) == [400] * acc.WRONG_PER_EMAIL_HOUR + [429] * (60 - acc.WRONG_PER_EMAIL_HOUR)
-    assert len(stored(data)["wrong_per_email"][EMAIL]) == acc.WRONG_PER_EMAIL_HOUR
+    # the daily lock (10 wrong codes) trips before the hourly cap (20): either way only the file lock keeps it exact
+    assert sorted(results) == [400] * acc.LOCK_WRONG + [429] * (60 - acc.LOCK_WRONG)
+    assert len(stored(data)["wrong_day"][EMAIL]) == acc.LOCK_WRONG and len(stored(data)["email_lock"][EMAIL]) == 1
 
 
 def test_a_right_code_is_not_a_wrong_guess_even_when_threads_race(two):
@@ -265,8 +266,8 @@ def test_guesses_from_separate_processes_share_one_cap(two):
         out, err = p.communicate(timeout=240)
         assert p.returncode == 0, err
         results += json.loads(out)
-    assert results.count(400) == acc.WRONG_PER_EMAIL_HOUR and results.count(429) == 45 - acc.WRONG_PER_EMAIL_HOUR
-    assert len(stored(data)["wrong_per_email"][EMAIL]) == acc.WRONG_PER_EMAIL_HOUR
+    assert results.count(400) == acc.LOCK_WRONG and results.count(429) == 45 - acc.LOCK_WRONG
+    assert len(stored(data)["wrong_day"][EMAIL]) == acc.LOCK_WRONG and len(stored(data)["email_lock"][EMAIL]) == 1
 
 
 # ---------------------------------------------------------------- decoys
@@ -355,13 +356,13 @@ def test_a_damaged_file_fails_closed_and_recovers(two, caplog, name):
 
 def test_a_damaged_file_does_not_reset_this_processs_guess_counter(two):
     data, clock, m = two
-    for i in range(acc.WRONG_PER_EMAIL_HOUR):
+    for i in range(acc.LOCK_WRONG):
         m.issue(EMAIL, "signin", f"b{i}")
         assert status_of(verify, m, "000000", f"b{i}", ip=f"198.51.{i}.7") == 400
     (data / "accounts" / acc.STATE_FILE).write_bytes(b"{")
     code = m.issue(EMAIL, "signin", "late")
-    assert status_of(verify, m, code, "late", ip="198.51.200.7") == 429          # not even the right code: the hour is spent
-    assert len(stored(data)["wrong_per_email"][EMAIL]) == acc.WRONG_PER_EMAIL_HOUR
+    assert status_of(verify, m, code, "late", ip="198.51.200.7") == 429          # not even the right code: still locked
+    assert len(stored(data)["wrong_day"][EMAIL]) == acc.LOCK_WRONG and stored(data)["email_lock"][EMAIL]
 
 
 def test_a_file_that_cannot_be_read_refuses_instead_of_letting_a_guess_through(two, monkeypatch):

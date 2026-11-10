@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render, retarget } from '../src/chrome.mjs';
 import home from '../src/pages/home.mjs';
-import about from '../src/pages/about.mjs';
+import { LEDE } from '../src/pages/about.mjs';
 import { MAX_HOURS, AED_PER_HOUR } from '../src/limits.js';
 
 const APP = 'https://app.sonobolt.com';
@@ -16,9 +16,9 @@ const between = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.index
 test('every word of the page is in the HTML, in order', () => {
   const words = [
     'Bring the songs.', 'We’ll play the set.', 'One continuous DJ mix, made from your music.', 'Start a mix', `AED ${AED_PER_HOUR} per hour of mix.`,
-    'How it works', 'Who we are', 'Pricing', 'Questions', 'Contact and legal',
+    'How it works', 'Who we are', 'Pricing', 'Questions', 'Contact',
     'Your songs. One mix.', 'Then comes the hard part.', 'The stage is still yours.', 'Put the phone down.', `One file, up to ${MAX_HOURS} hours long.`,
-    'Started by a DJ.', about.description, 'Read the story',
+    'Started by a DJ.', LEDE, 'Read the story',
     `Any length up to ${MAX_HOURS} hours. Always one file. No subscription.`, 'How pricing works',
     'What do I get?', 'Does this replace DJs?', 'All questions',
     'support@sonobolt.com', '+971 56 791 8605', 'Write to us',

@@ -1,0 +1,22 @@
+# Owner's decision D5 (docs/SECURITY-CWE-REVIEW.md, 10 Nov 2026): the base image is the only way FFmpeg, libsndfile
+# and zlib fixes reach the app, so Dependabot proposes a new pinned digest weekly; the actions pins move the same way.
+# A proposal is a PR like any other: it merges only with green CI.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    ignore:          # patch releases and a new digest of the same tag only: Python 3.11 is the tested runtime
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    commit-message:
+      prefix: "deps(docker)"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps(actions)"

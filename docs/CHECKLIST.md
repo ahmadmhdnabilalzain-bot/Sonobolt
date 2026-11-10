@@ -364,3 +364,7 @@ Includes track analysis.
 - [~] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept.
 - [~] DJAI-285 Scratches over blends; big-BPM bridge with an instrumental beat and scratches on top.
 - [~] DJAI-286 Human scratch dynamics: build-up arc, per-stroke variation, on B's grid; judge rejects robotic strokes.
+- [~] DJAI-287 Scratch v7: last ~2 s only, clean kick tuned to B's key, level of pair 1 C.
+- [~] DJAI-288 Site 8/10: replace blurred crowd photo; credits without AI-style boxes.
+- [ ] DJAI-289 Scratch demos paused until ours measure close to real battle scratches (needs the competition routines).
+- [~] DJAI-290 Analyse the owner's scratch reference; rebuild by matching its measured motion, fader and levels.
