@@ -104,7 +104,22 @@ def windows(stems: dict, seconds: int = 30, step_s: int = 5, count: int = 3) -> 
     return chosen
 
 
+def cut_dir(entry: dict, root: Path) -> Path | None:
+    """Where ``licence_safe_fetch.py clips`` put this track's windows: ``ROOT/_clips/<id>`` or ``ROOT/<id>``."""
+    for d in (Path(root) / "_clips" / entry["id"], Path(root) / entry["id"]):
+        if (d / "clips.json").exists():
+            return d
+    return None
+
+
 def clips(entry: dict, root: Path, count: int = 3, seconds: int = 30) -> list[dict]:
-    """The track's best windows as dicts of stems."""
+    """The track's best windows as dicts of stems. Pre-cut windows (24-bit FLAC, ``licence_safe_fetch.py clips``) are
+    read when present for the same window length; otherwise the packs are read and cut here."""
+    d = cut_dir(entry, root)
+    if d is not None:
+        meta = json.loads((d / "clips.json").read_text(encoding="utf-8"))
+        if meta["seconds"] == seconds:
+            return [{role: (sf.read(str(d / f"w{w['window']}_{role}.flac"), dtype="float32", always_2d=True)[0] * g)
+                     .astype(np.float32) for role, g in w["gain"].items()} for w in meta["windows"][:count]]
     stems = read_track(entry, root)
     return [{k: v[a:a + seconds * RATE].copy() for k, v in stems.items()} for a in windows(stems, seconds, count=count)]
