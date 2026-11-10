@@ -320,3 +320,6 @@ Includes track analysis.
 - [~] DJAI-239 Caps: Azure US$50/month (80% alert); fine-tune US$24 total, US$6 per run.
 - [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
 - [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better.
+- [~] DJAI-242 Order of work: merges on green CI at the exact head (blocked by GitHub Actions billing since 10 Nov 10:30 UTC); #246, #239; secret-free workflows (#254 Azure OIDC, #258 Stripe and RunPod); #254/#257 then deploy; fine-tune to the four-stem scoreboard. No secrets in chat.
+- [ ] DJAI-243 Scratching: study the owner's 15 YouTube lessons (fetched on his PC; YouTube's bot check stops the cloud session), report what was learned, then build it in our code with demo clips for his ear. Bridge stays parked.
+- [~] DJAI-244 More parallel agents; Sonnet or Haiku for simple tasks.
