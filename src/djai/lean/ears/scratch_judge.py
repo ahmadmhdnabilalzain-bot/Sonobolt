@@ -32,7 +32,11 @@ SR = 44100
 BAND = (1000.0, 4000.0)            # R10: where a scratch competes with the music, and where hearing is most sensitive
 LEVEL_MAX_DB = 0.0                 # R10: scratch band p90 over the music's normal band level (see RULEBOOK R10: SET FROM
 #                                    THE OWNER'S VERDICT, the lessons' showcase level is louder than that)
-LEVEL_LUFS_MAX = -8.0              # R10b: scratch layer vs music, K-weighted (secondary; v2 at -4.5 was "way too loud")
+LEVEL_LUFS_MAX = -6.5              # R10b (blocking since 10 Nov, DJAI-281): scratch layer vs music, K-weighted. Upper bound:
+#                                    just under the quietest clips the owner called too loud (v2 transitions -6.0/-5.6 LU,
+#                                    v2 technique clips -4.5 LU, v1 -7.0..+4.1 LU, measured with this rule's own statistic)
+LEVEL_LUFS_MIN = -18.0             # R10b lower bound: the v4 clips at -19.3..-23.9 LU were inaudible to the owner ("I didn't
+#                                    hear any scratch", DJAI-281). Both bounds are provisional until his blind level ladder.
 GRID_OFFSET_MS = 30.0              # R5: common offset of the struck attacks from the grid (feel + detector lag)
 GRID_SPREAD_MS = 25.0              # R5: median scatter around it (lesson 12 and Bronxio: 11-23 ms; random placement at
 #                                    96 BPM: about 39 ms on the 1/16 grid, about 25 ms when the triplet grid may be picked,
@@ -452,15 +456,16 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
     mref = mref[mref >= mref.max() - 40] if len(mref) else m_band
     ref = float(np.median(mref)) if len(mref) else float(np.median(m_band))
     lvl = float(np.percentile(s_band[act], 90) - ref)
-    add("R10", "level: no louder than the music where they compete (1-4 kHz)", True, "pass" if lvl <= LEVEL_MAX_DB else "fail",
-        dict(scratch_p90_over_music_db=lvl, music_ref_db=ref), f"<= {LEVEL_MAX_DB:+g} dB")
+    add("R10", "level: no louder than the music where they compete (1-4 kHz)", False, "pass" if lvl <= LEVEL_MAX_DB else "fail",
+        dict(scratch_p90_over_music_db=lvl, music_ref_db=ref), f"<= {LEVEL_MAX_DB:+g} dB",
+        "advisory since 10 Nov (DJAI-281): clips held to it sat 19-24 LU under the music and the owner heard no scratch")
     i0, i1 = int(span[0] * sr), int(max(span[1], span[0] + 0.45) * sr)
     l_s = k_loudness(scratch[i0:i1], sr)
     l_m = k_loudness(music[int(max(0, ref_t0) * sr):int(ref_t1 * sr)], sr) if trans else k_loudness(music, sr)
     lk = l_s - l_m if np.isfinite(l_s) and np.isfinite(l_m) else None
-    add("R10b", "level: K-weighted loudness under the music", False,
-        "not_checked" if lk is None else ("pass" if lk <= LEVEL_LUFS_MAX else "fail"),
-        dict(scratch_minus_music_lu=lk), f"<= {LEVEL_LUFS_MAX:+g} LU")
+    add("R10b", "level: audible but under the music (K-weighted)", True,
+        "not_checked" if lk is None else ("pass" if LEVEL_LUFS_MIN <= lk <= LEVEL_LUFS_MAX else "fail"),
+        dict(scratch_minus_music_lu=lk), f"{LEVEL_LUFS_MIN:+g} LU <= scratch - music <= {LEVEL_LUFS_MAX:+g} LU")
 
     # ---- R11 sound source: real and licence-clean, never synthetic (the declaration)
     srcs = [ctx.source] + list(ctx.added_sounds)
@@ -593,7 +598,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
 
 NEEDS_DRY = ("R1", "R3", "R7", "R8", "R21")      # rules measured on the dry scratch
-STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R11", "R17")   # blocking rules that need only what the engine has
+STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17")   # blocking rules that need only what the engine has
 
 
 def _verdict(rules: list[Rule], strict: bool) -> dict:
