@@ -31,6 +31,17 @@ class LeanEngine:
         except (KeyError, ValueError):
             raise ValueError("not a readable audio file") from None
 
+    def decoded_seconds(self, path: Path) -> float:
+        """The length the decoder really yields (a container header can say less): decoded to nothing, which runs far
+        faster than real time. A file that takes more than two minutes to decode is not a song."""
+        out = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-f", "null",
+                              "-progress", "pipe:1", "-nostats", "-"], capture_output=True, text=True, timeout=120)
+        times = [int(line.split("=")[1]) for line in out.stdout.splitlines()
+                 if line.startswith("out_time_us=") and line.split("=")[1].lstrip("-").isdigit()]
+        if out.returncode or not times:
+            raise ValueError("not a decodable audio file")
+        return max(times) / 1e6
+
     def separate(self, source: Path, track_dir: Path, duration_s: float, *,
                  log: Callable[[str], None], progress: Callable[[float], None]) -> dict:
         fn = stems.backend()

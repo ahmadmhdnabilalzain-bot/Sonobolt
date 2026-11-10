@@ -300,3 +300,19 @@ Includes track analysis.
 - [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified).
 - [x] DJAI-220 Browser setup done by Claude on his laptop; account creation and blocked saves were his clicks.
 - [~] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR).
+- [~] DJAI-222 Quote the mix from the uploaded songs (estimate, band, hold at the top, bill the exact delivered minutes) instead of customer-chosen hours. Server done in PR claude/length-estimate-20261109; Create page and Terms 10.1/10.2 wording pending.
+- [~] DJAI-223 Whole web app in the four-concept world (Desk, Lock, Driver, Range). Prototype in draft PR #239; round 2 in progress.
+- [~] DJAI-224 All motion at 60 fps or better, measured per page; long frames being removed.
+- [x] DJAI-225 Card hold = estimate + 10%, charge the exact delivered minutes, never above the hold. Merged in PR #236.
+- [~] DJAI-226 Launch gate: own stems numbers, 10-genre stems test, judged trial mix the owner hears, soft launch, then scratches.
+- [~] DJAI-227 Mix made in about its own length; 24 h hard limit; email alerts to the owner; legal texts at 24 h (PR #241).
+- [~] DJAI-228 DJ mixes: delete originals once their edited excerpts are made (with part C).
+- [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner.
+- [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies.
+- [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
+- [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
+- [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress).
+- [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review).
+- [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
+- [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
+- [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).

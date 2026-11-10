@@ -477,7 +477,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
         wf = W.compute_waveform(mix, rate)
         rec = W.to_json(wf, beats=g.beats, bars=g.bars, phrases=phrases, cues=cues["hot"],
                         meta={"bpm": round(g.bpm, 3), "key": key.get("key"), "camelot": key.get("camelot")})
-        W.write_json(rec, work_dir / "waveform_v2.json")
+        W.write_json(work_dir / "waveform_v2.json", rec)
         wf_rel = "waveform_v2.json"
         if png:
             zoom = (float(g.bars[min(cue, len(g.bars) - 1)]),

@@ -28,7 +28,7 @@ from scipy.signal import butter, lfilter, sosfilt
 from . import SAMPLE_RATE as SR
 from .audio_io import encode_mp3, load, save_wav
 from .ears.common import resample
-from .ears.stemcheck import THRESHOLDS, hits_of, measure
+from .ears.stemcheck import THRESHOLDS, hits_of, measure, power_db
 from .ears.transition_study import RATE, scratch_events
 from .fx import loudest_window_rms
 
@@ -377,10 +377,6 @@ def _envelope(x: np.ndarray, rate: int, win_s: float = 0.005) -> np.ndarray:
     return (c[i + w] - c[i]) / w
 
 
-def _db(p: float) -> float:
-    return 10.0 * float(np.log10(max(p, 1e-14)))
-
-
 def _centroid(x: np.ndarray, rate: int) -> float:
     P = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
     f = np.fft.rfftfreq(len(x), 1.0 / rate)
@@ -457,7 +453,7 @@ def choose_sample(stem: np.ndarray, kind: str, stem_numbers: dict | None, rate: 
         if ms < 80 or ms + 60 >= len(env):
             continue
         pre, post = float(env[ms - 70:ms - 10].mean()), float(env[ms:ms + 40].mean())
-        attack_db = _db(post) - _db(pre)
+        attack_db = power_db(post) - power_db(pre)
         if attack_db < ATTACK_MIN_DB:
             stops["attack"] += 1
             continue

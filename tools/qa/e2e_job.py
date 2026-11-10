@@ -34,6 +34,8 @@ from pathlib import Path
 
 import requests
 
+from djai.lean.web.mail import read_dryrun  # PYTHONPATH=src, as the usage line says
+
 NAME, EMAIL = "E2E Test", "e2e@example.test"
 AUDIO = {".mp3", ".wav", ".flac", ".m4a", ".npy", ".npz", ".ogg"}
 TERMINAL = {"done", "failed", "review"}
@@ -111,12 +113,12 @@ def detail(srv: Server, job_id: str) -> dict:
     return requests.get(f"{srv.url}/api/admin/jobs/{job_id}", headers={"X-Admin-Token": srv.token}, timeout=30).json()
 
 
-def submit(srv: Server, paths: list[Path], preset: str, hours: float, zipped: bool = False) -> dict:
+def submit(srv: Server, paths: list[Path], preset: str, zipped: bool = False) -> dict:
     handles = ([("files", ("songs.zip", io.BytesIO(as_zip(paths)), "application/zip"))] if zipped
                else [("files", (p.name, p.open("rb"), "audio/mpeg")) for p in paths])
     try:
         r = requests.post(srv.url + "/api/jobs", files=handles, timeout=600, data={
-            "preset": preset, "hours": str(hours), "rights": "1", "age": "1", "terms": "1",
+            "preset": preset, "rights": "1", "age": "1", "terms": "1",
             "name": NAME, "email": EMAIL})
     finally:
         for _, (_, f, _) in handles:
@@ -216,7 +218,7 @@ def check_delivery(srv: Server, job: dict, c: Checks, tmp: Path) -> dict:
     c("one line per track, measured", tracks and all(set(t) == {"title", "bpm", "camelot", "key", "energy"} and t["bpm"]
                                                      and t["camelot"] and t["key"] and 0 <= t["energy"] <= 1 for t in tracks), tracks)
     c("invoice page renders", requests.get(f"{srv.url}/api/jobs/{jid}/invoice.html", timeout=30).status_code == 200)
-    mails = [json.loads(x) for x in (srv.data / "mail.jsonl").read_text(encoding="utf-8").splitlines()]
+    mails = read_dryrun(srv.data / "mail.jsonl")
     c("the email went to the order's address, once", [m["to"] for m in mails] == [EMAIL], [m["to"] for m in mails])
     link = re.search(r"/download/\S+", mails[-1]["text"]).group(0)
     got = requests.get(srv.url + link, timeout=600)
@@ -275,7 +277,7 @@ def run(scenario: str, args, c: Checks) -> dict:
         timings: list[dict] = []
         t0 = time.time()
         if scenario == "job":
-            created = submit(srv, songs, "dj", args.hours, zipped=True)
+            created = submit(srv, songs, "dj", zipped=True)
             jid = created["id"]
             job = finish_review(srv, wait(srv, jid, timings=timings), c)
             report.update(check_delivery(srv, job, c, data))
@@ -285,7 +287,7 @@ def run(scenario: str, args, c: Checks) -> dict:
             c("emailed link answers 410 Gone after expiry", gone.status_code == 410, gone.status_code)
         elif scenario == "corrupt":
             bad = corrupt_file(songs[0], data / "damaged.mp3")
-            jid = submit(srv, [*songs[:2], bad], "dj", args.hours)["id"]
+            jid = submit(srv, [*songs[:2], bad], "dj")["id"]
             job = finish_review(srv, wait(srv, jid, timings=timings), c)
             rows = {s["filename"]: s for s in job.get("songs", [])}
             c("damaged file is refused with a reason", rows.get("damaged.mp3", {}).get("status") == "refused"
@@ -295,11 +297,11 @@ def run(scenario: str, args, c: Checks) -> dict:
             report.pop("link", None)
             bad.unlink(missing_ok=True)
         elif scenario == "full":
-            jid = submit(srv, songs, "full", args.hours * 2)["id"]
+            jid = submit(srv, songs, "full")["id"]
             job = finish_review(srv, wait(srv, jid, timings=timings), c)
             report.update(check_delivery(srv, job, c, data))
         elif scenario == "kill":
-            jid = submit(srv, songs, "dj", args.hours)["id"]
+            jid = submit(srv, songs, "dj")["id"]
             wait(srv, jid, until=lambda j: j.get("stage") == args.kill_stage or j["status"] in TERMINAL, timings=timings)
             time.sleep(args.kill_after)
             print(f"killing the server during {args.kill_stage}", flush=True)
@@ -322,7 +324,7 @@ def run(scenario: str, args, c: Checks) -> dict:
                 inv = requests.get(f"{srv.url}/api/jobs/{jid}/invoice", timeout=30).json()
                 c("failed job has a void invoice and a clear message", inv.get("status") == "void" and job.get("error"), inv)
         elif scenario == "kill2":
-            jid = submit(srv, songs, "dj", args.hours)["id"]
+            jid = submit(srv, songs, "dj")["id"]
             for attempt in (1, 2):
                 wait(srv, jid, until=lambda j: j.get("attempts") == attempt and j["stage"] == "stems", timings=timings)
                 time.sleep(args.kill_after)
@@ -347,7 +349,6 @@ def main() -> int:
     ap.add_argument("--data", required=True, help="data folder for this run (a subfolder per scenario)")
     ap.add_argument("--inputs", required=True, help="folder with the test songs")
     ap.add_argument("--songs", default="31,34,36")
-    ap.add_argument("--hours", type=float, default=0.1)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--kill-stage", default="analysis")
     ap.add_argument("--kill-after", type=float, default=20.0)

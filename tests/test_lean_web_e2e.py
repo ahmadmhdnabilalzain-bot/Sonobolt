@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import threading
 import time
 
@@ -19,6 +20,7 @@ from djai.lean import ModelError  # noqa: E402
 from djai.lean.web import compliance, jobs, retention, stems, views  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import MAX_ATTEMPTS, JobManager, Settings  # noqa: E402
+from djai.lean.web.routes import orders  # noqa: E402
 from test_lean_web import ORDER, THREE, FakeEngine, sign_in, corrupt, critic_report, keep_songs, post, detail, wait_for  # noqa: E402
 from test_lean_web_compliance import NOTICE  # noqa: E402
 
@@ -296,7 +298,7 @@ def test_disk_guard_refuses_before_the_upload_is_read(tmp_path):
 def test_low_disk_fails_a_waiting_job_with_a_void_invoice(tmp_path, monkeypatch):
     client, manager = make(tmp_path)
     with client:
-        allowed = iter([True, True])          # the two checks of the upload; then the job's own
+        allowed = iter([True, True, True])          # the three checks of the upload (stored, priced, submitted); then the job's own
         monkeypatch.setattr(manager, "disk_ok", lambda *a, **k: next(allowed, False))
         j = wait_for(client, post(client, THREE[:2]).json()["id"], done)
         assert j["status"] == "failed" and "disk space" in j["error"]
@@ -411,12 +413,15 @@ def test_no_cors_by_default_and_a_wildcard_is_ignored(tmp_path, monkeypatch):
         assert "access-control-allow-origin" not in client.get("/api/config", headers={"Origin": "https://a.example"}).headers
 
 
-def test_page_can_point_at_another_engine_host(tmp_path):
+def test_the_site_pages_call_only_their_own_host(tmp_path):
+    """The pages the app serves (site-v3, static/site/) are same-origin by design: no engine-host setting, no absolute
+    URL in a call, so the cookies, the CSRF token and the CSP of security.py are all there is."""
     client, _ = make(tmp_path)
     with client:
-        page = client.get("/").text
-    assert 'name="djai-api"' in page and 'fetch(API + "/api/config")' in page and 'xhr.open("POST", API + "/api/jobs")' in page
-    assert 'fetch("/api' not in page
+        for path in ("/create/", "/sign-in/", "/sign-up/", "/my-mixes/", "/account"):
+            script = re.findall(r"<script>(.*?)</script>", client.get(path).text, re.S)[-1]
+            assert "djai-api" not in script and not re.search(r"""(fetch|open)\([^)]*["'`]https?://""", script), path
+            assert "connect-src 'self'" in client.get(path).headers["content-security-policy"]
 
 
 def test_stems_backend_switch(tmp_path, monkeypatch):
@@ -591,7 +596,9 @@ def test_probe_accepts_only_audio_containers(monkeypatch, stdout, seconds):
         assert jobs.LeanEngine().probe("x.mp3") == seconds
 
 
-def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_path):
+def test_a_job_that_got_past_the_order_check_but_cannot_finish_fails_plainly(tmp_path, monkeypatch):
+    """The job's own check is the net under the order's (test_lean_web_life.py): a server slower than estimated."""
+    monkeypatch.setattr(orders, "stems_overrun_hours", lambda *a: None)
     class Slow(FakeEngine):
         def stems_seconds(self, audio_s):
             return 400 * 3600.0
@@ -602,13 +609,13 @@ def test_a_job_this_server_cannot_finish_is_refused_up_front_and_plainly(tmp_pat
         assert j["status"] == "failed" and eng.separated == []
         assert client.get(f"/api/jobs/{j['id']}/invoice").json()["status"] == "void"
         said = views.public_job(j)["message"]             # not swapped for the generic line
-        assert "about 400 hours" in said and "at most 96" in said
+        assert "about 400 hours" in said and "at most 24" in said
 
 
 def test_a_job_that_fits_or_has_no_estimate_runs(tmp_path):
     class Fine(FakeEngine):
         def stems_seconds(self, audio_s):
-            return 0.5 * 96 * 3600.0
+            return 0.5 * 24 * 3600.0
     for eng in (Fine(), type("Gpu", (Fine,), {"stems_seconds": lambda self, s: None})()):
         client, _ = make(tmp_path / type(eng).__name__, eng)
         with client:

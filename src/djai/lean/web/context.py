@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
-from . import compliance, pricing
+from . import compliance, pricing, sitepage
 from .jobs import JobManager, Settings
 
 if TYPE_CHECKING:
@@ -22,12 +22,14 @@ class AppContext:
     strikes: compliance.Strikes
     notice_limit: compliance.RateLimit        # takedown notices per client
     job_limit: compliance.RateLimit           # orders per client
+    read_limit: compliance.RateLimit          # quote and parse answers per client
     blocklist: compliance.JsonLog              # B8: SHA-256 of files named in upheld notices
     accounts: "Accounts | None" = None          # accounts.py: who is signed in (A1)
 
 
 def page(content: str, status: int = 200) -> HTMLResponse:
-    return HTMLResponse(content, status_code=status, headers=compliance.PAGE_HEADERS)
+    return HTMLResponse(content, status_code=status,
+                        headers={**compliance.PAGE_HEADERS, "Content-Security-Policy": sitepage.csp(content)})
 
 
 def job_or_404(ctx: AppContext, job_id: str) -> dict:
@@ -41,10 +43,11 @@ def job_or_404(ctx: AppContext, job_id: str) -> dict:
     return job
 
 
-def quote_for(ctx: AppContext, preset: str, hours, clean: bool) -> dict:
-    """The price of an order; a request the pricing rules refuse becomes a 400."""
+def quote_for(ctx: AppContext, preset: str, song_seconds, clean: bool) -> dict:
+    """``pricing.order_quote`` for these songs (``estimate`` and ``quote``); a request the pricing rules refuse
+    (unknown preset, clean while hidden, a mix over the longest we make) becomes a 400."""
     try:
-        return pricing.quote(preset, pricing.parse_hours(hours), clean,
-                             min_minutes=ctx.settings.min_minutes, max_minutes=ctx.settings.max_minutes)
+        return pricing.order_quote(preset, song_seconds, clean, min_minutes=ctx.settings.min_minutes,
+                                   max_minutes=ctx.settings.max_minutes)
     except pricing.PricingError as exc:
         raise HTTPException(400, str(exc)) from None

@@ -53,13 +53,13 @@ def test_twenty_megabyte_parse_body_is_refused_fast(env):
 
 
 def test_every_json_route_refuses_a_body_over_64_kb_and_takes_a_normal_one(env):
-    big = json.dumps({"preset": "dj", "hours": 1, "song_minutes": [3.0] * 20_000})
+    big = json.dumps({"preset": "dj", "song_seconds": [180.0] * 20_000})
     assert len(big) > guards.JSON_BODY_MAX
     for path in ("/api/quote", "/api/parse", "/api/jobs/0123456789abcdef0123456789abcdef/withdraw", "/copyright"):
         assert env.post(path, content=big).status_code == 413, path
     ok = env.post("/api/parse", json={"text": "start calm, end high energy", "titles": ["01 Alpha.mp3", "02 Beta.mp3"]})
     assert ok.status_code == 200
-    assert env.post("/api/quote", json={"preset": "dj", "hours": 1}).status_code == 200
+    assert env.post("/api/quote", json={"preset": "dj", "song_seconds": [180.0, 200.0]}).status_code == 200
 
 
 def test_a_body_without_a_length_is_refused_on_the_json_routes(env):
@@ -142,7 +142,7 @@ def ready(tmp_path, monkeypatch, **over):
     monkeypatch.delenv("DJAI_MAIL_DRYRUN", raising=False)
     values = dict(data_dir=tmp_path, production=True, behind_cloudflare=True, hosting_provider="H", server_country="C",
                   email_provider="E", email_provider_country="C", public_url="https://mix.example.test",
-                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True,
+                  admin_token="a" * ADMIN_TOKEN_MIN, trust_proxy=True, alert_email="ops@example.test",
                   stripe_secret_key="sk_live_" + "x" * 20, stripe_webhook_secret="whsec_" + "x" * 20)
     return Settings(**{**values, **over})
 
@@ -151,8 +151,12 @@ def test_a_fully_configured_production_start_is_accepted(tmp_path, monkeypatch):
     refuse_unready_production(ready(tmp_path, monkeypatch))
 
 
-def test_a_card_hold_must_outlast_the_longest_job_and_review(tmp_path, monkeypatch):
-    refuse_unready_production(ready(tmp_path, monkeypatch, max_job_age_hours=144, retention_hours=24))          # exactly 7 days
+def test_a_card_hold_must_outlast_the_longest_job_review_and_email_retries():
+    """The 7 day check itself (production's 48 h and 24 h limits keep it true, so it is tested on its own)."""
+    from djai.lean.web import payments
+    assert payments.hold_window_problems(Settings(max_job_age_hours=24, mail_hold_hours=24, retention_hours=120)) == []          # exactly 7 days
+    assert payments.hold_window_problems(Settings(max_job_age_hours=24, mail_hold_hours=24, retention_hours=121))
+    assert payments.hold_window_problems(Settings(max_job_age_hours=96, mail_hold_hours=72, retention_hours=24))          # the old defaults: 192 h
 
 
 @pytest.mark.parametrize("over, needle", [
@@ -164,8 +168,15 @@ def test_a_card_hold_must_outlast_the_longest_job_and_review(tmp_path, monkeypat
     ({"stripe_secret_key": "sk_test_" + "x" * 20}, "test key is refused in production"),
     ({"stripe_secret_key": "rk_test_" + "x" * 20}, "test key is refused in production"),
     ({"stripe_webhook_secret": ""}, "DJAI_STRIPE_WEBHOOK_SECRET"),
-    ({"max_job_age_hours": 150}, "must be at most 168"),
-    ({"retention_hours": 80}, "must be at most 168"),
+    ({"retention_hours": 150}, "must be at most 168"),          # 24 + 150
+    ({"retention_hours": 145}, "must be at most 168"),          # 24 + 145: one hour over the card hold
+    ({"mail_hold_hours": 25}, "of at most 48"),          # 24 + 25: a mix and its songs live 48 h at most
+    ({"mail_hold_hours": 72}, "of at most 48"),          # the old default
+    ({"retention_hours": 25}, "DJAI_RETENTION_HOURS of at most 24"),
+    ({"max_job_age_hours": 25}, "DJAI_MAX_JOB_AGE_HOURS of at most 24"),          # the owner's rule: 24 hours
+    ({"max_job_age_hours": 96}, "DJAI_MAX_JOB_AGE_HOURS of at most 24"),          # the old default
+    ({"alert_email": ""}, "DJAI_ALERT_EMAIL"),
+    ({"alert_email": "not-an-address"}, "DJAI_ALERT_EMAIL"),
 ])
 def test_production_refuses_a_weak_or_missing_setting(tmp_path, monkeypatch, over, needle):
     with pytest.raises(RuntimeError) as err:

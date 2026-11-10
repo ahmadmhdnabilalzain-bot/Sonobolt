@@ -5,15 +5,53 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { render } from './src/chrome.mjs';
+import { render, retarget } from './src/chrome.mjs';
+import appPages from './src/app/pages.mjs';
+
+// Two builds from one source. `node build.mjs` is the marketing site (dist/, Cloudflare Pages). `node build.mjs --app` writes the
+// pages the app serves itself (sign up, sign in, create, my mixes) into the app's static folder; the output is committed, because
+// the app image copies src/ and has no Node. Marketing links to the app host use SONOBOLT_APP_URL (default: the local dev server).
+const APP_URL = (process.env.SONOBOLT_APP_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+if (!/^https?:\/\/[^/\s"]+$/.test(APP_URL)) throw new Error('SONOBOLT_APP_URL must be an origin such as https://app.sonobolt.com');
+const APP_OUT = path.resolve('../src/djai/lean/web/static/site');
+const minifyShell = async () => ({
+  nav: (await transform(fs.readFileSync('src/nav.js', 'utf8'), { minify: true, target: 'es2019' })).code.trim(),
+  css: (await transform(fs.readFileSync('src/css/site.css', 'utf8'), { loader: 'css', minify: true })).code.trim(),
+});
+
+if (process.argv.includes('--app')) {
+  const built = await build({
+    entryPoints: { auth: 'src/app/auth.js', create: 'src/app/create.js', mixes: 'src/app/mixes.js', account: 'src/app/account.js' },
+    bundle: true, format: 'iife', minify: true, write: false, outdir: 'out', target: 'es2021', legalComments: 'none', logLevel: 'warning',
+  });
+  const js = Object.fromEntries(built.outputFiles.map((f) => [path.basename(f.path, '.js'), f.text.trim()]));
+  for (const [k, v] of Object.entries(js)) if (/<\/script|\{\{SITE_URL\}\}/i.test(v)) throw new Error(`script ${k} would break the page or its CSP hash`);
+  const assets = { ...(await minifyShell()), journey: null, consent: '' };
+  fs.rmSync(APP_OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(APP_OUT, 'assets', 'fonts'), { recursive: true });
+  for (const f of ['host-grotesk.woff2', 'martian-mono.woff2']) fs.copyFileSync(path.join('assets/fonts', f), path.join(APP_OUT, 'assets/fonts', f));
+  fs.copyFileSync('assets/favicon.svg', path.join(APP_OUT, 'assets/favicon.svg'));
+  // The wordmark in ink, for the printable invoice (a white page; an <img> cannot take currentColor).
+  fs.writeFileSync(path.join(APP_OUT, 'assets/wordmark-ink.svg'), fs.readFileSync('../docs/brand/kit/logo/svg/sonobolt-wordmark-currentcolor.svg', 'utf8').replace(/currentColor/g, '#0B0B0C'));
+  for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes, account: js.account })) {
+    const html = retarget(render(p, assets), 'app');
+    if ([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].some((m) => m[1].includes('{{SITE_URL}}'))) throw new Error(`site token inside a script of ${p.path}: the CSP hash would not match`);
+    if (/<!--/.test(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''))) throw new Error(`HTML comment in ${p.path}`);
+    const out = path.join(APP_OUT, p.path, 'index.html');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, html);
+    console.log('app page', p.path, html.length);
+  }
+  process.exit(0);
+}
 
 const DIST = 'dist';
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-// Bundles for the interactive pages: create a mix, my mixes, forms.
+// The contact form's script. (Sign up, sign in, create and my mixes are the app's own pages: `--app`.)
 await build({
-  entryPoints: { create: 'src/create/app.js', mixes: 'src/pages-js/mixes.js', forms: 'src/pages-js/forms.js' },
+  entryPoints: { forms: 'src/pages-js/forms.js' },
   bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'),
   chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning',
 });
@@ -38,9 +76,7 @@ const outs = jr.metafile.outputs, url = (f) => '/' + path.relative(DIST, f).spli
 const journey = { entry: url(Object.keys(outs).find((f) => outs[f].entryPoint === 'concepts/journey.js')) };
 for (const f of Object.keys(outs)) console.log('journey', url(f), fs.statSync(f).size, 'gz', gzipSync(fs.readFileSync(f)).length);
 
-const nav = (await transform(fs.readFileSync('src/nav.js', 'utf8'), { minify: true, target: 'es2019' })).code.trim();
-const css = (await transform(fs.readFileSync('src/css/site.css', 'utf8'), { loader: 'css', minify: true })).code.trim();
-const assets = { nav, css, journey, consent: '' };
+const assets = { ...(await minifyShell()), journey, consent: '' };
 
 fs.cpSync('assets', path.join(DIST, 'assets'), { recursive: true });
 fs.copyFileSync('src/_headers', path.join(DIST, '_headers'));
@@ -72,7 +108,7 @@ if (PH_KEY) {
 console.log('posthog', PH_KEY ? `on, ${PH_HOST}` : 'off (no key)');
 
 for (const p of all) {
-  const html = render(p, assets);
+  const html = retarget(render(p, assets), 'site', APP_URL);
   // Nothing in square brackets ever reaches a visitor.
   const brackets = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').match(/\[[A-Z][A-Z :]{3,}\]/g);
   if (brackets) throw new Error(`placeholder in ${p.path}: ${brackets.join(' ')}`);
@@ -87,6 +123,9 @@ for (const p of all) {
   fs.writeFileSync(out, html);
 }
 fs.copyFileSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
+// Old marketing addresses of the pages that now live on the app host.
+fs.writeFileSync(path.join(DIST, '_redirects'), ['create', 'sign-in', 'sign-up', 'my-mixes'].flatMap((n) => [`/${n}/ ${APP_URL}/${n}/ 302`, `/${n} ${APP_URL}/${n}/ 302`]).join('\n') + '\n');
+console.log('app url', APP_URL);
 
 console.log('pages', files.length);
 

@@ -5,7 +5,8 @@ be refused before a byte is stored), ``_store_uploads`` (files and zips), then `
 
 A1: only a signed-in account orders (``guards`` refuses before the body is read, ``_check_account`` again here),
 and the name and email on the order are the account's, its email confirmed by a code: links and mail go only
-there. A9: an account that has not accepted the current Terms version is sent to accept it first. Each order's
+there. The length of the mix is not asked: it is estimated from the songs and priced on arrival (``_price_order``).
+A9: an account that has not accepted the current Terms version is sent to accept it first. Each order's
 raw IP and approximate location go to the account's order record (``Accounts.record_order``, A3).
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ import threading
 import zipfile
 import zlib
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -31,9 +32,9 @@ from ..compliance import blocked_hashes
 from ..context import AppContext, quote_for
 from ..guards import client_ip, real_client_ip
 from ..invoices import iso
+from ..pipeline import MIN_SONG_SECONDS, backlog_audio_seconds, stems_overrun_hours
 from ..util import ALLOWED_EXTENSIONS, event, sanitize_filename, sniff_audio
 from ..views import public_job
-from ..request_parse import parse_request
 from .. import statements
 from ..statements import TERMS_VERSION
 
@@ -41,6 +42,20 @@ CHUNK = 1 << 20
 TRUE = ("1", "true", "on", "yes")
 PROBE_THREADS = 8
 DISK_FULL = "The server is short of disk space. Please try again later."
+# English, then Arabic. The first: these songs alone are more than this server can separate in the job age limit.
+TOO_SLOW = ("This server could not make a mix from these songs within {limit:g} hours (their separation alone would "
+            "take about {need:.0f}). Nothing was charged. Please send fewer or shorter songs.\n"
+            # "This server cannot make a mix from these songs within N hours (separating them alone would take about
+            # M hours). Nothing was charged. Please send fewer or shorter songs."
+            "لا يستطيع هذا الخادم إنجاز مكس من هذه الأغاني خلال {limit:g} ساعة (فصلها وحده يستغرق نحو {need:.0f} ساعة). "
+            "لم يُخصم أي مبلغ. يُرجى إرسال عدد أقل من الأغاني أو أغانٍ أقصر.")
+# The second: with the songs already waiting, this order would not be done in time.
+BUSY = ("We are busy right now, so this order would not be finished in time. Nothing was charged. Please try again "
+        "later.\n"
+        # "We are busy at the moment, so this order would not be completed in time. No amount was charged. Please
+        # try again later."
+        "نحن مشغولون حالياً، ولذلك لن يكتمل هذا الطلب في الوقت المناسب. لم يُخصم أي مبلغ. يُرجى المحاولة لاحقاً.")
+BUSY_RETRY_AFTER_S = "3600"
 SERVICE_COUNTRY = "AE"          # Terms 4.5
 ACCOUNT_ACTIVE_JOBS = 2         # mixes one account may have queued or in the making
 ACCOUNT_DAILY_ORDERS = 10       # orders one account may place in 24 hours
@@ -55,7 +70,8 @@ _inflight_lock = threading.Lock()
 
 @dataclass
 class CheckedOrder:
-    """What an order asks for once every field has been validated."""
+    """What an order asks for once every field has been validated. ``quote`` is the longest mix this order could
+    be (a placeholder until the songs are read); ``_price_order`` replaces it with the real quote."""
     quote: dict
     text: str
     preset: str
@@ -71,18 +87,6 @@ def _unique_name(name: str, used: set[str]) -> str:
     while out.lower() in used:
         out, k = f"{stem} ({k}){ext.lower()}", k + 1
     used.add(out.lower())
-    return out
-
-
-def _parse_song_minutes(raw: str | None) -> list[float]:
-    out = []
-    for p in (raw or "").split(",")[:500]:
-        try:
-            v = float(p)
-        except ValueError:
-            continue
-        if 0 < v < 60:
-            out.append(v)
     return out
 
 
@@ -161,18 +165,10 @@ def _check_files(ctx: AppContext, files: list[UploadFile]) -> None:
         raise HTTPException(400, f"Too many files (max {settings.max_files}).")
 
 
-def _check_quote(ctx: AppContext, minutes, hours, request, preset, clean) -> tuple[dict, str, str, bool]:
-    """Length, request text, preset and price: (quote, text, preset, clean)."""
+def _check_quote(ctx: AppContext, request, preset, clean) -> tuple[dict, str, str, bool]:
+    """Request text, preset and clean flag: (placeholder quote, text, preset, clean). The length of the mix is not
+    asked: it is estimated from the songs once they are stored and read (``_price_order``)."""
     settings = ctx.settings
-    mins = None
-    if minutes not in (None, ""):
-        try:
-            mins = float(str(minutes).replace(",", "."))
-        except ValueError:
-            raise HTTPException(400, "Duration must be a number of minutes.") from None
-        if not settings.min_minutes <= mins <= settings.max_minutes:
-            raise HTTPException(400, f"Duration must be between {settings.min_minutes:g} and "
-                                     f"{settings.max_minutes:g} minutes.")
     text = (request or "").strip()
     if len(text) > 1000:
         raise HTTPException(400, "Request text is too long (max 1000 characters).")
@@ -180,14 +176,11 @@ def _check_quote(ctx: AppContext, minutes, hours, request, preset, clean) -> tup
     if preset not in pricing.PRESETS:
         raise HTTPException(400, "Choose a preset: DJ mix or Full songs.")
     want_clean = (clean or "").strip().lower() in TRUE
-    if hours not in (None, ""):
-        q = quote_for(ctx, preset, hours, want_clean)
-    else:
-        if mins is None:
-            mins = parse_request(text, {}).get("minutes")
-        if not mins:
-            raise HTTPException(400, "Choose how many hours of mix you want.")
-        q = quote_for(ctx, preset, mins / 60.0, want_clean)
+    try:
+        q = pricing.quote(preset, settings.max_minutes / 60.0, want_clean, min_minutes=settings.min_minutes,
+                          max_minutes=settings.max_minutes)
+    except pricing.PricingError as exc:
+        raise HTTPException(400, str(exc)) from None
     return q, text, preset, want_clean
 
 
@@ -258,8 +251,7 @@ def _check_customer(ctx: AppContext, account: dict) -> dict:
 def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: dict) -> CheckedOrder:
     """Everything that can be refused before a byte is stored, in the order a customer meets it."""
     _check_files(ctx, files)
-    q, text, preset, want_clean = _check_quote(ctx, form["minutes"], form["hours"], form["request"],
-                                               form["preset"], form["clean"])
+    q, text, preset, want_clean = _check_quote(ctx, form["request"], form["preset"], form["clean"])
     account = _check_account(ctx, http, preset)
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
                          ctx.settings.retention_hours, ctx.settings.service_area, preset)
@@ -304,7 +296,7 @@ async def _save_upload(ctx: AppContext, f: UploadFile, up: Path, used: set[str],
     return {"filename": f.filename, "stored": name, "sha256": h.hexdigest(), "bytes": size}
 
 
-async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path, quote: dict) -> list[dict]:
+async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path) -> list[dict]:
     settings = ctx.settings
     stored, total, used = [], 0, set()
     for f in files:
@@ -318,8 +310,8 @@ async def _store_uploads(ctx: AppContext, files: list[UploadFile], up: Path, quo
         stored.append(record)
     if len(stored) > settings.max_files:
         raise HTTPException(400, f"Too many files (max {settings.max_files}).")
-    if not ctx.manager.disk_ok(songs=len(stored), minutes=float(quote["minutes"])):
-        event("upload_refused", reason="disk", songs=len(stored), minutes=quote["minutes"])
+    if not ctx.manager.disk_ok(songs=len(stored)):
+        event("upload_refused", reason="disk", songs=len(stored))
         raise HTTPException(507, DISK_FULL)
     return stored
 
@@ -379,11 +371,77 @@ def _start_checkout(ctx: AppContext, http: Request, job_id: str, email: str) -> 
         raise HTTPException(503, CHECKOUT_FAILED) from None
 
 
+class PriceChanged(HTTPException):
+    """The price the customer was shown is not the one the server's own reading of the songs gives: 409, and the body
+    carries the new ``estimate`` and ``quote`` so the page can show them and ask again."""
+
+    def __init__(self, priced: dict):
+        q, e = priced["quote"], priced["estimate"]
+        super().__init__(409, f"The price has changed: these songs make a mix of about {e['length']} and the most you "
+                              f"can pay is {q['total']}. Please check the quote and confirm again.")
+        self.priced = priced
+
+
+def _check_capacity(ctx: AppContext, audio_s: float, songs: int) -> None:
+    """Refuse, before anything is held, an order the job would fail after payment because the stems cannot be made
+    within the job age limit: on their own (``TOO_SLOW``), or behind the songs already waiting (``BUSY``). A GPU server
+    has no estimate (``stems_seconds`` is None), so nothing is refused there."""
+    engine, limit_h = ctx.manager.engine, ctx.settings.max_job_age_hours
+    alone = stems_overrun_hours(engine, audio_s, limit_h * 3600)
+    if alone is not None:
+        event("upload_refused", reason="too_slow", songs=songs, need_hours=round(alone, 1))
+        raise HTTPException(400, TOO_SLOW.format(limit=limit_h, need=alone))
+    if stems_overrun_hours(engine, audio_s + backlog_audio_seconds(ctx.manager), limit_h * 3600) is not None:
+        event("upload_refused", reason="busy", songs=songs)
+        raise HTTPException(503, BUSY, headers={"Retry-After": BUSY_RETRY_AFTER_S})
+
+
+def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], order: CheckedOrder,
+                 quote_total: str | None) -> tuple[CheckedOrder, dict]:
+    """Estimate the mix from the songs as the server's own ffprobe reads them (never the client's numbers) and
+    price it: (the order with its real quote, the estimate). The quote is the most the customer can pay (the top of
+    the estimate's band, at most the longest mix). Refused, and the uploads deleted, when the songs make a mix over
+    the longest we make, when too few are usable songs, when this server could not separate them within the job age
+    limit, when the disk cannot hold it, or when the price is not the one the customer was shown (``quote_total``)."""
+    settings, up = ctx.settings, jd / "uploads"
+
+    def seconds(m: dict) -> float:
+        try:
+            return float(ctx.manager.engine.probe(up / m["stored"]))
+        except Exception:          # noqa: BLE001 - unreadable audio: the pipeline refuses it too, so it is not priced
+            return 0.0
+
+    try:
+        with ThreadPoolExecutor(PROBE_THREADS) as pool:
+            secs = [s for s in pool.map(seconds, list({m["sha256"]: m for m in stored}.values()))
+                    if MIN_SONG_SECONDS <= s <= settings.max_song_minutes * 60]          # what the pipeline will use
+        if len(secs) < settings.min_files:
+            raise HTTPException(400, f"Fewer than {settings.min_files} of these files are songs we can use (readable, "
+                                     f"between {MIN_SONG_SECONDS} seconds and {settings.max_song_minutes:g} minutes). "
+                                     "Please check them and add more.")
+        _check_capacity(ctx, sum(secs), len(stored))
+        priced = quote_for(ctx, order.preset, secs, order.clean)
+        q = priced["quote"]
+        if not ctx.manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):
+            event("upload_refused", reason="disk", songs=len(stored), minutes=q["minutes"])
+            raise HTTPException(507, DISK_FULL)
+        if quote_total not in (None, "") and str(quote_total).strip() != q["total_amount"]:
+            raise PriceChanged(priced)
+    except HTTPException:
+        _discard_order(ctx, jd, job_id, "order_refused")
+        raise
+    return replace(order, quote=q), {**priced["estimate"], "audio_seconds": round(sum(secs))}
+
+
 def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[dict], order: CheckedOrder,
-            song_minutes: str | None, order_key: str | None = None) -> dict:
-    """Record the customer's confirmations, then store the job: queued at once without payment keys (development),
-    else waiting for the card payment (``payments.py``) and queued by its confirmation."""
+            quote_total: str | None, order_key: str | None = None) -> dict | JSONResponse:
+    """Price the order, record the customer's confirmations, then store the job: queued at once without payment keys
+    (development), else waiting for the card payment (``payments.py``) and queued by its confirmation."""
     settings, manager = ctx.settings, ctx.manager
+    try:
+        order, estimate = _price_order(ctx, jd, job_id, stored, order, quote_total)
+    except PriceChanged as exc:          # the uploads are already discarded; the answer carries the new quote
+        return JSONResponse({"detail": exc.detail, **exc.priced}, status_code=409)
     now = manager.clock()
     client_hash = retention.ip_hash(real_client_ip(http, settings), manager.data)
     shown = statements.shown(settings.retention_hours, settings.service_area, order.preset)
@@ -404,8 +462,7 @@ def _submit(ctx: AppContext, http: Request, job_id: str, jd: Path, stored: list[
                          "statements_sha256": statements.sha256(shown)},
               "location": location,
               "quote": q,
-              "estimate": pricing.estimate_songs(order.preset, q["minutes"], len({s["sha256"] for s in stored}),
-                                                 _parse_song_minutes(song_minutes) or None),
+              "estimate": estimate,
               "payment": ({"status": "awaiting", "provider": "stripe", "amount": q["total_amount"],
                            "currency": q["currency"]} if manager.payments is not None
                           else {"status": "unpaid", "note": "payment integration pending"}),
@@ -424,11 +481,10 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/jobs", status_code=201)
     async def create_job(http: Request, files: list[UploadFile] | None = File(None),
-                         minutes: str | None = Form(None), hours: str | None = Form(None),
                          request: str | None = Form(None), preset: str | None = Form("dj"),
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
-                         song_minutes: str | None = Form(None), residence: str | None = Form(None),
+                         residence: str | None = Form(None), quote_total: str | None = Form(None),
                          statements_sha256: str | None = Form(None)):
         """An order key (``Idempotency-Key``) makes a retry safe: the same key from the same account returns the
         order the first request made (with its checkout link) and never a second order or charge. A retry that
@@ -445,9 +501,9 @@ def router(ctx: AppContext) -> APIRouter:
                 return JSONResponse(_body(ctx, known), status_code=201, headers={"Idempotent-Replayed": "true"})
         try:
             return await _create_job(ctx, http, files, key, {
-                "minutes": minutes, "hours": hours, "request": request, "preset": preset, "clean": clean,
+                "request": request, "preset": preset, "clean": clean,
                 "rights": rights, "age": age, "terms": terms, "residence": residence,
-                "statements_sha256": statements_sha256}, song_minutes)
+                "statements_sha256": statements_sha256}, quote_total)
         finally:
             if key:
                 with _inflight_lock:
@@ -457,7 +513,7 @@ def router(ctx: AppContext) -> APIRouter:
 
 
 async def _create_job(ctx: AppContext, http: Request, files: list[UploadFile] | None, key: str | None, form: dict,
-                      song_minutes: str | None) -> dict:
+                      quote_total: str | None) -> dict:
     files = [f for f in (files or []) if f is not None and (f.filename or "").strip()]
     order = _check_order(ctx, http, files, form)
     manager = ctx.manager
@@ -466,7 +522,7 @@ async def _create_job(ctx: AppContext, http: Request, files: list[UploadFile] | 
     up = jd / "uploads"
     up.mkdir(parents=True, exist_ok=True)
     try:
-        stored = await _store_uploads(ctx, files, up, order.quote)
+        stored = await _store_uploads(ctx, files, up)
         blocked = blocked_hashes(ctx.blocklist)
         if any(s["sha256"] in blocked for s in stored):          # B8, Terms 6.4
             event("upload_refused", reason="blocklist")
@@ -488,4 +544,4 @@ async def _create_job(ctx: AppContext, http: Request, files: list[UploadFile] | 
     if ctx.accounts.get(order.account["id"]) is None:          # deleted while the upload arrived
         _discard_order(ctx, jd, job_id, "account_deleted")
         raise HTTPException(401, "Please sign in to order. Your account page is at /account.")
-    return await run_in_threadpool(_submit, ctx, http, job_id, jd, stored, order, song_minutes, key)          # Stripe is called in here
+    return await run_in_threadpool(_submit, ctx, http, job_id, jd, stored, order, quote_total, key)          # Stripe is called in here

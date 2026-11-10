@@ -1,6 +1,6 @@
 """Sign-up, sign-in, the account page and account deletion (accounts.py; CODE-CHANGES A1, A2, A5, A6, A8, A9).
 
-* ``GET  /account`` (also ``/account/delete``, the public deletion page Google Play asks for)   the account page
+* ``GET  /account`` and ``/account/delete`` (the public deletion page Google Play asks for) are pages of the site (routes/public.py)
 * ``GET  /api/auth/me``                 who is signed in, and the acceptance tick to show
 * ``GET  /api/auth/open/{terms|privacy}?lang=``   opens a document and records that this browser opened it
 * ``POST /api/auth/signup``             name, phone, email, dob, accept, statement_sha256 -> a code by email
@@ -15,21 +15,19 @@ Every POST here needs the CSRF token (security.py).
 from __future__ import annotations
 
 import threading
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .. import mail, statements
 from ..accounts import BIND_COOKIE, KEPT, OPENED_COOKIE, SENT, SESSION_TTL_S, normal_email, signup_statement
 from ..context import AppContext
 from ..guards import real_client_ip
-from ..security import SESSION_COOKIE, page_csp, safe_next
+from ..security import SESSION_COOKIE, safe_next
 from ..statements import TERMS_VERSION
 
 BIND_TTL_S = 180 * 86400
-ACCOUNT_PAGE = Path(__file__).resolve().parent.parent / "static" / "account.html"
 
 
 class SignupIn(BaseModel):
@@ -95,12 +93,6 @@ def router(ctx: AppContext) -> APIRouter:
                               "phone_verified": False, "terms_version": account["terms_version"]}
             out["terms_current"] = account["terms_version"] == TERMS_VERSION
         return out
-
-    @r.get("/account", include_in_schema=False)
-    @r.get("/account/delete", include_in_schema=False)
-    def account_page():
-        return FileResponse(ACCOUNT_PAGE, media_type="text/html",
-                            headers={"Cache-Control": "no-store", "Content-Security-Policy": page_csp(ACCOUNT_PAGE)})
 
     @r.get("/api/auth/me")
     def who(http: Request):

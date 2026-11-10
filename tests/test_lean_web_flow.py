@@ -60,8 +60,8 @@ def zipped(*members, compression=zipfile.ZIP_DEFLATED) -> bytes:
     return buf.getvalue()
 
 
-def order(client, *files, hours="1", **extra):
-    return client.post("/api/jobs", data={"hours": hours, **ORDER, **extra},
+def order(client, *files, **extra):
+    return client.post("/api/jobs", data={**ORDER, **extra},
                        files=[("files", (n, d, "application/octet-stream")) for n, d in files])
 
 
@@ -73,7 +73,7 @@ def finished(client, *files):
 
 def emails(tmp_path) -> list[dict]:
     p = tmp_path / "mail.jsonl"
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
+    return mail.read_dryrun(p)
 
 
 def link_path(message: dict) -> str:
@@ -227,7 +227,7 @@ def test_utf8_names_without_the_flag_keep_their_script():
 
 def test_defaults_are_the_owners():
     s = Settings(data_dir=Path("x"))
-    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 72 and s.revise_rounds == 0
+    assert s.retention_hours == 24 and s.max_minutes == 240 and s.mail_hold_hours == 24 and s.revise_rounds == 0
     assert s.service_area == "AE" and s.analytics is False and s.production is False
 
 
@@ -280,12 +280,12 @@ def test_email_failure_holds_the_mix_and_the_clock_starts_at_success(tmp_path, m
         assert job["delivery"]["last_error"] == "SMTPServerDisconnected"          # no address in the record
         public = client.get(f"/api/jobs/{jid}").json()
         assert public["state"] == "ready" and public["emailed"] is False and public["expires_at"] is None
-        clock.t += 48 * H                                                         # past the old 24 h: nothing is lost
+        clock.t += 12 * H                                                         # the 24 h clock has not started: nothing is lost
         assert manager.cleanup_expired() == []
         assert detail(client, jid)["delivery"]["attempts"] >= 2
         assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
         monkeypatch.setattr(mail, "transport", real)
-        clock.t += 7 * H
+        clock.t += 5 * H
         assert manager.cleanup_expired() == []
         job = detail(client, jid)
         assert job["delivery"]["state"] == "sent" and job["expires_at"] == pytest.approx(clock.t + 24 * H)
@@ -372,7 +372,7 @@ def test_after_the_cap_the_order_is_void_not_charged(tmp_path, monkeypatch):
     with make(tmp_path, clock=clock) as client:
         manager = client.app.state.manager
         jid, _ = finished(client)
-        clock.t += 72 * H
+        clock.t += 25 * H          # past the 24 h the email is retried
         assert manager.cleanup_expired() == [jid]
         public = client.get(f"/api/jobs/{jid}").json()
         assert public["state"] == "failed" and public["expired"] is True
@@ -401,7 +401,9 @@ def test_resend_is_the_owners_and_gives_a_new_link_and_period(tmp_path):
         assert "token_sha256" not in r.json()["delivery"]
         new = link_path(emails(tmp_path)[1])
         assert new != old and client.get(old).status_code == 404 and client.get(new).status_code == 200
-        assert detail(client, jid)["expires_at"] == pytest.approx(clock.t + 24 * H)
+        job = detail(client, jid)          # a fresh period, but never past 48 hours from the order: 23 h here
+        assert job["expires_at"] == pytest.approx(min(clock.t + 24 * H, job["created_at"] + 48 * H))
+        assert job["expires_at"] < clock.t + 24 * H
         clock.t += 25 * H
         client.app.state.manager.cleanup_expired()
         assert client.post(f"/api/admin/jobs/{jid}/resend", headers=ADMIN).status_code == 409
@@ -570,23 +572,26 @@ def test_quote_is_aed_with_one_flat_total():
     assert pricing.quote("full", 8)["total_amount"] == "792.00"
 
 
-@pytest.mark.parametrize("hours", ["4.02", "5", "8"])
-def test_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, hours):
-    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default."""
+@pytest.mark.parametrize("songs", [175, 200])
+def test_a_mix_longer_than_the_4_hours_this_host_renders_is_refused(tmp_path, songs):
+    """B9: on a CPU, jobs over about 4.3 hours of songs fail, so the order stops at 4 hours by default. The length
+    is estimated from the songs: 175 songs make about 4 h 10 min."""
     with make(tmp_path) as client:
         assert client.get("/api/config").json()["pricing"]["max_hours"] == 4
-        r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
-        assert r.status_code == 400 and "4 h" in r.json()["detail"]
-        assert order(client, *THREE, hours=hours).status_code == 400
+        r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * songs})
+        assert r.status_code == 400 and "the longest we make is 4 h" in r.json()["detail"]
+        many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(songs)]
+        r = order(client, *many)
+        assert r.status_code == 400 and "the longest we make is 4 h" in r.json()["detail"]
     assert not list((tmp_path / "data" / "jobs").iterdir())
 
 
-@pytest.mark.parametrize("hours", ["8.02", "9", "100"])
-def test_longer_than_8_hours_is_refused_at_quote_and_order(tmp_path, hours):
-    with make(tmp_path, max_minutes=480) as client:
-        r = client.post("/api/quote", json={"preset": "dj", "hours": hours})
-        assert r.status_code == 400 and "8 h" in r.json()["detail"]
-        assert order(client, *THREE, hours=hours).status_code == 400
+def test_a_mix_longer_than_8_hours_is_refused_at_quote_and_order(tmp_path):
+    with make(tmp_path, max_minutes=480, max_files=500) as client:
+        r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 340})
+        assert r.status_code == 400 and "the longest we make is 8 h" in r.json()["detail"]
+        many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(340)]
+        assert order(client, *many).status_code == 400
     assert not list((tmp_path / "data" / "jobs").iterdir())
 
 
@@ -608,7 +613,7 @@ def test_eight_hour_job_is_refused_when_the_disk_cannot_hold_it(tmp_path, monkey
         assert not manager.disk_ok(songs=220, minutes=480)
         manager.settings.max_minutes = 480          # a host measured to render 8 hours
         many = [(f"{i}.mp3", song(120, tag=str(i))) for i in range(220)]
-        r = order(client, *many, hours="8")
+        r = order(client, *many)
         assert r.status_code == 507 and not list((tmp_path / "data" / "jobs").iterdir())
 
 

@@ -17,13 +17,14 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from djai.lean.web import mvsep  # noqa: E402
-from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.app import READS_PER_HOUR, create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from djai.lean.web.planning import build_tracklist, plan_set  # noqa: E402
 from djai.lean.web.util import display_title, json_safe, sanitize_filename, sniff_audio  # noqa: E402
 from djai.lean.web.request_parse import parse_request  # noqa: E402
 
 MP3 = b"ID3\x03\x00\x00\x00\x00\x00\x00"
+CREATE_JS = Path(__file__).resolve().parents[1] / "site-v3" / "src" / "app" / "create.js"          # the order page's script (site-v3; built into static/site/)
 
 
 def song(bpm=120, dur=200, energy=0.5, tag="", chorus=2) -> bytes:
@@ -91,7 +92,7 @@ class FakeEngine:
 
     def played_minutes(self, record, work_dir=None):
         self.played_dirs.append(work_dir)
-        return 3.0
+        return 1.7          # a real song plays 1.7 min on average before the overlaps (docs/length-calibration.json)
 
     def critique(self, out, work_dirs):
         # the critic runs before the intermediates are deleted
@@ -184,9 +185,9 @@ SHOWN = _sha(_shown(24))
 ORDER = {"rights": "1", "age": "1", "terms": "1", "residence": "1", "statements_sha256": SHOWN, "name": "Test Client", "email": "client@example.com"}
 
 
-def post(client, files, minutes="10", request="", **extra):
+def post(client, files, request="", **extra):
     """Order with the required fields (rights, name, email; see test_lean_web_business.py)."""
-    return client.post("/api/jobs", data={"minutes": minutes, "request": request, **ORDER, **extra},
+    return client.post("/api/jobs", data={"request": request, **ORDER, **extra},
                        files=[("files", (name, data, "audio/mpeg")) for name, data in files])
 
 
@@ -200,8 +201,10 @@ THREE = [("01. Alpha_-_Song (Official Video).mp3", song(118, energy=0.3, tag="a"
 def test_index_and_config(tmp_path):
     client, _ = make_client(tmp_path)
     with client:
-        r = client.get("/")
-        assert r.status_code == 200 and "Create mix" in r.text and "text/html" in r.headers["content-type"]
+        r = client.get("/", follow_redirects=False)          # the front door is the site's Create page (Stripe returns to /#job=…)
+        assert r.status_code == 307 and r.headers["location"] == "/create/"
+        r = client.get("/create/")
+        assert r.status_code == 200 and "Start a mix" in r.text and "text/html" in r.headers["content-type"]
         c = client.get("/api/config").json()
         assert c["allowed_extensions"] == [".mp3", ".wav", ".m4a", ".flac"]
         assert c["zip_accepted"] is True and "stages" not in c and "mvsep_enabled" not in c
@@ -211,7 +214,7 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
     eng = FakeEngine()
     client, app = make_client(tmp_path, eng)
     with client:
-        r = post(client, THREE, minutes="30", request="start with beta track, end calm")
+        r = post(client, THREE, request="start with beta track, end calm")
         assert r.status_code == 201, r.text
         jid = r.json()["id"]
         assert re.fullmatch(r"[0-9a-f]{32}", jid)
@@ -219,7 +222,7 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
         assert job["status"] == "done", job.get("error")
         assert all(s["state"] == "done" and s["progress"] == 1.0 for s in job["stage_list"])
         assert job["progress"] == 1.0
-        assert job["request"]["shape"] == "low_end" and job["request"]["start"] == "02"
+        assert job["request"]["shape"] == "descend" and job["request"]["start"] == "02"
         assert job["quality"]["status"] == "checked" and job["quality"]["headline"] == "Excellent"
         assert "review" not in job                              # internal critic record not served
         assert json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())["review"]["score"] == 9.6
@@ -279,7 +282,7 @@ def test_duplicate_uploads_collapse_and_same_song_twice_is_rejected(tmp_path):
 def test_validation_errors(tmp_path):
     client, _ = make_client(tmp_path, max_file_mb=0.001)          # ~1 KB per file
     with client:
-        assert client.post("/api/jobs", data={"minutes": "10"}).status_code == 400            # no files
+        assert client.post("/api/jobs", data={}).status_code == 400            # no files
         assert post(client, THREE[:1]).status_code == 400                                       # one song
         r = post(client, [("a.mp3", song()), ("evil.exe", b"MZ" + b"\x00" * 50)])
         assert r.status_code == 415 and "evil.exe" in r.json()["detail"]
@@ -287,9 +290,6 @@ def test_validation_errors(tmp_path):
         assert r.status_code == 415 and "does not look like" in r.json()["detail"]
         r = post(client, [("a.mp3", song()), ("big.mp3", MP3 + b"\x00" * 5000)])
         assert r.status_code == 413
-        assert post(client, THREE[:2], minutes="abc").status_code == 400
-        assert post(client, THREE[:2], minutes="0").status_code == 400
-        assert post(client, THREE[:2], minutes="9999").status_code == 400
         assert post(client, THREE[:2], request="x" * 1001).status_code == 400
         assert post(client, [("a.mp3", song()), ("empty.wav", b"")]).status_code == 400
         # failed uploads leave nothing behind
@@ -333,7 +333,7 @@ def test_songs_refused_in_pipeline_are_reported(tmp_path):
                      ("Corrupt.mp3", corrupt("bad")),
                      ("Too Fast.mp3", song(bpm=175, tag="fast"))]
     with client:
-        jid = post(client, files, minutes="60").json()["id"]
+        jid = post(client, files).json()["id"]
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         res = j["result"]
@@ -350,19 +350,19 @@ def test_songs_refused_in_pipeline_are_reported(tmp_path):
         assert "Too Fast" in cut_note and "175" in cut_note
         for title in reasons:
             assert any(n.startswith(f'"{title}" is not in the mix') for n in res["transition_notes"])
-        assert cut_note in res["note"] and "shorter than the requested" in res["note"]
+        assert cut_note in res["note"]
 
 
-def test_job_fails_cleanly_when_no_song_can_be_read(tmp_path):
+def test_order_is_refused_when_no_song_can_be_read(tmp_path):
+    """The length is estimated from the songs, so an order with nothing readable cannot be priced: refused before
+    any payment, and nothing is kept."""
     eng = FakeEngine()
     client, _ = make_client(tmp_path, eng)
     with client:
-        jid = post(client, [("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))]).json()["id"]
-        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
-        assert j["status"] == "failed" and "usable songs after checking the files" in j["error"]
-        assert j["stages"]["upload"]["state"] == "failed"
-        assert all(s["status"] == "refused" and "could not read the audio" in s["error"] for s in j["songs"])
+        r = post(client, [("a.mp3", corrupt("x")), ("b.mp3", corrupt("y"))])
+        assert r.status_code == 400 and "Fewer than 2" in r.json()["detail"]
         assert not eng.separated and not eng.rendered
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
 
 
 # ---------------------------------------------------------------- persistence
@@ -469,12 +469,6 @@ def test_plan_set_minutes_keeps_requested_end_song():
     assert desc["order"][0] == "05" and desc["order"][-1] == "01"
 
 
-def test_plan_set_as_given_moves_fixed_songs():
-    profs = _profiles((118, 0.2), (119, 0.4), (120, 0.6))
-    r = plan_set(profs, {p["id"]: 3.0 for p in profs}, shape="as_given", start="02", end="01", minutes=None)
-    assert r["order"] == ["02", "03", "01"]
-
-
 def test_json_safe_replaces_infinities():
     out = json_safe({"a": float("-inf"), "b": [1.0, float("nan")], "c": Path("/x")})
     assert out == {"a": None, "b": [1.0, None], "c": str(Path("/x"))}
@@ -489,18 +483,19 @@ TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jama
 @pytest.mark.parametrize("text,shape,start,end", [
     ("", "build", None, None),
     ("make it build up", "build", None, None),
-    ("start high energy, end calm", "low_end", None, None),
-    ("calm ending please", "low_end", None, None),
-    ("Start with high energy and end with something calm", "low_end", None, None),
-    ("peak in the middle", "peak_middle", None, None),
-    ("keep my order", "as_given", None, None),
-    ("please don't reorder", "as_given", None, None),
+    ("low to high", "build", None, None),
+    ("high to low", "descend", None, None),
+    ("start high energy, end calm", "descend", None, None),
+    ("calm ending please", "descend", None, None),
+    ("Start with high energy and end with something calm", "descend", None, None),
+    ("peak in the middle", "build", None, None),
+    ("keep my order", "build", None, None),
     ("start with say it right", "build", "01", None),
     ("end with sapes comme jamais", "build", None, "03"),
     ('start with "3 Daqat" and end with blinding lights', "build", "02", "04"),
     ("play blinding lights last", "build", None, "04"),
-    ("song 2 first, wind down at the end", "low_end", "02", None),
-    ("start with blinding lite, peak in the middle", "peak_middle", "04", None),
+    ("song 2 first, wind down at the end", "descend", "02", None),
+    ("start with blinding lite, end with a peak", "build", "04", None),
     ("start calm, end high", "build", None, None),
 ])
 def test_parse_request(text, shape, start, end):
@@ -516,13 +511,35 @@ def test_parse_request_reports_unmatched_song_and_minutes():
     assert parse_request("a 1 hour mix", TITLES)["minutes"] == 60
 
 
-def test_parse_endpoint_and_minutes_from_text(tmp_path):
+def test_parse_endpoint_and_a_length_in_the_text_does_not_set_the_length(tmp_path):
     client, _ = make_client(tmp_path)
     with client:
         r = client.post("/api/parse", json={"text": "end with gamma", "titles": [n for n, _ in THREE]}).json()
         assert r["end"] == "03" and r["end_title"] == "Gamma"
-        jid = post(client, THREE[:2], minutes="", request="about 20 minutes").json()["id"]
-        assert detail(client, jid)["minutes_requested"] == 20
+        tempo = client.post("/api/parse", json={"text": "make it fast", "titles": []}).json()
+        assert tempo["tempo_ours"] is True and any("sets the tempo" in w for w in tempo["warnings"])
+        r = post(client, THREE[:2], request="about 20 minutes")          # the length comes from the songs, not the text
+        assert r.status_code == 201 and r.json()["quote"]["minutes"] != 20
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/parse", {"text": "low to high", "titles": []}),
+    ("/api/quote", {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}),
+])
+def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
+    client, _ = make_client(tmp_path)
+    with client:
+        answers = [client.post(path, json=body).status_code for _ in range(READS_PER_HOUR + 1)]
+        assert answers[:READS_PER_HOUR] == [200] * READS_PER_HOUR and answers[-1] == 429
+
+
+def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        quote = {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}
+        assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
+        r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
+        assert r.status_code == 201 and r.json()["quote"]["minutes"]
 
 
 # ---------------------------------------------------------------- MVSEP client (fake HTTP)

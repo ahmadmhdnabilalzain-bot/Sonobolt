@@ -1,5 +1,95 @@
 # Implementation and verification record
 
+## 10 November 2026 — Two mix shapes, ordered by energy and BPM together (DJAI-230, DJAI-234)
+
+The Create page offers two movements, English and Arabic: "Low to high: build the energy, end on a peak" (default,
+`build`) and "High to low: start strong, end calm" (`descend`). The customer chooses only the energy direction; tempo
+and BPM order are ours (DJAI-234), so tempo words in the free-text box ("fast", "slow", "tempo", "bpm") set nothing and
+the page is told so. The other buttons, `open_high`, `opener_hook`, `plan_shape` and the parser's paths to the other
+shapes are gone. `setplan` keeps those shapes for the command line and the critic code.
+
+Order: `BPM_SHAPE_WEIGHT` 0.4 to 5.0, so tempo follows the energy curve (rising for `build`, falling for `descend`).
+A direction guard (`DIRECTION_PENALTY`) keeps the chosen direction when a tempo gap cannot be avoided: it used to
+return the rising order for high to low when that was the only way to avoid a gap over 10 BPM. The gap is now accepted
+where the tempo groups meet, and no bridge is added (a separate task).
+
+Measured on 7 sets of 8 to 12 of the 40 local analysed songs (numbers in `tests/golden/set_profiles.json`), before
+(weight 0.4, no guard) and after:
+
+| shape | gaps over 10 BPM | mean abs dBPM | BPM trend | energy trend |
+|---|---|---|---|---|
+| low to high | 9 and 9 | 5.41 and 5.18 | 0.69 and 0.76 | 0.74 and 0.74 |
+| high to low | 8 and 9 | 5.38 and 5.59 | 0.51 and 0.73 | 0.49 and 0.67 |
+
+The extra high-to-low gap is the guard at work on one set: energy trend -0.62 (rising) before, +0.71 after, with one
+23 BPM gap. Limits: trends, not listening; 7 sets from one 40-song library. Tests: `tests/test_lean_two_shapes.py`.
+
+## 10 November 2026 — Master peak control is a gain ride, not a brickwall
+
+Owner's mastering rule (DJAI-230): where the mix peaks above -3 dBTP, do not compress the file or limit it hard;
+find that part and ease the gain down over about 10 s, then bring it back up. `src/djai/lean/gainride.py` does this
+(method, shape and the cases where 10 s is wrong are in its docstring); `mix.render._master_files` runs it: gain
+ride, then the old true-peak brickwall demoted to a last-resort clamp, then the MP3, then a local ride planned from
+the *decoded MP3's* peaks where the encoder overshoots (up to 3 corrections, the last one 0.3 dB deeper, re-measured
+after each). Nothing ever scales the whole file: a mix whose MP3 is still over the ceiling gets `ceiling_exceeded` and
+the critic's `true_peak_over_mp3` finding at severity 1.0. The report's
+`master.limiter` keeps `max_gain_reduction_db` / `fraction_limited` for the critic (the latter now counts only the
+clamp) and adds `ride`, `clamp`, `encoder_correction`, `ceiling_exceeded`. The DAW renderer's own
+`MasterLimiter` and the per-song limiter (`limiter.py`, `cli.py`) are unchanged: they are not what caused the
+peaks this rule is about. The critic's `limiter_squash` wording still says "brickwall" for a deep ride.
+
+**Order in the render.** The ride is planned in `place_join_effects` after the risers are placed and before the join
+lift guard, and applied by the master stage with that same envelope. The guard judges each join at the ride's gain
+(`gainride.gain_at`), so `join_lift_guard.after_db` is what the delivered audio has (the first version planned the
+ride after the guard and the record was 1.6 dB off on the half-time join). Decisions on the MP3 use one meter (`gainride.measure` on the decoded file); FFmpeg's true peaks are reported only.
+
+**Golden render (`tests/golden/mix_songs.json`) regenerated.** The synthetic four-song set peaks at -1.9 dBTP, so two
+rides were planned: 0.13 dB over 0.4-8.9 s and 1.21 dB over 15.9-34.4 s. All 69 bar levels that moved by more than
+the 0.05 dB tolerance lie in those windows (largest -1.19 dB, against the 1.21 dB ride); no bar outside them moved,
+no plan number moved, and the clamp touched 0 frames. `test_the_master_ride_moves_bars_only_inside_its_windows`
+enforces it: the set rendered with no ride differs from the golden render only inside the reported ride windows, and
+by no more than the ride's depth.
+
+**Measured, one set.** Real CPU render of songs 36 -> 34 -> 31 (261 s, build shape), pre-master buffer through the old
+and the new master. The pre-master peaks at +1.16 dBTP (4.2 dB over), mostly from one hit at 193.6 s.
+
+| | Old master (brickwall) | Gain ride |
+|---|---|---|
+| Deepest gain reduction | 4.26 dB, in milliseconds | 4.31 dB, over about 20 s |
+| Control active | 19.1% of blocks | 51% of the time above 0.05 dB (3 rides, 133 dB.s) |
+| Seconds more than 1 dB down (1 s RMS) | 19 | 37 |
+| Mean level change | -0.36 dB | -0.53 dB |
+| MP3 integrated loudness | -14.40 LUFS | -14.50 LUFS |
+| Clamp frames | n/a | 0 |
+| Encoder overshoot | whole-file trim 0.25 dB | 5 local touches, 0.2 dB at most; no whole-file trim (measured with the first version of the correction) |
+| True peak WAV / MP3 (FFmpeg, 0.1 dB steps) | -3.3 / -3.1 | -3.1 / -3.1 |
+
+So the ride costs about 0.1 LU more average level than the brickwall on this set and rides for longer; whether it
+sounds better is not known: nobody has listened. Passages are in the session scratchpad `peak-ride/` (not in Git).
+
+**Decisions.** The ride aims 0.15 dB under the ceiling (clears the clamp's 0.1 dB, so the clamp stays idle). An
+earlier version put a fixed 0.5 dB encoder margin into the plan; on this set that merged the whole mix into one ride
+(86% active, 0.75 dB mean), because every song is normalised to -3 dBTP, so it was replaced by the measured
+correction. MP3 320 overshoot on a 15 min mix: p99 0.25 dB, worst 0.51 dB per hop. **Bass-driven peaks:** a -3 dB
+low shelf at 150 Hz cut the three ride peaks by 1.07 dB (median) and 1.8 dB at most; the biggest peak needs 4.3 dB and
+its 150 Hz content sits only 3.8 dB under the full peak. It would shave the deepest ride from 4.3 to about 2.5 dB but
+adds a time-varying filter at the loudest moment, on three rides of one set; not adopted, to revisit after a listen.
+Limits: one set, no listening, synthetic tests only for envelope shape and MP3 round trip (CPU, no GPU).
+
+## 9 November 2026 — Legal documents: Azure hosting, processors, length estimate and card hold
+
+Terms (summary, 2.1, 2.4, 3.1, 6.6(d), 10.1, 10.2, 10.4, 10.5, 10.7, 10.10, 15.2) and Privacy (2, 3, 4, 6, 7, 11), English and Arabic, and the served copies in `site-v3/src/legal/`, now state the owner's decisions: app, records and audio on Microsoft Azure UAE North; email through Azure Communication Services (UAE, notify.sonobolt.com); ClamAV on our own server; PostHog EU Cloud (Frankfurt) after consent; Stripe under Quotesdone Technologies' account; a temporary GPU machine in the UAE (Azure, or AWS Middle East if Azure's GPU is unavailable); RunPod for test audio only and not listed. Pricing: the customer does not pick the length; the estimate comes from the songs; a hold of the estimate plus 10%; the charge is the delivered length, never above the hold; the rest is released. `PDPL-RECORD.md`, `DELETION-PROOF.md` 2.1 to 2.3, `CODE-CHANGES.md` (section 9: G1 to G5, H1 to H5), `RED-TEAM.md` (section 10, round 13) and `AR-CHECK.md` record the decisions. The Version lines and `TERMS_VERSION` stay 2026-11-09: the order-page statements keep their wording, and the date of this change is the version date. Owner's rule of 9 Nov: a job finishes within 24 hours of confirmation or fails (voided, hold released, owner alerted), so Terms 9.4 and 9.10 and Privacy 4 say 24 hours instead of 96; the storage backstop stays 2 days (CODE-CHANGES G5). A review hold counts inside the 24 hours, email retries inside the 24-hour link window, so songs and mix live at most 48 hours from confirmation, matching the 2-day backstop (G5). LRCLIB is removed from the documents (no outside lyrics source at launch). The documents describe the end state; the infrastructure and the pricing code are not built yet (`CODE-CHANGES.md` section 9).
+
+## 9 November 2026 — Quote from the songs: estimated mix length, hold is the estimate plus 10% (DJAI-222)
+
+Behaviour: the order no longer takes hours. `POST /api/quote` takes the songs' lengths and returns an estimate with a
+band, its price, and the quote (the estimate plus 10% = the most to pay = the card hold). `POST /api/jobs` reads the lengths itself, prices,
+refuses a mix over the longest we make, and the bill stays the delivered minutes capped at the hold.
+Measured: DJ mix = 46 s + 85.6 s per song (9 real renders, 8 song sets, 3 to 28 songs; held-out mean error 7.3%);
+a song's own length does not matter (correlation -0.04, 120 s play cap). Full songs: sum of lengths, band ±7%, one render
+behind it (+3.8%). Not measured: customer songs, other genres, a Full render with 10 or more songs, Terms wording.
+Details, API and limits: `docs/LENGTH-ESTIMATE.md`.
+
 ## 9 November 2026 — Arabic: mix is «مكس», legal version 2026-11-09
 
 Owner's choice: the Arabic word for a mix is «مكس» (plural «مكسات»). Terms, Privacy, Copyright (and their `site-v3/src/legal` copies) and the Arabic strings of `statements.py`, `mail.py`, `invoices.py` and `pricing.py` use it; the order-page statements changed wording, so `TERMS_VERSION` and the three Version lines are 2026-11-09 (re-acceptance as designed). Details: `docs/legal/AR-CHECK.md`, "Terminology: mix". Limit: a wording check by search and by reading the changed sentences, not by a native-speaker review.

@@ -6,6 +6,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+# The owner's rule (9 Nov 2026): an order not finished within 24 hours is a platform failure. It is the hard ceiling of
+# ``Settings.max_job_age_hours``: production refuses to start above it (app.refuse_unready_production).
+MAX_JOB_AGE_LIMIT_H = 24
+# A mix and its songs live 48 hours at most from the order: the job age limit plus the time the "ready" email is retried.
+MAX_LIFE_H = 48
+MAX_RETENTION_H = 24          # the download link, and a mix held for review
+ALERT_EMAIL_DEFAULT = "management@quotesdone.com"          # the owner's business inbox, the one the daily anchor goes to
+
+
 def _env_float(name: str, default: float) -> float:
     try:
         return float(os.environ.get(name, default))
@@ -17,11 +26,12 @@ def _env_float(name: str, default: float) -> float:
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DJAI_DATA", "./djai-data")))
     max_file_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_UPLOAD_MB", 100))
-    # an 8 h DJ mix needs ≈220 songs (≈2.2 min each), an 8 h full-songs mix ≈140 songs
+    # a 4 h DJ mix needs ≈170 songs (≈1.4 min each, docs/LENGTH-ESTIMATE.md), a 4 h full-songs mix ≈70
     max_total_mb: float = field(default_factory=lambda: _env_float("DJAI_MAX_TOTAL_MB", 8000))
     max_files: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_FILES", 250)))
     retention_hours: float = field(default_factory=lambda: _env_float("DJAI_RETENTION_HOURS", 24))
-    mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 72))
+    # the "ready" email is retried this long; then the order is cancelled and nothing is charged
+    mail_hold_hours: float = field(default_factory=lambda: _env_float("DJAI_MAIL_HOLD_HOURS", 24))
     mail_dryrun: Path | None = field(default_factory=lambda: os.environ.get("DJAI_MAIL_DRYRUN") or None)
     public_url: str = field(default_factory=lambda: os.environ.get("DJAI_PUBLIC_URL", ""))
     # one render: the critic checks, it doesn't steer (ENGINE-PLAN section 2). A reject holds the mix for a person (_check_quality)
@@ -32,15 +42,21 @@ class Settings:
     max_queue: int = field(default_factory=lambda: int(_env_float("DJAI_MAX_QUEUE", 10)))
     jobs_per_hour: int = field(default_factory=lambda: int(_env_float("DJAI_JOBS_PER_HOUR", 20)))
     job_stall_s: float = field(default_factory=lambda: _env_float("DJAI_JOB_STALL_S", 7200))
-    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", 96))
+    # a job still queued or running after this fails (invoice void, hold released, songs deleted); never above 24 in production
+    max_job_age_hours: float = field(default_factory=lambda: _env_float("DJAI_MAX_JOB_AGE_HOURS", MAX_JOB_AGE_LIMIT_H))
+    # operator alerts by email (alerts.py): a failed, late or nearly-expired job, a failed capture or deletion. Empty
+    # (``DJAI_ALERT_EMAIL=``) turns them off; production requires an address. The loop wakes every ``alert_interval_s``.
+    alert_email: str = field(default_factory=lambda: os.environ.get("DJAI_ALERT_EMAIL", ALERT_EMAIL_DEFAULT).strip())
+    alert_interval_s: float = field(default_factory=lambda: _env_float("DJAI_ALERT_INTERVAL_S", 30))
     min_free_gb: float = field(default_factory=lambda: _env_float("DJAI_MIN_FREE_GB", 5))
     allowed_origins: list[str] = field(default_factory=lambda: [
         o.strip().rstrip("/") for o in os.environ.get("DJAI_ALLOWED_ORIGINS", "").split(",") if o.strip() not in ("", "*")])
     max_song_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_SONG_MINUTES", 15))
     min_minutes: float = 1.0
-    # B9: always one file, never segments. 4 h by default, which needs a GPU host: on a CPU (stems rate 30)
-    # ``pipeline.refuse_if_too_slow`` fails a job with more than about 2.9 hours of SONGS, and a DJ mix uses about
-    # 1.6 times its length in songs, so set about 105 on a CPU host. Never above what the host renders (Terms 10.1: 8 h)
+    # B9: always one file, never segments. 4 h by default, which needs a GPU host: on a CPU (stems rate 30) with the
+    # 24 h age limit an order whose songs add up to more than 0.9 * 24 h / 30 = 43 minutes is refused before payment
+    # (``pipeline.stems_overrun_hours``): about 12 songs of 3.5 minutes, a DJ mix of about 18 minutes. Never above what
+    # the host renders (Terms 10.1: 8 h)
     max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
@@ -89,6 +105,11 @@ class Settings:
         return [f"DJAI_{name.upper()}" for name in ("hosting_provider", "server_country", "email_provider",
                                                      "email_provider_country")
                 if not getattr(self, name)]
+
+    def link_expiry(self, created_at: float, sent_at: float) -> float:
+        """When a mix whose link goes out at ``sent_at`` is deleted: ``retention_hours`` later, and never more than
+        ``MAX_LIFE_H`` after the order, so a late send gets a shorter link (the owner's 48 hour rule)."""
+        return min(sent_at + self.retention_hours * 3600, created_at + MAX_LIFE_H * 3600)
 
     @property
     def max_file_bytes(self) -> int:
