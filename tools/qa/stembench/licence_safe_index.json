@@ -1,0 +1,4199 @@
+{
+ "note": "Reference mix = sum of the stems. Audio is not in Git. See docs/stems/LICENCE-SAFE-SET.md.",
+ "tracks": [
+  {
+   "id": "pick-a-side",
+   "title": "Pick A Side",
+   "author": "Eric Snydr (Vermin Industries LLC)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/pick-a-side_202604",
+   "genre": "unstated (band: vocals, drums, bass, guitar, keys, strings)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/0 Lead Vocals.wav",
+     "role": "vocals",
+     "sha256": "9515297ffc8abb0f665fc55c84f4bc3b0b131ae725f96599e319c7911d610301",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/1 Backing Vocals.wav",
+     "role": "vocals",
+     "sha256": "341e01f7a44d645e346c338296afddbbe19b27a0359ac73c181e7dca0b1533ea",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/2 Drums.wav",
+     "role": "drums",
+     "sha256": "eeeceaa14223b98ba479611f743d80eec6342fce77c5a3baa1a7d19ee0af482d",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/3 Bass.wav",
+     "role": "bass",
+     "sha256": "6d7c606aadb8697c56462e8fa76d2bfe953505c0b75485d97712a5412e979c27",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/4 Guitar.wav",
+     "role": "melody",
+     "sha256": "55048881251041458422f74168a94d34b59b54da94daba6b09928493b471f134",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/5 Keyboard.wav",
+     "role": "melody",
+     "sha256": "4d24b80c596ba60db3cfd812a59304d5041e06958b29be737c6d2bcc04bde39c",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/6 Percussion.wav",
+     "role": "drums",
+     "sha256": "8c2ff4f3d43ba8ec3f0df0856959f7eef3fdbf919f157880766331798893a766",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/7 Strings.wav",
+     "role": "melody",
+     "sha256": "28dde9aa5bce4a782903720e5ddb2424efdec155b6b3ebdca0afb4d620760e27",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/8 Synth.wav",
+     "role": "melody",
+     "sha256": "4f48d887694020d594b6626c812c519becbae5d5706d86259c3317194ee95b24",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pick-a-side-snyder/extracted/Pick A Side/stems/9 Other.wav",
+     "role": "melody",
+     "sha256": "bb19e63a06c17709936dd815d5e792951277d6d61ae276c75f0c25b965345a52",
+     "seconds": 333.9,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Pick A Side\" by Eric Snydr (Vermin Industries LLC), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/pick-a-side_202604"
+  },
+  {
+   "id": "vasas-living-room-floor",
+   "title": "Living Room Floor",
+   "author": "Mike Vasas",
+   "licence_id": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_page": "https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack",
+   "genre": "funk / neo-soul (live-played)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-dm1-processed-full.wav",
+     "role": "drums",
+     "sha256": "4b5587027c702ea13d0710ada64e4a9fe352b94e835d383e0e4325a2064b8fad",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-Guitar1-full.wav",
+     "role": "melody",
+     "sha256": "cf1a6a473a1da722e9b1b256af01cce25e7d5be240c4ad3ff683e7c13b986f2a",
+     "seconds": 265.2,
+     "channels": 1,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-Guitar2-full.wav",
+     "role": "melody",
+     "sha256": "405a0da496c243185223e32e335b1c3e524a33d2ca21856cc4f7393361522071",
+     "seconds": 265.2,
+     "channels": 1,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-Guitar3-full.wav",
+     "role": "melody",
+     "sha256": "f864d8e06c07baa4cc5e030473452aa83d78444b97724d7588810fcc32cc190b",
+     "seconds": 265.2,
+     "channels": 1,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-iFretlessHorns-full.wav",
+     "role": "melody",
+     "sha256": "a12a75c8defe3da917f09eb25e8a0ae7257bd01ffd9ee30b6433e864f7b07adf",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-iSEM-bass-full.wav",
+     "role": "bass",
+     "sha256": "39202ab00c8f000176a9ab1f32f39ef569edaf066a9aff838c41324b5bb0f1d1",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-NeoSoulSuitcase-full.wav",
+     "role": "melody",
+     "sha256": "85aeb5f09b8d00d617e8e1ea79c7937d890d6219751667cd90a4de641e34fb2a",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-Phase84-full.wav",
+     "role": "melody",
+     "sha256": "bcd8c3e6a91352c157a745de6c6db6c41a72ac47c75f696aec4bdca8d9de4763",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-rhodes-full.wav",
+     "role": "melody",
+     "sha256": "a4c15f28eab454590a6cfed5b77403c9880b806c186be7a7d9bb3fc723e4aeb8",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-stereoguitar-full.wav",
+     "role": "melody",
+     "sha256": "94da2c1db7c742d0f762e58d67a886dc1773eee7dc9fe1e9edb8e138d8f7ff7c",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-ThumbjamViolin-full.wav",
+     "role": "melody",
+     "sha256": "f4bf043d5ced4cd179f528c961a25cfc95972b36498c904ceb4408c34fbf91de",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-vasas-living-room-floor/vasas-lrf-vocals-all-full.wav",
+     "role": "vocals",
+     "sha256": "8169309bb0c7a2e2a4eed9f1af9c82fe6d9ef8c5f45dfa51b307076570d1251c",
+     "seconds": 265.2,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Living Room Floor\" by Mike Vasas, CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack"
+  },
+  {
+   "id": "van-klimen-cabeza-de-platino",
+   "title": "Cabeza de Platino (LDQT stems)",
+   "author": "Van Klimen",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/LDQT-STEMS",
+   "genre": "Spanish-language pop / electronic",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/3-Prophet V3.wav",
+     "role": "melody",
+     "sha256": "242606a671343ae730248b1537185aabe13ea4275e27733148fbfd448177515a",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/4-Mini V3.wav",
+     "role": "melody",
+     "sha256": "5c285ddf9fb195ec3aad52c83aa186d53825394a60732dbe69edadcadf0f61b4",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/5-Dead City FX.wav",
+     "role": "melody",
+     "sha256": "1b68e9bf2268b89caf248af458ee2f2339a38df4a42eefce7e0db4e96ac0f9d9",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/6-NOISE DDD.wav",
+     "role": "melody",
+     "sha256": "a8a1fea50182fbb9508a52fc45f92c4a5323688faacef3f0dc788b637d9d53fa",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/7-Prophet V3.wav",
+     "role": "melody",
+     "sha256": "72cc10fe120d61ab89410e15088bd5c973dc86ad8fa8246f09cb681edeb32981",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/BAJO .wav",
+     "role": "bass",
+     "sha256": "8a0cede9c937cf5b1878d4906053176698a55255523b0f59526bfe0d64ff0efc",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/BATERIA.wav",
+     "role": "drums",
+     "sha256": "efebf040231e62b6279cdf4f940f78c07804786c43b01d883ebdf060cba6f136",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/COROS.wav",
+     "role": "vocals",
+     "sha256": "95ae9d4acee680e7d9e8f6518c969e5fda7fd651b0ae9d6b3a518e769747e545",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/VOCES_cabeza de platino COROS.wav",
+     "role": "vocals",
+     "sha256": "4772f648fd76ed457dbc50155e15396acca9b3e291d08fefd00cf226803442b6",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-LDQT-STEMS-cabeza-de-platino-128/VOCES_cabeza de platino VOZ.wav",
+     "role": "vocals",
+     "sha256": "04d49b06adc5a10b008b0136ab31de730b6789f3710d4491ccd3696376996e5e",
+     "seconds": 142.5,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Cabeza de Platino (LDQT stems)\" by Van Klimen, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/LDQT-STEMS"
+  },
+  {
+   "id": "ten-letters-into-the-light",
+   "title": "Into The Light feat. ESARA (Reality stems)",
+   "author": "Ten Letters",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/tenletters-intothelightstems-reality",
+   "genre": "unstated (band + female vocal, cello, flute, sax)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Bass Stem.wav",
+     "role": "bass",
+     "sha256": "d6a06d37b63776dd36c7cc8094747b6cc18021b66f060cdd63b1c2423015c71d",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Cello Stem.wav",
+     "role": "melody",
+     "sha256": "3a819433754d3ffafdb4f8edd7565fd3c1b2c0ae5b08358102f11c5a4a4df1e5",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Drums Stem.wav",
+     "role": "drums",
+     "sha256": "f5d54cad9c83536b1686c15070d64e7067372722a6fdcd4d0a8417e44c07fd01",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Female Vocal Stem.wav",
+     "role": "vocals",
+     "sha256": "397926c11a445171a227a8d445139023b078b19d97c084b046b625a7ebd98490",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Flute Stem.wav",
+     "role": "melody",
+     "sha256": "49427666fa80e3cd36a227ced44bacd68cd5632e069eb68e353aa7a0a484685f",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "other-sources/internet-archive/ia-tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Sax Stem.wav",
+     "role": "melody",
+     "sha256": "ff23cbcb19e1a0193c2804239f95d1a6c12ec59b23e184efed398e442889267a",
+     "seconds": 209.9,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Into The Light feat. ESARA (Reality stems)\" by Ten Letters, CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/tenletters-intothelightstems-reality"
+  },
+  {
+   "id": "opticalnoise-mirage",
+   "title": "Mirage",
+   "author": "opticalnoisee",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://freesound.org/people/opticalnoisee/sounds/851410/",
+   "genre": "electronic (not verified by ear)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/fs-opticalnoise-mirage/bass_851412_Mirage-bass.mp3",
+     "role": "bass",
+     "sha256": "b16ed673d87f62efcbc4b481e1026b26f1331e0c842becffc6be521e1ee2a377",
+     "seconds": 231.3,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-opticalnoise-mirage/drums_851413_Mirage-drums.mp3",
+     "role": "drums",
+     "sha256": "3d98e016cd3f699e1db4ac361a49a9a6117cf9ecc7052f3d7524053dadf9dd2b",
+     "seconds": 231.3,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-opticalnoise-mirage/other_851410_Mirage-background.mp3",
+     "role": "melody",
+     "sha256": "e4f10dcabd29d3fc64c78a7ae378b7405dddc5a9e0b3f70ecd75209f8a7116e7",
+     "seconds": 231.3,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-opticalnoise-mirage/other_851414_Mirage-fx.mp3",
+     "role": "melody",
+     "sha256": "1a467c5bfa40fbf89364c9b5ce6aae414546ea53fe9fe011f9e81fdecb46a839",
+     "seconds": 231.3,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-opticalnoise-mirage/vocals_851415_Mirage-vocals.mp3",
+     "role": "vocals",
+     "sha256": "b9b3da07d59c937244d7848e49ec277ad3b44930640096863ee1005b3f5e7c4a",
+     "seconds": 231.3,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Mirage\" by opticalnoisee, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://freesound.org/people/opticalnoisee/sounds/851410/"
+  },
+  {
+   "id": "deadrobot-orion",
+   "title": "Orion (144 BPM kit)",
+   "author": "deadrobotmusic",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://freesound.org/people/deadrobotmusic/sounds/623297/",
+   "genre": "EDM / dance (author tags: edm, dance, lofi)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/bass_623300_Orion-Bass.mp3",
+     "role": "bass",
+     "sha256": "a24e104bdb50a91c59d9008b501c36b50e4506c5834cfa1c8c513ffb50f6b710",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/drums_623303_Orion-Kick.mp3",
+     "role": "drums",
+     "sha256": "56abf66bb6b60d452d8a0ec03016634ee030524d215d07c60bb1d7163a54c597",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/drums_623306_Orion-Snare.mp3",
+     "role": "drums",
+     "sha256": "e6f31f3fdfcc1b47b5325ef85b303dfd2566540473c6b46a5849e0f4cde6a77d",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623298_Orion-Fills.mp3",
+     "role": "drums",
+     "sha256": "9571e4c0326954f09c986878d73240b154e3f38447e52fd3f901c46d91233cbd",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623299_Orion-FX.mp3",
+     "role": "melody",
+     "sha256": "86a0737bd8bc99a34420b909278509a5d4719f14aab9c1b2f0c9e086351bcc09",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623302_Orion-Main-Synth.mp3",
+     "role": "melody",
+     "sha256": "f416ed52b0de66f6d7f6477984b3e2d0c07f5be776fecd8fa21bba711c58b1eb",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623304_Orion-Guitars.mp3",
+     "role": "melody",
+     "sha256": "3b09824373b65ff93f68107909002d6b0f610541497270e526f2111453c32bd5",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623305_Orion-Synth-2.mp3",
+     "role": "melody",
+     "sha256": "c9ff3ba7422847181399c89dcca33d6713a56a30146585a8af8c73be71697645",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/other_623623_Orion-Textures.mp3",
+     "role": "melody",
+     "sha256": "f7b5f6ffdaa11a11a16373b713ecd0c46eb554a234965995cfecae1d19a658e9",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/percussion_623301_Orion-Percussion.mp3",
+     "role": "drums",
+     "sha256": "453849ce25835604d55b9a97c6ff3ca9f9a264b64027e6f761ffb70dd7df911a",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-orion-144bpm/vocals_623622_Orion-Vocals.mp3",
+     "role": "vocals",
+     "sha256": "2d5715469872524ded47e614e3ba62d3d223c09b03ec448b31428164fe12d009",
+     "seconds": 60.0,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Orion (144 BPM kit)\" by deadrobotmusic, CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://freesound.org/people/deadrobotmusic/sounds/623297/"
+  },
+  {
+   "id": "deadrobot-web-crawler",
+   "title": "Web Crawler (174 BPM kit)",
+   "author": "deadrobotmusic",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://freesound.org/people/deadrobotmusic/sounds/623187/",
+   "genre": "drum and bass / EDM",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/bass_623189_Web-Crawler-Bass.mp3",
+     "role": "bass",
+     "sha256": "955d9727a3b7d39aad8e5b1654cb29f7bdf31a6873c58434f1e290ec56cdecfe",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/drums_623186_Web-Crawler-Kick.mp3",
+     "role": "drums",
+     "sha256": "33d474bffcd9819c42f738126fe5b0eb63bb1035cd83fcae27226db0d538d51d",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/drums_623191_Web-Crawler-Snare.mp3",
+     "role": "drums",
+     "sha256": "e848675bbf1663d63259aa54fc8405afefc6cb6dd43aaddfc25245eb5e819ab6",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/other_623188_Web-Crawler-FX.mp3",
+     "role": "melody",
+     "sha256": "06372f48918a7a5ba577199f7963b16ed562752c8084e7627469ad47c01dc0d2",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/other_623190_Web-Crawler-Synth-2.mp3",
+     "role": "melody",
+     "sha256": "dd8a4939e86cc5b75134b693344afe1f1c53fc3ce1f01e360584a8fbd7659103",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/other_623193_Web-Crawler-Main-Synth.mp3",
+     "role": "melody",
+     "sha256": "a82f8328434dfd191410172c675d814c5e36cec75a4cd59e3c56dd9147c57f4f",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/other_623195_Web-Crawler-Textures.mp3",
+     "role": "melody",
+     "sha256": "009bc972d27f736d5edc6968200affca03dbd5533f282f13fdee8515272ff23d",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/percussion_623192_Web-Crawler-Percussion.mp3",
+     "role": "drums",
+     "sha256": "066808e074b86e639e43a63ac8d8accb30e7eabd849fac154214ac627db1f185",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-drm-web-crawler-174bpm/vocals_623194_Web-Crawler-Vocals.mp3",
+     "role": "vocals",
+     "sha256": "20cbbf6ea50654eacad8412c1bea259789e98242151428ae92c8d966e43fe48f",
+     "seconds": 41.4,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Web Crawler (174 BPM kit)\" by deadrobotmusic, CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://freesound.org/people/deadrobotmusic/sounds/623187/"
+  },
+  {
+   "id": "jcmac-let-me-get-a-drink",
+   "title": "Let Me Get a Drink",
+   "author": "J.C.MAC",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://freesound.org/people/J.C.MAC/packs/40534/",
+   "genre": "hip-hop / pop (not verified by ear)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/bass_725767_bass-guitar.mp3",
+     "role": "bass",
+     "sha256": "69440a6e10111a61a7853e5d759fd727cf9923ca5deb2e46bc01a9a2d4d7df83",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/drums_725769_drums-main.mp3",
+     "role": "drums",
+     "sha256": "c67ece17b31caf2a64694114afbf59fd1898aff9df85bcf9b12a8b0729dff94b",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725766_Moog-arpeggiator.mp3",
+     "role": "melody",
+     "sha256": "c700e3d706e912c424e5b42fa35d3bbc661d2ada3bff251dbb81c1850bbf2460",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725768_chords-C.mp3",
+     "role": "melody",
+     "sha256": "6fef31ecd48572f163de32236a3969d11411171a38fd63b16640ab25f714e577",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725770_growing-sounds.mp3",
+     "role": "melody",
+     "sha256": "9488c5cb6b207e4e9f7be7fdeccfb62d2c2c531c0b3a5004ac2253320e1b10fb",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725771_keep-it-steady.mp3",
+     "role": "melody",
+     "sha256": "b788c8be03aa39fc1ece75d3935060fbbbfd7a5e4df560226c1b2540e910db21",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725772_let-me-get-a-drink.mp3",
+     "role": "melody",
+     "sha256": "6c0e695e4ce9026cb78adefb153cd1225b2eeff202a0085823497bdb1f4d954b",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725773_organ-short-lick.mp3",
+     "role": "melody",
+     "sha256": "c39f2d8db8846bf955dafcf13cff5f9f0d337211b9fbbe33cbcba711a4556506",
+     "seconds": 9.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/other_725775_synth-whistle-melody.mp3",
+     "role": "melody",
+     "sha256": "1a8dd2fe2241f1fdfbb457a95d176612bb91e25723e41130417c78b6b8f3711d",
+     "seconds": 38.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/fs-jcmac-let-me-get-a-drink/vocals_725765_Moar-vocals.mp3",
+     "role": "vocals",
+     "sha256": "de477ec6acc0bb96bea4786513af6a76fa9786f8f0abd17c55e60e853862fd2c",
+     "seconds": 28.8,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Let Me Get a Drink\" by J.C.MAC, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://freesound.org/people/J.C.MAC/packs/40534/"
+  },
+  {
+   "id": "pascoe-file-bomb",
+   "title": "File Bomb (140 BPM)",
+   "author": "Richard Pascoe",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/FileBombRemixPackage",
+   "genre": "dubstep / reggae (sub bass)",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/01 kick - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "ca79adab7dea47e1382f204cf938930e4d3e1c333dcdd968918c02c0b9328ee9",
+     "seconds": 209.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/02 snare - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "089824e2975bb55c6ec69841c0d3eb50959e808d7a3ca8d53b35a79f0842dc13",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/03 hats - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "e6345e1910a1eafc4d2729c8d4adc7c7ac7dd341b2e545da0aa0c9f3b3ddda3a",
+     "seconds": 208.8,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/04 ride - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "b01cfedde0bf3b7968607b93d2283070e7120f405d302aab43c28615e6dcd071",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/05 cymbal - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "b9e27c4c426ab3c67a5247cdb4d15618d2220e462d567e0f9154aade070767b9",
+     "seconds": 147.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/06 tom 01 - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "bffeaada22cd8dfd037ec83e39d5234340ca268f1598d49619d22a3c77b8528b",
+     "seconds": 211.0,
+     "channels": 1,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/07 tom 02 - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "drums",
+     "sha256": "8b1fa6ab17a4e02d25e04876a932b0c367957950eca5bedd136e347d9a207d15",
+     "seconds": 212.5,
+     "channels": 1,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/08 sub bass - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "bass",
+     "sha256": "90a940e00be34f8326c235b97c41b7c2923a8bd484b7e7828ab603d70c4ee8d0",
+     "seconds": 209.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/09 katz complete bass - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "bass",
+     "sha256": "5d6ffcdcd8e1a70f020c0d5192a8a3e87227e6d1c0e782c12e21e3ec22588e78",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/10 growler var bass - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "bass",
+     "sha256": "abd750211578e802c9cb138cfc83ddf7e713e9aebe9fff071315752bc93d6727",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/11 bass bark - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "bass",
+     "sha256": "61bd4fb6d21fde6fee46f930e079fffa9058bffeb9e5ccc514e35fcd2517d098",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/12 keys - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "melody",
+     "sha256": "516cea986efdae8e2151dc1d9dcc7699d2e637d93fd14d0f5dffe84afa980243",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/13 beautiful grey keys - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "melody",
+     "sha256": "d4ff136d54fa1c995358b599a0300c3aaf387d78281123191a51e1e851e4e384",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/14 synth minor keys - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "melody",
+     "sha256": "dba7adca46828fc1d2cb9e03f900a5db6f420d69cc68c34d8e0ec1f3ce74483c",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/15 chorus keys - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "melody",
+     "sha256": "62ce438265a55c56fd4767f05b9a873d39db9f9e11f261fee0ce4bb9037c8119",
+     "seconds": 219.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "genre-packs/ia-pascoe-file-bomb-140bpm/16 fx necromancer - File Bomb (140 BPM) by Richard Pascoe.wav",
+     "role": "melody",
+     "sha256": "c4aa1c4dca64c63236e909575f03fb6a03ee4ae4bb60d1a99e5a0703b0dd4da4",
+     "seconds": 214.7,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"File Bomb (140 BPM)\" by Richard Pascoe, CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/FileBombRemixPackage"
+  },
+  {
+   "id": "wainwright-under-the-over",
+   "title": "Under The Over",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/StemCombo1",
+   "genre": "house",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/extra keys.mp3",
+     "role": "melody",
+     "sha256": "27806661e5e8c171a900ad7525596f8bdb4366d19c23f627a110caea5322b1cb",
+     "seconds": 320.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem bass 2.mp3",
+     "role": "bass",
+     "sha256": "9ee0867a1492fa20f16c3242df317f096a0bcab6966bee8907b342e88ccea738",
+     "seconds": 304.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem bass.mp3",
+     "role": "bass",
+     "sha256": "77e1e45b6e9a38ef0c63be8482c548f84d8d52a4d9d35621144e33c879213926",
+     "seconds": 304.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem combo 1.mp3",
+     "role": "melody",
+     "sha256": "06399e16889e7e0f449bbc0069e207205a1b275681bf6c30b232dfa883c6be4f",
+     "seconds": 305.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem combo 2.mp3",
+     "role": "melody",
+     "sha256": "7bc18e7a8acab5fb60e699863a7f9c3e97a1bd64e98c3a47352ea599ae3b8317",
+     "seconds": 305.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem drum.mp3",
+     "role": "drums",
+     "sha256": "57ae5485df0eadbb25f4a3f6f0925c50815135f78dbb7e6251d795292f6ee49f",
+     "seconds": 304.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-under-the-over-house-120bpm/stem keys.mp3",
+     "role": "melody",
+     "sha256": "418bdbc9db3fad2d847f2e35a5f7e0b0aa14a24816345c4ed22066628b28bd27",
+     "seconds": 304.1,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Under The Over\" by Andrew Richard Wainwright (archive.org uploader account), CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/StemCombo1"
+  },
+  {
+   "id": "wainwright-hardcore-1",
+   "title": "Hardcore 1",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_page": "https://archive.org/details/andrewrichardwainwright_hotmail_Mix_201702",
+   "genre": "hardcore (160 BPM)",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-hardcore-1-160bpm/stem bass.mp3",
+     "role": "bass",
+     "sha256": "9a0529804799357d923b0206261c6546c3f6e31109ec33e356453c60e4777fc3",
+     "seconds": 337.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-hardcore-1-160bpm/stem combi keys.mp3",
+     "role": "melody",
+     "sha256": "73f7862587eb6890af28ba33f767ffdead3e3daccd31fbc426881fc8b6a61fce",
+     "seconds": 338.8,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-hardcore-1-160bpm/stem drums.mp3",
+     "role": "drums",
+     "sha256": "8478e004125fe655cc59388db6da5e02b00fed5d12fdf87293f759de09031b5b",
+     "seconds": 337.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-hardcore-1-160bpm/stem gate.mp3",
+     "role": "melody",
+     "sha256": "4184f9a40ce7fed5431b9d3e6f404b0d99b98b21141484b4ab6cdd98decef277",
+     "seconds": 337.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-hardcore-1-160bpm/stem keys.mp3",
+     "role": "melody",
+     "sha256": "9c5a141e4fec0dad5ad8ebfad1aa3c71dd5814d2991d9d8a1ffd883699cbd2cd",
+     "seconds": 337.6,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Hardcore 1\" by Andrew Richard Wainwright (archive.org uploader account), CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), https://archive.org/details/andrewrichardwainwright_hotmail_Mix_201702"
+  },
+  {
+   "id": "wainwright-death-of-ase",
+   "title": "Death of Ase (Grieg) drum & bass",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_page": "https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20160814",
+   "genre": "drum and bass",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-death-of-ase-dnb/stem bass.mp3",
+     "role": "bass",
+     "sha256": "d7041e8f40303a9868183a1a484d2b65db676790adccb25050e4d432b25f161b",
+     "seconds": 156.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-death-of-ase-dnb/stem drums.mp3",
+     "role": "drums",
+     "sha256": "9c4658700ae55de0fb022c076a4468fd6164127ef52ab04d447ce59a4d112c06",
+     "seconds": 156.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-death-of-ase-dnb/stem gate keys.mp3",
+     "role": "melody",
+     "sha256": "fcf479f688818e0d51785a785093c915602ce924686259febe1d57a20f889008",
+     "seconds": 156.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-death-of-ase-dnb/stem orch 1.mp3",
+     "role": "melody",
+     "sha256": "ce66be2837c48b23072d770fdfae1ce739c72c033d4f16359979ec6eecd369aa",
+     "seconds": 156.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-death-of-ase-dnb/stem orch more strings.mp3",
+     "role": "melody",
+     "sha256": "09f246057dce5f0cdf553d2e1570c8ebff089c691fd20a396263597e30c625d3",
+     "seconds": 156.1,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Death of Ase (Grieg) drum & bass\" by Andrew Richard Wainwright (archive.org uploader account), CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20160814"
+  },
+  {
+   "id": "wainwright-trance-17",
+   "title": "Trance 17",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20170216",
+   "genre": "trance",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-trance-17/stem bass.mp3",
+     "role": "bass",
+     "sha256": "c41486736f5f28de3b66ed4e14aed4eeeb217c35fe8eaee849d385e234948b47",
+     "seconds": 308.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-trance-17/stem combi keys.mp3",
+     "role": "melody",
+     "sha256": "6cad43f3f30d46637b9bca243b1c386d7d2a95ad21c653e4d21f37cb3f325cd4",
+     "seconds": 309.9,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-trance-17/stem drums.mp3",
+     "role": "drums",
+     "sha256": "56006b589515d47dbc20b27f6720a084c6f39cae5e2c99ad803132f11611c3f3",
+     "seconds": 308.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-trance-17/stem gate keys.mp3",
+     "role": "melody",
+     "sha256": "3070e668f6757c66f06e52131028087dec6e16a8131ce7b74942172542027d41",
+     "seconds": 317.2,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-trance-17/stem keys.mp3",
+     "role": "melody",
+     "sha256": "f1259262e08638d111b376237d00909ff7780b70e1485f0e3a56a7fe31880267",
+     "seconds": 308.5,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Trance 17\" by Andrew Richard Wainwright (archive.org uploader account), CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20170216"
+  },
+  {
+   "id": "wainwright-zopiclone",
+   "title": "Zopiclone",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/Zopiclone",
+   "genre": "electronic",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem bass.mp3",
+     "role": "bass",
+     "sha256": "ede3366db3a2ecb9e07e472a8e6a5229735961a6048a14a02c33c647da084255",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem drums fixed.mp3",
+     "role": "drums",
+     "sha256": "c2c9363b6a63ba681fbf3d696f9569c3ea354cf3be8b2e01cc8b26f0b9a29a49",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem extra keys.mp3",
+     "role": "melody",
+     "sha256": "2f5daa403b493f38575f7c2ea5c152068925dace168b16d1896aa45fb70515ad",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem extra pads.mp3",
+     "role": "melody",
+     "sha256": "86b036c9b6cf6f9d0acef6070e1d81d1e173a30ce6df90371a17fdbbb51fa11a",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem gate keys.mp3",
+     "role": "melody",
+     "sha256": "4d993e1cb13fe7513d82b43bda90ffe7e633e1de7fe27a7690c71a7ec16f15da",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-zopiclone/stem keys.mp3",
+     "role": "melody",
+     "sha256": "0dbf87dc5d9cefd5581b91983f738879f2dbb18d571e21d368d62f2bcdef468b",
+     "seconds": 295.4,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Zopiclone\" by Andrew Richard Wainwright (archive.org uploader account), CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/Zopiclone"
+  },
+  {
+   "id": "wainwright-sizzle",
+   "title": "Sizzle",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC0-1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source_page": "https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20160423",
+   "genre": "electronic",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-sizzle/stem bass.mp3",
+     "role": "bass",
+     "sha256": "07e33457cf7754b8637753e613c3f071fe29c3b63b43058afefc21c045c7f9e0",
+     "seconds": 413.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-sizzle/stem drum.mp3",
+     "role": "drums",
+     "sha256": "aeb4710eaab07c028fc02ad405f51ef87eef95b582bb65b2121475b34b6b6a75",
+     "seconds": 413.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-sizzle/stem extra keys.mp3",
+     "role": "melody",
+     "sha256": "e7db76e8929e7b7b4fa533dea0f4c02f8d1c6288e6b5e2390691a5042e7f4829",
+     "seconds": 413.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-sizzle/stem gate keys.mp3",
+     "role": "melody",
+     "sha256": "93f4ca655887dd9f7feb57d23e9f0e5c665465ba94c51666bef0caa526445c35",
+     "seconds": 413.6,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-sizzle/stem keys.mp3",
+     "role": "melody",
+     "sha256": "b11c8ce2ae84b6222d2d5c5d933753c565a42c93180142d1e550fa8e2c060320",
+     "seconds": 413.6,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"Sizzle\" by Andrew Richard Wainwright (archive.org uploader account), CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/), https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20160423"
+  },
+  {
+   "id": "wainwright-fdt-y",
+   "title": "FDT Y",
+   "author": "Andrew Richard Wainwright (archive.org uploader account)",
+   "licence_id": "CC-BY-3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source_page": "https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20170420",
+   "genre": "electronic",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/ia-wainwright-fdt-y/stem bass.mp3",
+     "role": "bass",
+     "sha256": "eed2a3e41ea65ee2c362b4aa69670962b07117ec90bb7ab76534798c7dda5986",
+     "seconds": 384.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-fdt-y/stem combi 1.mp3",
+     "role": "melody",
+     "sha256": "400f3b881561b4be74db6b91e91af802fc844e5c7d0ab381e8ebcf03405c5d65",
+     "seconds": 375.2,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-fdt-y/stem combi 2.mp3",
+     "role": "melody",
+     "sha256": "4af1c102b3716127fa81505bbbece2a9217d20b1247ce4cc57ced7d604202812",
+     "seconds": 375.2,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-fdt-y/stem drums.mp3",
+     "role": "drums",
+     "sha256": "2dfa6d04eaa2efe3f64259d71ac4b776e85503da3ff7ace9de5dac091adaddef",
+     "seconds": 384.1,
+     "channels": 2,
+     "codec": "mp3"
+    },
+    {
+     "path": "genre-packs/ia-wainwright-fdt-y/stem keys.mp3",
+     "role": "melody",
+     "sha256": "0d3ddd04ce15608e857812a2ef41e7befb54c64b3a0ca83f059ff995ce130e35",
+     "seconds": 384.1,
+     "channels": 2,
+     "codec": "mp3"
+    }
+   ],
+   "attribution": "\"FDT Y\" by Andrew Richard Wainwright (archive.org uploader account), CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), https://archive.org/details/andrewrichardwainwright_hotmail_Mix_20170420"
+  },
+  {
+   "id": "arteshtorm-out-of-control",
+   "title": "Out of Control",
+   "author": "Arteshtorm",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/OutofControl-Stems",
+   "genre": "drum and bass / jungle (163 BPM)",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/3x Osc.ogg",
+     "role": "melody",
+     "sha256": "ffc97aa8a5671cf551b7331989a0c31ae7c1ccc1fdd2ad8214f8aa0e17f02279",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Amen Break 1.ogg",
+     "role": "drums",
+     "sha256": "a58b3f42c29f3b6d41e4f342bea7e300b4b2560248f3c7197f374b9155167530",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Amen Break 2.ogg",
+     "role": "drums",
+     "sha256": "b5cc547a9e3f1dbada77018c292dfba96a7487d53818ca73912d3e6d65e829b8",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Amen Break 3.ogg",
+     "role": "drums",
+     "sha256": "ecb74f198d3e2c37b4d8b6fdbb7aaf2d6b09dd6026a08b09929c314c50ab580d",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Amen Break 4.ogg",
+     "role": "drums",
+     "sha256": "4efb25310a453718fe8c8dbff08c66816bfa2256da58c7ba8bba9775fbf181c0",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Analog.ogg",
+     "role": "melody",
+     "sha256": "1efee34238b3c10d1cc9a30ce7152810ddfcbd00f8549fe4c590dd02d6181385",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Andromeda LS.ogg",
+     "role": "melody",
+     "sha256": "dfc5ff2f40c13355c666ed6f623c4bb43ad41c4c1725c4f02a951efa474ea352",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Beauty ToTc.ogg",
+     "role": "melody",
+     "sha256": "963d410b70325240b21107ccee4400bc00584aa49e304f316a07e29d662f2860",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/BooBass.ogg",
+     "role": "bass",
+     "sha256": "1eca4403433738dc22513d62669072e28158eaa7d9e3d95356147f79cfd6673d",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Colisey.ogg",
+     "role": "melody",
+     "sha256": "6eee8549bb30f5eb5d1d4f49d1dd2aca391444227911ec8a79231fc29e7c11fc",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Colossus.ogg",
+     "role": "melody",
+     "sha256": "4ac18937b30c37d739f482f3c74e519fdf348a6da3b12c5bf0e896fc9cdaa8ca",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Darkstar 2 ToTc.ogg",
+     "role": "melody",
+     "sha256": "600f140bd220526891a9dd9ad2ff0661f26ef0693f909358c5f162346728f12d",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Drum Standard Kit.ogg",
+     "role": "drums",
+     "sha256": "340cb2ae03489debfe1ab0745506f2311dd7e9501c4dd167cc4e67f95bcd5be0",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/DX III ToTc.ogg",
+     "role": "melody",
+     "sha256": "ddf8cbec86903ed662e5d0d871dff39558722b468fa1371d501444b774d16d4f",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/EZWider ToTc.ogg",
+     "role": "melody",
+     "sha256": "ab08bf78e97d160513e7633aa5b4207b1ce785b558d10d84a7f359a6a8f0a702",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Heart Beat.ogg",
+     "role": "drums",
+     "sha256": "6da8fba8569d7e063ae618f4103fa9128c7921086cf3412f0b8adf66256e098f",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Laboratory Claps.ogg",
+     "role": "drums",
+     "sha256": "a0c85b4a06bdec18257747e08dce0682e83d423a4030d669c828ffe4e95fccb5",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Metal Chords 2.ogg",
+     "role": "melody",
+     "sha256": "ff5f40b390885387f348e374b3640ab77c7c82ce8b29eff6eb0202a2dba897d3",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Moon ray 3.ogg",
+     "role": "melody",
+     "sha256": "fb234497793938a12bced1d578e6eda4f6456dd56c155711ea70442b5db8249e",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Nutshell Hi-Hats.ogg",
+     "role": "drums",
+     "sha256": "87d49134452455d2841a51628f493213fbdebc33dee57fd928c14a3631ae5c43",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/SFX Kit.ogg",
+     "role": "melody",
+     "sha256": "bd2f553260e4f193868dd9eb6261cb2aac6330ef79baa8e9a9f4b265d9ae1d68",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Simple HighPass ToTc.ogg",
+     "role": "melody",
+     "sha256": "ce9f11f0177fd84c9ad3b1abe7c58a1bd12b59e63d32d0cbdd5bf42213466d9e",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/Stereo ToTc.ogg",
+     "role": "melody",
+     "sha256": "720e9fd1bd6423b17165a56d891d2c490d16619548badc5f063a759c2f188d91",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-out-of-control-163bpm/STR Cello FG.ogg",
+     "role": "melody",
+     "sha256": "709b6a701bc70dc287b67ee5ea036248b998cbf9bcba32886b34d67228f8880c",
+     "seconds": 170.8,
+     "channels": 2,
+     "codec": "ogg"
+    }
+   ],
+   "attribution": "\"Out of Control\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/OutofControl-Stems"
+  },
+  {
+   "id": "arteshtorm-welcome-to-paradtise",
+   "title": "Welcome to Paradtise",
+   "author": "Arteshtorm",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/hq-rock-kit",
+   "genre": "rock / metal-leaning (193 BPM, distortion guitar)",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/100 Over. Gt..ogg",
+     "role": "melody",
+     "sha256": "6083b137b537298c98314e73ee89d29b1a1d0769a59bd10705ac1c8c9674f382",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Distortion Guitar.ogg",
+     "role": "melody",
+     "sha256": "20deb43ad56fcab510affa08a51449ffe643939fc9f641d58a5a416e7a513fc5",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Grv Kick 25.ogg",
+     "role": "drums",
+     "sha256": "8bdebe7dd0e6ea31bd10b7c17cd5672041eaf57b8d13e06180e03e93c3dcf899",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Grv Snareclap 01.ogg",
+     "role": "drums",
+     "sha256": "6ab1bf0e5bd2cc3b798764db9555d5463476b77ae0622c5c37f41183d02645c1",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/HQ Rock Kit.ogg",
+     "role": "melody",
+     "sha256": "29fa182eb13dab12fd9252997cf2e5722555f43ee96289004ff1b3dbc9d80785",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Laboratory Claps.ogg",
+     "role": "drums",
+     "sha256": "7eef61131eb103eafe230702837de250f8630d0345e0da4348fc39bd572b0717",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Nutshell Hi-Hats.ogg",
+     "role": "drums",
+     "sha256": "88a21ed743a20725cae5082d72baf4f7999a4eee42c28ecf5f17b6719ab52f6e",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Orchestra Hit.ogg",
+     "role": "melody",
+     "sha256": "44af0fab086e05ec0004f771161f5e51a4f71d7d1a557694cd52138d9e1f4e56",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Pragmatic Percussions.ogg",
+     "role": "drums",
+     "sha256": "162c4c40cbe21c2f89014321f6be628a6c47a30e27ebe748ec5fad15e9a73daf",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Real Percussions.ogg",
+     "role": "drums",
+     "sha256": "680e6061273f920d83f11bb96f0fdaed59f02ad39961f3f12601f915451245de",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Reversed Cymbal 2.ogg",
+     "role": "drums",
+     "sha256": "4749ae3c8799eb3a1871b1713ee13974fb063d290908e8df034049184769d8ff",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-welcome-to-paradtise-193bpm/Steel String Guitar.ogg",
+     "role": "melody",
+     "sha256": "f2373be20f2ed6406ddce8026798bea71b0a322760c3197a4208a217f6dc0afc",
+     "seconds": 153.0,
+     "channels": 2,
+     "codec": "ogg"
+    }
+   ],
+   "attribution": "\"Welcome to Paradtise\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/hq-rock-kit"
+  },
+  {
+   "id": "arteshtorm-dull-jungle",
+   "title": "Dull Jungle B-Side",
+   "author": "Arteshtorm",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/DullJungleB-Side-Stems",
+   "genre": "jungle with distortion guitar and orchestra",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Choir Aahs.ogg",
+     "role": "melody",
+     "sha256": "e8b49903bab39c8f00def5f5f868d2c366a560fa067432164fa73f64cf3bd53c",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Distortion Guitar.ogg",
+     "role": "melody",
+     "sha256": "5e7239678bce27e35d5fe496d294b80478595008e7b8289d436dd6a0d110dd33",
+     "seconds": 209.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Drum Standard Kit.ogg",
+     "role": "drums",
+     "sha256": "c8b48b5c6ff3525745c939321ca1ecb1c1f05d01a604f8c4137daec1c559fb7a",
+     "seconds": 206.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Electric Picked Bass.ogg",
+     "role": "bass",
+     "sha256": "2d49a54a7e30fedb86cd2da71ede02d91e7617e753cc3500b67b49c3d3148ebe",
+     "seconds": 206.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Feedback Guitar.ogg",
+     "role": "melody",
+     "sha256": "c147c420b36827dc54dfdce1043ed7529749caa30d6aba4b7442d89d5f0acffa",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Harmo Pad.ogg",
+     "role": "melody",
+     "sha256": "c2e93ab151e2733cf972c19cc77658c4e2698a5155a455da3da6e1cd7d634872",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Orchestra Hit 3.ogg",
+     "role": "melody",
+     "sha256": "0eba7d319dd13dd1ac92c17f8292149729fd24833215c7219ed0bf526805544b",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Orchestra.ogg",
+     "role": "melody",
+     "sha256": "be982b008c4f0c6d9d2e7ab9d6d8aaf2780aec8e581af3b6072352024c7494af",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-dull-jungle-b-side/Strings 2.ogg",
+     "role": "melody",
+     "sha256": "9ebb3b292601e5cbb44de5efb5fbbc664cb81a41f0a9cb07f748a0f777f4adf5",
+     "seconds": 205.7,
+     "channels": 2,
+     "codec": "ogg"
+    }
+   ],
+   "attribution": "\"Dull Jungle B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/DullJungleB-Side-Stems"
+  },
+  {
+   "id": "arteshtorm-mirage-or-quantum",
+   "title": "Mirage or quantum? B-Side",
+   "author": "Arteshtorm",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/mirageorquantumb-side-stems",
+   "genre": "orchestral / metal chords with 808",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "test",
+   "files": [
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/808 Boosted.ogg",
+     "role": "bass",
+     "sha256": "624a0a5712b6763b5b2975a110b406fc491772f92f1adca30b3bccc631b91108",
+     "seconds": 165.0,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/808 Tom.ogg",
+     "role": "drums",
+     "sha256": "7fa6c6dbc918a49fcd36d2cc2dea1f41f51d1255f21577716093b9a531fc5de6",
+     "seconds": 166.8,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/BeatVox.ogg",
+     "role": "melody",
+     "sha256": "b9ce6f6f969e60029376db67ce93d26d80439ac557ba5444b3f11af399463744",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Buzz Reese.ogg",
+     "role": "melody",
+     "sha256": "83690c912476b02007345e638e7e2def74291fed81fd40a109d228b1e5b03912",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Castanets.ogg",
+     "role": "drums",
+     "sha256": "6971322a68334e083ff855647bb17f6c01c4309a712eb9bb62458e78f24a29ed",
+     "seconds": 165.9,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Cymatics - 1 2 3 Jump.ogg",
+     "role": "melody",
+     "sha256": "268984f4c8be5eb6c4b282d589a217c4b258994e0353146b02d463a7f524d047",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Double Bass Staccato.ogg",
+     "role": "bass",
+     "sha256": "ae236fbc89325fe306f860619aa19ebc59f9def538389fe1254a1fc29ab69af7",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Drum Electronic Kit.ogg",
+     "role": "drums",
+     "sha256": "ae5cd6fd0a467aafe1383a82393c19b19baa63369101266cf864fa64f9c2a424",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Drum Orchestra Kit #2.ogg",
+     "role": "drums",
+     "sha256": "05fee7d49a3e2a9b72503ddfb3aa8d77a0da5f042789dbf2828a2270f01a0d7e",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Drum Orchestra Kit.ogg",
+     "role": "drums",
+     "sha256": "feed9ecc8d70a735c52ded0a1333fbc1346a0831fd843da6930bc6d7289f1126",
+     "seconds": 166.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Electric Picked Bass.ogg",
+     "role": "bass",
+     "sha256": "4da22d972138ab5e5d86fa9504d3e04dda78a3b6e549ee537f0b29c1025ea96d",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Gun reload.ogg",
+     "role": "melody",
+     "sha256": "4a5eee0d53ad6302072af61902e17cae97d26fc3c96ad077df12e59238f95dd1",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Metal Chords 1.ogg",
+     "role": "melody",
+     "sha256": "5c9ad3fc2e47e55b21bc9b4a27c5b880b6a67ea4fcedd24d84264006ee135ea6",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Orch Horns.ogg",
+     "role": "melody",
+     "sha256": "da1fd00e6981192c9eec231de5bfa9f288fee0481a0a33eaa9d0f7cc0d1f96f7",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Orchestra Hit 3.ogg",
+     "role": "melody",
+     "sha256": "df04a57ba1201c8dfb31f984674aa7750268ddccf28d17cfa8ca5252c1f7f89d",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Piano Dark.ogg",
+     "role": "melody",
+     "sha256": "90ac153266b745d6db22af6c7f1ec8c169c89046b029f2c5384e6617f8b00d70",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Pizzcato Strings.ogg",
+     "role": "melody",
+     "sha256": "2a07e315d577eb1285d5138f4bec349ca8ec7a606daec2abb6bbb526e3573a40",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/SFX Kit.ogg",
+     "role": "melody",
+     "sha256": "2a7b3450adf84973bff9c7492f0fdd14420a0e033768b476652bf9f97af5a700",
+     "seconds": 165.2,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Square.ogg",
+     "role": "melody",
+     "sha256": "7d510ae12df1d8416a33ecdb96fce1e8d6c807c6d7cd3862a3f57df10c51b312",
+     "seconds": 165.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Strings 2.ogg",
+     "role": "melody",
+     "sha256": "7e3966830c31112c85115d8c06aa0e0f7ce3dc0acbe32d5ce8f4c76945a5b02c",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Synpluck Cave.ogg",
+     "role": "melody",
+     "sha256": "b5d3bc80fa297c810ec0b8a7e7bbf2ea9ed80c1726b8d1d8b0ad137e81ac0070",
+     "seconds": 166.6,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-mirage-or-quantum-b-side/Timpani.ogg",
+     "role": "drums",
+     "sha256": "abfab14552d75280701340847220270fe8688c09b4cabd60950a25f4edee7cd1",
+     "seconds": 164.6,
+     "channels": 2,
+     "codec": "ogg"
+    }
+   ],
+   "attribution": "\"Mirage or quantum? B-Side\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/mirageorquantumb-side-stems"
+  },
+  {
+   "id": "arteshtorm-baussea",
+   "title": "BAuSSea",
+   "author": "Arteshtorm",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://archive.org/details/BAuSSea-Stems",
+   "genre": "EDM",
+   "kind": "real-multitrack",
+   "has_vocals": false,
+   "split": "train",
+   "files": [
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/808 Synth Blasted.ogg",
+     "role": "bass",
+     "sha256": "563a9fa7f17e03d8778c34238a954b1a61810080f81e7e657ec1349af9422401",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/909 Snare.ogg",
+     "role": "drums",
+     "sha256": "21b87fd25e0657c61491290b46a23435078ab2bea75e15c432fccf67dfaac9ba",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Acid 3.ogg",
+     "role": "melody",
+     "sha256": "fe828a095fd71f7bed2850bdec2def91feb59dd7e05b3afbf279497d2e8fcbd0",
+     "seconds": 177.3,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Bass Pizzicato.ogg",
+     "role": "bass",
+     "sha256": "38022c8b5eb7c9313e06395437a112525f05a748cd82f7e6442a6287a28c743f",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Drum Orchestra Kit.ogg",
+     "role": "drums",
+     "sha256": "b1696f887bd67bbadc21c903238d8e35c386abeb27c508e6af667beef5af0ca7",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/FG I am Monster.ogg",
+     "role": "melody",
+     "sha256": "e78b6f855b2280d86c4c3bbde53cca98270a5ef87b1e683eabf17d1775ba43e3",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Grv Kick 20.ogg",
+     "role": "drums",
+     "sha256": "0c2c3288f948d46dbb051114f95be3c0cc7ed25ff862e306fb7a2a71f745a44f",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Grv Kick Acoustic 01.ogg",
+     "role": "drums",
+     "sha256": "8072a079e49c4ceff446ba83ee1ec335c7a997a45435e82672961414e231d119",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/HouseGen Snare 12.ogg",
+     "role": "drums",
+     "sha256": "e44febc5634aee9d0ca1e8ee2646795cec1a330df416e5816fef39df086c2935",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Metal Chords 2.ogg",
+     "role": "melody",
+     "sha256": "715b3f8107ff0ecc595445b8cd0a5572d85fc844ad5433c3050765cd76bb6164",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Nutshell Hit-Hats.ogg",
+     "role": "drums",
+     "sha256": "ec736aeb2aed0efaf3c4a09b98461f7eb505b90d58ed0fd5f333dd93bb8c3ff5",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Quantime Percussions.ogg",
+     "role": "drums",
+     "sha256": "800a57c4e3ff261d253e11a9b3aa00e532201178202018d67877ccc4e777d6cb",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/Real Percussions.ogg",
+     "role": "drums",
+     "sha256": "ebfacc69cae7290c79cc73eaf71d77a2d18a34a236c5b71e6521a74d8c919981",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/SFX Radio FM Drop.ogg",
+     "role": "melody",
+     "sha256": "4a7ff73fa6d4641c4332c7e7f38ef1ef8e872a804f6676cc91dfeb4a458059b9",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    },
+    {
+     "path": "genre-packs/ia-arteshtorm-baussea/SFX Splash Noiz.ogg",
+     "role": "melody",
+     "sha256": "033b89b9fefbcbbee052316ac949b7ef48220e20a33de8095346d5b3b36f268e",
+     "seconds": 177.1,
+     "channels": 2,
+     "codec": "ogg"
+    }
+   ],
+   "attribution": "\"BAuSSea\" by Arteshtorm, CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://archive.org/details/BAuSSea-Stems"
+  },
+  {
+   "id": "albumdb-01-extraordinary",
+   "title": "Extraordinary",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/bass.wav",
+     "role": "bass",
+     "sha256": "e25218c15b730a201a03f6fdc2cb8945c194eadc31305518eee07f9a2c339c57",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/bass_lo.wav",
+     "role": "bass",
+     "sha256": "52ef3c524b96aa5a8b9a4d3874c56a1a842830b844e0499291ed8687860d5bd0",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/drums_kick.wav",
+     "role": "drums",
+     "sha256": "2fd33ae4e0dac392a554f2b34a0d4a149a77c375d2930751879b01c802439732",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "84af17c9759f3f36885baadfeb16622eca5cb759c33057df381d9d0317acd60e",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/drums_snare.wav",
+     "role": "drums",
+     "sha256": "f6639f1b7e1b1156902c06b23410576c054b395d662dd16504ac57da832a040e",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "242c2d31b8ab1f10a87a1b669beae3b5b0808ebbeb7343f1819bffd7aa24df18",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/drums_toms.wav",
+     "role": "drums",
+     "sha256": "f317dacae17f5d03293be5b5b081690e72259e7ae4c18ebe7fefd7b9808e0da4",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_lead.wav",
+     "role": "melody",
+     "sha256": "cc7e2ca9cfefd74bc08a8066d7202975b610e54e588369283a877b9bfaef5587",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_2.wav",
+     "role": "melody",
+     "sha256": "b75c77b1db3d46fcde92dc98a49461466637c18049e253c10d8b97417ca11a20",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_3.wav",
+     "role": "melody",
+     "sha256": "3603daef5ff9816d939a83504e793638e374ab07bf00bcb81c2558473cacd5e5",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_c.wav",
+     "role": "melody",
+     "sha256": "97fbcd0eeeaf27807e05e48637e10151c847d8a20a82a81495e4383bc0cce8a4",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_l.wav",
+     "role": "melody",
+     "sha256": "ebb312882a559981cdca5b3c5ce9c04fcce455a4b0269ca8ffa140642f1a7dac",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_l_2.wav",
+     "role": "melody",
+     "sha256": "93923f8cf358fae3389e9495e9b518cf7aa6a20015271bc80e0a7c850fb6e735",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_r.wav",
+     "role": "melody",
+     "sha256": "db99271a7998a341eb62c90ed65f56b7d4a8770024f7a34068f1dc1e791d5f65",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/guitar_electric_rhythm_r_2.wav",
+     "role": "melody",
+     "sha256": "bae5aad21ef2220adf5ef9d3d5a33c6f8f2b790ed73c2ec3544bc7065ec665ca",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/keys_synth_hi.wav",
+     "role": "melody",
+     "sha256": "07f815d1bed52fbbf9a7e4cbac735bd987f9f6e636bb6f5120b7f6dafcde1ced",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/keys_synth_lo.wav",
+     "role": "melody",
+     "sha256": "7eb87384ce667a90328808b2205cb40b04fbffc3264f970faf9114775e996318",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/keys_synth_solo_3.wav",
+     "role": "melody",
+     "sha256": "414e61d33372479cda08aa99b2f4e883b52564330787c15f29d48a5e89db42b1",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/keys_synth_solo_hi.wav",
+     "role": "melody",
+     "sha256": "02d4a5fff2478c73f1fb8c161ebe9105ab1a1088ece08a792abb9a87a7346908",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/keys_synth_solo_lo.wav",
+     "role": "melody",
+     "sha256": "686487f920cdd79e61761ff0ead64b5d36cb178b96db3883a3e1110f1ef10dcb",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/vox_backing_chorus_l.wav",
+     "role": "vocals",
+     "sha256": "490df118f09cccf07222618c126a82605740f08b60c31376d8185cd2f4f0453f",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/vox_backing_chorus_r.wav",
+     "role": "vocals",
+     "sha256": "87d56fc2861de14a22e7e4130f200f906b461bbd647ff967f82e856816f598ed",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/vox_backing_verse.wav",
+     "role": "vocals",
+     "sha256": "2e5aa9e069e9fa5a008e171244a35ea5077edee3d4434115f023d7df1526bba6",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/01 Extraordinary/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "2ddf28e612c1a71551daad3c3b1ab6960a2749693c45565626f10f36fbd046ab",
+     "seconds": 114.2,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Extraordinary\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-02-no-more-mr-nice-guy",
+   "title": "No More Mr Nice Guy",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/bass.wav",
+     "role": "bass",
+     "sha256": "9900d971786dede15322e1bf4fb372a522038274b491e2a49d9d4c8435db9188",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/bass_melody.wav",
+     "role": "bass",
+     "sha256": "dfda472ce128dd20d8b2d7598db043caa596821d3480d7124fddb86de7c6567a",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/bass_synth.wav",
+     "role": "bass",
+     "sha256": "8e0d8012994d8e918ebff1ad88eb345a422ae0cdd6d09dde837b76c899e63d97",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/drums_kick.wav",
+     "role": "drums",
+     "sha256": "bd8e41bb088b95f771360ebeea6f88f10465081d9d2f793b3f1a69cf9cd901a4",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "5426be04d04a511efc21c692bafeb840e99b800e3a36d62d16e637e3a7b5d921",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/drums_snare.wav",
+     "role": "drums",
+     "sha256": "aabe09c79ba96017b903fcf3a797f85bc9264c280e27176f5b3255fe65e684e8",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/drums_snare2.wav",
+     "role": "drums",
+     "sha256": "c8c3c08b97814816d610e0fb0cf8313951a9e6846e7e879ab8b81e159fd724e9",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/drums_toms.wav",
+     "role": "drums",
+     "sha256": "87f4fa646f5f677c0d115e1a420b023f03c82bfdaed437d8431e06785e779377",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_acoustic.wav",
+     "role": "melody",
+     "sha256": "b7db3286e6aa092e2c46a5425dcd1959ac8bd9156a93909746db202b2738ab95",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_smooth_l.wav",
+     "role": "melody",
+     "sha256": "43b26dcbf65282dc8d02eaf4c84fe386943f3c9835cdd78140a2e1af8d18b439",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_smooth_r.wav",
+     "role": "melody",
+     "sha256": "413fb3e8c1dec5df329831b3f39c4e04d4313026dd33b7adebb655ab6417d662",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_solo_harmony.wav",
+     "role": "melody",
+     "sha256": "7b85821e706d4db9750f8a733d149af1de251daf90efc853c29f51d7a4d1a3bf",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_solo_l.wav",
+     "role": "melody",
+     "sha256": "b0556d7c155ee9be12f1e4afe8767fe17317acde12e35f90df7fbde537c75fb7",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_solo_oct.wav",
+     "role": "melody",
+     "sha256": "dd4c23d97f7ee8d8420b19b2e27786e7864e6997385f29a35c575d4329aafea2",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_solo_r.wav",
+     "role": "melody",
+     "sha256": "d948c7b506fc444fd7ce46835eb4e77247500c27fcc8ed9b3e1305067aea0c71",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_strum.wav",
+     "role": "melody",
+     "sha256": "23d14c2216d23b75382a89d503a07abcc0a2d7697740bf9877eb1d915fbd2d6e",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_wah_l.wav",
+     "role": "melody",
+     "sha256": "50280eb6660d38b8736f6ce63141422f9523bdd1f3013c3a27ba3115c6316bee",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/guitar_electric_wah_r.wav",
+     "role": "melody",
+     "sha256": "31617f3abf45929466b6109bb2e26c0670e385278c7e9bbfd47a203064884f4f",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/keys_synth_l.wav",
+     "role": "melody",
+     "sha256": "19d1d5ee4e4609a5fc62f373dc568c41d31cb18c50cb3c8189cf85d31c8ec2dd",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/keys_synth_r.wav",
+     "role": "melody",
+     "sha256": "b47f6139f2a95dfd51474cc60bc4a8e577e974a3005be89cf3f39f471b670514",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/perc_claps.wav",
+     "role": "drums",
+     "sha256": "f3fe41bd4917b81d41d7840d40bbaaa82c8a1d68596bdc04225f6e9665e931c3",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/vox_back_c.wav",
+     "role": "vocals",
+     "sha256": "3bc04625e1bc0aeb6380abe5bf2ba7016755ab50b209d4f255604dbbe142d6e0",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/vox_back_l.wav",
+     "role": "vocals",
+     "sha256": "881cf61c661db2c4c0d99c21f32c89f81f9040842b54c4a42247717fc8a1ee7d",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/vox_back_r.wav",
+     "role": "vocals",
+     "sha256": "521a52a97c889ec5fabb830517ca457fdd5c6696b1f6b1be3e5a78efd8bf7ff7",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/02 No More Mr Nice Guy/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "98f7d080047dfeae94417a06c9ae959542fb08974d8a813753953ae5106a112c",
+     "seconds": 216.5,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"No More Mr Nice Guy\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-03-karma",
+   "title": "Karma",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/bass.wav",
+     "role": "bass",
+     "sha256": "31d724e8b1bfe25de0ca80ef94c918da63275c27facc74b23c10e8b549e0bfb9",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_cymbal.wav",
+     "role": "drums",
+     "sha256": "78d7316a41f0862556ec37466df244f25bdad4b2adf9f96cf80dd0a586ebbfe8",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_cymbal_reverse.wav",
+     "role": "drums",
+     "sha256": "8e16de38ee903aa8df5e38d4612ad63e2ce4ab3a0547d2b0078f3016b8cafd5a",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_kick.wav",
+     "role": "drums",
+     "sha256": "dc4c09416309faef8712afb8998497908320937010dad73aa254438ce6c39bbc",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "20ce4b6096f5c1ecce333b3a6229f483d4c04a1d2c50e8c45acacbc34db08c9d",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_snare.wav",
+     "role": "drums",
+     "sha256": "e7aa257a4740016360f864d2e13943114430cc5938a078aa8e2f819916062c7b",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "13c0968c57e34e70b31531643b44f34f5aa2f84f8fedeaed6447bedce209c80d",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/drums_snare_rim.wav",
+     "role": "drums",
+     "sha256": "b40046c5daf5e26c9816646df8633e19de7f6851c7fdaf28d0a6c5aacab1aa4f",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_acoustic_lead_harmony.wav",
+     "role": "melody",
+     "sha256": "f6f8b2bb33bea6257ae183ebca485f18537a415a45d42e07d975c88b3552ddb0",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_acoustic_lead_l.wav",
+     "role": "melody",
+     "sha256": "589bf821778528861d5ecd9f70e4cd3c82880e738e7127d3ec35c64aa23d2533",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_acoustic_lead_r.wav",
+     "role": "melody",
+     "sha256": "2204ae9e6a77afabbb61b69a8321ad03dee3e58af70803c084216a2506ac5df0",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_acoustic_main.wav",
+     "role": "melody",
+     "sha256": "232df7c007f28d5b44036e7b689f351842ffae3a40982209c1ecdee308f34025",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_electric_lead_l.wav",
+     "role": "melody",
+     "sha256": "5f6bd4bc7f840a75c56d18e9a54d772e3413184f12704ccddec4b4711d33b779",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_electric_lead_r.wav",
+     "role": "melody",
+     "sha256": "60055cb61786d82adc4d3ff992a93183b1b86e11a1391807c91a01c31208ab9f",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_electric_rhythm_l.wav",
+     "role": "melody",
+     "sha256": "3bf15b2eb048bc3cf2e07789f37cb215fe4a3f58361a611d941ac21fc73d280a",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/guitar_electric_rhythm_r.wav",
+     "role": "melody",
+     "sha256": "0a89ddc1d9ebf947e801c347754464e98109ab57216a171803a1f283e4229f07",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/keys_piano.wav",
+     "role": "melody",
+     "sha256": "c6fcbfbd609ff27de125723c30581fc48314d08d5caa1fa5c1de7866cc2722bd",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/perc_shaker.wav",
+     "role": "drums",
+     "sha256": "d3107606e053e5254f2db592d1cf24e15e33e0a79a8c5f55b4bf6dd406659d91",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/perc_tapping.wav",
+     "role": "drums",
+     "sha256": "fd1e664d6edb15ea075312fb2570c3b33e3cefbec6eabc45cab5b112fa3a824a",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_hi_2_l.wav",
+     "role": "vocals",
+     "sha256": "2fc51c132b4ae0cd0ba20a2c2ab1ace22a4286768ba107d9b33f38efd1822de7",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_hi_2_r.wav",
+     "role": "vocals",
+     "sha256": "a7caf3031f6e45e96891ab367714cbe8ab337cd9c8b985e9bf1266c602104cfb",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_hi_l.wav",
+     "role": "vocals",
+     "sha256": "53091b7118531218b8cb8053adcb4039d5a45b766c5c6f61460d9296c4330ab0",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_hi_r.wav",
+     "role": "vocals",
+     "sha256": "36007cc3cdb14c92f90cd38cf4dde3279746a8ad1078f45cb3ffbda8380943e1",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_low_l.wav",
+     "role": "vocals",
+     "sha256": "6d27845a3f79cdfee54d7d64865f35f3f0d0e070f7249e036ca3e07fc073ace2",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_low_r.wav",
+     "role": "vocals",
+     "sha256": "2e9312071efa0f76a9893426f3f8533d394e8366a8524584f8a427c37e6b1238",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_outro_l.wav",
+     "role": "vocals",
+     "sha256": "1582a17563a6c1df7357b5366036ccad8b078b580b3f6b31ee267cd97b4c1336",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_backing_outro_r.wav",
+     "role": "vocals",
+     "sha256": "94b0da35437069fbbdd5b4a45516a0e836468c3305889ec0a06d848c9c6141fa",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "c53949764f81a97b776ae8623688983585fc795bd2fd76e86df736bb228843a5",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_lead_double_l.wav",
+     "role": "vocals",
+     "sha256": "117ce6c40f3c2fa5218a8962ecb4f4e61dc38507e54fb2389a20ae421481747b",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_lead_double_r.wav",
+     "role": "vocals",
+     "sha256": "cd5080deeacee305970c96e8c5c5c0e8373851053a86634b3ba745f8ce26d06c",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/03 Karma/vox_lead_outro.wav",
+     "role": "vocals",
+     "sha256": "16413076d799f24583bea7ad574e74a662ced3f565ba080f76ff96867fbdebf8",
+     "seconds": 198.7,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Karma\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-04-magistrates",
+   "title": "Magistrates",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/bass.wav",
+     "role": "bass",
+     "sha256": "656947de30bb74fd3b768e12bde60bfea1acfb0afec0189a0d53eaf4ee4b7465",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/drums_kick.wav",
+     "role": "drums",
+     "sha256": "3b4bfd0a986cd441a639f9257a17be96dd16baa8788bfcc11e4135099145cb4a",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "b923f296c659d3c1228e37d2dd48582fe398f7875915755a918ef5b65e655d25",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/drums_snare.wav",
+     "role": "drums",
+     "sha256": "af58ce08b1ffe2d693d105ab2802ec396487e94936521369cab9615ca2765fe9",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "45098effce9ee4296cdb7171c097c9b04cfb8cf909491a0a6afb607db6b16d05",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/drums_toms.wav",
+     "role": "drums",
+     "sha256": "95c9fd62c88486a54588db71bfbf20fccf543585ad79e036711ee93dee448d7d",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_acoustic.wav",
+     "role": "melody",
+     "sha256": "4065e5958c05fa722f44a3775da776c6d9b4fe7a164f15bebb217965d46d2c56",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_background.wav",
+     "role": "melody",
+     "sha256": "6288cc2e48e5b243a965c4113ad56f9f76b420e6de193138228ad8c4ff5b000b",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_intro.wav",
+     "role": "melody",
+     "sha256": "fbfff1af50cc4792b0836a75fe7187b2d2abdf2c91bbff232ba37345d5c99857",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_octaves.wav",
+     "role": "melody",
+     "sha256": "8d1a3a9891d970719c63fc3c8912738fbdc8a83887960d39d94fe44e3c2fedfb",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_octaves_2.wav",
+     "role": "melody",
+     "sha256": "85b46e8ff789630409e48b2addaa4ad9639c863ea52bfa6733483d54e8ccc119",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_rhythm_2_l.wav",
+     "role": "melody",
+     "sha256": "234dd9ef1e80486fb843a97ac8ff48d8c0363691598476ba3d8ee0d1ae24d658",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_rhythm_2_r.wav",
+     "role": "melody",
+     "sha256": "421bb0fcbb82a8ca2d481d8b879d102fd7fe485c305ca5d8021ed9d5c51acfea",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_rhythm_l.wav",
+     "role": "melody",
+     "sha256": "9d9470da2f95da0ed540818e55a8eeee809a32f5597cc471dd8f9f4fb155b72c",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_rhythm_r.wav",
+     "role": "melody",
+     "sha256": "d0f977004384cb9fe9abd743acd811166d69ca66a4ca701e0ac1fe5b74f03150",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_solo.wav",
+     "role": "melody",
+     "sha256": "48a3ff68f02e5d22e3757797f766be3b25ad36bf70e67a8712327c2895d70cdd",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/guitar_electric_solo_harmony.wav",
+     "role": "melody",
+     "sha256": "983d8b309a86400e650a90ccf0af05ce350318fed8c573f8d1cbf76ce99b88ef",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/keys_piano.wav",
+     "role": "melody",
+     "sha256": "5983e45bed3a1ea43ef0f4f7bd5d2dd87e674399fc2289c1298660d315d0aaf2",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_1.wav",
+     "role": "drums",
+     "sha256": "654a2db7aa94fa2c7e3d3c92a737de6e16a54b0384f6f06b28342a0e7fcbcf5f",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_2.wav",
+     "role": "drums",
+     "sha256": "5fdf9e1665594378ea3888fbfa76dd26859a21ca85de67d6aa794fcedbf6422a",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_3.wav",
+     "role": "drums",
+     "sha256": "ff66df728458c3bf9786631d505984611d5bf31c13862d362c21fbbcaf57fbe2",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_4.wav",
+     "role": "drums",
+     "sha256": "e238e25a8d31710d03011ebcf1d18e26deb96e300f8bdbda0583700dfb7fc5e7",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_5.wav",
+     "role": "drums",
+     "sha256": "40006de1bb9d6ad3d2b6c2047f0f901b1260283b3b0fcae9707a1b90af6d64e7",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_6.wav",
+     "role": "drums",
+     "sha256": "e17c09bf8ed76ae962a4537cf904c209e6924c25a97576f94b14f113a34738d1",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/perc_clap_sample.wav",
+     "role": "drums",
+     "sha256": "7f1cf768951f1f3556f63dc1abeabc5531f54e7467a72b0028dc54e7787aad72",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/ukelele.wav",
+     "role": "melody",
+     "sha256": "3bc7161f82e78f41e5df67195d5cfe2c32393cee1b45ff1eff5d893d048faffa",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_c.wav",
+     "role": "vocals",
+     "sha256": "c4f1224d258e3e3dd6269a2b92e1a7c6361d5504fecd20e8dce71b62f27ed5d8",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_hi.wav",
+     "role": "vocals",
+     "sha256": "ea10484534d8a30cc939de596bbe6847a61ec4ea374256557869f04c725837bf",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_l.wav",
+     "role": "vocals",
+     "sha256": "0c0bd49bbae259af0715adf5aa55a7e4faef3d2ae55926bf8ceb3c80e62a13ac",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_lo_l.wav",
+     "role": "vocals",
+     "sha256": "b407f7e7ffdb87e17996d4d414e9f824b47ad3b8281bd3bf64d0d16290ebf066",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_lo_r.wav",
+     "role": "vocals",
+     "sha256": "facb535f68e3ee68b5dd1e0d1add55b2d265200685c549efdcb774e51bb73db9",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_outro.wav",
+     "role": "vocals",
+     "sha256": "17cf3d8d261ab402bb32012fd400335b3491ef9b2de47c8ced809aa0abc0b0d1",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_r.wav",
+     "role": "vocals",
+     "sha256": "a88fed4461c0cfa9b3d5c4498a117c596b4f85f7ad0c6e52cbba9624b9a06bf7",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_backing_response.wav",
+     "role": "vocals",
+     "sha256": "721d9e89c9d5f7b552f4880a698bd418db959fa814391add60db4cd3f8a00e29",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/04 Magistrates/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "d6fff8fdfb5bd10ac39f7de79d8fca788a6df3ac2c4e9e31adcbc14b9b780771",
+     "seconds": 281.7,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Magistrates\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-05-diva",
+   "title": "Diva",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/bass.wav",
+     "role": "bass",
+     "sha256": "230d2c85e61c3e5586750c5081fd0db90669ba6e2e0979b4517cf7ab969e13ba",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_intro.wav",
+     "role": "drums",
+     "sha256": "853985da4aefd2391b1c3709eeaef73f0771fff21c0792a3d37731fdeff0da31",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_kick.wav",
+     "role": "drums",
+     "sha256": "8bc9d607c617cb068a1b9985d74e2911259f477cb23ab162ede05b1e0f8c9a33",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "79ac20404617d7980d9e374394a0122fb63f1d133c32053260f544e096a5be71",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_snare_1.wav",
+     "role": "drums",
+     "sha256": "e6e52e37903b450f76352f6926a7a6ddd43551878636da9f53b53653e078020a",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "b10b8a80c584d67e0fdea10064c25b6fac34db5bb4f64fb571c03e79f18c91ca",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/drums_toms.wav",
+     "role": "drums",
+     "sha256": "96fd17ce89871383f11ac2ff5d2ba6be9c60c743425168a938e74e59bc09ac0b",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_heavy_l.wav",
+     "role": "melody",
+     "sha256": "fb1ab25eebfd99e09e187ee55af7042febdcfaa8f27df8a5cca12861795ffdeb",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_heavy_r.wav",
+     "role": "melody",
+     "sha256": "42271b9cab4e952e20f29bffcbd2720f6ec57f3edec451749300733b62255ec4",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_intro.wav",
+     "role": "melody",
+     "sha256": "050e5afcf95385602b4204102dfef2dbdaa85d2b0da46e0a94d3b0d2259fc2b0",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_rhythm_l.wav",
+     "role": "melody",
+     "sha256": "ab3ece63f3d77c6d2cc69b1c6b6afa592340a17363950183a35cd328eddc7f8b",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_rhythm_r.wav",
+     "role": "melody",
+     "sha256": "10e4b04cd0b4e1a46c5264ddbfd29d5fe121252bda68767316672201a2ec4dc6",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_solo.wav",
+     "role": "melody",
+     "sha256": "c3268d89ff66fd051c92805eaccee553d9f20da440e35fdae0d5f50fdc911513",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_solo_harmony.wav",
+     "role": "melody",
+     "sha256": "2402909a534a056025a5220732a1e5ee6bfea15faaf340be22c08b6af5ed3be0",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_solo_intro.wav",
+     "role": "melody",
+     "sha256": "87bbbec560f061d6bc56c13e9cd0a077e3df56326957685e82bccc43decd7b50",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_strummed.wav",
+     "role": "melody",
+     "sha256": "2510756c5b1b981bd6c9afa632b6d8606cbb9d4eb11db1a8e3002ea628cf6d4c",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/guitar_electric_verse2.wav",
+     "role": "melody",
+     "sha256": "845b1d3edc9e6a6ae4837faa98469c355ad3ead3b1f187052a8fbc2403d1e6d2",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/keys_synth_1.wav",
+     "role": "melody",
+     "sha256": "6d8395f1e85dbc0ebcfca4c9b1b1dc0351d5f1f710254b5deb5cc17f531ec395",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/keys_synth_2.wav",
+     "role": "melody",
+     "sha256": "d2c2cc24bd00e6bb05eef6c80c430283549c52848e1d924ffb54b9ac76e564d3",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_clap_1.wav",
+     "role": "drums",
+     "sha256": "164e3abdfeb392de25254a58cc86638635c813d4530fe8e8a68b9cd79162a497",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_clap_2.wav",
+     "role": "drums",
+     "sha256": "fca2c642f9bf42a10ed26a69db5e866fb7c9bf4c50ce88f3f6efff5c7ebcb6b3",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_clap_3.wav",
+     "role": "drums",
+     "sha256": "95fcf7b1cbaa3ab8db5cb4641836dc9bb2d485f567e1e5fea0da5a5c097471c3",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_clap_4.wav",
+     "role": "drums",
+     "sha256": "232b20d59694b501cc0b528a882edd2f368515dfdf5aeebf284f5fa72fefb4a2",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_clap_5.wav",
+     "role": "drums",
+     "sha256": "2691bacb1b722792c4063be227f3a0b05fbdc2a1188442e933a133335f8c6c1b",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_glockenspiel.wav",
+     "role": "drums",
+     "sha256": "38ecb331909b699af83b844585e614b60c445f76b7d52e0f45f5b33dd954323c",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_tambourine.wav",
+     "role": "drums",
+     "sha256": "a3eb2641d2981e1344f01709eae3335bfe71ee08a25dee31ca11ec26c4ae4364",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/perc_triangle.wav",
+     "role": "drums",
+     "sha256": "56fefc5fa7fd6cdf54a4c382a89cb70049bb58acd75d8da07b140c5b1a5e84c4",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_backing_c.wav",
+     "role": "vocals",
+     "sha256": "c77c49c15dc75047ec2d0bd45f001dfd77a9bfc0deb490275b5edef189413107",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_backing_hi.wav",
+     "role": "vocals",
+     "sha256": "da690d8fb88cf7cc1b9eb0006415e6fae4842348a46226c8df0d21fd60c1fd65",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_backing_l.wav",
+     "role": "vocals",
+     "sha256": "a4b28fe5cc729345f14c1837170187e76d38c454043ccc66dde9babd54547f04",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_backing_mid.wav",
+     "role": "vocals",
+     "sha256": "859d9413891d4f000a14437a480156cc49ecdb84496a6fdc7d993b807cbabf6c",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_backing_r.wav",
+     "role": "vocals",
+     "sha256": "4f10046e9b392f649225dd9f2c423b692448f88bde4b70a7002bd2057c1e8403",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/05 Diva/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "70f54cfe0a810e5f075703b5be56d828b49b0596c0f1e9179cb23d8900fb64c5",
+     "seconds": 193.7,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Diva\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-06-let-the-light-in",
+   "title": "Let The Light In",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "test",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/bass.wav",
+     "role": "bass",
+     "sha256": "ec78def3ad5aeffc77e27ad6539be7490c304b1f6ab76cafede914b7ea581631",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_kick.wav",
+     "role": "drums",
+     "sha256": "d11ffab80f730e49270e355f7dc06ae4f7cc681a5ff353014f9936e4fb9b4e58",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "66398f5f1492b73b8eec6141564a2ad676ea8efd3d6c29e5bf0035250fd872bf",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_ride.wav",
+     "role": "drums",
+     "sha256": "b6710eb76ca60ff982f9d911b19ae0e528604a8c649feb213a3b19637ad7bbb3",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_rim.wav",
+     "role": "drums",
+     "sha256": "070c79c77d07f5c1a2645a81718a64c27538120474dbbfd9497e74a7433a1cab",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_snare.wav",
+     "role": "drums",
+     "sha256": "86c390c2f545aa16af71c0a1cecc74d6c8d13066ddecbf3319e91b171969ab8c",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "8d34630b749f202d42f64b29f91c5a059e40e9e415cafc98594f16a2ab380df0",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_intro.wav",
+     "role": "melody",
+     "sha256": "9bfa608f025a9e40a2aa39458660371ebea0cb42eaeea9fcbeb8fad8a4f21eef",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_rhythm_l.wav",
+     "role": "melody",
+     "sha256": "541449fb6705b32749ee4622d6c8322ea069c08642214dd767cccfc6e7d9826f",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_rhythm_r.wav",
+     "role": "melody",
+     "sha256": "ab02241eb8db4a8c34132fe49fd09ba1e0ccfb8aed4341b646697ddc64dd656b",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_solo_c.wav",
+     "role": "melody",
+     "sha256": "c1bd530768244620289b150dfc3f6ae56eb67617aa1c00fe9b2293b85ebef4ce",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_solo_harmony.wav",
+     "role": "melody",
+     "sha256": "7e86b519b73e57eb769b3e68d1eb90d6ce7c94fd94a1b11d3d845552ceea2977",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_solo_l.wav",
+     "role": "melody",
+     "sha256": "89b9c17c884b97de99a807d15ec4005fe6b18772e35a237aa0658c623105098e",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_solo_r.wav",
+     "role": "melody",
+     "sha256": "3eeaf15f65742f45d1332caa1b2ff3adaafcff552f3b3f198caa7f2757c7f35f",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/guitar_electric_strummed.wav",
+     "role": "melody",
+     "sha256": "3f00be0ec3ea415e6ceb3f6f0e7ccfbfe7ff5211b06039d3bccc20c79a6c9b85",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/keys_synth_l.wav",
+     "role": "melody",
+     "sha256": "9447a6e2457dc1644f9bc3c6e72c314c81b722d5460050a37e1c1348d4b4f361",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/keys_synth_outro.wav",
+     "role": "melody",
+     "sha256": "26ad3e41d703a668153500f37b51dc194cd4e89b4164667e084800046bc64e0e",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/keys_synth_r.wav",
+     "role": "melody",
+     "sha256": "20193564456fbd8f51886ed7ee9cb880e647dcb58c5b0be01e0b754f853580ef",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/perc_clave.wav",
+     "role": "drums",
+     "sha256": "a1008c726347ab1a442db553b791a714291af7f2a0224172a0f48b48003c058c",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/perc_clicks_1.wav",
+     "role": "drums",
+     "sha256": "d85b6b41e85e402ea89334311fecad13921f567b20dc708cd0bb7d1daa04d5cc",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/perc_clicks_2.wav",
+     "role": "drums",
+     "sha256": "2c9d9d822132bdbaf2c180cd293a5daa70442c52286732c4ea9a1ab16f691c69",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/perc_shaker.wav",
+     "role": "drums",
+     "sha256": "6d418b94037f2927b130f322cc84d2489876eefda091ddb966bd8169e98c9780",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/perc_tambourine.wav",
+     "role": "drums",
+     "sha256": "e3d336eda1d9d5f1496e76a0f6de994e33018aa31a197e6d607ee870e946d26b",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_backing_c.wav",
+     "role": "vocals",
+     "sha256": "d64268f1955d5bd3ec3069afa8d15280af5034802f4fc077926d9eca483a21e3",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_backing_hi.wav",
+     "role": "vocals",
+     "sha256": "ca74e459378bb746edc1ba593d63adc6c742a025476f3cd10092bfeae119aeb9",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_backing_l.wav",
+     "role": "vocals",
+     "sha256": "41a8ef91b9c0d352b194d548a8a7e43e8a9cae01673ae469b3200f1bd223b560",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_backing_r.wav",
+     "role": "vocals",
+     "sha256": "fa49118549c16c5a002f8c62b1d62930c9ce0fe4a368faeb29ea7f4aadac2352",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_backing_solo.wav",
+     "role": "vocals",
+     "sha256": "c49aa5f1b989c187a0f76ed2b99cab64550778f99511adf354faa8d52d15fb28",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/06 Let The Light In/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "be43ac4ed49583623704dd84a95b0eb4c350975e9877fb81fab46ea7591a4b85",
+     "seconds": 184.9,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Let The Light In\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-07-take-on-the-seas",
+   "title": "Take On The Seas",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/bass.wav",
+     "role": "bass",
+     "sha256": "4c5b963489cbcc85d70ade5a6385bb5f6ea1bda3ff8e03447fbc142370474cca",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/drums_cymbal.wav",
+     "role": "drums",
+     "sha256": "b0c6d8871f6b6d2c63b1ff3a41b3ff3684b392860ea8bb8167499cdc3f76ec6f",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/drums_kick.wav",
+     "role": "drums",
+     "sha256": "92f8dac50637c428de9c916aaa1111ae2eba720737e8c7e24c3d6ff456172935",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "d5ff33b3fc9de311397ca4dabe3526933d86b95fe08fc40cf231c91516560345",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/drums_snare.wav",
+     "role": "drums",
+     "sha256": "d0b907410f42cac1265a2f7a8b0b2515d38c12b32fdcba83438e6ecf78d625b7",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "6110bddfe53ed7334c727d4f506b36e3e98c31a23171f31c19064361fbd8f8ad",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_main.wav",
+     "role": "melody",
+     "sha256": "39d0042f65382175f52444d0787b84e206cdb92029f3af22b6b4bd3cdc372184",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_solo_hi.wav",
+     "role": "melody",
+     "sha256": "b9b3b63fc64616ff56e567094a228f8fb87650295515b2814bc335254d06a281",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_solo_l.wav",
+     "role": "melody",
+     "sha256": "cf09e3cf34e8c4c649db34039ea6cb26caf295863ff3124f47322637a0463ec8",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_solo_lo.wav",
+     "role": "melody",
+     "sha256": "50366d28a88813dc796a7d51a8e28e399752f4e431652b1ee4bfd56491efc2cf",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_solo_r.wav",
+     "role": "melody",
+     "sha256": "eb0d0cbad72194b3c8b96124ae48627d41e2bceda9e0dd1996fac6a303dee4bb",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_strummed_l.wav",
+     "role": "melody",
+     "sha256": "1c607b4124ec9cc87dbf6c213dfdafe3965815790f8d3814561e4bad7e9f0e6b",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_acoustic_strummed_r.wav",
+     "role": "melody",
+     "sha256": "4adf45dc22fd2606e998ae7f153dcd5f573a422915559c5d6c1110319b6ca184",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_main.wav",
+     "role": "melody",
+     "sha256": "898a7347591dff54318e550ecdeaec2751d86da148a9e14af132d14f6ff53d5e",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_solo_harmony.wav",
+     "role": "melody",
+     "sha256": "07ecc1cd159d0edbc131514a27360eb065eef7824b194259ce40347a7c4d0831",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_solo_l.wav",
+     "role": "melody",
+     "sha256": "4aa3a1d9371ee5f99a5a7623cd19f6479f86cb180adaecbf14fb6f5d994068bd",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_solo_r.wav",
+     "role": "melody",
+     "sha256": "051171d8760b8e1cad91050f807e335601bc1cae5d60a110f8de09860ee7fc89",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_strummed_l.wav",
+     "role": "melody",
+     "sha256": "8bbdd9f10d48a0caa44fe3b9ee755ba18a7fdb4dbeceb3adc261569e2b48fbf5",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/guitar_electric_strummed_r.wav",
+     "role": "melody",
+     "sha256": "9f61e4c1943b2b141e02f5f9f0374f4b4579737657fd97046d2cc903278e4a49",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/keys_synth_1.wav",
+     "role": "melody",
+     "sha256": "1ed7a7bf884794d93d08a1c01f9e52b54fb6cdb7e43ef841467a3c13cb79ed1f",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/keys_synth_2.wav",
+     "role": "melody",
+     "sha256": "55f07224acdbf8a8a634ef33d39f5bcdb4dab50a8081d56242ad01d10adf4984",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/keys_synth_3.wav",
+     "role": "melody",
+     "sha256": "4a863a5a31934a633b0f8552b4972294e67f98e603a7ca0bb302c8186d1d18e1",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_c.wav",
+     "role": "vocals",
+     "sha256": "7f02239941942a1ae57587694c2e5dc9d9d350d5a49aa67b7eb4929cf4469bb9",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_c_hi.wav",
+     "role": "vocals",
+     "sha256": "2a35eb5a1e41a9e72e1d53d39ac43c64bfc8bffac177b8fb0fb4480d97a3ce99",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_c_hi_2.wav",
+     "role": "vocals",
+     "sha256": "28f11d4c5f695792ce828c875d57c00366941e6fc8ea08f7ed534db995620463",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_l.wav",
+     "role": "vocals",
+     "sha256": "0f15b0cfae0c280d75e961a88c1ff54f349fa4f58f7a83808ce28ab1be5af503",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_l_2.wav",
+     "role": "vocals",
+     "sha256": "a9895c46b06579de45ff4ea049e76f3114e464e84085300544d78ead1599bfbd",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_r.wav",
+     "role": "vocals",
+     "sha256": "30a6bdd5a79d14a085fd89ee1b811a2d8eb46b52d0bc07fe3f776c5ee03a6fbb",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_backing_r_2.wav",
+     "role": "vocals",
+     "sha256": "82f9bd6eae7c7f28977376cd1eda856cf0dc578ee5983bba73cebd034b0986de",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/07 Take On The Seas/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "7d11b05183992583e2279723a9eab23b2f64a936433679d8f746abe11865ff99",
+     "seconds": 182.3,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Take On The Seas\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-08-an-evening-to-myself",
+   "title": "An Evening To Myself",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/bass.wav",
+     "role": "bass",
+     "sha256": "bb72a3566fb17d9bf31b521f7bdd31c23ef3c8bfe703760636d3afaec7184bf9",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/bass_lo.wav",
+     "role": "bass",
+     "sha256": "f0e591659abf46d0b3645e2c37de252f147a81b4a06a2f7ac0b75c5d733c70f0",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_kick.wav",
+     "role": "drums",
+     "sha256": "4c8335876c510284d8ff1e56e661bc3a5fa2496cc19229a984d55dca51b48e87",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_outro_kick_rim.wav",
+     "role": "drums",
+     "sha256": "e36c0c2d34f27529824299530b6340e966c8c585a0a0720fa49ac20afcd16b45",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_outro_kit.wav",
+     "role": "drums",
+     "sha256": "29eb9606bea3e664109bb02ec66007a6888df7bb5733b402da208865f35d75c8",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_outro_overheads.wav",
+     "role": "drums",
+     "sha256": "35e2de52724b5c080aaa539c9c5f27cc481f62028fb0f527c8a13d616fc9705c",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "772e61804821a873a5c31a78e61f194f3a9a1a27e93eca1a138a3184ed88fc25",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_snare_1.wav",
+     "role": "drums",
+     "sha256": "f8f1df1ae39e65aa37f3d125f40f1d82d97842cd91ab02838adfb32963dbdff5",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "54fd233d2c6cfd884d1034faf74477094ca2e8924f1453f67ff8a801a77720f4",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/drums_toms.wav",
+     "role": "drums",
+     "sha256": "6bd0b4fbf574ace7c81d04fc04ac0496d89038d8b622ec76461a3818296b0109",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_heavy_l.wav",
+     "role": "melody",
+     "sha256": "4afa0db3cccce6dffcd951996e0ffbcf1d15a6549ae8a12d3683dd1e20f0ead2",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_heavy_r.wav",
+     "role": "melody",
+     "sha256": "d9c79fcfcf67b847109f223ff458047fcbe09a89ea919633bbd3fa8491ca8e73",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_intro.wav",
+     "role": "melody",
+     "sha256": "210a89adf264100b967e45ec4dc76e18bf42c75bb4171f863c94352f0cdec194",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_intro_lo.wav",
+     "role": "melody",
+     "sha256": "487843f8677ea6e00026015dec704b6ed57585db339f424f9e6018186f3cfcec",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_l.wav",
+     "role": "melody",
+     "sha256": "ce18d3d6ace2f034d95c0c091a07c13fd405f971657229a61cbfa26c9c60253d",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_lead.wav",
+     "role": "melody",
+     "sha256": "705464d7e034a5fe1b1cc8e8c9e703e74aa4ce1b41e255f232d2d44281b51044",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_outro_lead.wav",
+     "role": "melody",
+     "sha256": "a494c2482e8af6c984bd8f5cf81213c293b9bd7decd90492a760953d1dcd3666",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_outro_rhythm.wav",
+     "role": "melody",
+     "sha256": "80d49c3cc50558afc2378b89b65818b5ff6281d3c0e8d8561d5a047a8c198240",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_r.wav",
+     "role": "melody",
+     "sha256": "fea143daf81651e90e226d6a3831c010e7463e50239bd30a93b4b2007db450be",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/guitar_electric_rhythm.wav",
+     "role": "melody",
+     "sha256": "8858606bd840eb082610e2565ec5cef752873cdb201a73922c24d4b924ac0479",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/keys_organ.wav",
+     "role": "melody",
+     "sha256": "864d9855afa6dae7bcb30a054cd415d847a4cb0b1aedae688f70279fdd20335a",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/keys_organ_outro.wav",
+     "role": "melody",
+     "sha256": "78e19c98088fe1f9a87cb264de13e0d80810946ee81eac77a7a44cc54e2a5814",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/08 An Evening To Myself/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "d6e70a82582864a63322a61e41e398575aeb89bc9780daf2402587401caafc76",
+     "seconds": 177.7,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"An Evening To Myself\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  },
+  {
+   "id": "albumdb-09-great-british-summer",
+   "title": "Great British Summer",
+   "author": "Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB)",
+   "licence_id": "CC-BY-4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source_page": "https://zenodo.org/records/19683001",
+   "genre": "indie rock / folk (lead and backing vocals)",
+   "kind": "real-multitrack",
+   "has_vocals": true,
+   "split": "train",
+   "files": [
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/bass.wav",
+     "role": "bass",
+     "sha256": "b7367ff4de78567af2b9e8f53815cc855410c8ffc34eac3669f6416e418ff6b8",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/drums_kick.wav",
+     "role": "drums",
+     "sha256": "65e86f9f5bc1595caaa7194396540f43c51eb3bbe62c98b03d3acf9c5cbb394c",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/drums_overheads.wav",
+     "role": "drums",
+     "sha256": "bda9d9e541e43550e31b466c12c054e340b643fba080e42da4f83fd0ef7806c9",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/drums_snare.wav",
+     "role": "drums",
+     "sha256": "7dcaa959eabeee7625874df246f0ea02e652df4eac332a63069511befe8ad7d7",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/drums_snare_2.wav",
+     "role": "drums",
+     "sha256": "58d831069617ea154fb140d04aaa5128725594e684a2de5c44090d0e8cb02433",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/drums_toms.wav",
+     "role": "drums",
+     "sha256": "0a27a79c1145e2547b5bf914b6bf860b5c3f71dc2b0cddde9c82f8b63213cd3d",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_acoustic_l.wav",
+     "role": "melody",
+     "sha256": "da7a5f467d9752847ad762608ffcace1ba7c43da42fa823b79e9f4a9c0f5b158",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_acoustic_r.wav",
+     "role": "melody",
+     "sha256": "1acf36efb1d002e57ced281a90076fb3725d33ec27b70449f3d31c820a1b39e3",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_acoustic_solo.wav",
+     "role": "melody",
+     "sha256": "17120d79d2d0dad033bb3779780e88df39e832156feef0546ee1634d9cd088c3",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_electric_intro.wav",
+     "role": "melody",
+     "sha256": "8be590b6441c5892455c8fc49738c1d7b53714be94404702465d3f1f53b8ccd9",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_electric_rhythm.wav",
+     "role": "melody",
+     "sha256": "bd0768d849d979e91790b4ac367c6ab50b1ec9eabfeb3f58236aa549ae47ec3e",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/guitar_electric_verse2.wav",
+     "role": "melody",
+     "sha256": "4f2b1e79b4f961b8d7ad1a31318a856d70751d680fac38373b9b5d37e80bc147",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/keys_synth_1.wav",
+     "role": "melody",
+     "sha256": "7ee3b09a8689efd3b60c2eecdace611216ded226367f7c512ea73953f52f4ca9",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/keys_synth_2.wav",
+     "role": "melody",
+     "sha256": "c51d5686853ac4dbe1812d127f8769fa22209a16c08896e99a08a14fee322c85",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/keys_synth_3.wav",
+     "role": "melody",
+     "sha256": "f28d47ad0d43a4588a6ef59353dbfd9c22429c646c7be6cc10d65dcb9cab1b86",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/keys_synth_4.wav",
+     "role": "melody",
+     "sha256": "f306b1520fbbee51f2ae8d64b241065206f64ba24b088da74bc41b2af3bb881d",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_1.wav",
+     "role": "drums",
+     "sha256": "bfc24f46558b7541b917849d81f4823ce46cfd0ea23100c3098d1d830dec4b8c",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_2.wav",
+     "role": "drums",
+     "sha256": "257653e1ee4bf36a3a6117be87ca2b3918e198746821a57618d7e4abdefa8595",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_3.wav",
+     "role": "drums",
+     "sha256": "b8bd52eff5aca7865e2781075b6ef5bf863ff71d83fbcd1b825b4762189f073c",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_4.wav",
+     "role": "drums",
+     "sha256": "c5b6561449dcefa805cf767c54eec0e2207f26a26fe7f9e62ab9fc9046bba433",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_5.wav",
+     "role": "drums",
+     "sha256": "ba81aeeae33749aac130feedb4710930e1935ef26946013ea66a55ef79e709bb",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_clap_6.wav",
+     "role": "drums",
+     "sha256": "78db4bba2f9638685c63f93bf5c3a4e2bf11bff7d33839aac6d731fa76a01c37",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/perc_tambourine.wav",
+     "role": "drums",
+     "sha256": "4a22d18ec4ac86cac739d22038d3edcb729bab3834cd0292e47b0f18e441aa7b",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_backing_c.wav",
+     "role": "vocals",
+     "sha256": "7374a98d42d6288cbd32712d90db3c0ef8557cb6efbf77997a7e560a12d4eb4a",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_backing_l.wav",
+     "role": "vocals",
+     "sha256": "b928efc48f1027585e0dca09b609d4a27c7c385c57d7c7285d28f856a1cdcffd",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_backing_lo_l.wav",
+     "role": "vocals",
+     "sha256": "2af8b3261e0461a3489bc7a58c91e6c3d5d2a99cedde59c3e4f01639b86d99ff",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_backing_lo_r.wav",
+     "role": "vocals",
+     "sha256": "73d7f2b33178b02e8b2b50a2d9847aea6321aebcd0eadf96179aef0802b79f4e",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_backing_r.wav",
+     "role": "vocals",
+     "sha256": "9a3a0a2e656a16545059ef73d78a5b863f1786b18105db71558eb47fa740b877",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    },
+    {
+     "path": "academic/albumdb/extracted/stems_mixed/09 Great British Summer/vox_lead.wav",
+     "role": "vocals",
+     "sha256": "d7756090499f32174d18f42e9d9d419e4b7f2737859988c5334c9c967cfc6e75",
+     "seconds": 244.6,
+     "channels": 2,
+     "codec": "wav"
+    }
+   ],
+   "attribution": "\"Great British Summer\" by Tom McKenzie, Emmanouil Moliner Juanpere, Alex Wright (AlbumDB), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), https://zenodo.org/records/19683001"
+  }
+ ]
+}
