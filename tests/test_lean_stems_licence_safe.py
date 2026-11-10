@@ -156,3 +156,9 @@ RULES = {p.id: p.rule for p in LB.PACKS} | {"albumdb": LB.ALBUMDB_RULE}
 ])
 def test_role_rules_follow_how_each_pack_labels_its_files(pack, name, role):
     assert RULES[pack].role_of(name) == role
+
+
+def test_second_grid_is_the_shift_max_300_points_and_includes_both_chosen_readings():
+    pts = {CJ.key(p) for p in CJ.grid300()}
+    assert len(pts) == 68 and all(p.split("|")[1] == "300" for p in pts)
+    assert {"q70|300|32|sum|4", "analytic|300|16|sum|4"} <= pts and len(CJ.grid()) == 196

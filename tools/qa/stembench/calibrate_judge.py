@@ -1,6 +1,7 @@
 """Calibrate the full-range stem judge's chance level on the licence-safe set (plan: docs/stems/JUDGE-CALIBRATION.md).
 
     python tools/qa/stembench/calibrate_judge.py train ROOT OUT_DIR           # every grid point, train tracks
+    python tools/qa/stembench/calibrate_judge.py train300 ROOT OUT_DIR        # second grid: the shift_max 300 points only
     python tools/qa/stembench/calibrate_judge.py select OUT_DIR               # apply the pre-registered rule
     python tools/qa/stembench/calibrate_judge.py bass_rule OUT_DIR            # the pre-registered bass-pair rule
     python tools/qa/stembench/calibrate_judge.py test ROOT OUT_DIR            # frozen parameters, test tracks, read counted
@@ -50,6 +51,12 @@ def grid() -> list[dict]:
     return pts
 
 
+def grid300() -> list[dict]:
+    """The second grid (JUDGE-CALIBRATION.md, stage C): the points the amended rule lets compete (``shift_max`` 300),
+    which include the loop-safe analytic points. About a third of the full grid's cost (fewer distinct delays)."""
+    return [p for p in grid() if p["shift_max"] == 300]
+
+
 def key(p: dict) -> str:
     return "{chance}|{shift_max}|{count}|{agg}|{min_group_s}".format(**p)
 
@@ -90,7 +97,8 @@ def read_all(st: dict, pairs: list[tuple[str, str]], pts: list[dict]) -> dict:
         for p in pts:
             sh = F.draw_shifts(seed, p)
             by = {ch: F.reading(s0, [d[s] for s in sh], p) for ch, (s0, d) in S.items()}
-            res.setdefault(key(p), {})[f"{src}_in_{dst}"] = round(float(F.level(by, denom, p)["re_stem_db"]), 2)
+            low = 0 if F.is_bass_pair(f"{src}_in_{dst}") else F.LOW_HZ
+            res.setdefault(key(p), {})[f"{src}_in_{dst}"] = round(float(F.level(by, denom, p, low)["re_stem_db"]), 2)
     return res
 
 
@@ -212,15 +220,17 @@ AMENDMENT = ("Made after the train results were seen and before the test tracks 
 
 def scored_pick(clips: list[dict]) -> tuple[str | None, int]:
     """The amendment's rule over the grid (train only): the chosen point and how many points qualified."""
-    qualified = {key(p): summarise(clips, key(p), scored_only=True) for p in grid() if p["shift_max"] == 300}
+    ran = clips[0]["clean"]
+    qualified = {key(p): summarise(clips, key(p), scored_only=True) for p in grid() if p["shift_max"] == 300 and key(p) in ran}
     qualified = {k: s for k, s in qualified.items() if meets(s)}
     order = lambda k: (round(worst_bias(qualified[k]), 1), qualified[k]["false_leak_all"], int(k.split("|")[2]))  # noqa: E731
     return (min(qualified, key=order) if qualified else None), len(qualified)
 
 
 def select(out_dir: Path) -> dict:
-    clips = json.loads((out_dir / "train.json").read_text())
-    S = {key(p): summarise(clips, key(p)) for p in grid()}
+    name = "train300.json" if (out_dir / "train300.json").exists() and not (out_dir / "train.json").exists() else "train.json"
+    clips = json.loads((out_dir / name).read_text())
+    S = {key(p): summarise(clips, key(p)) for p in grid() if key(p) in clips[0]["clean"]}   # the points that were run
     ok = [k for k, s in S.items() if meets(s)]
     order = lambda k: (round(worst_bias(S[k]), 1), S[k]["false_leak_all"], int(k.split("|")[2]))  # noqa: E731
     res = {"met": bool(ok), "summary": S}
@@ -239,6 +249,12 @@ def select(out_dir: Path) -> dict:
         amended, res["scored_candidates"] = scored_pick(clips)
         res["chosen"]["tonal_safe"] = amended or res["chosen"]["tonal_safe"]
     (out_dir / "selection.json").write_text(json.dumps(res, indent=1))
+    if name == "train300.json":       # measured on the current code already: the chosen points' rows are train_chosen
+        keep = set(res["chosen"].values())
+        sub = [{**c, "clean": {k: v for k, v in c["clean"].items() if k in keep},
+                "inject": {n: (None if v is None else {k: x for k, x in v.items() if k in keep}) for n, v in c["inject"].items()}}
+               for c in clips]
+        (out_dir / "train_chosen.json").write_text(json.dumps(sub))
     return res
 
 
@@ -267,7 +283,7 @@ def bass_rule(out_dir: Path) -> dict:
     """The pre-registered bass-pair rule (docs/stems/JUDGE-CALIBRATION.md addendum), on train only: false findings on
     the 6 bass pairs of clean stems <= 1 % overall and in each tempo band; among rules that meet it, the highest
     sub-bass detection; ties to tonal-safe, then agreement. None: bass pairs unscored."""
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     kt, kl = sel["tonal_safe"], sel["loop_safe"]
     out = {}
@@ -304,7 +320,7 @@ CAL_JSON = Path(__file__).resolve().parents[3] / "src" / "djai" / "lean" / "ears
 def tolerance(out_dir: Path) -> dict:
     """Test tolerances from the train spread: an injected leak passes where its bias lies within the train median
     +- 2 sigma (sigma = 1.4826 x MAD), per reading and injection type, as the plan says."""
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
     out = {}
     for name, k in sel.items():
@@ -323,7 +339,7 @@ def finalize(out_dir: Path) -> dict:
     """Writes ``stemcheck_calibration.json`` from the run directory: selection, train summaries, tolerances, bass rule,
     and the test report (with the number of times the test split was read)."""
     sel = json.loads((out_dir / "selection.json").read_text())
-    clips = json.loads((out_dir / "train.json").read_text())
+    clips = json.loads((out_dir / "train_chosen.json").read_text())
     idx = {t["id"]: t for t in LS.load_index()}
     info = {sp: {"tracks": sum(t["split"] == sp for t in idx.values()),
                  "with_vocals": sum(t["split"] == sp and t["has_vocals"] for t in idx.values())} for sp in ("train", "test")}
@@ -368,8 +384,13 @@ def main(argv=None) -> int:
     root, out_dir = LS.root_dir(a[1]), Path(a[2])
     LS.refuse_restricted(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    if mode == "train":
-        jobs = [(root, "train", t["id"], w, grid(), None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
+    if mode in ("train", "train300"):
+        pts = grid() if mode == "train" else grid300()
+        jobs = [(root, "train", t["id"], w, pts, None) for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
+    elif mode == "train_chosen":                  # the chosen points only, re-measured on train (second amendment)
+        sel = json.loads((out_dir / "selection.json").read_text())["chosen"]
+        jobs = [(root, "train", t["id"], w, [parse(k) for k in sel.values()], None)
+                for t in tracks(root, "train") for w in range(WINDOWS_PER_TRACK)]
     elif mode == "test":
         reads = out_dir / "test_reads.txt"        # the test split is read once; every read is counted
         n = int(reads.read_text()) + 1 if reads.exists() else 1
@@ -379,7 +400,7 @@ def main(argv=None) -> int:
         jobs = [(root, "test", t["id"], w, [parse(k) for k in sel.values()], COPIES)
                 for t in tracks(root, "test") for w in range(WINDOWS_PER_TRACK)]
     else:
-        raise SystemExit(f"unknown mode {mode!r}: train, select, bass_rule, test or finalize")
+        raise SystemExit(f"unknown mode {mode!r}: train, select, train_chosen, bass_rule, test or finalize")
     with Pool(min(os.cpu_count() or 1, 20)) as pool:
         res = [r for r in pool.map(run_clip, jobs, chunksize=1) if r is not None]
     (out_dir / f"{mode}.json").write_text(json.dumps(res))

@@ -35,6 +35,9 @@ docs/stems/LICENCE-SAFE-SET.md. Attributions: third_party/licence-safe-music/NOT
     python tools/qa/stembench/calibrate_judge.py train ROOT OUT   # then select, bass_rule, test, finalize
     python tools/qa/stembench/licence_safe_build.py check ROOT    # sha256 of every file against the index
     python tools/qa/stembench/licence_safe_build.py notice        # rewrite the attribution file from the index
+    python tools/qa/stembench/licence_safe_fetch.py fetch ROOT     # fetch every track from its public host, sha256-checked
+    python tools/qa/stembench/licence_safe_fetch.py clips ROOT ROOT/_clips   # only the windows the tools read (~1 GB)
+    bash tools/qa/stembench/grid2.sh ROOT OUT                     # stage C: second grid, then test read 3
 
 ## Calibration (4 songs, 60 s each)
 
