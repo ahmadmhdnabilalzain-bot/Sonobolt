@@ -29,5 +29,10 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 - [ ] `infra/setup-github-oidc.sh` (Entra app, OIDC subject bound to main, roles on sonobolt-uae); optional delete lock.
 - [ ] Scratch lessons (DJAI-243): the owner's 15 YouTube lessons into the private draft release
       `djai-private-scratch-lessons-20261110` (YouTube refuses cloud sessions).
+- [ ] Scratch sounds (DJAI-256): download the cleared clips into the private draft release
+      `djai-private-scratch-sounds-20261110` (Freesound's file server refuses cloud sessions): Bronxio CC0 own-voice clips
+      239468, 239470, 239467, 239473, 239466, 239472, 239471 (pre-scratched loops: references), and public-domain spoken
+      words from Citizen DJ (Tony Schwartz collection, no attribution needed) for a raw "ahh" and short words. Shortlist and
+      licences: research notes SAMPLE-SOURCES.md.
 - [ ] Cleanup from the 10 Nov handover: `../_rev246`, `../_rev246b`, `../_ledger10`, `C:\Users\Opera\Projects\DJAI-azure`;
       duplicate licence-safe archives after the sha256 check.

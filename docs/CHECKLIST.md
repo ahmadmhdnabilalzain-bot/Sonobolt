@@ -334,3 +334,4 @@ Includes track analysis.
 - [~] DJAI-253 Scratch transitions: power-in, hard cut + bridge (demo only; bridge parked), pitch-ramp outro, delay-throw cross-fade; scratch ends just before B's beat 1.
 - [~] DJAI-254 Backspin slam (16th of silence, impact on B's beat 1) and the rules: contrast, energy matching, volume pocket +1-2 dB.
 - [~] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off in the local session if QuotesDone does not need them.
+- [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
