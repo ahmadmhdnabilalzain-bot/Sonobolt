@@ -33,12 +33,32 @@ function icons(assetsDir) {
   }) + '\n');
 }
 
+// The home page's scenes (concepts/journey.js): split so each scene, and each measured array it reads, is its own chunk.
+// 'mix:<name>' resolves to one array of concepts/data/mix.js, decoded at load; 'mix:spec40' is the 40 bands Desk's analyser shows.
+const MIX = await import(pathToFileURL(path.resolve('concepts/data/mix.js')).href);
+const spec40 = (() => { const a = Buffer.from(MIX.spec, 'base64'), nb = MIX.META.specBands, m = a.length / nb | 0, o = Buffer.alloc(m * 40); for (let i = 0; i < m; i++) for (let c = 0; c < 40; c++) o[i * 40 + c] = a[i * nb + Math.round(c * (nb - 1) / 39)]; return o.toString('base64'); })();
+const mix = { name: 'mix', setup(b) {
+  b.onResolve({ filter: /^mix:/ }, (a) => ({ path: a.path.slice(4), namespace: 'mix' }));
+  b.onLoad({ filter: /.*/, namespace: 'mix' }, (a) => {
+    const v = a.path === 'spec40' ? spec40 : MIX[a.path];
+    if (v == null) throw new Error('no measured array ' + a.path);
+    return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `const s = atob(${JSON.stringify(v)}), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); export default a;` };
+  });
+} };
 if (process.argv.includes('--app')) {
   const built = await build({
     entryPoints: { auth: 'src/app/auth.js', create: 'src/app/create.js', mixes: 'src/app/mixes.js', account: 'src/app/account.js' },
     bundle: true, format: 'iife', minify: true, write: false, outdir: 'out', target: 'es2021', legalComments: 'none', logLevel: 'warning',
   });
   const js = Object.fromEntries(built.outputFiles.map((f) => [path.basename(f.path, '.js'), f.text.trim()]));
+  // The living canvas behind the app pages (src/app/world/): self-hosted ES modules under /assets/w/, allowed by script-src 'self'.
+  // three.js and each scene's data are their own chunks, fetched only when the page runs live.
+  const W_OUT = path.join(APP_OUT, 'assets', 'w');
+  const wb = await build({
+    entryPoints: { world: 'src/app/world/world.js' }, bundle: true, splitting: true, format: 'esm', minify: true, write: false,
+    nodePaths: ['concepts/node_modules'], outdir: W_OUT, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],
+  });
+  const worldEntry = '/assets/w/' + path.basename(Object.keys(wb.metafile.outputs).find((f) => wb.metafile.outputs[f].entryPoint === 'src/app/world/world.js'));
   for (const [k, v] of Object.entries(js)) if (/<\/script|\{\{SITE_URL\}\}/i.test(v)) throw new Error(`script ${k} would break the page or its CSP hash`);
   const assets = { ...(await minifyShell()), journey: null, consent: '' };
   fs.rmSync(APP_OUT, { recursive: true, force: true });
@@ -46,9 +66,11 @@ if (process.argv.includes('--app')) {
   for (const f of ['host-grotesk.woff2', 'martian-mono.woff2']) fs.copyFileSync(path.join('assets/fonts', f), path.join(APP_OUT, 'assets/fonts', f));
   fs.copyFileSync('assets/favicon.svg', path.join(APP_OUT, 'assets/favicon.svg'));
   icons(path.join(APP_OUT, 'assets'));
+  fs.mkdirSync(W_OUT, { recursive: true });
+  for (const f of wb.outputFiles) { fs.writeFileSync(f.path, f.text); console.log('world', path.basename(f.path), f.contents.length, 'gz', gzipSync(f.contents).length); }
   // The wordmark in ink, for the printable invoice (a white page; an <img> cannot take currentColor).
   fs.writeFileSync(path.join(APP_OUT, 'assets/wordmark-ink.svg'), fs.readFileSync('../docs/brand/kit/logo/svg/sonobolt-wordmark-currentcolor.svg', 'utf8').replace(/currentColor/g, '#0B0B0C'));
-  for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes, account: js.account })) {
+  for (const p of appPages({ signup: js.auth, signin: js.auth, create: js.create, mixes: js.mixes, account: js.account, world: worldEntry })) {
     const html = retarget(render(p, assets), 'app');
     if ([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].some((m) => m[1].includes('{{SITE_URL}}'))) throw new Error(`site token inside a script of ${p.path}: the CSP hash would not match`);
     if (/<!--/.test(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''))) throw new Error(`HTML comment in ${p.path}`);
@@ -70,18 +92,6 @@ await build({
   bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js'),
   chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning',
 });
-// The home page's scenes (concepts/journey.js): split so each scene, and each measured array it reads, is its own chunk.
-// 'mix:<name>' resolves to one array of concepts/data/mix.js, decoded at load; 'mix:spec40' is the 40 bands Desk's analyser shows.
-const MIX = await import(pathToFileURL(path.resolve('concepts/data/mix.js')).href);
-const spec40 = (() => { const a = Buffer.from(MIX.spec, 'base64'), nb = MIX.META.specBands, m = a.length / nb | 0, o = Buffer.alloc(m * 40); for (let i = 0; i < m; i++) for (let c = 0; c < 40; c++) o[i * 40 + c] = a[i * nb + Math.round(c * (nb - 1) / 39)]; return o.toString('base64'); })();
-const mix = { name: 'mix', setup(b) {
-  b.onResolve({ filter: /^mix:/ }, (a) => ({ path: a.path.slice(4), namespace: 'mix' }));
-  b.onLoad({ filter: /.*/, namespace: 'mix' }, (a) => {
-    const v = a.path === 'spec40' ? spec40 : MIX[a.path];
-    if (v == null) throw new Error('no measured array ' + a.path);
-    return { loader: 'js', contents: a.path === 'META' ? `export default ${JSON.stringify(v)};` : `export default Uint8Array.from(atob(${JSON.stringify(v)}), (c) => c.charCodeAt(0));` };
-  });
-} };
 const jr = await build({
   entryPoints: { home: 'concepts/journey.js' }, bundle: true, splitting: true, format: 'esm', minify: true, outdir: path.join(DIST, 'js', 'j'),
   entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', target: 'es2021', legalComments: 'none', logLevel: 'warning', metafile: true, plugins: [mix],

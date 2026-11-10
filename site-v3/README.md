@@ -58,7 +58,7 @@ Quality ladder (only at rest, after 300 ms with no scroll, never recompiling): d
 
 ## The app's pages
 
-The marketing pages stay static on Cloudflare Pages. The pages that talk to the app (`/create/`, `/sign-in/`, `/sign-up/`, `/my-mixes/`, and `/ar/...` for each) are built from this folder into `src/djai/lean/web/static/site/`, committed, and served by the app itself (`routes/public.py`), so every call is same-origin: the `__Host-` cookies, the CSRF token, the Origin check and the app's script-hash CSP apply unchanged, with no CORS. Each page carries its one script inline (the CSP allows only that, by hash); fonts come from the app's `/assets/`. No WebGL scene is on these pages.
+The marketing pages stay static on Cloudflare Pages. The pages that talk to the app (`/create/`, `/sign-in/`, `/sign-up/`, `/my-mixes/`, and `/ar/...` for each) are built from this folder into `src/djai/lean/web/static/site/`, committed, and served by the app itself (`routes/public.py`), so every call is same-origin: the `__Host-` cookies, the CSRF token, the Origin check and the app's script-hash CSP apply unchanged, with no CORS. Each page carries its one script inline (allowed by its hash) and one self-hosted module, the living canvas behind the words (`src/app/world/`, built to `/assets/w/`, allowed by `script-src 'self'`; see `docs/brand/APP-WORLD.md`); fonts come from the app's `/assets/`.
 
 ```
 node build.mjs --app                                       # rebuild static/site/ after changing src/app/ (site-tests fails if it is stale)

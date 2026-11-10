@@ -2,6 +2,25 @@
 // their loudness bars (they were drawn from invented numbers) and the fixed progress bar became a line in the header.
 import { formCss } from '../pages/_md.mjs';
 
+// The living canvas behind every app page (src/app/world/). The words sit in flow above it; the scrim keeps them on ink.
+// Phone: the world runs full screen behind the words (owner, 9 Nov 2026), quietening as the page scrolls into the reading
+// (the canvas's opacity, set by the world). Desktop: the words own the reading side (left, or right in Arabic), the world the other.
+// Until the first frame is drawn, and wherever WebGL is missing, the page is the plain ink it was.
+export const worldCss = `.world{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:0;pointer-events:none;opacity:0}
+.w-live .world{opacity:1;animation:w-in 300ms var(--out)}
+@keyframes w-in{from{opacity:0}}
+.world-scrim{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:linear-gradient(180deg,rgba(11,11,12,.62) 0,rgba(11,11,12,.2) calc(var(--head) + 40px),rgba(11,11,12,.32) 38%,rgba(11,11,12,.72) 70%,rgba(11,11,12,.86) 100%)}
+.w-live .world-scrim{display:block}
+.world-scrim.hero{background:linear-gradient(180deg,rgba(11,11,12,.66) 0,rgba(11,11,12,.42) 36%,rgba(11,11,12,.08) 58%,rgba(11,11,12,.3) 100%)}
+main{position:relative;z-index:1}
+.w-live .ap-head h1,.w-live .auth h1,.w-live .mx-top h1{text-shadow:0 1px 24px rgba(11,11,12,.6)}
+@media (min-width:900px){
+  .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(90deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
+  html[dir=rtl] .world-scrim{background:linear-gradient(180deg,rgba(11,11,12,.5) 0,rgba(11,11,12,0) calc(var(--head) + 24px)),linear-gradient(270deg,rgba(11,11,12,.93) 0,rgba(11,11,12,.86) 600px,rgba(11,11,12,0) 1040px)}
+}
+@media (prefers-reduced-motion:reduce){.w-live .world{animation:none}}
+`;
+
 export const auth = `${formCss}
 .auth{display:grid;gap:28px;justify-items:start}
 .auth .lede{margin:0}
@@ -64,7 +83,13 @@ export const createCss = `.app-page{padding-bottom:96px}
 .stmt .other,.tick .other{display:block;margin-top:6px;color:var(--mute);font-size:14px}
 .tick span span{display:block}
 .doclinks{display:block;margin-top:6px;font-size:14px}
-.sending{display:grid;gap:6px}
+.sending{display:grid;gap:10px}
+/* Blocks below the first screen are laid out when they come near it: a page change lays out one screen, not the whole form. */
+.opts>*,.tracks li,.sum>div{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.is-sending [data-order]>:not([data-sending]):not([data-order-err]){display:none!important}
+.app-page{min-height:100svh}
+.is-sending [data-who]{display:none}
+.is-sending [data-sending-t]{font-size:19px;font-weight:500;color:var(--paper);font-variant-numeric:tabular-nums}
 .done{display:grid;gap:18px;justify-items:start}
 .player{width:100%;max-width:560px;height:44px}
 .sectm{margin-top:18px}

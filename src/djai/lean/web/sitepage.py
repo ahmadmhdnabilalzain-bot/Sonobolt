@@ -45,8 +45,8 @@ def read(name: str) -> str:
 
 def csp(page: str) -> str:
     """The policy for a page held as text: its own inline scripts by hash, nothing else runs (as ``security.page_csp``)."""
-    hashes = " ".join(_sha256_source(s) for s in re.findall(r"<script>(.*?)</script>", page, flags=re.S)) or "'none'"
-    return (f"default-src 'self'; script-src {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    hashes = " ".join(_sha256_source(s) for s in re.findall(r"<script>(.*?)</script>", page, flags=re.S))
+    return (f"default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
             "form-action 'self'; object-src 'none'")
 
