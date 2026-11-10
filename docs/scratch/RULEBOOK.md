@@ -277,7 +277,8 @@ Measured: A alone, from 0.5 s after B's 1, at least 40 dB under its last bar. Th
 Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, of an
 eighth in the last bar, or of a 16th in the last beat. Only attacks out of near-silence are timed: the 25 ms ending 15 ms
 before them must be 20 dB or more under the attack's peak. An attack inside a sounding stroke, such as a baby's audible pull, is part
-of that stroke (DJAI-286).
+of that stroke (DJAI-286). When the strokes are smooth enough to have no struck attack, the starts of the sounding strokes
+after at least 60 ms of rest are timed instead.
 
 ### Audible, and a hand movement (DJAI-283)
 

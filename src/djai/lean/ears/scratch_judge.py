@@ -701,7 +701,12 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
             i = int(a["t"] * 1000)
             pre = fdb[max(0, i - 40):max(0, i - 15)]     # the smoothed detector times up to ~10 ms into the attack
             return not len(pre) or float(pre.max()) <= a["peak_db"] - 20.0
-        off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb and from_silence(a)]
+        starts = [a["t"] for a in acts if a["t"] < ctx.tb and from_silence(a)]
+        if not starts:       # smooth hand strokes (min-jerk, soft fader edges) may have no struck attack at all: then the
+            #                  starts of the sounding strokes after at least 60 ms of rest (a baby's pull follows its push)
+            segs_ = stroke_segments(dry, sr)
+            starts = [a for k, (a, _) in enumerate(segs_) if a < ctx.tb and (k == 0 or a - segs_[k - 1][1] >= 0.06)]
+        off = [min(abs(t - g) for g in grid) * 1000 for t in starts]
         bad = [round(o, 1) for o in off if o > DROP_GRID_MS]
         add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar; 16ths in the last beat)", True,
             "pass" if off and not bad else ("not_checked" if not off else "fail"),
