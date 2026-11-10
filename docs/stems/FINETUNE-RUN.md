@@ -486,6 +486,8 @@ and misses before anything is trained, at US$0.30 to 0.62. If Freesound refuses 
 "Blocked" below (the 22 source files, 115 MB, as `src-*` assets of the weights release, listed in the job's `inputs`);
 if archive.org or zenodo.org refuse it, the tracks come from the owner's PC as a private upload.
 
+Last gate (DJAI-275): after the scoreboard, the best version renders the baseline listening set's 3 songs into the private draft release `djai-private-stems-listen-best-<date>` with a listening sheet; no stem-based feature uses the new stems until the owner accepts by ear (see `docs/stems/LAUNCH-ORDER.md` on #258).
+
 ## Order, expected cost and the money
 
 Prices: the 10 November reading (no A5000 in stock; RTX PRO 4000 Blackwell US$0.57/h, L4 US$0.59/h; disk about
