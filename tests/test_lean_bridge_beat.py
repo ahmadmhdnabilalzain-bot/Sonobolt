@@ -1,0 +1,218 @@
+"""Bridge beat prototype (DJAI-285): method choice, the tempo map and its rates, the beat's hits, A's exit (echo on the
+ridden grid, the roll loop), B's landing, and the bridge judge's rules on synthetic songs. Demo and gate work only."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from djai.lean import bridge_beat as BB
+from djai.lean.ears import bridge_judge as BJ
+
+SR = 44100
+
+
+# ---------------------------------------------------------------- the design table
+@pytest.mark.parametrize("a,b,method", [
+    (120.0, 126.0, "blend"),                      # within 10 BPM (DJAI-053)
+    (70.0, 140.0, "blend"),                       # half/double-time (A9)
+    (100.0, 115.0, "bridge_beat_ride"),           # ~15 BPM: sync ride (A4)
+    (129.0, 98.0, "bridge_beat_masked_ride"),     # ~30 BPM: masked ride (A5)
+    (85.0, 128.0, "bridge_beat_masked_ride"),     # L08 would drop it; L09 rides 80 -> 128 masked, inside the rates
+    (100.0, 160.0, "drop_on_one_echo_out"),       # 60 BPM: no ride of <= 8 bars keeps the rates (A1/A2)
+])
+def test_choose_method_follows_the_design_table(a, b, method):
+    assert BB.choose_method(a, b)["method"] == method
+
+
+def test_a_four_thirds_pair_names_the_ratio_loop():
+    assert "A8" in BB.choose_method(98.0, 130.5).get("also_possible", "")
+
+
+@pytest.mark.parametrize("a,b", [(100.0, 111.0), (99.97, 115.0), (100.0, 125.0), (129.0, 97.94), (90.0, 125.0)])
+def test_ride_stays_inside_the_lessons_rates(a, b):
+    r = BB.ride_bars(a, b)
+    assert BB.RATE_MEAN_MIN <= r["mean"] <= BB.RATE_MEAN_MAX + 1e-9
+    assert r["peak"] <= BB.RATE_PEAK_MAX + 1e-9
+    assert BB.RIDE_BARS[0] <= r["bars"] <= BB.RIDE_BARS[1]
+
+
+# ---------------------------------------------------------------- the tempo map
+def test_tempo_map_runs_from_a_to_b_and_inverts():
+    m = BB.tempo_map(100.0, 130.0, 2.0, 16.0, 24.0, 96.0)
+    assert m.time_of(0.0) == pytest.approx(2.0)
+    assert m.time_of(16.0) == pytest.approx(2.0 + 16 * 0.6, abs=1e-6)           # A's tempo until the ride
+    assert m.bpm_at(10.0) == pytest.approx(100.0) and m.bpm_at(50.0) == pytest.approx(130.0)
+    b = np.array([3.0, 20.0, 37.5, 80.0, 120.0])                                    # 120 is past the last knot
+    assert np.allclose(m.beat_of(m.time_of(b)), b, atol=1e-6)
+    t_after = m.time_of(41.0) - m.time_of(40.0)
+    assert t_after == pytest.approx(60.0 / 130.0, abs=1e-6)                         # B's tempo after the ride
+    # the analytic rate agrees with the numeric derivative of BPM over time
+    u = np.linspace(16.5, 39.5, 50)
+    num = np.gradient(m.bpm_at(u), m.time_of(u))
+    assert np.allclose(num[1:-1], m.rate(u)[1:-1], rtol=0.02, atol=0.02)     # np.gradient is one-sided at the ends
+
+
+# ---------------------------------------------------------------- the beat
+def _click(n=int(0.08 * SR), f=60.0, decay=0.03):
+    t = np.arange(n) / SR
+    return np.sin(2 * np.pi * f * t) * np.exp(-t / decay)
+
+
+def _kit(label, kick_steps=(0, 8), snare=(4, 12), hat=(0, 2, 4, 6, 8, 10, 12, 14)):
+    rng = np.random.default_rng(1 if label == "A" else 2)
+    n = int(0.05 * SR)
+    hat_x = rng.standard_normal(n) * np.exp(-np.arange(n) / (0.006 * SR)) * 0.3
+    sn = rng.standard_normal(int(0.12 * SR)) * np.exp(-np.arange(int(0.12 * SR)) / (0.03 * SR)) * 0.5
+    return BB.Kit(label, dict(kick=_click(), snare=sn, hat=hat_x), dict(kick=list(kick_steps), snare=list(snare),
+                  hat=list(hat)), dict(kick=1.0, snare=1.0, hat=1.0))
+
+
+def _plan(a=100.0, b=115.0):
+    return BB.plan_bridge(a, 60.0, b, 40.0)
+
+
+def test_beat_has_a_hit_on_every_beat_from_the_layin_to_the_landing():
+    p = _plan()
+    hits = BB.beat_hits(_kit("A"), _kit("B"), p)
+    u_land = (p.layin_bars + p.bridge_bars) * BB.BPB
+    beats = {round(h.beat, 6) for h in hits}
+    assert all(float(k) in beats for k in range(0, u_land))
+    # nothing but hats after the 1, and those decay
+    late = [h for h in hits if h.beat >= u_land]
+    assert late and all(h.voice == "hat" for h in late)
+    # the kick enters on bar 0 (A's own kick stops there), A's kit until the ride ends, B's after
+    kicks = [h for h in hits if h.voice == "kick"]
+    assert min(h.beat for h in kicks) == pytest.approx(p.ride_start_beat)
+    end = p.ride_start_beat + p.ride_beats
+    assert all(h.kit == "A" for h in kicks if h.beat < end) and all(h.kit == "B" for h in kicks if h.beat >= end)
+
+
+def test_hits_sit_on_the_tempo_map():
+    p = _plan(129.0, 97.94)
+    hits = BB.beat_hits(_kit("A"), _kit("B"), p)
+    for h in hits[::7]:
+        assert h.t == pytest.approx(float(p.tmap.time_of(h.beat)), abs=1e-9)
+
+
+def test_echo_taps_land_on_the_ridden_beats():
+    p = _plan(129.0, 97.94)
+    src = np.zeros((2000, 2))
+    src[0] = 1.0
+    y = BB.taps_echo(src, p.ride_start_beat - 1, p.tmap, p.n, feedback=0.5, taps=4)
+    for k in range(1, 4):
+        i = int(round(float(p.tmap.time_of(p.ride_start_beat - 1 + k)) * SR))
+        assert np.abs(y[i:i + 400]).max() > 1e-3
+        assert np.abs(y[i - 400:i - 5]).max() < 1e-6
+
+
+def test_roll_loop_retriggers_without_resampling():
+    p = _plan(129.0, 97.94)
+    t = np.arange(int(0.6 * SR)) / SR
+    src = np.stack([np.sin(2 * np.pi * 440 * t)] * 2, axis=1)
+    y, starts = BB.roll_loop(src, p.ride_start_beat, 8, p.tmap, p.n)
+    assert len(starts) == 4 + 8                     # 4 single beats, then the last bar in halves
+    i = int(round(starts[2] * SR))
+    seg = y[i + 200:i + 2200, 0]
+    assert np.allclose(seg, src[200:2200, 0], atol=1e-9)    # the repeat is the source itself: pitch unchanged
+
+
+def test_edge_gain_has_no_step():
+    g = BB.edge_gain(SR, 0.2, 0.7)
+    assert g[0] == 0 and g[int(0.5 * SR)] == 1 and g[-1] == 0
+    assert np.abs(np.diff(g)).max() < 3.0 / (BB.EDGE_MS / 1000 * SR)
+
+
+# ---------------------------------------------------------------- a whole bridge on synthetic songs, judged
+def _song(bpm, seconds, seed, kick_steps=(0, 8)):
+    rng = np.random.default_rng(seed)
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    y = 0.05 * np.sin(2 * np.pi * 220 * t) + 0.03 * np.sin(2 * np.pi * 330 * t)
+    y = y + 0.003 * rng.standard_normal(n)
+    q = 60.0 / bpm / 4
+    k = _click()
+    for s in range(int(seconds / q) - 2):
+        if s % 16 in kick_steps:
+            i = int(round(s * q * SR))
+            y[i:i + len(k)] += 0.4 * k
+    return np.stack([y, y * 0.98], axis=1)
+
+
+@pytest.fixture(scope="module")
+def bridge():
+    a_bpm, b_bpm = 100.0, 115.0
+    a = _song(a_bpm, 80.0, 1)
+    b = _song(b_bpm, 60.0, 2)
+    p = BB.plan_bridge(a_bpm, 60.0, b_bpm, 30.0)
+    last = a[int(59.4 * SR):int(60.2 * SR)]
+    br = BB.render_bridge(a, last, _kit("A"), b, _kit("B"), p, _click(int(0.15 * SR)))
+    return br, a, b
+
+
+def test_bridge_render_keeps_its_promises(bridge):
+    br, a, b = bridge
+    assert br.report["playback_ratio"] == dict(A=1.0, B=1.0, A_loop=1.0, beat_hits=1.0)
+    assert BJ.J.true_peak_db(br.audio) <= BB.CEILING_DBTP + 0.05
+    p = br.plan
+    # A is gone after bar 0, B silent before its intro, the beat's kick silent after the 1
+    i0 = int((p.t_bar0 + 0.02) * SR)
+    assert np.abs(br.parts["a"][i0:]).max() == 0.0
+    assert np.abs(br.parts["b"][:int(p.t_b_in * SR)]).max() == 0.0
+    assert np.abs(br.voices["kick"][int((p.t_land + 0.005) * SR):]).max() == 0.0
+    assert br.scratch is not None and br.scratch.stroke_speeds
+
+
+def _judge(br, a, b, vocal_from_1=0.0):
+    p, tm = br.plan, br.plan.tmap
+    g = br.gains["master"]
+    parts = {k: v * g for k, v in br.parts.items()}
+    voices = {k: v * g for k, v in br.voices.items()}
+    refs = dict(a=BB.place(a, p.a_offset, p.n) * br.gains["a"] * g, b=BB.place(b, p.b_offset, p.n) * br.gains["b"] * g)
+    u_land = (p.layin_bars + p.bridge_bars) * BB.BPB
+    ctx = BJ.Context(a_bpm=p.a_bpm, b_bpm=p.b_bpm, t_layin=float(tm.time_of(0)), t_bar0=p.t_bar0,
+                     t_ride_end=float(tm.time_of(p.ride_start_beat + p.ride_beats)), t_b_in=p.t_b_in, t_land=p.t_land,
+                     planned=sorted({(round(h.t, 5), h.voice) for h in br.hits if h.t <= p.t_land + 0.01}),
+                     grid16=list(tm.time_of(np.arange(0, u_land + 0.01, 0.25))),
+                     beat_times=list(tm.time_of(np.arange(0, u_land + 1))), b_vocal_onset=p.t_land + vocal_from_1,
+                     playback_ratio=br.report["playback_ratio"], stroke_speeds=br.scratch.stroke_speeds)
+    return BJ.judge(br.audio.astype(np.float64), parts, voices, refs, ctx), parts, voices, refs, ctx
+
+
+def _rule(res, rid):
+    return next(r for r in res["rules"] if r["id"] == rid)
+
+
+def test_judge_measures_the_ride_and_the_beat(bridge):
+    br, a, b = bridge
+    res, *_ = _judge(br, a, b)
+    for rid in ("BR1", "BR2", "BR7", "BR9", "BR10"):
+        assert _rule(res, rid)["status"] == "pass", _rule(res, rid)
+    m = _rule(res, "BR1")["measured"]
+    assert m["peak_bpm_s"] == pytest.approx(br.plan.ride["peak"], abs=0.6)
+    assert _rule(res, "L1")["status"] == "not_checked"
+
+
+def test_judge_fails_a_missing_hit(bridge):
+    br, a, b = bridge
+    res, parts, voices, refs, ctx = _judge(br, a, b)
+    v = {k: x.copy() for k, x in voices.items()}
+    t, voice = next((t, vv) for t, vv in ctx.planned if vv == "kick" and t > br.plan.t_bar0 + 1)
+    i = int(t * SR)
+    v["kick"][i - 200:i + int(0.1 * SR)] = 0.0
+    res2 = BJ.judge(br.audio.astype(np.float64), parts, v, refs, ctx)
+    assert _rule(res2, "BR2")["status"] == "fail" and res2["verdict"] == "FAIL"
+
+
+def test_judge_fails_a_resampled_layer_and_a_far_vocal(bridge):
+    br, a, b = bridge
+    res, parts, voices, refs, ctx = _judge(br, a, b, vocal_from_1=2.0)
+    assert _rule(res, "BR4")["status"] == "fail"
+    ctx.playback_ratio = dict(ctx.playback_ratio, B=1.15)
+    res2 = BJ.judge(br.audio.astype(np.float64), parts, voices, refs, ctx)
+    assert _rule(res2, "BR10")["status"] == "fail"
+
+
+def test_rate_curve_sees_a_too_fast_ride():
+    t = np.cumsum(np.full(40, 0.5))
+    bpm = np.where(t < 8, 100.0, np.where(t < 10, 100 + (t - 8) * 15.0, 130.0))     # 15 BPM/s for 2 s
+    assert np.nanmax(np.abs(BJ.rate_curve(t, bpm))) > BJ.RATE_PEAK_MAX
