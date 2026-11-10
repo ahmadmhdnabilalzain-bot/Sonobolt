@@ -5,6 +5,7 @@ param environmentId string
 param storageName string
 
 param webImage string
+param webCustomDomains array
 param clamdImage string
 param registryUsername string = ''
 @secure()
@@ -22,7 +23,7 @@ param audioContainerName string
 param modelsContainerName string
 param backupAccountName string
 param backupContainerName string
-@description('Public key (not a secret) the backup job encrypts to; the private key stays offline with the owner.')
+@description('Public key (not a secret) the backup job encrypts to; the private key stays offline with the owner. Empty: no backup job.')
 param backupAgeRecipient string
 param backupCommand array
 param ownerSettings object
@@ -136,6 +137,7 @@ resource web 'Microsoft.App/containerApps@2025-01-01' = {
         transport: 'auto'
         allowInsecure: false
         traffic: [{ latestRevision: true, weight: 100 }]
+        customDomains: webCustomDomains
       }
       secrets: appSecrets
       registries: registries
@@ -161,12 +163,15 @@ resource web 'Microsoft.App/containerApps@2025-01-01' = {
           name: 'clamd'
           image: clamdImage
           command: ['/bin/sh', '-c']
-          args: ['printf \'%s\\n\' "$CLAMD_CONF" > /tmp/clamd.conf && exec clamd --config-file=/tmp/clamd.conf']
+          // On the first deploy the share has no signatures (sonobolt-freshclam fills it after the deployment) and clamd would
+          // crash-loop, which can fail the deployment's revision. So it waits for main and daily, then starts.
+          args: ['until ls /var/lib/clamav/main.c* /var/lib/clamav/daily.c* >/dev/null 2>&1; do sleep 15; done; printf \'%s\\n\' "$CLAMD_CONF" > /tmp/clamd.conf && exec clamd --config-file=/tmp/clamd.conf']
           env: [{ name: 'CLAMD_CONF', value: clamdConf }]
           resources: { cpu: clamdCpu, memory: clamdMemory }
           volumeMounts: clamavMount
           // No probe on clamd: a probe would hold the whole replica "not ready" for its 30-60 s signature load, and every
           // visitor would wait for it. The app retries the connection to clamd for up to 90 s by itself (avscan.py).
+          // While clamd waits for signatures (first deploy only) uploads fail; the deploy script runs freshclam then.
         }
       ]
       // min 0 / max 1; cooldownPeriod and the HTTP scale rule are left at their defaults (300 s, default HTTP scaler)
@@ -208,7 +213,9 @@ resource tick 'Microsoft.App/jobs@2025-01-01' = {
   }
 }
 
-resource backup 'Microsoft.App/jobs@2025-01-01' = {
+// Created only once the owner has set the age recipient (main.bicep backupAgeRecipient): a backup job without a key
+// could not encrypt, and an unencrypted backup is never written. Until then there are no backups (deploy summary).
+resource backup 'Microsoft.App/jobs@2025-01-01' = if (!empty(backupAgeRecipient)) {
   name: 'sonobolt-backup'
   location: location
   identity: { type: 'UserAssigned', userAssignedIdentities: { '${backupIdentity.id}': {} } }
