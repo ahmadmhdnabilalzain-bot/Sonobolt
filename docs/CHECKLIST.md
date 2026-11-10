@@ -357,3 +357,4 @@ Includes track analysis.
 - [~] DJAI-277 Products line: DJ mix active; production and lyric videos coming soon; no duplicate Pricing.
 - [~] DJAI-278 No logos; licensed music photos, well compressed; loading animations everywhere.
 - [~] DJAI-279 No "legal" in site labels: "Contact"; footer "Policies".
+- [~] DJAI-280 Site work led as a top studio would: own creative direction beyond the owner's notes.
