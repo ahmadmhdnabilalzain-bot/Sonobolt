@@ -49,6 +49,10 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       nothing to ask him; the runner's floor keeps spend inside the balance.
 
 ## Laptop terminal
+- [ ] Scratch competition routines (DJAI-263): about 6-10 videos, e.g. Red Bull 3Style world finals and DMC world
+      finals winning sets (720p, with subtitles if any), into the private draft release
+      `djai-private-scratch-routines-20261110` with a MANIFEST (links, sha256), as for the lessons. Research use while
+      building (DJAI-240). **Local** (YouTube refuses the cloud).
 
 - [ ] Backup key (DJAI-262): `age-keygen -o key.txt` on the owner's PC; the public key (`age1...`) goes into the
       azure-production variable DJAI_BACKUP_AGE_RECIPIENT (GitHub > Settings > Environments); key.txt stays offline

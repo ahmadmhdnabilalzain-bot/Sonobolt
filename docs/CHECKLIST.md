@@ -340,3 +340,4 @@ Includes track analysis.
 - [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
 - [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
 - [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step.
+- [ ] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch).
