@@ -247,6 +247,30 @@ Measured: share of scratch attacks within 12 ms of a music attack; <= 60 %.
 Why: no lesson rides tempo under a scratch; tempo moves where percussion is absent [L04].
 Measured: the engine's declaration.
 
+### The kick scratch drop (DJAI-282; notes in `research/scratching/KICK-SCRATCH-DROP.md`)
+
+The owner replaced voice scratches with scratching B's kick: the "scratch drop" or "cue drop" (DJ Carlo Atendido; DJ
+Liftoff; r/DJs; Digital DJ Tips). B is cued on its first beat and that cue is scratched over A's last 1-2 bars: one stroke
+per beat, then beats and "ands" in the last bar. B drops on the 1 and A stops at the same moment. The engine says so with
+`Context.percussive` and `Context.drop`.
+
+**R28 Low ends apart.** (blocking for a percussive source)
+Why: a scratched kick's bass clashes with A's bass (r/DJs); lows come from one deck at a time (DDJT bass swap).
+Measured: 20 ms frames of 30-150 Hz over the dry scratch's span. Fail when, in more than 10 % of the scratch's sounding
+frames (within 20 dB of its loudest), the music's lows are within 6 dB of the scratch's. The 6 dB and 10 % are choices.
+
+**R29 The drop: B lands on the 1.** (blocking for a drop)
+Measured: the first attack of the music from 30 ms before B's 1 must lie within ±10 ms of B's 1. The attack detector
+times 1-3 ms after an onset.
+
+**R30 The drop: A is out.** (blocking for a drop; strict mode fails it when A alone is not given)
+Measured: A alone, from 0.5 s after B's 1, at least 40 dB under its last bar. That allows a hard cut or a brake of up to
+0.5 s.
+
+**R31 The drop's strokes are only on its grid.** (blocking for a drop; strict when not checkable)
+Measured: every struck attack of the dry scratch before B's 1 lies within 15 ms of a quarter of the scratch bars, or of an
+eighth in the last bar.
+
 ### What the judge cannot hear
 
 **R24 Musical sense: it belongs to the beat and adds to the transition.** (blocking in intent) **Not measurable yet.**
@@ -265,8 +289,9 @@ is not recoverable); the renderer reports it [OWN DJAI-254].
 
 ## The "trash" verdict
 
-FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18. In strict
-mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11 or R17 could not be checked for lack of context. Blocking rules R4 and R24 are
+FAIL when any blocking rule fails: R1, R2, R3, R5, R7, R7b, R8, R9, R10b, R11, R12, R13, R14, R15, R17, R18, and for a
+kick drop R28-R31. In strict mode (the gate) also when R1, R3, R7, R8, R9, R10b, R11, R17, R30 or R31 could not be checked
+for lack of context. Blocking rules R4 and R24 are
 always "not checked": a PASS never claims them.
 
 Count: 30 rule entries (R0 "there is a scratch", R1-R27, R7b, R10b). 25 have a computable check: 17 blocking (R0, R1,

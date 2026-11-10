@@ -334,3 +334,64 @@ def test_v4_metadata_gives_the_strict_judge_every_input(tmp_path):
     for rid in ("R3", "R9", "R11", "R17"):
         assert rid not in r["not_checked"], rid
     assert r["verdict"] == "PASS", r["reasons"]
+
+
+# ---------------------------------------------------------------- the kick scratch drop (DJAI-282): R28-R31
+def _kick(n=int(0.15 * SR), f=55.0):
+    t = np.arange(n) / SR
+    return np.sin(2 * np.pi * f * t) * np.exp(-t / 0.04)
+
+
+def _drop(a_low=False, a_out=True, b_late_ms=0.0, off_grid_ms=0.0):
+    """A: hats only (or with a low thump) for 3 bars; the scratch: B's kick on quarters then eighths over A's last two
+    bars; B (kicks) dropped at tb (late by ``b_late_ms``); A cut at tb unless ``a_out`` is False."""
+    tb = 3 * BAR
+    n = int((tb + BAR) * SR)
+    a = np.zeros(n)
+    tick = _burst(int(0.03 * SR), 1, rise_ms=1.0, tau=0.008, f=6000)
+    beat = 60.0 / BPM
+    for k in range(int(tb / (beat / 2)) + 8):
+        i = int(k * beat / 2 * SR)
+        if i + len(tick) < n:
+            a[i:i + len(tick)] += 0.2 * tick
+        if a_low and k % 2 == 0 and i + int(0.15 * SR) < n:
+            a[i:i + int(0.15 * SR)] += 0.5 * _kick()
+    if a_out:
+        a[int(tb * SR):] = 0
+    b = np.zeros(n)
+    for q in range(4):
+        i = int((tb + b_late_ms / 1000 + q * beat) * SR)
+        b[i:i + int(0.15 * SR)] += 0.5 * _kick()
+    sc = np.zeros(n)
+    grid = [tb - 2 * BAR + q * beat for q in range(4)] + [tb - BAR + e * beat / 2 for e in range(8)]
+    for j, g in enumerate(grid):
+        i = int((g + (off_grid_ms / 1000 if j == 5 else 0)) * SR)
+        h = _kick(int(0.1 * SR)) * 0.06
+        sc[i:i + len(h)] += h
+    sc[int((tb - 0.06) * SR):] = 0
+    st = lambda x: np.stack([x, x], axis=1)  # noqa: E731
+    ctx = J.Context(bpm_a=BPM, bpm_b=BPM, downbeat_a=0.0, tb=tb, vocal=[], history=[], key_b_pitch_classes=list(range(12)),
+                    source=J.Source(kind="song_stem", label="B's first-beat kick", song="B"), technique="drop_stabs",
+                    sends={"reverb": False, "throw": False}, percussive=True, drop=True)
+    return st(a + b + sc), st(sc), ctx, st(a)
+
+
+def test_a_clean_kick_drop_passes_the_drop_rules():
+    mix, sc, ctx, a = _drop()
+    res = J.judge(mix, sc, ctx, a_heard=a)
+    for rid in ("R28", "R29", "R30", "R31"):
+        assert _rule(res, rid)["status"] == "pass", (rid, _rule(res, rid)["measured"])
+
+
+def test_kick_drop_rules_catch_each_mistake():
+    mix, sc, ctx, a = _drop(a_low=True)
+    assert "R28" in J.judge(mix, sc, ctx, a_heard=a)["failed_blocking"]           # A's lows under the kick
+    mix, sc, ctx, a = _drop(b_late_ms=30.0)
+    assert "R29" in J.judge(mix, sc, ctx, a_heard=a)["failed_blocking"]           # B late on the 1
+    mix, sc, ctx, a = _drop(a_out=False)
+    assert "R30" in J.judge(mix, sc, ctx, a_heard=a)["failed_blocking"]           # A still playing
+    mix, sc, ctx, a = _drop(off_grid_ms=40.0)
+    assert "R31" in J.judge(mix, sc, ctx, a_heard=a)["failed_blocking"]           # a stroke off the drop grid
+    mix, sc, ctx, a = _drop()
+    res = J.judge(mix, sc, ctx, strict=True)                                       # A alone missing: strict fails
+    assert res["verdict"] == "FAIL" and "R30" in res["not_checked"]

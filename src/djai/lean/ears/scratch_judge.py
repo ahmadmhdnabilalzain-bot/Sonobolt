@@ -62,6 +62,12 @@ ALLOWED_LICENCES = ("CC0", "public-domain", "owned", "loc-free-reuse")   # loc-f
 #                                    Citizen DJ grant, "free to use and reuse ... even for commercial purposes, all without
 #                                    asking permission" (Tony Schwartz Collection; not the words "public domain")
 ALLOWED_KINDS = ("song_stem", "licensed_recording")
+LOW_BAND = (30.0, 150.0)           # R28: where a kick and A's kick and bass collide
+LOW_APART_DB = 6.0                 # R28: the music's lows at least this far under the scratch's ... (choice)
+LOW_CLASH_MAX = 0.10               # R28: ... in all but this share of the scratch's sounding frames (choice)
+DROP_TOL_MS = 10.0                 # R29: B's first attack within this of B's 1 (asked by the owner's research, DJAI-282)
+A_OUT_S, A_OUT_DB = 0.5, 40.0      # R30: A at least 40 dB down from 0.5 s after the drop (a cut, or a brake <= 0.5 s)
+DROP_GRID_MS = 15.0                # R31: a struck attack this close to a drop grid position counts as on it (choice)
 BUSY_RMS_DB, BUSY_ONSETS = -20.0, 4.5   # R20: the owner's contrast rule (DJAI-254), the prototype's numbers
 
 
@@ -91,6 +97,9 @@ class Context:
     history: list[str] | None = None # techniques of the previous transitions in this mix ("" = no scratch), oldest first
     sends: dict | None = None        # {"reverb": bool, "throw": bool} as rendered
     tempo_ramp: bool = False         # the tempo changes under the scratch
+    percussive: bool = False         # the source is a drum hit (B's kick): R28 applies
+    drop: bool = False               # a scratch drop (cue drop): R29-R31 apply (B dropped on the 1, A out, drop grid)
+    drop_bars: int = 2               # the drop's scratch bars (quarters, then eighths in the last bar)
 
 
 @dataclass
@@ -319,10 +328,11 @@ def _bar(bpm: float) -> float:
 
 
 def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np.ndarray | None = None,
-          music: np.ndarray | None = None, sr: int = SR, strict: bool = False) -> dict:
+          music: np.ndarray | None = None, a_heard: np.ndarray | None = None, sr: int = SR, strict: bool = False) -> dict:
     """Judge one scratch transition. ``mix``: the rendered clip (n, 2); ``scratch``: everything the scratch layer adds
     (dry scratch, its sends, any impact), as rendered into the mix; ``scratch_dry``: the dry scratch alone (optional, for
-    the golden gap and the placement); ``music``: the clip without the scratch layer (default ``mix - scratch``)."""
+    the golden gap and the placement); ``music``: the clip without the scratch layer (default ``mix - scratch``);
+    ``a_heard``: song A alone as it plays in the clip (R30, a scratch drop's "A is out")."""
     if sr != SR:
         raise ValueError(f"the judge works at {SR} Hz")
     mix = np.asarray(mix, dtype=np.float64)
@@ -583,6 +593,58 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
             "pass" if on_hits <= 0.6 else "fail", dict(share_on_music_hits=on_hits), "<= 60 % of attacks on a music hit")
     else:
         add("R22", "call and response: fills the gaps more than it doubles the hits", False, "not_checked")
+    # ---- R28 low ends apart (a kick scratch), R29-R31 the scratch drop (KICK-SCRATCH-DROP.md, DJAI-282)
+    if ctx.percussive:
+        i0, i1 = int(span[0] * sr), int(span[1] * sr)
+        s_lo = band_frames_db(dry[i0:i1], *LOW_BAND, frame_s=0.02, sr=sr)
+        m_lo = band_frames_db(music[i0:i1], *LOW_BAND, frame_s=0.02, sr=sr)
+        k = min(len(s_lo), len(m_lo))
+        s_lo, m_lo = s_lo[:k], m_lo[:k]
+        on = s_lo >= s_lo.max() - 20
+        clash = float(np.mean(m_lo[on] > s_lo[on] - LOW_APART_DB)) if on.any() else 0.0
+        add("R28", "low ends apart: A's lows are down under the kick scratch", True,
+            "pass" if clash <= LOW_CLASH_MAX else "fail",
+            dict(share_of_scratch_frames_with_music_lows_close=clash,
+                 median_music_minus_scratch_lows_db=float(np.median(m_lo[on] - s_lo[on])) if on.any() else None),
+            f"<= {LOW_CLASH_MAX:.0%} of the scratch's sounding 20 ms frames with the music's 30-150 Hz within "
+            f"{LOW_APART_DB:g} dB of the scratch's", "bass swap: lows from one deck at a time (r/DJs; Digital DJ Tips)")
+    else:
+        add("R28", "low ends apart: A's lows are down under the kick scratch", True, na, note="not a percussive source")
+    if trans and ctx.drop:
+        bt = 60.0 / (ctx.bpm_b or ctx.bpm_a)
+        j0, j1 = int(max(0.0, ctx.tb - 0.03) * sr), int((ctx.tb + bt) * sr)
+        b_acts = [a["t"] + j0 / sr for a in attacks(music[j0:j1], sr, floor_rel_db=-24.0)]
+        if b_acts:
+            err = (b_acts[0] - ctx.tb) * 1000
+            add("R29", "the drop: B lands on the 1", True, "pass" if abs(err) <= DROP_TOL_MS else "fail",
+                dict(first_b_attack_ms_from_tb=err), f"within +-{DROP_TOL_MS:g} ms of B's 1 (the attack detector times "
+                "1-3 ms after an onset)")
+        else:
+            add("R29", "the drop: B lands on the 1", True, "fail", note="no attack in B's first beat")
+        if a_heard is None:
+            add("R30", "the drop: A is out at B's 1 (cut, or a brake of at most 0.5 s)", True, "not_checked",
+                note="A alone was not given")
+        else:
+            ah = mono(a_heard)
+            ref_a = db(np.mean(ah[int(max(0.0, ctx.tb - bar_a) * sr):int(ctx.tb * sr)] ** 2))
+            after = db(np.mean(ah[int((ctx.tb + A_OUT_S) * sr):int((ctx.tb + A_OUT_S + 0.5) * sr)] ** 2) + 1e-24)
+            add("R30", "the drop: A is out at B's 1 (cut, or a brake of at most 0.5 s)", True,
+                "pass" if after - ref_a <= -A_OUT_DB else "fail", dict(a_after_drop_db_under_its_last_bar=after - ref_a),
+                f"A {A_OUT_DB:g} dB down from {A_OUT_S:g} s after B's 1")
+        beat = 60.0 / ctx.bpm_a
+        nb = ctx.drop_bars
+        grid = [ctx.tb - nb * 4 * beat + q * beat for q in range((nb - 1) * 4)] + \
+               [ctx.tb - 4 * beat + e * beat / 2 for e in range(8)]
+        off = [min(abs(a["t"] - g) for g in grid) * 1000 for a in acts if a["t"] < ctx.tb]
+        bad = [round(o, 1) for o in off if o > DROP_GRID_MS]
+        add("R31", "the drop's strokes only on its grid (quarters; eighths in the last bar)", True,
+            "pass" if off and not bad else ("not_checked" if not off else "fail"),
+            dict(attacks=len(off), worst_ms=max(off) if off else None, off_grid_ms=bad[:8]),
+            f"every struck attack within {DROP_GRID_MS:g} ms of a quarter (an eighth in the last bar)")
+    else:
+        for rid, title in (("R29", "the drop: B lands on the 1"), ("R30", "the drop: A is out at B's 1"),
+                           ("R31", "the drop's strokes only on its grid")):
+            add(rid, title, True, na, note="not a scratch drop")
     add("R23", "no tempo ramp under the scratch", False, "fail" if ctx.tempo_ramp else "pass",
         dict(tempo_ramp=ctx.tempo_ramp), "no lesson rides tempo under a scratch")
     add("R24", "musical sense: it belongs to the beat and adds to the transition", True, "not_checked",
@@ -600,7 +662,7 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
 
 NEEDS_DRY = ("R1", "R3", "R7", "R8", "R21")      # rules measured on the dry scratch
-STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17")   # blocking rules that need only what the engine has
+STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31")   # blocking rules that need only what the engine has
 
 
 def _verdict(rules: list[Rule], strict: bool) -> dict:
