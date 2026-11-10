@@ -23,18 +23,19 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 - [x] Stripe Dashboard > Settings > Customer emails: switch off "Successful payments" and "Refunds" (DJAI-255), after
       checking QuotesDone does not rely on Stripe's receipts; if it does, leave them on and ask the owner. Checked 10 Nov:
       both were already off in live mode; QuotesDone's own code requires them off (`stripe_checkout/index.ts`, check E).
-- [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it).
-- [ ] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs. Decided by the owner 10 Nov (DJAI-259): RunPod for all
-      GPU work before launch, Azure always for the public service, so the quota is needed before launch (free; Microsoft
-      answers by email in days). 10 Nov: limit still 0; `az quota create` answers ContactSupport, so it is the portal form
-      (DEPLOY-FIRST.md "GPU quota"); the portal froze in this session (laptop low on memory). **Local** (portal sign-in).
-- [ ] Cloudflare API token `sonobolt-github` (the repository secret `CLOUDFLARE_API_TOKEN`) has only Pages Write. Add a
-      Zone policy with DNS Edit on exactly sonobolt.com and sonobolt.ae (two "Specific zone" rules), so cloud sessions can
-      write the app's DNS records and the .ae site through a workflow. Owner-approved 10 Nov; Claude Code's safety check
-      refused the edit, so the owner finishes it: dash.cloudflare.com > My Profile > API Tokens > sonobolt-github > Edit.
-      **Local** (browser). The token value does not change.
-- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains. 10 Nov: skipped until the
-      cloud session has deployed the app (owner). The Pages domains wait too: the production project `sonobolt-site` does
+- [ ] Azure SMTP username on `sonobolt-comms` (after the first deploy creates it). **Local** (needs the owner-level
+      `az` sign-in on this laptop), together with the optional delete lock.
+- [x] Azure GPU quota request, NVadsA10v5, UAE North, 36 vCPUs. Decided by the owner 10 Nov (DJAI-259): RunPod for all
+      GPU work before launch, Azure always for the public service, so the quota is needed before launch. Submitted 10 Nov
+      in the portal (the CLI answers ContactSupport; the Support API refuses the Free plan): support request
+      2611100050003148, severity C, contact by email to the Azure account. Microsoft answers by email; check with
+      `az quota show --resource-name StandardNVADSA10v5Family --scope /subscriptions/<sub>/providers/Microsoft.Compute/locations/uaenorth`.
+- [x] Cloudflare API token `sonobolt-github` (the repository secret `CLOUDFLARE_API_TOKEN`) had only Pages Write. Done 10
+      Nov: a Zone policy with DNS Edit on exactly sonobolt.com and sonobolt.ae added (dashboard summary read back: Pages Edit
+      on the account, DNS Edit on the two zones); the token value did not change. **Cloud** sessions can now write the
+      app's DNS records (`CNAME app`, `TXT asuid.app`) and the .ae records through a workflow.
+- [ ] Cloudflare DNS for app.sonobolt.com (after the first deploy) and the Pages custom domains. **Cloud** (token above).
+      10 Nov: skipped until the cloud session has deployed the app (owner). The Pages domains wait too: the production project `sonobolt-site` does
       not exist yet (`site-production.yml` creates it); only `sonobolt-preview` ("Under development") exists, and
       sonobolt.com has no DNS records.
 - [ ] sonobolt.ae as the UAE site (DJAI-247): ~~at Tasjeel, point sonobolt.ae to Cloudflare's name servers~~ already done:

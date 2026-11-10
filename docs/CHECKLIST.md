@@ -336,6 +336,6 @@ Includes track analysis.
 - [x] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off: checked 10 Nov, already off in live, and QuotesDone requires them off.
 - [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
 - [ ] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear.
-- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: A10 quota and Cloudflare token DNS rights (local), Citizen DJ clips, app DNS, Pages domains, SMTP and delete lock after the deploy.
+- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones.
 - [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
 - [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
