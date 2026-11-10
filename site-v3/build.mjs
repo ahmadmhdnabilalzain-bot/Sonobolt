@@ -147,7 +147,9 @@ for (const p of all) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
 }
-fs.copyFileSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
+// Cloudflare Pages serves 404.html, with status 404, for any address it does not have. /404/ itself would answer 200.
+fs.renameSync(path.join(DIST, '404', 'index.html'), path.join(DIST, '404.html'));
+fs.rmdirSync(path.join(DIST, '404'));
 // Old marketing addresses of the pages that now live on the app host.
 fs.writeFileSync(path.join(DIST, '_redirects'), ['create', 'sign-in', 'sign-up', 'my-mixes'].flatMap((n) => [`/${n}/ ${APP_URL}/${n}/ 302`, `/${n} ${APP_URL}/${n}/ 302`]).join('\n') + '\n');
 console.log('app url', APP_URL);

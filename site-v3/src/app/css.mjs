@@ -37,10 +37,10 @@ export const createCss = `.app-page{padding-bottom:96px}
 .list-h{margin-top:24px;padding-bottom:10px;border-bottom:1px solid var(--line);color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums}
 .rows{display:block}
 .row{animation:trin 200ms var(--out) both}
-.row-b{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:4px 12px;align-items:center;padding:11px 0 10px;border-bottom:1px solid var(--line)}
+.row-b{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:4px 12px;align-items:center;padding:11px 0 10px;border-bottom:1px solid var(--line)}
 .row-t{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-f{color:var(--soft);white-space:nowrap}
-.row-x{justify-self:end;width:32px;height:32px;position:relative;color:var(--mute)}
+.row-x{justify-self:end;width:44px;height:44px;margin:-6px -6px -6px 0;position:relative;color:var(--mute);border-radius:12px}
 .row-x::before,.row-x::after{content:"";position:absolute;inset:50% auto auto 50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;background:currentColor;border-radius:1px;transform:rotate(45deg)}
 .row-x::after{transform:rotate(-45deg)}
 .row-x:hover{color:var(--paper)}
@@ -80,7 +80,7 @@ html[dir=rtl] .row-t,html[dir=rtl] .tr-n{text-align:start}
 @media (min-width:900px){
   .drop-meter{margin:0 0 4px}
   .prog{width:100%;margin:6px 0 0}
-  .row-b{grid-template-columns:minmax(0,1fr) 140px 32px;gap:16px}
+  .row-b{grid-template-columns:minmax(0,1fr) 140px 44px;gap:16px}
   .tracks li{grid-template-columns:1fr auto;align-items:baseline}
   .stick{margin-inline:0;padding-inline:0}
 }`;
@@ -132,7 +132,7 @@ export const mixesCss =`.mx-top{display:grid;gap:24px;justify-items:start}
 .mx-r{display:grid;gap:16px;justify-items:start;padding:24px 0;border-top:1px solid var(--line);animation:mxin 240ms var(--out) both;animation-delay:calc(var(--i)*50ms)}
 .mx-st{margin:0;font-size:21px;font-weight:500;line-height:1.25;letter-spacing:-.005em}
 .mx-sum{margin:4px 0 0;font-size:15px;color:var(--mute)}
-.mx-sum .link{min-height:32px;display:inline-flex;align-items:center}
+.mx-sum .link{min-height:44px;display:inline-flex;align-items:center}
 .mx-r .btn{min-height:44px;padding:0 22px;font-size:16px}
 .mx-empty,.mx-gate,.mx-err{margin-top:40px;max-width:760px;display:grid;gap:24px;justify-items:start;padding-top:24px;border-top:1px solid var(--line);animation:mxin 240ms var(--out) both}
 .mx-empty[hidden],.mx-gate[hidden],.mx-err[hidden]{display:none}
@@ -144,4 +144,49 @@ export const mixesCss =`.mx-top{display:grid;gap:24px;justify-items:start}
   .mx-r{grid-template-columns:1fr auto;align-items:center;gap:8px 32px;padding:28px 0}
   .mx-st{font-size:26px}
   .mx-sum{font-size:16px}
+}`;
+
+// On every app page (pages.mjs), after its own styles: the shared pieces of ui.js and the finish the pages share.
+export const polish = `
+/* Skeleton: the shape of what is loading, in the place it will appear. Still under prefers-reduced-motion (site.css). */
+.sk{max-width:760px;margin-top:40px;border-bottom:1px solid var(--line)}
+.sk-r{display:grid;gap:12px;padding:24px 0;border-top:1px solid var(--line)}
+.sk-b{display:block;height:14px;width:min(240px,55%);border-radius:7px;background:linear-gradient(90deg,var(--raise) 0%,var(--raise2) 45%,var(--raise) 90%) 0 0/300% 100%;animation:skw 1.4s linear infinite}
+.sk-b.w1{height:22px;width:min(340px,75%);border-radius:9px}
+.sk-b.w3{width:min(140px,35%)}
+.sk-c{border:0;margin-top:0}
+.sk-c .sk-r{border:0;padding:0 0 28px}
+h1 .sk-b,.lede .sk-b{display:inline-block;vertical-align:middle}
+@keyframes skw{from{background-position:100% 0}to{background-position:-200% 0}}
+/* Toast (ui.js): above the home indicator, never under the bottom bar of the order page. */
+.toast{position:fixed;z-index:45;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));margin-inline:auto;max-width:460px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--raise2);border:1px solid #2E2E31;box-shadow:0 24px 64px rgba(0,0,0,.5);font-size:15px;color:var(--soft);transform:translateY(calc(100% + 32px));transition:transform 280ms var(--out)}
+html[dir=rtl] .toast{padding:8px 16px 8px 8px}
+.toast.on{transform:none}
+.toast p{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.toast .btn{min-height:44px;flex:none}
+/* Between the app's pages, and between the screens of one page (ui.js swapView): a short cross-fade the browser draws.
+   The header holds still. Off under prefers-reduced-motion. */
+@view-transition{navigation:auto}
+.hd{view-transition-name:hd}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* The withdraw question as a bottom sheet on phones (ui.js sheet: swipe down to close). */
+@media (max-width:599px){
+  .dlg{margin:auto 0 0;width:100%;max-width:none;border-radius:24px 24px 0 0;border-bottom:0;padding:30px 20px max(20px,env(safe-area-inset-bottom));touch-action:none}
+  .dlg::before{content:"";justify-self:center;width:36px;height:5px;border-radius:3px;background:#3A3A3D;margin:-14px 0 6px}
+  .dlg[open]{animation:sheetin 300ms var(--out)}
+  .dlg .go2{display:grid}
+  .dlg .btn{width:100%}
+}
+@keyframes sheetin{from{transform:translateY(100%)}to{transform:none}}
+/* Landscape phones: keep text and buttons clear of the notch and rounded corners. */
+.page{padding-left:max(var(--m),env(safe-area-inset-left));padding-right:max(var(--m),env(safe-area-inset-right))}
+/* Figures that change (prices, lengths, times, percentages) keep their width. */
+.mx-sum,.sum dd,.row-f,.tr-f,.est-l,.total,.stick-s{font-variant-numeric:tabular-nums}
+.mx-st,.ap-head .lede,.auth .lede{text-wrap:balance}
+/* Continuous (squircle) corners where the browser draws them; the radius grows so the curve reads the same size. */
+@supports (corner-shape:squircle){
+  .input,.area,.ac-re,.result,.toast,.drop{corner-shape:squircle;border-radius:24px}
+  .dlg{corner-shape:squircle;border-radius:32px}
+  @media (max-width:599px){.dlg{border-radius:36px 36px 0 0}}
 }`;

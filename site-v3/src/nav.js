@@ -151,7 +151,7 @@
   // while the cookie question is showing. Off screen it is inert, so the keyboard never lands on it.
   const bar = d.querySelector('[data-mcta]');
   if (bar && 'IntersectionObserver' in window) {
-    const seen = new Set(), cz = d.querySelector('[data-cz]');
+    const seen = new Set(), cz = d.querySelector('section.cz');          // the cookie question (chrome.mjs consentBox)
     let past = false;
     const update = () => {
       const on = !fine() && past && !seen.size && !root.classList.contains('menu-open') && !(cz && !cz.hidden);

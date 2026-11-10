@@ -1,6 +1,7 @@
 // What every app page shares: the language, the CSRF header, one way to call the app, and who is signed in.
 // Same origin only: the cookies, the CSRF token and the page's own CSP are the app's (security.py).
 import { common } from './copy.mjs';
+import { cache } from './ui.js';
 
 export const LANG = document.documentElement.lang === 'ar' ? 'ar' : 'en';
 export const C = common[LANG];
@@ -11,6 +12,7 @@ export const csrf = () => (document.cookie.match(/(?:^|;\s*)__Host-sb_csrf=([^;]
 
 // One call, never throws. {ok, status, body}; status 0 = no answer. POSTs carry the CSRF token.
 export async function call(path, { json, form, method = json || form ? 'POST' : 'GET', headers = {} } = {}) {
+  if (path === '/api/auth/signout') cache.clear();          // nothing of this account stays in the tab (ui.js cache)
   const h = { ...headers };
   if (method === 'POST') h['X-CSRF-Token'] = csrf();
   if (json) h['Content-Type'] = 'application/json';
@@ -32,6 +34,10 @@ export function problem({ status, body }) {
   if (status === 428) return C.terms428;
   if (status === 413) return C.tooBig;
   if (status === 415) return C.type;
+  // A fault (5xx): the mixer being busy has its own words in both languages; any other fault keeps the server's English
+  // sentence on an English page (it says what to do: try again in a moment) and the general Arabic one on an Arabic page.
+  // A bare 500 has no sentence meant for a customer.
+  if (status >= 500) return /mixer is busy/i.test(d) ? C.busy : LANG === 'en' && status !== 500 && d ? d : C.fail;
   return d || C.fail;
 }
 
