@@ -99,3 +99,62 @@ def test_the_blend_needs_matched_tempos():
     a, b = _song(), _song()
     with pytest.raises(ValueError):
         L.blend_scratch(a, 7, X.Song(b.audio, BPM + 3, 0.5, "B"), 2, K.kick_source(_kick(), "k"))
+
+
+# ---------------------------------------------------------------- v7: the short climax and the tuned kick (DJAI-287)
+def test_pc_hz_puts_every_pitch_class_in_the_kick_octave():
+    for pc in range(12):
+        f = L.pc_hz(pc)
+        assert L.KICK_BAND_HZ[0] <= f < L.KICK_BAND_HZ[1]
+        assert round(69 + 12 * np.log2(f / 440.0)) % 12 == pc
+
+
+def test_the_synth_kick_lands_on_its_note_and_reads_on_small_speakers():
+    k = L.synth_kick(L.pc_hz(4))                      # E1
+    f0 = L.tail_f0(k)
+    assert abs(1200 * np.log2(f0 / L.pc_hz(4))) < 10
+    assert 0.15 <= len(k) / SR <= 0.25 and np.abs(k).max() <= 0.9 + 1e-9
+    spec = np.abs(np.fft.rfft(k)) ** 2
+    f = np.fft.rfftfreq(len(k), 1 / SR)
+    assert spec[(f > 150) & (f < 1000)].sum() / spec.sum() > 0.01   # saturation harmonics over 150 Hz
+
+
+def test_kick_target_uses_the_bass_note_when_the_key_margin_is_low():
+    t = np.arange(4 * SR) / SR
+    bass = 0.5 * np.sin(2 * np.pi * L.pc_hz(7) * 2 * t)  # G2
+    audio = np.stack([bass, bass], axis=1)
+    sure = L.kick_target(dict(key="E minor", tonic="E", confidence=0.12), audio, 0.0, 4.0)
+    assert sure["pc"] == 4 and sure["targets_pc"] == [4, 11]
+    unsure = L.kick_target(dict(key="E major", tonic="E", confidence=0.03), audio, 0.0, 4.0)
+    assert unsure["pc"] == 7 and "bass note" in unsure["method"]
+
+
+def test_the_climax_is_short_and_doubles_its_density():
+    p = L.climax_plan(3, seed=2)
+    assert p[0]["kind"] == "baby" and all(x["kind"].startswith("zig") for x in p[1:])
+    pushes = [x for x in p if x["kind"] == "zig_push"]
+    assert [x["step"] for x in pushes] == [4, 6, 8, 10]
+    assert all(x["push"] < 2.0 - x["push"] + 0.15 for x in pushes)        # pulls a little slower
+    lay = L.kick_scratch_layer(int(9 * SR), 6.0, BPM, S.Source(L.synth_kick(L.pc_hz(4)), "k", True), beats=3, seed=2,
+                               sends_until_beats=2.0)
+    assert 6.0 - lay.span[0] <= J.SCRATCH_MAX_S
+    assert np.abs(lay.sends[int((6.0 + 2 * BEAT) * SR):]).max() < 1e-9      # the echo rings 2 beats into B, then stops
+    assert np.abs(lay.sends[int(6.05 * SR):int(6.3 * SR)]).max() > 0         # ... but does ring past the 1
+
+
+def test_the_climax_blend_passes_r35_and_r36():
+    a, b = _song(seed=0), _song(seed=50)
+    k = L.synth_kick(L.pc_hz(4))
+    tr = L.blend_scratch(a, 7, b, 2, S.Source(k, "tuned kick", True), gain_db=0.0, seed=1, beats=3,
+                         sends_until_beats=2.0, a_carve_hz=350.0)
+    g = 10 ** (tr.report["master_gain_db"] / 20)
+    layer, dry = (tr.parts["scratch"] + tr.parts["scratch_reverb"]) * g, tr.parts["scratch"] * g
+    ctx = J.Context(bpm_a=BPM, bpm_b=BPM, downbeat_a=tr.tb - a.bar(), tb=tr.tb, vocal=[], history=[],
+                    key_b_pitch_classes=list(range(12)), source=J.Source(kind="synth_drum", label="k", licence="owned",
+                                                                          synthetic=True),
+                    technique="kick_climax", sends={"reverb": True, "throw": True}, percussive=True, drop=True,
+                    drop_bars=1, stroke_speeds=tr.report["stroke_speeds"], source_f0_hz=L.tail_f0(k), tone_targets_pc=[4, 11])
+    res = J.judge(tr.audio, layer, ctx, scratch_dry=dry, a_heard=tr.parts["a"] * g)
+    for rid in ("R11", "R35", "R36", "R33", "R34", "R31"):
+        rr = next(r for r in res["rules"] if r["id"] == rid)
+        assert rr["status"] == "pass", (rid, rr["measured"])
