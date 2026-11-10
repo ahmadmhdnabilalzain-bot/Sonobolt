@@ -12,7 +12,7 @@ function status(j) {
   if (j.withdrawn) return T.withdrawn;
   if (j.state === 'awaiting_payment') return T.pay;
   if (j.state === 'uploading') return T.queued;
-  if (j.state === 'composing') return T.making(j.percent);
+  if (j.state === 'composing') return T.making;          // no percent: the owner keeps the process private
   if (j.state === 'held') return T.held;
   if (j.state === 'failed') return T.failed;
   if (j.expired) return T.closed(C.day(new Date((j.expires_at || j.created_at) * 1000)));

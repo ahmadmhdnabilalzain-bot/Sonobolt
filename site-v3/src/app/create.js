@@ -6,13 +6,15 @@
 // length from the browser's audio metadata, asks /api/quote, and shows the estimate, the price at it and the hold (the
 // estimate plus 10%). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
 import { create } from './copy.mjs';
-import { Meter, reduced } from '../ui/parts.js';
+import { Meter, reduced, world } from '../ui/parts.js';
+import { idle } from '../ui/idle.js';
 import { LANG, C, $, esc, to, call, problem, whoami, remember, csrf } from './api.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: '', request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
+const STRIPE = /^https:\/\/checkout\.stripe\.com\//;          // the only place an order's payment link may send the browser
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const isZip = (f) => /\.zip$/i.test(f.name);
 const stmt = (s) => { const [a, b] = LANG === 'ar' ? ['ar', 'en'] : ['en', 'ar']; return `<span lang="${a}">${esc(s[a])}</span><span class="other" lang="${b}" dir="${b === 'ar' ? 'rtl' : 'ltr'}">${esc(s[b])}</span>`; };
@@ -21,18 +23,20 @@ const SITE = (document.querySelector('meta[name=site-url]') || {}).content || ''
 const sign = (p) => `${to(p)}?next=/create/`;
 
 function show(html, mount) {
-  const swap = () => { app.innerHTML = html; app.style.opacity = 1; scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); };
+  // scrollTo forces the new screen's layout at once; skip it when the page is already at the top
+  const swap = () => { app.innerHTML = html; app.style.opacity = 1; if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); mount && mount(); };
   if (reduced() || !app.firstElementChild || app.querySelector('noscript')) swap(); else { app.style.opacity = 0; setTimeout(swap, 160); }
 }
 
 // --------------------------------------------------------------- gates
-const gate = () => show(`<div class="ap-head"><h1 class="h2">${T.gateTitle}</h1><p class="lede">${T.gateLede}</p></div>
-<div class="go2"><a class="btn" href="${sign('/sign-in/')}">${C.signIn}</a><a class="btn btn-line" href="${sign('/sign-up/')}">${C.signUp}</a></div>`);
+const gate = () => (world({ view: 'calm' }), show(`<div class="ap-head"><h1 class="h2">${T.gateTitle}</h1><p class="lede">${T.gateLede}</p></div>
+<div class="go2"><a class="btn" href="${sign('/sign-in/')}">${C.signIn}</a><a class="btn btn-line" href="${sign('/sign-up/')}">${C.signUp}</a></div>`));
 const termsGate = () => show(`<div class="ap-head"><h1 class="h2">${T.termsGate}</h1></div><div class="go2"><a class="btn" href="/account">${T.termsGo}</a></div>`);
 
 // --------------------------------------------------------------- new mix
 function newView() {
   const c = S.cfg;
+  world({ view: 'create', files: S.files.slice(), sent: [], job: null });          // each song becomes a lane, read in this browser
   show(`<div class="ap-head"><h1 class="h2">${T.title}</h1></div>
 <div class="drop" data-drop>
 <div class="drop-meter"><canvas data-drop-meter aria-hidden="true"></canvas></div>
@@ -83,7 +87,7 @@ function readDuration(f) {
   S.queue = S.queue.then(() => new Promise((res) => {
     const url = URL.createObjectURL(f), a = new Audio();
     let fin = false;
-    const done = () => { if (fin) return; fin = true; clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); S.pend--; res(); refresh(); };
+    const done = () => { if (fin) return; fin = true; clearTimeout(t); URL.revokeObjectURL(url); a.removeAttribute('src'); S.pend--; res(); requote(); };
     const t = setTimeout(done, 8000);
     a.preload = 'metadata';
     a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0 && a.duration < 3600) S.dur.set(f, a.duration); done(); };
@@ -93,16 +97,16 @@ function readDuration(f) {
 }
 
 function rows() {
-  const list = $('[data-rows]', app), clip = S.files.length > 5 && !S.all;
-  list.replaceChildren();
+  const list = $('[data-rows]', app), clip = S.files.length > 5 && !S.all, rowsOut = document.createDocumentFragment();
   S.files.forEach((f, i) => {
     if (clip && i >= 5) return;
     const li = document.createElement('li');
     li.className = 'row';
     li.innerHTML = `<div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">${isZip(f) ? T.zip : ''} ${size(f.size)}</span><button class="row-x" type="button" aria-label="${esc(T.remove(f.name))}"></button></div>`;
     li.querySelector('.row-x').addEventListener('click', () => { S.files.splice(S.files.indexOf(f), 1); refresh(); });
-    list.append(li);
+    rowsOut.append(li);
   });
+  list.replaceChildren(rowsOut);
   const all = $('[data-all]', app);
   all.hidden = S.files.length <= 5;
   all.textContent = S.all ? T.fewer : T.all(S.files.length);
@@ -112,15 +116,25 @@ function refresh() {
   if (!$('[data-opts]', app)) return;
   S.key = null;          // the order changed: it is a new order, so it gets a new key
   const n = S.files.length, bytes = S.files.reduce((a, f) => a + f.size, 0);
+  world({ files: S.files.slice() });
   rows();
   $('[data-list-h]', app).hidden = !n;
   $('[data-count]', app).textContent = T.count(n, size(bytes));
-  $('[data-opts]', app).hidden = !n;
   $('[data-drop]', app).classList.toggle('compact', n > 0);
   S.dropMeter.to(Math.min(0.62, (n / 28) * 0.62) + 0.02, 240);
   $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
-  $('[data-stick]', app).hidden = !n;
-  $('[data-est]', app).hidden = !n;
+  requote();
+  // The options, the estimate and the bar come in the next frame: the list and they together were one long frame.
+  requestAnimationFrame(() => {
+    if (!$('[data-opts]', app)) return;
+    const none = !S.files.length;
+    for (const k of ['opts', 'est', 'stick']) $(`[data-${k}]`, app).hidden = none;
+  });
+}
+
+// The songs or their lengths changed: the old price no longer stands, and a new one is asked for shortly.
+function requote() {
+  if (!$('[data-opts]', app)) return;
   S.qt = null; S.qkey = '';
   describe();
   clearTimeout(S.qtimer);
@@ -138,16 +152,17 @@ function refusal(r) {
   return m ? T.tooLong(C.hm(m[1]), C.hm(m[2])) : problem(r);
 }
 async function estimate() {
-  S.qt = null; S.qkey = '';
+  S.qt = null; S.qkey = ''; S.noQuote = false;
   if (S.pend || unknown() || secs().length < 2) { describe(); return; }
   const seq = ++S.seq, key = qkey();
   const r = await call('/api/quote', { json: { preset: S.preset, clean: false, song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   if (r.ok) { S.qt = r.body; S.qkey = key; }
-  describe(r.ok ? '' : refusal(r));
+  S.noQuote = r.status === 429;          // too many previews: the order is priced by the server all the same
+  describe(r.ok || S.noQuote ? '' : refusal(r));
 }
 function describe(error = '') {
-  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && unknown();
+  const q = S.qt, n = S.files.length, zip = S.files.some(isZip), wait = !q && !error && !S.pend && (unknown() || S.noQuote);
   const e = q && q.estimate;
   const line = $('[data-est-line]', app);
   line.className = q ? 'est-l' : 'small';          // the price is the big line; a waiting or refusing sentence is plain text
@@ -177,6 +192,7 @@ function mountNew() {
 
 // --------------------------------------------------------------- check and place the order
 function confirmView(notice = '') {
+  world({ view: 'confirm', sent: [] });
   const st = S.cfg.statements[S.preset], q = S.qt && S.qt.quote, e = S.qt && S.qt.estimate;
   const tick = (k, html) => `<div><label class="tick"><input type="checkbox" data-t="${k}"><span>${html}</span></label><p class="err" data-t-err="${k}"></p></div>`;
   const docs = `<span class="doclinks"><a class="link" href="/terms${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'شروط الخدمة' : 'Terms of Service')}</a> · <a class="link" href="/privacy${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy')}</a></span>`;
@@ -186,19 +202,23 @@ function confirmView(notice = '') {
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
 <div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
-${S.move ? `<div><dt>${T.sMove}</dt><dd dir="auto">${esc((T.moves.find(([v]) => v === S.move) || [0, S.move])[1])}</dd></div>` : ''}
+<div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
+<p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
-<div style="display:grid;gap:8px"><p class="small">${q ? T.pay(q.total) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
+<div style="display:grid;gap:8px"><p class="small">${q ? esc(T.pay(q.total)) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
-<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p><ul class="rows" data-send-rows></ul></div>
+<div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
 <div class="go2"><button class="btn" type="submit" data-place>${T.place}</button><button class="link" type="button" data-back>${T.back}</button></div>
 <p class="err" data-order-err role="alert"></p>
 </form>`, () => mountConfirm(notice));
 }
 
 function mountConfirm(notice = '') {
+  const tempo = $('[data-tempo]', app);          // this view's own line: an answer that arrives after the view changed touches nothing
+  call('/api/parse', { json: { text: requestText(), titles: S.files.map((f) => f.name) } })
+    .then((r) => { if (tempo.isConnected && r.ok && r.body.tempo_ours) tempo.style.visibility = 'visible'; });
   $('[data-order-err]', app).textContent = notice;
   $('[data-who]', app).textContent = S.me ? T.toEmail(S.me.account.email) : '';
   $('[data-back]', app).addEventListener('click', newView);
@@ -219,31 +239,39 @@ function place() {
   fd.append('request', requestText());
   S.key = S.key || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}0000000000`);          // one key per attempt; a retry reuses it
   const sending = $('[data-sending]', app), meter = new Meter($('[data-prog]', app), { p: 0, pad: 4 }), label = $('[data-sending-t]', app);
-  const lock = (on) => { form.querySelectorAll('input,button').forEach((n) => { n.disabled = on; }); sending.hidden = !on; };
-  err.textContent = ''; lock(true); label.textContent = T.upPct(0);
+  const head = $('.ap-head h1', app), checkH = head.textContent;
+  // While the songs travel, the screen is the upload alone: the title, one line and the world. The form comes back on a refusal.
+  const lock = (on) => { form.querySelectorAll('input,button').forEach((n) => { n.disabled = on; }); sending.hidden = !on; app.classList.toggle('is-sending', on); head.textContent = on ? T.uploading : checkH; if (on) scrollTo({ top: 0, behavior: 'instant' }); world({ view: on ? 'upload' : 'confirm', sent: [] }); };
+  err.textContent = ''; lock(true); label.textContent = T.upCount(0, S.files.length);
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/jobs');
   xhr.setRequestHeader('X-CSRF-Token', csrf());
   xhr.setRequestHeader('Idempotency-Key', S.key);
   // The files travel in one request, in order: each file's share is read from the bytes sent so far.
-  const sendRows = $('[data-send-rows]', app), total = S.files.reduce((a, f) => a + f.size, 0);
-  sendRows.innerHTML = S.files.map((f) => `<li class="row"><div class="row-b"><span class="row-t" dir="auto">${esc(f.name)}</span><span class="row-f num" dir="ltr">0%</span><span></span></div></li>`).join('');
+  const total = S.files.reduce((a, f) => a + f.size, 0);
+  // Every byte sent, the answer not yet back: the server is checking the files (the malware scan, up to ~90 s on a cold start).
+  const checking = (on) => { world({ checking: on }); if (on) { meter.set(1); label.textContent = T.checking; } };
+  xhr.upload.onload = () => checking(true);
   xhr.upload.onprogress = (ev) => {
     if (!ev.lengthComputable) return;
     const p = ev.loaded / ev.total;
+    if (p >= 1) { checking(true); return; }
     meter.set(p);
-    label.textContent = T.upPct(Math.round(p * 100));
-    let sent = p * total;
-    sendRows.querySelectorAll('.row-f').forEach((n, i) => { n.textContent = T.sent(Math.round(Math.max(0, Math.min(1, sent / S.files[i].size)) * 100)); sent -= S.files[i].size; });
+    let left = p * total;
+    const sent = S.files.map((f) => { const v = Math.max(0, Math.min(1, left / f.size)); left -= f.size; return v; });
+    world({ sent });          // each lane fills as its own bytes go, and locks when they are all there
+    const line = T.upCount(sent.filter((v) => v >= 1).length, S.files.length);
+    if (label.textContent !== line) label.textContent = line;          // only when a song is in: no layout on every tick
   };
-  xhr.onerror = () => { lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
+  xhr.onerror = () => { checking(false); lock(false); err.textContent = C.net; };          // the key stays: a retry cannot make a second order
   xhr.onload = () => {
+    checking(false);
     let body = {};
     try { body = JSON.parse(xhr.responseText); } catch (_) { /* not JSON */ }
     if (xhr.status === 201 && body.id) {
       S.key = null; S.files = [];
       location.hash = `job=${body.id}`;
-      if (/^https:\/\//.test(body.checkout_url || '')) { location.href = body.checkout_url; return; }
+      if (STRIPE.test(body.checkout_url || '')) { location.href = body.checkout_url; return; }
       jobView(body.id);
       return;
     }
@@ -257,16 +285,16 @@ function place() {
     if (xhr.status === 401) err.insertAdjacentHTML('beforeend', ` <a class="link" href="${sign('/sign-in/')}">${C.signIn}</a>`);
     if (xhr.status === 428) err.insertAdjacentHTML('beforeend', ' <a class="link" href="/account">' + T.termsGo + '</a>');
   };
-  xhr.send(fd);
+  requestAnimationFrame(() => setTimeout(() => xhr.send(fd)));          // the upload screen paints first; packing the files takes a moment
 }
 
 // --------------------------------------------------------------- following a job
 function jobView(id) {
-  S.id = id;
-  show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p><canvas class="prog" data-prog aria-hidden="true"></canvas></div>
+  S.id = id; S.said = '';
+  world({ view: 'job', job: null, sent: [], checking: false });
+  show(`<div class="ap-head"><h1 class="h2" data-title></h1><p class="lede" data-lede></p></div>
 <div class="go2" data-actions></div><div class="after" data-after></div>
 <dialog class="dlg" data-dlg><h2 class="h3">${T.withdrawQ}</h2><p class="small">${T.withdrawD}</p><div class="go2"><button class="btn" type="button" data-dlg-yes>${T.withdrawYes}</button><button class="btn btn-line" type="button" data-dlg-no>${T.withdrawNo}</button></div></dialog>`, () => {
-    S.meter = new Meter($('[data-prog]', app), { p: 0.02, pad: 4 });
     $('[data-dlg-no]', app).addEventListener('click', () => $('[data-dlg]', app).close());
     $('[data-dlg-yes]', app).addEventListener('click', withdraw);
     poll();
@@ -293,50 +321,67 @@ async function withdraw() {
 }
 
 function paint(job) {
+  world({ job });          // state only: the world shows the songs locked in, then the finished mix; never a progress meter
+  // Redrawn only when what the page says changes: the poll every 2 s must not rebuild the buttons under the customer's
+  // finger (or lay the screen out again for nothing).
+  const said = job ? [job.state, job.expired, job.withdrawn, job.message].join('|') : 'none';
+  if (said === S.said) return;
+  S.said = said;
   const title = $('[data-title]', app), lede = $('[data-lede]', app), act = $('[data-actions]', app), after = $('[data-after]', app);
-  const set = (t, l, p) => { title.textContent = t; lede.textContent = l || ''; S.meter.to(p, 300); };
+  const set = (t, l) => { title.textContent = t; lede.textContent = l || ''; };
   const btn = (html) => { act.innerHTML = html; };
   const again = `<a class="btn btn-line" href="${to('/create/')}">${T.another}</a><a class="link" href="${to('/my-mixes/')}">${T.mixes}</a>`;
   btn(''); after.replaceChildren();
-  if (!job) { set(T.notFound, '', 0); btn(again); return; }
+  if (!job) { set(T.notFound, ''); btn(again); return; }
   if (job.expired) {
-    set(T.goneT, T.gone(job.expires_at ? C.day(new Date(job.expires_at * 1000)) : '', job.retention_hours || 24), 1);
+    set(T.goneT, T.gone(job.expires_at ? C.day(new Date(job.expires_at * 1000)) : '', job.retention_hours || 24));
     if (job.invoice) after.innerHTML = invoiceLink(job.invoice);
     btn(again); return;
   }
   const stop = `<button class="link" type="button" data-withdraw>${T.withdraw}</button>`;
   switch (job.state) {
     case 'awaiting_payment':
-      set(T.awaiting, T.awaitingLede, 0.1); btn(`<button class="btn" type="button" data-pay>${T.payNow}</button>${stop}`);
+      set(T.awaiting, T.awaitingLede); btn(`<button class="btn" type="button" data-pay>${T.payNow}</button>${stop}`);
       $('[data-pay]', app).addEventListener('click', async () => {
         const r = await call(`/api/jobs/${S.id}/pay`, { method: 'POST' });
-        if (r.ok && /^https:\/\//.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
+        if (r.ok && STRIPE.test(r.body.checkout_url || '')) location.href = r.body.checkout_url; else lede.textContent = problem(r);
       });
       break;
-    case 'uploading': set(T.making, T.queued, 0.04); btn(stop); break;
-    case 'composing': set(T.making, T.comp(job.percent), Math.max(0.05, job.percent / 100)); btn(stop); break;
-    case 'held': set(T.held, T.heldLede, 0.97); btn(stop); break;
-    case 'failed': set(job.withdrawn ? T.withdrawn : T.failed, job.withdrawn ? '' : `${job.message || ''} ${T.failedLede}`.trim(), 1); S.meter.partTo_(1, 400); btn(again); break;
+    case 'uploading': case 'composing': set(T.inTitle, T.inLede); btn(stop); warmPlayer(); break;          // no percent, no stage: the songs are in, the mix is being made
+    case 'held': set(T.held, T.heldLede); btn(stop); break;
+    case 'failed': set(job.withdrawn ? T.withdrawn : T.failed, job.withdrawn ? '' : `${job.message || ''} ${T.failedLede}`.trim()); btn(again); break;
     case 'ready': ready(job); return;
-    default: set(T.making, '', 0.05);
+    default: set(T.inTitle, T.inLede);
   }
   const w = $('[data-withdraw]', app);
   if (w) w.addEventListener('click', () => $('[data-dlg]', app).showModal());
 }
 const invoiceLink = (i) => `<p class="small"><a class="link" href="${esc(i.html_url)}" target="_blank" rel="noopener">${esc(T.invoice(i.number))}</a></p>`;
 
+// The browser builds its audio player's controls (and their stylesheet) the first time one appears. Done once while idle on
+// "your songs are in", out of sight, so the Ready page does not pay for it in the frame that opens it.
+let warmed = false;
+function warmPlayer() {
+  if (warmed) return; warmed = true;
+  idle(() => {
+    const a = document.createElement('audio');
+    a.controls = true; a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:fixed;left:-200vw;top:0;visibility:hidden';
+    document.body.append(a);
+    requestAnimationFrame(() => requestAnimationFrame(() => a.remove()));
+  });
+}
+
 function ready(job) {
   const lede = job.expires_at ? T.readyLede(C.when(new Date(job.expires_at * 1000))) : T.readyMail;
   $('[data-title]', app).textContent = T.ready;
   $('[data-lede]', app).textContent = lede;
-  S.meter.to(1, 400);
   const m = job.mix || {};
   $('[data-actions]', app).innerHTML = `<a class="btn" href="${esc(m.url)}?download=1" download>${T.dl}</a><a class="btn btn-line" href="${to('/my-mixes/')}">${T.mixes}</a>`;
   const tracks = (job.tracks || []).map((t, i) => `<li style="--i:${i}"><span class="tr-n" dir="auto">${esc(t.title)}</span><span class="num tr-f">${esc(T.tr(t.bpm, t.camelot, t.energy))}</span></li>`).join('');
-  $('[data-after]', app).innerHTML = `<div class="done"><audio class="player" controls preload="none" src="${esc(m.url)}"></audio>
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (S.id === job.id) $('[data-after]', app).innerHTML = `<div class="done"><audio class="player" controls preload="none" src="${esc(m.url)}"></audio>
 ${job.invoice ? invoiceLink(job.invoice) : ''}
 ${tracks ? `<h2 class="h3 sectm">${T.track}</h2><ul class="tracks">${tracks}</ul><p class="small">${T.estimates}</p>` : ''}
-${(job.notes || []).length ? `<h2 class="h3 sectm">${T.notes}</h2><p class="small" dir="auto">${esc(job.notes.join(' '))}</p>` : ''}</div>`;
+${(job.notes || []).length ? `<h2 class="h3 sectm">${T.notes}</h2><p class="small" dir="auto">${esc(job.notes.join(' '))}</p>` : ''}</div>`; }));
 }
 
 // --------------------------------------------------------------- start

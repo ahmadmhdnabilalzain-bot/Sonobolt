@@ -22,6 +22,7 @@ class AppContext:
     strikes: compliance.Strikes
     notice_limit: compliance.RateLimit        # takedown notices per client
     job_limit: compliance.RateLimit           # orders per client
+    read_limit: compliance.RateLimit          # quote and parse answers per client
     blocklist: compliance.JsonLog              # B8: SHA-256 of files named in upheld notices
     accounts: "Accounts | None" = None          # accounts.py: who is signed in (A1)
 
