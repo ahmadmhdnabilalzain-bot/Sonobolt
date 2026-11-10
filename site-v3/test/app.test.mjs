@@ -16,6 +16,24 @@ test('every English string has an Arabic one of the same kind, and the other way
   }
 });
 
+test('the Create page offers exactly two movements, and both languages send the same two values', () => {
+  const values = (lang) => copy.create[lang].moves.map(([v]) => v);
+  assert.deepEqual(values('en'), ['Low to high', 'High to low']);
+  assert.deepEqual(values('ar'), values('en'));
+});
+
+test('the Confirm step says tempo is ours, in both languages, and asks the server whether the note needs it', () => {
+  assert.equal(copy.create.en.tempoOurs, 'Tempo is ours to set: we order your songs for the smoothest flow. Your choice is the energy direction.');
+  assert.match(copy.create.ar.tempoOurs, /المكس/);
+  for (const p of ['create', 'ar/create']) {
+    const html = fs.readFileSync(path.join(OUT, p, 'index.html'), 'utf8');
+    assert.ok(html.includes('/api/parse') && html.includes('data-tempo'), `${p} asks /api/parse and has the tempo line`);
+  }
+  // A late answer must not touch a view the customer already left: the line is found before the request and checked on return.
+  const src = fs.readFileSync(new URL('../src/app/create.js', import.meta.url), 'utf8');
+  assert.match(src, /const tempo = \$\('\[data-tempo\]', app\);[\s\S]{0,200}\/api\/parse[\s\S]{0,120}tempo\.isConnected/);
+});
+
 const pages = ['sign-up', 'sign-in', 'create', 'my-mixes', 'account'].flatMap((n) => [n, `ar/${n}`]);
 for (const p of pages) {
   test(`built page ${p} runs under the app's CSP and points the right way`, () => {
