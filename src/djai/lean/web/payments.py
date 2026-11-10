@@ -8,14 +8,15 @@ Authorise, then capture (not charge, then refund)
   no refund, no fee, no statement line. Charge-then-refund would take AED 99/h from the card for an order that may
   fail, then give back the difference "within 14 days" (Terms 10.6), and every refund is a second statement line.
 * Limit: a card hold lasts 7 days (5 for a Visa merchant-initiated one; checkout is customer-initiated), and a job
-  lives at most ``max_job_age_hours`` (96 h), so a hold always outlives its job. ``sweep`` retries a failed capture.
+  lives at most ``max_job_age_hours`` (24 h), so a hold always outlives its job. ``sweep`` retries a failed capture.
 
 Order of events (the job is never queued before step 3)
 1. ``POST /api/jobs`` stores the upload, issues the invoice and makes the job ``awaiting_payment``; a Checkout
    Session for the quote is created and its URL returned. No audio is read.
 2. The customer pays on Stripe's page (cards, Apple Pay and Google Pay come with it).
 3. Stripe's signed ``payment_intent.amount_capturable_updated`` event is the proof of the hold: the job is queued.
-4. At delivery the invoice is finalized and the delivered amount captured (``settle``).
+4. At delivery the invoice is finalized, and the delivered amount is captured once the download link has been emailed
+   (``settle``, called by ``mail.attempt``): a mix that cannot be delivered is cancelled before anything was taken.
 5. A failed, withdrawn, declined or expired order releases the hold (``release``); invoice and job record the ids.
 
 The webhook (routes/payments.py) verifies the signature with the endpoint secret, answers a replayed event id
@@ -35,6 +36,7 @@ import threading
 import time
 from decimal import Decimal
 
+from . import alerts, notices
 from .util import atomic_write_json, event
 
 log = logging.getLogger(__name__)
@@ -90,12 +92,16 @@ def key_problems(settings) -> list[str]:
 
 
 def hold_window_problems(settings) -> list[str]:
-    """A hold is captured when the mix is delivered or its review ends: at the latest ``max_job_age_hours`` after the
-    order plus the review hold (``retention_hours``). Past the card hold's 7 days the money could not be taken."""
-    if settings.max_job_age_hours + settings.retention_hours <= CARD_HOLD_HOURS:
+    """A hold is captured when the download link has been emailed: a job is decided (delivered, or failed) within
+    ``max_job_age_hours`` of the order, a held review included, and the email is retried for ``mail_hold_hours`` after
+    that. ``retention_hours`` is added as well, in case it is the longer of the review timeout and the link window. Past
+    the card hold's 7 days the money could not be taken."""
+    total = settings.max_job_age_hours + settings.mail_hold_hours + settings.retention_hours
+    if total <= CARD_HOLD_HOURS:
         return []
-    return [f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_RETENTION_HOURS "
-            f"({settings.retention_hours:g}) must be at most {CARD_HOLD_HOURS} (a card hold lasts 7 days)"]
+    return [f"DJAI_MAX_JOB_AGE_HOURS ({settings.max_job_age_hours:g}) + DJAI_MAIL_HOLD_HOURS "
+            f"({settings.mail_hold_hours:g}) + DJAI_RETENTION_HOURS ({settings.retention_hours:g}) must be at most "
+            f"{CARD_HOLD_HOURS} (a card hold lasts 7 days)"]
 
 
 def fils(amount) -> int:
@@ -301,6 +307,7 @@ class Payments:
             self._cancel_intent(intent, f"cancel-{intent}")
             return
         self._set(jid, status=AUTHORIZED, intent=intent)
+        notices.queue_receipt(self.manager, job)          # sent by the background loop, never on this request
         self.manager.begin(jid)
 
     def _release_orphan(self, pi: dict, intent: str) -> None:
@@ -368,6 +375,10 @@ class Payments:
             log.error("ALERT: the payment for job %s could not be captured (%s); it is retried every cleanup run "
                       "and the hold ends 7 days after payment", job_id, exc.code or exc.status)
             event("payment_capture_failed", job=job_id, status=exc.status)
+            if job := self.manager._jobs.get(job_id):          # once per job, whatever the retries
+                alerts.job_alert(self.manager, job, "capture_failed", f"payment not captured (job {job_id[:4]}…)", [
+                    f"The payment for job {job_id} could not be captured ({exc.code or exc.status}).",
+                    "It is retried at every cleanup run; the card hold ends 7 days after payment."])
 
     def release(self, job_id: str) -> None:
         """A void order owes nothing (Terms 10.5, 10.10): end the open session, cancel the hold, or refund what
@@ -406,7 +417,8 @@ class Payments:
                         self._discard(jid, UNPAID, "payment was not completed")
                 elif status == "failed" and p in (AWAITING, AUTHORIZED, CAPTURED, CAPTURE_FAILED):
                     self.release(jid)
-                elif status == "done" and p in (AUTHORIZED, CAPTURE_FAILED):
+                elif status == "done" and p in (AUTHORIZED, CAPTURE_FAILED) and (
+                        job.get("delivery") or {}).get("state", "sent") == "sent":          # not while its link is unsent
                     self.settle(jid)
             except Exception as exc:          # noqa: BLE001 - one job never stops the others
                 event("payment_sweep_error", job=jid, error=type(exc).__name__)

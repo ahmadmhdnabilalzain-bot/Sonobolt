@@ -183,6 +183,18 @@ class DeletionLog:
         self._seq = 0
         self._last = GENESIS
         self._size = -1          # the file's size when this process last read or wrote it; -1: not read yet
+        self.on_alert = None          # alerts.py sets it: (key, subject, lines) -> the operator's email as well as the log
+        self.early_alerts: list = []          # raised before it was set (the file is read in the constructor's caller)
+
+    def _alert(self, key: str, subject: str, *lines: str) -> None:
+        """Every ALERT below is also an email to the operator, once per ``key`` (alerts.py). Never raises."""
+        if self.on_alert is None:
+            self.early_alerts.append((key, subject, list(lines)))
+            return
+        try:
+            self.on_alert(key, subject, list(lines))
+        except Exception as exc:          # noqa: BLE001 - the type only
+            log.warning("could not queue the alert email %s (%s)", key, type(exc).__name__)
 
     # ponytail: the whole file is read when another process has appended; seek from the end if it passes ~100 MB
     def _load(self) -> None:
@@ -198,6 +210,8 @@ class DeletionLog:
                 f.truncate(keep)
             raw = raw[:keep]
             log.error("ALERT: the deletion log ended in a partial line (a crash during a write); it was cut off")
+            self._alert(f"deletion_log_cut:{iso(self.clock())[:10]}", "deletion log cut",
+                        "The deletion log ended in a partial line (a crash during a write); it was cut off.")
         lines = raw.splitlines()
         if lines:
             self._seq = json.loads(lines[-1])["seq"]
@@ -262,6 +276,9 @@ class DeletionLog:
         except Exception as exc:          # noqa: BLE001 - the type only
             log.error("ALERT: %d deletions of job %s could not be written to the deletion log (%s); "
                       "the evidence has a gap", len(gone), job, type(exc).__name__)
+            self._alert(f"deletion_log_gap:{job}", "deletion log has a gap",
+                        f"{len(gone)} deletions of job {job} could not be written to the deletion log "
+                        f"({type(exc).__name__}); the evidence has a gap.")
             return 0
         return len(gone)
 
@@ -272,6 +289,8 @@ class DeletionLog:
         except Exception as exc:          # noqa: BLE001
             log.error("ALERT: a %s line for job %s could not be written to the deletion log (%s)",
                       op, job, type(exc).__name__)
+            self._alert(f"deletion_log_line:{op}:{job}", "deletion log line not written",
+                        f"A {op} line for job {job} could not be written to the deletion log ({type(exc).__name__}).")
 
     def read(self) -> list[dict]:
         try:
