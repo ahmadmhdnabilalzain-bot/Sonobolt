@@ -53,12 +53,11 @@ jobs:
       DPA_SIGNED: ${{ inputs.posthog_dpa_signed }}
     steps:
       - name: Guards
-        env:
-          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+        working-directory: .          # runs before checkout: site-v3 does not exist yet
         run: |
           [ "$CONFIRM" = "deploy-production" ] || { echo "confirm must be deploy-production"; exit 1; }
-          if [ -n "$POSTHOG_KEY" ] && [ "$DPA_SIGNED" != "true" ]; then
-            echo "SONOBOLT_POSTHOG_KEY is set: tick posthog_dpa_signed once PostHog's DPA shows signed"; exit 1
+          if [ "$DPA_SIGNED" != "true" ]; then
+            echo "::warning::posthog_dpa_signed is not ticked: the site is built WITHOUT PostHog analytics (no key in the build)."
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -79,8 +78,9 @@ jobs:
           # The marketing pages link to the app's own pages (sign up, create); without this they would point at the
           # local development server.
           SONOBOLT_APP_URL: ${{ vars.SONOBOLT_APP_URL || 'https://app.sonobolt.com' }}
-          SONOBOLT_POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
-          SONOBOLT_POSTHOG_HOST: ${{ vars.SONOBOLT_POSTHOG_HOST }}
+          # Analytics only once PostHog's DPA is confirmed signed (the run's tick); otherwise no key reaches the build.
+          SONOBOLT_POSTHOG_KEY: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_KEY || '' }}
+          SONOBOLT_POSTHOG_HOST: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_HOST || '' }}
 
       - name: Check dist (no audio, no secrets)
         run: |
@@ -138,7 +138,7 @@ jobs:
       - name: Record what went out
         env:
           REF: ${{ inputs.ref }}
-          POSTHOG_KEY: ${{ vars.SONOBOLT_POSTHOG_KEY }}
+          POSTHOG_KEY: ${{ inputs.posthog_dpa_signed && vars.SONOBOLT_POSTHOG_KEY || '' }}
         run: |
           {
             echo "### Production deploy"
