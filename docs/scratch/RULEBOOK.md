@@ -323,6 +323,27 @@ Measured: from the dry scratch's first audible frame to B's 1, at most 2.2 s.
 R11 also accepts `synth_drum`, a drum hit the engine makes itself (the owner's "clean scratch kick"). A synthesized voice
 stays refused. R31 allows 16ths anywhere in the last bar.
 
+### Distances to the reference performances (DJAI-294; on with `Context.reference_rules`)
+
+Bounds are the references' p10-p90 widened by about 25 % (Mr Viktor's freestyle and DJ Blakey's scratch-ins, measured
+10 Nov 2026; numbers in docs/scratch/STATUS-2026-11-10.md on the prototype branch).
+- R37: the dry scratch's centroid is 400-1600 Hz.
+- R38: its 10 % rolloff is at least 150 Hz.
+- R39: the median stroke is 50-250 ms.
+- R40: 15-60 % of strokes are opened or closed by a fader edge (at least 20 dB in 5 ms).
+- R41: the p90 pitch range inside a stroke is at least 0.5 octave (pYIN).
+- R42: the median level rise to 3 dB under a stroke's peak is 25 ms or less.
+- R43: there are 1.5-4 strokes per beat.
+- R44: the mix during the scratch is within ±2.5 LU of the mix over the 2 bars before.
+- R45: A keeps playing under the scratch: broadband no more than 3 dB down, lows no more than 8 dB down.
+- R46: the PANNs Cnn14 AudioSet tagger's "Scratching (performance technique)" score (class 215), the maximum over 1 s
+  windows, is at least 0.15.
+
+R46 is a classifier, not the owner's ear. Calibration: the references score 0.46-0.70, plain transitions score 0.007 or
+less (one scored 0.30), and our v4-v7 clips scored 0.007 or less.
+
+R10b's window is now -3.5..+1.5 LU (Mr Viktor −2.2 LU median), and R36's cap is 3.7 s (Blakey's longest scratch-in).
+
 ### What the judge cannot hear
 
 **R24 Musical sense: it belongs to the beat and adds to the transition.** (blocking in intent) **Not measurable yet.**

@@ -32,12 +32,26 @@ SR = 44100
 BAND = (1000.0, 4000.0)            # R10: where a scratch competes with the music, and where hearing is most sensitive
 LEVEL_MAX_DB = 0.0                 # R10: scratch band p90 over the music's normal band level (see RULEBOOK R10: SET FROM
 #                                    THE OWNER'S VERDICT, the lessons' showcase level is louder than that)
-LEVEL_LUFS_MAX = 5.0               # R10b window, provisional until the owner picks from the -4..+4 LU ladder (DJAI-283):
-LEVEL_LUFS_MIN = -5.0              # he heard NO scratch in any clip at or under -7 LU (v4 voices -15.6..-23.9, v5 kick drop
+LEVEL_LUFS_MAX = 1.5               # R10b window, provisional until the owner picks from the -4..+4 LU ladder (DJAI-283):
+LEVEL_LUFS_MIN = -3.5              # he heard NO scratch in any clip at or under -7 LU (v4 voices -15.6..-23.9, v5 kick drop
 #                                    -7..-14.9). The earlier -6.5 LU ceiling came from v1/v2 over synthetic songs, where
 #                                    "too loud" was likely harshness and clicks, not level (DJAI-281 history in RULEBOOK).
 LEVEL_PREFERRED_LU, LEVEL_PREFERRED_HALF = 0.0, 2.5   # R10c (advisory)
-SCRATCH_MAX_S = 2.2                # R36: scratching at most this long before B's 1 ("too long ... annoying", DJAI-287)
+SCRATCH_MAX_S = 3.7                # R36: scratching at most this long before B's 1 ("too long ... annoying", DJAI-287)
+# DJAI-294: R10b's window is now the references' scratch-minus-beat range widened (Mr Viktor -3.0 .. +0.6 LU, median -2.2;
+# the coordinator's -3..+1), and R36's cap is Blakey's longest clear scratch-in (3.7 s, 6 beats). The reference distances
+# below are the references' p10-p90 widened by about 25 % (research/scratching/reference/ANALYSIS, 10 Nov 2026).
+REF_CENTROID_HZ = (400.0, 1600.0)  # R37: Mr Viktor's scratch layer 406 / 765 / 1568 (p10 / median / p90)
+REF_ROLLOFF10_MIN_HZ = 150.0       # R38: his 10 % rolloff 172 .. 237 Hz: no sub-bass
+REF_STROKE_MS = (50.0, 250.0)      # R39: median stroke 95-150 ms
+REF_FADER_SHARE = (0.15, 0.60)     # R40: strokes opened or closed by a fader edge, 16-39 %
+REF_RANGE_OCT_MIN = 0.5            # R41: p90 pitch range inside a stroke, 0.78-0.9 octave
+REF_RISE_MS_MAX = 25.0             # R42: median level rise to -3 dB of a stroke's peak, 15 ms
+REF_SWEEPS_PER_BEAT = (1.5, 4.0)   # R43: Mr Viktor 1.6-2.2, Blakey 2.3-3.7
+REF_MIX_LU = 2.5                   # R44: mix during the scratch within this of A's 2 bars before (Blakey -2.7 .. +0.9)
+A_KEEP_DB, A_LOWS_KEEP_DB = -3.0, -8.0   # R45: A under the scratch: broadband and 30-150 Hz no more down than this
+EAR_MIN = 0.15                     # R46: Cnn14 "Scratching" max over the scratch's 1 s windows (references 0.46-0.70; plain
+#                                    transitions <= 0.007 except one at 0.30; v4-v7 <= 0.007)
 TONE_CENTS = 50.0                  # R35: the scratch kick's fundamental this close to B's tonic or fifth (or bass note)
 AUDIBLE_DB = 3.0                   # R32: in each stroke the scratch stands this far over the music in at least one band ...
 AUDIBLE_BANDS = (200.0, 8000.0)    # R32: ... of the 1/3-octave bands here (small speakers play little under 150-200 Hz)
@@ -107,6 +121,7 @@ class Context:
     tempo_ramp: bool = False         # the tempo changes under the scratch
     percussive: bool = False         # the source is a drum hit (B's kick): R28 applies
     drop: bool = False               # a scratch drop (cue drop): R29-R31 apply (B dropped on the 1, A out, drop grid)
+    reference_rules: bool = False   # R37-R46: distances to the reference performances (on for v8 and later, DJAI-294)
     drop_bars: int = 2               # the drop's scratch bars (quarters, then eighths in the last bar)
     source_f0_hz: float | None = None  # the scratch source's fundamental (a tuned kick), R35
     tone_targets_pc: list[int] | None = None  # pitch classes it should sit on: B's tonic and fifth, or B's bass note
@@ -391,8 +406,101 @@ def _bar(bpm: float) -> float:
     return 240.0 / bpm
 
 
+def stroke_profile(dry: np.ndarray, sr: int = SR) -> list[dict]:
+    """Per stroke (``stroke_segments``): start, length, level rise to -3 dB of its peak, whether a fader edge (>= 20 dB
+    within 5 ms) opens or closes it, and the pitch range inside it (pYIN, octaves; None when unpitched)."""
+    import librosa
+    f = frames_db(dry, 0.005, sr)
+    d = frame_seconds(0.005, sr)
+    y22 = librosa.resample(mono(dry).astype(np.float32), orig_sr=sr, target_sr=22050)
+    f0, vf, _ = librosa.pyin(y22, fmin=60, fmax=2000, sr=22050, frame_length=1024, hop_length=110)
+    tf = np.arange(len(f0)) * 110 / 22050
+    out = []
+    for a, b in stroke_segments(dry, sr):
+        i0, i1 = int(round(a / d)), int(round(b / d))
+        seg = f[i0:i1]
+        pk = int(np.argmax(seg >= seg.max() - 3.0))
+        before = f[i0 - 1] if i0 >= 1 else -120.0
+        after = f[i1] if i1 < len(f) else -120.0
+        sel = (tf >= a) & (tf < b) & vf & np.isfinite(f0)
+        rng = float(np.log2(np.nanmax(f0[sel]) / np.nanmin(f0[sel]))) if sel.sum() >= 3 else None
+        out.append(dict(t=a, dur_ms=(b - a) * 1000, rise_ms=pk * d * 1000, fader=bool(seg[0] - before >= 20 or seg[-1] - after >= 20),
+                        range_oct=rng))
+    return out
+
+
+def _reference_rules(add, dry, music, mix, span, ctx, a_heard, ear, sr, trans, bar_a):
+    import librosa
+    i0, i1 = int(span[0] * sr), int(span[1] * sr)
+    S = np.abs(librosa.stft(mono(dry[i0:i1]).astype(np.float32), n_fft=2048, hop_length=512)) ** 2
+    lev = 10 * np.log10(S.sum(0) + 1e-12)
+    loud = lev >= np.percentile(lev, 50) if lev.size else np.zeros(0, bool)
+    cen = float(np.median(librosa.feature.spectral_centroid(S=S, sr=sr)[0][loud])) if loud.any() else 0.0
+    r10 = float(np.median(librosa.feature.spectral_rolloff(S=S, sr=sr, roll_percent=0.10)[0][loud])) if loud.any() else 0.0
+    add("R37", "sounds like scratching: centroid in the references' range", True,
+        "pass" if REF_CENTROID_HZ[0] <= cen <= REF_CENTROID_HZ[1] else "fail", dict(centroid_hz=cen),
+        f"{REF_CENTROID_HZ[0]:g}-{REF_CENTROID_HZ[1]:g} Hz (Mr Viktor 765 Hz median)")
+    add("R38", "no sub-bass scratch (10 % rolloff)", True, "pass" if r10 >= REF_ROLLOFF10_MIN_HZ else "fail",
+        dict(rolloff10_hz=r10), f">= {REF_ROLLOFF10_MIN_HZ:g} Hz")
+    prof = stroke_profile(dry[:i1 + int(0.05 * sr)], sr)
+    prof = [p for p in prof if p["t"] >= span[0] - 0.01]
+    if not prof:
+        for rid in ("R39", "R40", "R41", "R42", "R43"):
+            add(rid, "stroke statistics", True, "fail", note="no stroke found")
+    else:
+        med_len = float(np.median([p["dur_ms"] for p in prof]))
+        add("R39", "stroke length like the references", True,
+            "pass" if REF_STROKE_MS[0] <= med_len <= REF_STROKE_MS[1] else "fail",
+            dict(median_stroke_ms=med_len, strokes=len(prof)), f"median {REF_STROKE_MS[0]:g}-{REF_STROKE_MS[1]:g} ms")
+        share = float(np.mean([p["fader"] for p in prof]))
+        add("R40", "fader cuts like the references", True, "pass" if REF_FADER_SHARE[0] <= share <= REF_FADER_SHARE[1] else "fail",
+            dict(fader_cut_share=share), f"{REF_FADER_SHARE[0]:.0%}-{REF_FADER_SHARE[1]:.0%} of strokes")
+        rngs = [p["range_oct"] for p in prof if p["range_oct"] is not None]
+        p90 = float(np.percentile(rngs, 90)) if len(rngs) >= 3 else None
+        add("R41", "pitch sweeps inside the strokes like the references", True,
+            "not_checked" if p90 is None else ("pass" if p90 >= REF_RANGE_OCT_MIN else "fail"),
+            dict(p90_range_oct=p90, pitched_strokes=len(rngs)), f"p90 >= {REF_RANGE_OCT_MIN:g} octave")
+        rise = float(np.median([p["rise_ms"] for p in prof]))
+        add("R42", "strokes start fast like the references", True, "pass" if rise <= REF_RISE_MS_MAX else "fail",
+            dict(median_rise_ms=rise), f"<= {REF_RISE_MS_MAX:g} ms")
+        beats = max((span[1] - span[0]) / (bar_a / 4), 1e-9)
+        spb = len(prof) / beats
+        add("R43", "sweeps per beat like the references", True,
+            "pass" if REF_SWEEPS_PER_BEAT[0] <= spb <= REF_SWEEPS_PER_BEAT[1] else "fail", dict(sweeps_per_beat=spb),
+            f"{REF_SWEEPS_PER_BEAT[0]:g}-{REF_SWEEPS_PER_BEAT[1]:g}")
+    if trans:
+        l_during = k_loudness(mix[i0:max(i1, i0 + int(0.45 * sr))], sr)
+        l_before = k_loudness(mix[max(0, i0 - int(2 * bar_a * sr)):i0], sr)
+        dl = l_during - l_before if np.isfinite(l_during) and np.isfinite(l_before) else None
+        add("R44", "the mix keeps its energy under the scratch", True,
+            "not_checked" if dl is None else ("pass" if abs(dl) <= REF_MIX_LU else "fail"),
+            dict(mix_during_minus_before_lu=dl), f"within +-{REF_MIX_LU:g} LU (Blakey -2.7 .. +0.9)")
+        if a_heard is None:
+            add("R45", "A keeps playing under the scratch", True, "not_checked", note="A alone not given")
+        else:
+            ah = np.asarray(a_heard, np.float64)
+            j0 = max(0, i0 - int(2 * bar_a * sr))
+            bb = float(db(np.mean(mono(ah[i0:i1]) ** 2)) - db(np.mean(mono(ah[j0:i0]) ** 2)))
+            lo = band_frames_db(ah[i0:i1], 30.0, 150.0)
+            lo0 = band_frames_db(ah[j0:i0], 30.0, 150.0)
+            dlo = float(np.median(lo) - np.median(lo0))
+            ok = bb >= A_KEEP_DB and dlo >= A_LOWS_KEEP_DB
+            add("R45", "A keeps playing under the scratch", True, "pass" if ok else "fail",
+                dict(a_broadband_change_db=bb, a_lows_change_db=dlo),
+                f"A broadband >= {A_KEEP_DB:g} dB and its lows >= {A_LOWS_KEEP_DB:g} dB against its 2 bars before")
+    if ear is None:
+        add("R46", "a learned ear hears scratching (Cnn14 'Scratching')", True, "not_checked", note="no ear given")
+    else:
+        e = ear(mix, sr, span[0], span[1])
+        add("R46", "a learned ear hears scratching (Cnn14 'Scratching')", True, "pass" if e["max"] >= EAR_MIN else "fail",
+            dict(max=e["max"], median=e["median"], windows=e["n"]),
+            f"max over 1 s windows >= {EAR_MIN:g} (references 0.46-0.70)",
+            "a classifier trained on AudioSet, not the owner's ear")
+
+
 def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np.ndarray | None = None,
-          music: np.ndarray | None = None, a_heard: np.ndarray | None = None, sr: int = SR, strict: bool = False) -> dict:
+          music: np.ndarray | None = None, a_heard: np.ndarray | None = None, ear=None, sr: int = SR,
+          strict: bool = False) -> dict:
     """Judge one scratch transition. ``mix``: the rendered clip (n, 2); ``scratch``: everything the scratch layer adds
     (dry scratch, its sends, any impact), as rendered into the mix; ``scratch_dry``: the dry scratch alone (optional, for
     the golden gap and the placement); ``music``: the clip without the scratch layer (default ``mix - scratch``);
@@ -803,6 +911,9 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
             "pass" if lead_s <= SCRATCH_MAX_S else "fail", dict(scratch_before_b_s=lead_s), f"<= {SCRATCH_MAX_S:g} s")
     else:
         add("R36", "short: the scratching lasts at most 2.2 s before B's 1", True, na, note="passage mode")
+    # ---- R37-R46: distances to the reference performances (DJAI-294)
+    if ctx.reference_rules:
+        _reference_rules(add, dry, music, mix, span, ctx, a_heard, ear, sr, trans, bar_a)
     add("R23", "no tempo ramp under the scratch", False, "fail" if ctx.tempo_ramp else "pass",
         dict(tempo_ramp=ctx.tempo_ramp), "no lesson rides tempo under a scratch")
     add("R24", "musical sense: it belongs to the beat and adds to the transition", True, "not_checked",
@@ -820,7 +931,8 @@ def judge(mix: np.ndarray, scratch: np.ndarray, ctx: Context, *, scratch_dry: np
 
 
 NEEDS_DRY = ("R1", "R3", "R7", "R8", "R21")      # rules measured on the dry scratch
-STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31", "R33", "R34")   # blocking rules that need only what the engine has
+STRICT_CONTEXT = ("R1", "R3", "R7", "R8", "R9", "R10b", "R11", "R17", "R30", "R31", "R33", "R34", "R41", "R44", "R45",
+                  "R46")   # R41-R46 only exist when ctx.reference_rules is on   # blocking rules that need only what the engine has
 
 
 def _verdict(rules: list[Rule], strict: bool) -> dict:
