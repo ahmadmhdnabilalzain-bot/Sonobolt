@@ -1,0 +1,148 @@
+"""Regression tests from the CWE review of 10 Nov 2026 (docs/SECURITY-CWE-REVIEW.md). Each failed before its fix.
+
+* F1 (CWE-287/CWE-798): the fixed App Review code (``DJAI_REVIEW_CODE``) in production only inside a dated window.
+* F2 (CWE-79, defence in depth): the doc pages' Content-Security-Policy comes from the template, not from the filled
+  page, so a script that reached the page through a value would not be allowed by its own hash.
+"""
+from __future__ import annotations
+
+import re
+from types import SimpleNamespace
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi import HTTPException  # noqa: E402
+
+from djai.lean.web import accounts as acc  # noqa: E402
+from djai.lean.web import compliance, context, security, sitepage  # noqa: E402
+from djai.lean.web.app import refuse_unready_production  # noqa: E402
+from test_lean_web_hardening import ready  # noqa: E402
+
+NOW = 1_800_000_000.0          # 15 Jan 2027
+DAY = 86400.0
+REVIEW = "review@example.com"
+
+
+def iso(t: float) -> str:
+    return acc.iso(t)
+
+
+@pytest.fixture
+def review_env(monkeypatch):
+    monkeypatch.setenv("DJAI_REVIEW_EMAIL", REVIEW)
+    monkeypatch.setenv("DJAI_REVIEW_CODE", "246810")
+    monkeypatch.delenv("DJAI_REVIEW_UNTIL", raising=False)
+    return monkeypatch
+
+
+# ---------------------------------------------------------------- F1: the production start
+def test_production_refuses_a_review_code_without_a_closing_date(tmp_path, review_env):
+    with pytest.raises(RuntimeError) as err:
+        refuse_unready_production(ready(tmp_path, review_env))
+    assert "DJAI_REVIEW_UNTIL" in str(err.value) and "246810" not in str(err.value)
+
+
+def test_production_refuses_a_review_window_longer_than_30_days(tmp_path, review_env):
+    import time
+    review_env.setenv("DJAI_REVIEW_UNTIL", iso(time.time() + 40 * DAY))
+    with pytest.raises(RuntimeError, match="at most 30 days ahead"):
+        refuse_unready_production(ready(tmp_path, review_env))
+
+
+def test_production_refuses_an_unreadable_closing_date_or_a_half_setup(tmp_path, review_env):
+    review_env.setenv("DJAI_REVIEW_UNTIL", "next friday")
+    with pytest.raises(RuntimeError, match="DJAI_REVIEW_UNTIL"):
+        refuse_unready_production(ready(tmp_path, review_env))
+    review_env.delenv("DJAI_REVIEW_EMAIL")
+    with pytest.raises(RuntimeError, match="DJAI_REVIEW_EMAIL and a 6-digit DJAI_REVIEW_CODE"):
+        refuse_unready_production(ready(tmp_path, review_env))
+
+
+def test_production_starts_with_a_short_window_and_after_it_closed(tmp_path, review_env):
+    import time
+    review_env.setenv("DJAI_REVIEW_UNTIL", iso(time.time() + 7 * DAY))
+    refuse_unready_production(ready(tmp_path, review_env))
+    review_env.setenv("DJAI_REVIEW_UNTIL", iso(time.time() - DAY))          # forgotten after the review: still starts
+    refuse_unready_production(ready(tmp_path, review_env))
+
+
+def test_no_review_settings_change_nothing(tmp_path, monkeypatch):
+    for k in ("DJAI_REVIEW_EMAIL", "DJAI_REVIEW_CODE", "DJAI_REVIEW_UNTIL"):
+        monkeypatch.delenv(k, raising=False)
+    refuse_unready_production(ready(tmp_path, monkeypatch))
+
+
+# ---------------------------------------------------------------- F1: the code itself, at run time
+class Clock:
+    def __init__(self, t: float = NOW):
+        self.t = t
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def accounts(tmp_path, production: bool, clock: Clock) -> acc.Accounts:
+    settings = SimpleNamespace(production=production, trust_proxy=False, behind_cloudflare=False, geoip_db="")
+    return acc.Accounts(tmp_path / "data", settings, clock, lambda doc, lang: "")
+
+
+def guess(a: acc.Accounts, code: str) -> bool:
+    try:
+        a.check_code(REVIEW, code, "198.51.100.7", ("signin",), "browser-1")
+        return True
+    except HTTPException:
+        return False
+
+
+def test_in_production_the_fixed_code_works_only_inside_its_window(tmp_path, review_env):
+    clock = Clock()
+    a = accounts(tmp_path, True, clock)
+    review_env.setenv("DJAI_REVIEW_UNTIL", iso(NOW + 3 * DAY))
+    assert a.issue(REVIEW, "signin", "browser-1") is None          # fixed: nothing to mail
+    assert guess(a, "246810")
+    clock.t = NOW + 3 * DAY + 1          # the window closed while the app kept running
+    mailed = a.issue(REVIEW, "signin", "browser-1")
+    assert mailed and re.fullmatch(r"\d{6}", mailed)          # an ordinary code, sent to the inbox
+    assert mailed == "246810" or not guess(a, "246810")
+
+
+def test_in_production_the_fixed_code_is_ignored_without_a_window(tmp_path, review_env):
+    a = accounts(tmp_path, True, Clock())
+    mailed = a.issue(REVIEW, "signin", "browser-1")
+    assert mailed is not None
+    assert mailed == "246810" or not guess(a, "246810")
+
+
+def test_in_production_a_window_over_30_days_is_ignored_at_run_time_too(tmp_path, review_env):
+    review_env.setenv("DJAI_REVIEW_UNTIL", iso(NOW + 31 * DAY))
+    assert accounts(tmp_path, True, Clock()).issue(REVIEW, "signin", "browser-1") is not None
+
+
+def test_development_keeps_the_fixed_code_without_a_window(tmp_path, review_env):
+    a = accounts(tmp_path, False, Clock())
+    assert a.issue(REVIEW, "signin", "browser-1") is None and guess(a, "246810")
+
+
+# ---------------------------------------------------------------- F2: doc pages' policy
+def script_hashes(csp: str) -> set[str]:
+    return set(re.findall(r"'sha256-[^']+'", csp))
+
+
+def test_a_script_filled_into_a_doc_page_is_not_allowed_by_its_policy():
+    injected = "alert(document.cookie)"
+    html = compliance.page("Notice", f"<p>x</p><script>{injected}</script>")          # as if a value escaped wrongly
+    csp = context.page(html).headers["Content-Security-Policy"]
+    assert security._sha256_source(injected) not in csp
+    template = (sitepage.SITE / "doc" / "index.html").read_text(encoding="utf-8")
+    own = {security._sha256_source(s) for s in re.findall(r"<script>(.*?)</script>", template, flags=re.S)}
+    assert own and script_hashes(csp) == own          # the menu script still runs
+
+
+def test_legal_pages_keep_their_menu_script(tmp_path):
+    (tmp_path / "TERMS.md").write_text("# Terms\n\nVersion 2026-11-05.\n", encoding="utf-8")
+    body, status = compliance.legal_page(tmp_path, "terms")
+    page = context.page(body, status)
+    assert status == 200 and script_hashes(page.headers["Content-Security-Policy"])
+    assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]

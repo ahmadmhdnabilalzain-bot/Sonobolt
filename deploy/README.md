@@ -137,6 +137,7 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_MAIL_FROM` | (required) | Sender. |
 | `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |
 | `DJAI_PRODUCTION` | `1` in the image | Refuses to start while any owner value below, or real email, is missing. |
+| `DJAI_REVIEW_EMAIL` `DJAI_REVIEW_CODE` `DJAI_REVIEW_UNTIL` | unset | App Review sign-in (CODE-CHANGES M7): that one email signs in with the fixed 6-digit code, which is never mailed. The code is a shared password, so production needs `DJAI_REVIEW_UNTIL` (UTC, ISO 8601, for example `2026-11-24T00:00:00Z`) at most 30 days ahead, or refuses to start; after that moment the code is ignored and the account gets mailed codes. Unset all three when the review ends (docs/SECURITY-CWE-REVIEW.md, F1). |
 | `DJAI_OPERATOR_ADDRESS` `DJAI_OPERATOR_ADDRESS_AR` | the owner's address | Replace the business address of `invoices.OPERATOR` (Botanica, JVC, Dubai) on the invoice, the emails and the page footer. |
 | `DJAI_HOSTING_PROVIDER` `DJAI_SERVER_COUNTRY` `DJAI_EMAIL_PROVIDER` `DJAI_EMAIL_PROVIDER_COUNTRY` | (owner) | Fill the placeholders of Privacy section 3 on `/privacy`. |
 | `DJAI_MAX_MINUTES` | `240` | Longest mix offered; must equal `MAX_HOURS` in `site-v3/src/limits.js`. 240 needs a GPU host; on a CPU the songs themselves decide (see `DJAI_STEM_CPU_RATE`). Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |

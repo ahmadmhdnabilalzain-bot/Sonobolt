@@ -140,6 +140,51 @@ def iso(t: float) -> str:
     return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# ---------------------------------------------------------------- the App Review sign-in (M7)
+# ``DJAI_REVIEW_EMAIL`` + ``DJAI_REVIEW_CODE`` give one account a fixed 6-digit code that is never mailed, for a store
+# reviewer. A fixed code is a standing password shared in the review notes, so production accepts it only inside a
+# window the owner opens on purpose: ``DJAI_REVIEW_UNTIL`` (UTC, ISO 8601, e.g. 2026-11-24T00:00:00Z), at most
+# ``REVIEW_MAX_DAYS`` ahead. A production start with the code and no valid window is refused (app.py); once the window
+# has passed the code is ignored without a restart. Development keeps the old behaviour (no window needed).
+REVIEW_MAX_DAYS = 30
+
+
+def review_until() -> float | None:
+    """``DJAI_REVIEW_UNTIL`` as a UTC timestamp, or None when it is empty or not a date-time."""
+    raw = os.environ.get("DJAI_REVIEW_UNTIL", "").strip()
+    try:
+        until = datetime.fromisoformat(raw.replace("Z", "+00:00")) if raw else None
+    except ValueError:
+        return None
+    if until is None:
+        return None
+    return (until if until.tzinfo else until.replace(tzinfo=timezone.utc)).timestamp()
+
+
+def review_open(now: float) -> bool:
+    """The review window is set, still open and no longer than ``REVIEW_MAX_DAYS`` from now."""
+    until = review_until()
+    return until is not None and now < until <= now + REVIEW_MAX_DAYS * 86400
+
+
+def review_problems(now: float) -> list[str]:
+    """For a production start: what is wrong with the review sign-in's settings (nothing when it is off). A window
+    that has already closed is not a problem: the code is then simply ignored."""
+    email, code = os.environ.get("DJAI_REVIEW_EMAIL", "").strip(), os.environ.get("DJAI_REVIEW_CODE", "").strip()
+    if not email and not code:
+        return []
+    out = []
+    if not (EMAIL_RE.fullmatch(email.casefold()) and re.fullmatch(r"\d{6}", code)):
+        out.append("DJAI_REVIEW_EMAIL and a 6-digit DJAI_REVIEW_CODE together, or neither")
+    until = review_until()
+    if until is None:
+        out.append("DJAI_REVIEW_UNTIL (UTC, ISO 8601) closing the App Review window, since DJAI_REVIEW_CODE is set")
+    elif until > now + REVIEW_MAX_DAYS * 86400:
+        out.append(f"DJAI_REVIEW_UNTIL at most {REVIEW_MAX_DAYS} days ahead (the fixed review code is a shared "
+                   "password; unset it when the review ends)")
+    return out
+
+
 def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -470,10 +515,16 @@ class Accounts:
 
     def _review_code(self, email: str) -> str | None:
         """M7: the App Review account receives no mail; its fixed code is in the review notes. Off unless both
-        variables are set; a code of anything but 6 digits is ignored."""
+        variables are set; a code of anything but 6 digits is ignored. In production the code also needs an open
+        review window (``review_open``): outside it the fixed code signs nobody in, and the account gets an
+        ordinary mailed code like anyone else."""
         review, code = os.environ.get("DJAI_REVIEW_EMAIL", "").strip().casefold(), os.environ.get(
             "DJAI_REVIEW_CODE", "").strip()
-        return code if review and email == review and re.fullmatch(r"\d{6}", code) else None
+        if not (review and email == review and re.fullmatch(r"\d{6}", code)):
+            return None
+        if getattr(self.settings, "production", False) and not review_open(self.clock()):
+            return None
+        return code
 
     def known_browser(self, email: str, bound_to: str | None) -> bool:
         """A browser that signed in to this email's account with its current ``__Host-sb_pending`` cookie: HttpOnly,
@@ -826,7 +877,9 @@ class Accounts:
         if self._review_code(os.environ.get("DJAI_REVIEW_EMAIL", "").strip().casefold()):
             # M7: a fixed code for the App Review account, usable on the live app (where reviewers sign in). Set it
             # only while a review is open, then unset it; it is announced at every start.
-            event("review_account_enabled", production=bool(self.settings.production))
+            until = review_until()
+            event("review_account_enabled", production=bool(self.settings.production),
+                  until=iso(until) if until is not None else None)
         try:          # a start after days asleep: pending sign-ups that expired meanwhile go before anything is served
             self.purge_expired()
         except Exception as exc:          # noqa: BLE001 - the first request will retry
