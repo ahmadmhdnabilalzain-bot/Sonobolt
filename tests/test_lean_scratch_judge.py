@@ -1,0 +1,294 @@
+"""The scratch judge's deterministic parts and the gate's fallback (docs/scratch/RULEBOOK.md)."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from djai.lean import scratch_gate as G
+from djai.lean.ears import scratch_judge as J
+
+SR = J.SR
+BPM = 96.0
+BAR = 240.0 / BPM
+T16 = 60.0 / BPM / 4
+
+
+def _burst(n, seed, rise_ms=3.0, tau=0.03, f=None):
+    rng = np.random.default_rng(seed)
+    s = np.sin(2 * np.pi * f * np.arange(n) / SR) if f else rng.standard_normal(n)
+    env = np.exp(-np.arange(n) / (tau * SR))
+    r = int(rise_ms / 1000 * SR)
+    env[:r] *= np.linspace(0, 1, r)
+    return s * env
+
+
+def _beat(bars, bpm=BPM, gain=0.5):
+    """Kick on every beat (a low thump), a 2 kHz tick on the off-beat 8ths: music with energy in the scratch band."""
+    t16 = 60.0 / bpm / 4
+    y = np.zeros(int(bars * 16 * t16 * SR) + SR)
+    kick = np.sin(2 * np.pi * 55 * np.arange(int(0.15 * SR)) / SR) * np.exp(-np.arange(int(0.15 * SR)) / (0.05 * SR))
+    tick = _burst(int(0.05 * SR), 1, rise_ms=1.0, tau=0.01, f=2000)
+    t = np.arange(len(y)) / SR
+    y += 0.02 * (np.sin(2 * np.pi * 1800 * t) + np.sin(2 * np.pi * 2700 * t))   # a pad: real songs fill 1-4 kHz
+    for k in range(bars * 16):
+        i = int(round(k * t16 * SR))
+        if k % 4 == 0:
+            y[i:i + len(kick)] += kick
+        if k % 4 == 2:
+            y[i:i + len(tick)] += 0.4 * tick
+    return gain * y[:int(bars * 16 * t16 * SR)]
+
+
+def _scratch_hits(n, starts, f=1500.0, gain=0.05, seed=3):
+    y = np.zeros(n)
+    for j, t in enumerate(starts):
+        i = int(round(t * SR))
+        h = _burst(int(0.07 * SR), seed + j, rise_ms=3.0, tau=0.025, f=f)
+        y[i:i + len(h)] += gain * h
+    return y
+
+
+def _clean_transition(level_gain=0.01, gap=0.06, starts=None, source=None):
+    """A: three bars of beat; B: the same beat from its beat 1 at 3 bars; the scratch: 1/16 hits on A's last bar,
+    ending ``gap`` s before B's beat 1."""
+    tb = 3 * BAR
+    n = int((tb + BAR) * SR)
+    music = np.zeros(n)
+    a = _beat(3)
+    music[:len(a)] += a
+    b = _beat(1)
+    music[int(tb * SR):int(tb * SR) + len(b)] += b
+    if starts is None:
+        starts = [2 * BAR + k * 2 * T16 for k in range(7)]
+    sc = _scratch_hits(n, starts, gain=level_gain)
+    cut = int((tb - gap) * SR)
+    sc[cut:] = 0
+    mix = music + sc
+    st = lambda x: np.stack([x, x], axis=1)  # noqa: E731
+    ctx = J.Context(bpm_a=BPM, bpm_b=BPM, downbeat_a=0.0, tb=tb, vocal=[], history=[], key_b_pitch_classes=None,
+                    source=source or J.Source(kind="licensed_recording", label="test CC0 hit", licence="CC0"),
+                    technique="cut", sends={"reverb": False, "throw": False})
+    return st(mix), st(sc), ctx
+
+
+def _rule(res, rid):
+    return next(r for r in res["rules"] if r["id"] == rid)
+
+
+# ---------------------------------------------------------------- measures
+def test_attacks_are_timed_within_three_ms_of_a_struck_onset():
+    times = [0.5 + k * T16 for k in range(10)]
+    x = _scratch_hits(int(3 * SR), times, gain=0.3)
+    got = [a["t"] for a in J.attacks(x)]
+    assert len(got) == len(times)
+    assert all(0 <= g - t <= 0.003 for g, t in zip(got, times))
+
+
+def test_grid_deviation_is_signed_and_uses_the_division():
+    assert J.grid_deviation_ms([T16 + 0.010], BPM, 0.0)[0] == pytest.approx(10.0)
+    assert J.grid_deviation_ms([T16 - 0.010], BPM, 0.0)[0] == pytest.approx(-10.0)
+    trip = 60.0 / BPM / 6
+    assert J.grid_deviation_ms([trip], BPM, 0.0, division=6)[0] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_timing_measures_offset_and_scatter():
+    rng = np.random.default_rng(1)
+    tight = [k * T16 + 0.012 + rng.normal(0, 0.004) for k in range(32)]
+    tm = J.timing(tight, BPM, 0.0)
+    assert tm["grid"] == "1/16" and tm["offset_ms"] == pytest.approx(12, abs=2) and tm["spread_median_ms"] < 5
+    loose = list(rng.uniform(0, 32 * T16, 32))
+    # random placement scatters about a quarter of the grid step: R5 at 25 ms is a gross check only (RULEBOOK R5)
+    assert J.timing(loose, BPM, 0.0)["spread_median_ms"] > 15
+
+
+def test_band_level_and_true_peak():
+    t = np.arange(SR) / SR
+    tone = 0.1 * np.sin(2 * np.pi * 2000 * t)
+    assert np.median(J.band_frames_db(tone, *J.BAND)) == pytest.approx(10 * np.log10(0.1 ** 2 / 2), abs=0.5)
+    assert np.median(J.band_frames_db(0.1 * np.sin(2 * np.pi * 200 * t), *J.BAND)) < -50
+    assert J.true_peak_db(np.stack([tone, tone], axis=1)) == pytest.approx(-20.0, abs=0.1)
+
+
+def test_flatness_tells_noise_from_a_tone():
+    rng = np.random.default_rng(0)
+    f_noise, _ = J.spectral_flatness_frames(rng.standard_normal(SR))
+    f_tone, _ = J.spectral_flatness_frames(np.sin(2 * np.pi * 1000 * np.arange(SR) / SR))
+    assert np.median(f_noise) > J.NOISE_FLATNESS > np.median(f_tone)
+
+
+def test_click_detector_finds_a_step_but_not_a_smooth_tone():
+    t = np.arange(SR) / SR
+    x = 0.2 * np.sin(2 * np.pi * 440 * t)
+    assert J.click_spikes(x) == []
+    y = x.copy()
+    y[SR // 2:] += 0.3
+    assert len(J.click_spikes(y)) >= 1
+    assert len(J.new_clicks(y, x)) >= 1
+
+
+def test_tail_periodicity_finds_the_echo_lag():
+    beat = 60.0 / 98.0
+    n = int(4 * SR)
+    x = np.zeros(n)
+    for k in range(6):
+        i = int(k * beat * SR)
+        h = _burst(int(0.08 * SR), k, f=1200) * 0.5 ** k
+        x[i:i + len(h)] += h
+    tp = J.tail_periodicity(x, 0.0, 3.6, [beat])
+    assert tp is not None
+    assert tp["lag_any_s"] == pytest.approx(beat, rel=0.02)
+    assert tp["best_at_lags"] >= 0.85 * tp["best_any"]
+
+
+# ---------------------------------------------------------------- the judge
+def test_a_clean_quiet_transition_passes_every_blocking_rule():
+    mix, sc, ctx = _clean_transition()
+    res = J.judge(mix, sc, ctx)
+    assert res["verdict"] == "PASS", res["reasons"]
+    assert res["failed_blocking"] == []
+    assert 0 <= res["score"] <= 10
+    assert "not a probability" in res["score_note"]
+    assert "R24" in res["not_checked"]          # musical sense is never claimed
+
+
+def test_too_loud_is_trash():
+    mix, sc, ctx = _clean_transition(level_gain=0.8)
+    res = J.judge(mix, sc, ctx)
+    assert res["verdict"] == "FAIL" and res["trash"]
+    assert "R10" in res["failed_blocking"]
+    assert res["score"] <= 4.0
+
+
+def test_a_synthetic_source_is_trash_even_when_it_measures_clean():
+    mix, sc, ctx = _clean_transition(source=J.Source(kind="synthetic", label="voiced vowel made in code", synthetic=True))
+    res = J.judge(mix, sc, ctx)
+    assert "R11" in res["failed_blocking"]
+    ctx2 = _clean_transition()[2]
+    ctx2.added_sounds = [J.Source(kind="synthetic", label="synthesized crash", synthetic=True)]
+    assert "R11" in J.judge(mix, sc, ctx2)["failed_blocking"]
+
+
+def test_running_into_b_or_stopping_too_early_fails_the_golden_rule():
+    starts = [2 * BAR + k * 2 * T16 for k in range(7)] + [3 * BAR - 0.03]    # a hit sounding through B's beat 1
+    mix, sc, ctx = _clean_transition(gap=0.0, starts=starts)
+    assert "R7" in J.judge(mix, sc, ctx)["failed_blocking"]
+    starts = [2 * BAR + k * 2 * T16 for k in range(3)]       # last hit far before B: a hole before the hand-off
+    mix, sc, ctx = _clean_transition(starts=starts)
+    r7 = _rule(J.judge(mix, sc, ctx), "R7")
+    assert r7["status"] == "fail" and r7["measured"]["gap_ms"] > 60000 / BPM
+
+
+def test_a_scratch_outside_the_last_two_bars_is_not_a_transition_scratch():
+    starts = [k * 2 * T16 for k in range(8)] + [2 * BAR + k * 2 * T16 for k in range(7)]
+    mix, sc, ctx = _clean_transition(starts=starts)
+    res = J.judge(mix, sc, ctx)
+    assert "R1" in res["failed_blocking"]
+
+
+def test_scratching_over_a_vocal_fails_and_unknown_vocals_are_not_checked():
+    mix, sc, ctx = _clean_transition()
+    ctx.vocal = [(2 * BAR, 2.5 * BAR)]
+    assert "R3" in J.judge(mix, sc, ctx)["failed_blocking"]
+    ctx.vocal = None
+    res = J.judge(mix, sc, ctx)
+    assert _rule(res, "R3")["status"] == "not_checked"
+    assert res["verdict"] == "PASS"                     # not strict: listed, not silently passed
+    assert J.judge(mix, sc, ctx, strict=True)["verdict"] == "FAIL"
+
+
+def test_hits_late_against_the_grid_fail_timing():
+    starts = [2 * BAR + k * 2 * T16 + 0.045 for k in range(7)]
+    mix, sc, ctx = _clean_transition(starts=starts)
+    r5 = _rule(J.judge(mix, sc, ctx), "R5")
+    assert r5["status"] == "fail" and r5["measured"]["offset_ms"] > J.GRID_OFFSET_MS
+
+
+def test_noise_bed_between_strokes_fails():
+    mix, sc, ctx = _clean_transition()
+    rng = np.random.default_rng(2)
+    bed = np.zeros(len(sc))
+    i0, i1 = int(2 * BAR * SR), int((3 * BAR - 0.06) * SR)
+    bed[i0:i1] = 0.004 * rng.standard_normal(i1 - i0)
+    sc2 = sc + np.stack([bed, bed], axis=1)
+    res = J.judge(mix + np.stack([bed, bed], axis=1), sc2, ctx)
+    assert _rule(res, "R13")["status"] == "fail"
+
+
+def test_backspin_twice_in_a_mix_and_back_to_back_scratches_fail():
+    mix, sc, ctx = _clean_transition()
+    ctx.technique = "backspin"
+    ctx.history = ["", "", "backspin", "", ""]
+    assert "R9" in J.judge(mix, sc, ctx)["failed_blocking"]
+    ctx.technique = "cut"
+    ctx.history = ["", "chirp"]
+    assert "R9" in J.judge(mix, sc, ctx)["failed_blocking"]
+    ctx.history = ["chirp", "", ""]
+    assert _rule(J.judge(mix, sc, ctx), "R9")["status"] == "pass"
+
+
+def test_passage_mode_marks_transition_rules_not_applicable():
+    mix, sc, ctx = _clean_transition()
+    ctx.mode, ctx.tb = "passage", None
+    res = J.judge(mix, sc, ctx)
+    for rid in ("R1", "R2", "R7", "R8"):
+        assert _rule(res, rid)["status"] == "not_applicable"
+
+
+def test_a_layer_with_sends_and_no_dry_stem_cannot_be_placed():
+    mix, sc, ctx = _clean_transition()
+    ctx.sends = {"reverb": True, "throw": False}
+    res = J.judge(mix, sc, ctx)
+    assert _rule(res, "R7")["status"] == "not_checked"
+    assert J.judge(mix, sc, ctx, strict=True)["verdict"] == "FAIL"
+    assert _rule(J.judge(mix, sc, ctx, scratch_dry=sc), "R7")["status"] == "pass"
+
+
+def test_silent_scratch_is_a_failure_not_a_pass():
+    mix, sc, ctx = _clean_transition()
+    res = J.judge(mix, np.zeros_like(sc), ctx)
+    assert res["verdict"] == "FAIL"
+
+
+# ---------------------------------------------------------------- the gate
+def _plain():
+    return np.full((10, 2), 0.25)
+
+
+def test_gate_keeps_a_passing_scratch_and_records_it():
+    mix, sc, ctx = _clean_transition()
+    ctx.key_b_pitch_classes = list(range(12))
+    reasons = []
+    out = G.gate_transition(lambda: G.ScratchRender(mix, sc, ctx, scratch_dry=sc, label="cut"), _plain,
+                            reasons=reasons, transition_label="A->B")
+    assert out.used_scratch and out.verdict == "PASS"
+    assert out.audio is mix
+    assert out.history_entry == "cut"
+    assert reasons and reasons[0]["used_scratch"] and "not a probability" in reasons[0]["reason"]
+
+
+def test_gate_falls_back_to_the_plain_transition_on_fail_and_says_why():
+    mix, sc, ctx = _clean_transition(level_gain=0.8)
+    ctx.key_b_pitch_classes = list(range(12))
+    reasons = []
+    out = G.gate_transition(lambda: G.ScratchRender(mix, sc, ctx, scratch_dry=sc), _plain, reasons=reasons,
+                            transition_label="A->B")
+    assert not out.used_scratch and out.verdict == "FAIL"
+    assert np.array_equal(out.audio, _plain())
+    assert out.history_entry == ""
+    assert "R10" in reasons[0]["failed"] and "plain transition used" in reasons[0]["reason"]
+
+
+def test_gate_is_strict_about_missing_context():
+    mix, sc, ctx = _clean_transition()
+    ctx.vocal = None                                     # the engine did not say where the vocals are
+    out = G.gate_transition(lambda: G.ScratchRender(mix, sc, ctx, scratch_dry=sc), _plain)
+    assert not out.used_scratch and out.verdict == "FAIL"
+
+
+def test_gate_falls_back_when_the_render_raises():
+    def boom():
+        raise RuntimeError("no source")
+    reasons = []
+    out = G.gate_transition(boom, _plain, reasons=reasons)
+    assert not out.used_scratch and out.verdict == "ERROR"
+    assert "RuntimeError" in reasons[0]["reason"]
