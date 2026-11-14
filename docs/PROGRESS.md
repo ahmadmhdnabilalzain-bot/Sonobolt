@@ -9964,3 +9964,12 @@ Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in
 **Checked:** typecheck and lint clean; every scene reviewed as rendered stills and as frames taken from the finished MP4, at rest and mid-motion; the white flashes start at 5.167 s and 32.733 s, against grid beats at 5.164 s and 32.703 s (within one frame at 30 fps); bass onsets in the finished file match the bed alone (beat 44: 19.033 s against 19.034 s), so the encode adds no audio offset; no media is in Git.
 
 **Not checked:** nobody has listened to it (the bed's vocal-free status rests on its Pixabay page); playback in the Instagram app, its safe zones on a real phone, and its own re-encode; Arabic.
+
+### Versions B and C (DJAI-299)
+
+- **B "Timeline":** 30.14 s, music-1 at 143.4 BPM, −11.6 LUFS, true peak −1.2 dBFS.
+- **C "Record":** 31.04 s, music-3 at 89 BPM, −12.3 LUFS, true peak −1.5 dBFS. 53 MB at CRF 12, because the fine rings of type cost bitrate.
+- **Format:** both are 1080 x 1920, 30 fps, limited-range BT.709.
+- **Checked:** typecheck clean; frames reviewed from both final MP4s. In C, the symbol grid broke the brand rule "never double it", so it now repeats only the symbol's seam. The record's rings now carry Mix facts only, so Studio and Visuals never appear without "coming soon".
+- **Version A after the clock refactor:** a still re-rendered after the change matches the earlier render.
+- **Not checked:** listening, and playback in the Instagram app.

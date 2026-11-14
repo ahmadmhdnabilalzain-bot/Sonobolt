@@ -2,6 +2,16 @@
 
 The Instagram launch video (DJAI-297): 1080 x 1920, 30 fps (DJAI-298), about 33.6 s, H.264 with AAC audio. Built in Remotion from the brand kit and the live site's copy. No voiceover.
 
+## Three versions (DJAI-297, DJAI-299)
+
+| Composition | Idea | Bed | Length | Render |
+|---|---|---|---|---|
+| `SonoboltLaunch` (A) | Kinetic posters on black: places, the drop reveals the mark, the bolt cut, the bed's waveform | music-2, 139.4 BPM, from bar 1 | 33.6 s | `npm run render` |
+| `SonoboltLaunchB` (B, "Timeline") | Light ground. One continuous camera along a mix timeline drawn from the bed; every line is a cue marker; the waveform is carved into the symbol | music-1, 143.4 BPM, from bar 0 | 30.1 s | `npm run render:b` |
+| `SonoboltLaunchC` (C, "Record") | Dark trailer pacing. A record made of type turning once a bar, photos through the symbol as a window, a tape-stop into the reveal, a pulsing grid of the symbol's seam | music-3, 89 BPM, from bar 14 | 31.0 s | `npm run render:c` |
+
+Each version has its own beat clock (`makeClock` in `src/timing.ts`) provided through `ClockContext`, so the shared effects in `src/fx.tsx` follow whichever bed is playing. Version code lives in `src/b/` and `src/c/`. The C grid repeats the seam motif, not the symbol, because the brand guide forbids doubling the mark.
+
 ## Build it
 
 ```

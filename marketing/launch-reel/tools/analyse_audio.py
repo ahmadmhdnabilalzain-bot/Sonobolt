@@ -1,8 +1,8 @@
 """Beat grid and envelopes for the reel's music bed.
 
-Usage:  py -I tools/analyse_audio.py public/audio/music-1.mp3 [--write]
+Usage:  py -I tools/analyse_audio.py public/audio/music-1.mp3 [--write [out.json]]
 Prints the tempo, the bar grid and the energy of each bar. With --write it saves
-src/audio-map.json, which the composition reads for its cuts and audio-reactive motion.
+src/audio-map.json (or the path given after --write), which the composition reads for its cuts and audio-reactive motion.
 
 Method (numpy only): mono 22.05 kHz decode with Remotion's bundled FFmpeg; RMS envelopes
 at 120 Hz for the full band and for a sub-150 Hz band; tempo from the autocorrelation of
@@ -117,5 +117,7 @@ if __name__ == "__main__":
         kk = sum(1 for q in m["kicks"] if t <= q < t + 4 * m["beat"])
         print(f"  bar {k:2d} @ {t:6.2f}s  kicks {kk:2d}  {'#' * int(40 * e / peak)}")
     if "--write" in sys.argv:
-        (ROOT / "src/audio-map.json").write_text(json.dumps(m, separators=(",", ":")))
-        print("wrote src/audio-map.json")
+        rest = sys.argv[sys.argv.index("--write") + 1:]
+        out = ROOT / (rest[0] if rest else "src/audio-map.json")
+        out.write_text(json.dumps(m, separators=(",", ":")))
+        print(f"wrote {out}")

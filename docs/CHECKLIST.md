@@ -374,5 +374,6 @@ Includes track analysis.
 - [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
 - [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
 - [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
-- [~] DJAI-297 Instagram launch Reel (Remotion, `marketing/launch-reel/`): finished video sent to the owner; awaiting his verdict before posting.
+- [x] DJAI-297 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
 - [x] DJAI-298 Reel delivered at 30 fps only.
+- [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); awaiting his pick.
