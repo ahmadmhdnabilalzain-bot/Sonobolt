@@ -310,7 +310,7 @@ Includes track analysis.
 - [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249).
 - [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies. Update 10 Nov: no-post-chorus test #247 and gain ride #248 merged.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
-- [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
+- [~] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts). LinkedIn page created 14 Nov (DJAI-302).
 - [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress). Update 10 Nov: code-health cleanup merged (#252).
 - [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review). Update 10 Nov: two shapes merged (#246).
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
@@ -379,3 +379,4 @@ Includes track analysis.
 - [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-300).
 - [x] DJAI-300 Version A is the launch post; B and C kept for later posts.
 - [~] DJAI-301 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
+- [~] DJAI-302 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt); cover banner still to upload; not yet in Blotato.
