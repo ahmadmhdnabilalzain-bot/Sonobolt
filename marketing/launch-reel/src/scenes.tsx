@@ -33,18 +33,18 @@ const at = (top: number, extra?: React.CSSProperties): React.CSSProperties => ({
 const centred = (top: number): React.CSSProperties =>
   at(top, { textAlign: "center" });
 
-// 0-12: places, the empty decks, the phone. Intro of the bed, no bass yet.
+// 0-20: places, the empty decks, the phone. Intro of the bed, no bass yet.
 export const Hook: Scene = ({ b, t }) => {
   const photos: [string, number, number][] = [
-    ["speakers", 0, 1],
-    ["crowd", 1, 2],
-    ["vinyl", 2, 4],
-    ["console", 4, 6],
+    ["speakers", 0, 2],
+    ["crowd", 2, 4],
+    ["vinyl", 4, 8],
+    ["console", 8, 12],
   ];
   const photo = photos.find(([, from, to]) => b >= from && b < to);
   const glitch =
-    Math.pow(progress(b, 10, 2), 2) * 0.9 + (b >= 8 && b < 8.25 ? 0.35 : 0);
-  const seam = b >= 10 ? 3 + EXIT(progress(b, 11.5, 0.5)) * 1920 : 0;
+    Math.pow(progress(b, 18, 2), 2) * 0.9 + (b >= 16 && b < 16.25 ? 0.35 : 0);
+  const seam = b >= 18 ? 3 + EXIT(progress(b, 19.5, 0.5)) * 1920 : 0;
   return (
     <AbsoluteFill style={{ backgroundColor: C.ink }}>
       <Slices amount={glitch} seed={Math.floor(b * 4)}>
@@ -61,28 +61,28 @@ export const Hook: Scene = ({ b, t }) => {
           playhead={false}
         />
         <div style={at(660)}>
-          <Type text="The villa." b={b} at={0} until={4} size={104} />
-          <Type text="The rooftop." b={b} at={1} until={4} size={104} />
-          <Type text="The desert camp." b={b} at={2} until={4} size={104} />
+          <Type text="The villa." b={b} at={0} until={8} size={92} />
+          <Type text="The rooftop." b={b} at={2} until={8} size={92} />
+          <Type text="The desert camp." b={b} at={4} until={8} size={92} />
           <Type
             text={"Nobody at\nthe decks."}
             b={b}
-            at={4}
-            until={6}
+            at={8}
+            until={12}
             size={124}
           />
           <Type
             text={"Somebody always\nhas the phone."}
             b={b}
-            at={6}
-            until={8}
+            at={12}
+            until={16}
             size={100}
           />
           <Type
             text={"Put the\nphone down."}
             b={b}
-            at={8}
-            until={12}
+            at={16}
+            until={20}
             size={150}
           />
         </div>
@@ -146,20 +146,20 @@ const Lockup: React.FC<{
   );
 };
 
-// 12-24: the drop. The symbol lands huge, settles into the lockup, the wordmark cuts in.
+// 20-32: the drop. The symbol lands huge, settles into the lockup, the wordmark cuts in.
 export const Logo: Scene = ({ b, t }) => {
-  const settle = SNAP(progress(b, 14, 0.5));
+  const settle = SNAP(progress(b, 22, 0.5));
   return (
     <AbsoluteFill style={{ backgroundColor: C.ink }}>
       <Lockup
         b={b}
         t={t}
-        enterAt={12}
+        enterAt={20}
         symH={560 + (SYM_H - 560) * settle}
         symCentreY={900 + (740 - 900) * settle}
-        lettersAt={14.25}
+        lettersAt={22.25}
       />
-      {b >= 16 ? (
+      {b >= 24 ? (
         <div
           style={{
             ...centred(1230),
@@ -187,7 +187,7 @@ export const Logo: Scene = ({ b, t }) => {
           <Type
             text="Now playing."
             b={b}
-            at={16}
+            at={24}
             size={52}
             color={C.muted}
             weight={500}
@@ -198,7 +198,7 @@ export const Logo: Scene = ({ b, t }) => {
   );
 };
 
-// 24-32: songs arrive, one strip per eighth note, then pull together into one.
+// 32-40: songs arrive, one strip per eighth note, then pull together into one.
 const STRIPS = 12;
 const BARS = 138;
 const songShape = (i: number, k: number) => {
@@ -211,15 +211,15 @@ const songShape = (i: number, k: number) => {
   );
 };
 export const Songs: Scene = ({ b, t }) => {
-  const collapse = SNAP(progress(b, 31.5, 0.5));
-  const latest = Math.floor((b - 24.5) / 0.5);
+  const collapse = SNAP(progress(b, 39.5, 0.5));
+  const latest = Math.floor((b - 32.5) / 0.5);
   return (
     <AbsoluteFill style={{ backgroundColor: C.ink }}>
       <Hud t={t} />
       <Type
         text={"Bring the\nsongs."}
         b={b}
-        at={24}
+        at={32}
         size={124}
         style={at(300)}
       />
@@ -229,7 +229,7 @@ export const Songs: Scene = ({ b, t }) => {
         style={{ position: "absolute", inset: 0 }}
       >
         {Array.from({ length: STRIPS }, (_, i) => {
-          const start = 24.5 + i * 0.5;
+          const start = 32.5 + i * 0.5;
           if (b < start) return null;
           const x =
             (i % 2 ? 1 : -1) * (1 - SNAP(progress(b, start, 0.25))) * 1100;
@@ -267,7 +267,7 @@ export const Songs: Scene = ({ b, t }) => {
   );
 };
 
-// 32-44: one continuous waveform: the bed itself, scrolling past the playhead. Then the file and its length.
+// 40-56: one continuous waveform: the bed itself, scrolling past the playhead. Then the file and its length.
 const hms = (sec: number) =>
   [3600, 60, 1]
     .map((u) => String(Math.floor(sec / u) % 60).padStart(2, "0"))
@@ -279,32 +279,32 @@ export const TheSet: Scene = ({ b, t }) => (
     <Type
       text={"We’ll play\nthe set."}
       b={b}
-      at={32}
-      until={40}
+      at={40}
+      until={48}
       size={124}
       style={at(300)}
     />
     <Type
       text={"One continuous DJ mix,\nmade from your music."}
       b={b}
-      at={34}
-      until={40}
+      at={42}
+      until={48}
       size={46}
       font="body"
       color={C.muted}
       style={at(1250)}
     />
-    <Type text="One file." b={b} at={40} size={124} style={at(300)} />
+    <Type text="One file." b={b} at={48} size={124} style={at(300)} />
     <Type
       text={"Up to 4 hours.\nIt plays straight through."}
       b={b}
-      at={41}
+      at={50}
       size={46}
       font="body"
       color={C.muted}
       style={at(1250)}
     />
-    {b >= 41 ? (
+    {b >= 50 ? (
       <div
         style={{
           ...at(1190),
@@ -315,19 +315,19 @@ export const TheSet: Scene = ({ b, t }) => (
           color: C.dim,
         }}
       >
-        {`${hms(4 * 3600 * progress(b, 41, 2.5))} / 04:00:00`}
+        {`${hms(4 * 3600 * progress(b, 50, 4))} / 04:00:00`}
       </div>
     ) : null}
   </AbsoluteFill>
 );
 
-// 44-48: the price, on the light ground. The hit of the bed's twelfth bar.
+// 56-64: the price, on the light ground, over the bed's twelfth bar played twice.
 export const Price: Scene = ({ b }) => (
   <AbsoluteFill style={{ backgroundColor: C.paper }}>
     <Type
       text="AED"
       b={b}
-      at={44}
+      at={56}
       size={84}
       weight={500}
       color={C.ink}
@@ -336,7 +336,7 @@ export const Price: Scene = ({ b }) => (
     <Roll
       value="99"
       b={b}
-      at={44}
+      at={56}
       size={740}
       color={C.ink}
       style={at(560, { left: MARGIN - 24 })}
@@ -344,7 +344,7 @@ export const Price: Scene = ({ b }) => (
     <Type
       text="per hour of mix."
       b={b}
-      at={45}
+      at={57}
       size={76}
       color={C.ink}
       style={at(1330)}
@@ -352,7 +352,7 @@ export const Price: Scene = ({ b }) => (
     <Type
       text="Charged per minute."
       b={b}
-      at={46}
+      at={60}
       size={46}
       font="body"
       color={LIGHT_MUTED}
@@ -361,7 +361,7 @@ export const Price: Scene = ({ b }) => (
     <Type
       text="No subscription."
       b={b}
-      at={47}
+      at={61}
       size={46}
       font="body"
       color={LIGHT_MUTED}
@@ -370,7 +370,7 @@ export const Price: Scene = ({ b }) => (
   </AbsoluteFill>
 );
 
-// 48-60: the product line, as the site lists it. One available, two coming. The build-up breaks it apart.
+// 64-76: the product line, as the site lists it. One available, two coming. The build-up breaks it apart.
 const PRODUCTS: [string, boolean, string][] = [
   ["Sonobolt Mix", true, "Your songs, one continuous DJ set."],
   ["Sonobolt Studio", false, "From an idea to a finished track."],
@@ -379,21 +379,21 @@ const PRODUCTS: [string, boolean, string][] = [
 export const Products: Scene = ({ b, t }) => (
   <AbsoluteFill style={{ backgroundColor: C.ink }}>
     <Slices
-      amount={Math.pow(progress(b, 56, 4), 3) * 0.9}
+      amount={Math.pow(progress(b, 72, 4), 3) * 0.9}
       seed={Math.floor(b * 4)}
     >
       <Hud t={t} />
       <Type
         text="Products"
         b={b}
-        at={48}
+        at={64}
         size={30}
         weight={500}
         color={C.dim}
         style={at(400, { ...MONO, letterSpacing: "0.04em" })}
       />
       {PRODUCTS.map(([name, live, line], i) => {
-        const start = 48 + i * 2;
+        const start = 64 + i * 2;
         if (b < start) return null;
         return (
           <div key={name} style={at(480 + i * 290)}>
@@ -452,14 +452,14 @@ export const Products: Scene = ({ b, t }) => (
   </AbsoluteFill>
 );
 
-// 60-68: the full beat lands. Where it comes from, and the owner's claim, set plainly.
+// 76-88: the full beat lands. Where it comes from, and the owner's claim, set plainly.
 export const Claim: Scene = ({ b, t }) => (
   <AbsoluteFill style={{ backgroundColor: C.paper }}>
     <Type
       text={"Made in\nthe UAE."}
       b={b}
-      at={60}
-      until={64}
+      at={76}
+      until={82}
       size={150}
       color={C.ink}
       style={at(430)}
@@ -467,7 +467,7 @@ export const Claim: Scene = ({ b, t }) => (
     <Type
       text={"A first\nfor the\nregion."}
       b={b}
-      at={64}
+      at={82}
       size={150}
       color={C.ink}
       style={at(430)}
@@ -476,23 +476,23 @@ export const Claim: Scene = ({ b, t }) => (
   </AbsoluteFill>
 );
 
-// 68-78: the end card. The bed drops out on beats 74-75: only the mark stays. Beat 76 slams it all back.
+// 88-98: the end card. The bed drops out on beats 94-95: only the mark stays. Beat 96 slams it all back.
 export const End: Scene = ({ b, t }) => {
-  const words = b < 74 || b >= 76;
+  const words = b < 94 || b >= 96;
   return (
     <AbsoluteFill style={{ backgroundColor: C.ink }}>
-      <Lockup b={b} t={t} enterAt={68} symCentreY={600} lettersAt={68.5} />
+      <Lockup b={b} t={t} enterAt={88} symCentreY={600} lettersAt={88.5} />
       {words ? (
         <>
           <Type
             text={"Bring the songs.\nWe’ll play the set."}
             b={b}
-            at={70}
+            at={90}
             size={60}
             weight={500}
             style={centred(1040)}
           />
-          {b >= 72 ? (
+          {b >= 92 ? (
             <div
               style={{
                 ...centred(1250),
@@ -518,7 +518,7 @@ export const End: Scene = ({ b, t }) => {
           <Type
             text="sonobolt.com"
             b={b}
-            at={72.5}
+            at={92.5}
             size={38}
             weight={500}
             color={C.muted}

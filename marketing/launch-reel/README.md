@@ -1,12 +1,12 @@
 # Sonobolt launch Reel
 
-The Instagram launch video (DJAI-297): 1080 x 1920, 30 fps (DJAI-298), about 33.6 s, H.264 with AAC audio. Built in Remotion from the brand kit and the live site's copy. No voiceover.
+The Instagram launch video (DJAI-297): 1080 x 1920, 30 fps (DJAI-298), about 42.2 s, H.264 with AAC audio. Built in Remotion from the brand kit and the live site's copy. No voiceover.
 
 ## Three versions (DJAI-297, DJAI-299)
 
 | Composition | Idea | Bed | Length | Render |
 |---|---|---|---|---|
-| `SonoboltLaunch` (A) | Kinetic posters on black: places, the drop reveals the mark, the bolt cut, the bed's waveform | music-2, 139.4 BPM, from bar 1 | 33.6 s | `npm run render` |
+| `SonoboltLaunch` (A, the launch post) | Kinetic posters on black: places, the drop reveals the mark, the bolt cut, the bed's waveform | music-2, 139.4 BPM, re-edited bar by bar into `bed-a.wav` (`tools/build_bed.py`) | 42.2 s | `npm run render` |
 | `SonoboltLaunchB` (B, "Timeline") | Light ground. One continuous camera along a mix timeline drawn from the bed; every line is a cue marker; the waveform is carved into the symbol | music-1, 143.4 BPM, from bar 0 | 30.1 s | `npm run render:b` |
 | `SonoboltLaunchC` (C, "Record") | Dark trailer pacing. A record made of type turning once a bar, photos through the symbol as a window, a tape-stop into the reveal, a pulsing grid of the symbol's seam | music-3, 89 BPM, from bar 14 | 31.0 s | `npm run render:c` |
 
@@ -31,20 +31,20 @@ npm run dev           # Remotion Studio
 
 ## The cut
 
-Every cue is a beat of the bed (139.4 BPM, "Dark Trap Lazy Beat Instrumental", from its second bar). The edit follows the bed's arrangement: no bass for three bars, the 808 drop, two quieter passages, a hit, a build, the full beat, a two-beat drop-out and the slam.
+Every cue is a beat of the bed (139.4 BPM, "Dark Trap Lazy Beat Instrumental"). For version A the bed is re-edited from whole bars (`tools/build_bed.py`, 3 ms crossfades on the downbeats) so the frames a slower reader could miss hold about a second longer (DJAI-301): an extra intro bar, an extra quiet bar under the file length, the price hit twice, one more bar of the full beat for the claim. Run `py -I tools/build_bed.py` once before rendering A.
 
 | Beats | Scene | Copy | Source of the words |
 |---|---|---|---|
-| 0-12 | Hook: monochrome photos, the bed's waveform, glitch into a seam of light | The villa. The rooftop. The desert camp. / Nobody at the decks. / Somebody always has the phone. / Put the phone down. | `docs/brand/copy/v3/VOICE.md` (places as nouns, the held phone joke), site "Put the phone down." |
-| 12-24 | Logo: the symbol's two pieces slam together on the drop, settle into the stacked lockup, letters cut in; the slit opens with the bass | Now playing. | Brand reveal (`docs/brand/kit/motion/MOTION.md`), scaled up |
-| 24-32 | Songs arrive as strips, one per eighth note, and pull into one | Bring the songs. | Site hero |
-| 32-44 | One continuous waveform: the bed itself, scrolling past a playhead | We'll play the set. One continuous DJ mix, made from your music. / One file. Up to 4 hours. It plays straight through. | Site hero and home (`MAX_HOURS` = 4) |
-| 44-48 | Price on the light ground, digits roll in | AED 99 per hour of mix. Charged per minute. No subscription. | `site-v3/src/limits.js`, pricing and terms |
-| 48-60 | The product line, breaking apart on the build | Sonobolt Mix (Available), Sonobolt Studio, Sonobolt Visuals (Coming soon) | `site-v3/src/chrome.mjs` |
-| 60-68 | The full beat lands | Made in the UAE. / A first for the region. | Operator address in `site-v3/src/seo.mjs`; the first is the owner's claim (DJAI-272, DJAI-297) |
-| 68-78 | End card; the bed drops out and only the mark stays, then the slam | Bring the songs. We'll play the set. / Start a mix / sonobolt.com | Site hero, CTA and domain |
+| 0-20 | Hook: monochrome photos, the bed's waveform, glitch into a seam of light | The villa. The rooftop. The desert camp. / Nobody at the decks. / Somebody always has the phone. / Put the phone down. | `docs/brand/copy/v3/VOICE.md` (places as nouns, the held phone joke), site "Put the phone down." |
+| 20-32 | Logo: the symbol's two pieces slam together on the drop, settle into the stacked lockup, letters cut in; the slit opens with the bass | Now playing. | Brand reveal (`docs/brand/kit/motion/MOTION.md`), scaled up |
+| 32-40 | Songs arrive as strips, one per eighth note, and pull into one | Bring the songs. | Site hero |
+| 40-56 | One continuous waveform: the bed itself, scrolling past a playhead | We'll play the set. One continuous DJ mix, made from your music. / One file. Up to 4 hours. It plays straight through. | Site hero and home (`MAX_HOURS` = 4) |
+| 56-64 | Price on the light ground, digits roll in | AED 99 per hour of mix. Charged per minute. No subscription. | `site-v3/src/limits.js`, pricing and terms |
+| 64-76 | The product line, breaking apart on the build | Sonobolt Mix (Available), Sonobolt Studio, Sonobolt Visuals (Coming soon) | `site-v3/src/chrome.mjs` |
+| 76-88 | The full beat lands | Made in the UAE. / A first for the region. | Operator address in `site-v3/src/seo.mjs`; the first is the owner's claim (DJAI-272, DJAI-297) |
+| 88-98 | End card; the bed drops out and only the mark stays, then the slam | Bring the songs. We'll play the set. / Start a mix / sonobolt.com | Site hero, CTA and domain |
 
-Effects, all hard-edged as the motion rules ask: letters cut in 30 ms apart, the bolt cut (the frame splits along a stepped seam like the symbol's and the halves leave in opposite directions), horizontal glitch slices, odometer digits, white flashes on the drop and the slam. Audio-reactive parts read the bed's measured envelopes: the scrolling waveform, the level wall, the slit, the small meter. Nothing describes how a mix is made (DJAI-272), and no third-party logo appears (DJAI-278).
+Effects, all hard-edged as the motion rules ask: words rise one by one from behind a mask and slide out the same way (DJAI-301; the logo keeps the brand reveal, letters cut in 30 ms apart), the bolt cut (the frame splits along a stepped seam like the symbol's and the halves leave in opposite directions), horizontal glitch slices, odometer digits, white flashes on the drop and the slam. Audio-reactive parts read the bed's measured envelopes: the scrolling waveform, the level wall, the slit, the small meter. Nothing describes how a mix is made (DJAI-272), and no third-party logo appears (DJAI-278).
 
 ## Licences
 

@@ -32,3 +32,7 @@ Method notes: duration, sample rate and bitrate from ffprobe. LUFS is integrated
 - The three Pixabay uploaders are individual creators. Automated copyright matching on a social platform can still flag any music, so keep the track page URLs as proof of licence. Pixabay serves mp3 at 256 kbps only here; no WAV or 320k option was available without login.
 - Freesound CC0 sounds are public domain dedications. The Openverse index listed each as CC0 1.0 at the time of access. Files here are the 128 kbps mp3 previews, not the original WAV downloads (those need a Freesound login).
 - Not used: Pixabay track 629682 (Sub_Clair, Trap) because its description says it has vocal chops; vaitsez Aggressive Trap Beat 607373 because the first big section starts at about 32 s; AtlasAudio Trap Beat 590006 and echoes_of_lumen Trap Beat Heavy Bass 586976 because they run only 73 s and 67 s and sound more workout than cinematic (586976 remains a usable fallback and was measured, drop at about 3.7 s, about 138 BPM, -9.3 LUFS).
+
+## Edits
+
+- `bed-a.wav` (version A, 14 Nov 2026): music-2.mp3 cut into whole bars on its beat grid and re-joined in the order listed in `tools/build_bed.py` (3 ms crossfades), so slow-reading frames hold longer. The Pixabay Content License allows modifying the track; the edit is used only inside the Reel.

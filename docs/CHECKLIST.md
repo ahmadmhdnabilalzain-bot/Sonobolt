@@ -378,3 +378,4 @@ Includes track analysis.
 - [x] DJAI-298 Reel delivered at 30 fps only.
 - [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-300).
 - [x] DJAI-300 Version A is the launch post; B and C kept for later posts.
+- [~] DJAI-301 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.

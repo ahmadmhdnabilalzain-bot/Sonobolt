@@ -2,7 +2,7 @@
 // Each version of the reel makes its own clock and provides it through ClockContext, so the shared
 // effects in fx.tsx follow whichever bed is playing. Every cue is written in beats from the first frame.
 import { createContext, useContext } from "react";
-import map from "./audio-map.json";
+import mapA from "./audio-map-a.json";
 
 export type AudioMap = {
   beat: number;
@@ -47,11 +47,12 @@ export const makeClock = (m: AudioMap, startBar: number) => {
   return { BEAT: m.beat, BPM: 60 / m.beat, T0, level, peak };
 };
 
-// Version A: "Dark Trap Lazy Beat Instrumental", from its second bar.
-const A = makeClock(map, 1);
+// Version A: "Dark Trap Lazy Beat Instrumental", re-edited bar by bar into bed-a.wav (tools/build_bed.py)
+// so slow-reading frames hold longer; it starts on a downbeat.
+const A = makeClock(mapA, 0);
 export const { BEAT, BPM, T0, level, peak } = A;
-export const TOTAL_BEATS = 78; // last cue is beat 76 (the slam), then 2 beats to land on the logo
-export const MUSIC = "audio/music-2.mp3";
+export const TOTAL_BEATS = 98; // last cue is beat 96 (the slam), then 2 beats to land on the logo
+export const MUSIC = "audio/bed-a.wav";
 
 export const ClockContext = createContext<Clock>(A);
 export const useClock = () => useContext(ClockContext);

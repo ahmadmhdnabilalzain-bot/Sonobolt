@@ -9973,3 +9973,11 @@ Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in
 - **Checked:** typecheck clean; frames reviewed from both final MP4s. In C, the symbol grid broke the brand rule "never double it", so it now repeats only the symbol's seam. The record's rings now carry Mix facts only, so Studio and Visuals never appear without "coming soon".
 - **Version A after the clock refactor:** a still re-rendered after the change matches the earlier render.
 - **Not checked:** listening, and playback in the Instagram app.
+
+### Version A, second cut (DJAI-301)
+
+- **Format:** 42.18 s, 1080 x 1920, 30 fps, limited-range BT.709, −13.1 LUFS, true peak −1.4 dBFS.
+- **Music:** re-edited from 25 whole bars of music-2 (`tools/build_bed.py`). The worst sample jump at a join is 1.19× the track's own 99.9th percentile, so the joins don't click.
+- **Text:** a masked word reveal replaces the typing.
+- **Checked:** typecheck clean; 29 stills reviewed, including mid-reveal and mid-exit frames, plus one wrap fix (the place lines now sit at 92 px, one line each); the white flashes start at 8.633 s and 41.333 s, against grid beats at 8.606 s and 41.309 s (within one frame).
+- **Not checked:** listening, and Instagram playback.

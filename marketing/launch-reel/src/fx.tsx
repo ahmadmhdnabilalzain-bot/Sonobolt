@@ -1,5 +1,5 @@
-// The reel's visual vocabulary. Everything is hard-edged, as the brand's motion rules ask: letters cut in,
-// pieces slide, frames split along the symbol's seam. Nothing fades, blurs or glows.
+// The reel's visual vocabulary. Everything is hard-edged, as the brand's motion rules ask: words rise from
+// behind masks, pieces slide, frames split along the symbol's seam. Nothing fades, blurs or glows.
 import React from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { BODY, C, EXIT, MONO, SNAP, SYMBOL, WORDMARK } from "./brand";
@@ -16,10 +16,16 @@ export const rand = (...keys: number[]): number => {
   return ((h >>> 0) % 100000) / 100000;
 };
 
-const CHAR_SEC = 0.03; // the brand reveal cuts letters in 30 ms apart
-const WORD_SEC = 0.06;
+const RISE_SEC = 0.48; // the brand's longest move (MOTION.md: 480 ms, the logo reveal)
+const STAGGER_SEC = 0.07; // each word starts this long after the one before
+const LEAVE_SEC = 0.26; // exits are shorter than entrances
+const LEAVE_STAGGER_SEC = 0.025;
 
-/** Type that cuts in letter by letter (mono) or word by word (body) from beat `at`, and cuts out at `until`. */
+/**
+ * Type that rises into place word by word from behind a mask, starting at beat `at`, and, when `until` is set,
+ * slides up out of its mask just before that beat. Each word is its own masked slot, so lines can wrap freely.
+ * Hard-edged: it slides, nothing fades or blurs (MOTION.md).
+ */
 export const Type: React.FC<{
   text: string;
   b: number;
@@ -44,12 +50,21 @@ export const Type: React.FC<{
   const { BEAT } = useClock();
   if (b < at || (until !== undefined && b >= until)) return null;
   const mono = font === "mono";
-  const shown =
-    Math.floor(((b - at) * BEAT) / (mono ? CHAR_SEC : WORD_SEC)) + 1;
-  let unit = 0; // letters for mono, words for body
-  const cut = () => ({
-    visibility: unit++ < shown ? ("visible" as const) : ("hidden" as const),
-  });
+  const since = (b - at) * BEAT; // seconds since the cue
+  const left = until === undefined ? Infinity : (until - b) * BEAT; // seconds before the exit cue
+  let n = 0;
+  const offset = (i: number) => {
+    const rise = SNAP(
+      Math.min(1, Math.max(0, (since - i * STAGGER_SEC) / RISE_SEC)),
+    );
+    const leave = EXIT(
+      Math.min(
+        1,
+        Math.max(0, (LEAVE_SEC + i * LEAVE_STAGGER_SEC - left) / LEAVE_SEC),
+      ),
+    );
+    return (1 - rise) * 110 - leave * 110; // percent of the word's own height
+  };
   return (
     <div
       style={{
@@ -66,14 +81,24 @@ export const Type: React.FC<{
           {line.split(" ").map((word, wi) => (
             <React.Fragment key={wi}>
               {wi > 0 ? " " : null}
-              <span style={{ whiteSpace: "nowrap", ...(mono ? {} : cut()) }}>
-                {mono
-                  ? [...word].map((ch, ci) => (
-                      <span key={ci} style={cut()}>
-                        {ch}
-                      </span>
-                    ))
-                  : word}
+              <span
+                style={{
+                  display: "inline-block",
+                  overflow: "hidden",
+                  verticalAlign: "top",
+                  paddingBottom: "0.16em",
+                  marginBottom: "-0.16em",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-block",
+                    whiteSpace: "nowrap",
+                    translate: `0 ${offset(n++)}%`,
+                  }}
+                >
+                  {word}
+                </span>
               </span>
             </React.Fragment>
           ))}
