@@ -379,4 +379,5 @@ Includes track analysis.
 - [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-300).
 - [x] DJAI-300 Version A is the launch post; B and C kept for later posts.
 - [~] DJAI-301 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
-- [~] DJAI-302 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt); cover banner still to upload; not yet in Blotato.
+- [~] DJAI-302 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt), cover uploaded by the owner; not yet in Blotato.
+- [x] DJAI-303 Founder, Sonobolt (Nov 2026 to present) added to the owner's LinkedIn profile; headline and QuotesDone role unchanged; no share post.
