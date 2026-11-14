@@ -376,4 +376,5 @@ Includes track analysis.
 - [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
 - [x] DJAI-297 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
 - [x] DJAI-298 Reel delivered at 30 fps only.
-- [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); awaiting his pick.
+- [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-300).
+- [x] DJAI-300 Version A is the launch post; B and C kept for later posts.
