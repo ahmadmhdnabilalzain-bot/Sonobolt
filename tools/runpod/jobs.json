@@ -18,7 +18,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -53,7 +55,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -114,7 +118,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -150,7 +156,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -186,7 +194,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -227,7 +237,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -263,7 +275,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,
@@ -338,7 +352,9 @@
     "NVIDIA RTX A5000",
     "NVIDIA RTX A4500",
     "NVIDIA L4",
-    "NVIDIA RTX PRO 4000 Blackwell"
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
    ],
    "min_vram_gb": 20,
    "max_price_per_hr": 0.6,

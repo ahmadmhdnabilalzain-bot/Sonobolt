@@ -49,6 +49,12 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       nothing to ask him; the runner's floor keeps spend inside the balance.
 
 ## Laptop terminal
+- [ ] **First Azure deploy blocked (10 Nov 18:49 UTC): the Azure sign-in for GitHub needs its subject updated.** GitHub now
+      names this repository by its permanent ids in the deploy token (AADSTS700213 refused the old subject). **Local**
+      (needs the owner-level `az login`, no password typed into chat), in Git Bash on the PC, one command:
+      `MSYS_NO_PATHCONV=1 az ad app federated-credential update --id e9c98e9e-5ef0-4c3c-b3c5-06e8857dbdf2 --federated-credential-id github-azure-production --parameters '{"name":"github-azure-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:ahmadmhdnabilalzain-bot@286641016/djai-engine@1408814680:environment:azure-production:ref:refs/heads/main","audiences":["api://AzureADTokenExchange"]}'`
+      (or rerun `infra/setup-github-oidc.sh` from branch claude/oidc-immutable-subject-20261110). Then the cloud session
+      reruns azure-deploy.yml (image ghcr.io/ahmadmhdnabilalzain-bot/sonobolt-web@sha256:d1c8d08e46a0061b6f8bf2f15df2118f03d646a952b5343ebd8391e6c7bfea7f, mode full).
 - [ ] Licence-safe stem audio for #251's second calibration grid (DJAI-268): it lives only on the owner's PC
       (`DJAI-lean/datasets/licence-safe`). Either run `bash tools/qa/stembench/grid2.sh <that dir> <out>` there (about
       1.2 h on 20 cores; branch claude/stems-licence-safe-20261109) and push the outputs, or upload the windows

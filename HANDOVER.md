@@ -1,5 +1,8 @@
 # Sonobolt (code name DJAI): handover
 
+> **Latest: read `docs/handover/2026-11-10-evening.md` first** (state at the end of 10 Nov; next session Sunday 15 Nov; launch target Monday 16 Nov).
+
+
 Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
 
 ## 1. What the product is
@@ -133,6 +136,8 @@ Full detail, sizes and commands: `docs/SETUP.md`, sections 5 to 7. Draft release
 | Stem lab weights | PC only: `DJAI-lean\stemlab\weights` (3.9 GB) | Numbers and scripts are in `docs/stems-lab/` |
 | Owner's cover art and sample song | PC only, deliberately kept out of Git | |
 | Live preview site | https://sonobolt-preview.pages.dev/ | Deployed from `site-v3/` on main |
+| DJ Zaino's press photos | Not received yet (the owner is re-sending the press kit). Drop `zaino-portrait.webp` and `zaino-expo2020.webp` into `site-v3/assets/press/` and rebuild; the About page shows them, and shows no slot while they are missing | `docs/brand/SITE-10.md` section 5 |
+| Full-size site photographs | The five Unsplash originals (addresses in `site-v3/assets/photos/photos.json`); the committed copies come from 2440 px page renders | `python3 site-v3/tools/photos.py <folder>`; credits in `site-v3/assets/photos/CREDITS.md` |
 
 ## 9. The owner's open items
 
@@ -184,6 +189,8 @@ Measured on 5 November 2026. Nobody has listened to any of these unless it says 
 | Lyric video | 9:16, true 60 fps. Owner's sample: language en 0.95, word error rate 7.8% from audio alone. Sync: median 40 ms, p95 266 ms against human marks (target p95 60 ms). Owner: first video's timing fine, second not; looks like PowerPoint, needs emotion and story. Paused | #195 |
 | Website | Live at https://sonobolt-preview.pages.dev/ (noindex, "Under development"): four concept prototypes and real pages. Owner chose to combine all four into one journey (Desk, Lock, Driver, Range); not built. Phone speed check: owner says fine. Background must feel alive throughout | `site-v3/`, `docs/brand/SITE-V3-CONCEPTS.md` |
 | Site search and phones (10 Nov) | Titles, descriptions, canonical, hreflang across sonobolt.com (English) and sonobolt.ae (Arabic), one canonical per page (DJAI-247), JSON-LD, sitemap.xml, robots Sitemap line, share card, icons, bilingual 404, contact page without its non-sending form, phone bottom CTA; app pages: skeletons, view transitions, undo toast, swipe-down sheet, inline errors. Inner pages Lighthouse 100; 104 phone checks pass (emulated, no real phone). Open: `app.sonobolt.com` does not resolve, so every Start-a-mix link is dead until the app is live; Search Console verification is the owner's | `docs/SEO-AUDIT.md`, `docs/SEO-OWNER.md`, `site-v3/src/seo.mjs` |
+| Website: intro and places (10 Nov) | Home page rebuilt as places (DJAI-266): first-visit intro (logo reveal over the measured waveform, Enter dives into the desk), then Start a mix and five places over the four scenes instead of the long scroll. Checked on emulated iPhone 14/15, Pixel 7, 360 px Android and 1440 px: no horizontal overflow, keyboard, back button and deep links work. Frame rate on a phone not measured (no GPU here); waiting for the owner's look | `docs/brand/SITE-INTRO-HUB.md`, branch `claude/site-intro-hub-20261110` |
+| Website: 5 to 10 (10 Nov) | After the owner's "5 out of 10" (DJAI-276 to 280): Enter is a beat-locked camera dive through the brand's world landing on the desk; the desk plays a written 16-bar routine on one 124 BPM clock with two turntables, two speakers and the analyser wall, and the hub camera cycles five shots on bar lines; inner pages get a graded photo stage with a live instrument each, light, grain, icons and sections that land; About shows his credits as type (no logos) and slots for his two press photos; Products is a product line (Sonobolt Mix, Studio and Visuals coming soon); no "legal" label. Inner pages Lighthouse mobile 100/100/100/100, LCP 1.1 to 1.5 s, CLS 0. Emulated phones only; frame rate on a phone not measured; press photos pending. Not merged, not deployed | `docs/brand/SITE-10.md`, branch `claude/site-10-20261110`, clips in `/home/user/research/site-10/` (session workspace) |
 | Code | Largest function 474 -> 230 lines; functions over 100 lines 28 -> 25; sound hash unchanged. Left: djedit, setplan, duplicates, imports, 11 legacy modules genre.py reaches | `docs/ARCHITECTURE.md`, `docs/PROGRESS.md` |
 | Domains | sonobolt.com and sonobolt.ae on Cloudflare (Free), mail records live, owner's test email in and out worked. sonobolt.com verification notice was still showing; .ae company name save failed at Tasjeel | Tasjeel and Cloudflare dashboards |
 | Owner's PC | Clean-up: about 65 GB cleared; the remaining 50.5 GB needs `tools/local/clean_sonobolt.py --go` run by the owner | `tools/local/` |

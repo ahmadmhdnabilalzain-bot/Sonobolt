@@ -2,7 +2,7 @@
 
 Where the work stands, for every instruction in `docs/USER-REQUIREMENTS-LEDGER.md` (DJAI-131). Checked 5 Nov 2026 against the code on `main` (96a22b7, tests green on CI), open PRs and branches. Where old ledger text disagreed with the code, this file follows the code.
 
-**Counts:** not recomputed after the 5 Nov evening additions (DJAI-186 to 194). Count the marks below for the current figure.
+**Counts (reconciled 10 Nov 2026 against main, merged PRs and HANDOVER.md):** 94 done, 140 open or partly done (including DJAI-293), 57 superseded. Before this pass: 183 open. Count the marks below for the current figure.
 
 **Marks**
 
@@ -21,7 +21,7 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 
 "10-song set" is our 10 test songs. The latest mix scored 9.4/10 from the critic with 0 blocking problems. That is the machine's opinion, not a listener's.
 
-## What's blocking launch (target 15 Nov)
+## What's blocking launch (target 16 or 17 Nov, DJAI-293; the list below is the 5 Nov one, see `docs/LAUNCH-PLAN.md` for the current one)
 
 - **Accounts:** no sign-up or sign-in exists; Apple and Google are stubs (097, 133).
 - **Payment:** Stripe is not connected and the price is still US$50. You need to open Stripe and tell it what the service does (097, 137).
@@ -82,18 +82,18 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 - [~] DJAI-028 Keep snare, clap and hi-hat detail. No blanket filter. The judge cannot fully measure this.
 - [-] DJAI-029 Separation under US$0.10 a song. Replaced by 107 and 114: no paid service.
 - [-] DJAI-103 Local stems at MVSEP quality? Replaced by 107 and 112.
-- [~] DJAI-107 Build our own stems. Bench and candidates exist. None cleared and good enough yet.
+- [-] DJAI-107 Build our own stems. Bench and candidates exist. None cleared and good enough yet. Superseded by DJAI-182 and DJAI-185 (pretrained models plus our upgrades), then DJAI-241.
 - [x] DJAI-110 Customers' songs never go to MVSEP. Off by default, tested. Self-built stems tracked in 107.
-- [~] DJAI-112 Internal only, three clean stems, local. Not served by the API. "Clean" not reached.
-- [~] DJAI-126 Reach 9/10 with no training. Best candidate 7.4, 8.9, 7.4. Local-stems branch has no new commits yet.
-- [~] DJAI-141 Reconfirmed: internal, three clean, local. Same state as 112 and 126.
+- [-] DJAI-112 Internal only, three clean stems, local. Not served by the API. "Clean" not reached. Superseded by DJAI-241 (four stems: Vocals, Drums, Bass, Melody).
+- [-] DJAI-126 Reach 9/10 with no training. Best candidate 7.4, 8.9, 7.4. Local-stems branch has no new commits yet. Superseded by DJAI-195/198 targets and DJAI-241.
+- [-] DJAI-141 Reconfirmed: internal, three clean, local. Same state as 112 and 126. Superseded by DJAI-241 (four stems).
 
 ## Critic and ears
 
 - [~] DJAI-147: study 2 example DJ sets, keep only aggregate numbers, delete the audio.
 - [~] DJAI-148 Study how music shifts between songs: scratches, wordplay, 3Style style; not timestamps. Study written. Nothing in the engine, not listened.
 
-- [~] DJAI-146: raise critic standards to producer level; judge each transition; strict scoring. Waiting on your DJ sets as a reference.
+- [~] DJAI-146: raise critic standards to producer level; judge each transition; strict scoring. Waiting on your DJ sets as a reference. Update 10 Nov: critic standards #173 and study rules #176 merged; reference sets still wanted.
 
 - [~] DJAI-008 Engine judges without your corrections. Critic and revise loop built. Not proven by ear.
 - [~] DJAI-010 Reject harmonic, vocal and energy clashes. Built on key; real chord clash in PR #168, not wired in.
@@ -138,16 +138,16 @@ Includes track analysis.
 
 ## Web app and accounts
 
-- [~] DJAI-001 Upload, pick length, optional request, get a mix. Built. Real-job proof 49/49 in PR #167, unmerged.
-- [ ] DJAI-097 Sign up with Apple, Google; pay by Stripe, Apple Pay, Google Pay. Stubs only, on an unmerged branch.
-- [ ] DJAI-133 Create-mix flow: sign up, files or zip, track lines. Not built. Next: after accounts.
-- [ ] DJAI-134 My mixes, 24 hours, email link. Not built. Code says 48 h. Branch opened, no commits of its own.
+- [x] DJAI-001 Upload, pick length, optional request, get a mix. Built. Real-job proof 49/49 in PR #167, unmerged. Done: Built; real-job proof 49 of 49 on the real engine (PR #167); length now comes from the quote (DJAI-222, #236). Not yet live.
+- [ ] DJAI-097 Sign up with Apple, Google; pay by Stripe, Apple Pay, Google Pay. Stubs only, on an unmerged branch. Update 10 Nov: email-code sign-up #224 and Stripe Checkout test mode #230 merged; Apple and Google sign-in not built.
+- [x] DJAI-133 Create-mix flow: sign up, files or zip, track lines. Not built. Next: after accounts. Done: Built and tested: accounts #224, zip or individual files #217, site flow #235. Not yet deployed.
+- [ ] DJAI-134 My mixes, 24 hours, email link. Not built. Code says 48 h. Branch opened, no commits of its own. Update 10 Nov: My mixes #235 and 24 h limit #243 merged; emailed link proven only with dry-run mail.
 
 ## Payments and pricing
 
-- [~] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134.
+- [-] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134. Superseded by DJAI-137, then DJAI-208 and DJAI-222.
 - [x] DJAI-067 Bill real length, no VAT line, hide clean. Built, tested.
-- [ ] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50.
+- [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs).
 - [ ] DJAI-138 Max 8 hours, one file, never segments. One file today. Cap is 6 h; 8 h never rendered.
 - [~] DJAI-142 No VAT on price or invoices. No VAT line today. Next: your accountant checks the registration rule.
 
@@ -157,7 +157,7 @@ Includes track analysis.
 - [ ] DJAI-102 Add this activity to your UAE licence. Next: you ask the licence provider and Stripe.
 - [-] DJAI-104 How long may we keep songs? Replaced by 134. Open: delete songs and stems at render?
 - [x] DJAI-105 No lawyer; Claude drafts. Done in `docs/legal`. Not legal advice.
-- [~] DJAI-106 Responsibility stays on uploaders. Tick and evidence built. Takedown and strikes in PR #152; no accounts.
+- [~] DJAI-106 Responsibility stays on uploaders. Tick and evidence built. Takedown and strikes in PR #152; no accounts. Update 10 Nov: takedown in PR #152 merged; accounts now exist (#224).
 - [x] DJAI-135 Age: 18+ or local majority, self-declared. Tick box and record built, tested.
 
 ## Brand
@@ -175,9 +175,9 @@ Includes track analysis.
 
 ## Website
 
-- [~] DJAI-094 Futuristic, pro, smooth, fast. v1 rejected; v2 running.
-- [~] DJAI-130 Premium rebuild, no legal text on homepage, wider audience. v2 not delivered. PR #169 auto-merge is off.
-- [ ] DJAI-132 Graphics from real audio analysis. Not started.
+- [-] DJAI-094 Futuristic, pro, smooth, fast. v1 rejected; v2 running. Superseded by DJAI-179 and DJAI-186; site accepted DJAI-292.
+- [-] DJAI-130 Premium rebuild, no legal text on homepage, wider audience. v2 not delivered. PR #169 auto-merge is off. Superseded by DJAI-179 and DJAI-186; site accepted DJAI-292.
+- [ ] DJAI-132 Graphics from real audio analysis. Not started. Update 10 Nov: app pages draw the mix's own landscape (#239).
 - [ ] DJAI-139 Founder story, About page, story across the site. No page yet. Press kit in 143.
 - [~] DJAI-140 Hold venue marketing until you approach them. No campaign runs. To fix: "for stores" wording in `pricing.py`.
 - [~] DJAI-143 Press kit used for About; no client logos or implied endorsement. Kit received, page not built, kit not in repo.
@@ -199,48 +199,48 @@ Includes track analysis.
 - [x] DJAI-060 No hosting until the app is right. In force: nothing hosted.
 - [-] DJAI-098 Launch 8 Nov. Replaced by 128.
 - [x] DJAI-099 Work runs on your PC. In `AGENTS.md`.
-- [~] DJAI-117 Sonobolt domain; Vercel or Cloudflare site, engine elsewhere. Domain bought by you. Hosts not chosen.
-- [~] DJAI-120 Reliability over small costs. Retry, restart and health in PR #167. No live server or backups.
-- [ ] DJAI-136 `.com` main, UAE goes to `.ae`, low delay, server location. Not built. Next: pick a server near the UAE.
+- [-] DJAI-117 Sonobolt domain; Vercel or Cloudflare site, engine elsewhere. Domain bought by you. Hosts not chosen. Superseded by DJAI-213, 216 and 219 (pay per use, Azure UAE, sonobolt.com).
+- [~] DJAI-120 Reliability over small costs. Retry, restart and health in PR #167. No live server or backups. Update 10 Nov: retry, restart and health merged (#167); backup job #267 merged but no live server or key yet.
+- [-] DJAI-136 `.com` main, UAE goes to `.ae`, low delay, server location. Not built. Next: pick a server near the UAE. Superseded by DJAI-247 (both domains served with hreflang, no IP redirect) and DJAI-261/262 (GeoIP).
 
 ## Code quality
 
 - [~] DJAI-149 Overnight, carry on; major progress expected. PRs landing; your ears have not judged the result.
-- [~] DJAI-150 Use Edge for browser checks. Extension not connected; checked with `gh`.
+- [x] DJAI-150 Use Edge for browser checks. Extension not connected; checked with `gh`. Done: Browser work done in Edge in the local session, 9 to 10 Nov (DJAI-220, DJAI-258).
 - [~] DJAI-151 Fix wrong GitHub settings. Repo settings done. Yours: billing check, Dependabot alerts, delete 5 old secrets.
 - [x] DJAI-152 He can't listen for now, and no cloud session for now. Work continues; independent review clears merges.
 - [~] DJAI-153 Engine upgrades by knowledge, reasoning and logic, not trial and error, with a clear plan. Plan: `docs/ENGINE-PLAN.md`. Building; not listened.
 - [~] DJAI-154 All engine plan targets finish today; no invented dates. Building in parallel.
 - [~] DJAI-155 No MC shouts, ever. MC shouts code removed (#200). Scratches: real study and build from the song. Started; not listened.
 - [~] DJAI-156 Launch worldwide; company decided later. EU and UK representatives and consumer build still needed.
-- [~] DJAI-157 Delete songs and stems when the mix is ready. Being built.
+- [x] DJAI-157 Delete songs and stems when the mix is ready. Being built. Done: Songs and stems deleted when the mix is ready (#189, deletion proof #222).
 - [~] DJAI-158 Entity quotesdone technologies; emails info@ and support@sonobolt.com. Being applied. Address and phone open.
 - [~] DJAI-159 DMCA agent. Filing being prepared; account and fee are yours.
-- [ ] DJAI-160 Cloudflare and Tasjeel setup in Edge. Blocked until the extension is connected to Edge.
-- [ ] DJAI-161 RunPod test. Waiting for your go on the justification.
+- [x] DJAI-160 Cloudflare and Tasjeel setup in Edge. Blocked until the extension is connected to Edge. Done: sonobolt.com and sonobolt.ae zones active on Cloudflare (HANDOVER.md, docs/OWNER-LATER.md, 10 Nov).
+- [x] DJAI-161 RunPod test. Waiting for your go on the justification. Done: RunPod test run 5 Nov, US$0.16 (PR #194, docs/GPU-TEST.md).
 - [~] DJAI-162 New hero line needed. Name and credits confirmed.
-- [~] DJAI-163 Remove old files behind a tag; delete MVSEP stems after the comparison. Started.
+- [~] DJAI-163 Remove old files behind a tag; delete MVSEP stems after the comparison. Started. Update 10 Nov: files removed (#182, tag archive/codex-era-20261105); MVSEP stems deletion open.
 - [x] DJAI-164 Hero line chosen: Bring the songs. We'll play the set.
-- [ ] DJAI-165 RunPod test, when the build is nearly ready.
+- [x] DJAI-165 RunPod test, when the build is nearly ready. Done: RunPod test run (PR #194, docs/GPU-TEST.md).
 - [~] DJAI-166 Social profile pictures and covers. Built, PR #183; not uploaded.
 - [x] DJAI-167 Skills checked for stems: none for separation; PyTorch and benchmark skills used.
 - [~] DJAI-168 Tasjeel settings check. Yours: click the `.com` verification email. Cloudflare move in progress.
-- [~] DJAI-169 RunPod test, US$10 cap. Running.
+- [x] DJAI-169 RunPod test, US$10 cap. Running. Done: Run finished: US$0.16 spent, results in docs/GPU-TEST.md (PR #194).
 - [~] DJAI-170 WHOIS company quotesdone. In progress. Licence activity: you, later.
 - [x] DJAI-171 No marketing in Europe at launch; open worldwide. Representatives only before marketing there or if European users grow.
-- [~] DJAI-172 Country block and UAE to .ae redirect. Set at launch; your choice of countries pending.
-- [ ] DJAI-173 Stripe and payments, later on the website stage.
+- [~] DJAI-172 Country block and UAE to .ae redirect. Set at launch; your choice of countries pending. Update 10 Nov: country source is DB-IP GeoIP in the image (#262); .ae handled by DJAI-247, no IP redirect.
+- [-] DJAI-173 Stripe and payments, later on the website stage. Superseded by DJAI-205 (Stripe first); test-mode Checkout is PR #230.
 - [x] DJAI-174 Phone and Dubai-only address given; applied to legal drafts. Licence activity: you check, AED 200 at most.
 - [x] DJAI-175 No VAT yet, below threshold. Watch AED 375,000 across the business; accountant to confirm once.
 - [~] DJAI-176 Launch in the UAE first; others after about a month. Terms set; country gate to build.
 - [-] DJAI-177 Stem separator built and trained by us from scratch. Replaced by 182 and 185: pretrained models plus our upgrades, no paid training.
 - [-] DJAI-178 Stems: no third party, deep study, strong code, gate at 8, Arabic later. Replaced by 182 and 185.
-- [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. Zip rejected (181); concepts combined (186); combined build not started.
+- [~] DJAI-179 Website v3 from a new brief: 60 fps, real 3D, standard tabs and dropdown, upload motion, unique, top-tier copy. Zip rejected (181); concepts combined (186); combined build not started. Update 10 Nov: owner accepted the site (DJAI-292); site 8/10 upgrade is PR #272 (open).
 - [~] DJAI-180 Lyric video at launch. Code in PR #195 (off by default); creative work paused (184).
-- [~] DJAI-182 Pretrained local stems, no paid training. Landing; researching better models.
+- [~] DJAI-182 Pretrained local stems, no paid training. Landing; researching better models. Update 10 Nov: local stems on main (#198).
 - [~] DJAI-183 Website background alive throughout. Prototypes exist; combined build (186) not started.
 - [ ] DJAI-184 Lyric video needs real emotion and story. Paused; stems, website and code arrangement first.
-- [~] DJAI-185 Stems: existing trained models with our upgrades on top. On main; upgrades in progress.
+- [~] DJAI-185 Stems: existing trained models with our upgrades on top. On main; upgrades in progress. Update 10 Nov: local stems on main (#198); scoreboard code in #275.
 - [x] DJAI-009 Keep researching better tools. Standing; reports in `docs`.
 - [-] DJAI-030 Solve stems, cue, intro, then mixing. Replaced by 127.
 - [-] DJAI-036 Exact-head proof before merge. Replaced by 049 and 122.
@@ -255,11 +255,11 @@ Includes track analysis.
 - [x] DJAI-100 Claude does all the work; nothing depends on Canva. Standing. Brand kit is files in the repo.
 - [~] DJAI-122 Merge on green, organised code. `test` check required. `mix.py` not split on `main`; 71 dead workflows remain.
 - [~] DJAI-127 Raise the standard, then build the brain. Golden test and structure split merged. Mix split on a branch.
-- [~] DJAI-128 Launch 15 Nov, milestone by 8 Nov. Brand kit done. Stems on 8 genres not done; mix split and real-job proof not merged.
+- [-] DJAI-128 Launch 15 Nov, milestone by 8 Nov. Brand kit done. Stems on 8 genres not done; mix split and real-job proof not merged. Superseded by DJAI-293 (launch Mon 16 or Tue 17 Nov).
 - [x] DJAI-131 Every instruction in ledger and checklist. This file; rule in `AGENTS.md`.
-- [~] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Built as the home page of `site-v3` on branch `claude/site-journey-20261108` (PR pending review); separate concept pages removed, tag `archive/site-v3-concepts-20261108`. Not run on a real phone; 60 fps on iPhone 13 / S22 not established.
+- [x] DJAI-186 Website: combine all four concepts into one journey (Desk, Lock, Driver, Range). Built as the home page of `site-v3` on branch `claude/site-journey-20261108` (PR pending review); separate concept pages removed, tag `archive/site-v3-concepts-20261108`. Not run on a real phone; 60 fps on iPhone 13 / S22 not established. Done: Built and merged (PR #207); site accepted by the owner 10 Nov (DJAI-292).
 - [~] DJAI-187 Handover on GitHub as the source of truth; audio by address. `HANDOVER.md` and `docs/SETUP.md`; songs 31 to 40 are in no release.
-- [~] DJAI-188 No open PR left for next week. Changed: four PRs (#186, #195, #196, #204) stay open into next week at his choice; listed in `HANDOVER.md`.
+- [~] DJAI-188 No open PR left for next week. Changed: four PRs (#186, #195, #196, #204) stay open into next week at his choice; listed in `HANDOVER.md`. Update 10 Nov: #195 and #196 still open.
 - [~] DJAI-189 Stems: combine pretrained models with our own filtering; not risk-free. Local stems on main; best-set research running.
 - [ ] DJAI-190 Learning over time in the structure; customer audio excluded. Not built.
 - [ ] DJAI-191 Lyrics checked by browsing; lyric terms and copyright on the legal list. Not built.
@@ -273,61 +273,61 @@ Includes track analysis.
 - [ ] DJAI-045 SuperSimpleDrum as a reference. Research hint; not used.
 - [ ] DJAI-061 Genre remixes. Research only: `docs/REMIX-RESEARCH.md`.
 - [ ] DJAI-065 Wordplay and advanced techniques. Not started. Scratches are in 092.
-- [~] DJAI-195 Stems paused until next week, when he explains how it works. Method: all models' data side by side, each one's method and score, how to raise it. Target: no genre below 8, average 8.5 to 9. Now: EDM 6.7, Metal 7.0, World 7.0; data in `docs/STEM-MODELS-RESEARCH.md`.
+- [-] DJAI-195 Stems paused until next week, when he explains how it works. Method: all models' data side by side, each one's method and score, how to raise it. Target: no genre below 8, average 8.5 to 9. Now: EDM 6.7, Metal 7.0, World 7.0; data in `docs/STEM-MODELS-RESEARCH.md`. Superseded by DJAI-198 (stems restarted in parallel).
 - [x] DJAI-196 Merges are Claude's technical decision (independent review + green CI on the exact head); never ask the owner. Applied.
 - [x] DJAI-197 Stem method is already in the ledger (DJAI-195); finish code arrangement first, then stems. Applied.
 - [~] DJAI-198 Stems started in parallel with the code-arrangement review. Step 1 (public data and methods): `docs/stems/MODEL-LANDSCAPE.md`. Local measurement in progress.
-- [~] DJAI-199 Legal pack finalized by plan + red-team, UAE and international. Merged (PR #186, #215); launch code fixes in progress (PR #212, #214).
+- [x] DJAI-199 Legal pack finalized by plan + red-team, UAE and international. Merged (PR #186, #215); launch code fixes in progress (PR #212, #214). Done: Legal pack merged (#186, #212, #214, #215, #218); lawyer review is a separate owner item (DJAI-105).
 - [x] DJAI-200 No lawyer (agent studies UAE law itself); trade-licence activity dropped; music responsibility on the customer is the legal agent's core task. Applied.
 - [x] DJAI-201 Ponytail, browser tools and Agent Reach in all work. Applied; Agent Reach installed by the owner 8 Nov.
-- [~] DJAI-202 PostHog: EU project set up 9 Nov (client IP discarded, no session replay, 1 year retention, DPA signed); key in repo variables for the production build only. Consent banner already in the site.
-- [~] DJAI-203 Account sign-up: name, phone, email, date of birth, email code, IP and approximate location; Terms accepted at sign-up; rights confirmed per upload; no copies kept. Documents done (PR #215); code A1 to A10, D1 to D11 open.
+- [~] DJAI-202 PostHog: EU project set up 9 Nov (client IP discarded, no session replay, 1 year retention, DPA signed); key in repo variables for the production build only. Consent banner already in the site. Update 10 Nov: ledger says the DPA is signed (9 Nov); production site build gates analytics on it (#264).
+- [~] DJAI-203 Account sign-up: name, phone, email, date of birth, email code, IP and approximate location; Terms accepted at sign-up; rights confirmed per upload; no copies kept. Documents done (PR #215); code A1 to A10, D1 to D11 open. Update 10 Nov: sign-up with email code, Terms acceptance, account deletion merged (#224).
 - [x] DJAI-204 E-trader licence (software house and portal) covers the platform; no LLC. Applied in the legal pack.
-- [ ] DJAI-205 Payments: Stripe first, alternatives if refused; Claude drafts, owner approves any message to Stripe; mobile app with in-app purchase. Not started.
-- [~] DJAI-206 Whole UAE, not Dubai-only; address Botanica, JVC, Dubai. Legal documents on `claude/legal-followup-20261108`.
+- [ ] DJAI-205 Payments: Stripe first, alternatives if refused; Claude drafts, owner approves any message to Stripe; mobile app with in-app purchase. Not started. Update 10 Nov: plan #213, Checkout authorise-then-capture test mode #230; live test payment and refund open; mobile in-app purchase not started.
+- [x] DJAI-206 Whole UAE, not Dubai-only; address Botanica, JVC, Dubai. Legal documents on `claude/legal-followup-20261108`. Done: UAE-wide, Botanica JVC address in the legal documents (#216, #218).
 - [x] DJAI-207 No VAT until registered. Terms 10.3; invoices without VAT (B2).
-- [~] DJAI-208 AED 99 per hour, website and app. Legal documents on `claude/legal-followup-20261108`; code and site copy open.
+- [~] DJAI-208 AED 99 per hour, website and app. Legal documents on `claude/legal-followup-20261108`; code and site copy open. Update 10 Nov: pricing.py is AED 99 and terms updated; site copy to verify.
 - [x] DJAI-209 Claude checks the Arabic and legal texts; no human reviewer. Applied (`docs/legal/AR-CHECK.md`).
 - [x] DJAI-210 Address without unit number: Botanica, JVC, Dubai. Applied.
-- [~] DJAI-211 Production checklist audited (`docs/PRODUCTION-READINESS.md`, PR #223); launch items in progress.
+- [~] DJAI-211 Production checklist audited (`docs/PRODUCTION-READINESS.md`, PR #223); launch items in progress. Update 10 Nov: audit merged (#223); caps, Caddyfile, Docker, accounts, payment merged (#224, #225, #230); rows remain in docs/PRODUCTION-READINESS.md.
 - [~] DJAI-212 Technical, legal, data and merge decisions are Claude's; owner gives direction only. MUSDB dropped; licence-safe stems test set in progress.
-- [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged.
+- [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged. Update 10 Nov: design #231, Azure Bicep #238, first-deploy runbook #254, image #257 merged; deploy blocked (OWNER-LATER).
 - [x] DJAI-214 Stripe on his existing QuotesDone account (no separate account); statements read QUOTESDONE* SONOBOLT. Merged in PR #230.
 - [x] DJAI-215 Supabase offered; not needed (decision recorded).
-- [~] DJAI-216 GPU: RunPod for build/test (test audio only); production Azure UAE, else AWS UAE, else RunPod. Plan in PR #231.
-- [~] DJAI-217 Zip or individual uploads (done); ClamAV malware scan of every file (in progress).
-- [~] DJAI-218 Arabic term مكس / مكسات / مكساتي everywhere (in progress).
-- [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified).
+- [~] DJAI-216 GPU: RunPod for build/test (test audio only); production Azure UAE, else AWS UAE, else RunPod. Plan in PR #231. Update 10 Nov: plan #231, infra #238, #254 merged; GPU quota request 2611100050003148 open.
+- [x] DJAI-217 Zip or individual uploads (done); ClamAV malware scan of every file (in progress). Done: Zip or single files (#217 path) and ClamAV scan, fail closed (PR #234). Live scanning needs the deployed sidecar.
+- [x] DJAI-218 Arabic term مكس / مكسات / مكساتي everywhere (in progress). Done: Arabic term applied (PR #232, #218 documents).
+- [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified). Update 10 Nov: GeoIP #262, site production #263, .ae #269 merged; app DNS waits for the deploy.
 - [x] DJAI-220 Browser setup done by Claude on his laptop; account creation and blocked saves were his clicks.
-- [~] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR).
-- [~] DJAI-222 Quote the mix from the uploaded songs (estimate, band, hold at the top, bill the exact delivered minutes) instead of customer-chosen hours. Server done in PR claude/length-estimate-20261109; Create page and Terms 10.1/10.2 wording pending.
-- [~] DJAI-223 Whole web app in the four-concept world (Desk, Lock, Driver, Range). Prototype in draft PR #239; round 2 in progress.
+- [x] DJAI-221 All customer pages in the site design; old plain pages removed or redirected (site wiring PR). Done: Customer pages rebuilt in the site design (#235, #239, #268).
+- [~] DJAI-222 Quote the mix from the uploaded songs (estimate, band, hold at the top, bill the exact delivered minutes) instead of customer-chosen hours. Server done in PR claude/length-estimate-20261109; Create page and Terms 10.1/10.2 wording pending. Update 10 Nov: server merged (#236).
+- [x] DJAI-223 Whole web app in the four-concept world (Desk, Lock, Driver, Range). Prototype in draft PR #239; round 2 in progress. Done: App pages in the four-concept world (#239), polish #268.
 - [~] DJAI-224 All motion at 60 fps or better, measured per page; long frames being removed.
 - [x] DJAI-225 Card hold = estimate + 10%, charge the exact delivered minutes, never above the hold. Merged in PR #236.
 - [~] DJAI-226 Launch gate: own stems numbers, 10-genre stems test, judged trial mix the owner hears, soft launch, then scratches.
-- [~] DJAI-227 Mix made in about its own length; 24 h hard limit; email alerts to the owner; legal texts at 24 h (PR #241).
+- [x] DJAI-227 Mix made in about its own length; 24 h hard limit; email alerts to the owner; legal texts at 24 h (PR #241). Done: 24 h job limit and alert emails (#243), legal texts (#241).
 - [~] DJAI-228 DJ mixes: delete originals once their edited excerpts are made (with part C).
-- [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner.
-- [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies.
+- [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249).
+- [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies. Update 10 Nov: no-post-chorus test #247 and gain ride #248 merged.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
 - [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
-- [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress).
-- [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review).
+- [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress). Update 10 Nov: code-health cleanup merged (#252).
+- [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review). Update 10 Nov: two shapes merged (#246).
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
-- [ ] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first.
-- [ ] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening).
+- [-] DJAI-236 Scratches rejected ("you didnt study what scratches are"): #242 closed and archived; restart from a real study and reference recordings, his ear first. Superseded by DJAI-289, 290 and 291 (rebuild against real references).
+- [-] DJAI-237 Bridge and scratches parked: the last work before launch, after a proper study (supersedes the DJAI-226 order; which launch is confirmed on reopening). Bridge half superseded by DJAI-285; scratch half by DJAI-243 and DJAI-289 to 291; launch order by DJAI-238.
 - [~] DJAI-238 Launch = sonobolt.com live for the owner (social later); trial mix with 10 nearby-BPM songs, no bridge.
 - [~] DJAI-239 Caps: Azure US$50/month (80% alert); fine-tune US$24 total, US$6 per run.
 - [~] DJAI-240 Research data allowed while building; MUSDB evaluation-only on RunPod; heavy tests on RunPod with minimal uploads.
-- [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better.
+- [~] DJAI-241 Final stems table (exactly four stems): Sonobolt Vocals/Drums/Bass/Melody vs every public model; named ours only if fine-tuned and better. Update 10 Nov: scoreboard harness merged (#275); the final table and owner listening (DJAI-275) are open.
 - [~] DJAI-242 Order of work: merges on green CI at the exact head (blocked by GitHub Actions billing since 10 Nov 10:30 UTC); #246, #239; secret-free workflows (#254 Azure OIDC, #258 Stripe and RunPod); #254/#257 then deploy; fine-tune to the four-stem scoreboard. No secrets in chat.
 - [~] DJAI-243 Scratching: study the owner's 15 YouTube lessons (fetched 10 Nov into the private draft release djai-private-scratch-lessons-20261110), report what was learned, then build it in our code with demo clips for his ear. Bridge stays parked.
 - [~] DJAI-244 More parallel agents; Sonnet or Haiku for simple tasks.
-- [~] DJAI-245 Browser and laptop items kept as points in docs/OWNER-LATER.md; a local session does them in Edge, the owner only for passwords and payments.
-- [~] DJAI-246 No RunPod top-up now: runs spend inside the about US$13 balance (floor 0), refill after; US$24 total holds.
-- [ ] DJAI-247 UAE visitors on sonobolt.ae (SEO), others on sonobolt.com: both domains serve the site with hreflang, no IP redirect (proposal awaiting his OK); .ae name servers at Tasjeel first.
+- [x] DJAI-245 Browser and laptop items kept as points in docs/OWNER-LATER.md; a local session does them in Edge, the owner only for passwords and payments. Done: docs/OWNER-LATER.md exists and is the working list.
+- [x] DJAI-246 No RunPod top-up now: runs spend inside the about US$13 balance (floor 0), refill after; US$24 total holds. Done: Settled 10 Nov: runner floor keeps spend inside the balance (docs/OWNER-LATER.md).
+- [ ] DJAI-247 UAE visitors on sonobolt.ae (SEO), others on sonobolt.com: both domains serve the site with hreflang, no IP redirect (proposal awaiting his OK); .ae name servers at Tasjeel first. Update 10 Nov: both domains built and attached (#268, #269); .ae name servers on Cloudflare; still to go live.
 - [x] DJAI-248 One Stripe account (QuotesDone); statement QUOTESDONE* SONOBOLT; invoices "Sonobolt, a service of Quotesdone Technologies" (already in code).
-- [~] DJAI-249 Sonobolt letterhead invoice and Sonobolt-branded Stripe payment page, distinct from QuotesDone documents.
+- [x] DJAI-249 Sonobolt letterhead invoice and Sonobolt-branded Stripe payment page, distinct from QuotesDone documents. Done: Sonobolt letterhead invoice and branded Stripe Checkout (PR #260).
 - [~] DJAI-250 Scratch prototype: play-position curve + fader gate on the beat grid; demo clips for his ear first.
 - [~] DJAI-251 Scratch sounds: licence check of the owner's sources; blend chain (timing, EQ pocket, shared reverb, ducking, saturation, crackle) in the prototype.
 - [~] DJAI-252 Scratch polish: Haas widening (no mono check, owner), delay throw on the last scratch, parallel compression, end limiter.
@@ -335,22 +335,22 @@ Includes track analysis.
 - [~] DJAI-254 Backspin slam (16th of silence, impact on B's beat 1) and the rules: contrast, energy matching, volume pocket +1-2 dB.
 - [x] DJAI-255 Sonobolt receipts are our own emails (built); Stripe's account-wide receipt emails off: checked 10 Nov, already off in live, and QuotesDone requires them off.
 - [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
-- [ ] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear.
-- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones.
+- [-] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear. Superseded by DJAI-281 to 287, then DJAI-289.
+- [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones. Update 10 Nov: OIDC subject fix PR #274 open.
 - [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
 - [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
 - [~] DJAI-261 Country source = DB-IP "IP to Country Lite" file baked into the image at build time, CC BY 4.0 credit, monthly re-publish refreshes it (built; image workflow to confirm the download).
-- [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step.
-- [ ] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch).
+- [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step. Update 10 Nov: #246, #239, #263, #262, #257, #254 merged; Azure deploy blocked on the OIDC subject command.
+- [-] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch). Superseded by DJAI-289 to 291.
 - [~] DJAI-264 Scratch rulebook + judge + gate, calibrated on his rejections and his lessons; demos only after the judge passes.
 - [~] DJAI-265 Stems in parallel: #251 second grid and held-out clip; #255 runnable; scoreboard harness; RunPod runs after #258.
-- [~] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production.
-- [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps.
+- [-] DJAI-266 Site intro (logo reveal, Enter, dive) and category hub: prototype on the preview, his approval before production. Superseded by DJAI-267 (intro and hub straight to production); built in PR #266.
+- [~] DJAI-267 Intro and hub straight to production; SEO + UI lists (corrections noted); Search Console/backlinks owner steps. Update 10 Nov: intro and hub #266, SEO #268 merged; Search Console is the owner's step.
 - [~] DJAI-268 Gate 0 amended: drums pilot must cut melody-in-drums leak by 3 dB on the 13 EDM windows.
-- [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar.
-- [~] DJAI-270 Security review against the owner's CWE list, fixes with tests.
-- [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts.
-- [~] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused.
+- [~] DJAI-269 Site checklist (scroll, meta, favicon, titles, images, mailto/tel, links, mobile menu, placeholders, devices, empty/error states) to an "outstanding, high-tech" bar. Update 10 Nov: SEO and phone polish merged (#268, #271).
+- [~] DJAI-270 Security review against the owner's CWE list, fixes with tests. Update 10 Nov: CWE fixes in PR #265 (open).
+- [~] DJAI-271 Site checklist: CTA above the fold, titles, descriptions, share image, sitemap, robots, alt text, sticky mobile CTA, form errors, thank-you page, cookie banner, privacy page, analytics (consent-gated), real contacts. Update 10 Nov: SEO and phone polish merged (#268, #271).
+- [x] DJAI-272 Method protection: no technical detail public (site, app, API, files, metadata), terms clause, AI crawlers refused. Done: Method kept private on site, app, API and files (PR #270).
 - [x] DJAI-273 Correction: IP protection application, not a patent (notes in METHOD-EXPOSURE.md).
 - [~] DJAI-274 No lawyer: self-filing pack for the UAE copyright registration; no lawyer references.
 - [ ] DJAI-275 Owner listens to our best stems on 3 songs before any stem use in mixes.
@@ -359,9 +359,19 @@ Includes track analysis.
 - [~] DJAI-278 No logos; licensed music photos, well compressed; loading animations everywhere.
 - [~] DJAI-279 No "legal" in site labels: "Contact"; footer "Policies".
 - [~] DJAI-280 Site work led as a top studio would: own creative direction beyond the owner's notes.
-- [~] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks.
-- [~] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples.
-- [~] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion.
-- [~] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept.
+- [-] DJAI-281 Scratch level: blind ladder between too loud (v1/v2) and inaudible (v4); owner picks. Demos rejected (DJAI-289); rebuild per DJAI-290 and 291.
+- [-] DJAI-282 Scratch the incoming song's isolated kick; no vocal samples. Superseded by DJAI-289 to 291.
+- [-] DJAI-283 Scratches audible and scratch-like: judge audibility rule, louder ladder, real stroke motion. Superseded by DJAI-289 to 291.
+- [-] DJAI-284 Scratch v6: louder than the pair-2 anchor, space on the scratch, sweep and echo-out kept. Superseded by DJAI-289 to 291 (v7 rejected).
 - [~] DJAI-285 Scratches over blends; big-BPM bridge with an instrumental beat and scratches on top.
-- [~] DJAI-286 Human scratch dynamics: build-up arc, per-stroke variation, on B's grid; judge rejects robotic strokes.
+- [-] DJAI-286 Human scratch dynamics: build-up arc, per-stroke variation, on B's grid; judge rejects robotic strokes. Dynamics become measured targets in DJAI-290 and 291.
+- [-] DJAI-287 Scratch v7: last ~2 s only, clean kick tuned to B's key, level of pair 1 C. v7 rejected (DJAI-289).
+- [~] DJAI-288 Site 8/10: replace blurred crowd photo; credits without AI-style boxes.
+- [ ] DJAI-289 Scratch demos paused until ours measure close to real battle scratches (needs the competition routines).
+- [~] DJAI-290 Analyse the owner's scratch reference; rebuild by matching its measured motion, fader and levels.
+- [~] DJAI-291 Measure the scratch transitions in the owner's second reference; make them the target.
+- [x] DJAI-292 Website accepted by the owner (10 Nov).
+- [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128.
+- [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
+- [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
+- [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.

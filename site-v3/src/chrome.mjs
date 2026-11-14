@@ -11,12 +11,24 @@ const VIEW = WORDMARK_VIEW;
 export const SLIT = 'M60 0A48 48 0 0 0 12 48L36 44L60 46ZM36 96A48 48 0 0 0 84 48L60 52L36 50Z';
 const CARET = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// The product line (DJAI-277): what Sonobolt makes, one line each. Only the mix is available; the others are named and
+// marked, never linked to a page that does not exist. Product names stay in Latin script on the Arabic pages.
+export const PRODUCTS = {
+  en: [
+    ['Sonobolt Mix', 'Your songs, one continuous DJ set.', '/create/'],
+    ['Sonobolt Studio', 'From an idea to a finished track.', null],
+    ['Sonobolt Visuals', 'Lyric videos that move with the music.', null],
+  ],
+  ar: [
+    ['Sonobolt Mix', 'أغانيك في مكس دي جي واحد متواصل.', '/create/'],
+    ['Sonobolt Studio', 'من الفكرة إلى مقطوعة مكتملة.', null],
+    ['Sonobolt Visuals', 'فيديوهات كلمات تتحرّك مع الموسيقى.', null],
+  ],
+};
+
 export const NAV = {
   en: {
-  product: [
-    ['Start a mix', `Up to ${MAX_HOURS} hours, in one file.`, '/create/'],
-    ['Pricing', `AED ${AED_PER_HOUR} per hour of mix.`, '/pricing/'],
-  ],
+  products: PRODUCTS.en,
   support: [
     ['Questions', 'The mix, the price, your songs.', '/questions/'],
     ['Contact', 'support@sonobolt.com', '/contact/'],
@@ -27,10 +39,7 @@ export const NAV = {
   ],
   },
   ar: {
-    product: [
-      ['ابدأ مكس', `حتى ${MAX_HOURS} ساعات في ملف واحد.`, '/create/'],
-      ['الأسعار', `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, '/pricing/'],
-    ],
+    products: PRODUCTS.ar,
     support: [
       ['الأسئلة', 'المكس، والسعر، وأغانيك.', '/questions/'],
       ['تواصل معنا', '<bdi>support@sonobolt.com</bdi>', '/contact/'],
@@ -44,8 +53,8 @@ export const NAV = {
 
 // Words of the shell. Arabic pages get Arabic chrome and right-to-left layout.
 const W = {
-  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Product', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', close: 'Close menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
-  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتج', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مكس', menu: 'فتح القائمة', close: 'إغلاق القائمة', menus: 'القوائم', mixes: 'مكساتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, dev: 'قيد التطوير', legal: 'الشؤون القانونية', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
+  en: { skip: 'Skip to content', home: 'Sonobolt, home', main: 'Main', product: 'Products', soon: 'Coming soon', company: 'Company', policies: 'Policies', pricing: 'Pricing', support: 'Support', about: 'About', signin: 'Sign in', start: 'Start a mix', menu: 'Open menu', close: 'Close menu', menus: 'Menus', mixes: 'My mixes', price: `AED ${AED_PER_HOUR} per hour of mix.`, dev: 'Under development', terms: 'Terms', privacy: 'Privacy', copyright: 'Copyright', refunds: 'Refunds', questions: 'Questions', contact: 'Contact', cookies: 'Cookie settings' },
+  ar: { skip: 'تخطَّ إلى المحتوى', home: 'Sonobolt، الصفحة الرئيسية', main: 'التنقل الرئيسي', product: 'المنتجات', soon: 'قريباً', company: 'الشركة', policies: 'السياسات', pricing: 'الأسعار', support: 'الدعم', about: 'من نحن', signin: 'تسجيل الدخول', start: 'ابدأ مكس', menu: 'فتح القائمة', close: 'إغلاق القائمة', menus: 'القوائم', mixes: 'مكساتي', price: `${AED_PER_HOUR} درهماً لكل ساعة من المكس.`, dev: 'قيد التطوير', terms: 'الشروط', privacy: 'الخصوصية', copyright: 'حقوق المؤلف', refunds: 'الاسترداد', questions: 'الأسئلة', contact: 'تواصل معنا', cookies: 'إعدادات ملفات تعريف الارتباط' },
 };
 const AR_LEGAL = { '/terms/': '/ar/terms/', '/privacy/': '/ar/privacy/', '/copyright/': '/ar/copyright/', '/terms/#refunds': '/ar/terms/#refunds' };
 const lx = (lang, u) => (lang === 'ar' && AR_LEGAL[u]) || u;
@@ -73,12 +82,12 @@ function consentBox(lang) {
 </section>`;
 }
 
-const panel = (key, items) => `<div class="dd-set" data-set="${key}">${items.map(([t, s, h], i) => `<a class="dd-i" style="--i:${i}" href="${h}"><b>${t}</b><span>${s}</span></a>`).join('')}</div>`;
+const panel = (key, items, soon) => `<div class="dd-set" data-set="${key}">${items.map(([t, s, h], i) => (h ? `<a class="dd-i" style="--i:${i}" href="${h}"><b>${t}</b><span>${s}</span></a>` : `<div class="dd-i dd-soon" style="--i:${i}"><b lang="en" dir="ltr">${t}<span class="pill" lang="${soon[1]}">${soon[0]}</span></b><span>${s}</span></div>`)).join('')}</div>`;
 
 function header(current, lang) {
   const w = W[lang], nav = NAV[lang];
   const cur = (k) => (current === k ? ' aria-current="page"' : '');
-  const acc = (id, label, items, i) => `<li><button class="sheet-row" style="--i:${i}" data-acc aria-expanded="false" aria-controls="acc-${id}">${label}${CARET}</button><div class="acc" id="acc-${id}"><div>${items.map(([t, s, h]) => `<a href="${h}">${t}<small>${s}</small></a>`).join('')}</div></div></li>`;
+  const acc = (id, label, items, i) => `<li><button class="sheet-row" style="--i:${i}" data-acc aria-expanded="false" aria-controls="acc-${id}">${label}${CARET}</button><div class="acc" id="acc-${id}"><div>${items.map(([t, s, h]) => (h ? `<a href="${h}">${t}<small>${s}</small></a>` : `<p class="soon">${t}<span class="pill">${w.soon}</span><small>${s}</small></p>`)).join('')}</div></div></li>`;
   return `<a class="skip" href="#main">${w.skip}</a>
 <header class="hd"><div class="hd-in">
 <a class="wm" href="/" aria-label="${w.home}"><svg viewBox="${VIEW}" aria-hidden="true"><path d="${WORDMARK}"/></svg></a>
@@ -92,12 +101,12 @@ function header(current, lang) {
 <a class="btn btn-sm hd-cta" href="/create/">${w.start}</a>
 <button class="burger" aria-label="${w.menu}" data-open="${w.menu}" data-close="${w.close}" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button>
 </div>
-<div class="dd" aria-label="${w.menus}"><div class="dd-bg"></div>${panel('product', nav.product)}${panel('support', nav.support)}</div>
+<div class="dd" aria-label="${w.menus}"><div class="dd-bg"></div>${panel('product', nav.products, [w.soon, lang])}${panel('support', nav.support, [w.soon, lang])}</div>
 </header>
 <div class="dim" aria-hidden="true"></div>
 <div class="sheet" id="sheet" data-menu>
 <ul class="sheet-list">
-${acc('product', w.product, nav.product, 0)}
+${acc('product', w.product, nav.products, 0)}
 <li><a class="sheet-row" style="--i:1" href="/pricing/">${w.pricing}</a></li>
 ${acc('support', w.support, nav.support, 2)}
 <li><a class="sheet-row" style="--i:3" href="/about/">${w.about}</a></li>
@@ -120,13 +129,13 @@ function footer(lang, alt, consent, slim, fix = (s) => s) {
 <p class="ft-base"><span dir="ltr">© 2026 quotesdone technologies</span>${consent ? `<a href="${lx(lang, '/privacy/')}" data-cz-open>${w.cookies}</a>` : ''}<a href="${sw[0]}" hreflang="${other}" lang="${other}">${sw[1]}</a></p>
 </div>`;
   if (slim) return `<footer class="ft ft-slim"><div class="ft-in">${legal}</div></footer>`;
-  const col = (h, items) => `<div><h2>${h}</h2><ul>${items.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`;
+  const col = (h, items) => `<div><h2>${h}</h2><ul>${items.map(([t, u]) => `<li>${u ? `<a href="${u}">${t}</a>` : `<span class="soon">${t}<span class="pill">${w.soon}</span></span>`}</li>`).join('')}</ul></div>`;
   return `<footer class="ft"><div class="ft-in">
 <div class="ft-mark"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="${SLIT}"/></svg><span lang="en" dir="ltr">Sonobolt. Sound, finished.</span></div>
 ${fix(`<div class="ft-cols">
-${col(w.product, [[w.start, '/create/'], [w.pricing, '/pricing/'], [w.mixes, '/my-mixes/']])}
-${col(w.support, [[w.questions, '/questions/'], [w.contact, '/contact/'], [w.about, '/about/']])}
-${col(w.legal, [[w.terms, lx(lang, '/terms/')], [w.privacy, lx(lang, '/privacy/')], [w.copyright, lx(lang, '/copyright/')], [w.refunds, lx(lang, '/terms/#refunds')]])}
+${col(w.product, PRODUCTS[lang].map(([t, , u]) => [`<span lang="en" dir="ltr">${t}</span>`, u]))}
+${col(w.company, [[w.about, '/about/'], [w.pricing, '/pricing/'], [w.questions, '/questions/'], [w.contact, '/contact/'], [w.mixes, '/my-mixes/']])}
+${col(w.policies, [[w.terms, lx(lang, '/terms/')], [w.privacy, lx(lang, '/privacy/')], [w.copyright, lx(lang, '/copyright/')], [w.refunds, lx(lang, '/terms/#refunds')]])}
 </div>`)}
 ${legal}
 </div></footer>`;
@@ -176,10 +185,12 @@ ${page.app ? '' : headTags(page)}
 <link rel="manifest" href="/assets/site.webmanifest">
 ${page.app && page.alt ? `<link rel="alternate" hreflang="${lang}" href="/${page.path ? page.path + '/' : ''}"><link rel="alternate" hreflang="${other}" href="${page.alt}"><link rel="alternate" hreflang="x-default" href="${lang === 'en' ? '/' + page.path + '/' : page.alt}">` : ''}
 <link rel="preload" href="/assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+${page.app || !page.path ? '' : '<script>document.documentElement.classList.add(\'fx\');setTimeout(function(){var r=document.documentElement;if(!r.classList.contains(\'fx-on\'))r.classList.remove(\'fx\')},4000)</script>'}
 ${page.head || ''}
 <style>${assets.css}${page.css || ''}</style>
 </head>
 <body>
+${page.app ? '' : `${page.path ? '<div class="amb" aria-hidden="true"><i></i><i></i></div>' : ''}<div class="grain" aria-hidden="true"></div><i class="np" aria-hidden="true"></i>`}
 ${fix(header(page.current, lang))}
 ${page.app && process.env.SONOBOLT_DEV_MARK !== '1' ? '' : `<div class="dev"><div class="dev-in"><p class="dev-chip"><i aria-hidden="true"></i>${W[lang].dev}</p></div></div>`}
 <main id="main" tabindex="-1">
@@ -190,6 +201,7 @@ ${footer(lang, page.alt, consent, page.noFooter, fix)}
 ${consent ? consentBox(lang) : ''}
 <script>${assets.nav}</script>
 ${consent ? `<script>${assets.consent}</script>` : ''}
+${!page.app && page.path && assets.fx ? `<script type="module" src="${assets.fx}"></script>` : ''}
 ${page.script || ''}
 ${page.app ? '' : bodyTags(page) + '\n'}</body>
 </html>

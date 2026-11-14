@@ -141,6 +141,7 @@
       if (!href) return;
       e.preventDefault();
       setOpen(false);
+      root.classList.add('ld');
       setTimeout(() => { location.href = href; }, 200);
     }));
     addEventListener('resize', () => { if (fine()) setOpen(false); });
@@ -167,4 +168,16 @@
     bar.hidden = false;
     update();
   }
+
+  // Leaving for another page (or the app): two lines run in from the edges towards the middle (site.css .np), so a slow
+  // network never looks frozen. A jump within the page, mail and phone links, and new tabs show nothing. Cleared when the
+  // page comes back from the back-forward cache.
+  d.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (!/^https?:$/.test(u.protocol) || (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search)) return;
+    root.classList.add('ld');
+  });
+  addEventListener('pageshow', () => root.classList.remove('ld'));
 })();
