@@ -1,0 +1,35 @@
+{
+  "name": "sonobolt-launch-reel",
+  "version": "1.0.0",
+  "description": "Sonobolt Instagram launch Reel (Remotion)",
+  "repository": {},
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.543",
+    "@remotion/media": "4.0.543",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.543"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.543",
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.12.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "assets": "node tools/copy-brand.mjs",
+    "dev": "npm run assets && remotion studio",
+    "lint": "eslint src && tsc",
+    "render": "npm run assets && remotion render SonoboltLaunch out/raw.mp4 --concurrency=2 --codec=h264 --crf=12 --x264-preset=slow --audio-codec=aac --audio-bitrate=320k --pixel-format=yuv420p && node tools/finish.mjs out/raw.mp4 out/sonobolt-launch-reel.mp4"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

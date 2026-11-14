@@ -9956,3 +9956,11 @@ The long frames are scene builds (shader compiles and texture uploads) while scr
 **Lighthouse 12.8.2, local build, no `noindex` headers:** mobile performance 75 (FCP 0.9 s, LCP 1.3 s, TBT 1,340 ms, CLS 0, speed index 1.4 s, 226 KiB); desktop 91 (LCP 0.5 s, TBT 250 ms, CLS 0). Accessibility, best practices and SEO 100. TBT is the Desk build and its shader compile in the hero. Module preloads were tried and removed: they pushed mobile LCP from 1.3 s to 2.2 s.
 
 **Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.
+
+## Instagram launch Reel (14 Nov 2026, DJAI-297, DJAI-298)
+
+Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in its README and `AUDIO-SOURCES.md`). Output: 1080 x 1920, 30 fps, 33.58 s, H.264 High (limited-range BT.709 yuv420p, CRF 12, faststart), AAC 320 kbps 48 kHz, -12.8 LUFS integrated, true peak -1.4 dBFS.
+
+**Checked:** typecheck and lint clean; every scene reviewed as rendered stills and as frames taken from the finished MP4, at rest and mid-motion; the white flashes start at 5.167 s and 32.733 s, against grid beats at 5.164 s and 32.703 s (within one frame at 30 fps); bass onsets in the finished file match the bed alone (beat 44: 19.033 s against 19.034 s), so the encode adds no audio offset; no media is in Git.
+
+**Not checked:** nobody has listened to it (the bed's vocal-free status rests on its Pixabay page); playback in the Instagram app, its safe zones on a real phone, and its own re-encode; Arabic.
