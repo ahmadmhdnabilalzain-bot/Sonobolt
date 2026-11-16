@@ -46,11 +46,36 @@ def _digest(path: Path, algo: str) -> str:
     return h.hexdigest()
 
 
+# Zenodo answered 403 to a RunPod pod on 16 Nov 2026 (run 43890475162) while it answered this session: both of the
+# record's download URLs are tried, in rounds with growing waits, and a partial file is resumed.
+MUSDB_URLS = (MUSDB_URL, "https://zenodo.org/records/3338373/files/musdb18hq.zip?download=1")
+WAITS_S = (30, 60, 120, 240, 240)
+UA = "sonobolt-stems-eval/1 (research evaluation, MUSDB18-HQ test set)"
+
+
+def download(z: Path, run=subprocess.run, sleep=None) -> None:
+    """The MUSDB18-HQ zip into ``z``; every failed attempt is printed. Raises after the last round."""
+    import time
+    sleep = sleep or time.sleep
+    errors = []
+    for i in range(len(WAITS_S) + 1):
+        for url in MUSDB_URLS:
+            r = run(["curl", "-fsSL", "-A", UA, "-C", "-", "--retry", "3", "--retry-delay", "15", "-o", str(z), url],
+                    capture_output=True, text=True)
+            if r.returncode == 0:
+                return
+            errors.append(f"round {i + 1} {url.split('/')[2]}{url.split('3338373')[1][:24]}: curl {r.returncode} {r.stderr.strip()[:120]}")
+            print(errors[-1], flush=True)
+        if i < len(WAITS_S):
+            sleep(WAITS_S[i])
+    raise SystemExit("musdb18hq.zip could not be downloaded: " + " | ".join(errors[-2:]))
+
+
 def musdb(out: Path, zip_path: Path | None) -> list[dict]:
     own = zip_path is None
     z = zip_path or out.parent / "musdb18hq.zip"
     if own and not z.exists():
-        subprocess.run(["curl", "-fsSL", "--retry", "10", "--retry-delay", "15", "-o", str(z), MUSDB_URL], check=True)
+        download(z)
     if _digest(z, "md5") != MUSDB_MD5 or _digest(z, "sha256") != MUSDB_SHA256:
         raise SystemExit("musdb18hq.zip: checksum differs from Zenodo's")
     subprocess.run([sys.executable, str(ROOT / "tools" / "stemlab" / "clips.py"), str(z), str(out)], check=True,

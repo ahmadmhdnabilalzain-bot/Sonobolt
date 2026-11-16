@@ -74,6 +74,17 @@ def pick(in_dir: Path, wanted=SONGS) -> list[dict]:
     return out
 
 
+PEAK = 0.98      # the loudest stem sample after the common gain
+
+
+def headroom_gain(stems: dict[str, np.ndarray]) -> float:
+    """1, or the one gain that brings the loudest sample of the four stems to PEAK. A separated stem can peak above the
+    mix (song 30's drums did: 3862 samples clipped in the first baseline set, 16 Nov 2026); the same gain on all four
+    keeps their balance and their sum relation to the mix."""
+    peak = max(float(np.max(np.abs(v))) for v in stems.values())
+    return PEAK / peak if peak > PEAK else 1.0
+
+
 def residual_db(mix: np.ndarray, stems: dict[str, np.ndarray]) -> float:
     """10 log10 of the energy of mix - (sum of the four stems) over the mix's energy. More negative is better; the
     cascade's stems sum to the mix by construction, so this shows the 24-bit FLAC rounding, not a separation quality."""
@@ -94,7 +105,9 @@ def sheet(version: str, rows: list[dict], model_note: str) -> str:
           "## Songs", ""]
     for r in rows:
         L += [f"### {r['order']}. {r['title']} ({r['role']})", "", f"Listen for: {r['hint']}.", "",
-              f"Sum of the four stems against the mix: residual {r['residual_db']:.1f} dB (rounding only); length {r['seconds']:.0f} s.",
+              f"Sum of the four stems against the mix: residual {r['residual_db']:.1f} dB (rounding only); length {r['seconds']:.0f} s."
+              + (f" All four stems lowered together by {-r['gain_db']:.1f} dB so none clips (their balance is unchanged)."
+                 if r.get("gain_db", 0) < 0 else ""),
               "", "| Stem | File | Score 1-5 | What I heard |", "|---|---|---|---|"]
         L += [f"| {k.capitalize()} | `{r['dir']}/{k}.flac` |  |  |" for k in STEMS]
         L += [""]
@@ -140,13 +153,14 @@ def render(in_dir: Path, out_dir: Path, version: str, parts: list, seconds: floa
                 from djai.lean.audio_io import load
                 mix = load(src, int(r["rate"]))
             d.mkdir(parents=True, exist_ok=True)
+            g = headroom_gain(est)                   # one gain for all four: 24-bit FLAC clips above full scale
             back = {}
             for k in STEMS:
-                sf.write(str(d / f"{k}.flac"), est[k], int(r["rate"]), subtype="PCM_24")
+                sf.write(str(d / f"{k}.flac"), est[k] * g, int(r["rate"]), subtype="PCM_24")
                 back[k] = sf.read(str(d / f"{k}.flac"), dtype="float32", always_2d=True)[0]
             rows.append({"order": s["order"], "title": s["title"], "role": s["role"], "hint": s["hint"], "dir": d.name,
-                         "seconds": float(r["seconds"]), "rate": int(r["rate"]),
-                         "residual_db": round(residual_db(mix, back), 2)})
+                         "seconds": float(r["seconds"]), "rate": int(r["rate"]), "gain_db": round(20 * np.log10(g), 2),
+                         "residual_db": round(residual_db(mix * g, back), 2)})
         print(rows[-1], flush=True)
     return rows
 
@@ -163,7 +177,7 @@ def main(argv=None) -> int:
     note = ("the production cascade (stems_local recipe `cascade`)" if a.version == "baseline"
             else "the cascade with fine-tuned " + ", ".join(h for h, *_ in a.part) + " (tools/stemtrain)")
     (a.out_dir / "residual.json").write_text(json.dumps(
-        {"version": a.version, "songs": [{k: r[k] for k in ("order", "title", "role", "seconds", "residual_db")} for r in rows]}, indent=1))
+        {"version": a.version, "songs": [{k: r.get(k) for k in ("order", "title", "role", "seconds", "gain_db", "residual_db")} for r in rows]}, indent=1))
     (a.out_dir / "LISTENING-SHEET.md").write_text(sheet(a.version, rows, note), encoding="utf-8")
     return 0
 

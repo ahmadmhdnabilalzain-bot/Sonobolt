@@ -22,7 +22,7 @@ OUT=${OUT_DIR:-$ROOT/out}
 IN=${IN_DIR:-$ROOT/in}
 W=${STEMTRAIN_WORK:-/root/w}
 DEADLINE=${POD_DEADLINE_AT:-$(( $(date +%s) + 3600 ))}
-USD_PER_HR=${STEMTRAIN_USD_PER_HR:-0.62}        # the jobs' max_price_per_hr (0.60) plus disk: an upper bound, not the bill
+USD_PER_HR=${STEMTRAIN_USD_PER_HR:-0.82}        # the jobs' max_price_per_hr (0.80, DJAI-308) plus disk: an upper bound, not the bill
 mkdir -p "$OUT" "$W"
 T0=$(date +%s)
 log() { echo "[$(( $(date +%s) - T0 )) s] $*"; }
@@ -266,15 +266,17 @@ small_env() {   # numpy and soundfile only, for cutting clips before tools/steml
 
 clips() {   # the scoreboard's songs: MUSDB test clips (evaluation only) and one window of every licence-safe track
   need clips "$1" tools/stemtrain/eval_clips.py "$W/songs/musdb" --licence-safe "$LS_ROOT" ${REHEARSE:+--rehearse}
+  local rc=$?
   cp "$W/songs/musdb/clips.json" "$OUT/clips.json" 2> /dev/null
   cp "$W/songs/musdb/clips_skipped.json" "$OUT/clips_skipped.json" 2> /dev/null
+  return $rc
 }
 
 eval_all() {   # eval-scoreboard (STEMLAB_SET a) and eval-competitors (b): see tools/stemlab/pod.py
   local set=${1:-a}
   (apt-get update -qq && apt-get install -y -qq libsndfile1) > /dev/null 2>&1 || true
   need small_env small_env || return 1
-  clips /e/bin/python
+  clips /e/bin/python || return 1            # no clips: nothing to score, stop before paying for models
   # set a: the public models a product may use, their cascades and tuning variants; the rest of the hour budget is for
   # weights, the tuning, the cascade and the tables. Set b: every other public model, for the comparison only.
   local reserve=2700                                # tuning ~10 min, weights, the cascade ~15 min, the tables
@@ -332,7 +334,7 @@ EOF2
 
 parts() {   # inputs: the weights release's *_best.ckpt of each trained head (newest dispatch per head)
   need install install || return 1
-  clips $PY
+  clips $PY || return 1
   need weights weights bsr4 syh mega || return 1
   part_args
   [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs"; return 2; }
