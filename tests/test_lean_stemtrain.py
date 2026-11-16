@@ -314,3 +314,20 @@ def test_drums_pilot_passes_only_with_a_3_db_median_drop_on_both_readings(monkey
     (tmp_path / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert not E.pilot_summary(tmp_path)["pass"]                                       # loop-safe drop only 2 dB
     assert E.pilot_summary(tmp_path / "none") == {"n": 0, "pass": False, "why": "no EDM window scored by both arms"}
+
+
+def test_musdb_download_tries_both_zenodo_urls_in_rounds_then_stops(tmp_path):
+    import eval_clips as C
+    calls, waits = [], []
+
+    def run(args, **k):
+        calls.append(args[-1])
+        ok = len(calls) == 5                                    # round 3, first URL
+        return type("R", (), {"returncode": 0 if ok else 22, "stderr": "" if ok else "curl: (22) 403"})()
+    C.download(tmp_path / "z.zip", run=run, sleep=waits.append)
+    assert calls[:2] == list(C.MUSDB_URLS) and len(calls) == 5 and waits == [30, 60]
+    calls.clear(), waits.clear()
+    with pytest.raises(SystemExit, match="could not be downloaded"):
+        C.download(tmp_path / "z.zip", run=lambda a, **k: (calls.append(a), type("R", (), {"returncode": 22, "stderr": "403"})())[1],
+                   sleep=waits.append)
+    assert len(calls) == 2 * (len(C.WAITS_S) + 1) and waits == list(C.WAITS_S)
