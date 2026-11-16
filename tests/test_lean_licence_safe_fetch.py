@@ -97,3 +97,61 @@ def test_pre_cut_windows_read_back_as_the_same_clips(tmp_path):
     for k in want[0]:
         assert np.max(np.abs(got[0][k] - want[0][k])) <= np.max(np.abs(want[0][k])) * 2 ** -22
 
+
+
+class Http:
+    """url -> bytes or an HTTP status (int) or a list of answers in turn; records every request."""
+
+    def __init__(self, pages):
+        self.pages, self.asked = pages, []
+
+    def __call__(self, url):
+        import urllib.error
+        self.asked.append(url)
+        ans = self.pages.get(url, 404)
+        if isinstance(ans, list):
+            ans = ans.pop(0) if len(ans) > 1 else ans[0]
+        if isinstance(ans, int):
+            raise urllib.error.HTTPError(url, ans, "status", {}, None)
+        return io.BytesIO(ans)
+
+
+def test_a_5xx_is_retried_with_backoff_and_a_404_is_not(tmp_path):
+    waits = []
+    host = Http({"u500": [500, 502, b"ok"], "u404": 404})
+    net = LF.Net(host, sleep=waits.append)
+    assert net.get("u500") == b"ok" and waits == [5, 15]
+    with pytest.raises(OSError):
+        net.get("u404")
+    assert host.asked.count("u404") == 1 and waits == [5, 15]
+    waits.clear()
+    with pytest.raises(OSError):
+        LF.Net(Http({"down": 500}), sleep=waits.append).get("down")
+    assert waits == list(LF.Net.DELAYS)                 # five waits, six tries, then the error
+
+
+def test_a_failed_pack_is_skipped_with_its_reason_and_the_others_complete(tmp_path):
+    good = b"drums-bytes"
+    meta = {"files": [{"name": f"f{i}.ogg"} for i in range(6)] + [{"name": "ok.mp3"}]}
+    pages = {LF.IA_META + "bad": json.dumps(meta).encode(), LF.IA_META + "fine": json.dumps({"files": [{"name": "ok.mp3"}]}).encode(),
+             LF.IA_DL + "fine/ok.mp3": good, LF.IA_DL + "bad/ok.mp3": good}
+    pages.update({LF.IA_DL + f"bad/f{i}.ogg": 500 for i in range(6)})
+    host = Http(pages)
+    bad = _entry("bad", "https://archive.org/details/bad", [(f"b/f{i}.ogg", "melody", b"x") for i in range(6)])
+    fine = _entry("fine", "https://archive.org/details/fine", [("f/ok.mp3", "drums", good)])
+    net = LF.Net(host, sleep=lambda s: None)
+    r = LF.fetch_track(bad, tmp_path, net)
+    assert r["ok"] == 0 and len(r["missing"]) == 6
+    assert len(r["errors"]) == LF.GIVE_UP_AFTER + 1 and "HTTP Error 500" in r["errors"][0]
+    assert r["errors"][-1] == f"pack skipped after {LF.GIVE_UP_AFTER} failed files"
+    asked = [u for u in host.asked if "/bad/f" in u]
+    assert len(set(asked)) == LF.GIVE_UP_AFTER          # the rest of the broken pack is not asked for
+    meta_down = _entry("down", "https://archive.org/details/down", [("d/x.ogg", "bass", b"x")])
+    host.pages[LF.IA_META + "down"] = 500
+    d = LF.fetch_track(meta_down, tmp_path, net)
+    assert d["missing"] == ["d/x.ogg"] and d["errors"][0].startswith("pack: HTTPError")
+    ok = LF.fetch_track(fine, tmp_path, net)
+    assert ok == {"id": "fine", "ok": 1, "missing": []}
+    s = LF.summary([r, d, ok])
+    assert s["tracks"] == 3 and s["complete"] == 1 and s["incomplete"] == 2 and s["files_missing"] == 7
+    assert [k["id"] for k in s["skipped"]] == ["bad", "down"] and "pack skipped" in s["skipped"][0]["reason"]

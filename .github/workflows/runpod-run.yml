@@ -64,6 +64,11 @@ jobs:
           path: runpod-out/
           retention-days: 7
           if-no-files-found: ignore
+      - name: Copy the text outputs to the private draft release djai-private-runpod-out
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/runpod/runner.py mirror
 
   run:
     if: inputs.mode != 'rehearse' && github.ref == 'refs/heads/main'   # branch code never reaches RUNPOD_API_KEY
@@ -113,6 +118,11 @@ jobs:
           path: runpod-out/   # numbers, logs and small text only; weights go to the job's draft release
           retention-days: 14
           if-no-files-found: ignore
+      - name: Copy the text outputs to the private draft release djai-private-runpod-out
+        if: always() && inputs.mode == 'paid'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/runpod/runner.py mirror
       - name: Terminate our pods, list all pods
         if: always() && steps.key.outcome == 'success'
         env:

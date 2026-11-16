@@ -533,6 +533,7 @@ rm {z}"""):
         self.res["total_s"] = round(time.time() - self.res["started_at"], 1)
         self.upload()
         print("state", self.res["state"], flush=True)
+        return self.res["state"]
 
 
 WORKERS = {"prep": w_prep, "sep": w_sep, "env": w_env}
@@ -554,4 +555,4 @@ if __name__ == "__main__":
             sys.exit(1)
         os.execv(VPY, [VPY, __file__])
     else:
-        Run().go()
+        sys.exit(0 if Run().go() == "done" else 1)      # a failed run must not look like success to the pod's entry

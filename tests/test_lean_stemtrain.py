@@ -234,3 +234,60 @@ def test_songs_continue_the_data_order_after_a_resume(tmp_path):
     assert torch.equal(full[3][1], rest[1][1]) and torch.equal(full[2][0], rest[0][0])
     mix, bass = full[0]
     assert bass.shape == (2, 22050)
+
+
+# ------------------------------------------------------------------ a pack that did not arrive (smoke 42894547087)
+def _fake_index(monkeypatch, tmp_path):
+    """Three licence-safe tracks: one whole and readable, one with a file not on disk, one with a file that is not
+    audio (what libsndfile called 'System error' on the pod)."""
+    import soundfile as sf
+    sys.path.insert(0, str(ROOT / "tools" / "qa" / "stembench"))
+    import licence_safe as LS
+    rng = np.random.default_rng(1)
+    for name in ("ok/drums.wav", "ok/melody.wav", "bad/drums.wav"):
+        p = tmp_path / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(str(p), (rng.standard_normal((LS.RATE * 31, 2)) * 0.1).astype(np.float32), LS.RATE)
+    (tmp_path / "bad" / "Bass Pizzicato.ogg").write_bytes(b"not an ogg")
+    index = [{"id": "t-ok", "genre": "edm", "licence_id": "CC0-1.0", "attribution": "x", "source_page": "https://archive.org/details/ok",
+              "files": [{"path": "ok/drums.wav", "role": "drums", "sha256": "0"}, {"path": "ok/melody.wav", "role": "melody", "sha256": "0"}]},
+             {"id": "t-missing", "genre": "edm", "licence_id": "CC0-1.0", "attribution": "x", "source_page": "https://archive.org/details/m",
+              "files": [{"path": "missing/drums.wav", "role": "drums", "sha256": "0"}]},
+             {"id": "t-bad", "genre": "edm", "licence_id": "CC0-1.0", "attribution": "x", "source_page": "https://archive.org/details/bad",
+              "files": [{"path": "bad/drums.wav", "role": "drums", "sha256": "0"},
+                        {"path": "bad/Bass Pizzicato.ogg", "role": "bass", "sha256": "0"}]}]
+    monkeypatch.setattr(LS, "load_index", lambda: index)
+    return LS
+
+
+def test_gate0_skips_missing_and_unreadable_windows_with_a_count_and_fails_when_none_scored(monkeypatch, tmp_path):
+    pytest.importorskip("scipy")
+    sys.path.insert(0, str(ROOT / "src"))
+    _fake_index(monkeypatch, tmp_path / "ls")
+    import evaluate as E
+    monkeypatch.setattr(E.gates, "EDM", ("t-missing", "t-bad"))
+    rep = E.run(tmp_path / "eval", ["cascade"], ["edm"], tmp_path / "ls", tmp_path)
+    assert rep["windows"] == 2 and rep["scored"] == 0
+    assert [s["window"] for s in rep["skipped"]] == ["t-missing", "t-bad"]
+    assert "not on disk" in rep["skipped"][0]["reason"] and rep["skipped"][1]["reason"].startswith("unreadable")
+    assert json.loads((tmp_path / "eval" / "skipped.json").read_text())["skipped"] == rep["skipped"]
+    assert E.main([str(tmp_path / "eval2"), "--sets", "edm", "--root", str(tmp_path / "ls")]) == 1   # nothing scored: exit 1
+    summ = E.gate0_summary(tmp_path / "eval")
+    assert summ["n"] == 0 and summ["train"] is False and len(summ["skipped"]) == 2
+
+
+def test_scoreboard_clips_leave_out_a_failed_or_unreadable_track_and_keep_the_ids(monkeypatch, tmp_path):
+    LS = _fake_index(monkeypatch, tmp_path / "ls")
+    import eval_clips as C
+
+    def fetch(t, root, net, max_mb=4000):
+        if t["id"] == "t-missing":
+            return {"id": t["id"], "ok": 0, "missing": ["missing/drums.wav"], "errors": ["pack: HTTPError: HTTP Error 500"]}
+        return {"id": t["id"], "ok": len(t["files"]), "missing": []}
+    monkeypatch.setattr(C.LF, "fetch_track", fetch)
+    skipped = []
+    rows = C.licence_safe(tmp_path / "clips", tmp_path / "ls", None, skipped)
+    assert [r["track"] for r in rows] == ["t-ok"] and rows[0]["id"] == "l02"      # sorted ids: t-bad l00, t-missing l01, t-ok l02
+    assert [s["track"] for s in skipped] == ["t-bad", "t-missing"]
+    assert skipped[0]["reason"].startswith("unreadable") and "HTTP Error 500" in skipped[1]["reason"]
+    assert (tmp_path / "clips" / "l02" / "mixture.flac").exists() and LS.RATE == 44100
