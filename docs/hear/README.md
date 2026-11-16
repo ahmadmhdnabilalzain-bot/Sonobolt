@@ -44,7 +44,7 @@ Every result has `kind`, `source` (`name` is `clip` unless `names` is set), `una
 | `describe` | `tempo` (bpm, alternatives, beats, regularity, bars, downbeat confidence), `key` (key, Camelot, confidence margin), `loudness` (integrated LUFS, loudness range, short-term max, true peak, sample peak, RMS), `dynamics` (crest, peak-to-loudness, clipped share), `balance` (eight bands sub to air with level, share and status present/weak/empty; `empty_bands`; `bandwidth_hz`; `spectral_centre_hz`), `stereo`, `noise_floor`, `sound_classes` (family scores and top AudioSet labels), `vocals`, `genre` (engine rules, mix-based), `energy` (engine model, confidence), `notable_events` | Tagger for `sound_classes`, `vocals` and the tag part of `genre` |
 | `timeline` | `windows` per bar or per N seconds (start, end, bar, LUFS, relative energy 0 to 1, low end level, spectral centre, onsets per second, silent flag, loudest and empty bands, and with the tagger `playing` families and `vocals` score), `events` (`silence`, `break`, `drop`, `bass_in`, `build`, `vocal_in`, `vocal_out`, each with `evidence`) | Tagger for `playing`, `vocals`, vocal events |
 | `compare` | `differences` (biggest first, each with `words`, e.g. "Ours sits 3.5 octaves lower in spectral centre (88 Hz against 1.0 kHz in the references)"), `per_reference` (spectral-shape distance in dB, embedding cosine), `typicality`, `key` relation, `statistics` | Cnn14 only for the embedding cosine and the vocal share |
-| `realness` | `synthetic_likeness` 0 to 1 (hand-weighted vote, **a heuristic, not a probability**), `verdict` (reads as code-made, mixed or cannot tell, reads as recorded, silent), `indicators` (value, unit, direction, vote, weight, note), `not_measured` | No |
+| `realness` | `synthetic_likeness` 0 to 1 (fitted score squashed to 0..1, **a heuristic, not a probability**; see `realness_weights.json` for data, held-out results and limits), `verdict` (reads as code-made, mixed or cannot tell, reads as recorded, silent), `indicators` (value, unit, direction, vote, weight, note), `not_measured` | No |
 | `find` | `results` ranked, `route` (`audioset-vocabulary` or `embedding:<backend>`), `matched_classes`, `unmatched_words` | Tagger, or a registered embedding backend |
 
 ### What is missing when a model is absent
@@ -124,6 +124,8 @@ return only what `handle` returns. The route belongs in `lean/web/` when the own
 - Free-text `find` (needs a text-audio embedding backend; none cleared, see the lesson note).
 - A neural beat and downbeat tracker: `hear` uses librosa beats and a low-band vote, so bar edges can be a beat off.
   The engine's Beat This! grid is better when torch and its weights are present.
-- Calibration against listener ratings: energy, event thresholds and the realness weights are first guesses.
-- A reverb-tail, noise-texture and pitch-wobble reading for `realness`.
+- Calibration against listener ratings: energy and event thresholds are first guesses. The realness weights are fitted
+  (`realness_weights.json`) on 32 recorded sources and 50 renders of one synthesiser; held-out 25 sources: 23 right
+  (window accuracy 0.82 to 0.92 over four splits). Needs other synths, other recordings (not only lossy files) and
+  AI-generated audio before it means more. Room tail, noise kurtosis and codec traces are reported but weigh nothing.
 - Sections (verse, chorus) for the timeline; the engine's `sections` module needs stems and lyrics.
