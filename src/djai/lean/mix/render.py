@@ -22,6 +22,7 @@ from .overlap import deck_curves, mix_deck_chunks
 from .plan import chorus_end_native, _join_units
 from .report import build_report, _handover_row, report_cut
 from .seams import apply_rides
+from ..generative.marking import mark_master
 from .state import DeckPass, RenderState
 from .tempo import build_bar_map
 
@@ -129,6 +130,9 @@ def _master_files(st: RenderState) -> tuple:
     st.out = None                     # release the mapping before the buffer is finalised
     st.buf.finalize(n_frames)         # mix.wav is complete on disk (header + trimmed length)
     mp3 = st.out_dir / "mix.mp3"
+    marked = mark_master(st.wav, st.rate, st.ceiling_dbtp)      # off unless the job asked (DJAI-301); never raises
+    if marked is not None:
+        lim["watermark"] = marked
     lim["encoder_correction"] = encode_within_ceiling(st.wav, mp3, st.rate, st.ceiling_dbtp)
     lim["ceiling_exceeded"] = lim["encoder_correction"]["ceiling_exceeded"]
     return lim, true_peak_dbtp(st.wav), true_peak_dbtp(mp3), n_frames

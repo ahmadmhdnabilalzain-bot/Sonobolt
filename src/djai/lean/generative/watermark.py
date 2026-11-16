@@ -29,6 +29,9 @@ Limits (stated, not hidden):
 * A short clip carries less proof: the score grows with the square root of the audio length. Measured score (noise alone 0.8):
   30 s 2.9 and 128k MP3 2.4; a 10 s cut 1.6 (just read); a 5 s cut, and a 10 s cut of a 128k MP3, did not read. Strength 0.03 on 30 s: 1.7
   (the CRC failed: not read); 0.08: 4.7 (signal-to-mark 46 dB against 50 dB at 0.05 on the test mix).
+* The payload is the job's invoice number (DJAI-301), mapped by ``payload_for_invoice``: 4 bits of year (2026 to 2041) and 20 bits of
+  sequence (1 to 1,048,575 a year; the invoices count to 999,999 with six digits). Outside that range marking is refused (and the
+  delivery goes out unmarked). The invoice number names the order, so the owner holds the key to the customer link (DJAI-157 applies).
 * The job number must be opaque. Storing which customer got which number is a privacy decision (DJAI-157 deletes customer data
   when the mix is ready); that decision is the owner's, not this module's.
 * Apply it last, after the master limiter and before the MP3 encode, then measure the true peak again (``report['peak_change_db']``).
@@ -36,10 +39,12 @@ Limits (stated, not hidden):
 from __future__ import annotations
 
 import hashlib
+import os
+import re
+import sys
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import median_filter
 from scipy.signal import istft, stft
 
 RATE = 44100
@@ -58,6 +63,33 @@ NEIGHBOUR = 2           # frames away whose log-magnitude is subtracted (2 = not
 PRESENT_SCORE = 1.5     # mean |z| over the bits that counts as "marked" (noise alone: about 0.8, never above 0.9 in 20 trials)
 _BAND_BINS = (int(np.ceil(BAND_HZ[0] * N_FFT / RATE)), int(BAND_HZ[1] * N_FFT / RATE))
 N_BINS = _BAND_BINS[1] - _BAND_BINS[0]
+
+
+INVOICE_RE = re.compile(r"^DJAI-(\d{4})-(\d{6,7})$")
+INVOICE_YEAR0 = 2026    # payload year field = year - 2026 (4 bits: 2026..2041)
+INVOICE_SEQ_BITS = 20   # sequence field (1..1,048,575)
+
+
+def payload_for_invoice(number: str) -> int:
+    """``DJAI-YYYY-NNNNNN`` -> 24-bit payload: (year - 2026) << 20 | sequence. Lossless inside its limits, else ValueError."""
+    m = INVOICE_RE.match(str(number))
+    if not m:
+        raise ValueError("not an invoice number of the form DJAI-YYYY-NNNNNN")
+    year, seq = int(m.group(1)), int(m.group(2))
+    if f"{seq:06d}" != m.group(2):
+        raise ValueError("invoice sequence has leading zeros beyond the six-digit pad")
+    if not 0 <= year - INVOICE_YEAR0 < 16:
+        raise ValueError(f"invoice year {year} outside {INVOICE_YEAR0}..{INVOICE_YEAR0 + 15}")
+    if not 1 <= seq < (1 << INVOICE_SEQ_BITS):
+        raise ValueError(f"invoice sequence {seq} outside 1..{(1 << INVOICE_SEQ_BITS) - 1}")
+    return ((year - INVOICE_YEAR0) << INVOICE_SEQ_BITS) | seq
+
+
+def invoice_from_payload(p: int) -> str:
+    """Inverse of ``payload_for_invoice``."""
+    if not 0 <= p < (1 << PAYLOAD_BITS):
+        raise ValueError("payload does not fit 24 bits")
+    return f"DJAI-{INVOICE_YEAR0 + (p >> INVOICE_SEQ_BITS)}-{p & ((1 << INVOICE_SEQ_BITS) - 1):06d}"
 
 
 def crc8(value: int, bits: int = PAYLOAD_BITS) -> int:
@@ -202,3 +234,56 @@ def detect(pcm: np.ndarray, rate: int, key: bytes, phases: int = PHASES, seconds
         return Detection(False, 0.0, None, False, 0, 0, 0.0)
     best.present = best.score >= PRESENT_SCORE and best.crc_ok
     return best
+
+
+KEY_ENV, KEY_FILE_ENV = "DJAI_WATERMARK_KEY", "DJAI_WATERMARK_KEY_FILE"
+
+
+def load_key(env=None) -> bytes:
+    """The secret key from ``DJAI_WATERMARK_KEY_FILE`` (a file outside Git, mode 600; preferred) or ``DJAI_WATERMARK_KEY``.
+    Returns b"" when neither is set. Never logged."""
+    env = os.environ if env is None else env
+    path = (env.get(KEY_FILE_ENV) or "").strip()
+    if path:
+        with open(path, "rb") as fh:
+            return fh.read().strip()
+    return (env.get(KEY_ENV) or "").strip().encode()
+
+
+def read_file(path: str, key: bytes) -> str:
+    """The reader's one line: the invoice number found and its score, or ``no mark``."""
+    from .. import SAMPLE_RATE
+    from ..audio_io import load
+    d = detect(load(path), SAMPLE_RATE, key)
+    if d.present and d.job is not None:
+        try:
+            return f"{invoice_from_payload(d.job)} (score {d.score:.2f}, noise alone about 0.8)"
+        except ValueError:
+            return f"no mark (payload {d.job} is not an invoice number; score {d.score:.2f})"
+    return f"no mark (score {d.score:.2f}, noise alone about 0.8)"
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = list(sys.argv[1:] if argv is None else argv)
+    if len(a) != 2 or a[0] != "read":
+        print("usage: python -m djai.lean.generative.watermark read FILE\n"
+              f"key: file named by {KEY_FILE_ENV}, or {KEY_ENV}", file=sys.stderr)
+        return 2
+    try:
+        key = load_key()
+    except OSError as exc:
+        print(f"cannot read the key file ({type(exc).__name__})", file=sys.stderr)
+        return 2
+    if not key:
+        print(f"no key: set {KEY_FILE_ENV} (a file path) or {KEY_ENV}", file=sys.stderr)
+        return 2
+    try:
+        print(read_file(a[1], key))
+    except Exception as exc:
+        print(f"cannot read {a[1]} ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
