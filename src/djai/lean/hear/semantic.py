@@ -78,23 +78,41 @@ def label(key: str) -> str:
     return vocab.BY_KEY[key].phrasings[0]
 
 
+def validated(key: str, cal: calib.Calibration | None = None) -> bool:
+    """True when the key was tested on labelled audio AND its held-out AUC was high enough (``calibration.json``).
+    Without a fitted list (a stand-in calibration) the keys that have labelled audio count as tested."""
+    cal = cal or calibration()
+    listed = cal.meta.get("validated_keys")
+    return key in listed if listed is not None else vocab.validated(key)
+
+
 def _row(key: str, z: float, cos: float, cal: calib.Calibration) -> dict:
     e = vocab.BY_KEY[key]
-    return {"key": key, "description": label(key), "category": e.category, "z": round(float(z), 2),
-            "cosine": round(float(cos), 3), "verdict": calib.verdict(float(z), cal),
-            "validated": vocab.validated(key)}
+    row = {"key": key, "description": label(key), "category": e.category, "z": round(float(z), 2),
+           "cosine": round(float(cos), 3), "verdict": calib.verdict(float(z), cal), "validated": validated(key, cal),
+           "tested": vocab.validated(key)}
+    ev = (cal.evidence.get("per_key") or {}).get(key)
+    if ev:
+        row["heldout_auc"] = ev["auc"]
+    return row
 
 
-def tags(a: np.ndarray, top: int = 8) -> dict:
-    """The calibrated reading of one audio embedding: best content tags, hints, faults, per-category best."""
+def tags(a: np.ndarray, top: int = 8, one_shot: bool = True) -> dict:
+    """The calibrated reading of one audio embedding: best content tags, hints, faults, per-category best.
+
+    ``one_shot`` False (a clip longer than a few seconds): descriptions of single struck sounds are hints, because they
+    were validated on one-shot samples and a mix always has a hat somewhere."""
     cal = calibration()
     sc = calib.raw_scores(a, cal)
     z, cos = sc["z"][0], sc["cos"][0]
     order = np.argsort(-z)
     rows = [_row(vocab.KEYS[i], z[i], cos[i], cal) for i in order]
     content = [r for r in rows if r["category"] not in vocab.NOT_CONTENT]
-    best = [r for r in content if r["validated"]][:top]
-    hints = [r for r in content if not r["validated"]][:top]
+    def counts(r):
+        return r["validated"] and (one_shot or r["key"] not in vocab.ONE_SHOT_KEYS)
+
+    best = [r for r in content if counts(r)][:top]
+    hints = [r for r in content if not counts(r)][:top]
     faults = [r for r in rows if r["category"] in vocab.NOT_CONTENT and r["verdict"] != "no match"][:5]
     per = {}
     for r in content:
@@ -111,10 +129,11 @@ def tags(a: np.ndarray, top: int = 8) -> dict:
 def describe_clip(clip: Clip, top: int = 8) -> dict:
     """``tags`` of the clip's mean embedding plus up to three windows that read differently from each other."""
     w, spans = windows(clip)
-    out = tags(embedding(clip), top)
+    short = clip.duration < vocab.ONE_SHOT_MAX_S
+    out = tags(embedding(clip), top, short)
     out["windows_used"] = len(spans)
     if len(spans) > 1:
-        per = [tags(w[i], 1) for i in range(len(spans))]
+        per = [tags(w[i], 1, False) for i in range(len(spans))]
         mean = w.mean(axis=0)
         d0 = 1 - w @ (mean / max(np.linalg.norm(mean), 1e-12))
         picked: list[int] = []
@@ -147,7 +166,7 @@ def query_rows(a: np.ndarray, queries: list[str], alts: list[str] | None = None)
                "verdict": calib.verdict(z, cal)}
         near = int(np.argmax(cal.desc @ q[j]))
         row["nearest_vocab_key"] = vocab.KEYS[near]
-        row["validated"] = vocab.validated(vocab.KEYS[near])
+        row["validated"] = validated(vocab.KEYS[near], cal)
         kind_rows.append(row)
     if alts:
         cos_all = qs["cos"][0]

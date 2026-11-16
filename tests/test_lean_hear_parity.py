@@ -528,3 +528,40 @@ def test_doctor_names_what_is_usable_here(monkeypatch, tmp_path):
     assert d["components"]["clap_weights"]["ok"] is False and "clap_weights" not in d["usable"]
     assert d["summary"].startswith("Usable here:")
     clap.reset()
+
+
+def test_corpus_ids_are_unique_even_when_renders_share_a_group_and_spans(tmp_path):
+    items = [{"path": f"/x/{n}.wav", "label": "bad", "group": "scratch-pair1", "kind": "scratch", "duration": 30.0,
+              "windows": "hop10", "verdict": ""} for n in ("a", "b")]
+    items.append({"path": "/x/song03.mp3", "label": "good", "group": "song03", "kind": "song", "duration": 60.0,
+                  "windows": "even6", "verdict": ""})
+    (tmp_path / "m.json").write_text(json.dumps({"items": items}))
+    kit = {"roles": {"kick": [{"name": "bd_fat", "file": "kick/bd_fat.wav"}],
+                     "kick.boom_bap": [{"name": "bd_fat", "file": "kick/bd_fat.wav"}]}}
+    (tmp_path / "kit.json").write_text(json.dumps(kit))
+    corpus = calibfit.build_corpus(tmp_path / "m.json", tmp_path / "kit.json")
+    ids = [c["id"] for c in corpus]
+    assert len(ids) == len(set(ids))
+    assert {c["split"] for c in corpus if c["group"] == "song03" and c["recipe"] == "file"} == {"held"}
+    assert {c["split"] for c in corpus if c["kind"] == "scratch"} == {"render"}
+    probes_held = [c for c in corpus if c["recipe"] == "probe"]
+    assert probes_held and {c["split"] for c in probes_held} == {"held"} and any(c["probe"] == "plain" for c in probes_held)
+
+
+def test_one_shot_descriptions_are_hints_on_long_clips_and_readings_on_short_ones(toy):
+    _, cal = toy
+    kick = cal.desc[vocab.KEYS.index("kick")]
+    short = semantic.tags(kick, 5, one_shot=True)
+    long = semantic.tags(kick, 5, one_shot=False)
+    assert short["top"][0]["key"] == "kick"
+    assert all(t["key"] != "kick" for t in long["top"]) and any(t["key"] == "kick" for t in long["hints"])
+    assert "kick" in vocab.ONE_SHOT_KEYS and "scratching" not in vocab.ONE_SHOT_KEYS
+
+
+def test_a_fitted_validated_list_overrides_the_static_one(toy):
+    _, cal = toy
+    assert semantic.validated("kick", cal) and not semantic.validated("hip_hop", cal)
+    cal.meta["validated_keys"] = ["sine_tone"]
+    assert not semantic.validated("kick", cal) and semantic.validated("sine_tone", cal)
+    row = semantic.tags(cal.desc[vocab.KEYS.index("kick")], 3)["closest_any"][0]
+    assert row["tested"] is True and row["validated"] is False

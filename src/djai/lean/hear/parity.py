@@ -103,7 +103,7 @@ TABLE: list[tuple] = [
     ("p04", "compare", "judge only a trim of the clip", M, E, "compare:compare", None, "start and end"),
     ("p05", "ab", "two sounds: closer to a query or references, how B differs from A", M, E, "match:ab", "ab", ""),
     # ---- realness
-    ("l01", "realness", "head on the embedding", M, W, "realclap:head_z", "realness_fig", "ours separates records from our own renders, a different question"),
+    ("l01", "realness", "head on the embedding", M, E, "realclap:head_z", "realness_fig", "ours separates records from our own renders, a different question from theirs (real recordings against code-made effects)"),
     ("l02", "realness", "signal head on synthesiser traces", E, E, "realness:score_features", "realness_tone", ""),
     ("l03", "realness", "fusion of the two heads fitted on held-out predictions", M, E, "realclap:fuse", None, ""),
     ("l04", "realness", "zero-shot sentences as weak context", M, W, "realness:_clap_part", None, "one reading from the character category instead of twelve sentences"),
@@ -417,7 +417,11 @@ def figures() -> dict:
         out["calibration"] = {"reference_windows": cal.meta.get("reference_windows"), "thresholds_z": cal.thresholds,
                               "held_out_bands_lenient": ho.get("bands"), "held_out_bands_strict": ho.get("bands_strict"),
                               "held_out_top1": ho.get("top1"), "held_out_pairs": ho.get("pairs"),
-                              "held_out_clips": ho.get("clips"), "per_domain": cal.evidence.get("per_domain")}
+                              "held_out_clips": ho.get("clips"), "per_domain": cal.evidence.get("per_domain"),
+                              "bands_validated_keys_only": ho.get("bands_validated_keys_only"),
+                              "validated_keys": cal.meta.get("validated_keys"),
+                              "tested_not_detected": cal.meta.get("tested_not_detected"),
+                              "per_key_auc": {k: v["auc"] for k, v in (cal.evidence.get("per_key") or {}).items()}}
     w = realclap.load()
     if w is not None:
         out["realness"] = w.get("report")

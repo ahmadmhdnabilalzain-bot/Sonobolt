@@ -15,6 +15,7 @@ reference (the freestyle is scratching all the way). Nobody listened. See docs/h
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import sys
@@ -54,7 +55,7 @@ def build_corpus(manifest: Path, kit_json: Path | None) -> list[dict]:
             continue
         sp = spans_of(it)["windows"]
         for k, (a, b) in enumerate(sp):
-            row = {"id": f"{it['group']}|{a:.2f}|{b:.2f}", "recipe": "file", "path": it["path"], "span": [a, b],
+            row = {"id": f"{it['group']}|{hashlib.sha1(it['path'].encode()).hexdigest()[:8]}|{a:.2f}|{b:.2f}", "recipe": "file", "path": it["path"], "span": [a, b],
                    "kind": it["kind"], "label": it["label"], "group": it["group"],
                    "split": "held" if it["kind"] == "ref" and it["group"] == "ref-viktor" else _split(it["group"]),
                    "truth": "scratching" if it["group"] == "ref-viktor" else None}
@@ -87,7 +88,7 @@ def build_corpus(manifest: Path, kit_json: Path | None) -> list[dict]:
         kit = json.loads(kit_json.read_text(encoding="utf-8"))
         for role, files in kit["roles"].items():
             for i, f in enumerate(files):
-                out.append({"id": f"kit|{f['name']}", "recipe": "kit", "path": str(kit_json.parent / f["file"]),
+                out.append({"id": f"kit|{role}|{f['name']}", "recipe": "kit", "path": str(kit_json.parent / f["file"]),
                             "span": None, "kind": "kit", "label": None, "group": f"kit-{role}",
                             "split": "held" if i % 2 else "cal", "truth": KIT_KEYS.get(role), "role": role})
     return out
@@ -157,6 +158,33 @@ def extract(corpus: list[dict], cache_dir: Path, model=None) -> None:
     (cache_dir / "corpus.json").write_text(json.dumps(corpus), encoding="utf-8")
 
 
+def extract_snippets(cache_dir: Path, per_song: int = 6, model=None) -> int:
+    """Embed 0.8 s snippets around the strongest onsets of the calibration songs (the reference for event-tag damping)."""
+    from . import events
+    model = model or clap.get_model()
+    out = cache_dir / "snippets.npz"
+    rows, _, _ = load_cache(cache_dir)
+    songs = sorted({r["path"] for r in rows if r["kind"] == "song" and r["split"] == "cal"})
+    emb = []
+    for path in songs:
+        clip = load_clip(path)
+        ev = events.describe_events(clip, tags=False)["events"]
+        ev = sorted(ev, key=lambda e: -e["rise_db"])
+        picked: list[float] = []
+        for e in ev:
+            if all(abs(e["t"] - t) >= 2.0 for t in picked) and e["t"] + events.SNIPPET[1] < clip.duration:
+                picked.append(e["t"])
+            if len(picked) >= per_song:
+                break
+        x = clip.at(clap.RATE).astype(np.float64)
+        arrays = [x[max(0, int((t + events.SNIPPET[0]) * clap.RATE)):int((t + events.SNIPPET[1]) * clap.RATE)] for t in picked]
+        if arrays:
+            emb.append(model.embed_arrays(arrays))
+        log.info("snippets from %d songs", len(emb))
+    np.savez(out, emb=np.vstack(emb).astype(np.float32))
+    return int(sum(len(e) for e in emb))
+
+
 def _save(npz: Path, ids, emb) -> None:
     tmp = npz.with_suffix(".tmp.npz")
     np.savez(tmp, ids=np.array(ids), emb=np.vstack(emb).astype(np.float32))
@@ -178,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--manifest", required=True, type=Path)
     e.add_argument("--kit", type=Path)
     e.add_argument("--cache", required=True, type=Path)
+    e.add_argument("--snippets", action="store_true", help="also embed onset snippets of the calibration songs")
     f = sub.add_parser("fit")
     f.add_argument("--cache", required=True, type=Path)
     f.add_argument("--out-dir", required=True, type=Path)
@@ -187,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     if a.op == "extract":
         extract(build_corpus(a.manifest, a.kit), a.cache)
+        if a.snippets:
+            extract_snippets(a.cache)
         return 0
     from . import calib
     calib.fit_all(a.cache, a.out_dir, a.report, a.measure_cache)

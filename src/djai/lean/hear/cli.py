@@ -117,6 +117,9 @@ def _parser() -> argparse.ArgumentParser:
     ab.add_argument("--a-range", type=float, nargs=2, metavar=("START", "END"))
     ab.add_argument("--b-range", type=float, nargs=2, metavar=("START", "END"))
 
+    dr = sub.add_parser("doctor", help="what is installed and usable here (models, calibration)")
+    common(dr, audio=False)
+
     pa = sub.add_parser("parity", help="run every earshot-parity check on fixed fixtures and print equal/weaker/missing")
     common(pa, audio=False)
     pa.add_argument("--fixtures", help="folder with private fixtures (see docs/hear/PARITY.md); synthetic ones if omitted")
@@ -152,6 +155,8 @@ def _params(a: argparse.Namespace) -> dict:
                 "a_range": list(a.a_range) if a.a_range else None, "b_range": list(a.b_range) if a.b_range else None}
     if a.op == "parity":
         return {"fixtures": a.fixtures}
+    if a.op == "doctor":
+        return {}
     if a.inside:
         return {"text": a.query, "audio": a.inside, "kind": a.kind, "win": a.win, "hop": a.hop, "start": a.start,
                 "end": a.end, "top": a.top}

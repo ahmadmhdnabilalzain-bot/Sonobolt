@@ -180,6 +180,49 @@ def typicality(a: np.ndarray, refs: np.ndarray, k: int = 5) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------------- fitting
+def wilson_low(k: int, n: int, z: float = 1.96) -> float:
+    """Lower end of the Wilson 95% interval for k right out of n (0 when n is 0)."""
+    if n <= 0:
+        return 0.0
+    p = k / n
+    d = 1 + z * z / n
+    c = p + z * z / (2 * n)
+    m = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return float(max(0.0, (c - m) / d))
+
+
+def auc(pos, neg) -> float | None:
+    if not len(pos) or not len(neg):
+        return None
+    p, n = np.asarray(pos)[:, None], np.asarray(neg)[None, :]
+    return float(((p > n).sum() + 0.5 * (p == n).sum()) / (p.size * n.size))
+
+
+MIN_AUC = 0.7           # a key is "validated" when its held-out z separates its clips from the others at this AUC
+MIN_AUC_FEW = 0.9       # ... or at this AUC when only one to four labelled clips exist for it
+
+
+def key_evidence(held: list[dict], A: np.ndarray, cal: "Calibration", extra_negatives: dict[str, np.ndarray] | None = None) -> dict:
+    """Per labelled key: held-out AUC of its z for its own clips against the others in the same domain (plus
+    ``extra_negatives``: key -> embeddings of clips known not to contain it), and whether that is enough to call it validated."""
+    key_idx = {k: i for i, k in enumerate(vocab.KEYS)}
+    z = raw_scores(A, cal)["z"]
+    out = {}
+    for dom, keys in DOMAINS.items():
+        sub = [(r, zr) for r, zr in zip(held, z) if r["domain"] == dom]
+        for k in sorted(keys):
+            pos = [zr[key_idx[k]] for r, zr in sub if r.get("truth") == k]
+            neg = [zr[key_idx[k]] for r, zr in sub if r.get("truth") != k]
+            if extra_negatives and k in extra_negatives:
+                neg += list(raw_scores(extra_negatives[k], cal)["z"][:, key_idx[k]])
+            a = auc(pos, neg)
+            if a is None:
+                continue
+            ok = (a >= MIN_AUC and len(pos) >= 5) or (a >= MIN_AUC_FEW and len(pos) >= 1)
+            out[k] = {"auc": round(a, 3), "clips_with_it": len(pos), "clips_without": len(neg), "domain": dom, "validated": bool(ok)}
+    return out
+
+
 def lr_table(z: np.ndarray, truth: np.ndarray, th: dict, base: float = 0.03) -> dict:
     """Per band: counts, likelihood ratio, precision when ``base`` of candidate pairs are true, and recall at or above."""
     z, truth = np.asarray(z), np.asarray(truth, bool)
@@ -192,6 +235,7 @@ def lr_table(z: np.ndarray, truth: np.ndarray, th: dict, base: float = 0.03) -> 
         tp, fp = int((sel & truth).sum()), int((sel & ~truth).sum())
         lr = (tp / pos) / max(fp / neg, 0.5 / neg)
         out[name] = {"z_from": t, "true": tp, "wrong": fp, "lr": round(float(lr), 1),
+                     "precision_in_sample_low95": round(wilson_low(tp, tp + fp), 3),
                      "precision_at_3pct": round(float(lr * base / (lr * base + 1 - base)), 3),
                      "precision_in_sample": round(tp / max(tp + fp, 1), 3),
                      "recall_at_or_above": round(float(((z >= t) & truth).sum() / pos), 3)}
@@ -226,7 +270,7 @@ def pairs(rows: list[dict], A: np.ndarray, cal: Calibration, domains: dict[str, 
     """(z, strict truth, lenient truth, domain) for every labelled (clip, key) pair, keys limited to the clip's domain."""
     key_idx = {k: i for i, k in enumerate(vocab.KEYS)}
     zs = raw_scores(A, cal)["z"]
-    z, strict, lenient, dom = [], [], [], []
+    z, strict, lenient, dom, keys = [], [], [], [], []
     for r, zr in zip(rows, zs):
         d = r["domain"]
         for k in domains[d]:
@@ -236,7 +280,9 @@ def pairs(rows: list[dict], A: np.ndarray, cal: Calibration, domains: dict[str, 
             lenient.append(t == k or (t is not None and vocab.FAMILY.get(t) is not None
                                       and vocab.FAMILY.get(t) == vocab.FAMILY.get(k)))
             dom.append(d)
-    return {"z": np.array(z), "strict": np.array(strict), "lenient": np.array(lenient), "domain": np.array(dom)}
+            keys.append(k)
+    return {"z": np.array(z), "strict": np.array(strict), "lenient": np.array(lenient), "domain": np.array(dom),
+            "key": np.array(keys)}
 
 
 def top1(rows: list[dict], A: np.ndarray, cal: Calibration, domains: dict[str, set[str]]) -> dict:
@@ -326,9 +372,27 @@ def fit_all(cache_dir: Path, out_dir: Path, report: Path | None, measure_cache: 
           "tuning": {"bands": lr_table(pt["z"], pt["lenient"], cal.thresholds), "clips": len(tune)},
           "per_domain": {d: lr_table(ph["z"][ph["domain"] == d], ph["lenient"][ph["domain"] == d], cal.thresholds)
                          for d in DOMAINS if (ph["domain"] == d).any()}}
+    songs_held = [r for r in rows if r["split"] == "held" and r["kind"] == "song"]
+    extra = {"scratching": np.vstack([A[r["id"]] for r in songs_held])} if songs_held else None
+    ke = key_evidence(held, np.vstack([A[r["id"]] for r in held]), cal, extra)
+    ev["per_key"] = ke
+    ok_keys = {k for k, v in ke.items() if v["validated"]}
+    mask = np.array([k in ok_keys for k in ph["key"]])
+    if mask.any():
+        ev["held_out"]["bands_validated_keys_only"] = lr_table(ph["z"][mask], ph["lenient"][mask], cal.thresholds)
+        ev["held_out"]["bands_validated_keys_only_strict"] = lr_table(ph["z"][mask], ph["strict"][mask], cal.thresholds)
+        ev["held_out"]["validated_pairs"] = int(mask.sum())
     cal.evidence = ev
     cal.kind = fit_kind(model, desc)
-    cal.meta = {"reference_windows": len(ref_rows), "reference_groups": len({r["group"] for r in ref_rows}),
+    snip = cache_dir / "snippets.npz"
+    event_bias = None
+    if snip.is_file():
+        se = np.load(snip)["emb"].astype(np.float16).astype(np.float64)
+        event_bias = [round(float(x), 5) for x in (se @ desc.T).mean(axis=0)]
+    cal.meta = {"validated_keys": sorted(k for k, v in ke.items() if v["validated"]),
+                "tested_not_detected": sorted(k for k, v in ke.items() if not v["validated"]),
+                "event_bias": event_bias, "event_reference_snippets": int(len(se)) if event_bias else 0,
+                "reference_windows": len(ref_rows), "reference_groups": len({r["group"] for r in ref_rows}),
                 "held_out_songs": sorted(calibfit.HELD_SONGS), "vocabulary_entries": len(vocab.ENTRIES),
                 "phrasings": sum(len(e.phrasings) for e in vocab.ENTRIES), "model": "laion/larger_clap_general",
                 "fitted": "2026-11-16"}

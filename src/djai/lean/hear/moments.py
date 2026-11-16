@@ -153,6 +153,13 @@ def _tail_db(env, a, b):
     return float(seg[-2:].max() - seg.max()) if len(seg) else 0.0
 
 
+def _dense(env: np.ndarray, a: float, b: float, margin: float = 0.5, span_db: float = 25.0) -> bool:
+    """True when the sound around [a, b) never gets quiet (a mix): its edges cannot be 'cut' against a silent background."""
+    seg = env[int(a / FRAME):max(int(a / FRAME) + 2, int(b / FRAME))]
+    around = env[max(0, int((a - margin) / FRAME)):int((b + margin) / FRAME) + 1]
+    return bool(len(seg) and len(around) and float(seg.max() - np.percentile(around, 10)) < span_db)
+
+
 def multi_sound(env, floor, a, b, gap=MERGE_GAP) -> bool:
     """True when [a, b) holds two separate sounds: a quiet stretch of at least ``gap`` with sound on both sides."""
     seg = env[int(round(a / FRAME)):int(round(b / FRAME))]
@@ -257,7 +264,7 @@ def find_moments(src, query: str, *, kind: str = "auto", top: int = 5, win: floa
     z, cos = np.concatenate([ze, zw]), np.concatenate([ce, cw])
     heads = np.array([_head_db(env, a, b) for a, b, _, _ in cands])
     tails = np.array([_tail_db(env, a, b) for a, b, _, _ in cands])
-    judged = np.array([use_ev and (prefer_ev or c[2] != "window") for c in cands], bool)
+    judged = np.array([use_ev and (prefer_ev or c[2] != "window") and not _dense(env, c[0], c[1]) for c in cands], bool)
     cut = ((tails > CUT_DB) | (heads > CUT_DB)) & judged
     rank_z = z - CUT_PENALTY * cut
     if prefer_ev:                                     # a one-shot window is replaced by a tighter stroke, never two sounds
@@ -281,7 +288,8 @@ def find_moments(src, query: str, *, kind: str = "auto", top: int = 5, win: floa
                            "peak_dbfs": round(float(20 * np.log10(max(np.abs(seg).max(), 1e-9))) if len(seg) else -120.0, 1),
                            "head_db": round(float(heads[i]), 1), "tail_db": round(float(tails[i]), 1),
                            "cut": ", ".join(w for w, c in (("head cut", heads[i] > CUT_DB), ("tail cut", tails[i] > CUT_DB))
-                                            if c and judged[i])})
+                                            if c and judged[i]),
+                           "edges_judged": bool(judged[i])})
         if len(picked) >= top:
             break
     reading = {"event": "read as a one-shot query", "texture": "read as a continuous-sound query (windows only)",

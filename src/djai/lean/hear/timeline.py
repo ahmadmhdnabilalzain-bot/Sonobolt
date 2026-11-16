@@ -284,7 +284,7 @@ def timeline(src, per: str = "bar", window_s: float = 4.0, *, tags: bool = True,
     if note:
         result["note"] = note
     if detail or cuts:
-        _detail(clip, result, tags and words, cuts)
+        _detail(clip, result, words, cuts)
     result["summary"] = summary(result)
     return result
 

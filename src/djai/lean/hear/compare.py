@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import calib, classes, measure, rhythm, semantic, timeline as tl
+from . import calib, classes, measure, rhythm, semantic, vocab, timeline as tl
 from .audio import Clip, HearError, load_clip
 from .words import hz, join_words, jsonable, octaves_words, r
 
@@ -315,7 +315,8 @@ def _clap_block(ours: Clip, refs: list, top: int) -> dict:
              "typicality": calib.typicality(ea, R, min(5, max(1, len(refs) - 1)))}
     mean = R.mean(axis=0)
     mean /= max(np.linalg.norm(mean), 1e-12)
-    mine, theirs = semantic.tags(ea, 3), semantic.tags(mean, 3)
+    mine = semantic.tags(ea, 3, ours.duration < vocab.ONE_SHOT_MAX_S)
+    theirs = semantic.tags(mean, 3, all(c.duration < vocab.ONE_SHOT_MAX_S for c in refs))
     block["ours_reads_as"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in mine["top"][:3]]
     block["references_read_as"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in theirs["top"][:3]]
     block["faults_in_ours"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in mine["faults"][:3]

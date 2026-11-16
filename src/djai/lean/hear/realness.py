@@ -252,7 +252,7 @@ def _clap_part(clip: Clip, z_measure: float) -> tuple[dict | None, dict | None]:
     z_clap = float(zc.mean())
     zf = float(realclap.fuse(z_clap, float(np.clip(z_measure, -realclap.CLIP_Z, realclap.CLIP_Z)), w))
     idx = float(1.0 / (1.0 + np.exp(-np.clip(zf, -30.0, 30.0))))
-    row = semantic.tags(semantic.embedding(clip), 1)["best_per_category"].get("character")
+    row = semantic.tags(semantic.embedding(clip), 1, False)["best_per_category"].get("character")
     ctx = [row] if row else []
     return {"context_reading": ({"description": ctx[0]["description"], "z": ctx[0]["z"], "verdict": ctx[0]["verdict"],
                                  "note": "weak context only; the trained head decides"} if ctx else None),

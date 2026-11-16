@@ -176,6 +176,12 @@ VALIDATED_KEYS = frozenset({
     "impact", "crossfade", "clipping", "muddy_low_mids", "thin_no_bass", "harsh_highs", "dull_muffled", "pumping",
     "watery_artefacts", "sine_tone", "sine_tone_low", "white_noise", "clicks"})
 
+# descriptions of single struck sounds: validated on one-shot samples, so on a clip longer than a few seconds (a mix, where
+# a hat is always somewhere) they are shown as hints, not as what the clip "reads as"
+ONE_SHOT_KEYS = frozenset({"kick", "snare", "clap", "hihat_closed", "hihat_open", "crash", "ride", "tom", "shaker",
+                           "tambourine", "cowbell", "bongo", "conga", "darbuka_dum", "darbuka_tak"})
+ONE_SHOT_MAX_S = 3.0
+
 # related keys that count as right in the lenient reading (a snare for a clap, a closed hat for an open hat)
 FAMILY = {"kick": "kick", "snare": "snare_clap", "clap": "snare_clap", "hihat_closed": "hats", "hihat_open": "hats",
           "tom": "tom", "crash": "cymbal", "ride": "cymbal", "shaker": "shake", "tambourine": "shake",

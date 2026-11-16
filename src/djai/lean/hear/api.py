@@ -30,11 +30,12 @@ OPS = {
     "rank": ("match", {"clips", "query", "top", "names"}),
     "ab": ("match", {"a", "b", "query", "refs", "k", "a_range", "b_range", "names"}),
     "parity": ("parity", {"fixtures", "names"}),
+    "doctor": ("parity", set()),
     "perceive": ("perceive", {"audio", "start", "end", "windows", "hop", "names"}),
     "judge": ("taste", {"audio", "joins", "start", "end", "windows", "names"}),
     "stems": ("stems", {"audio", "stems", "truth", "start", "end", "names"}),
 }
-FUNCTION = {"judge": "judge", "stems": "judge_stems", "parity": "run"}      # op -> function name where it differs from the op
+FUNCTION = {"judge": "judge", "stems": "judge_stems", "parity": "run", "doctor": "doctor"}      # op -> function name where it differs from the op
 
 
 def _audio(x):
@@ -84,7 +85,7 @@ def _handle(op: str, params: dict | None = None) -> dict:
             if refs is not None:
                 refs = [_audio(c) for c in ([refs] if isinstance(refs, str) else refs)]
             return jsonable(fn(_audio(a), _audio(b), refs=refs, **params))
-        if op == "parity":
+        if op in ("parity", "doctor"):
             return jsonable(fn(**params))
         audio = params.pop("audio", None)
         if audio is None:

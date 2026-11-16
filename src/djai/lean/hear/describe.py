@@ -231,11 +231,16 @@ def _sounds_like(sl: dict) -> str:
         if sl["other_readings"]:
             s += "; other readings: " + join_words([f"{one(t)} [{t['category']}]" for t in sl["other_readings"]])
     else:
-        close = sl["closest_any"][:2]
-        s = "No description in the vocabulary stands out (closest: " + join_words([one(t) for t in close]) + "; tentative)"
+        s = "No validated description stands out"
     hints = [t for t in sl["hints"] if t["verdict"] != "no match"][:3]
     if hints:
-        s += ". Unvalidated hints (genre, voices, instruments in a mix): " + join_words([one(t) for t in hints])
+        s += (". Unvalidated hints (genre, voices, instruments in a mix; nobody has checked these): "
+              + join_words([f"{one(t)} [{t['verdict']}]" for t in hints]))
+    elif not top:
+        close = sl["closest_any"][:2]
+        s += " (closest: " + join_words([one(t) for t in close]) + "; tentative)"
     if sl["faults"]:
-        s += ". Production readings: " + join_words([one(t) for t in sl["faults"][:3]])
+        s += ". Production readings: " + join_words(
+            [one(t) + ("" if t["validated"] else " (not validated: a text match for this kind of fault was not "
+                                                 "reliable on our damaged-copy tests)") for t in sl["faults"][:3]])
     return s + "."
