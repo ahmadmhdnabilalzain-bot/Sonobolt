@@ -15,6 +15,9 @@ has been run; the costs are estimates (the 10 Nov price reading, hours uncertain
    which the floor is raised by the refill in a commit (otherwise the refill would add to the US$24).
 4. Free rehearsal of any job on a GitHub CPU runner, any branch, no key: `-f job=<name> -f mode=rehearse`.
 
+Card price limit: US$0.80/h per card since 16 Nov 2026 (owner, DJAI-308; was US$0.60/h). The US$24 total and each
+job's `max_usd` are unchanged: a dearer card only shortens the pod's life within the same cap.
+
 ## Order (R = `gh workflow run runpod-run.yml -R ahmadmhdnabilalzain-bot/djai-engine --ref main`)
 
 Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `best`; empty for every other job), `mode` (`read-only` | `rehearse` | `paid`), `max_usd` (paid only, at most 6.00),
@@ -33,7 +36,7 @@ Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `b
 | 5b | `train-bass-cont`, only if needed | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 17.09 | as 3b, with the `train-bass` resume pair |
 | 6 | `eval-parts` (drums and bass) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 17.71 | The final scoreboard (below) |
 | 7 | `listen-render` (best, DJAI-275) | `mode=paid version=best max_usd=1.00 baseline=<bal>` | 0.15 to 0.45 | 18.16 | Release `djai-private-stems-listen-best-<date>`; the owner's ear decides (last step below) |
-| - | `train-vocals` | **do not dispatch** | - | - | Not ready: `pod_entry.sh` refuses under 2 h of licensed voice (7.8 min today); needs a 40 GB card above the US$0.60/h limit, so it also needs a new price limit and a decision |
+| - | `train-vocals` | **do not dispatch** | - | - | Not ready: `pod_entry.sh` refuses under 2 h of licensed voice (7.8 min today); needs a 40 GB card (A40 or RTX A6000, within the US$0.80/h limit since DJAI-308) and a decision |
 
 Expected high end **US$20.56** with `eval-competitors` (low about 9.40), inside US$24, every dispatch at most US$6 (here at most 3.50). The
 runner's own `max_usd` cap stops each pod; the run's guard in `pod_entry.sh` stops training at US$5.40 of pod time.
