@@ -59,8 +59,8 @@ REPO = D.REPO
 # The job's own summaries, printed into the workflow log after a run (a reader that cannot open artifact storage still
 # sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
 DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
-                "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "gpu.txt",
-                "scoreboard.md", "scoreboard_parts.md", "tune.md")
+                "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
+                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md")
 DIGEST_MAX_BYTES = 60_000
 OUT_RELEASE = "djai-private-runpod-out"
 

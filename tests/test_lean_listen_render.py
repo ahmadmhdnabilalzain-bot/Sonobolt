@@ -86,3 +86,22 @@ def test_residual_db_detects_a_missing_stem():
     mix = sum(s.values())
     assert LR.residual_db(mix, s) < -150
     assert LR.residual_db(mix, {**s, "bass": s["bass"] * 0}) > -10
+
+
+def test_a_stem_above_full_scale_is_lowered_with_the_others_and_never_clips(tmp_path):
+    make_inputs(tmp_path)
+
+    def loud(src, out, settings):
+        r = fake_separate(src, out, settings)
+        d = sf.read(str(r["drums"]), dtype="float32")[0] * 40          # a drums stem far above full scale
+        sf.write(str(r["drums"]), d, RATE, subtype="FLOAT")
+        parts = {k: sf.read(str(r[k]), dtype="float32")[0] for k in ("vocals", "melody")}
+        sf.write(str(r["mix"]), d + parts["vocals"] + parts["melody"], RATE, subtype="FLOAT")
+        return r
+    rows = LR.render(tmp_path, tmp_path / "o", "baseline", [], separate=loud)
+    for r in rows:
+        assert r["gain_db"] < -10 and r["residual_db"] < -90           # no clipping: the stems still rebuild the mix
+        peaks = [float(np.abs(sf.read(str(tmp_path / "o" / r["dir"] / f"{k}.flac"))[0]).max()) for k in LR.STEMS]
+        assert max(peaks) == pytest.approx(LR.PEAK, abs=1e-4)
+    assert "lowered together" in LR.sheet("baseline", rows, "x")
+    assert LR.headroom_gain({"a": np.array([0.5])}) == 1.0

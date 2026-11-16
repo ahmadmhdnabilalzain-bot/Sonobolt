@@ -9957,7 +9957,7 @@ The long frames are scene builds (shader compiles and texture uploads) while scr
 
 **Not tested:** any real iPhone or Galaxy, Safari, Samsung Internet, heat over minutes, a real thumb (synthesised touch flicks did not scroll this headless Chrome on any page, so the scroll runs use wheel steps), real networks. **60 fps on iPhone 13 and Galaxy S22 is not established.** Open the preview with `?hud` on the phone for its own frame times. Range is still the weakest picture (murky up close), as the first critics said. An independent checker (Sonnet) compared the page with the site's other pages; its fixes (own-button flag, a 14 px gap, the headline's text scrim, the reduced-motion rule) are in.
 
-## Instagram launch Reel (14 Nov 2026, DJAI-304, DJAI-305)
+## Instagram launch Reel (14 Nov 2026, DJAI-310, DJAI-311)
 
 Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in its README and `AUDIO-SOURCES.md`). Output: 1080 x 1920, 30 fps, 33.58 s, H.264 High (limited-range BT.709 yuv420p, CRF 12, faststart), AAC 320 kbps 48 kHz, -12.8 LUFS integrated, true peak -1.4 dBFS.
 
@@ -9965,7 +9965,7 @@ Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in
 
 **Not checked:** nobody has listened to it (the bed's vocal-free status rests on its Pixabay page); playback in the Instagram app, its safe zones on a real phone, and its own re-encode; Arabic.
 
-### Versions B and C (DJAI-306)
+### Versions B and C (DJAI-312)
 
 - **B "Timeline":** 30.14 s, music-1 at 143.4 BPM, −11.6 LUFS, true peak −1.2 dBFS.
 - **C "Record":** 31.04 s, music-3 at 89 BPM, −12.3 LUFS, true peak −1.5 dBFS. 53 MB at CRF 12, because the fine rings of type cost bitrate.
@@ -9974,7 +9974,7 @@ Remotion project in `marketing/launch-reel/` (sources, cut sheet and licences in
 - **Version A after the clock refactor:** a still re-rendered after the change matches the earlier render.
 - **Not checked:** listening, and playback in the Instagram app.
 
-### Version A, second cut (DJAI-308)
+### Version A, second cut (DJAI-314)
 
 - **Format:** 42.18 s, 1080 x 1920, 30 fps, limited-range BT.709, −13.1 LUFS, true peak −1.4 dBFS.
 - **Music:** re-edited from 25 whole bars of music-2 (`tools/build_bed.py`). The worst sample jump at a join is 1.19× the track's own 99.9th percentile, so the joins don't click.

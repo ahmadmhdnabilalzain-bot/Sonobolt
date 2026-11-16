@@ -45,7 +45,7 @@ def test_every_committed_job_is_valid_and_costed_within_the_cap():
     for name in jobs["jobs"]:
         j = R.validate_job(name, jobs)
         assert j["entry"].startswith("tools/stemtrain/") and j["weights_release"] == "djai-private-stemtrain-weights-20261110"
-        assert j["max_price_per_hr"] <= 0.60 and j["max_hours"] <= 5.5
+        assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5
         assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
         if name.endswith("-cont"):
             assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
