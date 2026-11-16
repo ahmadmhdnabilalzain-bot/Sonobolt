@@ -198,7 +198,7 @@ def _deck_curve(i: int, decks: list[Deck], spans: list, cuts: list[bool], jov: l
 
 def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
          max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE, allow_cuts: bool = False,
-         use_bridges: bool = False, techniques: list[Shape] | None = None) -> dict:
+         use_bridges: bool = False, techniques: list[Shape] | None = None, use_bridge_beat: bool = False) -> dict:
     """Assign every deck bar to a global output bar and a tempo (DJAI-053).
 
     The outgoing song ramps slowly (``ramp`` bars) to the midpoint BPM, arriving
@@ -239,6 +239,11 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     incoming drop (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
     Off because the owner heard one as "horrible ... extremely random" (5 Nov 2026): the echo-out
     and drop is the default until a bridge earns its place by ear.
+
+    Bridge beat (DJAI-285/297, ``bridge_beat.py``, off by default): with ``use_bridge_beat`` each tempo cut whose gap the
+    bridge beat's design table covers (``bridge_beat.choose_method``) is marked ``joins[k]['bridge_beat']`` with the method
+    it would play. The mix renderer does not play it yet: the join renders as the tempo cut and says so (``renders_as``),
+    until the owner approves the bridge by ear and its render is wired in.
 
     ``techniques`` (``lean.chooser``, one ``Shape`` per join): each join gets its own overlap, or none, and no
     deck rides: the outgoing song keeps its own bars to the end, the incoming intro is stretched to them (pitch
@@ -285,6 +290,14 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
                   "overlap_native_bars_in": int(jov[k] // si),
                   "incoming_intro_native_bars": shapes[k].intro_bars if cuts[k] else INTRO_BARS})
     counts = [e - f for f, e in spans]
+    if use_bridge_beat:
+        from ..bridge_beat import choose_method      # deferred: the bridge beat imports scipy and its judge
+        for k, j in enumerate(joins):
+            if cuts[k]:
+                m = choose_method(bpms[k][1], bpms[k + 1][0])
+                if m.get("bridge"):
+                    j["bridge_beat"] = {**m, "renders_as": "tempo_cut",
+                                        "why": "bridge_beat.render_bridge is not wired into mix.render yet"}
     # DJAI-091: a tempo cut becomes a generated bridge in its own global bars (bridge.py);
     # a bridge that can't be built leaves the tempo cut, with the reason on the join
     bridges: list = [None] * len(cuts)

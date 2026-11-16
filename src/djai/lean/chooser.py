@@ -180,7 +180,8 @@ def join_facts(a: Deck, b: Deck, bpms: tuple[tuple[float, float], tuple[float, f
                      a_has_kick=low_last > low_before - 6.0 and low_last > -50.0, hold=hold,
                      stems_drop_db=_stems_drop_db(a, rate), a_bars=exit_bar - cue_bar(a), b_bars=len(b.bar_frames) - 1 - cue,
                      bed_coupling=(b.info.get("donor_metrics") or {}).get("drum_vocal_coupling"),
-                     b_kick_db=_kick_db(b, cue, rate), hold_gap_db=_hold_gap_db(a, ea, bar_a, hold))
+                     b_kick_db=_kick_db(b, cue, rate), hold_gap_db=_hold_gap_db(a, ea, bar_a, hold),
+                     a_bpm=round(float(ao), 3), b_bpm=round(float(bi), 3))
 
 
 def _passage(d: Deck, b0: int, b1: int):
@@ -386,7 +387,7 @@ def missing_everywhere(rows: list[dict]) -> list[str]:
 
 
 def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges: bool = False, group: str = "club_long_play",
-                     tracks: str | Path | None = None) -> tuple[list[Deck], list[Shape], dict]:
+                     tracks: str | Path | None = None, use_bridge_beat: bool = False) -> tuple[list[Deck], list[Shape], dict]:
     """The chooser: (decks, one ``Shape`` per join, the manifest's account of it with a reason per join). ``decks`` can differ
     from the input when a pitch shift earned its place. Set order is given; every song plays. One join's failure costs
     that join its pick only: the old cut plays it. ``tracks``: the analysis folder, ``tracks/<deck name>``; without it the
@@ -414,13 +415,14 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         unknown = _read_songs(f, a, b, decks[k + 2] if k + 2 < len(decks) else None, tracks, songs, read) if tracks is not None else ["no analysis folder given"]
         rejected: dict[str, list[str]] = {}
         while True:     # the dry run: a plan that breaks an owner rule falls to what the rules choose next
-            d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, use_bridges=use_bridges, rejected=tuple(rejected)))
-            old_cut = d.technique in ("bridge", TEMPO_CUT.technique)
+            d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, use_bridges=use_bridges,
+                                   use_bridge_beat=use_bridge_beat, rejected=tuple(rejected)))
+            old_cut = d.technique in ("bridge", "bridge_beat", TEMPO_CUT.technique)
             shape = TEMPO_CUT if old_cut else SHAPES[d.technique](f)
             waits = "incoming_bass_waits" in d.constraints and bass_run < BASS_RUN_MAX and (d.technique != "filter_fade" or has_line(f))
             if waits:
                 shape = replace(shape, bass_in_bars=BASS_IN_BARS)
-            seen = _dry_run(replace(shape, semitones=d.semitones if d.semitones else 0), f, a, b, tracks, saved) if tracks is not None and d.technique != "bridge" else None
+            seen = _dry_run(replace(shape, semitones=d.semitones if d.semitones else 0), f, a, b, tracks, saved) if tracks is not None and d.technique not in ("bridge", "bridge_beat") else None
             read["dry_run"] = seen is not None
             if seen is None:
                 break
@@ -437,6 +439,12 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
             row["prediction"] = summary(seen)
             if why:
                 row["plays_despite_dry_run"] = why
+        if d.technique == "bridge_beat":
+            # DJAI-297: chosen behind its flag; the mix renderer does not play it yet, so the join renders as the tempo cut
+            # and the manifest says so (the demo renderer is ``bridge_demo``)
+            from .bridge_beat import choose_method
+            row["bridge_beat"] = {**choose_method(f.a_bpm, f.b_bpm), "renders_as": TEMPO_CUT.technique,
+                                  "why": "bridge_beat.render_bridge is not wired into mix.render yet"}
         if old_cut:      # the old path: a bridge on request, or nothing else can play
             return TEMPO_CUT, {**row, "chosen": d.technique}, b
         pitch = None
@@ -462,7 +470,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         shapes.append(shape)
         previous.append(row["chosen"])
         bass_run = bass_run + 1 if shape.bass_in_bars else 0
-        if row["chosen"] != "bridge":
+        if row["chosen"] not in ("bridge", "bridge_beat"):
             used[shape.family] = used.get(shape.family, 0) + 1
     missing = missing_everywhere(rows)
     if missing:         # the silent downgrade: a whole class of fact gone means rules that can never fire, and it must not pass unseen

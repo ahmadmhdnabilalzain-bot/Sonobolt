@@ -118,6 +118,8 @@ class JoinFacts:
     b_line_trusted: bool = True
     stems_trusted: bool = True
     word_link: str | None = None   # ``reason.words``: None, same_word, rhyme or chained
+    a_bpm: float | None = None           # the outgoing song's exit tempo and the incoming song's entry tempo (BPM); None: not known
+    b_bpm: float | None = None
     exit_on_chorus: bool | None = None   # the outgoing song's last bar is in a chorus; None: not known
     bed_coupling: float | None = None    # ``intro.drum_vocal_coupling`` of the incoming bed's donor bars; None: not known
     b_kick_db: float | None = None       # incoming low end without its bass over its first bars, against with it over the next 8; None: no stem
@@ -131,6 +133,7 @@ class SetState:
     total_joins: int | None = None              # None: no cap yet
     want: Mapping[str, float] = field(default_factory=lambda: LONG_PLAY)
     use_bridges: bool = False
+    use_bridge_beat: bool = False               # DJAI-297: the bridge beat (``bridge_beat``) on tempo gaps it covers; off
     rejected: tuple[str, ...] = ()              # techniques the dry run (``reason.predict``) said would break an owner rule on this join
 
     def used(self, family: str) -> int:
@@ -262,6 +265,18 @@ def _cuts_over(s: SetState, open_: list[str]) -> tuple[str, ...]:
 BRIDGE = Rule("owner_bridge_only_on_request", lambda f: f.gap_bpm > BLEND_MAX_BPM, Choose("bridge"),
               "A generated bridge was asked for on this set, and the gap is too wide to blend.",
               "DJAI-091 asks for them, DJAI-144 note 5 called the one he heard horrible, Plan 5 stopped them as a default", OWNER)
+def _bridge_beat_fits(f: JoinFacts) -> bool:
+    """The bridge beat covers this gap: over the blend limit and inside a ride its design table allows (10-50 BPM with a
+    ride of at most 8 bars inside the lessons' rates, ``bridge_beat.choose_method``)."""
+    if f.gap_bpm <= BLEND_MAX_BPM or not f.a_bpm or not f.b_bpm:
+        return False
+    from ..bridge_beat import choose_method      # deferred: the bridge beat pulls scipy and its own judge
+    return bool(choose_method(f.a_bpm, f.b_bpm).get("bridge"))
+
+
+BRIDGE_BEAT = Rule("owner_bridge_beat_on_request", _bridge_beat_fits, Choose("bridge_beat"),
+                   "The bridge beat was switched on for this set, and the gap is too wide to blend but inside its ride.",
+                   "DJAI-285 asks for it, DJAI-295 heard v1 as good with a loudness drop, DJAI-297: off until he approves", OWNER)
 LAST_RESORT = Rule("last_resort_echo_cut", _always, Choose("tempo_cut"),
                    "Every other move is ruled out here, so the outgoing song echoes out and the next one drops on the beat.",
                    "DJAI-144 part 0: echo-out and drop is the default without a bridge; Study 5: practitioners report echo bridges",
@@ -444,7 +459,10 @@ def decide(f: JoinFacts, s: SetState = SetState()) -> Decision:
     fired = [r for r in RULEBOOK if not isinstance(r.then, Choose) and r.when(f)]
     winner, refused, scores = _choose(fired, s)
     active = [r for r in fired if not isinstance(r.then, Refuse) or r.id in refused.values()]
-    if s.use_bridges and BRIDGE.when(f):
+    if s.use_bridge_beat and BRIDGE_BEAT.when(f):
+        winner, top = "bridge_beat", BRIDGE_BEAT
+        active.insert(0, BRIDGE_BEAT)
+    elif s.use_bridges and BRIDGE.when(f):
         winner, top = "bridge", BRIDGE
         active.insert(0, BRIDGE)
     elif winner is None:

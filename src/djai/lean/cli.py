@@ -449,6 +449,9 @@ def main(argv=None) -> None:
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     st.add_argument("--bridges", action="store_true",
                     help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
+    st.add_argument("--bridge-beat", action="store_true",
+                    help="the planner picks the bridge beat at tempo gaps it covers (DJAI-297; off until the owner approves; "
+                         "the join still renders as the tempo cut)")
     st.add_argument("--ceiling", type=float, default=-3.0)
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
@@ -465,6 +468,9 @@ def main(argv=None) -> None:
                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
     m.add_argument("--bridges", action="store_true",
                    help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
+    m.add_argument("--bridge-beat", action="store_true",
+                   help="the planner picks the bridge beat at tempo gaps it covers (DJAI-297; off until the owner approves; "
+                        "the join still renders as the tempo cut)")
     m.add_argument("--style", choices=STYLES, default="djedit",
                    help="djedit (default): every song as a DJ edit (intro -> chorus copy -> verse 1 "
                         "-> chorus), next intro under the last 8 bars of that chorus; "
@@ -582,12 +588,13 @@ def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool
     if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
         return None, None
     from .chooser import plan_transitions, replay      # deferred: chooser pulls librosa, music and reason; only joins need it
-    key = ("chooser", tuple(d.name for d in decks), use_bridges)
+    bridge_beat = bool(getattr(args, "bridge_beat", False))
+    key = ("chooser", tuple(d.name for d in decks), use_bridges, bridge_beat)
     if cache is not None and key in cache:
         shapes, acct = cache[key]
         return (replay(decks, shapes), shapes), acct
     try:
-        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges, tracks=args.work)
+        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges, tracks=args.work, use_bridge_beat=bridge_beat)
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
         log.exception("transition chooser failed: fixed joins")
         chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
@@ -722,7 +729,7 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
         if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
             shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
     p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, use_bridges=use_bridges,
-             techniques=shapes)
+             techniques=shapes, use_bridge_beat=bool(getattr(args, "bridge_beat", False)))
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})

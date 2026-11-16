@@ -131,6 +131,9 @@ def judge_bridge(br: BB.Bridge, a_audio, b_audio, b_vocal_song: float, a_drums=N
     u_land = (p.layin_bars + p.bridge_bars) * BB.BPB
     planned = sorted({(round(h.attack, 5), h.voice, round(h.t, 5)) for h in br.hits if h.t <= p.t_land + 0.01})
     ctx = BJ.Context(a_bpm=p.a_bpm, b_bpm=p.b_bpm, t_layin=float(tm.time_of(0)), t_bar0=p.t_bar0,
+                     t_start=br.report.get("takeover", {}).get("from_s"),
+                     t_echo=br.report.get("a_ride", {}).get("t_fade"), spectral_planned=BB.planned_moves(br),
+                     a_level_db=br.report.get("a_level_db_last_beats", 0.0),
                      t_ride_end=float(tm.time_of(p.ride_start_beat + p.ride_beats)), t_b_in=p.t_b_in, t_land=p.t_land,
                      planned=planned, grid16=list(tm.time_of(np.arange(0, u_land + 4.01, 0.25))),
                      hit_times_all=sorted(h.attack for h in br.hits),
@@ -194,29 +197,113 @@ def prepare_pair(inputs: Path, cache: Path, spec: dict) -> dict:
     from .ears.bridge_judge import voice_attacks
     b_attacks = {v: np.array(sorted(t + o for o, s_ in bst for t in voice_attacks(s_["drums"], v, floor_rel_db=-30.0)))
                  for v in ("kick", "snare", "hat")}
+    # v2 (DJAI-295): A without its drums from its stem excerpt on (the same signal the take-over leaves under the sweep),
+    # to carry A's music into the ride; B's intro without drums from its first intro downbeat, its lead lines gated out
+    # (the pad: song 18's intro texture is in its vocal stem, hums and ad-libs, its melody stem is thin); the bass roots
+    i_a = int(round(off * SR))
+    a_cont = (off, a_audio[i_a:i_a + len(st["drums"])] - st["drums"][:len(a_audio) - i_a])
+    first_db = ld["landing"] - np.floor(ld["landing"] / bar_b + 1e-6) * bar_b
+    off_p, st_p, _, _ = stem_at(bst, first_db, ld["landing"])
+    j = int(round((first_db - off_p) * SR))
+    m = int((ld["landing"] - first_db + bar_b) * SR)
+    voc = np.concatenate([s_["vocals"] for _, s_ in bst])
+    b_pad = (first_db, st_p["melody"][j:j + m] + BB.gate_lead(st_p["vocals"][j:j + m], voc))
+    loop_s = BB.A_LOOP_BARS * bar_a          # A's root over what A plays on the ride: its chorus's last bars
+    ra, ra_info = BB.bass_root(BB._read(a_cont[1], off, t_exit - loop_s, int(loop_s * SR)))
+    rb, rb_info = BB.bass_root(b_pad[1][:int((ld["landing"] - first_db) * SR)])
     return dict(b_attacks=b_attacks, b_kick=b_kick, b_kick_info=b_kick_info, a_drums=st["drums"], a_drums_off=off, a_audio=a_audio, b_audio=b_audio, ga=ga, gb=gb, ex=ex, t_exit=t_exit, ld=ld, kit_a=kit_a, kit_b=kit_b,
-                last=last, plan=plan, a_stems=ast, b_stems=bst)
+                last=last, plan=plan, a_stems=ast, b_stems=bst, a_cont=a_cont, b_pad=b_pad, roots=(ra, rb),
+                roots_info=dict(A=ra_info, B=rb_info, b_first_downbeat_s=round(float(first_db), 4)))
 
 
-def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict) -> dict:
+def render_variant(P: dict, version: str, with_scratch: bool) -> BB.Bridge:
+    """One render of a prepared pair: ``version`` "v2" (DJAI-295: A's music on the ride, B's pad, the bass pulse, levelled
+    per bar) or "v1" (the bridge the owner heard: A stops on the 1, B's intro 6 dB under)."""
+    v2 = version == "v2"
+    return BB.render_bridge(P["a_audio"], P["last"], P["kit_a"], P["b_audio"], P["kit_b"], P["plan"],
+                            P["b_kick"] if with_scratch else None, a_drums=(P["a_drums_off"], P["a_drums"]),
+                            b_vocal_s=P["ld"]["first_vocal"], b_attacks=P["b_attacks"],
+                            a_cont=P["a_cont"] if v2 else None, b_pad=P["b_pad"] if v2 else None,
+                            roots=P["roots"] if v2 else None)
+
+
+def marks_of(br: BB.Bridge) -> dict[str, float]:
+    p = br.plan
+    m = dict(takeover=br.report.get("takeover", {}).get("from_s"), bar0=p.t_bar0,
+             ride_end=float(p.tmap.time_of(p.ride_start_beat + p.ride_beats)), B_in=br.report["b_intro"]["from_s"],
+             the_1=p.t_land)
+    if "a_ride" in br.report:
+        m["A_out"] = br.report["a_ride"]["t_out"]
+    return {k: float(v) for k, v in m.items() if v is not None}
+
+
+def plot_loudness(curves: dict[str, BB.Bridge], path: Path, title: str) -> dict:
+    """Before/after: each render's short-term (3 s) and momentary (400 ms) loudness against A's short-term before the
+    transition (``ears.spectrum``, BS.1770 K-weighting), with SP3's +-1 LU band and its -3 LU momentary line."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from .ears import spectrum as SP
+    fig, ax = plt.subplots(1, 1, figsize=(13, 4.5))
+    out = {}
+    colours = {"v1": "tab:red", "v2": "tab:blue"}
+    for name, br in curves.items():
+        a = SP.analyse(br.audio.astype(np.float64))
+        t0 = br.report.get("takeover", {}).get("from_s", br.plan.bar_time(-br.plan.layin_bars))
+        ref = float(np.median(a.short_lufs[(a.t >= t0 - SP.REF_S) & (a.t < t0)]))
+        c = colours.get(name, None)
+        ax.plot(a.t, a.momentary_lufs - ref, lw=0.5, color=c, alpha=0.35)
+        ax.plot(a.t, a.short_lufs - ref, lw=1.8, color=c, label=f"{name} short-term (3 s)")
+        span = (a.t >= t0) & (a.t <= br.plan.t_land)
+        out[name] = dict(ref_short_lufs=round(ref, 2), short_min_lu=round(float((a.short_lufs[span] - ref).min()), 2),
+                         short_max_lu=round(float((a.short_lufs[span] - ref).max()), 2),
+                         momentary_min_lu=round(float((a.momentary_lufs[span] - ref).min()), 2))
+    ax.axhspan(-SP.SP3_S_LU, SP.SP3_S_LU, color="0.85", zorder=0, label="SP3 short-term +-1 LU")
+    ax.axhline(-SP.SP3_M_LU, color="0.4", ls="--", lw=0.8, label="SP3 momentary -3 LU")
+    last = list(curves.values())[-1]
+    for k, t in marks_of(last).items():
+        ax.axvline(t, color="c", lw=0.8)
+        ax.text(t, 2.6, k, color="c", fontsize=8, rotation=90, va="top")
+    ax.set_ylim(-12, 3)
+    ax.set_xlabel("s")
+    ax.set_ylabel("LU re A before the transition")
+    ax.set_title(title)
+    ax.legend(fontsize=8, loc="lower left", ncol=2)
+    fig.tight_layout()
+    fig.savefig(path, dpi=80)
+    plt.close(fig)
+    return out
+
+
+def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict, scratch: bool = False,
+                compare_v1: bool = True) -> dict:
+    """Renders one pair without scratches (DJAI-297: stems and bridge first, scratch later; ``scratch``: also with the
+    stand-in scratch layer), judges each strictly, writes mp3 + json under ``private/``, the analyser PNGs and (with
+    ``compare_v1``) the before/after loudness curves under ``png/``, and copies only passing v2 clips to ``out``."""
+    from .ears import spectrum as SP
     priv = out / "private" / name
     priv.mkdir(parents=True, exist_ok=True)
+    png = out / "png"
+    png.mkdir(parents=True, exist_ok=True)
     for old in out.glob(f"{name}_*.mp3"):          # only what THIS run's gate passes stays in the owner's folder
         old.unlink()
     P = prepare_pair(inputs, cache, spec)
     a_audio, b_audio, ga, gb, ex, t_exit, ld = (P[k] for k in ("a_audio", "b_audio", "ga", "gb", "ex", "t_exit", "ld"))
-    kit_a, kit_b, last, plan = P["kit_a"], P["kit_b"], P["last"], P["plan"]
+    kit_a, kit_b, plan = P["kit_a"], P["kit_b"], P["plan"]
     results, rows = {}, {}
-    variants = [("bridge", True), ("bridge_noscratch", False)]
-    for vname, with_scratch in variants:
-        br = BB.render_bridge(a_audio, last, kit_a, b_audio, kit_b, plan, P["b_kick"] if with_scratch else None,
-                              a_drums=(P["a_drums_off"], P["a_drums"]), b_vocal_s=ld["first_vocal"],
-                              b_attacks=P["b_attacks"])
+    variants = ([("v1_noscratch", "v1", False)] if compare_v1 else []) + [("bridge_noscratch", "v2", False)]
+    if scratch:
+        variants.append(("bridge", "v2", True))
+    for vname, version, with_scratch in variants:
+        br = render_variant(P, version, with_scratch)
         res = judge_bridge(br, a_audio, b_audio, ld["first_vocal"], P["a_stems"], P["b_stems"])
-        meta = dict(pair=name, variant=vname, scratch_source=P["b_kick_info"], A=dict(file=spec["a"], grid=ga, exit=ex), B=dict(file=spec["b"], grid=gb,
-                    landing=ld), report=br.report, judge=res)
+        meta = dict(pair=name, variant=vname, version=version, scratch=with_scratch, scratch_source=P["b_kick_info"],
+                    A=dict(file=spec["a"], grid=ga, exit=ex), B=dict(file=spec["b"], grid=gb, landing=ld),
+                    roots=P["roots_info"], report=br.report, judge=res)
         (priv / f"{vname}.json").write_text(json.dumps(J._py(meta), indent=1, default=str))
         _mp3(priv, vname, br.audio)
+        SP.plot(SP.analyse(br.audio.astype(np.float64)), png / f"{name}_{vname}_analyser.png",
+                f"{name} {vname} ({res['verdict']}): {spec['a']} -> {spec['b']}", marks_of(br), br.audio)
         rows[vname] = dict(verdict=res["verdict"], failed=res["failed_blocking"], advisory=res["failed_advisory"],
                            reasons=res["reasons"])
         log.info("%s %s: %s failed=%s advisory=%s", name, vname, res["verdict"], res["failed_blocking"],
@@ -224,28 +311,33 @@ def render_pair(out: Path, inputs: Path, cache: Path, name: str, spec: dict) -> 
         for r in res["reasons"]:
             log.info("    %s", r[:300])
         results[vname] = br
-    # the beat alone (with A's echo tail): what the ride sounds like; not a transition, so not gated
+    loud = {}
+    if compare_v1:
+        loud = plot_loudness({"v1": results["v1_noscratch"], "v2": results["bridge_noscratch"]},
+                             png / f"{name}_loudness_before_after.png",
+                             f"{name}: short-term and momentary loudness, v1 (owner heard) vs v2")
+    # the bridge's own layers alone (beat, bass pulse, A's echo): what carries the ride; not a transition, so not gated
     br = results["bridge_noscratch"]
-    solo = (br.parts["beat"] + br.parts["a_fx"]) * br.gains["master"]
+    solo = sum(br.parts[k] for k in ("beat", "a_fx", "bass") if k in br.parts) * br.gains["master"]
     _mp3(priv, "beat_alone", solo)
+    import shutil
     for vname in ("bridge", "bridge_noscratch"):
-        if rows[vname]["verdict"] == "PASS":
-            import shutil
+        if vname in rows and rows[vname]["verdict"] == "PASS":
             shutil.copy(priv / f"{vname}.mp3", out / f"{name}_{vname}.mp3")
-    if rows["bridge"]["verdict"] == "PASS" and rows["bridge_noscratch"]["verdict"] == "PASS":
-        import shutil
+    if rows["bridge_noscratch"]["verdict"] == "PASS":
         shutil.copy(priv / "beat_alone.mp3", out / f"{name}_beat_alone.mp3")
     summary = dict(pair=name, a=spec["a"], b=spec["b"], a_bpm=ga["bpm"], b_bpm=gb["bpm"], plan=dict(
         method=plan.method, ride=plan.ride, t_bar0=plan.t_bar0, t_land=plan.t_land, a_exit_song_s=t_exit,
-        b_landing_song_s=ld["landing"]), kits=dict(A=kit_a.report, B=kit_b.report, A_pattern=kit_a.pattern,
-                                                   B_pattern=kit_b.pattern), clips=rows)
+        b_landing_song_s=ld["landing"]), roots=P["roots_info"], kits=dict(A=kit_a.report, B=kit_b.report,
+                                                                           A_pattern=kit_a.pattern, B_pattern=kit_b.pattern),
+        clips=rows, loudness_before_after=loud)
     (priv / "summary.json").write_text(json.dumps(J._py(summary), indent=1, default=str))
     return summary
 
 
-def run(out: Path, inputs: Path, cache: Path, pairs=None) -> dict:
+def run(out: Path, inputs: Path, cache: Path, pairs=None, scratch: bool = False, compare_v1: bool = True) -> dict:
     out.mkdir(parents=True, exist_ok=True)
-    return {p: render_pair(out, inputs, cache, p, PAIRS[p]) for p in (pairs or PAIRS)}
+    return {p: render_pair(out, inputs, cache, p, PAIRS[p], scratch, compare_v1) for p in (pairs or PAIRS)}
 
 
 def main(argv=None):
@@ -254,9 +346,11 @@ def main(argv=None):
     ap.add_argument("inputs", type=Path)
     ap.add_argument("cache", type=Path)
     ap.add_argument("--pairs", nargs="*")
+    ap.add_argument("--scratch", action="store_true", help="also render with the stand-in scratch layer (paused: DJAI-297)")
+    ap.add_argument("--no-v1", action="store_true", help="skip the v1 render and the before/after loudness curves")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    run(a.out, a.inputs, a.cache, a.pairs)
+    run(a.out, a.inputs, a.cache, a.pairs, a.scratch, not a.no_v1)
 
 
 if __name__ == "__main__":

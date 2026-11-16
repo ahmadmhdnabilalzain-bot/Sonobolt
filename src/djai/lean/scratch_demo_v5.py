@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import shutil
 from pathlib import Path
 
@@ -32,6 +33,8 @@ from . import scratch_transitions as X
 from . import scratch_ttm as S
 from .audio_io import load
 from .ears import scratch_judge as J
+
+log = logging.getLogger(__name__)
 
 LADDER_LU = (-7.0, -9.0, -11.0, -13.0, -14.9)   # A..E in 2 LU steps inside the judge's R10b window (-15..-6.5 LU):
 #                                                  only files the strict gate passes reach the owner
@@ -157,8 +160,8 @@ def render_pair(out: Path, playlist: Path, cache: Path, pair: str, spec: dict) -
                           clicks=m["rules"]["R14"]["measured"]["new_clicks"],
                           true_peak=round(m["rules"]["R15"]["measured"]["true_peak_dbtp"], 2),
                           master_gain_db=m["report"]["master_gain_db"], R17=m["rules"]["R17"]["measured"])
-        print(f"{pair} {name:28s} {rows[name]['verdict']} failed={rows[name]['failed']} advisory={rows[name]['advisory']}",
-              flush=True)
+        log.info("%s %-28s %s failed=%s advisory=%s", pair, name, rows[name]["verdict"], rows[name]["failed"],
+                 rows[name]["advisory"])
         if m["gate"]["verdict"] == "PASS":
             shutil.copy(priv / f"{name}.mp3", out / f"{pair}_{name}.mp3")
             if name == f"kick_stabs_{'ABCDE'[MIDDLE]}":

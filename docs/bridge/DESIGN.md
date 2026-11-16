@@ -135,3 +135,72 @@ The plan above is kept as written before the code. Building it against two real 
 * **Judge bug found on the way**: `scratch_judge.audible_span` (and the prototype's unpushed `stroke_segments`) take
   `frames_db`'s int(5 ms x 44.1 kHz) = 220-sample frames as 5 ms: 0.23 % late, 23 ms at 10 s into a clip. The bridge
   judge has its own corrected copies; the scratch judge's R7 golden gap (20 ms) is affected on clips over ~9 s.
+
+## As built v2 (16 Nov 2026, DJAI-295, DJAI-297): no loudness hole, no empty bridge
+
+The owner on v1: "fine... actually good", but "the moment the transition starts the vocals / loudness drop" and the long
+transition feels empty. Measured on v1 (analyser, BS.1770 short-term 3 s): 4.7 LU (pair 1) and 5.9 LU (pair 2) under A
+from the take-over to B's 1; 250 Hz-10 kHz empty. v2 is `render_bridge(..., a_cont=, b_pad=, roots=)`; without `a_cont`
+the v1 render is unchanged. Nothing in the planner renders it (see the flag below). Each change, and why (measured on
+the two pairs):
+
+* **A's lows go first, A's music stays.** The sweep is 30 -> 200 Hz (v1: 400 Hz, then A stopped on the 1). From bar 0 A
+  plays on as a loop of its chorus's fullest last 2 bars (of its last 4; song 23's very last bar thins out), without its
+  drums and lows, beat by beat on the ridden grid (`ride_slices`, `place_slices`: re-triggered, never resampled). A
+  masked ride holds the loop's fullest beat from the ride's middle, rolled to 1/2 beats in its last bar. A stays at full
+  level until B's pad comes in (the ride's last bar), then the two cross over at equal power (`in_gain`/`out_gain`), A's
+  high-pass rising 200 -> 500 Hz, its echo thrown from there on the ridden grid.
+* **B's pad**: B's intro without drums (melody stem + vocal stem with its lead lines gated out, `gate_lead`; song 18's
+  intro texture is in its vocal stem), the fullest 4 bars on B's 4-bar phrases (`pad_loop_start`), looped on B's own bars
+  (phased so it plays B's place in the phrase), lows out, with a long reverb wash (song 12's struck piano chords decayed
+  inside each bar and the momentary loudness sagged at every bar end). From the ride's last bar to the 1.
+* **The bass pulse**: a sine + 2nd + 3rd harmonic at the bass root (`bass_root`: the measured bass notes, not a key
+  finder) in A1-G#2, on the off-beat 8ths (between the kicks), mono; A's root over the ride, B's from its end.
+* **B in only 2 dB under** (v1: 6), rising those 2 dB across a sung pickup instead of stepping.
+* **The bed's balance** (`balance_to`): kick, snare, hats, pulse and the pad split into the analyser's six band groups
+  (`band_split`, a fitted graphic EQ) are fitted to A's band-group shape before the transition, over the hold, and
+  brought in with the pad (under A's loop the beat keeps the kit's own balance: it stands in for A's drums). B's voices
+  are matched to A's voice by voice (each swap on the ride level-neutral), and the kits share A's loudness gain (each kit
+  alone at its own loudness put the shared hats 10 dB down on pair 2).
+* **Levelled to A** (`level_and_lift`): A, A's loop, the beat, A's echo, the pulse and the pad are scaled together (B is
+  fixed) so the 1 s window around every beat reads A's short-term level before the transition, 0.5 LU under it
+  (`SCRATCH_ROOM_LU`: room for a later scratch layer; with one, the bed is re-levelled with it present to A's level),
+  gliding at most 0.25 LU toward B's level over B's intro; held at 0 dB on the take-over (A before it untouched) and
+  back to unity on the 1. Then an upward-only lift (`lift_dips`) on momentary dips of 0.25 s or more, 2.5 LU under A,
+  at most 6 dB, twice round. Each failed try is written at its constant (per bar: A's fade inside one bar; per beat on
+  its own: it fought the groove; a fixed A loop: the lows or the mids emptied; nodes on B's pickup: the bed went 9 dB
+  down).
+
+### The analyser in the judge (blocking)
+`ears/spectrum.py` (SP1-SP3) is wired into `ears/bridge_judge.py` as blocking rules, from the take-over to B's 1, against
+the 8 s of A before the take-over:
+
+* K-weighting fixed: `_kweight` called pyloudnorm's filter stages on the (n, 2) array, and `lfilter` filtered across the
+  two channels, not over time: the absolute LUFS was 3.6 LU off pyloudnorm's. Now within 0.2 LU (test).
+* Calibrated (`tools/qa/spectrum_calibrate.py` -> `ears/spectrum_calibration.json`): positives are the owner's 30
+  playlist songs in 592 windows (8 s reference + 8 s after, every 10 s), of which 148 are steady (short-term within
+  +-1 LU throughout: a full mix holding its level); negatives are the v1 bridges. SP2 line 0.812 (p5 of steady windows;
+  v1 0.43 / 0.52); SP3 momentary dips under -3 LU last at most 0.3 s (p95; v1 2.3 / 1.1 s); SP1 per group: max(6 dB,
+  p95), so the sub gets 13.3 dB (real songs drop it), every other group 6 dB.
+* Where A still plays its own bars (take-over to bar 0) each reference is the lower of A's level before and the
+  unedited A at that moment: its chorus end's own thinning is A's. SP3's short-term reads the 3 s windows inside the
+  bridge (centred >= 1.5 s before the 1); a window across the 1 reads B's own first bar, which BR6c judges.
+* Planned moves (`bridge_beat.planned_moves`): A's lows over the sweep until the first pulse note; B's lows held back
+  under a sung pickup.
+* Other judge changes: BR5 takes the renderer's level gain on A off its sweep measure and checks the echo where it
+  starts to carry A out (`t_echo`); BR2 times every voice's attacks against the hits near them (`local_attacks`: the
+  levelled bed put a lay-in snare 17-30 dB under the loudest one, which the whole-clip floor timed 9 ms late or missed);
+  BR8 and BR9 cover the new layers.
+
+### Planner flag (off)
+`reason.rules.BRIDGE_BEAT` / `SetState.use_bridge_beat`, `chooser.plan_transitions(use_bridge_beat=)`,
+`mix.plan(use_bridge_beat=)`, CLI `--bridge-beat`: the planner picks the bridge beat on a tempo-gap join its design table
+covers (`choose_method`). The mix renderer does not play it yet: the join renders as the tempo cut and the manifest says
+so (`renders_as`). Wiring `render_bridge` into `mix.render` waits for the owner's approval by ear.
+
+### Limits
+* Listening: nobody has listened to v2. Passing says the written rules hold.
+* The bed's fitted balance is loud on the snare (+8.7 / +10.3 dB on the kit, and B's snare +12 dB in pair 1's voice
+  match) and the pad's mid EQ is up to +15 dB: measured to fill A's band shape, not chosen by ear.
+* Rendered without scratches (DJAI-297); the `ScratchFn` path still works and re-levels with the scratch present.
+* Two pairs only; the calibration has two negatives.

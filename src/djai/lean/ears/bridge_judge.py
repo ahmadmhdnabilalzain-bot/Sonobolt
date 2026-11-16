@@ -14,6 +14,8 @@ Rules (thresholds: research/bridge/DESIGN.md; "choice" = mine, not taught):
   BR4  B on the 1                                              BR9  mono-safe lows of the bridge's own layers
   BR5  A prepared: filter sweep and echo                       BR10 key lock (no layer resampled), declared
   SC1-SC5 the scratch layer: level, audible strokes, hand strokes, not harsh, golden gap; SC6 strokes on the grid (adv.)
+  SP1-SP3 the analyser (``ears.spectrum``, DJAI-295): no band group empties, the mix does not go narrow, loudness
+          continuous (short-term within +-1 LU of A before the transition, momentary dips under 3 LU)
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from . import scratch_judge as J
+from . import spectrum as SP
 
 SR = 44100
 RATE_MEAN = (1.6, 4.0)         # BR1: BPM/s, the lessons' measured means (L06 1.6 ... L09 4)
@@ -67,6 +70,30 @@ def voice_attacks(x: np.ndarray, voice: str, sr: int = SR, floor_rel_db: float =
     return _att(_band(x, lo, hi, sr), sr, floor_rel_db=floor_rel_db, **VOICE_DETECT[voice])
 
 
+def local_attacks(x: np.ndarray, voice: str, sr: int = SR, floor_rel_db: float = -40.0, win_s: float = 4.0) -> list[float]:
+    """``voice_attacks`` in overlapping ``win_s`` windows (hop win_s / 2), each attack kept from the window it sits in the
+    middle half of: the floor is relative to the loudest hit NEAR it, not in the whole clip. v2 levels the bed over the
+    bridge, so a lay-in snare 17-30 dB under the bed's loudest one was timed 9 ms late or missed on the same samples."""
+    y = _m(x)
+    n = len(y)
+    hop = win_s / 2
+    out = []
+    t = -hop / 2
+    while t < n / sr:
+        a0, a1 = max(0.0, t), min(n / sr, t + win_s)
+        if a1 - a0 > 0.05:
+            keep0, keep1 = t + win_s / 4 - 0.05, t + 3 * win_s / 4 + 0.05     # a little overlap: a hit on the hand-off
+            for u in voice_attacks(_seg(y, a0, a1, sr), voice, sr, floor_rel_db=floor_rel_db):   # is timed by both
+                if keep0 <= a0 + u < keep1:
+                    out.append(a0 + u)
+        t += hop
+    merged: list[float] = []
+    for u in sorted(out):                       # the same hit seen by two windows counts once
+        if not merged or u - merged[-1] > 0.01:
+            merged.append(u)
+    return merged
+
+
 @dataclass
 class Context:
     a_bpm: float
@@ -85,6 +112,13 @@ class Context:
     stroke_speeds: list[dict] | None = None
     scratch_onsets: list[float] | None = None
     hit_times_all: list[float] | None = None     # every beat hit's attack, the bar after the 1 included (BR8)
+    t_start: float | None = None                 # where the transition starts (the take-over; default the lay-in): SP1-SP3
+    #                                              compare everything after it with the REF_S of A before it
+    t_echo: float | None = None                  # where A's echo starts to carry it out (v1: the ride's start, bar 0)
+    spectral_planned: list = field(default_factory=list)   # (band group, t0, t1) moves that are meant (SP1)
+    a_level_db: float = 0.0                      # the renderer's level gain on A over its last 2 beats (BR5 takes it off)
+    song_spans: list | None = None               # where a song still plays its own bars (SP1-SP3 give it its own moves);
+    #                                              None: from the transition's start to bar 0 (A's chorus end)
 
 
 @dataclass
@@ -159,7 +193,7 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
     beat = _m(parts["beat"])
     # ---- BR2 every planned hit, per voice; then the tempo from them (BR1)
     found_t, found_grid, missing = [], [], []
-    det = {v: np.array(voice_attacks(voices[v], v, sr)) for v in voices}
+    det = {v: np.array(local_attacks(voices[v], v, sr)) for v in voices}
     for row in ctx.planned:
         t, v = row[0], row[1]
         g = row[2] if len(row) > 2 else t
@@ -182,7 +216,7 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
     def flam_list(against, ctx_span):
         out = []
         for v in ("kick", "snare"):
-            bt = np.array(voice_attacks(voices[v], v, sr, floor_rel_db=-30.0))
+            bt = np.array(local_attacks(voices[v], v, sr, floor_rel_db=-30.0))     # timed against hits near them
             st = np.array(voice_attacks(against, v, sr, floor_rel_db=-30.0))
             for t in bt:
                 if st.size and ctx_span[0] <= t <= ctx_span[1]:
@@ -276,15 +310,18 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
     # ---- BR5 A prepared: the sweep and the echo
     bar_a = 240.0 / ctx.a_bpm
     a_low = _band(parts["a"], 30.0, 150.0, sr)
-    sweep = _rms_db(_seg(a_low, ctx.t_bar0 - bar_a / 2, ctx.t_bar0 - 0.02)) - _rms_db(_seg(a_low, ctx.t_layin, ctx.t_layin + bar_a))
+    # v2 levels A through the lay-in: the renderer's own gain on A over those beats is taken off (it is not the sweep)
+    sweep = (_rms_db(_seg(a_low, ctx.t_bar0 - bar_a / 2, ctx.t_bar0 - 0.02)) - _rms_db(_seg(a_low, ctx.t_layin, ctx.t_layin + bar_a))
+             - ctx.a_level_db)
     a_lvl = _rms_db(_seg(_m(parts["a"]), ctx.t_layin, ctx.t_bar0))
     fx = _m(parts.get("a_fx", np.zeros_like(parts["a"])))
-    echo1 = _rms_db(_seg(fx, ctx.t_bar0, ctx.t_bar0 + bar_a)) - a_lvl
+    t_echo = ctx.t_echo if ctx.t_echo is not None else ctx.t_bar0
+    echo1 = _rms_db(_seg(fx, t_echo, t_echo + bar_a)) - a_lvl
     echo_b = _rms_db(_seg(fx, ctx.t_b_in + 2 * bar_b, ctx.t_land)) - a_lvl
     add("BR5", "A prepared: its lows swept out before the 1, its echo carries into the ride", True,
         "pass" if sweep <= -SWEEP_DB and echo1 >= ECHO_MIN_DB else "fail",
-        dict(a_lows_last_2_beats_db=sweep, echo_first_ride_bar_db=echo1, echo_under_b_db=echo_b),
-        f"lows <= -{SWEEP_DB:g} dB, echo >= {ECHO_MIN_DB:g} dB re A")
+        dict(a_lows_last_2_beats_db=sweep, echo_first_bar_db=echo1, echo_from_s=t_echo, echo_under_b_db=echo_b),
+        f"lows <= -{SWEEP_DB:g} dB, echo >= {ECHO_MIN_DB:g} dB re A in the bar where it starts to carry A out")
     # ---- BR6 levels: short-term loudness
     win, hop = 3.0, 0.5
     starts = np.arange(0.0, len(mix) / sr - win, hop)
@@ -329,6 +366,22 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
     add("BR6b", "no dead air where the bridge carries the music (lay-in to B's intro)", True, "pass" if best * 10 < DEAD_AIR_MS else "fail",
         dict(longest_quiet_ms=best * 10, quietest_10ms_dbfs=float(fr.min()) if fr.size else None),
         f"never under {DEAD_AIR_DB:g} dBFS for {DEAD_AIR_MS:g} ms or more (choice)")
+    # ---- SP1-SP3 the analyser (DJAI-295): the mix after the transition starts against A's REF_S before it. The owner
+    # heard v1's hole (3.5-4 LU, 250 Hz-10 kHz empty) that BR6's 6 LU line let through; these are blocking
+    t_sp = ctx.t_start if ctx.t_start is not None else ctx.t_layin
+    an = SP.analyse(mix, sr)
+    # A's own arrangement before its last bar ends (its chorus thinning, a breath) is A's: there each reference is the
+    # lower of the level before and the unedited A's at that moment (refs["a"]: A as placed, at the same gain)
+    song = SP.analyse(refs["a"], sr) if "a" in refs else None
+    own_spans = ctx.song_spans if ctx.song_spans is not None else [(t_sp, ctx.t_bar0)]
+    titles = {"SP1": "spectral continuity: no band group empties (planned moves excepted)",
+              "SP2": "band occupancy: the mix does not go narrow",
+              "SP3": "loudness continuity: short-term within +-1 LU of A before, momentary dips under 3 LU"}
+    # SP3's 3 s windows end at the 1: one across it reads B's own first bar (song 12's sits 2 LU under A, song 18's
+    # 1.3 LU over), which BR6c judges as the landing
+    for f in SP.rules(an, t_sp, ctx.t_land, ctx.spectral_planned, song, own_spans):
+        add(f.rule, titles[f.rule], True, f.status, dict(f.measured, from_s=round(t_sp, 3), to_s=round(ctx.t_land, 3)),
+            f.threshold)
     # ---- BR7 peaks
     tp = J.true_peak_db(mix)
     clipped = int(np.sum(np.abs(mix) >= 0.999))
@@ -341,8 +394,9 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
     hits_t = np.array(sorted(ctx.hit_times_all if ctx.hit_times_all else [r[0] for r in ctx.planned]))
     clicks["beat"] = [round(t, 3) for t in J.click_spikes(beat, sr)
                       if not hits_t.size or np.min(np.abs(hits_t - t)) > 0.008]
-    no_fx = mix - parts.get("a_fx", 0)
-    clicks["a_fx"] = [round(t, 3) for t in J.new_clicks(mix, no_fx, sr)]
+    for k in ("a_fx", "a_ride", "pad", "bass"):          # v2's layers: A on the ride, B's pad, the bass pulse
+        if k in parts:
+            clicks[k] = [round(t, 3) for t in J.new_clicks(mix, mix - parts[k], sr)]
     if "scratch" in parts:
         sc = parts["scratch"] + parts.get("scratch_wet", 0)
         clicks["scratch"] = [round(t, 3) for t in J.new_clicks(mix, mix - sc, sr)]
@@ -351,7 +405,7 @@ def judge(mix: np.ndarray, parts: dict[str, np.ndarray], voices: dict[str, np.nd
         dict(clicks={k: v[:6] for k, v in clicks.items()}, total=n_cl),
         "0 (scratch judge's click detector: 4 kHz high-pass, second difference, 12 dB over the 6 ms around)")
     # ---- BR9 mono-safe lows of the bridge's own layers
-    own = sum(parts[k] for k in ("beat", "a_fx", "scratch", "scratch_wet") if k in parts)
+    own = sum(parts[k] for k in ("beat", "a_fx", "bass", "pad", "scratch", "scratch_wet") if k in parts)
     lo = sosfiltfilt(butter(4, 150.0, fs=sr, output="sos"), own, axis=0)
     i0, i1 = int(ctx.t_layin * sr), int(ctx.t_land * sr)
     mid_db = _rms_db((lo[i0:i1, 0] + lo[i0:i1, 1]) / 2)

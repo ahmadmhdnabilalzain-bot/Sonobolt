@@ -1,0 +1,100 @@
+{
+ "made": "2026-11-16",
+ "tool": "tools/qa/spectrum_calibrate.py",
+ "method": "positives: 30 playlist songs, 148 steady windows of 592 (8 s reference + 8 s after, every 10 s; steady = short-term within +-1 LU of the reference throughout); negatives: the v1 bridges (no scratch) from the take-over to B's 1",
+ "all_windows": {
+  "sp2_p5": 0.658,
+  "sp3_dip_p95_s": 1.7
+ },
+ "limits": "steady windows still hold the songs' own sparse bars, so the line is a percentile, not a minimum; two negatives only; a passing window means the written rule holds, not that it sounds full",
+ "sp2": {
+  "line": 0.812,
+  "percentile": 5.0,
+  "margin": 0.05,
+  "positives": {
+   "p1": 0.635,
+   "p5": 0.812,
+   "p10": 0.875,
+   "p25": 0.932,
+   "p50": 0.971
+  },
+  "positives_failing_at_line": 0.054,
+  "negatives": [
+   {
+    "pair": "pair1_15bpm",
+    "share": 0.428
+   },
+   {
+    "pair": "pair2_31bpm",
+    "share": 0.524
+   }
+  ],
+  "note": "share = the largest line a window still passes (spectrum.sp2_share)"
+ },
+ "sp1": {
+  "line_db": {
+   "sub": 13.3,
+   "bass": 6.0,
+   "low-mid": 6.0,
+   "mid": 6.0,
+   "presence": 6.0,
+   "air": 6.0
+  },
+  "percentile": 95.0,
+  "floor_db": 6.0,
+  "positives": {
+   "sub": {
+    "p50": 0.0,
+    "p90": 9.9,
+    "p95": 13.3
+   },
+   "bass": {
+    "p50": 0.0,
+    "p90": 2.7,
+    "p95": 3.6
+   },
+   "low-mid": {
+    "p50": 0.6,
+    "p90": 2.9,
+    "p95": 4.0
+   },
+   "mid": {
+    "p50": 0.6,
+    "p90": 3.2,
+    "p95": 4.1
+   },
+   "presence": {
+    "p50": 0.2,
+    "p90": 2.3,
+    "p95": 3.3
+   },
+   "air": {
+    "p50": 0.2,
+    "p90": 3.7,
+    "p95": 5.0
+   }
+  },
+  "note": "per band group: the deepest drop lasting 1 s (spectrum.sp1_drop_db); line = max(DJAI-295's 6 dB, the steady windows' 95th percentile): only the sub (and air when over 6) gets a wider line"
+ },
+ "sp3_momentary": {
+  "max_dip_s": 0.3,
+  "percentile": 95.0,
+  "positives": {
+   "p50": 0.0,
+   "p90": 0.23,
+   "p95": 0.3,
+   "p99": 0.56
+  },
+  "negatives": [
+   {
+    "pair": "pair1_15bpm",
+    "dip_s": 2.3
+   },
+   {
+    "pair": "pair2_31bpm",
+    "dip_s": 1.1
+   }
+  ],
+  "note": "the longest run of momentary loudness > 3 LU under the reference (spectrum.sp3_dip_s)"
+ }
+}

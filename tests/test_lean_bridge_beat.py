@@ -222,3 +222,164 @@ def test_rate_curve_sees_a_too_fast_ride():
     t = np.cumsum(np.full(40, 0.5))
     bpm = np.where(t < 8, 100.0, np.where(t < 10, 100 + (t - 8) * 15.0, 130.0))     # 15 BPM/s for 2 s
     assert np.nanmax(np.abs(BJ.rate_curve(t, bpm))) > BJ.RATE_PEAK_MAX
+
+
+# ---------------------------------------------------------------- v2 (DJAI-295/297): no loudness hole, no empty bridge
+def test_ride_slices_loop_and_hold():
+    rows = BB.ride_slices(6, 10, masked=False, loop_beats=8)
+    assert [r[2] for r in rows] == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]          # the 2-bar loop carries on
+    m = BB.ride_slices(4, 12, masked=True, loop_beats=8, held=2)
+    assert [r[2] for r in m[:4]] == [0, 1, 2, 3] and all(r[2] == 2 for r in m[4:])
+    assert len(m) == 4 + 4 + 8                                               # held beats, then the rolled last bar
+    assert all(r[1] - r[0] == 0.5 for r in m[-8:])
+
+
+def test_place_slices_retriggers_without_resampling_and_crossfades_to_unity():
+    p = _plan(129.0, 97.94)
+    t = np.arange(int(8.0 * SR)) / SR
+    src = np.stack([np.sin(2 * np.pi * 330 * t)] * 2, axis=1)
+    beat_s = 60.0 / 129.0
+    rows = [(float(j), float(j + 1), float(j)) for j in range(4)]
+    y = BB.place_slices(src, 0.0, 1.0, beat_s, rows, p.ride_start_beat, p.tmap, p.n)
+    t1 = float(p.tmap.time_of(p.ride_start_beat + 1))
+    i = int(round(t1 * SR)) + 1500
+    k = int(round((1.0 + beat_s - t1) * SR))        # the slice of source beat 1 plays the source itself
+    assert np.allclose(y[i:i + 500, 0], src[i + k:i + k + 500, 0], atol=1e-9)
+    # on the very first slice's start (source and clip aligned) the crossfade pair sums to one
+    ones = BB.place_slices(np.ones((len(src), 2)), 0.0, 1.0, beat_s, [(0.0, 1.0, 0.0), (1.0, 2.0, 1.0)],
+                           p.ride_start_beat, p.tmap, p.n)
+    t0 = float(p.tmap.time_of(p.ride_start_beat))
+    a, b = int((t0 + 0.05) * SR), int((float(p.tmap.time_of(p.ride_start_beat + 2)) - 0.05) * SR)
+    assert np.allclose(ones[a:b, 0], 1.0, atol=1e-9)
+
+
+def test_equal_power_handover():
+    gi, go = BB.in_gain(SR, 0.2, 0.8), BB.out_gain(SR, 0.2, 0.8)
+    assert np.allclose(gi ** 2 + go ** 2, 1.0)
+    assert gi[0] == 0 and go[0] == 1 and gi[-1] == pytest.approx(1) and go[-1] == pytest.approx(0, abs=1e-12)
+
+
+def test_bass_root_and_pulse_octave():
+    t = np.arange(4 * SR) / SR
+    x = np.sin(2 * np.pi * 87.31 * t) + 0.3 * np.sin(2 * np.pi * 174.6 * t)      # F2
+    pc, info = BB.bass_root(x)
+    assert pc == 5 and info["name"] == "F"
+    for k in range(12):
+        assert 55.0 <= BB.pulse_freq(k) < 110.0
+
+
+def test_bass_pulse_sits_between_the_kicks():
+    p = _plan()
+    y, notes = BB.bass_pulse(p.tmap, p.layin_bars, range(0, 2), [(0, 9)], p.n)
+    assert len(notes) == 2 * len(BB.BASS_STEPS)
+    for st in (0, 8):                                        # nothing sounds on the kick steps
+        t = float(p.tmap.time_of(p.layin_bars * BB.BPB + st / 4.0))
+        assert np.abs(y[int(t * SR):int((t + 0.01) * SR)]).max() < 1e-6
+
+
+def test_band_split_sums_back():
+    x = np.random.default_rng(2).standard_normal((SR, 2))
+    bands = BB.band_split(x)
+    assert set(bands) == {"sub", "bass", "low-mid", "mid", "presence", "air"}
+    assert np.allclose(sum(bands.values()), x, atol=1e-9)
+
+
+def test_balance_to_matches_the_target_shape():
+    rng = np.random.default_rng(4)
+    noise = rng.standard_normal((4 * SR, 2)) * 0.05
+    bands = BB.band_split(noise)
+    low, high = bands["sub"] + bands["bass"] + bands["low-mid"], bands["mid"] + bands["presence"] + bands["air"]
+    target = BB.group_profile(low + 0.1 * high)                      # highs 20 dB under the lows
+    gains, info = BB.balance_to(target, dict(low=low, high=high))
+    assert info["fitted"] and gains["high"] - gains["low"] == pytest.approx(-20.0, abs=2.5)
+
+
+def test_level_bed_reaches_the_target_and_holds_the_anchor():
+    rng = np.random.default_rng(5)
+    fixed = rng.standard_normal((12 * SR, 2)) * 0.02
+    own = rng.standard_normal((12 * SR, 2)) * 0.02
+    nodes = list(np.arange(2.0, 10.01, 0.5))
+    curve, rows = BB.level_bed(fixed, own, nodes, -20.0, window_s=1.0, anchor_first=True)
+    assert rows[0]["gain_db"] == 0.0 and curve[0] == pytest.approx(1.0)
+    assert all(abs(r["lufs"] - (-20.0)) < 0.3 for r in rows[2:])
+
+
+def test_lift_dips_lifts_only_sustained_dips():
+    rng = np.random.default_rng(6)
+    fixed = np.zeros((10 * SR, 2))
+    own = rng.standard_normal((10 * SR, 2)) * 0.05
+    own[int(4 * SR):int(5 * SR)] *= 0.1                    # a 1 s dip, 20 dB down
+    own[int(7 * SR):int(7.05 * SR)] *= 0.1                 # a 50 ms trough
+    curve, info = BB.lift_dips(fixed, own, -26.0, 1.0, 9.0)
+    assert curve.min() >= 1.0 - 1e-12                        # never cuts
+    assert curve[int(4.5 * SR)] > 1.5 and curve[int(7.02 * SR)] == pytest.approx(1.0, abs=0.05)
+    assert info["max_lift_db"] <= BB.DIP_LIFT_MAX_DB + 1e-9
+
+
+def test_gate_lead_keeps_the_hums_and_drops_the_lead():
+    t = np.arange(6 * SR) / SR
+    v = 0.02 * np.sin(2 * np.pi * 300 * t)
+    v[2 * SR:4 * SR] = 0.5 * np.sin(2 * np.pi * 300 * t[2 * SR:4 * SR])          # the lead line
+    y = BB.gate_lead(np.stack([v, v], axis=1))
+    assert np.abs(y[int(3 * SR):int(3.2 * SR)]).max() < 1e-3
+    assert np.abs(y[int(0.5 * SR):int(0.7 * SR)]).max() > 0.015
+
+
+def test_pad_loop_start_takes_the_fullest_phrase():
+    bar_s = 2.0
+    x = np.zeros((int(9 * bar_s * SR), 2))
+    rng = np.random.default_rng(7)
+    x[int(4 * bar_s * SR):int(8 * bar_s * SR)] = rng.standard_normal((int(4 * bar_s * SR), 2)) * 0.1
+    x[:int(4 * bar_s * SR)] = rng.standard_normal((int(4 * bar_s * SR), 2)) * 0.1
+    x[int(1 * bar_s * SR):int(2 * bar_s * SR)] = 0.0                              # bar 1 of the first phrase is a rest
+    start, info = BB.pad_loop_start(x, bar_s, 8)
+    assert start == 4 and len(info["candidates"]) == 2
+
+
+@pytest.fixture(scope="module")
+def v1_and_v2():
+    a_bpm, b_bpm = 100.0, 115.0
+    a = _song(a_bpm, 80.0, 1)
+    b = _song(b_bpm, 60.0, 2)
+    p = BB.plan_bridge(a_bpm, 60.0, b_bpm, 30.0)
+    last = a[int(59.4 * SR):int(60.2 * SR)]
+    drums = np.zeros_like(a)
+    v1 = BB.render_bridge(a, last, _kit("A"), b, _kit("B"), p, None, a_drums=(0.0, drums))
+    v2 = BB.render_bridge(a, last, _kit("A"), b, _kit("B"), p, None, a_drums=(0.0, drums), a_cont=(0.0, a),
+                          b_pad=(0.0, b), roots=(9, 4))
+    return v1, v2, a, b
+
+
+def test_v2_keeps_the_level_where_v1_dropped(v1_and_v2):
+    from djai.lean.ears import spectrum as SP
+    v1, v2, a, b = v1_and_v2
+    out = {}
+    for name, br in (("v1", v1), ("v2", v2)):
+        an = SP.analyse(br.audio.astype(np.float64))
+        t0 = br.report["takeover"]["from_s"]
+        sp3 = next(f for f in SP.rules(an, t0, br.plan.t_land) if f.rule == "SP3")
+        out[name] = sp3.measured["short_min_lu"]
+    assert out["v1"] < -2.0                       # the hole the owner heard, on synthetic songs too
+    assert out["v2"] > -1.0 and out["v2"] > out["v1"] + 1.5
+
+
+def test_v2_report_and_key_lock(v1_and_v2):
+    _, v2, _, _ = v1_and_v2
+    r = v2.report
+    assert r["version"] == "v2" and set(r["playback_ratio"].values()) == {1.0}
+    assert {"a_ride", "pad", "bass"} <= set(v2.parts)
+    assert np.abs(v2.parts["a_ride"]).max() > 0 and np.abs(v2.parts["bass"]).max() > 0
+    assert r["b_intro"]["db"] == -BB.B_INTRO_DB_V2 and r["level"]["scratch_room_lu"] == BB.SCRATCH_ROOM_LU
+    # the bed's lows stay mono
+    assert np.allclose(v2.parts["bass"][:, 0], v2.parts["bass"][:, 1])
+    # A before the take-over is untouched by the leveller
+    i = int((r["takeover"]["from_s"] - 0.5) * SR)
+    ref = BB.place(_song(100.0, 80.0, 1), v2.plan.a_offset, v2.plan.n)[:i] * v2.gains["a"]
+    assert np.allclose(v2.parts["a"][:i], ref, atol=1e-9)
+
+
+def test_planned_moves_name_the_sweep_and_a_pickup(v1_and_v2):
+    _, v2, _, _ = v1_and_v2
+    pm = BB.planned_moves(v2)
+    assert {g for g, _, _ in pm} == {"sub", "bass"}
+    assert all(t0 < v2.plan.t_bar0 < t1 for _, t0, t1 in pm[:2])
