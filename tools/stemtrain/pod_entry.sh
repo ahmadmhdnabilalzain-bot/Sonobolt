@@ -265,7 +265,9 @@ small_env() {   # numpy and soundfile only, for cutting clips before tools/steml
 }
 
 clips() {   # the scoreboard's songs: MUSDB test clips (evaluation only) and one window of every licence-safe track
-  need clips "$1" tools/stemtrain/eval_clips.py "$W/songs/musdb" --licence-safe "$LS_ROOT" ${REHEARSE:+--rehearse}
+  local pre=()                                      # Zenodo refused the pods on 16 Nov: the clips cut elsewhere, if shipped
+  [ -f "$IN/musdb-eval-clips.tar" ] && pre=(--musdb-clips "$IN/musdb-eval-clips.tar")
+  need clips "$1" tools/stemtrain/eval_clips.py "$W/songs/musdb" --licence-safe "$LS_ROOT" ${REHEARSE:+--rehearse} "${pre[@]}"
   local rc=$?
   cp "$W/songs/musdb/clips.json" "$OUT/clips.json" 2> /dev/null
   cp "$W/songs/musdb/clips_skipped.json" "$OUT/clips_skipped.json" 2> /dev/null

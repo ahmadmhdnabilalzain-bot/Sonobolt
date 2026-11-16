@@ -133,9 +133,9 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
     rel = job.get("weights_release")
     if rel is not None and not RELEASE.fullmatch(rel):
         raise Refused(f"job {name}: weights_release must be named djai-private-...")
-    inp = job.get("inputs")
-    if inp is not None and (not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns")):
-        raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
+    for inp in input_list(job):
+        if not isinstance(inp, dict) or not RELEASE.fullmatch(str(inp.get("release", ""))) or not inp.get("patterns"):
+            raise Refused(f"job {name}: inputs needs a djai-private-... release and patterns")
     vers = job.get("versions")
     if vers is not None and not (isinstance(vers, list) and vers and all(isinstance(v, str) and VERSION.fullmatch(v) for v in vers)):
         raise Refused(f"job {name}: versions must be a list of [a-z0-9-] names")
@@ -151,6 +151,13 @@ def validate_job(name: str, jobs: dict, exists=lambda path: True) -> dict:
         raise Refused(f"job {name}: not at this ref: {', '.join(missing)}"
                       + (" (" + job["_note"] + ")" if job.get("_note") else ""))
     return {**job, "name": name}
+
+
+def input_list(job: dict) -> list:
+    """A job's ``inputs``: one {release, patterns} or a list of them (a job may read a weights release and the
+    evaluation clips' release)."""
+    inp = job.get("inputs")
+    return [] if inp is None else inp if isinstance(inp, list) else [inp]
 
 
 def git_has(path: str) -> bool:
@@ -266,9 +273,9 @@ def prepare(job: dict, workdir: Path) -> tuple[str, str]:
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(workdir / "code.tgz"), "HEAD", *job["ship"]], check=True)
     inputs = workdir / "inputs"
     inputs.mkdir(exist_ok=True)
-    if job.get("inputs"):
-        pats = [x for p in job["inputs"]["patterns"] for x in ("--pattern", p)]
-        subprocess.run(["gh", "release", "download", job["inputs"]["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
+    for inp in input_list(job):
+        pats = [x for p in inp["patterns"] for x in ("--pattern", p)]
+        subprocess.run(["gh", "release", "download", inp["release"], "-R", REPO, "--dir", str(inputs), *pats], check=True)
     extra = (job.get("version_inputs") or {}).get(job.get("version"))
     if extra:
         pats = [x for p in extra for x in ("--pattern", p)]

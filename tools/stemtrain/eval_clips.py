@@ -86,6 +86,21 @@ def musdb(out: Path, zip_path: Path | None) -> list[dict]:
     return [{**m, "kind": "musdb", "set": "musdb"} for m in meta]
 
 
+def musdb_from_tar(out: Path, tar: Path) -> list[dict]:
+    """The 20 MUSDB clips cut elsewhere by the same rule (tools/stemlab/clips_remote.py = clips.py on the remote zip),
+    shipped as a private-release input when Zenodo refuses the pod (16 Nov 2026). Evaluation only (DJAI-240)."""
+    import tarfile
+    with tarfile.open(tar) as t:
+        names = t.getnames()
+        if any(n.startswith(("/", "..")) or "/../" in n for n in names):
+            raise SystemExit(f"{tar.name}: unsafe member path")
+        t.extractall(out, filter="data")
+    meta = json.loads((out / "clips.json").read_text(encoding="utf-8"))
+    if len(meta) != 20:
+        raise SystemExit(f"{tar.name}: {len(meta)} MUSDB clips, expected 20")
+    return [{**m, "kind": "musdb", "set": "musdb"} for m in meta]
+
+
 def licence_safe(out: Path, root: Path, ids: list[str] | None = None, skipped: list | None = None) -> list[dict]:
     """One window per track. A track whose pack cannot be fetched or whose audio cannot be read is left out and
     appended to ``skipped`` ({"track", "reason"}); clip ids stay those of the full index order, so they do not shift."""
@@ -133,6 +148,7 @@ def main(argv=None) -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--licence-safe", type=Path, required=True)
     ap.add_argument("--musdb-zip", type=Path)
+    ap.add_argument("--musdb-clips", type=Path, help="a tar of the MUSDB clips already cut (tools/stemlab/clips_remote.py)")
     ap.add_argument("--no-musdb", action="store_true")
     ap.add_argument("--rehearse", action="store_true", help="two small CC0 tracks, no MUSDB")
     a = ap.parse_args(argv)
@@ -142,7 +158,8 @@ def main(argv=None) -> int:
     # MUSDB's 22.7 GB download and the licence-safe fetch use different hosts: run them side by side
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(1) as pool:
-        m = None if (a.no_musdb or a.rehearse) else pool.submit(musdb, a.out, a.musdb_zip)
+        m = None if (a.no_musdb or a.rehearse) else pool.submit(musdb_from_tar, a.out, a.musdb_clips) if a.musdb_clips \
+            else pool.submit(musdb, a.out, a.musdb_zip)
         ls = licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None, skipped)
         meta = (m.result() if m else []) + ls
     (a.out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")

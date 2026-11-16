@@ -331,3 +331,19 @@ def test_musdb_download_tries_both_zenodo_urls_in_rounds_then_stops(tmp_path):
         C.download(tmp_path / "z.zip", run=lambda a, **k: (calls.append(a), type("R", (), {"returncode": 22, "stderr": "403"})())[1],
                    sleep=waits.append)
     assert len(calls) == 2 * (len(C.WAITS_S) + 1) and waits == list(C.WAITS_S)
+
+
+def test_musdb_clips_from_a_tar_cut_elsewhere(tmp_path):
+    import tarfile
+    import eval_clips as C
+    src = tmp_path / "src"
+    for i in range(20):
+        (src / f"m{i:02d}").mkdir(parents=True)
+        (src / f"m{i:02d}" / "mixture.flac").write_bytes(b"x")
+    (src / "clips.json").write_text(json.dumps([{"id": f"m{i:02d}", "genre": "EDM/electronic", "track": f"t{i}"} for i in range(20)]))
+    tar = tmp_path / "musdb-eval-clips.tar"
+    with tarfile.open(tar, "w") as t:
+        for f in sorted(src.rglob("*")):
+            t.add(f, arcname=str(f.relative_to(src)), recursive=False)
+    meta = C.musdb_from_tar(tmp_path / "out", tar)
+    assert len(meta) == 20 and all(m["kind"] == "musdb" for m in meta) and (tmp_path / "out" / "m19" / "mixture.flac").exists()

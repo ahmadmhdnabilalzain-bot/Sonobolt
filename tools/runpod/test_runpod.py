@@ -449,3 +449,12 @@ def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_p
     (R.OUT / "eval-scoreboard" / "vocals.flac").write_bytes(b"fLaC")
     calls.clear()
     assert R.mirror(run) == 0 and calls == []                    # audio never leaves through the mirror
+
+
+def test_inputs_may_be_a_list_of_releases():
+    j = R.validate_job("eval-parts", R.load("jobs.json"))
+    rel = [i["release"] for i in R.input_list(j)]
+    assert rel == ["djai-private-stemtrain-weights-20261110", "djai-private-musdb-eval-20261116"]
+    with pytest.raises(R.Refused, match="inputs needs"):
+        R.validate_job("x", {"jobs": {"x": {**JOB, "inputs": [{"release": "public-thing", "patterns": ["*"]}]}}})
+    assert R.input_list({"inputs": None}) == [] and R.input_list({"inputs": {"release": "r", "patterns": ["p"]}}) == [{"release": "r", "patterns": ["p"]}]
