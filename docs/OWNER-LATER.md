@@ -49,11 +49,10 @@ docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
       nothing to ask him; the runner's floor keeps spend inside the balance.
 
 ## Laptop terminal
-- [ ] **Archive the rejected BPM bridge (DJAI-193, DJAI-304; the cloud session's git proxy refuses tag pushes and branch
-      deletes).** In any clone of the repo on the PC:
-      `git push origin 1d4cd71b079823349ec2b506f78a4931022fc72d:refs/tags/archive/bridge-beat-20261116`
-      then `git push origin --delete claude/bridge-beat-20261110 claude/archive-bridge-v2-rejected-20261116`
-      (PR #294 is already closed; the archive branch only holds the commit until the tag exists).
+- [ ] (Optional, tidiness only) **Rejected BPM bridge (DJAI-304).** It is archived as branch
+      `claude/archive-bridge-v2-rejected-20261116` (cloud sessions cannot create tags or delete branches). PR #294 is closed.
+      If you want the old working branch gone: github.com/ahmadmhdnabilalzain-bot/djai-engine/branches, bin icon on
+      `claude/bridge-beat-20261110`. Leaving it does no harm.
 - [ ] **First Azure deploy blocked (10 Nov 18:49 UTC): the Azure sign-in for GitHub needs its subject updated.** GitHub now
       names this repository by its permanent ids in the deploy token (AADSTS700213 refused the old subject). **Local**
       (needs the owner-level `az login`, no password typed into chat), in Git Bash on the PC, one command:
