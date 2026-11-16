@@ -113,9 +113,13 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     LS.refuse_restricted(a.licence_safe)
     a.out.mkdir(parents=True, exist_ok=True)
-    meta = [] if (a.no_musdb or a.rehearse) else musdb(a.out, a.musdb_zip)
     skipped: list[dict] = []
-    meta += licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None, skipped)
+    # MUSDB's 22.7 GB download and the licence-safe fetch use different hosts: run them side by side
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as pool:
+        m = None if (a.no_musdb or a.rehearse) else pool.submit(musdb, a.out, a.musdb_zip)
+        ls = licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None, skipped)
+        meta = (m.result() if m else []) + ls
     (a.out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     (a.out / "clips_skipped.json").write_text(json.dumps(skipped, indent=1), encoding="utf-8")
     n_ref = sum(m["kind"] == "ref" for m in meta)

@@ -3,7 +3,8 @@
 #
 #   bash tools/stemtrain/pod_entry.sh                 # smoke: the stems-finetune-smoke job (Gate 0 on the pod + GPU check)
 #   bash tools/stemtrain/pod_entry.sh train HEAD      # train-drums / train-bass / train-vocals (continues across dispatches)
-#   bash tools/stemtrain/pod_entry.sh eval            # eval-scoreboard: every public model and the cascade, same songs
+#   bash tools/stemtrain/pod_entry.sh eval            # eval-scoreboard: the eligible public models, cascade, tuning
+#   bash tools/stemtrain/pod_entry.sh competitors     # eval-competitors: every other public model, same songs
 #   bash tools/stemtrain/pod_entry.sh parts           # eval-parts: the fine-tuned parts against the cascade, same songs
 #   bash tools/stemtrain/pod_entry.sh listen          # listen-render: 3 songs x 4 stems as FLAC for the owner's ears (JOB_VERSION)
 #
@@ -267,19 +268,34 @@ clips() {   # the scoreboard's songs: MUSDB test clips (evaluation only) and one
   cp "$W/songs/musdb/clips_skipped.json" "$OUT/clips_skipped.json" 2> /dev/null
 }
 
-eval_all() {
+eval_all() {   # eval-scoreboard (STEMLAB_SET a) and eval-competitors (b): see tools/stemlab/pod.py
+  local set=${1:-a}
   (apt-get update -qq && apt-get install -y -qq libsndfile1) > /dev/null 2>&1 || true
   need small_env small_env || return 1
   clips /e/bin/python
-  # every public model of PR #204 and its combinations (tools/stemlab/pod.py, its own install and priority order) on
-  # those clips; it stops separating 40 minutes before the deadline so the cascade and the table fit
-  need stemlab env SONGS_DIR="$W/songs" RESULT_PATH="$OUT/stemlab_results.json" POD_EXPIRES_AT=$(( DEADLINE - 2400 )) \
-    STEMLAB_WORK="$W/stemlab" ${REHEARSE:+SHORT=8 FORCE_TORCH_INDEX=cpu} python3 tools/stemlab/pod.py
+  # set a: the public models a product may use, their cascades and tuning variants; the rest of the hour budget is for
+  # weights, the tuning, the cascade and the tables. Set b: every other public model, for the comparison only.
+  local reserve=2700                                # tuning ~10 min, weights, the cascade ~15 min, the tables
+  [ "$set" = b ] && reserve=900
+  need stemlab env SONGS_DIR="$W/songs" RESULT_PATH="$OUT/stemlab_results.json" POD_EXPIRES_AT=$(( DEADLINE - reserve )) \
+    STEMLAB_WORK="$W/stemlab" STEMLAB_SET="$set" ${REHEARSE:+SHORT=8 FORCE_TORCH_INDEX=cpu} python3 tools/stemlab/pod.py
+  if [ "$set" = a ]; then
+    # DJAI-297: tune on the tune half from the cached separations, report the held-out half (tools/stemtrain/tune.py)
+    local how=need
+    [ -n "${REHEARSE:-}" ] && how=may              # two rehearsal clips may both fall on one half
+    $how tune $PY tools/stemtrain/tune.py "$W/stemlab" "$OUT/stemlab_results.json" --out "$OUT/tune"
+  fi
   rm -rf "$W/stemlab/o"
-  need weights weights bsr4 syh mega
-  need cascade $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts_cascade.jsonl"
+  if [ "$set" = a ]; then
+    need weights weights bsr4 syh mega
+    need cascade $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts_cascade.jsonl"
+  fi
   rm -rf "$W/songs" "$OUT/stems"                     # MUSDB is evaluation only and leaves with the pod's disk; no audio out
-  need scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/stemlab_results.json" "$OUT/parts_cascade.jsonl" --out "$OUT/scoreboard"
+  local rows=("$OUT/stemlab_results.json")
+  [ -f "$OUT/parts_cascade.jsonl" ] && rows+=("$OUT/parts_cascade.jsonl")
+  need scoreboard $PY tools/qa/stems_scoreboard.py "${rows[@]}" --out "$OUT/scoreboard"
+  [ -f "$OUT/tune_rows.jsonl" ] && need scoreboard_heldout $PY tools/qa/stems_scoreboard.py "${rows[@]}" "$OUT/tune_rows.jsonl" \
+    --split held-out --out "$OUT/scoreboard_heldout"
   return 0
 }
 
@@ -337,7 +353,8 @@ log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
 case $MODE in
   smoke) smoke ;;
   train) train ;;
-  eval) eval_all ;;
+  eval) eval_all a ;;
+  competitors) eval_all b ;;
   parts) parts ;;
   listen) listen ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
