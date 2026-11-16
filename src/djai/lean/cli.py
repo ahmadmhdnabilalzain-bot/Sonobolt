@@ -34,15 +34,6 @@ STYLES = ("djedit", "chorus", "outro")
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
-def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
-    """Same activity rule as the mix report: 50 ms RMS, p95 - 15 dB, >= -45 dBFS."""
-    win = int(0.05 * rate)
-    m = vocals.mean(axis=1).astype(np.float64)
-    n = len(m) // win
-    db = 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
-    return float(max(np.percentile(db, 95) - 15, -45))
-
-
 def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     """Objective checks on a prepared edit (advisory, not listening acceptance).
 
