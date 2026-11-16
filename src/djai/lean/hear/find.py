@@ -81,8 +81,14 @@ def _not_available(text: str, why: str) -> dict:
             "summary": f"Text matching is not available: {why}."}
 
 
-def find(text: str, clips, *, backend=None, top: int = 5, tagger_model=None, names: bool = False) -> dict:
-    """Rank ``clips`` (paths, arrays as (array, rate), or Clips) against ``text``."""
+def find(text: str, clips, *, backend=None, top: int = 5, tagger_model=None, names: bool = False,
+         calibrated: bool = True) -> dict:
+    """Rank ``clips`` (paths, arrays as (array, rate), or Clips) against ``text``.
+
+    Route order: an explicit ``backend``; else the calibrated CLAP route (``match.rank``) when the CLAP weights and their
+    calibration are installed; else the AudioSet vocabulary route. To find moments inside ONE recording use
+    ``moments.find_moments``.
+    """
     if not isinstance(text, str) or not text.strip():
         raise ValueError("find needs a text query.")
     if len(text) > 300:
@@ -90,6 +96,12 @@ def find(text: str, clips, *, backend=None, top: int = 5, tagger_model=None, nam
     loaded = [load_clip(c, names=names, label=f"clip{i + 1}") for i, c in enumerate(clips)]
     if not loaded:
         raise ValueError("find needs at least one clip.")
+    if backend is None and tagger_model is None and calibrated:
+        from . import match, semantic
+        if semantic.available()[0]:
+            res = match.rank(loaded, text, top=top, names=names)
+            res.update(kind="find", route="clap-calibrated")
+            return res
     if backend is not None:
         be = models.backend(backend) if isinstance(backend, str) else backend
         t = np.asarray(be.embed_text([text]), np.float64)[0]

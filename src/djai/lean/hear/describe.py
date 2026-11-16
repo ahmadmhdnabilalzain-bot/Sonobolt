@@ -12,7 +12,7 @@ import numpy as np
 
 from .. import energy as energy_model
 from .. import genre as genre_rules
-from . import classes, measure, rhythm, timeline as tl
+from . import classes, measure, rhythm, semantic, shape, timeline as tl
 from .audio import Clip, load_clip
 from .words import clock, hz, join_words, r
 
@@ -34,7 +34,14 @@ METHODS = {
                   "dynamics, spectrum and rhythm descriptors, fitted to published energy values of 27 songs",
         "limits": "heuristic 0..1 score with its own confidence (capped at 0.5 without stems); not a probability and not "
                   "validated on our own songs"},
+    **shape.METHODS,
     "events": tl.METHODS["events"],
+    "sounds_like": {
+        "method": "LAION CLAP (larger_clap_general, apache-2.0) embeds up to six 10 s windows; each of our vocabulary "
+                  "descriptions is scored by cosine, corrected by its mean on reference music (bias), then z-scored "
+                  "among all descriptions for this clip; bands of z carry held-out precision (calibration.json)",
+        "limits": "validated only for kit one-shots, constructed probes, plain signals and one scratch reference; genre, "
+                  "voices, instruments inside a mix and structure are unvalidated hints. z is not a probability"},
 }
 
 
@@ -68,8 +75,12 @@ def _genre(clip: Clip, rh: dict, tag_scores: dict | None, labels: list[str] | No
 
 
 def describe(src, *, tags: bool = True, events: bool = True, energy: bool = True, tagger_model=None, start: float | None = None,
-             end: float | None = None, rate: int | None = None, names: bool = False) -> dict:
-    """Structured description plus ``summary``. ``tagger_model`` overrides the local Cnn14 (used by tests)."""
+             end: float | None = None, rate: int | None = None, names: bool = False, words: bool = True) -> dict:
+    """Structured description plus ``summary``. ``tagger_model`` overrides the local Cnn14 (used by tests).
+
+    ``words`` adds ``sounds_like``: calibrated descriptions from the text-audio model (``semantic``), left out and named
+    under ``unavailable`` when the CLAP weights or their calibration are not installed.
+    """
     clip = load_clip(src, rate, start=start, end=end, names=names)
     m = measure.measure_all(clip)
     rh = rhythm.analyse(clip)
@@ -90,6 +101,11 @@ def describe(src, *, tags: bool = True, events: bool = True, energy: bool = True
         out["key"] = None
         unavailable.append({"field": "key", "why": "the key estimate failed on this audio"})
     out["loudness"], out["dynamics"] = m["loudness"], m["dynamics"]
+    try:
+        out["shape"] = shape.measure_shape(clip)
+    except Exception as exc:                       # odd audio must not sink the rest
+        log.warning("shape measurement failed: %s", exc)
+        unavailable.append({"field": "shape", "why": "the envelope measurement failed on this audio"})
     out["balance"], out["stereo"], out["noise_floor"] = m["balance"], m["stereo"], m["noise_floor"]
 
     tag_scores, labels, sc = None, None, None
@@ -137,6 +153,18 @@ def describe(src, *, tags: bool = True, events: bool = True, energy: bool = True
         except Exception as exc:
             log.warning("event scan failed: %s", exc)
             unavailable.append({"field": "notable_events", "why": "the event scan failed on this audio"})
+    if words:
+        ok, why = semantic.available()
+        if ok and m["loudness"]["sample_peak_dbfs"] is not None and m["loudness"]["sample_peak_dbfs"] < -70.0:
+            ok, why = False, "near-silent audio (peak below -70 dBFS): model descriptions of silence mean nothing"
+        if ok:
+            try:
+                out["sounds_like"] = semantic.describe_clip(clip)
+            except Exception as exc:                   # a model failure must not sink the measurements
+                log.warning("text-audio description failed: %s", exc)
+                unavailable.append({"field": "sounds_like", "why": "the text-audio model failed on this audio"})
+        else:
+            unavailable.append({"field": "sounds_like", "why": why})
     out["unavailable"] = unavailable
     out["methods"] = METHODS
     out["summary"] = summary(out)
@@ -163,6 +191,8 @@ def summary(d: dict) -> str:
                  + f"; crest {d['dynamics']['crest_db']:.1f} dB.")
     else:
         s.append(f"Too quiet or short for an integrated loudness; peak {ld['sample_peak_dbfs']:.1f} dBFS.")
+    if d.get("shape") and d["source"]["duration_s"] < 2.5:
+        s.append(shape.words(d["shape"]))
     s.append(_band_sentence(d["balance"]))
     sc = d.get("sound_classes")
     if sc:
@@ -174,6 +204,9 @@ def summary(d: dict) -> str:
     g = d.get("genre")
     if g:
         s.append(f"Genre guess (a ranking, not a probability): {g['family']}, next {join_words(g['alternatives'])}.")
+    sl = d.get("sounds_like")
+    if sl:
+        s.append(_sounds_like(sl))
     e = d.get("energy")
     if e:
         s.append(f"Energy {e['score']:.2f} of 1 (heuristic, confidence {e['confidence']:.2f}).")
@@ -185,3 +218,24 @@ def summary(d: dict) -> str:
     if d["unavailable"]:
         s.append("Not available: " + join_words([f"{u['field']} ({u['why']})" for u in d["unavailable"]]) + ".")
     return " ".join(s)
+
+
+def _sounds_like(sl: dict) -> str:
+    """One sentence from the calibrated tags: validated readings, unvalidated hints, production readings."""
+    def one(t):
+        return f"{t['description']} (z {t['z']:+.1f})"
+
+    top = [t for t in sl["top"] if t["verdict"] != "no match"][:3]
+    if top:
+        s = f"Reads as (calibrated, {top[0]['verdict']}): " + join_words([one(t) for t in top])
+        if sl["other_readings"]:
+            s += "; other readings: " + join_words([f"{one(t)} [{t['category']}]" for t in sl["other_readings"]])
+    else:
+        close = sl["closest_any"][:2]
+        s = "No description in the vocabulary stands out (closest: " + join_words([one(t) for t in close]) + "; tentative)"
+    hints = [t for t in sl["hints"] if t["verdict"] != "no match"][:3]
+    if hints:
+        s += ". Unvalidated hints (genre, voices, instruments in a mix): " + join_words([one(t) for t in hints])
+    if sl["faults"]:
+        s += ". Production readings: " + join_words([one(t) for t in sl["faults"][:3]])
+    return s + "."

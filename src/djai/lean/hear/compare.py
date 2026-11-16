@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import classes, measure, rhythm, timeline as tl
+from . import calib, classes, measure, rhythm, semantic, timeline as tl
 from .audio import Clip, HearError, load_clip
 from .words import hz, join_words, jsonable, octaves_words, r
 
@@ -207,9 +207,14 @@ def differences(ours: dict, refs: list[dict]) -> list[dict]:
 
 
 def compare(clip, refs, *, tags: bool = True, tagger_model=None, embed_model=None, top: int = 6,
-            rate: int | None = None, names: bool = False) -> dict:
-    """Compare ``clip`` (path or array) with ``refs`` (paths, a directory, clips or (array, rate) pairs)."""
-    ours_clip = load_clip(clip, rate, names=names)
+            rate: int | None = None, names: bool = False, words: bool = True, start: float | None = None,
+            end: float | None = None) -> dict:
+    """Compare ``clip`` (path or array) with ``refs`` (paths, a directory, clips or (array, rate) pairs).
+
+    ``words`` adds ``clap``: CLAP embedding similarity to every reference, typicality against the reference set and what
+    the clip and the references read as; named under ``unavailable`` when the text-audio model is not installed.
+    """
+    ours_clip = load_clip(clip, rate, start=start, end=end, names=names)
     ref_clips = [_load_ref(x, i, names) for i, x in enumerate(collect_refs(refs))]
     unavailable = []
     s_ours = statistics(ours_clip, tagger_model, tags)
@@ -269,6 +274,15 @@ def compare(clip, refs, *, tags: bool = True, tagger_model=None, embed_model=Non
         typ = {"distance_to_reference_median_db": r(d_ours, 2), "percentile_among_references": r(pct, 0),
                "reading": "further out than " + f"{pct:.0f}% of the references" if pct >= 50 else
                           f"within the spread of the references ({pct:.0f}th percentile)"}
+    clap_block = None
+    if words:
+        ok, why = semantic.available()
+        if ok:
+            clap_block = _clap_block(ours_clip, ref_clips, top)
+            for row, c in zip(rows, clap_block.pop("per_ref_cosine")):
+                row["clap_cosine"] = c
+        else:
+            unavailable.append({"field": "clap (similarity, typicality, readings)", "why": why})
     out = {"kind": "compare", "clip": {"name": ours_clip.name, "duration_s": r(ours_clip.duration, 2)},
            "references": {"count": len(ref_clips), "names": [c.name for c in ref_clips]},
            "statistics": {"ours": jsonable(s_ours), "reference_median": jsonable(
@@ -276,8 +290,37 @@ def compare(clip, refs, *, tags: bool = True, tagger_model=None, embed_model=Non
                 for k in s_ours if any(x.get(k) is not None for x in s_refs)})},
            "differences": diffs, "key": key_note, "per_reference": rows, "nearest": [x["name"] for x in rows_sorted[:3]],
            "typicality": typ, "unavailable": unavailable, "methods": METHODS}
+    if clap_block:
+        out["clap"] = clap_block
+        out["methods"] = {**METHODS, "clap_typicality": CLAP_METHOD}
     out["summary"] = summary(out, top)
     return out
+
+
+CLAP_METHOD = {
+    "method": "mean CLAP embedding (up to six 10 s windows) of the clip and of each reference; typicality = the mean cosine "
+              "of the clip to its k nearest references against the same number for each reference to its own k nearest "
+              "neighbours (z, percentile); readings = calibrated description tags of the clip and of the references' mean",
+    "limits": "needs 3+ references; at or above z -1 fits the set, below -2 is an outlier; the model was not trained on "
+              "DJ sets, so 'unlike the references' means unlike in how a general audio model hears them"}
+
+
+def _clap_block(ours: Clip, refs: list, top: int) -> dict:
+    ea = semantic.embedding(ours)
+    R = np.vstack([semantic.embedding(c) for c in refs])
+    cos = R @ ea
+    order = np.argsort(-cos)
+    block = {"per_ref_cosine": [r(float(x), 3) for x in cos],
+             "nearest": [{"name": refs[i].name, "cosine": r(float(cos[i]), 3)} for i in order[:3]],
+             "typicality": calib.typicality(ea, R, min(5, max(1, len(refs) - 1)))}
+    mean = R.mean(axis=0)
+    mean /= max(np.linalg.norm(mean), 1e-12)
+    mine, theirs = semantic.tags(ea, 3), semantic.tags(mean, 3)
+    block["ours_reads_as"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in mine["top"][:3]]
+    block["references_read_as"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in theirs["top"][:3]]
+    block["faults_in_ours"] = [{k: t[k] for k in ("description", "z", "verdict")} for t in mine["faults"][:3]
+                              if t["key"] not in {f["key"] for f in theirs["faults"]}]
+    return block
 
 
 def summary(c: dict, top: int = 6) -> str:
@@ -294,4 +337,16 @@ def summary(c: dict, top: int = 6) -> str:
     cos = [x["embedding_cosine"] for x in c["per_reference"] if x["embedding_cosine"] is not None]
     if cos:
         s += f" Embedding cosine to the references: {min(cos):.2f} to {max(cos):.2f}."
+    cl = c.get("clap")
+    if cl:
+        t = cl["typicality"]
+        if t.get("available"):
+            s += (f" CLAP typicality z {t['z']:+.1f} ({t['percentile']:.0f}th percentile of how close the references are "
+                  f"to each other): {t['reading']}.")
+        if cl["ours_reads_as"] and cl["references_read_as"]:
+            s += (f" Ours reads as {cl['ours_reads_as'][0]['description']}; the references read as "
+                  f"{cl['references_read_as'][0]['description']}.")
+        if cl["faults_in_ours"]:
+            s += " Production readings only in ours: " + join_words([f"{x['description']} (z {x['z']:+.1f})"
+                                                                     for x in cl["faults_in_ours"]]) + "."
     return s

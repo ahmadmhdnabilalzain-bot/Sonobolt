@@ -225,8 +225,44 @@ def score_features(f: dict) -> tuple[float, list[dict]]:
     return z, inds
 
 
+CLAP_METHOD = {
+    "method": "a logistic head on the CLAP embedding (mean over up to six 10 s windows) trained to tell finished records "
+              "(his songs, the two reference DJ mixes) from our own renders, fused with the measurement score by weights "
+              "fitted on held-out predictions (realness_clap.json)",
+    "limits": "the label is 'our render' against 'finished record', not 'synthetic' against 'real'; few sources, one "
+              "synthesiser family; held-out AUC is in realness_clap.json and docs/hear/PARITY.md"}
+
+
+def _clap_part(clip: Clip, z_measure: float) -> tuple[dict | None, dict | None]:
+    """(result, unavailable entry) of the CLAP head and the fusion for this clip."""
+    from . import realclap, semantic
+    w = realclap.load()
+    if w is None:
+        return None, {"field": "clap head", "why": "no realness_clap.json (python -m djai.lean.hear.calibfit fit)"}
+    ok, why = semantic.available()
+    if not ok:
+        return None, {"field": "clap head", "why": why}
+    if w.get("model_sha256") and semantic._OVERRIDE is None:
+        from . import clap
+        sha = clap._verified(str(clap.clap_dir()))["assets"]["model.safetensors"]["sha256"]
+        if sha != w["model_sha256"]:
+            return None, {"field": "clap head", "why": "realness_clap.json was fitted for different CLAP weights"}
+    emb, spans = semantic.windows(clip)
+    zc = realclap.head_z(emb, w)
+    z_clap = float(zc.mean())
+    zf = float(realclap.fuse(z_clap, float(np.clip(z_measure, -realclap.CLIP_Z, realclap.CLIP_Z)), w))
+    idx = float(1.0 / (1.0 + np.exp(-np.clip(zf, -30.0, 30.0))))
+    row = semantic.tags(semantic.embedding(clip), 1)["best_per_category"].get("character")
+    ctx = [row] if row else []
+    return {"context_reading": ({"description": ctx[0]["description"], "z": ctx[0]["z"], "verdict": ctx[0]["verdict"],
+                                 "note": "weak context only; the trained head decides"} if ctx else None),
+            "clap_z": r(z_clap, 2), "clap_index": r(float(1 / (1 + np.exp(-z_clap))), 2), "fused_z": r(zf, 2),
+            "fused_index": r(idx, 2), "windows": len(spans), "fusion": w["fusion"],
+            "heldout": w.get("report", {}).get("heldout_fused") or w.get("report", {}).get("heldout_clap_head")}, None
+
+
 def realness(src, *, start: float | None = None, end: float | None = None, rate: int | None = None,
-             names: bool = False) -> dict:
+             names: bool = False, words: bool = True) -> dict:
     clip = load_clip(src, rate, start=start, end=end, names=names)
     peak_db = 20 * np.log10(max(float(np.abs(clip.stereo).max()), 1e-9))
     base = {"kind": "realness", "source": {"name": clip.name, "duration_s": r(clip.duration, 2)},
@@ -258,5 +294,20 @@ def realness(src, *, start: float | None = None, end: float | None = None, rate:
     s += " Not measured: " + join_words(NOT_MEASURED) + "."
     base.update(verdict=verdict, synthetic_likeness=r(index, 2), score=r(z, 2), indicators=inds, summary=s,
                 thresholds={"code_made_at": CODE_MADE_AT, "recorded_at": RECORDED_AT},
-                fitted={"method": weights()["method"], "limits": weights()["limits"]})
+                fitted={"method": weights()["method"], "limits": weights()["limits"]}, unavailable=[])
+    if words:
+        part, missing = _clap_part(clip, z)
+        if missing:
+            base["unavailable"].append(missing)
+        if part:
+            fi = part["fused_index"]
+            fv = "reads as code-made" if fi >= CODE_MADE_AT else "reads as recorded" if fi <= RECORDED_AT \
+                else "mixed or cannot tell"
+            base["measurement_only"] = {"verdict": verdict, "synthetic_likeness": r(index, 2)}
+            base["clap"] = part
+            base["verdict"], base["synthetic_likeness"] = fv, fi
+            base["methods"] = {**METHODS, "clap_head": CLAP_METHOD}
+            base["summary"] = (f"Heuristic reading: {fv} (fused index {fi:.2f} of 1: CLAP head {part['clap_index']:.2f}, "
+                               f"measurement head {index:.2f}; not a probability). " + s.split(". ", 1)[1]
+                               if ". " in s else s)
     return base

@@ -229,8 +229,13 @@ def _playing(scores_row: np.ndarray, labels: list[str]) -> list[str]:
 
 def timeline(src, per: str = "bar", window_s: float = 4.0, *, tags: bool = True, tagger_model=None,
              start: float | None = None, end: float | None = None, rate: int | None = None,
-             names: bool = False) -> dict:
-    """The listening transcript of a clip. ``per`` is 'bar' or 'seconds'; ``window_s`` sets the seconds window."""
+             names: bool = False, detail: bool = False, cuts: list[float] | None = None, words: bool = True) -> dict:
+    """The listening transcript of a clip. ``per`` is 'bar' or 'seconds'; ``window_s`` sets the seconds window.
+
+    ``detail`` adds the fine layer of ``events``: ``sound_events`` (refined onset times, rise over the background, band,
+    and with the text-audio model a calibrated tag), ``sections`` (where the sound changes character), ``loudness_curve``
+    (short-term LUFS every second); ``cuts`` (cue times in seconds, implies ``detail``) adds ``cut_alignment``.
+    """
     if per not in ("bar", "seconds"):
         raise ValueError("per must be 'bar' or 'seconds'")
     if not 0.5 <= window_s <= 60.0:
@@ -278,8 +283,28 @@ def timeline(src, per: str = "bar", window_s: float = 4.0, *, tags: bool = True,
                                             "bars": rhythm.METHODS["bars.downbeat_phase"]}.items()}}
     if note:
         result["note"] = note
+    if detail or cuts:
+        _detail(clip, result, tags and words, cuts)
     result["summary"] = summary(result)
     return result
+
+
+def _detail(clip: Clip, result: dict, words: bool, cuts: list[float] | None) -> None:
+    """The fine layer: sound events, sections, loudness curve, cue alignment (see ``events``)."""
+    from . import events as ev
+    fine = ev.describe_events(clip, tags=words)
+    result["sound_events"] = fine["events"]
+    result["unavailable"] += fine["unavailable"]
+    sec = ev.sections(clip, use_clap=words)
+    result["sections"] = sec["sections"]
+    result["section_boundaries"] = sec["boundaries"]
+    result["unavailable"] += sec["unavailable"]
+    st = measure.loudness_track(clip).short_term()
+    step = 10                                           # sub-blocks are 100 ms: one point per second
+    result["loudness_curve"] = {"hop_s": 1.0, "short_term_lufs": [r(float(v), 1) for v in st[::step]]}
+    if cuts:
+        result["cut_alignment"] = ev.cut_alignment(np.array([e["t"] for e in fine["events"]]), [float(c) for c in cuts])
+    result["methods"] = {**result["methods"], **{f"detail.{k}": v for k, v in ev.METHODS.items()}}
 
 
 def summary(res: dict) -> str:
@@ -295,6 +320,25 @@ def summary(res: dict) -> str:
     if energy:
         top = int(np.argmax(energy))
         s += f" Most energetic around {clock(wins[top]['start'])} (energy is relative to this clip)."
+    if res.get("sound_events") is not None:
+        se = res["sound_events"]
+        s += f" {len(se)} sound events found (onsets refined to the attack)"
+        tagged = [e for e in se if e.get("tag") and e["tag"]["verdict"] != "no match"]
+        if tagged:
+            from collections import Counter
+            top = Counter(e["tag"]["key"] for e in tagged).most_common(3)
+            s += "; most tagged: " + join_words([f"{k.replace('_', ' ')} x{n}" for k, n in top]) + " (hints)"
+        s += "."
+    if res.get("sections"):
+        sc = res["sections"]
+        s += f" {len(sc)} section{'s' if len(sc) != 1 else ''}"
+        if len(sc) > 1:
+            s += " changing at " + join_words([clock(b["t"]) for b in res["section_boundaries"][:6]])
+        s += "."
+    if res.get("cut_alignment"):
+        ca = res["cut_alignment"]
+        s += (f" {ca['within_one_frame']} of {len(ca['cues'])} cues have a sound within one frame ({ca['frame_ms']:.0f} ms)"
+              + (f", median offset {ca['median_offset_ms']:+.0f} ms" if ca["median_offset_ms"] is not None else "") + ".")
     if ev:
         parts = [f"{e['clock']} {e['kind'].replace('_', ' ')}" for e in ev[:12]]
         s += " Events: " + join_words(parts) + ("." if len(ev) <= 12 else f", and {len(ev) - 12} more.")
