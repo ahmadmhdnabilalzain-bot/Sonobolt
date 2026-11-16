@@ -23,6 +23,9 @@ He only signs in or pays where marked **owner**.
 6. Google Search Console for sonobolt.com and sonobolt.ae (browser).
 7. Scratch competition routines from YouTube into the private release (YouTube refuses the cloud), when scratch resumes.
 8. Optional tidiness: delete branch `claude/bridge-beat-20261110` (cloud sessions cannot delete branches).
+9. Ear test (DJAI-310/312): create the private draft release `djai-private-alm-ear-test-20261116`, upload
+   `alm-ear-clips-v1.tar` (sent in chat 16 Nov; sha256 a63d6175...03f4e), then dispatch `runpod-run.yml` job `alm-ear-test`
+   (mode read-only, then paid, max_usd 3.00). Cloud sessions cannot create releases or upload files.
 
 **Only he can decide or hear** (asked when the work reaches them, not before):
 - Real Stripe test payment and refund; analytics on (DPA signed 9 Nov per DJAI-202).
