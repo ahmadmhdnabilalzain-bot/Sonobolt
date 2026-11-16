@@ -9,6 +9,9 @@ Status words used here: **implemented** (code and unit tests on synthetic audio)
 real audio, numbers reported, nobody listened), **not validated by listening** (everything). Heuristic scores are not
 probabilities.
 
+Learned perception (Audiobox Aesthetics, Cnn14), the taste model fitted on the owner's verdicts and the stems view
+are in `docs/hear/PERCEPTION.md` (`perceive`, `judge`, `stems`).
+
 ## Use
 
 ```sh
