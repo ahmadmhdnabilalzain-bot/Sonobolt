@@ -372,9 +372,9 @@ Includes track analysis.
 - [x] DJAI-292 Website accepted by the owner (10 Nov).
 - [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128.
 - [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
-- [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
+- [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later. 16 Nov: bridge v2 implemented and measured on both pairs (all blocking rules pass, SP1-SP3 blocking and calibrated; short-term within -1.0..+0.9 LU of A, v1 -4.7/-5.9): docs/bridge/STATUS-2026-11-16.md. Not listened to; hype vocals still later.
 - [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
-- [~] DJAI-297 Stems to 100% (own measured numbers, tuned parameters, final table) and bridge to 100%; then scratch with his files; then trial mix with his files.
+- [~] DJAI-297 Stems to 100% (own measured numbers, tuned parameters, final table) and bridge to 100%; then scratch with his files; then trial mix with his files. Bridge part (16 Nov): v2 rendered without scratches, both pairs pass; planner flag `use_bridge_beat` off (renders as the tempo cut until he approves); waits for his ear.
 - [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights.
 - [ ] DJAI-299 Lessons from cog-musicgen-remixer, MuLaCover, subwave, audiocraft: study notes, our own builds of the useful functions, commercial-safe only.
 - [x] DJAI-300 Standing rule: coordinator on Opus; helper agents on the smallest fitting model (Haiku, Sonnet, Opus only when needed), set on every launch. In AGENTS.md.
