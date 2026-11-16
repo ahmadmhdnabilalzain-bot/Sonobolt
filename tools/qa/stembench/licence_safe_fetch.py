@@ -77,12 +77,21 @@ def plan(tracks: list[dict]) -> list[dict]:
 
 # --------------------------------------------------------------------------- network (replaced in tests)
 class Net:
+    """HTTP GET with retries. A 5xx, 429, a reset or a timeout is retried with exponential backoff (5, 15, 45, 120,
+    120 s); any other HTTP answer (404, 403) is final at once, since asking again cannot change it."""
+    DELAYS = (5, 15, 45, 120, 120)
+
     def __init__(self, opener=None, sleep=time.sleep):
         self.open = opener or (lambda url: urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}),
                                                                  timeout=120))
         self.sleep = sleep
 
-    def get(self, url: str, dest: Path | None = None, tries: int = 4):
+    @staticmethod
+    def transient(e: OSError) -> bool:
+        code = getattr(e, "code", None)
+        return code is None or code >= 500 or code == 429
+
+    def get(self, url: str, dest: Path | None = None, tries: int = len(DELAYS) + 1):
         for i in range(tries):
             try:
                 with self.open(url) as r:
@@ -92,13 +101,17 @@ class Net:
                     with open(dest, "wb") as f:
                         shutil.copyfileobj(r, f, 1 << 20)
                     return dest
-            except OSError:
-                if i == tries - 1:
+            except OSError as e:
+                if i == tries - 1 or not self.transient(e):
                     raise
-                self.sleep(5 * (i + 1))
+                self.sleep(self.DELAYS[min(i, len(self.DELAYS) - 1)])
 
     def json(self, url: str):
         return json.loads(self.get(url).decode("utf-8"))
+
+
+def _why(e: Exception) -> str:
+    return f"{type(e).__name__}: {e}"[:200]
 
 
 def sha256(path: Path) -> str:
@@ -141,48 +154,80 @@ def _from_zips(net: Net, zips: list[tuple[str, str]], need: dict[str, dict], roo
         z.unlink()
 
 
+GIVE_UP_AFTER = 3          # files of one pack that failed after their retries: the host is down for it, skip the rest
+
+
 def fetch_track(t: dict, root: Path, net: Net, max_mb: float = 4000) -> dict:
-    """Fetch one track's files into ``root``. Returns {"ok": [...], "missing": [...]} by index path."""
+    """Fetch one track's files into ``root``. Returns {"id", "ok", "missing": [...]} by index path, plus "errors"
+    (one reason per failed request) when something failed. One failed file does not stop the others; after
+    ``GIVE_UP_AFTER`` failed files the rest of the pack is skipped (each listed as missing, the reason recorded)."""
     LS.refuse_restricted(root, t["id"])
     have = [f for f in t["files"] if (root / f["path"]).exists() and sha256(root / f["path"]) == f["sha256"]]
     need = {Path(f["path"]).name: f for f in t["files"] if f not in have}
     kind, key = host_of(t["source_page"])
+    errors: list[str] = []
+
+    def one(base: str, url: str, work: Path) -> None:
+        if len(errors) >= GIVE_UP_AFTER:
+            return
+        try:
+            tmp = net.get(url, work / "f.part")
+        except OSError as e:
+            errors.append(f"{base}: {_why(e)}")
+            if len(errors) == GIVE_UP_AFTER:
+                errors.append(f"pack skipped after {GIVE_UP_AFTER} failed files")
+            return
+        if _keep(tmp, root / need[base]["path"], need[base]["sha256"]):
+            need.pop(base)
+
     with tempfile.TemporaryDirectory(dir=root) as d:
         work = Path(d)
-        if need and kind == "ia":
-            files = net.json(IA_META + key).get("files", [])
-            names = {Path(x["name"]).name: x["name"] for x in files}
-            for base in list(need):
-                if base in names:
-                    tmp = net.get(IA_DL + key + "/" + urllib.parse.quote(names[base]), work / "f.part")
-                    if _keep(tmp, root / need[base]["path"], need[base]["sha256"]):
-                        need.pop(base)
-            zips = [(x["name"], IA_DL + key + "/" + urllib.parse.quote(x["name"])) for x in files
-                    if x["name"].lower().endswith(".zip")]
-            _from_zips(net, zips, need, root, work, max_mb)
-        elif need and kind == "zenodo":
-            files = net.json(ZENODO_API + key).get("files", [])
-            direct = {Path(x["key"]).name: x["links"]["self"] for x in files}
-            for base in list(need):
-                if base in direct:
-                    tmp = net.get(direct[base], work / "f.part")
-                    if _keep(tmp, root / need[base]["path"], need[base]["sha256"]):
-                        need.pop(base)
-            _from_zips(net, [(x["key"], x["links"]["self"]) for x in files if x["key"].lower().endswith(".zip")],
-                       need, root, work, max_mb)
-        elif need and kind == "freesound":
-            for base in list(need):
-                sid = sound_id(base)
-                if sid is None:
-                    continue
-                page = net.get(f"https://freesound.org/people/{key}/sounds/{sid}/").decode("utf-8", "replace")
-                m = re.search(rf"https://cdn\.freesound\.org/previews/\d+/{sid}_\d+-hq\.mp3", page)
-                if m:
-                    tmp = net.get(m.group(0), work / "f.part")
-                    if _keep(tmp, root / need[base]["path"], need[base]["sha256"]):
-                        need.pop(base)
+        try:
+            if need and kind == "ia":
+                files = net.json(IA_META + key).get("files", [])
+                names = {Path(x["name"]).name: x["name"] for x in files}
+                for base in [b for b in list(need) if b in names]:
+                    one(base, IA_DL + key + "/" + urllib.parse.quote(names[base]), work)
+                zips = [(x["name"], IA_DL + key + "/" + urllib.parse.quote(x["name"])) for x in files
+                        if x["name"].lower().endswith(".zip")]
+                if len(errors) < GIVE_UP_AFTER:
+                    _from_zips(net, zips, need, root, work, max_mb)
+            elif need and kind == "zenodo":
+                files = net.json(ZENODO_API + key).get("files", [])
+                direct = {Path(x["key"]).name: x["links"]["self"] for x in files}
+                for base in [b for b in list(need) if b in direct]:
+                    one(base, direct[base], work)
+                if len(errors) < GIVE_UP_AFTER:
+                    _from_zips(net, [(x["key"], x["links"]["self"]) for x in files if x["key"].lower().endswith(".zip")],
+                               need, root, work, max_mb)
+            elif need and kind == "freesound":
+                for base in list(need):
+                    sid = sound_id(base)
+                    if sid is None or len(errors) >= GIVE_UP_AFTER:
+                        continue
+                    try:
+                        page = net.get(f"https://freesound.org/people/{key}/sounds/{sid}/").decode("utf-8", "replace")
+                    except OSError as e:
+                        errors.append(f"{base}: page {_why(e)}")
+                        continue
+                    m = re.search(rf"https://cdn\.freesound\.org/previews/\d+/{sid}_\d+-hq\.mp3", page)
+                    if m:
+                        one(base, m.group(0), work)
+        except (OSError, ValueError, zipfile.BadZipFile) as e:      # the file list or a zip: the pack is skipped
+            errors.append(f"pack: {_why(e)}")
     missing = sorted(f["path"] for f in need.values())
-    return {"id": t["id"], "ok": len(t["files"]) - len(missing), "missing": missing}
+    r = {"id": t["id"], "ok": len(t["files"]) - len(missing), "missing": missing}
+    return {**r, "errors": errors} if errors else r
+
+
+def summary(rep: list[dict]) -> dict:
+    """Counts for the log and the job's status: tracks complete, and each skipped pack with its reason."""
+    bad = [r for r in rep if r["missing"]]
+    return {"tracks": len(rep), "complete": len(rep) - len(bad), "incomplete": len(bad),
+            "files_missing": sum(len(r["missing"]) for r in bad),
+            "skipped": [{"id": r["id"], "missing": len(r["missing"]), "ok": r["ok"],
+                         "reason": (r.get("errors") or [r.get("error") or "files not found or hash differs"])[-1]}
+                        for r in bad]}
 
 
 # --------------------------------------------------------------------------- windows for small disks
@@ -228,13 +273,15 @@ def main(argv=None) -> int:
             try:
                 r = fetch_track(t, root, net, a.max_mb)
             except Exception as e:          # noqa: BLE001 -- a host failure is recorded per track, the rest goes on
-                r = {"id": t["id"], "ok": 0, "missing": [f["path"] for f in t["files"]], "error": f"{type(e).__name__}: {e}"[:300]}
+                r = {"id": t["id"], "ok": 0, "missing": [f["path"] for f in t["files"]], "error": _why(e)}
             rep.append(r)
             print(json.dumps(r), flush=True)
         (root / "fetch_report.json").write_text(json.dumps(rep, indent=1))
-        bad = [r["id"] for r in rep if r["missing"]]
-        print(f"{len(rep) - len(bad)} of {len(rep)} tracks complete" + (f"; incomplete: {', '.join(bad)}" if bad else ""))
-        return 1 if bad else 0
+        s = summary(rep)
+        (root / "fetch_summary.json").write_text(json.dumps(s, indent=1))
+        print(f"{s['complete']} of {s['tracks']} tracks complete" + "".join(
+            f"; skipped {k['id']} ({k['missing']} file(s) missing: {k['reason']})" for k in s["skipped"]))
+        return 1 if s["incomplete"] else 0
     out = Path(a.paths[1])
     LS.refuse_restricted(out)
     for t in tracks:
