@@ -36,7 +36,7 @@ def test_example_job_refuses_while_its_entry_is_missing():
         R.validate_job("stems-finetune-smoke", R.load("jobs.json"), lambda p: p != "tools/stemtrain/pod_entry.sh")
 
 
-STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts",
+STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts",
                "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
@@ -49,11 +49,11 @@ def test_every_committed_job_is_valid_and_costed_within_the_cap():
         assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
         if name.endswith("-cont"):
             assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
-    assert {"stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
+    assert {"stems-finetune-smoke", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
             "train-bass-cont", "train-vocals", "listen-render"} == set(jobs["jobs"])
     # the order, from first to last, costs at most the owner's total (expected high end; eval-parts and listen-render run twice)
     high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
-    assert high == pytest.approx(18.16) and high <= b["total_cap_usd"]
+    assert high == pytest.approx(20.56) and high <= b["total_cap_usd"]
     orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
     assert orders == sorted(orders)
 

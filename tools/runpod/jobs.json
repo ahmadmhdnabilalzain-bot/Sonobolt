@@ -100,7 +100,7 @@
    ]
   },
   "eval-scoreboard": {
-   "_note": "PR #255. Every public model of PR #204 (tools/stemlab/pod.py) and the product cascade on 20 MUSDB18-HQ test clips (evaluation only, deleted on the pod) and one 30 s window of every licence-safe track; writes scoreboard.md/json. Expected 4-5.4 h, US$1.30-3.40.",
+   "_note": "DJAI-297. The public models whose weights' licence allows a product (tools/stemlab/pod.py STEMLAB_SET a), their cascades and overlap/chunk variants, then tools/stemtrain/tune.py (choices on the tune half, numbers on the held-out half) and the product cascade, on 20 MUSDB18-HQ test clips (evaluation only, deleted on the pod) and one 30 s window of every licence-safe track; writes scoreboard.md/json, scoreboard_heldout.md/json, tune.md/json. Expected 3.5-5 h, US$1.10-3.40.",
    "entry": "tools/stemtrain/jobs/eval-scoreboard.sh",
    "ship": [
     "constraints-lean.txt",
@@ -110,6 +110,7 @@
     "tools/qa/stembench",
     "tools/qa/stems_heldout.py",
     "tools/qa/stems_scoreboard.py",
+    "tools/qa/stems_split.py",
     "tools/stemlab",
     "docs/stems-lab/s9/final/windows.json"
    ],
@@ -138,6 +139,47 @@
    "est_usd_low": 1.3,
    "est_usd_high": 3.4,
    "dispatch_max_usd": 3.5
+  },
+  "eval-competitors": {
+   "_note": "DJAI-297. Every other public model (pod.py STEMLAB_SET b: licence not usable in a product, measured for the comparison only) and the post-models, on the same clips as eval-scoreboard. No cascade, no tuning. Expected 2.5-4 h, US$0.80-2.40.",
+   "entry": "tools/stemtrain/jobs/eval-competitors.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py",
+    "tools/qa/stems_split.py",
+    "tools/stemlab",
+    "docs/stems-lab/s9/final/windows.json"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 120,
+   "max_hours": 4.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 2.5,
+   "est_usd_low": 0.8,
+   "est_usd_high": 2.4,
+   "dispatch_max_usd": 2.5
   },
   "train-drums": {
    "_note": "PR #255, run A. First dispatch: render 640 songs, fine-tune ep_17's drums head, stop 25 min before the pod's end, resume files and epoch weights to the draft release. Expected 5.4 h, US$1.60-3.40.",
@@ -345,7 +387,8 @@
     "tools/stemtrain",
     "tools/qa/stembench",
     "tools/qa/stems_heldout.py",
-    "tools/qa/stems_scoreboard.py"
+    "tools/qa/stems_scoreboard.py",
+    "tools/qa/stems_split.py"
    ],
    "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
    "gpus": [
