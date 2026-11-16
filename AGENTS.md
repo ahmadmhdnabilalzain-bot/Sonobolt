@@ -27,6 +27,9 @@ workflows) left `main` under DJAI-163 and stays at tag `archive/codex-era-202611
 - Preserve original audio; write outputs to their own directories.
 - Use parallel agents for independent work with clear file ownership; verify
   the combined result.
+- Agent models (DJAI-300): the coordinator runs on Opus. Set a model on every helper agent:
+  Haiku for lookups, fetches and mechanical edits; Sonnet for ordinary research, coding and
+  tests; Opus only for deep reasoning (paid-run or measurement campaigns, judging audio).
 - Keep going through routine milestones without asking for permission; stop
   for real blockers or decisions only the user can make.
 - `HANDOVER.md` is the entry point and the source of truth for where the work stands. Update it whenever a PR merges that changes state, and keep its "Latest results" section for the owner. Audio, weights and other files that cannot go in Git are recorded as addresses in `docs/SETUP.md`.

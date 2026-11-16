@@ -377,3 +377,4 @@ Includes track analysis.
 - [~] DJAI-297 Stems to 100% (own measured numbers, tuned parameters, final table) and bridge to 100%; then scratch with his files; then trial mix with his files.
 - [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights.
 - [ ] DJAI-299 Lessons from cog-musicgen-remixer, MuLaCover, subwave, audiocraft: study notes, our own builds of the useful functions, commercial-safe only.
+- [x] DJAI-300 Standing rule: coordinator on Opus; helper agents on the smallest fitting model (Haiku, Sonnet, Opus only when needed), set on every launch. In AGENTS.md.
