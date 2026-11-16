@@ -40,22 +40,39 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
                "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
+NOT_STEMS = {"alm-ear-test"}          # the one job outside tools/stemtrain (DJAI-310); its own test below
+
+
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
     jobs, b = R.load("jobs.json"), R.load("budget.json")
     for name in jobs["jobs"]:
         j = R.validate_job(name, jobs)
-        assert j["entry"].startswith("tools/stemtrain/") and j["weights_release"] == "djai-private-stemtrain-weights-20261110"
         assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5
         assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
+        if name in NOT_STEMS:
+            continue
+        assert j["entry"].startswith("tools/stemtrain/") and j["weights_release"] == "djai-private-stemtrain-weights-20261110"
         if name.endswith("-cont"):
             assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
     assert {"stems-finetune-smoke", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
-            "train-bass-cont", "train-vocals", "listen-render"} == set(jobs["jobs"])
+            "train-bass-cont", "train-vocals", "listen-render"} | NOT_STEMS == set(jobs["jobs"])
     # the order, from first to last, costs at most the owner's total (expected high end; eval-parts and listen-render run twice)
     high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
     assert high == pytest.approx(20.56) and high <= b["total_cap_usd"]
     orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
     assert orders == sorted(orders)
+
+
+def test_alm_ear_test_job_is_bounded_and_returns_text_only():
+    """DJAI-310: at most US$3.00, cards at most US$0.80/h with 48 GB, entry under tools/alm_ear, inputs from its own
+    private draft release, no weights release (nothing but text comes back)."""
+    j = R.validate_job("alm-ear-test", R.load("jobs.json"))
+    assert j["entry"] == "tools/alm_ear/pod_entry.sh" and j["ship"] == ["tools/alm_ear"]
+    assert j["dispatch_max_usd"] <= 3.00 and j["max_price_per_hr"] <= 0.80 and j["min_vram_gb"] >= 44
+    assert j["inputs"] == {"release": "djai-private-alm-ear-test-20261116", "patterns": ["alm-ear-clips-v1.tar"]}
+    assert j["weights_release"] is None and not j["weights_globs"] and "versions" not in j
+    worst = (j["max_price_per_hr"] + R.disk_usd_per_hr(j["disk_gb"])) * j["max_hours"]
+    assert worst <= 3.00                     # even at the dearest allowed card for the whole pod life
 
 
 def test_listen_render_job_is_valid_and_versioned():

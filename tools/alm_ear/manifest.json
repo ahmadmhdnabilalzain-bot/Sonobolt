@@ -1,0 +1,312 @@
+{
+ "about": "Blind clips of docs/hear/ALM-TEST.md. Audio is not in Git: the tar is a private draft release asset.",
+ "tar": "alm-ear-clips-v1.tar",
+ "tar_sha256": "a63d6175e8a3f5b4d67a78ed12bcd7be4fb938f7668686e1acc31b8703e03f4e",
+ "key_sha256": "808e0f24f9d326fc248bf6a17a30f5a97fabe18ac7dc092070f734ac7ed42d7f",
+ "clip_seconds": 18.0,
+ "sr": 16000,
+ "target_lufs": -23.0,
+ "clips": [
+  {
+   "id": "clip_01",
+   "file": "clips/clip_01.flac",
+   "sha256": "6436e4f9cbaeaa24d13e6606884987e7e4431439237a64fe3c104621df36d8c7",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_02",
+   "file": "clips/clip_02.flac",
+   "sha256": "14cbe4dbc2fc9917e44761e295a0f39a0ce71fdb7498fe4746da79af31e1e9f0",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_03",
+   "file": "clips/clip_03.flac",
+   "sha256": "b91742dbe1b3f8b2946264e87cd21bdcd2e8d2762a26dc162f89c6ddf074abe3",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_04",
+   "file": "clips/clip_04.flac",
+   "sha256": "77708af5f6f23b272e7ca03442fc443e15864f6d58a2dd54efe17468f0e6cc7d",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_05",
+   "file": "clips/clip_05.flac",
+   "sha256": "b82946d8ec4a48957c87ce36042f3ccf16a5648173204aad2155938ba74a740c",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_06",
+   "file": "clips/clip_06.flac",
+   "sha256": "38b2d5fedc097af288de30e8bc9e34cf8bee18b2b822ff6d868afb41670df062",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_07",
+   "file": "clips/clip_07.flac",
+   "sha256": "6535439758b2489e197ef9ed586731777e5ce22d9732cd9fe6a557143dbe0ba9",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_08",
+   "file": "clips/clip_08.flac",
+   "sha256": "d814b9f36327e9dd275a49f9acd2f4280ce72cc260577a67721464fa890e6708",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_09",
+   "file": "clips/clip_09.flac",
+   "sha256": "90a762255eb7eb1567ad2ee055e07517092eee5b0398d965ceaa4c9a25e3fcd1",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_10",
+   "file": "clips/clip_10.flac",
+   "sha256": "bac0d5d757ce06b3e6366c056f7a1440118f7fc62cbdcd17f69f9ce7a8e13c52",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_11",
+   "file": "clips/clip_11.flac",
+   "sha256": "e6df929a4afd27da95113352f981f9d995f15083349a1d3166ea6e13101e187e",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_12",
+   "file": "clips/clip_12.flac",
+   "sha256": "14cbe4dbc2fc9917e44761e295a0f39a0ce71fdb7498fe4746da79af31e1e9f0",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_13",
+   "file": "clips/clip_13.flac",
+   "sha256": "ecdadeb7fb40679a5f4537a748306b44623aa9eca2b6bb5a0d96320071680433",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_14",
+   "file": "clips/clip_14.flac",
+   "sha256": "977a0b89042f1edc4aa985668b22362c7fc0b7bfe6cb51932d504c7ebbf7c72a",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_15",
+   "file": "clips/clip_15.flac",
+   "sha256": "61ec4b719a32899fbec02c2d493d7002af459d9ac1ca18b0f85efc3d9090d22e",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_16",
+   "file": "clips/clip_16.flac",
+   "sha256": "a581f4d7b94b1414e6a3eeb21ccf1875f5877486f131b3a52c6f380f91ff2234",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_17",
+   "file": "clips/clip_17.flac",
+   "sha256": "801345be2108f858a5b7c28a58bd8fd780388f2ce7436639309d9d004be64ab8",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_18",
+   "file": "clips/clip_18.flac",
+   "sha256": "e5a1b33baa27b7d700b704ebad95a15592041c806aede32ca5cbd9b2387f2261",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_19",
+   "file": "clips/clip_19.flac",
+   "sha256": "90a762255eb7eb1567ad2ee055e07517092eee5b0398d965ceaa4c9a25e3fcd1",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_20",
+   "file": "clips/clip_20.flac",
+   "sha256": "115680876a15a4c328a1c6a7bfabc2801f8b291beeb7c3f6c85025f10681946c",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_21",
+   "file": "clips/clip_21.flac",
+   "sha256": "a7d838116460cc49df7985520beb791c51d401558de3d0e5c49eea4f0a097c1f",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_22",
+   "file": "clips/clip_22.flac",
+   "sha256": "6129f6dad87a7f4a3efeef204134c41a4750dc08c14a775f6f6a9622c5853352",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_23",
+   "file": "clips/clip_23.flac",
+   "sha256": "2e8b2a0b6733fdba66bd3db2353b9bf4c576cebba8f311170a5b015f54730110",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_24",
+   "file": "clips/clip_24.flac",
+   "sha256": "00a0e83c235a168b83e4ee2670185461b80679f3403ea99baab139089c71f622",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_25",
+   "file": "clips/clip_25.flac",
+   "sha256": "975f2830de4472e0e3b10f225516d90909c4ef0a907680b61e3c7fe99a73e124",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_26",
+   "file": "clips/clip_26.flac",
+   "sha256": "99b740fa988c6bfebe76c1043deea223eef4a03b53ada99e13449fbc3e5f668c",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_27",
+   "file": "clips/clip_27.flac",
+   "sha256": "555d0149784233f92b7ce8d4d5e3d4f8fe3fd11f9749f73ccf4ffcec798c7cf4",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_28",
+   "file": "clips/clip_28.flac",
+   "sha256": "4137570a9f30d40dea4745dea5d683e7def1c14eead17069c369df0f3778f399",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_29",
+   "file": "clips/clip_29.flac",
+   "sha256": "feb2059546a739006a72d3b921f2b20952ee238efd3e48d27acbb2f7caaf1d0a",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_30",
+   "file": "clips/clip_30.flac",
+   "sha256": "81b0675e00e4206a5b83ec528458bed68d991ae3806007fac074b0a4b8abf59b",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_31",
+   "file": "clips/clip_31.flac",
+   "sha256": "9c2599f7dcd73048dfe669e1b822b639b51c39e787d6ae67b3f6fff87c4c58e7",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_32",
+   "file": "clips/clip_32.flac",
+   "sha256": "a581f4d7b94b1414e6a3eeb21ccf1875f5877486f131b3a52c6f380f91ff2234",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_33",
+   "file": "clips/clip_33.flac",
+   "sha256": "05caa71445d3a878e1b4ae0cbee0229607b0221d13a65a7b9f506f5984ddfc05",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_34",
+   "file": "clips/clip_34.flac",
+   "sha256": "46c2e595a82b7f29e07d7c13ed5041d31ddfc7947b4323dbf7316f15f3986eb6",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_35",
+   "file": "clips/clip_35.flac",
+   "sha256": "5bf5cf525bdead05255a143cf33252b52499ffb4d37e8257312df14e3f8c9670",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_36",
+   "file": "clips/clip_36.flac",
+   "sha256": "18cbad410e57b1e2d3461b80b6e823b8dda2c7872662fa2a96fdda8c7ac114af",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_37",
+   "file": "clips/clip_37.flac",
+   "sha256": "2a7130f39d8d8fec247eff0c15129f8ba21ee55946a9ee0cb0514796e6528c7d",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_38",
+   "file": "clips/clip_38.flac",
+   "sha256": "4df22190228f53947ee332638ec693654af293a413da275f164cbe49fd0defa2",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_39",
+   "file": "clips/clip_39.flac",
+   "sha256": "160fb443c36efba6c78cc8970c9ccce7e984d575e2e9eaa59910d27b2cd0bf67",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_40",
+   "file": "clips/clip_40.flac",
+   "sha256": "c481c997e9a49d71dbd06d81b8c29362c3b9e37bdd5bc0d9f06ea546321377b0",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_41",
+   "file": "clips/clip_41.flac",
+   "sha256": "154a475aa2c51c5efafc9bcb66382a7ec681bbeeff5b2b415ea415d32d22be8d",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_42",
+   "file": "clips/clip_42.flac",
+   "sha256": "8e912ff4a6042d240c3e4540ae0c19822b604b288a75845391ae15d833688e2f",
+   "seconds": 18.0,
+   "sr": 16000
+  },
+  {
+   "id": "clip_43",
+   "file": "clips/clip_43.flac",
+   "sha256": "861a4d558240bae0f53ad764010533ef8f33bff65b75fdccdab9c37059210e72",
+   "seconds": 18.0,
+   "sr": 16000
+  }
+ ]
+}

@@ -456,6 +456,36 @@
    "est_usd_low": 0.3,
    "est_usd_high": 0.62,
    "dispatch_max_usd": 1.0
+  },
+  "alm-ear-test": {
+   "_note": "DJAI-310: one paid test of an Apache-2.0 audio-language model as the ear, US$3.00 at most in total. Protocol fixed before the run: docs/hear/ALM-TEST.md. Qwen3-Omni-30B-A3B-Instruct (4-bit NF4 on the pod), fallback Qwen2.5-Omni-7B (bf16) by the pre-registered rule; weights from Hugging Face at pinned revisions. Inputs: 43 blind 18 s clips (research audio only) from the private draft release; only text answers come back. Expected 1-2 h, US$0.45-1.00.",
+   "entry": "tools/alm_ear/pod_entry.sh",
+   "ship": [
+    "tools/alm_ear"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA L40S",
+    "NVIDIA RTX 6000 Ada Generation"
+   ],
+   "min_vram_gb": 44,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 120,
+   "max_hours": 3.0,
+   "inputs": {
+    "release": "djai-private-alm-ear-test-20261116",
+    "patterns": [
+     "alm-ear-clips-v1.tar"
+    ]
+   },
+   "weights_release": null,
+   "weights_globs": [],
+   "run_order": null,
+   "est_usd_low": 0.45,
+   "est_usd_high": 1.0,
+   "dispatch_max_usd": 3.0
   }
  }
 }
