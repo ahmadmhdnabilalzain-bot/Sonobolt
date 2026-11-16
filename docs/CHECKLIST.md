@@ -388,3 +388,4 @@ Includes track analysis.
 - [~] DJAI-308 RunPod price limit US$0.80/h (total cap US$24 unchanged).
 - [ ] DJAI-309 After the ear: study his references (3 audio mixes, 15 lesson videos, competition routines; YouTube in local session), write the DJs' techniques, apply them to test tracks, compare with references before he listens; our past renders are below average.
 - [ ] DJAI-310 Audio-language model ear test (<= US$3): blind protocol fixed first; passes only if bridge v2 and v7 scratches rank below Blakey joins.
+- [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after.
