@@ -386,3 +386,4 @@ Includes track analysis.
 - [x] DJAI-306 Steps that need his PC or browser collected in OWNER-LATER "Next local session" (in order); not asked in cloud sessions.
 - [ ] DJAI-307 Local-session queue kept in the ledger (8 items, Claude does them on his PC); stems confirmed only after scoreboard + listener judgement + his ear.
 - [~] DJAI-308 RunPod price limit US$0.80/h (total cap US$24 unchanged).
+- [ ] DJAI-309 After the ear: study his references (3 audio mixes, 15 lesson videos, competition routines; YouTube in local session), write the DJs' techniques, apply them to test tracks, compare with references before he listens; our past renders are below average.
