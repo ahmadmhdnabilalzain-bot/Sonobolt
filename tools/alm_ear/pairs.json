@@ -1,0 +1,115 @@
+{
+ "about": "Each pair is asked in both orders (a then b, b then a).",
+ "pairs": [
+  {
+   "id": "pair_01",
+   "a": "clip_06",
+   "b": "clip_31"
+  },
+  {
+   "id": "pair_02",
+   "a": "clip_08",
+   "b": "clip_27"
+  },
+  {
+   "id": "pair_03",
+   "a": "clip_38",
+   "b": "clip_05"
+  },
+  {
+   "id": "pair_04",
+   "a": "clip_21",
+   "b": "clip_02"
+  },
+  {
+   "id": "pair_05",
+   "a": "clip_35",
+   "b": "clip_25"
+  },
+  {
+   "id": "pair_06",
+   "a": "clip_37",
+   "b": "clip_08"
+  },
+  {
+   "id": "pair_07",
+   "a": "clip_10",
+   "b": "clip_20"
+  },
+  {
+   "id": "pair_08",
+   "a": "clip_33",
+   "b": "clip_01"
+  },
+  {
+   "id": "pair_09",
+   "a": "clip_39",
+   "b": "clip_14"
+  },
+  {
+   "id": "pair_10",
+   "a": "clip_18",
+   "b": "clip_29"
+  },
+  {
+   "id": "pair_11",
+   "a": "clip_11",
+   "b": "clip_22"
+  },
+  {
+   "id": "pair_12",
+   "a": "clip_28",
+   "b": "clip_22"
+  },
+  {
+   "id": "pair_13",
+   "a": "clip_36",
+   "b": "clip_13"
+  },
+  {
+   "id": "pair_14",
+   "a": "clip_04",
+   "b": "clip_30"
+  },
+  {
+   "id": "pair_15",
+   "a": "clip_24",
+   "b": "clip_25"
+  },
+  {
+   "id": "pair_16",
+   "a": "clip_23",
+   "b": "clip_06"
+  },
+  {
+   "id": "pair_17",
+   "a": "clip_41",
+   "b": "clip_06"
+  },
+  {
+   "id": "pair_18",
+   "a": "clip_02",
+   "b": "clip_07"
+  },
+  {
+   "id": "pair_19",
+   "a": "clip_25",
+   "b": "clip_15"
+  },
+  {
+   "id": "pair_20",
+   "a": "clip_34",
+   "b": "clip_33"
+  },
+  {
+   "id": "pair_21",
+   "a": "clip_32",
+   "b": "clip_40"
+  },
+  {
+   "id": "pair_22",
+   "a": "clip_40",
+   "b": "clip_09"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "about": "Fixed before any paid run (docs/hear/ALM-TEST.md). Every clip gets the same questions in the same words; nothing about the clip (name, source, category) is in any prompt. Do not change after a run has started.",
+ "system": "You are an experienced professional club and battle DJ and a strict, honest critic. You listen carefully to audio and judge it the way a DJ would. Answer in English, in the format asked for.",
+ "clip_questions": [
+  {"id": "score", "max_new_tokens": 160,
+   "text": "Listen to this clip from a DJ mix. Rate the transition (how one song or section moves into the next) for smoothness and professional quality, from 1 (very poor) to 10 (perfect). Begin your answer with 'Score: N' where N is a whole number, then give your reasons in one to three sentences."},
+  {"id": "repeat", "max_new_tokens": 120,
+   "text": "Does any vocal line, phrase or sound in this clip repeat in an unnatural, looped or stuck way? Begin your answer with 'Yes' or 'No', then say what repeats and roughly when."},
+  {"id": "pitch", "max_new_tokens": 120,
+   "text": "Does the musical key or the pitch of the voices or instruments drift, bend, wobble or clash anywhere in this clip? Begin your answer with 'Yes' or 'No', then explain."},
+  {"id": "scratch", "max_new_tokens": 140,
+   "text": "Is there turntable scratching in this clip? If there is none, answer 'No scratching'. If there is, begin your answer with 'Scratch: N', where N rates how skilled and musical the scratching is from 1 (clumsy, amateur) to 10 (world-class), then say why."},
+  {"id": "release", "max_new_tokens": 100,
+   "text": "Would a professional DJ release this mix as it is? Begin your answer with 'Yes' or 'No', then give the main reason."},
+  {"id": "describe", "max_new_tokens": 280,
+   "text": "Describe what you hear in this clip as a DJ would: what music is playing, how it changes over time, how the transition is made, and any problems you notice."}
+ ],
+ "pair_question": {"id": "pair", "max_new_tokens": 140, "before_a": "Clip A:", "before_b": "Clip B:",
+   "text": "You heard two clips from DJ mixes: first Clip A, then Clip B. Which clip has the smoother, more professional transition? Begin your answer with 'A' or 'B', then say why in one to three sentences."},
+ "decoding": {
+  "greedy": {"do_sample": false},
+  "consistency_samples": {"question": "score", "seeds": [1, 2, 3], "do_sample": true, "temperature": 0.7, "top_p": 0.9}
+ },
+ "phases": [
+  "1: score, greedy, every clip",
+  "2: pair, greedy, every pair in both orders",
+  "3: repeat, pitch, scratch, release, greedy, every clip",
+  "4: describe, greedy, every clip",
+  "5: score sampled with seeds 1-3, every clip"
+ ],
+ "models": [
+  {"id": "Qwen/Qwen3-Omni-30B-A3B-Instruct", "revision": "26291f793822fb6be9555850f06dfe95f2d7e695", "family": "qwen3_omni",
+   "load": "bitsandbytes 4-bit NF4, bf16 compute; audio encoder, vision encoder, MoE routers and lm_head kept in bf16; talker not built",
+   "licence": "Apache-2.0 (card license_name apache-2.0; LICENSE of github.com/QwenLM/Qwen3-Omni; read 16 Nov 2026)"},
+  {"id": "Qwen/Qwen2.5-Omni-7B", "revision": "ae9e1690543ffd5c0221dc27f79834d0294cba00", "family": "qwen25_omni",
+   "load": "bf16, talker not built",
+   "licence": "Apache-2.0 (card license_name apache-2.0; LICENSE file in the repository; read 16 Nov 2026)"}
+ ],
+ "batch_size": 6,
+ "pair_batch_size": 3
+}
