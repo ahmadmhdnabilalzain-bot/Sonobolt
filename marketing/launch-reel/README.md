@@ -1,8 +1,8 @@
 # Sonobolt launch Reel
 
-The Instagram launch video (DJAI-313): 1080 x 1920, 30 fps (DJAI-314), about 42.2 s, H.264 with AAC audio. Built in Remotion from the brand kit and the live site's copy. No voiceover.
+The Instagram launch video (DJAI-314): 1080 x 1920, 30 fps (DJAI-315), about 42.2 s, H.264 with AAC audio. Built in Remotion from the brand kit and the live site's copy. No voiceover.
 
-## Three versions (DJAI-313, DJAI-315)
+## Three versions (DJAI-314, DJAI-316)
 
 | Composition | Idea | Bed | Length | Render |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ npm run dev           # Remotion Studio
 
 ## The cut
 
-Every cue is a beat of the bed (139.4 BPM, "Dark Trap Lazy Beat Instrumental"). For version A the bed is re-edited from whole bars (`tools/build_bed.py`, 3 ms crossfades on the downbeats) so the frames a slower reader could miss hold about a second longer (DJAI-317): an extra intro bar, an extra quiet bar under the file length, the price hit twice, one more bar of the full beat for the claim. Run `py -I tools/build_bed.py` once before rendering A.
+Every cue is a beat of the bed (139.4 BPM, "Dark Trap Lazy Beat Instrumental"). For version A the bed is re-edited from whole bars (`tools/build_bed.py`, 3 ms crossfades on the downbeats) so the frames a slower reader could miss hold about a second longer (DJAI-318): an extra intro bar, an extra quiet bar under the file length, the price hit twice, one more bar of the full beat for the claim. Run `py -I tools/build_bed.py` once before rendering A.
 
 | Beats | Scene | Copy | Source of the words |
 |---|---|---|---|
@@ -41,10 +41,10 @@ Every cue is a beat of the bed (139.4 BPM, "Dark Trap Lazy Beat Instrumental"). 
 | 40-56 | One continuous waveform: the bed itself, scrolling past a playhead | We'll play the set. One continuous DJ mix, made from your music. / One file. Up to 4 hours. It plays straight through. | Site hero and home (`MAX_HOURS` = 4) |
 | 56-64 | Price on the light ground, digits roll in | AED 99 per hour of mix. Charged per minute. No subscription. | `site-v3/src/limits.js`, pricing and terms |
 | 64-76 | The product line, breaking apart on the build | Sonobolt Mix (Available), Sonobolt Studio, Sonobolt Visuals (Coming soon) | `site-v3/src/chrome.mjs` |
-| 76-88 | The full beat lands | Made in the UAE. / A first for the region. | Operator address in `site-v3/src/seo.mjs`; the first is the owner's claim (DJAI-272, DJAI-313) |
+| 76-88 | The full beat lands | Made in the UAE. / A first for the region. | Operator address in `site-v3/src/seo.mjs`; the first is the owner's claim (DJAI-272, DJAI-314) |
 | 88-98 | End card; the bed drops out and only the mark stays, then the slam | Bring the songs. We'll play the set. / Start a mix / sonobolt.com | Site hero, CTA and domain |
 
-Effects, all hard-edged as the motion rules ask: words rise one by one from behind a mask and slide out the same way (DJAI-317; the logo keeps the brand reveal, letters cut in 30 ms apart), the bolt cut (the frame splits along a stepped seam like the symbol's and the halves leave in opposite directions), horizontal glitch slices, odometer digits, white flashes on the drop and the slam. Audio-reactive parts read the bed's measured envelopes: the scrolling waveform, the level wall, the slit, the small meter. Nothing describes how a mix is made (DJAI-272), and no third-party logo appears (DJAI-278).
+Effects, all hard-edged as the motion rules ask: words rise one by one from behind a mask and slide out the same way (DJAI-318; the logo keeps the brand reveal, letters cut in 30 ms apart), the bolt cut (the frame splits along a stepped seam like the symbol's and the halves leave in opposite directions), horizontal glitch slices, odometer digits, white flashes on the drop and the slam. Audio-reactive parts read the bed's measured envelopes: the scrolling waveform, the level wall, the slit, the small meter. Nothing describes how a mix is made (DJAI-272), and no third-party logo appears (DJAI-278).
 
 ## Licences
 

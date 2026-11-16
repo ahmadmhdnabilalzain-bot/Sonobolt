@@ -149,10 +149,9 @@ def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05,
 def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float, wav_tp: float, mp3_tp: float, n_frames: int,
                  rides: list, riser_levels: list, lift_rows: list) -> dict:
     """``mix_report.json``: the contract between the engine and the critics."""
-    rate, ceiling_dbtp, tempo, p, decks, cuts, bridges = st.rate, st.ceiling_dbtp, st.tempo, st.p, st.decks, st.cuts, st.bridges
+    rate, ceiling_dbtp, tempo, p, decks, cuts = st.rate, st.ceiling_dbtp, st.tempo, st.p, st.decks, st.cuts
     lens, gbeats, gratio, pitch_decks, beat_warnings, bounds = st.grid
-    events, seam_rows, melody_rows, handovers, cut_rows, bridge_rows = (st.events, st.seam_rows, st.melody_rows, st.handovers,
-                                                                        st.cut_rows, st.bridge_rows)
+    events, seam_rows, melody_rows, handovers, cut_rows = st.events, st.seam_rows, st.melody_rows, st.handovers, st.cut_rows
     spans, out_dir, sig_dtype = st.spans, st.out_dir, st.sig_dtype
     report = {
         "duration_s": n_frames / rate, "events": events,
@@ -180,13 +179,12 @@ def build_report(st: RenderState, master: np.ndarray, lim: dict, gain_db: float,
         # per join (DJAI-076): handover = outgoing chorus end = incoming body start
         "handovers": handovers,
         # per join: 'blend' (beat-matched overlap) or 'cut' (tempo cut, DJAI-064)
-        "transitions": [{"from": a.name, "to": b.name, "transition": "bridge" if br else "cut" if c else "blend"}
-                        for a, b, c, br in zip(decks, decks[1:], cuts, bridges)],
+        "transitions": [{"from": a.name, "to": b.name, "transition": "cut" if c else "blend"}
+                        for a, b, c in zip(decks, decks[1:], cuts)],
         # per join: the technique that played (``lean.chooser``; "fixed_blend" and "tempo_cut" are the old shapes)
-        "join_techniques": ["bridge" if br else sh.technique for br, sh in zip(bridges, p["shapes"])],
+        "join_techniques": [sh.technique for sh in p["shapes"]],
         "tempo_cuts": cut_rows,
-        "bridges": bridge_rows,
-        "client_notes": [r["note"] for r in bridge_rows + cut_rows],
+        "client_notes": [r["note"] for r in cut_rows],
         "vocal_overlap": vocal_overlap_spans(
             [(sp["offset_frames"], (lambda f=out_dir / sp["vocal"]: np.load(f))) for sp in spans], rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
@@ -202,20 +200,14 @@ CLIENT_WORDS = {"quick_cut": "a clean cut on the beat", "big_gap": "drums and ba
 
 
 def report_cut(st: RenderState, dk: DeckPass, gone_local: int, b8: int, preset) -> None:
-    """The rows of a tempo cut or a bridge leaving this deck."""
+    """The rows of a tempo cut leaving this deck."""
     i, d, first, n, local, o0, g0, u_out = dk.i, dk.d, dk.first, dk.n, dk.local, dk.o0, dk.g0, dk.u_out
-    decks, bridges, p, tempo, rate, cut_rows, bridge_rows, handovers, events = (st.decks, st.bridges, st.p, st.tempo, st.rate, st.cut_rows,
-                                                                                 st.bridge_rows, st.handovers, st.events)
-    bounds = st.grid.bounds
+    decks, p, tempo, rate, cut_rows, handovers, events = st.decks, st.p, st.tempo, st.rate, st.cut_rows, st.handovers, st.events
     nxt = decks[i + 1]
     cut_t = (o0 + local[n]) / rate
-    br = bridges[i]
-    # with a bridge the next song takes over on its own bar line, the bridge's end
-    hand_t = float(bounds[p["starts"][i + 1]]) / rate if br else cut_t
     shape = dk.shape_out
-    row = {"from": d.name, "to": nxt.name, "rule": "bridge" if br else "tempo_cut",
-           "transition": "bridge" if br else "cut", "technique": "bridge" if br else shape.technique,
-           "cut_s": round(cut_t, 5), "handover_s": round(hand_t, 5),
+    row = {"from": d.name, "to": nxt.name, "rule": "tempo_cut", "transition": "cut", "technique": shape.technique,
+           "cut_s": round(cut_t, 5), "handover_s": round(cut_t, 5),
            "outgoing_gone_measured_s": round((o0 + gone_local) / rate, 5),
            "gone_minus_cut_ms": round(1000.0 * (o0 + gone_local - (o0 + local[n])) / rate, 3),
            "sweep_s": [round((o0 + local[max(0, n - shape.sweep_bars * u_out["out"])]) / rate, 5),
@@ -227,21 +219,13 @@ def report_cut(st: RenderState, dk: DeckPass, gone_local: int, b8: int, preset) 
            "entry_bpm": round(float(tempo[min(p["starts"][i + 1], len(tempo) - 1)]) / bar_scale(nxt, p["spans"][i + 1][0]), 2),
            "incoming_from_native_intro_bar": INTRO_BARS - shape.intro_bars, "ok": True}
     row["note"] = (f"\"{d.name}\" and \"{nxt.name}\" are too far apart in tempo to blend "
-                   f"({row['exit_bpm']:.0f} -> {row['entry_bpm']:.0f} BPM), so " + (
-                       "a short instrumental bridge made for this join carries the set from one "
-                       "tempo to the other and the next song comes in on the beat." if br else
-                       "the first song echoes out and the next one drops in cleanly on the beat.")
-                   if br or shape.technique == "tempo_cut" else
+                   f"({row['exit_bpm']:.0f} -> {row['entry_bpm']:.0f} BPM), so "
+                   "the first song echoes out and the next one drops in cleanly on the beat."
+                   if shape.technique == "tempo_cut" else
                    f"\"{d.name}\" hands over to \"{nxt.name}\": {CLIENT_WORDS.get(shape.technique, shape.technique)}.")
-    if br:
-        row.update(bridge=br.info, tempo=br.tempo, bars=len(br.bar_lens))
-        bridge_rows.append(row)
-    else:
-        if p["joins"][i].get("bridge_fallback"):
-            row["bridge_fallback"] = p["joins"][i]["bridge_fallback"]
-        cut_rows.append(row)
+    cut_rows.append(row)
     handovers.append(row)
-    events.append({"deck": d.name, "event": "bridge" if br else "tempo_cut", "output_s": cut_t, "to": nxt.name})
-    # the critic's seam: zero-bar overlap at a cut; a bridge spans the transition
-    events.append({"deck": d.name, "event": "exit_after_chorus2", "output_s": hand_t,
+    events.append({"deck": d.name, "event": "tempo_cut", "output_s": cut_t, "to": nxt.name})
+    # the critic's seam: zero-bar overlap at a cut
+    events.append({"deck": d.name, "event": "exit_after_chorus2", "output_s": cut_t,
                    "overlap_start_s": cut_t, "transition": row["transition"]})

@@ -210,7 +210,7 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
     planned (``st.ride``; applied later by the master stage) and each join's lift guard judges its join at that
     ride's gain, then the cue fills of intros that play alone. Returns (rides, riser rows, lift-guard rows)."""
     out, buf, rate, ceiling_dbtp, decks = st.out, st.buf, st.rate, st.ceiling_dbtp, st.decks
-    overlaps, risers, events, cut_rows, bridge_rows = st.overlaps, st.risers, st.events, st.cut_rows, st.bridge_rows
+    overlaps, risers, events, cut_rows = st.overlaps, st.risers, st.events, st.cut_rows
     lift_windows, cue_windows = st.lift_windows, st.cue_windows
     st.prev_track = None
     st.out = out = out[:_last_sounding(out, buf) + 1]
@@ -231,7 +231,7 @@ def place_join_effects(st: RenderState) -> tuple[list, list, list]:
             for ev in events:
                 if ev.get("event") == "echo_out_and_riser" and ev["deck"] == decks[rz["join"]].name:
                     ev["riser"], ev["riser_first_choice"] = row["preset"], rz["preset"]
-            for cr in cut_rows + bridge_rows:
+            for cr in cut_rows:
                 if cr["from"] == decks[rz["join"]].name:
                     cr["riser"] = row["preset"]
     st.ride = plan_ride(out, rate, ceiling_dbtp, buf)

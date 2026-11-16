@@ -1,4 +1,4 @@
-"""The plan: every deck bar on a global bar and a tempo; which joins blend, cut or bridge."""
+"""The plan: every deck bar on a global bar and a tempo; which joins blend or cut."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -198,7 +198,7 @@ def _deck_curve(i: int, decks: list[Deck], spans: list, cuts: list[bool], jov: l
 
 def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
          max_tempo_gap_bpm: float = 10.0, rate: int = SAMPLE_RATE, allow_cuts: bool = False,
-         use_bridges: bool = False, techniques: list[Shape] | None = None) -> dict:
+         techniques: list[Shape] | None = None) -> dict:
     """Assign every deck bar to a global output bar and a tempo (DJAI-053).
 
     The outgoing song ramps slowly (``ramp`` bars) to the midpoint BPM, arriving
@@ -233,12 +233,6 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
     intro bar ``8 - CUT_INTRO_BARS`` (the last 4-bar phrase of its intro). Neither
     song ramps toward the other; two beats never play at once. ``p['cuts']`` flags
     each join, ``p['join_overlap']`` is its overlap in bars (0 for a cut).
-
-    Bridge (DJAI-091, ``bridge.py``, off by default): with ``use_bridges`` such a join gets a
-    generated instrumental bridge in its own global bars, between the same outgoing exit and
-    incoming drop (``p['bridges'][k]``); a deck with no stem to build it from keeps the tempo cut.
-    Off because the owner heard one as "horrible ... extremely random" (5 Nov 2026): the echo-out
-    and drop is the default until a bridge earns its place by ear.
 
     ``techniques`` (``lean.chooser``, one ``Shape`` per join): each join gets its own overlap, or none, and no
     deck rides: the outgoing song keeps its own bars to the end, the incoming intro is stretched to them (pitch
@@ -285,15 +279,9 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
                   "overlap_native_bars_in": int(jov[k] // si),
                   "incoming_intro_native_bars": shapes[k].intro_bars if cuts[k] else INTRO_BARS})
     counts = [e - f for f, e in spans]
-    # DJAI-091: a tempo cut becomes a generated bridge in its own global bars (bridge.py);
-    # a bridge that can't be built leaves the tempo cut, with the reason on the join
-    bridges: list = [None] * len(cuts)
-    if use_bridges and any(cuts):
-        from ..bridge import plan_bridges      # deferred: bridge imports mix.deck, so importing it at module level is a cycle
-        bridges = plan_bridges(decks, joins, [c and s.bridge for c, s in zip(cuts, shapes)], bpms, rate)
     starts = [0]
     for k, n in enumerate(counts[:-1]):
-        starts.append(starts[-1] + n - jov[k] + (len(bridges[k].bar_lens) if bridges[k] else 0))
+        starts.append(starts[-1] + n - jov[k])
     total_bars = starts[-1] + counts[-1]
     tempo = np.zeros(total_bars)
     ramps, ratios, nats, pitches = [], [], [], []
@@ -307,11 +295,8 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
         seg = tempo[g:g + n]
         # in overlaps both decks agree on the meet tempo by construction
         tempo[g:g + n] = np.where(seg > 0, seg, t[:len(seg)])
-    for k, br in enumerate(bridges):
-        if br:
-            tempo[starts[k + 1] - len(br.tempo):starts[k + 1]] = br.tempo
     return {"starts": starts, "spans": spans, "counts": counts, "tempo": tempo,
-            "overlap": overlap, "cuts": cuts, "join_overlap": jov, "bridges": bridges,
+            "overlap": overlap, "cuts": cuts, "join_overlap": jov,
             "ramp": ramp, "ramps": ramps, "total_bars": int(total_bars),
             "joins": joins, "decks": decks, "ratio": ratios, "native_tempo": nats,
             "pitch": pitches, "shapes": shapes, "keep_pitch": flat}

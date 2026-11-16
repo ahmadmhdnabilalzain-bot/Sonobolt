@@ -11,9 +11,8 @@ and writes ``critique.json`` + ``critique.md``:
 4. ``loudness``   -- seam/join level steps, song vs set, true peak, limiter, dead air, energy flow
 5. ``fxcheck``    -- fills/risers audible but not dominant (incl. phone speaker), no tail spill
 6. ``introcheck`` -- vocal bleed in generated intros, loop seam, level into the song
-7. ``bridgecheck`` -- generated bridges: planned vs measured BPM per bar, kit vs riff, level across the drop
-8. ``transition_judge`` -- each join rated by itself, with reasons; the mix's score is held to its worst join
-9. ``learned``    -- optional Audiobox Aesthetics second opinion (``--learned``; CC-BY-4.0)
+7. ``transition_judge`` -- each join rated by itself, with reasons; the mix's score is held to its worst join
+8. ``learned``    -- optional Audiobox Aesthetics second opinion (``--learned``; CC-BY-4.0)
 
 Each finding: time, severity 0..1, confidence 0..1 (how reliable the
 measurement is; score, verdict and revise plan use severity x confidence),

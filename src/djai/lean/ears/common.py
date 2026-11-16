@@ -57,8 +57,6 @@ CONFIDENCE: dict[str, float] = {
     "join_energy_drop": 0.6, "song_loudness": 0.9, "true_peak_over": 1.0, "true_peak_over_mp3": 1.0,
     "limiter_squash": 1.0, "mix_too_quiet": 1.0, "low_plr": 1.0, "dead_air": 1.0, "level_hole": 0.7,
     "energy_drop": 0.8,
-    "bridge_tempo_off": 0.8, "bridge_balance": 0.5, "bridge_drop_level": 0.9,
-    "bridge_foreign_kit": 0.8, "bridge_riff_clash": 0.6,
     "handover_swell": 0.85, "landing_dip": 0.7, "width_jump": 0.6, "fx_burst_loud": 0.7, "bed_drums_unclean": 0.6,
     "fx_inaudible": 0.8, "fx_barely_audible": 0.8, "fx_dominant": 0.8, "fx_tail_spill": 0.8,
     "intro_vocal_early": 0.8, "intro_vocal_bleed": 0.5, "intro_loop_click": 0.8, "intro_loop_seam": 0.7,
@@ -363,16 +361,11 @@ class Timeline:
             g_in = nxt["global_bar"]
             ov = int(round((x["output_s"] - x["overlap_start_s"]) /
                            max(1e-6, self.bar_len(g_in))))
-            bridge_bars = 0
-            if x.get("transition") == "bridge":     # no song overlaps a bridge: its bars sit before g_in
-                row = next((b for b in report.get("bridges") or []
-                            if b.get("from") == d["name"] and b.get("to") == nxt["name"]), {})
-                bridge_bars, ov = int(row.get("bars") or ov), 0
             self.seams.append({"index": len(self.seams), "out": d["name"], "in": nxt["name"],
                                "out_index": i, "in_index": i + 1,
                                "overlap_start_s": float(x["overlap_start_s"]),
                                "handover_s": float(x["output_s"]), "overlap_bars": ov,
-                               "global_bar": g_in, "bridge_bars": bridge_bars})
+                               "global_bar": g_in})
         for i, d in enumerate(self.decks):
             d["end_s"] = float(d["exit"]["output_s"]) if d["exit"] else self.duration
             prev = self.seams_in(i)

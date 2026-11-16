@@ -310,7 +310,7 @@ Includes track analysis.
 - [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249).
 - [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies. Update 10 Nov: no-post-chorus test #247 and gain ride #248 merged.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
-- [~] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts). LinkedIn page created 14 Nov (DJAI-318).
+- [~] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts). LinkedIn page created 14 Nov (DJAI-319).
 - [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress). Update 10 Nov: code-health cleanup merged (#252).
 - [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review). Update 10 Nov: two shapes merged (#246).
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
@@ -390,10 +390,11 @@ Includes track analysis.
 - [ ] DJAI-310 Audio-language model ear test (<= US$3): blind protocol fixed first; passes only if bridge v2 and v7 scratches rank below Blakey joins.
 - [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after.
 - [ ] DJAI-312 Ear-test clip upload and dispatch in the local session.
-- [x] DJAI-313 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
-- [x] DJAI-314 Reel delivered at 30 fps only.
-- [~] DJAI-315 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-316).
-- [x] DJAI-316 Version A is the launch post; B and C kept for later posts.
-- [~] DJAI-317 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
-- [~] DJAI-318 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt), cover uploaded by the owner; not yet in Blotato.
-- [x] DJAI-319 Founder, Sonobolt (Nov 2026 to present) added to the owner's LinkedIn profile; headline and QuotesDone role unchanged; no share post.
+- [~] DJAI-313 Ear upgrade beyond earshot in the local session; now: finish running work, merge green PRs, clean out superseded logic with evidence, handover + copy-paste prompt.
+- [x] DJAI-314 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
+- [x] DJAI-315 Reel delivered at 30 fps only.
+- [~] DJAI-316 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-317).
+- [x] DJAI-317 Version A is the launch post; B and C kept for later posts.
+- [~] DJAI-318 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
+- [~] DJAI-319 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt), cover uploaded by the owner; not yet in Blotato.
+- [x] DJAI-320 Founder, Sonobolt (Nov 2026 to present) added to the owner's LinkedIn profile; headline and QuotesDone role unchanged; no share post.

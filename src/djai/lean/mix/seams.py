@@ -223,11 +223,10 @@ def landing_ride(before: np.ndarray, y: np.ndarray, local: np.ndarray, rate: int
 
 
 def apply_rides(st: RenderState, dk: DeckPass) -> None:
-    """The fader over an entering deck (``seam_ride``, ``cut_intro_ride``), and the bridge in the bars before its drop."""
+    """The fader over an entering deck (``seam_ride``, ``cut_intro_ride``)."""
     i, d, g0, first, local, y, vv_full, env_full, env_low = dk.i, dk.d, dk.g0, dk.first, dk.local, dk.y, dk.vv_full, dk.env_full, dk.env_low
-    cut_in, bridge_bars = dk.cut_in, dk.bridge_bars
-    out, rate, units, decks, bridges, seam_rows, bridge_rows = (st.out, st.rate, st.units, st.decks, st.bridges,
-                                                                st.seam_rows, st.bridge_rows)
+    cut_in = dk.cut_in
+    out, rate, units, decks, seam_rows = st.out, st.rate, st.units, st.decks, st.seam_rows
     bounds = st.grid.bounds
     if not (dk.incoming or cut_in):
         return
@@ -238,7 +237,7 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
         # the exit shape's first move: the level to match is the song before it
         sh = dk.shape_in
         first_move = max(sh.sweep_bars, sh.low_out_bars, sh.stems_out_bars[0] if sh.stems_out_bars else 0, 1)
-        sw = first_move * units[i - 1]["out"] + bridge_bars
+        sw = first_move * units[i - 1]["out"]
         gb, ga = int(bounds[max(0, g0 - sw)]), int(bounds[max(0, g0 - sw - 4)])
         j_cue = cue_bar(d) - first
     else:
@@ -267,11 +266,3 @@ def apply_rides(st: RenderState, dk: DeckPass) -> None:
         env_full[:len(gdb)] += gdb
         env_low[:len(gdb)] += gdb[:len(env_low)]
         del gcurve
-    if bridge_bars:
-        # the bridge sits in the bars before this drop, leveled to what it hands over
-        # from (the outgoing song's last full bars) and to (this intro)
-        from ..bridge import level_bridge      # deferred: bridge imports mix.deck, so importing it at module level is a cycle
-        pcm, lvl = level_bridge(bridges[i - 1].pcm, out[ga:gb], y[:local[cue_bar(d) - first]], rate, bridges[i - 1])
-        a0 = int(bounds[g0 - bridge_bars])
-        out[a0:a0 + len(pcm)] += pcm
-        bridge_rows[-1]["level"] = lvl

@@ -14,7 +14,7 @@ Effort figures are rough guesses, not measurements. Where: **O** owner, **L** lo
 | A2 | Owner listens to our best stems on 3 songs before any stem use in mixes (DJAI-275) | O (about 30 min) | A1 listening render (`listen-render` job) | 30 min plus a day for the render |
 | A3 | Judged full trial mix the owner hears: 10 nearby-BPM songs, no bridge (DJAI-226, 238) | C renders, O listens | A2 decision on stems (else fall back to the current local stems, DJAI-182) | 0.5 day render, 1 h listening |
 | A4 | Scratch rebuild against references (DJAI-289, 290, 291): measure the two reference recordings (stroke lengths, pitch curves, fader, levels), judge ours against them, then demos | C analysis, L for the competition routines the cloud cannot fetch (DJAI-263), O ear | owner's 15 lessons in the private release | 3 to 5 days; will not finish in time on his ear's terms unless the references measure close early |
-| A5 | BPM bridge (DJAI-285, 235): instrumental beat, 16 bars, scratches on top of a blend | C | A4 measurements; licence-safe loops | 3 days; same risk |
+| A5 | ~~BPM bridge (DJAI-285, 235)~~ **Dropped 16 Nov (DJAI-304).** Big tempo gaps use a transition effect (impact with a riser, echo-out, a scratch once his files come), B landing on its 1 at its own tempo; the bridge code left main in `docs/CLEANUP-20261116.md` | - | - | - |
 | A6 | Weak joins, 8-hour render never run, critic bar (a mix with a low score still ships): decide the hold rule | C, O decides | A3 | 1 day |
 
 ### B. App and infrastructure
@@ -83,7 +83,7 @@ The riskiest work goes first: stems, then scratch and bridge, run in parallel wi
 
 **May ship switched off (never block launch):**
 - **Scratches**: off unless the owner's ear accepts them (DJAI-289; they are off in customer mixes today).
-- **BPM bridge**: off unless accepted; the trial set avoids big BPM gaps. Customer mixes with a gap over 10 BPM use the ordinary blend.
+- **BPM bridge**: dropped from the product (DJAI-304). Customer mixes with a gap over 10 BPM use the echo-out and drop (tempo cut) or the big-gap shape the chooser picks.
 - **Own fine-tuned stems**: if A2 is not accepted, ship on the current local pretrained stems and say nothing public about the method (DJAI-272).
 - Lyric video, production, Apple and Google sign-in, clean versions, WhatsApp, Arabic order flow, analytics (needs only the C1 tick), social posting.
 

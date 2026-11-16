@@ -26,6 +26,8 @@ He only signs in or pays where marked **owner**.
 9. Ear test (DJAI-310/312): create the private draft release `djai-private-alm-ear-test-20261116`, upload
    `alm-ear-clips-v1.tar` (sent in chat 16 Nov; sha256 a63d6175...03f4e), then dispatch `runpod-run.yml` job `alm-ear-test`
    (mode read-only, then paid, max_usd 3.00). Cloud sessions cannot create releases or upload files.
+10. Push tag `archive/cleanup-20261116` at `980d9cf7f4c577ca1ad2882e999b76e702886a54` (main before the DJAI-313 clean-up,
+    `docs/CLEANUP-20261116.md`; cloud sessions cannot push tags): `git tag archive/cleanup-20261116 980d9cf7f4c577ca1ad2882e999b76e702886a54 && git push origin archive/cleanup-20261116`.
 
 **Only he can decide or hear** (asked when the work reaches them, not before):
 - Real Stripe test payment and refund; analytics on (DPA signed 9 Nov per DJAI-202).

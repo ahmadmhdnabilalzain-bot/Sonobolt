@@ -31,7 +31,7 @@ def render_keeping_decks(out: Path, songs: list[str], work: Path) -> dict:
     cli.plan = plan
     try:
         cli.render_songs(argparse.Namespace(songs=[Path(f"inputs/{s}.mp3") for s in songs], work=work, out=out,
-                                            style="djedit", overlap=8, fixed_joins=False, bridges=False))
+                                            style="djedit", overlap=8, fixed_joins=False))
     finally:
         cli.plan = real_plan
     return seen

@@ -227,19 +227,6 @@
      "min_count": 1
     },
     {
-     "id": "bridge_horrible",
-     "text": "7th to 8th transition was horrible. instrumental with instrumental, extremely random",
-     "codes": [
-      "bridge_foreign_kit",
-      "bridge_riff_clash"
-     ],
-     "seam": {
-      "out": "35",
-      "in": "33"
-     },
-     "min_count": 2
-    },
-    {
      "id": "instrumental_with_instrumental",
      "text": "7th to 8th transition was horrible. instrumental with instrumental, extremely random",
      "codes": [

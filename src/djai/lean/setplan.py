@@ -1122,24 +1122,16 @@ def _tempo_cut_row(t: dict, by_id: dict) -> dict:
                        f"{direct:.0f} BPM apart ({bpm_out(a):.0f} -> {bpm_in(b):.0f}"
                        + (f"; {t['bpm_mode']} time still {t['bpm_gap']:.0f} apart" if t["bpm_mode"] != "direct"
                           else "") + f"): no blend within {MAX_BPM_GAP:g} BPM"),
-            # a render with bridges (DJAI-091, off by default) / the default, see ``client_notes``
             "note": (f"\"{ta}\" and \"{tb}\" have different beats per bar" if meter else
                      f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
-                     "in tempo") + (" to blend, so a short instrumental bridge made for this join carries the "
-                                    "set from one tempo to the other and the next song comes in on the beat."),
-            "note_cut": (f"\"{ta}\" and \"{tb}\" have different beats per bar" if meter else
-                         f"\"{ta}\" ({bpm_out(a):.0f} BPM) and \"{tb}\" ({bpm_in(b):.0f} BPM) are too far apart "
-                         "in tempo") + (" to blend, so the first song echoes out and the next one drops in "
-                                        "cleanly on the beat (a tempo change, the way DJs switch tempo).")}
+                     "in tempo") + (" to blend, so the first song echoes out and the next one drops in "
+                                    "cleanly on the beat (a tempo change, the way DJs switch tempo).")}
 
 
-def client_notes(plan: dict, report: dict | None = None) -> list[str]:
+def client_notes(plan: dict) -> list[str]:
     """Plain-language notes for the client about a plan: every tempo-gap join and every
-    song that is not in the mix (with the reason). ``report``: the render's
-    ``mix_report``, which says whether a join really got a bridge; without it, the default tempo cut."""
-    used = {(t["from"], t["to"]): t["transition"] for t in (report or {}).get("transitions") or []}
-    notes = [c["note"] if used.get((c["from"], c["to"])) == "bridge" else c["note_cut"]
-             for c in plan.get("tempo_cuts") or []]
+    song that is not in the mix (with the reason)."""
+    notes = [c["note"] for c in plan.get("tempo_cuts") or []]
     for u in plan.get("unplaced") or []:
         notes.append(f"\"{u.get('title') or u['id']}\" is not in the mix: {u['reason']}.")
     return notes

@@ -385,7 +385,7 @@ def missing_everywhere(rows: list[dict]) -> list[str]:
     return [c for c in FACT_CLASSES if c != "words" and joined and not any(r.get(c) for r in joined)]
 
 
-def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges: bool = False, group: str = "club_long_play",
+def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, group: str = "club_long_play",
                      tracks: str | Path | None = None) -> tuple[list[Deck], list[Shape], dict]:
     """The chooser: (decks, one ``Shape`` per join, the manifest's account of it with a reason per join). ``decks`` can differ
     from the input when a pitch shift earned its place. Set order is given; every song plays. One join's failure costs
@@ -414,13 +414,13 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         unknown = _read_songs(f, a, b, decks[k + 2] if k + 2 < len(decks) else None, tracks, songs, read) if tracks is not None else ["no analysis folder given"]
         rejected: dict[str, list[str]] = {}
         while True:     # the dry run: a plan that breaks an owner rule falls to what the rules choose next
-            d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, use_bridges=use_bridges, rejected=tuple(rejected)))
-            old_cut = d.technique in ("bridge", TEMPO_CUT.technique)
+            d = decide(f, SetState(previous=tuple(previous), total_joins=n, want=want, rejected=tuple(rejected)))
+            old_cut = d.technique == TEMPO_CUT.technique
             shape = TEMPO_CUT if old_cut else SHAPES[d.technique](f)
             waits = "incoming_bass_waits" in d.constraints and bass_run < BASS_RUN_MAX and (d.technique != "filter_fade" or has_line(f))
             if waits:
                 shape = replace(shape, bass_in_bars=BASS_IN_BARS)
-            seen = _dry_run(replace(shape, semitones=d.semitones if d.semitones else 0), f, a, b, tracks, saved) if tracks is not None and d.technique != "bridge" else None
+            seen = _dry_run(replace(shape, semitones=d.semitones if d.semitones else 0), f, a, b, tracks, saved) if tracks is not None else None
             read["dry_run"] = seen is not None
             if seen is None:
                 break
@@ -437,7 +437,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
             row["prediction"] = summary(seen)
             if why:
                 row["plays_despite_dry_run"] = why
-        if old_cut:      # the old path: a bridge on request, or nothing else can play
+        if old_cut:      # the old path: nothing else can play
             return TEMPO_CUT, {**row, "chosen": d.technique}, b
         pitch = None
         try:
@@ -462,8 +462,7 @@ def plan_transitions(decks: list[Deck], *, rate: int = SAMPLE_RATE, use_bridges:
         shapes.append(shape)
         previous.append(row["chosen"])
         bass_run = bass_run + 1 if shape.bass_in_bars else 0
-        if row["chosen"] != "bridge":
-            used[shape.family] = used.get(shape.family, 0) + 1
+        used[shape.family] = used.get(shape.family, 0) + 1
     missing = missing_everywhere(rows)
     if missing:         # the silent downgrade: a whole class of fact gone means rules that can never fire, and it must not pass unseen
         log.error("no join of this set had these facts: %s", ", ".join(missing))
