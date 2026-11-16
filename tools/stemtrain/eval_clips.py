@@ -91,6 +91,7 @@ def licence_safe(out: Path, root: Path, ids: list[str] | None = None, skipped: l
     appended to ``skipped`` ({"track", "reason"}); clip ids stay those of the full index order, so they do not shift."""
     rows, net = [], LF.Net()
     skipped = [] if skipped is None else skipped
+    Path(root).mkdir(parents=True, exist_ok=True)       # fetch_track works in a temporary folder inside it (run 43902457484)
     tracks = [t for t in sorted(LS.load_index(), key=lambda t: t["id"]) if not ids or t["id"] in ids]
     for i, t in enumerate(tracks):
         try:

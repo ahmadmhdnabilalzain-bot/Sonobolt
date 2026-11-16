@@ -12,6 +12,10 @@ probabilities.
 Learned perception (Audiobox Aesthetics, Cnn14), the taste model fitted on the owner's verdicts and the stems view
 are in `docs/hear/PERCEPTION.md` (`perceive`, `judge`, `stems`).
 
+The text-to-sound layer (LAION CLAP, our own vocabulary and calibration; `match`, `rank`, `ab`, `find --in`,
+`timeline --detail`, the CLAP head of `realness`) and the function-by-function comparison with earshot are in
+`docs/hear/PARITY.md`; `docs/hear/SKILL.md` says which command answers which question.
+
 ## Use
 
 ```sh
@@ -20,10 +24,16 @@ python -m djai.lean.hear timeline  SONG.mp3 --per bar       # or --per seconds -
 python -m djai.lean.hear compare   CLIP.wav --refs REF1.wav REF2.wav   # or --refs DIRECTORY
 python -m djai.lean.hear realness  CLIP.wav
 python -m djai.lean.hear find      "kick drum" A.wav B.wav C.wav
+python -m djai.lean.hear find      "a snare hit" --in MIX.wav          # best moments inside one recording, start/end trims
+python -m djai.lean.hear match     CLIP.wav "a deep sub bass" --alts "a distorted bass"
+python -m djai.lean.hear rank      "a scratch solo" A.wav B.wav C.wav
+python -m djai.lean.hear ab        A.wav B.wav --query "a clean kick"
+python -m djai.lean.hear timeline  MIX.wav --detail --cut 62.5         # sound events, sections, loudness curve, cue alignment
+python -m djai.lean.hear doctor ; python -m djai.lean.hear parity --text
 ```
 
-Flags on every command: `--text` (paragraph only), `--out FILE`, `--compact`, `--names` (show file names; off by
-default, see "Privacy"). `describe` also takes `--no-tags --no-events --no-energy` (faster); `--start/--end` crop.
+Flags on every command: `--text` (paragraph only), `--both` (paragraph, then JSON), `--out FILE`, `--compact`, `--names`
+(show file names; off by default, see "Privacy"). In every JSON result `summary` is the first key. `describe` also takes `--no-tags --no-events --no-energy` (faster); `--start/--end` crop.
 Exit code 1 and a JSON `{"error": {"code", "message"}}` on bad input.
 
 Python: each function is in its own module and takes a path, an `(array, rate)` pair, or a `Clip`.
@@ -85,6 +95,12 @@ tagger; "3.5 octaves lower" for an 88 Hz tone against 1 kHz tones; code-made rea
 copied loop caught by exact repetition; manifest, hash and licence refusal; stable error codes; file names never in the
 output.
 
+The text-to-sound layer has 40 more offline tests (`tests/test_lean_hear_parity.py`): vocabulary, calibration maths,
+the numpy CLAP building blocks (front end, window partition and shift mask, tokenizer, safetensors reader), match, rank, ab,
+moments with edge snapping, onset refinement, sections, cue alignment, the realness fusion, the corpus splits and the
+parity gate, all with a toy word-vector backend instead of the real model. The real model was checked against an
+independent export of the same weights while it was written; the figures it produced are in `docs/hear/PARITY.md`.
+
 Not run anywhere yet: the real Cnn14 path (`classes.Cnn14Embedder`, tag windows on real songs), because this
 workspace has no torch and no checkpoint. That code reuses `lean/tagger.py`'s own trunk and is covered only through a
 stand-in model.
@@ -124,7 +140,8 @@ return only what `handle` returns. The route belongs in `lean/web/` when the own
 
 ## Not built yet
 
-- Free-text `find` (needs a text-audio embedding backend; none cleared, see the lesson note).
+- Free-text `find` is built (CLAP, see PARITY.md). Its numbers are for constructed probes, kit one-shots and plain signals
+  only; nobody has measured it on labelled music events.
 - A neural beat and downbeat tracker: `hear` uses librosa beats and a low-band vote, so bar edges can be a beat off.
   The engine's Beat This! grid is better when torch and its weights are present.
 - Calibration against listener ratings: energy and event thresholds are first guesses. The realness weights are fitted
