@@ -69,9 +69,41 @@ energy (drums first, then bass and chords, arp, lead).
 * Timing: events are placed on bar times (nominal, or the target song's downbeats, interpolated inside each bar), so music
   follows a drifting tempo with no time-stretching. `gridlock.plan` vets the grid first (every bar within 1/1.15 to 1.15 of
   nominal, at least 70 % matched) and the render refuses a hopeless one. Frame 0 is the grid's time 0.
-* Mix: preset balance, kick sidechain on bass/chords/arp, then one gain and one `limiter.gain_curve` (ceiling -1 dBFS) shared by
+* Voices (16 Nov 2026): drums and pitched voices are layered (shell + snap, metallic hat layer, detuned twins, octave-down body),
+  saturated and attack-shaped (`polish.py`); hats, shaker and crash are decorrelated to stereo; pads, chords, arp and lead are
+  widened with the side signal high-passed at 120 Hz (mono low end); a short seeded room reverb (drums 0.35 s, harmony 0.7-0.8 s)
+  is sent from the clap, snare, percussion, open hat and shaker and from chords, arp and lead; chords, arp and lead go through a
+  low-pass that follows the energy curve (about 1.2-1.8 kHz at energy 0.1 up to 16 kHz at 1); velocity (about 4 %) and timing
+  (about 2 ms on harmony, 1.5 ms on drums) get seeded jitter, with kick, dum and bass exactly on the grid and chord tones starting together.
+* Recorded kit (optional, `kit.py`): with a verified kit the renderer uses recorded CC0 one-shots for every drum role the kit has
+  and the built-in synth for the rest. See "Recorded kit" below.
+* Mix balance (`balance.py`), measured, replaces the old fixed `VOICE_TRIM_DB`: (1) each stem's gated RMS is set relative to the
+  drums (per-style table `STEM_REL_DB`, measured before the sidechain so the duck survives); (2) the sum's eight band shares
+  (same bands and definition as `hear`) are pulled towards a per-family target (`BAND_TARGET_DB`, medians of 30 real songs
+  measured with `hear`; air +3 dB because the references are mp3) by a minimum-phase FFT equaliser, limited to 8 dB cut and 4 dB
+  boost per band, the same filter on every stem. `Rendered.meta["balance"]` holds the measurements. `render(..., mix_balance=False)`
+  uses the preset `gains_db` instead. Then: kick sidechain on bass/chords/arp, then one gain and one `limiter.gain_curve` (ceiling -1 dBFS) shared by
   all stems, iterated until BS.1770 integrated loudness (`loudness._lufs`) is within 0.05 LU of the target (default -14). The
   stems therefore sum to the mix.
+
+## Recorded kit (`kit.py`)
+
+`Kit.load(folder)` verifies a folder with `kit.json` (schema `djai-compose-kit/1`) and WAV files: every file's SHA-256, licence
+(CC0-1.0, public domain, PDDL only), `source_url` (https on github.com, raw.githubusercontent.com or sfzinstruments.github.io),
+relative path inside the folder, known role. One bad file refuses the kit (`KitError`). `render(arr, kit=kit)` and
+`generate(cond, kit=kit)` use it; roles the kit lacks fall back to the synth; roles may be per style (`kick.boom_bap`). The
+render meta lists the kit's sounds with SHA-256, source and licence.
+
+Where the sounds come from: nothing is in Git. `python -m djai.lean.generative.compose.kit fetch OUT` runs the engine's sound-library
+pipeline (`python -m djai.lean.sounds`, pinned-commit sparse git checkouts from github.com, about 0.35 GB of temporary files, removed
+afterwards) for two packs, then writes a 3 MB kit of curated one-shots with trimmed tails: Sonic Pi bundled samples (CC0, LICENSE.md
+at pinned commit `df6f17e`: kicks `bd_haus/tek/klub/fat/sone`, snares `elec_snare/sn_generic/sn_dub/drum_snare_*`, hats `hat_*`,
+toms) and the Versilian Community Sample Library (CC0, README at `c1ea7bc`: hand claps, small shakers, darbuka, bongos, congas).
+`kit.py verify KITDIR` re-checks a kit. Residual risk and the longer licence table are in docs/SOUND-LIBRARY.md (Sonic Pi's samples
+come from Freesound uploaders who marked them CC0). Other CC0 candidates there (Karoryfer kits, SM Drums) can be added to `PICKS`.
+Freesound (needs a login and an API key) is documented, not scripted. The private draft releases of docs/SETUP.md hold the owner's
+songs and stems, not sounds, and cannot be downloaded from a session without the owner's `gh` login; no sound was taken from them.
+Never Pixabay, never sample packs that forbid commercial use or redistribution (99Sounds, TidalCycles Dirt-Samples and the others in SOUND-LIBRARY.md).
 
 ## What the tests check (all synthetic, no network, no weights)
 
@@ -85,9 +117,28 @@ target grid is followed downbeat by downbeat (within 6 ms of its own spread, 3 m
 is refused; loudness within 0.3 LU of -14 and 0.5 LU of -18 and -10; no clipping (peak at or below -1 dBFS); stems sum to the mix
 (error under 1e-5); the sidechain lowers the bass.
 
+Kit, voice polish and balance tests (`tests/test_lean_generative_compose_kit.py`, synthetic tones and noise): the loader accepts a
+verified kit and refuses a wrong licence, a host that is not allowed (pixabay, http), a tampered, missing or traversing file, an
+unknown role and a bad schema; one bad file refuses the whole kit; the renderer plays the kit's 777 Hz kick instead of the synth's and
+is deterministic; `build` refuses a non-CC0 library entry; `widen` keeps the side signal's low end out and `decorrelate` makes mono
+stereo; the reverb tail decays and is seeded; the transient raises only the attack; the energy-following low-pass is darker where
+the cutoff is low; stem gains reach the style's relative levels; the gate ignores silence; the tonal EQ moves band shares towards
+the target within its limits, adds no pre-ringing and is linear (stems still sum); a balanced render reports its numbers.
+
+## Measured against real songs (16 Nov 2026, `hear.describe`, no listening)
+
+Seven 16-bar demos (seed 7), before and after the voice and balance work, against 30 one-minute excerpts of the owner's real test songs
+(private, never committed; numbers only). Mean absolute distance of the eight band shares from the references' medians: 2.0 to 3.9 dB
+before (all styles), 0.7 to 1.6 dB after (built-in voices) and 1.2 to 2.2 dB after (recorded kit). Side-to-mid: -21 to -30 dB (near mono) in four
+styles before, -8.6 to -11.6 dB after (references: median -11, 10 to 90 percent -15 to -7.5). Air share: 6 to 11 dB above the references
+before, 3 to 5 dB after (references are mp3, which flatters this). Integrated loudness is the -14 LUFS target in every case (references: median -12.4);
+loudness range 2.5 to 5.0 before, 3.3 to 6.5 after (references: median 3.1; tech_house is 6.1 to 6.5, above the references' 90th percentile 6.4).
+`hear.realness` reads 0.46 to 0.51 ("mixed or cannot tell") before and after: it cannot tell the demos from records. These are measurements
+on long-term spectra and levels; they say nothing about groove, timbre or taste.
+
 ## Not validated
 
-Nothing has been listened to: tempo-feel, groove, mix balance, sound quality and musical taste are open. The chord and onset checks
+Nothing has been listened to (including the recorded kit and the new layering, reverb, width and balance): tempo-feel, groove, mix balance, sound quality and musical taste are open. The chord and onset checks
 use the engine's own analysers on its own synthetic output, so they prove the notes are where they should be, not that they are good.
 Key recovery needs a progression that resolves (Am F C G reads as C major, correctly). Harmony is triads and sevenths with fixed
 loops; the lead is a plain motif engine; there is no vocal; 4/4 only; the genre presets are rules of thumb, not measured against

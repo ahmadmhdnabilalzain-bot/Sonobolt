@@ -20,20 +20,22 @@ from ... import SAMPLE_RATE
 from .composer import MODES, Conditioning, compose, parse_key
 from .events import Arrangement, Note
 from .presets import PRESETS, preset_for
+from .kit import Kit, KitError
 from .render import DEFAULT_CEILING_DBFS, DEFAULT_LUFS, Rendered, render
 
 STYLES = tuple(PRESETS)
 
 
 def generate(cond: Conditioning, rate: int = SAMPLE_RATE, *, target_lufs: float = DEFAULT_LUFS,
-             ceiling_dbfs: float = DEFAULT_CEILING_DBFS, out_dir: str | Path | None = None) -> tuple[Arrangement, Rendered]:
+             ceiling_dbfs: float = DEFAULT_CEILING_DBFS, out_dir: str | Path | None = None, kit: Kit | None = None
+             ) -> tuple[Arrangement, Rendered]:
     """Compose and render. With ``out_dir`` the files are written there too."""
     arr = compose(cond)
-    audio = render(arr, rate, target_grid=cond.target_grid, target_lufs=target_lufs, ceiling_dbfs=ceiling_dbfs)
+    audio = render(arr, rate, target_grid=cond.target_grid, target_lufs=target_lufs, ceiling_dbfs=ceiling_dbfs, kit=kit)
     if out_dir is not None:
         audio.write(out_dir, arr)
     return arr, audio
 
 
-__all__ = ["Arrangement", "Conditioning", "Note", "PRESETS", "Rendered", "STYLES", "MODES", "compose", "generate", "parse_key",
+__all__ = ["Arrangement", "Conditioning", "Kit", "KitError", "Note", "PRESETS", "Rendered", "STYLES", "MODES", "compose", "generate", "parse_key",
            "preset_for", "render"]

@@ -361,8 +361,9 @@ def test_the_kick_ducks_the_bass():
         off = render(arr, RATE)
     finally:
         compose_pkg.PRESETS["house"] = saved
-    a = on.stems["bass"] / (np.abs(on.mix).max() + 1e-9)
-    b = off.stems["bass"] / (np.abs(off.mix).max() + 1e-9)
+    # compare after undoing each render's own master gain (the sidechain changes the mix peak, so a peak ratio would hide the duck)
+    a = on.stems["bass"] / 10 ** (on.meta["gain_db"] / 20)
+    b = off.stems["bass"] / 10 ** (off.meta["gain_db"] / 20)
     assert np.sum(a ** 2) < 0.97 * np.sum(b ** 2)
 
 

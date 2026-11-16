@@ -8,8 +8,15 @@ Method.
    frame 0 is time 0 of the song's grid, so a first downbeat at 1.2 s means 1.2 s of lead-in.
 2. Sound. Each event is synthesised (``synth``), mixed into its track's stereo buffer with its velocity and pan. Swing delays
    the off 16ths; a 1.5 ms seeded jitter loosens the drums other than kick (kick and bass sit exactly on the grid).
-3. Sidechain. The kick ducks bass, chords and arp by the preset's depth, a 0.3-beat recovery.
-4. Master. The stems get the preset's balance, are summed, and ONE gain and ONE limiter curve (``limiter.gain_curve``,
+3. Voice polish. Per stem: saturation on the bass, a low-pass that follows the energy curve on chords, arp and lead, stereo
+   width with a mono low end (side signal high-passed at 120 Hz), and a short seeded room reverb send (``polish``). Velocity
+   (about 4 %) and timing (about 2 ms on the harmony, 1.5 ms on drums; kick and bass stay exact) are humanised with seeded jitter;
+   notes that start on the same step share one offset, so chords stay tight.
+   With a verified ``kit.Kit`` the drum roles it holds use recorded one-shots; the rest use the built-in voices.
+4. Sidechain. The kick ducks bass, chords and arp by the preset's depth, a 0.3-beat recovery.
+5. Balance. ``balance.stem_gains_db`` (measured before the sidechain, so the duck is kept) sets each stem's gated RMS relative to the drums for the style, then ``balance.tonal_eq`` moves
+   the sum's eight band shares towards the style target (the same zero-phase filter on every stem).
+6. Master. The stems are summed, and ONE gain and ONE limiter curve (``limiter.gain_curve``,
    look-ahead, ceiling -1 dBFS by default) are applied to every stem, iterating the gain until BS.1770 integrated loudness
    (``loudness._lufs``) is within 0.05 LU of the target. Because the same gain curve multiplies every stem, the stems sum to the
    mix.
@@ -33,7 +40,7 @@ from ...limiter import gain_curve
 from ...loudness import _lufs
 from ...sounds import _impact
 from .. import gridlock
-from . import synth
+from . import balance, polish, synth
 from .events import Arrangement, Note
 from .presets import PRESETS
 
@@ -45,8 +52,14 @@ NO_JITTER = {"kick", "dum", "crash"}
 DUCKED = ("bass", "chords", "arp")
 RELEASE_BEATS = 0.3
 MAX_BAR_RATIO = 1.15
-# The additive voices come out quieter than the drum hits; this brings the stems to a usable starting balance (preset gains sit on top).
-VOICE_TRIM_DB = {"chords": 9.0, "arp": 9.0, "lead": 7.0, "fx": 4.0}
+HUMANIZE_PITCHED_S = 0.002
+VEL_JITTER = 0.04
+# drum voices that feed the room reverb (the kick and closed hats stay dry)
+REVERB_VOICES = {"clap", "snare", "rim", "tak", "ka", "perc_hi", "perc_lo", "tom_hi", "tom_lo", "ohat", "shaker"}
+# per stem: (reverb seconds, reverb level, stereo width, low-pass range in Hz that follows the energy curve or None, saturation drive)
+CHAINS = {"drums": (0.35, 0.22, 0.0, None, 1.15), "bass": (0.0, 0.0, 0.0, None, 1.5),
+          "chords": (0.8, 0.16, 0.25, (1500.0, 16000.0), 1.0), "arp": (0.7, 0.18, 0.2, (2000.0, 16000.0), 1.0),
+          "lead": (0.7, 0.16, 0.1, (2500.0, 16000.0), 1.0), "fx": (0.0, 0.0, 0.1, None, 1.0)}
 
 
 @dataclass
@@ -129,30 +142,64 @@ def _mix_in(buf: np.ndarray, x: np.ndarray, start: int, gain: float, pan: float 
         buf[start + a:start + b, 1] += seg[:, 1] * gain * gr
 
 
-def _render_track(name: str, notes: list[Note], clock: _Clock, rate: int, n: int, style: str, seed: int) -> np.ndarray:
+def _render_track(name: str, notes: list[Note], clock: _Clock, rate: int, n: int, style: str, seed: int, kit=None
+                  ) -> tuple[np.ndarray, np.ndarray | None]:
+    """The dry stem and, for drums, the buffer of hits that feed the reverb (else None)."""
     buf = np.zeros((n, 2), np.float64)
+    send = np.zeros((n, 2), np.float64) if name == "drums" else None
     arr = clock.arr
     cache: dict = {}
     rr = np.random.default_rng([seed & 0xFFFFFFFF, sum(map(ord, name))])
     for i, note in enumerate(notes):
         t0 = clock.start(note.step)
+        vel = float(np.clip(note.vel * (1.0 + rr.normal(0.0, VEL_JITTER)), 0.05, 1.0)) if name != "fx" else note.vel
         if name == "drums":
             if note.voice not in NO_JITTER:
                 t0 += float(rr.uniform(-HUMANIZE_S, HUMANIZE_S)) * (1 if note.step % arr.steps_per_bar else 0)
             key = (note.voice, i % synth.ROUND_ROBIN)
             if key not in cache:
-                cache[key] = synth.drum_hit(style, note.voice, key[1], rate)
-            _mix_in(buf, cache[key], int(round(t0 * rate)), 0.9 * note.vel ** 1.2, synth.PAN.get(note.voice, 0.0))
+                cache[key] = synth.drum_hit(style, note.voice, key[1], rate, kit)
+            gain, pan, at = 0.9 * vel ** 1.2, synth.PAN.get(note.voice, 0.0), int(round(t0 * rate))
+            _mix_in(buf, cache[key], at, gain, pan)
+            if note.voice in REVERB_VOICES:
+                _mix_in(send, cache[key], at, gain, pan)
         elif name == "fx":
             _render_fx(buf, note, clock, rate, seed, arr)
         else:
+            if name != "bass":                  # one offset per step: chord tones start together, steps differ by a couple of ms
+                j = np.random.default_rng([seed & 0xFFFFFFFF, note.step, sum(map(ord, name))])
+                t0 += float(j.uniform(-HUMANIZE_PITCHED_S, HUMANIZE_PITCHED_S))
             dur = max(clock.t(note.step + note.length) - clock.t(note.step), 0.02)
             key = (note.voice, note.pitch, round(dur * 200))
             if key not in cache:
                 cache[key] = synth.pitched(note.voice, note.pitch, dur, rate, i % synth.ROUND_ROBIN)
             pan = (0.25 if (note.step // 2) % 2 else -0.25) if name == "arp" else 0.0
-            _mix_in(buf, cache[key], int(round(t0 * rate)), note.vel ** 1.1 * (0.5 if name == "chords" else 0.8), pan)
-    return buf
+            _mix_in(buf, cache[key], int(round(t0 * rate)), vel ** 1.1 * (0.5 if name == "chords" else 0.8), pan)
+    return buf, send
+
+
+def _energy_curve(arr: Arrangement, times: np.ndarray, n: int, rate: int) -> np.ndarray:
+    """Per-frame energy 0..1 interpolated between bar centres."""
+    e = np.asarray(arr.energy if len(arr.energy) else [0.6] * arr.bars, float)
+    centres = (times[:-1] + times[1:]) / 2
+    return np.interp(np.arange(n) / rate, centres[:len(e)], e[:len(centres)])
+
+
+def _chain(name: str, buf: np.ndarray, send: np.ndarray | None, energy: np.ndarray, rate: int, seed: int) -> np.ndarray:
+    """Per-stem polish: filter movement, saturation, width, room reverb. All linear except the saturation, which is per stem."""
+    secs, level, width, lp, drive = CHAINS.get(name, (0.0, 0.0, 0.0, None, 1.0))
+    y = buf
+    if lp is not None:
+        lo, hi = lp
+        y = polish.lowpass_follow(y, rate, lo * (hi / lo) ** np.clip(0.3 + 0.7 * energy, 0, 1))
+    if drive != 1.0:
+        y = polish.saturate(y, drive)
+    if width:
+        y = polish.widen(y, rate, width)
+    if secs > 0 and level > 0:
+        ir = polish.room_ir(rate, secs, seed + sum(map(ord, name)))
+        y = y + polish.reverb(send if send is not None else y, ir, rate, level)
+    return y
 
 
 def _render_fx(buf: np.ndarray, note: Note, clock: _Clock, rate: int, seed: int, arr: Arrangement) -> None:
@@ -214,9 +261,12 @@ def _master(stems: dict[str, np.ndarray], rate: int, target_lufs: float, ceiling
 
 
 def render(arr: Arrangement, rate: int = SAMPLE_RATE, *, target_grid=None, target_lufs: float = DEFAULT_LUFS,
-           ceiling_dbfs: float = DEFAULT_CEILING_DBFS, seed: int | None = None) -> Rendered:
+           ceiling_dbfs: float = DEFAULT_CEILING_DBFS, seed: int | None = None, kit=None,
+           mix_balance: bool = True) -> Rendered:
     """Synthesise ``arr``. ``target_grid``: downbeat times of a song (seconds) to sit on. Stems are float32 stereo, all the same
-    length. Raises ValueError for a grid the render cannot follow."""
+    length. ``kit``: a verified ``kit.Kit`` of recorded one-shots (drums fall back to the built-in voices without it).
+    ``mix_balance=False`` skips the measured stem-level and tonal steps (the preset ``gains_db`` are used instead). Raises ValueError
+    for a grid the render cannot follow."""
     arr.check()
     seed = arr.seed if seed is None else seed
     times, grid_meta = bar_times(arr, target_grid)
@@ -226,16 +276,27 @@ def render(arr: Arrangement, rate: int = SAMPLE_RATE, *, target_grid=None, targe
     beat_s = (times[1] - times[0]) / arr.beats_per_bar
     kicks = [clock.t(x.step) for x in arr.track("drums") if x.voice == "kick"]
     stems: dict[str, np.ndarray] = {}
+    energy = _energy_curve(arr, times, n, rate)
     for name in arr.tracks():
-        buf = _render_track(name, arr.track(name), clock, rate, n, arr.style, seed)
-        if name in DUCKED:
-            buf = _sidechain(buf, kicks, pre.sidechain, beat_s, rate)
-        stems[name] = buf * 10 ** ((pre.gains_db.get(name, -6.0) + VOICE_TRIM_DB.get(name, 0.0)) / 20)
+        buf, send = _render_track(name, arr.track(name), clock, rate, n, arr.style, seed, kit)
+        stems[name] = _chain(name, buf, send, energy, rate, seed)
     if not stems:
         raise ValueError("the arrangement has no notes")
+    bal: dict = {}
+    if mix_balance:                                  # levels are measured before the kick ducks anything, so the duck survives
+        gains, levels = balance.stem_gains_db(stems, arr.style, rate)
+    else:
+        gains = {k: pre.gains_db.get(k, -6.0) for k in stems}
+    plain = {k: v * 10 ** (gains[k] / 20) for k, v in stems.items()}
+    stems = {k: (_sidechain(v, kicks, pre.sidechain, beat_s, rate) if k in DUCKED else v) * 10 ** (gains[k] / 20) for k, v in stems.items()}
+    if mix_balance:
+        stems, eq = balance.tonal_eq(stems, rate, arr.style, measure=plain)
+        bal = {"stem_gated_rms_dbfs_before": {k: round(v, 1) for k, v in levels.items()},
+               "stem_gain_db": {k: round(v, 1) for k, v in gains.items()}, "bands": eq, **balance.low_end_check(stems, rate)}
     out, mix, master = _master(stems, rate, target_lufs, ceiling_dbfs)
     meta = {"style": arr.style, "bpm": arr.bpm, "bars": arr.bars, "key_pc": arr.key_pc, "mode": arr.mode, "seed": seed,
             "rate": rate, "frames": int(n), "target_lufs": target_lufs, "ceiling_dbfs": ceiling_dbfs,
             "peak": round(float(np.abs(mix).max()), 5), **master, **grid_meta,
-            "sections": [list(s) for s in arr.sections], "tracks": list(out)}
+            "sections": [list(s) for s in arr.sections], "tracks": list(out), "balance": bal,
+            "kit": None if kit is None else {"name": kit.name, "sounds": kit.sounds()}}
     return Rendered(rate, out, mix, times, meta)
