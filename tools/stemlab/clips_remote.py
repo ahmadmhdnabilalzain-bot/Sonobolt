@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import sys
 import urllib.request
 import zipfile
@@ -66,19 +67,49 @@ class RangeFile(io.RawIOBase):
         return len(data)
 
 
+def cut(z, out: Path, seconds: int = 30) -> list[dict]:
+    """clips.py's rule and ids, writing each clip as soon as it is cut (clips.main holds every window of 50 tracks in
+    memory, about 2 GB, which this session's memory limit refused). The 17 labelled picks are m00-m16 in PICKS order;
+    the pop/ballad candidates keep only their start and levels until the 3 with the quietest drums are known."""
+    import soundfile as sf
+    meta, pop, sr = [], [], 44100
+
+    def write(i: int, g: str, t: str, how: str, start: int, lv: dict, st: dict) -> None:
+        d = out / f"m{i:02d}"
+        d.mkdir(parents=True, exist_ok=True)
+        win = slice(start * sr, (start + seconds) * sr)
+        sf.write(d / "mixture.flac", clips.read(z, t, "mixture")[win], sr, subtype="PCM_16")
+        for k, x in st.items():
+            sf.write(d / f"{k}.flac", x[win], sr, subtype="PCM_16")
+        meta.append({"id": f"m{i:02d}", "track": t, "genre": g, "assigned": how, "start_s": start, "seconds": seconds,
+                     "level_re_mix_db": lv})
+        print(meta[-1]["id"], g, "|", t, start, lv, flush=True)
+
+    jobs = [(g, t, how) for g, (ts, how) in clips.PICKS.items() for t in ts]
+    for i, (g, t, how) in enumerate(jobs):
+        st = {k: clips.read(z, t, k) for k in clips.STEMS}
+        start, lv = clips.best_window(st, seconds)
+        write(i, g, t, how, start, lv, st)
+    for t in clips.POP_ROCK:
+        st = {k: clips.read(z, t, k) for k in clips.STEMS}
+        start, lv = clips.best_window(st, seconds)
+        pop.append((lv["drums"], t, start, lv))
+        print("pop candidate", t, lv["drums"], flush=True)
+    for j, (_, t, start, lv) in enumerate(sorted(pop, key=lambda r: r[0])[:3]):     # stable: ties keep POP_ROCK order, as clips.py
+        st = {k: clips.read(z, t, k) for k in clips.STEMS}
+        write(len(jobs) + j, clips.POP, t, "Pop/Rock label; drums level rule", start, lv, st)
+    (out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return meta
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--url", default=URL)
     ap.add_argument("--seconds", type=int, default=30)
     a = ap.parse_args(argv)
-    f = io.BufferedReader(RangeFile(a.url), buffer_size=8 << 20)
-    orig = clips.zipfile.ZipFile
-    clips.zipfile.ZipFile = lambda _path: orig(f)          # clips.main opens its zip argument; hand it the remote one
-    try:
-        clips.main(["remote.zip", a.out, "--seconds", str(a.seconds)])
-    finally:
-        clips.zipfile.ZipFile = orig
+    z = zipfile.ZipFile(io.BufferedReader(RangeFile(a.url), buffer_size=8 << 20))
+    cut(z, Path(a.out), a.seconds)
     return 0
 
 
