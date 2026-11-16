@@ -294,3 +294,23 @@ def test_scoreboard_clips_leave_out_a_failed_or_unreadable_track_and_keep_the_id
     assert [s["track"] for s in skipped] == ["t-bad", "t-missing"]
     assert skipped[0]["reason"].startswith("unreadable") and "HTTP Error 500" in skipped[1]["reason"]
     assert (tmp_path / "clips" / "l02" / "mixture.flac").exists() and LS.RATE == 44100
+
+
+def test_drums_pilot_passes_only_with_a_3_db_median_drop_on_both_readings(monkeypatch, tmp_path):
+    from djai.lean import stems_local as L
+    monkeypatch.setattr(L, "MODELS", dict(L.MODELS))
+    monkeypatch.setattr(L, "RECIPES", dict(L.RECIPES))
+    import evaluate as E
+
+    def row(w, arm, re_db, loop_db):
+        return {"window": w, "group": "edm", "arm": arm, "score_full": 7.0,
+                "leak": {"melody_in_drums": {"re_stem_db": re_db, "loop_safe_db": loop_db}}}
+    rows = [row(f"w{i}", "cascade", -20.0, -22.0) for i in range(5)]
+    rows += [row(f"w{i}", "ft", -24.0, -25.5 + (i == 0) * 5) for i in range(5)]        # tonal-safe -4 dB, loop-safe -3.5 (one worse)
+    (tmp_path / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    p = E.pilot_summary(tmp_path)
+    assert p["n"] == 5 and p["median_drop_db"] == {"re_stem_db": 4.0, "loop_safe_db": 3.5} and p["pass"]
+    rows = [r if r["arm"] == "cascade" else {**r, "leak": {"melody_in_drums": {"re_stem_db": -24.0, "loop_safe_db": -24.0}}} for r in rows]
+    (tmp_path / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert not E.pilot_summary(tmp_path)["pass"]                                       # loop-safe drop only 2 dB
+    assert E.pilot_summary(tmp_path / "none") == {"n": 0, "pass": False, "why": "no EDM window scored by both arms"}
