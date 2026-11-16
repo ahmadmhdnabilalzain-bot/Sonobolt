@@ -250,9 +250,11 @@ import json, shutil, sys
 from pathlib import Path
 d, head = Path(sys.argv[1]), sys.argv[2]
 s = json.loads((d / "summary.json").read_text())
-if s.get("finished") and s.get("best_epoch") is not None and s["best_epoch"] >= 0:
+# the best validated epoch so far, also when the run continues in another dispatch: the pilot (DJAI-268) is judged on
+# the first dispatch's best epoch; a later dispatch's *_best.ckpt supersedes it (eval-parts takes the newest run id)
+if s.get("best_epoch") is not None and s["best_epoch"] >= 0 and (d / f"{head}_ep{s['best_epoch']}.ckpt").exists():
     shutil.copy2(d / f"{head}_ep{s['best_epoch']}.ckpt", d / f"{head}_best.ckpt")
-    print("best epoch", s["best_epoch"], "->", f"{head}_best.ckpt")
+    print("best epoch", s["best_epoch"], "->", f"{head}_best.ckpt", "(run finished)" if s.get("finished") else "(run continues)")
 EOF2
   return 0
 }
@@ -336,6 +338,16 @@ parts() {   # inputs: the weights release's *_best.ckpt of each trained head (ne
   [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs"; return 2; }
   need parts $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts.jsonl" "${args[@]}"
   rm -rf "$W/songs" "$OUT/stems"
+  if [ -f "$W/ft_drums.yaml" ] && [ -z "${REHEARSE:-}" ]; then
+    # The drums pilot test (DJAI-268, FINETUNE-RUN.md amendment): ep_17 (cascade) and the fine-tuned drums (ft) on the 13
+    # EDM windows, median melody-in-drums leak drop on both readings; the windows' tracks were fetched by the clips step
+    local ck
+    ck=$(printf '%s\n' "${args[@]}" | grep -m1 'drums_best\.ckpt$')
+    need pilot $PY tools/stemtrain/evaluate.py "$W/pilot" --arms cascade ft --sets edm --ft "$ck" --ft-yaml "$W/ft_drums.yaml" \
+      --root "$LS_ROOT"
+    $PY tools/stemtrain/evaluate.py "$W/pilot" --pilot > "$OUT/pilot_summary.json" 2> "$OUT/pilot_summary.err"
+    cp "$W/pilot/results.jsonl" "$OUT/pilot_results.jsonl" 2> /dev/null
+  fi
   need scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/parts.jsonl" --out "$OUT/scoreboard_parts"
   return 0
 }

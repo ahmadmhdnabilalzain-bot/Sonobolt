@@ -182,6 +182,29 @@ def gate0_summary(out: Path) -> dict:
     return {**gates.gate0_should_train(edm, None), "skipped": skipped}
 
 
+PILOT_DROP_DB = 3.0      # DJAI-268: the first train-drums dispatch must cut the median melody-in-drums leak this much
+
+
+def pilot_summary(out: Path) -> dict:
+    """The drums pilot test (DJAI-268): on the EDM windows scored by both ``cascade`` (ep_17) and ``ft``, the median of
+    (ep_17's melody-in-drums leak minus the fine-tuned one's), on the tonal-safe (re_stem_db) and loop-safe readings.
+    Passes only when both medians are at least PILOT_DROP_DB. A measurement on these windows, not a probability."""
+    rows = rows_of(out) if (out / "results.jsonl").exists() else []
+    base = {r["window"]: r for r in rows if r["group"] == "edm" and r["arm"] == "cascade"}
+    ft = {r["window"]: r for r in rows if r["group"] == "edm" and r["arm"] == "ft"}
+    both = sorted(set(base) & set(ft))
+    if not both:
+        return {"n": 0, "pass": False, "why": "no EDM window scored by both arms"}
+    drop = {rd: [base[w]["leak"]["melody_in_drums"][rd] - ft[w]["leak"]["melody_in_drums"][rd] for w in both]
+            for rd in ("re_stem_db", "loop_safe_db")}
+    med = {rd: round(float(np.median(v)), 2) for rd, v in drop.items()}
+    return {"n": len(both), "windows": both, "median_drop_db": med, "bar_db": PILOT_DROP_DB,
+            "drop_db": {rd: [round(x, 2) for x in v] for rd, v in drop.items()},
+            "median_score_full": {"ep17": round(float(np.median([base[w]["score_full"] for w in both])), 2),
+                                  "ft": round(float(np.median([ft[w]["score_full"] for w in both])), 2)},
+            "pass": all(v >= PILOT_DROP_DB for v in med.values())}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -193,11 +216,15 @@ def main(argv=None) -> int:
     ap.add_argument("--launch-dir", type=Path, default=DEFAULT_LAUNCH)
     ap.add_argument("--only", nargs="+", help="window ids, e.g. s30")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--pilot", action="store_true", help="the DJAI-268 drums pilot test from OUT's rows")
     a = ap.parse_args(argv)
     out = Path(a.out)
     LS.refuse_restricted(out, a.root or "", a.ft or "")
     if a.summary:
         print(json.dumps(gate0_summary(out), indent=1))
+        return 0
+    if a.pilot:
+        print(json.dumps(pilot_summary(out), indent=1))
         return 0
     if "ft" in a.arms:
         register_ft(a.ft, a.ft_yaml)
