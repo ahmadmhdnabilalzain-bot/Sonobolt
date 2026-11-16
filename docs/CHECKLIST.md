@@ -378,3 +378,5 @@ Includes track analysis.
 - [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights.
 - [ ] DJAI-299 Lessons from cog-musicgen-remixer, MuLaCover, subwave, audiocraft: study notes, our own builds of the useful functions, commercial-safe only.
 - [x] DJAI-300 Standing rule: coordinator on Opus; helper agents on the smallest fitting model (Haiku, Sonnet, Opus only when needed), set on every launch. In AGENTS.md.
+- [ ] DJAI-301 Watermark carries the invoice number; strength chosen by his ear before it is switched on.
+- [ ] DJAI-302 Our own music generator: stage 1 symbolic composer (CPU); stage 2 own neural model on licence-clean data, budget and data list to him first.
