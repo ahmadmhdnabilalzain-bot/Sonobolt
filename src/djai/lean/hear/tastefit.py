@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 import time
 from pathlib import Path
@@ -21,6 +22,8 @@ import numpy as np
 
 from . import perceive as pc
 from .audio import load_clip
+
+log = logging.getLogger(__name__)
 
 REGION_HOP_S = 5.0
 
@@ -70,7 +73,7 @@ def extract(manifest: Path, cache: Path) -> None:
     avail = pc.availability()
     aes = pc.get_aesthetics() if avail["aesthetics"][0] else None
     cnn = pc.get_cnn() if avail["cnn14"][0] else None
-    print(f"aesthetics: {avail['aesthetics']}, cnn14: {avail['cnn14']}", flush=True)
+    log.info(f"aesthetics: {avail['aesthetics']}, cnn14: {avail['cnn14']}")
     t0 = time.time()
     with cache.open("a", encoding="utf-8") as fh:
         for k, item in enumerate(items):
@@ -93,11 +96,12 @@ def extract(manifest: Path, cache: Path) -> None:
                 rec["emb"] = None if row["emb"] is None else [round(float(v), 5) for v in row["emb"]]
                 fh.write(json.dumps(rec) + "\n")
                 fh.flush()
-            print(f"{k + 1}/{len(items)} {item['kind']} {item['label']} {len(need)} windows "
-                  f"{time.time() - t0:.0f} s", flush=True)
+            log.info(f"{k + 1}/{len(items)} {item['kind']} {item['label']} {len(need)} windows "
+                  f"{time.time() - t0:.0f} s")
 
 
 def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(prog="python -m djai.lean.hear.tastefit")
     sub = p.add_subparsers(dest="op", required=True)
     e = sub.add_parser("extract")

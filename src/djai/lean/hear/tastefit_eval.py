@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 from collections import defaultdict
 from pathlib import Path
 
@@ -17,6 +18,8 @@ import numpy as np
 from . import perceive as pc
 from . import taste
 from .tastefit import _key, load_cache, spans_of
+
+log = logging.getLogger(__name__)
 
 LEARNED = ["aes_PQ", "aes_PC", "aes_CE", "aes_CU", "cls_Music", "cls_Noise", "cls_Distortion",
            "cls_Scratching (performance technique)", "cls_Sine wave", "cls_Static", "cls_Cacophony",
@@ -217,10 +220,10 @@ def run(manifest: Path, cache_path: Path, out: Path, report: Path) -> None:
     report.write_text(json.dumps(rep, indent=1, default=float) + "\n", encoding="utf-8")
     for vname in VARIANTS:
         v = rep["window_view"][vname]
-        print(f"WINDOW {vname}: auc files {v['auc_files_logo']}, windows {v['auc_windows_logo']}, strict {v['auc_strict_files']}")
+        log.info(f"WINDOW {vname}: auc files {v['auc_files_logo']}, windows {v['auc_windows_logo']}, strict {v['auc_strict_files']}")
         for c, d in v["by_category"].items():
-            print(f"   {c}: {d}")
+            log.info(f"   {c}: {d}")
     for vname, v in rep["join_view"].items():
-        print(f"JOIN {vname}: auc {v['auc']} th {v['thresholds']}")
+        log.info(f"JOIN {vname}: auc {v['auc']} th {v['thresholds']}")
         for c, d in v["by_category"].items():
-            print(f"   {c}: {d}")
+            log.info(f"   {c}: {d}")
