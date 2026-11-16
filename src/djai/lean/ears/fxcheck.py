@@ -24,8 +24,6 @@ the fill) and full-band fill-vs-music, both direct and through
   - no stems, or no block to find them by (outro sweep): over the song's loudest other
     downbeat in that band, confidence at most 0.6; this misses a ring softer than the song
     gets elsewhere, and calls a hit the song plays only once a ring;
-  - a riser ending on a bridge's first beat (no deck holds the bridge): over the next
-    bar of the bridge, confidence at most 0.6.
 
 * vocal in the window: a carried pickup word (djedit carries the first word
   before the downbeat from the vocal stem) or an incoming vocal sits in the
@@ -174,11 +172,6 @@ def _added_after_one(ctx, loc: dict, end: float, bar: float, lo: float, hi: floa
     tl = ctx.timeline
     t0, t1 = end + AFTER_ONE_S[0], end + AFTER_ONE_S[1]
     stems = ctx.deck_tracks is not None
-    in_bridge = any(s.get("bridge_bars") and s["overlap_start_s"] - 1e-3 <= end < s["handover_s"] for s in tl.seams)
-    if loc.get("master") and in_bridge:
-        a, r = _region_power(ctx.seg(t0, t1), lo, hi), _region_power(ctx.seg(t0 + bar, t1 + bar), lo, hi)
-        return {"added_db": float(db(a) - db(r)) if a > 0 and r > 0 else 0.0, "method": "next bar of the bridge",
-                "confidence": ESTIMATED_CONFIDENCE}
     if loc.get("master") and stems:
         i0, i1 = int(t0 * ctx.rate), int(t1 * ctx.rate)
         mix = np.asarray(ctx.audio[i0:i1], np.float64).mean(axis=1)

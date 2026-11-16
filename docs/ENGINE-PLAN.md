@@ -77,12 +77,12 @@ Owner's instruction (DJAI-154): all of it finishes today, 5 November. Steps run 
 | 8 | Scratches from the song itself, built from a real study of how they are played (DJAI-155): sample choice, platter and fader movement, rhythm, when one belongs | Each technique renders to its known movement, and a rule says when and why |
 | 9 | Owner listens; his notes become rules | Launch decision is his |
 
-**After launch:** generated bridges, loop and exit,
+**After launch:** loop and exit,
 acapella over instrumental. They depend on cleaner stems or the owner's approval, and none is needed
 to reason well. MC shouts are dropped entirely (DJAI-155).
 
-**Stopped:** rendering several candidates per join, tuning by repeated renders, and generated bridges
-as a default.
+**Stopped:** rendering several candidates per join, tuning by repeated renders. Generated bridges are
+dropped from the product (DJAI-304); big tempo gaps use a transition effect instead.
 
 ## 6. Limits
 

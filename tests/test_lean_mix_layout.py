@@ -26,11 +26,10 @@ def test_every_name_of_the_facade_exists():
 
 
 def test_the_engine_does_not_import_the_critics():
-    for path in [*(LEAN / "mix").glob("*.py"), *(LEAN / f"{m}.py" for m in ("chooser", "bridge", "transition_fx", "fills", "fx", "loudness"))]:
+    for path in [*(LEAN / "mix").glob("*.py"), *(LEAN / f"{m}.py" for m in ("chooser", "transition_fx", "fills", "fx", "loudness"))]:
         assert not [m for m in _imports(path) if m.split(".")[0] == "ears"], path.name
 
 
 def test_sound_modules_do_not_import_the_mixer_back():
     assert not [m for m in _imports(LEAN / "transition_fx.py") if m.split(".")[0] == "mix"]
     assert not [m for m in _imports(LEAN / "loudness.py")]
-    assert {m for m in _imports(LEAN / "bridge.py") if m.split(".")[0] == "mix"} == {"mix.deck"}

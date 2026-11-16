@@ -530,9 +530,8 @@ def critique(ctx, profile: dict | None = None) -> list[Finding]:
     regions = [r for i in range(len(tl.decks)) for r in _deck_regions(ctx, i)]
     for s in tl.seams:
         if s["handover_s"] - s["overlap_start_s"] >= MIN_REGION_S:
-            kind = "bridge" if s.get("bridge_bars") else "transition"
             regions.append({"item": f"seam:{s['index']}", "label": "overall", "t0": s["overlap_start_s"],
-                            "t1": s["handover_s"], "name": f"{kind} {s['index'] + 1} ({s['out']} -> {s['in']})",
+                            "t1": s["handover_s"], "name": f"transition {s['index'] + 1} ({s['out']} -> {s['in']})",
                             "where": {"seam": s["index"], "out": s["out"], "in": s["in"]}})
     for r in regions:
         a, b = int(r["t0"] * ctx.rate), int(r["t1"] * ctx.rate)

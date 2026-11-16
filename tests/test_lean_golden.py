@@ -10,8 +10,8 @@ If you changed the sound on purpose, regenerate it and say what moved in the PR:
 
 A refactor must never need that. Numbers, not a hash, because the same render differs
 in its last bits across platforms. The set plays the shapes the transition chooser uses: an
-exit-shape blend, a big-gap join and the old tempo cut with its bridge. ``keep_pitch`` would send the
-blend's intro through Rubber Band, whose output depends on the FFmpeg build, so varispeed stands in
+exit-shape blend, a big-gap join and the old tempo cut (echo-out and drop; the generated bridge
+that used to play there was dropped, DJAI-304). ``keep_pitch`` would send the blend's intro through Rubber Band, whose output depends on the FFmpeg build, so varispeed stands in
 for it here: the stretch itself is not covered. Passing says the output did not move, not that it
 sounds good.
 """
@@ -48,8 +48,8 @@ BIG_GAP = Shape(technique="big_gap", family="big_gap", overlap=0, intro_bars=0, 
 def _song(name: str, bpm: float, nbars: int, seed: int, root_hz: float, *, exit_bar=None, hold=None,
           stem_intro=False, level=1.0, camelot=None) -> Deck:
     """Kick, chord, hats and a sung line: every band, the vocal paths and the limiter.
-    ``stem_intro``: a harmonic intro stem, which brings in melody taming on a blend and a
-    bridge on a tempo jump. ``level``: a quieter song makes the seam ride act at the handover."""
+    ``stem_intro``: a harmonic intro stem, which brings in melody taming on a blend.
+    ``level``: a quieter song makes the seam ride act at the handover."""
     rng = np.random.default_rng(seed)
     bar = int(round(RATE * 240 / bpm))
     beat = bar // 4
@@ -161,9 +161,9 @@ def render_golden_set(out: Path, *, ride: bool = True) -> dict:
         decks = [_song("alpha", 124.0, 24, 1, 110.0, exit_bar=20, hold=12, camelot="8A"),     # blend
                  _song("bravo", 126.0, 24, 2, 146.83, exit_bar=20, hold=12, camelot="10A",    # big-gap join
                        stem_intro=True, level=0.7),
-                 _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # tempo cut and bridge
+                 _song("charlie", 100.0, 20, 3, 98.0, exit_bar=16),                 # tempo cut
                  _song("delta", 128.0, 16, 4, 130.81, stem_intro=True)]
-        return render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE, use_bridges=True,
+        return render(decks, plan(decks, overlap=8, allow_cuts=True, rate=RATE,
                                   techniques=[EXIT_BLEND, BIG_GAP, TEMPO_CUT]), out, rate=RATE)
 
 

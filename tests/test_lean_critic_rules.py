@@ -239,11 +239,11 @@ def test_instrumental_lowers_sense_and_says_the_bars():
     assert not any("instrumental" in w for w in clean["reasons"])
 
 
-def _study(mix, out_deck, in_deck, vocals, *, tempo=None, row_generated=False, bars=6, join=None):
+def _study(mix, out_deck, in_deck, vocals, *, tempo=None, bars=6, join=None):
     ctx = _render({0: out_deck, 1: in_deck}, vocals, mix, tempo=tempo)
     w = join or JOIN
-    return tj.measure_study(ctx, SEAM, w, {"seconds": round(w["b"] - w["a"], 2), "bars": bars, "generated": row_generated,
-                                           "layers": {"per_bar": [{"bass": 2}] * 5 + [{"bass": 1}]}, "energy": {"net_step_lu": -5.0}}, None)
+    return tj.measure_study(ctx, SEAM, w, {"seconds": round(w["b"] - w["a"], 2), "bars": bars,
+                                           "layers": {"per_bar": [{"bass": 2}] * 5 + [{"bass": 1}]}, "energy": {"net_step_lu": -5.0}})
 
 
 def _song_pair():
@@ -283,14 +283,14 @@ def test_big_gap_reads_tempo_drums_and_voice_from_the_render():
     mix[int(60.0 * SR):] = b[int(60.0 * SR):]
     tempo = [108.0] * 24 + [111.0, 117.0, 124.0, 128.0, 128.0, 128.0] + [128.0] * 40
     voice = {0: _silent_except(120.0, [(0.0, 48.0)]), 1: np.zeros_like(a)}
-    kit_on = _study(mix + hits, a, b, voice, tempo=tempo, row_generated=True)
+    kit_on = _study(mix + hits, a, b, voice, tempo=tempo)
     assert kit_on["tempo_gap_pct"] == pytest.approx(18.5, abs=0.1) and kit_on["vocal_near_seam"] is True
     assert kit_on["zone_lowest_drums_db"] > -12.0
     gap_hits = hits.copy()
     gap_hits[int(48.0 * SR):int(60.0 * SR)] = 0.0
-    kit_out = _study(mix + gap_hits, a, b, voice, tempo=tempo, row_generated=True)
+    kit_out = _study(mix + gap_hits, a, b, voice, tempo=tempo)
     assert kit_out["zone_lowest_drums_db"] < -12.0
-    no_voice = _study(mix + hits, a, b, {0: np.zeros_like(a), 1: np.zeros_like(a)}, tempo=tempo, row_generated=True)
+    no_voice = _study(mix + hits, a, b, {0: np.zeros_like(a), 1: np.zeros_like(a)}, tempo=tempo)
     assert no_voice["vocal_near_seam"] is False
     assert _rows(tempo_gap_pct=kit_on["tempo_gap_pct"], vocal_near_seam=False)["big_gap_vocal"]["status"] == "flag"
 

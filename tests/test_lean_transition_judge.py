@@ -22,7 +22,7 @@ TOOL = Path(__file__).parents[1] / "tools" / "qa" / "study_mixes.py"
 
 def joined(**over) -> dict:
     """Measures of a clean eight-bar blend; ``over`` replaces whole groups."""
-    m = {"seconds": 20.0, "has_overlap": True, "generated": False, "bars": 8,
+    m = {"seconds": 20.0, "has_overlap": True, "bars": 8,
          "energy": {"net_step_lu": 0.3, "dip_lu": 1.0, "bulge_lu": 0.2, "rise_lu": 1.0, "fall_lu": 1.0},
          "balance": {"holes_db": dict.fromkeys(("subs", "bass", "low-mids", "mids", "presence", "air"), 1.0),
                      "bulges_db": dict.fromkeys(("subs", "bass", "low-mids", "mids", "presence", "air"), 0.5)},

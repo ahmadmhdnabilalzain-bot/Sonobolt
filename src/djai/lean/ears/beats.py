@@ -264,9 +264,6 @@ def _tempo_plan(tl) -> list[Finding]:
         dj = (rel > TEMPO_STEP) & edge
         song = (rel > TEMPO_STEP) & ~edge
         basis = "bar tempo inside overlaps (no tempo_ratio_per_global_bar in the report)"
-    for s in tl.seams:      # a bridge's tempo moves by plan: ``bridgecheck`` judges it, not this rule
-        if s.get("bridge_bars"):
-            song[max(0, s["global_bar"] - s["bridge_bars"] - 1):s["global_bar"]] = False
     for g in np.nonzero(dj)[0][:10]:
         out.append(Finding(
             "beats", "tempo_step", tl.bar_time(g + 1), ramp(rr[g], TEMPO_STEP, 0.03, 0.3, 0.9),

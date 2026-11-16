@@ -20,7 +20,6 @@ class RenderState:
     ceiling_dbtp: float
     overlap: int
     cuts: list[bool]
-    bridges: list
     tempo: np.ndarray
     grid: BarMap
     wav: Path
@@ -36,7 +35,6 @@ class RenderState:
     overlaps: list[tuple] = field(default_factory=list)       # (start, end, reference start) per handover, output frames
     risers: list[dict] = field(default_factory=list)          # (pcm, end frame) placed once every deck is in
     cut_rows: list[dict] = field(default_factory=list)        # per tempo cut: what each side did (report "tempo_cuts")
-    bridge_rows: list[dict] = field(default_factory=list)     # per bridge: the same plus style, bars, tempo, level (report "bridges")
     handovers: list[dict] = field(default_factory=list)       # per join: handover / chorus end / body start (DJAI-076)
     lift_windows: dict = field(default_factory=dict)          # join k -> (abs start, incoming deck pcm before its cue, cue frame)
     cue_windows: list[tuple] = field(default_factory=list)    # tempo-cut decks: (cue frame, bar, beats, window, deck index)
@@ -60,7 +58,6 @@ class DeckPass:
     g0: int                    # first global bar
     cut_in: bool               # enters on a tempo cut
     cut_out: bool              # leaves on a tempo cut
-    bridge_bars: int           # the generated bridge in front of this deck
     incoming: bool             # enters on a blend (beat-matched overlap)
     outgoing: bool             # leaves on a blend
     ov_in: int                 # overlap bars with the previous deck (0 at a cut)

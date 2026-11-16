@@ -130,7 +130,6 @@ class SetState:
     previous: tuple[str, ...] = ()              # the technique chosen on each join before this one
     total_joins: int | None = None              # None: no cap yet
     want: Mapping[str, float] = field(default_factory=lambda: LONG_PLAY)
-    use_bridges: bool = False
     rejected: tuple[str, ...] = ()              # techniques the dry run (``reason.predict``) said would break an owner rule on this join
 
     def used(self, family: str) -> int:
@@ -138,7 +137,7 @@ class SetState:
 
     @property
     def last(self) -> str | None:
-        return next((FAMILY.get(t, t) for t in reversed(self.previous) if t != "bridge"), None)
+        return next((FAMILY.get(t, t) for t in reversed(self.previous)), None)
 
     @property
     def cap(self) -> int | None:
@@ -259,16 +258,12 @@ def _cuts_over(s: SetState, open_: list[str]) -> tuple[str, ...]:
 
 
 # --------------------------------------------------------------------------- the book
-BRIDGE = Rule("owner_bridge_only_on_request", lambda f: f.gap_bpm > BLEND_MAX_BPM, Choose("bridge"),
-              "A generated bridge was asked for on this set, and the gap is too wide to blend.",
-              "DJAI-091 asks for them, DJAI-144 note 5 called the one he heard horrible, Plan 5 stopped them as a default", OWNER)
 LAST_RESORT = Rule("last_resort_echo_cut", _always, Choose("tempo_cut"),
                    "Every other move is ruled out here, so the outgoing song echoes out and the next one drops on the beat.",
                    "DJAI-144 part 0: echo-out and drop is the default without a bridge; Study 5: practitioners report echo bridges",
                    PRACTITIONER)
 
 RULEBOOK: tuple[Rule, ...] = (
-    BRIDGE,
     # ----------------------------------------------------------------- the owner: must hold
     Rule("owner_no_cut_mid_word", _singing, Refuse(CHOPS),
          "The outgoing song is still singing at its last bar line, so a cut would chop the word.",
@@ -444,10 +439,7 @@ def decide(f: JoinFacts, s: SetState = SetState()) -> Decision:
     fired = [r for r in RULEBOOK if not isinstance(r.then, Choose) and r.when(f)]
     winner, refused, scores = _choose(fired, s)
     active = [r for r in fired if not isinstance(r.then, Refuse) or r.id in refused.values()]
-    if s.use_bridges and BRIDGE.when(f):
-        winner, top = "bridge", BRIDGE
-        active.insert(0, BRIDGE)
-    elif winner is None:
+    if winner is None:
         winner, top = "tempo_cut", LAST_RESORT
         active.append(LAST_RESORT)
     else:

@@ -10,7 +10,7 @@ The audit that drives the tidy-up and its open items: [CODE-AUDIT.md](CODE-AUDIT
 | --- | --- | --- |
 | Audio basics | `audio_io`, `stretch`, `limiter`, `loudness`, `levels`, `filehash`, `manifest` | decode and encode (and `to_mono`), time-stretch, peak ceiling, loudness and `rms_db`, per-song levels, file SHA-256, the record of what made a mix |
 | Understanding a song | `analyze`, `grid`, `downbeat`, `lyrics`, `lyrics_ref`, `sections`, `upgrade`, `energy`, `phrases`, `waveform`, `genre`, `tagger`, `structure/`, `music/`, `reason/` | tempo grid and bars, words, choruses, structure, key and chords, energy, and the facts the rules decide on |
-| Building sound | `sounds`, `fx`, `fills`, `transition_fx`, `bridge`, `scratch`, `intro`, `intro_audio`, `stems_local` | one-shot library, effects, fills, generated bridges, scratches, instrumental intros, local stems |
+| Building sound | `sounds`, `fx`, `fills`, `transition_fx`, `scratch`, `intro`, `intro_audio`, `stems_local` | one-shot library, effects, fills, scratches (off in mixes), instrumental intros, local stems |
 | One song's edit | `djedit` | rebuilds a song from blocks cut on its downbeats (intro, chorus copy, verse 1 to mix-out) |
 | Several songs | `setplan` (order), `chooser` + `reason/rules` (which transition per join), `mix/` (plan and render) | `mix.plan` puts every deck bar on a global bar and tempo; `mix.render` warps, mixes and masters on one disk-backed buffer |
 | The one path | `cli.build_deck`, `cli.render_songs`, `revise_loop` | what the command line and the web app both call |
@@ -67,7 +67,7 @@ library versions, settings), so a mix can be traced to what made it.
 
 - `tests/test_lean_golden.py` holds the sound steady; a refactor must leave it untouched.
 - Moved code is moved, not rewritten; one concern per pull request.
-- Known layering breaks (the critics reaching into the engine in `ears/bridgecheck`, `fxcheck`, `loudness`,
+- Known layering breaks (the critics reaching into the engine in `fxcheck`, `loudness`,
   `phrasestart`, `stream`) are listed in `docs/PROGRESS.md` as next steps.
 - `djai.lean` imports nothing outside itself except `djai.__version__` (`tests/test_lean_architecture.py`). The
   pre-lean modules in `src/djai/` are gone; the genre tagger they carried is `lean/tagger.py`.

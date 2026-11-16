@@ -38,11 +38,11 @@ from pathlib import Path
 import numpy as np
 
 
-from . import (beats, bridgecheck, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, reference, revise,
+from . import (beats, clashes, fxcheck, introcheck, learned, loudness, phrase, phrasestart, reference, revise,
                transition_judge)
 from .common import Finding, MixContext, _py, mmss
 
-CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start", "bridge", "transition")
+CRITICS = ("beats", "phrase", "clash", "levels", "fx", "intro", "phrase_start", "transition")
 
 
 def effective(f: dict) -> float:
@@ -151,7 +151,7 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
     runs = [("beats", lambda: beats.critique(ctx, env)), ("phrase", lambda: phrase.critique(ctx, env)),
             ("clash", lambda: clashes.critique(ctx)), ("levels", lambda: loudness.critique(ctx, env)),
             ("fx", lambda: fxcheck.critique(ctx)), ("intro", lambda: introcheck.critique(ctx)),
-            ("phrase_start", lambda: phrasestart.critique(ctx)), ("bridge", lambda: bridgecheck.critique(ctx))]
+            ("phrase_start", lambda: phrasestart.critique(ctx))]
     if use_learned:
         runs.append(("learned", lambda: learned.critique(ctx)))
     timing = {}
@@ -212,7 +212,6 @@ def critique(out_dir: str | Path, *, work_dirs=None, use_learned: bool = False,
                          "song_lufs": getattr(ctx, "song_lufs", None),
                          "energy_flow": getattr(ctx, "energy_flow", None),
                          "fx": getattr(ctx, "fx_measures", None),
-                         "bridge": getattr(ctx, "bridge_measures", None),
                          "intro": getattr(ctx, "intro_measures", None),
                          "phrase_start": getattr(ctx, "phrase_measures", None),
                          "reference": getattr(ctx, "reference_rows", None),
@@ -337,13 +336,6 @@ def markdown(rep: dict) -> str:
         L += ["FX audibility (estimated from the mix, region SNR direct/phone dB):", ""]
         L += [f"* {mmss(x['end_s'])} {x['kind']}: {x['region_snr_db']:+.1f} / {x['phone_region_snr_db']:+.1f}"
               for x in ms["fx"]]
-        L.append("")
-    if ms.get("bridge"):
-        L += ["Bridges (planned / measured BPM per bar):", ""]
-        L += [f"* {mmss(b['start_s'])} {b['out']} -> {b['in']} ({b['style']}): "
-              + ", ".join(f"{x['planned_bpm']:.0f}/" + (f"{x['measured_bpm']:.0f}" if x["measured_bpm"] else "?") for x in b["bars"])
-              + f"; riff vs kit {b.get('riff_vs_kit_db')} dB; into the drop {b.get('drop_step_lu')} LU"
-              for b in ms["bridge"]]
         L.append("")
     if rep.get("advisory"):
         L += ["## Producer checks (advisory: not in the score or verdict)", "",

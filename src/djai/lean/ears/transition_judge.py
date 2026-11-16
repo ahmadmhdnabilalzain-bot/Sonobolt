@@ -88,15 +88,10 @@ def rate(value: float, spec: dict) -> float:
 
 
 # --------------------------------------------------------------------------- measuring
-def bridge_rows(report: dict) -> dict:
-    return {(b.get("from"), b.get("to")): b for b in report.get("bridges") or []}
-
-
-def _windows(ctx, s: dict, row: dict | None) -> dict:
+def _windows(ctx, s: dict) -> dict:
     """The join [a, b) and up to 8 bars of plain song on each side (never into another join)."""
     tl = ctx.timeline
-    a = float(row["cut_s"]) if row and row.get("cut_s") is not None else float(s["overlap_start_s"])
-    b = float(row["handover_s"]) if row and row.get("handover_s") is not None else float(s["handover_s"])
+    a, b = float(s["overlap_start_s"]), float(s["handover_s"])
     d_out, d_in = tl.decks[s["out_index"]], tl.decks[s["in_index"]]
     pre0 = max(tl.bar_time(tl.bar_at(a) - 8), d_out["solo_s"][0], 0.0)
     post1 = min(tl.bar_time(tl.bar_at(b) + 8), max(d_in["solo_s"][1], b + 1.0), ctx.duration)
@@ -447,7 +442,7 @@ def measure_instrumental(ctx, s: dict, w: dict) -> dict:
     return m
 
 
-def measure_study(ctx, s: dict, w: dict, m: dict, row: dict | None) -> dict:
+def measure_study(ctx, s: dict, w: dict, m: dict) -> dict:
     """The numbers the study rules read for one join, with the study's own detectors where they apply."""
     import librosa  # deferred: librosa is heavy and only this path needs it
     tl, a, b = ctx.timeline, w["a"], w["b"]
@@ -477,7 +472,7 @@ def measure_study(ctx, s: dict, w: dict, m: dict, row: dict | None) -> dict:
     lo, hi = ts.transition_zone(pa, pb, int(round(0.5 * (i0 + i1))))
     st["zone_bars"] = max(int(hi - lo), int(m["bars"]))    # the planned join is a floor: the reading is +-2 bars at best
     # low end of the mix, last 2 bars before the seam and first 2 after the zone, against its own p90 on that side
-    end = i0 if m.get("generated") or cut else i1          # outgoing is gone at a bridge's start
+    end = i0 if cut else i1
     bass, kicks = _split_low(x)
     low = _bar_db(bass, t0, edges, LOW_RATE)
     if end >= 2:
@@ -533,20 +528,20 @@ def measure_study(ctx, s: dict, w: dict, m: dict, row: dict | None) -> dict:
     return st
 
 
-def measure_join(ctx, s: dict, row: dict | None) -> dict:
-    """Everything the ratings read for one join. ``row``: its generated-bridge report row, if it has one."""
-    w = _windows(ctx, s, row)
-    has_overlap = row is None and s["overlap_bars"] > 0
+def measure_join(ctx, s: dict) -> dict:
+    """Everything the ratings read for one join."""
+    w = _windows(ctx, s)
+    has_overlap = s["overlap_bars"] > 0
     q = s.get("measures") or {}
-    m = {"seconds": round(w["b"] - w["a"], 2), "has_overlap": has_overlap, "generated": row is not None,
-         "bars": int(row.get("bars") or 0) if row else int(s["overlap_bars"]),
+    m = {"seconds": round(w["b"] - w["a"], 2), "has_overlap": has_overlap,
+         "bars": int(s["overlap_bars"]),
          "energy": energy_path(*_short_term(ctx, w), w["a"], w["b"]),
          "balance": band_path(ctx.seg(w["pre0"], w["a"]), ctx.seg(w["a"], w["b"]), ctx.seg(w["b"], w["post1"])),
          "rhythm": measure_rhythm(ctx, s, w), "layers": measure_layers(ctx, s, w),
          "harmony": measure_harmony(ctx, s, w, has_overlap), "sense": measure_sense(ctx, w),
          "double_bass_bars": q.get("double_bass_bars"), "vocal_overlap_s": q.get("vocal_overlap_s")}
     m["instrumental"] = measure_instrumental(ctx, s, w)
-    m["study"] = measure_study(ctx, s, w, m, row)
+    m["study"] = measure_study(ctx, s, w, m)
     return m
 
 
@@ -920,12 +915,12 @@ def _phrase_faults(findings: list[dict], s: dict, tl) -> list[dict]:
 def judge(ctx, findings: list[dict] | None = None, std: dict | None = None) -> dict:
     """Every join of a render, in mix order. ``findings``: what the other critics found (dicts)."""
     std = std or load_standards()
-    tl, rows, out = ctx.timeline, bridge_rows(ctx.report), []
+    tl, out = ctx.timeline, []
     for s in tl.seams:
-        m = measure_join(ctx, s, rows.get((s["out"], s["in"])))
+        m = measure_join(ctx, s)
         j = rate_join(m, std, _phrase_faults(findings or [], s, tl))
         j.update(seam=s["index"], name=f"{s['out']} -> {s['in']}", out=s["out"], **{"in": s["in"]}, time_s=round(s["handover_s"], 3),
-                 timestamp=mmss(s["handover_s"]), kind=("generated join" if m["generated"] else "blend" if m["has_overlap"] else "cut"),
+                 timestamp=mmss(s["handover_s"]), kind=("blend" if m["has_overlap"] else "cut"),
                  seconds=m["seconds"], bars=m["bars"], verdict=verdict_of(j["rating"]))
         out.append(_py(j))
     return {"joins": out, "set_rules": set_rules(out, std), "provisional": bool(std.get("provisional")),

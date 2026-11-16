@@ -188,7 +188,7 @@ class BarMap(NamedTuple):
     bounds: np.ndarray           # output frame of every global bar line
 
 
-def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], bridges: list, overlap: int, rate: int) -> BarMap:
+def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], overlap: int, rate: int) -> BarMap:
     """Global bar lengths and beats, and the DJ's chained pitch, for ``render``."""
     tempo = p["tempo"]
     # global bar lengths: native bars are copied exactly, others follow the tempo
@@ -221,11 +221,6 @@ def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], bridges: list, o
     for g, L in owner_native.items():
         if lens[g] == 0:
             lens[g] = L
-    for k, br in enumerate(bridges):
-        if br:
-            g = p["starts"][k + 1] - len(br.bar_lens)
-            lens[g:g + len(br.bar_lens)] = br.bar_lens
-            gbeats[g:g + len(br.bar_lens)] = br.beats
     # DJ pitch per global bar, chained across handovers: each deck's pitch (1 = native,
     # constant in overlaps) scaled so the curve is continuous where the next deck takes
     # over (the tempo is: both decks hold the meet tempo). Steps = the DJ's pitch moves.
@@ -244,9 +239,5 @@ def build_bar_map(decks: list[Deck], p: dict, cuts: list[bool], bridges: list, o
             gratio[g0 + j0:g0 + n] = K * pi[j0:n]
             pitch_decks.append({"name": decks[i].name, "global_bar": int(g0),
                                 "pitch": [round(float(x), 5) for x in pi]})
-        for k, br in enumerate(bridges):
-            if br:     # no song's pitch moves in a bridge: the DJ ratio holds, the tempo is the bridge's
-                g = p["starts"][k + 1] - len(br.bar_lens)
-                gratio[g:g + len(br.bar_lens)] = gratio[g - 1]
     bounds = np.concatenate(([0], np.cumsum(lens)))
     return BarMap(lens, gbeats, gratio, pitch_decks, beat_warnings, bounds)
