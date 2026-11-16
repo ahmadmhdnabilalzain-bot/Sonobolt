@@ -22,7 +22,7 @@ OUT=${OUT_DIR:-$ROOT/out}
 IN=${IN_DIR:-$ROOT/in}
 W=${STEMTRAIN_WORK:-/root/w}
 DEADLINE=${POD_DEADLINE_AT:-$(( $(date +%s) + 3600 ))}
-USD_PER_HR=${STEMTRAIN_USD_PER_HR:-0.62}        # the jobs' max_price_per_hr (0.60) plus disk: an upper bound, not the bill
+USD_PER_HR=${STEMTRAIN_USD_PER_HR:-0.82}        # the jobs' max_price_per_hr (0.80, DJAI-308) plus disk: an upper bound, not the bill
 mkdir -p "$OUT" "$W"
 T0=$(date +%s)
 log() { echo "[$(( $(date +%s) - T0 )) s] $*"; }
