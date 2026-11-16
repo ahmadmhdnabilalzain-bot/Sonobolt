@@ -9,6 +9,10 @@ Arms run through the product's own ``stems_local.separate`` (clean-up on, bass o
 (SYH vocals, ep_17 drums on the mix minus them), ``direct`` is ep_17 drums and vocals on the plain mix (FINETUNE-PLAN
 2.1's "ep_17 | ep_17" row), ``ft`` is ``cascade`` with the fine-tuned drums model. Scores: ``check_full`` with
 Mega53 references and, on licence-safe windows, truth mode. Rows go to OUT/results.jsonl; a rerun skips done rows.
+
+A window whose track is incomplete on disk (a pack the fetch could not get) or whose audio cannot be read is skipped,
+counted and its reason written to OUT/skipped.json; the run goes on with the others. Exit code 1 when no window was
+scored at all, so a run that scored nothing never looks like success.
 """
 from __future__ import annotations
 
@@ -83,6 +87,16 @@ def cut(w: dict, root: Path, out: Path) -> tuple[Path, dict | None]:
     return mix_path, truth
 
 
+def missing_files(w: dict, root: Path) -> list[str]:
+    """The index files of a licence-safe window's track that are not on disk (empty for a launch window)."""
+    if w["kind"] != "licence":
+        return [] if Path(w["path"]).exists() else [str(w["path"])]
+    entry = next((t for t in LS.load_index() if t["id"] == w["id"]), None)
+    if entry is None:
+        return [f"{w['id']}: not in the index"]
+    return [f["path"] for f in entry["files"] if not (Path(root) / f["path"]).is_file()]
+
+
 def references(mix: np.ndarray, loader) -> dict:
     """Mega53's drums and vocal heads on the mix; melody is the rest."""
     spec = L.MODELS["mega_ref"]
@@ -108,19 +122,32 @@ def done_keys(path: Path) -> set:
     return {(r["window"], r["arm"]) for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
 
 
-def run(out: Path, arms: list[str], sets: list[str], root: Path, launch_dir: Path, only: list[str] | None = None) -> None:
+def run(out: Path, arms: list[str], sets: list[str], root: Path, launch_dir: Path, only: list[str] | None = None) -> dict:
+    """Scores every window it can. Returns {"windows", "scored", "skipped": [{"window", "reason"}]}, also written to
+    OUT/skipped.json."""
     os.environ.setdefault("DJAI_STEM_CPU_RATE", "1000")     # a shared CPU must not trip the per-song time limit
     L.RECIPES.update(ARMS)
     results = out / "results.jsonl"
     done = done_keys(results)
-    for w in windows(sets, root, launch_dir):
-        if only and w["id"] not in only:
-            continue
+    todo_windows = [w for w in windows(sets, root, launch_dir) if not only or w["id"] in only]
+    skipped, scored = [], 0
+    for w in todo_windows:
         todo = [a for a in arms if (w["id"], a) not in done]
         if not todo:
+            scored += 1
             continue
-        mix_path, truth = cut(w, root, out)
-        mix = sf.read(str(mix_path), dtype="float32", always_2d=True)[0]
+        gone = missing_files(w, root)
+        if gone:
+            skipped.append({"window": w["id"], "group": w["group"], "reason": f"{len(gone)} file(s) not on disk, e.g. {gone[0]}"})
+            print(f"skip {w['id']}: {skipped[-1]['reason']}", flush=True)
+            continue
+        try:
+            mix_path, truth = cut(w, root, out)
+            mix = sf.read(str(mix_path), dtype="float32", always_2d=True)[0]
+        except (OSError, RuntimeError, ValueError) as e:      # soundfile's LibsndfileError is a RuntimeError
+            skipped.append({"window": w["id"], "group": w["group"], "reason": f"unreadable: {type(e).__name__}: {e}"[:300]})
+            print(f"skip {w['id']}: {skipped[-1]['reason']}", flush=True)
+            continue
         loader = Cached()                                    # model outputs shared between arms of one window
         refs = references(mix, loader)
         for arm in todo:
@@ -131,6 +158,12 @@ def run(out: Path, arms: list[str], sets: list[str], root: Path, launch_dir: Pat
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             print(json.dumps({k: row[k] for k in ("window", "arm", "score_full", "score_old")}), flush=True)
+        scored += 1
+    rep = {"windows": len(todo_windows), "scored": scored, "skipped": skipped}
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "skipped.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    print(f"{scored} of {len(todo_windows)} windows scored, {len(skipped)} skipped", flush=True)
+    return rep
 
 
 def rows_of(out: Path) -> list[dict]:
@@ -138,12 +171,18 @@ def rows_of(out: Path) -> list[dict]:
 
 
 def gate0_summary(out: Path) -> dict:
-    """Gate 0 from the ``cascade`` arm on the EDM windows. gilliaan was not run (licence), so the anchor is None."""
-    edm = [r for r in rows_of(out) if r["group"] == "edm" and r["arm"] == "cascade"]
-    return gates.gate0_should_train(edm, None)
+    """Gate 0 from the ``cascade`` arm on the EDM windows. gilliaan was not run (licence), so the anchor is None. The
+    windows skipped by ``run`` are listed with it, so n is never read without them."""
+    rows = rows_of(out) if (out / "results.jsonl").exists() else []
+    edm = [r for r in rows if r["group"] == "edm" and r["arm"] == "cascade"]
+    sk = out / "skipped.json"
+    skipped = json.loads(sk.read_text())["skipped"] if sk.exists() else []
+    if not edm:
+        return {"n": 0, "train": False, "why": "no EDM window was scored", "skipped": skipped}
+    return {**gates.gate0_should_train(edm, None), "skipped": skipped}
 
 
-def main(argv=None) -> None:
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--arms", nargs="+", default=["cascade"], choices=list(ARMS))
@@ -159,12 +198,13 @@ def main(argv=None) -> None:
     LS.refuse_restricted(out, a.root or "", a.ft or "")
     if a.summary:
         print(json.dumps(gate0_summary(out), indent=1))
-        return
+        return 0
     if "ft" in a.arms:
         register_ft(a.ft, a.ft_yaml)
     out.mkdir(parents=True, exist_ok=True)
-    run(out, a.arms, a.sets, LS.root_dir(a.root), a.launch_dir, a.only)
+    rep = run(out, a.arms, a.sets, LS.root_dir(a.root), a.launch_dir, a.only)
+    return 0 if rep["scored"] else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
