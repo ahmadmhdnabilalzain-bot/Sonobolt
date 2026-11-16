@@ -3,7 +3,8 @@
 Sonobolt (code name DJAI). This page will hold the final table: every public model and our own rows, by stem and
 genre, measured by us on our own clips. **On 16 November the table has no numbers yet.** Both paid
 `eval-scoreboard` runs of the day stopped before any model ran: the first on a Zenodo 403, the second on a missing
-folder. Both are fixed (PR #298, PR #306). Nothing below is a model score, and nothing here carries the Sonobolt name.
+folder. Both are fixed (PR #298, PR #306). A third dispatch could not start: the GitHub runner could not resolve
+RunPod's REST host. Nothing below is a model score, and nothing here carries the Sonobolt name.
 
 ## In plain words, for the owner
 
@@ -68,10 +69,13 @@ limit is US$0.80/h since DJAI-308.
 
 ## Next steps (for the local session; jobs from `main`, order of docs/stems/LAUNCH-ORDER.md)
 
-1. Collect the eval-scoreboard run dispatched at the end of this session, if one is listed in `docs/stems/RUNS.md`,
-   from the private release `djai-private-runpod-out` (asset `runpod-eval-scoreboard-<run id>.zip`). Otherwise run it:
-   `-f job=eval-scoreboard -f mode=read-only`, then `mode=paid max_usd=3.50 baseline=<balance>`. It writes
+1. Run `eval-scoreboard`; no run of it is in flight. The last dispatch of this session (16 Nov, 17:55-18:10 UTC)
+   could not start: the GitHub runner failed DNS for RunPod's REST host `rest.runpod.io` three times (RUNS.md).
+   First `-f job=eval-scoreboard -f mode=read-only`; if it lists pods, run `mode=paid max_usd=3.50
+   baseline=<balance>`. #298 (MUSDB retries) and #306 (licence-safe root) are on main. The run writes
    `scoreboard.md/json` (all clips), `scoreboard_heldout.md/json` (held-out), `tune.md/json` and `tune_rows.jsonl`.
+   Read them from the private release `djai-private-runpod-out` (asset `runpod-eval-scoreboard-<run id>.zip`) or
+   from the run's artifact. Expect about 4-5 h, about US$1.5 on an RTX A5000.
 2. `eval-competitors` (max US$2.50): every other public model on the same clips.
 3. `train-drums` (max US$3.40): the pilot. Then `eval-parts` (max US$1.00), which also prints `pilot_summary.json`.
    Drums go on only if the median melody-in-drums leak drops 3 dB or more on both readings.
