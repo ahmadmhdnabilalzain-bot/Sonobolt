@@ -21,16 +21,21 @@ log = logging.getLogger(__name__)
 # op -> (module, allowed parameter names). An audio value is a path, or {"array": [...], "rate": N} for audio the HTTP
 # layer already decoded; uploads stay in a private temp directory the HTTP layer deletes afterwards.
 OPS = {
-    "describe": ("describe", {"audio", "tags", "events", "energy", "start", "end", "names"}),
-    "timeline": ("timeline", {"audio", "per", "window_s", "tags", "start", "end", "names"}),
-    "compare": ("compare", {"audio", "refs", "tags", "top", "names"}),
-    "realness": ("realness", {"audio", "start", "end", "names"}),
-    "find": ("find", {"text", "clips", "backend", "top", "names"}),
+    "describe": ("describe", {"audio", "tags", "events", "energy", "start", "end", "names", "words"}),
+    "timeline": ("timeline", {"audio", "per", "window_s", "tags", "start", "end", "names", "detail", "cuts", "words"}),
+    "compare": ("compare", {"audio", "refs", "tags", "top", "names", "words", "start", "end"}),
+    "realness": ("realness", {"audio", "start", "end", "names", "words"}),
+    "find": ("find", {"text", "clips", "audio", "backend", "top", "names", "kind", "win", "hop", "start", "end"}),
+    "match": ("match", {"audio", "query", "alts", "start", "end", "names"}),
+    "rank": ("match", {"clips", "query", "top", "names"}),
+    "ab": ("match", {"a", "b", "query", "refs", "k", "a_range", "b_range", "names"}),
+    "parity": ("parity", {"fixtures", "names"}),
+    "doctor": ("parity", set()),
     "perceive": ("perceive", {"audio", "start", "end", "windows", "hop", "names"}),
     "judge": ("taste", {"audio", "joins", "start", "end", "windows", "names"}),
     "stems": ("stems", {"audio", "stems", "truth", "start", "end", "names"}),
 }
-FUNCTION = {"judge": "judge", "stems": "judge_stems"}      # op -> function name where it differs from the op
+FUNCTION = {"judge": "judge", "stems": "judge_stems", "parity": "run", "doctor": "doctor"}      # op -> function name where it differs from the op
 
 
 def _audio(x):
@@ -43,6 +48,14 @@ def _audio(x):
 
 
 def handle(op: str, params: dict | None = None) -> dict:
+    """Run one operation. The result puts ``summary`` first (the paragraph an agent reads), the data behind it."""
+    res = _handle(op, params)
+    if isinstance(res, dict) and "summary" in res:
+        res = {"summary": res["summary"], **{k: v for k, v in res.items() if k != "summary"}}
+    return res
+
+
+def _handle(op: str, params: dict | None = None) -> dict:
     params = dict(params or {})
     if op not in OPS:
         return {"error": {"code": "unknown_op", "message": f"Unknown operation. Choose one of {sorted(OPS)}."}}
@@ -53,11 +66,32 @@ def handle(op: str, params: dict | None = None) -> dict:
     try:
         fn = getattr(import_module("." + module, __package__), FUNCTION.get(op, op))
         if op == "find":
-            text, clips = params.pop("text", ""), [_audio(c) for c in params.pop("clips", [])]
-            return jsonable(fn(text, clips, **params))
+            text = params.pop("text", "")
+            if params.get("audio") is not None:            # moments inside one recording
+                from . import moments
+                return jsonable(moments.find_moments(_audio(params.pop("audio")), text, **{
+                    k: v for k, v in params.items() if k in ("kind", "win", "hop", "top", "start", "end", "names")}))
+            clips = [_audio(c) for c in params.pop("clips", [])]
+            params.pop("audio", None)
+            return jsonable(fn(text, clips, **{k: v for k, v in params.items() if k in ("backend", "top", "names")}))
+        if op == "rank":
+            clips = [_audio(c) for c in params.pop("clips", [])]
+            return jsonable(fn(clips, params.pop("query", ""), **params))
+        if op == "ab":
+            a, b = params.pop("a", None), params.pop("b", None)
+            if a is None or b is None:
+                raise HearError("ab needs 'a' and 'b'.")
+            refs = params.pop("refs", None)
+            if refs is not None:
+                refs = [_audio(c) for c in ([refs] if isinstance(refs, str) else refs)]
+            return jsonable(fn(_audio(a), _audio(b), refs=refs, **params))
+        if op in ("parity", "doctor"):
+            return jsonable(fn(**params))
         audio = params.pop("audio", None)
         if audio is None:
             raise HearError("Missing 'audio'.")
+        if op == "match":
+            return jsonable(fn(_audio(audio), params.pop("query", ""), **params))
         if op == "stems":
             parts = params.pop("stems", None)
             if not isinstance(parts, dict) or not parts:
