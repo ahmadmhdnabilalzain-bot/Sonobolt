@@ -10,6 +10,7 @@ outlives the audio): the type of the exception, or the engine's plain ``ValueErr
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 from pathlib import Path
@@ -333,6 +334,19 @@ class JobRun:
                    detail=f"{len(self.order)} songs, ≈{planned['estimated_minutes']:.0f} min")
 
     # ---------------------------------------------------------------- rendering
+    def mark_scope(self):
+        """DJAI-301: with ``Settings.watermark`` on, the render marks its master with this job's invoice number. Off: nothing is
+        imported or changed. Anything that goes wrong here is logged and the mix is delivered unmarked."""
+        if not self.settings.watermark:
+            return contextlib.nullcontext()
+        try:
+            from ..generative import marking      # deferred: numpy and scipy stay out of the web layer's import
+            req = marking.request_for(self.settings, (self.job.get("invoice") or {}).get("number"), self.log)
+            return marking.active(req)
+        except Exception as exc:
+            self.log(f"watermark skipped: {type(exc).__name__}")
+            return contextlib.nullcontext()
+
     def render(self) -> dict:
         """Render the set (a song the renderer refuses is dropped and the render tried again); returns the report."""
         self.stage("rendering", state="running", progress=0.02, detail="preparing intros")
@@ -340,8 +354,9 @@ class JobRun:
         for attempt in range(RENDER_ATTEMPTS):
             paths = [self.source(self.by_id[sid]) for sid in self.order]
             try:
-                report = self.step("render", self.eng.render_full_songs if self.full else self.eng.render,
-                                   paths, self.tracks, self.out)
+                with self.mark_scope():
+                    report = self.step("render", self.eng.render_full_songs if self.full else self.eng.render,
+                                       paths, self.tracks, self.out)
                 break
             except ValueError as exc:
                 bad = next((sid for sid in self.order if re.match(rf"^\s*{sid}(\.\w+)?\b", str(exc))

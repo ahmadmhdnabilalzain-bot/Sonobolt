@@ -1,9 +1,9 @@
 # `djai.lean.generative`: groundwork for generated layers
 
 Built 16 November 2026 after reading four public generation projects as lessons (DJAI-299; notes and licences in
-`docs/research/generative-LESSONS.md`). Three small modules. No model, no weights, no GPU, no network. Not wired into the render path.
+`docs/research/generative-LESSONS.md`). Three small modules. No model, no weights, no GPU, no network. The watermark is wired into the render path behind a setting that is OFF by default (below); the other two are not wired.
 
-Distinguish: **implemented** (code and 40 tests pass), **measured** (on synthetic audio made inside the tests) and **listening accepted**
+Distinguish: **implemented** (code and 66 tests pass), **measured** (on synthetic audio made inside the tests) and **listening accepted**
 (nobody has listened to any of this).
 
 ## `watermark.py`: a keyed mark for the delivered mix
@@ -48,12 +48,41 @@ read in 6 s.
 1.5-11 kHz, heavy noise, or re-recording. It is provenance for a delivered file, not copy protection, and a determined person holding the
 same mix with different job numbers can compare the copies and weaken the mark (collusion). It marks our output and says nothing about rights in the songs inside.
 
-**Needs the owner.** Which customer got which number? DJAI-157 deletes customer data when the mix is ready, so a lookup table of
-job number to customer is a privacy decision. A random number per job with no table still proves origin ("one of ours") but not whose.
-Also: the strength, after listening.
+**Payload is the invoice number (DJAI-301).** The owner chose to keep the number already on the invoice, `DJAI-YYYY-NNNNNN`
+(`invoices.py`, `_next_number`: per-year counter, six digits). `watermark.payload_for_invoice(number)` and `invoice_from_payload(p)` map it to the
+24 payload bits: 4 bits of year (2026 to 2041) and 20 bits of sequence (1 to 1,048,575 a year; the six-digit pad stops at 999,999).
+Lossless inside those limits, round-trip tested; a number outside them (another year, sequence 0, 1,048,576 and over, another shape) raises
+`ValueError`, and the delivery then goes out unmarked with the reason logged. The payload was not widened, so the robustness numbers above are
+unchanged. The limit that matters: after 2041, or past 1,048,575 invoices in one year, the mapping needs a wider payload and a re-measure.
 
-**Where it goes.** After the master limiter and before the MP3 encode. Then re-measure the true peak (`peak_change_db` was 0.0 on the
-test mix; the -3 dBTP ceiling has room, but measure).
+**Wired in** (`marking.py`; `mix/render.py::_master_files`; `web/pipeline.py::JobRun.render`). After the master limiter and before the MP3 encode,
+the render marks `mix.wav` in place in 95 s blocks (memory flat; marking equals a whole-file pass to 1e-3, tested), then runs the master's
+own true-peak clamp so the WAV stays under the -3 dBTP ceiling; the MP3 encode's existing ceiling correction runs after that as before. The invoice
+number comes from `job["invoice"]["number"]`. Every render round of the revise loop is marked the same way. A failure to mark (bad key,
+unusable invoice number, disk, anything) is logged and the mix is delivered unmarked; the limiter row of `mix_report.json` gains a `watermark`
+entry (`marked`, `strength`, or `marked: false` and the error type) only when marking was asked for. Cost: about 1.3 s of CPU per minute of audio, in the render.
+
+| Setting | Meaning |
+|---|---|
+| `DJAI_WATERMARK=1` | switch on (default off: nothing is imported, the render is unchanged) |
+| `DJAI_WATERMARK_STRENGTH` | default 0.05; accepted 0.01 to 0.2 (outside it, marking is skipped and logged) |
+| `DJAI_WATERMARK_KEY_FILE` | path of a file holding the secret key (preferred) |
+| `DJAI_WATERMARK_KEY` | the key itself, only if a file is not possible |
+
+**Reader.** `DJAI_WATERMARK_KEY_FILE=/path/to/key python -m djai.lean.generative.watermark read FILE` prints `DJAI-2026-000123 (score 2.63, noise alone
+about 0.8)` or `no mark (score ...)`. It reads any file ffmpeg can decode. With no key it exits 2 and prints no secret.
+
+**Needs the owner.**
+1. Strength, by ear, on real mixes, before switching on in production (try 0.03, 0.05, 0.08 with `DJAI_WATERMARK_STRENGTH`; 0.03 is too weak on
+   30 s, 0.08 is stronger proof). Nobody has listened yet (DJAI-089).
+2. The key. Make it once on the server and keep a copy where the backups are, not in Git or chat, for example
+   `python -c "import secrets; print(secrets.token_hex(32))" > /etc/djai/watermark.key && chmod 600 /etc/djai/watermark.key`, then set
+   `DJAI_WATERMARK_KEY_FILE=/etc/djai/watermark.key`. Lose the key and every earlier mark is unreadable; change it and older files read as "no mark".
+3. Privacy: the invoice number names the order, so a file found elsewhere leads to a customer through the invoice record. DJAI-157 deletes customer
+   data when the mix is ready; keeping invoices (tax records) keeps that link. That is the owner's decision; this change follows DJAI-301.
+
+**Limits of the wiring.** Tested on synthetic audio only: the invoice number read back from a 320k MP3 encoded from the marked WAV (score 2.6 on 30 s).
+A very short mix reads less surely (see the clip table). Not run end to end through a real render with real songs.
 
 ## `leadsheet.py`: melody, chords, drums on a tempo-free grid
 
