@@ -331,3 +331,13 @@ def test_musdb_download_tries_both_zenodo_urls_in_rounds_then_stops(tmp_path):
         C.download(tmp_path / "z.zip", run=lambda a, **k: (calls.append(a), type("R", (), {"returncode": 22, "stderr": "403"})())[1],
                    sleep=waits.append)
     assert len(calls) == 2 * (len(C.WAITS_S) + 1) and waits == list(C.WAITS_S)
+
+
+def test_scoreboard_clips_create_the_licence_safe_root(monkeypatch, tmp_path):
+    import eval_clips as C
+    root = tmp_path / "not-yet" / "licence-safe"
+    seen = []
+    monkeypatch.setattr(C.LS, "load_index", lambda: [{"id": "t", "genre": "edm", "licence_id": "CC0-1.0", "attribution": "x", "files": []}])
+    monkeypatch.setattr(C.LF, "fetch_track", lambda t, r, net: seen.append(Path(r).is_dir()) or {"id": "t", "ok": 0, "missing": ["x"]})
+    C.licence_safe(tmp_path / "out", root, None, [])
+    assert seen == [True]
