@@ -1,4 +1,4 @@
-"""Command line: ``python -m djai.lean.hear describe|timeline|compare|realness|find ...``.
+"""Command line: ``python -m djai.lean.hear describe|timeline|compare|realness|find|perceive|judge|stems ...``.
 
 JSON goes to stdout (one document), or only the plain-English summary with ``--text``. A failure is one JSON error
 document on stdout and exit code 1, so an agent can parse every outcome. Audio stays on this machine.
@@ -52,6 +52,28 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--start", type=float)
     r.add_argument("--end", type=float)
 
+    pe = sub.add_parser("perceive", help="HEURISTIC: what learned models (Audiobox Aesthetics, Cnn14) hear, per window")
+    common(pe)
+    pe.add_argument("--windows", type=int, default=6, help="number of evenly spaced 10 s windows")
+    pe.add_argument("--hop", type=float, help="instead: a 10 s window every HOP seconds")
+    pe.add_argument("--start", type=float)
+    pe.add_argument("--end", type=float)
+
+    j = sub.add_parser("judge", help="HEURISTIC: how far from the reference DJs' level; per join with --join")
+    common(j)
+    j.add_argument("--join", type=float, action="append", dest="joins", help="a join time in seconds (repeat)")
+    j.add_argument("--windows", type=int, default=6)
+    j.add_argument("--start", type=float)
+    j.add_argument("--end", type=float)
+
+    s = sub.add_parser("stems", help="HEURISTIC: bleed, artefacts and usability of separated stems")
+    common(s)
+    s.add_argument("--stem", action="append", required=True, metavar="NAME=FILE",
+                   help="a separated stem, e.g. vocals=v.wav (repeat; names: vocals, drums, bass, melody)")
+    s.add_argument("--truth", action="append", metavar="NAME=FILE", help="a true stem, same names (optional)")
+    s.add_argument("--start", type=float)
+    s.add_argument("--end", type=float)
+
     f = sub.add_parser("find", help="which clip matches a text description")
     common(f, audio=False)
     f.add_argument("query", help="what to look for, e.g. 'a kick drum'")
@@ -72,7 +94,24 @@ def _params(a: argparse.Namespace) -> dict:
         return {"audio": a.audio, "refs": refs, "tags": not a.no_tags, "top": a.top}
     if a.op == "realness":
         return {"audio": a.audio, "start": a.start, "end": a.end}
+    if a.op == "perceive":
+        return {"audio": a.audio, "windows": a.windows, "hop": a.hop, "start": a.start, "end": a.end}
+    if a.op == "judge":
+        return {"audio": a.audio, "joins": a.joins, "windows": a.windows, "start": a.start, "end": a.end}
+    if a.op == "stems":
+        return {"audio": a.audio, "stems": _pairs(a.stem), "truth": _pairs(a.truth) if a.truth else None,
+                "start": a.start, "end": a.end}
     return {"text": a.query, "clips": a.clips, "top": a.top}
+
+
+def _pairs(items: list[str]) -> dict:
+    out = {}
+    for x in items:
+        name, sep, path = x.partition("=")
+        if not sep or not name or not path:
+            raise SystemExit("--stem and --truth take NAME=FILE")
+        out[name.strip().lower()] = path
+    return out
 
 
 def _clean(params: dict, names: bool) -> dict:

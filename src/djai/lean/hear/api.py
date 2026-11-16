@@ -26,7 +26,11 @@ OPS = {
     "compare": ("compare", {"audio", "refs", "tags", "top", "names"}),
     "realness": ("realness", {"audio", "start", "end", "names"}),
     "find": ("find", {"text", "clips", "backend", "top", "names"}),
+    "perceive": ("perceive", {"audio", "start", "end", "windows", "hop", "names"}),
+    "judge": ("taste", {"audio", "joins", "start", "end", "windows", "names"}),
+    "stems": ("stems", {"audio", "stems", "truth", "start", "end", "names"}),
 }
+FUNCTION = {"judge": "judge", "stems": "judge_stems"}      # op -> function name where it differs from the op
 
 
 def _audio(x):
@@ -47,13 +51,20 @@ def handle(op: str, params: dict | None = None) -> dict:
     if extra:
         return {"error": {"code": "unknown_parameter", "message": f"Unknown parameter(s): {', '.join(extra)}."}}
     try:
-        fn = getattr(import_module("." + module, __package__), op)
+        fn = getattr(import_module("." + module, __package__), FUNCTION.get(op, op))
         if op == "find":
             text, clips = params.pop("text", ""), [_audio(c) for c in params.pop("clips", [])]
             return jsonable(fn(text, clips, **params))
         audio = params.pop("audio", None)
         if audio is None:
             raise HearError("Missing 'audio'.")
+        if op == "stems":
+            parts = params.pop("stems", None)
+            if not isinstance(parts, dict) or not parts:
+                raise HearError("'stems' must map stem names (vocals, drums, bass, melody) to audio.")
+            truth = params.pop("truth", None)
+            truth = {k: _audio(v) for k, v in truth.items()} if isinstance(truth, dict) else None
+            return jsonable(fn(_audio(audio), {k: _audio(v) for k, v in parts.items()}, truth=truth, **params))
         if op == "compare":
             refs = params.pop("refs", [])
             refs = [_audio(c) for c in ([refs] if isinstance(refs, str) else refs)]

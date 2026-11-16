@@ -8,6 +8,9 @@ their methods and limits, and a short plain-English ``summary``:
 * ``compare(audio, refs)``  how it differs from reference recordings, in words
 * ``realness(audio)``   heuristic: does it read as recorded or as made in code
 * ``find(text, clips)`` which clip matches a text description (AudioSet vocabulary; embedding backend pluggable)
+* ``perceive(audio)``   learned ears (Audiobox Aesthetics, Cnn14) per window; heuristic scores (docs/hear/PERCEPTION.md)
+* ``taste.judge(audio, joins=...)``  how far from the reference DJs' level, per clip and per join, with reasons
+* ``stems.judge_stems(mix, stems)``  audible bleed, artefacts and usability of separated stems
 
 Audio never leaves the machine: no function here opens a network connection. Models are local and manifest-checked;
 without them the fields that need them are omitted and named under ``unavailable``.

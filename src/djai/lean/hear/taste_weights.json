@@ -1,0 +1,523 @@
+{
+ "version": 1,
+ "fitted_on": "2026-11-16",
+ "method": "Window view: L2-regularised logistic regression (penalty 0.05 on standardised features, clipped +-3; AudioSet scores as log10(score+0.001)), sample weights so each group weighs the same within its class and the classes weigh the same; clip score = mean window score. Join view: mean one-sided z of join features over the reference DJ's joins (DJ Blakey mix); thresholds at the 50th and 90th percentiles of those joins, each scored without itself.",
+ "limits": "One listener's rule (DJAI-309), few sources: 'below reference' is every render we made (bridges, scratch demos, composer demos); 'reference' is the two reference DJs and his playlist songs. The window view therefore measures distance from finished records, which includes production differences that are not about transitions. The join view's reference is one DJ mix (16 joins). Held-out numbers below are leave-one-group-out on these files only; nothing was tested on new kinds of work. Not a probability.",
+ "counts": {
+  "files": {
+   "good": 32,
+   "bad": 121,
+   "unjudged": 0,
+   "aux": 11
+  },
+  "groups": {
+   "good": 32,
+   "bad": 29
+  },
+  "labelled_windows": 413,
+  "labelled_joins": 72,
+  "by_category": {
+   "his playlist songs (real music)": 30,
+   "reference DJs (gold standard)": 2,
+   "bridge v1 and v2 (our renders)": 5,
+   "scratch v1-v2 on synthetic songs (our renders)": 58,
+   "scratch v3-v7 on his songs (our renders)": 51,
+   "composer demos (our renders)": 7
+  }
+ },
+ "window_model": {
+  "variants": {
+   "learned": {
+    "features": [
+     "aes_PQ",
+     "aes_PC",
+     "aes_CE",
+     "aes_CU",
+     "cls_Music",
+     "cls_Noise",
+     "cls_Distortion",
+     "cls_Scratching (performance technique)",
+     "cls_Sine wave",
+     "cls_Static",
+     "cls_Cacophony",
+     "cls_Electronic music",
+     "cls_Speech",
+     "cls_vocals",
+     "m_st_swing_lu",
+     "m_crest_db",
+     "m_centre_oct",
+     "m_side_to_mid_db",
+     "m_onsets_log2",
+     "m_realness_z",
+     "m_band_sub",
+     "m_band_bass",
+     "m_band_low_mid",
+     "m_band_mid",
+     "m_band_upper_mid",
+     "m_band_presence",
+     "m_band_brilliance"
+    ],
+    "log": [
+     "cls_Music",
+     "cls_Noise",
+     "cls_Distortion",
+     "cls_Scratching (performance technique)",
+     "cls_Sine wave",
+     "cls_Static",
+     "cls_Cacophony",
+     "cls_Electronic music",
+     "cls_Speech",
+     "cls_vocals"
+    ],
+    "mean": [
+     7.915953157476167,
+     6.209141781320805,
+     7.0804781267455,
+     7.649242336657843,
+     -0.07372641498744707,
+     -2.899157824938223,
+     -2.704365523419278,
+     -2.389965799972632,
+     -2.943145043932932,
+     -2.3397870692861167,
+     -2.7783732034151623,
+     -1.5827110747509543,
+     -1.443627270600938,
+     -1.4364027551261773,
+     2.6233710224087834,
+     15.427845036319617,
+     7.444599690666584,
+     -13.039951573849878,
+     2.2163709438617576,
+     -2.431595498595586,
+     -7.4188861985472085,
+     -3.977966101694922,
+     -11.771186440677965,
+     -9.62445520581114,
+     -16.091767554479425,
+     -20.375302663438266,
+     -19.399757869249402
+    ],
+    "sd": [
+     0.40437648218319333,
+     0.941315586974969,
+     0.7315409428680537,
+     0.4215354065133036,
+     0.048426795567703,
+     0.11322462919843326,
+     0.2146092163542987,
+     0.6873405306572172,
+     0.042854182300789384,
+     0.3191615280454487,
+     0.2237724557000467,
+     0.6503718570812116,
+     0.26991752138181313,
+     0.6893770132373707,
+     3.06585997508717,
+     2.847169332061736,
+     0.7457369046038635,
+     6.910159644459737,
+     0.41017342012000063,
+     3.213748073221293,
+     4.898499234968908,
+     1.873861907599623,
+     4.410638350418935,
+     4.0672096799844315,
+     4.178474605270232,
+     3.791008611420429,
+     3.61936979163305
+    ],
+    "coef": [
+     0.27474153579535593,
+     -0.6599720755736364,
+     0.06317409834999867,
+     0.5934338226505296,
+     0.18003702622770937,
+     -0.3377284956246898,
+     0.2959903208348188,
+     0.18548721972816512,
+     0.024276770371590366,
+     0.3030832288545685,
+     0.04215375607558169,
+     0.4919138946045303,
+     0.04119782892745802,
+     -0.5923855449047221,
+     -0.19069370451755324,
+     0.631228425236397,
+     -0.06592361308466264,
+     0.037507162607688375,
+     -0.0325138421232624,
+     0.09154246316922834,
+     0.20973651674068663,
+     0.2605038305016736,
+     -0.28857638340964614,
+     -0.03656325629003468,
+     -0.08365167594873396,
+     0.027915573248035692,
+     0.012494323185934842
+    ],
+    "intercept": -0.5497956750232593,
+    "thresholds": {
+     "bad_at": 0.65,
+     "good_at": 0.35
+    },
+    "heldout_summary": {
+     "auc_files_logo": 0.9950929752066116,
+     "auc_strict_files": 1.0,
+     "by_category": {
+      "bridge v1 and v2 (our renders)": {
+       "files": 5,
+       "groups": 2,
+       "flagged_bad": 3,
+       "passed_good": 2,
+       "unsure": 0,
+       "index_median": 0.677,
+       "strict_split": {
+        "files": 5,
+        "flagged_bad": 1,
+        "passed_good": 2,
+        "index_median": 0.577
+       }
+      },
+      "composer demos (our renders)": {
+       "files": 7,
+       "groups": 7,
+       "flagged_bad": 6,
+       "passed_good": 0,
+       "unsure": 1,
+       "index_median": 0.852,
+       "strict_split": null
+      },
+      "his playlist songs (real music)": {
+       "files": 30,
+       "groups": 30,
+       "flagged_bad": 0,
+       "passed_good": 30,
+       "unsure": 0,
+       "index_median": 0.06,
+       "strict_split": {
+        "files": 4,
+        "flagged_bad": 0,
+        "passed_good": 4,
+        "index_median": 0.054
+       }
+      },
+      "reference DJs (gold standard)": {
+       "files": 2,
+       "groups": 2,
+       "flagged_bad": 0,
+       "passed_good": 1,
+       "unsure": 1,
+       "index_median": 0.331,
+       "strict_split": null
+      },
+      "scratch v1-v2 on synthetic songs (our renders)": {
+       "files": 58,
+       "groups": 18,
+       "flagged_bad": 58,
+       "passed_good": 0,
+       "unsure": 0,
+       "index_median": 0.959,
+       "strict_split": null
+      },
+      "scratch v3-v7 on his songs (our renders)": {
+       "files": 51,
+       "groups": 2,
+       "flagged_bad": 35,
+       "passed_good": 6,
+       "unsure": 10,
+       "index_median": 0.837,
+       "strict_split": {
+        "files": 51,
+        "flagged_bad": 30,
+        "passed_good": 9,
+        "index_median": 0.711
+       }
+      }
+     }
+    }
+   },
+   "measures": {
+    "features": [
+     "m_st_swing_lu",
+     "m_crest_db",
+     "m_centre_oct",
+     "m_side_to_mid_db",
+     "m_onsets_log2",
+     "m_realness_z",
+     "m_band_sub",
+     "m_band_bass",
+     "m_band_low_mid",
+     "m_band_mid",
+     "m_band_upper_mid",
+     "m_band_presence",
+     "m_band_brilliance"
+    ],
+    "log": [],
+    "mean": [
+     2.6233710224087834,
+     15.427845036319617,
+     7.444599690666584,
+     -13.039951573849878,
+     2.2163709438617576,
+     -2.431595498595586,
+     -7.4188861985472085,
+     -3.977966101694922,
+     -11.771186440677965,
+     -9.62445520581114,
+     -16.091767554479425,
+     -20.375302663438266,
+     -19.399757869249402
+    ],
+    "sd": [
+     3.06585997508717,
+     2.847169332061736,
+     0.7457369046038635,
+     6.910159644459737,
+     0.41017342012000063,
+     3.213748073221293,
+     4.898499234968908,
+     1.873861907599623,
+     4.410638350418935,
+     4.0672096799844315,
+     4.178474605270232,
+     3.791008611420429,
+     3.61936979163305
+    ],
+    "coef": [
+     -0.03138371291770643,
+     0.8696631551568856,
+     -0.21937987128220787,
+     0.24981074398748318,
+     -0.07558204580134281,
+     0.4322490333537008,
+     0.41528848720607,
+     0.5037062209403704,
+     -0.48938390123577163,
+     -0.2655061291921433,
+     -0.27275683011907653,
+     0.040755425041335676,
+     -0.08949892249203341
+    ],
+    "intercept": 0.007085225448657442,
+    "thresholds": {
+     "bad_at": 0.65,
+     "good_at": 0.35
+    },
+    "heldout_summary": {
+     "auc_files_logo": 0.9826962809917356,
+     "auc_strict_files": 0.9821428571428571,
+     "by_category": {
+      "bridge v1 and v2 (our renders)": {
+       "files": 5,
+       "groups": 2,
+       "flagged_bad": 4,
+       "passed_good": 1,
+       "unsure": 0,
+       "index_median": 0.893,
+       "strict_split": {
+        "files": 5,
+        "flagged_bad": 3,
+        "passed_good": 1,
+        "index_median": 0.911
+       }
+      },
+      "composer demos (our renders)": {
+       "files": 7,
+       "groups": 7,
+       "flagged_bad": 0,
+       "passed_good": 2,
+       "unsure": 5,
+       "index_median": 0.476,
+       "strict_split": null
+      },
+      "his playlist songs (real music)": {
+       "files": 30,
+       "groups": 30,
+       "flagged_bad": 0,
+       "passed_good": 22,
+       "unsure": 8,
+       "index_median": 0.186,
+       "strict_split": {
+        "files": 4,
+        "flagged_bad": 0,
+        "passed_good": 3,
+        "index_median": 0.182
+       }
+      },
+      "reference DJs (gold standard)": {
+       "files": 2,
+       "groups": 2,
+       "flagged_bad": 0,
+       "passed_good": 0,
+       "unsure": 2,
+       "index_median": 0.432,
+       "strict_split": null
+      },
+      "scratch v1-v2 on synthetic songs (our renders)": {
+       "files": 58,
+       "groups": 18,
+       "flagged_bad": 55,
+       "passed_good": 0,
+       "unsure": 3,
+       "index_median": 0.864,
+       "strict_split": null
+      },
+      "scratch v3-v7 on his songs (our renders)": {
+       "files": 51,
+       "groups": 2,
+       "flagged_bad": 47,
+       "passed_good": 0,
+       "unsure": 4,
+       "index_median": 0.861,
+       "strict_split": {
+        "files": 51,
+        "flagged_bad": 48,
+        "passed_good": 0,
+        "index_median": 0.869
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "join_model": {
+  "variants": {
+   "learned": {
+    "features": [
+     "j_aes_drop_PQ",
+     "j_aes_drop_CE",
+     "j_aes_drop_CU",
+     "j_aes_drop_PC",
+     "j_music_drop",
+     "j_off_path",
+     "j_loud_dip",
+     "j_swing",
+     "j_centre_out",
+     "j_band_hole",
+     "j_realness_rise"
+    ],
+    "mean": [
+     -0.3189973824154119,
+     -0.20331423438861967,
+     -0.15933593947585661,
+     -0.2850574537903069,
+     -0.039536040276288986,
+     0.3734742718837532,
+     -0.6765673946242112,
+     -0.17865316101080375,
+     0.10798940520736999,
+     0.7875000000000003,
+     -1.3155222395750703
+    ],
+    "sd": [
+     0.43733171094497963,
+     0.860378054477889,
+     0.28218298728536795,
+     0.34266117328247453,
+     0.06903007394821081,
+     0.0968495969046631,
+     1.4057935954021004,
+     1.9233140351955345,
+     0.16970552572457742,
+     1.9287172380823907,
+     2.1273154660825595
+    ],
+    "thresholds": {
+     "bad_at": 0.7372546246497449,
+     "good_at": 0.3420251991197666
+    },
+    "heldout_summary": {
+     "auc": 0.48214285714285715,
+     "by_category": {
+      "bridge v1 and v2 (our renders)": {
+       "joins": 5,
+       "flagged_bad": 5,
+       "passed_good": 0,
+       "unsure": 0,
+       "score_median": 1.951
+      },
+      "reference DJs (gold standard)": {
+       "joins": 16,
+       "flagged_bad": 2,
+       "passed_good": 8,
+       "unsure": 6,
+       "score_median": 0.342
+      },
+      "scratch v3-v7 on his songs (our renders)": {
+       "joins": 51,
+       "flagged_bad": 0,
+       "passed_good": 35,
+       "unsure": 16,
+       "score_median": 0.277
+      }
+     }
+    }
+   },
+   "measures": {
+    "features": [
+     "j_loud_dip",
+     "j_swing",
+     "j_centre_out",
+     "j_band_hole",
+     "j_realness_rise"
+    ],
+    "mean": [
+     -0.6765673946242112,
+     -0.17865316101080375,
+     0.10798940520736999,
+     0.7875000000000003,
+     -1.3155222395750703
+    ],
+    "sd": [
+     1.4057935954021004,
+     1.9233140351955345,
+     0.16970552572457742,
+     1.9287172380823907,
+     2.1273154660825595
+    ],
+    "thresholds": {
+     "bad_at": 0.898413030712375,
+     "good_at": 0.20357719329648716
+    },
+    "heldout_summary": {
+     "auc": 0.5758928571428571,
+     "by_category": {
+      "bridge v1 and v2 (our renders)": {
+       "joins": 5,
+       "flagged_bad": 3,
+       "passed_good": 0,
+       "unsure": 2,
+       "score_median": 1.849
+      },
+      "reference DJs (gold standard)": {
+       "joins": 16,
+       "flagged_bad": 2,
+       "passed_good": 8,
+       "unsure": 6,
+       "score_median": 0.204
+      },
+      "scratch v3-v7 on his songs (our renders)": {
+       "joins": 51,
+       "flagged_bad": 3,
+       "passed_good": 27,
+       "unsure": 21,
+       "score_median": 0.178
+      }
+     }
+    }
+   }
+  }
+ },
+ "model_cards": [
+  {
+   "model_card": "facebook/audiobox-aesthetics",
+   "licence": "CC-BY-4.0"
+  },
+  {
+   "model_card": "PANNs Cnn14 (Zenodo 3987831)",
+   "licence": "CC-BY-4.0"
+  }
+ ]
+}
