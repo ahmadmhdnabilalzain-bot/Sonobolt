@@ -384,3 +384,4 @@ Includes track analysis.
 - [ ] DJAI-304 Bridges dropped; big tempo gaps crossed with a transition effect (impact + riser, scratch, echo-out); v2 cleaned out.
 - [ ] DJAI-305 Listener that judges like him: learned perception + taste model trained on his verdicts + audio-language model later; accuracy against his verdicts reported; gates every clip before he hears it.
 - [x] DJAI-306 Steps that need his PC or browser collected in OWNER-LATER "Next local session" (in order); not asked in cloud sessions.
+- [ ] DJAI-307 Local-session queue kept in the ledger (8 items, Claude does them on his PC); stems confirmed only after scoreboard + listener judgement + his ear.
