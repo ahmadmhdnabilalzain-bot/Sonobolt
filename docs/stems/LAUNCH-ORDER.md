@@ -24,7 +24,8 @@ Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `b
 |---|---|---|---|---|---|
 | 1 | `stems-finetune-smoke` | `mode=read-only`, then `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 0.62 | Gate 0 steps 2-4 numbers, preflight, 30-step memory check, resume round trip all pass; the licence-safe fetch reached its hosts (see FINETUNE-RUN.md, "Can a pod fetch"). If Freesound refused the pod, do the `src-*` fallback first |
 | 1b | `listen-render` (baseline, DJAI-275) | `mode=read-only version=baseline`, then `mode=paid version=baseline max_usd=1.00 baseline=<bal>` | 0.15 to 0.45 | 1.07 | Release `djai-private-stems-listen-baseline-<date>` (draft) holds 3 songs x 4 FLAC, `residual.json`, `LISTENING-SHEET.md`; the owner listens. Run only after `stems-finetune-smoke` passed (models and weights reach the pod) |
-| 2 | `eval-scoreboard` | `mode=read-only`, then `mode=paid max_usd=3.50 baseline=<bal>` | 1.30 to 3.40 | 4.47 | Artifact has `stemlab_results.json`, `parts_cascade.jsonl`, `scoreboard.md/json` |
+| 2 | `eval-scoreboard` | `mode=read-only`, then `mode=paid max_usd=3.50 baseline=<bal>` | 1.30 to 3.40 | 4.47 | Artifact has `stemlab_results.json`, `parts_cascade.jsonl`, `scoreboard.md/json`; since DJAI-297 also `tune.md/json`, `tune_rows.jsonl` and `scoreboard_heldout.md/json` (docs/stems/TUNING.md: the public models a product may use, tuned on the tune half, reported on the held-out half) |
+| 2b | `eval-competitors` (DJAI-297) | `mode=read-only`, then `mode=paid max_usd=2.50 baseline=<bal>` | 0.80 to 2.40 | 6.87 | Every public model whose licence keeps it out of the product, on the same clips: the bar the Sonobolt names must clear. Its `stemlab_results.json` joins step 2's in the final table |
 | 3a | `train-drums` (the pilot, DJAI-268) | `mode=read-only`, then `mode=paid max_usd=3.40 baseline=<bal>` | up to 3.40 | 7.87 | Weights and `resume-state.pt`, `resume-adam.pt` in the draft release |
 | 3b | `train-drums-cont`, only if 3a did not finish and the pilot did not fail | `mode=paid max_usd=3.40 baseline=<bal>` | up to 2.60 | 10.47 | Delete the superseded resume pair first: `gh release delete-asset djai-private-stemtrain-weights-20261110 <asset> -R ahmadmhdnabilalzain-bot/djai-engine` |
 | 4 | `eval-parts` (drums) | `mode=paid max_usd=1.00 baseline=<bal>` | 0.30 to 0.62 | 11.09 | **Pilot test (DJAI-268):** median melody-in-drums leak on the 13 EDM windows at least 3 dB below ep_17 on both readings, else stop drums and do not start 5 |
@@ -34,7 +35,7 @@ Inputs of the workflow: `job`, `version` (only `listen-render`: `baseline` or `b
 | 7 | `listen-render` (best, DJAI-275) | `mode=paid version=best max_usd=1.00 baseline=<bal>` | 0.15 to 0.45 | 18.16 | Release `djai-private-stems-listen-best-<date>`; the owner's ear decides (last step below) |
 | - | `train-vocals` | **do not dispatch** | - | - | Not ready: `pod_entry.sh` refuses under 2 h of licensed voice (7.8 min today); needs a 40 GB card above the US$0.60/h limit, so it also needs a new price limit and a decision |
 
-Expected high end **US$18.16** (low about 8.60), inside US$24, every dispatch at most US$6 (here at most 3.50). The
+Expected high end **US$20.56** with `eval-competitors` (low about 9.40), inside US$24, every dispatch at most US$6 (here at most 3.50). The
 runner's own `max_usd` cap stops each pod; the run's guard in `pod_entry.sh` stops training at US$5.40 of pod time.
 Melody has no training run: "Sonobolt Melody" would be the remainder of the other three heads (`stems_scoreboard.py`
 `PARTS`), so it is named only if the table finds it better than the cascade's.

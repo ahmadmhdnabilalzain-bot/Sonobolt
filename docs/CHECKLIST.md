@@ -310,7 +310,7 @@ Includes track analysis.
 - [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249).
 - [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies. Update 10 Nov: no-post-chorus test #247 and gain ride #248 merged.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
-- [~] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts). LinkedIn page created 14 Nov (DJAI-302).
+- [~] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts). LinkedIn page created 14 Nov (DJAI-309).
 - [~] DJAI-233 Clean code: proper software engineering, no messy code (audit done, cleanup in progress). Update 10 Nov: code-health cleanup merged (#252).
 - [~] DJAI-234 Customer has no say in tempo; only the energy direction is theirs (two-shapes review). Update 10 Nov: two shapes merged (#246).
 - [~] DJAI-235 BPM-gap bridge: key-matched instrumental beat, 16 bars (8 tempo ramp with scratches, 8 blending the next intro), next vocal on bar 17; licence-safe sources (prototype, owner listens to demos).
@@ -374,10 +374,17 @@ Includes track analysis.
 - [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
 - [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
 - [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
-- [x] DJAI-297 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
-- [x] DJAI-298 Reel delivered at 30 fps only.
-- [~] DJAI-299 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-300).
-- [x] DJAI-300 Version A is the launch post; B and C kept for later posts.
-- [~] DJAI-301 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
-- [~] DJAI-302 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt), cover uploaded by the owner; not yet in Blotato.
-- [x] DJAI-303 Founder, Sonobolt (Nov 2026 to present) added to the owner's LinkedIn profile; headline and QuotesDone role unchanged; no share post.
+- [~] DJAI-297 Stems to 100% (own measured numbers, tuned parameters, final table) and bridge to 100%; then scratch with his files; then trial mix with his files.
+- [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights.
+- [ ] DJAI-299 Lessons from cog-musicgen-remixer, MuLaCover, subwave, audiocraft: study notes, our own builds of the useful functions, commercial-safe only.
+- [x] DJAI-300 Standing rule: coordinator on Opus; helper agents on the smallest fitting model (Haiku, Sonnet, Opus only when needed), set on every launch. In AGENTS.md.
+- [ ] DJAI-301 Watermark carries the invoice number; strength chosen by his ear before it is switched on.
+- [~] DJAI-302 Our own music generator: stage 1 symbolic composer (CPU); stage 2 own neural model on licence-clean data, budget and data list to him first. Stage 2 on hold (DJAI-303).
+- [ ] DJAI-303 Genre reproduction ("turn this pop song into Afro house"): feasibility rules per song and genre, vocal re-timed to the new grid, new instrumental from our composer with a drop, mix; after stems, bridge and scratch.
+- [x] DJAI-304 Instagram launch Reel (Remotion, `marketing/launch-reel/`): sent; the owner likes it (14 Nov).
+- [x] DJAI-305 Reel delivered at 30 fps only.
+- [~] DJAI-306 Two more Reel versions, totally different, same identity: B "Timeline" and C "Record" sent to the owner (14 Nov); owner picked version A to go out first (DJAI-307).
+- [x] DJAI-307 Version A is the launch post; B and C kept for later posts.
+- [~] DJAI-308 Version A: quick frames held about a second longer on a re-edited bed; masked word reveal replaces typing.
+- [~] DJAI-309 Sonobolt LinkedIn page created (linkedin.com/company/sonobolt), cover uploaded by the owner; not yet in Blotato.
+- [x] DJAI-310 Founder, Sonobolt (Nov 2026 to present) added to the owner's LinkedIn profile; headline and QuotesDone role unchanged; no share post.

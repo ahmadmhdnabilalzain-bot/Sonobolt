@@ -1,0 +1,140 @@
+{
+ "label": "HEURISTIC weights, not probabilities",
+ "method": "L2 logistic regression (C=0.3, balanced classes) on nine standardised features of 12 s windows; windows of one source file stay in one split; a feature missing for a window is replaced by the calibration median (contributes 0). Mean and sd as stored. The shipped fit uses the calibration split only, so the held-out figures below describe exactly these weights.",
+ "limits": "Recorded class: 32 sources (30 commercial songs and 2 DJ mixes, all lossy MP3 files, research use only, none committed), so the model cannot tell a recording from a lossy file. Code-made class: 50 sources from ONE synthesiser (our composer: 7 styles x 6 seeds plus 8 early demos), each window used raw and after MP3 encoding at 128, 192 or 320 kbps. Held-out: 25 sources (10 recorded, 15 code-made), one random split by source; other splits of the same data gave window accuracy 0.82 to 0.92 and per-source accuracy 0.92 to 1.0, so read the numbers as plus or minus 0.06. Not tested: other synths or DAW renders, acoustic live recordings, AI-generated audio, clips under 6 s, mono or very old recordings.",
+ "data": {
+  "window_s": 12,
+  "split": "random by source, 30% of sources per class held out, seed 0",
+  "other_splits_heldout_window_accuracy": [
+   0.865,
+   0.912,
+   0.924,
+   0.824
+  ],
+  "other_splits_per_source_accuracy": [
+   0.92,
+   0.96,
+   1.0,
+   0.92
+  ]
+ },
+ "features": [
+  {
+   "name": "side_to_mid_db",
+   "coef": -1.0272,
+   "mean": -17.923,
+   "sd": 7.9795,
+   "impute": -17.15
+  },
+  {
+   "name": "tonal",
+   "coef": 1.0618,
+   "mean": 0.5965,
+   "sd": 0.1905,
+   "impute": 0.6214
+  },
+  {
+   "name": "noise_slope",
+   "coef": 2.1764,
+   "mean": -3.2152,
+   "sd": 1.4247,
+   "impute": -3.009
+  },
+  {
+   "name": "wobble_cents",
+   "coef": -0.5572,
+   "mean": 4.9625,
+   "sd": 2.4912,
+   "impute": 5.5048
+  },
+  {
+   "name": "level_sd_db",
+   "coef": -0.4404,
+   "mean": 2.8506,
+   "sd": 1.1483,
+   "impute": 2.6536
+  },
+  {
+   "name": "timing_ms",
+   "coef": -0.6071,
+   "mean": 18.4614,
+   "sd": 12.5278,
+   "impute": 12.7709
+  },
+  {
+   "name": "noise_floor_dbfs",
+   "coef": 0.5553,
+   "mean": -18.8595,
+   "sd": 4.7415,
+   "impute": -18.4443
+  },
+  {
+   "name": "spectral_floor",
+   "coef": -0.1228,
+   "mean": -52.4136,
+   "sd": 6.4604,
+   "impute": -51.569
+  },
+  {
+   "name": "repeat_r",
+   "coef": 0.1166,
+   "mean": 0.3675,
+   "sd": 0.1441,
+   "impute": 0.3717
+  }
+ ],
+ "intercept": 1.0835,
+ "calibration": {
+  "windows": 404,
+  "sources": 57,
+  "recorded_sources": 22,
+  "code_sources": 35,
+  "window_accuracy": 0.901
+ },
+ "heldout": {
+  "windows": 170,
+  "sources": 25,
+  "recorded_sources": 10,
+  "code_sources": 15,
+  "by_variant": {
+   "code_mp3": {
+    "n": 60,
+    "accuracy": 0.9,
+    "tp": 54,
+    "fn": 6,
+    "tn": 0,
+    "fp": 0
+   },
+   "code_wav": {
+    "n": 60,
+    "accuracy": 0.733,
+    "tp": 44,
+    "fn": 16,
+    "tn": 0,
+    "fp": 0
+   },
+   "rec_mp3": {
+    "n": 50,
+    "accuracy": 0.98,
+    "tp": 0,
+    "fn": 0,
+    "tn": 49,
+    "fp": 1
+   }
+  },
+  "per_source_accuracy": 0.92,
+  "per_source_wrong": 2,
+  "band_counts": {
+   "truth code-made": {
+    "recorded": 8,
+    "mixed": 28,
+    "code": 84
+   },
+   "truth recorded": {
+    "recorded": 47,
+    "mixed": 3,
+    "code": 0
+   }
+  }
+ }
+}

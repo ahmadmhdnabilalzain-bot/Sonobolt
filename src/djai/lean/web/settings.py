@@ -58,6 +58,10 @@ class Settings:
     # (``pipeline.stems_overrun_hours``): about 12 songs of 3.5 minutes, a DJ mix of about 18 minutes. Never above what
     # the host renders (Terms 10.1: 8 h)
     max_minutes: float = field(default_factory=lambda: _env_float("DJAI_MAX_MINUTES", 240))
+    # DJAI-301: the output mark carries the invoice number. Off until the owner has chosen the strength by ear; the key is
+    # read from DJAI_WATERMARK_KEY_FILE / DJAI_WATERMARK_KEY at use and is never a setting
+    watermark: bool = field(default_factory=lambda: os.environ.get("DJAI_WATERMARK") == "1")
+    watermark_strength: float = field(default_factory=lambda: _env_float("DJAI_WATERMARK_STRENGTH", 0.05))
     keep_intermediate: bool = field(default_factory=lambda: os.environ.get("DJAI_KEEP_INTERMEDIATE") == "1")
     # quality gate (ears critic) -- the app runs unattended, so a mix the critic rejects
     # (or that could not be checked) is held for an internal review instead of delivered
