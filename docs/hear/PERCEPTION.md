@@ -31,7 +31,11 @@ learned quality across it). The same fields come out for our joins and for the r
 (studying the references for technique: what happens, where, how) can compare like with like. Example, bridge v2
 pair 1 (measured, 35 s on CPU): "loudness holds across the join; low end -3 dB share before, -6 to -3 dB in the
 join, -2 dB after; no clear scratch sound; vocals score 0.42 before, 0.01 at the lowest in the join, 0.24 after;
-learned production quality 8.1 before, 8.0 lowest in the join, 8.4 after".
+learned production quality 8.1 before, 8.0 lowest in the join, 8.4 after". Limit measured on these files: the
+scratch sentence rests on Cnn14's "Scratching" class over 10 s windows, and it heard a scratch at only 2 of the 16
+Blakey joins (he scratches into several of them, e.g. about 91-93 s) and 2 of our 51 scratch joins. Short scratches
+need 1 to 2 s windows and the stroke measurements of the scratch reference analysis before this sentence can be
+trusted.
 
 ### Use
 
@@ -150,7 +154,59 @@ audio-language model that can be asked "what is wrong here" (below). Until then 
 
 ## Stems view (DJAI-307)
 
-STEMS_SECTION
+The stems scoreboard's SDR needs true stems and means nothing to the owner by itself. `stems.judge_stems` reports,
+per stem, what a listener would notice: **audible bleed** (the measured leak of `ears.stemcheck_full`, validated
+pairs only, with the worst stretch), **artefacts** (musical noise against the mixture's own, top end lost against the
+true stem, the old judge's chopped hits, pre-echo and gating), and **usable on its own** (Audiobox production quality
+of the stem alone, against the true stem's when given). Verdicts: "sounds clean enough to use on its own", "usable
+under other music, not on its own", "not usable: audible bleed or artefacts"; for a bass stem with no fault "no fault
+in the readings that apply; bleed into or out of a bass stem is not judged" (the leak judge never scores bass pairs).
+Worst seconds are in the caller's clock. Thresholds are first guesses (`stems.LIMITS`), not fitted to his ear.
+
+**Injected faults (measured on these files).** Three 20 s segments of the engine's BS-Roformer 3-stem output for
+songs 12, 22 and 23 (the bridge caches). The separated stems are the baseline and, in truth mode, the "true" stems;
+one fault at a time goes into one stem. Count = segments whose verdict for that stem got worse than its baseline
+(verdicts as shipped, with the Cnn14 bleed reading not voting):
+
+| Fault | Weak | Medium | Strong |
+|---|---|---|---|
+| Drums in the vocal (-30 / -20 / -12 dB re the vocal) | 1/3 | 2/3 | 3/3 |
+| Melody in the vocal | 1/3 | 3/3 | 3/3 |
+| Vocal in the melody | 2/3 | 3/3 | 3/3 |
+| Vocal in the drums | 2/3 | 2/3 | 2/3 (the third segment's drums stem already reads "not usable" at baseline: melody in the drums at -23 dB) |
+| The whole mixture handed in as the vocal | | | 3/3 "not usable" |
+| Musical noise (30 / 60 / 90 % of quiet time-frequency cells zeroed) | 0/3 | 0/3 | 2/3 |
+| Dull vocal, low-pass at 6 / 4 / 2.5 kHz, no true stem | 0/3 | 1/3 | 1/3 |
+| The same with the true stem | 3/3 | 3/3 | 3/3 |
+
+Audiobox production quality of the vocal fell with the low-pass (song 23: 6.84, 5.74, 5.00, 4.14; song 12: 7.00, 6.77,
+6.42, 5.91), so the "usable alone" reading does follow a dull vocal; its 5.5 / 4.5 lines catch only the strongest cut.
+**The Cnn14 bleed reading does not work:** its instrument-family scores stay under about 0.2 even when the "vocal
+stem" is the whole mixture, and drums at -12 dB in the vocal moved them by 0.01 to 0.03. It is reported as
+descriptive only and does not vote (`stems.LEARNED_BLEED_VOTES = False`).
+
+**His listening-set stems** (private release `djai-private-stems-listen-baseline-20261116`, production cascade, 4 stems;
+mixture = the sum of the stems, which matches `inputs/song06.mp3` and `song07.mp3` with correlation 1.000; three
+30 s windows at 20, 50 and 80 % of each song; about 60 s per window on this CPU; audio deleted afterwards):
+
+| Song | Vocals | Drums | Bass | Melody | Set score_full |
+|---|---|---|---|---|---|
+| 06 Rolling in the Deep | clean; under music; under music (musical noise +1.6 to +2.0 dB over the mix's) | under music; under music; not usable (melody -33 to -29 dB and vocal -35 to -29 dB in the drums, the vocal mostly above 2 kHz) | no fault read; bleed not judged | under music x3 (drums -29 to -26 dB, vocal -28 dB at 80 %, musical noise +1.3 to +2.3 dB) | 9.0, 8.8, 7.6 |
+| 07 Ya Rayah | under music (melody -29 dB); clean; under music (melody -24 dB) | not usable x3 (melody -25 to -22 dB in the drums, much of it below 150 Hz; vocal -31 to -33 dB) | no fault read; bleed not judged | under music; under music; not usable (drums -23 to -26 dB, vocal -22 to -24 dB, musical noise +2.1 to +2.3 dB) | 6.8, 8.1, 6.2 |
+| 30 Blah Blah Blah | not judged: its drums and melody stems are clipped by the render; waiting for the re-render |
+
+What that says, in his words for the sheet: on Rolling in the Deep the vocal is the cleanest stem (a little
+watery in the quiet parts) and the drums carry some of the melody instruments and the voice; on Ya Rayah the drums
+stem carries part of the melody instruments (which ones is not measured; on an acoustic song with hand percussion
+the line between them is also a matter of taste) and the melody stem carries the voice in the last third. **None of this has
+been compared with his ear yet**: his sheet's 1-5 scores are blank. When he fills it, the thresholds above get fitted
+to his scores the same way as the taste model (leave-one-song-out).
+
+**Can hear:** a source leaking at about -20 dB or louder into a vocal or melody stem, sometimes at -30 dB; a whole mix
+passed off as a stem; a lost top end when the true stem is given; heavy mask damage. **Cannot hear (yet):** bleed by
+learned tagging; light musical noise; bleed into or out of the bass stem; "lisping" as such (only lost top end);
+whether a fault is audible under the mix, which is what "usable under other music" assumes. Bass pairs and the
+non-leak findings inherit `ears.stemcheck_full.LIMITS`.
 
 ## Next layer: an audio-language model that describes and judges in words
 

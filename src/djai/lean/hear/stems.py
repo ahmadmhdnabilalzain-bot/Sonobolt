@@ -40,12 +40,18 @@ WIN_S, HOP_S = 5.0, 2.5
 ACTIVE_DB = -35.0                # a stem window is judged when it is within 35 dB of the mixture window
 BLEED_SCORE = 0.2                # the tagger hears the foreign family at least this strongly in the stem ...
 BLEED_RATIO = 0.4                # ... and at least 40 % as strongly as in the full mixture
+# Measured 16 Nov on BS-Roformer stems of three of his songs with injected faults (docs/hear/PERCEPTION.md): Cnn14's
+# family scores stay under about 0.2 even when the "vocal stem" is the whole mixture, and drums injected into a vocal
+# at -12 dB moved them by 0.01 to 0.03. So the learned bleed reading is reported but does not vote; the verdict
+# rests on the measured leak, the artefact readings and Audiobox. ``LEARNED_BLEED_VOTES`` turns the vote back on
+# (tests use it with a stand-in tagger).
+LEARNED_BLEED_VOTES = False
 LIMITS = {"bleed_share": (0.10, 0.25), "musical_noise_excess_db": (1.5, 3.0), "hf_loss_db": (3.0, 8.0),
           "pq_drop": (0.7, 1.5), "pq_alone": (5.5, 4.5), "finding": (0.2, 0.5)}
 
 METHODS = {
     "learned_bleed": {
-        "method": f"Cnn14 family scores on {WIN_S:.0f} s windows every {HOP_S} s of the stem and of the mixture; a "
+        "method": "DESCRIPTIVE ONLY (does not vote, see LEARNED_BLEED_VOTES): " f"Cnn14 family scores on {WIN_S:.0f} s windows every {HOP_S} s of the stem and of the mixture; a "
                   f"window bleeds audibly when a foreign family scores >= {BLEED_SCORE} in the stem and >= "
                   f"{BLEED_RATIO:.0%} of its mixture score; share of active windows that bleed",
         "limits": "the tagger is not a separation judge: quiet bleed under a loud stem is missed, and a family can be "
@@ -67,6 +73,7 @@ METHODS = {
 }
 VERDICT_WORDS = {
     "clean": "sounds clean enough to use on its own (by these readings; not checked by ear)",
+    "bass_unjudged": "no fault in the readings that apply; bleed into or out of a bass stem is not judged",
     "under_music": "usable under other music, not on its own",
     "not_usable": "not usable: audible bleed or artefacts",
 }
@@ -136,7 +143,8 @@ def _hf_share_db(x: np.ndarray) -> float:
         f, p = welch(x, RATE, nperseg=8192)
     else:
         f, p = np.fft.rfftfreq(len(x), 1 / RATE), spec
-    return float(10 * np.log10((p[f >= 6000].sum() + 1e-20) / (p[f >= 30].sum() + 1e-20)))
+    share = 10 * np.log10((p[f >= 6000].sum() + 1e-20) / (p[f >= 30].sum() + 1e-20))
+    return float(max(share, -60.0))          # below -60 dB there is no top end left to lose
 
 
 def _aes_pq(clip, aes) -> float | None:
@@ -209,16 +217,17 @@ def judge_stems(mix, stems: dict, *, truth: dict | None = None, rate: int | None
         if cnn_ok:
             lb = learned_bleed(c, mixc, k, tag_model, tc.get(k) if tc else None)
             scores["bleed_share"] = r(lb["bleed_share"], 3)
-            g = _grade(lb["bleed_share"], LIMITS["bleed_share"])
-            grades.append(g)
-            if g:
-                fams = sorted({w["family"] for w in lb["worst"]})
-                reasons.append(f"the tagger hears {join_words(fams)} in {lb['bleed_share']:.0%} of the {k} stem's "
-                               "active windows, nearly as clearly as in the full mix")
-            worst += [{"start_s": w["start_s"], "end_s": w["end_s"],
-                       "what": f"{w['family']} audible in the {k} stem (tag {w['stem_score']:.2f}, mix {w['mix_score']:.2f})"}
-                      for w in lb["worst"]]
             scores["learned_bleed"] = lb
+            if LEARNED_BLEED_VOTES:
+                g = _grade(lb["bleed_share"], LIMITS["bleed_share"])
+                grades.append(g)
+                if g:
+                    fams = sorted({w["family"] for w in lb["worst"]})
+                    reasons.append(f"the tagger hears {join_words(fams)} in {lb['bleed_share']:.0%} of the {k} stem's "
+                                   "active windows, nearly as clearly as in the full mix")
+                worst += [{"start_s": w["start_s"], "end_s": w["end_s"],
+                           "what": f"{w['family']} audible in the {k} stem (tag {w['stem_score']:.2f}, mix "
+                                   f"{w['mix_score']:.2f})"} for w in lb["worst"]]
         # measured findings for this stem
         if measured:
             fds = [f for f in measured["findings"] if _stem_of_finding(f) == k]
@@ -272,6 +281,11 @@ def judge_stems(mix, stems: dict, *, truth: dict | None = None, rate: int | None
         verdict = "not_usable" if worst_g >= 2 else "under_music" if worst_g == 1 else "clean"
         if not grades:
             verdict = "cannot_judge"
+        if k == "bass" and verdict == "clean":
+            verdict = "bass_unjudged"           # ears.stemcheck_full reports bass pairs but never scores them
+        shift = float(start or 0.0)             # times in the caller's clock, not the crop's
+        worst = [{**w, "start_s": None if w["start_s"] is None else r(w["start_s"] + shift, 1),
+                  "end_s": None if w.get("end_s") is None else r(w["end_s"] + shift, 1)} for w in worst]
         entry = {"verdict": verdict, "verdict_words": VERDICT_WORDS.get(verdict, "nothing could be read"),
                  "reasons": reasons, "worst_seconds": sorted(worst, key=lambda w: w["start_s"] or 0.0)[:5],
                  "scores": scores}

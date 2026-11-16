@@ -90,7 +90,8 @@ def test_without_models_the_learned_layers_are_named_unavailable():
     assert "HEURISTIC" in res["label"] and json.dumps(res, default=float)
 
 
-def test_drums_injected_into_the_vocal_are_heard_as_bleed():
+def test_drums_injected_into_the_vocal_are_heard_as_bleed(monkeypatch):
+    monkeypatch.setattr(stems, "LEARNED_BLEED_VOTES", True)      # off in the product: Cnn14 did not hear real bleed
     st, mix = parts()
     clean = run(st, mix, tagger_model=FlatTagger())["stems"]["vocals"]
     dirty = run({**st, "vocals": st["vocals"] + 0.8 * st["drums"]}, mix, tagger_model=FlatTagger())["stems"]["vocals"]
@@ -126,3 +127,11 @@ def test_api_stems_needs_a_stem_map_and_returns_json():
     assert bad["error"]["code"] == "bad_audio"
     ok = api.handle("stems", {"audio": arr(mix), "stems": {k: arr(v) for k, v in st.items()}})
     assert ok["kind"] == "stems" and "vocals" in ok["stems"] and json.dumps(ok)
+
+
+def test_the_learned_bleed_reading_does_not_vote_by_default():
+    st, mix = parts()
+    dirty = run({**st, "vocals": st["vocals"] + 0.8 * st["drums"]}, mix, tagger_model=FlatTagger())["stems"]["vocals"]
+    assert "bleed_share" in dirty["scores"]
+    assert not any("tagger hears" in s for s in dirty["reasons"])
+    assert stems.METHODS["learned_bleed"]["method"].startswith("DESCRIPTIVE ONLY")
