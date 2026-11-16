@@ -7,7 +7,8 @@ usage: python tools/stemtrain/eval_clips.py OUT --licence-safe ROOT [--musdb-zip
   SHA-256 (``tools/stemlab/pod.py``) unless ``--musdb-zip`` names a local copy, and deleted after cutting.
 - Licence-safe windows (CC0 / CC BY): every track of ``tools/qa/stembench/licence_safe_index.json``, fetched with
   ``licence_safe_fetch.py`` (sha256 against the index), one 30 s window by ``licence_safe.windows(count=1)``. The mix is
-  the sum of the stems; a role the track lacks is written silent (pod.py gives it no SDR). Stems and mix share one
+  the sum of the stems; a role the track lacks is written silent (pod.py gives it no SDR). A track that cannot be fetched
+  or read is left out with its reason in OUT/clips_skipped.json (exit 1 only when no licence-safe window is left). Stems and mix share one
   gain so the mix peaks at 0.99 (SDR does not change with a common gain).
 
 Writes OUT/<id>/{mixture,vocals,drums,bass,other}.flac and OUT/clips.json (``kind``: "musdb" or "ref"). Melody is
@@ -60,16 +61,30 @@ def musdb(out: Path, zip_path: Path | None) -> list[dict]:
     return [{**m, "kind": "musdb", "set": "musdb"} for m in meta]
 
 
-def licence_safe(out: Path, root: Path, ids: list[str] | None = None) -> list[dict]:
+def licence_safe(out: Path, root: Path, ids: list[str] | None = None, skipped: list | None = None) -> list[dict]:
+    """One window per track. A track whose pack cannot be fetched or whose audio cannot be read is left out and
+    appended to ``skipped`` ({"track", "reason"}); clip ids stay those of the full index order, so they do not shift."""
     rows, net = [], LF.Net()
+    skipped = [] if skipped is None else skipped
     tracks = [t for t in sorted(LS.load_index(), key=lambda t: t["id"]) if not ids or t["id"] in ids]
     for i, t in enumerate(tracks):
-        got = LF.fetch_track(t, root, net)
+        try:
+            got = LF.fetch_track(t, root, net)
+        except Exception as e:      # noqa: BLE001 -- recorded, the other tracks go on
+            got = {"missing": ["?"], "errors": [f"{type(e).__name__}: {e}"[:200]]}
         if got["missing"]:
-            print(f"{t['id']}: {len(got['missing'])} file(s) not fetched, left out", flush=True)
+            skipped.append({"track": t["id"], "reason": f"{len(got['missing'])} file(s) not fetched"
+                            + (f" ({got['errors'][-1]})" if got.get("errors") else "")})
+            print(f"{t['id']}: {skipped[-1]['reason']}, left out", flush=True)
             continue
-        st = LS.clips(t, root, count=1, seconds=SECONDS)
+        try:
+            st = LS.clips(t, root, count=1, seconds=SECONDS)
+        except (OSError, RuntimeError, ValueError) as e:      # soundfile's LibsndfileError is a RuntimeError
+            skipped.append({"track": t["id"], "reason": f"unreadable: {type(e).__name__}: {e}"[:300]})
+            print(f"{t['id']}: {skipped[-1]['reason']}, left out", flush=True)
+            continue
         if not st:
+            skipped.append({"track": t["id"], "reason": "no window where every stem plays"})
             continue
         st = st[0]
         silent = np.zeros_like(next(iter(st.values())))
@@ -98,11 +113,18 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     LS.refuse_restricted(a.licence_safe)
     a.out.mkdir(parents=True, exist_ok=True)
-    meta = [] if (a.no_musdb or a.rehearse) else musdb(a.out, a.musdb_zip)
-    meta += licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None)
+    skipped: list[dict] = []
+    # MUSDB's 22.7 GB download and the licence-safe fetch use different hosts: run them side by side
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as pool:
+        m = None if (a.no_musdb or a.rehearse) else pool.submit(musdb, a.out, a.musdb_zip)
+        ls = licence_safe(a.out, a.licence_safe, ["deadrobot-web-crawler", "wainwright-fdt-y"] if a.rehearse else None, skipped)
+        meta = (m.result() if m else []) + ls
     (a.out / "clips.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    print(f"{sum(m['kind'] == 'musdb' for m in meta)} MUSDB clips, {sum(m['kind'] == 'ref' for m in meta)} licence-safe windows")
-    return 0
+    (a.out / "clips_skipped.json").write_text(json.dumps(skipped, indent=1), encoding="utf-8")
+    n_ref = sum(m["kind"] == "ref" for m in meta)
+    print(f"{sum(m['kind'] == 'musdb' for m in meta)} MUSDB clips, {n_ref} licence-safe windows, {len(skipped)} tracks skipped")
+    return 0 if n_ref else 1
 
 
 if __name__ == "__main__":

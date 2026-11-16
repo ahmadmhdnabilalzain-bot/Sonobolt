@@ -36,7 +36,7 @@ def test_example_job_refuses_while_its_entry_is_missing():
         R.validate_job("stems-finetune-smoke", R.load("jobs.json"), lambda p: p != "tools/stemtrain/pod_entry.sh")
 
 
-STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts",
+STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts",
                "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
@@ -49,11 +49,11 @@ def test_every_committed_job_is_valid_and_costed_within_the_cap():
         assert j["dispatch_max_usd"] <= b["per_run_cap_usd"] <= 6
         if name.endswith("-cont"):
             assert j["inputs"]["release"] == j["weights_release"] and j["inputs"]["patterns"]
-    assert {"stems-finetune-smoke", "eval-scoreboard", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
+    assert {"stems-finetune-smoke", "eval-scoreboard", "eval-competitors", "train-drums", "train-drums-cont", "eval-parts", "train-bass",
             "train-bass-cont", "train-vocals", "listen-render"} == set(jobs["jobs"])
     # the order, from first to last, costs at most the owner's total (expected high end; eval-parts and listen-render run twice)
     high = sum(jobs["jobs"][n]["est_usd_high"] for n in STEMS_ORDER)
-    assert high == pytest.approx(18.16) and high <= b["total_cap_usd"]
+    assert high == pytest.approx(20.56) and high <= b["total_cap_usd"]
     orders = [jobs["jobs"][n]["run_order"] for n in dict.fromkeys(STEMS_ORDER)]    # eval-parts: first use
     assert orders == sorted(orders)
 
@@ -412,3 +412,40 @@ def test_main_reports_refusal_with_exit_2(monkeypatch, tmp_path):
     monkeypatch.setenv("JOB", "not-a-job")
     assert R.main(["runner.py", "check"]) == 2
     assert "not in tools/runpod/jobs.json" in json.loads(Path("runpod-out/refused.json").read_text())["refused"]
+
+
+def test_digest_prints_the_summaries_and_the_log_tail_within_its_limit(tmp_path, monkeypatch):
+    src = tmp_path / "out"
+    (src / "listen").mkdir(parents=True)
+    (src / "steps.jsonl").write_text('{"step": "gate0", "exit": 1, "s": 3}\n')
+    (src / "status.json").write_text('{"mode": "smoke", "exit": 1, "required_failed": "gate0", "degraded": "fetch_eval"}')
+    (src / "entry.log").write_text("\n".join(f"line {i}" for i in range(100)))
+    (src / "vocals.flac").write_bytes(b"fLaC")
+    (src / "other.json").write_text("{}")
+    d = R.digest(src)
+    assert d.index("----- status.json") < d.index("----- steps.jsonl") < d.index("----- entry.log")
+    assert "required_failed" in d and "line 99" in d and "line 59" not in d and "vocals" not in d and "other.json" not in d
+    monkeypatch.setattr(R, "DIGEST_MAX_BYTES", 120)
+    assert "not printed (digest limit)" in R.digest(src)
+    assert R.digest(tmp_path / "none") == "(no outputs)\n"
+
+
+def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JOB", "eval-scoreboard")
+    monkeypatch.setenv("GITHUB_RUN_ID", "77")
+    calls = []
+    monkeypatch.setattr(R, "release_is_draft", lambda tag, create: calls.append(("draft", tag, create)) or True)
+    run = lambda args, **k: calls.append(args) or type("P", (), {"returncode": 0})()       # noqa: E731
+    assert R.mirror(run) == 0 and calls == []                    # nothing there yet: nothing copied
+    (R.OUT / "eval-scoreboard").mkdir(parents=True)
+    (R.OUT / "eval-scoreboard" / "scoreboard.md").write_text("| a |")
+    assert R.mirror(run) == 0
+    assert calls[0] == ("draft", "djai-private-runpod-out", True)
+    up = calls[1]
+    assert up[:4] == ["gh", "release", "upload", "djai-private-runpod-out"] and up[4].endswith("runpod-eval-scoreboard-77.zip")
+    import zipfile
+    assert [n for n in zipfile.ZipFile(up[4]).namelist() if not n.endswith("/")] == ["eval-scoreboard/scoreboard.md"]
+    (R.OUT / "eval-scoreboard" / "vocals.flac").write_bytes(b"fLaC")
+    calls.clear()
+    assert R.mirror(run) == 0 and calls == []                    # audio never leaves through the mirror

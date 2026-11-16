@@ -11,6 +11,14 @@ recipes. The judge is `djai.lean.ears.stemcheck` unchanged, on stems_local's own
 a pickled class it refuses is replaced by an inert stand-in that holds data and runs nothing.
 Env: SONGS_DIR (NN-*.mp3; musdb/ is cut here by clips.py unless present) RESULT_PATH POD_EXPIRES_AT. SHORT=n: rehearsal, n seconds,
 two clips, the REHEARSE models. FORCE_TORCH_INDEX: the GPU install on a machine without a GPU.
+
+DJAI-297 (16 Nov 2026): STEMLAB_SET picks the models. "a" (job eval-scoreboard): the models whose weights carry a licence
+that allows a commercial product (MIT, Apache; ``eligible``), then the cascades and the tuning variants (overlap and chunk
+of the best eligible model per stem, ``variants``); "b" (job eval-competitors): every other public model and the
+post-models, for the comparison only; unset: all, in RUN order. Every choice that depends on scores (the combinations'
+top 3, the cascades' vocals, the variants) is ranked on the **tune** half of the clips only (tools/qa/stems_split.py), so
+the held-out half stays unseen by every choice. Models with a non-commercial licence are not run (EXCLUDED: the 10 Nov
+decision in docs/stems/FINETUNE-RUN.md).
 """
 import hashlib
 import json
@@ -48,6 +56,12 @@ RUN = [BASE_DRUMS, BASE_VOCALS, "jarredou-bsrofo-sw-6stem", "msst-scnet-xl-ihf",
        "msst-bs-polarformer-vocals"]   # last: its PoPE attention timed out on CPU
 POST = {"pas-bleed-suppressor-v1": "instrumental", "gabox-denoise-debleed": "instrumental", "apollo-jusperlee-restoration": "vocals"}
 REHEARSE = ["msst-dttnet-drums", "demucs-htdemucs-4stem", "demucs-htdemucs-ft-vocals"]     # small: CPU rehearsal
+# Not run: a non-commercial licence (FINETUNE-RUN.md, 10 Nov 2026: a benchmark that steers a product is not clearly
+# "not directed towards commercial advantage").
+EXCLUDED = {"gilliaan-bsroformer-drums-v1": "CC BY-NC-SA 4.0 weights", "becruily-deux": "CC BY-NC 4.0 weights"}
+STEMLAB_SET = os.environ.get("STEMLAB_SET", "")
+VARIANT_OVERLAPS = (4, 8)          # num_overlap tried on the best eligible model of each stem (its own config's is kept)
+CHUNK_TYPES = ("bs_roformer", "mel_band_roformer")     # STFT models that take any chunk: these also try twice the chunk
 NAMES = {"vocals": "vocals", "vocal": "vocals", "drums": "drums", "bass": "bass", "other": "other", "instrumental": "instrumental",
          "restored": "restored"}
 # MUSDB18-HQ (Zenodo 3338373, research use only). Fetched and cut here: two GitHub runners died holding the 22.7 GB zip
@@ -55,6 +69,8 @@ MUSDB_URL = "https://zenodo.org/api/records/3338373/files/musdb18hq.zip/content"
 MUSDB_MD5 = "12d4f2ecd55245a4688754dd76363103"      # Zenodo's published checksum
 MUSDB_SHA256 = "baac80d0483c61d74b2e5f3be75fa557eec52898339e6aa45c1fa48833c5d21d"   # ours, of a copy that matched the MD5
 JUDGE_RESERVE_S = 60 * 60       # kept back from separation for cascades, post-models and the judge matrix
+if os.environ.get("STEMLAB_SET") == "a":
+    JUDGE_RESERVE_S = 75 * 60   # set a: also the cascades' and the tuning variants' runs (about 15 + 40 minutes)
 
 
 # ------------------------------------------------------------------ pure numbers (tested in test_stemlab.py)
@@ -72,6 +88,24 @@ def si_sdr(ref, est):
         a = (e @ r) / (r @ r + 1e-9)
         out.append(10 * np.log10(((a * r) ** 2).sum() + 1e-9) - 10 * np.log10(((a * r - e) ** 2).sum() + 1e-9))
     return float(np.mean(out))
+
+
+def eligible(model: dict) -> bool:
+    """True when the weights' licence allows a commercial product: MIT or Apache, never a non-commercial or share-alike
+    one, never "none found" (all rights reserved). What the licence says is in models.json's ``licence`` (checked by
+    hand there); the training data's own terms are a separate risk, recorded in third_party/."""
+    lic = str(model.get("licence") or "").lower()
+    return bool(re.search(r"\bmit\b|apache", lic)) and not re.search(r"\bnc\b|-nc-|non-?commercial|-sa-|share", lic)
+
+
+def run_list(cat: dict, which: str) -> list:
+    """The models of one STEMLAB_SET, in RUN order, without EXCLUDED."""
+    ids = [m for m in RUN if m not in EXCLUDED]
+    if which == "a":
+        return [m for m in ids if eligible(cat[m])]
+    if which == "b":
+        return [m for m in ids if not eligible(cat[m])]
+    return ids
 
 
 def band_mix(low, high, hz):
@@ -203,6 +237,11 @@ def w_sep(a):
         cfg.write_text(re.sub(rf"(?m)^\s+{k}:.*\n", "", cfg.read_text(encoding="utf-8")), encoding="utf-8")
     fetch_s = time.perf_counter() - t0
     model, config = get_model_from_config(m["model_type"], str(cfg))
+    if a.get("overlap"):                         # a tuning variant: the model's own weights, another overlap
+        config.inference.num_overlap = int(a["overlap"])
+    if a.get("chunk_mult"):                      # ... or a longer chunk (STFT models only, see CHUNK_TYPES)
+        key = config.inference if "chunk_size" in config.inference else config.audio
+        key.chunk_size = int(key.chunk_size * a["chunk_mult"])
     sd, stubs = safe_load(ck)
     for k in ("state", "state_dict", "model_state_dict"):
         if isinstance(sd, dict) and k in sd:
@@ -314,6 +353,8 @@ class Run:
         cat = json.loads((ROOT / "tools/stemlab/models.json").read_text(encoding="utf-8"))
         self.cat = {m["id"]: m for m in cat["models"]}
         self.clips, self.done, self.futures = [], {}, {}
+        self.res["set"] = STEMLAB_SET or "all"
+        self.res["excluded"] = EXCLUDED
 
     def upload(self):
         tmp = RESULT.with_suffix(".tmp")
@@ -418,9 +459,30 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
                         self.res["judge"].setdefault(key, {})[cid] = {"error": f"{type(e).__name__}: {e}"[:300]}
         self.upload()
 
+    def tune_ids(self):
+        """The truth clips on the tune half (tools/qa/stems_split.py), the only ones a choice may look at. The halves
+        are assigned over the whole intended set (every MUSDB clip cut here and the whole licence-safe index), so a
+        track that failed to download moves no other track to the other side."""
+        if getattr(self, "_tune", None) is None:
+            sys.path.insert(0, str(ROOT / "tools" / "qa"))
+            import stems_split as SP
+            universe = [{"set": c["kind"], "genre": c["genre"], "track": c.get("track", c["id"])} for c in self.clips
+                        if c["kind"] == "musdb"]
+            try:
+                universe += SP.licence_safe_clips()
+            except Exception:       # noqa: BLE001 -- the index needs scipy; without it the clips decide
+                universe += [{"set": "licence-safe", "genre": c["genre"], "track": c["track"]} for c in self.clips if c["kind"] == "ref"]
+            side = SP.assign(universe)
+            self.res["split"] = {c["id"]: side.get(c.get("track", c["id"]), SP.HELD_OUT) for c in self.clips if c["kind"] != "song"}
+            self._tune = [cid for cid, s in self.res["split"].items() if s == SP.TUNE]
+        return self._tune
+
     def rank(self, k, among=None):
-        """Sources ranked by mean SDR on `k` over the MUSDB clips, best first."""
-        ms = self.musdb()
+        """Sources ranked by mean SDR on `k` over the tune half's clips that have that stem, best first. (PR #204
+        ranked on all MUSDB clips; since DJAI-297 nothing is chosen on held-out clips.)"""
+        ms = [c for c in self.tune_ids() if any(k in v.get(c, {}) for v in self.res["sdr"].values())]
+        if not ms:
+            return []
         got = [(sum(self.res["sdr"][s][c][k][0] for c in ms) / len(ms), s) for s in (among or self.res["sdr"])
                if s in self.res["sdr"] and all(k in self.res["sdr"][s].get(c, {}) for c in ms)]
         return [s for _, s in sorted(got, reverse=True)]
@@ -433,7 +495,7 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
         shutil.rmtree(W / "ckpt", ignore_errors=True)       # disk: every checkpoint is fetched once
         if rec:
             self.score_sdr(out)
-            stems = set(rec["stems"])
+            stems = set(rec["stems"]) if not out.startswith("var-") else set()     # variants: SDR only, no judge
             if "drums" in stems:
                 self.judge(out, self.bv)
             if "vocals" in stems and not extra.get("input"):
@@ -442,6 +504,25 @@ git clone -q https://github.com/ZFTurbo/Music-Source-Separation-Training {W}/mss
                 self.judge(out, out)
             self.collect()
         return rec
+
+    def variants(self):
+        """Tuning variants (DJAI-297): the best eligible real model of each stem on the tune half, run again with
+        num_overlap 4 and 8 (where its config says less) and, for STFT models, twice its chunk. Named var-ov<n>:<id>
+        and var-ck2:<id>; scored like any source and offered to tools/stemtrain/tune.py as candidates."""
+        best = []
+        for k in ("vocals", "drums", "bass", "other"):
+            got = [s for s in self.rank(k) if s in self.cat and eligible(self.cat[s])]
+            if got:
+                best.append(got[0])
+        self.res["variant_models"] = list(dict.fromkeys(best))
+        for mid in dict.fromkeys(best):
+            m = self.cat[mid]
+            own = int(((m.get("inference") or {}).get("num_overlap")) or 0)
+            for n in VARIANT_OVERLAPS:
+                if n != own:
+                    self.separate(mid, f"var-ov{n}:{mid}", overlap=n)
+            if m["model_type"] in CHUNK_TYPES:
+                self.separate(mid, f"var-ck2:{mid}", chunk_mult=2)
 
     def combine(self, name, parts, stem_, fn):
         """A pseudo-source from saved stems: fn(list of arrays) -> array, per clip, all clips."""
@@ -475,7 +556,7 @@ rm {z}"""):
         self.res["judge_workers"] = judge_workers()
         self.pool = ProcessPoolExecutor(self.res["judge_workers"])
         self.res["combos"] = {}
-        for mid in REHEARSE if SHORT else RUN:
+        for mid in REHEARSE if SHORT else run_list(self.cat, STEMLAB_SET):
             if self.deadline - time.time() < JUDGE_RESERVE_S and not SHORT:
                 self.res["steps"][f"sep:{mid}"] = {"skipped": "reserve for combinations"}
                 continue
@@ -494,12 +575,15 @@ rm {z}"""):
                             self.combine(f"band{hz}:{k}:{lo}<{hi}", [lo, hi], k, lambda xs, hz=hz: band_mix(xs[0], xs[1], hz))
         bestv = (self.rank("vocals") or [self.bv])[0]
         bestb = (self.rank("bass") or [self.bv])[0]
-        for mid in dict.fromkeys([s for s in self.rank("drums") if s in self.cat][:3] + [s for s in self.rank("bass") if s in self.cat][:1]):
+        cascades = STEMLAB_SET != "b"
+        for mid in dict.fromkeys([s for s in self.rank("drums") if s in self.cat][:3] + [s for s in self.rank("bass") if s in self.cat][:1]) if cascades else []:
             self.separate(mid, f"casc:{mid}", input=[["mix", None, 1], [bestv, "vocals", -1]],
                           keep=[k for k in ("drums", "bass") if k in self.cat[mid]["stems_scored"]])
-        for mid in [s for s in self.rank("drums") if s in self.cat][:1]:       # bass out too, before drums
+        for mid in [s for s in self.rank("drums") if s in self.cat][:1] if cascades else []:       # bass out too, before drums
             self.separate(mid, f"casc2:{mid}", input=[["mix", None, 1], [bestv, "vocals", -1], [bestb, "bass", -1]], keep=["drums"])
-        for mid, st in POST.items() if not SHORT else []:     # Apollo ran 25 min on a CPU for 18 s: GPU only
+        if STEMLAB_SET == "a" or SHORT:
+            self.variants()
+        for mid, st in POST.items() if not SHORT and STEMLAB_SET != "a" else []:     # Apollo ran 25 min on a CPU for 18 s: GPU only
             src = (self.rank(st) or [bestv])[0]
             self.separate(mid, f"post:{mid}", input=[[src, st, 1]], post=st)
         # -------- judge matrix: the two best real models and the best of each combination family, per stem, crossed;
@@ -533,6 +617,7 @@ rm {z}"""):
         self.res["total_s"] = round(time.time() - self.res["started_at"], 1)
         self.upload()
         print("state", self.res["state"], flush=True)
+        return self.res["state"]
 
 
 WORKERS = {"prep": w_prep, "sep": w_sep, "env": w_env}
@@ -554,4 +639,4 @@ if __name__ == "__main__":
             sys.exit(1)
         os.execv(VPY, [VPY, __file__])
     else:
-        Run().go()
+        sys.exit(0 if Run().go() == "done" else 1)      # a failed run must not look like success to the pod's entry

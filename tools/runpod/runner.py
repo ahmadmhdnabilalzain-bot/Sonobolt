@@ -14,7 +14,9 @@ held as a balance floor (the balance before the first paid run minus the total).
 
 Commands: check (allow-list, no secret), dryrun (read-only), rehearse (the pod script on this runner's CPU, no RunPod
 spend), run (paid; main only), cleanup (always; ends our pods, only reports other pods), sweep (scheduled; ends our pods
-past their deadline). Exit codes: 0 done, 1 failed, 2 refused.
+past their deadline), mirror (a zip of runpod-out to the private draft release djai-private-runpod-out). Exit codes:
+0 done, 1 failed (also when the job's entry exits non-zero: a required step failed), 2 refused. After the pod's outputs
+come back, their summaries (status.json, steps.jsonl, ...) are printed into the log.
 
 A pod's name is POD_PREFIX + job + "-" + the epoch second it deletes itself, so a sweep needs no creation time.
 """
@@ -54,6 +56,13 @@ NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 RELEASE = re.compile(r"djai-private-[a-z0-9-]{1,80}")
 VERSION = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
 REPO = D.REPO
+# The job's own summaries, printed into the workflow log after a run (a reader that cannot open artifact storage still
+# sees what passed), at most DIGEST_MAX_BYTES in all; and the release that holds a zip of each run's text outputs.
+DIGEST_FILES = ("status.json", "steps.jsonl", "fetch_summary.json", "gate0_summary.json", "gate0_skipped.json",
+                "clips_skipped.json", "preflight.json", "resume_check.json", "train_summary.json", "pilot_summary.json", "gpu.txt",
+                "scoreboard_heldout.md", "scoreboard.md", "scoreboard_parts.md", "tune.md")
+DIGEST_MAX_BYTES = 60_000
+OUT_RELEASE = "djai-private-runpod-out"
 
 
 # What RunPod says when a card has no free machine (HTTP 500 from POST /pods, same text as gpu_test/driver.py meets).
@@ -315,6 +324,7 @@ def drive(box, workdir: Path, limit_s: float, gone=lambda: False) -> tuple[str, 
             print(f"{round(time.time() - start)} s:", tail[-400:] or "(no log yet)", flush=True)
     fetched = fetch_out(box, got)
     box.ssh("touch /root/in/fetched")
+    print("===== outputs digest\n" + digest(got) + "===== end of digest", flush=True)
     code = None
     try:
         code = int((got / "exit_code").read_text().strip())
@@ -340,6 +350,29 @@ def sort_outputs(src: Path, job: dict) -> dict:
         else:
             res["dropped"].append((f, rel, size))
     return res
+
+
+def digest(src: Path) -> str:
+    """The job's summary files (DIGEST_FILES, wherever they are under ``src``) and the last 40 lines of its log, as
+    text for the workflow log. Bounded to DIGEST_MAX_BYTES; numbers and logs only, never audio."""
+    parts, used = [], 0
+    files = sorted((f for f in src.rglob("*") if f.is_file() and f.name in DIGEST_FILES),
+                   key=lambda f: (DIGEST_FILES.index(f.name), str(f))) if src.exists() else []
+    log = src / "entry.log"
+    for f in files + ([log] if log.is_file() else []):
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if f == log:
+            text = "\n".join(text.splitlines()[-40:])
+        block = f"----- {f.relative_to(src).as_posix()}\n{text.rstrip()}\n"
+        if used + len(block) > DIGEST_MAX_BYTES:
+            parts.append(f"----- {f.relative_to(src).as_posix()}: not printed (digest limit)\n")
+            continue
+        parts.append(block)
+        used += len(block)
+    return "".join(parts) or "(no outputs)\n"
 
 
 def release_is_draft(tag: str, create: bool) -> bool:
@@ -573,6 +606,31 @@ def rehearse() -> int:
     return 0 if why == "done" and code == 0 else 1
 
 
+def mirror(run=subprocess.run) -> int:
+    """Always, after a paid run or a rehearsal: a zip of runpod-out (text only: deliver() copies nothing else) as the
+    asset runpod-<job>-<run id>.zip of the private draft release OUT_RELEASE, so a session that cannot reach the
+    workflow's artifact storage reads it with the release API. Never fails the workflow (exit 0); says what it did."""
+    if not OUT.exists() or not any(f.is_file() for f in OUT.rglob("*")):
+        print("mirror: runpod-out is empty, nothing to copy")
+        return 0
+    big = [f for f in OUT.rglob("*") if f.is_file() and (f.suffix.lower() not in TEXT_EXT or f.stat().st_size > TEXT_MAX_BYTES)]
+    if big:
+        print("mirror: refused, runpod-out holds files that are not small text:", ", ".join(str(f) for f in big[:5]))
+        return 0
+    name = f"runpod-{os.environ.get('JOB', 'job')}-{os.environ.get('GITHUB_RUN_ID', 'local')}"
+    if not NAME.fullmatch(os.environ.get("JOB", "job")):
+        name = f"runpod-job-{os.environ.get('GITHUB_RUN_ID', 'local')}"
+    z = Path(tempfile.mkdtemp()) / name
+    archive = shutil.make_archive(str(z), "zip", OUT)
+    if not release_is_draft(OUT_RELEASE, create=True):
+        print(f"mirror: {OUT_RELEASE} is not a draft release and could not be made one; not copied")
+        return 0
+    r = run(["gh", "release", "upload", OUT_RELEASE, archive, "--clobber", "-R", REPO], capture_output=True)
+    print(f"mirror: {Path(archive).name} -> draft release {OUT_RELEASE}" if r.returncode == 0
+          else f"mirror: upload failed (exit {r.returncode})")
+    return 0
+
+
 def terminate_ours(api, only=lambda p: True) -> None:
     for p in api.pods():
         if is_ours(p) and p.get("desiredStatus") != "TERMINATED" and only(p):
@@ -621,7 +679,8 @@ def sweep(api=Api, now=None) -> int:
 
 
 def main(argv) -> int:
-    cmds = {"check": check, "dryrun": dryrun, "rehearse": rehearse, "run": run, "cleanup": cleanup, "sweep": sweep}
+    cmds = {"check": check, "dryrun": dryrun, "rehearse": rehearse, "run": run, "cleanup": cleanup, "sweep": sweep,
+            "mirror": mirror}
     if len(argv) != 2 or argv[1] not in cmds:
         print("usage: runner.py " + "|".join(cmds))
         return 2

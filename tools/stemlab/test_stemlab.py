@@ -37,3 +37,24 @@ def test_window_avoids_silent_stem():
     st["vocals"][: sr * 40] = 0                     # vocals only in the last 20 s
     start, lv = best_window(st, 10, sr)
     assert start >= 40 and lv["vocals"] > -10
+
+
+def test_choices_look_only_at_the_tune_half_and_variants_take_the_best_eligible_model(monkeypatch):
+    import pod
+    r = pod.Run()
+    r.clips = [{"id": "m0", "kind": "musdb", "genre": "EDM/electronic", "track": "PR - Oh No"},
+               {"id": "m1", "kind": "musdb", "genre": "EDM/electronic", "track": "PR - Happy Daze"},
+               {"id": "m2", "kind": "musdb", "genre": "EDM/electronic", "track": "Skelpolu - Resurrection"},
+               {"id": "m3", "kind": "musdb", "genre": "EDM/electronic", "track": "Girls Under Glass - We Feel Alright"}]
+    tune = set(r.tune_ids())
+    assert len(tune) == 2 and set(r.res["split"]) == {"m0", "m1", "m2", "m3"}
+    good, bad = "msst-bsroformer-4stem-ep17", "becruily-vocals"       # MIT vs no licence found
+    # on the held-out clips `bad` is far better; on the tune clips `good` is: only the tune clips may decide
+    r.res["sdr"] = {good: {c: {"vocals": [9.0 if c in tune else 1.0, 0]} for c in r.res["split"]},
+                    bad: {c: {"vocals": [5.0 if c in tune else 30.0, 0]} for c in r.res["split"]}}
+    assert r.rank("vocals") == [good, bad]
+    ran = []
+    monkeypatch.setattr(r, "separate", lambda mid, out=None, **kw: ran.append((out, kw)))
+    r.variants()
+    assert r.res["variant_models"] == [good]                            # the best eligible model of the stem
+    assert ran == [(f"var-ov4:{good}", {"overlap": 4}), (f"var-ov8:{good}", {"overlap": 8}), (f"var-ck2:{good}", {"chunk_mult": 2})]
