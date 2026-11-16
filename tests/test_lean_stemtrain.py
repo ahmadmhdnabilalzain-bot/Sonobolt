@@ -264,6 +264,9 @@ def test_gate0_skips_missing_and_unreadable_windows_with_a_count_and_fails_when_
     pytest.importorskip("scipy")
     sys.path.insert(0, str(ROOT / "src"))
     _fake_index(monkeypatch, tmp_path / "ls")
+    from djai.lean import stems_local as L
+    monkeypatch.setattr(L, "MODELS", dict(L.MODELS))         # evaluate registers its reference model at import and
+    monkeypatch.setattr(L, "RECIPES", dict(L.RECIPES))       # run(); keep that out of the other tests' stems_local
     import evaluate as E
     monkeypatch.setattr(E.gates, "EDM", ("t-missing", "t-bad"))
     rep = E.run(tmp_path / "eval", ["cascade"], ["edm"], tmp_path / "ls", tmp_path)
