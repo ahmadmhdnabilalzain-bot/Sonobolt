@@ -31,7 +31,8 @@ def _rows(path: Path):
     rows = []
     for i, (clip, track) in enumerate((("l00", "wainwright-fdt-y"), ("l01", "deadrobot-orion"), ("l02", "pascoe-file-bomb"),
                                        ("l03", "wainwright-sizzle"))):
-        for model, drums, bass in (("cascade", 6.0 + i, 9.0 + i), ("ft-drums", 7.0 + i, 9.0 + i), ("ft-bass", 6.0 + i, 8.9 + i + (i % 2) * 0.3)):
+        for model, drums, bass in (("cascade", 6.0 + i, 9.0 + i), ("ft-drums", 7.0 + i, 9.0 + i), ("ft-bass", 6.0 + i, 8.9 + i + (i % 2) * 0.3),
+                                   ("pub-a", 6.5 + i, 9.0 + i), ("pub-b", 5.0 + i, 7.0 + i)):
             for stem, v in (("drums", drums), ("bass", bass)):
                 rows.append({"model": model, "clip": clip, "track": track, "genre": "electronic", "set": "licence-safe",
                              "stem": stem, "metric": "sdr", "value": v})
@@ -78,14 +79,43 @@ def test_table_uses_sdr_where_true_stems_exist_and_the_judge_only_where_none_do(
     assert "avg2:vocals" in S.build(S.load([tmp_path / "res.json"], combos=True), boot=50)["models"]
 
 
-def test_a_part_is_named_sonobolt_only_when_it_beats_its_base(tmp_path):
+def test_a_part_is_named_sonobolt_only_when_it_beats_the_best_public_row(tmp_path):
     rows = S.load([_rows(tmp_path / "parts.jsonl")])
     doc = S.build(rows, boot=1000)
     v = doc["verdicts"]
-    assert v["ft-drums"]["named"] and v["ft-drums"]["name"] == "Sonobolt Drums" and v["ft-drums"]["mean_diff_db"] == 1.0
-    assert not v["ft-bass"]["named"] and doc["names"]["ft-bass"].startswith("ft-bass (not named")
-    assert doc["names"]["ft-drums"] == "Sonobolt Drums"
-    assert doc["models"][:2] == ["ft-bass", "ft-drums"] or doc["models"][0].startswith("ft-")
+    d = v["ft-drums"]
+    assert d["best_public"] == "pub-a" and d["mean_diff_db"] == 0.5 and d["named"]          # beats pub-a by 0.5 on every clip
+    assert d["name"] == "Sonobolt Drums (fine-tuned head)" and d["vs_cascade"]["mean_diff_db"] == 1.0
+    assert not v["ft-bass"]["named"] and v["ft-bass"]["best_public"] == "pub-a"
+    assert doc["names"]["ft-bass"].startswith("ft-bass (not named: does not beat pub-a")
+    assert doc["names"]["ft-drums"] == "Sonobolt Drums (fine-tuned head)"
+    assert S.is_public("pub-a") and not S.is_public("cascade") and not S.is_public("tuned") and not S.is_public("avg2:vocals")
+
+
+def test_the_tuned_configuration_is_named_per_stem_only_above_the_best_public_row(tmp_path):
+    rows = S.load([_rows(tmp_path / "parts.jsonl")])
+    tuned = []
+    for r in rows:
+        if r["model"] == "cascade":
+            tuned.append({**r, "model": "tuned", "value": r["value"] + (2.0 if r["stem"] == "drums" else 0.0)})
+    doc = S.build(rows + tuned, boot=500)
+    v = doc["verdicts"]
+    assert v["tuned|drums"]["named"] and v["tuned|drums"]["name"] == "Sonobolt Drums (tuned configuration)"
+    assert v["tuned|drums"]["mean_diff_db"] == 1.5                     # against pub-a, never against the cascade or ft-*
+    assert not v["tuned|bass"]["named"] and v["tuned|bass"]["why"] == "interval reaches zero or below"
+    assert doc["names"]["tuned"] == "tuned configuration (ours: Sonobolt Drums (tuned configuration))"
+
+
+def test_held_out_split_keeps_only_the_clips_no_tuning_choice_saw(tmp_path):
+    res = _stemlab()
+    res["split"] = {"m00": "held-out", "m01": "tune", "m02": "held-out"}
+    rows = S.load([_write(tmp_path / "res.json", res)], split="held-out")
+    assert {r["clip"] for r in rows if r["set"] == "musdb"} == {"m00", "m02"}
+    parts = S.load([_rows(tmp_path / "parts.jsonl")], split="held-out")
+    import stems_split as SP
+    side = SP.assign(SP.licence_safe_clips())
+    assert {r["track"] for r in parts} == {t for t in ("wainwright-fdt-y", "deadrobot-orion", "pascoe-file-bomb", "wainwright-sizzle")
+                                           if side[t] == SP.HELD_OUT}
 
 
 def test_markdown_is_one_table_with_n_and_intervals_and_the_cli_writes_both_files(tmp_path):
@@ -95,7 +125,7 @@ def test_markdown_is_one_table_with_n_and_intervals_and_the_cli_writes_both_file
     md = (tmp_path / "sb.md").read_text()
     doc = json.loads((tmp_path / "sb.json").read_text())
     assert md.count("| Model |") == 1 and "Electronic/EDM drums (SDR)" in md and " n4" in md and "[" in md
-    assert "Sonobolt Drums" in md and "not named" in md
+    assert "Sonobolt Drums (fine-tuned head)" in md and "not named" in md and "best public row" in md
     assert len(doc["songs"]) == 8 and doc["method"]["boot"] == 300
 
 
