@@ -5,6 +5,32 @@ all of it in Microsoft Edge (Claude extension installed) and in his terminal. He
 payment is needed (marked **owner**). Cloud sessions add points here instead of asking. Details live in
 docs/DEPLOY-FIRST.md and docs/SECRET-FREE-WORKFLOWS.md.
 
+## Next local session: Claude does these itself, in this order (updated 16 Nov 2026, DJAI-306)
+
+The owner's rule (DJAI-306): anything that needs him at a keyboard waits for his next local session, where Claude
+does it on his PC (Git Bash, Edge with the Claude extension). Cloud sessions never ask for these; they add them here.
+He only signs in or pays where marked **owner**.
+
+1. Azure sign-in subject for GitHub (one `az` command, Laptop terminal below; **owner**: `az login` only). Unblocks the app.
+2. Then from the cloud or local: deploy the app (`azure-deploy.yml`, mode full), `app-domain.yml`, check
+   https://app.sonobolt.com/health.
+3. Azure email user name (SMTP) on `sonobolt-comms` into the azure-production secrets; optional delete lock. Launch blocker:
+   sign-in codes cannot be mailed without it.
+4. Backup key: `age-keygen` on the PC, public key into DJAI_BACKUP_AGE_RECIPIENT, key.txt kept offline (**owner** keeps it).
+5. Watermark key (DJAI-301): generate a 32-byte key on the PC, store it as an azure-production secret and mount it as
+   DJAI_WATERMARK_KEY_FILE; a copy offline with the backup key (losing it makes old marks unreadable). The mark stays off
+   until he picks the strength by ear (below).
+6. Google Search Console for sonobolt.com and sonobolt.ae (browser).
+7. Scratch competition routines from YouTube into the private release (YouTube refuses the cloud), when scratch resumes.
+8. Optional tidiness: delete branch `claude/bridge-beat-20261110` (cloud sessions cannot delete branches).
+
+**Only he can decide or hear** (asked when the work reaches them, not before):
+- Real Stripe test payment and refund; analytics on (DPA signed 9 Nov per DJAI-202).
+- Watermark strength by ear on two real mixes (after the app is live).
+- Mobile: in-app purchase pricing, developer accounts.
+- Our own generator Stage 2 (on hold, DJAI-303): budget, CC BY data, his own productions, commissioned kits.
+- Final listening yes/no on anything the listener (DJAI-305) has already passed.
+
 ## Browser
 
 - [x] GitHub Actions billing: payment failed or spending limit reached; every CI job refused since 10 Nov 10:30 UTC.
