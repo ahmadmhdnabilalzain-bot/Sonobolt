@@ -36,6 +36,12 @@ step() {   # step NAME CMD...: runs, records exit code and seconds in OUT/steps.
   [ $rc -eq 0 ] || { log "step $name failed ($rc):"; tail -n 20 "$OUT/$name.log"; }
   return $rc
 }
+# A hidden failure must never look like success: a REQUIRED step that fails makes the entry exit 1 (the runner then
+# fails the workflow); an optional one that fails or runs partly is listed as degraded. Both go to OUT/status.json.
+FAILED=()
+DEGRADED=()
+need() { step "$@" || { FAILED+=("$1"); return 1; }; }
+may() { step "$@" || { DEGRADED+=("$1"); return 1; }; }
 
 # ------------------------------------------------------------------ install (as tools/qa/gpu_test/pod.py does)
 install() {
@@ -152,39 +158,46 @@ EOF
 
 # ------------------------------------------------------------------ modes
 smoke() {
-  step install install || return 1
-  step weights weights bsr4 syh mega || return 1
-  step preflight $PY tools/stemtrain/train.py preflight tools/stemtrain/run_a.yaml "$WEIGHTS"
+  need install install || return 1
+  need weights weights bsr4 syh mega || return 1
+  need preflight $PY tools/stemtrain/train.py preflight tools/stemtrain/run_a.yaml "$WEIGHTS"
   cp "$OUT/preflight.log" "$OUT/preflight.json"
   # Gate 0 steps 2 to 4 (FINETUNE-RUN.md): ep_17 in the cascade and direct on the 13 EDM windows, plus the metal and
   # world/funk guardrails, with Mega53 references and truth mode. Step 0's anchor is void (gilliaan not run, NC-SA).
+  # A pack the hosts refuse is skipped and counted (fetch_summary.json, degraded); Gate 0 then skips its windows with
+  # a count (gate0_skipped.json) and fails only when it scored none.
   if [ -z "${REHEARSE:-}" ]; then
-    step fetch_eval licence_safe edm metal world_funk
-    step gate0 $PY tools/stemtrain/evaluate.py "$W/eval" --arms cascade direct --sets edm metal world --root "$LS_ROOT"
+    may fetch_eval licence_safe edm metal world_funk
+    cp "$LS_ROOT/fetch_summary.json" "$OUT/fetch_summary.json" 2> /dev/null
+    need gate0 $PY tools/stemtrain/evaluate.py "$W/eval" --arms cascade direct --sets edm metal world --root "$LS_ROOT"
     $PY tools/stemtrain/evaluate.py "$W/eval" --summary > "$OUT/gate0_summary.json" 2> "$OUT/gate0_summary.err"
     cp "$W/eval/results.jsonl" "$OUT/gate0_results.jsonl" 2> /dev/null
+    cp "$W/eval/skipped.json" "$OUT/gate0_skipped.json" 2> /dev/null
   fi
   # Training check: render a few songs, then 30 steps at each setting that may fit, with peak memory; one resume trip
   local n=12 sec=60 steps=30
   [ -n "${REHEARSE:-}" ] && n=2 sec=8 steps=3
-  step sources sources || true                       # the manifest's files; the renderer works without them too
+  need sources sources                               # train-* needs exactly these files: find out here, not there
   local synth=""
   [ -f "$SOURCES/groove/groove-v1.0.0-midionly.zip" ] && $PY tools/stemtrain/sources.py check "$SOURCES" > /dev/null 2>&1 \
     || synth=--synthetic-only
-  step render $PY tools/stemtrain/train.py render tools/stemtrain/run_a.yaml "$SOURCES" "$W/data" --train $n --val 1 \
+  need render $PY tools/stemtrain/train.py render tools/stemtrain/run_a.yaml "$SOURCES" "$W/data" --train $n --val 1 \
     --seconds $sec $synth
   config tools/stemtrain/run_a.yaml "$W/run_a.yaml"
   local settings="132300:2 242550:1"
   [ -n "${REHEARSE:-}" ] && settings="44100:1"
+  local big=0
+  [ "$(gpu_mem_gb)" -ge 40 ] 2> /dev/null && big=1
   for s in $settings; do
-    local c=${s%:*} b=${s#*:}
-    step "train_${c}_${b}" $PY tools/stemtrain/train.py train "$W/run_a.yaml" "$WEIGHTS" "$W/data" "$W/t_${c}_${b}" \
+    local c=${s%:*} b=${s#*:} how=need
+    [ "$c" = 242550 ] && [ $big = 0 ] && how=may        # 5.5 s x 1 is train's setting on 40 GB cards only
+    $how "train_${c}_${b}" $PY tools/stemtrain/train.py train "$W/run_a.yaml" "$WEIGHTS" "$W/data" "$W/t_${c}_${b}" \
       --max-steps $steps --chunk "$c" --batch "$b" --val-songs 1
     cp "$W/t_${c}_${b}/summary.json" "$OUT/train_${c}_${b}.json" 2> /dev/null
     cp "$W/t_${c}_${b}/log.jsonl" "$OUT/train_${c}_${b}.log.jsonl" 2> /dev/null
   done
   # Resume across dispatches: stop at a deadline mid-epoch, continue from the files, compare with one straight run
-  step resume $PY tools/stemtrain/resume_check.py "$W/run_a.yaml" "$WEIGHTS" "$W/data" "$W/resume"
+  need resume $PY tools/stemtrain/resume_check.py "$W/run_a.yaml" "$WEIGHTS" "$W/data" "$W/resume"
   cp "$W/resume/resume_check.json" "$OUT/" 2> /dev/null
   return 0
 }
@@ -193,11 +206,11 @@ train() {
   local cfg=tools/stemtrain/run_${HEAD}.yaml
   [ "$HEAD" = drums ] && cfg=tools/stemtrain/run_a.yaml
   [ -f "$cfg" ] || { echo "no config for head $HEAD ($cfg)"; return 2; }
-  step install install || return 1
+  need install install || return 1
   local base
   base=$($PY -c "import yaml; print(yaml.safe_load(open('$cfg'))['base']['model'])")
-  step weights weights "$base" || return 1
-  step sources sources || return 1                   # training data must be exactly the manifest's
+  need weights weights "$base" || return 1
+  need sources sources || return 1                   # training data must be exactly the manifest's
   if [ "$HEAD" = vocals ]; then                      # 3 files, 7.8 min of voice today: too little to teach a vocals model
     $PY - "$SOURCES" <<'EOF2' || { echo "train-vocals refused: under 2 h of licensed voice in sources.json"; return 2; }
 import json, sys
@@ -212,7 +225,7 @@ EOF2
   fi
   local n=600 val=40 sec=60
   [ -n "${REHEARSE:-}" ] && n=2 val=1 sec=8
-  step render $PY tools/stemtrain/train.py render "$cfg" "$SOURCES" "$W/data" --train $n --val $val --seconds $sec
+  need render $PY tools/stemtrain/train.py render "$cfg" "$SOURCES" "$W/data" --train $n --val $val --seconds $sec || return 1
   config "$cfg" "$W/run.yaml"
   local resume="" pair
   pair=$(newest_resume "train-$HEAD")
@@ -228,7 +241,7 @@ EOF2
   local spent
   spent=$(awk -v s="$(( $(date +%s) - T0 ))" -v r="$USD_PER_HR" 'BEGIN {printf "%.4f", s / 3600 * r}')
   # stop 25 minutes before the kill: last validation (40 songs), saving about 2 GB, and the copy back
-  step train $PY tools/stemtrain/train.py train "$W/run.yaml" "$WEIGHTS" "$W/data" "$OUT/$HEAD" --chunk $chunk \
+  need train $PY tools/stemtrain/train.py train "$W/run.yaml" "$WEIGHTS" "$W/data" "$OUT/$HEAD" --chunk $chunk \
     --batch $batch --spent "$spent" --deadline-at $(( DEADLINE - 1500 )) $resume
   cp "$OUT/$HEAD/summary.json" "$OUT/train_summary.json" 2> /dev/null
   $PY - "$OUT/$HEAD" "$HEAD" <<'EOF2'
@@ -249,24 +262,24 @@ small_env() {   # numpy and soundfile only, for cutting clips before tools/steml
 }
 
 clips() {   # the scoreboard's songs: MUSDB test clips (evaluation only) and one window of every licence-safe track
-  step clips "$1" tools/stemtrain/eval_clips.py "$W/songs/musdb" --licence-safe "$LS_ROOT" ${REHEARSE:+--rehearse}
+  need clips "$1" tools/stemtrain/eval_clips.py "$W/songs/musdb" --licence-safe "$LS_ROOT" ${REHEARSE:+--rehearse}
   cp "$W/songs/musdb/clips.json" "$OUT/clips.json" 2> /dev/null
-  cp "$LS_ROOT/fetch_report.json" "$OUT/licence_safe_fetch.json" 2> /dev/null
+  cp "$W/songs/musdb/clips_skipped.json" "$OUT/clips_skipped.json" 2> /dev/null
 }
 
 eval_all() {
   (apt-get update -qq && apt-get install -y -qq libsndfile1) > /dev/null 2>&1 || true
-  step small_env small_env || return 1
+  need small_env small_env || return 1
   clips /e/bin/python
   # every public model of PR #204 and its combinations (tools/stemlab/pod.py, its own install and priority order) on
   # those clips; it stops separating 40 minutes before the deadline so the cascade and the table fit
-  step stemlab env SONGS_DIR="$W/songs" RESULT_PATH="$OUT/stemlab_results.json" POD_EXPIRES_AT=$(( DEADLINE - 2400 )) \
+  need stemlab env SONGS_DIR="$W/songs" RESULT_PATH="$OUT/stemlab_results.json" POD_EXPIRES_AT=$(( DEADLINE - 2400 )) \
     STEMLAB_WORK="$W/stemlab" ${REHEARSE:+SHORT=8 FORCE_TORCH_INDEX=cpu} python3 tools/stemlab/pod.py
   rm -rf "$W/stemlab/o"
-  step weights weights bsr4 syh mega
-  step cascade $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts_cascade.jsonl"
+  need weights weights bsr4 syh mega
+  need cascade $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts_cascade.jsonl"
   rm -rf "$W/songs" "$OUT/stems"                     # MUSDB is evaluation only and leaves with the pod's disk; no audio out
-  step scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/stemlab_results.json" "$OUT/parts_cascade.jsonl" --out "$OUT/scoreboard"
+  need scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/stemlab_results.json" "$OUT/parts_cascade.jsonl" --out "$OUT/scoreboard"
   return 0
 }
 
@@ -300,24 +313,24 @@ EOF2
 }
 
 parts() {   # inputs: the weights release's *_best.ckpt of each trained head (newest dispatch per head)
-  step install install || return 1
+  need install install || return 1
   clips $PY
-  step weights weights bsr4 syh mega || return 1
+  need weights weights bsr4 syh mega || return 1
   part_args
   [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs"; return 2; }
-  step parts $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts.jsonl" "${args[@]}"
+  need parts $PY tools/stemtrain/eval_parts.py "$W/songs/musdb" "$OUT/parts.jsonl" "${args[@]}"
   rm -rf "$W/songs" "$OUT/stems"
-  step scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/parts.jsonl" --out "$OUT/scoreboard_parts"
+  need scoreboard $PY tools/qa/stems_scoreboard.py "$OUT/parts.jsonl" --out "$OUT/scoreboard_parts"
   return 0
 }
 
 listen() {   # listen-render: the owner's listening set (DJAI-275). JOB_VERSION baseline | best; songs in IN_DIR
   local ver=${JOB_VERSION:-baseline}
-  step install install || return 1
-  step weights weights bsr4 syh mega || return 1
+  need install install || return 1
+  need weights weights bsr4 syh mega || return 1
   args=()
   [ "$ver" = best ] && { part_args; [ ${#args[@]} -gt 0 ] || { echo "no *_best.ckpt in the inputs: nothing to call best"; return 2; }; }
-  step listen $PY tools/stemtrain/listen_render.py "$IN" "$OUT/listen" --version "$ver" "${args[@]}" ${REHEARSE:+--seconds 8}
+  need listen $PY tools/stemtrain/listen_render.py "$IN" "$OUT/listen" --version "$ver" "${args[@]}" ${REHEARSE:+--seconds 8}
 }
 
 log "mode $MODE head $HEAD, $(left) s to the deadline, rehearse=${REHEARSE:-0}"
@@ -330,5 +343,8 @@ case $MODE in
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 rc=$?
-log "end, exit $rc"
+[ ${#FAILED[@]} -gt 0 ] && [ $rc -eq 0 ] && rc=1
+printf '{"mode": "%s", "exit": %d, "required_failed": "%s", "degraded": "%s"}\n' "$MODE" "$rc" "${FAILED[*]}" \
+  "${DEGRADED[*]}" > "$OUT/status.json"
+log "end, exit $rc; required steps failed: ${FAILED[*]:-none}; degraded: ${DEGRADED[*]:-none}"
 exit $rc
