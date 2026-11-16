@@ -381,3 +381,5 @@ Includes track analysis.
 - [ ] DJAI-301 Watermark carries the invoice number; strength chosen by his ear before it is switched on.
 - [~] DJAI-302 Our own music generator: stage 1 symbolic composer (CPU); stage 2 own neural model on licence-clean data, budget and data list to him first. Stage 2 on hold (DJAI-303).
 - [ ] DJAI-303 Genre reproduction ("turn this pop song into Afro house"): feasibility rules per song and genre, vocal re-timed to the new grid, new instrumental from our composer with a drop, mix; after stems, bridge and scratch.
+- [ ] DJAI-304 Bridges dropped; big tempo gaps crossed with a transition effect (impact + riser, scratch, echo-out); v2 cleaned out.
+- [ ] DJAI-305 Listener that judges like him: learned perception + taste model trained on his verdicts + audio-language model later; accuracy against his verdicts reported; gates every clip before he hears it.
