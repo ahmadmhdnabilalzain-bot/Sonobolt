@@ -1,0 +1,44 @@
+# Writes the Google Search Console domain-verification TXT record on a Cloudflare zone (docs/SEO-OWNER.md, step 1).
+# Manual only. The owner copies the value Search Console shows ("google-site-verification=...") into `value`; the run adds
+# it as a TXT record on the zone apex, or does nothing if it is already there. Other TXT records (mail: SPF, DMARC) are never
+# touched. Token: the production environment's CLOUDFLARE_API_TOKEN (DNS Edit on the zone, as site-production.yml uses).
+name: search-console-dns
+
+on:
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: Domain to verify
+        type: choice
+        options: [sonobolt.com, sonobolt.ae]
+        default: sonobolt.com
+      value:
+        description: The TXT value Search Console shows, google-site-verification=...
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  txt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    env:
+      ZONE: ${{ inputs.zone }}
+      VALUE: ${{ inputs.value }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Add the TXT record
+        run: |
+          set -euo pipefail
+          [[ "$VALUE" =~ ^google-site-verification=[A-Za-z0-9_-]{20,100}$ ]] || { echo "value must look like google-site-verification=..."; exit 1; }
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          base="https://api.cloudflare.com/client/v4"
+          zid=$(api "$base/zones?name=$ZONE" | jq -r '.result[0].id // empty')
+          [ -n "$zid" ] || { echo "zone $ZONE not visible to the token"; exit 1; }
+          have=$(api "$base/zones/$zid/dns_records?type=TXT&name=$ZONE" | jq -r --arg v "\"$VALUE\"" --arg r "$VALUE" '[.result[] | select(.content == $v or .content == $r)] | length')
+          if [ "$have" != "0" ]; then echo "TXT $ZONE already carries this value"; exit 0; fi
+          api -X POST "$base/zones/$zid/dns_records" -d "$(jq -n --arg n "$ZONE" --arg c "$VALUE" '{type:"TXT",name:$n,content:$c,ttl:1,comment:"Google Search Console domain verification (search-console-dns.yml)"}')" >/dev/null
+          echo "TXT $ZONE = $VALUE: created. Press Verify in Search Console (DNS can take a few minutes)."
+          echo "- TXT \`$ZONE\` google-site-verification: created" >> "$GITHUB_STEP_SUMMARY"

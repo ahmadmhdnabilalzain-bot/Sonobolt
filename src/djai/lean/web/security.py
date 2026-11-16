@@ -57,8 +57,8 @@ DEFAULT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; 
 @lru_cache(maxsize=8)
 def _page_csp(path: str, mtime: float) -> str:
     scripts = re.findall(r"<script>(.*?)</script>", Path(path).read_text(encoding="utf-8"), flags=re.S)
-    hashes = " ".join(_sha256_source(s) for s in scripts) or "'none'"
-    return (f"default-src 'self'; script-src {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    hashes = " ".join(_sha256_source(s) for s in scripts)
+    return (f"default-src 'self'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
             "form-action 'self'; object-src 'none'")
 

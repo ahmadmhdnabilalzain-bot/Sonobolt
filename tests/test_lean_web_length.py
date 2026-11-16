@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_lean_web import FakeEngine, THREE, song, wait_for  # noqa: E402
+from test_lean_web import FakeEngine, song, wait_for  # noqa: E402
 from test_lean_web_business import LengthEngine, make, order  # noqa: E402
 from test_lean_web_payments import order as pay_order, pay_for, payment, shop  # noqa: E402
 
@@ -22,6 +23,13 @@ from djai.lean.web import payments as pay  # noqa: E402
 from djai.lean.web import pricing  # noqa: E402
 
 DATA = json.loads((Path(__file__).parents[1] / "docs" / "length-calibration.json").read_text(encoding="utf-8"))["dj"]
+
+
+def wait_until(condition, timeout=30.0):          # a ceiling, not a wait: a loaded runner is slow
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "timeout waiting for the condition"
+        time.sleep(0.02)
 
 
 def ten(n=10, dur=200):
@@ -177,11 +185,12 @@ def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
                                                "clean": True}).status_code == 400          # clean is hidden
 
 
-def test_config_describes_the_estimate_not_hours(tmp_path):
+def test_config_publishes_neither_the_estimate_constants_nor_hours(tmp_path):
+    """DJAI-272: the estimate's constants stay on the server; /api/quote answers for the customer's own songs."""
     client, _ = make(tmp_path)
     with client:
         c = client.get("/api/config").json()
-        assert c["length_estimate"]["dj_seconds_per_song"] == pricing.DJ_SECONDS_PER_SONG and "song_estimate" not in c
+        assert "length_estimate" not in c and "song_estimate" not in c
 
 
 # ---------------------------------------------------------------- POST /api/jobs
@@ -315,8 +324,10 @@ def test_the_card_hold_is_released_when_every_song_is_refused(tmp_path):
         j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "failed" and "usable songs" in j["error"]
         assert gw.names("capture") == []          # nothing is taken
+        # The job is marked failed first and the hold released just after, so wait for the record, not the job.
+        wait_until(lambda: payment(app, jid)["status"] == "released")
         assert ("cancel", "pi_test_1", "cancel-pi_test_1") in gw.calls          # the hold is cancelled
-        assert gw.intents["pi_test_1"]["status"] == "canceled" and payment(app, jid)["status"] == "released"
+        assert gw.intents["pi_test_1"]["status"] == "canceled"
         assert client.get(f"/api/jobs/{jid}/invoice").json()["status"] == "void"
 
 

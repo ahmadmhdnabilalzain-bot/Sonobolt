@@ -160,7 +160,8 @@ def bill_delivered(quote: dict, delivered_seconds: float) -> dict:
 
 def estimate_length(preset: str, song_seconds) -> dict:
     """The mix length for these songs (seconds each, as ffprobe reads them): the estimate in whole minutes and a
-    low/high band. Method and error: the module docstring and ``docs/LENGTH-ESTIMATE.md``."""
+    low/high band. Method and error: the module docstring and ``docs/LENGTH-ESTIMATE.md``; the answer does not carry
+    them, since it goes to the public quote endpoint (DJAI-272)."""
     if preset not in PRESETS:
         raise PricingError(f"Unknown preset “{preset}” (choose DJ mix or Full songs).")
     secs = [float(s) for s in song_seconds if math.isfinite(float(s)) and float(s) > 0]
@@ -168,16 +169,13 @@ def estimate_length(preset: str, song_seconds) -> dict:
     if preset == "dj":
         mid = DJ_FIXED_SECONDS + sum(min(DJ_SECONDS_PER_SONG, s) for s in secs)
         half = BAND_K * (DJ_SIGMA_SECONDS * math.sqrt(n) + DJ_SLOPE_SE_SECONDS * n)
-        method = (f"{n} songs × ≈{DJ_SECONDS_PER_SONG / 60:.1f} min of mix each (every song is shortened to its best "
-                  "part, so the length follows the number of songs, not how long they are), plus the intro")
     else:
         mid, half = sum(secs), sum(secs) * FULL_BAND
-        method = f"the songs' own lengths added up, ±{FULL_BAND:.0%} for the tempo changes between songs"
     minutes = max(1, seconds_to_minutes(mid))
     low, high = max(1, math.floor((mid - half) / 60)), max(minutes, math.ceil((mid + half) / 60))
     return {"songs": n, "minutes": minutes, "length": fmt_length(minutes),
             "low_minutes": min(low, minutes), "low_length": fmt_length(min(low, minutes)),
-            "high_minutes": high, "high_length": fmt_length(high), "method": method}
+            "high_minutes": high, "high_length": fmt_length(high)}
 
 
 def order_quote(preset: str, song_seconds, clean: bool = False, *, min_minutes: float = 1.0,

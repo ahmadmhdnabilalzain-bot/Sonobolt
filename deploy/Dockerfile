@@ -14,8 +14,21 @@
 # ~2.5 GB together) are NOT baked in: each downloads on its first use into the
 # /data volume (TORCH_HOME, HF_HOME) and is reused afterwards. The local stem weights
 # (1.9 GB, DJAI_STEM_WEIGHTS): `docker exec djai python -m djai.lean.stems_local --fetch` at setup.
+# Country table for the order check (B5): DB-IP "IP to Country Lite" (CC BY 4.0, third_party/dbip/NOTICE.md) is downloaded
+# in the first stage, as of the build month (the previous month if this one is not published yet), checked, and
+# placed at /opt/geoip/dbip-country-lite.csv (DJAI_GEOIP_DB). A monthly re-publish refreshes it (deploy/README.md):
+#   docker build --build-arg GEOIP_MONTH=$(date +%Y-%m) ...   (a new month value defeats the layer cache)
+# The build fails if the download is missing or implausible; no table is kept in Git.
+#
 # Pinned to a patch release, a distro and the multi-arch index digest (2026-11-09). To update: take the digest of the
 # new tag from Docker Hub, build, run the Docker image workflow.
+FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535 AS geoip
+ARG GEOIP_MONTH=
+COPY tools/ops/geoip_dbip.py /tmp/geoip_dbip.py
+RUN mkdir -p /opt/geoip \
+ && echo "GeoIP month: ${GEOIP_MONTH:-unset}" \
+ && python /tmp/geoip_dbip.py fetch /opt/geoip/dbip-country-lite.csv
+
 FROM python:3.11.18-slim-trixie@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
 
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
@@ -31,7 +44,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DJAI_STEM_WEIGHTS=/data/models/stems \
     XDG_CACHE_HOME=/data/models/cache \
     OMP_NUM_THREADS=4 \
-    DJAI_PRODUCTION=1
+    DJAI_PRODUCTION=1 \
+    DJAI_GEOIP_DB=/opt/geoip/dbip-country-lite.csv
 
 # Every pip install below, dependencies of dependencies included, uses CI's exact versions
 COPY constraints-lean.txt /tmp/constraints-lean.txt
@@ -40,7 +54,7 @@ ENV PIP_CONSTRAINT=/tmp/constraints-lean.txt
 # Debian's FFmpeg is built with librubberband (needed for >2 % tempo changes);
 # the grep fails the build if a future base image drops it.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini \
+ && apt-get install -y --no-install-recommends ffmpeg libsndfile1 ca-certificates tini age \
  && rm -rf /var/lib/apt/lists/* \
  && ffmpeg -hide_banner -filters | grep -q rubberband
 
@@ -59,6 +73,9 @@ RUN pip install \
 WORKDIR /app
 COPY src /app/src
 COPY docs/legal /app/docs/legal
+COPY --from=geoip /opt/geoip /opt/geoip
+# The nightly backup job (python -m tools.ops.backup_job, infra/README.md part D): records-only tar + `age` + Blob REST.
+COPY tools/ops /app/tools/ops
 
 RUN useradd --create-home --uid 1000 djai \
  && mkdir -p /data/djai/tmp && chown -R djai:djai /data

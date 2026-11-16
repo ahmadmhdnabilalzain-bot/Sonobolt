@@ -1,0 +1,125 @@
+# app.sonobolt.com for the Azure web app, run once after the first deploy (and again if the app is recreated).
+# 1. Reads the app's Azure address and domain-verification id (OIDC, environment azure-production).
+# 2. Writes Cloudflare DNS: CNAME app -> that address, DNS only (grey cloud, so Azure's managed certificate can be
+#    issued and visitors' addresses reach the app), and TXT asuid.app -> the verification id.
+# 3. Adds the hostname to the container app and binds a free managed certificate.
+# Manual, main only. No secret value is printed: the token is a repository secret; the address and id are not secrets.
+name: app-domain
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type app-domain to confirm
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-production          # the same group as azure-deploy.yml: never while a deploy changes the app
+  cancel-in-progress: false
+
+env:
+  RG: sonobolt-uae
+  APP: sonobolt-web
+  HOST: app.sonobolt.com
+  ZONE: sonobolt.com
+
+jobs:
+  read:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: azure-production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fqdn: ${{ steps.app.outputs.fqdn }}
+      vid: ${{ steps.app.outputs.vid }}
+    steps:
+      - name: Confirm
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[ "$CONFIRM" = "app-domain" ] || { echo "confirm must be app-domain"; exit 1; }'
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: App address and verification id
+        id: app
+        run: |
+          set -euo pipefail
+          fqdn=$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)
+          vid=$(az containerapp show -n "$APP" -g "$RG" --query properties.customDomainVerificationId -o tsv)
+          [[ "$fqdn" =~ ^[a-z0-9.-]+\.azurecontainerapps\.io$ ]] || { echo "unexpected app address: $fqdn"; exit 1; }
+          [[ "$vid" =~ ^[A-Fa-f0-9]{20,}$ ]] || { echo "unexpected verification id"; exit 1; }
+          echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
+          echo "vid=$vid" >> "$GITHUB_OUTPUT"
+          echo "app address: $fqdn"
+
+  dns:
+    needs: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: CNAME app and TXT asuid.app in Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FQDN: ${{ needs.read.outputs.fqdn }}
+          VID: ${{ needs.read.outputs.vid }}
+        run: |
+          set -euo pipefail
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          base="https://api.cloudflare.com/client/v4"
+          zid=$(api "$base/zones?name=$ZONE" | jq -r '.result[0].id // empty')
+          [ -n "$zid" ] || { echo "zone $ZONE not visible to the token"; exit 1; }
+          upsert() {   # type name content proxied
+            local rec id
+            rec=$(api "$base/zones/$zid/dns_records?type=$1&name=$2")
+            id=$(jq -r '.result[0].id // empty' <<<"$rec")
+            body=$(jq -n --arg t "$1" --arg n "$2" --arg c "$3" --argjson p "$4" '{type:$t,name:$n,content:$c,proxied:$p,ttl:1,comment:"Sonobolt app (app-domain.yml)"}')
+            if [ -z "$id" ]; then api -X POST "$base/zones/$zid/dns_records" -d "$body" >/dev/null; echo "$1 $2: created"
+            else api -X PUT "$base/zones/$zid/dns_records/$id" -d "$body" >/dev/null; echo "$1 $2: updated"; fi
+          }
+          clash=$(api "$base/zones/$zid/dns_records?name=$HOST" | jq -r '[.result[] | select(.type=="A" or .type=="AAAA")] | length')
+          [ "$clash" = "0" ] || { echo "$HOST has A/AAAA records; remove them first"; exit 1; }
+          upsert CNAME "$HOST" "$FQDN" false
+          upsert TXT "asuid.$HOST" "$VID" false
+          echo "- DNS: \`$HOST\` CNAME \`$FQDN\` (DNS only), TXT \`asuid.$HOST\`" >> "$GITHUB_STEP_SUMMARY"
+
+  bind:
+    needs: [read, dns]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: azure-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Hostname and managed certificate
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 30); do   # Cloudflare answers within seconds; Azure must see the TXT record before adding
+            [ "$(dig +short TXT "asuid.$HOST" @1.1.1.1 | tr -d '"')" != "" ] && break; sleep 10
+          done
+          if az containerapp hostname list -n "$APP" -g "$RG" --query "[?name=='$HOST'] | length(@)" -o tsv | grep -qx 0; then
+            az containerapp hostname add -n "$APP" -g "$RG" --hostname "$HOST" >/dev/null
+          fi
+          env_name=$(az containerapp show -n "$APP" -g "$RG" --query properties.managedEnvironmentId -o tsv | awk -F/ '{print $NF}')
+          az containerapp hostname bind -n "$APP" -g "$RG" --hostname "$HOST" --environment "$env_name" --validation-method CNAME >/dev/null
+          az containerapp hostname list -n "$APP" -g "$RG" -o table
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/health" || true)
+            [ "$code" = "200" ] && break; sleep 10
+          done
+          echo "- https://$HOST/health: $code" >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" = "200" ]

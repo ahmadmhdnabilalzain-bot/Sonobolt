@@ -3,7 +3,7 @@
 @font-face{font-family:"Host Fallback";src:local("Arial");size-adjust:101%;ascent-override:96%;descent-override:26%;line-gap-override:0%}
 @font-face{font-family:"Martian Mono";src:url(/assets/fonts/martian-mono.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{
-  --ink:#0B0B0C;--paper:#F4F4F2;--soft:#D8D8D6;--mute:#9A9A98;--line:#232325;--raise:#141416;--raise2:#1B1B1E;--press:#161618;
+  --ink:#0B0B0C;--paper:#F4F4F2;--copper:#E0915A;--cobalt:#6E9BF0;--soft:#D8D8D6;--mute:#9A9A98;--line:#232325;--raise:#141416;--raise2:#1B1B1E;--press:#161618;
   --out:cubic-bezier(.16,1,.3,1);--in-out:cubic-bezier(.4,0,.2,1);
   --m:20px;--max:1440px;--head:56px;
   --sans:"Host Grotesk","Host Fallback",system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,monospace;
@@ -144,6 +144,13 @@ button{background:none;border:0;padding:0;cursor:pointer}
 /* Analytics question (CODE-CHANGES B11). Reject and Accept are the same button: equal weight. */
 .cz{position:fixed;z-index:30;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));display:grid;gap:14px;padding:16px;border-radius:16px;background:var(--raise);border:1px solid #2E2E31;box-shadow:0 24px 64px rgba(0,0,0,.5);font-size:15px;line-height:1.45;color:var(--soft);text-wrap:pretty;animation:czin 280ms var(--out) both}
 .cz:focus{outline:none}
+/* Phones: the bottom "Start a mix" bar of the inner pages (nav.js shows it once the page's own button has scrolled away).
+   Above the home indicator, never over the footer, the menu or the cookie question. */
+.mcta{position:fixed;z-index:25;inset-inline:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(var(--m),env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(var(--m),env(safe-area-inset-left));background:rgba(11,11,12,.9);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-top:1px solid var(--line);transform:translateY(calc(100% + 1px));transition:transform 260ms var(--out)}
+.mcta.on{transform:none}
+.mcta-p{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;margin:0}
+.mcta .btn{min-height:48px;padding:0 24px}
+@media (min-width:900px){.mcta{display:none}}
 .cz-now{color:var(--paper);font-weight:500}
 .cz-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cz .btn{width:100%;min-height:44px}
@@ -215,3 +222,106 @@ body{position:relative}
 .dev-chip{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px 0 9px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:var(--ink);font:500 12px/1 var(--sans);letter-spacing:.01em;color:var(--soft);white-space:nowrap}
 .dev-chip i{width:6px;height:6px;border-radius:50%;background:var(--paper)}
 @media (min-width:900px){.dev{top:calc(var(--head) + 14px)}.dev-chip{font-size:13px;height:26px}}
+
+/* ---- The world around the inner pages (docs/brand/SITE-10.md) ----
+   Two lights, one from each side, never mixed into one gradient: copper from the left, cobalt from the right. Grain over
+   everything, so the black has a surface. Both are fixed layers, composited once; the lights drift on transforms only. */
+/* Below everything but the page's own background (main must not get a z-index: the home intro lives inside it). */
+.amb{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+.amb i{position:absolute;width:90vmax;height:90vmax;border-radius:50%;will-change:transform}
+.amb i:first-child{left:-52vmax;top:-34vmax;background:radial-gradient(closest-side,rgba(224,145,90,.13),rgba(224,145,90,.05) 45%,rgba(224,145,90,0));animation:amba 26s var(--in-out) infinite alternate}
+.amb i:last-child{right:-52vmax;top:4vmax;background:radial-gradient(closest-side,rgba(110,155,240,.12),rgba(110,155,240,.045) 45%,rgba(110,155,240,0));animation:ambb 31s var(--in-out) infinite alternate}
+@keyframes amba{to{transform:translate(9vmax,18vmax)}}
+@keyframes ambb{to{transform:translate(-11vmax,26vmax)}}
+.grain{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Photos: the blurred placeholder under each until it arrives; then it fades in (never the first one). */
+.ph{display:block;background-size:cover;background-position:center;background-color:var(--raise)}
+.ph img{display:block;width:100%;height:auto}
+html.fx img[data-fade]{opacity:0;filter:blur(14px);transform:scale(1.03);transition:opacity 620ms var(--out),filter 620ms var(--out),transform 900ms var(--out)}
+html.fx img[data-fade].in{opacity:1;filter:none;transform:none}
+
+/* ---- The stage: the top of every inner page. A photo, its instrument over it, the title on the dark. ---- */
+.stg{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:min(84svh,880px);padding:calc(var(--head) + 72px) var(--m) 44px;overflow:hidden}
+.stg-m{position:absolute;inset:0;z-index:-1}
+.stg-m .ph{position:absolute;inset:0;background-color:transparent;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 42%);mask-image:linear-gradient(to top,transparent 0,#000 42%)}
+.stg-m .ph img{width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%)}
+/* The shade over the photo fades out with it, so the stage melts into the page's own light. */
+.stg-m::after{-webkit-mask-image:linear-gradient(to top,transparent 0,#000 42%);mask-image:linear-gradient(to top,transparent 0,#000 42%);content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(11,11,12,.6) 10%,rgba(11,11,12,.66) 34%,rgba(11,11,12,.3) 68%,rgba(11,11,12,.62))}
+.motif{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity 900ms var(--out)}
+.motif.on{opacity:1}
+.stg-in{position:relative;width:100%;max-width:calc(var(--max) - 2 * var(--m));margin:0 auto;display:grid;gap:24px;justify-items:start}
+.stg .h1{font-size:clamp(3rem,13.4vw,8.75rem);line-height:.93;letter-spacing:-.042em;text-shadow:0 2px 40px rgba(11,11,12,.5)}
+.stg .lede{margin:0;color:var(--soft);max-width:34ch}
+.stg-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.stg-q{min-height:0;padding-top:calc(var(--head) + 88px);padding-bottom:40px}
+.stg-q .stg-m::after{display:none}
+.stg-q .h1,.stg-q .h2{text-shadow:none}
+@media (min-width:900px){
+  .stg{min-height:min(88vh,920px);padding-bottom:72px}
+  .stg-m::after{background:linear-gradient(90deg,rgba(11,11,12,.92) 0%,rgba(11,11,12,.66) 34%,rgba(11,11,12,.12) 70%,rgba(11,11,12,.35))}
+  [dir=rtl] .stg-m::after{background:linear-gradient(270deg,rgba(11,11,12,.92) 0%,rgba(11,11,12,.66) 34%,rgba(11,11,12,.12) 70%,rgba(11,11,12,.35))}
+  .stg-q{min-height:0;padding-top:calc(var(--head) + 128px);padding-bottom:56px}
+}
+
+/* ---- The body: sections on a two-column grid, a hairline over each that draws as it arrives. ---- */
+.pg-b{position:relative;max-width:var(--max);margin:0 auto;padding:8px var(--m) 112px}
+.sec{position:relative;display:grid;gap:20px;padding-top:32px;margin-top:56px}
+.sec:first-child{margin-top:24px}
+.sec::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,rgba(244,244,242,.32),var(--line) 38%);transform-origin:0 50%}
+[dir=rtl] .sec::before{background:linear-gradient(270deg,rgba(244,244,242,.32),var(--line) 38%);transform-origin:100% 50%}
+.sec-h{display:flex;align-items:center;gap:12px;align-self:start}
+.sec-h .ic{flex:none;width:22px;height:22px;color:var(--mute)}
+
+.sec .body p+p{margin-top:14px}
+.ic{width:20px;height:20px;flex:none}
+@media (min-width:900px){
+  .pg-b{padding-bottom:160px}
+  .sec{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:64px;padding-top:44px;margin-top:104px}
+  .sec:first-child{margin-top:48px}
+  .sec>:not(.sec-h){max-width:62ch}
+  .sec>.wide{max-width:none}
+}
+/* Landing: the hairline draws, then the content settles, an eighth of a beat apart (60 ms at 124 BPM). */
+[data-rv].wait::before{transform:scaleX(0)}
+[data-rv].wait>*{opacity:0;transform:translateY(16px)}
+[data-rv].in::before{transform:none;transition:transform 900ms var(--out)}
+[data-rv].in>*{opacity:1;transform:none;transition:opacity 560ms var(--out) 120ms,transform 560ms var(--out) 120ms}
+[data-rv].in>*:nth-child(2){transition-delay:180ms}
+[data-rv].in>*:nth-child(3){transition-delay:240ms}
+[data-rv].now::before,[data-rv].now>*{transition:none}
+
+.rows{display:grid}
+.rows>li{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+.rows>li:last-child{border-bottom:1px solid var(--line)}
+.rows .ic{margin-top:3px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:500 12px/1 var(--sans);letter-spacing:.01em;color:var(--soft);box-shadow:inset 0 0 0 1px #3A3A3D;white-space:nowrap;vertical-align:middle}
+.pill-on{color:var(--ink);background:var(--paper);box-shadow:none}
+
+/* ---- Moving between pages: the header stays, the page crossfades (Chrome, Edge, Safari 18). ---- */
+@view-transition{navigation:auto}
+.hd{view-transition-name:hd}
+::view-transition-old(root){animation:vtout 140ms var(--in-out) both}
+::view-transition-new(root){animation:vtin 280ms var(--out) both}
+@keyframes vtout{to{opacity:0}}
+@keyframes vtin{from{opacity:0;transform:translateY(10px)}}
+/* The way to the next page: two lines, one from each edge, meeting in the middle when it arrives. */
+.np{position:fixed;inset:0 0 auto 0;height:2px;z-index:90;pointer-events:none;opacity:0}
+.np::before,.np::after{content:"";position:absolute;top:0;height:100%;width:50%;transform:scaleX(0)}
+.np::before{left:0;background:var(--copper);transform-origin:0 50%}
+.np::after{right:0;background:var(--cobalt);transform-origin:100% 50%}
+.ld .np{opacity:1}
+.ld .np::before,.ld .np::after{transform:scaleX(.86);transition:transform 1.4s cubic-bezier(.1,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  .amb i{animation:none}
+  [data-rv].wait::before,[data-rv].wait>*{transform:none;opacity:1}
+  html.fx img[data-fade]{opacity:1;filter:none;transform:none}
+}
+
+/* Products in the menus: a coming product is a row, not a link, with its pill. */
+.dd-soon,.acc .soon{cursor:default}
+.dd-soon b,.acc .soon{display:flex;align-items:center;gap:8px}
+.acc .soon{padding:10px 0;font-size:17px;color:var(--mute);min-height:44px;flex-wrap:wrap}
+.acc .soon small{flex-basis:100%}
+.ft-cols .soon{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px;color:var(--mute)}

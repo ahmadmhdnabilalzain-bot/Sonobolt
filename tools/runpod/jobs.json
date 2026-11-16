@@ -1,0 +1,382 @@
+{
+ "_about": "Allow-list for .github/workflows/runpod-run.yml (tools/runpod/runner.py). A dispatch names one key of `jobs`; nothing else can run. entry: the pod script, run with bash from the unpacked `ship` paths; it gets IN_DIR (inputs), OUT_DIR (everything to bring back), POD_DEADLINE_S and POD_DEADLINE_AT (when it is killed, 10 minutes before the pod deletes itself), and REHEARSE=1 on a CPU rehearsal. ship: git paths archived at the dispatched ref. gpus: RunPod Secure Cloud GPU type ids in order of preference. weights_release: a private DRAFT GitHub release for files matching weights_globs (never Git, never the artifact). inputs: optional {release, patterns} downloaded on the runner from a private draft release and pushed to the pod. run_order / est_usd_low / est_usd_high / dispatch_max_usd: the launch order and cost estimate of docs/stems/LAUNCH-ORDER.md (estimates, not limits; the limits are budget.json and the runner). The -cont jobs share their parent's estimate; the sums are in docs/stems/LAUNCH-ORDER.md. Jobs with `versions` take the workflow input `version`; `version_inputs` adds release patterns for one version; `listen_release_prefix` + `listen_globs` send those outputs (audio, sheet) to a private draft release <prefix>-<version>-<date>, never the artifact or Git.",
+ "jobs": {
+  "stems-finetune-smoke": {
+   "_note": "PR #255. Gate 0 steps 2-4 on the 13 EDM, 3 metal and 1 world/funk licence-safe windows (fetched on the pod, sha256-checked), preflight, 30 steps at 3 s x 2 and 5.5 s x 1 with memory, a resume round trip. No weights come back. Expected about 1 h, US$0.30-0.62.",
+   "entry": "tools/stemtrain/pod_entry.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 1.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 1,
+   "est_usd_low": 0.3,
+   "est_usd_high": 0.62,
+   "dispatch_max_usd": 1.0
+  },
+  "listen-render": {
+   "_note": "DJAI-275, PR #255 (tools/stemtrain/listen_render.py). The owner's listening set: Vocals, Drums, Bass, Melody as 24-bit FLAC for 3 fixed songs of the private release djai-private-playlist24-inputs-20261015 (orders 6 vocal-led, 30 dense drums/electronic, 7 Arabic acoustic; fixed in listen_render.SONGS so baseline and best use the same), the sum-residual per song and LISTENING-SHEET.md, into the private draft release djai-private-stems-listen-<version>-<UTC date>. Workflow input `version`: baseline = the production cascade (run right after stems-finetune-smoke); best = the cascade with the fine-tuned heads (newest train-*_best.ckpt of the weights release; run after the final eval-parts and the scoreboard). Expected about 0.5 h, US$0.15 to 0.45.",
+   "entry": "tools/stemtrain/jobs/listen-render.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 60,
+   "max_hours": 1.0,
+   "inputs": {
+    "release": "djai-private-playlist24-inputs-20261015",
+    "patterns": [
+     "06-*.mp3",
+     "07-*.mp3",
+     "30-*.mp3",
+     "playlist24-inputs.json"
+    ]
+   },
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 1.5,
+   "est_usd_low": 0.15,
+   "est_usd_high": 0.45,
+   "dispatch_max_usd": 1.0,
+   "versions": [
+    "baseline",
+    "best"
+   ],
+   "version_inputs": {
+    "best": [
+     "train-*_best.ckpt"
+    ]
+   },
+   "listen_release_prefix": "djai-private-stems-listen",
+   "listen_globs": [
+    "*.flac",
+    "LISTENING-SHEET.md",
+    "residual.json"
+   ]
+  },
+  "eval-scoreboard": {
+   "_note": "PR #255. Every public model of PR #204 (tools/stemlab/pod.py) and the product cascade on 20 MUSDB18-HQ test clips (evaluation only, deleted on the pod) and one 30 s window of every licence-safe track; writes scoreboard.md/json. Expected 4-5.4 h, US$1.30-3.40.",
+   "entry": "tools/stemtrain/jobs/eval-scoreboard.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py",
+    "tools/stemlab",
+    "docs/stems-lab/s9/final/windows.json"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 120,
+   "max_hours": 5.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 2,
+   "est_usd_low": 1.3,
+   "est_usd_high": 3.4,
+   "dispatch_max_usd": 3.5
+  },
+  "train-drums": {
+   "_note": "PR #255, run A. First dispatch: render 640 songs, fine-tune ep_17's drums head, stop 25 min before the pod's end, resume files and epoch weights to the draft release. Expected 5.4 h, US$1.60-3.40.",
+   "entry": "tools/stemtrain/jobs/train-drums.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 5.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 3,
+   "est_usd_low": 3.2,
+   "est_usd_high": 6.0,
+   "dispatch_max_usd": 3.4
+  },
+  "train-drums-cont": {
+   "_note": "PR #255, run A continued: the newest train-drums*-resume pair from the draft release. Delete superseded resume assets first (each pair is about 0.9 GB).",
+   "entry": "tools/stemtrain/jobs/train-drums.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 5.5,
+   "inputs": {
+    "release": "djai-private-stemtrain-weights-20261110",
+    "patterns": [
+     "train-drums*resume-*.pt"
+    ]
+   },
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 3,
+   "est_usd_low": 0,
+   "est_usd_high": 0,
+   "dispatch_max_usd": 3.4
+  },
+  "train-bass": {
+   "_note": "PR #255, run Bass: ep_17's bass head on the same synthetic data. Expected 5.4 h, US$1.60-3.40.",
+   "entry": "tools/stemtrain/jobs/train-bass.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 5.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 5,
+   "est_usd_low": 3.2,
+   "est_usd_high": 6.0,
+   "dispatch_max_usd": 3.4
+  },
+  "train-bass-cont": {
+   "_note": "PR #255, run Bass continued (as train-drums-cont).",
+   "entry": "tools/stemtrain/jobs/train-bass.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 5.5,
+   "inputs": {
+    "release": "djai-private-stemtrain-weights-20261110",
+    "patterns": [
+     "train-bass*resume-*.pt"
+    ]
+   },
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 5,
+   "est_usd_low": 0,
+   "est_usd_high": 0,
+   "dispatch_max_usd": 3.4
+  },
+  "train-vocals": {
+   "_note": "PR #255, run V: SYH Mel-Band Big v1. NOT READY: pod_entry.sh refuses with under 2 h of licensed voice in sources.json (7.8 min today). 48 GB class card assumed for a model 2.8x ep_17 (not measured).",
+   "entry": "tools/stemtrain/jobs/train-vocals.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 40,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 80,
+   "max_hours": 5.5,
+   "inputs": null,
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": null,
+   "est_usd_low": 0,
+   "est_usd_high": 0,
+   "dispatch_max_usd": 0
+  },
+  "eval-parts": {
+   "_note": "PR #255. The newest *_best.ckpt of each trained head against the cascade on the scoreboard's songs (paired), for the Sonobolt-name rule. Expected 1 h, US$0.30-0.62.",
+   "entry": "tools/stemtrain/jobs/eval-parts.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/stemtrain",
+    "tools/qa/stembench",
+    "tools/qa/stems_heldout.py",
+    "tools/qa/stems_scoreboard.py"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.6,
+   "disk_gb": 100,
+   "max_hours": 1.5,
+   "inputs": {
+    "release": "djai-private-stemtrain-weights-20261110",
+    "patterns": [
+     "train-*_best.ckpt"
+    ]
+   },
+   "weights_release": "djai-private-stemtrain-weights-20261110",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 4,
+   "est_usd_low": 0.3,
+   "est_usd_high": 0.62,
+   "dispatch_max_usd": 1.0
+  }
+ }
+}

@@ -6,6 +6,13 @@
 
 const LRI = '⁦', PDI = '⁩';
 const iso = (s) => `${LRI}${s}${PDI}`;
+const formats = new Map();
+const dateFormat = (locale, opts) => {
+  const key = locale + JSON.stringify(opts);
+  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, opts));
+  return formats.get(key);
+};
+const TIME = { hour: '2-digit', minute: '2-digit' }, DAY = { day: 'numeric', month: 'long' };
 const arSongs = (n) => ({ one: 'أغنية واحدة', two: 'أغنيتان' }[new Intl.PluralRules('ar').select(n)] || `${n} ${new Intl.PluralRules('ar').select(n) === 'few' ? 'أغانٍ' : 'أغنية'}`);
 const arLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} س` : '', mins % 60 ? `${mins % 60} د` : ''].filter(Boolean).join(' ') || '0 د';
 const enLen = (mins) => [Math.floor(mins / 60) ? `${Math.floor(mins / 60)} h` : '', mins % 60 ? `${mins % 60} min` : ''].filter(Boolean).join(' ') || '0 min';          // "1 h 20 min" / "1 س 20 د" everywhere
@@ -26,8 +33,8 @@ export const common = {
     startMix: 'Start a mix', loading: 'Loading', retry: 'Try again', signedAs: (n, e) => `Signed in as ⁨${n}⁩ · ${iso(e)}`,
     len: enLen, songs: enSongs,
     hm: (s) => { const h = /(\d+) h/.exec(s), m = /(\d+) min/.exec(s); return enLen((h ? +h[1] : 0) * 60 + (m ? +m[1] : 0)); },
-    when: (d) => `${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
-    day: (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
+    when: (d) => `${dateFormat('en-GB', TIME).format(d)} on ${dateFormat('en-GB', DAY).format(d)}`,
+    day: (d) => dateFormat('en-GB', DAY).format(d),
   },
   ar: {
     net: 'خطأ في الشبكة. يُرجى المحاولة مرة أخرى.',
@@ -43,8 +50,8 @@ export const common = {
     startMix: 'ابدأ مكس', loading: 'جارٍ التحميل', retry: 'حاول مرة أخرى', signedAs: (n, e) => `مسجَّل الدخول باسم ⁨${n}⁩ · ${iso(e)}`,
     len: arLen, songs: arSongs,
     hm: (s) => { const h = /(\d+) h/.exec(s), m = /(\d+) min/.exec(s); return arLen((h ? +h[1] : 0) * 60 + (m ? +m[1] : 0)); },
-    when: (d) => `${d.toLocaleTimeString('ar-AE-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}، ${d.toLocaleDateString('ar-AE-u-nu-latn', { day: 'numeric', month: 'long' })}`,
-    day: (d) => d.toLocaleDateString('ar-AE-u-nu-latn', { day: 'numeric', month: 'long' }),
+    when: (d) => `${dateFormat('ar-AE-u-nu-latn', TIME).format(d)}، ${dateFormat('ar-AE-u-nu-latn', DAY).format(d)}`,
+    day: (d) => dateFormat('ar-AE-u-nu-latn', DAY).format(d),
   },
 };
 
@@ -91,7 +98,7 @@ export const create = {
     termsGate: 'Our Terms have changed. Open and accept the new version on your account page before you order.', termsGo: 'Open my account page',
     drop: 'Drop songs or a .zip here.', dropTouch: 'Add songs, or a .zip of them.', choose: 'Add songs or a .zip',
     limits: (mb, n, total) => `MP3, WAV, M4A or FLAC, or one .zip with many songs in it. You can add a .zip and single songs together. Up to ${mb} MB per file, ${n} songs and ${total} MB in all.`,
-    overTotal: (total) => `That is more than ${total} MB in all. Please send fewer or smaller files.`, sent: (p) => `${p}%`,
+    overTotal: (total) => `That is more than ${total} MB in all. Please send fewer or smaller files.`,
     rights: 'Upload only music you have the right to use this way, such as your own recordings and compositions, or music licensed or commissioned for it. Buying or downloading a song does not by itself give you those rights.', rightsLink: 'See the Terms.',
     keep: 'Please keep this page open until the upload finishes.', count: (n, sz) => `${enSongs(n)} · ${sz}`,
     remove: (n) => `Remove ${n}`, zip: 'zip', all: (n) => `Show all ${n} files`, fewer: 'Show fewer',
@@ -106,7 +113,8 @@ export const create = {
     styleQ: 'Style', dj: 'DJ mix', full: 'Full songs',
     djD: 'Songs are shortened and joined by transitions, one into the next.', fullD: 'Every song plays whole, joined to the next.',
     moveQ: 'How should it move?',
-    moves: [['', 'Leave it to Sonobolt'], ['Build up the energy', 'Build up the energy'], ['Start high energy, end calm', 'Start high, end calm'], ['End with a peak', 'End with a peak'], ['Warm up, peak, then cool down', 'Warm up, peak, cool down'], ['Keep my order', 'Keep my order']],
+    tempoOurs: 'Tempo is ours to set: we order your songs for the smoothest flow. Your choice is the energy direction.',
+    moves: [['Low to high', 'Low to high: build the energy, end on a peak'], ['High to low', 'High to low: start strong, end calm']],
     reqQ: 'Anything else? Optional.', reqPh: 'Tell us how it should feel. We read English.', reqMax: 'Please keep this under 1,000 characters.',
     cont: 'Confirm', stick: (len, total) => (total ? `about ${len} · ${total}` : len),
     needSongs: 'Add at least two songs to continue.',
@@ -117,9 +125,8 @@ export const create = {
     waitVal: 'Shown after upload',
     pay: (total) => `You pay for the exact length of the mix we deliver, to the minute, and never more than ${total}. If we don’t deliver, you pay nothing. After you place the order you may be taken to our card payment page.`,
     ticks: 'Please tick every box to place your order.',
-    uploading: 'Sending your songs', upPct: (p) => `${p}% sent`, making: 'We’ll take it from here.', makingLede: 'You can close this page. We’ll email your link when your mix is ready.',
+    uploading: 'Sending your songs', upCount: (a, n) => `${a} of ${n} in`, checking: 'All in. Checking your files. This can take up to a minute and a half.', inTitle: 'Your songs are in.', inLede: 'We’re making your mix now. You can close this page: we’ll email you the moment it’s ready.',
     awaiting: 'Waiting for your payment.', awaitingLede: 'Your mix starts as soon as the payment is confirmed. This can take a minute.', payNow: 'Pay by card',
-    comp: (p) => `Making your mix · ${p}%`, queued: 'In line. Your mix starts soon.',
     ready: 'Your mix is ready.', readyLede: (w) => `This is the only copy. Your link is open until ${w}.`, readyMail: 'Your download link is on its way by email.',
     dl: 'Download your mix', invoice: (n) => `Invoice ${n}`, track: 'Tracklist', tr: (b, k, e) => [b != null ? `${Math.round(b)} BPM` : '', k || '', e != null ? `Energy ${Math.round(e * 10)}` : ''].filter(Boolean).join(' · '),
     estimates: 'BPM, key and energy are our estimates. Key is in Camelot notation.', notes: 'About this mix',
@@ -131,13 +138,14 @@ export const create = {
     gone: (w, h) => `This mix is no longer available${w ? ` since ${w}` : ''}: the link stays open for ${h} hours, then the mix is deleted. Your invoice is kept.`,
     notFound: 'We can’t find that mix. Check the link, or open My mixes.', another: 'Start another mix', mixes: 'My mixes',
     placeFail: 'The order did not go through.',
+    removed: (n) => `Removed ${n}.`, undo: 'Undo', welcome: 'Your account is ready. Bring the songs.',
   },
   ar: {
     title: 'مكس جديد', gateTitle: 'سجّل الدخول لتبدأ مكس.', gateLede: 'يصل رابط التنزيل إلى بريد حسابك الإلكتروني فقط.',
     termsGate: 'تغيّرت شروطنا. افتح الإصدار الجديد واقبله في صفحة حسابك قبل الطلب.', termsGo: 'افتح صفحة حسابي',
     drop: 'أفلت الأغاني أو ملف .zip هنا.', dropTouch: 'أضف أغاني، أو ملف .zip منها.', choose: 'أضف أغاني أو ملف .zip',
     limits: (mb, n, total) => `MP3 أو WAV أو M4A أو FLAC، أو ملف .zip واحد يضم أغاني كثيرة. يمكنك إضافة ملف .zip وأغانٍ منفردة معاً. حتى ${mb} ميغابايت للملف الواحد، و${n} أغنية، و${total} ميغابايت في المجموع.`,
-    overTotal: (total) => `هذا أكثر من ${total} ميغابايت في المجموع. يُرجى إرسال ملفات أقل أو أصغر.`, sent: (p) => `${p}%`,
+    overTotal: (total) => `هذا أكثر من ${total} ميغابايت في المجموع. يُرجى إرسال ملفات أقل أو أصغر.`,
     rights: 'لا تحمّل إلا موسيقى يحق لك استعمالها على هذا النحو، مثل تسجيلاتك ومؤلفاتك الخاصة، أو موسيقى مرخّصة أو مُكلَّف بإعدادها لهذا الغرض. ولا يمنحك شراء أغنية أو تنزيلها هذه الحقوق بحد ذاته.', rightsLink: 'راجع الشروط.',
     keep: 'يُرجى إبقاء هذه الصفحة مفتوحة حتى ينتهي التحميل.', count: (n, sz) => `${arSongs(n)} · ${iso(sz)}`,
     remove: (n) => `إزالة ${n}`, zip: 'zip', all: (n) => `عرض كل الملفات (${n})`, fewer: 'عرض أقل',
@@ -152,7 +160,8 @@ export const create = {
     styleQ: 'النوع', dj: 'مكس دي جي', full: 'أغانٍ كاملة',
     djD: 'تُختصر الأغاني وتُوصل بانتقالات، واحدة في التالية.', fullD: 'تُعزف كل أغنية كاملة، وتُوصل بالتالية.',
     moveQ: 'كيف ينبغي أن يتحرك؟',
-    moves: [['', 'اترك الأمر لـ Sonobolt'], ['Build up the energy', 'تصاعد في الطاقة'], ['Start high energy, end calm', 'ابدأ عالياً وانتهِ هادئاً'], ['End with a peak', 'انتهِ بذروة'], ['Warm up, peak, then cool down', 'إحماء ثم ذروة ثم تهدئة'], ['Keep my order', 'أبقِ ترتيبي']],
+    tempoOurs: 'الإيقاع من اختصاصنا: نرتّب أغانيك لأسلس انسياب في المكس. وما تختاره أنت هو اتجاه الطاقة.',
+    moves: [['Low to high', 'من الأدنى إلى الأعلى: تصاعد في الطاقة وانتهِ بذروة'], ['High to low', 'من الأعلى إلى الأدنى: ابدأ بقوة وانتهِ هادئاً']],
     reqQ: 'هل من شيء آخر؟ اختياري.', reqPh: 'أخبرنا كيف ينبغي أن يكون الإحساس. نقرأ الإنجليزية.', reqMax: 'يُرجى ألا يتجاوز الطلب 1000 حرف.',
     cont: 'تأكيد', stick: (len, total) => (total ? `نحو ${len} · ${iso(total)}` : len),
     needSongs: 'أضف أغنيتين على الأقل للمتابعة.',
@@ -163,9 +172,8 @@ export const create = {
     waitVal: 'يظهر بعد الرفع',
     pay: (total) => `تدفع مقابل المدة المسلَّمة من المكس بالضبط، إلى الدقيقة، ولا يتجاوز المبلغ ${iso(total)} أبداً. وإذا لم نسلّم فلا تدفع شيئاً. بعد إرسال الطلب قد ننقلك إلى صفحة الدفع بالبطاقة.`,
     ticks: 'يُرجى وضع علامة في كل مربع لإرسال طلبك.',
-    uploading: 'جارٍ إرسال أغانيك', upPct: (p) => `تم إرسال ${p}%`, making: 'سنتولى الباقي.', makingLede: 'يمكنك إغلاق هذه الصفحة. سنرسل إليك الرابط بالبريد الإلكتروني عندما يجهز مكسك.',
+    uploading: 'جارٍ إرسال أغانيك', upCount: (a, n) => `وصلت ${a} من ${n}`, checking: 'وصل كل شيء. نفحص ملفاتك الآن، وقد يستغرق ذلك حتى دقيقة ونصف.', inTitle: 'وصلت أغانيك.', inLede: 'نُعدّ مكسك الآن. يمكنك إغلاق هذه الصفحة، وسنرسل إليك رسالة فور جهوزه.',
     awaiting: 'بانتظار دفعك.', awaitingLede: 'يبدأ مكسك فور تأكيد الدفع. قد يستغرق ذلك دقيقة.', payNow: 'ادفع بالبطاقة',
-    comp: (p) => `جارٍ إعداد مكسك · ${p}%`, queued: 'في الانتظار. يبدأ مكسك قريباً.',
     ready: 'مكسك جاهز.', readyLede: (w) => `هذه هي النسخة الوحيدة. رابطك متاح حتى ${w}.`, readyMail: 'رابط التنزيل في طريقه إليك بالبريد الإلكتروني.',
     dl: 'نزّل مكسك', invoice: (n) => `الفاتورة ${n}`, track: 'قائمة المقاطع', tr: (b, k, e) => [b != null ? `${Math.round(b)} BPM` : '', k || '', e != null ? `الطاقة ${Math.round(e * 10)}` : ''].filter(Boolean).join(' · '),
     estimates: 'الإيقاع (BPM) والمقام والطاقة تقديرات منا. المقام بنظام كاميلوت.', notes: 'عن هذا المكس',
@@ -177,6 +185,7 @@ export const create = {
     gone: (w, h) => `لم يعد هذا المكس متاحاً${w ? ` منذ ${w}` : ''}: يبقى الرابط مفتوحاً ${h} ساعة ثم يُحذف المكس. وتُحفظ فاتورتك.`,
     notFound: 'لا نجد هذا المكس. تحقق من الرابط، أو افتح مكساتي.', another: 'ابدأ مكس آخر', mixes: 'مكساتي',
     placeFail: 'لم يتم إرسال الطلب.',
+    removed: (n) => `أُزيل ${n}.`, undo: 'تراجع', welcome: 'حسابك جاهز. أحضِر الأغاني.',
   },
 };
 
@@ -184,17 +193,17 @@ export const mixes = {
   en: {
     title: 'My mixes', empty: 'No mixes yet. Bring the songs, and your first one will appear here.', error: 'We couldn’t load your mixes.',
     gate: 'Sign in to see your mixes.',
-    ready: 'Ready. The link is on its way by email.', pay: 'Waiting for payment', queued: 'In line', making: (p) => `Mixing now · ${p}%`, held: 'One more look',
+    ready: 'Ready. The link is on its way by email.', pay: 'Waiting for payment', queued: 'Being made', making: 'Being made', held: 'One more look',
     open: (w) => `Open until ${w}`, closed: (d) => `Closed on ${d}`, failed: 'Not delivered. You owe nothing.', withdrawn: 'Withdrawn. You owe nothing.',
-    sum: (len, songs, amount) => [len, songs, `AED ${amount}`].filter(Boolean).join(' · '),
+    sum: (len, songs, amount) => [len, songs, amount && `AED ${amount}`].filter(Boolean).join(' · '),
     dl: 'Download', payNow: 'Pay by card', watch: 'Open', again: 'Make it again', invoice: 'Invoice',
   },
   ar: {
     title: 'مكساتي', empty: 'لا توجد مكسات بعد. أحضِر أغانيك وسيظهر أول مكس هنا.', error: 'تعذّر تحميل مكساتك.',
     gate: 'سجّل الدخول لترى مكساتك.',
-    ready: 'جاهز. الرابط في طريقه إليك بالبريد الإلكتروني.', pay: 'بانتظار الدفع', queued: 'في الانتظار', making: (p) => `جارٍ المزج · ${p}%`, held: 'استماع إضافي',
+    ready: 'جاهز. الرابط في طريقه إليك بالبريد الإلكتروني.', pay: 'بانتظار الدفع', queued: 'قيد الإعداد', making: 'قيد الإعداد', held: 'استماع إضافي',
     open: (w) => `متاح حتى ${w}`, closed: (d) => `أُغلق في ${d}`, failed: 'لم يُسلَّم. لا يترتب عليك شيء.', withdrawn: 'تم السحب. لا يترتب عليك شيء.',
-    sum: (len, songs, amount) => [len, songs, `${amount} درهم`].filter(Boolean).join(' · '),
+    sum: (len, songs, amount) => [len, songs, amount && `${amount} درهم`].filter(Boolean).join(' · '),
     dl: 'تنزيل', payNow: 'ادفع بالبطاقة', watch: 'افتح', again: 'أنشئه مرة أخرى', invoice: 'الفاتورة',
   },
 };

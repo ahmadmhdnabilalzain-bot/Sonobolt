@@ -68,9 +68,19 @@ The full suite is the long `pytest` line in `lean-tests.yml` (40 minutes timeout
 | `DJAI_STEM_WEIGHTS` | folder with the four stem-model files | `~/.cache/djai/stem_weights` |
 | `DJAI_STEM_DEVICE` | `cuda` or `cpu` | GPU if torch sees one |
 | `DJAI_STEM_CPU_RATE` | CPU minutes per audio minute used for time limits | module constant |
-| `DJAI_PANNS_DIR`, `DJAI_EARS_PYLIB`, `AUDIOBOX_CKPT`, `DJAI_MC_SHOUTS` | optional model and asset locations for genre, learned ears and bridge features | unset |
-| `DJAI_DATA`, `DJAI_PUBLIC_URL`, `DJAI_ADMIN_TOKEN`, `DJAI_ALLOWED_ORIGINS`, `DJAI_TRUST_PROXY`, `DJAI_QUALITY_CHECK`, `DJAI_HOLD_*`, `DJAI_KEEP_INTERMEDIATE`, `DJAI_LEGAL_DIR`, `DJAI_DEV_AUTH` | web app settings (`web/jobs.py`, `web/auth.py`); see `deploy/README.md` | development defaults |
-| `DJAI_SMTP_*`, `DJAI_MAIL_*`, `DJAI_BRAND`, `DJAI_IP_SALT` | mail and privacy settings (`web/mail.py`, `web/retention.py`) | secrets: set them in the deployment, never in Git |
+| `DJAI_PANNS_DIR`, `DJAI_EARS_PYLIB`, `AUDIOBOX_CKPT` | optional model and asset locations for genre and the learned ears | unset |
+| `DJAI_LYRICS_LOOKUP` | `1` allows the LRCLIB lyrics request, `0` forbids it (`lyrics_ref.py`) | off when `DJAI_PRODUCTION=1`, on otherwise |
+| `DJAI_BUILD_SHA` | commit recorded in the manifest of an image built without git | falls back to the checkout's commit |
+| `DJAI_DATA`, `DJAI_PUBLIC_URL`, `DJAI_SITE_URL`, `DJAI_LEGAL_DIR`, `DJAI_ADMIN_TOKEN`, `DJAI_ALLOWED_ORIGINS`, `DJAI_TRUST_PROXY`, `DJAI_DEV_AUTH` | web app: data folder (`./djai-data`), links in emails, marketing site origin, legal documents folder (`docs/legal`), admin token, CORS origins, proxy trust, development sign-in (refused in production) | see `web/settings.py` and `deploy/README.md` |
+| `DJAI_PRODUCTION`, `DJAI_OPERATOR_ADDRESS`, `DJAI_OPERATOR_ADDRESS_AR`, `DJAI_HOSTING_PROVIDER`, `DJAI_SERVER_COUNTRY`, `DJAI_EMAIL_PROVIDER`, `DJAI_EMAIL_PROVIDER_COUNTRY`, `DJAI_SWAP_ENCRYPTED`, `DJAI_AUDIT_EMAIL` | `DJAI_PRODUCTION=1` refuses to start without the owner's facts and working mail, scanner, country check and payment keys (`web/app.py`) | unset in development |
+| `DJAI_MAX_MINUTES`, `DJAI_MAX_SONG_MINUTES`, `DJAI_MAX_UPLOAD_MB`, `DJAI_MAX_TOTAL_MB`, `DJAI_MAX_FILES`, `DJAI_MAX_QUEUE`, `DJAI_JOBS_PER_HOUR`, `DJAI_JOB_STALL_S`, `DJAI_MAX_JOB_AGE_HOURS`, `DJAI_MIN_FREE_GB`, `DJAI_CHECKOUT_MINUTES` | order and queue limits (`web/settings.py`) | order length cap 240 minutes (4 h; the owner's 8 h target is DJAI-138, open), song 15 minutes, upload 100 MB |
+| `DJAI_RETENTION_HOURS`, `DJAI_MAIL_HOLD_HOURS`, `DJAI_CLEANUP_INTERVAL_S`, `DJAI_KEEP_INTERMEDIATE`, `DJAI_IP_SALT` | retention and deletion (`web/retention.py`) | retention 24 h; a mix waits at most 72 h for its email |
+| `DJAI_QUALITY_CHECK`, `DJAI_HOLD_REJECTED`, `DJAI_HOLD_UNCHECKED`, `DJAI_REVISE_ROUNDS` | the critic gate and what happens to a rejected or unchecked mix | gate on, both holds on, 0 revision rounds |
+| `DJAI_SMTP_HOST`, `DJAI_SMTP_PORT`, `DJAI_SMTP_USER`, `DJAI_SMTP_PASSWORD`, `DJAI_MAIL_FROM`, `DJAI_MAIL_REPLY_TO`, `DJAI_MAIL_DRYRUN` | mail (`web/mail.py`); `DJAI_MAIL_DRYRUN=<file>` appends messages to a file and sends nothing (tests) | port 587; secrets go in the deployment, never in Git |
+| `DJAI_STRIPE_SECRET_KEY`, `DJAI_STRIPE_WEBHOOK_SECRET` | card payments; a live key is required in production (`web/payments.py`) | unset |
+| `DJAI_CLAMD` | `host:port` or absolute socket path of the clamd that scans every upload for malware (`web/avscan.py`) | unset: uploads are not scanned, logged once; required in production |
+| `DJAI_BEHIND_CLOUDFLARE`, `DJAI_GEOIP_DB`, `DJAI_SERVICE_AREA` | country check for the service area (`web/geo.py`) | area `AE` |
+| `DJAI_ANALYTICS` | echoed to the site through `/api/config` | off |
 | `DJAI_STEMS_BACKEND`, `MVSEP_ENABLED`, `MVSEP_API_KEY`, `MVSEP_ORIGIN`, `MVSEP_MAX_USD_PER_SONG` | stem backend choice; the paid MVSEP route is off unless enabled | `local` unless an MVSEP key is set |
 
 The variable names above come from `grep os.environ src/`. Never put values for the secret ones in a file in the repository.
@@ -129,6 +139,8 @@ Under `C:\Users\Opera\Projects\DJAI-lean\` (sizes from `du -sh`, 5 Nov 2026). No
 | `.venv/` | | Python 3.11.15 environment | no | `tools/local/setup.sh` |
 
 Scripts, text results and the report from `stemlab/` are in `docs/stems-lab/`; the helper scripts are in `tools/local/`.
+
+Website images (10 Nov 2026, `docs/brand/SITE-10.md`): the five site photographs are in Git as graded AVIF and WebP (`site-v3/assets/photos/`); their full-size originals are not, and are re-downloaded from the `image` addresses in `site-v3/assets/photos/photos.json`, then `python3 site-v3/tools/photos.py <folder>` (Pillow 11.3 or later, for AVIF). DJ Zaino's press kit is not in Git or in a release yet; its two photos go into `site-v3/assets/press/` as `zaino-portrait.webp` and `zaino-expo2020.webp`.
 
 ## 8. Not covered here
 

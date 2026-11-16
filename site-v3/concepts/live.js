@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { POST_V, POST_F, smooth, breathe } from './lib/core.js';
 import { DUR } from './lib/data.js';
-import { q, root, canvas, foot, clamp, measure, readScroll, stillMode } from './lib/page.js';
+import { q, root, canvas, foot, clamp, measure, readScroll, stillMode, hubMode, world } from './lib/page.js';
 
 const LOAD = { desk: () => import('./scenes/desk.js'), lock: () => import('./scenes/lock.js'), driver: () => import('./scenes/driver.js'), range: () => import('./scenes/range.js') };
 // Where each scene lives, in section units: 0 is the hero's words, 1 the next section's, and so on. Cuts fall between two sections.
@@ -18,13 +18,19 @@ const W = .17;        // half width of a cut, in section units
 const NEAR = .35;     // build a scene this far before its stretch
 const FAR = .4;      // free it this far after (at least NEAR, so nothing is built and freed in turn)
 const T0 = 11.2;      // the data clock starts here: the bass swap lands in the hero's first seconds
+// The hub (docs/brand/SITE-INTRO-HUB.md): the place the visitor chose sets the section position instead of the scroll.
+// Each scene opens out of the point of light into its own shape: the desk's meter column, Lock's now line, Driver's ring,
+// Range's slit. CLOSE and OPEN are the two halves of a jump, in ms; STEP is one step of How it works.
+const ENTRY = { desk: [0, Math.PI / 2], lock: [0, 0], driver: [1, 0], range: [0, 0] };
+const CLOSE = 240, OPEN = 520, STEP = 1100;
+const sceneAt = (s) => { let k = 0; while (k < PLAN.length - 1 && s >= PLAN[k].b) k++; return PLAN[k].n; };
 
 export default function live() {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('capture') }); } catch { stillMode(); return; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setClearColor(0x0B0B0C, 1); renderer.info.autoReset = false;
   renderer.debug.checkShaderErrors = q.has('debug'); // reading the program log waits for the compile, which undoes compileAsync
-  const state = { t: T0, abs: 0, dt: 1 / 60, px: 0, py: 0, aspect: 1, portrait: true, focus: [10, 10, .006], arrive: 1 };
+  const state = { t: T0, abs: 0, dt: 1 / 60, px: 0, py: 0, aspect: 1, portrait: true, focus: [10, 10, .006], arrive: 1, dive: 0 };
 
   // Depth of field target: the scene is tone mapped and encoded inside its own pass, so this stays 8 bit.
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType), colorSpace: THREE.SRGBColorSpace });
@@ -109,7 +115,7 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
   let lastFrame = 0, shown = false, calls = 0, tris = 0, activeName = '', settleUntil = 0;
   let cutFade = 0; const seen = new Set();
 
-  function draw(s) {
+  function draw(s, L) {
     const t0 = performance.now();
     renderer.info.reset();
     let k = 0; while (k < PLAN.length - 1 && s >= PLAN[k].b) k++;
@@ -121,6 +127,8 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     for (const c of CUTS) { const d = s - c.at; if (Math.abs(d) < W) { cut = c; fade = smooth(1 - Math.abs(d) / W); cx = (d + W) / (2 * W); } }
     const ready = x?.status === 'ready';
     if (!ready) fade = 1; // the light holds until the next scene is built
+    let a = cut.from, b = cut.to;
+    if (L) { fade = ready ? L.fade : 1; cx = ready ? L.x : .5; a = L.a; b = L.b; }
     if (ready) {
       const inst = x.inst, u = clamp((s - p.a) / (p.b - p.a));
       inst.update(state, u);
@@ -135,7 +143,7 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     cutFade = fade;
     if (fade > .002) {
       cutU.uFade.value = fade; cutU.uX.value = ready ? clamp(cx) : .5;
-      cutU.uA.value.set(cut.from[0], cut.from[1], cut.from[0] ? .26 : .46, 0); cutU.uB.value.set(cut.to[0], cut.to[1], cut.to[0] ? .26 : .46, 0);
+      cutU.uA.value.set(a[0], a[1], a[0] ? .26 : .46, 0); cutU.uB.value.set(b[0], b[1], b[0] ? .26 : .46, 0);
       renderer.autoClear = false; renderer.render(cutScene, flatCam); renderer.autoClear = true;
     }
     js.push(performance.now() - t0); if (js.length > 20000) { js.length = 0; all.length = 0; }
@@ -143,7 +151,7 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
   }
 
   function govern(now) {
-    if (now < settleUntil || now - lastScroll < 300 || level >= 3 || q.has('level')) return;
+    if (now < settleUntil || now - lastScroll < 300 || level >= 3 || q.has('level') || light || travel) return;
     if (logN < log.length) return;
     const s = [...log].sort((a, b) => a - b), p50 = s[120], p90 = s[216];
     const lock30 = p50 > 30 && p50 < 36 && p90 < 40;
@@ -157,16 +165,88 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     if (lastFrame) { const ms = now - lastFrame; log[logN++ % log.length] = ms; if (logN > log.length * 2) logN = log.length; all.push(ms); }
     lastFrame = now;
     if (foot && foot.getBoundingClientRect().top <= 0) return; // the footer covers the canvas: draw nothing
-    state.dt = dt; state.abs += dt; state.t = (T0 + state.abs) % DUR; if (state.arrive < 1) state.arrive = Math.min(1, state.arrive + dt / 1.8);
+    state.dt = dt; state.abs += dt; state.t = (T0 + state.abs) % DUR;
+    if (state.arrive < 1) { state.arrive = Math.min(1, state.arrive + dt / (state.dive ? 1.6 : 1.8)); if (state.arrive >= 1) state.dive = 0; }
     const a = 1 - Math.exp(-dt * 6); state.px += (ptr.x - state.px) * a; state.py += (ptr.y - state.py) * a;
     if (scrollY !== lastY) { lastY = scrollY; if (state.arrive < 1) state.arrive = 1; } // the thumb wins: the arrival finishes at once
-    draw(readScroll());
+    if (hubMode()) {
+      if (held) { manage(curS, sceneAt(curS)); return; } // the intro covers the canvas: build, draw nothing
+      draw(curS = drive(now), lightNow(now));
+      const wait = !!light && light.phase === 'hold' && !light.stay && !isReady(light.target);
+      if (wait && !waitAt) waitAt = now; if (!wait) waitAt = 0;
+      root.classList.toggle('jr-wait', wait && now - waitAt > 250);
+    } else draw(readScroll());
     govern(now);
     if (hud && (now | 0) % 500 < 17) hud.textContent = statsText();
   }
   document.addEventListener('visibilitychange', () => { lastFrame = 0; });
   let lost = false;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; stillMode(); }, { once: true });
+
+  // ---- The hub's drive ----
+  // curS is the section position on screen. travel eases it along the camera path (and through the page's own cuts);
+  // light is a jump: close into the point (CLOSE), hold until the target scene is built, open into its shape (OPEN).
+  // Any new request takes over from wherever the picture is, so every move can be interrupted.
+  let curS = 0, travel = null, light = null, held = root.classList.contains('ix'), waitAt = 0;
+  const isReady = (s) => insts[sceneAt(s)]?.status === 'ready';
+  function drive(now) {
+    if (travel) {
+      const f = smooth((now - travel.t0) / travel.dur), s = travel.from + (travel.to - travel.from) * f;
+      if (f >= 1) { travel = null; if (!isReady(s)) light = { phase: 'hold', t0: now, a: ENTRY[sceneAt(s)], b: ENTRY[sceneAt(s)], target: s }; }
+      return s;
+    }
+    return light && light.phase !== 'close' ? light.target : curS;
+  }
+  function lightNow(now) {
+    if (!light) return null;
+    const L = light;
+    if (L.phase === 'close') {
+      const v = (now - L.t0) / CLOSE;
+      if (v < 1) return { fade: smooth(v), x: v * .5, a: L.a, b: L.b };
+      L.phase = 'hold'; curS = L.target; travel = null;
+    }
+    if (L.phase === 'hold') {
+      if (L.stay || !isReady(L.target)) return { fade: 1, x: .5, a: L.a, b: L.b };
+      L.phase = 'open'; L.t0 = now;
+      if (L.dive) { state.arrive = 0; state.dive = 1; }
+    }
+    const v = (now - L.t0) / OPEN;
+    if (v >= 1) { light = null; return null; }
+    return { fade: 1 - smooth(v), x: .5 + v * .5, a: L.a, b: L.b };
+  }
+  // The fade a light is at now, so a new jump closes from there and not from black or clear.
+  const fadeOf = (now) => { const r = light ? lightNow(now) : null; return r ? r.fade : 0; };
+  function jumpTo(s, now = performance.now()) {
+    const from = ENTRY[sceneAt(light ? light.target : curS)], to = ENTRY[sceneAt(s)];
+    const f = fadeOf(now);
+    if (light && light.phase !== 'open') { light.target = s; light.b = to; return; }
+    light = { phase: 'close', t0: now - f * CLOSE, a: from, b: to, target: s }; travel = null;
+  }
+  function travelTo(s, now = performance.now()) {
+    if (light) { if (sceneAt(s) === sceneAt(light.target) || Math.abs(s - light.target) <= 1.01) { light.target = s; light.b = ENTRY[sceneAt(s)]; } else jumpTo(s, now); return; }
+    const from = travel ? drive(now) : curS;
+    travel = { from, to: s, t0: now, dur: Math.max(400, STEP * Math.min(1.4, Math.abs(s - from))) };
+  }
+  const liveWorld = {
+    kind: 'live',
+    // Steps next to each other travel, through the page's cuts; anything further, or another scene, jumps.
+    travel: (s) => { const cur = light ? light.target : curS; if (Math.abs(s - cur) <= 1.01) travelTo(s); else jumpTo(s); },
+    jump: (s) => { const cur = light ? light.target : curS; if (sceneAt(s) === sceneAt(cur) && !light) travelTo(s); else jumpTo(s); },
+    // Out of the intro: the canvas starts on the point the intro's line shrank into, then opens into the desk, diving in.
+    dive: () => { held = false; curS = 0; travel = null; light = { phase: 'hold', t0: performance.now(), a: [0, Math.PI / 2], b: ENTRY.desk, target: 0, dive: true }; },
+    // The Enter dive's landing (concepts/dive.js): the flight is already over the canvas, so no point of light; the desk
+    // draws at once and its camera comes in from far back and above, braking into the hub.
+    fly: () => { held = false; curS = 0; travel = null; light = isReady(0) ? null : { phase: 'hold', t0: performance.now(), a: [0, Math.PI / 2], b: ENTRY.desk, target: 0, dive: true }; if (!light) { state.arrive = 0; state.dive = 1; } },
+    hold: (on) => { held = !!on; },
+    // Skip, or a returning visitor: the desk settles in as it always has.
+    settle: () => { held = false; state.arrive = 0; state.dive = 0; },
+    // A deep link: straight to that place, opening out of the point once its scene is built.
+    place: (s) => { held = false; travel = null; curS = s; light = { phase: 'hold', t0: performance.now(), a: ENTRY[sceneAt(s)], b: ENTRY[sceneAt(s)], target: s }; },
+    // Leaving the page (Start a mix): close into the point and stay there; resume() if the page comes back from the cache.
+    leave: () => { const now = performance.now(); light = { phase: 'close', t0: now - fadeOf(now) * CLOSE, a: ENTRY[sceneAt(curS)], b: ENTRY[sceneAt(curS)], target: curS, stay: true }; travel = null; },
+    resume: () => { if (light?.stay) light = null; },
+    ready: () => isReady(light ? light.target : curS),
+  };
 
   const pct = (a, x) => +(a[Math.floor(a.length * x)] ?? 0).toFixed(1);
   window.__stats = () => { const s = [...all].sort((a, b) => a - b), j = [...js].sort((a, b) => a - b); return { frames: s.length, rafHz: s.length ? Math.round(1000 / pct(s, .5)) : 0, p50: pct(s, .5), p95: pct(s, .95), p99: pct(s, .99), worst: +(s[s.length - 1] ?? 0).toFixed(1), over25pct: +(100 * s.filter((v) => v > 25).length / (s.length || 1)).toFixed(2), jsP50: pct(j, .5), jsP95: pct(j, .95), calls, tris, level, dpr: +renderer.getPixelRatio().toFixed(2), canvas: [canvas.width, canvas.height], scene: activeName, held: Object.keys(insts), seen: [...seen] }; };
@@ -178,12 +258,13 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
     resize(true);
     addEventListener('resize', () => resize(false));
     new ResizeObserver(() => measure()).observe(document.body);
-    if (scrollY < 4 && !q.has('capture')) state.arrive = 0;
+    if (scrollY < 4 && !q.has('capture') && !held) state.arrive = 0;
     if (q.has('capture')) {
       // Deterministic stepping for stills and measurements: time and scroll are set from outside.
       root.classList.add('jr-capture');
-      window.__seek = async (t, y, arrive = 1) => {
-        if (y != null) scrollTo(0, y); const s = readScroll(y ?? scrollY);
+      // place: a section position to draw instead of the scroll's (the hub shows places, not a scroll).
+      window.__seek = async (t, y, arrive = 1, place = null) => {
+        if (y != null) scrollTo(0, y); const s = place ?? (hubMode() ? 0 : readScroll(y ?? scrollY));
         for (let i = 0; i < 400; i++) { manage(s, ''); const need = PLAN.filter((p) => s >= p.a - .001 && s <= p.b + .001); if (need.every((p) => insts[p.n]?.status === 'ready') && !building) break; await new Promise((r) => setTimeout(r, 25)); }
         state.dt = 1 / 60; state.abs = t; state.t = (T0 + t) % DUR; state.arrive = arrive; draw(s); renderer.getContext().finish();
         return { calls, tris, scene: activeName, held: Object.keys(insts), cut: +cutFade.toFixed(2) };
@@ -191,6 +272,6 @@ float e=uFade*(core*.95+glow+pt*1.2);vec3 c=vec3(.96,.965,1.)*e;o=vec4(c+vec3(.0
       window.__measure = () => measure();
       window.__still = (type, quality) => canvas.toDataURL(type, quality); // read in the same task as the draw
       window.__ready = true;
-    } else { requestAnimationFrame(frame); window.__ready = true; }
+    } else { requestAnimationFrame(frame); world.set(liveWorld); window.__ready = true; }
   })();
 }

@@ -1,22 +1,12 @@
-// The Desk: a DJ mixer whose motorised faders, EQ knobs and level meters are moved by a real mix's measured numbers.
-// Fader = deck's measured one-bar level. EQ knobs = deck's measured band levels against that band's own norm. Meter = 30 ms level.
-// Those are honest readings of what the mix did, shown on a desk. The engine itself has no fader.
+// The Desk: a DJ mixer between two turntables, two speakers behind, an analyser wall at the back (docs/brand/SITE-10.md).
+// Everything on it performs a written routine on the site's one clock (scenes/booth.js score(), lib/tempo.js, 124 BPM):
+// faders, EQ knobs, crossfader, cue buttons, meters, platters, tonearms, speaker cones and the wall all move on the beat,
+// with no random or measured jitter. At the hub the camera cycles five shots, each move landing on the grid.
 import * as THREE from 'three';
-// In the page: the hero and "Your songs. One mix.", then the camera drops onto channel 1's lit meter, which becomes the line of the first cut.
-import { breathe, grainTexture, makeEnv, cameraPath, disposeScene, clamp, lerp, smooth } from '../lib/core.js';
-import { M, at } from '../lib/data.js';
-import lvA from 'mix:lvA';
-import lvB from 'mix:lvB';
-import rdA from 'mix:rdA';
-import rdB from 'mix:rdB';
-import spec40 from 'mix:spec40';
-
-// dB in the meter's range, deck 0 or 1.
-const level = (d, t) => at(d ? lvB : lvA, t * M.lvRate) * 60 - 60;
-// One-bar measured level, dB. band 0 full, 1 low, 2 mid, 3 high.
-const ride = (d, band, t) => at(d ? rdB : rdA, t * M.rdRate, 4, band) * 60 - 60;
-// The analyser's 40 bands, 0..1.
-const bridgeAt = (t, c) => { const m = spec40.length / 40 | 0, i = Math.min(m - 1, Math.max(0, t * M.specRate | 0)); return spec40[i * 40 + c] / 255; };
+// In the page: the hub, and "Your songs. One mix.", then the camera drops onto channel 1's lit meter, which becomes the
+// line of the first cut.
+import { breathe, grainTexture, makeEnv, cameraPath, disposeScene, clamp, lerp, smooth, pathTarget } from '../lib/core.js';
+import { score, levels, spectrum, booth, hubShot } from './booth.js';
 
 const SLIT = 'M60 0A48 48 0 0 0 12 48L36 44L60 46ZM36 96A48 48 0 0 0 84 48L60 52L36 50Z';
 const CH = [-10.5, -3.5, 3.5, 10.5];
@@ -216,14 +206,13 @@ vec3 lit=vC*(core*1.6+halo)*vOn;vec3 off=vC*core*.06;gl_FragColor=vec4(lit+off,1
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), new THREE.MeshStandardMaterial({ color: 0x0d0d0f, metalness: .7, roughness: .5, envMapIntensity: .35, dithering: true })); wall.position.set(0, 18, BR.z - .2); scene.add(wall);
   const bLevel = new Float32Array(BR.n);
 
-  // Motors with a touch of servo lag, so moves look driven and not scripted.
+  // Motors with a touch of servo lag, so moves look driven by a hand.
   const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), yUp = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
-  const beatLv = [-60, -60, -60, -60], faderPos = [0, 0, 0, 0], xfPos = [0], meter = [0, 0, 0, 0], peak = [0, 0, 0, 0], peakT = [0, 0, 0, 0];
+  const faderPos = [0, 0, 0, 0], xfPos = [0], meter = [0, 0, 0, 0], peak = [0, 0, 0, 0], peakT = [0, 0, 0, 0];
   const kn = new Float32Array(16);
-  const faderMap = (db) => db <= -50 ? 0 : clamp(.08 + (db + 34) / 30 * .8);   // -34 dB near the bottom, -4 dB near the top
   const servo = (cur, target, dt, rate = 7) => cur + (target - cur) * (1 - Math.exp(-dt * rate));
-  const dbToFader = (db) => db <= -48 ? 0 : clamp(1 - Math.pow(clamp((-db - 6) / 42), .8) * .92);   // 1 at -6 dB, near 0 at -48
   let lastT = -1;
+  const shotP = new THREE.Vector3(), shotT = new THREE.Vector3();
 
   // Hero, then along channel 1's meter, then straight over that meter: its lit column is the line the cut starts from.
   const path = cameraPath({
@@ -239,45 +228,58 @@ vec3 lit=vC*(core*1.6+halo)*vOn;vec3 off=vC*core*.06;gl_FragColor=vec4(lit+off,1
     ],
   });
 
+  const play = booth(scene, own);
+  const spec = new Float32Array(BR.n);
   const update = (s, u) => {
-    const t = s.t, jump = t < lastT || t - lastT > .5; lastT = t; const dt = jump ? 1 : s.dt;
-    // Faders and crossfader
+    const t = s.abs, jump = t < lastT || t - lastT > .5; lastT = t;
+    const sc = score(t), lv = levels(sc, t);
+    play(t, s.dt, sc);
+    // Channels 1 and 2 are decks A and B; 3 and 4 stand by with their faders down.
     for (let d = 0; d < 4; d++) {
-      const db = d < 2 ? ride(d, 0, t) : -60;
-      const fast = d < 2 ? level(d, t) : -60; beatLv[d] = jump ? fast : servo(beatLv[d], fast, s.dt, 7);
-      faderPos[d] = servo(faderPos[d], faderMap(beatLv[d]), jump ? 1e3 : s.dt, 12);
+      const f = d < 2 ? sc.fader[d] : 0;
+      faderPos[d] = servo(faderPos[d], f, jump ? 1e3 : s.dt, 14);
       const z = lerp(FADER.z1 - .3, FADER.z0 + .3, faderPos[d]); uCaps.value[d] = z;
       caps.setMatrixAt(d, mt.makeTranslation(CH[d], 0, z)); stems.setMatrixAt(d, mt);
-      // Meters
-      const lv = d < 2 ? level(d, t) : -60; const target = clamp((lv + 31) / 23);
-      meter[d] = target > meter[d] ? target : Math.max(target, meter[d] - s.dt * .9);
-      if (meter[d] >= peak[d]) { peak[d] = meter[d]; peakT[d] = t; } else if (t - peakT[d] > .9 || t < peakT[d]) peak[d] = Math.max(meter[d], peak[d] - s.dt * .5);
+      // Meters: fast up on the kick, a slower fall, a peak held for most of a beat.
+      const target = d < 2 ? lv[d] : 0;
+      meter[d] = target > meter[d] ? target : Math.max(target, meter[d] - s.dt * 1.6);
+      if (meter[d] >= peak[d]) { peak[d] = meter[d]; peakT[d] = t; } else if (t - peakT[d] > .4 || t < peakT[d]) peak[d] = Math.max(meter[d], peak[d] - s.dt * .8);
       for (let k = 0; k < LED.n; k++) {
         const pos = 1 - k / (LED.n - 1), n = d * LED.n + k; // k=0 is the top
         const on = clamp((meter[d] - pos) * LED.n + 1), pk = Math.abs(peak[d] - pos) < .5 / (LED.n - 1) && peak[d] > .05 ? 1 : 0;
         ledOn[n] = Math.max(on, pk);
       }
-      // EQ knobs: measured band level minus that deck's own full level, 0 centre, +-12 dB across the sweep. Gain follows nothing and stays put.
-      const rel = (band) => d < 2 && db > -48 ? clamp((ride(d, band, t) - ride(d, 0, t) + [0, 1, 12, 26][band]) / 12, -1, 1) : -1;
+      // EQ knobs, HI, MID, LOW: -1 fully cut, 0 the centre. The trims (GAIN) stay where they were set.
+      const eq = d < 2 ? [sc.hi[d], sc.mid[d], sc.low[d]] : [0, 0, 0];
       for (let i = 0; i < 3; i++) {
-        const k = d * 3 + i; kn[k] = servo(kn[k], rel([3, 2, 1][i]) * 2.6, jump ? 1e3 : s.dt, 5);
+        const k = d * 3 + i; kn[k] = servo(kn[k], eq[i] * 2.6, jump ? 1e3 : s.dt, 16);
         const ang = -kn[k]; qt.setFromAxisAngle(yUp, ang); mt.compose(v.set(CH[d] + KX, 0, KZ[i + 1]), qt, one); knobs.setMatrixAt(k, mt);
       }
       qt.setFromAxisAngle(yUp, d < 2 ? -.35 + d * .3 : 2.6); mt.compose(v.set(CH[d] + KX, 0, KZ[0]), qt, one); trims.setMatrixAt(d, mt);
-      const on = d < 2 && db > -45 ? 1 : 0; cueG.attributes.aOn.array[d] = on; cues.setMatrixAt(d, mt.makeTranslation(CH[d] + KX, 0, -3.7));
+      cueG.attributes.aOn.array[d] = d < 2 ? sc.cue[d] : 0; cues.setMatrixAt(d, mt.makeTranslation(CH[d] + KX, 0, -3.7));
     }
-    // Crossfader: the measured share of the two decks.
-    const a = Math.pow(10, ride(0, 0, t) / 20), b = Math.pow(10, ride(1, 0, t) / 20), x = lerp(XF.x0 + 1.5, XF.x1 - 1.5, clamp(b / (a + b + 1e-4)));
-    xfPos[0] = servo(xfPos[0], x, jump ? 1e3 : s.dt, 5); uCaps.value[4] = xfPos[0];
+    const x = lerp(XF.x0 + 1.5, XF.x1 - 1.5, (sc.xf + 1) / 2);
+    xfPos[0] = servo(xfPos[0], x, jump ? 1e3 : s.dt, 12); uCaps.value[4] = xfPos[0];
     qt.setFromAxisAngle(yUp, Math.PI / 2); mt.compose(v.set(xfPos[0], 0, XF.z), qt, one); caps.setMatrixAt(4, mt); stems.setMatrixAt(4, mt);
     caps.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = knobs.instanceMatrix.needsUpdate = trims.instanceMatrix.needsUpdate = cues.instanceMatrix.needsUpdate = true;
     cueG.attributes.aOn.needsUpdate = true; ledG.attributes.aOn.needsUpdate = true;
-    // Bridge: fast attack, slower fall, like a real analyser.
-    for (let c = 0, i = 0; c < BR.n; c++) { const v2 = bridgeAt(t, c); const tg = clamp((v2 - .3) / .62); bLevel[c] = tg > bLevel[c] ? tg : Math.max(tg, bLevel[c] - s.dt * 1.4); for (let k = 0; k < BR.h; k++, i++) bOn[i] = clamp((bLevel[c] - k / (BR.h - 1)) * BR.h + 1); }
+    // The wall: fast attack, slower fall, like a real analyser, reading the routine's spectrum.
+    spectrum(sc, t, spec);
+    for (let c = 0, i = 0; c < BR.n; c++) { const tg = spec[c]; bLevel[c] = tg > bLevel[c] ? tg : Math.max(tg, bLevel[c] - s.dt * 1.4); for (let k = 0; k < BR.h; k++, i++) bOn[i] = clamp((bLevel[c] - k / (BR.h - 1)) * BR.h + 1); }
     bG.attributes.aOn.needsUpdate = true;
     path(camera, u, s, s.portrait ? .35 : .9);
+    // At the hub (u near 0) the camera cycles its shots; leaving for How it works it hands back to the page's path.
+    const hubW = 1 - smooth(u / .5);
+    if (hubW > .001) {
+      const sh = hubShot(t, s.portrait, shotP, shotT);
+      shotP.x += s.px * (s.portrait ? .35 : .9); shotP.y -= s.py * .3;
+      camera.position.lerp(shotP, hubW); shotT.lerp(pathTarget, 1 - hubW); camera.lookAt(shotT);
+      const fov = lerp(camera.fov, sh.fov, hubW); if (fov !== camera.fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      for (let k = 0; k < 3; k++) s.focus[k] = lerp(s.focus[k], sh.focus[k], hubW);
+    }
     // Arrival: from the first frame the camera settles in from a little further back. A scroll finishes it at once.
-    if (s.arrive < 1) { const e = 1 - smooth(s.arrive); camera.translateZ(e * 5.5); camera.translateY(e * 1.4); }
+    // The dive out of the intro (s.dive) starts six times as far back and above, fast and then settling.
+    if (s.arrive < 1) { const e = s.dive ? Math.pow(1 - s.arrive, 3) : 1 - smooth(s.arrive), k = s.dive ? 6 : 1; camera.translateZ(e * 5.5 * k); camera.translateY(e * 1.4 * k); }
     scene.environmentRotation.y = s.px * .14;
   };
   return { scene, camera, exposure: 1.05, vignette: .9, update, own, dispose: () => disposeScene(scene, own) };

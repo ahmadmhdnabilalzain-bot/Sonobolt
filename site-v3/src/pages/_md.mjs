@@ -2,6 +2,7 @@
 // md(): the small subset of markdown the legal documents use, rendered at build time.
 // formCss: shared by sign up, sign in and contact.
 import fs from 'node:fs';
+import { stage } from './_stage.mjs';
 
 const TBC = { en: '(to be confirmed before launch)', ar: '(يُحدَّد قبل الإطلاق)' };
 // Facts the owner has already given us. Empty this object and every placeholder becomes TBC.
@@ -86,8 +87,8 @@ export function md(src, { alias = {}, lang = 'en' } = {}) {
 }
 
 const UI = {
-  en: { draft: '<b>Draft.</b> Pending final legal review before launch.', other: 'ar', name: 'العربية', read: 'اقرأ هذه الصفحة بالعربية' },
-  ar: { draft: '<b>مسودة.</b> بانتظار المراجعة القانونية النهائية قبل الإطلاق.', other: 'en', name: 'English', read: 'Read this page in English' },
+  en: { draft: '<b>Draft.</b> Pending final legal review before launch.', other: 'ar', name: 'العربية', read: 'اقرأ هذه الصفحة بالعربية', toc: 'Contents' },
+  ar: { draft: '<b>مسودة.</b> بانتظار المراجعة القانونية النهائية قبل الإطلاق.', other: 'en', name: 'English', read: 'Read this page in English', toc: 'المحتويات' },
 };
 
 // One legal page from one document. The reader sees the draft note while the documents are unreviewed.
@@ -97,25 +98,41 @@ export function legal(file, opts = {}) {
   const { html, title, left } = md(fs.readFileSync(file, 'utf8'), opts);
   if (left.length) console.warn(`${file}: unresolved placeholders -> ${[...new Set(left)].join(' ')}`);
   const sw = opts.alt ? `<p class="lang-sw"><a class="link" href="${opts.alt}" hreflang="${ui.other}" lang="${ui.other}" aria-label="${ui.read}">${ui.name}</a></p>` : '';
-  return `<div class="page"><div class="wrap-md">
-${sw}<h1 class="h2 page-h">${inline(title)}</h1>
-<p class="preview"><span>${ui.draft}</span></p>
-<div class="prose legal">
+  // The document's own sections, as a contents rail beside it on wide screens.
+  const toc = [...html.matchAll(/<h2 id="([^"]+)">(?:<span[^>]*><\/span>)?([\s\S]*?)<\/h2>/g)].map(([, id, t]) => `<li><a href="#${id}">${t.replace(/<[^>]+>/g, '')}</a></li>`).join('');
+  return `${stage({ motif: 'line', h1: `<h1 class="h2 doc-h">${inline(title)}</h1>`, lede: `<p class="preview"><span>${ui.draft}</span></p>`, cta: sw })}
+<div class="pg-b doc-w">
+${toc ? `<nav class="toc" aria-label="${ui.toc}"><p class="toc-h">${ui.toc}</p><ol>${toc}</ol></nav>` : ''}
+<div class="doc"><div class="prose legal">
 ${html}
 </div></div></div>`;
 }
 
 // Each legal document in English and Arabic: [{ path: name, ... }, { path: 'ar/' + name, ... }].
-export function legalPages(name, file, meta, opts = {}) {
+export function legalPages(name, file, opts = {}) {          // titles and descriptions: src/seo.mjs
   const en = '/' + name + '/', ar = '/ar/' + name + '/';
   return [
-    { path: name, ...meta.en, legal: true, css: legalCss, alt: ar, body: legal(`src/legal/${file}.md`, { ...opts, lang: 'en', alt: ar }) },
-    { path: 'ar/' + name, ...meta.ar, lang: 'ar', legal: true, css: legalCss, alt: en, body: legal(`src/legal/${file}.ar.md`, { ...opts, lang: 'ar', alt: en }) },
+    { path: name, legal: true, css: legalCss, alt: ar, body: legal(`src/legal/${file}.md`, { ...opts, lang: 'en', alt: ar }) },
+    { path: 'ar/' + name, lang: 'ar', legal: true, css: legalCss, alt: en, body: legal(`src/legal/${file}.ar.md`, { ...opts, lang: 'ar', alt: en }) },
   ];
 }
 
-export const legalCss = `.legal{margin-top:40px;max-width:68ch}
-.lang-sw{font-size:15px;margin:-12px 0 8px}
+export const legalCss = `.legal{max-width:68ch}
+.doc-h{font-size:clamp(2.4rem,10vw,5.25rem);line-height:1;letter-spacing:-.035em}
+[lang=ar] .doc-h,[lang=ar].doc-h{line-height:1.25}
+.doc{position:relative;border-radius:24px;padding:8px 20px 28px;background:linear-gradient(180deg,rgba(244,244,242,.04),rgba(244,244,242,.01) 30%,rgba(244,244,242,0));box-shadow:inset 0 1px 0 rgba(244,244,242,.08),inset 0 0 0 1px rgba(244,244,242,.05);margin-inline:calc(-1 * min(var(--m),12px))}
+.legal>h2:first-child{margin-top:28px}
+.toc{display:none}
+@media (min-width:1100px){
+  .doc-w{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:56px;align-items:start}
+  .toc{display:block;position:sticky;top:calc(var(--head) + 24px);max-height:calc(100vh - var(--head) - 48px);overflow:auto;padding-top:12px}
+  .toc-h{font-size:14px;color:var(--mute);margin-bottom:10px}
+  .toc ol{display:grid;gap:2px;font-size:14px;line-height:1.35}
+  .toc a{display:block;padding:6px 0;color:var(--soft);text-decoration:none;transition:color 120ms}
+  .toc a:hover{color:var(--paper)}
+  .doc{padding:16px 56px 56px;margin:0}
+}
+.lang-sw{font-size:15px;margin:0}
 .lang-sw a{display:inline-flex;align-items:center;min-height:44px}
 .legal h2{scroll-margin-top:calc(var(--head) + 16px)}
 .legal .tw{overflow-x:auto;margin:0 0 20px;border-radius:4px}

@@ -81,6 +81,24 @@ Tests (pipeline mocked, takes seconds):
 The real thing, over HTTP with the real engine (minutes per song; test values only, no payment):
 `python tools/qa/e2e_job.py job corrupt kill full --data <folder> --inputs <folder with 31.mp3, 34.mp3, 36.mp3>`
 
+## Country table (GeoIP) in the image
+
+`app.sonobolt.com` stays DNS only, so Cloudflare's `CF-IPCountry` never reaches the app (see the Pages section
+below); the country check (B5) uses DB-IP "IP to Country Lite" instead. The first stage of `deploy/Dockerfile` runs
+`tools/ops/geoip_dbip.py fetch`: it downloads `https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.csv.gz`
+for the build month (the previous month if that is not published yet), refuses a file with fewer than 200 000 rows
+or any line that is not `first_ip,last_ip,CC`, and the final image holds it at `/opt/geoip/dbip-country-lite.csv`
+with `DJAI_GEOIP_DB` set. The file already has the form `web/geo.py` reads, so nothing is converted. A build with
+no usable download fails; it never ships without the table. Nothing is looked up online: the lookup is local.
+
+* **The data is as of the image's build month.** A monthly re-publish refreshes it: rebuild (and redeploy) the
+  image once a month, with `--build-arg GEOIP_MONTH=$(date +%Y-%m)` so Docker does not reuse the cached
+  download layer from an earlier month.
+* Lite is approximate: some ranges are wrong or missing. An address not in the table counts as outside the
+  service area (production refuses an unknown country, B5).
+* Licence: CC BY 4.0, attribution "IP Geolocation by DB-IP" (https://db-ip.com), in `third_party/dbip/NOTICE.md`
+  and in the Privacy Policy, section 3.
+
 ## Reliability (DJAI-120)
 
 * **Restart:** a job running when the process died is resumed once, skipping the songs whose stems and analysis
@@ -132,17 +150,20 @@ The real thing, over HTTP with the real engine (minutes per song; test values on
 | `DJAI_STRIPE_SECRET_KEY` | (required in production) | A live **restricted** key `rk_live_...` of the owner's existing QuotesDone Stripe account (no new account; its statement descriptor QUOTESDONE becomes "QUOTESDONE* SONOBOLT" through the `SONOBOLT` suffix the app sends). Create it in Dashboard > Developers > API keys > Create restricted key, with exactly these permissions and no others: **Checkout Sessions: Write** (create, expire), **PaymentIntents: Write** (retrieve, capture, cancel), **Refunds: Write** (the refund fallback of a captured, then voided order). A `sk_live_` key also works; a test key (`sk_test_`, `rk_test_`) is refused when `DJAI_PRODUCTION=1`. Put it in the host's secret store, never in the image, the repo or a log. Unset outside production: no payment, every job starts at once and every invoice stays unpaid. Set with the next row or the app will not start. |
 | `DJAI_STRIPE_WEBHOOK_SECRET` | (required in production) | The signing secret `whsec_...` of a webhook endpoint added to that account (Developers > Webhooks > Add endpoint): URL `{DJAI_PUBLIC_URL}/api/stripe/webhook`, live mode, events exactly `payment_intent.amount_capturable_updated`, `payment_intent.canceled` and `checkout.session.expired`. The account also serves another business: its events are ignored unless the PaymentIntent carries `metadata.app=sonobolt` (the app never touches the others). Events of the other mode (test vs live) are ignored. A bad signature answers 400. The handler keeps no state in memory (jobs and `DATA_DIR/payments/events/` are on disk), so any instance owning `DJAI_DATA` can take Stripe's retries; the cleanup run reconciles lost events at every start. |
 | `DJAI_CHECKOUT_MINUTES` | `60` | How long a customer has to pay on Stripe's page (30 to 1440). After that the unpaid order is cancelled with a void invoice. |
+| `DJAI_STRIPE_LOGO_URL` | `https://sonobolt.com/assets/sonobolt-logo-stripe.png` | The logo Stripe's payment page shows in place of the account's QuotesDone one (Checkout `branding_settings`, with the name "Sonobolt" and the brand colours). A public https PNG or JPG of at least 128 px under 512 KB; the default is built into the marketing site by `site-v3/build.mjs`, so publish the site before the app sends it. Empty sends no logo. |
+| `DJAI_STRIPE_ICON_URL` | `https://sonobolt.com/assets/sonobolt-icon-stripe.png` | The square icon (the page's favicon) on Stripe's payment page; same rules. Empty sends none. Stripe's receipt emails, if switched on in the Dashboard (Settings > Customer emails), still carry the account's QuotesDone branding. |
 | `DJAI_MAX_JOB_AGE_HOURS` + `DJAI_MAIL_HOLD_HOURS` | `24` + `24` | The owner's rule: a mix and its songs live 48 hours at most from the order. Production refuses to start when the two add up to more than 48. With payment on, these two plus `DJAI_RETENTION_HOURS` must also be at most 168 (a card hold lasts 7 days and is captured when the link is emailed); the 48 and 24 limits keep that true. |
 | `DJAI_SMTP_HOST` `DJAI_SMTP_PORT` `DJAI_SMTP_USER` `DJAI_SMTP_PASSWORD` | (required) | Any SMTP provider; port 587 STARTTLS or 465 TLS, never plain. `/health` shows `mail_ok`. |
 | `DJAI_MAIL_FROM` | (required) | Sender. |
 | `DJAI_MAIL_REPLY_TO` | `support@sonobolt.com` | Reply-To of every email (Terms 9.8, 9.9). Empty stops mail. |
 | `DJAI_PRODUCTION` | `1` in the image | Refuses to start while any owner value below, or real email, is missing. |
+| `DJAI_REVIEW_EMAIL` `DJAI_REVIEW_CODE` `DJAI_REVIEW_UNTIL` | unset | App Review sign-in (CODE-CHANGES M7): that one email signs in with the fixed 6-digit code, which is never mailed. The code is a shared password, so production needs `DJAI_REVIEW_UNTIL` (UTC, ISO 8601, for example `2026-11-24T00:00:00Z`) at most 30 days ahead, or refuses to start; after that moment the code is ignored and the account gets mailed codes. Unset all three when the review ends (docs/SECURITY-CWE-REVIEW.md, F1). |
 | `DJAI_OPERATOR_ADDRESS` `DJAI_OPERATOR_ADDRESS_AR` | the owner's address | Replace the business address of `invoices.OPERATOR` (Botanica, JVC, Dubai) on the invoice, the emails and the page footer. |
 | `DJAI_HOSTING_PROVIDER` `DJAI_SERVER_COUNTRY` `DJAI_EMAIL_PROVIDER` `DJAI_EMAIL_PROVIDER_COUNTRY` | (owner) | Fill the placeholders of Privacy section 3 on `/privacy`. |
 | `DJAI_MAX_MINUTES` | `240` | Longest mix offered; must equal `MAX_HOURS` in `site-v3/src/limits.js`. 240 needs a GPU host; on a CPU the songs themselves decide (see `DJAI_STEM_CPU_RATE`). Raise it only on a host measured to render more (Terms 10.1 allows 8 h). |
 | `DJAI_SERVICE_AREA` | `AE` | Who may order (Terms 4.5): `AE` (UAE residents) or `AE-DU` (Dubai residents in the UAE). Sets the residence tick; the address check stays at country level (AE). |
 | `DJAI_BEHIND_CLOUDFLARE` | unset | `1` when Cloudflare proxies the engine: `CF-IPCountry` is then believed from the addresses in `src/djai/lean/web/cloudflare_ips.txt` (its header says how to refresh it). Needs `DJAI_TRUST_PROXY=1` behind Caddy. |
-| `DJAI_GEOIP_DB` | unset | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. |
+| `DJAI_GEOIP_DB` | `/opt/geoip/dbip-country-lite.csv` in the image | A local DB-IP "IP to Country Lite" CSV (`first_ip,last_ip,CC`, IPv4 and IPv6, CC BY 4.0) for the country check without Cloudflare. Production needs this or the line above. The image carries one (next section); set it only to use another file. |
 | `DJAI_LYRICS_LOOKUP` | off in production | `1` lets the structure step ask LRCLIB for lyrics; off, the engine uses the transcribed words only (AGENTS.md: no API calls in the analysis path). |
 | `DJAI_ANALYTICS` | unset | Off. The order and job pages load no analytics; the consent banner (CODE-CHANGES B11) must exist first. |
 | `DJAI_MAIL_DRYRUN` | | A file to write messages to instead of sending. Development only: it holds live links. |
