@@ -60,7 +60,6 @@ class Shape:
     bed_harmony_out: bool = False       # measured clash: the incoming intro plays drums and percussion only under the outgoing song
     stems_out_bars: tuple[int, int] | None = None   # outgoing drums + bass fall between these native bars before the end
     hold: str | None = None             # big gap, what stays over the last bars: "vocal", "melody" or None (all falls)
-    bridge: bool = False                # a generated bridge may replace it (``use_bridges``)
     semitones: int = 0                  # the incoming deck was pitched this far (``chooser.pitched``)
     hold_lift_db: float = 0.0           # big gap: what is held comes up this much as the drums and bass leave
     bass_in_bars: int = 0               # incoming bass stem held down for this many native bars past the handover, its kick playing
@@ -71,7 +70,7 @@ class Shape:
 
 
 FIXED_BLEND = Shape()
-TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0, bridge=True)
+TEMPO_CUT = Shape(technique="tempo_cut", family="quick_cut", overlap=0)
 
 
 def exit_stems_of(d_len: int, stems: dict, out_start: int, src_start: int, bars: list[int], exit_bar: int) -> dict | None:

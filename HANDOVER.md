@@ -1,6 +1,6 @@
 # Sonobolt (code name DJAI): handover
 
-> **Latest: read `docs/handover/2026-11-10-evening.md` first** (state at the end of 10 Nov; next session Sunday 15 Nov; launch target Monday 16 Nov).
+> **Latest: read `docs/handover/2026-11-16.md` first** (state at the end of 16 Nov; next session: the owner's local session, which starts with the ordered list in `docs/OWNER-LATER.md`). The 10 Nov handover is `docs/handover/2026-11-10-evening.md`.
 
 
 Written 5 November 2026. This file is the entry point and the source of truth for where the work stands (DJAI-187). It replaces `CLAUDE_HANDOVER_20261016.md` and `CLAUDE_HANDOVER_20261104.md`, now in `docs/archive/`. A cloud session, a local session or a new developer should be able to carry on from here. Facts below were checked against `main` and GitHub on 5 November; anything not checked says so.
@@ -52,7 +52,7 @@ The engine (`src/djai/lean/`) reads each song (beats, key, structure, words, ste
 | Lyric video paused. His notes: the first video's timing was fine, the second was not; it felt like PowerPoint, with no emotion or story like big artists' videos. 9:16, 60 fps, lyrics must move with the audio exactly. Priorities: stems, website, code arrangement. Lyrics are checked by browsing; lyric terms and copyright go on the legal list. | DJAI-180, 181, 184, 191 |
 | Learning over time must be in the structure (to build). Customer audio is excluded because it is deleted at ready. | DJAI-190 |
 | Licence activity: AED 200 at most; his to check. WHOIS may be quotesdone. Address "UAE, Dubai only"; phone +971 56 791 8605. | DJAI-174, 170, 192 |
-| No MC shouts, ever. Generated bridges are off by default (he called them horrible). | DJAI-155, 144 |
+| No MC shouts, ever. BPM bridges are dropped from the product (DJAI-304; code removed in the 16 Nov clean-up, `docs/CLEANUP-20261116.md`); big tempo gaps use a transition effect. | DJAI-155, 144 |
 | Handover on GitHub is the source of truth; audio by address. No open PR left for next week. | DJAI-187, 188 |
 | Rejected work is cleaned out at once and kept only in `archive/` tags. | DJAI-193 |
 | Work method: every instruction in the ledger and checklist; cheapest capable model at high effort; reasoning, not trial and error; his ear outranks critics; parallel agents; phone updates short. | `docs/OWNER-WORKING-RULES.md` (DJAI-131, 153, 181) |

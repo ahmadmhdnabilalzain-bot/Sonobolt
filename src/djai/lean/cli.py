@@ -34,15 +34,6 @@ STYLES = ("djedit", "chorus", "outro")
 SCRATCH = ("vocal_tracks.npy", "deck_tracks.npy", "deck_spans.json", "decks", "deck_signals", "_deck_cache")
 
 
-def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
-    """Same activity rule as the mix report: 50 ms RMS, p95 - 15 dB, >= -45 dBFS."""
-    win = int(0.05 * rate)
-    m = vocals.mean(axis=1).astype(np.float64)
-    n = len(m) // win
-    db = 10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1) + 1e-12)
-    return float(max(np.percentile(db, 95) - 15, -45))
-
-
 def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     """Objective checks on a prepared edit (advisory, not listening acceptance).
 
@@ -447,8 +438,6 @@ def main(argv=None) -> None:
     st.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
     st.add_argument("--fixed-joins", action="store_true",
                     help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
-    st.add_argument("--bridges", action="store_true",
-                    help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     st.add_argument("--ceiling", type=float, default=-3.0)
     st.add_argument("--start", default=None, help="song stem that must open the set")
     st.add_argument("--end", default=None, help="song stem that must close the set")
@@ -463,8 +452,6 @@ def main(argv=None) -> None:
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
     m.add_argument("--fixed-joins", action="store_true",
                    help="no transition chooser: the old fixed 8-bar blend and tempo cut on every join")
-    m.add_argument("--bridges", action="store_true",
-                   help="generated bridges at tempo-gap joins instead of the echo-out and drop (DJAI-091, experimental)")
     m.add_argument("--style", choices=STYLES, default="djedit",
                    help="djedit (default): every song as a DJ edit (intro -> chorus copy -> verse 1 "
                         "-> chorus), next intro under the last 8 bars of that chorus; "
@@ -575,19 +562,19 @@ def _cached_deck(cache: dict | None, key, build):
     return d, r
 
 
-def _choose_joins(args, decks: list[Deck], cache: dict | None, use_bridges: bool) -> tuple:
+def _choose_joins(args, decks: list[Deck], cache: dict | None) -> tuple:
     """The transition chooser's pick for this song order, once per order across revise rounds: a later round keeps the
     joins and plays its own decks, or its trims and overrides would be ignored. Library callers that ask for no chooser,
     and any set under two songs, keep ``plan``'s fixed shapes. Returns ((decks, shapes), account)."""
     if getattr(args, "fixed_joins", False) or len(decks) < 2 or getattr(args, "style", "") != "djedit":
         return None, None
     from .chooser import plan_transitions, replay      # deferred: chooser pulls librosa, music and reason; only joins need it
-    key = ("chooser", tuple(d.name for d in decks), use_bridges)
+    key = ("chooser", tuple(d.name for d in decks))
     if cache is not None and key in cache:
         shapes, acct = cache[key]
         return (replay(decks, shapes), shapes), acct
     try:
-        chosen, shapes, acct = plan_transitions(decks, use_bridges=use_bridges, tracks=args.work)
+        chosen, shapes, acct = plan_transitions(decks, tracks=args.work)
     except Exception as exc:     # the songs still play, on the old fixed joins, and the manifest says so
         log.exception("transition chooser failed: fixed joins")
         chosen, shapes, acct = decks, None, {"failed": f"{type(exc).__name__}: {exc}"}
@@ -715,14 +702,12 @@ def render_songs(args, overrides: dict | None = None, cache: dict | None = None)
     log.info("peak trims: %s", ", ".join(f"{r['name']} {r['trim_db']:+.1f}" for r in rows))
     mixov = overrides.get("_mix") or {}
     # DJAI-064: every client song plays; a join no tempo relation can blend is a tempo cut
-    use_bridges = bool(getattr(args, "bridges", False))
-    shapes, chooser = _choose_joins(args, decks, cache, use_bridges)
+    shapes, chooser = _choose_joins(args, decks, cache)
     if chooser:
         decks, shapes = shapes
         if shapes and "overlap" in mixov:      # a revise round's shorter overlap reaches the chosen blends too
             shapes = [replace(s, overlap=min(s.overlap, int(mixov["overlap"]))) if s.overlap else s for s in shapes]
-    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, use_bridges=use_bridges,
-             techniques=shapes)
+    p = plan(decks, overlap=int(mixov.get("overlap", args.overlap)), allow_cuts=True, techniques=shapes)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
     manifest = rep.setdefault("manifest", {})

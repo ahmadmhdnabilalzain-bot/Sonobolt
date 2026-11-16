@@ -101,7 +101,7 @@ def align_incoming(st: RenderState, dk: DeckPass) -> None:
     i, d, g0, o0, local, y, u_in, incoming, cut_in = dk.i, dk.d, dk.g0, dk.o0, dk.local, dk.y, dk.u_in, dk.incoming, dk.cut_in
     prev_track, prev_end, overlap, units, rate, events = st.prev_track, st.prev_end, dk.ov_in, st.units, st.rate, st.events
     bounds, gbeats = st.grid.bounds, st.grid.gbeats
-    if not (incoming or cut_in) or prev_track is None or dk.bridge_bars:
+    if not (incoming or cut_in) or prev_track is None:
         return
     # beat alignment: line the incoming hits up with the outgoing ones as placed.
     # Primary: each deck's 2-9 kHz grid phase (its solo bars next to the join plus,

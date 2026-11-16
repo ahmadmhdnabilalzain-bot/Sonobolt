@@ -56,7 +56,6 @@ SCENARIOS = [
     ("note4_40_35_drum_loop_not_clean_coupling_is_negative", dict(bed_coupling=-0.395), None, QUICK, "owner_dirty_bed", set()),
     ("note4_dirty_bed_and_no_line_leaves_only_the_old_cut", dict(bed_coupling=0.4, **NO_LINE), None, "tempo_cut", "last_resort_echo_cut", set()),
     ("note5_35_33_horrible_bridge_becomes_a_big_gap", dict(hold="melody", **BIG), None, "big_gap", "big_gap_over_8pct", {"no_ride_no_generated_kit"}),
-    ("note5_bridge_only_when_asked_for", BIG, SetState(use_bridges=True), "bridge", "owner_bridge_only_on_request", set()),
     ("note5_instrumental_with_instrumental_no_voice_no_8_bars", dict(hold=None), None, SHORT, "owner_instrumental_on_instrumental", set()),
     ("note5_instrumental_with_instrumental_melody_is_not_a_voice", dict(hold="melody"), None, SHORT, "owner_instrumental_on_instrumental", set()),
     ("fine_joins_31_34_and_36_37_change_nothing", {}, None, LONG, "target_mix", {"effects_end_on_the_one"}),
@@ -117,7 +116,6 @@ SCENARIOS = [
     ("set_cap_stops_a_family_the_target_still_wants", {}, SetState(previous=(LONG, LONG, LONG), total_joins=5, want={LONG: 9.0, SHORT: 0.3}), SHORT, "family_cap", set()),
     ("set_cap_on_everything_open_leaves_the_old_cut", dict(same_meter=False, **NO_LINE), SetState(previous=(FILT, FILT, FILT), total_joins=5), "tempo_cut", "last_resort_echo_cut", set()),
     ("set_quick_mix_on_request_leans_short", {}, SetState(want={LONG: 0.364, SHORT: 0.468, QUICK: 0.169}), SHORT, "target_mix", set()),
-    ("set_a_bridge_counts_for_no_family", {}, SetState(previous=("bridge",)), LONG, "target_mix", set()),
 ]
 
 
@@ -132,7 +130,7 @@ def test_scenario(name, kw, state, technique, rule, constraints):
 
 def test_at_least_40_scenarios_and_every_technique_is_reached():
     assert len(SCENARIOS) >= 40
-    assert {s[3] for s in SCENARIOS} == set(TECHNIQUES) | {"tempo_cut", "bridge"}
+    assert {s[3] for s in SCENARIOS} == set(TECHNIQUES) | {"tempo_cut"}
 
 
 # ---------------------------------------------------------------------- what a decision carries
@@ -199,7 +197,7 @@ def test_a_semitone_only_when_the_harmony_is_trusted_and_the_shift_earns_it():
 
 
 def test_effects_end_on_the_one_on_every_technique():
-    for kw, state in [({}, None), (BIG, None), (dict(word_link="same_word"), None), (BIG, SetState(use_bridges=True)), (dict(bed_coupling=0.4, **NO_LINE), None)]:
+    for kw, state in [({}, None), (BIG, None), (dict(word_link="same_word"), None), (dict(bed_coupling=0.4, **NO_LINE), None)]:
         assert "effects_end_on_the_one" in decide(facts(**kw), state or SetState()).constraints
 
 
@@ -263,7 +261,6 @@ def test_owner_rules_hold_everywhere_and_every_decision_names_a_rule():
             assert "try_another_pairing" not in d.fired and "bed_harmony_out" not in d.constraints
         if not f.hook_trusted:
             assert d.technique != DROP
-        assert d.technique != "bridge"
     assert n > 1000
 
 

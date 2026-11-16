@@ -213,7 +213,6 @@ def test_big_gap_pulls_drums_and_bass(tmp_path):
     h = 32 * bar
     ta = np.array(tracks[0])
     assert p["ratio"][0][-1] == 1.0                         # no tempo ride
-    assert not rep["bridges"]                               # no generated kit
     full = _low_db(ta[20 * bar:24 * bar])
     assert _low_db(ta[h - 2 * bar:h]) < full - 30.0
 

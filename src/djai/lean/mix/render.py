@@ -42,9 +42,8 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
         decks = p["decks"]          # half/double-time decks re-barred by plan (tempo_frames)
     overlap = p["overlap"]
     cuts = list(p.get("cuts") or [False] * (len(decks) - 1))
-    bridges = list(p.get("bridges") or [None] * len(cuts))
     tempo = p["tempo"]
-    grid = build_bar_map(decks, p, cuts, bridges, overlap, rate)
+    grid = build_bar_map(decks, p, cuts, overlap, rate)
     total = int(grid.bounds[-1])
     # the render buffer is mix.wav itself (float32 WAV/RF64 on disk, memory-mapped):
     # RAM holds one deck's span at a time, whatever the set length (DJAI-064 3-4 h sets)
@@ -65,7 +64,7 @@ def open_render(decks: list[Deck], p: dict, out_dir: str | Path, rate: int, ceil
     units = [_join_units(decks[k], p["spans"][k], decks[k + 1], p["spans"][k + 1], int(p["join_overlap"][k]) or overlap)
              for k in range(len(decks) - 1)]
     return RenderState(decks=decks, p=p, out_dir=out_dir, rate=rate, ceiling_dbtp=ceiling_dbtp, overlap=overlap,
-                       cuts=cuts, bridges=bridges, tempo=tempo, grid=grid, wav=wav, buf=buf, out=out, sig_dir=sig_dir,
+                       cuts=cuts, tempo=tempo, grid=grid, wav=wav, buf=buf, out=out, sig_dir=sig_dir,
                        sig_dtype=sig_dtype, rules=rules, units=units)
 
 
@@ -178,15 +177,13 @@ def finish_master(st: RenderState, rides: list, riser_levels: list, lift_rows: l
 
 def warp_deck(st: RenderState, i: int) -> DeckPass:
     """Deck ``i`` warped onto its global bars, with its intro's clashing harmony out (key rule) first."""
-    d, p, decks, cuts, rate, rules, units, bridges = (st.decks[i], st.p, st.decks, st.cuts, st.rate,
-                                                      st.rules, st.units, st.bridges)
+    d, p, decks, cuts, rate, rules, units = st.decks[i], st.p, st.decks, st.cuts, st.rate, st.rules, st.units
     lens, bounds = st.grid.lens, st.grid.bounds
     first, end = p["spans"][i]
     n = p["counts"][i]
     g0 = p["starts"][i]
     cut_in = i > 0 and cuts[i - 1]                    # enters on a tempo cut
     cut_out = i < len(decks) - 1 and cuts[i]          # leaves on a tempo cut
-    bridge_bars = len(bridges[i - 1].bar_lens) if cut_in and bridges[i - 1] else 0
     # incoming/outgoing = blend joins (beat-matched overlap)
     incoming, outgoing = i > 0 and not cut_in, i < len(decks) - 1 and not cut_out
     ov_in, ov_out = int(p["join_overlap"][i - 1]) if i > 0 else 0, int(p["join_overlap"][i]) if i < len(decks) - 1 else 0
@@ -237,7 +234,7 @@ def warp_deck(st: RenderState, i: int) -> DeckPass:
     local = np.concatenate(([0], np.cumsum(out_l)))
     u_in = units[i - 1] if incoming else None       # join with the previous deck
     u_out = units[i] if (outgoing or cut_out) else None   # join with the next deck
-    return DeckPass(i=i, d=d, first=first, n=n, g0=g0, cut_in=cut_in, cut_out=cut_out, bridge_bars=bridge_bars,
+    return DeckPass(i=i, d=d, first=first, n=n, g0=g0, cut_in=cut_in, cut_out=cut_out,
                     incoming=incoming, outgoing=outgoing, ov_in=ov_in, ov_out=ov_out, shape_out=shape_out, shape_in=shape_in, src_b=src_b, out_l=out_l, kr=kr, io=io, m=m, v=v, o0=o0,
                     length=length, local=local, u_in=u_in, u_out=u_out, src=src_mix)
 

@@ -42,13 +42,12 @@ Standing rules that shape every section:
 ## 1. What the product needs generated
 
 Sources for the needs: ledger DJAI-011 (intro at most 8 bars), DJAI-053 (tempo meets at the midpoint, at most 10 BPM),
-DJAI-090 (vary the fills), DJAI-235 and DJAI-285 (BPM-gap bridge with scratches), DJAI-295 (loudness continuity, empty
-bands, hype vocals later), `docs/REMIX-RESEARCH.md` (remix backings) and `docs/SOUND-LIBRARY.md` (fills, risers).
+DJAI-090 (vary the fills), DJAI-295 (loudness continuity, empty bands, hype vocals later); the BPM-gap bridge of
+DJAI-235 and DJAI-285 was dropped on 16 Nov (DJAI-304: big tempo gaps use a transition effect), `docs/REMIX-RESEARCH.md` (remix backings) and `docs/SOUND-LIBRARY.md` (fills, risers).
 
 | Need | Length | Tempo | Key and chords | Drums | Quality bar (machine checks, then his ear) | Who does it well |
 |---|---|---|---|---|---|---|
 | **Intro** (only when a song has no usable intro bed of its own; `intro.py` uses the song's own stems first) | 8 bars at most (DJAI-011): 14-19 s at 100-135 BPM | The song's own grid, exact | The song's first chords, from its lead sheet | The song's own groove (drum grid from its drum stem) or the genre template | Lands on the song's first downbeat within 5 ms; no vocals; level into the song within 1 LU; spectrum continuous into the song (DJAI-295). His ear: "sounds like the song's own intro" | Stage 1 for drums and bass. Timbre match to the song is where Stage 2 (with the song's stems as context) can help most |
-| **BPM-gap bridge** (gap over 10 BPM) | 16 bars (DJAI-235) | Ramps from A to B over bars 1-8, then B's tempo | Near B's key; B's intro chords | A beat that builds, scratches on top (DJAI-285) | Tempo per bar as planned (`ears/bridgecheck`); no hole: short-term loudness within 1 LU of A, momentary dips under 3 LU (DJAI-295). His v1 verdict: "not perfect, but actually good" | **Stage 1.** A tempo ramp is exact when every hit is placed by a scheduler. A neural model works at one tempo; its loops would be sliced per beat to follow the ramp |
 | **Bed under scratches** | 2-8 bars | The join's tempo | A's or B's chords, or none | Kick, hat, bass pulse | Leaves 0.4-4 kHz free for the scratch (that is where scratch energy sat in the reference, DJAI-290); on the grid | Stage 1 |
 | **Fills, risers, impacts, downlifters** | 1-4 bars | Tempo-synced | Pitched risers follow the key; the rest none | Rolls on the grid | Audible but not dominant, no tail spill (`ears/fxcheck`); not the same one twice in a row (DJAI-090) | Stage 1 and the synth in `sounds.py`. Stage 2 adds variety only |
 | **Remix backing** (later product line) | Song length, built from 8- and 16-bar sections | Genre template, stretch of the vocal at most 10-15 % | The original's chords, re-voiced for the genre | Genre patterns (REMIX-RESEARCH 1.2) | On grid and in key by construction; vocal in front; club or stream loudness. First bar: "DJ bootleg" level; later: "produced" | Stage 1 arranges. **Stage 2 sections give the biggest gain here**, because a whole song exposes thin sound |
@@ -98,7 +97,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from djai.lean.generative.leadsheet import LeadSheet
 
-KINDS = ("intro", "bridge", "bed", "fill", "riser", "backing")
+KINDS = ("intro", "bed", "fill", "riser", "backing")
 PARTS = ("drums", "bass", "chords", "lead", "fx")
 
 @dataclass(frozen=True)
@@ -109,7 +108,7 @@ class TempoMap:
 @dataclass(frozen=True)
 class Request:
     kind: str                             # one of KINDS
-    bars: int                             # intro <= 8 (DJAI-011); bridge 16 (DJAI-235)
+    bars: int                             # intro <= 8 (DJAI-011)
     tempo: TempoMap
     genre: str                            # a family name from genre_rules.json
     sheet: LeadSheet | None = None        # chords / drums / melody to follow; any part may be empty
@@ -383,7 +382,7 @@ ear is the final gate** for every step that would reach a customer.
 | Drums | `leadsheet.drums_from_stem` on the drum part, compared with the drum grid | onset F1 at least 0.8 at plus or minus one step |
 | Key | the engine's key finder | same key, or relative key when asked |
 | Loudness and peaks | `loudness.py`, the master's true-peak measure | within 1 LU of the target; never over the -3 dBTP ceiling after the master |
-| Spectrum continuity | `ears/spectrum.py` (on the bridge branch, DJAI-295) | no empty band that the plan did not ask for |
+| Spectrum continuity | an analyser like `ears/spectrum.py` from the archived bridge branch (DJAI-295; not on main) | no empty band that the plan did not ask for |
 | Loop seam | `intro.loop_seam` | no click at the loop point |
 | Fit in the mix | `ears` critique and `listener` on the join it sits in | no new blocking finding |
 
@@ -435,7 +434,7 @@ stems budget in `tools/runpod/budget.json` (US$24 total) is **not** for this; th
 
 | Phase | What | Gate to pass before the next | GPU budget (US$) | Other cost | Calendar |
 |---|---|---|---|---|---|
-| **P0** | Stage 1 composer, renderer and `export_example` (parallel agent); evaluation harness of 5.1 on CPU | Owner hears 10 Stage-1 intros, beds and a bridge and says which are usable | 0 | 0 | 1-2 weeks |
+| **P0** | Stage 1 composer, renderer and `export_example` (parallel agent); evaluation harness of 5.1 on CPU | Owner hears 10 Stage-1 intros and beds and says which are usable | 0 | 0 | 1-2 weeks |
 | **P1** | Stage 2 code (autoencoder, flow model, conditions, data loader) with tests; CPU rehearsal of a tiny model on 1 hour of renders; data index; counting Freesound and FMA candidates through their APIs (no training) | Tests pass; the CPU rehearsal loss falls; the data list with sizes goes to the owner | 0 | A free Freesound API key | 1-2 weeks |
 | **P2: first paid step** | (a) Smoke run on one A5000: install, data download, 30 training steps, resume round trip, no weights back. (b) Autoencoder pilot: about 15 A5000-hours on 50 h of renders and CC0 loops | (a) all steps pass. (b) mel distance and SI-SDR on held-out clips; the owner hears 10 reconstructions | (a) at most **1**; (b) at most **5** | 0 | 2-3 days |
 | **P3** | Flow-model pilot: one genre (house or afro house, 118-128 BPM), 4-bar loops, drums and music parts, trained on renders and CC0 loops; about 40 A5000-hours | Control probes meet 5.1; copy check clean; owner's blind test of 20 clips against Stage 1 (he may say "not yet") | 10-25 (one redo included) | 0 | 1-2 weeks |

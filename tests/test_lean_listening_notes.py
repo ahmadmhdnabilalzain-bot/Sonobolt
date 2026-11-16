@@ -151,7 +151,8 @@ def test_drum_vocal_coupling_reads_a_drum_top_that_follows_the_singer():
     assert abs(clean) < 0.15 < 0.3 < abs(eaten) and eaten < 0
 
 
-def test_bridges_are_off_unless_asked_for():
+def test_a_tempo_gap_join_is_a_cut_with_no_generated_bridge():
+    """DJAI-304: the BPM bridge is dropped; a gap no blend can carry is the echo-out and drop."""
     def deck(name, bpm, bars, exit_bar=None):
         L = int(round(4 * 60.0 / bpm * SR))
         frames = [i * L for i in range(bars + 1)]
@@ -161,9 +162,7 @@ def test_bridges_are_off_unless_asked_for():
                     intro_other=m.copy(), info={})
     a, b = deck("a", 100, 40, 30), deck("b", 128, 40)
     p = plan([a, b], overlap=8, allow_cuts=True, rate=SR)
-    assert p["bridges"] == [None] and p["joins"][0]["transition"] == "cut"
-    q = plan([a, b], overlap=8, allow_cuts=True, rate=SR, use_bridges=True)
-    assert q["bridges"][0] is not None and q["joins"][0]["transition"] == "bridge"
+    assert "bridges" not in p and p["joins"][0]["transition"] == "cut"
 
 
 def _handover_ctx(x: np.ndarray, *, ride: dict | None = None):

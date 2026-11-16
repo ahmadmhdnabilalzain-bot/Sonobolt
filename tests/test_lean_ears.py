@@ -237,8 +237,7 @@ def clean(tmp_path_factory):
     return critique(build(tmp_path_factory.mktemp("clean")))
 
 
-ALL_CRITICS = ("beats", "phrase", "clashes", "loudness", "fxcheck", "introcheck", "phrasestart", "bridgecheck",
-               "reference")
+ALL_CRITICS = ("beats", "phrase", "clashes", "loudness", "fxcheck", "introcheck", "phrasestart", "reference")
 
 
 def _crash(*a, **k):
@@ -248,7 +247,7 @@ def _crash(*a, **k):
 @pytest.mark.parametrize("crashed, failed", [
     (("clashes",), ["clash"]),
     (("reference",), ["producer"]),      # advisory findings, but its silence still proves nothing
-    (ALL_CRITICS, ["beats", "bridge", "clash", "fx", "intro", "levels", "phrase", "phrase_start", "producer"]),
+    (ALL_CRITICS, ["beats", "clash", "fx", "intro", "levels", "phrase", "phrase_start", "producer"]),
 ], ids=["one", "advisory", "all"])
 def test_a_crashed_critic_can_never_pass(tmp_path, monkeypatch, crashed, failed):
     """Without the fix, all critics crashing means no findings, 10/10 and ``pass``."""
@@ -1127,134 +1126,6 @@ def test_varied_cue_fills_are_not_monotony_and_chorus_joins_do_not_count():
     ctx = _cue_ctx(["clap_roll", "snare_roll", "tom_fill", "perc_fill"])
     assert fxcheck._monotony(ctx) == []
     assert "4 cues, 4 effect types" in ctx.notes[0]
-
-
-# --------------------------------------------------------------------------- bridges
-BR_A, BR_BARS, BR_B, BR_EXIT, BR_ENTRY = 16, 8, 16, 120.0, 150.0
-
-
-def build_bridge_render(out, *, off_bar=None, riff_db=-2.0, kit_db=0.0, drop_db=0.0, silent_bar=None):
-    """Song A, an 8-bar drive bridge (the planner's beat frames, the module's own kit), song B.
-    ``off_bar``: that bridge bar's kit plays 8 % fast; ``drop_db``: B is that much off the bridge."""
-    from djai.lean import bridge as BR
-    bpb, spec = 4, BR.STYLES["drive"]
-    voices = {v: BR._voice(v, "house", k, None, RATE) for k, v in enumerate(sorted(set(spec["head"]) | set(spec["ramp"]) | set(spec["tail"])))}
-    gen = np.random.default_rng(3)
-    tail_len = int(round(60.0 * bpb / BR_ENTRY * RATE))
-    beats = BR._beat_frames(BR_EXIT, 1, 5, [tail_len, tail_len], BR_ENTRY, bpb, RATE)
-    a_beats = np.round(np.arange(BR_A * bpb + 1) * 60.0 / BR_EXIT * RATE).astype(int)
-    b_beats = np.round(np.arange(BR_B * bpb + 1) * 60.0 / BR_ENTRY * RATE).astype(int)
-    a_len, br_len, b_len = int(a_beats[-1]), int(beats[-1]), int(b_beats[-1])
-    t = np.arange(a_len + br_len + b_len) / RATE
-    chord = sum(np.sin(2 * np.pi * f * t) for f in (220.0, 277.2, 329.6, 440.0))[:, None] * np.ones((1, 2))
-
-    def part(bar_beats, n, sections, chord_at, r_db=-2.0):
-        x = np.zeros((n, 2))
-        for k, sec in enumerate(sections):
-            bb = bar_beats[k * bpb:(k + 1) * bpb + 1].astype(float)
-            if off_bar == k and sections is br_sections:
-                bb = bb[0] + (bb - bb[0]) / 1.08
-            BR._drums(x, sec, bb, voices, gen, bpb)
-        y = x * 10 ** (kit_db / 20) if sections is br_sections else x
-        if chord_at is not None:
-            y[chord_at:] += BR._level_to(chord[:n - chord_at], x[chord_at:], r_db)
-        return y
-    br_sections = [spec["head"]] + [spec["ramp"]] * 5 + [spec["tail"]] * 2
-    a = part(a_beats, a_len, [spec["head"]] * BR_A, 0)
-    br = part(beats, br_len, br_sections, int(beats[6 * bpb]), riff_db)
-    b = part(b_beats, b_len, [spec["head"]] * BR_B, 0) * 10 ** (drop_db / 20)
-    if silent_bar is not None:
-        br[beats[silent_bar * bpb]:beats[(silent_bar + 1) * bpb]] = 0.0
-    mix = np.concatenate((a, br, b))
-    mix *= 0.7 / np.abs(mix).max()
-    scale = 0.7 / max(np.abs(np.concatenate((a, br, b))).max(), 1e-9)
-    out.mkdir(parents=True, exist_ok=True)
-    sf.write(str(out / "mix.wav"), mix.astype(np.float32), RATE, subtype="FLOAT")
-    tracks = np.zeros((2, len(mix)), np.float32)
-    tracks[0, :a_len] = a.mean(axis=1) * scale
-    tracks[1, a_len + br_len:] = b.mean(axis=1) * scale
-    np.save(out / "deck_tracks.npy", tracks)
-    cut, hand = a_len / RATE, (a_len + br_len) / RATE
-    plan_tempo = [round(60.0 * bpb * RATE / float(L), 3) for L in np.diff(beats[::bpb])]
-    a_tempo = [BR_EXIT] * BR_A
-    a_tempo[10] = BR_EXIT * 1.02                 # the song's own tempo change stays reported
-    bounds = np.concatenate((a_beats[::bpb], a_len + beats[::bpb][1:], a_len + br_len + b_beats[::bpb][1:])) / RATE
-    report = {
-        "duration_s": len(mix) / RATE,
-        "events": [
-            {"deck": "A", "event": "enter", "output_s": 0.0, "global_bar": 0, "first_prepared_bar": 0},
-            {"deck": "A", "event": "bridge", "output_s": cut, "to": "B"},
-            {"deck": "A", "event": "exit_after_chorus2", "output_s": hand, "overlap_start_s": cut, "transition": "bridge"},
-            {"deck": "B", "event": "enter", "output_s": hand, "global_bar": BR_A + BR_BARS, "first_prepared_bar": 4}],
-        "master": {"ceiling_dbtp": -3.0, "limiter": {"max_gain_reduction_db": 0.4, "fraction_limited": 0.01}},
-        "tempo_per_global_bar": a_tempo + plan_tempo + [BR_ENTRY] * BR_B,
-        "tempo_ratio_per_global_bar": [1.0] * (BR_A + BR_BARS + BR_B),
-        "bar_bounds_s": [float(x) for x in bounds],
-        "bridges": [{"from": "A", "to": "B", "transition": "bridge", "cut_s": cut, "handover_s": hand,
-                     "exit_bpm": BR_EXIT, "entry_bpm": BR_ENTRY, "bars": BR_BARS, "tempo": plan_tempo,
-                     "bridge": {"style": "drive", "bars": BR_BARS, "sections": {"head": 1, "ramp": 5, "tail": 2},
-                                "riff": {"outgoing": False, "low_end": False}}}],
-        "tracks": [{"name": "A", "bpm": BR_EXIT}, {"name": "B", "bpm": BR_ENTRY}],
-    }
-    (out / "mix_report.json").write_text(json.dumps(report))
-    return out
-
-
-def _bridge_codes(out):
-    from djai.lean.ears import bridgecheck
-    from djai.lean.ears.common import MixContext
-    ctx = MixContext(out)
-    return bridgecheck.critique(ctx), ctx.bridge_measures[0]
-
-
-def test_clean_bridge_is_judged_as_a_bridge(tmp_path):
-    """Its ramp is no 'song's own tempo change', its seam no overlap, its bars no dead air;
-    a real tempo change in a song is still reported."""
-    rep = critique(build_bridge_render(tmp_path / "b"), write=False)
-    assert not {k: v for k, v in rep["errors"].items() if not k.endswith("_trace")}
-    assert rep["seams"][0]["overlap_bars"] == 0 and rep["seams"][0]["bridge_bars"] == BR_BARS
-    changes = [f["evidence"]["bar"] for f in rep["findings"] if f["code"] == "song_tempo_change"]
-    assert changes and all(b <= 11 for b in changes)
-    assert not codes(rep) & {"dead_air", "level_hole", "flam", "tempo_change_in_overlap", "bridge_tempo_off",
-                             "bridge_balance", "bridge_drop_level"}
-    bars = rep["measures"]["bridge"][0]["bars"]
-    assert len(bars) == BR_BARS
-    assert all(b["measured_bpm"] is None or abs(b["off_pct"]) < 1.0 for b in bars)
-    assert sum(b["measured_bpm"] is not None for b in bars) >= BR_BARS - 1
-
-
-def test_generated_kit_is_reported_as_foreign(tmp_path):
-    out = build_bridge_render(tmp_path / "b")
-    rep = json.loads((out / "mix_report.json").read_text())
-    rep["bridges"][0]["bridge"]["kit"] = "library"
-    (out / "mix_report.json").write_text(json.dumps(rep))
-    f, _ = _bridge_codes(out)
-    assert [x.code for x in f if x.code == "bridge_foreign_kit"] == ["bridge_foreign_kit"]
-
-
-def test_bridge_bar_off_the_plan_is_caught(tmp_path):
-    f, m = _bridge_codes(build_bridge_render(tmp_path / "b", off_bar=3))
-    bad = [x for x in f if x.code == "bridge_tempo_off"]
-    assert bad and bad[0].evidence["worst_bar"]["bar"] == BR_A + 3
-    assert bad[0].evidence["worst_bar"]["off_pct"] == pytest.approx(8.0, abs=2.0)
-
-
-@pytest.mark.parametrize("kw,title", [({"riff_db": -14.0}, "Riff missing"), ({"kit_db": -34.0}, "Kit missing")])
-def test_bridge_balance_says_when_riff_or_kit_is_gone(tmp_path, kw, title):
-    f, _ = _bridge_codes(build_bridge_render(tmp_path / "b", **kw))
-    assert any(x.code == "bridge_balance" and title in x.title for x in f)
-
-
-@pytest.mark.parametrize("drop_db,word", [(-8.0, "deflates"), (12.0, "jumps out")])
-def test_bridge_level_across_the_drop(tmp_path, drop_db, word):
-    f, m = _bridge_codes(build_bridge_render(tmp_path / "b", drop_db=drop_db))
-    assert any(x.code == "bridge_drop_level" and word in x.title for x in f)
-    assert np.sign(m["drop_step_lu"]) == np.sign(drop_db)
-
-
-def test_silence_inside_a_bridge_is_still_dead_air(tmp_path):
-    rep = critique(build_bridge_render(tmp_path / "b", silent_bar=3), write=False)
-    assert "dead_air" in codes(rep)
 
 
 # --------------------------------------------------------------------------- DJ complaints, on the detector
