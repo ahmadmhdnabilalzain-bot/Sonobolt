@@ -2,6 +2,19 @@ name: Lean MVSEP stems to private release
 
 on:
   workflow_dispatch:
+    inputs:
+      inputs_tag:
+        description: Private draft release holding the input songs
+        default: djai-private-playlist24-inputs-20261015
+        type: string
+      stems_tag:
+        description: Private draft release that receives NN-stems.tar
+        default: djai-private-mvsep-stems-20261104
+        type: string
+      inputs_pattern:
+        description: Asset glob of the songs, NN-prefixed (e.g. 01-Name.mp3)
+        default: '[0-9][0-9]-*.mp3'
+        type: string
 
 permissions:
   contents: write   # draft releases need a push-capable token
@@ -26,9 +39,13 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - run: pip install requests
       - name: Download private inputs
-        run: gh release download djai-private-playlist24-inputs-20261015 --pattern '[0-9][0-9]-*.mp3' --dir inputs
+        env:
+          INPUTS_TAG: ${{ inputs.inputs_tag }}
+          INPUTS_PATTERN: ${{ inputs.inputs_pattern }}
+        run: gh release download "$INPUTS_TAG" --pattern "$INPUTS_PATTERN" --dir inputs
       - name: Separate and release stems
         env:
           PYTHONPATH: src
           MVSEP_API_KEY: ${{ secrets.MVSEP_API_KEY }}
-        run: python tools/qa/mvsep_release.py inputs djai-private-mvsep-stems-20261104
+          STEMS_TAG: ${{ inputs.stems_tag }}
+        run: python tools/qa/mvsep_release.py inputs "$STEMS_TAG"
