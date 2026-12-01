@@ -32,8 +32,9 @@ def fake_cli(n_source_bars=60, *, sung_intro=True, sung_outro=True, ending_db=0.
         return {"mix": mix}, {"cue_bar_source": cue, "cue_frame_source": 0, "bed": None}
 
     def build_deck(path, work, *, last, rate=48000, save_prepared=None, outro=True, style="chorus",
-                   overrides=None):
+                   overrides=None, native_intro=True):
         calls["build"] = {"last": last, "outro": outro}
+        calls["native_intro"] = native_intro
         calls["build_overrides"].append(overrides)
         rec = cli.analyze(path, work)
         calls["cue"] = rec["first_vocal_bar"]
@@ -89,6 +90,7 @@ def test_sung_song_gets_generated_intro_and_outro():
     cli, add_outro, calls = fake_cli()
     d, rec = deck_of(cli, add_outro)
     assert calls["build"] == {"last": True, "outro": False} and rec["first_vocal_bar"] == 0
+    assert calls["native_intro"] is False         # the preset strips the generated intro itself: never the native one
     assert d.info["full_songs"]["intro"] == "generated" and d.info["full_songs"]["outro"] == "generated"
     assert calls["outro"] == (60, 68)                      # generated outro after the last complete bar
     assert d.exit_bar == 76 and d.info["tempo_hold_bar"] == 68

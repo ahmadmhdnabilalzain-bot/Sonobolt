@@ -17,6 +17,9 @@ pip install demucs beat-this faster-whisper librosa soundfile soxr scipy numpy m
 # (--style chorus: 8-bar intro + song + outro after chorus 3; --sections auto|structure|analysis)
 python -m djai.lean.cli prepare SONGS... --work WORK/tracks --mvsep-root STEMS --out OUT
 
+# 8-bar intro (the song's own passage when usable, else generated) + the whole song, per song
+python -m djai.lean.cli intros SONGS... --work WORK/tracks --out OUT [--no-native] [--riser] [--keep-wav]
+
 # fixed order mix
 python -m djai.lean.cli mix SONG1.mp3 SONG2.mp3 SONG3.mp3 --work WORK/tracks --mvsep-root STEMS --out OUT
 
@@ -78,6 +81,81 @@ playlist #24 private inputs. 7:58 mix.
 Not established: listening acceptance, chorus accuracy beyond these three
 songs, behaviour on irregular-meter or tempo-changing recordings, and
 residual-vocal absence in the intro beds.
+
+## Intros (native reuse, fill, pickup, kicks, riser)
+
+Code: `src/djai/lean/native_intro.py` (finder, builder), `src/djai/lean/intros.py` and the `intros` command
+(per-song intro + original song, report), wiring in `cli.build_deck` (chorus style only; the djedit style
+and the web full-songs preset are unchanged). **Opt-in:** the native intro is used only by the `intros`
+command (on unless `--no-native`) and by callers that pass `build_deck(native_intro=True)`; `build_deck`
+defaults to the generated intro, so `prepare`, `mix` and `set` behave as before. How a native deck behaves
+inside a mix is **not verified**: it has no `intro_other`, so the key-clash rule cannot strip the melody
+from it, and `ears.introcheck` has not been run on native decks. Any error inside the native attempt falls
+back to the generated intro (the reason is recorded as `native_intro_skipped`). Status: **implemented and unit-tested on synthetic audio;
+measured on four real songs (1 Dec 2026); not listening-accepted.** Every threshold is an engineering policy,
+not calibrated on a corpus; scores are heuristics, not probabilities.
+
+### The owner's rules, in plain words
+
+1. Every song gets an 8-bar intro that leads straight into its first verse (the engine's cue).
+2. If the song's own opening already has a clean rhythmic passage right before that verse, play it as the
+   intro instead of generating one. "Clean" is strict: backing vocals, humming, ad-libs, spoken voice-overs
+   and faint voice all count as vocals. A false clean intro is worse than a generated one.
+3. A passage shorter than 8 bars (at least 4) is not refused and not padded with silence: the missing bars
+   are filled by looping the song's own passage in the right loop phase, with a short smooth join.
+4. A small word or the first syllable the singer says in the last half bar before the verse is a pickup: it
+   does not make that bar a vocal bar, and it is kept exactly (never cut or faded).
+5. Kicks are a must. If the passage has bars without a kick, they get the song's own kick, copied from its
+   own kick loop; never random, never an imposed four-on-the-floor.
+6. A riser in the last half bar is wanted by the owner but is **off by default** (`--riser`,
+   `build_deck(intro_riser=True)`) until there is a library of varied risers to choose from.
+7. When nothing qualifies the generated intro runs exactly as before, and the reason is recorded.
+
+### Method and limits
+
+- **Cue.** `native_intro.effective_cue`: the analysis cue, except when it lies before the groove starts (no bar
+  with >= 2 kick hits yet, e.g. a spoken opening over a drumless pad). Then it is the first bar after the first
+  kick bar that starts a sustained worded vocal (3 of 4 bars vocal-active, at least one ASR word). A bar whose
+  only vocal is a pickup never becomes the cue. Used for the native path only; analysis records are never
+  changed. Limit: a sung drumless opening followed by a clean break would also be skipped (`dropped_s` says
+  how much).
+- **Window.** `find_native_intro(..., required_end_bar=cue)`: the longest run of k bars (4 <= k <= 8) ending
+  exactly on the cue where each bar is clean (vocal stem <= singing p90 - 30 dB, no ASR word, mix not
+  near-silent) and drums are present. `required_end_bar=None` keeps the older "earliest 8-bar window" mode for
+  tests. Demucs stems leak, so these tests are conservative: on the real songs, true instrumental bars sat 45-65
+  dB under the singing level, while ghost voices, reverb tails and ad-libs sat at -27..-14 dB; the -30 dB line
+  was not loosened to pass a song. A decaying reverb-tail bar ends the run.
+- **Fill.** g = 8 - k bars are copies of passage bars, in loop phase: with loop length L (the passage's kick
+  loop of 1, 2 or 4 bars, else 4) the bar i before the passage start is passage bar (-i) mod L. Example, k = 6,
+  L = 4: intro = P2 P3 | P0 P1 P2 P3 P4 P5. Join: the engine's own loop restart (`intro.smooth_loop_seam`,
+  1/16-bar equal-power crossfade into the audio before the passage when that is vocal-free, else a 3 ms ease).
+  The join is measured with the rules of `ears.introcheck` (jump excess > 6 dB, 4 kHz click > 10 dB, loop-copy
+  similarity < 0.85) and an audible join refuses the native intro.
+- **Pickup.** `bar_pickups`: vocal stem or an ASR word starting in the last half bar of the final bar and
+  running on into the entry bar, with a clean first half. Anything that stops before the entry is a stray tag
+  and refuses. `pickup_frames` is set as for a generated intro. A riser over a pickup is lowered to -5 dB re
+  song peak if it would exceed the pickup by more than 6 dB, and flagged if it still masks.
+- **Kicks.** Kick hits are read from the drum stem's 30-120 Hz onsets on 16th-note slots of the regular grid.
+  Bars that already have a kick are never touched. For bars without one, the song's own kick loop (1, 2 or 4
+  bars, minimum Jaccard similarity 0.8) is found after the cue, and the same loop position of that bar's drum
+  stem, low-passed at 150 Hz, is laid at gain 1. A 2- or 4-bar loop is only phase-extrapolated over a short
+  gap. No reliable loop: generated intro.
+- **Riser.** `uplifter` family of the synthesized FX bank, alone at song sample peak - 4 dB (band -3..-5),
+  ending on the cue frame; the sum with the existing audio is reported, not capped.
+- **Not verified:** no listening; `ears.introcheck` was not run on native decks (its loop-seam test is fixed at
+  bar 4); on four real songs only one passed the strict test.
+
+### The `intros` command
+
+```sh
+python -m djai.lean.cli intros SONGS... --work WORK/tracks --out OUT [--mvsep-root DIR] [--no-native] [--riser] [--keep-wav]
+```
+
+Per song: 8-bar intro + the whole original song, one uniform gain to -3 dBTP (no compression), a 320 kbps MP3
+`<stem>_with_intro.mp3` (two inputs with the same file stem: the later one is refused, not overwritten), and
+`intros_report.json` / `intros_report.md` (kind, window, fill, loop, kicks, seam,
+pickup, skipped reason, quality numbers, gain). A song that fails is reported as refused; the others go on.
+The report is engineering checks, not a listening test.
 
 ## Tests
 

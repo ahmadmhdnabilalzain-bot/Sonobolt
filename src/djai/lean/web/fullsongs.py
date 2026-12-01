@@ -358,7 +358,8 @@ def full_song_deck(path: Path, work: Path, *, last: bool, cli_mod, build_deck, a
         rec["first_vocal_bar_original"] = rec.get("first_vocal_bar")
         rec["first_vocal_bar"] = 0
         return rec
-    kw = {"overrides": ov} if ov else {}
+    # this preset strips/keeps the generated intro itself: never the engine's native-intro path
+    kw = {"native_intro": False, **({"overrides": ov} if ov else {})}
     with _patched(cli_mod, prepare_track=prepare, analyze=analyze):
         deck, rec = build_deck(path, work, last=True, outro=False, **kw)
     deck.info.pop("exit", None)

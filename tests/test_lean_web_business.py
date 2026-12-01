@@ -456,8 +456,9 @@ def _fake_cli(n_source_bars=60, bar=100, silent_tail=0):
         return {"mix": mix}, {"cue_bar_source": cue, "bed": None}
 
     def build_deck(path, work, *, last, rate=48000, save_prepared=None, outro=True, style="chorus",
-                   overrides=None):
+                   overrides=None, native_intro=True):
         calls["build"] = {"last": last, "outro": outro}
+        calls["native_intro"] = native_intro
         rec = cli.analyze(path, work)
         cue = rec["first_vocal_bar"]
         calls["cue"] = cue
@@ -491,6 +492,7 @@ def test_full_song_deck_keeps_whole_song_and_adds_outro_at_its_end():
                             add_outro=add_outro, rate=48000)
     assert (cli.analyze, cli.prepare_track) == orig                     # patches restored
     assert calls["build"] == {"last": True, "outro": False}            # whole song kept
+    assert calls["native_intro"] is False                               # never the native intro here
     assert calls["cue"] == 0 and rec["first_vocal_bar_original"] == 12  # song's own intro is played
     end_src, cut_bar = calls["outro"]
     assert cut_bar == 8 + 60 and end_src == 60                          # last complete source bar

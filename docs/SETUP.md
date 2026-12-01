@@ -153,6 +153,8 @@ GPU or RunPod work (`tools/qa/gpu_test`, `docs/GPU-TEST.md`), Docker and deploym
 - `python` prints "Python was not found; run without arguments to install from the Microsoft Store": that is the Windows app alias. Install Python 3.11 or point `PYTHON` at it.
 - `py -3.11` fails with "Unable to create process": the Python launcher has a registry entry for an interpreter that no longer exists. Use the interpreter's full path.
 - Tempo or pitch changes fail with "No such filter: 'rubberband'": the ffmpeg build lacks rubberband (section 1).
+- `pip install demucs` pulled a CUDA build of `torchaudio` and importing it fails with `libcudart.so.13` (or another CUDA library) against the CPU `torch`: reinstall the matching CPU `torchaudio` from the PyTorch CPU index at the version pinned in `constraints-lean.txt` (`pip install torchaudio==<that version> --index-url https://download.pytorch.org/whl/cpu`).
+- A new song is slow the first time: about 4 to 6 minutes per NEW song on 4 CPU cores (stems about 2 minutes, analysis about 4 minutes); later runs read the cache in `WORK/tracks/<song>/` (about 14 s per song for `intros`). Measured on 1 Dec 2026 on a 4-core container, not on the owner's PC.
 - `import djai` fails: `PYTHONPATH` must be `<clone>/src` (`export PYTHONPATH=src` from the clone root).
 
 ## 10. Verified

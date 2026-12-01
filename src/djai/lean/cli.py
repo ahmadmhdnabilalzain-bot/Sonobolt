@@ -25,6 +25,8 @@ from .limiter import limit
 from .loudness import rms_db
 from .manifest import song_versions
 from .mix import Deck, add_outro, plan, render
+from .native_intro import (NativeIntroRefused, add_intro_riser, asr_word_spans, build_native_intro, effective_cue,
+                           find_native_intro, kick_hits, kick_slots, native_seed)
 from .transition_fx import _cue_fill
 
 
@@ -51,12 +53,18 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
     n = len(m) // win
     p95 = float(np.percentile(10 * np.log10(np.mean(m[:n * win].reshape(n, win) ** 2, axis=1)
                                             + 1e-12), 95))
-    a, b = tl["donor"]["frames"][0], tl["donor"]["frames"][-1]
+    native = tl.get("intro_kind") == "native"     # a native intro has no donor bars / generated bed
+    bleed = None
+    if not native:
+        a, b = tl["donor"]["frames"][0], tl["donor"]["frames"][-1]
+        bleed = rms_db(voc[a:b]) - p95
     q = {"grid_regular": bool(grid.regular), "bpm": float(grid.bpm),
          # what the listener hears: intro bars 5-7 vs the song's first 4 bars (full mix)
          "intro_join_db": rms_db(deck.mix[bf[4]:bf[7]]) - rms_db(deck.mix[bf[8]:bf[min(12, len(bf) - 1)]]),
-         "bed_vocal_bleed_db": rms_db(voc[a:b]) - p95,
+         "bed_vocal_bleed_db": bleed,
          "pickup_s": tl["pickup_frames"] / rate}
+    if native:
+        del q["bed_vocal_bleed_db"]
     q.update(beat_check(deck, rate))
     entry = deck.info.get("vocal_entry") or {}
     if entry:
@@ -117,10 +125,21 @@ MIX_KEYS = ("trim_db", "nudge_ms", "ride_db", "bass_min_db", "riser_db", "key_ru
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
-               style: str = "chorus", overrides: dict | None = None) -> tuple[Deck, dict]:
+               style: str = "chorus", overrides: dict | None = None,
+               native_intro: bool = False, intro_riser: bool = False) -> tuple[Deck, dict]:
     """``overrides``: per-deck engine parameters from the revise loop
     (``BUILD_KEYS`` shape the edit/intro, ``MIX_KEYS`` are read by
-    ``render_songs``/``mix.render`` from ``deck.info['overrides']``)."""
+    ``render_songs``/``mix.render`` from ``deck.info['overrides']``).
+
+    ``native_intro`` (chorus style only; OPT-IN, default False: only the ``intros`` command and explicit
+    callers use it, the mixer has not been verified with native decks): when the song's own opening has
+    a usable instrumental passage leading straight into the first vocal, use it as the intro instead of
+    the generated bed (``native_intro.find_native_intro``); else, or when False, the generated intro.
+    Any error in the native attempt falls back to the generated intro. The djedit style never uses it.
+
+    ``intro_riser`` (chorus style only; OFF by default since 1 Dec 2026, the owner wants a library of varied risers first): the last half bar of the 8-bar intro, native or
+    generated, carries a riser (``native_intro.add_intro_riser``) ending on the cue;
+    ``deck.info['intro_riser']`` records it. False reproduces the previous audio."""
     # default stays "chorus" for library callers (web full-songs preset relies on
     # last=True/outro=False = intro + whole song); the CLI defaults to "djedit"
     ov = dict(overrides or {})
@@ -143,8 +162,40 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
     cue = rec["first_vocal_bar"]
     intro_ov = {k: ov[k] for k in ("donor_exclude", "intro_gain_db", "intro_other_db", "loop_xfade_beats")
                 if k in ov}
-    pcm, tl = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue,
-                            **({"overrides": intro_ov} if intro_ov else {}))
+    native, why, eff_info = None, {}, None
+    if native_intro and grid.regular:
+        try:                                # any failure of the native attempt falls back to the generated intro
+            src_bars = [int(round(t * rate)) for t in grid.bars]
+            words = asr_word_spans(work)
+            hits = kick_hits(kick_slots(stems["drums"], src_bars, rate, grid.beats_per_bar))
+            # speech-first songs: the native path leads into the first SUNG entry after the groove starts
+            eff_cue, eff_info = effective_cue(stems["vocals"], stems["drums"], src_bars, rate, words, cue,
+                                              beats_per_bar=grid.beats_per_bar, hits=hits)
+            native = find_native_intro(stems["vocals"], mix, stems["drums"], src_bars, rate,
+                                       grid_regular=True, beats_per_bar=grid.beats_per_bar, why=why,
+                                       word_spans=words, required_end_bar=eff_cue, hits=hits)
+            if native is not None:
+                try:
+                    pcm, tl = build_native_intro(mix, stems["vocals"], stems["drums"], src_bars, native, rate,
+                                                 grid.beats_per_bar, seed=native_seed(path.stem), riser=intro_riser)
+                except NativeIntroRefused as exc:
+                    native, why["reason"] = None, f"engine cue bar {eff_cue}: {exc}"
+        except Exception as exc:            # a bug or bad input in the native path must not kill the song
+            native, eff_info = None, None
+            why["reason"] = f"native intro error: {type(exc).__name__}"
+            log.warning("native intro failed for %s", path.name, exc_info=True)
+    elif native_intro:
+        why["reason"] = "irregular bar grid"
+    if native is not None:
+        cue = tl["cue_bar_source"]          # the cue the native passage leads into (the analysis cue unless speech-first)
+    else:
+        pcm, tl = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue,
+                                **({"overrides": intro_ov} if intro_ov else {}))
+        tl["riser"] = None
+        if intro_riser:                     # owner's rule: every intro's last half bar carries a riser
+            ib = tl["bar_frames"]
+            tl["riser"] = add_intro_riser(pcm["mix"], ib[8], (ib[8] - ib[7]) // 2, rate, grid.beats_per_bar,
+                                          float(np.abs(mix).max()), native_seed(path.stem))
     bars = list(tl["bar_frames"])
     bar_len = int(round(grid.bar_period * rate))
     if bars[-1] + bar_len <= len(pcm["mix"]):
@@ -156,9 +207,35 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                 bpm=played_bpm(bars, grid, rate), beats_per_bar=grid.beats_per_bar,
                 intro_other=tl.get("bed_other_prefix"),
                 info={"pickup_frames": tl["pickup_frames"], "cue_bar": cue,
-                      "vocal_entry": rec.get("vocal_entry"),
+                      "vocal_entry": rec.get("vocal_entry") if native is None else None,
                       "donor_bar": tl["donor"]["bar"], "donor_metrics": tl["donor"]["metrics"],
                       "choruses": occ, "first_vocal_s": float(grid.bars[cue])})
+    if native is not None:
+        deck.info["intro_kind"] = "native"
+        deck.info["native_intro"] = {**native, "dropped_s": round(tl["dropped_frames"] / rate, 3),
+                                     "kick": tl["kick"], "riser": tl["riser"], "seam": tl["seam"],
+                                     "pickup": tl["pickup"], "cue": eff_info}
+    else:
+        deck.info["intro_kind"] = "generated"
+        if native_intro:
+            deck.info["native_intro_skipped"] = why.get("reason")
+            if eff_info and eff_info["effective_cue"] != eff_info["analysis_cue"]:
+                deck.info["native_intro_cue"] = eff_info
+    if tl.get("riser"):
+        deck.info["intro_riser"] = tl["riser"]
+    gen_bed: dict = {}
+
+    def outro_timeline() -> dict:
+        """Timeline ``add_outro`` reads. A native intro has no generated bed, but the outro
+        is still the looped bed of the song's own donor bars: build it once, on demand."""
+        if native is None:
+            return tl
+        if not gen_bed:
+            _, gen = prepare_track(mix, stems, grid, cue, rate, donor_phase_bar=cue,
+                                   **({"overrides": intro_ov} if intro_ov else {}))
+            gen_bed.update({k: gen[k] for k in ("bed", "bed_effect", "bed_offsets")})
+            deck.info["outro_bed_donor_bar"] = gen["donor"]["bar"]
+        return {**tl, **gen_bed}
     if not last:
         if not occ:
             raise ValueError(f"{path.name}: no chorus detected; cannot choose an exit")
@@ -173,7 +250,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                              "style": style}
         if style == "outro":
             # DJ-edit style: chorus 2 -> 8-bar outro; the next intro plays under it
-            add_outro(deck, tl, exit_src, rate)
+            add_outro(deck, outro_timeline(), exit_src, rate)
         else:
             deck.exit_bar = source_bar_to_prepared(tl, exit_src)
     elif outro and occ:
@@ -187,7 +264,7 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
             if end_src <= cue or prepared_bar >= len(deck.bar_frames) - 1:
                 continue
             try:
-                add_outro(deck, tl, end_src, rate)
+                add_outro(deck, outro_timeline(), end_src, rate)
             except (ValueError, IndexError):
                 continue
             deck.info["exit"] = {"after_chorus": which, "source_bar": end_src,
@@ -421,6 +498,14 @@ def main(argv=None) -> None:
     pr.add_argument("--style", choices=STYLES, default="djedit",
                     help="djedit (default): 8-bar intro -> chorus copy -> verse 1 .. chorus + outro; "
                          "chorus/outro: 8-bar intro + song + outro after chorus 3")
+    it = sub.add_parser("intros", help="8-bar intro (native passage or generated) + the whole original song, per song")
+    it.add_argument("songs", nargs="+", type=Path)
+    it.add_argument("--work", type=Path, required=True)
+    it.add_argument("--out", type=Path, required=True)
+    it.add_argument("--no-native", action="store_true",
+                    help="always use the generated intro (skip the song's own instrumental passage)")
+    it.add_argument("--riser", action="store_true", help="add the last-half-bar riser (off by default)")
+    it.add_argument("--keep-wav", action="store_true", help="keep the gained float WAV next to the MP3")
     st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
     st.add_argument("songs", nargs="+", type=Path)
     st.add_argument("--work", type=Path, required=True)
@@ -462,7 +547,7 @@ def main(argv=None) -> None:
                    help="self-review loop: render, critique (djai.lean.ears), apply the revise plan "
                         "to per-deck engine parameters and re-render up to N times; the best-scoring "
                         "render is the output (revise_log.json). 2-3 is a good choice; 0 = off")
-    for sp in (a, pr, m, st):
+    for sp in (a, pr, m, st, it):
         sp.add_argument("--mvsep-root", type=Path, default=None,
                         help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
     for sp in (pr, m, st):
@@ -486,6 +571,11 @@ def main(argv=None) -> None:
                 v2 = upgrade.upgrade_analysis(args.work / s.stem, mix_path=s, force=True)
                 log.info("%s v2 beat-1 margin %s offset vs v1 %s qa %s", s.name, v2["grid_v2"]["phase_vote"]["margin"],
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
+        return
+    if args.cmd == "intros":
+        from .intros import run_intros      # deferred: intros imports this module's build_deck at call time
+        run_intros(args.songs, args.work, args.out, native=not args.no_native, riser=args.riser,
+                   keep_wav=args.keep_wav)
         return
     before = _scratch_files(args.out)
     if args.cmd == "set":
