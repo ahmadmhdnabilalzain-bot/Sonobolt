@@ -630,3 +630,4 @@ Require unchanged3LU actual saved WAV/MP3 seam measurements and existing peak,
 sample/reference/frame/source guards. Source review is not actual acceptance;
 verify on the failing track and another genuine short opening before promotion.
 | DJAI-325 | (2 Dec 2026) **Permanent environment fix:** "something is wrong here and it keeps happening. the environment issue needs a permanent solution". Cause: after a session restart the system python lost its packages and the engine was run with it instead of `$DJ/.venv`, which had survived. Answer: `tools/local/run.sh` always uses the venv and rebuilds it when incomplete; SETUP.md and AGENTS.md say to use it; `tests/test_lean_run_script.py`. |
+| DJAI-326 | (2 Dec 2026) Owner: "stop it then" (the running batch) and "save a full handover till next week". Batch stopped; handover in `docs/handover/2026-12-02.md`. Also: Track 15 verse 1 at 39 s (DJAI-323 data). |
