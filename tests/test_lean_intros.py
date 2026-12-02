@@ -18,7 +18,7 @@ RATE = 44100
 def deck_of(name, *, kind="generated", peak=0.5, **info):
     n = 20 * RATE // 10
     mix = np.zeros((n, 2), np.float32)
-    mix[100, 0] = peak
+    mix[5000, 0] = peak          # past the 6 ms start fade
     bars = [i * RATE // 4 for i in range(12)]
     base = {"intro_kind": kind, "cue_bar": 8, "first_vocal_s": 31.5,
             "quality": {"intro_join_db": 1.234, "beat_ok": True, "irregular_beats": 0, "downbeat_at_cue_ms": 3.2,
@@ -169,3 +169,15 @@ def test_markdown_cells_cannot_break_the_table():
     pipes = [ln.replace("\\|", "").count("|") for ln in table]
     assert len(set(pipes)) == 1
     assert "a\\|b c.mp3" in md and "why \\| not really" in md
+
+
+def test_the_exported_file_starts_from_silence_and_the_deck_is_not_touched():
+    rate = 1000
+    x = np.full((200, 2), -0.4, np.float32)          # a file that would start with a step of -0.4
+    y = intros.fade_in(x, rate, ms=10.0)              # 10 frames
+    assert y.shape == x.shape and y.dtype == np.float32
+    assert y[0, 0] == 0.0 and y[0, 1] == 0.0          # starts from silence
+    assert np.all(np.diff(np.abs(y[:10, 0])) >= 0)    # rises monotonically
+    assert np.array_equal(y[10:], x[10:])             # nothing after the fade changes
+    assert np.all(x == -0.4)                          # the input array is untouched
+    assert intros.fade_in(np.zeros((3, 2), np.float32), rate, ms=500.0).shape == (3, 2)          # shorter than the fade

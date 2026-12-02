@@ -9,8 +9,9 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import correlate
 
-from . import SAMPLE_RATE, structure, upgrade
+from . import MIN_SONG_SECONDS, SAMPLE_RATE, SongTooShort, structure, upgrade
 from .audio_io import load, save_wav, write_json
+from .confirmed import bar_for_time, load_confirmed
 from .ears.stemcheck import stem_check_record
 from .filehash import sha256_file
 from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
@@ -199,13 +200,16 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     record_path = work / "analysis.json"
     old = json.loads(record_path.read_text()) if record_path.exists() else None
     refresh = old is not None and not force
-    if refresh and stems_aligned(old):
+    confirmed = load_confirmed(work)          # DJAI-323: facts confirmed from outside the audio, or None
+    if refresh and stems_aligned(old) and old.get("confirmed_input") == confirmed:
         return ensure_stem_check(old, path, work)
     if refresh:
         mvsep_dir = None           # same cached stems, only lined up
     rate = SAMPLE_RATE
     mix = load(path)
     duration = len(mix) / rate
+    if duration < MIN_SONG_SECONDS:          # DJAI-321: refused here, before stems, ASR or any other cost
+        raise SongTooShort(f"{path.name}: {duration:.0f} s is shorter than {MIN_SONG_SECONDS:g} s, so it is not a song")
     stem_info = {"model": "htdemucs"}
     if mvsep_dir is not None and Path(mvsep_dir).is_dir():
         imported = work / "stems" / "mvsep" / "import.json"
@@ -246,6 +250,13 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
     tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
     cue = first_vocal_bar(feat, tokens)
+    confirmed_note = None
+    if confirmed is not None:
+        confirmed_bar = bar_for_time(grid.bars, confirmed["first_vocal_s"])
+        confirmed_note = {"first_vocal_s": confirmed["first_vocal_s"], "engine_first_vocal_bar": int(cue),
+                          "bar": confirmed_bar, "applied": confirmed_bar is not None}
+        if confirmed_bar is not None:
+            cue = confirmed_bar
     cue, entry = refine_entry(stems["vocals"], grid, cue, SAMPLE_RATE)
     chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
     record = {
@@ -266,6 +277,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         "lyric_coverage": float(np.mean([bool(t) for t, a in zip(tokens, feat["vocal_active"]) if a]))
         if feat["vocal_active"].any() else 0.0,
         "first_vocal_bar": cue,
+        "confirmed": confirmed_note,
+        "confirmed_input": confirmed,
         "vocal_entry": entry,
         "limits": [
             "Chorus occurrences are a repetition heuristic (chroma + ASR word overlap + loudness),"

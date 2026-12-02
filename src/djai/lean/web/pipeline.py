@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from .. import ModelError
+from .. import MIN_SONG_SECONDS, ModelError
 from . import pricing, shape
 from .planning import build_tracklist, plan_set, tempo_cut_notes
 from .quality import review_from_critique, quality_summary
@@ -23,7 +23,6 @@ from .util import atomic_write_json, event, link_or_copy
 from .views import left_out_notes
 
 STEMS_SHARE_OF_AGE = 0.9        # of the job age limit; the rest is for analysis to delivery. Provisional
-MIN_SONG_SECONDS = 45
 DECODE_TOLERANCE, DECODE_SLACK_S = 1.05, 2.0          # decoded length may exceed the probed one by 5% and 2 s
 RENDER_ATTEMPTS = 4             # a song the renderer refuses is dropped and the render tried again, at most 3 times
 

@@ -26,6 +26,8 @@ from .audio_io import encode_mp3, save_wav, true_peak_dbtp, write_json
 log = logging.getLogger("djai.lean.intros")
 
 CEILING_DBTP = -3.0          # the one uniform gain target (as cli.prepare_all)
+START_FADE_MS = 6.0          # raised-cosine fade-in on the exported file only: the intro bed and a native passage start
+                             # mid-waveform (first sample up to -0.4), which would click at the first frame (DJAI-322)
 QUALITY_KEYS = ("intro_join_db", "beat_ok", "irregular_beats", "downbeat_at_cue_ms", "vocal_after_intro_s",
                 "bed_vocal_bleed_db", "grid_regular")
 HEADER = ("Intros report: engineering checks of the engine's own measurements, not a listening test. "
@@ -47,6 +49,16 @@ LEGEND = [
 
 def _round(v):
     return round(v, 2) if isinstance(v, float) else v
+
+
+def fade_in(pcm: np.ndarray, rate: int, ms: float = START_FADE_MS) -> np.ndarray:
+    """A copy of ``pcm`` whose first ``ms`` milliseconds rise from silence on a raised-cosine curve. Only the start of
+    the exported file is touched; the input array is not modified."""
+    n = min(len(pcm), max(1, int(round(rate * ms / 1000.0))))
+    out = np.array(pcm, dtype=np.float32, copy=True)
+    ramp = (0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n)).astype(np.float32)
+    out[:n] *= ramp[:, None] if out.ndim == 2 else ramp
+    return out
 
 
 def native_summary(n: dict) -> dict:
@@ -159,9 +171,10 @@ def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True,
             deck, _rec = cli.build_deck(s, work / s.stem, last=True, outro=False, style="chorus",
                                         native_intro=native, intro_riser=riser)
             try:
-                save_wav(wav, deck.mix, rate)
+                pcm = fade_in(deck.mix, rate)
+                save_wav(wav, pcm, rate)
                 gain = ceiling - true_peak_dbtp(wav)             # one uniform gain, as cli.prepare_all
-                save_wav(wav, deck.mix * np.float32(10 ** (gain / 20)), rate)
+                save_wav(wav, pcm * np.float32(10 ** (gain / 20)), rate)
                 bf = deck.bar_frames
                 q = deck.info.get("quality") or {}
                 row = intro_row(s.name, deck.info, bpm=deck.bpm, intro_s=bf[8] / rate if len(bf) > 8 else None,

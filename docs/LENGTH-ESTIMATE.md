@@ -68,7 +68,7 @@ Response 200:
   `request`, and optionally **`quote_total`**: the `quote.total_amount` the customer was shown (e.g. `"132.00"`).
   `Idempotency-Key` header as before.
 * The server stores the files, reads every song's length with its own ffprobe (a file it cannot read, or the pipeline
-  would refuse, shorter than 45 s or longer than `max_song_minutes`, is not counted), estimates, prices, and holds
+  would refuse, shorter than 60 s or longer than `max_song_minutes`, is not counted), estimates, prices, and holds
   `quote`. The mix then uses every usable song.
 * `quote_total` given and different from the server's quote: **HTTP 409** `{"detail": "The price has changed: these
   songs make a mix of about X and the most you can pay is AED Y. Please check the quote and confirm again.", "estimate": {...},

@@ -20,6 +20,14 @@ import sys
 
 SAMPLE_RATE = 44100
 
+# Owner's rule (2 Dec 2026, DJAI-321): a recording under a minute is not a song; the system refuses it before any
+# stem separation. One constant for the engine and the web app (web.pipeline re-exports it).
+MIN_SONG_SECONDS = 60.0
+
+
+class SongTooShort(ValueError):
+    """The recording is shorter than ``MIN_SONG_SECONDS``: not a song, refused before any separation or analysis."""
+
 
 class ModelError(RuntimeError):
     """A stem model could not be fetched, loaded or run: the server's fault, never the song's. Here because the

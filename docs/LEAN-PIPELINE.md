@@ -82,6 +82,36 @@ Not established: listening acceptance, chorus accuracy beyond these three
 songs, behaviour on irregular-meter or tempo-changing recordings, and
 residual-vocal absence in the intro beds.
 
+## Confirming a song's structure from outside the audio (DJAI-323)
+
+The engine finds the first main vocal from the vocal stem and the lyrics transcription. Both can fail together: on
+Track06 (2 Dec 2026) the transcription heard no words in a sung opening chorus, so the engine skipped it and started the
+song 57 seconds late. The owner's rule: a **confirming agent** checks the song against a source that labels its verses and
+choruses, today **Genius** (genius.com marks `[Verse 1]`, `[Chorus]` ... by section, in Arabic for these songs), and the
+engine uses what it confirmed. Later the agent runs on its own through the Anthropic API; until then the session that is
+working on the songs acts as the agent (a lookup per song, then the file below).
+
+`WORK/<song stem>/confirmed.json`:
+
+```json
+{"source": "genius.com + owner", "checked_by": "claude session", "genius_url": "https://genius.com/...",
+ "genius_order": ["hook", "verse 1", "hook", "verse 2"], "opens_with": "hook (chorus)", "first_vocal_s": 45.0,
+ "note": "free text"}
+```
+
+`first_vocal_s` is where the first main vocal section (verse or chorus) starts in the original recording. `analyze()` moves
+its first-vocal bar to the grid's nearest bar start (at most 0.75 bar away) and records `confirmed` (what it changed) and
+`confirmed_input` (the file's content; the cached analysis is recomputed when it changes) in `analysis.json`. A missing
+file changes nothing; a malformed one is an error. Module: `src/djai/lean/confirmed.py`.
+
+**What the first Genius pass showed (seven songs, 2 Dec 2026, read by cheap lookup agents, not heard):** Track06 opens with
+the hook (the owner puts it at 45 s); Heseeny's page lists a hook first and Men Gheir Kalam's lists verse 1 and a hook
+before the verse 2 that the engine had taken as the first vocal (the transcription heard no words before 89.7 s);
+Narein, Track07 and Garee2a open with verse 1, which agrees with the engine's cue; Nano opens with verse 1 after a spoken
+intro that Genius does not list. **Limits:** Genius gives the ORDER of sections and their lines, not times; the time in
+`confirmed.json` still comes from a person or from matching the first lines against the audio. The lookup text is
+community-written and can differ from the recording. Nothing here is validated by listening.
+
 ## Intros (native reuse, fill, pickup, kicks, riser)
 
 Code: `src/djai/lean/native_intro.py` (finder, builder), `src/djai/lean/intros.py` and the `intros` command

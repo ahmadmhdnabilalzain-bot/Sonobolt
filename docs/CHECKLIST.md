@@ -398,3 +398,6 @@ Includes track analysis.
 - [~] DJAI-318 A vocal pickup in the last half bar is kept, not trimmed: built; Nano has one.
 - [-] DJAI-319 Riser in the last half bar always: superseded the same day, riser is OFF by default; next: a library of varied risers (owner to supply).
 - [~] DJAI-320 Everything must live in the repo: `intros` command, native_intro module, docs and tests committed on the claude/ branch; MVSEP draft releases blocked for this session type.
+- [~] DJAI-321 Recordings under 60 s are refused at the start of analysis (one shared constant, engine + web); built and tested; no 45 s wording found in the site source.
+- [~] DJAI-322 No click at the start of an exported intro file: 6 ms fade-in in `intros`; built and tested; whether it was the pop he heard in Nano is not verified.
+- [~] DJAI-323 Confirming agent (Genius structure) feeds the engine through confirmed.json; Track06 fixed (chorus at 45 s). Open: Heseeny and Men Gheir Kalam probably start earlier (owner's times needed); Track 5 not received; automated agent via the Anthropic API later.
