@@ -232,3 +232,50 @@ synthetic sets (one paged deck repeated): peak RSS 1.38 GB at 22 min, 1.62 GB at
 Bars of 3/5/6 beats (re-barred phase shifts, `Grid.downbeat_index`) are warped as
 that many beats (`mix.bar_beats`, report `beats_per_global_bar`), never used in
 an intro loop, and the drum carry uses `Grid.bar_beats`.
+
+## Bulk runs and rules
+
+**Standing rule (owner, 2 Dec 2026).** Every adjustment, fix or comment is a GENERAL rule in the code, never a one-off
+for one song: the owner will run 20-30 songs in bulk and later about 250 to find and tune scenarios. Facts about one song
+live only as DATA files (`WORK/<song>/confirmed.json`), never as song names or constants in `src/`. Guards:
+`src/djai/lean/intro_rules.py` registers each decided rule (ledger id, the code that implements it, its tests) and
+`tests/test_lean_intro_rules.py` resolves them and scans `src/djai/lean/` for song names of the test sets (evidence about
+a song may be written in `docs/` and `tests/` only). Thresholds are engineering policy, not calibrated.
+
+**Workflow, in order.**
+
+1. Length gate: a file under `MIN_SONG_SECONDS` is refused before separation (DJAI-321).
+2. `analyze` per song (cached in `WORK/<stem>/analysis.json`).
+3. Flags: `intro_flags.scenario_flags` names what happened to each song (see the table below).
+4. `python -m djai.lean.cli confirm-requests SONGS... --work WORK --out requests.json`: one entry per song with an
+   analysis and no `confirmed.json` yet (the songs flagged `possible_missed_opening_vocal` are among them and carry the
+   proposed time); `--all` also lists the confirmed ones. Each entry has stem, tags (ffprobe, no network), the engine's
+   first-vocal time and bar, the first 12 transcribed words with times, the flags and the proposed time.
+5. The confirming agent (a Claude session reading Genius today, an Anthropic API agent later) or the owner answers with a
+   JSON list `{stem, first_vocal_s, source, genius_url, genius_order, opens_with, note, checked_by}`.
+6. `python -m djai.lean.cli confirm-apply answers.json --work WORK` validates (a number >= 0 inside the song; an unknown
+   stem is an error row, not a crash) and writes `WORK/<stem>/confirmed.json`.
+7. Rerun only the changed songs: `intros ... --resume` skips songs whose MP3 and an ok report row exist in `--out` and keeps
+   their rows. `--resume` trusts the old row: it does not re-check the audio and does not notice a changed
+   `confirmed.json`; delete the song's MP3 to force a rebuild.
+8. Read `intros_report.md`.
+
+**Reading "Scenarios in this batch".** One row per flag: how many songs, which ones, what it means, and the ledger rule it
+belongs to. `ok_native` / `ok_generated` say which intro was used; `native_refused` carries the engine's reason kind
+(`vocal_in_window`, `kick_pattern_unreliable`, `irregular_grid`, `too_few_clean_bars`, `drums_missing`, `error`, ...), so a
+count of one kind across 250 songs shows which rule to tune. `pickup_loud`, `spoken_or_wordless_opening`, `irregular_grid`
+and `possible_missed_opening_vocal` have severity "check" and are listed under "Needs a person or the confirming agent".
+`intros_report.json` holds the same per row (`flags`, `flag_details`, `proposed_first_vocal_s`) and ends with
+`{"summary": {songs, ok, refused, by_flag}}`.
+
+**Flags are proposals and evidence, not verdicts.** `possible_missed_opening_vocal` = an unbroken run of >= 8 vocal-active
+bars with no transcribed word that ends before the engine's cue and starts at least 4 bars before it. It never changes the
+cue; it proposes the run's start (`proposed_first_vocal_s`) for a person or the agent to confirm, and it is not raised for a
+song that already has a `confirmed.json`. Every number comes from the engine's own measurements; nothing is listening-tested.
+
+**Cost.** About 4-6 minutes of CPU per NEW song on 4 cores (measured on one container, Demucs on CPU): 30 songs take
+about 2-3 hours and 250 songs about a day. Cached songs and `--resume` reruns are cheap. Options for the owner's own test
+songs: a GPU, or MVSEP stems (`--mvsep-root`, see `docs/SETUP.md`).
+
+**Listening acceptance stays with the owner.** The reports say "implemented" and "measured on these songs", never
+"accepted".

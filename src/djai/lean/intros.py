@@ -22,6 +22,8 @@ import numpy as np
 
 from . import SAMPLE_RATE
 from .audio_io import encode_mp3, save_wav, true_peak_dbtp, write_json
+from .confirmed import load_confirmed
+from .intro_flags import FLAGS, refused_flags, scenario_flags, tail_silence_s
 
 log = logging.getLogger("djai.lean.intros")
 
@@ -114,7 +116,58 @@ def safe_reason(exc: BaseException) -> str:
 
 
 def refused_row(song: str, exc: BaseException | str) -> dict:
-    return {"song": song, "status": "refused", "reason": exc if isinstance(exc, str) else safe_reason(exc)}
+    reason = exc if isinstance(exc, str) else safe_reason(exc)
+    return with_flags({"song": song, "status": "refused", "reason": reason}, refused_flags(reason))
+
+
+def with_flags(row: dict, flags: list[dict]) -> dict:
+    """``row`` plus ``flags`` (names), ``flag_details`` (the full records) and ``proposed_first_vocal_s`` when a flag has one."""
+    row["flags"] = [f["flag"] for f in flags]
+    row["flag_details"] = flags
+    prop = next((f["proposed_first_vocal_s"] for f in flags if f.get("proposed_first_vocal_s") is not None), None)
+    if prop is not None:
+        row["proposed_first_vocal_s"] = prop
+    return row
+
+
+def summarize(rows: list[dict]) -> dict:
+    """The batch summary: ``{songs, ok, refused, by_flag: {flag: [song names]}}`` (pure)."""
+    by_flag: dict[str, list[str]] = {}
+    for r in rows:
+        for f in r.get("flags") or []:
+            by_flag.setdefault(f, []).append(r["song"])
+    return {"songs": len(rows), "ok": sum(r["status"] == "ok" for r in rows),
+            "refused": sum(r["status"] != "ok" for r in rows), "by_flag": by_flag}
+
+
+def _details(row: dict) -> list[dict]:
+    """The flag records of a row; rows from an older report have names only: the catalogue fills in the rest."""
+    if row.get("flag_details"):
+        return row["flag_details"]
+    return [{"flag": f, "rule": FLAGS.get(f, {}).get("rule"), "why": "",
+             "severity": FLAGS.get(f, {}).get("severity", "info")} for f in row.get("flags") or []]
+
+
+def scenarios_markdown(rows: list[dict]) -> list[str]:
+    """'Scenarios in this batch' table and the list of songs that need a person or the confirming agent (pure)."""
+    s = summarize(rows)
+    lines = ["", "## Scenarios in this batch", "",
+             f"{s['songs']} songs: {s['ok']} ok, {s['refused']} refused. Flags are evidence or proposals, not verdicts.",
+             "", "| flag | count | songs | meaning | rule |", "|---|---|---|---|---|"]
+    for flag, names in sorted(s["by_flag"].items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        spec = FLAGS.get(flag, {})
+        lines.append(f"| {flag} | {len(names)} | {_cell(', '.join(names))} | {_cell(spec.get('meaning', ''))} | "
+                     f"{_cell(spec.get('rule') or '-')} |")
+    lines += ["", "## Needs a person or the confirming agent", ""]
+    need = []
+    for r in rows:
+        checks = [f for f in _details(r) if f.get("severity") == "check"]
+        if checks:
+            prop = r.get("proposed_first_vocal_s")
+            need.append(f"- {_cell(r['song'])}: " + ", ".join(f["flag"] for f in checks)
+                        + (f"; proposed first vocal {prop} s (not applied)" if prop is not None else ""))
+    lines += need or ["- none"]
+    return lines
 
 
 def _cell(v) -> str:
@@ -148,16 +201,46 @@ def render_markdown(rows: list[dict], *, native: bool, riser: bool) -> str:
         rz = r.get("riser")
         if rz:
             lines.append(f"|  | riser | {rz.get('kind')} | {rz.get('riser_peak_rel_db')} dB re song peak |" + " |" * 15)
+    lines += scenarios_markdown(rows)
     lines += ["", "## Legend", ""] + [f"- {t}" for t in LEGEND]
     return "\n".join(lines) + "\n"
 
 
+def _previous_rows(out: Path) -> dict[str, dict]:
+    """Rows with status ok of the previous ``intros_report.json`` in ``out``, by song name (empty when unreadable)."""
+    try:
+        data = json.loads((out / "intros_report.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {r["song"]: r for r in data if isinstance(r, dict) and "song" in r and r.get("status") == "ok"}
+
+
+def console_summary(summary: dict) -> str:
+    """A few lines for the console: counts per flag."""
+    lines = [f"intros: {summary['songs']} songs, {summary['ok']} ok, {summary['refused']} refused"]
+    lines += [f"  {f}: {len(names)}" for f, names in sorted(summary["by_flag"].items(), key=lambda kv: (-len(kv[1]), kv[0]))]
+    return "\n".join(lines)
+
+
+def _has_confirmed(work: Path) -> bool:
+    try:
+        return load_confirmed(work) is not None
+    except ValueError:
+        return True          # a malformed file is an error elsewhere; here it only means "someone confirmed something"
+
+
 def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True, riser: bool = False,
-               keep_wav: bool = False, rate: int = SAMPLE_RATE, ceiling: float = CEILING_DBTP) -> list[dict]:
-    """Build, gain, encode and report every song; one failure never stops the others."""
+               keep_wav: bool = False, rate: int = SAMPLE_RATE, ceiling: float = CEILING_DBTP,
+               resume: bool = False) -> list[dict]:
+    """Build, gain, encode and report every song; one failure never stops the others.
+
+    ``resume``: a song whose ``<stem>_with_intro.mp3`` AND a previous report row with status ok already exist in
+    ``out`` is skipped and its old row is merged into the new report. This trusts the previous row: it does not
+    re-check the audio, and it does not notice that the song, its ``confirmed.json`` or the code changed since."""
     from . import cli          # deferred: cli imports this module for its subcommand
 
     out.mkdir(parents=True, exist_ok=True)
+    previous = _previous_rows(out) if resume else {}
     rows = []
     seen: dict[str, str] = {}
     for s in songs:
@@ -167,9 +250,13 @@ def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True,
             continue
         seen[s.stem] = s.name
         wav, mp3 = out / f"{s.stem}_with_intro.wav", out / f"{s.stem}_with_intro.mp3"
+        if s.name in previous and mp3.exists():
+            rows.append(previous[s.name])
+            log.info("%s: kept from the previous report (--resume)", s.name)
+            continue
         try:
-            deck, _rec = cli.build_deck(s, work / s.stem, last=True, outro=False, style="chorus",
-                                        native_intro=native, intro_riser=riser)
+            deck, rec = cli.build_deck(s, work / s.stem, last=True, outro=False, style="chorus",
+                                       native_intro=native, intro_riser=riser)
             try:
                 pcm = fade_in(deck.mix, rate)
                 save_wav(wav, pcm, rate)
@@ -181,6 +268,8 @@ def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True,
                                 total_s=len(deck.mix) / rate, gain_db=gain,
                                 warnings=cli.edit_warnings({k: q[k] for k in ("bed_vocal_bleed_db", "grid_regular")
                                                             if k in q}))
+                info = {**deck.info, "tail_silence_s": tail_silence_s(deck.mix, rate)}
+                with_flags(row, scenario_flags(info, rec or None, has_confirmed=_has_confirmed(work / s.stem)))
                 encode_mp3(wav, mp3)
             except BaseException:
                 mp3.unlink(missing_ok=True)                      # no partial MP3 left behind
@@ -193,6 +282,8 @@ def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True,
             row = refused_row(s.name, exc)
         rows.append(row)
         log.info("%s", json.dumps(row, ensure_ascii=False, default=str))
-    write_json(out / "intros_report.json", rows)
+    summary = summarize(rows)
+    write_json(out / "intros_report.json", [*rows, {"summary": summary}])
     (out / "intros_report.md").write_text(render_markdown(rows, native=native, riser=riser), encoding="utf-8")
+    print(console_summary(summary))
     return rows

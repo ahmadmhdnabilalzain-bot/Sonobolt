@@ -506,6 +506,19 @@ def main(argv=None) -> None:
                     help="always use the generated intro (skip the song's own instrumental passage)")
     it.add_argument("--riser", action="store_true", help="add the last-half-bar riser (off by default)")
     it.add_argument("--keep-wav", action="store_true", help="keep the gained float WAV next to the MP3")
+    it.add_argument("--resume", action="store_true",
+                    help="skip songs whose MP3 and an ok report row already exist in --out (trusts the old row, "
+                         "does not re-check the audio) and keep their rows in the new report")
+    cr = sub.add_parser("confirm-requests", help="write the questions for the confirming agent (songs needing a "
+                                                 "confirmed first vocal) as a JSON list")
+    cr.add_argument("songs", nargs="+", type=Path)
+    cr.add_argument("--work", type=Path, required=True)
+    cr.add_argument("--out", type=Path, required=True, help="JSON file to write")
+    cr.add_argument("--all", action="store_true", help="also list songs that already have a confirmed.json")
+    ca = sub.add_parser("confirm-apply", help="write WORK/<stem>/confirmed.json from the agent's / owner's answers")
+    ca.add_argument("answers", type=Path, help="JSON list of {stem, first_vocal_s, source, genius_url, genius_order, "
+                                               "opens_with, note, checked_by}")
+    ca.add_argument("--work", type=Path, required=True)
     st = sub.add_parser("set", help="plan the order (BPM/key/energy) and render the whole set")
     st.add_argument("songs", nargs="+", type=Path)
     st.add_argument("--work", type=Path, required=True)
@@ -560,7 +573,7 @@ def main(argv=None) -> None:
                              "hears less than the critic that ran at the end of the render")
     args = ap.parse_args(argv)
     global MVSEP_ROOT, SECTIONS
-    MVSEP_ROOT = args.mvsep_root
+    MVSEP_ROOT = getattr(args, "mvsep_root", None)
     SECTIONS = getattr(args, "sections", "auto")
     if args.cmd == "analyze":
         for s in args.songs:
@@ -575,7 +588,21 @@ def main(argv=None) -> None:
     if args.cmd == "intros":
         from .intros import run_intros      # deferred: intros imports this module's build_deck at call time
         run_intros(args.songs, args.work, args.out, native=not args.no_native, riser=args.riser,
-                   keep_wav=args.keep_wav)
+                   keep_wav=args.keep_wav, resume=args.resume)
+        return
+    if args.cmd == "confirm-requests":
+        from .confirmed import confirm_requests
+        reqs = confirm_requests(args.songs, args.work, include_all=args.all)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(reqs, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"confirm-requests: {len(reqs)} request(s) written to {args.out}; {len(args.songs) - len(reqs)} song(s) "
+              "skipped (no analysis yet, or already confirmed; --all lists the confirmed ones)")
+        return
+    if args.cmd == "confirm-apply":
+        from .confirmed import confirm_apply
+        for r in confirm_apply(args.answers, args.work):
+            print(f"{r['status']}: {r.get('stem')} " + (f"first_vocal_s={r['first_vocal_s']} -> {r['file']}"
+                                                         if r["status"] == "written" else r["reason"]))
         return
     before = _scratch_files(args.out)
     if args.cmd == "set":

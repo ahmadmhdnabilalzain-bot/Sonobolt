@@ -74,7 +74,7 @@ def test_ok_songs_get_an_mp3_a_report_row_and_the_markdown(tmp_path, stubbed):
     assert nat["native"]["pickup_ms"] == 958.6 and nat["native"]["seam"]["audible"] is False
     assert nat["native"]["kick_bars_added"] == [2] and nat["native"]["effective_cue"] == 11
     saved = json.loads((tmp_path / "out" / "intros_report.json").read_text())
-    assert [r["song"] for r in saved] == ["plain.mp3", "nat.mp3"]
+    assert [r["song"] for r in saved if "song" in r] == ["plain.mp3", "nat.mp3"] and "summary" in saved[-1]
     md = (tmp_path / "out" / "intros_report.md").read_text()
     assert "not a listening test" in md and "## Legend" in md and "first vocal in source (s)" in md and "vocal enters in file at (s)" in md and "| nat.mp3 | ok | native |" in md
     assert "engine cue bar 12" in md
@@ -165,7 +165,7 @@ def test_markdown_cells_cannot_break_the_table():
     row = intros.intro_row("a|b\nc.mp3", {"intro_kind": "generated", "native_intro_skipped": "x | y\nz"}, bpm=100.0,
                            intro_s=2.0, total_s=3.0, gain_db=-1.0, warnings=["w|1"])
     md = intros.render_markdown([row, intros.refused_row("p|q.mp3", "why | not\nreally")], native=True, riser=False)
-    table = [ln for ln in md.splitlines() if ln.startswith("| ")]
+    table = [ln for ln in md.split("## Scenarios")[0].splitlines() if ln.startswith("| ")]
     pipes = [ln.replace("\\|", "").count("|") for ln in table]
     assert len(set(pipes)) == 1
     assert "a\\|b c.mp3" in md and "why \\| not really" in md
