@@ -145,7 +145,7 @@ def test_the_summary_is_at_the_end_of_the_json_and_counts_every_song(
     ]  # a refused song is in the summary
     assert summary["by_flag"]["ok_generated"] == ["plain.mp3", "miss.mp3"]
     assert summary["by_flag"]["possible_missed_opening_vocal"] == ["miss.mp3"]
-    out = capsys.readouterr().out
+    out = intros.console_summary(summary)          # the CLI prints this; the library only logs it
     assert "4 songs, 3 ok, 1 refused" in out and "ok_generated: 2" in out
 
 

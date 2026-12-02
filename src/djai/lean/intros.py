@@ -285,5 +285,5 @@ def run_intros(songs: list[Path], work: Path, out: Path, *, native: bool = True,
     summary = summarize(rows)
     write_json(out / "intros_report.json", [*rows, {"summary": summary}])
     (out / "intros_report.md").write_text(render_markdown(rows, native=native, riser=riser), encoding="utf-8")
-    print(console_summary(summary))
+    log.info("%s", console_summary(summary))
     return rows

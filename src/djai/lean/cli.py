@@ -586,9 +586,10 @@ def main(argv=None) -> None:
                          v2["bar_offset_vs_v1"].get("beats"), [f["code"] for f in v2["qa"]["flags"]])
         return
     if args.cmd == "intros":
-        from .intros import run_intros      # deferred: intros imports this module's build_deck at call time
-        run_intros(args.songs, args.work, args.out, native=not args.no_native, riser=args.riser,
-                   keep_wav=args.keep_wav, resume=args.resume)
+        from .intros import console_summary, run_intros, summarize      # deferred: intros imports build_deck at call time
+        rows = run_intros(args.songs, args.work, args.out, native=not args.no_native, riser=args.riser,
+                          keep_wav=args.keep_wav, resume=args.resume)
+        print(console_summary(summarize(rows)))
         return
     if args.cmd == "confirm-requests":
         from .confirmed import confirm_requests
