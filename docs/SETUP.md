@@ -28,6 +28,8 @@ bash tools/local/setup.sh            # LEAN_ROOT defaults to $HOME/djai-lean; or
 
 `tools/local/setup.sh` is idempotent. It: finds Python 3.11 (`PYTHON=/path/to/python` overrides), creates `<LEAN_ROOT>/.venv`, installs packages with the same two `pip install` commands CI uses and the same `constraints-lean.txt`, checks ffmpeg and its rubberband filter, creates `work/` and `hf-cache/` folders, writes `<LEAN_ROOT>/local.env` (the clone's `PYTHONPATH`), and prints what is still manual. `SKIP_TORCH=1` skips the CPU torch step (about 200 MB; the stem model code needs it, the other tests do not).
 
+**Always run engine commands through `tools/local/run.sh`** (`bash tools/local/run.sh -m djai.lean.cli intros ...`, `bash tools/local/run.sh -m pytest ...`). It uses `$DJ/.venv` and `$DJ/hf-cache`, sets `PYTHONPATH`, `HF_HOME` and `DJAI_STEMS_BACKEND=htdemucs`, and rebuilds the venv by itself (about 5 minutes) when it is missing or lacks torch, demucs, beat_this or faster-whisper. Reason: in a cloud session the system python is not kept between restarts, so a bare `python3` loses its packages (seen 2 Dec 2026: batch songs refused with "No module named beat_this / demucs"), while `$DJ` survives.
+
 `LEAN_ROOT` ("lean root") is the folder holding `.venv`, `work/`, `hf-cache/` and `bin/`. On the owner's PC it is `C:\Users\Opera\Projects\DJAI-lean`; elsewhere pick anything outside the clone.
 
 ### The same thing by hand

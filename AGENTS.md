@@ -19,6 +19,7 @@ workflows) left `main` under DJAI-163 and stays at tag `archive/codex-era-202611
   probabilities. Keep "implemented", "measured on these songs" and "listening
   accepted" distinct when reporting.
 - Rules, not cases (DJAI-324): every adjustment, fix or owner comment is a general rule in code with a test, never a one-off for one song. The owner runs batches (20-30 songs now, about 250 later) to find and tune scenarios. No song names or song-specific constants in `src/`; a case-specific fact is a data file (like `WORK/<song>/confirmed.json`, DJAI-323), the logic behind it is a named rule or flag (`src/djai/lean/intro_rules.py`, `intro_flags.py`). Each rule lists its ledger id, its implementing symbol and its tests, and a test checks that. Batch reports must say which scenario hit which song and how often.
+- Environment: run every engine command and test through `bash tools/local/run.sh ...` (venv in `$DJ/.venv`, self-healing); never the bare system `python3` (its packages vanish when a cloud session restarts).
 - Compute: the user's own PC or the session workspace (DJAI-099; Ubicloud account
   suspended). GitHub-hosted runners are fine for source CI.
 - Git: work on a `claude/` branch, open a PR, merge only with passing tests.
