@@ -308,6 +308,7 @@ def test_flam_30ms_detected_mix_only(tmp_path):
     assert f[0]["severity"] >= 0.4 and f[0]["fix"]["value_ms"] == pytest.approx(-30, abs=4)
 
 
+@pytest.mark.slow
 def test_flam_30ms_detected_with_deck_tracks(tmp_path):
     rep = critique(build(tmp_path / "d", flam_ms=30.0, deck_tracks=True))
     f = [x for x in rep["findings"] if x["code"] == "flam"]
@@ -512,6 +513,7 @@ print(json.dumps({"growth_mb": (peak - base) / 1024, "errors": list(rep["errors"
 """
 
 
+@pytest.mark.slow
 def test_twenty_minute_mix_memory_bounded(tmp_path):
     """DJAI-064: the critics stream. A 20-minute mix is reviewed in a fresh process
     whose peak resident set grows by well under what loading it would take (the
@@ -581,6 +583,7 @@ def test_intro_bleed_respects_bed_policy(tmp_path, policy, risk, flagged):
         assert f and f[0].severity == flagged
 
 
+@pytest.mark.slow
 def test_pickup_word_in_fill_window_is_not_a_dominant_fx(tmp_path):
     """A carried pickup word sits in the fill window (not in the reference bars): the
     estimate would call it a +20 dB 'fill'; with the vocal stem it is recognised."""

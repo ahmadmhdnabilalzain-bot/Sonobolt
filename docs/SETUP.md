@@ -21,8 +21,8 @@ Linux (Debian or Ubuntu, as in CI): `sudo apt-get install -y ffmpeg libsndfile1`
 ## 2. Clone and run the setup script
 
 ```sh
-git clone https://github.com/ahmadmhdnabilalzain-bot/djai-engine.git
-cd djai-engine
+git clone https://github.com/ahmadmhdnabilalzain-bot/Sonobolt.git
+cd Sonobolt
 bash tools/local/setup.sh            # LEAN_ROOT defaults to $HOME/djai-lean; or: bash tools/local/setup.sh /path/you/like
 ```
 
@@ -99,7 +99,7 @@ Other models are fetched by the libraries that use them on first use into `HF_HO
 
 ## 6. Test songs (private draft releases)
 
-The owner's test songs and his MVSEP reference stems are not in Git. They are assets of three **draft** (private) releases of `ahmadmhdnabilalzain-bot/djai-engine`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/djai-engine/releases --jq '.[] | select(.draft) | .tag_name'`.
+The owner's test songs and his MVSEP reference stems are not in Git. They are assets of three **draft** (private) releases of `ahmadmhdnabilalzain-bot/Sonobolt`. You need `gh auth login` as an account with access to the repository; that login is the account owner's action, not something a script does for you. Draft releases are visible to `gh release list` and `gh release view` for such an account; if a tag does not resolve, list them through the API: `gh api repos/ahmadmhdnabilalzain-bot/Sonobolt/releases --jq '.[] | select(.draft) | .tag_name'`.
 
 | Tag | Assets (listed 5 Nov 2026) | Total |
 |---|---|---|
@@ -110,7 +110,7 @@ The owner's test songs and his MVSEP reference stems are not in Git. They are as
 Fetch (do this only when you need them; the totals above are real):
 
 ```sh
-R=ahmadmhdnabilalzain-bot/djai-engine; W=<LEAN_ROOT>/work
+R=ahmadmhdnabilalzain-bot/Sonobolt; W=<LEAN_ROOT>/work
 gh release download djai-private-playlist24-inputs-20261015 -R $R -p '*.mp3' -p '*.json' -D $W/inputs
 # the scripts expect inputs/NN.mp3: drop the hash from the names
 cd $W/inputs && for f in [0-9][0-9]-*.mp3; do mv "$f" "${f%%-*}.mp3"; done

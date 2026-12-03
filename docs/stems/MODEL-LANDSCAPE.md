@@ -428,7 +428,7 @@ Two things change how we should spend measurement time. First, the public leader
 
 ## Sources
 
-[STUDY]: https://github.com/ahmadmhdnabilalzain-bot/djai-engine/blob/claude/stem-models-research-20261105/docs/STEM-MODELS-RESEARCH.md
+[STUDY]: https://github.com/ahmadmhdnabilalzain-bot/Sonobolt/blob/claude/stem-models-research-20261105/docs/STEM-MODELS-RESEARCH.md
 [ALG]: https://mvsep.com/en/algorithms
 [ALG49]: https://mvsep.com/algorithms/49
 [ALG43]: https://mvsep.com/algorithms/43

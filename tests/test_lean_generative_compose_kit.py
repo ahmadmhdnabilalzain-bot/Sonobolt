@@ -100,6 +100,7 @@ def test_one_bad_file_refuses_the_whole_kit(tmp_path):
         Kit.load(tmp_path)
 
 
+@pytest.mark.slow
 def test_the_renderer_uses_the_kit_for_roles_it_has_and_the_synth_for_the_rest(tmp_path):
     k = Kit.load(_kit(tmp_path))
     arr = compose(Conditioning(style="house", bars=4, energy=[0.7], seed=3, tracks=("drums",)))
@@ -245,6 +246,7 @@ def test_a_balanced_render_reports_its_measurements_and_sums_to_the_mix():
     assert "stem_gain_db" not in raw.meta["balance"] and np.abs(raw.mix).max() > 0
 
 
+@pytest.mark.slow
 def test_the_pitched_stems_are_stereo_with_a_mono_low_end_and_humanised_but_seeded():
     arr = compose(Conditioning(style="house", bars=4, energy=[0.8], seed=9, tracks=("chords", "lead")))
     a, b = render(arr, RATE), render(arr, RATE)

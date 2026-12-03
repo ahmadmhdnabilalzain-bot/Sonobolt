@@ -176,6 +176,7 @@ def _render_and_check(tmp, songs, name, **plan_kw) -> Rendered:
     return r
 
 
+@pytest.mark.slow
 def test_a_blended_set_never_writes_a_deck_past_its_mix_chorus(tmp):
     """Three songs, blend joins with the tempo hold, the last with its outro."""
     songs = [Song(tmp, "a", 120, 1234.0), Song(tmp, "b", 124, 1777.0), Song(tmp, "c", 126, 2345.0, last=True)]
@@ -185,6 +186,7 @@ def test_a_blended_set_never_writes_a_deck_past_its_mix_chorus(tmp):
     assert all(h["gone_minus_handover_ms"] <= 0.0 for h in r.rep["handovers"])
 
 
+@pytest.mark.slow
 def test_the_checks_fail_when_the_release_bar_is_not_gated(tmp, monkeypatch):
     """Control: with the extra release bar left open the marker is rendered and the checks catch it."""
     gated = overlap._last_fade
@@ -203,18 +205,21 @@ def test_the_checks_fail_when_the_release_bar_is_not_gated(tmp, monkeypatch):
         _assert_deck_signals_silent_from(r.out, r.spans[0], r.end_frame(0))
 
 
+@pytest.mark.slow
 def test_no_verse_1_still_ends_on_the_mix_chorus(tmp):
     """The song opens with its chorus: no verse 1, so ``pick_cues`` falls back to ``full[1]``."""
     s = Song(tmp, "nov", 120, 1234.0, dict(verse=None, choruses=((8, 16), (24, 32))))
     _render_and_check(tmp, [s, Song(tmp, "nov_c", 124, 2345.0, last=True)], "noverse1")
 
 
+@pytest.mark.slow
 def test_a_mix_chorus_that_is_the_songs_last_chorus(tmp):
     s = Song(tmp, "lastc", 120, 1234.0, dict(verse=(8, 16), choruses=((16, 24),)))
     assert s.chorus_end == 24 < NB                       # only the verse-after-chorus follows it
     _render_and_check(tmp, [s, Song(tmp, "lastc_c", 124, 2345.0, last=True)], "lastchorus")
 
 
+@pytest.mark.slow
 def test_a_tempo_cut_ends_on_the_mix_chorus_too(tmp):
     songs = [Song(tmp, "cut_a", 100, 1234.0), Song(tmp, "cut_b", 150, 2345.0, last=True)]
     r = _render_and_check(tmp, songs, "cut", allow_cuts=True)
@@ -222,6 +227,7 @@ def test_a_tempo_cut_ends_on_the_mix_chorus_too(tmp):
     assert r.rep["handovers"][0]["gone_minus_cut_ms"] <= 0.0
 
 
+@pytest.mark.slow
 def test_the_last_song_without_an_outro_stops_on_the_chorus_end_with_a_fade(tmp):
     songs = [Song(tmp, "f_a", 120, 1234.0), Song(tmp, "f_b", 124, 2345.0, last=True, outro=False)]
     last = songs[1].deck
