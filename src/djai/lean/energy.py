@@ -421,7 +421,7 @@ class ReccoBeatsProvider:
     def _get(self, path: str, **params):
         url = f"{self.base}/{path}" + (("?" + urllib.parse.urlencode(params)) if params else "")
         req = urllib.request.Request(url, headers={"Accept": "application/json",
-                                                   "User-Agent": "djai-engine/0.1 (energy lookup)"})
+                                                   "User-Agent": "sonobolt/0.1 (energy lookup)"})
         last = None
         for attempt in range(3):
             try:

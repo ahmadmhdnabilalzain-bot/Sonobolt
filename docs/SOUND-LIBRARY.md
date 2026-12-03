@@ -169,7 +169,7 @@ fallbacks).
 ## Rebuild
 
 ```sh
-cd djai-engine && source ../work/.venv/bin/activate && export PYTHONPATH=src
+cd Sonobolt && source ../work/.venv/bin/activate && export PYTHONPATH=src
 python -m djai.lean.sounds fetch /home/claude/work/sounds/raw     # ~430 MB from GitHub, pinned commits
 python -m djai.lean.sounds synth /home/claude/work/sounds/raw     # writes raw/djai-synth (~35 s)
 python -m djai.lean.sounds build /home/claude/work/sounds/raw /home/claude/work/sounds/lib   # ~75 s
