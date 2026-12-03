@@ -127,3 +127,13 @@ def test_a_high_mood_track_never_gets_verse_or_bridge(tmp_path):
     assert first["label"] == "breakdown" and first["qa"]["relabelled_from"] == "verse"
     assert {s["qa"].get("rekordbox_label") for s in rec["sections"]} <= \
         {"Intro", "Up", "Down", "Chorus", "Outro", None}
+
+
+def test_record_source_carries_the_content_bounds(tmp_path):
+    x, _ = edm()
+    rec = record.assemble(make_track(tmp_path, x, 60, name="c"))
+    c = rec["sections_status"]["content"]
+    assert rec["source"]["content_start_s"] == c["content_start_s"] < 1.0
+    assert rec["source"]["content_end_s"] == c["content_end_s"] > 100.0
+    bare = record.assemble(make_track(tmp_path, x, 60, with_waveform=False, name="d"))
+    assert "content_start_s" not in bare["source"]
