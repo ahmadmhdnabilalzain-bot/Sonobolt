@@ -4,6 +4,12 @@ Status: **proposal, no code**. Written 3 Dec 2026 by a helper session for the co
 for this instruction are **not** added here (the brief allowed one file); the coordinator adds the DJAI number and the
 `docs/CHECKLIST.md` line in the first implementation PR (DJAI-131).
 
+**Owner decisions taken 3 Dec 2026 (relayed by the coordinator; ledger DJAI-334):** (1) a finished mix stays in the
+customer's library **as long as the account exists** (until they delete it or close the account, like Spotify); songs and
+stems are still deleted when the mix is ready (DJAI-157). (2) The UI is a **simple player** (play/pause, seek, lock-screen
+controls) with invisible protections behind it (no download button or file URL, sign-in, short-lived signed stream
+pieces, rate limits); **no DRM**. Watermark and AES-128 HLS below stay recommendations, not decisions.
+
 Owner, 3 Dec 2026, verbatim: "another fundamental change to the app. no more downloading option. people can stream from
 the app only. but we need to make sure that it keeps working even if someone minimize the window on phone or laptop if
 he played a file. the same way spotify works".
@@ -22,8 +28,8 @@ accepted = nothing.** Costs are indicative list prices from third-party pages, n
    first step, **progressive MP3 with Range**. Both are served from our own host behind per-request auth (section 2).
 3. "No download" on the web means **no download button and no full-file URL**. It is a speed bump, not protection: any
    stream can be recorded (section 3). Real DRM costs money and still does not stop recording; not recommended now.
-4. The legal pages change in many places: "24 h link, download it, no backup" becomes "listen in your account for N days"
-   (section 4). The owner must pick N.
+4. The legal pages change in many places: "24 h link, download it, no backup" becomes "your mix stays in your library
+   while your account exists" (section 4). Storage for that is cheap (about US$0.50 a year for 40 hours of mixes).
 5. Offline listening and guaranteed background behaviour on every phone need a **native app** (Capacitor or React Native);
    that is later work (docs/OWNER-LATER.md lists mobile apps and in-app purchase).
 
@@ -118,7 +124,8 @@ audio capture, loopback cable, screen recorder). Options by protection level:
 | 3. Level 2 plus **encrypted HLS (AES-128)** with the key behind the session | Casual `curl` of segments (key needs auth) | Same player-side capture; key is visible to the page | small; the key URL gets the same auth |
 | 4. **Real DRM** (Widevine, FairPlay, PlayReady via EME) | Saving the stream file in the clear on supported browsers; raises effort for tool-based copying | Analogue/loopback recording (always); some audio-only hardware paths are weaker than video L1 | Licence service US$100 to 500 a month for multi-DRM from vendors that publish prices (EZDRM about US$300, PallyCon usage-based, [Gumlet 2026 survey](https://www.gumlet.com/learn/video-drm-cost/)); packaging per codec; Safari needs FairPlay, which needs an Apple Developer deployment package approved only for a service "providing a streaming service to consumers" ([Apple FPS](https://developer.apple.com/streaming/fps/)); Widevine Cloud License Service retirement dated 13 Apr 2027 in one report, so vendor choice matters |
 
-**Recommendation: level 2 or 3 at launch, no DRM.** Reasons: the customer paid for **their own mix of their own songs**
+**Owner decided: simple player, no DRM** (level 1 at minimum). Watermark (2) and AES-128 (3) remain my recommended
+additions, cheap and invisible to the customer, not yet decided. Reasons for no DRM: the customer paid for **their own mix of their own songs**
 (Terms: users must hold the rights); the threat is leaked copies and link sharing, not mass piracy of a catalogue, so
 traceability matters more than perfect prevention; DRM adds vendor, Apple approval and months for little extra safety.
 Revisit DRM only if the owner later sells mixes of third-party catalogue. State "Streaming only; copies cannot be made
@@ -126,20 +133,45 @@ through Sonobolt" in the Terms, never "cannot be copied".
 
 ## 4. Product and legal consequences
 
-**How long can the customer stream?** Today: link 24 h from the email, mix deleted at 24 h, hard cap 48 h from the order
-(`MAX_LIFE_H`, `retention.py`; `app.py:130`). Stream-only needs a new rule. Options for the owner:
-- 30 days of streaming from delivery (my suggestion: long enough that "I cannot download" feels fair; storage is about
-  US$0.008 per month for an 8 h mix, negligible).
-- 7 days (closer to today's promise; less storage and less exposure under copyright takedown).
-- Until the customer deletes it or closes the account, with a cap (for example 12 months).
+**How long can the customer stream? Decided: while the account exists.** Today: link 24 h from the email, mix deleted at
+24 h, hard cap 48 h from the order (`MAX_LIFE_H`, `retention.py`; `app.py:130`). New rule: the finished mix is kept in the
+account's library until the customer deletes it or closes the account (Terms 5.5 already deletes all audio on account
+deletion). Songs and stems are still deleted at render ready (DJAI-157): only the finished mix changes.
 
-Whatever N is, the **audio deletion rule changes only for the finished mix**; songs and stems are still deleted at render
-ready (DJAI-157), which is the privacy point and should stay prominent.
+**Storage sizing (arithmetic; Azure hot LRS about US$0.018 per GB-month, third-party figure, unverified).** AAC 128 kbps is
+57.6 MB per audio hour, so one hour of mix costs about US$0.001 a month to keep:
+| Customer library | Size | Per month | Per year |
+|---|---|---|---|
+| One 1 h mix | 58 MB | US$0.001 | US$0.01 |
+| 40 h (typical heavy hobbyist, assumed) | 2.3 GB | US$0.04 | US$0.50 |
+| 500 h (a working DJ over years, assumed) | 29 GB | US$0.52 | US$6.2 |
+Against AED 100 (about US$27) per hour sold, keeping a mix a year costs under 0.1 percent of its price. Storage is
+not a reason to cap retention. A cool tier, if used, is cheaper still but adds per-read fees; not needed. If the owner
+later keeps a lossless master, size is about 10 times larger (not proposed).
+
+**Consequences of account-lifetime retention (new, must be decided or built):**
+- **Infrastructure rule:** the audio store has a lifecycle rule that deletes any audio older than 2 days as a second safeguard
+  (`PRIVACY.md` line 77, `infra/check-audio-store.sh`). Mixes need their **own container without that rule**; uploads and
+  stems keep the 2 day rule. The "2 days" safeguard text then applies to songs and stems only.
+- **Backups:** Terms say "we keep no backup". A library kept for years raises the loss risk (disk failure, a bad deploy).
+  Either keep that promise and accept that a lost mix is re-run or refunded (Terms 10.7), or add geo-redundant storage
+  (ZRS/GRS, a few cents) and change the wording to say we keep redundant copies of the mix only. Owner decision.
+- **Dormant accounts:** keeping audio forever for an unused account conflicts with data-minimisation under the UAE data law.
+  Suggest a notice and deletion after a long inactivity period (for example 24 months after the last sign-in, with
+  two email warnings). Owner decision.
+- **Deletion proof:** the deletion log (SHA-256 per deleted file) and the hash block list for takedowns apply to the library
+  too. Takedown disables the stream and deletes the mix as today.
+- **Account closure and refunds:** closing the account deletes the library (Terms 5.5 already says so); say plainly in the
+  Terms and in the sign-up flow that the customer loses the mixes, and offer a **final reminder before deletion**.
+- **Copyright exposure grows:** the service now holds third-party music (inside mixes) for years instead of 24 hours.
+  The "private tool, no catalogue, no sharing" position in `COPYRIGHT.md` still holds only because streaming is
+  private to the account. Flag for the lawyer (DJAI-105).
 
 **Wording that must change (every place found):**
 - `site-v3/src/legal/TERMS.md` clauses 1 summary (lines 15 to 16), 3.3, 5.5, 9 (title "Download period and deletion",
-  9.1 to 9.4, 9.8, 9.9), 10.5, 10.7, 11 (the "post your download link" line), 12.2, 17.2, 17.4. Delivery becomes "available
-  to stream in your account"; the "no backup, download in time" risk language (9.2, 9.8) goes; "copy" remedies need
+  9.1 to 9.4, 9.8, 9.9), 10.5, 10.7, 11 (the "post your download link" line), 12.2, 17.2, 17.4. Delivery becomes "added to
+  your library, to stream while your account exists"; the "no backup, download in time" risk language (9.2, 9.8) goes
+  (or becomes the redundancy wording above); "copy" remedies need
   a streaming equivalent (re-run or refund when the stream is faulty).
 - `PRIVACY.md` retention table lines 77 to 82, clause on tokens (about 120), the "download links" in the processors table (60 to 62), and a
   new row: stream logs (session id, bytes served, time) with a retention period. Streaming adds a data category (listening
@@ -148,7 +180,7 @@ ready (DJAI-157), which is the privacy point and should stay prominent.
   mirrors and the `.ar.md` Arabic versions (all six pairs). Legal-checklist item: has a lawyer reviewed that "stream only"
   is acceptable consumer terms in the UAE (no lawyer has read these documents yet, DJAI-105).
 - A consumer-fairness point for the owner: someone who paid AED 800 for an 8 h mix and **cannot keep it** may complain.
-  The refund path (Terms 10.7) should cover "stream faulty or unavailable", and the stream period must be stated before payment.
+  The refund path (Terms 10.7) should cover "stream faulty or unavailable", and "streaming only, kept while your account exists" must be stated before payment.
 - Mail templates (`web/mail.py`): "download link, 24 h" becomes "your mix is ready, listen in your account".
 - Site copy: `site-v3/src/app/copy.mjs`, FAQ and pricing pages that say "download" or "24 hour link".
 
@@ -175,16 +207,16 @@ the site is installable but has no offline behaviour; do not add one for audio.
 
 | PR | Title | Owner of files (one Sonnet session each) | Notes |
 |---|---|---|---|
-| S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (new `stream_hours`, byte cap), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log. Remove `download=1`, `/download/{token}` returns 410 with a "listen in your account" page; keep `job_for_token` for old links during one release. |
+| S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (byte cap, rate limits), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log. Remove `download=1`, `/download/{token}` returns 410 with a "listen in your library" page; keep `job_for_token` for old links during one release. |
 | S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
 | S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
-| S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | New rule `stream_hours` from delivery; keep 48 h cap only for songs and stems. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
-| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for owner decisions 1 and 2. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
+| S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | Mix kept until the customer deletes it or the account closes (remove `retention_hours` and the 48 h cap for the **mix only**; keep both for songs and stems); a separate audio container without the 2 day lifecycle rule (`infra/`); a "delete this mix" action; dormant-account sweep if the owner agrees. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
+| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for open owner decisions 1 to 3. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
 | S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
 | S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
 
 S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. Intros
-(PR #324) rebases onto S1 after owner decision 4.
+(PR #324) rebases onto S1 after open owner decision 5.
 
 **Tests**
 - Unit (CI, `pytest`): token HMAC and expiry; wrong account 403; expired 410; Range 206 with `Content-Range`; byte-cap 429;
@@ -205,20 +237,22 @@ S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 an
   tab kills); (6) desktop Chrome, Safari, Firefox, Edge: minimise and hidden tab 10 min; (7) network drop 30 s, recovery;
   (8) AirPods and Bluetooth buttons. Real-device cloud services could automate some of this; **not evaluated**.
 
-## 6. Owner decisions (short list)
+## 6. Owner decisions
 
-1. **How long can a customer stream a finished mix?** 7 days, 30 days (suggested), or until deleted with a cap?
-2. **Streaming wording in the Terms.** OK to say "streaming only, copies cannot be made through Sonobolt" and to refund a
-   faulty stream, given the customer cannot keep the file?
-3. **Protection level.** Level 2 or 3 (watermark plus encrypted HLS), no DRM at launch? (Recommended.) DRM later only if
-   third-party catalogue is ever sold.
-4. **Intros (AED 5):** stream-only too, or the single downloadable product? (A DJ needs the file.)
-5. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
+Already taken (3 Dec): stream period = account lifetime; simple player, no DRM.
+
+Still open:
+1. **Terms wording.** OK to say "streaming only, copies cannot be made through Sonobolt" and to refund a faulty stream,
+   given the customer cannot keep the file?
+2. **Backups.** Keep "no backup" (a lost mix is re-run or refunded), or keep redundant copies of mixes and say so?
+3. **Dormant accounts.** Delete the library after a long inactivity (suggest 24 months, two warnings), or keep forever?
+4. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
+   Watermark key (OWNER-LATER item 5) needed first.
+5. **Intros (AED 5):** stream-only too, or the single downloadable product? (A DJ needs the file.)
+6. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
    (Capacitor) date for offline and guaranteed lock-screen behaviour?
-6. **Format order.** A (progressive, fast) then B (HLS), as proposed, or straight to HLS?
-7. **Hosting for audio bytes.** Stay on the app host at launch (simplest), or Cloudflare R2 for zero egress? Needs the
-   Cloudflare media-proxy terms checked first.
-8. **Watermark key** (OWNER-LATER item 5) generated, so S6 can turn watermarking on.
+7. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
+8. **Hosting for audio bytes.** App host at launch (simplest), or Cloudflare R2 for zero egress (terms check first)?
 
 ## Sources (web, read 3 Dec 2026, snippets only; follow the link before relying on a figure)
 
