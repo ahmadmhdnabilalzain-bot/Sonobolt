@@ -28,6 +28,8 @@ import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from .analysis import metadata as _md
+
 API = "https://lrclib.net/api"
 USER_AGENT = "Sonobolt/1.0 (https://sonobolt.com; support@sonobolt.com)"          # C9: who is asking, and how to reach us
 CACHE_NAME = "lyrics_ref.json"
@@ -38,9 +40,6 @@ def lookup_allowed() -> bool:
     return value == "1" if value else os.environ.get("DJAI_PRODUCTION") != "1"
 
 
-_LRC_TIME = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
-
-
 # ---------------------------------------------------------------- metadata
 def _fold(s: str) -> str:
     s = unicodedata.normalize("NFKD", s or "")
@@ -49,14 +48,12 @@ def _fold(s: str) -> str:
 
 
 def clean_title(title: str) -> str:
-    t = re.sub(r"\s*[\(\[](feat|ft|with)\.?[^\)\]]*[\)\]]", "", title or "", flags=re.I)
-    t = re.sub(r"\s+-\s+(.*remaster.*|original.*|radio edit.*|single version.*|pilule bleue.*|"
-               r"live.*|edit.*|extended.*|mono.*|stereo.*)$", "", t, flags=re.I)
-    return t.strip().rstrip(".").strip()
+    """Title for a lookup: ``analysis.metadata.query_title`` (the one cleaner; the record keeps remix names)."""
+    return _md.query_title(title or "")
 
 
 def primary_artist(artist: str) -> str:
-    return re.split(r"\s*(?:/|,|&|;| feat\.? | ft\.? | x )\s*", artist or "", flags=re.I)[0].strip()
+    return _md.primary_artist(artist)
 
 
 def _audio_path(track_dir: Path, record: dict | None) -> Path | None:
@@ -107,20 +104,89 @@ def track_meta(track_dir: str | Path) -> dict:
 
 
 # ---------------------------------------------------------------- LRC parsing
-def parse_lrc(text: str | None) -> list[dict]:
-    """``[mm:ss.xx] text`` -> [{"t": seconds, "text": str}] sorted by time.
-    Empty-text lines are kept: LRCLIB uses them to mark instrumental gaps."""
-    out = []
+_STAMP = r"\[(\d+):(\d{1,2})(?:[.:](\d+))?\]"
+_LEAD_STAMPS = re.compile(rf"^\s*(?:{_STAMP}\s*)+")
+_ONE_STAMP = re.compile(_STAMP)
+_WORD_TAG = re.compile(r"<(\d+):(\d{1,2})(?:[.:](\d+))?>")
+_HEADER_TAG = re.compile(r"^\s*\[([A-Za-z]+)\s*:(.*)\]\s*$")
+_CREDIT_KW = (r"lyrics?|words?|music|composer|composed|written|writer|lyricist|produced|producer|arranged|arranger|"
+              r"arrangement|mixed|mixing|mastered|mastering|engineer(?:ed)?|vocals?|artist|title|album|publisher|"
+              r"label|original|performed|translation|translated|كلمات|الكلمات|ألحان|لحن|توزيع|غناء|إنتاج|تأليف|"
+              r"作词|作曲|编曲|原唱|词|曲")
+_CREDIT = re.compile(rf"^\s*(?:(?:{_CREDIT_KW})(?:\s+\w+){{0,2}}\s*[:：]|"
+                     r"(?:lyrics|music|words|written|composed|produced|arranged|mixed|mastered|performed)"
+                     r"(?:\s+and\s+\w+)?\s+by\b)", re.I | re.U)
+CREDIT_WINDOW_S = 15.0       # credit lines are only dropped in the leading block, before the first sung line
+
+
+def _stamp_seconds(minutes: str, seconds: str, frac: str | None) -> float:
+    """``mm:ss`` plus a 1-3+ digit fraction ("5" is half a second, "50" and "500" too, "05" is 50 ms)."""
+    return int(minutes) * 60 + int(seconds) + (int(frac) / 10 ** len(frac) if frac else 0.0)
+
+
+def parse_lrc_ex(text: str | None) -> dict:
+    """Parse LRC text. Returns {"lines": [{"t", "text"[, "words"]}] sorted by time, "offset_s", "dropped"}.
+
+    * ``[offset:+500]`` is milliseconds; per the LRC convention a positive value shows the lyrics EARLIER, so every
+      time is ``stamp - offset`` (clamped at 0). ``offset_s`` is the shift applied (``-offset``).
+    * Enhanced word tags ``<mm:ss.xx>`` never stay in the text; they become ``words`` [{"t","text"}] (also shifted).
+    * Several stamps on one line give one entry each. Empty-text lines are kept (instrumental gap markers).
+    * Header tags ([ar:] [ti:] ...) and credit lines in the leading block (``CREDIT_WINDOW_S``) are dropped;
+      ``dropped`` counts them (a number, never the text).
+    """
+    offset_ms, dropped, raw_lines = 0.0, 0, []
     for raw in (text or "").splitlines():
-        stamps = list(_LRC_TIME.finditer(raw))
-        if not stamps:
+        h = _HEADER_TAG.match(raw)
+        if h:
+            if h.group(1).lower() == "offset":
+                try:
+                    offset_ms = float(h.group(2).strip())
+                except ValueError:
+                    pass
+            dropped += 1
             continue
-        body = _LRC_TIME.sub("", raw).strip()
-        for m in stamps:
-            sec = float(m.group(2).replace(":", "."))
-            out.append({"t": int(m.group(1)) * 60 + sec, "text": body})
+        lead = _LEAD_STAMPS.match(raw)
+        if not lead:
+            continue
+        stamps = [_stamp_seconds(*m.groups()) for m in _ONE_STAMP.finditer(lead.group(0))]
+        raw_lines.append((stamps, raw[lead.end():]))
+    shift = -offset_ms / 1000.0
+    out = []
+    for stamps, body in raw_lines:
+        tags = list(_WORD_TAG.finditer(body))
+        words, plain = [], body
+        if tags:
+            plain = _WORD_TAG.sub("", body)
+            head = body[:tags[0].start()].strip()
+            if head:
+                words.append({"t": stamps[0], "text": head})
+            for k, m in enumerate(tags):
+                end = tags[k + 1].start() if k + 1 < len(tags) else len(body)
+                seg = body[m.end():end].strip()
+                if seg:
+                    words.append({"t": _stamp_seconds(*m.groups()), "text": seg})
+        plain = re.sub(r"\s+", " ", plain).strip()
+        for st in stamps:
+            entry = {"t": max(0.0, st + shift), "text": plain}
+            if words:
+                d = st - stamps[0]
+                entry["words"] = [{"t": max(0.0, w["t"] + d + shift), "text": w["text"]} for w in words]
+            out.append(entry)
     out.sort(key=lambda d: d["t"])
-    return out
+    kept, leading = [], True
+    for e in out:
+        if leading and e["text"]:
+            if e["t"] <= CREDIT_WINDOW_S and _CREDIT.match(e["text"]):
+                dropped += 1
+                continue
+            leading = False
+        kept.append(e)
+    return {"lines": kept, "offset_s": shift, "dropped": dropped}
+
+
+def parse_lrc(text: str | None) -> list[dict]:
+    """``[mm:ss.xx] text`` -> [{"t": seconds, "text": str}] sorted by time (see ``parse_lrc_ex``)."""
+    return parse_lrc_ex(text)["lines"]
 
 
 def plain_lines(text: str | None) -> list[dict]:
@@ -136,25 +202,61 @@ def reference_lines(ref: dict | None) -> list[dict]:
 
 
 # ---------------------------------------------------------------- candidate choice
+TITLE_MIN = 0.7          # title similarity below this is a different song
+ARTIST_MIN = 0.35        # best credited-artist similarity below this is another artist
+DURATION_TOL_S = 20.0    # candidate length vs this file; a longer gap is another edit, not this recording
+CONTAIN_CAP = 0.65       # containment ("Love" in "Lovely Day", "Yellow" in "Yellow Submarine") never reaches TITLE_MIN
+
+
+def _contains_tokens(short: list[str], long: list[str]) -> bool:
+    n = len(short)
+    return n > 0 and any(long[i:i + n] == short for i in range(len(long) - n + 1))
+
+
 def _sim(a: str, b: str) -> float:
-    a, b = _fold(a), _fold(b)
-    if not a or not b:
+    """Folded similarity 0..1. Equal -> 1.0. One side's words inside the other's -> at most ``CONTAIN_CAP``
+    (a shared word is not the same title); otherwise the character-sequence ratio."""
+    fa, fb = _fold(a), _fold(b)
+    if not fa or not fb:
         return 0.0
-    if a in b or b in a:
+    if fa == fb:
         return 1.0
-    return SequenceMatcher(None, a, b).ratio()
+    ta, tb = fa.split(), fb.split()
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    ratio = SequenceMatcher(None, fa, fb).ratio()
+    if _contains_tokens(short, long_) or fa in fb or fb in fa:
+        return min(ratio, CONTAIN_CAP)
+    return ratio
+
+
+def artist_sim(requested: str, credited: str) -> float:
+    """Best match of any requested artist against any artist credited on the candidate ("A feat. B" vs "B")."""
+    want = _md.split_artists(requested) + ([requested] if requested else [])
+    have = _md.split_artists(credited) + ([credited] if credited else [])
+    return max((_sim(x, y) for x in want for y in have), default=0.0)
 
 
 def score_candidate(c: dict, duration: float | None, title: str, artist: str) -> float:
+    """Higher is better; -1e9 rejects. Rejected: instrumental, title below ``TITLE_MIN``, artist below ``ARTIST_MIN``
+    (when an artist was given), length further than ``DURATION_TOL_S`` from this file (when both are known)."""
     if c.get("instrumental"):
         return -1e9
-    ts = _sim(clean_title(c.get("trackName", "")), title)
-    ar = max(_sim(c.get("artistName", ""), artist), _sim(primary_artist(c.get("artistName", "")),
-                                                           primary_artist(artist))) if artist else 0.5
-    if ts < 0.55:
+    want = clean_title(title)
+    cand_raw = c.get("trackName", "")
+    cand = clean_title(cand_raw)
+    exact = bool(_fold(want)) and _fold(cand) == _fold(want)          # exact tier before fuzzy scoring
+    ts = 1.0 if exact else max(_sim(cand, want), _sim(cand_raw, title))
+    if ts < TITLE_MIN:
         return -1e9
-    dd = abs(float(c.get("duration") or 0) - duration) if duration and c.get("duration") else 30.0
+    ar = artist_sim(artist, c.get("artistName", "")) if artist else 0.5
+    if artist and ar < ARTIST_MIN:
+        return -1e9
+    have_dur = bool(duration and c.get("duration"))
+    dd = abs(float(c.get("duration") or 0) - duration) if have_dur else 30.0
+    if have_dur and dd > DURATION_TOL_S:
+        return -1e9
     return (-min(dd, 60.0) + (25.0 if c.get("syncedLyrics") else 0.0) + 10 * ts + 8 * ar
+            + (4.0 if exact else 0.0)
             - (5.0 if not (c.get("syncedLyrics") or c.get("plainLyrics")) else 0.0))
 
 
@@ -165,6 +267,38 @@ def best_candidate(cands: list[dict], duration: float | None, title: str, artist
         return None
     scored.sort(key=lambda x: -x[0])
     return scored[0][1]
+
+
+# ---------------------------------------------------------------- wrong-song guard (BL-1)
+TEXT_GATE_DICE = 0.5     # a placeholder from a published method, not measured on our songs
+GATE_MIN_CHARS = 20      # below this much text on either side the check has no evidence and does not reject
+
+
+def _bigrams(text: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for i in range(len(text) - 1):
+        out[text[i:i + 2]] = out.get(text[i:i + 2], 0) + 1
+    return out
+
+
+def text_dice(a: str, b: str) -> float:
+    """Character-bigram Dice coefficient (multiset) of two folded texts, 0..1. Empty / one-letter input gives 0."""
+    ba, bb = _bigrams(_fold(a).replace(" ", "")), _bigrams(_fold(b).replace(" ", ""))
+    na, nb = sum(ba.values()), sum(bb.values())
+    if not na or not nb:
+        return 0.0
+    return 2.0 * sum(min(n, bb.get(g, 0)) for g, n in ba.items()) / (na + nb)
+
+
+def text_gate(ref_lines: list[dict], words: list[dict], threshold: float = TEXT_GATE_DICE) -> dict:
+    """Is this reference the same song as the transcription? Dice between the reference text and our own ASR words.
+    Returns {"dice", "ok", "checked"}; ``checked`` False (and ``ok`` True) when either side is too short to judge."""
+    ref_text = " ".join(r.get("text", "") for r in ref_lines)
+    asr_text = " ".join(str(w.get("word", "")) for w in words)
+    if min(len(_fold(ref_text).replace(" ", "")), len(_fold(asr_text).replace(" ", ""))) < GATE_MIN_CHARS:
+        return {"dice": None, "ok": True, "checked": False}
+    d = text_dice(ref_text, asr_text)
+    return {"dice": round(d, 4), "ok": d >= threshold, "checked": True}
 
 
 # ---------------------------------------------------------------- network
@@ -183,7 +317,12 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
     import requests     # deferred: requests is only needed when LRCLIB is queried
 
     s = session or requests.Session()
-    t, a = clean_title(title), primary_artist(artist)
+    ladder = _md.query_ladder(title, artist)
+    if not ladder:                       # placeholder metadata ("Unknown", "Track 01"): nothing to ask
+        return []
+    if _md.is_placeholder(artist):
+        artist = ""
+    t, a = _md.query_title(title), _md.primary_artist(artist)    # the bracket-stripped rung leads
     found: dict[int, dict] = {}
     queries = []
     if a and duration:
@@ -193,6 +332,9 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
     queries.append(("search", {"q": f"{t} {a}".strip()}))
     if a and a != artist:
         queries.append(("search", {"track_name": t, "artist_name": artist}))
+    for rt, ra in ladder:                # exact title as given, then the track-number-stripped title
+        if (rt, ra) != (t, a):
+            queries.append(("search", {"track_name": rt, "artist_name": ra} if ra else {"q": rt}))
     errors = 0
     for kind, params in queries:
         res = None
