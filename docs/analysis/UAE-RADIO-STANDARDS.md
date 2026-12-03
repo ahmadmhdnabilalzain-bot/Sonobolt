@@ -135,10 +135,12 @@ Owner decision relayed by the coordinator on 3 December 2026. It supersedes the
 - **Trimmed categories:** profanity, slurs/hate, religious expletives, explicit
   sexual words, drugs/alcohol words, LGBT reference words.
 - **Violence words are not trimmed.**
-- Not covered by the decision (open, not decided here): insults to the state,
-  rulers or national symbols, and religious mockery. These were "reject" rows in
-  section 5; with a words-only rule they need an owner answer on whether to trim
-  the words or leave them.
+- Insults to the state, rulers or national symbols, and religious mockery:
+  **coordinator's call (3 Dec), within the owner's "cut words only" decision.**
+  These are themes, not words, so they get no separate category. Words inside
+  them that fall into a listed category (religious expletives, slurs,
+  profanity) are trimmed; nothing else is. The "reject" rows in section 5 for
+  these are not used.
 - Consequence for matching: theme-level detection (section 6) is not needed for
   the clean version. Only word and phrase lists with timestamps matter.
 - **Primary law texts were not read.** Decree-Law 55/2023 Art. 17, the 20
