@@ -423,3 +423,4 @@ Includes track analysis.
 - [ ] DJAI-356 Full deep dive of clm2609/VirtualDJ and its music-tempo BPM library (extends DJAI-354; replaces the one-line first pass). Deliverable docs/research/deep/virtualdj.md. In progress.
 - [x] DJAI-357 Owner: no rekordbox format export and no DJ-software export of the analysis. Closes #359 F12, #359 F22, #360 F20, and the compare-harness idea needing an owner export (#359 F23). In force.
 - [x] DJAI-358 Owner: no matching mix; no reference-match mastering option. Closes #358 (7) and #347 (8.7). In force.
+- [ ] DJAI-359 Owner: keep the mashup built in. Rule-based mashup scorer (our ClubCraft M14 idea) with a hook for a learned re-ranker (COCOLA). No COCOLA weights downloaded or committed until used; Mix may use the transition-clash check. Package J, branch claude/build-j-mashup-20261203. In progress.
