@@ -1,46 +1,87 @@
 # version: en-v1
 # language: en
-# status: provisional, strong words and slurs only (coordinator's choice, ANALYSIS-SPEC section 3.2)
+# status: provisional. Categories follow the owner's clean-version policy of 3 Dec 2026 (policy.json).
 # origin: written for this project; no third-party list text copied (see README.md)
-# format: term | severity | flags
-#   severity: strong | slur   (mild words are not listed in v1)
-#   flags: verb  = also match -ed -ing -in -er -ers forms
-#          exact = this exact spelling only, no plural
-#          fuzzy = also match one edit away (terms of 7+ letters only)
+# format: term | category | flags      one entry per line, # for comments
+#   category: must exist in policy.json (profanity, slur, religious_expletive, sexual, drug_alcohol, lgbt, violence)
+#   flags (comma separated):
+#     verb          also match -ed -ing -in -er -ers forms
+#     exact         this exact spelling only, no plural
+#     fuzzy         also match one edit away (terms of 7+ letters only)
+#     needs:a/b/c   match only if one of the words a, b, c is within 3 words of it
+#     unless:a/b/c  do not match if one of the words a, b, c is within 3 words of it
 # Every term is matched as a whole token. Plurals (-s, -es, -ies) are added unless "exact".
-fuck | strong | verb
-motherfuck | strong | verb, fuzzy
-mothafuck | strong | verb
-muthafuck | strong | verb
-fucka | strong | exact
-fuckas | strong | exact
-mothafucka | strong | exact
-mothafuckas | strong | exact
-muthafucka | strong | exact
-fuckboy | strong
-fuckface | strong
-fuckhead | strong
-fucktard | strong
-shit | strong | verb
-shitty | strong | exact
-bullshit | strong | verb
-horseshit | strong
-shithead | strong
-cunt | strong
-bitch | strong | verb
-bitchy | strong | exact
-asshole | strong
-dickhead | strong
-dick | strong
-cock | strong
-cocksucker | strong | fuzzy
-pussy | strong
-whore | strong
-slut | strong
-twat | strong
-jizz | strong
-blowjob | strong
-handjob | strong
+# Violence has no entries: violence words are not trimmed.
+
+# ---- profanity
+fuck | profanity | verb
+motherfuck | profanity | verb, fuzzy
+mothafuck | profanity | verb
+muthafuck | profanity | verb
+fucka | profanity | exact
+fuckas | profanity | exact
+mothafucka | profanity | exact
+mothafuckas | profanity | exact
+muthafucka | profanity | exact
+fuckboy | profanity
+fuckface | profanity
+fuckhead | profanity
+fucktard | profanity
+shit | profanity | verb
+shitty | profanity | exact
+bullshit | profanity | verb
+horseshit | profanity
+shithead | profanity
+cunt | profanity
+bitch | profanity | verb
+bitchy | profanity | exact
+bastard | profanity
+asshole | profanity
+arsehole | profanity
+ass | profanity | unless:donkey/mule/jackass
+dickhead | profanity
+twat | profanity
+wanker | profanity
+bollocks | profanity | exact
+piss | profanity | verb
+whore | profanity
+slut | profanity
+skank | profanity
+hoe | profanity | unless:garden/rake/shovel/dig/down
+
+# ---- explicit sexual words
+dick | sexual
+cock | sexual
+pussy | sexual
+cocksucker | sexual | fuzzy
+blowjob | sexual
+handjob | sexual
+jizz | sexual
+cum | sexual | exact
+cumming | sexual | exact
+horny | sexual | exact
+orgasm | sexual
+orgasmic | sexual | exact
+erection | sexual
+masturbate | sexual | verb
+masturbation | sexual
+porn | sexual
+pornography | sexual
+pornstar | sexual
+vagina | sexual
+penis | sexual
+clit | sexual
+clitoris | sexual
+tits | sexual | exact
+titties | sexual | exact
+boobs | sexual | exact
+nipple | sexual
+dildo | sexual
+vibrator | sexual
+threesome | sexual
+orgy | sexual
+
+# ---- slurs and hate terms
 nigga | slur
 niggaz | slur | exact
 nigger | slur
@@ -62,3 +103,81 @@ raghead | slur
 towelhead | slur
 coon | slur
 paki | slur
+
+# ---- religious terms used as expletives
+# "jesus" / "christ" / "god" are not listed: a word list cannot tell an expletive from a hymn or a prayer.
+goddamn | religious_expletive | verb
+goddamnit | religious_expletive | exact
+goddammit | religious_expletive | exact
+damn | religious_expletive | exact
+damned | religious_expletive | exact
+dammit | religious_expletive | exact
+damnit | religious_expletive | exact
+hell | religious_expletive | needs:what/bloody/yeah/no/raise/raising/go/outta/hot
+
+# ---- LGBT reference words (the slurs above are in "slur")
+gay | lgbt | unless:apparel/merry/happy/cheerful/bright/colors/colours/carefree/jolly/festive/gaily
+lesbian | lgbt
+homosexual | lgbt
+homosexuality | lgbt | exact
+bisexual | lgbt
+transgender | lgbt
+transsexual | lgbt
+lgbt | lgbt | exact
+lgbtq | lgbt | exact
+queer | lgbt | unless:feeling/fellow/old/thing/sort/street/folk/look/looking/fish
+
+# ---- drug and alcohol words
+cocaine | drug_alcohol
+heroin | drug_alcohol
+marijuana | drug_alcohol
+marihuana | drug_alcohol
+methamphetamine | drug_alcohol
+meth | drug_alcohol
+mdma | drug_alcohol | exact
+lsd | drug_alcohol | exact
+xanax | drug_alcohol | exact
+percocet | drug_alcohol
+oxycodone | drug_alcohol
+codeine | drug_alcohol
+fentanyl | drug_alcohol
+opium | drug_alcohol
+hashish | drug_alcohol
+ganja | drug_alcohol
+kush | drug_alcohol
+reefer | drug_alcohol
+bong | drug_alcohol
+crackhead | drug_alcohol
+junkie | drug_alcohol
+stoner | drug_alcohol
+narcotic | drug_alcohol
+drug | drug_alcohol
+weed | drug_alcohol | needs:smoke/smoking/smoked/blunt/joint/kush/roll/rolling/puff/dank/bag/bags/sell/selling/dealer/stash/high/pass/light/lit/cannabis/pot
+coke | drug_alcohol | needs:snort/snorting/snorted/line/lines/nose/powder/dealer/cocaine/blow/sniff/white
+joint | drug_alcohol | needs:smoke/smoking/smoked/roll/rolling/pass/weed/blunt/light/lit/puff/fat
+blunt | drug_alcohol | needs:smoke/smoking/smoked/roll/rolling/pass/weed/light/lit/puff
+pot | drug_alcohol | needs:smoke/smoking/smoked/weed/legalize/dealer/stash/high/brownies
+molly | drug_alcohol | needs:pill/pills/popping/pop/popped/rolling/drop/dropped/mdma/ecstasy/percs
+ecstasy | drug_alcohol | needs:pill/pills/popping/pop/popped/molly/mdma/rolling/dealer/drug/drugs/high
+crack | drug_alcohol | needs:cocaine/rock/rocks/pipe/smoke/smoking/smoked/dealer/head/heads/house/cook/cooking/coke/baby
+pills | drug_alcohol | exact | needs:pop/popping/popped/xanax/molly/percs/percocet/dealer/addicted/swallow
+alcohol | drug_alcohol
+alcoholic | drug_alcohol
+vodka | drug_alcohol
+whiskey | drug_alcohol
+whisky | drug_alcohol
+bourbon | drug_alcohol
+brandy | drug_alcohol
+tequila | drug_alcohol
+cognac | drug_alcohol
+hennessy | drug_alcohol
+champagne | drug_alcohol
+liquor | drug_alcohol
+booze | drug_alcohol
+beer | drug_alcohol
+wine | drug_alcohol
+rum | drug_alcohol
+drunk | drug_alcohol
+drunken | drug_alcohol | exact
+hangover | drug_alcohol
+gin | drug_alcohol | needs:tonic/juice/bottle/shots/drink/drinking/sip/whiskey/vodka

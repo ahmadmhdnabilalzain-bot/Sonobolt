@@ -60,7 +60,7 @@ def build(ctx) -> dict:
     if not words:
         limits.append("The ASR found no words; this is not proof that the track has no vocals")
     if language not in (None, "en", "ar"):
-        limits.append(f"Song language {language!r}: the explicit-word lists cover English and Arabic only")
+        limits.append(f"Song language {language!r}: the explicit-word list covers English words only")
     return {"language": language, "language_probability": _num(asr.get("language_probability")),
             "model": str(asr.get("model") or "unknown"), "words": words, "explicit": False,
             "clean": {"available": False, "reason": "clean edit not run (PR-9)"}, "limits": limits}

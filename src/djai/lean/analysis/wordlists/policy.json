@@ -1,0 +1,13 @@
+{
+  "version": "policy-v1",
+  "note": "Clean-version policy of 3 Dec 2026 (owner, relayed by the coordinator): words are cut, no song is refused or flagged for its themes. category -> trim | keep. Provisional until the UAE radio research (docs/analysis/UAE-RADIO-STANDARDS.md, PR #342) is final; primary law texts were not read there.",
+  "categories": {
+    "profanity": "trim",
+    "slur": "trim",
+    "religious_expletive": "trim",
+    "sexual": "trim",
+    "drug_alcohol": "trim",
+    "lgbt": "trim",
+    "violence": "keep"
+  }
+}

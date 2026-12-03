@@ -1,56 +1,70 @@
-# Explicit word lists
+# Explicit word list and clean-version policy
 
-Used by `analysis/explicit.py` (PR-8, `docs/analysis/ANALYSIS-SPEC.md` section 3.2). Each list file starts with
-`# version:`; the record stores that version and the file's SHA-256 under `lyrics.wordlists`.
+Used by `analysis/explicit.py` (PR-8, `docs/analysis/ANALYSIS-SPEC.md` section 3.2). `en.txt` and `policy.json`
+each carry a version; the record stores both, with the SHA-256 of each file, under `lyrics.wordlists`.
 
 | File | Version | Entries | Source of the entries | Licence | Status | Checked |
 |---|---|---|---|---|---|---|
-| `en.txt` | `en-v1` | strong words and slurs only | Written for this project. No third-party list text copied. | Ours | Provisional; not reviewed by a second person | 3 Dec 2026 |
-| `ar.txt` | `ar-v1` | strong words and slurs only | Written for this project by a non-native author. No third-party list text copied. | Ours | **Pending native-speaker review** | 3 Dec 2026 |
+| `en.txt` | `en-v1` | English words in seven categories (see below) | Written for this project. No third-party list text copied. | Ours | Provisional; not reviewed by a second person | 3 Dec 2026 |
 
-## Pending native-speaker review (Arabic)
+`policy.json` is data written for this project (category to `trim` or `keep`), same licence.
 
-`ar.txt` has not been reviewed by a native speaker. It is MSA-leaning with common Gulf, Egyptian and Levantine
-forms, is not exhaustive, and does not cover Arabizi (Latin-script Arabic). **The product must not sell Arabic
-clean versions until a native speaker has reviewed `ar.txt` and the review is recorded here.** The English
-list is also provisional (strong words and slurs only, the coordinator's first choice).
+## Policy (owner, 3 Dec 2026, relayed by the coordinator)
+
+- Words are cut. No song is refused or flagged for its themes.
+- Trimmed categories: `profanity`, `slur`, `religious_expletive`, `sexual`, `drug_alcohol`, `lgbt`.
+- `violence` is kept (never trimmed); it has no entries.
+- **There is no Arabic list.** A song whose lyrics are mainly Arabic (more than half of its Arabic- and
+  Latin-script words are Arabic script) is always clean by policy: `lyrics.explicit` is `false`, there are no
+  spans, and `lyrics.explicit_reason` is `arabic_song_clean_by_policy`. The English matcher is not run on such
+  a song, including its English words (one place to change: `explicit.apply`). In any other song the English
+  matcher runs on its English words.
+- The policy is one table in `policy.json`: set a category to `keep` to stop trimming it. A category missing
+  from the table is trimmed. The research note `docs/analysis/UAE-RADIO-STANDARDS.md` (PR #342) did not read
+  the primary law texts, so the list and table are provisional until it is final.
 
 ## Third-party list checked: LDNOOBW
 
 "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (Shutterstock), repository
-`LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words`, files `en` and `ar`.
+`LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words`.
 
 - Licence: Creative Commons Attribution 4.0 International (CC BY 4.0). Verified on 3 Dec 2026 from the
   repository's `LICENSE` file and the licence line of its `README.md`. CC BY 4.0 allows commercial use if
   attribution is given and changes are indicated.
-- Use here: **none of its entries were copied.** The spec named it as a seed, but it is a "what would we not
-  suggest in search" list (many mild or non-lyric words), so the lists above were written from scratch for
-  strong words and slurs. If entries are ever copied from it, add the attribution here first
-  ("Contains material from the Shutterstock LDNOOBW list, CC BY 4.0, changes made") and bump the list version.
+- Use here: **none of its entries were copied.** If entries are ever copied from it, add the attribution here
+  first ("Contains material from the Shutterstock LDNOOBW list, CC BY 4.0, changes made") and bump the version.
 
-## Format
+## Format of `en.txt`
 
-`term | severity | flags`, one per line, `#` for comments. Severity is `strong` or `slur` (`mild` is parsed
-but v1 lists none, and mild words would not be cleaned). Flags: `verb` (English: also -ed, -ing, -in, -er,
--ers), `exact` (that spelling only; English: no plural; Arabic: no clitics), `fuzzy` (also one edit away, terms
-of 7+ letters only). Plurals are added for English entries unless `exact`.
+`term | category | flags`, one per line, `#` for comments. Flags (comma separated): `verb` (also -ed, -ing, -in,
+-er, -ers), `exact` (that spelling only, no plural), `fuzzy` (also one edit away, terms of 7+ letters only),
+`needs:a/b/c` (match only if one of those words is within 3 words), `unless:a/b/c` (do not match if one is).
+Plurals are added unless `exact`. A new category must exist in `policy.json`, or the list fails to load.
 
 ## Matching rules (see `explicit.py`)
 
 - Whole tokens only. No substring matching, so words that merely contain a listed string never match.
-- English: case, accents and punctuation ignored; repeated letters squeezed as a second try ("fuuuck").
-- Arabic: tashkeel and tatweel removed; alef forms unified; alef maqsura to ya; taa marbuta to haa; hamza on
-  waw/ya dropped; Persian/Urdu letter variants mapped; then common prefixes (and, so, the, for, with, will) and
-  pronoun suffixes stripped, but never below 3 letters and never for `exact` entries.
+- Case, accents and punctuation ignored; contractions are cut at the apostrophe ("who're" is not the listed
+  word); repeated letters squeezed as a second try ("fuuuck").
+- Ordinary words with a second meaning (weed, coke, joint, blunt, pot, crack, pills, molly, ecstasy, gin, hell,
+  ass, hoe, gay, queer) are matched only with their context rule.
 - ASR split of one word into two adjacent tokens (gap under 0.15 s) is joined unless both parts are ordinary
   short words.
+- Each span records the ASR start and end of the matched words and has `aligned_start_s` / `aligned_end_s`
+  set to `null` for PR-9 to fill after forced alignment (`time_source` is `asr` until then).
+
+## Not covered on purpose (owner or research decision needed)
+
+- `god`, `jesus`, `christ` as expletives: a word list cannot tell an expletive from a hymn. Only `goddamn`,
+  `damn` (and spellings) and `hell` with context are listed.
+- `sex`, `sexy`, `sexual`: very common in ordinary songs; not listed. Say if they should be trimmed.
+- Insults to the state or rulers, religious mockery: themes, not words.
+- Phrases ("drag queen", "pour one out"), slang and euphemism ("snow", "lean").
 
 ## Known limits
 
-- Not exhaustive; lists change over time; some words are explicit only in one dialect, or only as a slur.
-- Ambiguous listed words are flagged wherever they appear as a whole word: `dick`, `cock`, `coon`, `chink`,
-  `dyke`, `fag`, `paki`, `pussy`, and in Arabic `خول`. The owner decides whether any of them should come off.
-- Multi-word terms are not matched as phrases, only the single words in them.
-- Latin-script tokens use the English list only; French, Spanish, Arabizi and other languages are not checked.
-- A word ASR never wrote, or spelled further away than a listed variant, is not found. "No explicit word found"
-  never means "clean".
+- Not exhaustive; context rules are word lists, not understanding: they miss slang and flag some ordinary uses
+  (for example `drug`, `wine`, `rum`, `dick`, `cock`, `coon`, `chink`, `pussy`, `gay` without a listed context).
+- Latin-script tokens are checked as English; French, Spanish, Arabizi and other languages are not.
+- A word ASR never wrote, or spelled beyond a listed variant, is not found. "No explicit word found" never
+  means "clean". Nothing here is measured on real songs yet.
