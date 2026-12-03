@@ -136,3 +136,7 @@ The English Terms (clauses 2.1, 3.3, 5.5, 6.6(d), 6.10 new, 7.4, 9 rewritten wit
 - **New terms.** Stream-only: «البث التدفقي فقط». Licensed Download: «التنزيل المرخّص». Authorisation: «التفويض». Record label: «شركة التسجيلات». Rights holder: «صاحب الحقوق». Circumvention: «التحايل». Dormant account: «الحساب الخامل».
 - **Placeholders.** `[OWNER DECISION PENDING]` stays in Latin letters in both languages (Terms 9.13, Privacy sections 4 rows). The claims period for authorisation documents and the dormant-account period are not decided.
 - **Not done.** No lawyer has reviewed the Arabic. Terms 21.6 says the Arabic prevails, so the Arabic and English must be fixed together.
+
+## Personal, non-commercial use (3 December 2026)
+
+Owner instruction: the app is for personal, non-commercial use, and the texts must say so. English and Arabic changed together in Terms (summary, intro, 1.4, 3.5, 7.2, clause 8 retitled and 8.1 to 8.3 and 8.5 rewritten, 9.2, 9.11(b) and (e), clause 11), Copyright (section 1) and Privacy (section 3 paragraph). Line counts and clause-number sequences still match (Terms 380, Copyright 88, Privacy 170). Method as for the stream-only change above: Arabic written from the English, no blind back-translation yet. Latin platform names (YouTube, SoundCloud, Mixcloud) stay in Latin. New Arabic terms: «الاستخدام الشخصي غير التجاري» (personal, non-commercial use), «المخرج» (output).

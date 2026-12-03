@@ -41,7 +41,7 @@ If you opt in to anything optional, such as a feature the order page asks you to
 
 If you do not give us the details an order requires, we cannot make the mix.
 
-We claim no ownership of the music you upload, and we keep no backup of it. We do not sell your personal data, share it for advertising, or show advertising. We do not use your audio, stems or mixes to train machine-learning models or to build a catalogue.
+We claim no ownership of the music you upload, and we keep no backup of it. We do not sell your personal data, share it for advertising, or show advertising. We do not use your audio, stems or mixes to train machine-learning models or to build a catalogue. The Service is for personal, non-commercial use, and we handle your data only to provide it for that use (Terms clause 8.1).
 
 A keyed hash of an IP address cannot be reversed without our secret key, but we treat it as personal data. The SHA-256 hash of a file can only match an identical copy of that file. It does not tell us what song a file is, and we do not use it to recognise music.
 

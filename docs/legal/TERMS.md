@@ -2,7 +2,7 @@
 
 Version 2026-11-09
 
-These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 10, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why a mix is stream-only and comes with no right to play it in public, set out the price and the hold on your card, and limit what you can claim from us.
+These Terms are a contract between you and the Operator named in clause 1.1. Please read clauses 5, 6, 8, 9, 10, 16, 17 and 20 with particular care. They put responsibility for your uploads on you, explain why the Service is stream-only and for personal, non-commercial use only, set out the price and the hold on your card, and limit what you can claim from us.
 
 In brief, and without replacing the clauses below:
 
@@ -10,7 +10,7 @@ In brief, and without replacing the clauses below:
 - You choose and upload every song, and you alone answer for having the rights to it. Each time you upload, you confirm that you hold the rights for the service you chose, such as a DJ mix. We keep a record of that confirmation after the audio is gone.
 - We own no rights in your music, and we get none by processing it.
 - Buying or downloading a song does not by itself give you those rights.
-- We give you no right to play a mix in public. Venues, stores and other businesses need their own licences.
+- The Service is for your own private, personal, non-commercial use only. You get no right to play a mix in public, to sell it or to use it commercially (clause 8.1).
 - The service is private. There is no public sharing and no catalogue, and we do not supply music.
 - We delete your songs and stems as soon as your mix render is ready, and we keep no backup or other copy of them. The finished mix stays available to stream in your account for as long as your account exists, and we warn you before an account is closed (clause 9.12). A deletion log, with no audio in it, records each file we delete. Records of your order, your confirmations and your invoice, which contain no audio, stay for the periods in our Privacy Policy (clause 9.6).
 - The Service is stream-only. Your mix is made available to stream inside the App, and nowhere else. You get no download and no copy, and you may not record or capture the stream (clauses 9.2 and 9.8). A download is available only by exception: you must give us written copyright authorisation from the record label or other rights holder for every recording in the mix, and we must approve it (clause 9.11).
@@ -27,7 +27,7 @@ In brief, and without replacing the clauses below:
 
 1.3 Each mix you order is a "job". Each job is a separate order under the version of these Terms you had accepted when you placed it.
 
-1.4 A "consumer" is an individual acting mainly outside their trade, business, craft or profession. A "business customer" is anyone else, including a company, a venue, a store, an agency, and a DJ or producer working professionally. Where the law of your country treats you as a consumer even though you buy for a business, you keep the protection that law gives you.
+1.4 A "consumer" is an individual acting mainly outside their trade, business, craft or profession. A "business customer" is anyone else, including a company or an agency. Consumers and business customers alike may use the Service for personal, non-commercial use only (clause 8.1). Where the law of your country treats you as a consumer even though you buy for a business, you keep the protection that law gives you.
 
 ## 2. What the Service does
 
@@ -66,7 +66,7 @@ In brief, and without replacing the clauses below:
 
 3.4 We do not use your audio, stems or mixes to train machine-learning models, to build a catalogue or reference library, or for any other customer.
 
-3.5 The Service is for music you have the right to use this way, such as your own recordings and compositions and music you have licensed or commissioned for it. It is not a way to obtain or clear rights.
+3.5 The Service is for music you have the right to use this way, such as your own recordings and compositions and music you have licensed or commissioned for it. It is not a way to obtain or clear rights. It is for your own personal, non-commercial use (clause 8.1).
 
 3.6 We act only on your instructions and only for you. Our software copies and changes your audio because you tell it to, for the single purpose of making your mix. We do not choose the songs, we do not keep them beyond what clause 9 allows, and we give them and the mix only to the service providers who work for us (clause 6.6(a)).
 
@@ -142,7 +142,7 @@ In brief, and without replacing the clauses below:
 
 7.1 We own no rights in your songs, and we get none by processing them. We claim no ownership of your mix apart from the Added Material. Other people may hold rights in the mix.
 
-7.2 The mix comes with no licence from us for the songs in it. You may use it only as far as your own rights allow.
+7.2 The mix comes with no licence from us for the songs in it, and we grant no rights in any third-party recording. You may use it only as far as your own rights allow.
 
 7.3 We license you to use the Added Material only as part of your mix. You may not extract it or sell it separately.
 
@@ -150,17 +150,17 @@ In brief, and without replacing the clauses below:
 
 7.5 You may not present generated or added vocals as the voice or endorsement of a real person.
 
-## 8. No public performance rights; venues and business use
+## 8. Personal, non-commercial use only; no public performance rights
 
-8.1 We grant no right to play, broadcast, stream or otherwise perform a mix in public.
+8.1 Personal, non-commercial use only. The Service and every output of it (including a mix, an intro track, stems and any mastered track) are for your own private, personal, non-commercial use only. You may not, and may not allow anyone else to: (a) play, perform or broadcast an output in public, including at a paid or public event, in a venue or on a website; (b) upload, post or stream an output on a platform where it can be monetised or reached by others, such as YouTube, SoundCloud, Mixcloud or social media; (c) sell, license, rent or otherwise provide an output to anyone for a fee or other consideration; or (d) use an output in a commercial production, an advertisement or any other business activity. We grant no right to do any of these things, and these Terms do not permit them.
 
-8.2 Venues need their own licences. Playing music in a shop, restaurant, gym, hotel, office, club or event, or over a website, stream or app, usually requires licences from the bodies that manage those rights, in the UAE EMRA or Music Nation. Getting and paying for them is your responsibility alone. We do not obtain them for you.
+8.2 Other uses need licences and our agreement. Any use outside clause 8.1 is not permitted by these Terms. Playing music in a shop, restaurant, gym, hotel, office, club or event, or over a website, stream or app, usually requires licences from the bodies that manage those rights, in the UAE EMRA or Music Nation. Getting and paying for every licence needed for any other use is your responsibility alone, and holding one does not make that use permitted by these Terms. We do not obtain licences for you.
 
-8.3 A venue's performance licence may not cover the copying and altering involved in making a mix. You must check this and hold whatever is needed for both.
+8.3 A performance licence, or a licence for any other use, may not cover the copying and altering involved in making an output. You must check this and hold whatever is needed for both.
 
 8.4 Nothing in the App, including a preset or its description, is a statement by us that your use is lawful or licensed.
 
-8.5 If you are a business customer, you promise that you hold every licence needed for your use in each place the mix will be played, and you will give us the licence references if we ask.
+8.5 If you are a business customer, you promise that you use the Service only for the private, non-commercial purposes in clause 8.1, that you hold every licence needed for any other use that you make with our written agreement, and that you will give us the licence references if we ask.
 
 ## 9. Streaming, licensed download, retention and deletion
 
@@ -168,7 +168,7 @@ In brief, and without replacing the clauses below:
 9.1 **Audio deletion rule:** we delete your uploads, stems and working files as soon as your mix render is ready, including our automatic check of it. We keep the finished mix, for streaming in your account, for as long as your account exists (clause 9.12), and then we delete it. If a job ends without a mix, we delete everything we hold of its audio when it ends.
 <!-- END RETENTION RULE -->
 
-9.2 Stream-only. The Service is a streaming service, and this clause applies to every Service in clause 2.2 and to any other product or feature we offer, including an intro added to your songs. We make each mix available for streaming within the App only, while you are signed in to your account. Subject to clause 9.11, we grant you a limited, personal, non-exclusive, non-transferable, non-sublicensable and revocable licence to stream your mix within the App, for your own use and only as far as your own rights allow (clauses 6, 7 and 8). The licence gives you no right to download, copy, store, export, transfer, publicly perform or redistribute a mix, or any part of it, in any form. The App uses a simple player and no digital rights management. The absence of a technical barrier is not permission to do any act that this clause withholds. We keep no backup of a mix, and we cannot restore one once it is deleted.
+9.2 Stream-only. The Service is a streaming service, and this clause applies to every Service in clause 2.2 and to any other product or feature we offer, including an intro added to your songs. We make each mix available for streaming within the App only, while you are signed in to your account. Subject to clause 9.11, we grant you a limited, personal, non-exclusive, non-transferable, non-sublicensable and revocable licence to stream your mix within the App, for your own private, personal, non-commercial use only (clause 8.1), and only as far as your own rights allow (clauses 6, 7 and 8). The licence gives you no right to download, copy, store, export, transfer, publicly perform or redistribute a mix, or any part of it, in any form. The App uses a simple player and no digital rights management. The absence of a technical barrier is not permission to do any act that this clause withholds. We keep no backup of a mix, and we cannot restore one once it is deleted.
 
 9.3 A mix is delivered when it is available for you to stream in your account. A job ends without a mix when it fails, when you withdraw from it, when we stop it, or when we decline a held mix. If our automatic check holds a mix for review (clause 2.4), your songs and stems are deleted on the same rule and only the mix remains. A person must decide within the 24 hours that clause 9.4 gives the job, counted from your confirming the order. If they approve it in time, we deliver it. If they decline it, or nobody decides in time, we delete the mix and clause 10.5 applies.
 
@@ -200,13 +200,13 @@ These contain no audio, and they are designed not to contain lyrics.
 
 (a) Request. You request it in writing at support@sonobolt.com, or through any form the App offers, naming the mix. You must submit, with the request, documentary evidence ("the Authorisation") of copyright authorisation, from the record label or other rights holder, for every recording used in that mix. Where the holder of the rights in a musical composition is a different person, the Authorisation must also come from that person, unless you show that we need no such authorisation.
 
-(b) What the Authorisation must be. It must be (i) in writing and signed, or signed electronically, by the rights holder or by a person with authority to act for it; (ii) specific to the works, naming each recording and its artist, and to the intended use, which here is the download of the mix and the way you will use it; and (iii) verifiable, giving us the name and contact details of the signatory and of the rights holder, so that we can confirm it with them. A general statement, a licence of a kind that is not specific to the works, or proof that you bought or streamed a song, is not an Authorisation (clause 6.3). If it is not in English or Arabic, you must also give us a translation we can rely on.
+(b) What the Authorisation must be. It must be (i) in writing and signed, or signed electronically, by the rights holder or by a person with authority to act for it; (ii) specific to the works, naming each recording and its artist, and to the intended use, which here is the download of the mix and the way you will use it (if that use is commercial, the Authorisation must say so expressly); and (iii) verifiable, giving us the name and contact details of the signatory and of the rights holder, so that we can confirm it with them. A general statement, a licence of a kind that is not specific to the works, or proof that you bought or streamed a song, is not an Authorisation (clause 6.3). If it is not in English or Arabic, you must also give us a translation we can rely on.
 
 (c) Our decision. We may verify the Authorisation, including by contacting the rights holder, ask you for more evidence, or refuse the request, at our sole discretion. We will tell you our decision. We are not bound to approve a request, and an approval is not a statement by us that your use is lawful (clause 8.4). Until we approve a request in writing, clause 9.2 applies and no download is available.
 
 (d) Your warranty and indemnity. When you submit an Authorisation you represent and warrant that it is genuine, complete and in force, that it covers every recording in the mix and the use you intend, and that you have not altered it or left anything out. You will indemnify us and our owners, staff and service providers against third-party claims, and the losses, amounts paid to rights holders, costs and reasonable legal fees that follow, arising from the Authorisation being false, incomplete, withdrawn or exceeded, or from your use of a Licensed Download. For a business customer this is on the terms of clause 16.1. For a consumer it is on the terms of, and limited as in, clause 16.2.
 
-(e) What an approval gives you. If we approve, we make that mix available to download, in the way and for the period we tell you, and we give you a limited, personal, non-exclusive, non-transferable and revocable licence to download one copy and use it within the Authorisation and the rights you hold. An approval gives you no right in any song, applies only to the mix and the use named in the request, and does not change clauses 6, 7, 8 and 11 or clause 16.
+(e) What an approval gives you. If we approve, we make that mix available to download, in the way and for the period we tell you, and we give you a limited, personal, non-exclusive, non-transferable and revocable licence to download one copy and use it for personal, non-commercial use only, within the Authorisation and the rights you hold, unless the Authorisation expressly covers the commercial use you intend and our written approval says that we accept it. We grant no right in any third-party recording. An approval gives you no right in any song, applies only to the mix and the use named in the request, and does not change clauses 6, 7, 8 and 11 or clause 16.
 
 (f) Revocation. We may revoke a Licensed Download, disable access to the downloadable copy and require you to stop using and to delete every copy you made, if the Authorisation proves false or incomplete, expires or is withdrawn, or if you use the mix beyond its scope. You must tell us at once if you learn that the rights holder has withdrawn or limited the authorisation. Clause 13.1 applies to our reasons, and clause 10.9 applies to refunds.
 
@@ -252,7 +252,7 @@ You may not:
 - use the Service to impersonate a real person or imitate their voice in a misleading way;
 - record, rip, capture or otherwise copy the stream or a mix, download a mix other than under clause 9.11, or post your job link or let anyone use your account to reach a mix (clauses 7.4 and 9.8);
 - publish, sell or distribute a mix without the rights to do so;
-- use a mix in any public or commercial setting without the licences described in clause 8;
+- use the Service or any output for a purpose that clause 8.1 does not allow, including any public, paid or commercial use;
 - give false information in a confirmation, or tick a box for someone else without their authority, or submit an Authorisation that is false, altered or incomplete (clause 9.11);
 - avoid a suspension, a termination or our repeat-infringer policy, including by opening another account;
 - resell the Service or give others access to it without our written agreement;
