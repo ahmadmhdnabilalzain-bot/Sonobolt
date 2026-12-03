@@ -4,7 +4,7 @@
 (``ctx.asr``, from ``asr.json`` / ``asr_mvsep.json``), drops known caption hallucinations
 (``lyrics.drop_hallucinations``) and returns the block of the record: language, model, words
 ``{id, text, start_s, end_s, p, explicit, lang}``, ``explicit`` (False until ``explicit.apply`` runs),
-``clean`` (not available until PR-9) and the limits. Reference lyrics (LRCLIB) are never read here: the record
+``clean`` (a placeholder until ``clean_edit.apply`` plans the censor spans, PR-9) and the limits. Reference lyrics (LRCLIB) are never read here: the record
 holds only our own ASR words (spec section 2). No ASR cache means a ``not_run`` marker, not an empty block.
 
 Limits: the words are estimates; dialect Arabic and dense rap are weaker; an empty word list means the ASR
@@ -63,4 +63,4 @@ def build(ctx) -> dict:
         limits.append(f"Song language {language!r}: the explicit-word list covers English words only")
     return {"language": language, "language_probability": _num(asr.get("language_probability")),
             "model": str(asr.get("model") or "unknown"), "words": words, "explicit": False,
-            "clean": {"available": False, "reason": "clean edit not run (PR-9)"}, "limits": limits}
+            "clean": {"available": False, "reason": "clean edit not planned yet (clean_edit.apply fills the censor-span list)"}, "limits": limits}

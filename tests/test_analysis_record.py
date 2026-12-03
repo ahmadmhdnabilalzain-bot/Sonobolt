@@ -153,7 +153,7 @@ def test_a_real_block_from_a_module_is_kept_and_lyrics_hooks_run(tmp_path, monke
     rec = record.assemble(_track(tmp_path, **{"analysis.json": ANALYSIS}))
     assert rec["key"]["camelot"] == "8A" and "key_not_run" not in rec["qa"]["flags"]
     assert rec["lyrics"]["explicit"] is False                       # explicit.apply (PR-8): no listed word
-    assert rec["lyrics"]["clean"]["available"] is False             # clean_edit.apply stub
+    assert rec["lyrics"]["clean"]["available"] is True and rec["lyrics"]["clean"]["spans"] == []   # clean_edit.apply (PR-9): nothing to cut
     assert schema.validate(rec) == []
 
 
