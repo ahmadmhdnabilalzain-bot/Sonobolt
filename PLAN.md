@@ -113,7 +113,7 @@ Comprehensive music understanding covers timing, voices, lyrics, instruments, no
 
 Confirmed constraints:
 
-- Preserve the local workspace in C:\Users\Opera\Projects\DJAI, outside OneDrive. On 7 October 2026 the user authorized source transfer to the private GitHub repository ahmadmhdnabilalzain-bot/djai-engine and cloud development setup. No compulsory API or automatic audio upload. Cloud resource creation requires the account access and spending boundary to be resolved.
+- Preserve the local workspace in C:\Users\Opera\Projects\DJAI, outside OneDrive. On 7 October 2026 the user authorized source transfer to the private GitHub repository ahmadmhdnabilalzain-bot/Sonobolt (named djai-engine until it was renamed) and cloud development setup. No compulsory API or automatic audio upload. Cloud resource creation requires the account access and spending boundary to be resolved.
 - Local PC: Core Ultra 7 155H, approximately 16 GB RAM, Intel Arc integrated graphics. Begin with measured CPU performance; benchmark model memory/runtime before expanding dependencies.
 - Any language and diverse musical traditions are the coverage ambition, including Arabic, dialects, mixed-language recordings, instrumental music, live performances, flexible timing and non-Western tuning.
 - Preserve original recordings. Derived audio, models, caches and reports stay in separate local directories.
