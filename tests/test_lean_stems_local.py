@@ -276,6 +276,7 @@ def test_a_batch_too_big_for_the_gpu_is_halved_and_one_chunk_too_big_is_a_plain_
         L.split_on_oom(never, x, Oom)
 
 
+@pytest.mark.slow
 def test_tonal_cut_in_windows_equals_the_whole_song():
     d = song(25.0)
     m = song(25.0, seed=2)
@@ -284,6 +285,7 @@ def test_tonal_cut_in_windows_equals_the_whole_song():
     assert np.abs(L.tonal_cut(d, m, RATE, window_s=1.0) - whole).max() < 1e-6      # windows shorter than the margin
 
 
+@pytest.mark.slow
 def test_tonal_cut_working_memory_does_not_grow_with_the_song():
     def working(seconds):
         d = song(seconds)
@@ -392,6 +394,7 @@ def tiny(tmp_path, monkeypatch):
     return full, tmp_path / "weights", mel
 
 
+@pytest.mark.slow
 def test_real_model_code_loads_a_checkpoint_and_keeps_the_right_heads(tiny):
     torch = pytest.importorskip("torch")
     full, weights, _ = tiny
@@ -415,6 +418,7 @@ def test_real_mel_band_code_loads_a_one_target_checkpoint(tiny):
         assert np.allclose(y[:, 0], tiny[2](torch.from_numpy(np.stack([x]))).numpy(), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_real_model_code_runs_the_whole_separation(tiny, mix_path, tmp_path):
     _, weights, _ = tiny
     r = L.separate(mix_path, tmp_path / "o", {"weights_dir": weights, "device": "cpu"})

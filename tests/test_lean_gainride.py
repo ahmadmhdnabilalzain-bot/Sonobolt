@@ -135,6 +135,7 @@ def test_ramp_is_cut_at_the_file_edges():
     assert np.abs(np.diff(env)).max() * (0.010 * RATE / gr.HOP) < 0.05
 
 
+@pytest.mark.slow
 def test_ride_then_clamp_holds_ceiling_and_clamp_touches_nothing():
     pcm = bed(120, seed=3)
     for at, db in ((20, -0.8), (21.5, -1.5), (70, -0.2), (95, -2.0)):
@@ -156,6 +157,7 @@ def test_encoder_correction_rides_only_where_the_decoded_file_is_over():
     assert env[0] == 0 and env[-1] == 0
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_mp3_320_round_trip_stays_under_ceiling_without_a_whole_file_trim(tmp_path):
     from djai.lean.audio_io import decode_to_wav, save_wav
