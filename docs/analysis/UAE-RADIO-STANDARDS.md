@@ -124,6 +124,31 @@ route for a human or a separate classifier, whose accuracy would need
 measuring on real songs before it is trusted. Heuristic scores are not
 probabilities.
 
+## Decided 3 Dec
+
+Owner decision relayed by the coordinator on 3 December 2026. It supersedes the
+"proposed action" column in section 5 where they differ.
+
+- The clean version **cuts words only**. It never refuses a song and never flags
+  a song for its themes. The "flag song" and "reject" actions in section 5 are
+  not used.
+- **Trimmed categories:** profanity, slurs/hate, religious expletives, explicit
+  sexual words, drugs/alcohol words, LGBT reference words.
+- **Violence words are not trimmed.**
+- Not covered by the decision (open, not decided here): insults to the state,
+  rulers or national symbols, and religious mockery. These were "reject" rows in
+  section 5; with a words-only rule they need an owner answer on whether to trim
+  the words or leave them.
+- Consequence for matching: theme-level detection (section 6) is not needed for
+  the clean version. Only word and phrase lists with timestamps matter.
+- **Primary law texts were not read.** Decree-Law 55/2023 Art. 17, the 20
+  standards, Cabinet Resolutions 68/2024 and 42/2025 Table 2 should be
+  re-checked when access allows. The decision is the owner's policy, not a
+  verified statement of what the regulation requires.
+- The network allowlist edit went through the environment approval prompt and
+  was approved by the owner (per the coordinator), so the environment note below
+  needs no action.
+
 ## 7. What to do next
 
 1. Allow and read the primary texts: Decree-Law 55/2023 Article 17, the 20
