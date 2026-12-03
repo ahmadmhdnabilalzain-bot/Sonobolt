@@ -274,6 +274,7 @@ class TestTrack:
     def test_output_holds_no_lyrics(self, track_dir):
         assert "zebrafish" not in json.dumps(analyze_track(track_dir))
 
+    @pytest.mark.slow
     def test_labels_do_not_change_hook_scores(self, track_dir):
         before = analyze_track(track_dir)["hook"]["sections"]
         p = track_dir / "structure.json"
