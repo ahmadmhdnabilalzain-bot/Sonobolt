@@ -63,7 +63,7 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 - [x] DJAI-058 Effects end exactly on the bar line. Built, tested, critic check. Not listened.
 - [~] DJAI-063 DAW-strength engine, free sounds. `daw/` built but the live mixer does not use it; sound library optional.
 - [-] DJAI-066 Gentle per-song limiter. Replaced by 068; limiter still used for quiet songs (086).
-- [~] DJAI-068 Songs peak at -3 dB, hard limit on mix. Built, measured. Waiting for your yes (086).
+- [~] DJAI-068 Songs peak at -3 dB, hard limit on mix. Superseded by DJAI-347. Built, measured. Waiting for your yes (086).
 - [x] DJAI-069 DJ-edit format: intro, chorus, verse 1, mix chorus. Built, measured. Not listened. Ledger text is stale.
 - [x] DJAI-073 Half and double-time blends. Built, tested. Not listened.
 - [~] DJAI-074 Full-songs preset. Built. Only score: 3.9/10 on 3 songs (early). Needs a re-render.
@@ -148,7 +148,7 @@ Includes track analysis.
 - [-] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134. Superseded by DJAI-137, then DJAI-208 and DJAI-222.
 - [x] DJAI-067 Bill real length, no VAT line, hide clean. Built, tested.
 - [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs). Price superseded by DJAI-333 (AED 99, 3 Dec 2026).
-- [ ] DJAI-138 Max 8 hours, one file, never segments. One file today. Cap is 6 h; 8 h never rendered.
+- [ ] DJAI-138 Max 8 hours, one file, never segments. Customer-chosen length part superseded by DJAI-344 and DJAI-343. One file today. Cap is 6 h; 8 h never rendered.
 - [~] DJAI-142 No VAT on price or invoices. No VAT line today. Next: your accountant checks the registration rule.
 
 ## Legal
@@ -294,7 +294,7 @@ Includes track analysis.
 - [~] DJAI-213 Pay per use only, no monthly server; GPU per use. Supersedes DJAI-117 hosting. Design being revised to UAE-only GPU (first draft picked RunPod); not merged. Update 10 Nov: design #231, Azure Bicep #238, first-deploy runbook #254, image #257 merged; deploy blocked (OWNER-LATER).
 - [x] DJAI-214 Stripe on his existing QuotesDone account (no separate account); statements read QUOTESDONE* SONOBOLT. Merged in PR #230.
 - [x] DJAI-215 Supabase offered; not needed (decision recorded).
-- [~] DJAI-216 GPU: RunPod for build/test (test audio only); production Azure UAE, else AWS UAE, else RunPod. Plan in PR #231. Update 10 Nov: plan #231, infra #238, #254 merged; GPU quota request 2611100050003148 open.
+- [~] DJAI-216 GPU: RunPod for build/test (test audio only); production order superseded by DJAI-345 (no Azure). Was: production Azure UAE, else AWS UAE, else RunPod. Plan in PR #231. Update 10 Nov: plan #231, infra #238, #254 merged; GPU quota request 2611100050003148 open.
 - [x] DJAI-217 Zip or individual uploads (done); ClamAV malware scan of every file (in progress). Done: Zip or single files (#217 path) and ClamAV scan, fail closed (PR #234). Live scanning needs the deployed sidecar.
 - [x] DJAI-218 Arabic term مكس / مكسات / مكساتي everywhere (in progress). Done: Arabic term applied (PR #232, #218 documents).
 - [~] DJAI-219 sonobolt.com primary, sonobolt.ae redirect at go-live; app email via notify.sonobolt.com (domain verified). Update 10 Nov: GeoIP #262, site production #263, .ae #269 merged; app DNS waits for the deploy.
@@ -337,7 +337,7 @@ Includes track analysis.
 - [ ] DJAI-256 Cleared scratch sounds (Freesound CC0, Citizen DJ public domain) fetched in the local session into a private release.
 - [-] DJAI-257 Scratch demos v1 not accepted (too loud, white noise, popping, not smooth, not blended); v2 to fix each, judged by his ear. Superseded by DJAI-281 to 287, then DJAI-289.
 - [~] DJAI-258 OWNER-LATER items done in the local session on 10 Nov (OIDC, environments and keys, Stripe emails, cleanup, lessons, Freesound clips, country source decided); open: Citizen DJ clips; after the deploy: app DNS and Pages domains (cloud), SMTP username and delete lock (local). A10 quota requested (support request 2611100050003148); Cloudflare token has DNS Edit on the two zones. Update 10 Nov: OIDC subject fix PR #274 open.
-- [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch).
+- [x] DJAI-259 GPU: RunPod for all work before launch; Azure always for the public service (A10 quota request needed before launch). Azure part superseded by DJAI-345; RunPod part refined by DJAI-342.
 - [x] DJAI-260 Sessions share state only through GitHub: nothing settled is asked twice; local output goes to a private release at once; OWNER-LATER marks each point Local or Cloud.
 - [~] DJAI-262 sonobolt.com live: #246, #239, #263 site + domains, #262/#257/#254, image, Azure deploy, app.sonobolt.com DNS; backup key one local step. Update 10 Nov: #246, #239, #263, #262, #257, #254 merged; Azure deploy blocked on the OIDC subject command.
 - [-] DJAI-263 Scratch v3: level from his lessons, scratches composed into the groove; competition routines to study (local fetch). Superseded by DJAI-289 to 291.
@@ -398,7 +398,21 @@ Includes track analysis.
 - [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); whether a notice stays in third_party/ is the owner's call (DJAI-332). Blocked on DJAI-330.
 - [x] DJAI-332 Owner decision: starting from Mega53 weights only saves training time; the fine-tuned model is Sonobolt's own; licence settled by the owner on his lawyer's advice (his words; DJAI-336 applies to new legal texts only); no permission request to authors. In force.
 - [ ] DJAI-333 Fourth product: Sonobolt Intros; per track AED 5; minimum 3 songs, no maximum; hourly price AED 99 (applies to Mix); MP3 320 kbps; failed tracks not charged, reason shown to customer, no re-order of the same track; riser over bars 7 and 8 on every intro; launches with Mix (owner, 3 Dec). Intros engine, PR #311. Per-track length 1 to 10 minutes (owner, 3 Dec). Spec in progress: docs/products/INTROS-PRODUCT.md, coming PR.
-- [ ] DJAI-334 Stream-only: no download by default (licensed exception: DJAI-335); in-app simple player, no DRM; playback continues when minimised or phone locked; mixes kept while the account exists. Spec in progress: docs/products/STREAM-ONLY.md. Supersedes the delivery part of DJAI-134.
+- [ ] DJAI-334 Stream-only: no download by default (licensed exception: DJAI-335); in-app simple player, no DRM; playback continues when minimised or phone locked; retention part superseded by DJAI-341 (30 days from ready). Spec in progress: docs/products/STREAM-ONLY.md. Supersedes the delivery part of DJAI-134.
 - [x] DJAI-336 Legal texts (Terms, Copyright, Privacy) are not lawyer-reviewed; checked by documented research against primary UAE law in docs/legal/LEGAL-RESEARCH-2026-12-03.md (separate PR). Owner, 3 Dec. In force.
-- [ ] DJAI-337 Handle at least 20 concurrent orders of 4-hour mixes: queue, scaling, admission control. Turnaround at most 2 times the requested audio length for every order and product, including the 20-order peak (4-hour mix in 8 hours max). Capacity plan: docs/CAPACITY-PLAN.md (separate PR in progress). Owner, 3 Dec.
+- [ ] DJAI-337 Handle at least 20 concurrent orders of 4-hour mixes: queue, scaling, admission control. Turnaround at most 2 times the requested audio length (superseded in part by DJAI-346: 24 h). 20-concurrent requirement stands. Capacity plan: docs/CAPACITY-PLAN.md (separate PR in progress). Owner, 3 Dec.
 - [ ] DJAI-335 Stream-only applies to all products incl. Intros; download only with copyright authorisation from the record label or rights holder, verified and approved by Sonobolt; Terms state this in proper legal language (docs/legal/TERMS.md, COPYRIGHT.md, separate PR in progress).
+- [ ] DJAI-338 Personal, non-commercial use only; stated in Terms, Copyright, Privacy (PR #328); checked by research (DJAI-336). In progress.
+- [ ] DJAI-339 Splitter outputs four stems: drums, bass (808 or bass guitar), vocals, melody; three-stem rhythm = drums plus bass. Refines DJAI-329. Planned.
+- [ ] DJAI-340 Band-pass per stem studied (docs/stems/BANDPASS-STUDY.md), then measured on held-out tracks. Gentle slopes; bass no content above about 3 kHz; melody high-pass 100 Hz (low end to bass); vocals high-pass 80 Hz (low end discarded, coordinator decision). Hard rule. In progress.
+- [ ] DJAI-341 Outputs kept 30 days from ready, shown at order time before payment; dormant accounts deleted after 12 months without sign-in (30-day email notice); individuals only. Supersedes DJAI-334 retention. In force.
+- [ ] DJAI-342 RunPod until launch (test and internal audio only); 3 days before launch move to a UAE-based server; customer audio stays in UAE from launch. Refines DJAI-259 and DJAI-216. In force.
+- [ ] DJAI-343 Mix is single mode with no customer options; each track at most 2 minutes (needs ceil(minutes/2) tracks). Branch claude/mix-single-mode-20261203. In force.
+- [ ] DJAI-344 Mix price is a rate (AED 99 per hour) times estimated length from uploaded songs; shown before payment; never more than shown; about 30 songs per hour. Supersedes customer-chooses-hours parts of DJAI-138 and DJAI-222. In force.
+- [ ] DJAI-345 No Azure for app hosting or GPU; UAE launch hosting chosen from docs/HOSTING-OPTIONS-UAE.md (separate PR), within DJAI-213. Azure deploy and OIDC entries superseded, not deleted. In force.
+- [ ] DJAI-346 Every mix ready within 24 h of payment, any length, including the 20-order peak; refused at quote with no charge if it cannot be met. Coordinator: also covers Intros and Stems. Supersedes the 2x part of DJAI-337. In force.
+- [ ] DJAI-347 Mastering ceiling -6 dBTP; PLR 6 to 8 dB for EDM, 8 to 12 dB for live genres; no clipping, no aggressive limiting. Supersedes DJAI-068. In force.
+- [ ] DJAI-348 Analysis: BPM and beat grid (static or dynamic); key in Camelot and traditional names; high-res waveform; phrases with lyrics; genre; metadata; High Precision and BPM range (engine-internal); clean or explicit lyrics. Stable tempo; BPM ranges for half-time-prone genres. In force.
+- [ ] DJAI-349 Clean versions on all products, chosen before generation (the one option in Mix); words cut, no song refused for themes; religious expletives trimmed only as fixed phrases; "sex" words not trimmed; Arabic songs always clean; UAE radio standards (PR #342). In force.
+- [ ] DJAI-350 Accuracy test data: no owner labels, no purchases, no emails to dataset authors; permissively licensed labelled data plus synthetic songs with exact labels. In force.
+- [ ] DJAI-351 Study vynulldev/vynull, ckosmic/SliceDetails, TheMarco/claude-music-video, pgotta/Stemmy, djpinousa/Aural-Beat-Studio; copy code only where licence allows. In progress.
