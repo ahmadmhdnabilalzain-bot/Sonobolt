@@ -424,7 +424,7 @@ The marketing rule is free and takes effect today: the site and social pages say
 | 9 | Record timers | Privacy 4 | Done |
 | 10 | Stripe: charge the delivered amount, voids, refunds, refund blocked on a sanctions match | Terms 10.2 to 10.6 | Not done |
 | 11 | Invoices and footer: `SELLER = "DJAI Mix"` must become the Operator with address and licence. `djai-mix-*.mp3` file name. Footer with operator details and links. Arabic invoice | Terms 1.1, 18.4 | Not done |
-| 12 | LRCLIB User-Agent: add the app name and a contact | Tidy | Name only, `djai-engine lean` |
+| 12 | LRCLIB User-Agent: add the app name and a contact | Tidy | Name only, `sonobolt lean` |
 | 13 | Merged into row 20 | | |
 | 14 | MVSEP: Terms 9.5 and Privacy 3 now say we never send audio out (DJAI-110). Remove the switch, or keep it off | Terms 9.5 | Off by default. Removing it is safer |
 | 15 | MC shouts dropped from Terms (DJAI-155) | Terms 2.3 | Done in the documents. Nothing in the web code |

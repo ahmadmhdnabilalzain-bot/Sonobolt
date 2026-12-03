@@ -466,3 +466,108 @@ def test_mirror_zips_text_outputs_into_the_draft_release_and_refuses_audio(tmp_p
     (R.OUT / "eval-scoreboard" / "vocals.flac").write_bytes(b"fLaC")
     calls.clear()
     assert R.mirror(run) == 0 and calls == []                    # audio never leaves through the mirror
+
+
+# ------------------------------------------------------------------ DNS retry, GraphQL fallback, loud failure
+import socket  # noqa: E402
+import urllib.error  # noqa: E402
+
+D = R.D
+
+
+def dns_error():
+    return urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))
+
+
+class FakeResp:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+
+@pytest.fixture
+def net(monkeypatch):
+    """urllib replaced: `hosts` maps a hostname to a list of answers (an exception is raised, anything else returned)."""
+    calls, hosts = [], {}
+
+    def urlopen(req, timeout=0):
+        host = req.full_url.split("/")[2]
+        calls.append((host, req.get_method(), req.data))
+        ans = hosts[host].pop(0) if len(hosts[host]) > 1 else hosts[host][0]
+        if isinstance(ans, Exception):
+            raise ans
+        return FakeResp(ans)
+
+    monkeypatch.setattr(D.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(D, "SLEEP", lambda s: calls.append(("sleep", s)))
+    monkeypatch.setenv("RUNPOD_API_KEY", "k")
+    return calls, hosts
+
+
+def test_dns_failure_is_retried_with_backoff_then_succeeds(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error(), [{"id": "a"}]]
+    assert D.list_pods() == [{"id": "a"}]
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2)] and "api.runpod.io" not in {c[0] for c in calls}
+
+
+def test_rest_host_down_falls_back_to_graphql(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [{"data": {"myself": {"pods": [{"id": "g", "name": "sonobolt-run-x-1", "desiredStatus": "RUNNING"}]}}}]
+    assert D.list_pods()[0]["id"] == "g"
+    assert [c[0] for c in calls if c[0] != "sleep"] == ["rest.runpod.io"] * 3 + ["api.runpod.io"]      # 3 tries, then GraphQL
+    assert [c for c in calls if c[0] == "sleep"] == [("sleep", 2), ("sleep", 4)]
+    assert b"myself { pods { id name desiredStatus } }" in calls[-1][2]
+
+
+def test_both_hosts_down_raises_naming_both(net):
+    _, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [dns_error()]
+    with pytest.raises(D.HostUnreachable) as e:
+        D.list_pods()
+    assert "rest.runpod.io" in str(e.value) and "api.runpod.io" in str(e.value)
+
+
+def test_http_errors_are_not_retried_or_rerouted(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [urllib.error.HTTPError("u", 401, "no", {}, io.BytesIO(b""))]
+    with pytest.raises(urllib.error.HTTPError):
+        D.list_pods()
+    assert [c[0] for c in calls] == ["rest.runpod.io"]
+
+
+def test_terminate_uses_graphql_when_rest_host_is_down(net):
+    calls, hosts = net
+    hosts["rest.runpod.io"] = [dns_error()]
+    hosts["api.runpod.io"] = [{"data": {"podTerminate": None, "myself": {"pods": []}}}]
+    assert D.terminate("pod9") is True
+    muts = [c for c in calls if c[0] == "api.runpod.io" and b"podTerminate" in c[2]]
+    assert muts and b"pod9" in muts[0][2]
+
+
+def test_sweep_main_prints_one_error_naming_the_host_and_exits_1(monkeypatch, capsys):
+    def boom(*a):
+        raise D.HostUnreachable("rest.runpod.io and api.runpod.io")
+    monkeypatch.setattr(R.Api, "pods", staticmethod(boom))
+    assert R.main(["runner.py", "sweep"]) == 1
+    out = capsys.readouterr().out
+    assert out.count("::error::") == 1 and "rest.runpod.io" in out
+
+
+def test_sweep_lists_our_pods_with_status_and_deadline(capsys):
+    now = 2_000_000_000
+    api = FakeApi(pods=[{"id": "p1", "name": f"sonobolt-run-smoke-{now + 600}", "desiredStatus": "RUNNING"},
+                        {"id": "p2", "name": "sonobolt-gpu-test", "desiredStatus": "RUNNING"}])
+    assert R.sweep(api, now) == 0
+    out = capsys.readouterr().out
+    assert "pods seen: 1" in out and "p1" in out and "RUNNING" in out and "deadline in 600 s" in out and "p2" not in out.split("pods seen")[1].split("running within")[0]
