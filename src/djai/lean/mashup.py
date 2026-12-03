@@ -272,7 +272,6 @@ def rank_pairs(vocal_track: MashupTrack, instrumental_tracks: Sequence[MashupTra
     answer for the best ``rerank_top`` candidates is blended in: ``(1 - blend) heuristic + blend learned``."""
     units = _vocal_units(vocal_track, bars, max_units)
     v_w = _presence(vocal_track.vocal_db)
-    v_peak_db = float(vocal_track.vocal_db.max()) if vocal_track.bars else SILENT_DB
     found: list[tuple[MashupCandidate, MashupTrack]] = []
     for inst in instrumental_tracks:
         ratio = tempo_ratio(vocal_track.bpm, inst.bpm, tempo_tolerance)
