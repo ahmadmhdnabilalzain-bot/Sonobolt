@@ -163,3 +163,7 @@ English and Arabic changed together (Terms 369 lines each, same clause-number se
 ## Mix pricing and delivery time (3 December 2026)
 
 Owner decisions: a rate of AED 99 per hour, length estimated from the songs (each at most 2 minutes), price shown before payment = rate x estimated length, the customer never pays more than the price shown, roughly 30 songs make an hour; every mix is ready within 24 hours of payment; an order we cannot take is refused before payment with no charge. English and Arabic changed together in the Terms summary, 9.10, 10.2 (the card hold is now the price shown, with no 10% margin; the worked example is AED 165.00 held, AED 160.05 charged, AED 4.95 released), 10.11 and 17.2. Clause 10.1 is unchanged, so the price-parity test still reads the same sentence. Terms are 369 lines in both languages. Not blind back-translated; no lawyer has reviewed the Arabic.
+
+## Stems service row, "preset" removed (3 December 2026)
+
+Terms 2.2 has a new Stems row (the customer-ordered stems output, stream-only, kept 30 days like a mix); 9.1 and the summary now say "working stems" are deleted at render, and 9.12 lists a stem among the outputs kept 30 days. The 10.2 example is now 50 songs, about 1 hour 40 minutes, AED 165.00. Privacy section 2 no longer lists "preset" among the order details. Terms are 370 lines in both languages, Privacy 171. The Stems row is drafted from the pipeline facts (drums, bass, other, vocals); its price and exact behaviour are not stated in the Terms and need the product owner's confirmation.
