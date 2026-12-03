@@ -494,6 +494,7 @@ def test_six_beat_bar_beat_indices_in_djedit():
     assert list(_bar_beat_idx(g, 6)) == list(range(26, 30))      # after the shift, not 24..28
 
 
+@pytest.mark.slow
 def test_mix_warps_a_six_beat_bar_as_six_beats(tmp_path):
     """Outgoing deck ramps tempo across a 6-beat bar: the output bar is 6 beats long
     at the planned tempo (a 4-beat assumption would squeeze it by a third)."""

@@ -197,6 +197,7 @@ def test_a_failed_capture_alerts_once_and_the_money_is_taken_only_once_when_it_w
         assert gw.intents["pi_test_1"]["amount_received"] == amount and len(alert_mails(tmp_path)) == 1
 
 
+@pytest.mark.slow
 def test_songs_that_cannot_be_deleted_send_one_email_not_one_per_run(tmp_path, monkeypatch):
     real = retention._remove
     monkeypatch.setattr(retention, "_remove", lambda p: (_ for _ in ()).throw(PermissionError(13, "in use"))
