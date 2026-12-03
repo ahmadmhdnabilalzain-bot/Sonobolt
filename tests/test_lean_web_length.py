@@ -90,68 +90,48 @@ def test_a_songs_own_length_does_not_set_how_long_it_plays():
     assert len(pairs) == 38 and abs(corr) < 0.1 and max(p for _, p in pairs) <= 120.5
 
 
-def test_the_full_songs_render_on_record_is_inside_its_band():
-    (row,) = [r for r in json.loads((Path(__file__).parents[1] / "docs" / "length-calibration.json").read_text(
-        encoding="utf-8"))["full"]]
-    e = pricing.estimate_length("full", row["song_seconds"])
-    assert e["low_minutes"] * 60 <= row["mix_seconds"] <= e["high_minutes"] * 60
-
-
 # ---------------------------------------------------------------- the estimator
 
 def test_dj_estimate_follows_the_number_of_songs_not_their_length():
-    short, long_ = pricing.estimate_length("dj", [150.0] * 20), pricing.estimate_length("dj", [330.0] * 20)
+    short, long_ = pricing.estimate_length([150.0] * 20), pricing.estimate_length([330.0] * 20)
     assert short["minutes"] == long_["minutes"] == 29          # 46 s + 20 × 85.6 s
-    assert pricing.estimate_length("dj", [200.0] * 28)["minutes"] == 41          # set28_v1 was 2444 s = 40.7 min
-    assert pricing.estimate_length("dj", [200.0] * 10)["minutes"] == 15          # new10 was 897 s = 15.0 min
+    assert pricing.estimate_length([200.0] * 28)["minutes"] == 41          # set28_v1 was 2444 s = 40.7 min
+    assert pricing.estimate_length([200.0] * 10)["minutes"] == 15          # new10 was 897 s = 15.0 min
 
 
 def test_a_song_shorter_than_its_share_adds_only_its_own_length():
-    assert pricing.estimate_length("dj", [30.0, 30.0])["minutes"] == 2          # 46 + 60 s
-    assert pricing.estimate_length("dj", [200.0, 200.0])["minutes"] == 4         # 46 + 171.2 s
-
-
-def test_full_songs_estimate_is_the_sum_with_a_symmetric_band():
-    e = pricing.estimate_length("full", [240.0] * 10)
-    assert e["minutes"] == 40 and e["low_minutes"] == 37 and e["high_minutes"] == 43
+    assert pricing.estimate_length([30.0, 30.0])["minutes"] == 2          # 46 + 60 s
+    assert pricing.estimate_length([200.0, 200.0])["minutes"] == 4         # 46 + 171.2 s
 
 
 def test_band_brackets_the_estimate_and_widens_with_more_songs():
-    for preset in ("dj", "full"):
-        for n in (2, 3, 10, 50):
-            e = pricing.estimate_length(preset, [200.0] * n)
-            assert 1 <= e["low_minutes"] <= e["minutes"] <= e["high_minutes"]
-    small, big = pricing.estimate_length("dj", [200.0] * 4), pricing.estimate_length("dj", [200.0] * 100)
+    for n in (2, 3, 10, 50):
+        e = pricing.estimate_length([200.0] * n)
+        assert 1 <= e["low_minutes"] <= e["minutes"] <= e["high_minutes"]
+    small, big = pricing.estimate_length([200.0] * 4), pricing.estimate_length([200.0] * 100)
     assert big["high_minutes"] - big["minutes"] > small["high_minutes"] - small["minutes"]
-    assert pricing.estimate_length("dj", [200.0] * 170)["high_minutes"] - pricing.estimate_length("dj", [200.0] * 170)["minutes"] >= 13
+    assert pricing.estimate_length([200.0] * 170)["high_minutes"] - pricing.estimate_length([200.0] * 170)["minutes"] >= 13
 
 
-def test_unusable_durations_are_ignored_and_a_bad_preset_is_refused():
-    assert pricing.estimate_length("dj", [200.0, 0, -5, float("nan"), float("inf")])["songs"] == 1
-    with pytest.raises(pricing.PricingError):
-        pricing.estimate_length("radio", [200.0])
+def test_unusable_durations_are_ignored():
+    assert pricing.estimate_length([200.0, 0, -5, float("nan"), float("inf")])["songs"] == 1
 
 
 def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_the_estimate_plus_10_percent():
-    r = pricing.order_quote("dj", [200.0] * 10)
+    r = pricing.order_quote([200.0] * 10)
     assert r["estimate"]["minutes"] == 15 and r["estimate"]["price"]["total_amount"] == "24.75"
     assert r["quote"]["minutes"] == 17 and r["quote"]["total_amount"] == "28.05"          # ceil(15 x 1.1) = 17 min
     for songs in range(2, 60):          # whole-minute rounding up, exact (no float: 10 x 1.1 must stay 11)
-        e = pricing.estimate_length("dj", [200.0] * songs)
-        assert pricing.order_quote("dj", [200.0] * songs)["quote"]["minutes"] == -(-e["minutes"] * 11 // 10)
-    assert pricing.order_quote("full", [600.0] * 1)["quote"]["minutes"] == 11          # 10 min -> 11, not 12
-    full = pricing.order_quote("full", [240.0] * 25)          # 100 min of songs
-    assert full["estimate"]["minutes"] == 100 and full["quote"]["minutes"] == 110 and full["quote"]["total_amount"] == "181.50"
-    assert full["estimate"]["price"]["total_amount"] == "165.00"
-    assert full["estimate"]["high_minutes"] == 107 and full["quote"]["minutes"] != full["estimate"]["high_minutes"]          # the band is information
+        e = pricing.estimate_length([200.0] * songs)
+        assert pricing.order_quote([200.0] * songs)["quote"]["minutes"] == -(-e["minutes"] * 11 // 10)
     assert r["quote"]["lines"][0]["unit_price"] == "99.00"
 
 
 def test_hold_is_capped_at_the_longest_mix_and_a_longer_estimate_is_refused_in_words():
-    r = pricing.order_quote("dj", [200.0] * 100, max_minutes=144)          # estimate 143, plus 10% would be 158
+    r = pricing.order_quote([200.0] * 100, max_minutes=144)          # estimate 143, plus 10% would be 158
     assert r["estimate"]["minutes"] == 143 and r["quote"]["minutes"] == 144
     with pytest.raises(pricing.PricingError, match="mix of about 2 h 25 min; the longest we make is 2 h 24 min"):
-        pricing.order_quote("dj", [200.0] * 101, max_minutes=144)
+        pricing.order_quote([200.0] * 101, max_minutes=144)
 
 
 # ---------------------------------------------------------------- POST /api/quote
@@ -159,29 +139,26 @@ def test_hold_is_capped_at_the_longest_mix_and_a_longer_estimate_is_refused_in_w
 def test_quote_endpoint_returns_estimate_band_price_and_hold(tmp_path):
     client, _ = make(tmp_path)
     with client:
-        r = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 50})
+        r = client.post("/api/quote", json={"song_seconds": [200.0] * 50})
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["estimate"]["songs"] == 50 and body["estimate"]["length"] == "1 h 12 min"
         assert body["estimate"]["low_length"] == "1 h 6 min" and body["estimate"]["high_length"] == "1 h 18 min"
         assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 132.00"
         assert body["quote"]["length"] == "1 h 20 min" and "hours" not in body          # 72 min + 10%, rounded up
-        full = client.post("/api/quote", json={"preset": "full", "song_seconds": [240.0] * 30}).json()
-        assert full["estimate"]["length"] == "2 h" and full["quote"]["minutes"] == 132
 
 
 def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
     client, _ = make(tmp_path)          # longest mix 4 h
     with client:
-        too_many = client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 180})
+        too_many = client.post("/api/quote", json={"song_seconds": [200.0] * 180})
         assert too_many.status_code == 400
         assert "mix of about 4 h 18 min; the longest we make is 4 h" in too_many.json()["detail"]
         assert "remove some songs" in too_many.json()["detail"].lower()
-        assert client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0]}).status_code == 400
-        assert client.post("/api/quote", json={"preset": "dj", "song_seconds": []}).status_code == 400
-        assert client.post("/api/quote", json={"preset": "radio", "song_seconds": [200.0] * 3}).status_code == 400
-        assert client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0, -1]}).status_code == 422
-        assert client.post("/api/quote", json={"preset": "dj", "song_seconds": [200.0] * 3,
+        assert client.post("/api/quote", json={"song_seconds": [200.0]}).status_code == 400
+        assert client.post("/api/quote", json={"song_seconds": []}).status_code == 400
+        assert client.post("/api/quote", json={"song_seconds": [200.0, -1]}).status_code == 422
+        assert client.post("/api/quote", json={"song_seconds": [200.0] * 3,
                                                "clean": True}).status_code == 400          # clean is hidden
 
 

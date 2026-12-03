@@ -1,10 +1,9 @@
-// Create a mix, for real: songs, length and style go to POST /api/jobs with the ticks the Terms need (routes/orders.py),
+// Create a mix, for real: songs go to POST /api/jobs with the ticks the Terms need (routes/orders.py),
 // then the page follows the job (GET /api/jobs/{id}) to the download. With Stripe on, the order answer carries
 // checkout_url and the page goes there; Stripe returns to /#job=… and the old order page forwards it here.
 // Words: copy.mjs. Prices, limits and the tick wording: only from the server (/api/config, /api/quote).
 // The length is not chosen: the server estimates it from the songs (docs/LENGTH-ESTIMATE.md). The page reads each song's
-// length from the browser's audio metadata, asks /api/quote, and shows the estimate, the price at it and the hold (the
-// estimate plus 10%). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
+// length from the browser's audio metadata, asks /api/quote, and shows the estimate and the price at it, which is also the hold (owner, 3 Dec 2026: no margin). A .zip, or a file the browser cannot read, has no length here: the estimate appears after upload.
 import { create } from './copy.mjs';
 import { Meter, world } from '../ui/parts.js';
 import { idle } from '../ui/idle.js';
@@ -13,7 +12,7 @@ import { swapView, toast, sheet, cache } from './ui.js';
 
 const T = create[LANG];
 const app = $('[data-app]');
-const S = { cfg: null, files: [], preset: 'dj', move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
+const S = { cfg: null, files: [], move: 'Low to high', noQuote: false, request: '', qt: null, qkey: '', all: false, key: null, id: null, timer: 0, qtimer: 0, seq: 0, dur: new WeakMap(), pend: 0, queue: Promise.resolve() };
 const OK = /\.(mp3|wav|m4a|flac|zip)$/i, JOB = /job=([0-9a-f]{32})/;
 const STRIPE = /^https:\/\/checkout\.stripe\.com\//;          // the only place an order's payment link may send the browser
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -46,6 +45,7 @@ function newView() {
 <p class="drop-t" data-drop-t>${matchMedia('(hover:none)').matches ? T.dropTouch : T.drop}</p>
 <div class="drop-b"><label class="btn" tabindex="0" data-choose>${T.choose}<input class="sr" tabindex="-1" type="file" multiple accept=".mp3,.wav,.m4a,.flac,.zip,audio/*" data-file></label></div>
 <p class="small">${T.limits(c.max_file_mb, c.max_files, c.max_total_mb)}</p>
+<p class="small">${T.guide(c.tracks_per_hour)}</p>
 <p class="small">${T.rights} <a class="link" href="${SITE}${LANG === 'ar' ? '/ar' : ''}/terms/#6">${T.rightsLink}</a></p>
 </div>
 <p class="note-line" data-note hidden role="status"></p>
@@ -54,10 +54,6 @@ function newView() {
 <button class="link rows-all" type="button" data-all hidden></button>
 <div class="est" data-est hidden><p class="est-l" data-est-line aria-live="polite"></p><p class="small" data-est-hold></p><p class="small" data-est-note></p><div class="go2"><button class="btn btn-line" type="button" data-more>${T.more}</button></div></div>
 <form class="opts" id="opts" data-opts hidden novalidate>
-<fieldset class="o"><legend class="lab">${T.styleQ}</legend>
-<div class="chips"><label class="chip"><input type="radio" name="style" value="dj" ${S.preset === 'dj' ? 'checked' : ''}><span>${T.dj}</span></label><label class="chip"><input type="radio" name="style" value="full" ${S.preset === 'full' ? 'checked' : ''}><span>${T.full}</span></label></div>
-<p class="small" data-style-d></p>
-</fieldset>
 <fieldset class="o"><legend class="lab">${T.moveQ}</legend>
 <div class="chips">${T.moves.map(([v, label]) => `<label class="chip"><input type="radio" name="move" value="${esc(v)}" ${S.move === v ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
 </fieldset>
@@ -130,7 +126,6 @@ function refresh() {
   $('[data-count]', app).textContent = T.count(n, size(bytes));
   $('[data-drop]', app).classList.toggle('compact', n > 0);
   S.dropMeter.to(Math.min(0.62, (n / 28) * 0.62) + 0.02, 240);
-  $('[data-style-d]', app).textContent = S.preset === 'dj' ? T.djD : T.fullD;
   requote();
   // The options, the estimate and the bar come in the next frame: the list and they together were one long frame.
   requestAnimationFrame(() => {
@@ -150,10 +145,10 @@ function requote() {
 }
 
 // The length of the mix and its price, from POST /api/quote with the songs' lengths in seconds: { estimate: { minutes, low_minutes,
-// high_minutes, price }, quote: { minutes, total } }. `quote` is the most the customer can pay (the estimate plus 10%, held on the card).
+// high_minutes, price }, quote: { minutes, total } }. `quote` is the same price: the most the customer can pay, held on the card.
 const secs = () => S.files.filter((f) => !isZip(f)).map((f) => S.dur.get(f)).filter(Boolean).map((x) => +x.toFixed(1));
 const unknown = () => S.files.some((f) => isZip(f) || !S.dur.get(f));
-const qkey = () => JSON.stringify([S.preset, secs()]);
+const qkey = () => JSON.stringify(secs());
 // The server's refusals: a mix over the longest we make is said in the page's language.
 function refusal(r) {
   const m = /about ([^;]+); the longest we make is (.+?)\. Please remove/.exec(r.body && r.body.detail || '');
@@ -163,7 +158,7 @@ async function estimate() {
   S.qt = null; S.qkey = ''; S.noQuote = false;
   if (S.pend || unknown() || secs().length < 2) { describe(); return; }
   const seq = ++S.seq, key = qkey();
-  const r = await call('/api/quote', { json: { preset: S.preset, clean: false, song_seconds: secs() } });
+  const r = await call('/api/quote', { json: { clean: false, song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   if (r.ok) { S.qt = r.body; S.qkey = key; }
   S.noQuote = r.status === 429;          // too many previews: the order is priced by the server all the same
@@ -191,7 +186,7 @@ function mountNew() {
   $('[data-all]', app).addEventListener('click', () => { S.all = !S.all; rows(); const b = $('[data-all]', app); b.textContent = S.all ? T.fewer : T.all(S.files.length); });
   const opts = $('[data-opts]', app);
   $('[data-more]', app).addEventListener('click', () => file.click());
-  opts.addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'style') S.preset = value; if (name === 'move') S.move = value; refresh(); });
+  opts.addEventListener('change', (e) => { const { name, value } = e.target; if (name === 'move') S.move = value; refresh(); });
   const req = $('[data-req]', app);
   req.addEventListener('input', () => { S.request = req.value; $('[data-req-err]', app).textContent = req.value.length >= 950 ? T.reqMax : ''; S.key = null; });
   opts.addEventListener('submit', (e) => { e.preventDefault(); if (!$('[data-continue]', app).disabled) confirmView(); });
@@ -201,20 +196,19 @@ function mountNew() {
 // --------------------------------------------------------------- check and place the order
 function confirmView(notice = '') {
   world({ view: 'confirm', sent: [] });
-  const st = S.cfg.statements[S.preset], q = S.qt && S.qt.quote, e = S.qt && S.qt.estimate;
+  const st = S.cfg.statement, q = S.qt && S.qt.quote, e = S.qt && S.qt.estimate;
   const tick = (k, html) => `<div><label class="tick"><input type="checkbox" data-t="${k}"><span>${html}</span></label><p class="err" data-t-err="${k}"></p></div>`;
   const docs = `<span class="doclinks"><a class="link" href="/terms${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'شروط الخدمة' : 'Terms of Service')}</a> · <a class="link" href="/privacy${LANG === 'ar' ? '?lang=ar' : ''}" target="_blank" rel="noopener">${esc(LANG === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy')}</a></span>`;
   show(`<div class="ap-head"><h1 class="h2">${T.checkH}</h1><p class="small" data-who></p></div>
 <form class="opts" style="margin-top:0" data-order novalidate>
 <dl class="sum">
 <div><dt>${T.sSongs}</dt><dd>${S.files.some(isZip) ? S.files.length : C.songs(S.files.length)}</dd></div>
-<div><dt>${T.sStyle}</dt><dd>${S.preset === 'dj' ? T.dj : T.full}</dd></div>
 <div><dt>${T.sLen}</dt><dd dir="auto">${q ? C.len(e.minutes) : T.waitVal}</dd></div>
 <div><dt>${T.sMove}</dt><dd dir="auto">${esc(T.moves.find(([v]) => v === S.move)[1])}</dd></div>
 </dl>
 <p class="small" data-tempo role="status" style="visibility:hidden">${T.tempoOurs}</p>
 <div><p class="small">${T.sTotal}</p><p class="total" dir="ltr">${q ? esc(q.total) : T.waitVal}</p></div>
-<div style="display:grid;gap:8px"><p class="small">${q ? esc(T.pay(q.total)) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statements[S.preset].delivery)}</p></div>
+<div style="display:grid;gap:8px"><p class="small">${q ? esc(T.pay(q.total)) : T.payWait}</p><p class="small stmt">${stmt(S.cfg.statement.delivery)}</p></div>
 <div><h2 class="h3" style="margin-bottom:8px">${T.before}</h2>
 ${tick('rights', stmt(st.rights))}${tick('age', stmt(st.age))}${tick('residence', stmt(st.residence))}${tick('terms', `${stmt(st.terms)} ${docs}`)}</div>
 <div class="sending" data-sending hidden><canvas class="prog" data-prog aria-hidden="true"></canvas><p class="small" data-sending-t role="status"></p></div>
@@ -240,10 +234,9 @@ function place() {
   if (bad) { bad.focus(); return; }
   const fd = new FormData();
   S.files.forEach((f) => fd.append('files', f, f.name));
-  fd.append('preset', S.preset);
   if (S.qt && S.qkey === qkey() && !unknown()) fd.append('quote_total', S.qt.quote.total_amount);          // the most the customer was shown; a different price is refused (409) with the new one
   ['rights', 'age', 'residence', 'terms'].forEach((k) => fd.append(k, '1'));
-  fd.append('statements_sha256', S.cfg.statements_sha256[S.preset]);          // the wording this page showed (B6)
+  fd.append('statements_sha256', S.cfg.statement_sha256);          // the wording this page showed (B6)
   fd.append('request', requestText());
   S.key = S.key || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}0000000000`);          // one key per attempt; a retry reuses it
   const sending = $('[data-sending]', app), meter = new Meter($('[data-prog]', app), { p: 0, pad: 4 }), label = $('[data-sending-t]', app);

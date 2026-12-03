@@ -106,8 +106,13 @@ class LeanEngine:
         except Exception:                 # noqa: BLE001 - an estimate must not fail the job
             return played_minutes(record)
 
+    def edit_span_s(self, record: dict, work_dir: Path | None = None) -> float | None:
+        """Seconds the mix will hear of this song (``cli.edit_span_s``), None when it cannot be planned."""
+        from djai.lean.cli import edit_span_s      # deferred: the web layer must not load the audio stack at import
+        return edit_span_s(record, work_dir) if work_dir is not None else None
+
     def render(self, songs: list[Path], work: Path, out: Path) -> dict:
-        """"DJ mix" preset: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
+        """The mix: every song in the DJ-edit format (DJAI-069, ``style="djedit"``), with
         ``revise_rounds`` self-review rounds. ``revise_render`` keeps a round only if it scores
         higher, so a worse round is never the output; the report on disk is the delivered round's."""
         from djai.lean import cli      # deferred: the web layer must not load the audio stack at import
@@ -131,13 +136,3 @@ class LeanEngine:
                 pass
         from djai.lean.ears import critique      # deferred: the web layer must not load the audio stack at import
         return critique(out, work_dirs=[str(w) for w in work_dirs])
-
-    def render_full_songs(self, songs: list[Path], work: Path, out: Path, *,
-                          revise: int | None = None) -> dict:
-        """"Full songs" preset (``fullsongs``): whole songs, the first from its own start,
-        the last to its own end, joined through own (clean) or generated intros/outros,
-        with an ending fader ride; ``revise`` self-review rounds (default
-        ``revise_rounds``) through ``revise_loop.revise_render``."""
-        from .fullsongs import render_full_songs      # deferred: fullsongs imports numpy, which the web layer does not load at import
-        n = self.revise_rounds if revise is None else int(revise)
-        return render_full_songs(songs, work, out, revise=max(0, n))

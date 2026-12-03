@@ -114,11 +114,11 @@ class FakeEngine:
         for i, n in enumerate(names):
             events.append({"deck": n, "event": "enter", "output_s": t, "global_bar": 0, "first_prepared_bar": 0})
             if i < len(names) - 1:
-                ex = t + 150.0
+                ex = t + 118.0          # every track is audible for at most 120 s (owner, 3 Dec 2026)
                 events.append({"deck": n, "event": "echo_out_and_riser", "riser": "x", "output_s": ex - 2, "bar_s": 2})
                 events.append({"deck": n, "event": "exit_after_chorus2", "output_s": ex, "overlap_start_s": ex - 16})
-                t = ex - 16
-        rep = {"duration_s": t + 180.0, "events": events, "master": {"uniform_gain_db": -6.0},
+                t = ex + 16
+        rep = {"duration_s": t + 118.0, "events": events, "master": {"uniform_gain_db": -6.0},
                "tracks": [{"name": n, "bpm": 120.0} for n in names]}
         (out / "mix_report.json").write_text(json.dumps(rep))
         (out / "mix.mp3").write_bytes(MP3 + b"\xff\xfb" * 5000)
@@ -524,7 +524,7 @@ def test_parse_endpoint_and_a_length_in_the_text_does_not_set_the_length(tmp_pat
 
 @pytest.mark.parametrize("path,body", [
     ("/api/parse", {"text": "low to high", "titles": []}),
-    ("/api/quote", {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}),
+    ("/api/quote", {"clean": False, "song_seconds": [200, 210, 220]}),
 ])
 def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
     client, _ = make_client(tmp_path)
@@ -536,7 +536,7 @@ def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
 def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
     client, _ = make_client(tmp_path)
     with client:
-        quote = {"preset": "dj", "clean": False, "song_seconds": [200, 210, 220]}
+        quote = {"clean": False, "song_seconds": [200, 210, 220]}
         assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
         r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
         assert r.status_code == 201 and r.json()["quote"]["minutes"]

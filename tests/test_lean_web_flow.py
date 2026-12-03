@@ -566,10 +566,10 @@ def test_my_mixes_needs_the_session_and_shows_only_its_own(tmp_path, monkeypatch
 # ---------------------------------------------------------------- AED, up to 8 hours
 
 def test_quote_is_aed_with_one_flat_total():
-    q = pricing.quote("dj", 3)
+    q = pricing.quote(3)
     assert q["currency"] == "AED" and q["total_amount"] == "297.00" and q["total"] == "AED 297.00" and len(q["lines"]) == 1
     assert pricing.bill_delivered(q, 172 * 60)["total_amount"] == "283.80"
-    assert pricing.quote("full", 8)["total_amount"] == "792.00"
+    assert pricing.quote(8)["total_amount"] == "792.00"
 
 
 @pytest.mark.parametrize("songs", [175, 200])

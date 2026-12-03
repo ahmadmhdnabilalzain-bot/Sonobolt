@@ -74,7 +74,7 @@ class CheckedOrder:
     be (a placeholder until the songs are read); ``_price_order`` replaces it with the real quote."""
     quote: dict
     text: str
-    preset: str
+    preset: str          # the one service (``pricing.SERVICE``): what invoices and the attestation record
     clean: bool
     customer: dict
     location: dict          # B5: country, its source, the service area
@@ -165,19 +165,17 @@ def _check_files(ctx: AppContext, files: list[UploadFile]) -> None:
         raise HTTPException(400, f"Too many files (max {settings.max_files}).")
 
 
-def _check_quote(ctx: AppContext, request, preset, clean) -> tuple[dict, str, str, bool]:
-    """Request text, preset and clean flag: (placeholder quote, text, preset, clean). The length of the mix is not
+def _check_quote(ctx: AppContext, request, clean) -> tuple[dict, str, str, bool]:
+    """Request text and clean flag: (placeholder quote, text, service, clean). The length of the mix is not
     asked: it is estimated from the songs once they are stored and read (``_price_order``)."""
     settings = ctx.settings
     text = (request or "").strip()
     if len(text) > 1000:
         raise HTTPException(400, "Request text is too long (max 1000 characters).")
-    preset = (preset or "dj").strip().lower()
-    if preset not in pricing.PRESETS:
-        raise HTTPException(400, "Choose a preset: DJ mix or Full songs.")
+    preset = pricing.SERVICE["id"]          # there is one mix: no style or mode is asked (owner, 3 Dec 2026)
     want_clean = (clean or "").strip().lower() in TRUE
     try:
-        q = pricing.quote(preset, settings.max_minutes / 60.0, want_clean, min_minutes=settings.min_minutes,
+        q = pricing.quote(settings.max_minutes / 60.0, want_clean, min_minutes=settings.min_minutes,
                           max_minutes=settings.max_minutes)
     except pricing.PricingError as exc:
         raise HTTPException(400, str(exc)) from None
@@ -251,7 +249,7 @@ def _check_customer(ctx: AppContext, account: dict) -> dict:
 def _check_order(ctx: AppContext, http: Request, files: list[UploadFile], form: dict) -> CheckedOrder:
     """Everything that can be refused before a byte is stored, in the order a customer meets it."""
     _check_files(ctx, files)
-    q, text, preset, want_clean = _check_quote(ctx, form["request"], form["preset"], form["clean"])
+    q, text, preset, want_clean = _check_quote(ctx, form["request"], form["clean"])
     account = _check_account(ctx, http, preset)
     _check_confirmations(form["rights"], form["age"], form["terms"], form["residence"], form["statements_sha256"],
                          ctx.settings.retention_hours, ctx.settings.service_area, preset)
@@ -420,7 +418,7 @@ def _price_order(ctx: AppContext, jd: Path, job_id: str, stored: list[dict], ord
                                      f"between {MIN_SONG_SECONDS} seconds and {settings.max_song_minutes:g} minutes). "
                                      "Please check them and add more.")
         _check_capacity(ctx, sum(secs), len(stored))
-        priced = quote_for(ctx, order.preset, secs, order.clean)
+        priced = quote_for(ctx, secs, order.clean)
         q = priced["quote"]
         if not ctx.manager.disk_ok(songs=len(stored), minutes=float(q["minutes"])):
             event("upload_refused", reason="disk", songs=len(stored), minutes=q["minutes"])
@@ -481,7 +479,7 @@ def router(ctx: AppContext) -> APIRouter:
 
     @r.post("/api/jobs", status_code=201)
     async def create_job(http: Request, files: list[UploadFile] | None = File(None),
-                         request: str | None = Form(None), preset: str | None = Form("dj"),
+                         request: str | None = Form(None),
                          clean: str | None = Form(None), rights: str | None = Form(None),
                          age: str | None = Form(None), terms: str | None = Form(None),
                          residence: str | None = Form(None), quote_total: str | None = Form(None),
@@ -501,7 +499,7 @@ def router(ctx: AppContext) -> APIRouter:
                 return JSONResponse(_body(ctx, known), status_code=201, headers={"Idempotent-Replayed": "true"})
         try:
             return await _create_job(ctx, http, files, key, {
-                "request": request, "preset": preset, "clean": clean,
+                "request": request, "clean": clean,
                 "rights": rights, "age": age, "terms": terms, "residence": residence,
                 "statements_sha256": statements_sha256}, quote_total)
         finally:

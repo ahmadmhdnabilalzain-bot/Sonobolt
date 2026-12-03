@@ -45,7 +45,7 @@ in status ``review`` -- not delivered, invoice not finalized -- until
 ``JobManager.resolve_review`` approves (-> done) or declines (-> failed, invoice void);
 see ``Settings.hold_rejected`` / ``hold_unchecked`` / ``quality_check``.
 
-Orders (DJAI-064, DJAI-067): every job carries ``preset`` ("dj" | "full"), ``clean``
+Orders (DJAI-064, DJAI-067): every job carries ``preset`` (the one service, "dj": no mix style is chosen), ``clean``
 (DJ only, hidden while ``pricing.CLEAN_AVAILABLE`` is False), ``order`` (customer,
 rights acceptance, quote, length estimate) and an invoice in ``DATA_DIR/invoices/``,
 issued with the quote and finalized for the delivered mix length when the job is done. Finished jobs get ``expires_at``;

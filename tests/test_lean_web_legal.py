@@ -68,8 +68,8 @@ def _letterhead_states(tmp_path):
     store = invoices.InvoiceStore(tmp_path / "inv", clock=lambda: 1794300000.0)
     customer = {"name": "Layla Haddad", "email": "layla@example.ae"}
 
-    def new(jid, preset="dj", clean=False):
-        store.create(jid, customer=customer, quote={**pricing.quote(preset, 2), "clean": clean})
+    def new(jid, clean=False):
+        store.create(jid, customer=customer, quote={**pricing.quote(2), "clean": clean})
         return jid
 
     held = new("b" * 32)
@@ -80,7 +80,7 @@ def _letterhead_states(tmp_path):
     store.set_payment(paid, {"status": "captured", "intent": "pi_2", "captured_amount": "176.55"})
     capped = new("d" * 32)
     store.finalize(capped, 3 * 3600)
-    void = new("e" * 32, preset="full")
+    void = new("e" * 32)
     store.void(void, "the mix could not be made")
     states = {name: {k: v for k, v in store.get(jid).items() if k != "customer"}
               for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void),

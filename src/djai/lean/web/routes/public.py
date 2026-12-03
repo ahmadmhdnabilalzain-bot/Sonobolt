@@ -34,31 +34,32 @@ class ParseIn(BaseModel):
 class QuoteIn(BaseModel):
     """The songs the customer chose: each one's length in seconds, as the browser reads it (a preview only; an order
     is priced from the lengths the server reads itself)."""
-    preset: str = "dj"
     clean: bool = False
     song_seconds: list[Annotated[float, Field(gt=0, lt=3600)]] = Field([], max_length=500)
 
 
 def public_config(ctx: AppContext) -> dict:
     settings = ctx.settings
-    shown = {p: statements.shown(settings.retention_hours, settings.service_area, p) for p in pricing.PRESETS}
+    shown = statements.shown(settings.retention_hours, settings.service_area, pricing.SERVICE["id"])
     return {"allowed_extensions": list(ALLOWED_EXTENSIONS), "zip_accepted": True, "max_file_mb": settings.max_file_mb,
             "max_total_mb": settings.max_total_mb, "max_files": settings.max_files,
             "min_files": settings.min_files, "min_minutes": settings.min_minutes,
             "max_minutes": settings.max_minutes, "max_song_minutes": settings.max_song_minutes,
-            "presets": pricing.public_presets(),
+            "max_track_seconds": pricing.MAX_TRACK_SECONDS,
+            "tracks_per_hour": pricing.TRACKS_PER_HOUR,
+            "min_tracks_for_max": pricing.min_tracks(settings.max_minutes),
             "clean_available": pricing.clean_available(),
             "pricing": {"currency": pricing.CURRENCY, "mix_per_hour": pricing.money(pricing.RATE_PER_HOUR),
                         **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
                            if pricing.clean_available() else {}),
                         "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
-                        "billing": "delivered length (the quote, the estimate plus 10%, is the maximum)"},
+                        "billing": "delivered length (the price shown, held on the card, is the maximum)"},
             # DJAI-272: the length estimate's constants are not published; /api/quote gives the answer for these songs
             "retention_hours": settings.retention_hours,
-            "rights_statement": shown["dj"]["rights"]["en"], "age_statement": AGE_STATEMENT,
+            "rights_statement": shown["rights"]["en"], "age_statement": AGE_STATEMENT,
             "terms_statement": TERMS_STATEMENT, "delivery_statement": delivery_statement(settings.retention_hours),
             # B6: the page renders the ticks for the chosen Service from here and sends that hash back
-            "statements": shown, "statements_sha256": {p: statements.sha256(s) for p, s in shown.items()},
+            "statement": shown, "statement_sha256": statements.sha256(shown),
             "payment": "unpaid (payment integration pending)",
             "operator": invoices.operator(settings),          # B3: the identity block in the page's footer
             "analytics": settings.analytics}
@@ -162,7 +163,7 @@ def router(ctx: AppContext) -> APIRouter:
         within_read_limit(http)
         if len(body.song_seconds) < ctx.settings.min_files:
             raise HTTPException(400, f"Add at least {ctx.settings.min_files} songs; a mix blends songs together.")
-        return quote_for(ctx, body.preset, body.song_seconds, body.clean)
+        return quote_for(ctx, body.song_seconds, body.clean)
 
     @r.post("/api/parse")
     def parse(body: ParseIn, http: Request):

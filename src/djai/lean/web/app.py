@@ -13,7 +13,7 @@ Endpoints
 * ``POST /api/jobs``              multipart ``files`` (repeat; audio files or zips, see zipsafe.py), ``preset``,
                                   ``clean``, ``rights``, ``age``, ``terms``, ``request``, optional ``quote_total`` (the maximum
                                   price the customer was shown; a different one -> 409) -> job id; the server reads the
-                                  songs' lengths itself, estimates the mix, holds the estimate plus 10% (``quote``);
+                                  songs' lengths itself, estimates the mix, holds exactly that price (``quote``);
                                   400 without all ticks, one evidence record per job (DJAI-106);
                                   403 for a repeat infringer's email (COPYRIGHT.md 8). Header ``Idempotency-Key``
                                   (16-128 chars, optional): a retry with the same key returns the first order.

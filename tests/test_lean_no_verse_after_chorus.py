@@ -16,8 +16,7 @@ Controls: the deck as built does carry the marker after its exit, and a render w
 The echo-out is derived from the chorus's last bar only, so the marker never reaches it. A blend renders one extra
 source bar for the outgoing release and gates it to zero (``report._handover_row`` raises if the deck sounds past
 the handover); a tempo cut renders no extra bar. The last song ends on its mix chorus too: with an 8-bar outro bed
-(``add_outro``, which keeps 60 ms of the chorus's last sung word), or else a fade-out. "Full songs"
-(``web/fullsongs.py``) play whole songs and are exempt.
+(``add_outro``, which keeps 60 ms of the chorus's last sung word), or else a fade-out.
 """
 import json
 from dataclasses import dataclass
