@@ -1,5 +1,7 @@
 # Arabic back-translation check, stream-only and licensed download (PR #328)
 
+**Two passes.** Pass 1 (sections below, up to "What to do before the Arabic is relied on") checked the first version of #328. Pass 2 (last section, "Second pass") checks every Arabic clause that changed afterwards, up to #328 head `74e824d`, and records whether the pass-1 fixes landed.
+
 3 December 2026. Branch `claude/legal-ar-check-20261203`, built on `claude/legal-stream-download-20261203`. No lawyer reviews the Arabic (owner decision DJAI-336), and Terms 21.6 says the Arabic prevails, so this check is the only one the new Arabic gets. The `.ar.md` files are **not** changed here; this report only proposes fixes.
 
 ## Method and limits
@@ -85,3 +87,65 @@ No new clause, party, number or exception was found in the Arabic. Rows 1, 2, 3 
 5. Both `[OWNER DECISION PENDING]` items (claims period, dormant-account period) are still open in both languages. This check does not cover them.
 
 This was one reader's back-translation, not a legal opinion. "Implemented" here means the report exists; the fixes are proposed, not made.
+
+## Second pass: head 74e824d (blind back-translation of the later changes)
+
+Same method. The Arabic lines that differ from the pass-1 version (`git diff c60c3e5 74e824d -- docs/legal/*.ar.md`, 48 Terms hunks plus Copyright and Privacy) were translated literally before the English was opened; then compared. Covered: the personal non-commercial use rule (summary, 1.4, 3.5, 3.7, 4.3, 6.10, 7.2, 8.1 to 8.4, 9.2, 11), the single-mode mix and 2-minute rule (2.1, 2.2, 3.1, 10.2), the Stems and Intros rows (2.2, 2.7, 10.11), 30-day retention and the closure refund (9.1, 9.12), dormant accounts (9.13), delivery 9.9/9.10, withdrawal 10.10, 10.8, 10.9, the consumer-law wording (15.3, 16.1, 17.2, 18.1, 19.1, 20.2, 20.3, 21.1, 21.2), «الإذن» (9.11), Copyright 1, stream-only paragraph, 6 and the misrepresentation paragraph, Privacy order, licensed-download, section 3 paragraph, retention rows and the Intros reason record. The `site-v3/src/legal` copies equal `docs/legal` without comment lines (checked).
+
+**Numbers re-checked, all agree:** AED 99/hour, 2 minutes, about 30 songs per hour, 24 h, 48 h, 30 days, 12 months, 6 years, 3 years (Art 258), 14 days, 10 to 14 business days, AED 5 per track, 1 to 10 minutes, at least 3 songs, 320 kbps, 165.00 / 160.05 / 4.95 (and 1 h 37 min). The refund formula in 9.12 (price x days remaining / 30) matches.
+
+### Did the pass-1 fixes land?
+
+| Pass-1 row | Result at 74e824d |
+|---|---|
+| 1 "false" was «مزوّر» | **Fixed.** 9.11(d), 9.11(f) and the 11 list now say «غير صحيح»; no «مزوّر» is left in any of the three files. |
+| 2 9.9 "put it right" | **Fixed.** «سنصلح الخلل». |
+| 3 9.8 list of methods | **Partly.** «تسجيل الشاشة» was added and «الداخلي» removed, but **loopback was dropped entirely** (see P2-1). |
+| 4 «إنذار» for "warn" | **Fixed in the Terms.** 9.12 and 17.2 now use «نُخطرك / إخطار». «إنذار» is left only for "strike" in the Copyright and Privacy Policies. English still says "warn" (P2-9). |
+| 5 «التفويض» | **Fixed.** Now «الإذن» (Authorisation) with the English in brackets once, in 9.11(a); no «تفويض» is left. New small clash: P2-8. |
+| 6 absolute discretion | Unchanged, no action. |
+| 7 "left anything out" | **Not fixed** (still «لم تحذف منه شيئًا»). Low. |
+| 8 Copyright 1 subject | **Fixed** by the rewrite (30 days or account closure, whichever is first). |
+| 9 Copyright 6 «شروطنا» / «طلب جديد» | **Not fixed.** Low. |
+
+### New differences (Arabic back-translated against English)
+
+| # | Clause | Arabic, back-translated | English | Class | Suggested Arabic fix |
+|---|---|---|---|---|---|
+| P2-1 | 9.8 | "...audio-capture or stream-ripping programs, or screen recording, or **analogue recording**, browser or developer tools..." | "...audio-capture or stream-ripping software, **loopback or analogue recording**..." | **Meaning narrower.** Loopback (digital capture of the sound card) is the most common way to rip a stream and is now not named. "Any means" and the general verbs probably still catch it, but the one method most likely to be used has gone from a clause that exists to name methods. | «أو التسجيل بالتحويل الداخلي (loopback) أو التناظري» |
+| P2-2 | 10.10, last sentence | "...your right in the **handling/treatment** (معالجة) of the defective, incomplete, late or non-conforming mix" | "your right to a **remedy** for a mix that is defective, incomplete, late or not as described" | **Obligation weaker (consumer right).** «معالجة» means dealing with something, not a legal remedy. A consumer reading the Arabic may take it that we only commit to look at the mix. | «حقك في سبل الانتصاف عن المكس المعيب أو الناقص أو المتأخر أو المخالف للوصف» |
+| P2-3 | Privacy section 3 paragraph | "...we **process** (نعالج) your data **only** to provide it for that use" | "we **handle** your data only to provide it for that use" | **Stronger than the English, and wider than the facts (both languages).** «معالجة» is the PDPL term "processing". Privacy section 2 lists other purposes (legal claims, abuse prevention, security records, consented analytics). Read literally the sentence denies them. The English "handle" has the same problem more loosely. | Change both: "...we use your data only to provide the Service for that use and for the purposes in section 2" and «ولا نعالج بياناتك إلا لتقديمها لذلك الاستخدام وللأغراض الواردة في القسم 2» |
+| P2-4 | 9.11(d) | "...you have not altered it and have not **removed** anything from it" | "...or left anything out" | **Style (unchanged from P1 row 7).** | «ولم تُغفل منه شيئًا» |
+| P2-5 | 9.12 closure refund | "...we keep your mixes available for streaming throughout the **notice period**, not exceeding 30 days per mix... refund... in proportion to the remaining days" | same | No difference. Listed because it is a new money promise: Arabic and English give the same formula and the same limit. | none |
+| P2-6 | 2.2, 2.7, 10.11 | "intro **clip**" (مقطع مقدمة) | "intro **track**" | **Term (style).** One English word, one Arabic word throughout; «مقطع» also covers "clip", so a reader could ask whether a clip is a "track". No legal effect. | none, or «مسار» if the owner wants "track" (but «المسارات المنفصلة» is already stems, so «مقطع» is the safer choice) |
+| P2-7 | Copyright 6 and 8, Privacy 4 | «شروطنا» and «طلب جديد» (new request/order) | "our Terms"; "new order" | **Term (unchanged, P1 row 9).** | «بموجب الشروط»; «طلب مكس جديد» |
+| P2-8 | 9.2, 11 list | «إذنًا» (permission) in "absence of a technical barrier is not **permission**" and «دون إذن منه» ("without their **authority**") | "permission", "authority" | **Term (low, caused by the P1 fix).** «الإذن» is now the defined term for Authorisation, and the same word also means ordinary permission and authority in these two places. Not ambiguous in context. | In 9.2 «ولا يُعد غياب أي حاجز تقني ترخيصًا بأي فعل»; in 11 «دون تفويض منه» |
+| P2-9 | 9.12, 17.2 summary, closure | «نُخطرك / إخطار» (notify, notice) | "warn", "a warning we gave you" | **Term (English side).** The Arabic is deliberate (P1 row 4). The English still uses "warn", so the two now differ in word, not in effect (a notice before closure). Closure notice is a duty either way. | Optional: change the English to "notify" so both match |
+| P2-10 | 9.10, 17.2 | "ready within 24 hours of **payment**" and "failed if not complete within 24 hours of **confirming the order**" | same two points of time | **No Arabic difference; an English inconsistency repeated in Arabic.** Payment and confirmation are usually the same moment for a card, but a hold at confirmation and a charge at delivery are not "payment". | Owner decision: use "confirming the order" in both clauses |
+
+### Clauses compared with no difference found (second pass)
+
+Intro; summary bullets (personal use, retention 30 days, "we tell you before you pay", length not chosen by you, individuals in the UAE); 1.4; 2.1; the three 2.2 rows; 2.7; 3.1; 3.5; 3.7; 4.3; 6.10 (new promise to use every output only as 8.1 allows); 7.2; 7.4 (anti-bypass sentence); 8 heading and 8.1 (a) to (d), 8.2 (EMRA and Music Nation), 8.3, 8.4; 9.1 (working stems vs ordered stems; early deletion grounds); 9.2 (order-page statement); 9.8 (refund and "proven loss, in proportion"); 9.9; 9.10; 9.11(b), (c), (e), (f), (h); 9.12; 9.13; 10.2 (rounding, hold is not a charge, example); 10.8; 10.9; 10.11; the 11 list; 15.3; 16.1 (fault, actual loss, proportionate, court may reduce, defence); 17.2; 18.1; 19.1; 20.2; 20.3; 21.1 (unfair = «تعسفي»); 21.2; Copyright 1, stream-only paragraph, 6 (10 to 14 business days, no safe harbour), misrepresentation paragraph (Art 246 «ضمان الضرر», section 512(f)); Privacy order row, licensed-download row, final-mix row, licensed-download retention (6 years, Art 258), Intros reason record, account-details row.
+
+### Glossary additions (second pass)
+
+| English | Arabic | Notes |
+|---|---|---|
+| Authorisation (defined term) | الإذن (Authorisation) | replaces التفويض; see P2-8 |
+| personal, non-commercial use | الاستخدام الشخصي غير التجاري / الخاص والشخصي وغير التجاري | consistent |
+| output | المخرج | |
+| intro track | مقطع المقدمة | see P2-6 |
+| Sonobolt Intros | سونوبولت إنترو (Sonobolt Intros) | |
+| working stems | المسارات المنفصلة العاملة | the ordered stems are «المسارات المنفصلة» |
+| hold on card; charge | حجز / المبلغ المحجوز؛ تحصيل | unchanged |
+| notice before closure | إخطار | replaces إنذار; strike stays إنذار |
+| dormant account | الحساب الخامل | 12 months; no longer a placeholder |
+| unfair (term) | تعسفي | |
+| compensate / indemnify | تعويض | 16.1 "compensate" and 9.11(d) "indemnify" are both «تعويض» |
+
+### What to do now
+
+1. Fix P2-1, P2-2 and P2-3 (a few words each; P2-3 needs the English changed too).
+2. P2-4, P2-7, P2-8 and P2-9 are low and cheap. P2-6 and P2-10 need no Arabic change.
+3. The Arabic now follows the English on every number, period, party and exception checked. Neither pass found a clause where the Arabic grants more than the English.
+4. Same limits as pass 1: one reader, not a legal opinion; the Arabic legal terms (for example «ضمان الضرر», «تعسفي», «إذن») have not been tested with a UAE lawyer.
