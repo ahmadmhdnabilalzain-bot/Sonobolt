@@ -391,3 +391,8 @@ Includes track analysis.
 - [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after.
 - [ ] DJAI-312 Ear-test clip upload and dispatch in the local session.
 - [~] DJAI-313 Ear upgrade beyond earshot in the local session; now: finish running work, merge green PRs, clean out superseded logic with evidence, handover + copy-paste prompt.
+- [x] DJAI-327 Coordinator (Opus) plans, reviews, audits and merges only; every task runs in a separate sub session on Haiku 5.5 or Sonnet 5.5 by task. Refines DJAI-300. In force.
+- [x] DJAI-328 Use multiple sub sessions in parallel for independent work, each with clear file ownership. In force.
+- [~] DJAI-329 Sonobolt's own stem splitter inspired by Mega53: rhythm (kick, snare, hi-hat, percussion, bass guitar or 808), vocals, melody. Design in PR #320; data licences in PR #319.
+- [ ] DJAI-330 Light fine-tune of Mega53 with teachers from other published models; named "Sonobolt audio splitter" only after it beats the current setup on held-out songs (docs/stems/SCOREBOARD.md). Budget pending owner.
+- [ ] DJAI-331 After the Sonobolt model passes DJAI-330, remove Mega53 and other third-party checkpoints from code (archive tag per DJAI-193); MIT notice stays in third_party/. Blocked on DJAI-330.
