@@ -53,11 +53,6 @@ def test_band_edges_refuses_more_bands_than_bins_and_bad_ranges():
         bands.band_edges(44100, 4096, 8, f_lo=5000, f_hi=100)
 
 
-def test_bands_for_width_is_clamped_and_monotone():
-    assert bands.bands_for_width(10) == 8 and bands.bands_for_width(10_000) == 96
-    assert bands.bands_for_width(300) <= bands.bands_for_width(600)
-
-
 def test_white_noise_is_flat_under_mean_and_tilted_under_sum():
     freqs, ms, used = spectrum.power_spectrum(_noise(44100, 20), 44100)
     g = bands.band_edges(44100, used, 32)

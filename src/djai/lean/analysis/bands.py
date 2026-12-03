@@ -2,8 +2,7 @@
 
 The grid is a log/mel hybrid: band edges are evenly spaced on ``ln(1 + f / KNEE_HZ)``, which is nearly linear in
 Hz below the knee (like mel) and logarithmic above it. Edges are then snapped to FFT bins taken from the real
-sample rate, so every band owns at least one bin and the bands are contiguous. Bands per octave can be chosen
-from a canvas width with ``bands_for_width``.
+sample rate, so every band owns at least one bin and the bands are contiguous.
 
 Everything is a heuristic display grid, not a psychoacoustic model.
 """
@@ -14,12 +13,6 @@ import numpy as np
 KNEE_HZ = 700.0          # below this the spacing is close to linear, above it close to logarithmic
 F_LO_HZ = 20.0
 F_HI_HZ = 20000.0
-MIN_PX_PER_BAND = 6      # a bar narrower than this is not readable
-
-
-def bands_for_width(width_px: int, lo: int = 8, hi: int = 96) -> int:
-    """Number of bands that fit a canvas of ``width_px`` pixels (clamped to ``lo..hi``)."""
-    return int(min(hi, max(lo, int(width_px) // MIN_PX_PER_BAND)))
 
 
 def _warp(f):
