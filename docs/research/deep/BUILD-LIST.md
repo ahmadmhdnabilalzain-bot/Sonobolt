@@ -165,6 +165,15 @@ Each item gives its sources as `PR finding`, a short description, and in bracket
     - Sources: 369 top-3, 364 T7–T9.
     - Built in package H, phase 2.
 
+## Package J — Mashup scorer, kept in the engine for later (owner, 3 Dec 2026)
+
+55. **Rule-based mashup scorer.**
+    - Source: 349 M14.
+    - Scores harmony, masking in the 300–3400 Hz voice band, placement and phrase, and the cost of a tempo or key change.
+    - Has a learned re-rank hook (COCOLA). No weights are downloaded until it is used.
+    - Also provides `transition_clash` for Mix overlaps.
+    - [`mashup.py`]
+
 ## Dropped by the owner (3 Dec 2026)
 
 - **No rekordbox or other DJ-software export:** 359 F12/F22, 360 F20. The rekordbox compare harness (359 F23), which needed an owner export, is dropped with it.
@@ -172,5 +181,4 @@ Each item gives its sources as `PR finding`, a short description, and in bracket
 
 ## Later or owner decision
 
-- **COCOLA learned mashup re-ranker** (349 M14): partly trained on non-commercial data. The question has been put to the owner.
 - Swing estimate, cue colours, related tracks, tag writing.
