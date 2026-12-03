@@ -1,0 +1,2 @@
+# One row per explicit word you hear in the song (times where the word is sung). word is optional and only for your own reference.
+track_id,start_s,end_s,word
