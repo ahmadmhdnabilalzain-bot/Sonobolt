@@ -33,7 +33,7 @@ def _raw() -> list[tuple[str, str, list, dict]]:
 
 def _terms(category=None, has=(), lacks=(), ctx=None):
     return [t for t, cat, fl, c in _raw()
-            if (category is None or cat == category) and set(has) <= set(fl) and not set(lacks) & set(fl)
+            if "phrase" not in fl and (category is None or cat == category) and set(has) <= set(fl) and not set(lacks) & set(fl)
             and (ctx is None or bool(c) == ctx)]
 
 
@@ -70,8 +70,11 @@ def _ctx_entry(category=None, kind="needs"):
 # ------------------------------------------------------------------ the list and the policy
 def test_every_listed_term_matches_itself():
     assert load_wordlist("en").entries
-    for term, *_ in _raw():
-        assert lookup(term) is not None
+    for term, _cat, fl, _ctx in _raw():
+        if "phrase" in fl:
+            assert _find(term.split()), term
+        else:
+            assert lookup(term) is not None
 
 
 def test_list_hygiene_categories_and_no_arabic_list():
@@ -81,7 +84,7 @@ def test_list_hygiene_categories_and_no_arabic_list():
     actions = load_policy().actions
     for term, cat, _fl, _ctx in _raw():
         assert cat in actions, f"category {cat!r} of a list entry is missing from policy.json"
-        assert explicit.script_lang(term) == "en" and " " not in term
+        assert explicit.script_lang(term) == "en" and ((" " in term) == ("phrase" in _fl))
     assert {cat for _t, cat, *_ in _raw()} >= set(CATEGORIES)
     assert not (LISTS / "ar.txt").exists() and explicit.LANGS == ("en",)
 
@@ -104,15 +107,18 @@ def test_list_versions_and_hashes_are_recorded():
 
 
 def test_readme_records_source_licence_and_date_of_every_list_file():
-    readme = (LISTS / "README.md").read_text(encoding="utf-8")
+    readme = (LISTS / "SOURCES.md").read_text(encoding="utf-8")
     for f in sorted(p.name for p in LISTS.glob("*.txt")):
         row = next((ln for ln in readme.splitlines() if ln.startswith(f"| `{f}`")), None)
-        assert row, f"{f} has no row in README.md"
+        assert row, f"{f} has no row in SOURCES.md"
         cells = [c.strip() for c in row.strip("|").split("|")]
         assert len(cells) == 7 and all(cells), "version, entries, source, licence, status, date"
         assert cells[6].endswith("2026")
     assert "CC BY 4.0" in readme and "none of its entries were copied" in readme
-    assert "arabic_song_clean_by_policy" in readme
+    assert "arabic_song_clean_by_policy" in readme and "coordinator's call" in readme
+    assert not (LISTS / "README.md").exists()
+    for word in ("dick", "pussy", "chink", "gay", "weed"):
+        assert word in readme and "ambiguous, kept" in readme
 
 
 # ------------------------------------------------------------------ English matching
@@ -230,7 +236,7 @@ def test_unless_context_blocks_the_ordinary_sense_only():
 
 def test_ambiguous_drug_words_are_flagged_with_their_context():
     for words in (["smoking", "weed", "tonight"], ["snort", "the", "coke"], ["roll", "a", "joint"],
-                  ["popping", "pills"], ["what", "the", "hell"]):
+                  ["popping", "pills"]):
         assert _find(words), words
 
 
@@ -416,3 +422,54 @@ def test_assembled_record_without_asr_degrades_to_not_run(tmp_path):
     d.mkdir()
     rec = record.assemble(d)
     assert rec["lyrics"]["status"] == "not_run" and "asr_cache_missing" in rec["qa"]["flags"]
+
+
+# ------------------------------------------------------------------ religious expletives are phrases only
+PHRASES = [t for t, _c, fl, _x in _raw() if "phrase" in fl]
+
+
+def test_religious_expletives_are_fixed_phrases_never_single_words():
+    assert {"oh my god", "god damn", "jesus christ", "for god's sake", "for christ's sake", "swear to god",
+            "christ almighty", "oh lord"} <= set(PHRASES)
+    for single in ("god", "jesus", "christ", "lord", "damn", "damned", "hell", "dammit"):
+        assert _find(["oh", "well", single, "and", "so"]) == [], single
+        assert _find(["what", "the", single]) == [], single
+    assert not any(c == "religious_expletive" and " " not in t and t not in ("omg", "goddamn", "goddamnit", "goddammit")
+                   for t, c, *_ in _raw())
+
+
+@pytest.mark.parametrize("phrase", PHRASES)
+def test_each_phrase_is_one_span_over_all_its_words(phrase):
+    words = phrase.split()
+    hits = _find(["so", *words, "now"])
+    assert len(hits) == 1 and hits[0]["word_ids"] == list(range(1, 1 + len(words)))
+    assert hits[0]["term_id"] == "en:" + " ".join(explicit.normalize_en(w) for w in words)
+    assert hits[0]["category"] == "religious_expletive"
+    assert (hits[0]["start_s"], hits[0]["end_s"]) == (0.4, round(0.4 * len(words) + 0.3, 3))
+
+
+def test_phrases_match_with_case_punctuation_and_possessive_apostrophes():
+    assert _find(["Oh,", "my", "God!"]) and _find(["OMG"]) and _find(["For", "God\u2019s", "sake"])
+    assert _find(["Goddamn"]) and _find(["god-damn"])
+
+
+def test_a_phrase_needs_all_its_words_in_order_and_adjacent():
+    assert _find(["oh", "my", "love"]) == [] and _find(["my", "god", "oh"]) == []
+    assert _find(["jesus", "loves", "christ"]) == [] and _find(["swear", "on", "god"]) == []
+    assert _find(["oh", "lord", "have", "mercy"])        # "oh lord" as an exclamation is the listed phrase
+    assert _find(["the", "lord", "is", "my", "shepherd"]) == [] and _find(["jesus", "loves", "me"]) == []
+
+
+def test_sex_sexy_sexual_are_not_trimmed():
+    assert _find(["sex", "sexy", "sexual", "sexually"]) == []
+
+
+def test_explicit_reason_is_an_optional_enum_in_the_schema():
+    prop = schema.SCHEMA["properties"]["lyrics"]["oneOf"][1]["properties"]["explicit_reason"]
+    assert prop == {"enum": ["arabic_song_clean_by_policy"]}
+    block = {"language": "ar", "model": "m", "words": [], "explicit": False, "clean": {}, "limits": [],
+             "explicit_reason": "something_else"}
+    from djai.lean.analysis import schema as s
+    errors: list[str] = []
+    s._check(block, schema.SCHEMA["properties"]["lyrics"]["oneOf"][1], schema.SCHEMA, "$", errors)
+    assert any("explicit_reason" in e for e in errors)

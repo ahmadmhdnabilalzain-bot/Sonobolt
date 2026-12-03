@@ -7,6 +7,7 @@
 #   flags (comma separated):
 #     verb          also match -ed -ing -in -er -ers forms
 #     exact         this exact spelling only, no plural
+#     phrase        the term is several words, matched as consecutive words (no plural or verb forms)
 #     fuzzy         also match one edit away (terms of 7+ letters only)
 #     needs:a/b/c   match only if one of the words a, b, c is within 3 words of it
 #     unless:a/b/c  do not match if one of the words a, b, c is within 3 words of it
@@ -104,16 +105,22 @@ towelhead | slur
 coon | slur
 paki | slur
 
-# ---- religious terms used as expletives
-# "jesus" / "christ" / "god" are not listed: a word list cannot tell an expletive from a hymn or a prayer.
+# ---- religious terms used as expletives (coordinator's call, 3 Dec 2026)
+# Fixed exclamation phrases only, never single words: "god", "jesus", "christ", "damn", "hell" and "lord" alone
+# are not listed, because a word list cannot tell an oath from a hymn. A phrase has spaces in its term and is
+# matched as consecutive words (apostrophes cut: "for god's sake" is "for god sake").
+oh my god | religious_expletive | phrase
+omg | religious_expletive | exact
 goddamn | religious_expletive | verb
 goddamnit | religious_expletive | exact
 goddammit | religious_expletive | exact
-damn | religious_expletive | exact
-damned | religious_expletive | exact
-dammit | religious_expletive | exact
-damnit | religious_expletive | exact
-hell | religious_expletive | needs:what/bloody/yeah/no/raise/raising/go/outta/hot
+god damn | religious_expletive | phrase
+jesus christ | religious_expletive | phrase
+for god's sake | religious_expletive | phrase
+for christ's sake | religious_expletive | phrase
+swear to god | religious_expletive | phrase
+christ almighty | religious_expletive | phrase
+oh lord | religious_expletive | phrase
 
 # ---- LGBT reference words (the slurs above are in "slur")
 gay | lgbt | unless:apparel/merry/happy/cheerful/bright/colors/colours/carefree/jolly/festive/gaily

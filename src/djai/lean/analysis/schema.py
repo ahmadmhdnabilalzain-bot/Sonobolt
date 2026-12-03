@@ -112,7 +112,8 @@ SCHEMA: dict = {
                 "id": {"type": "integer"}, "text": _STR, "start_s": _NUM, "end_s": _NUM, "p": _NUM_OR_NULL,
                 "explicit": {"type": "boolean"}, "lang": _STR_OR_NULL})},
             "explicit": {"oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/status_block"}]},
-            "explicit_spans": {"type": "array"}, "wordlists": {"type": "object"},
+            "explicit_spans": {"type": "array"},
+            "explicit_reason": {"enum": ["arabic_song_clean_by_policy"]}, "wordlists": {"type": "object"},
             "clean": {"type": "object"}, "limits": {"type": "array", "items": _STR}})),
         "qa": _obj(["status", "flags", "limits"], {
             "status": {"enum": ["ok", "degraded"]}, "flags": {"type": "array", "items": _STR},

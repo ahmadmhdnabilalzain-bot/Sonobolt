@@ -11,9 +11,9 @@ reason ``arabic_song_clean_by_policy``) and there is no Arabic list.
 
 Method: normalise each English ASR token (lower case, accents, punctuation, contractions), look it up as a
 WHOLE TOKEN in the list's expanded forms (plural and, for verbs, -ed/-ing/-in/-er). No substring matching, so
-"Scunthorpe"-type errors cannot happen. Ordinary words with a second meaning (weed, coke, gay, queer, hell,
-ass ...) carry ``needs:`` / ``unless:`` context words that must (not) occur within 3 words. An ASR split of one
-word into two adjacent tokens is joined when the parts are not both ordinary words. A one-edit variant matches
+"Scunthorpe"-type errors cannot happen. Ordinary words with a second meaning (weed, coke, gay, queer, ass ...) carry ``needs:`` / ``unless:`` context words that must (not) occur within 3 words. An ASR split of one
+word into two adjacent tokens is joined when the parts are not both ordinary words. Religious expletives are listed as fixed phrases only
+("oh my god"), never as single words. A one-edit variant matches
 only for entries flagged ``fuzzy`` (long terms only).
 
 Limits: the list is provisional, not exhaustive and not yet checked against UAE radio rules (primary law texts
@@ -100,6 +100,7 @@ class Entry:
     fuzzy: bool = False
     needs: frozenset = frozenset()
     unless: frozenset = frozenset()
+    phrase: tuple = ()        # normalised words of a multi-word entry; () for a single word
 
 
 @dataclass
@@ -111,6 +112,7 @@ class WordList:
     forms: dict = field(default_factory=dict)         # surface form -> Entry
     squeezed: dict = field(default_factory=dict)      # form with repeated letters squeezed -> Entry
     fuzzy: list = field(default_factory=list)         # (form, Entry)
+    phrases: dict = field(default_factory=dict)       # first word -> [Entry, ...], longest first
 
     @property
     def label(self) -> str:
@@ -168,16 +170,22 @@ def _parse(path: Path, lang: str, categories) -> WordList:
         if not ln or ln.startswith("#"):
             continue
         parts = [p.strip() for p in ln.split("|")]
-        term = normalize_en(parts[0])
         category = parts[1] if len(parts) > 1 else ""
-        if not term or category not in categories:
-            raise ValueError(f"{path.name}: bad line {ln!r}")
         flags = [f.strip() for p in parts[2:] for f in p.split(",") if f.strip()]
+        words = tuple(normalize_en(w) for w in parts[0].split())
+        term = " ".join(words)
+        if not words or not all(words) or category not in categories or (len(words) > 1) != ("phrase" in flags):
+            raise ValueError(f"{path.name}: bad line {ln!r}")
         entry = Entry(term, category, exact="exact" in flags,
                       fuzzy="fuzzy" in flags and len(term) >= FUZZY_MIN_LEN,
                       needs=frozenset().union(*[_words_flag(f, "needs:") for f in flags if f.startswith("needs:")]),
-                      unless=frozenset().union(*[_words_flag(f, "unless:") for f in flags if f.startswith("unless:")]))
+                      unless=frozenset().union(*[_words_flag(f, "unless:") for f in flags if f.startswith("unless:")]),
+                      phrase=words if len(words) > 1 else ())
         wl.entries.append(entry)
+        if entry.phrase:
+            wl.phrases.setdefault(words[0], []).append(entry)
+            wl.phrases[words[0]].sort(key=lambda e: -len(e.phrase))
+            continue
         forms = _forms(term, entry, "verb" in flags)
         for f in forms:
             wl.forms.setdefault(f, entry)
@@ -231,6 +239,16 @@ def lookup(token: str, lang: str = "en") -> Entry | None:
     return None
 
 
+def _phrase_at(words: list[dict], i: int, langs: list) -> Entry | None:
+    """The phrase entry whose words are exactly words[i:i+n] (consecutive ASR words), or None."""
+    for entry in load_wordlist("en").phrases.get(normalize_en(words[i]["text"]), []):
+        n = len(entry.phrase)
+        if i + n <= len(words) and all(langs[j] == "en" and normalize_en(words[j]["text"]) == entry.phrase[j - i]
+                                       for j in range(i, i + n)):
+            return entry
+    return None
+
+
 def _joinable(a: str, b: str) -> bool:
     na, nb = normalize_en(a), normalize_en(b)
     if not na or not nb:
@@ -269,8 +287,10 @@ def find(words: list[dict], policy: dict | None = None) -> list[dict]:
     for i, w in enumerate(words):
         if i in used or langs[i] != "en":
             continue
-        entry = lookup(w["text"])
-        first, last = i, i
+        entry = _phrase_at(words, i, langs)
+        first, last = i, i + len(entry.phrase) - 1 if entry else i
+        if entry is None:
+            entry = lookup(w["text"])
         if entry is None and i + 1 < len(words) and langs[i + 1] == "en":
             nxt = words[i + 1]
             if (nxt["start_s"] - w["end_s"] <= JOIN_GAP_S and _joinable(w["text"], nxt["text"])
