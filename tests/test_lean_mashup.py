@@ -134,8 +134,9 @@ def test_reranker_hook_default_is_noop_and_custom_one_blends():
     assert out[0].inst_track == "fs" and out[0].learned == 1.0 and out[0].heuristic < out[0].score
 
 
-def _with_vocals(inst: mashup.MashupTrack, vocal_amp: float) -> mashup.MashupTrack:
-    stems = {"vocals": vocal_stem(MELODY * 2, amp=vocal_amp), **{k: v for k, v in inst_stems(CMAJ, other_gain=0.15).items()}}
+def _with_vocals(inst: mashup.MashupTrack, vocal_amp: float, semis: int = 0) -> mashup.MashupTrack:
+    melody = [[(p + semis) % 12 for p in notes] for notes in MELODY * 2]
+    stems = {"vocals": vocal_stem(melody, amp=vocal_amp), **inst_stems(shifted(CMAJ, semis), other_gain=0.15)}
     return mashup.analyse(inst.name, stems, RATE, BPM)
 
 
@@ -148,7 +149,7 @@ def test_transition_clash_flags_two_overlapping_vocals_and_passes_vocal_plus_ins
     assert any("both songs sing" in r for r in both.reasons)
     ok = mashup.transition_clash(sung, bare, 4)
     assert not ok.flagged and ok.vocal_on_vocal == 0.0 and ok.vocal_masking < 0.1
-    assert not mashup.transition_clash(bare, sung, 4, out_start_bar=2).flagged
+    assert not mashup.transition_clash(bare, sung, 4, out_start_bar=4).flagged
     # a fade that keeps the singers apart in time lowers the same pair's clash
     assert mashup.transition_clash(sung, sung2, 4, fade="linear").vocal_on_vocal < both.vocal_on_vocal
 
@@ -160,3 +161,30 @@ def test_transition_clash_flags_a_melody_that_masks_the_vocal():
     assert rep.flagged and rep.vocal_masking >= 0.35 and rep.vocal_on_vocal == 0.0
     with pytest.raises(ValueError):
         mashup.transition_clash(sung, loud, 0)
+
+
+def test_two_vocals_a_semitone_apart_flag_both_vocal_overlap_and_harmonic_clash():
+    c = _with_vocals(inst_track("c", CMAJ), 0.2, 0)
+    c_sharp = _with_vocals(inst_track("cs", CMAJ), 0.2, 1)
+    same = _with_vocals(inst_track("c2", CMAJ), 0.2, 0)
+    rep = mashup.transition_clash(c, c_sharp, 4)
+    assert rep.flagged and rep.vocal_overlap_s > 6.0 and rep.windows
+    assert rep.harmonic_out_over_in >= 0.5 and rep.harmonic_in_over_out >= 0.5
+    assert len(rep.reasons) >= 2 and any("harmonic" in r for r in rep.reasons)
+    assert len(rep.per_bar) == 4 and all(b.both_vocal_s > 1.5 and b.clash > 0.5 for b in rep.per_bar)
+    # same key: the vocals still overlap, but the harmonic clash is much smaller
+    ok = mashup.transition_clash(c, same, 4)
+    assert ok.vocal_overlap_s > 6.0 and ok.harmonic_clash < rep.harmonic_clash - 0.2 and ok.harmonic_clash < 0.5
+
+
+def test_clash_windows_are_timed_from_the_stem_activity():
+    # outgoing sings only in its bars 4-7, incoming sings from its start: overlap bars 0-3 of incoming over out bars 4-7
+    out_v = np.concatenate([np.zeros(4 * 2 * RATE), vocal_stem(MELODY[:4], amp=0.2)])
+    stems = {"vocals": out_v, **inst_stems(shifted(CMAJ, 0)[:8], other_gain=0.15)}
+    out = mashup.analyse("o", stems, RATE, BPM)
+    inc = _with_vocals(inst_track("i", CMAJ), 0.2, 0)
+    rep = mashup.transition_clash(out, inc, 4, out_start_bar=2)          # overlap bars: out 2..5, in 0..3
+    assert rep.vocal_overlap_s == pytest.approx(4.0, abs=0.2)             # out sings from its bar 4 = overlap bar 2
+    assert rep.windows[0].start_s == pytest.approx(4.0, abs=0.1) and rep.windows[0].end_s == pytest.approx(8.0, abs=0.1)
+    assert rep.windows[0].out_time_s == pytest.approx(8.0, abs=0.1) and rep.windows[0].in_time_s == pytest.approx(4.0, abs=0.1)
+    assert [b.both_vocal_s > 1.0 for b in rep.per_bar] == [False, False, True, True]

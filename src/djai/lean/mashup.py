@@ -6,8 +6,8 @@ wired into the Mix planner here.
 
 Idea only, written from scratch after reading ClubCraft's ``mashup.rs`` as data (study item M14,
 docs/research/OWNER-REPOS-STUDY-2-DJTOOLS.md): per-bar chroma of the vocal, bass and melody stems; a
-*directional* interval table (the vocal note is judged against each instrumental note, so a minor
-second above clashes while a major seventh below does not); a masking penalty where the melody is
+*directional* interval table (the vocal note is judged against each instrumental note, so the same
+interval can score differently above and below; semitone clashes are penalised both ways); a masking penalty where the melody is
 louder than the vocal in the vocal band; a phrase score that is the average of the bars and also the
 weakest four-bar stretch; the fit is *scaled* by how full the instrumental is at that place and how
 strong the vocal phrase is, so a near-empty intro (where almost any vocal is "consonant") cannot win;
@@ -55,9 +55,9 @@ MASK_LO_HZ, MASK_HI_HZ = 300.0, 3400.0
 
 # Directional interval table. Index = (vocal pitch class - instrumental pitch class) mod 12, i.e. how far
 # ABOVE an instrumental note the vocal note sits. Hand-set starting values (not fitted): unison, fifth,
-# thirds and sixths agree; the semitone above and the tritone grind; the major seventh above a note is
-# mildly sharp but a seventh below (index 1 from the other side) is the bad one, hence the asymmetry.
-CONSONANCE = np.array([1.0, -1.0, 0.0, 0.6, 0.7, 0.15, -0.8, 0.85, 0.35, 0.55, 0.1, -0.3])
+# thirds and sixths agree; the semitone above and the tritone grind; a major seventh above a note is
+# a harsh near-semitone against it (a vocal and a backing a semitone apart clash either way up).
+CONSONANCE = np.array([1.0, -1.0, 0.0, 0.6, 0.7, 0.15, -0.8, 0.85, 0.35, 0.55, 0.1, -0.6])
 _TABLE = np.array([[CONSONANCE[(p - q) % 12] for q in range(12)] for p in range(12)])  # [vocal p, inst q]
 
 BASS_WEIGHT, MELODY_WEIGHT = 0.45, 0.55          # share of bass vs melody stem in the harmony the vocal meets
@@ -88,6 +88,9 @@ class MashupTrack:
     other_band_db: np.ndarray    # melody stem level in 300-3400 Hz, dB
     section_bars: tuple[int, ...] = ()
     gain_db: float = 0.0         # loudness-match gain the mix will apply (dB); added to every level
+    # Vocal activity per 50 ms of the stem from time 0 (same rule as mix/report.py vocal_overlap); None when the
+    # track was built without audio, then transition_clash falls back to whole-bar presence.
+    vocal_active: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     @property
     def bars(self) -> int:
@@ -105,6 +108,21 @@ class MashupTrack:
 def _db(x: np.ndarray) -> float:
     ms = float(np.mean(np.square(x))) if len(x) else 0.0
     return max(SILENT_DB, 10.0 * np.log10(ms + 1e-9))
+
+
+ACTIVITY_WIN_S = 0.05
+
+
+def vocal_activity(vocals: np.ndarray, rate: int) -> np.ndarray:
+    """bool per 50 ms: RMS above (the stem's own 95th percentile - 15 dB) and above -45 dBFS. Same rule as
+    ``mix/report.py vocal_overlap``; bleed and the thresholds make it an estimate of singing, not proof."""
+    win = max(1, int(ACTIVITY_WIN_S * rate))
+    n = len(vocals) // win
+    if n == 0:
+        return np.zeros(0, bool)
+    db = 10 * np.log10(np.mean(np.asarray(vocals[:n * win], np.float64).reshape(n, win) ** 2, axis=1) + 1e-12)
+    ref = np.percentile(db[db > -90], 95) if np.any(db > -90) else -90.0
+    return (db > ref - 15.0) & (db > -45.0)
 
 
 def analyse(name: str, stems: dict[str, np.ndarray], rate: int, bpm: float, *, downbeat_s: float = 0.0,
@@ -135,7 +153,7 @@ def analyse(name: str, stems: dict[str, np.ndarray], rate: int, bpm: float, *, d
     arr = lambda k: np.asarray(cols[k], float)  # noqa: E731
     return MashupTrack(name, float(bpm), beats_per_bar, float(downbeat_s), arr("vocal"), arr("bass"), arr("other"),
                        arr("vocal_db"), arr("bass_db"), arr("other_db"), arr("drums_db"), arr("band_db"),
-                       tuple(int(b) for b in section_bars), float(gain_db))
+                       tuple(int(b) for b in section_bars), float(gain_db), vocal_activity(voc, rate))
 
 
 # ------------------------------------------------------------------------------------- bar-level pieces
@@ -313,62 +331,157 @@ def rank_pairs(vocal_track: MashupTrack, instrumental_tracks: Sequence[MashupTra
 # --------------------------------------------------------------------------------------- transition clash
 
 @dataclass(frozen=True)
+class VocalWindow:
+    """A run of time where both songs' vocals are active at once."""
+    start_s: float               # seconds from the start of the overlap
+    end_s: float
+    out_time_s: float            # same moment in the outgoing stem file
+    in_time_s: float             # same moment in the incoming stem file
+
+
+@dataclass(frozen=True)
+class BarClash:
+    """One overlap bar. ``harmonic_*``: 0..1, how badly that song's vocal clashes with the OTHER song's
+    instrumental (1 - harmony score), 0 where the vocal is silent or the other song has no pitched content."""
+    bar: int                     # 0.. within the overlap
+    start_s: float               # seconds from the start of the overlap
+    out_bar: int
+    in_bar: int
+    out_vocal: float             # fraction of the bar the outgoing vocal is active
+    in_vocal: float
+    both_vocal_s: float          # seconds of this bar with both active
+    harmonic_out_over_in: float
+    harmonic_in_over_out: float
+    masking: float
+    clash: float                 # the worst of the above, for ranking where to duck
+
+
+@dataclass(frozen=True)
 class ClashReport:
     """Vocal clashes over a planned overlap between two songs. Heuristic, 0..1, not a probability."""
-    vocal_on_vocal: float        # mean over the overlap of min(outgoing vocal presence, incoming vocal presence)
-    vocal_masking: float         # mean of the worse of: incoming melody over outgoing vocal, outgoing melody over incoming vocal
-    clash: float                 # the larger of the two
+    vocal_overlap_s: float       # seconds both vocals are active (activity rule of mix/report.py vocal_overlap)
+    vocal_on_vocal: float        # that as a fraction of the overlap
+    windows: tuple[VocalWindow, ...]
+    harmonic_clash: float        # worse direction: vocal-weighted mean of the per-bar harmonic clash
+    harmonic_out_over_in: float
+    harmonic_in_over_out: float
+    vocal_masking: float         # vocal-weighted mean of the worse of: incoming melody over outgoing vocal, and back
+    clash: float                 # the largest of vocal_on_vocal, harmonic_clash, vocal_masking
     flagged: bool
-    worst_bar: int               # overlap bar index 0.. with the largest clash
+    worst_bar: int               # overlap bar with the largest per-bar clash
     bars: int
-    per_bar_vocal_on_vocal: tuple[float, ...]
-    per_bar_masking: tuple[float, ...]
+    overlap_s: float
+    per_bar: tuple[BarClash, ...]
     reasons: tuple[str, ...]
-    method: str = ("hand-set heuristic on per-bar stem levels, 0..1, not a probability; both songs at full gain "
-                   "unless fade='linear'; ignores pitch, so two vocals a fifth apart are still flagged")
+    method: str = ("hand-set heuristic, 0..1, not a probability: 50 ms vocal activity (p95-15 dB and -45 dBFS) when the "
+                   "tracks were built from audio, else whole-bar vocal level; harmonic clash = 1 - harmony score of "
+                   "one vocal's bar chroma against the other song's bass+melody chroma through the directional table; "
+                   "per-bar chroma only, no tuning estimate; both songs at full gain unless fade='linear'")
+
+
+def _bar_windows(t: MashupTrack, bar: int, w: int) -> np.ndarray:
+    """bool (w,): the vocal's activity in ``w`` equal slices of ``bar``."""
+    if not 0 <= bar < t.bars:
+        return np.zeros(w, bool)
+    if t.vocal_active is None:
+        return np.full(w, bool(_presence(t.vocal_db)[bar] >= 0.5))
+    pos = t.bar_start_s(bar) + (np.arange(w) + 0.5) / w * t.bar_s
+    idx = (pos / ACTIVITY_WIN_S).astype(int)
+    ok = (idx >= 0) & (idx < len(t.vocal_active))
+    out = np.zeros(w, bool)
+    out[ok] = t.vocal_active[idx[ok]]
+    return out
 
 
 def transition_clash(outgoing: MashupTrack, incoming: MashupTrack, overlap_bars: int, *,
                      out_start_bar: int | None = None, in_start_bar: int = 0, fade: str = "none",
-                     vocal_threshold: float = 0.25, masking_threshold: float = 0.35) -> ClashReport:
-    """Check a planned overlap: ``overlap_bars`` bars of ``outgoing`` (default its last bars, or from
-    ``out_start_bar``) against the first bars of ``incoming`` (or from ``in_start_bar``).
+                     vocal_threshold: float = 0.25, masking_threshold: float = 0.35,
+                     harmony_threshold: float = 0.5, min_overlap_s: float = 0.5) -> ClashReport:
+    """Check a planned overlap of ``overlap_bars`` bars: the outgoing song from ``out_start_bar`` (default: its
+    last ``overlap_bars`` bars) against the incoming song from ``in_start_bar`` (default: its first bar).
 
-    * vocal-on-vocal: both songs sing in the same bar (presence is the stem level relative to that song's own
-      loudest bar). 0 = never together, 1 = both at full strength throughout.
-    * vocal-masking: one song's melody is louder than the other song's vocal in 300-3400 Hz.
-    ``fade="linear"`` weights the outgoing song down and the incoming up across the overlap (levels are shifted
-    by the fade in dB); ``"none"`` (default) is the worst case of both at full gain. Flagged when either
-    component reaches its threshold. Not wired into the Mix planner; see docs/mashup.md."""
+    Inputs: two ``MashupTrack`` from ``analyse(name, stems, rate, bpm, downbeat_s=...)``: stems as arrays
+    (``vocals``, ``bass``, ``other``/``melody``, optional ``drums``), their sample ``rate``, the tempo and the
+    time of the first bar (``downbeat_s``); bar ``n`` of a track starts at ``downbeat_s + n * 4 * 60 / bpm``.
+    Bars are in each song's own grid; the two grids are laid on top of each other bar for bar.
+
+    Reports, separately:
+    * vocal-on-vocal: seconds and windows where both vocals sing (``windows``, ``vocal_overlap_s``);
+    * harmonic clash: each vocal's bar chroma against the OTHER song's instrumental through the directional
+      consonance table (``harmonic_out_over_in``, ``harmonic_in_over_out``), per bar in ``per_bar``;
+    * vocal masking: a melody louder than the other song's vocal in 300-3400 Hz.
+    ``per_bar`` lets a caller choose where to duck: sort by ``BarClash.clash``.
+    ``fade="linear"`` counts a song only where its linear fade gain is at least -6 dB; ``"none"`` is the worst
+    case (both at full gain). Flagged when vocal overlap reaches ``min_overlap_s`` and ``vocal_threshold`` of the
+    overlap, or harmonic clash or masking reaches its threshold. Not wired into the Mix planner."""
     if overlap_bars < 1:
         raise ValueError("overlap_bars must be at least 1")
-    o0 = max(0, outgoing.bars - overlap_bars) if out_start_bar is None else out_start_bar
-    n = min(overlap_bars, outgoing.bars - o0, incoming.bars - in_start_bar)
-    if n < 1:
-        raise ValueError("overlap lies outside the tracks")
-    po = _presence(outgoing.vocal_db)[o0:o0 + n]
-    pi = _presence(incoming.vocal_db)[in_start_bar:in_start_bar + n]
-    t = (np.arange(n) + 0.5) / n
-    g_out, g_in = (np.zeros(n), np.zeros(n)) if fade == "none" else (
-        20 * np.log10(np.maximum(1 - t, 1e-3)), 20 * np.log10(np.maximum(t, 1e-3)))
     if fade not in ("none", "linear"):
         raise ValueError("fade must be 'none' or 'linear'")
-    if fade == "linear":
-        po, pi = po * (1 - t), pi * t
-    vov = np.minimum(po, pi)
-    vo_db = outgoing.vocal_db[o0:o0 + n] + outgoing.gain_db + g_out
-    vi_db = incoming.vocal_db[in_start_bar:in_start_bar + n] + incoming.gain_db + g_in
-    bo_db = outgoing.other_band_db[o0:o0 + n] + outgoing.gain_db + g_out
-    bi_db = incoming.other_band_db[in_start_bar:in_start_bar + n] + incoming.gain_db + g_in
-    m_out = np.clip((bi_db - vo_db + 3.0) / 12.0, 0.0, 1.0) * po      # incoming melody over the outgoing vocal
-    m_in = np.clip((bo_db - vi_db + 3.0) / 12.0, 0.0, 1.0) * pi       # outgoing melody over the incoming vocal
-    mask = np.maximum(m_out, m_in)
-    both = np.maximum(vov, mask)
-    vv, mm = float(vov.mean()), float(mask.mean())
+    o0 = max(0, outgoing.bars - overlap_bars) if out_start_bar is None else out_start_bar
+    n = min(overlap_bars, outgoing.bars - o0, incoming.bars - in_start_bar)
+    if n < 1 or o0 < 0 or in_start_bar < 0:
+        raise ValueError("overlap lies outside the tracks")
+    w = max(1, int(round(outgoing.bar_s / ACTIVITY_WIN_S)))
+    step = outgoing.bar_s / w
+    u_out, has_out = _instrumental_chroma(outgoing)
+    u_in, has_in = _instrumental_chroma(incoming)
+    harm = lambda v, u, ok: float(1.0 - harmony01(float((v @ _TABLE) @ u))) if v.sum() > 0 and ok else 0.0  # noqa: E731
+    rows, wins, vv_s = [], [], 0.0
+    both_all = []
+    for j in range(n):
+        ob, ib = o0 + j, in_start_bar + j
+        ao, ai = _bar_windows(outgoing, ob, w), _bar_windows(incoming, ib, w)
+        if fade == "linear":
+            t = (j * w + np.arange(w) + 0.5) / (n * w)
+            ao, ai = ao & (1 - t >= 0.5), ai & (t >= 0.5)
+        both = ao & ai
+        both_all.append(both)
+        fo, fi = float(ao.mean()), float(ai.mean())
+        ho = fo * harm(outgoing.vocal[ob], u_in[ib], has_in[ib])
+        hi = fi * harm(incoming.vocal[ib], u_out[ob], has_out[ob])
+        mo = fo * float(np.clip((incoming.other_band_db[ib] + incoming.gain_db - outgoing.vocal_db[ob]
+                                 - outgoing.gain_db + 3.0) / 12.0, 0.0, 1.0))
+        mi = fi * float(np.clip((outgoing.other_band_db[ob] + outgoing.gain_db - incoming.vocal_db[ib]
+                                 - incoming.gain_db + 3.0) / 12.0, 0.0, 1.0))
+        bs = float(both.sum() * step)
+        rows.append(BarClash(j, j * outgoing.bar_s, ob, ib, fo, fi, bs, ho, hi, max(mo, mi),
+                             max(bs / outgoing.bar_s, ho, hi, mo, mi)))
+        vv_s += bs
+    flat = np.concatenate(both_all)
+    for a, b in _runs(flat):
+        j = a // w
+        x = a * step
+        wins.append(VocalWindow(round(x, 3), round(b * step, 3),
+                                round(outgoing.bar_start_s(o0) + x, 3),
+                                round(incoming.bar_start_s(in_start_bar) + x * incoming.bar_s / outgoing.bar_s, 3)))
+    fo_w = np.array([r.out_vocal for r in rows]), np.array([r.in_vocal for r in rows])
+
+    def wmean(vals, wts):
+        return float(np.sum(vals) / max(np.sum(wts), 1e-9)) if np.sum(wts) > 0 else 0.0
+    h_out = wmean([r.harmonic_out_over_in for r in rows], fo_w[0])    # harm already scaled by presence
+    h_in = wmean([r.harmonic_in_over_out for r in rows], fo_w[1])
+    mask = wmean([r.masking for r in rows], np.maximum(fo_w[0], fo_w[1]))
+    total_s = n * outgoing.bar_s
+    vv = vv_s / total_s
+    hc = max(h_out, h_in)
     reasons = []
-    if vv >= vocal_threshold:
-        reasons.append(f"both songs sing in the overlap (vocal-on-vocal {vv:.2f} >= {vocal_threshold:.2f})")
-    if mm >= masking_threshold:
-        reasons.append(f"a melody masks the other song's vocal (masking {mm:.2f} >= {masking_threshold:.2f})")
-    return ClashReport(vv, mm, max(vv, mm), bool(reasons), int(np.argmax(both)), n,
-                       tuple(float(x) for x in vov), tuple(float(x) for x in mask), tuple(reasons))
+    if vv_s >= min_overlap_s and vv >= vocal_threshold:
+        reasons.append(f"both songs sing for {vv_s:.1f} s of the overlap ({vv:.2f} >= {vocal_threshold:.2f})")
+    if hc >= harmony_threshold:
+        side = "outgoing vocal over the incoming instrumental" if h_out >= h_in else \
+            "incoming vocal over the outgoing instrumental"
+        reasons.append(f"harmonic clash: {side} ({hc:.2f} >= {harmony_threshold:.2f})")
+    if mask >= masking_threshold:
+        reasons.append(f"a melody masks the other song's vocal (masking {mask:.2f} >= {masking_threshold:.2f})")
+    worst = int(np.argmax([r.clash for r in rows]))
+    return ClashReport(vv_s, vv, tuple(wins), hc, h_out, h_in, mask, max(vv, hc, mask), bool(reasons), worst, n,
+                       total_s, tuple(rows), tuple(reasons))
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """[start, end) index pairs of the True runs of a bool array."""
+    if not mask.any():
+        return []
+    d = np.diff(np.concatenate(([0], mask.astype(np.int8), [0])))
+    return list(zip(np.nonzero(d == 1)[0].tolist(), np.nonzero(d == -1)[0].tolist()))

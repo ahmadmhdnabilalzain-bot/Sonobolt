@@ -37,13 +37,19 @@ ranked[0].components()
 
 ```python
 rep = mashup.transition_clash(outgoing_track, incoming_track, overlap_bars=8)
-# optional: out_start_bar=, in_start_bar=, fade="none"|"linear"
-rep.flagged, rep.vocal_on_vocal, rep.vocal_masking, rep.worst_bar, rep.reasons
+# optional: out_start_bar=, in_start_bar=, fade="none"|"linear", thresholds
 ```
 
-- `vocal_on_vocal`: both songs sing in the same bars (0 never, 1 both full strength throughout). Flagged at 0.25.
-- `vocal_masking`: one song's melody louder than the other's vocal in 300-3400 Hz. Flagged at 0.35.
-- Defaults to the outgoing song's last bars against the incoming song's first bars. `fade="none"` is the worst case (both at full gain); `"linear"` fades them against each other. It ignores pitch, so two vocals a fifth apart are still flagged. Mix decides what to do with a flag; build `MashupTrack`s from the same stems and beat grid Mix already has.
+**Inputs.** Two `MashupTrack`s from `analyse(name, stems, rate, bpm, downbeat_s=...)`: the stems as arrays (`vocals`, `bass`, `other`/`melody`, optional `drums`, mono or stereo), their sample `rate`, the tempo and the time of the first bar. Bar `n` starts at `downbeat_s + n x 4 x 60 / bpm` (`MashupTrack.bar_start_s(n)`). The overlap is `overlap_bars` bars of the outgoing song (default its last bars, or from `out_start_bar`) laid bar for bar on the incoming song (from `in_start_bar`, default 0). Mix already holds the stems and the grid.
+
+**Outputs** (`ClashReport`, all heuristic 0..1, not probabilities):
+- Vocal-on-vocal: `vocal_overlap_s`, `vocal_on_vocal` (fraction of the overlap) and `windows` (start/end in seconds from the overlap start, plus the same moment in each stem file). Activity is the rule of `mix/report.py vocal_overlap`: 50 ms RMS above the stem's own p95 - 15 dB and above -45 dBFS. A track built without audio falls back to whole-bar vocal level.
+- Harmonic clash, separately: each vocal's bar chroma against the OTHER song's bass+melody chroma through the consonance table, `1 - harmony score`, scaled by how much of the bar the vocal sings: `harmonic_out_over_in`, `harmonic_in_over_out`, `harmonic_clash` (the worse).
+- `vocal_masking`: a melody louder than the other song's vocal in 300-3400 Hz.
+- `per_bar`: one `BarClash` per overlap bar (activity of each vocal, seconds both sing, the two harmonic clashes, masking, and `clash`, the worst). Sort by `clash` to pick where to duck; `worst_bar` is the top one.
+- `flagged` and `reasons`: both vocals sing for at least 0.5 s and 25 % of the overlap, or harmonic clash >= 0.5, or masking >= 0.35.
+
+`fade="none"` is the worst case (both songs at full gain); `"linear"` counts a song only where its fade gain is at least -6 dB. Limits: per-bar chroma (two chords in a bar are averaged), no tuning estimate, stem bleed can read as singing, and the thresholds are unfitted. It is not wired into the Mix planner; Mix decides what a flag means.
 
 ## Learned re-rank hook
 
@@ -53,4 +59,4 @@ rep.flagged, rep.vocal_on_vocal, rep.vocal_masking, rep.worst_bar, rep.reasons
 
 ## Tests
 
-`tests/test_lean_mashup.py`, synthetic stems built in the test, no audio files: C melody over C-major beats F#-major; a loud 300-3400 Hz melody raises masking (and 6 kHz energy does not); a sparse intro never ranks first even when its chords fit best; tempo limit; reranker hook; clash flags two vocals and a masking melody and passes vocal + instrumental. They check ordering and direction, not calibrated values.
+`tests/test_lean_mashup.py`, synthetic stems built in the test, no audio files: C melody over C-major beats F#-major; a loud 300-3400 Hz melody raises masking (and 6 kHz energy does not); a sparse intro never ranks first even when its chords fit best; tempo limit; reranker hook; clash flags two overlapping vocals and a masking melody and passes vocal + instrumental; two vocals a semitone apart flag both vocal overlap and harmonic clash; overlap windows are timed from the stem activity. They check ordering and direction, not calibrated values.
