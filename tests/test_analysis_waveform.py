@@ -2,7 +2,6 @@
 They check signal arithmetic and file size, not how the picture looks to a DJ."""
 import json
 
-import jsonschema
 import numpy as np
 import pytest
 
@@ -75,8 +74,9 @@ def test_block_validates_and_reports_bytes(tmp_path):
     block = WR.describe(rec)
     assert block["bytes"] == W.payload_bytes(rec) <= block["size_cap_bytes"]
     assert [l["name"] for l in block["levels"]] == ["overview", "detail", W.HIGH_RES_LEVEL]
-    jsonschema.validate({"waveform": block}, {"type": "object", "properties": {
-        "waveform": schema.SCHEMA["properties"]["waveform"]}, "$defs": schema.SCHEMA["$defs"]})
+    errors: list[str] = []
+    schema._check(block, schema.SCHEMA["properties"]["waveform"], schema.SCHEMA, "waveform", errors)
+    assert errors == []
     ctx = TrackContext(track_dir=tmp_path, track_id="t", caches={"waveform": rec})
     assert WR.build(ctx) == block and ctx.flags == []
 
