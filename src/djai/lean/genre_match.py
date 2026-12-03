@@ -84,12 +84,3 @@ def family_of(genre: str | None) -> str | None:
     """Family of one genre string by the table, or None when the table has no entry."""
     return FAMILIES.get(canonical(genre))
 
-
-def tag_families(tag_value: str | list[str] | None) -> list[str]:
-    """Distinct families of a tag value, in order of first appearance; unknown genres are skipped."""
-    out: list[str] = []
-    for g in split_genres(tag_value):
-        f = family_of(g)
-        if f and f not in out:
-            out.append(f)
-    return out

@@ -79,7 +79,6 @@ def test_families_and_unknown_genres():
     assert genre_match.family_of("Deep House") == "house" and genre_match.family_of("Punk Rock") == "rock"
     assert genre_match.family_of("Drum & Bass") == "edm"
     assert genre_match.family_of("Zydeco") is None
-    assert genre_match.tag_families("Rock; Zydeco; Hard Rock; Pop") == ["rock", "pop"]
 
 
 def test_arabic_and_cyrillic_genre_tags_keep_their_letters():
