@@ -10,7 +10,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from tools.analysis import consistency as C  # noqa: E402
+from tools.analysis import datasets as D  # noqa: E402
 from tools.analysis import metrics as M  # noqa: E402
+from tools.analysis import onsets as O  # noqa: E402
 from tools.analysis.labels import LabelError, load_labels, norm_id, parse_time  # noqa: E402
 from tools.analysis.records import find_tracks, load_record, predictions  # noqa: E402
 from tools.analysis.run_eval import evaluate, main, render_note  # noqa: E402
@@ -342,7 +345,7 @@ def test_cli_writes_note_and_json_and_note_content(tmp_path):
     assert json.loads(js.read_text(encoding="utf-8"))["bpm"]["n"] == 2
 
 
-def test_cli_with_no_labels_fails_cleanly(tmp_path):
+def test_cli_with_no_records_fails_cleanly(tmp_path):
     shutil.copytree(TEMPLATES, tmp_path / "labels")
     (tmp_path / "records").mkdir()
     assert main(["--labels", str(tmp_path / "labels"), "--records", str(tmp_path / "records"), "--out", str(tmp_path / "n.md")]) == 2
@@ -357,3 +360,169 @@ def test_not_run_features_are_not_available_not_wrong(tmp_path):
     assert res["bpm"]["n"] == 1 and res["key"]["n"] == 1
     note = render_note(res, date="2026-12-03")
     assert "not available" in note
+
+
+# --------------------------------------------------------------------------- dataset loaders
+
+def test_giantsteps_files(tmp_path):
+    (tmp_path / "a.bpm").write_text("128.0\n")
+    (tmp_path / "a.key").write_text("F# minor\n")
+    assert D.load_bpm_file(tmp_path / "a.bpm") == 128.0 and D.load_key_file(tmp_path / "a.key") == "F# minor"
+    (tmp_path / "b.key").write_text("Q sharp\n")
+    with pytest.raises(LabelError):
+        D.load_key_file(tmp_path / "b.key")
+    (tmp_path / "c.bpm").write_text("fast")
+    with pytest.raises(LabelError):
+        D.load_bpm_file(tmp_path / "c.bpm")
+
+
+def test_beat_files_ballroom_and_harmonix(tmp_path):
+    (tmp_path / "ballroom.beats").write_text("0.486 1\n0.94 2\n1.40 3\n1.86 1\n")
+    b = D.load_beat_file(tmp_path / "ballroom.beats")
+    assert b["beat"] == [0.486, 0.94, 1.40, 1.86] and b["downbeat"] == [0.486, 1.86]
+    (tmp_path / "h.txt").write_text("0.44\t1\t1\n0.95\t2\t1\n")
+    assert D.load_beat_file(tmp_path / "h.txt")["downbeat"] == [0.44]
+    (tmp_path / "plain.beats").write_text("1.0\n2.0\n")
+    assert D.load_beat_file(tmp_path / "plain.beats") == {"beat": [1.0, 2.0], "downbeat": []}
+
+
+def test_segment_files_salami_and_harmonix(tmp_path):
+    (tmp_path / "s.txt").write_text("0.000000\tSilence\n0.46\tA\n30.1\tB\n90.0\tEnd\n")
+    secs, end = D.load_segment_file(tmp_path / "s.txt")
+    assert secs == [(0.0, "Silence"), (0.46, "A"), (30.1, "B")] and end == 90.0
+    (tmp_path / "h.txt").write_text("0.0 intro\n15.2 verse\n")
+    assert D.load_segment_file(tmp_path / "h.txt") == ([(0.0, "intro"), (15.2, "verse")], None)
+
+
+def _jams(path):
+    doc = {"file_metadata": {"duration": 120.0}, "annotations": [
+        {"namespace": "tempo", "data": [{"time": 0, "duration": 120, "value": 126.0, "confidence": 1}]},
+        {"namespace": "key_mode", "data": [{"time": 0, "duration": 120, "value": "Db:minor"}]},
+        {"namespace": "beat", "data": [{"time": 1.0, "duration": 0, "value": 1}, {"time": 1.5, "duration": 0, "value": 2}]},
+        {"namespace": "segment_open", "data": [{"time": 0, "duration": 30, "value": "intro"},
+                                               {"time": 30, "duration": 90, "value": "chorus"}]}]}
+    path.write_text(json.dumps(doc))
+
+
+def test_jams_and_dataset_folder(tmp_path):
+    d = tmp_path / "ds"
+    d.mkdir()
+    _jams(d / "j1.jams")
+    j = D.load_jams(d / "j1.jams")
+    assert j["bpm"] == 126.0 and j["key"] == "Db minor" and j["downbeat"] == [1.0] and j["beat"] == [1.0, 1.5]
+    assert j["sections"] == [(0.0, "intro"), (30.0, "chorus")] and j["end_s"] == 120.0 and j["duration_s"] == 120.0
+    (d / "g1.bpm").write_text("140")
+    (d / "g1.key").write_text("A minor")
+    (d / "b1.beats").write_text("5.0 1\n5.5 2\n")
+    (d / "salami" / "0042").mkdir(parents=True)
+    (d / "salami" / "0042" / "textfile1_uppercase.txt").write_text("0.0\tSilence\n12.0\tA\n60.0\tEnd\n")
+    lab = D.load_dataset_labels(d)
+    assert lab.tracks["j1"]["bpm"] == 126.0 and lab.tracks["g1"]["key"] == "A minor"
+    assert lab.beats["b1"]["downbeat"] == [5.0] and lab.sections["42"][1] == (12.0, "A")
+    # a modal JAMS key is skipped rather than guessed
+    doc = json.loads((d / "j1.jams").read_text())
+    doc["annotations"][1]["data"][0]["value"] = "D:dorian"
+    (d / "j2.jams").write_text(json.dumps(doc))
+    assert "key" not in D.load_jams(d / "j2.jams")
+    (d / "bad.jams").write_text("{not json")
+    with pytest.raises(LabelError):
+        D.load_jams(d / "bad.jams")
+
+
+# --------------------------------------------------------------------------- consistency checks
+
+def test_grid_vs_onsets_separates_a_good_grid_from_a_shifted_one():
+    beats = [5.0 + 0.5 * i for i in range(40)]
+    onsets = [t + 0.01 for t in beats]                   # kicks 10 ms after each beat
+    good = C.grid_vs_onsets(beats, onsets)
+    assert good["on_onset"] == 1.0 and good["control_on_onset"] == 0.0
+    assert good["median_offset_ms"] == pytest.approx(10) and good["iqr_ms"] < 1e-6
+    bad = C.grid_vs_onsets([t + 0.25 for t in beats], onsets)
+    assert bad["on_onset"] == 0.0 and bad["control_on_onset"] > 0.95
+    with pytest.raises(ValueError):
+        C.grid_vs_onsets([1, 2], onsets)
+
+
+def test_key_stability():
+    s = C.key_stability("8A", [(0, 60, "A minor"), (60, 90, "C major"), (90, 100, "8A")])
+    assert s["same_key_share"] == pytest.approx(0.7) and s["distinct_keys"] == 2
+    assert s["mirex_mean"] == pytest.approx(0.7 + 0.3 * 0.3)
+    with pytest.raises(ValueError):
+        C.key_stability("8A", [])
+
+
+def test_tempo_halves_static_and_ramp():
+    beats = [1.0 + 0.5 * i for i in range(100)]
+    t = C.tempo_halves(beats)
+    assert t["first_bpm"] == pytest.approx(120) and t["relation"] == "exact" and abs(t["diff_pct"]) < 1e-6
+    ramp = beats[:50] + [beats[49] + 0.4 * (i + 1) for i in range(50)]      # 120 then 150 BPM
+    r = C.tempo_halves(ramp)
+    assert r["second_bpm"] == pytest.approx(150, rel=0.02) and r["diff_pct"] > 20
+    with pytest.raises(ValueError):
+        C.tempo_halves([1, 2, 3])
+
+
+def test_compare_records_identical_and_different():
+    a = predictions(_record("01"))
+    assert C.compare_records(a, a) == {"bpm": {"a": 128.0, "b": 128.0, "relation": "exact", "diff_pct": 0.0},
+                                       "beats_f": 1.0, "downbeats_f": 1.0, "key": {"a": "8A", "b": "8A", "mirex": "exact"},
+                                       "genre_same_top1": True, "sections_f_3s": 1.0,
+                                       "explicit": {"n_a": 1, "n_b": 1, "n_match": 1}}
+    b = predictions(_record("01", bpm=64.0, key=("9A", "E minor"), genre=("edm", ["edm", "house"])))
+    c = C.compare_records(a, b)
+    assert c["bpm"]["relation"] == "half" and c["key"]["mirex"] == "fifth" and c["genre_same_top1"] is False
+    assert C.compare_records({}, a) == {}
+
+
+def test_onset_detector_finds_clicks_and_reads_wav(tmp_path):
+    import wave
+    import numpy as np
+    sr = 22050
+    x = np.zeros(sr * 4, dtype=np.float32)
+    clicks = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5]
+    for t in clicks:
+        i = int(t * sr)
+        x[i:i + 300] = np.hanning(300) * 0.8
+    w = wave.open(str(tmp_path / "d.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes((x * 32767).astype("<i2").tobytes())
+    w.close()
+    found = O.load_onsets(tmp_path / "d.wav")
+    assert len(found) == len(clicks)
+    assert all(abs(f - c) < 0.04 for f, c in zip(found, clicks))
+    (tmp_path / "o.txt").write_text("1.5\n0.5\n")
+    assert O.load_onsets(tmp_path / "o.txt") == [0.5, 1.5]
+
+
+def test_cli_consistency_only_run_without_labels(tmp_path):
+    recs, recs_b, ons = tmp_path / "r", tmp_path / "rb", tmp_path / "on"
+    for d in (recs, recs_b, ons):
+        d.mkdir()
+    rec = _record("01")
+    rec["key"]["section_keys"] = [{"start_s": 0, "end_s": 50, "camelot": "8A"}, {"start_s": 50, "end_s": 100, "camelot": "8B"}]
+    (recs / "01.json").write_text(json.dumps(rec))
+    (recs_b / "01.json").write_text(json.dumps(_record("01")))
+    (ons / "01.txt").write_text("\n".join(str(t + 0.005) for t in rec["beat_grid"]["beats"]))
+    out, js = tmp_path / "n.md", tmp_path / "r.json"
+    assert main(["--records", str(recs), "--records-reencoded", str(recs_b), "--onsets", str(ons), "--out", str(out),
+                 "--json", str(js), "--date", "2026-12-03"]) == 0
+    c = json.loads(js.read_text())["consistency"]
+    assert c["onsets"]["n"] == 1 and c["onsets"]["on_onset_mean"] == 1.0
+    assert c["key_stability"]["same_key_share_mean"] == pytest.approx(0.5)
+    assert c["tempo_halves"]["n"] == 1 and c["reencode"]["n"] == 1 and c["reencode"]["bpm_exact"] == 1.0
+    text = out.read_text(encoding="utf-8")
+    assert "## Consistency checks (no labels)" in text and "Re-encoded copy gives the same analysis" in text
+
+
+def test_dataset_labels_flow_into_the_runner(tmp_path):
+    d = tmp_path / "ds"
+    d.mkdir()
+    _jams(d / "01.jams")
+    recs = tmp_path / "r"
+    recs.mkdir()
+    (recs / "01.json").write_text(json.dumps(_record("01", bpm=126.0, key=("12A", "Db minor"))))
+    out = tmp_path / "n.md"
+    assert main(["--dataset-labels", str(d), "--records", str(recs), "--out", str(out)]) == 0
+    assert "Acc1 100 %" in out.read_text(encoding="utf-8")

@@ -4,7 +4,41 @@ Part of `docs/analysis/ANALYSIS-SPEC.md`. **Implemented** (code and unit tests o
 song yet; nothing here is **listened**. The harness scores the `analysis_record/1` files against labels you fill in by hand.
 It runs on CPU in seconds, costs nothing, opens no audio and writes one measurement note.
 
-## What you label
+## Where ground truth comes from
+
+The owner will not hand-label songs. Ground truth therefore comes from **public annotated datasets** (chosen and licence-checked
+by a separate research step) plus **label-free consistency checks**. The owner CSV format below stays as a generic format for
+anyone who does label a few songs; every part of it is optional.
+
+## Public dataset annotations (`tools/analysis/datasets.py`)
+
+`--dataset-labels DIR` scans a folder recursively and reads, by file name (`<id>` = the song's id, i.e. the start of its audio file name):
+
+| File | Format | Gives |
+|---|---|---|
+| `<id>.jams` | JAMS: `tempo`, `key_mode`, `beat`, `segment_*` namespaces (sparse or dense data) | BPM, key (major/minor only; modes such as dorian are skipped, not guessed), beats and downbeats (beat position 1), sections |
+| `<id>.bpm`, `<id>.key` | GiantSteps: a number; `F# minor` | BPM, key |
+| `<id>.beats` | Ballroom / Harmonix: `time [beat_in_bar [bar]]`, position 1 = downbeat | beats, downbeats |
+| `<id>.segments` or SALAMI `<id>/textfile1_uppercase.txt` | `time<TAB>label`, last line `End` (SALAMI, Harmonix) | sections |
+
+Other layouts: copy or symlink to these names. Dataset labels are merged with the owner CSVs if both are given. Dataset section
+labels are the dataset's own vocabulary (SALAMI `A`, `B`; Harmonix `verse`), so only the boundary metrics are comparable with our
+labels; label agreement and per-label recall are meaningful only for matching vocabularies. No dataset gives genre or bar 1 here.
+**Loading a file says nothing about its licence**: put each dataset's name, source, licence and date in the measurement note
+before scoring on it, keep audio out of Git, and report public-set and own-song results separately.
+
+## Label-free consistency checks (`tools/analysis/consistency.py`)
+
+Run on every record; none needs a human label, and a pass means *self-consistent*, never *right*.
+
+| Check | Input | Output | Limits |
+|---|---|---|---|
+| Grid vs drum onsets | `--onsets DIR`: `<id>.wav` (16-bit drum stem) or `<id>.txt`/`.json` onset times | share of beats within 50 ms of an onset, the same for a grid shifted half a beat (control), median offset, IQR | The onsets come from a simple detector, so a bad detector and a bad grid can agree; read the gap to the control. |
+| Key stable across sections | `key.section_keys` (`start_s, end_s, camelot`) or `key.changes` in the record | time share equal to the track key, mean MIREX score against it, number of distinct keys | The key stage must write per-section keys; a stable key can be wrong, and a real modulation looks unstable. |
+| Tempo of the two halves | the record's static `beats` | BPM of each half, % difference, octave relation at 1 % | Dynamic grids are skipped; agreement does not say the BPM is the one a DJ expects. |
+| Re-encoded copy | `--records-reencoded DIR`: records of the same songs analysed after re-encoding (e.g. `ffmpeg -i in.wav -c:a libmp3lame -b:a 128k copy.mp3`, made and analysed outside the harness with the same settings) | BPM equal within 1 %, beat and downbeat F, same key, same top genre, section boundary F, explicit spans matched | Shows robustness to the codec, not correctness. |
+
+## What you label (optional)
 
 Copy the four blank files from `tools/analysis/templates/` into a private folder and fill in what you can. An empty cell
 means "not labelled": that song is simply left out of that metric. **Labels, recordings and records stay in the private
@@ -33,8 +67,11 @@ BPM, bar 1 and the grid checks below still run.
 
 ```
 python -m tools.analysis.run_eval --tracks <songs folder> --labels <labels folder> \
-    --records <records folder> --out <note.md> [--json <results.json>] [--title "..."] [--date YYYY-MM-DD]
+    --records <records folder> --out <note.md> [--json <results.json>] [--title "..."] [--date YYYY-MM-DD] \
+    [--dataset-labels <annotations folder>] [--onsets <drum onsets folder>] [--records-reencoded <records folder>]
 ```
+
+`--labels` and `--dataset-labels` are both optional: with neither, only the label-free checks and the static-grid stability run.
 
 `--records` holds one `analysis_record/1` per song (`01.json` or `01/analysis_record.json`). A feature the record marks
 `not_run` or `failed`, or a song with no record, is counted as *not available*, not as wrong. Run it from the repository root.

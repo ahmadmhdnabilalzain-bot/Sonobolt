@@ -69,7 +69,21 @@ def predictions(rec: dict) -> dict:
         ranked = [str(r["family"]).lower() for r in genre.get("ranked") or [] if "family" in r]
         if genre.get("family") and (not ranked or ranked[0] != str(genre["family"]).lower()):
             ranked = [str(genre["family"]).lower()] + ranked
+    section_keys = None
+    if key is not None:
+        sk = key.get("section_keys")
+        if isinstance(sk, list) and sk:
+            section_keys = [(float(x["start_s"]), float(x["end_s"]), x.get("camelot") or x.get("traditional")) for x in sk
+                            if x.get("camelot") or x.get("traditional")] or None
+        elif isinstance(key.get("changes"), list) and key["changes"] and isinstance(src, dict) and src.get("duration_s"):
+            ch = sorted((float(c["at_s"]), c["camelot"]) for c in key["changes"] if "at_s" in c and c.get("camelot"))
+            first = key.get("camelot") or key.get("traditional")
+            if first:
+                pts = [(0.0, first)] + ch
+                ends = [t for t, _ in pts[1:]] + [float(src["duration_s"])]
+                section_keys = [(t, e, k) for (t, k), e in zip(pts, ends)]
     return {
+        "section_keys": section_keys,
         "bpm": bpm_b.get("value") if bpm_b else None,
         "mode": grid.get("mode") if grid else None,
         "beats": grid.get("beats") if grid else None,

@@ -15,16 +15,21 @@ import json
 import sys
 from pathlib import Path
 
+from . import consistency as C
 from . import metrics as M
+from .datasets import load_dataset_labels
 from .labels import Labels, load_labels, norm_id
+from .onsets import load_onsets
 from .records import find_tracks, load_record, predictions
 
 BAR1_WINDOW = 0.07
 SECTION_WINDOWS = (0.5, 3.0)
 
 
-def evaluate(labels: Labels, records: dict, track_names: dict | None = None) -> dict:
-    """records: {norm id: parsed record or None}. Returns plain dicts/lists (JSON-safe)."""
+def evaluate(labels: Labels, records: dict, track_names: dict | None = None, onsets: dict | None = None,
+             records_b: dict | None = None) -> dict:
+    """records: {norm id: parsed record or None}. onsets: {norm id: [drum onset times]}. records_b: a second analysis of the same
+    songs (e.g. of a re-encoded copy). Returns plain dicts/lists (JSON-safe)."""
     preds = {k: predictions(v) for k, v in records.items() if v is not None}
     names = {k: (labels.tracks.get(k) or {}).get("id", k) for k in labels.ids()}
     res: dict = {"songs": {"labelled": [names[k] for k in labels.ids()],
@@ -179,7 +184,54 @@ def evaluate(labels: Labels, records: dict, track_names: dict | None = None) -> 
     res["wer"] = {"rows": wer_rows, "n": len(wer_rows), "n_labelled": len(labels.lyrics),
                   "wer_pooled": tot_err / tot_ref if tot_ref else None}
     res["label_warnings"] = list(labels.warnings)
+    res["consistency"] = _consistency(preds, names, onsets or {}, records_b)
     return res
+
+
+def _consistency(preds: dict, names: dict, onsets: dict, records_b: dict | None) -> dict:
+    """Label-free checks over every record (see consistency.py)."""
+    onset_rows, key_rows, half_rows, re_rows = [], [], [], []
+    for k, p in preds.items():
+        nm = names.get(k, k)
+        if p["beats"] and k in onsets:
+            try:
+                onset_rows.append({"id": nm, **C.grid_vs_onsets(p["beats"], onsets[k])})
+            except ValueError:
+                pass
+        ref_key = p["key_camelot"] or p["key_traditional"]
+        if ref_key and p["section_keys"]:
+            key_rows.append({"id": nm, **C.key_stability(ref_key, p["section_keys"])})
+        if p["beats"] and p["mode"] == "static":
+            try:
+                half_rows.append({"id": nm, **C.tempo_halves(p["beats"])})
+            except ValueError:
+                pass
+    pb = {k: predictions(v) for k, v in (records_b or {}).items() if v is not None}
+    for k, p in preds.items():
+        if k in pb:
+            re_rows.append({"id": names.get(k, k), **C.compare_records(p, pb[k])})
+    def share(rows, key, test):
+        vals = [test(r[key]) for r in rows if key in r]
+        return M.mean(vals)
+    return {
+        "onsets": {"rows": onset_rows, "n": len(onset_rows),
+                   "on_onset_mean": M.mean(r["on_onset"] for r in onset_rows),
+                   "control_mean": M.mean(r["control_on_onset"] for r in onset_rows),
+                   "iqr_ms_median": _median([r["iqr_ms"] for r in onset_rows])},
+        "key_stability": {"rows": key_rows, "n": len(key_rows),
+                          "same_key_share_mean": M.mean(r["same_key_share"] for r in key_rows),
+                          "mirex_mean": M.mean(r["mirex_mean"] for r in key_rows)},
+        "tempo_halves": {"rows": half_rows, "n": len(half_rows),
+                         "median_abs_diff_pct": _median([abs(r["diff_pct"]) for r in half_rows]),
+                         "relations": _count(r["relation"] for r in half_rows)},
+        "reencode": {"rows": re_rows, "n": len(re_rows),
+                     "bpm_exact": share(re_rows, "bpm", lambda v: v["relation"] == "exact"),
+                     "beats_f_mean": M.mean(r["beats_f"] for r in re_rows if "beats_f" in r),
+                     "downbeats_f_mean": M.mean(r["downbeats_f"] for r in re_rows if "downbeats_f" in r),
+                     "key_exact": share(re_rows, "key", lambda v: v["mirex"] == "exact"),
+                     "genre_same": M.mean(r["genre_same_top1"] for r in re_rows if "genre_same_top1" in r),
+                     "sections_f_mean": M.mean(r["sections_f_3s"] for r in re_rows if "sections_f_3s" in r)},
+    }
 
 
 def _count(items) -> dict:
@@ -349,6 +401,29 @@ def render_note(res: dict, title: str = "Analysis evaluation", date: str | None 
         for x in w["rows"]:
             a(f"| {x['id']} | {_pct(x['wer'], 1)} | {x['errors']} | {x['n_ref']} |")
     a(f"\nLimits: {M.LIMITS['explicit']} {M.LIMITS['wer']}\n")
+    cs = res["consistency"]
+    a("## Consistency checks (no labels)\n")
+    a("These need no ground truth. A pass means self-consistent, never correct.\n")
+    o = cs["onsets"]
+    if o["n"]:
+        a(f"- **Grid vs drum onsets** ({o['n']} songs): beats within 50 ms of an onset {_pct(o['on_onset_mean'])}, against "
+          f"{_pct(o['control_mean'])} for the same grid shifted half a beat (control); median offset spread (IQR) {_num(o['iqr_ms_median'])} ms.")
+    else:
+        a("- Grid vs drum onsets: no onsets supplied.")
+    ks = cs["key_stability"]
+    a(f"- **Key stability across sections** ({ks['n']} songs): same-key share of time {_pct(ks['same_key_share_mean'])}, "
+      f"mean MIREX score against the track key {_num(ks['mirex_mean'], 3)}." if ks["n"] else "- Key stability: no per-section keys in the records.")
+    th = cs["tempo_halves"]
+    a(f"- **Tempo, first half vs second half** ({th['n']} static grids): median |difference| {_num(th['median_abs_diff_pct'], 2)} %; "
+      f"relations at 1 %: {_fmt_counts(th['relations'])}." if th["n"] else "- Tempo halves: no static grid with enough beats.")
+    re_ = cs["reencode"]
+    if re_["n"]:
+        a(f"- **Re-encoded copy gives the same analysis** ({re_['n']} songs): BPM identical within 1 % {_pct(re_['bpm_exact'])}, "
+          f"beat F {_num(re_['beats_f_mean'], 3)}, downbeat F {_num(re_['downbeats_f_mean'], 3)}, key identical {_pct(re_['key_exact'])}, "
+          f"genre top-1 same {_pct(re_['genre_same'])}, section boundary F (±3 s) {_num(re_['sections_f_mean'], 3)}.")
+    else:
+        a("- Re-encode: no second record folder supplied.")
+    a("\nLimits: " + " ".join(C.LIMITS.values()) + "\n")
     a("## What this note does not show\n")
     a("That any feature is accurate on customer music beyond these songs, or acceptable to listen to. Labels come from one "
       "person's ear or a named tool; with few songs a single miss moves a percentage a lot, so read the counts, not only the percentages.")
@@ -361,10 +436,23 @@ def _fmt_counts(d: dict) -> str:
 
 # --------------------------------------------------------------------------- cli
 
+def _read_records(folder, ids) -> dict:
+    """Records for the labelled ids plus every other record in the folder (grid and consistency checks need no label)."""
+    records = {k: load_record(folder, k) for k in ids}
+    for f in Path(folder).iterdir():
+        k = norm_id(f.stem if f.is_file() else f.name)
+        if k not in records and (f.suffix == ".json" or f.is_dir()):
+            records[k] = load_record(folder, k)
+    return records
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tracks", help="folder of songs (names only)")
-    ap.add_argument("--labels", required=True)
+    ap.add_argument("--labels", help="the owner's CSV label folder (optional)")
+    ap.add_argument("--dataset-labels", help="folder of public-dataset annotations (JAMS, .bpm, .key, .beats, .segments)")
+    ap.add_argument("--onsets", help="folder of drum-stem onsets per song (<id>.wav 16-bit, or <id>.txt/.json times)")
+    ap.add_argument("--records-reencoded", help="records of the same songs analysed after re-encoding")
     ap.add_argument("--records", required=True)
     ap.add_argument("--out", required=True, help="measurement note to write (.md)")
     ap.add_argument("--json", help="also write the raw results here")
@@ -372,18 +460,21 @@ def main(argv=None) -> int:
     ap.add_argument("--date", help="YYYY-MM-DD for the note (default today)")
     args = ap.parse_args(argv)
 
-    labels = load_labels(args.labels)
+    labels = load_labels(args.labels) if args.labels else Labels()
+    if args.dataset_labels:
+        load_dataset_labels(args.dataset_labels, into=labels)
     names = find_tracks(args.tracks) if args.tracks else None
-    if not labels.ids():
-        print("no labels found in", args.labels, file=sys.stderr)
+    records = _read_records(args.records, labels.ids())
+    if not any(v is not None for v in records.values()):
+        print("no analysis records found in", args.records, file=sys.stderr)
         return 2
-    records = {k: load_record(args.records, k) for k in labels.ids()}
-    # also score songs that have a record but no label for grid stability
-    for f in Path(args.records).iterdir():
-        k = norm_id(f.stem if f.is_file() else f.name)
-        if k not in records and (f.suffix == ".json" or f.is_dir()):
-            records[k] = load_record(args.records, k)
-    res = evaluate(labels, records, names)
+    onsets = {}
+    if args.onsets:
+        for f in sorted(Path(args.onsets).iterdir()):
+            if f.suffix.lower() in (".wav", ".txt", ".json"):
+                onsets[norm_id(f.stem)] = load_onsets(f)
+    records_b = _read_records(args.records_reencoded, []) if args.records_reencoded else None
+    res = evaluate(labels, records, names, onsets, records_b)
     Path(args.out).write_text(render_note(res, args.title, args.date), encoding="utf-8")
     if args.json:
         Path(args.json).write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
