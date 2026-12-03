@@ -92,10 +92,53 @@ def estimate(stems_or_mix, rate: int) -> dict:
     return from_estimate(estimate_key(stems_or_mix, rate))
 
 
+WINDOW_S = 30.0
+MIN_SPAN_S = 10.0
+SECTION_NOTE = ("per-span estimate on short audio: chroma is thin (about 30 s), margins are low and "
+                "'ambiguous' fires often; a heuristic for change detection, not a second key")
+
+
+def spans_for(structure: dict | None, duration_s: float | None) -> tuple[str, list[tuple[float, float]]]:
+    """('sections', spans) from structure.json sections that carry start_s/end_s, else ('fixed_30s', windows)."""
+    secs = [(float(x["start_s"]), float(x["end_s"])) for x in ((structure or {}).get("sections") or [])
+            if isinstance(x, dict) and isinstance(x.get("start_s"), (int, float))
+            and isinstance(x.get("end_s"), (int, float)) and x["end_s"] - x["start_s"] >= MIN_SPAN_S]
+    if secs:
+        return "sections", secs
+    n, out, t = float(duration_s or 0.0), [], 0.0
+    while t < n:
+        end = min(t + WINDOW_S, n)
+        if end - t >= MIN_SPAN_S or not out:
+            out.append((t, end))
+        t += WINDOW_S
+    return "fixed_30s", [(a, b) for a, b in out if b - a >= MIN_SPAN_S]
+
+
+def section_keys(loader, spans, basis: str) -> dict:
+    """Key per span. ``loader(start_s, end_s) -> (stems_or_mix, rate)``. Spans with no key are skipped.
+    Returns the fields to merge into the key block."""
+    rows = []
+    for a, b in spans:
+        blk = estimate(*loader(a, b))
+        if blk.get("status"):
+            continue
+        rows.append({"start": round(a, 3), "end": round(b, 3), "camelot": blk["camelot"],
+                     "traditional": blk["traditional"], "margin": blk["margin"], "ambiguous": blk["ambiguous"]})
+    return {"section_keys": rows, "section_keys_basis": basis, "section_keys_note": SECTION_NOTE}
+
+
 def build(ctx) -> dict:
     prof = ((getattr(ctx, "caches", None) or {})).get("profile")
     if not prof:
         return status_block("not_run", "profile.json missing")
     detail = prof.get("key_detail") or {}
-    return from_estimate({"camelot": prof.get("camelot"), "key_conf": prof.get("key_conf"),
-                          "runner_up": detail.get("runner_up")})
+    block = from_estimate({"camelot": prof.get("camelot"), "key_conf": prof.get("key_conf"),
+                           "runner_up": detail.get("runner_up")})
+    loader = getattr(ctx, "audio_loader", None)
+    if loader is not None and "status" not in block:
+        caches = ctx.caches or {}
+        dur = ((caches.get("analysis") or {}).get("source") or {}).get("duration_s")
+        basis, spans = spans_for(caches.get("structure"), dur)
+        if spans:
+            block.update(section_keys(loader, spans, basis))
+    return block

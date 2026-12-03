@@ -115,3 +115,47 @@ def test_synthetic_signal_in_known_key(librosa_ok, pc, mode):
     assert block["camelot"] == key.camelot_from_key(pc, mode), block
     assert block["traditional"] == key.traditional_name(pc, mode)
     assert isinstance(block["margin"], float) and block["margin"] > 0
+
+
+# ---------------------------------------------------------------- section_keys
+def _two_key_audio():
+    c, g = (np.tile(_song(pc, "major"), 3)[:60 * RATE] for pc in (0, 7))                  # each song is 24 s
+    return np.concatenate([c, g])                                                          # 120 s: C then G
+
+
+def _loader(y):
+    return lambda a, b: (y[int(a * RATE):int(b * RATE)], RATE)
+
+
+def test_spans_fixed_windows_and_sections():
+    basis, spans = key.spans_for(None, 100.0)
+    assert basis == "fixed_30s" and spans == [(0.0, 30.0), (30.0, 60.0), (60.0, 90.0), (90.0, 100.0)]
+    assert key.spans_for(None, 65.0)[1] == [(0.0, 30.0), (30.0, 60.0)]          # a 5 s tail is dropped
+    st = {"sections": [{"start_s": 0, "end_s": 20.0}, {"start_s": 20.0, "end_s": 25.0}, {"label": "x"}]}
+    assert key.spans_for(st, 100.0) == ("sections", [(0.0, 20.0)])              # short/incomplete ones ignored
+    assert key.spans_for({}, None) == ("fixed_30s", [])
+
+
+def test_section_keys_follow_a_key_change(librosa_ok):
+    y = _two_key_audio()
+    out = key.section_keys(_loader(y), key.spans_for(None, 120.0)[1], "fixed_30s")
+    assert [r["camelot"] for r in out["section_keys"]] == ["8B", "8B", "9B", "9B"]
+    assert out["section_keys_basis"] == "fixed_30s" and "thin" in out["section_keys_note"]
+
+
+def test_build_adds_section_keys_only_with_a_loader_and_passes_schema(librosa_ok, tmp_path):
+    d = tmp_path / "01"
+    d.mkdir()
+    (d / "profile.json").write_text(json.dumps({"camelot": "8B", "key_conf": 0.2,
+                                                "key_detail": {"runner_up": {"camelot": "8A"}}}))
+    (d / "analysis.json").write_text(json.dumps({"source": {"duration_s": 120.0}}))
+    assert "section_keys" not in record.assemble(d, check=False)["key"]            # no loader: left out
+    ctx = record.load_context(d)
+    ctx.audio_loader = _loader(_two_key_audio())
+    block = key.build(ctx)
+    assert block["camelot"] == "8B" and len(block["section_keys"]) == 4
+    rec = record.assemble(d, check=False)
+    rec["key"] = block
+    assert not [e for e in schema.validate(rec) if "key" in e], schema.validate(rec)
+    bad = {**rec, "key": {**block, "section_keys": [{"start": 0.0}]}}
+    assert any("section_keys" in e for e in schema.validate(bad))
