@@ -1,0 +1,237 @@
+# Stream-only delivery: spec (3 Dec 2026)
+
+Status: **proposal, no code**. Written 3 Dec 2026 by a helper session for the coordinator. Ledger and checklist entries
+for this instruction are **not** added here (the brief allowed one file); the coordinator adds the DJAI number and the
+`docs/CHECKLIST.md` line in the first implementation PR (DJAI-131).
+
+Owner, 3 Dec 2026, verbatim: "another fundamental change to the app. no more downloading option. people can stream from
+the app only. but we need to make sure that it keeps working even if someone minimize the window on phone or laptop if
+he played a file. the same way spotify works".
+
+**Method and limits of this document.** Repo facts were read on `main` at 49fd1f21 (files named below). Browser facts
+come from web searches on 3 Dec 2026; most hits were developer-forum and bug-tracker threads, not vendor documentation,
+and are marked "reported". Nothing here was run on a phone. **Implemented = nothing; measured = nothing; listening
+accepted = nothing.** Costs are indicative list prices from third-party pages, not quotes.
+
+## 0. Short answer
+
+1. Background playback of a long mix in a **plain `<audio>` element plus Media Session** is the standard web pattern and
+   works on Android Chrome and desktop browsers. On iOS it works in Safari; **installed-PWA (home-screen) mode is the
+   weak spot**, with 2025 to 2026 bug reports (section 1). Plan on testing real devices before promising "like Spotify".
+2. Format: **HLS with AAC in fMP4 segments** (Safari plays it natively, other browsers through hls.js) or, as the cheap
+   first step, **progressive MP3 with Range**. Both are served from our own host behind per-request auth (section 2).
+3. "No download" on the web means **no download button and no full-file URL**. It is a speed bump, not protection: any
+   stream can be recorded (section 3). Real DRM costs money and still does not stop recording; not recommended now.
+4. The legal pages change in many places: "24 h link, download it, no backup" becomes "listen in your account for N days"
+   (section 4). The owner must pick N.
+5. Offline listening and guaranteed background behaviour on every phone need a **native app** (Capacitor or React Native);
+   that is later work (docs/OWNER-LATER.md lists mobile apps and in-app purchase).
+
+## 1. Playback that survives minimise and lock screen
+
+| Platform | What works (reported) | Risks |
+|---|---|---|
+| Android Chrome | `<audio>` keeps playing in a background tab. Chrome exempts a tab from timer throttling while audio is audible ([Chrome blog](https://developer.chrome.com/blog/background_tabs)). Media Session gives notification and lock-screen controls ([web.dev](https://web.dev/articles/media-session)). | Background-tab suspension on Android is documented only by a 2016 blink-dev note (5 minutes), too old to rely on. **Not verified in 2026.** Test on a device. |
+| Desktop Chrome / Edge | Same as above; audible tabs are not throttled. | None known. |
+| Desktop Safari, Firefox | Not researched in this session. `<audio>` plus Media Session is expected to work; **unverified**. MDN labels Media Session "Limited availability, not Baseline" ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Media_Session_API)), so feature-detect and degrade. | `seekto`, `previoustrack`, `nexttrack` support differs by browser; check the MDN table at build time. |
+| iOS Safari (a tab) | `<audio>` continues after leaving Safari or locking the screen; Media Session fills the lock screen ([dbushell 2023](https://dbushell.com/2023/03/20/ios-pwa-media-session-api/), [WebKit 198277](https://bugs.webkit.org/show_bug.cgi?id=198277)). | Reports of `ended` not firing and `play()` doing nothing when backgrounded, so the next-track jump must not depend on JS running while locked (see below). |
+| iOS installed PWA | Works in some versions, broken in others: a standalone PWA's `<audio>` stopped when leaving the app ([WebKit 198277](https://bugs.webkit.org/show_bug.cgi?id=198277)); reports on iOS 26 of `<audio>` failing after reopen ([Apple forum 805900](https://developer.apple.com/forums/thread/805900), [WebKit 295518](https://bugs.webkit.org/show_bug.cgi?id=295518)); lock-screen controls dead after ~30 s paused ([Apple forum 762582](https://developer.apple.com/forums/thread/762582)); Now Playing card opening the wrong PWA ([Apple forum 852546](https://developer.apple.com/forums/thread/852546)). | **Highest risk.** Do not promise PWA parity. Recommend "open in Safari" on iPhone until a device test passes, and the native app after that. |
+
+**`<audio>` vs Web Audio.** Use the HTMLMediaElement. Media Session works with media elements, not with audio routed only
+through Web Audio ([report](https://www.github.com/E-Kuerschner/useAudioPlayer/issues/138)); an `AudioContext` goes
+silent after a PWA returns from the background and has background-stall reports on iOS betas
+([Apple forum 836531](https://developer.apple.com/forums/thread/836531)). The player must not touch `AudioContext`
+(no analyser waveform from live audio; draw the waveform from precomputed peaks produced at render time).
+
+**Design rules that follow**
+- One long `<audio>` element and one HLS or MP3 source per mix. An 8 h mix is **one** track, never a playlist of files, so
+  no `ended` event has to fire while the phone is locked. Seek inside it; no JS timers drive playback.
+- Start only from a user tap (autoplay rules: [MDN autoplay guide](https://developer.mozilla.org/en-US/Web/Media/Autoplay_guide)).
+- Media Session: set `metadata` (title "Your mix", artwork from the brand kit), handlers `play`, `pause`, `seekto`,
+  `seekbackward` and `seekforward` (30 s), `previoustrack` and `nexttrack` mapped to chapter jumps (the plan already
+  knows song boundaries), and update `setPositionState` on `timeupdate`. Feature-detect each action; unsupported ones throw.
+- Interruptions (call, alarm): the OS pauses the element; do nothing clever. Resume only on a user action or a
+  `play` Media Session event. No wake lock needed for audio.
+- Memory: the element streams; never `fetch()` the file into a Blob. With hls.js keep `maxBufferLength` about 30 s and
+  `backBufferLength` about 30 s so an 8 h mix holds under a minute of audio in RAM. Progressive MP3 needs no JS buffer.
+- Remember position per mix (server side, per account) so a reopened app resumes where the customer stopped.
+
+**Needs a native app.** Offline listening, playback guaranteed through iOS PWA changes, headphone and CarPlay/Android Auto
+integration, and background behaviour independent of WebKit bugs. Cheapest route: Capacitor around the same web player
+with a native audio plugin; React Native only if the whole app is rewritten. Decision belongs with the later mobile work.
+
+## 2. Format and server
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Progressive MP3 + Range** (today's `FileResponse`, `routes/mixes.py:90`) | Zero new tooling; every browser and iOS Safari plays it; works as-is behind auth. | One URL for the whole file (easy to save: "Save audio as"); no bitrate change; long seeks cost an extra Range request. Cookie auth must be enforced on every Range. |
+| **B. HLS, fMP4/AAC, 6 s segments** | Safari native and iOS lock screen friendly; no single file URL; per-segment auth and short URLs; adaptive bitrate if wanted; hls.js elsewhere. Apple's spec suggests about 6 s targets and AAC-LC/HE-AAC (a summary on [Radiant](https://www.radiantmediaplayer.com/blog/an-update-to-apple-hls-best-practices-end-2024.html); confirm in Apple's [authoring spec](https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices)). | New render step; hls.js dependency; AAC priming at segment edges must be tested for gaps (a mix is gapless by design). |
+
+**Browser matrix for B.** Safari (macOS and iOS) plays HLS natively through `<audio src="x.m3u8">`. Chrome, Edge and
+Firefox need hls.js with MSE. iPhone Safari before 17.1 has no MSE, but there it plays HLS natively anyway; hls.js
+supports iOS 17.1+ through ManagedMediaSource since 1.5.0 ([hls.js](https://github.com/video-dev/hls.js/),
+[WebKit 17.1](https://webkit.org/blog/14735/)). Rule: use native HLS when `audio.canPlayType('application/vnd.apple.mpegurl')`
+is truthy, else hls.js, else fall back to option A. Native HLS on iPhone keeps lock-screen behaviour on the OS
+path, which is a reason to prefer it there.
+
+**Recommendation.** Ship **A first behind the new auth (PR 1)**, then B (PR 3) once the player and a device pass exist.
+Reason: A delivers the owner's visible change (no download option, background playback) in days; B is the stronger
+"no single file" posture and costs a week. Bitrate: one rendition, **AAC 128 kbps** (about 58 MB per hour, 461 MB for
+8 h) or MP3 192 kbps (86 MB per hour, same sound class). A ladder (64/128) only helps weak mobile data; skip at launch.
+
+**Where it is served.** Today the app is FastAPI on Azure with the file on disk (`web/jobs.py`, `retention.py`).
+- *Segment endpoint in the app* (`GET /api/jobs/{id}/hls/{name}`) plus the existing Caddy (deploy/Caddyfile): simplest,
+  auth check is one session lookup per request; fine at launch volumes.
+- *Azure Blob + short-lived SAS URLs or Front Door:* offloads bandwidth. Azure egress is not free; third-party pages put it
+  at roughly US$0.08 to 0.12 per GB (indicative, unverified) and Front Door Standard has a US$35 monthly base fee
+  ([Azure Front Door pricing](https://azure.microsoft.com/en-us/pricing/details/frontdoor/)). Azure CDN (Microsoft classic)
+  retires on 30 Sep 2027, so do not build on it.
+- *Cloudflare in front or R2:* R2 egress is reported as zero and storage about US$0.015 per GB-month
+  ([shattered.io summary](https://shattered.io/cloudflare-r2-vs-aws-s3-pricing-2026/), third party). Cloudflare's rules on
+  proxying non-HTML media are **not researched here**; check the Self-Serve terms before routing audio through the free
+  proxy. The site already uses Cloudflare Pages (`sonobolt-preview`) and `Referrer`/CORS rules in `web/app.py`.
+
+**Cost per streamed hour (arithmetic, one rendition, AAC 128 kbps = 57.6 MB per hour).** At US$0.09 per GB egress: about
+US$0.005 per listener-hour, US$0.04 for one full 8 h listen. Against AED 100 an hour (about US$27) that is under 0.1 percent.
+Storage at about US$0.018 per GB-month: US$0.001 per mix-hour per month. **Cost is not the constraint; abuse is** (a link
+shared to many listeners). Cap bytes served per mix (for example 4 times its duration per rolling day, tunable) and
+rate-limit segment requests per session.
+
+**Auth and URLs.** Today the customer gets `/download/{token}`, a bearer link valid 24 h (`routes/mixes.py:100`, token hash
+in `jobs.py`). Stream-only moves playback behind the **account session**: signed-in cookie (SameSite=Lax, existing
+`routes/auth.py`), then per request: session valid, account owns the order, mix not expired, not withdrawn or taken down.
+Playlist and segments carry a short **HMAC token in the path** (5 to 10 minutes, bound to job id and session id) that the
+player refreshes; segments need no cookie, which also lets native Safari HLS fetch them (native HLS does not forward
+custom headers, so the token-in-path form is required there). Keep the emailed link only as "open your mix" (a page behind
+login), never as a file URL.
+
+## 3. "No download": what is achievable
+
+Be plain with the owner: **a browser must receive the decrypted audio to play it, so any stream can be recorded** (system
+audio capture, loopback cable, screen recorder). Options by protection level:
+
+| Level | What it stops | What it does not stop | Cost |
+|---|---|---|---|
+| 0. Hide the button, keep `mix.mp3` | Casual users | Right-click save, URL copy, `curl` | none; **not acceptable** for "stream only" |
+| 1. Remove all download UI and `download=1` and `/download/{token}`; auth on every Range or segment; short-lived signed URLs; no full-file URL (HLS); per-session byte cap and rate limit; `Cache-Control: no-store`; `Content-Disposition` never `attachment` | Link sharing, casual save, scraping, hotlinking | A person who installs a segment downloader (hls.js streams are easy to fetch while the session is valid) or records output | engineering only |
+| 2. Level 1 plus **per-customer watermark** on the audio | Does not prevent a copy; lets us **trace** a leaked copy to an account | A determined attacker re-encodes or processes the audio | The code has an inaudible-mark invoice watermark, off by default (`Settings.watermark`, `DJAI_WATERMARK=1`, `pipeline.py:338`, DJAI-301). It runs on the render master, so one mark per order, already per customer. Its survival of AAC and re-recording is **not measured**. |
+| 3. Level 2 plus **encrypted HLS (AES-128)** with the key behind the session | Casual `curl` of segments (key needs auth) | Same player-side capture; key is visible to the page | small; the key URL gets the same auth |
+| 4. **Real DRM** (Widevine, FairPlay, PlayReady via EME) | Saving the stream file in the clear on supported browsers; raises effort for tool-based copying | Analogue/loopback recording (always); some audio-only hardware paths are weaker than video L1 | Licence service US$100 to 500 a month for multi-DRM from vendors that publish prices (EZDRM about US$300, PallyCon usage-based, [Gumlet 2026 survey](https://www.gumlet.com/learn/video-drm-cost/)); packaging per codec; Safari needs FairPlay, which needs an Apple Developer deployment package approved only for a service "providing a streaming service to consumers" ([Apple FPS](https://developer.apple.com/streaming/fps/)); Widevine Cloud License Service retirement dated 13 Apr 2027 in one report, so vendor choice matters |
+
+**Recommendation: level 2 or 3 at launch, no DRM.** Reasons: the customer paid for **their own mix of their own songs**
+(Terms: users must hold the rights); the threat is leaked copies and link sharing, not mass piracy of a catalogue, so
+traceability matters more than perfect prevention; DRM adds vendor, Apple approval and months for little extra safety.
+Revisit DRM only if the owner later sells mixes of third-party catalogue. State "Streaming only; copies cannot be made
+through Sonobolt" in the Terms, never "cannot be copied".
+
+## 4. Product and legal consequences
+
+**How long can the customer stream?** Today: link 24 h from the email, mix deleted at 24 h, hard cap 48 h from the order
+(`MAX_LIFE_H`, `retention.py`; `app.py:130`). Stream-only needs a new rule. Options for the owner:
+- 30 days of streaming from delivery (my suggestion: long enough that "I cannot download" feels fair; storage is about
+  US$0.008 per month for an 8 h mix, negligible).
+- 7 days (closer to today's promise; less storage and less exposure under copyright takedown).
+- Until the customer deletes it or closes the account, with a cap (for example 12 months).
+
+Whatever N is, the **audio deletion rule changes only for the finished mix**; songs and stems are still deleted at render
+ready (DJAI-157), which is the privacy point and should stay prominent.
+
+**Wording that must change (every place found):**
+- `site-v3/src/legal/TERMS.md` clauses 1 summary (lines 15 to 16), 3.3, 5.5, 9 (title "Download period and deletion",
+  9.1 to 9.4, 9.8, 9.9), 10.5, 10.7, 11 (the "post your download link" line), 12.2, 17.2, 17.4. Delivery becomes "available
+  to stream in your account"; the "no backup, download in time" risk language (9.2, 9.8) goes; "copy" remedies need
+  a streaming equivalent (re-run or refund when the stream is faulty).
+- `PRIVACY.md` retention table lines 77 to 82, clause on tokens (about 120), the "download links" in the processors table (60 to 62), and a
+  new row: stream logs (session id, bytes served, time) with a retention period. Streaming adds a data category (listening
+  position, bytes served, IP in access logs).
+- `COPYRIGHT.md` line 9 and line 47 ("disable the download link": now "disable streaming access"), plus `docs/legal/*`
+  mirrors and the `.ar.md` Arabic versions (all six pairs). Legal-checklist item: has a lawyer reviewed that "stream only"
+  is acceptable consumer terms in the UAE (no lawyer has read these documents yet, DJAI-105).
+- A consumer-fairness point for the owner: someone who paid AED 800 for an 8 h mix and **cannot keep it** may complain.
+  The refund path (Terms 10.7) should cover "stream faulty or unavailable", and the stream period must be stated before payment.
+- Mail templates (`web/mail.py`): "download link, 24 h" becomes "your mix is ready, listen in your account".
+- Site copy: `site-v3/src/app/copy.mjs`, FAQ and pricing pages that say "download" or "24 hour link".
+
+**Intros product (PR #324 branch `claude/intros-product-spec-20261203`, AED 5 per track, `docs/products/INTROS-PRODUCT.md`).**
+It also delivers files. Under stream-only each intro is a short clip played in the same player; the customer's real use is
+dropping the intro **before a track in a DJ's own software**, which needs the file. **This is a product conflict the owner
+must decide**: (a) intros are stream-only too (then they are nearly useless to DJs), or (b) intros are the one
+downloadable product (its own clause, watermark on, short retention). I recommend asking before building either.
+
+**Offline listening.** Spotify-style offline needs an encrypted local cache in a native app (Keychain/Keystore key, licence
+expiry, periodic online check). Not possible reliably in a web page (a Service Worker can cache segments, but the user can
+read the cache and iOS may evict it). Out of scope until the native app.
+
+**Other effects.** Takedown becomes simpler (disable one access check, nothing to chase). Support load changes: "I cannot
+save my mix" tickets, and customers on poor data want a low-bitrate rendition (see section 2). Marketing line must not
+say "you own the mix file".
+
+## 5. Implementation plan
+
+Files exist today: `src/djai/lean/web/{app.py, jobs.py, retention.py, mail.py, pipeline.py, settings.py}`,
+`routes/{mixes.py, auth.py, orders.py, public.py}`; site: `site-v3/src/app/{mixes.js, create.js, api.js, copy.mjs, pages.mjs}`,
+`site-v3/src/legal/*`, `site-v3/build.mjs`. **No service worker exists** (only `site.webmanifest`, `chrome.mjs:185`), so
+the site is installable but has no offline behaviour; do not add one for audio.
+
+| PR | Title | Owner of files (one Sonnet session each) | Notes |
+|---|---|---|---|
+| S1 | Streaming endpoint behind account auth | `web/routes/mixes.py`, new `web/streamauth.py`, `web/settings.py` (new `stream_hours`, byte cap), `tests/` for these | New `GET /api/jobs/{id}/stream` (A, Range, `no-store`, `inline`), HMAC path token helper, per-session and per-mix byte cap, access log. Remove `download=1`, `/download/{token}` returns 410 with a "listen in your account" page; keep `job_for_token` for old links during one release. |
+| S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
+| S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
+| S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | New rule `stream_hours` from delivery; keep 48 h cap only for songs and stems. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
+| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for owner decisions 1 and 2. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
+| S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
+| S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
+
+S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. Intros
+(PR #324) rebases onto S1 after owner decision 4.
+
+**Tests**
+- Unit (CI, `pytest`): token HMAC and expiry; wrong account 403; expired 410; Range 206 with `Content-Range`; byte-cap 429;
+  no `Content-Disposition: attachment` anywhere; `/download/{token}` gone; segment names allowlisted (no path traversal);
+  retention deletes `hls/` and keys; legal strings consistent (existing compliance tests).
+- ffmpeg integration (CI has ffmpeg, per the lyric-video test): render 20 s of sine to HLS, check playlist and segment
+  count, and that the concatenated decode has no gap longer than one sample at the segment joins (the gapless check).
+- Playwright (site-v3, Chromium, **headed under Xvfb** because headless audio output is unreliable in reports
+  ([Chromium headless thread](https://groups.google.com/a/chromium.org/g/headless-dev/c/zxPyN5f8MAQ))): launch with
+  `--autoplay-policy=no-user-gesture-required`, load a fixture 60 s tone, start playback, open a second page and bring it to
+  the front so the first reports `document.visibilityState === 'hidden'`, wait 10 s, assert `audio.currentTime` advanced by
+  about 10 s and `audio.paused === false`; also assert `navigator.mediaSession.metadata` and `playbackState`.
+- **What CI cannot test:** a locked iPhone or Android screen, real OS audio focus (calls, other apps), iOS PWA
+  standalone behaviour, Bluetooth and car controls, WebKit-on-iOS specifics (Playwright WebKit on Linux is not iOS
+  Safari), 8 h memory growth on a real phone. These are the manual checklist in S7: (1) iPhone Safari tab, lock, 10 min,
+  then 1 h, controls work, seek works; (2) iPhone installed PWA, same; (3) Android Chrome tab and installed PWA, screen off,
+  1 h; (4) incoming call mid-play, resumes after; (5) 8 h mix with the screen off overnight on a charger (watch memory and
+  tab kills); (6) desktop Chrome, Safari, Firefox, Edge: minimise and hidden tab 10 min; (7) network drop 30 s, recovery;
+  (8) AirPods and Bluetooth buttons. Real-device cloud services could automate some of this; **not evaluated**.
+
+## 6. Owner decisions (short list)
+
+1. **How long can a customer stream a finished mix?** 7 days, 30 days (suggested), or until deleted with a cap?
+2. **Streaming wording in the Terms.** OK to say "streaming only, copies cannot be made through Sonobolt" and to refund a
+   faulty stream, given the customer cannot keep the file?
+3. **Protection level.** Level 2 or 3 (watermark plus encrypted HLS), no DRM at launch? (Recommended.) DRM later only if
+   third-party catalogue is ever sold.
+4. **Intros (AED 5):** stream-only too, or the single downloadable product? (A DJ needs the file.)
+5. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
+   (Capacitor) date for offline and guaranteed lock-screen behaviour?
+6. **Format order.** A (progressive, fast) then B (HLS), as proposed, or straight to HLS?
+7. **Hosting for audio bytes.** Stay on the app host at launch (simplest), or Cloudflare R2 for zero egress? Needs the
+   Cloudflare media-proxy terms checked first.
+8. **Watermark key** (OWNER-LATER item 5) generated, so S6 can turn watermarking on.
+
+## Sources (web, read 3 Dec 2026, snippets only; follow the link before relying on a figure)
+
+[Chrome: background tabs](https://developer.chrome.com/blog/background_tabs) ·
+[web.dev Media Session](https://web.dev/articles/media-session) ·
+[MDN Media Session](https://developer.mozilla.org/en-US/docs/Web/API/Media_Session_API) ·
+[MDN autoplay guide](https://developer.mozilla.org/en-US/Web/Media/Autoplay_guide) ·
+[WebKit 198277](https://bugs.webkit.org/show_bug.cgi?id=198277) · [WebKit 295518](https://bugs.webkit.org/show_bug.cgi?id=295518) ·
+[Apple forums 762582](https://developer.apple.com/forums/thread/762582), [805900](https://developer.apple.com/forums/thread/805900),
+[836531](https://developer.apple.com/forums/thread/836531), [852546](https://developer.apple.com/forums/thread/852546) ·
+[dbushell iOS PWA media session](https://dbushell.com/2023/03/20/ios-pwa-media-session-api/) ·
+[hls.js](https://github.com/video-dev/hls.js/) · [WebKit 17.1](https://webkit.org/blog/14735/) ·
+[Apple HLS authoring spec](https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices) ·
+[Apple FairPlay Streaming](https://developer.apple.com/streaming/fps/) · [Gumlet DRM cost](https://www.gumlet.com/learn/video-drm-cost/) ·
+[Azure Front Door pricing](https://azure.microsoft.com/en-us/pricing/details/frontdoor/) ·
+[R2 vs S3 2026 (third party)](https://shattered.io/cloudflare-r2-vs-aws-s3-pricing-2026/).
