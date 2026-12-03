@@ -1,10 +1,10 @@
-"""A/B the two warp engines on the same transitions and print numbers only (JSON); never writes audio.
+"""Measure ``stretch.warp`` on bar-wise transitions and print numbers only (JSON); never writes audio.
 
     python tools/qa/stretch_ab.py --synthetic
     python tools/qa/stretch_ab.py song_a.wav song_b.mp3 --bpm 120 --ratios 0.92,1.08
 
 For every input the audio is cut into bars of ``--bpm`` (bar = 4 beats), each bar is played at the next ratio of
-``--ratios`` (cycled), once through ``stretch.warp(engine="chunked")`` and once with ``engine="keyframe"``. Per engine:
+``--ratios`` (cycled), through ``stretch.warp`` (Rubber Band for every bar). Numbers:
 
 * ``seam_hf``: high-pass (>2 kHz) RMS within +-3 ms of each bar seam over the median of the same-size windows
   elsewhere (1.0 = the seams are no louder than the rest; a click at a seam shows as a big number); worst seam.
@@ -13,7 +13,7 @@ For every input the audio is cut into bars of ``--bpm`` (bar = 4 beats), each ba
 * ``level_step_db``: worst |change| in 10 ms RMS across a seam (10 ms before to 10 ms after).
 
 Limits: onset detection is a plain spectral-flux peak picker, so on dense music the drift is coarse; the three numbers
-compare the engines on the same signal and are not a quality score. ``--synthetic`` is the gate used by the tests.
+are for comparing one build of the warp against another on the same signal; they are not a quality score.
 """
 from __future__ import annotations
 
@@ -86,19 +86,15 @@ def onset_drift_ms(src: np.ndarray, y: np.ndarray, bounds: list[int], lens: list
             "max": round(float(d[ok].max()), 2) if ok.any() else None, "matched": int(ok.sum()), "of": int(len(target))}
 
 
-def compare(src: np.ndarray, bpm: float, ratios: list[float], rate: int = RATE, bars: int | None = None,
-            profile: str = "default") -> dict:
+def measure(src: np.ndarray, bpm: float, ratios: list[float], rate: int = RATE, bars: int | None = None) -> dict:
     bar = int(round(4 * 60 / bpm * rate))
     n = len(src) // bar if bars is None else min(bars, len(src) // bar)
     bounds = [i * bar for i in range(n + 1)]
     lens = [int(round(bar / ratios[i % len(ratios)])) for i in range(n)]
     seams = [int(v) for v in np.cumsum(lens)[:-1]]
-    out = {"bars": n, "ratios": ratios}
-    for eng in ("chunked", "keyframe"):
-        y = stretch.warp(src, bounds, lens, rate, keep_pitch=True, engine=eng, profile=profile)
-        out[eng] = {"seam_hf": round(seam_hf(y, seams, rate), 3), "onset_drift_ms": onset_drift_ms(src, y, bounds, lens, rate),
-                    "level_step_db": round(level_step_db(y, seams, rate), 3)}
-    return out
+    y = stretch.warp(src, bounds, lens, rate, keep_pitch=True)
+    return {"bars": n, "ratios": ratios, "seam_hf": round(seam_hf(y, seams, rate), 3),
+            "onset_drift_ms": onset_drift_ms(src, y, bounds, lens, rate), "level_step_db": round(level_step_db(y, seams, rate), 3)}
 
 
 def synthetic(rate: int = RATE) -> np.ndarray:
@@ -111,14 +107,6 @@ def synthetic(rate: int = RATE) -> np.ndarray:
     return np.stack([x, x], axis=1).astype(np.float32)
 
 
-def keyframe_wins(res: dict) -> dict:
-    """Per metric: does the keyframe engine do at least as well as chunked (lower is better for all three)?"""
-    c, k = res["chunked"], res["keyframe"]
-    return {"seam_hf": k["seam_hf"] <= c["seam_hf"],
-            "onset_drift": (k["onset_drift_ms"]["max"] or 0) <= (c["onset_drift_ms"]["max"] or 0) + 1.0,
-            "level_step": k["level_step_db"] <= c["level_step_db"] + 0.05}
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*")
@@ -126,17 +114,15 @@ def main(argv=None) -> int:
     ap.add_argument("--bpm", type=float, default=120.0)
     ap.add_argument("--ratios", default="0.92,1.08")
     ap.add_argument("--bars", type=int, default=None)
-    ap.add_argument("--profile", default="default", help="stretch.PROFILES key used by both engines")
     a = ap.parse_args(argv)
     ratios = [float(r) for r in a.ratios.split(",")]
     report = {}
     if a.synthetic or not a.files:
-        report["synthetic"] = compare(synthetic(), 120.0, ratios, profile=a.profile)
-        report["synthetic"]["keyframe_wins"] = keyframe_wins(report["synthetic"])
+        report["synthetic"] = measure(synthetic(), 120.0, ratios)
     if a.files:
         from djai.lean import audio_io
         for f in a.files:
-            report[f] = compare(audio_io.load(f), a.bpm, ratios, bars=a.bars, profile=a.profile)
+            report[f] = measure(audio_io.load(f), a.bpm, ratios, bars=a.bars)
     print(json.dumps(report, indent=2))
     return 0
 
