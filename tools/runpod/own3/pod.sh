@@ -249,7 +249,7 @@ PYEOF
   cp "$W"/train/*.json "$W"/train/*.jsonl "$OUT/" 2> /dev/null
   # score the best at once on the held-out tracks, paired with R0 when the baseline zip is in IN_DIR (G1 after f1, G2 after f2)
   local r0; r0=$(baseline_json)
-  may "eval_$stage" eval_system "own3_$stage" "$OUT/own3_${stage}_best.pt" ${r0:+"$r0"}
+  may "eval_$stage" eval_system "$stage" "$OUT/own3_${stage}_best.pt" ${r0:+"$r0"}
   finish 0
 }
 
@@ -260,7 +260,7 @@ evaluate() {   # JOB_VERSION init|f1|f2|d1: a checkpoint of the weights release 
   local ck; ck=$(stage_ckpt "$stage")
   [ -n "$ck" ] && [ -f "$ck" ] || { echo "no $stage checkpoint in IN_DIR"; finish 2; }
   local base; base=$(baseline_json) || log "no own3_r0.json: scoring without the paired table"
-  need "eval_$stage" eval_system "own3_$stage" "$ck" ${base:+"$base"}
+  need "eval_$stage" eval_system "$stage" "$ck" ${base:+"$base"}
   finish 0
 }
 
