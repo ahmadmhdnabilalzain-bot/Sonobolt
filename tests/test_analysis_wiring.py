@@ -94,7 +94,11 @@ def test_upgrade_records_evidence_and_the_vote_phase_is_the_same_as_before(tmp_p
     assert "scores" in v2["downbeat_evidence"] and "profile" not in v2["downbeat_evidence"]
     assert "vote" in v2["start_prior"] and "profile" not in v2["start_prior"]
     assert v2["phase_vote"]["weights"].get("novelty") == 0.0
+    assert v2["timing"]["mode"] in ("shift", "per_beat") and v2["timing"]["accepted"] in (True, False)
+    assert v2["grid_qa"]["sections"] and v2["half_beat"]["status"] in ("ok", "skipped")
+    assert "beat_support" in v2["beat_grid"]["stability"]
     block = BG.block_from_record(rec)
+    assert block["grid_qa"] and block["half_beat"] and block["timing"] and "beat_support" in block["stability"]
     assert block["hot_start"]["padded"] and "downbeat_evidence" in block and "start_prior" in block
     again = U.upgrade_analysis(work, precision="fast", write=False, evidence_weights={"novelty": 0.3})
     assert again["grid_v2"]["phase_vote"]["weights"]["novelty"] == 0.3

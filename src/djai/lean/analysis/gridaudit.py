@@ -102,10 +102,6 @@ def band_share(x: np.ndarray, band: tuple[float, float], rate: int) -> float:
     return float(p[(f >= band[0]) & (f < band[1])].sum() / tot) if tot > 0 else 0.0
 
 
-def _frame_time(i, rate: int) -> np.ndarray:
-    return (np.asarray(i, float) * HOP + FRAME / 2) / rate
-
-
 def energy_at(env: np.ndarray, fps: float, times: np.ndarray, tol_s: float, lag_s: float) -> np.ndarray:
     """Max of ``env`` within +-``tol_s`` of each time (``lag_s`` = half a frame: flux index i is centred at i * hop + lag_s)."""
     n = len(env)

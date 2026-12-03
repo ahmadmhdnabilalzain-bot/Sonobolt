@@ -43,7 +43,9 @@ from . import SAMPLE_RATE
 from . import downbeat as D
 from . import waveform as W
 from .analysis import beat_grid as BG
+from .analysis import attack as AT
 from .analysis import downbeat_evidence as DE
+from .analysis import gridaudit as GQ
 from .audio_io import load
 from .grid import (SHIFT_MIN_BEATS, SHIFT_MIN_MARGIN, confirmed_phase_shifts, rebar)
 from .grid import (Grid, assign_to_beats, bar_confidence, build_grid, drum_onsets, estimate_beats,
@@ -421,6 +423,15 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
     g, mode = BG.decide(g0, b0, d0, g, rinfo, onsets=strong, alt_beats=alt_b, snap_offset_s=snap_s)
     mode["stability"]["drum_offsets_8bar_ms"] = [round(x, 2) for x in
                                                  BG.drum_offsets_by_window(g.beats, strong, g.beats_per_bar)]
+    # timing reports on the final grid (reported, not applied: the grid is not moved by them)
+    timing_rec = qa_rec = half_rec = None
+    try:
+        _, timing_rec = AT.place_on_attack(stems["drums"], rate, g.beats, mode="shift" if g.regular else "per_beat")
+        qa_rec = GQ.audit(mix, rate, g.beats, g.beats_per_bar)
+        half_rec = BG.half_beat_check(mix, rate, g.beats)
+        mode["stability"] = BG.with_beat_support(mode["stability"], qa_rec["beat_support"])
+    except Exception as exc:
+        log.warning("timing reports not computed: %s", type(exc).__name__)
     asr_path = next((p for p in (work_dir / "asr_mvsep.json", work_dir / "asr.json") if p.exists()), None)
     asr = json.loads(asr_path.read_text()) if asr_path else {"words": [], "model": None, "language": None,
                                                             "language_probability": None}
@@ -558,6 +569,7 @@ def upgrade_analysis(work_dir: str | Path, *, mix_path: str | Path | None = None
             "refine": rinfo, "second_tracker": "beat_this small0" if alt else None,
             "beat_grid": mode, "precision": precision,
             "hot_start": raw.get("hot_start"), "downbeat_evidence": novelty_rec, "start_prior": start_rec,
+            "timing": timing_rec, "grid_qa": qa_rec, "half_beat": half_rec,
             "high_precision": {"second_tracker": BG.HIGH_PRECISION_TRACKER if alt else None},
             "rebar": {"shifts": shifts, "odd_bars": odd_bars,
                       "rule": "phase-vote section margin >= %.2f AND Beat This downbeat segment, >= %d beats"
