@@ -16,7 +16,7 @@ python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init <ckpt> --data <dir>
 - `--init`: a checkpoint `stems_sonobolt.load_checkpoint` reads (F1), or the previous stage's `last.pt` (F2, D1) **plus**
   `--base <the T1a checkpoint>` (architecture source). `tiny` / `tiny:SEED` builds the CPU test model.
 - `--max-usd` is checked every step against `elapsed x --usd-per-hour` (default 0.27, RTX A5000), summed across resumes;
-  `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `last.pt`
+  `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `best.pt` (highest held-out rhythm SDR; equal to `last.pt` when no validation ran) and `last.pt`
   (EMA weights, plain tensors, `weights_only` loads), `resume-state.pt`, `resume-adam.pt`, `summary.json` (`stopped` says why).
 - **Resume**: run the same command again with the same `--out`; it continues from `resume-state.pt` (model, EMA, optimiser,
   step, spend). Data order continues too: item i is a function of `(seed, i)`. A run that has spent its budget stops at once.

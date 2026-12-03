@@ -248,6 +248,7 @@ def test_cli_end_to_end_tiny(synth_root, tmp_path, monkeypatch):
     T.main(["--stage", "F1", "--init", "tiny", "--data", str(data), "--out", str(out), "--max-usd", "5", "--max-steps", "4",
             "--seed", "3", "--config", str(c), "--val", "held-out", "--workers", "0", "--chunk-s", str(CHUNK / 44100)])
     s = json.loads((out / "summary.json").read_text())
+    assert (out / "best.pt").exists()
     assert s["step"] == 4 and s["validations"]                    # validation ran on held-out clips (read only)
     # the next stage starts from this stage's last.pt
     c2 = tmp_path / "f2.yaml"

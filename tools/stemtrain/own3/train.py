@@ -251,6 +251,8 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
             emit(step=pos["step"], loss=losses[-1], **parts)
         if val_clips and cfg["val_every"] and pos["step"] % cfg["val_every"] == 0:
             vals.append(validate(ema.module, val_clips, device, chunk)); emit(step=pos["step"], val=vals[-1])
+            if vals[-1]["sdr_rhythm"] >= max(v["sdr_rhythm"] for v in vals):
+                save_weights(out, ema, "best.pt", meta | {"step": pos["step"], "val": vals[-1]})
             if reason := stop_rule(vals, cfg["patience"], cfg["val_drop_db"]):
                 break
         if cfg["save_every"] and pos["step"] % cfg["save_every"] == 0:
@@ -261,6 +263,8 @@ def run(cfg: dict, model: torch.nn.Module, data_root: Path, out: Path, *, max_us
         reason = reason or "stage steps done"
     pos.update(spent_usd=budget.spent(), elapsed_s=budget.elapsed(), vals=vals)
     save_weights(out, ema, "last.pt", meta | {"step": pos["step"]})
+    if not (out / "best.pt").exists():            # no validation ran: the last EMA weights are the only candidate
+        save_weights(out, ema, "best.pt", meta | {"step": pos["step"], "val": None})
     save_state(out, model, ema, opt, pos)
     summary = {"stage": cfg["stage"], "stopped": reason, "step": pos["step"], "steps_this_run": len(losses),
                "first_loss": pos["first_loss"], "last_loss": losses[-1] if losses else None,
