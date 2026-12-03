@@ -125,7 +125,7 @@ def match_rhythm(features: dict, table: dict | None = None) -> dict:
         rotations[name] = 4 * int(np.argmax(correlations))
         lo, hi = row["bpm"]
         scores[name] = round(max(correlations) - (0.0 if lo <= features["bpm"] <= hi else row.get("off_tempo_penalty", 0.0)), 3)
-    order = sorted(scores, key=scores.get, reverse=True)
+    order = sorted(scores, key=lambda n: (-scores[n], n))
     contrast = max(1.0 - float(b.mean()) for b in bands)     # bands are scaled to a peak of 1
     clear = scores[order[0]] >= table["sparse"]["unclear_below"] and contrast >= table["sparse"]["flat_below"]
     pattern = order[0] if clear else "unclear"
@@ -145,6 +145,37 @@ def _relative_tags(tags: dict, table: dict) -> dict:
     return {label: strength * tags.get(label, 0.0) / top for label in labels}
 
 
+CLEAR_MARGIN = 0.30     # score gaps, same units as family_score; provisional, see docs/analysis/measurements/genre.md
+LIKELY_MARGIN = 0.15
+STRONG_RHYTHM = 0.6     # without tags the template match itself must be this good for more than "unsure"
+
+
+def certainty(margin: float, ranked: list[str], scores: dict, *, tags_used: bool, pattern: str,
+              rhythm_score: float = 0.0) -> dict:
+    """How sure the family call is, in plain words. ``margin`` is the best family score minus the second
+    one: a heuristic gap between hand-set scores, not a probability. Without audio tags the call
+    stays "unsure" unless the drum pattern is a strong match: rhythm alone cannot tell rock from pop or soul."""
+    if margin >= CLEAR_MARGIN:
+        level = "clear"
+    elif margin >= LIKELY_MARGIN:
+        level = "likely"
+    else:
+        level = "unsure"
+    capped = ""
+    if level != "unsure" and not tags_used and (pattern in ("sparse", "unclear") or rhythm_score < STRONG_RHYTHM):
+        level, capped = "unsure", " (no audio tags and the drum pattern is not a strong match)"
+    close = [f for f in ranked[1:3] if scores[ranked[0]] - scores[f] < LIKELY_MARGIN]
+    words = {"clear": "Fairly sure", "likely": "Probably", "unsure": "Not sure"}[level]
+    text = f"{words}: best guess {ranked[0].replace('_', ' ')}"
+    if close:
+        text += "; " + " and ".join(f.replace("_", " ") for f in close) + " scored almost the same"
+    if not tags_used:
+        text += "; read from the drum pattern and tempo only, no audio tags"
+    text += f"{capped}. A heuristic ranking, not a measured chance"
+    return {"level": level, "text": text, "margin": round(margin, 3), "margin_kind": "heuristic",
+            "close_alternatives": close}
+
+
 def classify(features: dict, tags: dict | None = None, table: dict | None = None) -> dict:
     """Rank the families from rhythm, tempo, sung language and (when given) AudioSet tags.
     The weights and each family's evidence are in the table."""
@@ -162,9 +193,12 @@ def classify(features: dict, tags: dict | None = None, table: dict | None = None
         total += w["tags"] * max(k * relative.get(label, 0.0) for label, k in fam["tags"].items())
         total += w["language"] * fam.get("language", {}).get(language, 0.0)
         ranked[name] = round(total, 3)
-    order = sorted(ranked, key=ranked.get, reverse=True)
+    order = sorted(ranked, key=lambda f: (-ranked[f], f))      # equal scores: alphabetical, so the call is stable
+    margin = ranked[order[0]] - ranked[order[1]]
     return {"family": order[0], "family_score": ranked[order[0]],
-            "margin": round(ranked[order[0]] - ranked[order[1]], 3),
+            "margin": round(margin, 3), "margin_kind": "heuristic score gap, not a probability",
+            "certainty": certainty(margin, order, ranked, tags_used=bool(tags), pattern=rhythm["pattern"],
+                                   rhythm_score=rhythm["score"]),
             "alternatives": order[1:3], "rhythm": rhythm, "bpm": round(bpm, 1), "tags_used": bool(tags),
             "scores": ranked, "rules": table["families"][order[0]]["dj"],
             "method": "hand-set weights over template correlation, tempo range, sung language and AudioSet tag scores",
