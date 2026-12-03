@@ -87,7 +87,19 @@ SCHEMA: dict = {
             "section_keys": {"type": "array", "items": _obj(["start", "end", "camelot", "traditional", "margin"], {
                 "start": _NUM, "end": _NUM, "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"},
                 "traditional": _STR, "margin": _NUM, "ambiguous": {"type": "boolean"}})},
-            "section_keys_basis": {"enum": ["sections", "fixed_30s"]}, "section_keys_note": _STR})),
+            "section_keys_basis": {"enum": ["sections", "fixed_30s"]}, "section_keys_note": _STR,
+            "second_method": _block(_obj(["camelot", "traditional", "margin", "method"], {
+                "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
+                "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "margin": _NUM, "correlation": _NUM,
+                "runner_up": {"type": ["object", "null"]}, "tuning_cents": _NUM, "tuning_strength": _NUM,
+                "bass_weight": _NUM, "method": _STR, "note": _STR})),
+            "tuning_cents": _NUM,
+            "key_segments": {"type": "array", "items": _obj(["start_bar", "end_bar", "camelot", "traditional"], {
+                "start_bar": {"type": "integer"}, "end_bar": {"type": "integer"},
+                "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR})},
+            "key_segments_note": _STR,
+            "method_agreement": _obj(["agrees", "relation"], {
+                "agrees": {"type": "boolean"}, "relation": _STR, "voted": {"type": "boolean"}})})),
         "waveform": _block(_obj(["file", "bands", "levels", "per_column", "encoding", "bytes"], {
             "file": _STR, "bands": {"type": "array", "items": _STR}, "levels": {"type": "array"},
             "per_column": {"type": "array", "items": _STR}, "encoding": _STR,
