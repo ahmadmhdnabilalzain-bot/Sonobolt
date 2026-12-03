@@ -10,7 +10,8 @@ Method. An edge is ``scipy.signal.butter(order, fc, ..., output="sos")`` run for
 phase, amplitude ``|H|^2 = 1 / (1 + (f/fc)^(2 order))`` for a low-pass, so ``order=2`` is 24 dB/oct with exactly the
 magnitude of a Linkwitz-Riley 4, ``order=1`` is 12 dB/oct, and ``fc`` is the -6 dB point. The part an edge removes is the
 complement ``x - H(x)``, never a second filter, so for ANY edge the four stems still sum to the mix to float rounding:
-``s'_k = s_k - r_k + sum of the r_i sent to k``. All removals are computed from the ORIGINAL stems and then assembled, so
+``s'_k = s_k - r_k + sum of the r_i sent to k``. One rule is the owner's exception: V1 (vocals below 80 Hz) is DISCARDED, not
+moved ("dont move it to bass", 3 Dec 2026), so ``sum(new stems) + discarded == mix`` and ``apply_rules`` returns the part. All removals are computed from the ORIGINAL stems and then assembled, so
 a part moved into a stem is not removed again by that stem's own rule.
 
 Adaptive rules (D2 tonal sub, B2 bass ceiling per song, V3 hat leak in vocals) are off unless named; they are cruder
@@ -27,12 +28,13 @@ from scipy.signal import butter, istft, sosfiltfilt, stft
 from . import SAMPLE_RATE
 
 STEMS = ("drums", "bass", "vocals", "melody")
+DISCARD = "discard"      # a rule's destination when the removed part is thrown away: then sum(stems) + discarded == mix
 
 
 @dataclass(frozen=True)
 class Rule:
     """One edge: ``kind`` "hp" or "lp" at ``fc`` Hz, ``order`` per pass (effective slope 12 * order dB/oct), the removed
-    part going to stem ``to``. ``origin``: "owner", "source" or "estimate" (what the cutoff rests on)."""
+    part going to stem ``to`` (``DISCARD``: thrown away, returned in the report for measurement). ``origin``: "owner", "source" or "estimate" (what the cutoff rests on)."""
     id: str
     stem: str
     kind: str
@@ -45,8 +47,8 @@ class Rule:
 # Static rules (BANDPASS-STUDY.md section 5). B1: owner ceiling (nothing above ~3 kHz in the bass stem), corner an estimate.
 D1 = Rule("D1", "drums", "hp", 20.0, 2, "bass")
 B1 = Rule("B1", "bass", "lp", 1200.0, 2, "melody", origin="owner (ceiling) + estimate (fc)")
-V1 = Rule("V1", "vocals", "hp", 45.0, 2, "bass")
-M1 = Rule("M1", "melody", "hp", 25.0, 2, "bass")
+V1 = Rule("V1", "vocals", "hp", 80.0, 2, DISCARD, origin="owner")
+M1 = Rule("M1", "melody", "hp", 100.0, 2, "bass", origin="owner")
 RULES = {r.id: r for r in (D1, B1, V1, M1)}
 STATIC = ("D1", "B1", "V1", "M1")
 ADAPTIVE = ("D2", "B2", "V3")
@@ -163,8 +165,9 @@ def apply_rules(stems: dict, rate: int = SAMPLE_RATE, rules=STATIC, adaptive=())
     """``stems`` {"drums", "bass", "vocals", "melody"} (frames, 2) -> (new stems, report). ``rules``: ids of ``RULES`` or
     ``Rule`` objects (an empty tuple is a no-op: the input arrays come back unchanged); ``adaptive``: any of
     ``ADAPTIVE``. Extra keys of ``stems`` (e.g. ``rhythm``) are recomputed (rhythm = drums + bass) or passed through.
-    The report holds, per rule, the removed energy in dB relative to its stem and where it went, and ``sum_error`` (the
-    largest |sum of the new stems - sum of the old| / the largest |old sum|)."""
+    The report holds, per rule, the removed energy in dB relative to its stem and where it went, ``discarded`` (the part a
+    ``DISCARD`` rule threw away: sum(new) + discarded == sum(old)), ``discarded_fraction_of_mix`` and ``sum_error`` (the
+    largest |sum(new) + discarded - sum(old)| / the largest |old sum|)."""
     rules = [RULES[r] if isinstance(r, str) else r for r in rules]
     adaptive = tuple(adaptive)
     if not rules and not adaptive:
@@ -177,15 +180,21 @@ def apply_rules(stems: dict, rate: int = SAMPLE_RATE, rules=STATIC, adaptive=())
     out = {k: v.copy() for k, v in orig.items()}
     rep = {}
 
+    discarded = np.zeros_like(orig["drums"])
+
     def move(rid, src, dst, part):
+        nonlocal discarded
         out[src] -= part
-        out[dst] += part
+        if dst == DISCARD:
+            discarded = discarded + part
+        else:
+            out[dst] += part
         e = float((part ** 2).sum()) + 1e-30
         rep[rid] = {"from": src, "to": dst,
                     "removed_db_re_stem": float(10 * np.log10(e / (float((orig[src] ** 2).sum()) + 1e-30)))}
 
     for r in rules:
-        if r.stem not in STEMS or r.to not in STEMS or r.stem == r.to:
+        if r.stem not in STEMS or (r.to not in STEMS and r.to != DISCARD) or r.stem == r.to:
             raise ValueError(f"rule {r.id}: bad stem or destination")
         eff = r
         if r.id == "B1" and "B2" in adaptive:
@@ -206,14 +215,17 @@ def apply_rules(stems: dict, rate: int = SAMPLE_RATE, rules=STATIC, adaptive=())
         if k not in STEMS:
             new[k] = (new["drums"] + new["bass"]) if k == "rhythm" else v
     tot0, tot1 = sum(orig.values()), sum(out.values())
-    rep_all = {"rules": rep, "sum_error": float(np.abs(tot1 - tot0).max() / (np.abs(tot0).max() + 1e-30))}
+    rep_all = {"rules": rep, "sum_error": float(np.abs(tot1 + discarded - tot0).max() / (np.abs(tot0).max() + 1e-30)),
+               "discarded": discarded,        # float64, (frames, 2): sum(new stems) + discarded == sum(old stems)
+               "discarded_fraction_of_mix": float((discarded ** 2).sum() / ((tot0 ** 2).sum() + 1e-30))}
     return new, rep_all
 
 
-def check_sum(stems: dict, mix: np.ndarray, tol: float = 1e-6) -> float:
-    """Largest |sum of the four stems - mix| / largest |mix|; raises ``ValueError`` above ``tol`` (float32 stems: about
+def check_sum(stems: dict, mix: np.ndarray, tol: float = 1e-6, discarded=None) -> float:
+    """Largest |sum of the four stems (+ ``discarded``, the report's thrown-away part, when a rule discards) - mix| /
+    largest |mix|; raises ``ValueError`` above ``tol`` (float32 stems: about
     1e-7 is rounding)."""
-    err = float(np.abs(sum(np.asarray(stems[k], np.float64) for k in STEMS) - mix).max() / (np.abs(mix).max() + 1e-30))
+    err = float(np.abs(sum(np.asarray(stems[k], np.float64) for k in STEMS) + (0.0 if discarded is None else discarded) - mix).max() / (np.abs(mix).max() + 1e-30))
     if err > tol:
         raise ValueError(f"stems sum differs from the mix by {err:.2e} (limit {tol:.0e})")
     return err

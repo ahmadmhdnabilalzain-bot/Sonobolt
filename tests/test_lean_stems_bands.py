@@ -34,10 +34,14 @@ def test_sum_identity_static_and_adaptive():
     st, mix = rand_stems()
     for rules, ad in ((B.STATIC, ()), (B.STATIC, B.ADAPTIVE), (("D1",), ()), ((), ("D2",))):
         new, rep = B.apply_rules(st, RATE, rules, ad)
-        assert B.check_sum(new, mix, 1e-6) < 1e-6
+        assert B.check_sum(new, mix, 1e-6, rep["discarded"]) < 1e-6          # sum + discarded == mix
         assert rep["sum_error"] < 1e-12                       # float64 inside: the identity is exact
+        assert bool(np.abs(rep["discarded"]).max() > 0) == ("V1" in rules)    # only V1 throws anything away
     with pytest.raises(ValueError):
         B.check_sum({**st, "drums": st["drums"] * 1.01}, mix, 1e-6)
+    new, rep = B.apply_rules(st, RATE, ("V1",))                 # without the discarded part the sum is short, by exactly that
+    assert np.abs(sum(new.values()) - mix).max() > 1e-4 and B.check_sum(new, mix, 1e-6, rep["discarded"]) < 1e-6
+    assert 0 < rep["discarded_fraction_of_mix"] < 0.01
 
 
 def test_off_is_a_no_op():
@@ -67,14 +71,19 @@ def test_removed_goes_to_the_named_stem():
     assert np.abs(new["bass"][RATE // 2:-RATE // 2]).max() < 0.01 * 0.5       # the middle: a sine cut off at the file ends rings there
     assert np.allclose(new["melody"], st["melody"] + st["bass"] - new["bass"], atol=1e-6)
     sub = sine(10.0, 3.0)
-    st2 = {k: np.zeros_like(sub, np.float32) for k in B.STEMS} | {"vocals": sub.astype(np.float32)}
-    new2, _ = B.apply_rules(st2, RATE, ("V1",))
-    assert np.abs(new2["bass"][RATE:-RATE]).max() > 0.4 and np.abs(new2["vocals"][RATE:-RATE]).max() < 0.1       # 10 Hz rumble: vocals -> bass
+    zero = {k: np.zeros_like(sub, np.float32) for k in B.STEMS}
+    new2, rep2 = B.apply_rules(zero | {"vocals": sub.astype(np.float32)}, RATE, ("V1",))
+    mid = slice(RATE, -RATE)       # 10 Hz rumble in the vocals is DISCARDED, not moved (owner): bass stays empty
+    assert np.abs(new2["bass"]).max() == 0 and np.abs(new2["vocals"][mid]).max() < 0.05 and np.abs(rep2["discarded"][mid]).max() > 0.4
+    assert rep2["rules"]["V1"]["to"] == B.DISCARD
+    new3, _ = B.apply_rules(zero | {"melody": sine(50.0, 3.0).astype(np.float32)}, RATE, ("M1",))
+    assert np.abs(new3["bass"][mid]).max() > 0.35 and np.abs(new3["melody"][mid]).max() < 0.1      # 50 Hz in melody -> bass (24.6 dB down)
 
 
 def test_sub_edges_keep_the_voice_and_the_kick():
-    for rule, f, lo, hi in ((B.D1, 45.0, -1.5, 0.0), (B.D1, 10.0, -60.0, -12.0), (B.V1, 82.0, -1.5, 0.0),
-                            (B.V1, 15.0, -60.0, -25.0), (B.M1, 100.0, -0.2, 0.0), (B.M1, 8.0, -60.0, -15.0)):
+    for rule, f, lo, hi in ((B.D1, 45.0, -1.5, 0.0), (B.D1, 10.0, -120.0, -12.0), (B.V1, 80.0, -6.6, -5.4),
+                            (B.V1, 150.0, -1.0, -0.4), (B.V1, 15.0, -120.0, -25.0), (B.M1, 100.0, -6.6, -5.4),
+                            (B.M1, 200.0, -0.8, -0.2), (B.M1, 8.0, -120.0, -15.0)):
         x = sine(f, 6.0)
         kept, _ = B.edge(x, RATE, rule.kind, rule.fc, rule.order)
         assert lo < db(kept, x, RATE) < hi, (rule.id, f)
@@ -126,9 +135,11 @@ def test_cascade_off_is_unchanged_and_on_keeps_the_sum(tmp_path):
     on = run_cascade(tmp_path / "b", tonal=None, deecho=None, band_rules="static")
     mix = sf.read(str(tmp_path / "b" / "mix.wav"))[0]
     rd = lambda k: sf.read(str(on[k]))[0]
-    assert np.abs(rd("drums") + rd("bass") + rd("vocals") + rd("other") - mix).max() < 1e-5      # 4-stem identity
+    gap = mix - (rd("drums") + rd("bass") + rd("vocals") + rd("other"))      # 4-stem identity: short by the discarded vocal sub-80 Hz
+    assert 0 < (gap ** 2).sum() < 0.02 * (mix ** 2).sum()      # click tails put some energy under 80 Hz in this synthetic song
+    low, hi = B.edge(gap, RATE, "lp", 200.0, 2)[0], B.edge(gap, RATE, "hp", 200.0, 2)[0]
+    assert (hi ** 2).sum() < 0.05 * (gap ** 2).sum()                                           # and what is missing is low-frequency
     assert np.abs(rd("melody") - rd("other") - rd("bass")).max() < 1e-5                         # legacy melody = other + bass
-    assert np.abs(rd("drums") + rd("vocals") + rd("melody") - mix).max() < 1e-5
 
 
 def test_sonobolt_hook_off_static_and_list():
@@ -136,8 +147,10 @@ def test_sonobolt_hook_off_static_and_list():
     st, mix = rand_stems(2.0)
     st["rhythm"] = st["drums"] + st["bass"]
     assert S.apply_band_rules(st, {}) is st and S.apply_band_rules(st, {"band_rules": "off"}) is st
+    assert B.check_sum(S.apply_band_rules(st, {"band_rules": ["D1", "B1", "M1"]}), mix, 1e-6) < 1e-6      # nothing discarded
     for mode in ("static", "adaptive", ["B1"]):
         new = S.apply_band_rules(st, {"band_rules": mode})
-        assert B.check_sum(new, mix, 1e-6) < 1e-6
+        if mode != ["B1"]:     # static/adaptive: short only by the vocals below 80 Hz (white noise: about 0.4 % of a stem)
+            assert 0 < ((mix - sum(new[k] for k in B.STEMS)) ** 2).sum() < 0.01 * (mix ** 2).sum()
         assert np.allclose(new["rhythm"], new["drums"] + new["bass"])
     assert S.apply_band_rules(st, {"band_rules": ["B1"]})["drums"] is not None

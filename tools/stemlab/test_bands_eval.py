@@ -42,7 +42,8 @@ def test_end_to_end_and_b1_accepted(tmp_path):
     assert E.main([str(est), str(truth), "--out", str(out), "--seconds", "0", "--no-leak"]) == 0
     import json
     rep = json.loads(out.read_text())
-    assert set(rep["arms"]) >= {"base", "D1", "B1", "V1", "M1", "all", "adaptive", "B1-fc1000", "B1-fc1500", "B1-s1"}
+    assert set(rep["arms"]) >= {"base", "D1", "B1", "V1", "M1", "all", "adaptive", "B1-fc1000", "B1-fc1500", "B1-s1", "V1-fc60", "M1-fc50"}
+    assert rep["accept"]["V1"]["discarded_vocal_fraction_mean"] is not None and rep["arms"]["V1"]["t1"]["removed"]["V1"]["to"] == "discard"
     b1 = rep["accept"]["B1"]
     assert b1["ok"]["sum"] and b1["ok"]["removes_no_real_content"], b1
     assert b1["target_leak_diff_db"]["mean"] < -10                    # the bass's energy above 3 kHz falls a lot

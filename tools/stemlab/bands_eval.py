@@ -7,7 +7,7 @@
 a stem the track lacks may be left out). CPU only, no model, no network, no spend: the rules are applied offline in seconds.
 Design, acceptance rule and limits: docs/stems/BANDPASS-STUDY.md section 6 (implemented, not run on real stems yet).
 
-Arms (all from the same saved stems): ``base``; each static rule alone; B1 at 1000 / 1200 / 1500 Hz; every edge at 12 vs
+Arms (all from the same saved stems): ``base``; each static rule alone; B1 at 1000 / 1200 / 1500 Hz; V1 at 60 / 80 / 100 Hz; M1 at 50 / 80 / 100 / 150 Hz; every edge at 12 vs
 24 dB/oct (``-s1``); ``all`` (static); ``adaptive`` (static + D2, B2, V3).
 
 Per track and arm: SDR (dB, plain, as ``own3_eval.sdr``) for drums, bass, vocals, melody, rhythm; SDR on five bands
@@ -43,6 +43,7 @@ BOOT, SEED = 2000, 20261203
 SDR_MAX_LOSS_DB, SDR_MAX_LOSS_TRACK_DB = 0.2, 1.0          # acceptance, section 6 step 3
 LEAK_MIN_FALL_DB, REMOVED_TRUE_MAX = 1.0, 1e-3
 MELODY_LEAK_MAX_WORSE_DB = 2.0
+DISCARD_MAX, DISCARD_FLAG = 0.005, 0.02          # discarded share of the vocal energy: mean limit, per-track flag (coordinator, 3 Dec)
 
 
 def sdr(ref: np.ndarray, est: np.ndarray) -> float:
@@ -80,6 +81,10 @@ def arms() -> dict:
         out[rid] = ((rid,), ())
     for fc in (1000.0, 1200.0, 1500.0):
         out[f"B1-fc{int(fc)}"] = ((replace(B.B1, fc=fc),), ())
+    for fc in (60.0, 80.0, 100.0):      # the owner's corners and gentler/steeper neighbours, to see what the vocal discard costs
+        out[f"V1-fc{int(fc)}"] = ((replace(B.V1, fc=fc),), ())
+    for fc in (50.0, 80.0, 100.0, 150.0):
+        out[f"M1-fc{int(fc)}"] = ((replace(B.M1, fc=fc),), ())
     for rid in B.STATIC:
         out[f"{rid}-s1"] = ((replace(B.RULES[rid], order=1),), ())
     out["all"] = (B.STATIC, ())
@@ -125,7 +130,11 @@ def evaluate_track(est: dict, truth: dict, arm: tuple, with_leak: bool = True) -
     if "bass" in new:
         row["bass_hf_db"] = hf_db(new["bass"])
         row["bass_hf_db_truth"] = hf_db(truth["bass"]) if "bass" in truth else None
-    row["sum_error"] = float(np.abs(sum(new.values()) - sum(est.values())).max() / (np.abs(mix).max() + 1e-12))
+    disc = rep.get("discarded")
+    row["sum_error"] = float(np.abs(sum(new.values()) + (0.0 if disc is None else disc) - sum(est.values())).max() / (np.abs(mix).max() + 1e-12))
+    row["discarded"] = None if disc is None else {
+        "vocal_fraction": float((disc ** 2).sum() / ((np.asarray(est["vocals"], np.float64) ** 2).sum() + 1e-20)),
+        "mix_fraction": float((disc ** 2).sum() / ((mix ** 2).sum() + 1e-20))}
     row["removed"] = {}
     for rid, r in rep["rules"].items():
         src = r["from"]
@@ -150,6 +159,7 @@ def bootstrap(diffs, boot: int = BOOT, seed: int = SEED) -> dict:
 
 
 TARGET = {"D1": ("leak_db", "drums"), "V1": ("leak_db", "vocals"), "M1": ("leak_db", "melody"), "B1": ("bass_hf_db", None)}
+# V1-fc60 etc. share their id's target; M1's removed part goes to bass, so its cost shows in the bass SDR and leak rows
 
 
 def accept(rows: dict, arm: str, base: str = "base") -> dict:
@@ -182,6 +192,13 @@ def accept(rows: dict, arm: str, base: str = "base") -> dict:
     out["removed_true_fraction_mean"] = float(np.mean(fr)) if fr else None
     out["ok"]["removes_no_real_content"] = not fr or float(np.mean(fr)) < REMOVED_TRUE_MAX
     out["ok"]["sum"] = all(rows[arm][t]["sum_error"] <= 1e-6 for t in tracks)
+    dv = {t: (rows[arm][t].get("discarded") or {}).get("vocal_fraction") for t in tracks}
+    dv = {t: v for t, v in dv.items() if v is not None}
+    if dv:      # owner: vocals below 80 Hz are thrown away; acceptance < 0.5 % of the vocal energy on average, flag > 2 % per track
+        out["discarded_vocal_fraction_mean"] = float(np.mean(list(dv.values())))
+        out["discarded_vocal_flagged_over_2pct"] = sorted(t for t, v in dv.items() if v > DISCARD_FLAG)
+        out["discarded_mix_fraction_mean"] = float(np.mean([rows[arm][t]["discarded"]["mix_fraction"] for t in dv]))
+        out["ok"]["discard"] = out["discarded_vocal_fraction_mean"] < DISCARD_MAX
     out["accepted"] = all(out["ok"].values()) and arm != base
     return out
 
