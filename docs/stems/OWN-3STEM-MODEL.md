@@ -56,7 +56,9 @@ heads summed, vocals = its `vocal` head, one pass, no cascade. **R0 numbers toda
 vocals 9.47, melody 11.55, bass 11.85 on 3 licence-safe clips (HELDOUT-LICENCE-SAFE.md); median judge 5.9 on 13 EDM windows (run 43863204064).
 **No held-out table exists** (`eval-scoreboard` never completed, SCOREBOARD.md), so R0 must be measured first (step S0).
 
-## 4. The route: Sonobolt audio splitter, light fine-tune from Mega53 + distillation
+## 4. The route: Sonobolt audio splitter, a light fine-tune of Mega53 with a distillation term (hybrid R1+R2)
+
+**Framing (owner, 3 Dec):** Mega53's weights are a training starting point to save training time; the result is fine-tuned into a different 3-head Sonobolt model. We are not copying anyone's outputs as a product.
 
 **Principle: change as few numbers as possible.** Keep the Mega53 trunk, change what the outputs mean, and teach the
 rest with teachers that already measured best. Two learned heads plus a residual:
@@ -68,6 +70,11 @@ rest with teachers that already measured best. Two learned heads plus a residual
   Model: trunk 28 M + 2 x 12.3 M = **about 53 M** (63 M with the optional head), 106 MB at fp16.
 
 **"Empowering" with other models, by what is physically possible.**
+- **Hybrid R1+R2 in one run:** the loss of F1/F2 is `L_real` (true stems, where we have them) + `lambda x L_teacher` (SYH vocals,
+  ep_17 drums on mix-minus-vocals + Mega53 bass as targets, on teacher-labelled mixes), lambda 0.5 on real-stem batches 0 and 1.0 on
+  unlabelled batches. **What it adds over plain R1:** many more songs (tens of hours of mixes instead of 0.9 h of stems), so the heads
+  see genres the real set lacks; **what it does not add:** accuracy above the teachers (a student rarely beats its teacher on the
+  teacher's own errors, e.g. the EDM drum leak at judge 5.9), and the labelling costs US$2-5. Plain R1 = lambda 0. G2 compares both on held-out tracks.
 - *Knowledge distillation (any architecture) is the only way to bring in SYH Mel-Band (vocals), ep_17 (drums) and any
   published model of a different shape.* The teacher outputs become targets: rhythm = ep_17 drums on mix-minus-vocals +
   Mega53 bass; vocals = SYH. Teachers are used only during training.
@@ -115,17 +122,20 @@ cannot teach genres they lack: no trap/808-heavy real song, no Arabic or world m
 
 ## 5. Licences, and naming it "Sonobolt audio splitter"
 
+**Licence: the owner's decision (DJAI-332, 3 Dec 2026; to be recorded by the coordinator).** After checking with his lawyer, the owner
+decided that training from Mega53's weights is acceptable and that no one has a say over a model with different numbers; his words:
+"we are not copying anyone, we just wanna save time doing the model training ... as long as its different numbers no one can sue us".
+That is his legal position, which we have not verified; this page records it and treats the licence question as his, not as an open
+gate, so **there is no licence step before any spend** (the earlier plan to write to the authors is dropped). For the record only:
+the facts are in TRAINING-DATA-LICENCES.md (#319); MIT's own text asks that the copyright notice stay with copies or substantial portions.
 **What is true to say.** "Sonobolt audio splitter: a Sonobolt-trained 3-stem model, fine-tuned from the open MVSEP / ZFTurbo
 Mega53 BS-RoFormer weights, with training targets from [named teachers] and licence-safe data." **Not:** "our own from scratch",
 "trained only on our data", or any score copied from someone else.
-**What MIT requires (for Mega53 and the BS-RoFormer code):** keep the copyright and licence notice with the software and with
-copies or substantial portions; no warranty. Using it on our server to serve results is not distribution of the weights, so the
-notice is a file in `third_party/`, not text on the site; if the weights are ever sent to a customer's machine, the notice goes
-with them. **The licence status of the weights is not clean:** the author says "MIT" for Mega53's weights in an issue comment,
-that he "does not hold copyright in all the training audio" and that commercial use is "at your own risk"; data undisclosed
-(TRAINING-DATA-LICENCES.md, PR #319). ep_17 was trained on MUSDB18-HQ (academic only); SYH's only licence statement is a
-`license: mit` tag. **The whole route depends on the authors confirming the weights' licence** (the eight questions in #319); the
-owner accepted this risk for the current service (DJAI-182, DJAI-185), and a trained derivative extends it: a separate decision.
+**What MIT says (fact, for the lawyer's call):** the notice is kept with the software and with copies or substantial portions; no
+warranty. Serving results from our server is not distributing the weights. Whether our fine-tuned weights count as a "substantial
+portion" is the owner's and the lawyer's call, and so is any `third_party/` notice. **Facts on file, not gates:** the author calls
+Mega53's weights MIT, says he "does not hold copyright in all the training audio" and that commercial use is "at your own risk";
+ep_17 was trained on MUSDB18-HQ (academic only); SYH has only a `license: mit` tag (#319).
 **Condition for the name on a stem** (SCOREBOARD.md, DJAI-241): the row of ours must beat the best public row on the same
 held-out clips with a paired 95% CI above zero. Otherwise the stem keeps its working name and is "not named". "Audio splitter"
 as a product name needs no measurement but may not claim a stem as better.
@@ -181,19 +191,17 @@ DJAI-193: tag the old stack `archive/<name>-<date>`, remove it from main through
 - `third_party/syh-melband-big-v1/` (SYH is a training teacher only; remove it from the product tree, keep in the archive tag).
 
 **What cannot be removed, and why:**
-- **The Mega53 / ZFTurbo copyright and MIT notice stays in `third_party/`** (`third_party/bs-roformer/NOTICE.md` or a new entry):
-  our weights are fine-tuned from Mega53, so they remain a derivative of it, and MIT's condition is to keep the notice. Removing
-  Mega53's *file* from the code does not remove Mega53's *numbers* from our weights.
+- **The Mega53 / ZFTurbo notice in `third_party/`** (`third_party/bs-roformer/NOTICE.md`): whether it stays is the owner's and lawyer's call
+  (see section 5). Fact: removing Mega53's *file* from the code does not remove its starting numbers from our fine-tuned weights, and
+  the fine-tune record should say which checkpoint it started from.
 - **`src/djai/lean/bs_roformer/` (MIT) stays:** the splitter is a BS-RoFormer; the architecture code is what loads it.
-- ep_17, SYH and any other teacher are not in the product afterwards, but their licence risk stays attached to what they taught
-  (distillation is not cleaning), and the training record must say which teachers were used.
+- ep_17, SYH and any other teacher are not in the product afterwards; the training record says which teachers were used.
 
 ## 9. What the owner must decide
 
 1. **Budget.** Proposals: S0 on CPU free (or US$1.5), first gate (F1) about US$4 in all, F2 to G2 about US$8 in all, optional F3 + D1
    up to US$24. He has said "no paid training without a guaranteed result" (DJAI-182): **none is guaranteed**, and a stop at G2 is likely (40-60% [I]).
-2. **The weights' licence.** Authorise us to write to ZFTurbo/MVSEP (and SYH, Meta where relevant) with the questions in PR #319; decide
-   whether to continue without answers (risk accepted for the current service; a trained derivative is a new, larger decision).
+2. **The weights' licence: decided** (DJAI-332, section 5): no step waits on it. Open only if he wants the notice kept in `third_party/` (his and the lawyer's call).
 3. **Data.** Allow the tune half (15 tracks) of the licence-safe set as training data (the held-out half stays the test set); decide on
    Slakh2100 (ask) and on any bulk grant (ccMixter, Cambridge-MT) or the owner's own multitracks, the only lever on the quality ceiling.
 4. **Adopt 3 stems** in the product (web, `stems_local`, DJAI-241's "vocals, drums, bass, melody" table), now with R0, before any training.
