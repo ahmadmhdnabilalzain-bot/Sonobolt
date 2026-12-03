@@ -79,6 +79,11 @@ SCHEMA: dict = {
                 "tempo_map": {"type": "array", "items": _obj(["start_s", "end_s", "bpm", "start_beat"], {
                     "start_s": _NUM, "end_s": _NUM, "bpm": _NUM, "start_beat": {"type": "integer"}})},
                 "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"}})),
+        # optional: the playback-lead contract of the delivered file (analysis/timeline.py)
+        "timeline": _block(_obj(["playback_lead_ms", "codec", "gapless_info"], {
+            "analysis_decoder": _STR, "codec": _STR, "sample_rate": {"type": ["integer", "null"]},
+            "start_time_ms": _NUM_OR_NULL, "frame_ms": _NUM_OR_NULL, "gapless_info": {"type": ["boolean", "null"]},
+            "playback_lead_ms": _NUM, "assumption": _STR_OR_NULL, "warnings": {"type": "array", "items": _STR}})),
         "key": _block(_obj(["camelot", "traditional", "margin", "ambiguous", "method"], {
             "camelot": {"type": "string", "pattern": "^(1[0-2]|[1-9])[AB]$"}, "traditional": _STR,
             "tonic": _STR, "mode": {"enum": ["major", "minor"]}, "enharmonic": _STR, "margin": _NUM,
