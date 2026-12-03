@@ -40,3 +40,15 @@ Per section: `energy` 1-8 and `energy_change_db` (relative to this track's bar l
 comes from the data, so bar 0 is not assumed to be beat 1). `sections_status.track_end_s` = end of the last bar
 within 40 dB of the loudest bar. `check_invariants` (every start on a grid bar inside the track, sections tile the
 grid) runs at the end of the build and is tested. Cue-point building and Mix transition planning are not done here.
+
+## PR-6b (second PR): ids, content bounds, fills, mood
+Implemented, synthetic tests only (`tests/test_analysis_sections_cues.py`), nothing measured on real songs.
+- `id` "s0", "s1", ... in time order, identical for identical input.
+- `sections_status.content` = `content_bounds`: first/last 50 ms block within the AutoCue step (default -60 dB) of the
+  loudest 3 s, from the waveform; accurate to about 0.5 dB near -48 dB, worse below -60 dB (8-bit columns). It is not yet
+  written to `source.content_start_s/_end_s` (that file is PR-1's).
+- `fill` on a section: `detect_fill` on the last bar before the section end (drum_fill: loud transients per beat >= max(2,
+  2x the earlier rate); else riser; else silence). Waveform-only (no drum stem), beats are equal fractions of the bar.
+  Never on the last section. A heuristic with no human labels.
+- `phrases.phrase_mood` -> `sections_status.mood`, `mood_reason`, `vocal_share`. High mood reports verse/bridge as
+  breakdown, pre-chorus as build, post-chorus as chorus (`qa.relabelled_from`). rekordbox's own mood choice is unknown.

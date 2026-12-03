@@ -51,6 +51,10 @@ LEAD_IN_BARS = 4                        # lead_in_s points this many grid bars b
 BAR_LINE_COST = {8: 0.0, 4: 0.25, 0: 1.0}   # DJ-tools study: boundary on an 8-bar line free, 4-bar line a little, else a lot
 END_FLOOR_DB = 40.0                     # the track "ends" at the last bar within this of its loudest bar
 
+AUTOCUE_LADDER_DB = (-36, -42, -48, -54, -60, -66, -72, -78)    # rekordbox AutoCue levels (pyrekordbox F6)
+CONTENT_FLOOR_DB = -60
+FILL_MIN_PREV_BARS = 2
+
 # rekordbox phrase names by our label, for mood HIGH (dance) and for the others (INDUSTRY-AND-DATASETS, A.2)
 REKORDBOX_HIGH = {"intro": "Intro", "build": "Up", "breakdown": "Down", "drop": "Chorus", "outro": "Outro"}
 REKORDBOX_OTHER = {"intro": "Intro", "verse": "Verse", "chorus": "Chorus", "bridge": "Bridge", "outro": "Outro"}
@@ -69,27 +73,31 @@ def _band_db(rms: np.ndarray, cps: float, bars: np.ndarray) -> np.ndarray:
     return np.maximum(10 * np.log10(out + 1e-9), -80.0)
 
 
-def _hit_rate(mid: np.ndarray, high: np.ndarray, cps: float, bars: np.ndarray, per_bar: int) -> np.ndarray:
-    """Loud transients per beat in every bar: attacks of the smoothed (~35 ms) mid + high band envelope (snares,
-    rolls) that rise by >= 30 % of the track's 99.5th-percentile rise, >= 50 ms apart. Hats and noise texture
-    stay under that bar in a normal mix; a limit of the heuristic, not of the signal."""
+def _hit_cols(mid: np.ndarray, high: np.ndarray, cps: float) -> np.ndarray:
+    """Waveform columns (indices) of loud transients: attacks of the smoothed (~35 ms) mid + high band envelope
+    (snares, rolls) that rise by >= 30 % of the track's 99.5th-percentile rise, >= 50 ms apart. Hats and noise
+    texture stay under that bar in a normal mix; a limit of the heuristic, not of the signal."""
     env = (mid + high).astype(np.float64)
     w = max(1, int(round(0.035 * cps)))
     env = np.convolve(env, np.ones(w) / w, mode="same")
     d = np.diff(env, prepend=env[0])
     top = float(np.percentile(d, 99.5)) if len(d) else 0.0
-    n = len(bars) - 1
     if top <= 0:
-        return np.zeros(n)
+        return np.zeros(0, int)
     gap = max(1, int(round(0.05 * cps)))
     hits, last = [], -gap
     for i in np.flatnonzero(d > 0.3 * top):
         if i - last >= gap:
             hits.append(i)
             last = int(i)
-    hits = np.asarray(hits, int)
+    return np.asarray(hits, int)
+
+
+def _hit_rate(hits: np.ndarray, cps: float, bars: np.ndarray, per_bar: int) -> np.ndarray:
+    """Loud transients per beat in every bar."""
     idx = np.round(bars * cps).astype(int)
-    return np.array([np.count_nonzero((hits >= idx[k]) & (hits < idx[k + 1])) / per_bar for k in range(n)])
+    return np.array([np.count_nonzero((hits >= idx[k]) & (hits < idx[k + 1])) / per_bar
+                     for k in range(len(bars) - 1)])
 
 
 def _waveform_features(wf: dict, bars: np.ndarray, per_bar: int) -> dict:
@@ -97,8 +105,9 @@ def _waveform_features(wf: dict, bars: np.ndarray, per_bar: int) -> dict:
     cps = float(wf["levels"][name]["cols_per_s"])
     amp = (waveform.decode_level(wf, name) / 255.0) ** (1.0 / float(wf.get("gamma", 0.6))) * float(wf["scale"])
     low, mid, high = amp[:, 0], amp[:, 2], amp[:, 4]
-    return {"low_db": _band_db(low, cps, bars), "mid_db": _band_db(mid, cps, bars),
-            "high_db": _band_db(high, cps, bars), "hit_rate": _hit_rate(mid, high, cps, bars, per_bar),
+    hits = _hit_cols(mid, high, cps)
+    return {"hit_cols": hits, "cps": cps, "low_db": _band_db(low, cps, bars), "mid_db": _band_db(mid, cps, bars),
+            "high_db": _band_db(high, cps, bars), "hit_rate": _hit_rate(hits, cps, bars, per_bar),
             "mix_db": _band_db(np.sqrt(low ** 2 + mid ** 2 + high ** 2), cps, bars)}
 
 
@@ -196,7 +205,7 @@ def energy_segments(feat: dict, per_bar: int) -> tuple[list[dict], dict]:
             merged[-1]["end_bar"] = s["end_bar"]
         else:
             merged.append(s)
-    return merged, {"drops": drops, "novelty": nov, "mood": "high" if drops else None}
+    return merged, {"drops": drops, "novelty": nov, "alternations": sum(1 for a, b in runs if a > 0 and b < n and b - a >= 4)}
 
 
 def check_invariants(secs: list[dict], bars, duration: float) -> list[str]:
@@ -236,6 +245,70 @@ def _energy_fields(out: list[dict], mix: np.ndarray | None) -> None:
         prev = m
 
 
+def content_bounds(wf: dict, floor_db: float = CONTENT_FLOOR_DB) -> dict | None:
+    """First and last sound of the file from the waveform: 50 ms blocks of all three bands whose level is within
+    ``-floor_db`` dB of the loudest 3 s. ``floor_db`` is one of the rekordbox AutoCue steps (-36 ... -78 dB, default -60).
+    Resolution: the waveform's columns (6.7 ms, 8-bit): steps are accurate to about 0.5 dB near -48 dB and worse
+    below -60 dB. Returns ``{content_start_s, content_end_s, floor_db}`` or None when the file is silent."""
+    name = "detail" if "detail" in wf["levels"] else next(iter(wf["levels"]))
+    cps = float(wf["levels"][name]["cols_per_s"])
+    amp = (waveform.decode_level(wf, name) / 255.0) ** (1.0 / float(wf.get("gamma", 0.6))) * float(wf["scale"])
+    power = amp[:, 0] ** 2 + amp[:, 2] ** 2 + amp[:, 4] ** 2
+    blk = max(1, int(round(0.05 * cps)))
+    nb = len(power) // blk
+    if nb < 1:
+        return None
+    bp = power[:nb * blk].reshape(nb, blk).mean(axis=1)
+    win = max(1, int(round(3.0 / 0.05)))
+    loud = float(np.convolve(bp, np.ones(win) / win, mode="valid").max()) if nb >= win else float(bp.mean())
+    if loud <= 0:
+        return None
+    ok = np.flatnonzero(10 * np.log10(bp / loud + 1e-12) >= floor_db)
+    if not len(ok):
+        return None
+    return {"content_start_s": round(float(ok[0] * blk / cps), 3),
+            "content_end_s": round(float((ok[-1] + 1) * blk / cps), 3), "floor_db": floor_db}
+
+
+def detect_fill(feat: dict, bars: np.ndarray, end_bar: int, per_bar: int) -> dict | None:
+    """A fill at the end of the phrase that ends at ``end_bar`` (heuristic, no human labels). Compares the last bar
+    with the median of the three bars before it (at least two):
+    * ``drum_fill``: the last beats hold >= max(2, 2x the earlier beat rate) loud transients per beat from
+      ``start_beat`` to the bar end (at most 4 beats);
+    * ``riser``: else the high band is >= 4 dB above the earlier median (bar resolution, ``start_beat`` 0);
+    * ``silence``: else the level is >= 12 dB under the earlier median.
+    ``start_beat`` is 0-based inside the last bar; its time is that bar split into ``per_bar`` equal beats."""
+    last = end_bar - 1
+    if last < FILL_MIN_PREV_BARS or "hit_cols" not in feat:
+        return None
+    prev = slice(max(0, last - 3), last)
+    base = float(np.median(feat["hit_rate"][prev]))
+    cps = feat["cps"]
+    t0, t1 = float(bars[last]), float(bars[last + 1])
+    edges = np.linspace(t0, t1, per_bar + 1) * cps
+    counts = np.array([np.count_nonzero((feat["hit_cols"] >= edges[i]) & (feat["hit_cols"] < edges[i + 1]))
+                       for i in range(per_bar)], float)
+    need = max(2.0, 2.0 * base)
+    kind, start, score = None, 0, 0.0
+    run = [b for b in range(per_bar) if (counts[b:] >= need).all()]
+    if run:
+        kind, start = "drum_fill", min(run)
+        score = 0.5 + 0.1 * min(4.0, float(counts[start:].mean()) / need)
+    else:
+        rise = float(feat["high_db"][last] - np.median(feat["high_db"][prev]))
+        drop = float(np.median(feat["mix_db"][prev]) - feat["mix_db"][last])
+        if rise >= 4.0:
+            kind, score = "riser", 0.5 + 0.05 * min(8.0, rise - 4.0)
+        elif drop >= 12.0:
+            kind, score = "silence", 0.5
+    if kind is None:
+        return None
+    beats = min(4, per_bar - start)
+    return {"kind": kind, "bar": int(last), "start_beat": int(start), "beats": int(beats),
+            "start_s": round(t0 + (t1 - t0) * start / per_bar, 4), "score": round(min(score, 0.9), 2),
+            "score_kind": "heuristic"}
+
+
 # ------------------------------------------------------------------ lyric lines
 def lyric_lines(words: list[dict]) -> list[dict]:
     """Our own ASR words as ``pseudo_lines`` with ``word_ids`` (positions in ``words``). No reference text."""
@@ -255,12 +328,12 @@ def _is_lyric_structure(structure: dict | None) -> bool:
 
 
 def build_sections(bars, duration: float, *, feat: dict | None, structure: dict | None, lines: list[dict],
-                   per_bar: int = 4) -> dict:
+                   per_bar: int = 4, content: dict | None = None) -> dict:
     """Pure core of ``build``. ``bars`` = downbeat times (n + 1 entries for n complete bars)."""
     bars = np.asarray(bars, float)
     n = len(bars) - 1
     flags: list[str] = []
-    energy, info = ([], {"drops": [], "novelty": {"bars": [], "phase": 0}, "mood": None})
+    energy, info = ([], {"drops": [], "novelty": {"bars": [], "phase": 0}, "alternations": 0})
     if feat is not None and n >= 4:
         energy, info = energy_segments(feat, per_bar)
     else:
@@ -312,7 +385,22 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
     secs = sorted(owned + pieces, key=lambda s: s["start_bar"])
 
     phase = int(info["novelty"].get("phase", 0))
-    mood = info.get("mood") or ("mid" if use_lyrics else "low")
+    sung = np.zeros(max(n, 0), bool)
+    for ln in lines:
+        a = int(np.searchsorted(bars, ln["start_s"], side="right")) - 1
+        b = int(np.searchsorted(bars, ln["end_s"], side="left"))
+        sung[max(a, 0):min(max(b, a + 1), n)] = True
+    vocal_share = float(sung.mean()) if n > 0 else 0.0
+    ch_bars = sum(s["end_bar"] - s["start_bar"] for s in secs if s["label"] == "chorus")
+    mood, mood_reason = phrases.phrase_mood(vocal_share, int(info["alternations"]), bool(info["drops"]),
+                                            ch_bars / n if n else 0.0)
+    if mood == "high":                                    # rekordbox's dance vocabulary has no verse / bridge
+        swap = {"verse": "breakdown", "bridge": "breakdown", "pre_chorus": "build", "post_chorus": "chorus"}
+        for s in secs:
+            if s["label"] in swap:
+                s["qa"]["relabelled_from"] = s["label"]
+                s["reason"] += f"; mood high: {s['label']} reported as {swap[s['label']]}"
+                s["label"] = swap[s["label"]]
     rk = REKORDBOX_HIGH if mood == "high" else REKORDBOX_OTHER
     out = []
     for s in secs:
@@ -330,6 +418,11 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
                     "lyric_lines": [], "qa": q})
     mix = None if feat is None else np.asarray(feat["mix_db"], float)
     _energy_fields(out, mix)
+    for i, s in enumerate(out):
+        s["id"] = f"s{i}"                                            # time order; stable for the same input
+        fill = detect_fill(feat, bars, s["end_bar"], per_bar) if feat is not None and s["end_bar"] < n else None
+        if fill:
+            s["fill"] = fill
     for s in out:
         a = s["start_bar"]
         k = min(LEAD_IN_BARS, a)
@@ -364,7 +457,8 @@ def build_sections(bars, duration: float, *, feat: dict | None, structure: dict 
         end_s = float(duration if loud[-1] + 1 >= n else bars[loud[-1] + 1])
     return {"sections": out,
             "sections_status": {"status": status, "flags": flags, "mood": mood, "mood_kind": "heuristic",
-                                "track_end_s": round(end_s, 4),
+                                "mood_reason": mood_reason, "vocal_share": round(vocal_share, 3),
+                                "track_end_s": round(end_s, 4), **({"content": content} if content else {}),
                                 "path": "lyrics+energy" if use_lyrics else "energy",
                                 "drops": [{"bar": d["bar"], "score": d["score"], "build_bars": d["build_bars"]}
                                           for d in info["drops"]],
@@ -401,5 +495,11 @@ def build(ctx) -> dict:
     except Exception:                                      # a lyric-line failure must not drop the sections
         lines = []
         ctx.flags.append("lyric_lines_failed")
+    content = None
+    if isinstance(wf, dict) and wf.get("levels"):
+        try:
+            content = content_bounds(wf)
+        except (KeyError, ValueError, TypeError):
+            content = None
     return build_sections(bars, duration, feat=feat, structure=ctx.caches.get("structure"), lines=lines,
-                          per_bar=per_bar)
+                          per_bar=per_bar, content=content)

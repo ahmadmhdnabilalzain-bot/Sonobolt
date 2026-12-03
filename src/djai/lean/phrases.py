@@ -449,3 +449,20 @@ def find_drops(mix_db, low_db, high_db, hit_rate, phrase_lines, *, beats_per_bar
                     "jump_db": round(jump, 1), "countdown_start_bar": int(cd), "score": round(min(score, 0.95), 2),
                     "reason": f"low band back +{jump:.0f} dB after {pre} low-energy bars ({evid}); heuristic"})
     return out
+
+
+def phrase_mood(vocal_share: float, alternations: int, has_drop: bool, repeat_score: float) -> tuple[str, str]:
+    """Track-level phrase vocabulary, the rekordbox idea (PSSI mood HIGH/MID/LOW), as a stated heuristic.
+
+    * ``high`` (dance: Intro / Up / Down / Chorus / Outro): a drop was found, or little singing
+      (``vocal_share`` < 0.25 of the bars) and >= 2 low-energy blocks of >= 4 bars inside the track;
+    * ``mid``: sung (>= 0.25) with a repeated block (``repeat_score``, the share of bars in choruses, >= 0.25);
+    * ``low``: everything else (a sung piece without much repetition).
+    How rekordbox picks its mood is not known; this is not compared to it. Returns ``(mood, reason)``."""
+    if has_drop:
+        return "high", "a drop was found (bass and kick return after a low-energy build)"
+    if vocal_share < 0.25 and alternations >= 2:
+        return "high", f"{vocal_share:.0%} of bars sung and {alternations} low-energy blocks of >= 4 bars"
+    if vocal_share >= 0.25 and repeat_score >= 0.25:
+        return "mid", f"{vocal_share:.0%} of bars sung, {repeat_score:.0%} of bars in repeated chorus blocks"
+    return "low", f"{vocal_share:.0%} of bars sung, {repeat_score:.0%} in repeated blocks, no drop"
