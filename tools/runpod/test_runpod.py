@@ -40,7 +40,8 @@ STEMS_ORDER = ["stems-finetune-smoke", "listen-render", "eval-scoreboard", "eval
                "train-bass", "train-bass-cont", "eval-parts", "listen-render"]    # listen-render: baseline, then best    # docs/stems/LAUNCH-ORDER.md
 
 
-NOT_STEMS = {"alm-ear-test"}          # the one job outside tools/stemtrain (DJAI-310); its own test below
+OWN3 = {"own3-baseline", "own3-surgery", "own3-train", "own3-eval"}          # tools/runpod/own3; tests at the end of this file
+NOT_STEMS = {"alm-ear-test"} | OWN3          # jobs outside tools/stemtrain (alm-ear-test DJAI-310; its own test below)
 
 
 def test_every_committed_job_is_valid_and_costed_within_the_cap():
@@ -571,3 +572,110 @@ def test_sweep_lists_our_pods_with_status_and_deadline(capsys):
     assert R.sweep(api, now) == 0
     out = capsys.readouterr().out
     assert "pods seen: 1" in out and "p1" in out and "RUNNING" in out and "deadline in 600 s" in out and "p2" not in out.split("pods seen")[1].split("running within")[0]
+
+
+# ------------------------------------------------------------------ own3-* jobs (docs/stems/OWN-3STEM-MODEL.md)
+def test_own3_jobs_are_valid_bounded_and_text_or_weights_only():
+    jobs, b = R.load("jobs.json"), R.load("budget.json")
+    assert OWN3 <= set(jobs["jobs"])
+    for name in OWN3:
+        j = R.validate_job(name, jobs)
+        assert j["entry"].startswith("tools/runpod/own3/") and "tools/runpod/own3" in j["ship"]
+        assert j["max_price_per_hr"] <= 0.80 and j["max_hours"] <= 5.5 and 0 < j["dispatch_max_usd"] <= b["per_run_cap_usd"]
+        assert 0 < j["est_usd_low"] <= j["est_usd_high"] <= j["dispatch_max_usd"] + 1e-9 or name == "own3-train"
+        assert j["weights_release"] == "djai-private-own3-weights-20261203" and R.RELEASE.fullmatch(j["weights_release"])
+        assert j["weights_globs"] == ["*.ckpt", "*.pt", "*.pth", "*.safetensors"]          # weights to the draft release, never audio
+        assert "own3_eval.py" in " ".join(j["ship"]) or name == "own3-surgery"
+
+
+def test_own3_baseline_costs_one_to_two_dollars_and_takes_no_version():
+    j = R.validate_job("own3-baseline", R.load("jobs.json"))
+    assert (j["est_usd_low"], j["est_usd_high"]) == (1.0, 2.0) and j["dispatch_max_usd"] >= 2.0
+    assert j["inputs"] is None and "versions" not in j
+    with pytest.raises(R.Refused, match="takes no version"):
+        R.with_version(j, "f1")
+
+
+def test_own3_train_stage_is_the_version_and_inputs_chain_through_the_weights_release():
+    jobs = R.load("jobs.json")
+    j = R.validate_job("own3-train", jobs)
+    assert j["versions"] == ["f1", "f2", "d1", "f1-cont", "f2-cont", "d1-cont"]
+    for v in j["versions"]:
+        assert R.with_version(j, v)["version"] == v
+    for bad in ["", "f3", "F1", "f1cont"]:
+        with pytest.raises(R.Refused, match="needs version"):
+            R.with_version(j, bad)
+    vi = j["version_inputs"]
+    assert set(vi) == set(j["versions"])
+    init = "own3-surgery-*-own3_init.pt"
+    assert vi["f1"] == [init]
+    assert set(vi["f2"]) == {"own3-train-*-own3_f1_best.pt", init}          # F2/D1 also need the surgery output (--base)
+    assert {"own3-train-*-own3_f2_best.pt", init, "own3-data-*.tar"} == set(vi["d1"])
+    for st in ("f1", "f2", "d1"):                                           # a resume restores the whole --out of the last dispatch
+        assert set(vi[f"{st}-cont"]) == set(vi[st]) | {f"own3-train-*-own3_{st}_{x}" for x in ("best.pt", "last.pt", "resume-state.pt", "resume-adam.pt")}
+        assert not any("resume" in x for x in vi[st])                       # a fresh start asks for none (the download would fail)
+    assert j["inputs"] == {"release": "djai-private-runpod-out", "patterns": ["runpod-own3-baseline-*.zip"]}     # R0's numbers
+    assert R.fnmatch.fnmatch("own3-train-123-own3_f1_best.pt", vi["f2"][0] if "f1_best" in vi["f2"][0] else vi["f2"][1])
+    assert R.fnmatch.fnmatch("own3-surgery-9-own3_init.pt", init)
+    assert R.fnmatch.fnmatch("own3-train-77-own3_f2_resume-adam.pt", "own3-train-*-own3_f2_resume-adam.pt")
+
+
+def test_own3_eval_versions_name_the_checkpoint_and_need_r0():
+    j = R.validate_job("own3-eval", R.load("jobs.json"))
+    assert j["versions"] == ["init", "f1", "f2", "d1"] and j["inputs"]["patterns"] == ["runpod-own3-baseline-*.zip"]
+    assert set(j["version_inputs"]) == set(j["versions"])
+
+
+def test_own3_surgery_ships_the_whole_lean_tree_so_the_t1a_module_arrives_with_it():
+    j = R.validate_job("own3-surgery", R.load("jobs.json"))
+    assert "src/djai/lean" in j["ship"] and j["inputs"] is None and j["dispatch_max_usd"] <= 1.0
+
+
+def test_own3_scripts_name_every_input_the_jobs_promise():
+    sh = Path(__file__).parent.joinpath("own3", "pod.sh").read_text()
+    for needle in ["own3_eval.py reach", "licence_safe_fetch.py fetch", "OWN3_MIN_TRACKS", "finish 4", "tools.stemtrain.own3.train",
+                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt surgery", "--heads drums,bass,vocal", "stems_sonobolt.py is not in this tree", "own3_r0.json",
+                   "runpod-own3-baseline-", "held-out track is in the training data"]:
+        assert needle in sh, needle
+    for mode in ["baseline", "surgery", "train", "eval"]:
+        assert f"pod.sh {mode}" in Path(__file__).parent.joinpath("own3", f"{mode}.sh").read_text()
+
+
+@pytest.mark.parametrize("name,version", [("own3-baseline", ""), ("own3-surgery", ""), ("own3-train", "f1"), ("own3-eval", "f2")])
+def test_own3_read_only_runs_end_to_end_without_creating_a_pod(name, version, monkeypatch, tmp_path):
+    """read-only = dryrun: balance, prices, the plan, the budget, pods listing. No pod, no key use beyond reads."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JOB", name)
+    monkeypatch.setenv("JOB_VERSION", version)
+    api = FakeApi(balance=13.5, rows=ROWS)
+    assert R.dryrun(api) == 0
+    assert api.created == [] and api.terminated == []
+    rep = json.loads(Path("runpod-out/readonly.json").read_text())
+    assert rep["job"] == name and rep["plan"] and rep["balance"] == 13.5
+
+
+def test_own3_pod_is_named_with_its_deadline_and_gets_the_stage_but_no_secret(paid_env, tmp_path):
+    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-train"], "name": "own3-train", "version": "f1"}
+    api = FakeApi()
+    api.address = lambda pid, s: None
+    t = R.time.time()
+    R.run_pod(api, job, ROWS[1], 3000, 0.02, ("k", "ssh-ed25519 PUB"), tmp_path)
+    body = api.created[0]
+    assert body["name"].startswith("sonobolt-run-own3-train-") and R.deadline_of(body["name"]) == int(body["env"]["POD_EXPIRES_AT"])
+    assert abs(R.deadline_of(body["name"]) - (t + 3000)) < 5 and R.is_ours(body)
+    assert body["env"]["JOB_VERSION"] == "f1" and body["env"]["JOB_ENTRY"] == "tools/runpod/own3/train.sh"
+    assert set(body["env"]) == {"PUBLIC_KEY", "POD_EXPIRES_AT", "JOB_ENTRY", "FETCH_S", "JOB_VERSION"}
+    assert api.terminated == ["pod1"]
+
+
+def test_own3_paid_life_is_cut_to_max_usd(paid_env, monkeypatch):
+    job = {**json.loads(Path(R.HERE / "jobs.json").read_text())["jobs"]["own3-baseline"], "gpus": JOB["gpus"]}
+    paid_env["jobs.json"] = {"jobs": {"own3-baseline": job}}
+    monkeypatch.setenv("JOB", "own3-baseline")
+    monkeypatch.setenv("MAX_USD", "0.80")
+    seen = {}
+    R.run(FakeApi(), lambda api, j, g, life, disk, keys, wd: seen.update(life=life) or {"ended": "done", "exit_code": 0})
+    assert seen["life"] <= (0.80 / (0.27 + 0.01)) * 3600 - 300 + 1           # (price + disk) x life <= max_usd, less the safety margin
+    monkeypatch.setenv("MAX_USD", "6.50")
+    with pytest.raises(R.Refused, match="at most"):
+        R.run(FakeApi(), lambda *a: pytest.fail("no pod"))

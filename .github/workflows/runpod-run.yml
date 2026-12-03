@@ -18,7 +18,7 @@ on:
         type: choice
         options: [read-only, rehearse, paid]
       version:
-        description: only for jobs with versions (listen-render; baseline or best), else leave empty
+        description: only for jobs with versions (listen-render; baseline or best. own3-train; f1, f2 or d1. own3-eval; init, f1, f2 or d1), else leave empty
         default: ''
         type: string
       max_usd:
@@ -102,6 +102,18 @@ jobs:
         env:
           RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
         run: python3 tools/runpod/runner.py dryrun
+      # own3-* jobs (docs/stems/OWN-3STEM-MODEL.md): can the hosts of the 15 held-out licence-safe tracks be reached from this
+      # runner? Small GETs of file lists, no audio, no RunPod call, no secret needed. Read-only mode reports and goes on;
+      # paid mode stops here, before any pod is created (the pod repeats the check and the fetch before installing torch).
+      - name: Data reachability (own3 jobs)
+        if: startsWith(inputs.job, 'own3-')
+        continue-on-error: ${{ inputs.mode == 'read-only' }}
+        run: |
+          python3 -m venv /tmp/own3v && /tmp/own3v/bin/pip install -q numpy scipy soundfile pyyaml
+          mkdir -p runpod-out
+          # own3-baseline: Mega53's own config (4 kB, sha256-pinned) must have the heads R0c reads; prints them, stops if not
+          if [ "$JOB" = own3-baseline ]; then PYTHONPATH=src /tmp/own3v/bin/python tools/stemlab/own3_eval.py heads --out runpod-out/own3_heads.json; fi
+          /tmp/own3v/bin/python tools/stemlab/own3_eval.py reach --out runpod-out/own3_reachability.json
       - name: Paid run
         if: inputs.mode == 'paid'
         timeout-minutes: 340
