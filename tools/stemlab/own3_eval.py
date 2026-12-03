@@ -12,12 +12,14 @@ stem is left out of its paired differences, never scored against silence). One 3
 
     python tools/stemlab/own3_eval.py tracks [--side held-out|tune]       # the track ids of a half (no network, no audio)
     python tools/stemlab/own3_eval.py reach --out reachability.json       # can the hosts be reached? (small GETs, no audio)
+    python tools/stemlab/own3_eval.py heads [--out heads.json]            # does Mega53's config have the heads R0c needs? (4 kB)
     python tools/stemlab/own3_eval.py run   --system r0|r0c|DIR|CKPT --root LS_ROOT --out OUT [--baseline R0.json]
     python tools/stemlab/own3_eval.py compare CAND.json BASE.json --out OUT   # paired table + gates, no model, CPU
 
 Systems: `r0` = today's cascade (stems_local `cascade`: SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass;
-rhythm = drums + bass); `r0c` = Mega53 alone in one pass (its drums + percussion + bass heads summed, its vocal head);
-a directory = pre-computed stems `DIR/<track>/{rhythm,vocals,melody}.wav` (any system run elsewhere); anything else =
+rhythm = drums + bass); `r0c` = Mega53 alone in one pass (rhythm = its drums head + its bass head, its vocal head; the percussion head is left out
+because it may overlap the drums head, see `system_r0c`);
+`r0c-perc` = the same plus its percussion head; a directory = pre-computed stems `DIR/<track>/{rhythm,vocals,melody}.wav` (any system run elsewhere); anything else =
 a checkpoint file, loaded through `djai.lean.stems_sonobolt.load(ckpt, device)` -> f(mix (n, 2)) -> {rhythm, vocals,
 melody} (the module is built by another session; this tool only names the contract).
 
@@ -30,12 +32,12 @@ Measured on these tracks only; **not listening** (G3 is the owner's ears).
 
 Gates (design section 4, G1/G2; the numbers are the design's):
   G1 parity (after F1): melody and vocals mean paired SDR >= -0.2 dB and rhythm >= -0.5 dB against R0.
-  G2 gain (after F2): mean over tracks of (rhythm diff + melody diff) / 2 >= +0.5 dB **and** its bootstrap lower bound
-     > 0. The design says "paired mean of (rhythm + melody) SDR over R0 >= +0.5"; read here as the mean of the two
-     stems' differences (the sum would double the bar), stated so it can be changed in one place (`G2_COMBINE`).
-     The design's melody-in-rhythm leak condition (`stemcheck_full`, no worse by 2 dB, EDM and indie/folk separately)
-     is not measured here: the result says `leak_checked: false` and gives the per-genre gain, so G2 "core" passing is
-     necessary, not sufficient.
+  G2 gain (after F2), all three must hold: (1) the mean over tracks of (rhythm diff + melody diff) / 2 >= +0.5 dB (the
+     per-stem SDR gains' paired mean; `G2_COMBINE`), (2) its bootstrap lower bound > 0, (3) the melody-in-rhythm leak
+     (`ears.stemcheck_full.check_full`, pair `melody_in_drums` of the 3-stem layout with rhythm as "drums") is not worse
+     than R0 by more than 2 dB: mean paired difference candidate - R0 <= +2.0 on both readings (`re_stem_db`, the scored
+     one, and `loop_safe_db`), overall and, where the held-out half has tracks of them, for EDM and indie/folk
+     separately. Leak levels are dB relative to the destination stem: lower is cleaner, so "worse" is a higher number.
 """
 from __future__ import annotations
 
@@ -60,6 +62,9 @@ BOOT = 2000
 SEED = 20261203
 G1_BARS = {"melody": -0.2, "vocals": -0.2, "rhythm": -0.5}      # mean paired dB the candidate may be below R0
 G2_BAR_DB = 0.5
+LEAK_MAX_WORSE_DB = 2.0
+LEAK_READINGS = ("re_stem_db", "loop_safe_db")
+LEAK_GENRES = ("Electronic/EDM", "Indie/folk")
 G2_COMBINE = "mean"          # "mean" | "sum" of the rhythm and melody paired differences
 MIN_TRACKS = 15
 
@@ -131,20 +136,47 @@ def g1(table: dict) -> dict:
     return {"gate": "G1 parity", "bars_db": G1_BARS, "mean_db": got, "stem_ok": ok, "pass": all(ok.values())}
 
 
+def leak_diffs(cand: dict, base: dict, reading: str) -> dict[str, float]:
+    """{track: candidate - base} of the melody-in-rhythm leak (dB) for the tracks both have it."""
+    out = {}
+    for t, row in _tracks(cand).items():
+        b = _tracks(base).get(t)
+        x, y = (row.get("leak") or {}).get(reading), ((b or {}).get("leak") or {}).get(reading)
+        if x is not None and y is not None:
+            out[t] = x - y
+    return out
+
+
 def g2(cand: dict, base: dict, boot: int = BOOT) -> dict:
-    """Gain over R0 on rhythm + melody, per track, with the bootstrap lower bound; per-genre means for the record."""
+    """Gain over R0 on rhythm + melody (per track, with the bootstrap lower bound) and the leak condition. `pass` needs
+    all three conditions; `pass_core` is the first two (the gain), `leak_ok` the third (None when no leak was measured)."""
     r, m = paired_diffs(cand, base, "rhythm"), paired_diffs(cand, base, "melody")
     both = sorted(set(r) & set(m))
     comb = [(r[t] + m[t]) / 2 if G2_COMBINE == "mean" else r[t] + m[t] for t in both]
     stat = bootstrap_mean(comb, boot)
-    ok = stat["mean"] is not None and stat["lo"] is not None and stat["mean"] >= G2_BAR_DB and stat["lo"] > 0
+    core = stat["mean"] is not None and stat["lo"] is not None and stat["mean"] >= G2_BAR_DB and stat["lo"] > 0
+    leak = {}
+    for rd in LEAK_READINGS:
+        d = leak_diffs(cand, base, rd)
+        leak[rd] = {**bootstrap_mean(list(d.values()), boot), "by_genre": {}}
+        for g in sorted({_genre(t) for t in d}):
+            v = [x for t, x in d.items() if _genre(t) == g]
+            leak[rd]["by_genre"][g] = {"n": len(v), "mean_db": float(np.mean(v))}
+    measured = all(leak[rd]["mean"] is not None for rd in LEAK_READINGS)
+    leak_ok = None
+    if measured:
+        leak_ok = all(leak[rd]["mean"] <= LEAK_MAX_WORSE_DB for rd in LEAK_READINGS) and all(
+            leak[rd]["by_genre"].get(g, {"mean_db": 0.0})["mean_db"] <= LEAK_MAX_WORSE_DB
+            for rd in LEAK_READINGS for g in LEAK_GENRES)
     genre = {}
     for g in sorted({_genre(t) for t in both}):
         ts = [t for t in both if _genre(t) == g]
         genre[g] = {"n": len(ts), "mean_db": float(np.mean([(r[t] + m[t]) / 2 for t in ts]))}
-    return {"gate": "G2 gain", "combine": G2_COMBINE, "bar_db": G2_BAR_DB, **stat, "pass_core": bool(ok),
-            "leak_checked": False, "by_genre": genre,
-            "note": "core only: the melody-in-rhythm leak (stemcheck_full, EDM and indie/folk) is not measured here"}
+    return {"gate": "G2 gain", "combine": G2_COMBINE, "bar_db": G2_BAR_DB, **stat, "pass_core": bool(core),
+            "leak_checked": measured, "leak_max_worse_db": LEAK_MAX_WORSE_DB, "leak_diff_db": leak, "leak_ok": leak_ok,
+            "pass": bool(core and leak_ok), "by_genre": genre,
+            "note": "pass = gain >= bar, lower bound > 0 and the melody-in-rhythm leak not worse than R0 by more than the "
+                    "limit; a leak that was not measured fails the gate"}
 
 
 @functools.lru_cache(maxsize=1)
@@ -221,13 +253,45 @@ def system_r0(settings: dict | None = None):
     return run
 
 
-R0C_HEADS = ("drums", "percussion", "bass", "vocal")      # names in Mega53's config (v1.0.21); load_model refuses a wrong one
+R0C_HEADS = ("drums", "percussion", "bass", "vocal")     # indices 15, 32, 4, 49 of the 53 in the v1.0.21 yaml (read 3 Dec 2026)
 
 
-def system_r0c(settings: dict | None = None):
-    """Mega53 alone, one pass: rhythm = its drums + percussion + bass heads, vocals = its vocal head, melody = the rest.
-    Not the cascade: no SYH, no ep_17, no tonal cut or de-echo. The heads overlap in what they claim (drums and
-    percussion), so their sum can exceed the truth; the measurement says whether that matters."""
+def head_check(yaml_path: Path | None = None, want=R0C_HEADS) -> dict:
+    """Read Mega53's own config (the pinned file of stems_local, sha256-checked on download) and say which of the heads
+    this tool needs exist and at what index. Raises SystemExit naming the missing ones. This is the first step of the
+    own3-baseline job, before any weights are fetched."""
+    import yaml
+
+    from djai.lean import stems_local as L
+    if yaml_path is None:
+        spec = L.MODELS["mega"]
+        yaml_path = L.fetch(*spec["yaml"], L._weights_dir({**L.SETTINGS, "weights_dir": None}) / L.file_name("mega", spec["yaml"][0]))
+
+    class Loader(yaml.SafeLoader):
+        pass
+    Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda ld, n: tuple(ld.construct_sequence(n)))
+    conf = yaml.load(Path(yaml_path).read_text(encoding="utf-8"), Loader=Loader)     # noqa: S506 -- SafeLoader subclass
+    names = [conf["training"]["target_instrument"]] if conf["training"].get("target_instrument") else list(conf["training"]["instruments"])
+    missing = [h for h in want if h not in names]
+    rep = {"config": str(yaml_path), "heads_in_config": len(names), "wanted": {h: (names.index(h) if h in names else None) for h in want},
+           "all_heads": names}
+    print(json.dumps({k: v for k, v in rep.items() if k != "all_heads"}))
+    if missing:
+        raise SystemExit(f"Mega53 config has no head named {missing}; heads are: {', '.join(names)}. R0c is not run.")
+    return rep
+
+
+def system_r0c(settings: dict | None = None, percussion: bool = False):
+    """Mega53 alone, one pass: rhythm = its drums head + its bass head, vocals = its vocal head, melody = the rest.
+    Not the cascade: no SYH, no ep_17, no tonal cut or de-echo.
+
+    **The percussion head is left out unless `percussion=True` (system `r0c-perc`).** The config (read 3 Dec 2026)
+    lists both `drums` and `percussion` among 53 independently masked heads, plus kick, snare, hh, toms, congas,
+    tambourine, timpani and triangle. Its training data and the labelling rule are undisclosed, so the config cannot say
+    whether `drums` already contains the percussion hits (a drums stem that is the sum of kit and percussion) or not,
+    and two heads that each estimate from the same mix can claim the same energy. Summing them could count shared
+    energy twice, which costs SDR; leaving percussion out could lose hand percussion from rhythm. Neither is known, so
+    the default is the one that cannot double count, and `r0c-perc` is there to be measured against it."""
     from djai.lean import stems_local as L
     cfg = {**L.SETTINGS, **(settings or {})}
     L.MODELS.setdefault("mega_r0c", {**L.MODELS["mega"], "heads": R0C_HEADS})      # same files, 4 heads kept
@@ -238,7 +302,7 @@ def system_r0c(settings: dict | None = None):
         model = holder.get("m") or holder.setdefault("m", L.load_model("mega_r0c", cfg))
         y = L.augmented(model, mix.T, spec["chunk"], cfg["overlap"], len(spec["heads"]), cfg["tta"], batch=getattr(model, "batch", 1))
         h = {n: y[i].T for i, n in enumerate(spec["heads"])}
-        rhythm = h["drums"] + h["percussion"] + h["bass"]
+        rhythm = h["drums"] + h["bass"] + (h["percussion"] if percussion else 0)
         return {"rhythm": rhythm, "vocals": h["vocal"], "melody": mix - rhythm - h["vocal"]}
     return run
 
@@ -257,8 +321,8 @@ def system_checkpoint(ckpt: str, device: str | None = None):
 def make_system(name: str):
     if name == "r0":
         return system_r0()
-    if name == "r0c":
-        return system_r0c()
+    if name in ("r0c", "r0c-perc"):
+        return system_r0c(percussion=name == "r0c-perc")
     return system_from_dir(Path(name)) if Path(name).is_dir() else system_checkpoint(name)
 
 
@@ -278,7 +342,19 @@ def judge_of(mix: np.ndarray, est: dict, work: Path) -> float | None:
         return None
 
 
-def evaluate(system, clip_list: list[dict], name: str, use_judge: bool = True, work: Path | None = None) -> dict:
+def leak_of(mix: np.ndarray, est: dict) -> dict | None:
+    """Melody-in-rhythm leak (dB, lower is cleaner) from `ears.stemcheck_full.check_full` on the 3-stem layout with rhythm
+    as "drums": both readings, tonal-safe `re_stem_db` (the scored one) and `loop_safe_db`. None when it cannot run."""
+    try:
+        from djai.lean.ears.stemcheck_full import check_full
+        lk = check_full(mix, {"drums": est["rhythm"], "vocals": est["vocals"], "melody": est["melody"]})["leak"]["melody_in_drums"]
+        return {rd: float(lk[rd]) for rd in LEAK_READINGS}
+    except Exception:          # noqa: BLE001 -- recorded as a missing value; G2 then fails its leak condition
+        return None
+
+
+def evaluate(system, clip_list: list[dict], name: str, use_judge: bool = True, work: Path | None = None,
+             leak_fn=leak_of) -> dict:
     tracks, skipped, t0 = {}, [], time.time()
     for c in clip_list:
         if "error" in c:
@@ -287,6 +363,7 @@ def evaluate(system, clip_list: list[dict], name: str, use_judge: bool = True, w
         est = system(c["mix"], c["track"])
         row = score(c["truth"], est)
         row["judge"] = judge_of(c["mix"], est, (work or Path("judge-tmp")) / c["track"]) if use_judge else None
+        row["leak"] = leak_fn(c["mix"], est) if leak_fn else None
         row["sum_error_db"] = float(10 * np.log10(np.sum((c["mix"] - sum(est.values())) ** 2) / (np.sum(c["mix"] ** 2) + 1e-12) + 1e-12))
         tracks[c["track"]] = row
     return {"system": name, "seconds_per_track": SECONDS, "tracks": tracks, "skipped": skipped,
@@ -327,13 +404,20 @@ def markdown(cand: dict, base: dict | None = None, table: dict | None = None, ga
             L.append(f"| {s} | {t['n']} | {fmt(t['mean'])} | {iv} |")
     if gates:
         g1r, g2r = gates["g1"], gates["g2"]
+        lk = g2r["leak_diff_db"]
         L += ["", "## Gates", "",
               f"- **G1 parity: {'PASS' if g1r['pass'] else 'FAIL'}** (bars {g1r['bars_db']}; means {{{', '.join(f'{k}: {fmt(v)}' for k, v in g1r['mean_db'].items())}}})",
-              f"- **G2 gain (core): {'PASS' if g2r['pass_core'] else 'FAIL'}**: mean of (rhythm, melody) diffs {fmt(g2r['mean'])} dB "
-              f"(interval {fmt(g2r['lo'])} to {fmt(g2r['hi'])}, n {g2r['n']}); bar +{G2_BAR_DB} dB and lower bound > 0. "
-              "The leak condition is not measured here, so a core pass is necessary, not sufficient."]
+              f"- **G2 gain: {'PASS' if g2r['pass'] else 'FAIL'}**",
+              f"  - gain: paired mean of (rhythm, melody) per-stem SDR gains {fmt(g2r['mean'])} dB (interval {fmt(g2r['lo'])} to {fmt(g2r['hi'])}, "
+              f"n {g2r['n']}); bar +{G2_BAR_DB} dB and lower bound > 0: {'ok' if g2r['pass_core'] else 'not met'}",
+              f"  - melody-in-rhythm leak, candidate minus R0 (dB, higher = more leak; limit +{LEAK_MAX_WORSE_DB}): "
+              + (", ".join(f"{rd} {fmt(lk[rd]['mean'])}" for rd in LEAK_READINGS) + f": {'ok' if g2r['leak_ok'] else 'NOT ok'}"
+                 if g2r["leak_checked"] else "NOT MEASURED (the gate fails)")]
         for g, v in g2r["by_genre"].items():
-            L.append(f"  - {g}: n {v['n']}, mean {fmt(v['mean_db'])} dB")
+            L.append(f"  - SDR gain, {g}: n {v['n']}, mean {fmt(v['mean_db'])} dB")
+        for rd in LEAK_READINGS:
+            for g, v in lk[rd]["by_genre"].items():
+                L.append(f"  - leak {rd}, {g}: n {v['n']}, mean {fmt(v['mean_db'])} dB")
     return "\n".join(L) + "\n"
 
 
@@ -393,7 +477,7 @@ def reach(opener=None) -> dict:
 # ------------------------------------------------------------------ command line
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["tracks", "reach", "run", "compare"])
+    ap.add_argument("cmd", choices=["tracks", "reach", "heads", "run", "compare"])
     ap.add_argument("paths", nargs="*", type=Path, help="compare: CANDIDATE.json BASELINE.json")
     ap.add_argument("--system", default="r0")
     ap.add_argument("--name", default=None, help="label in the outputs (default: the system's name)")
@@ -406,6 +490,12 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "tracks":
         print("\n".join(ids_of(a.side)))
+        return 0
+    if a.cmd == "heads":
+        rep = head_check()
+        if a.out.suffix == ".json":
+            a.out.parent.mkdir(parents=True, exist_ok=True)
+            a.out.write_text(json.dumps(rep, indent=1))
         return 0
     if a.cmd == "reach":
         rep = reach()

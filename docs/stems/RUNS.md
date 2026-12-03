@@ -32,7 +32,7 @@ then, and the hourly sweep ends any that outlive it by an hour. Outputs: text an
 no audio (DJAI-037). **Data reachability, with the Zenodo 403 history in mind (16 Nov entry):** 5 of the 15 held-out tracks are
 AlbumDB files on Zenodo, 9 are Internet Archive packs and 2 are Freesound previews. The workflow's `own3_eval.py reach`
 step asks the three hosts for file lists from the runner (read-only reports, paid stops before a pod is created); the pod
-repeats it, fetches the 15 tracks in 3 rounds and stops with exit 4 before installing torch unless all 15 are complete and
+repeats it, first prints Mega53's head names (`own3_eval.py heads`, stops if `drums`, `bass` or `vocal` is missing), fetches the 15 tracks in 3 rounds and stops with exit 4 before installing torch unless all 15 are complete and
 sha256-checked (`OWN3_MIN_TRACKS`). The runner's network is not the pod's, so a pass on the runner is a warning that did not
 fire, not a guarantee. `own3-train` and `own3-surgery` stop with exit 2 before the install when `tools/stemtrain/own3/train.py` or
 `src/djai/lean/stems_sonobolt/surgery.py` (sessions T1b and T1a) is not in the shipped tree; their command-line argument names

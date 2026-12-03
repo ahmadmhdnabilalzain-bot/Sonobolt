@@ -68,9 +68,14 @@ def doc(name, rows):
 TRACKS = [f"t{i}" for i in range(15)]
 
 
-def pair(dr, dv, dm, base_r=5.0):
+def pair(dr, dv, dm, base_r=5.0, dleak=0.0):
+    """R0 and a candidate on 15 tracks; leaks: R0 -40 dB, candidate -40 + dleak on both readings (a list or one number)."""
     base = doc("r0", {t: (base_r, 8.0, 10.0) for t in TRACKS})
     cand = doc("cand", {t: (base_r + dr[i], 8.0 + dv[i], 10.0 + dm[i]) for i, t in enumerate(TRACKS)})
+    dl = dleak if isinstance(dleak, list) else [dleak] * 15
+    for i, t in enumerate(TRACKS):
+        base["tracks"][t]["leak"] = {"re_stem_db": -40.0, "loop_safe_db": -38.0}
+        cand["tracks"][t]["leak"] = {"re_stem_db": -40.0 + dl[i], "loop_safe_db": -38.0 + dl[i]}
     return cand, base
 
 
@@ -98,7 +103,7 @@ def test_g1_parity_and_each_bar():
 def test_g2_needs_the_mean_and_a_positive_lower_bound():
     cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15)         # mean of (0.8, 0.4) = 0.6 on every track
     r = O.g2(cand, base)
-    assert r["pass_core"] and r["lo"] > 0 and r["leak_checked"] is False
+    assert r["pass_core"] and r["lo"] > 0 and r["leak_checked"] is True and r["leak_ok"] and r["pass"]
     cand, base = pair([0.55] * 15, [0] * 15, [0.5] * 15)        # mean 0.525
     assert O.g2(cand, base)["pass_core"]
     cand, base = pair([0.5] * 15, [0] * 15, [0.4] * 15)         # mean 0.45: under the +0.5 bar
@@ -108,6 +113,109 @@ def test_g2_needs_the_mean_and_a_positive_lower_bound():
     cand, base = pair(r_, [0] * 15, [0.4] * 15)
     g = O.g2(cand, base)
     assert g["mean"] >= 0.5 and g["lo"] <= 0 and not g["pass_core"]
+
+
+def test_g2_leak_must_not_be_worse_than_two_db_and_must_be_measured():
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dleak=1.9)
+    g = O.g2(cand, base)
+    assert g["pass_core"] and g["leak_ok"] and g["pass"] and g["leak_diff_db"]["re_stem_db"]["mean"] == pytest.approx(1.9)
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dleak=2.1)          # the gain is there, the leak is 0.1 dB over
+    g = O.g2(cand, base)
+    assert g["pass_core"] and g["leak_ok"] is False and not g["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15, dleak=-3.0)         # a cleaner rhythm stem is fine
+    assert O.g2(cand, base)["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15)
+    for row in cand["tracks"].values():
+        row["leak"] = None                                                     # not measured: the gate fails, it is not skipped
+    g = O.g2(cand, base)
+    assert g["pass_core"] and g["leak_checked"] is False and g["leak_ok"] is None and not g["pass"]
+    cand, base = pair([0.8] * 15, [0] * 15, [0.4] * 15)
+    for row in cand["tracks"].values():
+        row["leak"] = {"re_stem_db": -40.0, "loop_safe_db": -38.0 + 2.5}    # only the loop-safe reading is worse
+    assert not O.g2(cand, base)["pass"]
+
+
+def test_g2_leak_is_also_checked_for_edm_and_indie_separately():
+    held = O.held_out_ids()
+    edm = [t for t in held if O._genre(t) == "Electronic/EDM"]
+    assert edm, "the held-out half has EDM tracks"
+    names = held
+    base = doc("r0", {t: (5.0, 8.0, 10.0) for t in names})
+    cand = doc("cand", {t: (5.8, 8.0, 10.4) for t in names})
+    for t in names:                                   # overall mean 1.0 dB worse, but the EDM tracks 6 dB worse
+        w = 2.5 if t in edm else 0.0
+        base["tracks"][t]["leak"] = {"re_stem_db": -40.0, "loop_safe_db": -38.0}
+        cand["tracks"][t]["leak"] = {"re_stem_db": -40.0 + w, "loop_safe_db": -38.0 + w}
+    g = O.g2(cand, base)
+    assert g["leak_diff_db"]["re_stem_db"]["mean"] < 2.0 < g["leak_diff_db"]["re_stem_db"]["by_genre"]["Electronic/EDM"]["mean_db"]
+    assert g["pass_core"] and g["leak_ok"] is False
+
+
+def test_evaluate_records_the_leak_and_survives_a_failing_leak_function():
+    st = {"drums": sig(), "bass": sig(), "vocals": sig(), "melody": sig()}
+    mix, truth = O.targets(st)
+    cl = [{"track": "a", "mix": mix, "truth": truth}]
+    perfect = lambda m, t: {k: truth[k] for k in O.STEMS}                         # noqa: E731
+    d = O.evaluate(perfect, cl, "p", use_judge=False, leak_fn=lambda m, e: {"re_stem_db": -41.0, "loop_safe_db": -39.0})
+    assert d["tracks"]["a"]["leak"] == {"re_stem_db": -41.0, "loop_safe_db": -39.0}
+    assert O.evaluate(perfect, cl, "p", use_judge=False, leak_fn=lambda m, e: None)["tracks"]["a"]["leak"] is None
+
+
+def test_leak_of_reads_check_fulls_melody_in_drums_pair(monkeypatch):
+    import types
+    seen = {}
+
+    def fake(mix, stems, **kw):
+        seen["keys"] = sorted(stems)
+        return {"leak": {"melody_in_drums": {"re_stem_db": -44.5, "loop_safe_db": -41.0, "other": 1}}}
+    monkeypatch.setitem(sys.modules, "djai.lean.ears.stemcheck_full", types.SimpleNamespace(check_full=fake))
+    est = {"rhythm": sig(), "vocals": sig(), "melody": sig()}
+    assert O.leak_of(sig(), est) == {"re_stem_db": -44.5, "loop_safe_db": -41.0}
+    assert seen["keys"] == ["drums", "melody", "vocals"]          # rhythm is passed as "drums"
+
+
+def test_leak_of_runs_the_real_check_full_on_synthetic_stems():
+    pytest.importorskip("librosa")
+    n = O.RATE * 6
+    t = np.arange(n) / O.RATE
+    kick = (np.sin(2 * np.pi * 60 * t) * (np.arange(n) % 22050 < 2000))[:, None].repeat(2, 1).astype("float32")
+    mel = (0.3 * np.sin(2 * np.pi * 440 * t))[:, None].repeat(2, 1).astype("float32")
+    voc = (0.2 * np.sin(2 * np.pi * 880 * t))[:, None].repeat(2, 1).astype("float32")
+    mix = kick + mel + voc
+    clean = O.leak_of(mix, {"rhythm": kick, "vocals": voc, "melody": mel})
+    dirty = O.leak_of(mix, {"rhythm": kick + 0.8 * mel, "vocals": voc, "melody": 0.2 * mel})
+    assert clean and dirty and set(clean) == {"re_stem_db", "loop_safe_db"}
+    # a smoke test of the plumbing only: pure tones are not what the leak reading was calibrated on, so no ordering is asserted
+    assert all(isinstance(v, float) for v in {**clean, **dirty}.values())
+
+
+def test_head_check_reads_names_and_indices_and_stops_on_a_missing_head(tmp_path, capsys):
+    pytest.importorskip("yaml")
+    y = tmp_path / "c.yaml"
+    y.write_text("training:\n  target_instrument: null\n  instruments: ['a', 'bass', 'drums', 'percussion', 'vocal']\nx: !!python/tuple [1, 2]\n")
+    rep = O.head_check(y)
+    assert rep["wanted"] == {"drums": 2, "percussion": 3, "bass": 1, "vocal": 4}
+    y.write_text("training:\n  target_instrument: null\n  instruments: ['a', 'bass', 'drums', 'vocals']\n")
+    with pytest.raises(SystemExit, match=r"no head named \['percussion', 'vocal'\]"):
+        O.head_check(y)
+
+
+def test_r0c_rhythm_leaves_percussion_out_unless_asked(monkeypatch):
+    import types
+    mix = sig()
+    h = {n: sig(a=0.1) for n in O.R0C_HEADS}
+    fake_l = types.SimpleNamespace(
+        SETTINGS={"overlap": 2.0, "tta": ((0, False, False),)}, MODELS={"mega": {"heads": ("vocal", "bass"), "chunk": 10}},
+        load_model=lambda n, c: types.SimpleNamespace(batch=1),
+        augmented=lambda model, x, chunk, ov, heads, tta, batch=1: np.stack([h[n].T for n in O.R0C_HEADS]))
+    monkeypatch.setitem(sys.modules, "djai.lean.stems_local", fake_l)
+    import djai.lean
+    monkeypatch.setattr(djai.lean, "stems_local", fake_l, raising=False)
+    plain = O.system_r0c()(mix, "t")
+    perc = O.system_r0c(percussion=True)(mix, "t")
+    assert np.allclose(plain["rhythm"], h["drums"] + h["bass"], atol=1e-6)
+    assert np.allclose(perc["rhythm"], h["drums"] + h["bass"] + h["percussion"], atol=1e-6)
+    assert np.allclose(plain["rhythm"] + plain["vocals"] + plain["melody"], mix, atol=1e-5)
 
 
 def test_g2_sum_reading_is_one_constant(monkeypatch):
@@ -124,7 +232,7 @@ def test_compare_markdown_and_write(tmp_path):
     j = json.loads((tmp_path / "own3_cand.json").read_text())
     assert j["vs"]["paired"]["rhythm"]["n"] == 15
     md = (tmp_path / "own3_cand.md").read_text()
-    assert "G1 parity: PASS" in md and "G2 gain (core): PASS" in md and "not listening" in md
+    assert "G1 parity: PASS" in md and "G2 gain: PASS" in md and "melody-in-rhythm leak" in md and "not listening" in md
 
 
 def test_evaluate_scores_a_perfect_and_a_silent_system_and_skips_failed_tracks():

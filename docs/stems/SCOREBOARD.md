@@ -106,15 +106,23 @@ is the empty shape; each cell is filled from `own3_<system>.json` of a named run
 | System | Rhythm SDR | Vocals SDR | Melody SDR | Judge (0-10) | n tracks | Run |
 |---|---|---|---|---|---|---|
 | R0: cascade (SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass; rhythm = drums + bass) | not measured | not measured | not measured | not measured | | `own3-baseline` |
-| R0c: Mega53 alone, one pass (drums + percussion + bass heads, vocal head) | not measured | not measured | not measured | not measured | | `own3-baseline` |
+| R0c: Mega53 alone, one pass (drums head + bass head = rhythm, vocal head; percussion head left out, see below) | not measured | not measured | not measured | not measured | | `own3-baseline` |
 | Sonobolt F1 / F2 / D1 | not trained | | | | | `own3-train`, `own3-eval` |
 
 Reading rules, fixed now: a stem of ours is "better than R0" only when its paired mean difference has a 95 % interval above
 zero (15 tracks give a wide interval; a mean gain with an interval that includes zero is "not resolved"). **G1** (after F1):
-melody and vocals within -0.2 dB of R0 and rhythm within -0.5 dB. **G2** (after F2): mean of the rhythm and melody paired
-differences >= +0.5 dB with the bootstrap lower bound > 0, and the melody-in-rhythm leak no worse by 2 dB (`stemcheck_full`,
-EDM and indie/folk separately; not measured by `own3_eval.py`, so its G2 reading is "core" only). "Mean of the two" is this
-page's reading of the design's "(rhythm + melody) gain"; the sum would double the bar and is one constant in the tool.
+melody and vocals within -0.2 dB of R0 and rhythm within -0.5 dB. **G2** (after F2) passes only when all three hold: (1) the **paired mean of (rhythm, melody) per-stem SDR gains** over R0
+is >= +0.5 dB, (2) its 95 % track-bootstrap lower bound is > 0, and (3) the melody-in-rhythm leak is not worse than R0's by more than
+2 dB. The leak is `ears.stemcheck_full.check_full` on the 3-stem layout with rhythm passed as "drums", pair `melody_in_drums`,
+read on both its tonal-safe (`re_stem_db`, the scored one) and loop-safe (`loop_safe_db`) readings; levels are dB below the
+destination stem, so a higher number is more leak and "worse" means candidate minus R0 > +2. Both readings must hold, overall
+and for EDM and indie/folk separately. A leak that could not be measured fails G2 (it is not skipped). "Mean of the two" is the
+coordinator's reading of the design's "(rhythm + melody) gain" (one constant, `G2_COMBINE`).
+**R0c and the percussion head.** Mega53's config (v1.0.21, sha256 7e198062..., read 3 Dec 2026) has 53 heads including `drums`
+(index 15), `percussion` (32), `bass` (4) and `vocal` (49), plus kick, snare, hh, toms, congas, tambourine, timpani and
+triangle. The config cannot say whether `drums` already contains the percussion hits, and two independently masked heads can claim
+the same energy, so R0c's rhythm is **drums + bass only**; `r0c-perc` (percussion added) can be measured against it. The first step
+of `own3-baseline` (read-only too) runs `own3_eval.py heads`, which prints these indices and stops if a name is missing.
 **Limits:** a track without a vocals stem has no vocals SDR (left out of that stem's paired differences); the held-out half has
 five AlbumDB tracks of one album and one Freesound pair, so it is not a genre-balanced test; SDR and the judge are not
 listening (G3 is the owner's ears).

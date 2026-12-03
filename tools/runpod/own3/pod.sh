@@ -57,7 +57,7 @@ PY=/v/bin/python        # full env with torch
 
 small_env() {
   python3 -m pip install -q --break-system-packages uv 2> /dev/null || python3 -m pip install -q uv
-  python3 -m uv venv -q --python 3.11 /e && python3 -m uv pip install -q --python /e/bin/python numpy scipy soundfile
+  python3 -m uv venv -q --python 3.11 /e && python3 -m uv pip install -q --python /e/bin/python numpy scipy soundfile pyyaml
 }
 
 install() {
@@ -115,6 +115,8 @@ PYEOF
 # The cheap front door: small env, reachability, the held-out data. Exit 4 before any GPU work when the data is not there.
 front_door() {
   need small_env small_env || finish 1
+  # R0c needs heads named drums, bass, vocal (percussion too for r0c-perc) in Mega53's own config: print them, stop clearly
+  [ "$MODE" = baseline ] && { need heads $PYE tools/stemlab/own3_eval.py heads --out "$OUT/heads.json" || { cat "$OUT/heads.log"; finish 1; }; }
   may reach reach || log "a host did not answer from the pod; the fetch below decides"
   need fetch_held_out fetch_side held-out || { log "held-out data unreachable: stopping before the GPU steps"; finish 4; }
 }

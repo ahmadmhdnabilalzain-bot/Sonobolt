@@ -109,8 +109,10 @@ jobs:
         if: startsWith(inputs.job, 'own3-')
         continue-on-error: ${{ inputs.mode == 'read-only' }}
         run: |
-          python3 -m venv /tmp/own3v && /tmp/own3v/bin/pip install -q numpy scipy soundfile
+          python3 -m venv /tmp/own3v && /tmp/own3v/bin/pip install -q numpy scipy soundfile pyyaml
           mkdir -p runpod-out
+          # own3-baseline: Mega53's own config (4 kB, sha256-pinned) must have the heads R0c reads; prints them, stops if not
+          if [ "$JOB" = own3-baseline ]; then PYTHONPATH=src /tmp/own3v/bin/python tools/stemlab/own3_eval.py heads --out runpod-out/own3_heads.json; fi
           /tmp/own3v/bin/python tools/stemlab/own3_eval.py reach --out runpod-out/own3_reachability.json
       - name: Paid run
         if: inputs.mode == 'paid'
