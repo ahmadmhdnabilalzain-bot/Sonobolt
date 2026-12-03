@@ -92,3 +92,29 @@ limit is US$0.80/h since DJAI-308.
      never Git) and delete it after the final scoreboard.
    - (a) As a last resort, run the scoreboard on the licence-safe windows only and say here that the MUSDB rows are
      missing.
+
+## Sonobolt 3-stem model: where its rows will go (3 Dec 2026, nothing measured yet)
+
+Design: `docs/stems/OWN-3STEM-MODEL.md` (branch `claude/own3stem-design-20261203`). The owner's three stems are
+**rhythm** (drums + bass + percussion, 808 included), **vocals** and **melody** (mix - rhythm - vocals). The tool
+`tools/stemlab/own3_eval.py` scores any system of three stems on the **15 held-out licence-safe tracks** (the held-out half of
+`tools/qa/stems_split.py`, one 30 s window each) and writes per-stem SDR per track, the `ears.stemcheck` judge where it
+runs, the difference to R0 per stem with a 95 % track-bootstrap interval, and the readings of the design's gates.
+No row exists yet: `own3-baseline` has not run, so **R0 in the owner's stems and R0c are both unmeasured**. The table below
+is the empty shape; each cell is filled from `own3_<system>.json` of a named run, with the run id and the date.
+
+| System | Rhythm SDR | Vocals SDR | Melody SDR | Judge (0-10) | n tracks | Run |
+|---|---|---|---|---|---|---|
+| R0: cascade (SYH vocals, ep_17 drums on mix minus vocals, Mega53 bass; rhythm = drums + bass) | not measured | not measured | not measured | not measured | | `own3-baseline` |
+| R0c: Mega53 alone, one pass (drums + percussion + bass heads, vocal head) | not measured | not measured | not measured | not measured | | `own3-baseline` |
+| Sonobolt F1 / F2 / D1 | not trained | | | | | `own3-train`, `own3-eval` |
+
+Reading rules, fixed now: a stem of ours is "better than R0" only when its paired mean difference has a 95 % interval above
+zero (15 tracks give a wide interval; a mean gain with an interval that includes zero is "not resolved"). **G1** (after F1):
+melody and vocals within -0.2 dB of R0 and rhythm within -0.5 dB. **G2** (after F2): mean of the rhythm and melody paired
+differences >= +0.5 dB with the bootstrap lower bound > 0, and the melody-in-rhythm leak no worse by 2 dB (`stemcheck_full`,
+EDM and indie/folk separately; not measured by `own3_eval.py`, so its G2 reading is "core" only). "Mean of the two" is this
+page's reading of the design's "(rhythm + melody) gain"; the sum would double the bar and is one constant in the tool.
+**Limits:** a track without a vocals stem has no vocals SDR (left out of that stem's paired differences); the held-out half has
+five AlbumDB tracks of one album and one Freesound pair, so it is not a genre-balanced test; SDR and the judge are not
+listening (G3 is the owner's ears).

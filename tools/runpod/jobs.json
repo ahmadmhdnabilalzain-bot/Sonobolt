@@ -486,6 +486,222 @@
    "est_usd_low": 0.45,
    "est_usd_high": 1.0,
    "dispatch_max_usd": 3.0
+  },
+  "own3-baseline": {
+   "_note": "Sonobolt own 3-stem model (docs/stems/OWN-3STEM-MODEL.md, step S0). R0 (today's cascade in the owner's 3 stems: rhythm = ep_17 drums on mix-minus-SYH-vocals + Mega53 bass, vocals = SYH, melody = the rest) and R0c (Mega53 alone, one pass: drums + percussion + bass heads, vocal head) on the 15 held-out licence-safe tracks, 30 s each (tools/stemlab/own3_eval.py). Writes own3_r0.json/.md and own3_r0c.json/.md (SDR per stem per track, judge, R0c paired against R0 with a 95% track bootstrap) and reachability.json, text only. The pod first checks that the 15 tracks can be fetched and stops with exit 4 before installing torch when fewer than 15 are complete. Inputs: none. Expected about 1 h, US$1-2 (estimate, not measured).",
+   "entry": "tools/runpod/own3/baseline.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/qa/stembench",
+    "tools/qa/stems_split.py",
+    "tools/qa/stems_scoreboard.py",
+    "tools/stemlab/own3_eval.py",
+    "tools/runpod/own3"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA RTX 6000 Ada Generation",
+    "NVIDIA L40S"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 60,
+   "max_hours": 2.0,
+   "inputs": null,
+   "weights_release": "djai-private-own3-weights-20261203",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 10,
+   "est_usd_low": 1.0,
+   "est_usd_high": 2.0,
+   "dispatch_max_usd": 2.5
+  },
+  "own3-surgery": {
+   "_note": "Sonobolt own 3-stem model, step S1: runs djai.lean.stems_sonobolt.surgery (session T1a) on Mega53 v1.0.21 (weights fetched and sha256-checked by stems_local) and writes own3_init.pt (about 106 MB at fp16) to the private weights release plus surgery_report.json (parity with Mega53's own outputs). Stops with exit 2 before installing anything when the module is not in the shipped tree. The surgery CLI's argument names are an assumption in tools/runpod/own3/pod.sh to reconcile with T1a. Expected 0.3 h, US$0.2-0.5 (estimate).",
+   "entry": "tools/runpod/own3/surgery.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/runpod/own3"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA RTX 6000 Ada Generation",
+    "NVIDIA L40S"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 40,
+   "max_hours": 1.0,
+   "inputs": null,
+   "weights_release": "djai-private-own3-weights-20261203",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 11,
+   "est_usd_low": 0.2,
+   "est_usd_high": 0.5,
+   "dispatch_max_usd": 1.0
+  },
+  "own3-train": {
+   "_note": "Sonobolt own 3-stem model, stages F1 (frozen trunk, 2 heads), F2 (last 4 depths + heads), D1 (distillation on teacher-labelled mixes). Workflow input `version` = the stage (f1|f2|d1). Runs python -m tools.stemtrain.own3.train --stage <F1|F2|D1> --init <ckpt> --data <dir> --out <dir> --max-usd <n> (the CLI is built by session T1b; its output names are matched in pod.sh) on the licence-safe TUNE half only (the held-out ids are refused in the data), then scores the checkpoint on the 15 held-out tracks and pairs it with R0 (G1 after f1, G2 after f2). Init: f1 from own3-surgery's own3_init.pt, f2 from f1's own3_f1_best.pt, d1 from f2's own3_f2_best.pt (assets of the weights release, newest run id). Needs the own3-baseline zip in djai-private-runpod-out; d1 also needs an own3-data-*.tar of teacher-labelled mixes in the weights release. Outputs: own3_<stage>_best.pt to the draft release, text to the artifact. A pod cannot run F2's 7.4 GPU h estimate in one life (max 5.5 h): the CLI must checkpoint and the job be dispatched again. Estimates: f1 US$1-2, f2 US$2-4, d1 US$6-9 over several dispatches.",
+   "entry": "tools/runpod/own3/train.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/qa/stembench",
+    "tools/qa/stems_split.py",
+    "tools/qa/stems_scoreboard.py",
+    "tools/stemlab/own3_eval.py",
+    "tools/runpod/own3",
+    "tools/stemtrain"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA RTX 6000 Ada Generation",
+    "NVIDIA L40S"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 120,
+   "max_hours": 5.5,
+   "inputs": {
+    "release": "djai-private-runpod-out",
+    "patterns": [
+     "runpod-own3-baseline-*.zip"
+    ]
+   },
+   "weights_release": "djai-private-own3-weights-20261203",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 12,
+   "est_usd_low": 1.0,
+   "est_usd_high": 4.0,
+   "dispatch_max_usd": 4.0,
+   "versions": [
+    "f1",
+    "f2",
+    "d1"
+   ],
+   "version_inputs": {
+    "f1": [
+     "own3-surgery-*-own3_init.pt"
+    ],
+    "f2": [
+     "own3-train-*-own3_f1_best.pt"
+    ],
+    "d1": [
+     "own3-train-*-own3_f2_best.pt",
+     "own3-data-*.tar"
+    ]
+   }
+  },
+  "own3-eval": {
+   "_note": "Sonobolt own 3-stem model, step E: tools/stemlab/own3_eval.py on one checkpoint of the weights release (workflow input `version` = init | f1 | f2 | d1, the newest run id's own3_init.pt / own3_<stage>_best.pt) on the 15 held-out tracks; per-stem SDR per track, the judge, the paired table against R0 with a 95% track bootstrap, and the G1/G2 gate readings (G2 core only: the melody-in-rhythm leak check is not in this tool). Needs the own3-baseline zip in djai-private-runpod-out. Text only. Expected 0.5 h, US$0.3-0.6 (estimate).",
+   "entry": "tools/runpod/own3/eval.sh",
+   "ship": [
+    "constraints-lean.txt",
+    "src/djai/__init__.py",
+    "src/djai/lean",
+    "tools/qa/stembench",
+    "tools/qa/stems_split.py",
+    "tools/qa/stems_scoreboard.py",
+    "tools/stemlab/own3_eval.py",
+    "tools/runpod/own3"
+   ],
+   "image": "runpod/pytorch:1.6.0-cu1281-torch2130-ubuntu2204",
+   "gpus": [
+    "NVIDIA RTX A5000",
+    "NVIDIA RTX A4500",
+    "NVIDIA L4",
+    "NVIDIA RTX PRO 4000 Blackwell",
+    "NVIDIA A40",
+    "NVIDIA RTX A6000",
+    "NVIDIA GeForce RTX 3090",
+    "NVIDIA GeForce RTX 4090",
+    "NVIDIA RTX 6000 Ada Generation",
+    "NVIDIA L40S"
+   ],
+   "min_vram_gb": 20,
+   "max_price_per_hr": 0.8,
+   "disk_gb": 60,
+   "max_hours": 1.5,
+   "inputs": {
+    "release": "djai-private-runpod-out",
+    "patterns": [
+     "runpod-own3-baseline-*.zip"
+    ]
+   },
+   "weights_release": "djai-private-own3-weights-20261203",
+   "weights_globs": [
+    "*.ckpt",
+    "*.pt",
+    "*.pth",
+    "*.safetensors"
+   ],
+   "run_order": 13,
+   "est_usd_low": 0.3,
+   "est_usd_high": 0.6,
+   "dispatch_max_usd": 1.0,
+   "versions": [
+    "init",
+    "f1",
+    "f2",
+    "d1"
+   ],
+   "version_inputs": {
+    "init": [
+     "own3-surgery-*-own3_init.pt"
+    ],
+    "f1": [
+     "own3-train-*-own3_f1_best.pt"
+    ],
+    "f2": [
+     "own3-train-*-own3_f2_best.pt"
+    ],
+    "d1": [
+     "own3-train-*-own3_d1_best.pt"
+    ]
+   }
   }
  }
 }
