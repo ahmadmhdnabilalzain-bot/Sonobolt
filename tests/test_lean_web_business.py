@@ -5,12 +5,8 @@ test_lean_web.py); the clock is simulated."""
 from __future__ import annotations
 
 import json
-import re
-import types
 from decimal import Decimal
-from pathlib import Path
 
-import numpy as np
 import pytest
 
 pytest.importorskip("fastapi")
@@ -20,7 +16,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from djai.lean.web import invoices, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
-from test_lean_web import THREE, FakeEngine, sign_in, corrupt, song, detail, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, sign_in, detail, wait_for  # noqa: E402
 
 H = 3600.0
 

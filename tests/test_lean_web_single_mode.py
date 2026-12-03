@@ -25,7 +25,7 @@ from djai.lean.web import planning, pricing  # noqa: E402
 from djai.lean.web.app import create_app  # noqa: E402
 from djai.lean.web.jobs import Settings  # noqa: E402
 from test_lean_djedit import RATE, _audio, _grid, _sec, _structure  # noqa: E402
-from test_lean_web import THREE, FakeEngine, detail, song, wait_for  # noqa: E402
+from test_lean_web import THREE, FakeEngine, song, wait_for  # noqa: E402
 from test_lean_web_business import Clock, LengthEngine, make, order  # noqa: E402
 
 
