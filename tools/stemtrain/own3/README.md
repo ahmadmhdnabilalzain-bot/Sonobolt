@@ -14,7 +14,7 @@ python -m tools.stemtrain.own3.train --stage F1|F2|D1 --init <ckpt> --data <dir>
 ```
 
 - `--init`: a `sonobolt-splitter-1` checkpoint: T1a's `surgery()` output (F1) or the previous stage's `best.pt`/`last.pt` (F2, D1).
-  The model is built from the checkpoint's own `meta` (`model` kwargs, `rhythm_parts`), so `--base` is **not needed** (optional:
+  The model is built from the checkpoint's own `meta` (`model` kwargs, `heads` = drums, bass, vocals), so `--base` is **not needed** (optional:
   build from another checkpoint's meta and load `--init`'s weights into it). `tiny` / `tiny:SEED` builds the CPU test model.
 - `--max-usd` is checked every step against `elapsed x --usd-per-hour` (default 0.27, RTX A5000), summed across resumes;
   `--max-seconds`, `--max-steps` (steps in this run) and the stop rule also end the run. On any stop it writes `best.pt` (highest validation rhythm SDR; equal to `last.pt` when no validation ran) and `last.pt`
@@ -82,5 +82,5 @@ the CLI F1 -> F2 chain, D1 refuses a missing teacher set.
 
 ## Open points
 
-- Built against T1a's `stems_sonobolt.py` (PR #329): `build(meta["model"], rhythm_parts)` + strict load, because `load_splitter` returns an inference closure, not the torch module. Freezing: heads = every `mask_estimators.<i>` (both rhythm parts and vocals), trunk layers = names starting `layers.N.` of the last N, plus `final_norm`; `test_real_splitter_module_…` checks this on the real class and is skipped while the module is absent.
+- Built against T1a's `stems_sonobolt.py` (PR #329): `build(meta["model"], len(meta["heads"]))` + strict load, because `load_splitter` returns an inference closure, not the torch module. Freezing: heads = every `mask_estimators.<i>` (drums, bass, vocals), trunk layers = names starting `layers.N.` of the last N, plus `final_norm`; `test_real_splitter_module_…` checks this on the real class and is skipped while the module is absent (27 tests pass with it).
 - Real-data amount is the limit (design section 6): 15 tune tracks, about 0.9 h.

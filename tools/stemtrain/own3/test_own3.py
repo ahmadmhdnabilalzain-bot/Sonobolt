@@ -330,19 +330,19 @@ def test_checkpoints_are_sonobolt_splitter_1_and_reload_without_base(synth_root,
     run_train(synth_root, tmp_path / "ck", tmp_path, max_usd=10, max_steps=4, seed=0)
     for name in ("last.pt", "best.pt"):
         obj = torch.load(tmp_path / "ck" / name, weights_only=True)
-        assert obj["format"] == "sonobolt-splitter-1" and obj["meta"]["stage"] == "F1" and obj["meta"]["rhythm_parts"] == 2
+        assert obj["format"] == "sonobolt-splitter-1" and obj["meta"]["stage"] == "F1" and obj["meta"]["heads"] == ["drums", "bass", "vocals"]
     m = T.build_model(str(tmp_path / "ck" / "last.pt"))                  # architecture comes from the checkpoint's meta
-    assert m(torch.randn(1, 2, CHUNK)).shape == (1, 2, 2, CHUNK)
+    assert m(torch.randn(1, 2, CHUNK)).shape == (1, 3, 2, CHUNK)
 
 
 def test_real_splitter_module_freeze_selectors_and_reader():
     S = pytest.importorskip("djai.lean.stems_sonobolt")
-    m = S.build(T.TINY_CFG, 2)
+    m = S.build(T.TINY_CFG, 3)
     heads, trunk = T.set_trainable(m, 0)
     train_names = [n for n, p in m.named_parameters() if p.requires_grad]
     assert not trunk and train_names and all(n.startswith("mask_estimators.") for n in train_names)
-    assert len({n.split(".")[1] for n in train_names}) >= 2             # every head trains (rhythm part(s) and vocals, or drums/bass/vocals)
-    m2 = S.build(T.TINY_CFG, 2)
+    assert {n.split(".")[1] for n in train_names} == {"0", "1", "2"}      # drums, bass, vocals all train
+    m2 = S.build(T.TINY_CFG, 3)
     _, t2 = T.set_trainable(m2, 1)
     extra = [n for n, p in m2.named_parameters() if p.requires_grad and not n.startswith("mask_estimators.")]
     assert t2 and all(n.startswith(("layers.2.", "final_norm")) for n in extra)
@@ -353,7 +353,7 @@ def test_real_splitter_module_freeze_selectors_and_reader():
         T.save_weights(Path(d), ema, "x.pt", {**T.tiny_meta(), "stage": "F1"})
         assert S.read_meta(Path(d) / "x.pt")["stage"] == "F1"
         run = S.load_splitter(Path(d) / "x.pt")
-        assert run(np.zeros((1, 2, CHUNK), np.float32)).shape == (1, 2, 2, CHUNK)
+        assert run(np.zeros((1, 2, CHUNK), np.float32)).shape == (1, 3, 2, CHUNK)
 
 
 def test_three_heads_all_train_in_f1_and_bass_is_silent_on_drum_clips(synth_root, tmp_path):

@@ -37,28 +37,35 @@ STATE, ADAM = "resume-state.pt", "resume-adam.pt"
 
 
 # --------------------------------------------------------------------------- model
+HEADS = ("drums", "bass", "vocals")       # model output order (meta["heads"]); losses.py relies on it
+FORMAT = "sonobolt-splitter-1"
 TINY_CFG = dict(dim=16, depth=3, stereo=True, time_transformer_depth=1, freq_transformer_depth=1, freqs_per_bands=(513, 512),
                 dim_head=8, heads=2, flash_attn=False, mask_estimator_depth=1, mlp_expansion_factor=2, stft_n_fft=2048,
                 stft_hop_length=512, stft_win_length=2048)
 
 
 def tiny_meta() -> dict:
-    return {"name": "Sonobolt audio splitter (tiny test model)", "heads": ["drums", "bass", "vocals"], "rhythm_parts": 1,
+    return {"name": "Sonobolt audio splitter (tiny test model)", "heads": list(HEADS), "sources": ["drums", "bass", "vocal"],
             "chunk": 8192, "rate": RATE, "model": {k: list(v) if isinstance(v, tuple) else v for k, v in TINY_CFG.items()}}
 
 
 def tiny_model(seed: int = 0):
-    """A ~100 k-parameter 3-head (drums, bass, vocals) BS-RoFormer for the CPU tests; the class SonoboltSplitter extends."""
-    from djai.lean.bs_roformer.bs_roformer import BSRoformer
+    """A ~100 k-parameter 3-head model for the CPU tests: ``stems_sonobolt.build`` when present, else the BS-RoFormer it extends."""
     torch.manual_seed(seed)
-    m = BSRoformer(num_stems=3, **TINY_CFG)
+    try:
+        from djai.lean import stems_sonobolt as S
+        m = S.build(TINY_CFG, len(HEADS))
+    except ImportError:
+        from djai.lean.bs_roformer.bs_roformer import BSRoformer
+        m = BSRoformer(num_stems=len(HEADS), **TINY_CFG)
     m._own3_meta = tiny_meta()
     return m
 
 
 def build_model(init: str) -> torch.nn.Module:
     """``tiny`` / ``tiny:SEED``, or a ``sonobolt-splitter-1`` checkpoint (T1a's surgery output or a ``last.pt``/``best.pt`` of
-    this script): the model is built from the checkpoint's own ``meta["model"]`` and ``rhythm_parts`` and loaded strictly.
+    this script): the model is built as ``S.build(meta["model"], len(meta["heads"]))`` and loaded strictly; the head order
+    must be drums, bass, vocals (what the losses assume).
     ``model._own3_meta`` keeps the checkpoint's metadata for the files we write."""
     if init == "tiny" or init.startswith("tiny:"):
         return tiny_model(int(init.split(":")[1]) if ":" in init else 0)
@@ -70,14 +77,16 @@ def build_model(init: str) -> torch.nn.Module:
     if not isinstance(obj, dict) or obj.get("format") != S.FORMAT:
         raise SystemExit(f"{init}: not a {S.FORMAT} checkpoint")
     meta = obj["meta"]
-    model = S.build(meta["model"], int(meta["rhythm_parts"]))
+    if tuple(meta["heads"]) != HEADS:
+        raise SystemExit(f"{init}: heads {meta['heads']} are not {list(HEADS)}")
+    model = S.build(meta["model"], len(meta["heads"]))
     model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in obj["state_dict"].items()}, strict=True)
     model._own3_meta = meta
     return model
 
 
 def set_trainable(model: torch.nn.Module, unfreeze_layers: int) -> tuple[list, list]:
-    """Heads (every ``mask_estimators.<i>``: drums, bass and vocals on the 3-head model; with rhythm_parts=2 both rhythm parts too) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
+    """Heads (every ``mask_estimators.<i>``: drums, bass, vocals) always train; the last ``unfreeze_layers`` trunk layers and the final norm train when > 0.
     Returns (head params, trunk params). Everything else is frozen."""
     depth = len(getattr(model, "layers", []))
     keep_layers = tuple(f"layers.{i}." for i in range(max(0, depth - unfreeze_layers), depth)) if unfreeze_layers else ()
@@ -191,7 +200,6 @@ def save_state(out: Path, model, ema, opt, pos: dict) -> None:
         (out / (name + ".tmp")).replace(out / name)
 
 
-FORMAT = "sonobolt-splitter-1"
 
 
 def save_weights(out: Path, ema, name: str, meta: dict) -> None:
