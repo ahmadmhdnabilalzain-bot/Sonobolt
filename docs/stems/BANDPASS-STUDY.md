@@ -25,6 +25,8 @@ Summary in six lines:
 3. Owner principles (3 Dec): gentle slopes (12-24 dB/oct, LR-type complementary splits) and **nothing above ~ 3 kHz in
    the bass stem**. Result: bass low-pass at 1200 Hz, 24 dB/oct zero-phase, −32 dB at 3 kHz (section 5.5); removed energy to
    melody. Every rule is tagged owner / source / estimate.
+   Later owner rules (3 Dec): **melody high-pass at 100 Hz** (removed part to bass) and **vocals high-pass at 80 Hz, not moved to
+   bass: discarded**, so the four stems sum to `mix − (vocal sub-80 Hz part)`; see sections 4 and 5.6.
 4. Band limits are a **leak remover for the edges** (sub rumble in vocals, hi-hat in bass, 808 sub in drums). They cannot
    separate overlapping content (kick vs 808, bass harmonics vs voice, hi-hat vs sibilance): that needs the model or a
    time-aware rule.
@@ -192,11 +194,11 @@ Overlaps that band filters cannot resolve (the interesting part):
 
 ### 3.1 (a) Post-processing on stems
 
-Examples: low-pass the bass stem, high-pass the vocals to remove rumble, control drums leakage.
+Examples: low-pass the bass stem, high-pass the vocals (owner: 80 Hz) to remove rumble, control drums leakage.
 
 | Fixes | Breaks |
 |---|---|
-| Sub-bass rumble, plosive thump and kick bleed in vocals (high-pass below ~ 45 Hz). | Real content outside the band: bass **harmonics** above a low bass cut (150 Hz low-pass deletes the bass guitar's character); a **kick click** if the drums stem is band-limited; the **808 pitch** if the bass is high-passed above its lowest note; air above a vocal low-pass (Monson [16]). |
+| Sub-bass rumble, plosive thump and kick bleed in vocals (high-pass at 80 Hz, discarded). | Real content outside the band: bass **harmonics** above a low bass cut (150 Hz low-pass deletes the bass guitar's character); a **kick click** if the drums stem is band-limited; the **808 pitch** if the bass is high-passed above its lowest note; air above a vocal low-pass (Monson [16]). |
 | Hi-hat and cymbal leak in the bass stem (low-pass reaching its stop band by 3 kHz, owner anchor). | Slap and pick transients above ~ 1.2 kHz are attenuated (−18 dB at 2 kHz, −32 dB at 3 kHz). |
 | DC and sub-audio drift. | Nothing audible. |
 
@@ -210,7 +212,7 @@ Impose a stem-specific window `g_k(f) ∈ [0,1]` on the mask: `M'_k = g_k · M_k
 constraint holds at every frame and can be soft (`g` = sigmoid in log-frequency). Limits: BS-RoFormer's mask is a free
 complex value per bin, so the net **can** violate any band the training data did not forbid, and a post-hoc `g_k`
 removes content the model had in fact right (a bass harmonic). The prior should be **only where the data back it**
-(e.g. bass above the owner's ~ 3 kHz anchor, vocals below ~ 45 Hz), not a prior on the whole octave.
+(e.g. bass above the owner's ~ 3 kHz anchor, vocals below ~ 80 Hz), not a prior on the whole octave.
 
 ### 3.3 (c) BS-RoFormer's band-split design
 
@@ -272,6 +274,11 @@ s'_k = H_k s_k + Σ_{i : D(i)=k} r_i                 (for every stem k)
 Σ_k s'_k = Σ_k H_k s_k + Σ_i r_i = Σ_k H_k s_k + Σ_i (s_i − H_i s_i) = Σ_i s_i = x.
 ```
 
+* **Owner exception (3 Dec): the vocals' sub-80 Hz part is discarded**, not moved. With `Δ = r_vocals` thrown away the identity
+  becomes `Σ_k s'_k + Δ = x`, i.e. **drums + bass + vocals + melody = mix − Δ**. `stems_bands.apply_rules` returns `Δ`
+  (`report["discarded"]`, plus `discarded_fraction_of_mix`), `check_sum(stems, mix, tol, discarded)` asserts
+  `|Σ + Δ − x| ≤ 1e-6`, and the evaluation measures `Δ` (section 6): acceptance < 0.5 % of the vocal energy on average, any
+  track above 2 % flagged. Everything else in this section is unchanged.
 * It holds for **any** `H_i`: zero-phase, causal, LR, FIR, **even time-varying or non-linear** (STFT mask, gain curves),
   as long as `r_i` is defined as `s_i − H_i(s_i)` and added somewhere. The sum is then exact to float rounding
   (checked 4e-16 for float64 / ~ 1e-7 relative in float32).
@@ -280,14 +287,14 @@ s'_k = H_k s_k + Σ_{i : D(i)=k} r_i                 (for every stem k)
   breaks by `LP_a − LP_b` in the overlap. With the complement form that cannot happen.
 * **Where phase coherence does matter** (which is why LR and zero-phase are still preferred): when the transferred part
   is added to a stem that already contains correlated energy in the same band. Example: the vocal stem's sub-60 Hz
-  rumble goes to bass; the bass stem has its own 40-60 Hz. The two pieces are components of the same acoustic event
+  rumble goes to bass (this was the first design; the owner has since made V1 a **discard**, and M1 now sends melody's sub to bass, where the same argument applies); the bass stem has its own 40-60 Hz. The two pieces are components of the same acoustic event
   split between two estimates, so adding them restores **in-phase** content only if the filter that cut the vocal had
   **zero phase** (otherwise the transferred part is delayed by the filter's group delay, up to several ms at 60 Hz, and
   partly cancels the bass). With zero-phase filtering the transferred part is exactly time-aligned. This is the
   concrete reason for `filtfilt` over a causal IIR here. For two-band recombination after independent processing (e.g.
   the mixing engine ducking a bass band) the pair must be **LR4** (`LP + HP` all-pass) or zero-phase power-complementary,
   never a plain Butterworth pair.
-* Destination rule: removed **sub** energy (≲ 120 Hz) → `bass` (the owner's rhythm side of the 3-stem view); removed
+* Destination rule: removed **sub** energy (≲ 120 Hz) → `bass`, **except the vocals' sub-80 Hz, which is discarded** (owner, 3 Dec) (the owner's rhythm side of the 3-stem view); removed
   **high** energy (≳ 4 kHz) → `melody` by default (it is "other things in the mix") or `drums` when attack-aligned
   (adaptive variant). Never to a stem that has a rule that would remove it again.
 * Order of operations: stem rules act on the **final** `d, b, v` (after `tonal_cut`, `deecho`, in `stems_local`); the
@@ -321,10 +328,10 @@ section 6). No cutoff below is measured.
 | B1 | bass | low-pass | **1200 Hz** | 2 (24) | zero | melody (variant B1b: drums if attack-aligned) | **O** (nothing above ~ 3 kHz) + E (corner and order, 5.5) | Owner anchor: reaches −32 dB at 3 kHz and −42 dB at 4 kHz, keeps 500 Hz at −0.3 dB and 1 kHz at −3.4 dB (computed). Bass harmonics to ~ 1-2 kHz [18]; above that the stem is hi-hat/vocal bleed. 150 Hz would be wrong (it deletes the bass harmonics; see 5.3). |
 | B2 | bass | adaptive harmonic ceiling, **may only lower B1's corner** (never raise it above the owner's 3 kHz anchor) | `min(1200, 40·f0_max(t))` Hz | 2 (24) | STFT mask / zero | melody | E | Where F0 tracking is reliable, tighten the corner to the 40th harmonic of the tracked note; elsewhere B1 stays. Key-aware lowest note, section 5.4. Optional, off by default. |
 | B3 | bass | none below | | | | | S | 808 and bass fundamentals reach ~ 29-31 Hz [17] and below with pitch glides; any bass high-pass would delete the pitch. Sub-audio (< 20 Hz) is left to a mastering choice, not separation. |
-| V1 | vocals | high-pass | 45 Hz | 2 (24) | zero | bass | E (gentle, generous) | Lowest sung fundamentals ~ 65-82 Hz [15]; at 65 Hz the filter is −1.8 dB, 82 Hz −0.8 dB, 45 Hz −6 dB, 20 Hz −28 dB (computed): plosive thump and kick/808 bleed fall away, the voice stays. 60 Hz would cost 4.7 dB at 65 Hz, hence the lower corner. |
+| V1 | vocals | high-pass | **80 Hz** | 2 (24) | zero | **discarded** (not moved) | **O** (80 Hz; discard) | Owner, 3 Dec: "fine adjust vocals to 80. dont move it to bass"; coordinator: discarded, since below 80 Hz in a vocal stem is mostly rumble, plosives and bleed, and sending it to melody would push it into bass through M1. `fc` is the −6 dB point. Gain at 50 / 65 / 80 / 82 / 100 / 150 / 200 Hz: −17.6 / −10.4 / −6.0 / −5.6 / −3.0 / −0.7 / −0.2 dB (computed, digital). Consequence in 5.6. |
 | V2 | vocals | none above | | | | | S | Sibilance and air to 16-20 kHz are voice [16]; no low-pass. |
 | V3 | vocals | adaptive: HF transients ≥ 6 kHz coincident with a drums attack | 6000 Hz | 2 | STFT/time gate | drums | E | The hat/cymbal that leaks into the vocal stem: moved only when a drums attack (existing `stems_local.attacks`) sits within ± 15 ms **and** the vocal has no voicing at that time. Sibilants on beat survive when the voicing test passes. |
-| M1 | melody | high-pass (sub) | 25 Hz | 2 (24) | zero | bass | E | Melody is the residual; whatever sub is left there is the sub of the bass/808 the model missed. Moving it to bass reduces melody-in-rhythm **inversely** (puts bass in the rhythm, where the owner wants it). |
+| M1 | melody | high-pass | **100 Hz** | 2 (24) | zero | bass | **O** | Owner, 3 Dec: "melody should cut at 100 Hz". `fc` = the −6 dB point ("cut at 100 Hz" read as half amplitude there). Gain at 50 / 80 / 100 / 150 / 200 Hz: −24.6 / −10.7 / −6.0 / −1.6 / −0.5 dB (computed, digital). The removed part goes to bass as a complement (sum exact). Consequences in 5.6. |
 | M2 | melody | none other | | | | | S | Melody gets only what the others give; no rule may delete mix content. |
 
 Notes:
@@ -333,7 +340,7 @@ Notes:
   `bass < 120` and `bass > 120`), use `butter(2, fc)` twice in cascade for each of LP and HP (LR4, [4][5]); the pair
   `LP + HP` is an all-pass (flat), outputs in phase. Not needed for the rules above, which are all single-edge with
   complement.
-* Rules **D1, V1, M1** only add sub energy to bass; rules **B1, B2** only add HF energy to melody; V3 and D2 are the
+* Rules **D1, M1** add sub energy to bass and **V1 discards** (owner);  rules **B1, B2** only add HF energy to melody; V3 and D2 are the
   only ones that move **audible** content, and are therefore adaptive and off by default until measured.
 * **Naming of the legacy layout**: `stems_sonobolt.legacy_layout(bass_mode="lowpass", split_hz=150)` splits the rhythm
   stem with a zero-phase 4th-order Butterworth LP at 150 Hz and uses the complement for drums (exact sum, the same method as
@@ -411,6 +418,34 @@ Test of the anchor (Step 0): on the **tune-half true bass stems**, measure the f
 (expected: very small). If it is not negligible on some tracks (synth bass leads, slapped bass), report it to the
 owner: the anchor is then removing real content on those tracks, and the acceptance rule's SDR guard shows the cost.
 
+### 5.6 Owner rules M1 (melody at 100 Hz) and V1 (vocals at 80 Hz): consequences, stated plainly
+
+Both use the same corner definition: zero-phase order 2 (24 dB/oct), `fc` = the **−6 dB** point. With `fc` = 80 Hz the
+gain is −3 dB at 100 Hz; if the owner wants "−3 dB at 100 Hz" for the melody too, that is `fc` ≈ 80 Hz, and "cut at 100 Hz" as written
+is −6 dB at 100 Hz. Computed gains (digital, `stems_bands.gain_db`):
+
+| Hz | 50 | 65 | 80 | 82 | 100 | 150 | 200 |
+|---|---|---|---|---|---|---|---|
+| M1, `fc` 100 (melody → bass) | −24.6 | −16.4 | −10.7 | −10.1 | **−6.0** | −1.6 | −0.5 |
+| V1, `fc` 80 (vocals → discard) | −17.6 | −10.4 | −6.0 | −5.6 | −3.0 | −0.7 | −0.2 |
+
+What this costs (expected, not measured):
+
+* **Melody:** low piano notes (A0-C2 is 27.5-65 Hz fundamentals), pads, synth bass-like notes and any kick-like content that the
+  models left in the melody and that lies below ~ 100 Hz move into the **bass stem** (−6 dB at 100 Hz means half the amplitude
+  moves; a 65 Hz piano fundamental is 16 dB down in melody and arrives in bass). The harmonics of those notes stay in melody.
+* **Interplay with the bass low-pass:** B1 only removes bass content above ~ 1.2 kHz, so it does not touch the sub that M1 delivers;
+  all removals are computed from the original stems, so M1's incoming part is not filtered again. The band 60-150 Hz is therefore
+  **in both** the bass stem's own content and the part M1 adds, which can double-count bass-like energy there if the model had already
+  put the same low note in both stems (they are separate estimates of the same source). It also means bass-vs-melody leak
+  at 100 Hz is now decided by the rule, not the model; the bass leakage metrics (section 6) are read per arm, `M1` alone and `all`.
+* **Vocals:** a deep male fundamental (≈ 80-100 Hz) is **attenuated** (−6 dB at 80 Hz, −3 dB at 100 Hz) and the removed part
+  is **thrown away**, together with chest resonance below 100 Hz (which sits at the edge: −3 dB at 100 Hz, −0.7 at 150 Hz). At 65 Hz
+  (bass singers) the loss is 10 dB. This is a real loss of low vocal body, the owner has chosen it; the measurement tells
+  how much (discarded share of the vocal energy per track, acceptance < 0.5 % on average, flag > 2 %) and the SDR guard shows
+  the cost against the true vocal stem. Nothing of this reaches bass or melody.
+* **Sum:** drums + bass + vocals + melody = mix − (vocal sub-80 Hz part), exactly (section 4).
+
 ## 6. Measurement plan (CPU, zero cost, no paid runs)
 
 Principle: the stems are **produced once** per system on the held-out tracks, saved as WAV (float32) to a local
@@ -434,7 +469,7 @@ is on the held-out half only.**
 
 Per system, arms from the same saved stems: `base` (no rules); each rule alone (`D1`, `V1`, `M1`, `B1`, plus adaptive
 `D2`, `V3`, `B2` as separate arms); a **slope comparison** for B1 and for each high-pass (12 vs 24 dB/oct at matched
-corners, and B1 at `fc` = 1000 / 1200 / 1500 Hz); and `all` (every accepted rule). All arms from the same saved stems, so the only
+corners, and B1 at `fc` = 1000 / 1200 / 1500 Hz); V1 at 60 / 80 / 100 Hz (what the discard costs at the owner's corner and its neighbours), M1 at 50 / 80 / 100 / 150 Hz (including the owner's 100 Hz), and `all` (every accepted rule). All arms from the same saved stems, so the only
 variable is the rule.
 
 ### Step 2: metrics on the 15 held-out tracks
@@ -472,7 +507,9 @@ percentile bootstrap, seed 20261203, as `own3_eval`):
    it should fall or stay).
 4. **Sum identity** error ≤ 1e-6, and the edge audit shows < 0.1 % of true-stem energy removed on average (< 1 % on any
    track), or the rule is declared lossy and re-tuned on the tune half only.
-5. A rule that passes 1-4 but with no measured effect (|Δ| inside noise on every metric) is **dropped**, not kept
+4b. **Vocal discard** (V1): the mean over tracks of `‖Δ‖² / ‖vocals‖²` is < 0.5 %; tracks above 2 % are listed (flagged, not
+   automatically failed); the share of total mix energy discarded is reported per track.
+5. A rule that passes 1-4b but with no measured effect (|Δ| inside noise on every metric) is **dropped**, not kept
    "for safety".
 
 Reporting: per rule a table of per-track paired differences, the mean and CI for each metric, and the removed-energy
@@ -549,7 +586,7 @@ stem), which `own3_eval` G2 catches through the melody SDR and the leak metric.
 
 ### 7.4 Implementation status (branch `claude/stems-bands-20261203`, separate draft PR)
 
-`src/djai/lean/stems_bands.py` (rules D1, B1, V1, M1; D2, B2, V3 behind `adaptive`), `tests/test_lean_stems_bands.py`,
+`src/djai/lean/stems_bands.py` (rules D1, B1, V1 (80 Hz, discard), M1 (100 Hz, to bass); D2, B2, V3 behind `adaptive`), `tests/test_lean_stems_bands.py`,
 `tools/stemlab/bands_eval.py` + `tools/stemlab/test_bands_eval.py`, the `band_rules` setting (`"off"` default, `"static"`,
 `"adaptive"`, or a list of ids) in `stems_local.SETTINGS`, read by `stems_sonobolt.split_array` and by the cascade in
 `stems_local._separate`. With the setting on, the cascade writes `other` = mix − drums − bass − vocals (after the rules) and the
