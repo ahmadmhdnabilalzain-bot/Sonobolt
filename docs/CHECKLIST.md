@@ -418,3 +418,4 @@ Includes track analysis.
 - [ ] DJAI-351 Study vynulldev/vynull, ckosmic/SliceDetails, TheMarco/claude-music-video, pgotta/Stemmy, djpinousa/Aural-Beat-Studio; copy code only where licence allows. In progress.
 - [ ] DJAI-352 No step depends on the owner listening, labelling, reviewing or approving quality; acceptance from our own measurements and automated checks, including model-based listening judges. Owner's business decisions excluded. In force.
 - [ ] DJAI-353 Study 16 DJ, rekordbox, VirtualDJ, DAW and waveform repositories (list in the ledger) as data; build our own features; copy code only where licence allows; no licence-bypass tools. In progress.
+- [ ] DJAI-354 Deep-dive extension: nine audio-analyser repositories (listed in the ledger); read code, own implementations, automated acceptance only; copy code only where licence allows (licence question open with coordinator). Deliverables docs/research/deep/{web-spectrum,analysers,dsp-misc}.md. In progress.
