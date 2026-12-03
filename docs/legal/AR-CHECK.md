@@ -148,3 +148,14 @@ Applied in Terms (Arabic) after the back-translation of the stream-only text: an
 ## Research-report wording (3 December 2026)
 
 Applied from `LEGAL-RESEARCH-2026-12-03.md` (PR #331), English and Arabic together: consumer-law savings wording and proportionality in Terms 1.4, 9.8, 9.9, 9.12, 10.8 to 10.10, 16.1, 16.2, 17.3 and 19.1; new 3.7 (personal use); 9.1 early-deletion valve; 9.2 pre-purchase statement; 9.10 cancellation wording; 9.11(b), (d), (h); 9.12 notice-period and 90-day refund (a business choice, not a legal figure); 9.13 proposal (24 months, 30 days' notice, still `[OWNER DECISION PENDING]`); Copyright sections 6 and 7; Privacy authorisation row. Terms are now 382 lines in both languages. The Authorisation term: the report names no term used by Decree-Law 38/2021 (it says "written permission"), so the Arabic is now «الإذن» with the English "Authorisation" in brackets once, in 9.11(أ); «التفويض» is gone from all three Arabic files. Still true: not blind back-translated for these additions, and no lawyer has reviewed the Arabic.
+
+## Owner decisions: 30-day retention, dormant accounts, no business accounts, single-mode Mix (3 December 2026)
+
+English and Arabic changed together (Terms 369 lines each, same clause-number sequence; Copyright 88; Privacy 171):
+
+- **Retention.** Every output stays streamable for 30 days from when it is ready, then is permanently deleted (summary, 9.1, 9.2, 9.12, Copyright section 1, Privacy rows). 9.12 refunds, on a closure not caused by the customer, the work not delivered plus a pro-rata share for each mix still inside its 30 days (price x days remaining / 30).
+- **Dormant accounts (9.13).** No sign-in for 12 months: deleted after an email notice at least 30 days before. `[OWNER DECISION PENDING]` removed from the Terms. The 12 months is the coordinator's decision on the owner's instruction ("a year or as per the standards"), not a figure from the research.
+- **No business accounts.** The "business customer" category is gone: 1.4 rewritten (individuals only, natural persons, personal non-commercial use), 4.3, 3.7, old 8.5, old 15.3, old 16.1, old 17.2/17.3, old 20.3 and the business parts of 21.1 removed. Renumbered: 15.3 (was 15.4), 16.1 (was 16.2), 17.2 (was 17.4), 20.3 (was 20.4). The consumer-law savings sentences stay (9.9, 9.12, 17.2).
+- **Authorisation documents (Privacy).** Kept while the download right exists, then 6 years after it ends or is revoked. The research report ties no article to 6 years (it calls 6 years a margin); the row cites Civil Transactions Law Article 258 (3-year limitation) and says the 6 years is our choice.
+- **Mix.** Single mode, no options: the "Full songs" row and "choose the style/preset" wording are gone; each track plays at most 2 minutes (2.1, 2.2, 3.1, 10.2). Privacy section 2 still lists "preset" among order details; not changed here.
+- Still true: not blind back-translated for these changes, and no lawyer has reviewed the Arabic.

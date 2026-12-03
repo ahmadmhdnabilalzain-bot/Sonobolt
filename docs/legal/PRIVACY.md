@@ -78,7 +78,7 @@ We do not send your audio to any outside stem-separation provider. Your audio is
 | Data | How long |
 |---|---|
 | Uploads, stems, working files and reports that quote lyrics | Deleted as soon as the mix render is ready, including our automatic check of it (the Audio deletion rule in clause 9.1 of our Terms). If a job fails, is withdrawn or is stopped, they are deleted when it ends. A job not finished within 24 hours of your confirming the order fails (Terms 9.4). As a second safeguard, a rule in our audio storage deletes any audio older than 2 days, even if our own software does not |
-| Finished mix | For as long as your account exists, so that you can stream it, then deleted when the account is closed or deleted (Terms 9.12). Your songs and stems are gone no later than 48 hours after you confirm the order. If you withdraw or we stop the job, the mix is deleted then. [OWNER DECISION PENDING]: the period of inactivity after which a mix is deleted from a dormant account (24 months is suggested; Terms 9.13). Until it is decided, no account is deleted for inactivity |
+| Finished mix (and every other output we make available to you) | 30 days from when it is ready, so that you can stream it, then permanently deleted, or sooner if the account is closed or deleted (Terms 9.12). Your songs and stems are gone no later than 48 hours after you confirm the order. If you withdraw or we stop the job, the mix is deleted then |
 | Mix held for review | Until a person decides, within the 24 hours the job has from your confirming the order. If approved in time, it is delivered and can be streamed. If declined or undecided, it is deleted |
 | Mix we cannot make available to stream | Held while we keep trying, for up to 24 hours after it was ready, then deleted and the order cancelled (Terms 9.9) |
 | Files from an order that was interrupted before it started, and temporary files from the quality check | Deleted once they are older than 24 hours |
@@ -89,13 +89,13 @@ We do not send your audio to any outside stem-separation provider. Your audio is
 | Date of birth of someone under 18 who tries to sign up | Not kept |
 | Deletion log | 6 years from the deletion |
 | Evidence record | 6 years from the date of the job, then deleted. Why 6 years: under UAE law a claim for harm can be brought up to 3 years after the claimant learns of it (Civil Transactions Law, Article 258), rights holders often learn late, and we need the record while a claim over the job is likely. If a claim or criminal case is pending when the 6 years end, we keep the record for it until it is over |
-| Licensed-download request and authorisation documents | For as long as the download right exists, then for a claims period of [OWNER DECISION PENDING] after it ends or is revoked, then deleted. If a claim is pending when the period ends, we keep them until it is over |
+| Licensed-download request and authorisation documents | For as long as the download right exists, then 6 years after it ends or is revoked, then deleted. The 6 years is our choice: a claim for harm can be brought up to 3 years after the claimant learns of it (Civil Transactions Law, Federal Decree-Law 25/2025, Article 258), and we keep a margin, as we do for the evidence record. If a claim is pending when the period ends, we keep them until it is over |
 | Intros: reason record for a track we could not make | For as long as your account exists, so that the same track cannot be ordered again (Terms 10.11): the SHA-256 hash of the upload, a reason code and the date, with no audio and no file name |
 | Order record, including song titles, file names and the hashed IP address | 6 years from the date of the job, then deleted, for the same reason |
 | Block-list hash of a file named in a valid copyright notice | 6 years from the notice |
 | Invoice | 7 years after the end of the calendar year it belongs to, for tax and accounting law |
 | Takedown notices, counter-notices and strike records | 6 years from the last event in the case |
-| Account details | Until you delete your account or it is closed, then deleted within 30 days, and your mixes are deleted when it is closed (Terms 9.12). After that we keep only the other records in this table. Your name, email and date of birth stay in the sign-up record for its period |
+| Account details | Until you delete your account or it is closed, then deleted within 30 days, and your mixes are deleted when it is closed (Terms 9.12). An account with no sign-in for 12 months is deleted, after we email you at least 30 days before (Terms 9.13). After that we keep only the other records in this table. Your name, email and date of birth stay in the sign-up record for its period |
 | Audio we must keep under a legal requirement or for a specific legal claim | Only for that purpose, until it ends |
 | Server logs | Up to 30 days |
 | Analytics events from PostHog | 12 months, then deleted |
