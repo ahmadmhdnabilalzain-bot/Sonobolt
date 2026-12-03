@@ -8,7 +8,12 @@ for this instruction are **not** added here (the brief allowed one file); the co
 customer's library **as long as the account exists** (until they delete it or close the account, like Spotify); songs and
 stems are still deleted when the mix is ready (DJAI-157). (2) The UI is a **simple player** (play/pause, seek, lock-screen
 controls) with invisible protections behind it (no download button or file URL, sign-in, short-lived signed stream
-pieces, rate limits); **no DRM**. Watermark and AES-128 HLS below stay recommendations, not decisions.
+pieces, rate limits); **no DRM**. Watermark and AES-128 HLS below stay recommendations, not decisions. (3) **Stream-only covers every product,
+Intros included.** A customer who wants a file must show the record label's or rights holder's written authorisation
+(the "licensed download" exception, section 4a). Owner, 3 Dec: "even for the intro its just stream. if they wanna
+download, they have to share the copyright approval from record label."
+Legal text for this is drafted separately in `docs/legal/TERMS.md` and `docs/legal/COPYRIGHT.md` (another PR); this spec
+does not edit them and only references them.
 
 Owner, 3 Dec 2026, verbatim: "another fundamental change to the app. no more downloading option. people can stream from
 the app only. but we need to make sure that it keeps working even if someone minimize the window on phone or laptop if
@@ -184,11 +189,30 @@ later keeps a lossless master, size is about 10 times larger (not proposed).
 - Mail templates (`web/mail.py`): "download link, 24 h" becomes "your mix is ready, listen in your account".
 - Site copy: `site-v3/src/app/copy.mjs`, FAQ and pricing pages that say "download" or "24 hour link".
 
-**Intros product (PR #324 branch `claude/intros-product-spec-20261203`, AED 5 per track, `docs/products/INTROS-PRODUCT.md`).**
-It also delivers files. Under stream-only each intro is a short clip played in the same player; the customer's real use is
-dropping the intro **before a track in a DJ's own software**, which needs the file. **This is a product conflict the owner
-must decide**: (a) intros are stream-only too (then they are nearly useless to DJs), or (b) intros are the one
-downloadable product (its own clause, watermark on, short retention). I recommend asking before building either.
+**Intros product (PR #324 branch `claude/intros-product-spec-20261203`, AED 5 per track, `docs/products/INTROS-PRODUCT.md`).
+Decided: stream-only too.** Each intro is a short clip played in the same player and kept in the library. A DJ who
+needs the file for their own software uses the licensed download exception below. Product risk to note: this makes
+Intros less useful to the DJs who would buy them, so expect the exception path to carry real volume for that product; the
+INTROS spec's delivery section needs the same edit when #324 rebases.
+
+**4a. Licensed download exception (owner, 3 Dec).** The default path stays stream-only. A customer may get a file only
+by showing written authorisation from the record label or rights holder of **every song in that job**.
+1. Customer opens the job, chooses "Request a file", uploads the authorisation (PDF or image, size and type allowlist,
+   virus scan as for uploads in `avscan.py`) and states the rights holder, the songs covered and the date.
+2. The upload goes to a separate **authorisation store** (not the audio store; never public; own container).
+3. An **admin reviews** it (`routes/admin.py`): approve or refuse with a reason. The audit record holds who, when, which
+   document (SHA-256 and id), which job, the decision and the reason; it is append-only like the deletion log.
+4. On approval the customer gets a **short-lived signed download for that job only** (single use or a few uses, 10
+   minutes, bound to the session). Every download is logged. The right can be revoked (a takedown or a bad document) and
+   revocation also ends any future download.
+5. Downloaded files carry the per-order **watermark** if the owner adopts it (open decision 4); the exception is the
+   strongest reason to adopt it, since a downloaded file leaves our control.
+6. Honest limits: we cannot verify a label's letter is genuine; the admin checks form and consistency, and the customer
+   warrants the document is genuine in the Terms. Approval is our decision, not a legal finding about the licence.
+**Retention of authorisation documents:** kept as long as the download right exists, plus a claims period; **length left
+open for the lawyer** (propose the same period as the evidence record in `PRIVACY.md`, to be confirmed). A refused
+request's document is deleted after the refusal and any appeal window. The documents hold personal and commercial data,
+so they go in the Privacy retention table and the processors list. Terms wording is in the separate legal PR.
 
 **Offline listening.** Spotify-style offline needs an encrypted local cache in a native app (Keychain/Keystore key, licence
 expiry, periodic online check). Not possible reliably in a web page (a Service Worker can cache segments, but the user can
@@ -211,12 +235,13 @@ the site is installable but has no offline behaviour; do not add one for audio.
 | S2 | Player component and Media Session | `site-v3/src/app/player.js` (new), `site-v3/src/app/mixes.js`, `site-v3/src/css/*`, `copy.mjs` | One `<audio>`, controls, chapters from the plan, `setPositionState`, resume position (S1 API `PUT /api/jobs/{id}/position`), keyboard, RTL, no `AudioContext`. Remove the download button (`mixes.js:30`). |
 | S3 | HLS render and delivery | `src/djai/lean/web/hls.py` (new, ffmpeg), `pipeline.py` (one added step after the critic), `routes/mixes.py` (playlist and segment routes), `site-v3/src/app/player.js` (hls.js branch, behind S2) | `ffmpeg -i mix.wav -c:a aac -b:a 128k -f hls -hls_time 6 -hls_segment_type fmp4 -hls_playlist_type vod`; optional AES-128 key file via `-hls_key_info_file`. Delete segments and keys with the mix in `retention.py` (add them to the allowlist, log hashes as today). Vendor hls.js locally, pinned, no CDN (`site-v3/build.mjs` copy list, CSP in `_headers`). |
 | S4 | Retention and mail | `retention.py`, `settings.py`, `mail.py`, `notices.py`, tests | Mix kept until the customer deletes it or the account closes (remove `retention_hours` and the 48 h cap for the **mix only**; keep both for songs and stems); a separate audio container without the 2 day lifecycle rule (`infra/`); a "delete this mix" action; dormant-account sweep if the owner agrees. Email says "ready", with a link to the page. Update `app.refuse_unready_production` limits (`app.py:126 to 135`). |
-| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for open owner decisions 1 to 3. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
+| S5 | Legal and copy | `site-v3/src/legal/*`, `docs/legal/*`, `site-v3/src/app/copy.mjs`, FAQ pages, `docs/legal/CHECKLIST.md` | Wait for open owner decisions 1 to 3. Terms 9 and Copyright wording is taken from the separate legal PR (licensed download clause); do not edit those clauses here. EN and AR together. Compliance tests in `tests/` check the 24 h strings; update them with the text. |
 | S6 | Watermark on by default and listening position cleanup | `pipeline.py`, `settings.py`, `docs/SETUP.md` | After owner supplies the key (OWNER-LATER item 5). Measure survival through AAC 128 kbps first (a unit test on a synthetic signal plus one owner-listened real mix; both reported separately). |
+| S8 | Licensed download exception | `web/routes/admin.py`, new `web/authorisations.py`, `web/routes/mixes.py` (signed single-job download route, after S1), `web/retention.py` (authorisation store rule), `site-v3/src/app/mixes.js` (request form and status), admin page in `static/`, tests | Section 4a. Depends on S1 (signed URL helper) and S2. The Terms and Copyright text come from the separate legal PR; S5 only references it and must not edit those clauses. Can run in parallel with S3 to S7. |
 | S7 | Device test report | `docs/STREAM-DEVICE-TEST.md` (new) only | Owner or local session runs the manual checklist below on real phones and writes results. Gate before the words "like Spotify" appear anywhere. |
 
-S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. Intros
-(PR #324) rebases onto S1 after open owner decision 5.
+S1 and S2 can run in parallel (S2 mocks the API). S3 depends on S1 and S2. S4 and S5 are independent of S3. S8 needs S1 and S2. Intros
+(PR #324) rebases onto S1 and drops its file delivery.
 
 **Tests**
 - Unit (CI, `pytest`): token HMAC and expiry; wrong account 403; expired 410; Range 206 with `Content-Range`; byte-cap 429;
@@ -248,7 +273,8 @@ Still open:
 3. **Dormant accounts.** Delete the library after a long inactivity (suggest 24 months, two warnings), or keep forever?
 4. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
    Watermark key (OWNER-LATER item 5) needed first.
-5. **Intros (AED 5):** stream-only too, or the single downloadable product? (A DJ needs the file.)
+5. **Authorisation documents.** Retention length (lawyer), who may approve (owner only or support staff), and whether one
+   label letter may cover a whole job or must be per song. (Intros itself is decided: stream-only.)
 6. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
    (Capacitor) date for offline and guaranteed lock-screen behaviour?
 7. **Format order.** Progressive first then HLS (proposed), or straight to HLS?
