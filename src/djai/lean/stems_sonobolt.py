@@ -22,7 +22,7 @@ What the app loses without a separate bass stem (grep, 3 Dec 2026): ``analyze.ST
 vocals + other + bass), ``energy.py:235`` (``bass_rel_db``), ``mix/deck.py`` ``exit_stems_of`` / ``entry_bass_of``
 (both return None without a ``bass`` stem), ``mix/render.py`` ``_stems_out`` (drums + bass leave together) and
 ``_bass_held`` (holds the incoming bass down; with a silent bass it is a no-op), ``chooser.py`` ``_kick_db`` (needs
-``entry_bass``) and ``_stems_drop_db`` / ``_hold_of``. With ``bass_mode="empty"`` the drums stem carries the bass, so
+``entry_bass``) and ``_stems_drop_db`` / ``_hold_of``. With ``bass_mode="empty"`` (the default is the approximate ``"lowpass"``) the drums stem carries the bass, so
 "drums out" also removes the bass (as it did), but "bass held back under the incoming song" cannot happen and the
 kick-vs-bass checks have nothing to read. ``"lowpass"`` restores a bass stem at about 150 Hz; it moves kick body and
 808 sub into ``bass`` and leaves a bass guitar's upper harmonics in ``drums``, so it is approximate.
@@ -47,6 +47,7 @@ from . import SAMPLE_RATE, ModelError
 from .audio_io import load as load_audio
 from . import stems_local as L
 
+RHYTHM_SOURCES = ("drums", "bass")     # owner: rhythm includes the bass (bass guitar / 808)
 NAME = "Sonobolt audio splitter"
 FORMAT = "sonobolt-splitter-1"
 VERSION = "0.1.0"
@@ -166,7 +167,7 @@ def _unwrap(obj) -> dict:
     return obj
 
 
-def map_keys(keys, rhythm_sources=("drums",), vocals_source="vocal", instruments=MEGA53_INSTRUMENTS) -> dict[str, str]:
+def map_keys(keys, rhythm_sources=RHYTHM_SOURCES, vocals_source="vocal", instruments=MEGA53_INSTRUMENTS) -> dict[str, str]:
     """``{new key: old key}`` for the splitter. Trunk keys keep their name; ``mask_estimators.<i>.*`` of each rhythm
     source becomes ``mask_estimators.0..n-1.*`` (in the order given) and the vocal source ``mask_estimators.<n>.*``;
     every other head is dropped. Raises ``ModelError`` for an unknown head name or a head with no keys."""
@@ -196,7 +197,7 @@ def map_keys(keys, rhythm_sources=("drums",), vocals_source="vocal", instruments
     return out
 
 
-def surgery_state(state: dict, rhythm_sources=("drums",), vocals_source="vocal", dtype: str = "float16") -> dict:
+def surgery_state(state: dict, rhythm_sources=RHYTHM_SOURCES, vocals_source="vocal", dtype: str = "float16") -> dict:
     """The splitter's state dict from a Mega53 one (tensors cast to ``dtype``, a copy per kept head)."""
     import torch      # deferred: torch is optional and heavy
 
@@ -207,7 +208,7 @@ def surgery_state(state: dict, rhythm_sources=("drums",), vocals_source="vocal",
             for new, old in mapping.items()}
 
 
-def make_meta(model_cfg: dict, rhythm_sources=("drums",), vocals_source="vocal", dtype="float16",
+def make_meta(model_cfg: dict, rhythm_sources=RHYTHM_SOURCES, vocals_source="vocal", dtype="float16",
               stage="S1: Mega53 trunk, heads re-pointed, untrained") -> dict:
     return {"name": NAME, "version": VERSION, "parent": PARENT, "stage": stage, "heads": list(HEADS),
             "rhythm_parts": len(rhythm_sources), "rhythm_sources": list(rhythm_sources),
@@ -226,11 +227,25 @@ def save(state: dict, meta: dict, out_path) -> Path:
     return out
 
 
-def surgery(mega53_ckpt_path, out_path, *, rhythm_sources=("drums",), vocals_source="vocal", dtype="float16",
+def save_checkpoint(model, meta: dict, path) -> Path:
+    """Write a trained ``SonoboltSplitter`` as a splitter checkpoint (``best.pt`` / ``last.pt``) that ``load_splitter``
+    reads. ``meta`` is the surgery's (``read_meta``) with ``stage`` etc. updated; ``rhythm_parts`` must match the model.
+    Weights are saved in ``meta["dtype"]`` (default float32 for a training checkpoint: pass ``dtype`` in meta)."""
+    parts = getattr(model, "rhythm_parts", None)
+    if parts is None or int(meta.get("rhythm_parts", parts)) != parts:
+        raise ModelError("meta['rhythm_parts'] does not match the model")
+    import torch      # deferred: torch is optional and heavy
+    dt = {"float16": torch.float16, "float32": torch.float32, "bfloat16": torch.bfloat16}[meta.get("dtype", "float32")]
+    meta = {**meta, "dtype": meta.get("dtype", "float32")}
+    state = {k: v.detach().cpu().to(dt) if v.is_floating_point() else v.detach().cpu() for k, v in model.state_dict().items()}
+    return save(state, {k: v for k, v in meta.items() if k not in ("bytes", "key_counts")}, path)
+
+
+def surgery(mega53_ckpt_path, out_path, *, rhythm_sources=RHYTHM_SOURCES, vocals_source="vocal", dtype="float16",
             yaml_path=None, model_cfg=None, verify=True, stage="S1: Mega53 trunk, heads re-pointed, untrained") -> dict:
     """Cut the Mega53 checkpoint down to the splitter and write it to ``out_path``; returns the metadata.
-    ``rhythm_sources=("drums", "bass")`` starts rhythm as drums + bass (3 estimators, about 65 M parameters);
-    the default is the design doc's single drums copy (about 53 M, 106 MB at fp16). ``yaml_path`` reads the trunk from the
+    The default ``rhythm_sources=("drums", "bass")`` starts rhythm as drums + bass (3 estimators, 63.4 M parameters,
+    about 127 MB at fp16); ``("drums",)`` is the single-head variant (51.1 M, about 102 MB). ``yaml_path`` reads the trunk from the
     release yaml, else the config in the design doc is used. With ``verify`` the file is loaded back strictly into a
     freshly built model before it is committed."""
     import torch      # deferred: torch is optional and heavy
@@ -240,6 +255,7 @@ def surgery(mega53_ckpt_path, out_path, *, rhythm_sources=("drums",), vocals_sou
         raw = torch.load(mega53_ckpt_path, map_location="cpu", weights_only=True, mmap=True)
     except Exception as exc:
         raise ModelError(f"{mega53_ckpt_path}: would not load ({type(exc).__name__}: {exc})") from exc
+    n_source = len(_unwrap(raw))
     state = surgery_state(raw, rhythm_sources, vocals_source, dtype)
     del raw
     meta = make_meta(cfg, rhythm_sources, vocals_source, dtype, stage)
@@ -248,6 +264,9 @@ def surgery(mega53_ckpt_path, out_path, *, rhythm_sources=("drums",), vocals_sou
                                                          for k, v in state.items()}, strict=True)
     save(state, meta, out_path)
     meta["bytes"] = Path(out_path).stat().st_size
+    meta["key_counts"] = {"kept": len(state), "trunk": sum(not k.startswith("mask_estimators.") for k in state),
+                          "head_keys": sum(k.startswith("mask_estimators.") for k in state),
+                          "source_keys": n_source, "dropped": n_source - len(state)}
     return meta
 
 
@@ -387,14 +406,14 @@ def separate(src, out_dir=None, settings: dict | None = None, *, model_loader=No
 BASS_SPLIT_HZ = 150.0
 
 
-def legacy_layout(stems: dict, rate: int = SAMPLE_RATE, bass_mode: str = "empty", split_hz: float = BASS_SPLIT_HZ) -> dict:
+def legacy_layout(stems: dict, rate: int = SAMPLE_RATE, bass_mode: str = "lowpass", split_hz: float = BASS_SPLIT_HZ) -> dict:
     """Map rhythm/vocals/melody to the drums/bass/vocals/melody layout of ``stems_local`` and the web app, keeping
     drums + vocals + melody == mix (so ``web.stems.local``'s ``other = melody - bass`` still works). Returns arrays
     ``drums``, ``bass``, ``vocals``, ``melody`` (``melody`` includes ``bass``, like the cascade's) and ``approximate``.
 
-    * ``"empty"`` (default): drums = rhythm (it holds the bass too), bass = silence. Honest: there is no bass stem.
-    * ``"lowpass"``: bass = rhythm below ``split_hz`` (zero-phase 4th-order Butterworth), drums = the rest. APPROXIMATE:
-      kick body and 808 sub move into ``bass`` and a bass guitar's harmonics stay in ``drums``."""
+    * ``"lowpass"`` (default, so deck/chooser features keep a bass input): bass = rhythm below ``split_hz`` (zero-phase 4th-order Butterworth), drums = the rest. APPROXIMATE:
+      kick body and 808 sub move into ``bass`` and a bass guitar's harmonics stay in ``drums``.
+    * ``"empty"``: drums = rhythm (it holds the bass too), bass = silence. Honest: there is no bass stem."""
     rhythm, vocals, melody = (np.asarray(stems[k], np.float32) for k in ("rhythm", "vocals", "melody"))
     if bass_mode == "empty":
         bass = np.zeros_like(rhythm)
@@ -415,7 +434,7 @@ def separate_to_stems_local(mix: np.ndarray, out: Path, cfg: dict, started: floa
         model_loader = None     # stems_local's own default loads MSST weights by name: not ours
     model = (model_loader or load_splitter)(path, cfg)
     stems = split_array(mix, model, cfg, started=started, progress=progress, log=log)
-    lay = legacy_layout(stems, SAMPLE_RATE, cfg.get("sonobolt_bass", "empty"))
+    lay = legacy_layout(stems, SAMPLE_RATE, cfg.get("sonobolt_bass", "lowpass"))
     files = {"drums": lay["drums"], "vocals": lay["vocals"], "melody": lay["melody"], "rhythm": stems["rhythm"]}
     if cfg["bass"]:
         files["bass"] = lay["bass"]
@@ -441,16 +460,19 @@ def load(ckpt, device: str | None = None):
 def _main(argv=None) -> int:
     import argparse
     import json
-    ap = argparse.ArgumentParser(prog="python -m djai.lean.stems_sonobolt",
-                                 description="Cut a Mega53 checkpoint down to the Sonobolt splitter (surgery).")
-    ap.add_argument("--ckpt", required=True, help="Mega53 v1.0.21 checkpoint")
-    ap.add_argument("--config", help="Mega53 yaml (model: section); default is the design doc's reading")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--report", help="write the metadata as JSON here")
-    ap.add_argument("--rhythm", default="drums", help="comma list of Mega53 heads for rhythm, e.g. drums,bass")
-    ap.add_argument("--dtype", default="float16", choices=("float16", "float32", "bfloat16"))
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.stems_sonobolt", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sp = sub.add_parser("surgery", help="cut a Mega53 checkpoint down to the splitter")
+    sp.add_argument("--ckpt", required=True, help="Mega53 v1.0.21 checkpoint")
+    sp.add_argument("--config", help="Mega53 yaml (model: section); default is the design doc's reading")
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--report", help="write the metadata plus key-mapping counts as JSON here")
+    sp.add_argument("--rhythm-sources", default=",".join(RHYTHM_SOURCES), help="Mega53 heads summed into rhythm")
+    sp.add_argument("--vocals-source", default="vocal")
+    sp.add_argument("--dtype", default="float16", choices=("float16", "float32", "bfloat16"))
     a = ap.parse_args(argv)
-    meta = surgery(a.ckpt, a.out, rhythm_sources=tuple(a.rhythm.split(",")), yaml_path=a.config, dtype=a.dtype)
+    meta = surgery(a.ckpt, a.out, rhythm_sources=tuple(a.rhythm_sources.split(",")), vocals_source=a.vocals_source,
+                   yaml_path=a.config, dtype=a.dtype)
     if a.report:
         Path(a.report).write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in meta.items() if k != "model"}))

@@ -49,7 +49,7 @@ def test_constants_match_the_release_config():
 def test_map_keys_names(mega_like):
     keys = list(mega_like.state_dict())
     assert any(k.startswith("mask_estimators.52.") for k in keys)
-    m = S.map_keys(keys)
+    m = S.map_keys(keys, ("drums",))
     heads = {k.split(".")[1] for k in m if k.startswith("mask_estimators.")}
     assert heads == {"0", "1"}
     assert all(old.startswith("mask_estimators.15.") for new, old in m.items() if new.startswith("mask_estimators.0."))
@@ -80,7 +80,7 @@ def test_unwrap_prefixes(mega_like):
 
 
 def test_surgery_state_drops_heads_and_loads(mega_like):
-    sd = S.surgery_state(mega_like.state_dict(), dtype="float32")
+    sd = S.surgery_state(mega_like.state_dict(), ("drums",), dtype="float32")
     assert not any(k.startswith("mask_estimators.2.") for k in sd)
     split = S.build(tiny_cfg(), 1)
     split.load_state_dict(sd, strict=True)
@@ -91,7 +91,7 @@ def test_surgery_state_drops_heads_and_loads(mega_like):
 def test_heads_reproduce_the_source_heads(mega_like):
     """S1's check: the splitter's rhythm/vocals equal Mega53's drums/vocal outputs."""
     split = S.build(tiny_cfg(), 1)
-    split.load_state_dict(S.surgery_state(mega_like.state_dict(), dtype="float32"), strict=True)
+    split.load_state_dict(S.surgery_state(mega_like.state_dict(), ("drums",), dtype="float32"), strict=True)
     split.eval()
     x = torch.from_numpy(song(0.3).T[None, :, :8192].copy())
     with torch.no_grad():
@@ -118,7 +118,7 @@ def test_surgery_file_roundtrip_and_metadata(mega_like, tmp_path):
     src = tmp_path / "mega.ckpt"
     torch.save(mega_like.state_dict(), src)
     out = tmp_path / "out" / "split.pt"
-    meta = S.surgery(src, out, model_cfg=tiny_cfg(), dtype="float16")
+    meta = S.surgery(src, out, model_cfg=tiny_cfg(), dtype="float16", rhythm_sources=("drums",))
     assert out.exists() and meta["bytes"] == out.stat().st_size
     assert out.stat().st_size < src.stat().st_size / 8
     got = S.read_meta(out)
@@ -126,7 +126,7 @@ def test_surgery_file_roundtrip_and_metadata(mega_like, tmp_path):
     assert got["parent"].startswith("Mega53") and got["stage"] and got["version"]
     assert got["rhythm_parts"] == 1 and got["rhythm_sources"] == ["drums"] and got["vocals_source"] == "vocal"
     assert got["model"]["freqs_per_bands"] == list(S._default_bands()) and got["model"]["dim"] == 32
-    assert {k: v for k, v in got.items() if k != "bytes"} == {k: v for k, v in meta.items() if k != "bytes"}
+    assert {k: v for k, v in got.items() if k != "bytes"} == {k: v for k, v in meta.items() if k not in ("bytes", "key_counts")}
     model = S.load_splitter(out, {**FAST})
     assert model.device == "cpu" and model.chunk == S.CHUNK and model.meta["name"] == S.NAME
     assert not list(tmp_path.glob("out/*.part"))
@@ -146,7 +146,7 @@ def test_surgery_rejects_bad_files(tmp_path):
 def ckpt(mega_like, tmp_path_factory):
     d = tmp_path_factory.mktemp("sb")
     torch.save(mega_like.state_dict(), d / "mega.ckpt")
-    S.surgery(d / "mega.ckpt", d / "split.pt", model_cfg=tiny_cfg(), dtype="float32")
+    S.surgery(d / "mega.ckpt", d / "split.pt", model_cfg=tiny_cfg(), dtype="float32", rhythm_sources=("drums",))
     meta_chunk = CHUNK
     obj = torch.load(d / "split.pt", weights_only=True)
     obj["meta"]["chunk"] = meta_chunk          # a short chunk keeps the CPU test fast
@@ -198,10 +198,11 @@ def test_legacy_layout_keeps_the_sum():
     rng = np.random.default_rng(1)
     st = {k: (0.1 * rng.standard_normal((RATE, 2))).astype(np.float32) for k in ("rhythm", "vocals", "melody")}
     mix = st["rhythm"] + st["vocals"] + st["melody"]
-    e = S.legacy_layout(st)
+    e = S.legacy_layout(st, bass_mode="empty")
     assert not e["approximate"] and not e["bass"].any() and np.array_equal(e["drums"], st["rhythm"])
     assert np.abs(e["drums"] + e["vocals"] + e["melody"] - mix).max() < 1e-6
-    lp = S.legacy_layout(st, bass_mode="lowpass")
+    lp = S.legacy_layout(st)       # the default is the approximate low-pass split
+    assert lp["approximate"]
     assert lp["approximate"] and lp["bass"].any()
     assert np.abs(lp["drums"] + lp["vocals"] + lp["melody"] - mix).max() < 1e-5
     assert np.abs(lp["melody"] - lp["bass"] - st["melody"]).max() < 1e-6      # web's other = melody - bass is our melody
@@ -223,12 +224,31 @@ def test_stems_local_recipe_hook(ckpt, tmp_path):
     assert L.SETTINGS["recipe"] == "cascade"       # the default is unchanged until the model passes its gates
 
 
-def test_load_contract_and_cli(mega_like, ckpt, tmp_path):
+def test_load_contract(ckpt):
     f = S.load(ckpt, "cpu")
     mix = song(0.5)
     r = f(mix)
     assert set(r) == {"rhythm", "vocals", "melody"} and np.abs(r["rhythm"] + r["vocals"] + r["melody"] - mix).max() < 1e-5
+
+
+def test_defaults_and_cli_and_save_checkpoint(mega_like, tmp_path):
+    import json
+    assert S.RHYTHM_SOURCES == ("drums", "bass") and L.SETTINGS["sonobolt_bass"] == "lowpass"
     torch.save(mega_like.state_dict(), tmp_path / "m.ckpt")
-    # the CLI has no flag for the tiny config, so only its failure path is exercised here (real yaml absent)
+    meta = S.surgery(tmp_path / "m.ckpt", tmp_path / "d.pt", model_cfg=tiny_cfg())
+    assert meta["rhythm_parts"] == 2 and meta["rhythm_sources"] == ["drums", "bass"]
+    kc = meta["key_counts"]
+    assert kc["kept"] + kc["dropped"] == kc["source_keys"] and kc["dropped"] > 0 and kc["head_keys"] > 0
+    # save_checkpoint: a "trained" model written back is read by load_splitter, with updated stage
+    model = S.build(tiny_cfg(), 2)
+    m2 = {**S.read_meta(tmp_path / "d.pt"), "stage": "F1 step 100"}
+    S.save_checkpoint(model, m2, tmp_path / "best.pt")
+    assert S.read_meta(tmp_path / "best.pt")["stage"] == "F1 step 100"
+    assert S.load_splitter(tmp_path / "best.pt", {**FAST}).meta["rhythm_parts"] == 2
     with pytest.raises(ModelError):
-        S._main(["--ckpt", str(tmp_path / "missing.ckpt"), "--out", str(tmp_path / "o.pt")])
+        S.save_checkpoint(model, {**m2, "rhythm_parts": 1}, tmp_path / "bad.pt")
+    # the CLI: argument parsing and the failure path (the tiny config has no yaml)
+    with pytest.raises(ModelError):
+        S._main(["surgery", "--ckpt", str(tmp_path / "none.ckpt"), "--out", str(tmp_path / "o.pt"),
+                 "--rhythm-sources", "drums,bass", "--vocals-source", "vocal"])
+    assert json.loads(json.dumps(meta))["name"] == S.NAME
