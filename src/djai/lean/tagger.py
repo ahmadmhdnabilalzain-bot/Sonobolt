@@ -98,6 +98,10 @@ class Cnn14Inference:
             raise ValueError("Cnn14 vocabulary order mismatch.")
 
     def __call__(self, waveform):
+        return self.embed(waveform)[0]
+
+    def embed(self, waveform):
+        """(527 scores, 2048-d fc1 embedding) of the same forward pass; ``__call__`` returns the scores only."""
         import torch     # deferred: torch is optional and heavy, only the tagger needs it
         import torch.nn.functional as f     # deferred: same reason (torch)
         s = self.state
@@ -119,6 +123,6 @@ class Cnn14Inference:
             x = x.amax(dim=2) + x.mean(dim=2)
             x = f.relu(f.linear(x, s["fc1.weight"], s["fc1.bias"]))
             result = torch.sigmoid(f.linear(x, s["fc_audioset.weight"], s["fc_audioset.bias"]))[0]
-            if not torch.isfinite(result).all():
+            if not torch.isfinite(result).all() or not torch.isfinite(x).all():
                 raise ValueError("Nonfinite Cnn14 scores.")
-            return result.numpy()
+            return result.numpy(), x[0].numpy()

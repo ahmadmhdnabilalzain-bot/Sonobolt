@@ -56,6 +56,7 @@ from pathlib import Path
 import numpy as np
 
 from . import energy as en
+from . import timbre
 from .audio_io import to_mono
 
 log = logging.getLogger("djai.lean.setplan")     # not __name__: under python -m that is __main__
@@ -415,6 +416,15 @@ def _attach_energy(prof: dict, nn: str, work: Path, energy: str, provider, force
     return prof
 
 
+def _attach_timbre(prof: dict, tdir: Path, record: dict, force: bool) -> dict:
+    """Add ``prof["timbre"]`` (mean Cnn14 embedding, cached in ``tracks/NN/timbre.json``) when the local tagger is
+    installed or a cache exists; otherwise the profile has no embedding and ordering ignores timbre."""
+    t = timbre.track_timbre(tdir, record, force=force)
+    if t:
+        prof["timbre"] = {k: t[k] for k in ("embedding", "windows", "method", "limits")}
+    return prof
+
+
 def song_profile(nn, work_dir: str | Path, *, force: bool = False,
                  energy: str = "audio", provider=None) -> dict:
     """Profile of analysed song ``nn`` (key, energy, BPM), cached as
@@ -442,7 +452,7 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
             prof["energy"], prof["normalised"] = energy_score(prof["components"])
             prof["beats_per_bar"] = int(record["grid"].get("beats_per_bar") or 4)   # half/double meter check
             prof["bpm_in"], prof["bpm_out"] = entry_exit_bpm(record, _read_structure(tdir))
-            return _attach_energy(prof, nn, work, energy, provider, force)
+            return _attach_timbre(_attach_energy(prof, nn, work, energy, provider, force), tdir, record, False)
     bars = record["grid"]["bars"]
     first, end = played_section(record)
     t0, t1 = float(bars[first]), float(bars[end])
@@ -471,7 +481,7 @@ def song_profile(nn, work_dir: str | Path, *, force: bool = False,
                        "Energy: weighted heuristic of loudness, drum onset rate, brightness, BPM, "
                        "chorus lift; not listener-validated."]}
     cache.write_text(json.dumps(prof, indent=1, ensure_ascii=False))
-    return _attach_energy(prof, nn, work, energy, provider, force)
+    return _attach_timbre(_attach_energy(prof, nn, work, energy, provider, force), tdir, record, force)
 
 
 # ---------------------------------------------------------------- transitions
@@ -538,6 +548,8 @@ def _energy_term(step: float, direction: int) -> float:
 
 
 TRANSITION_WEIGHTS = {"bpm": 0.40, "key": 0.35, "energy": 0.25}
+TIMBRE_WEIGHT = 0.10    # added to a feasible score x timbre.similarity (0..1) when both songs have an embedding; else 0.
+                        # Soft preference, author's judgement, not fitted; never decides feasibility.
 
 
 def energy_rule_excess(step: float, direction: int, max_drop: float | None = MAX_ENERGY_DROP,
@@ -569,7 +581,9 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
     bpm: 1 - gap/10 (half/double pairs -0.1, they need a half-time blend);
     key: Camelot relation (same 1, adjacent .85, relative .8, diagonal .4, else 0),
     pulled toward 0.5 when either key confidence < 0.05 (or unknown);
-    energy: ``_energy_term`` for the step b - a in ``direction``.
+    energy: ``_energy_term`` for the step b - a in ``direction``;
+    timbre: ``TIMBRE_WEIGHT`` x ``timbre.similarity`` (cosine of the songs' mean Cnn14 embeddings), added only when both
+    profiles carry an embedding, so a feasible score can reach 1 + TIMBRE_WEIGHT; absent embedding = no term.
     An infeasible pair (> 10 BPM even with half/double, or different meters) has
     feasible=False and score -inf. ``energy_rule_ok`` / ``energy_rule_excess`` report the adjacent
     energy rule (``energy_rule_excess``); its penalty is applied by the planner,
@@ -589,7 +603,9 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
     step = float(b["energy"]) - float(a["energy"])
     s_en = _energy_term(step, direction)
     w = TRANSITION_WEIGHTS
-    score = w["bpm"] * s_bpm + w["key"] * s_key + w["energy"] * s_en if feasible else -math.inf
+    s_tim = timbre.similarity(a, b)
+    score = (w["bpm"] * s_bpm + w["key"] * s_key + w["energy"] * s_en
+             + (TIMBRE_WEIGHT * s_tim if s_tim is not None else 0.0)) if feasible else -math.inf
     return {"from": a["id"], "to": b["id"], "bpm_a": a["bpm"], "bpm_b": b["bpm"],
             "bpm_out_a": round(bpm_out(a), 2), "bpm_in_b": round(bpm_in(b), 2),
             "bpm_gap": round(gap, 2), "bpm_mode": mode, "meet_bpm": None if not feasible else
@@ -601,7 +617,8 @@ def transition_score(a: dict, b: dict, direction: int = 1, *,
             "energy_rule_excess": round(ex := energy_rule_excess(step, direction, max_energy_drop,
                                                                  max_energy_jump), 3),
             "energy_rule_ok": ex <= 1e-9,
-            "parts": {"bpm": round(s_bpm, 3), "key": round(s_key, 3), "energy": round(s_en, 3)},
+            "parts": {"bpm": round(s_bpm, 3), "key": round(s_key, 3), "energy": round(s_en, 3),
+                      **({"timbre": round(s_tim, 3)} if s_tim is not None else {})},
             "score": score if not feasible else round(score, 4)}
 
 
