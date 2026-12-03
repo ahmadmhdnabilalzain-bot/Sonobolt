@@ -422,20 +422,21 @@ def test_arabic_song_counts_agree_with_the_number(n, words):
     assert mail.songs_ar(n) == words
 
 
-def test_lyrics_lookup_is_off_in_production_unless_switched_on(tmp_path, monkeypatch):
-    """C14: no API call in the customer's analysis path by default; transcribed words only."""
+def test_lyrics_lookup_is_on_by_default_and_off_with_the_switch(tmp_path, monkeypatch):
+    """DJAI-339: the reference lookup is allowed in production (title, artist, duration only); DJAI_LYRICS_REF=off
+    forbids it and the analysis falls back to the transcribed words."""
     asked = []
-    monkeypatch.setattr(lyrics_ref, "search_lrclib", lambda *a, **k: asked.append(a) or [])
+    monkeypatch.setattr(lyrics_ref, "search_lrclib", lambda *a, **k: asked.append((a, k)) or [])
     monkeypatch.setattr(lyrics_ref, "track_meta", lambda d: {"title": "Song", "artist": "A", "duration": 200})
-    monkeypatch.delenv("DJAI_LYRICS_LOOKUP", raising=False)
+    monkeypatch.delenv("DJAI_LYRICS_REF", raising=False)
     monkeypatch.setenv("DJAI_PRODUCTION", "1")
-    assert lyrics_ref.fetch_reference(tmp_path) is None and asked == []
-    monkeypatch.setenv("DJAI_LYRICS_LOOKUP", "1")
-    lyrics_ref.fetch_reference(tmp_path, refresh=True)
-    assert len(asked) == 1
-    monkeypatch.delenv("DJAI_PRODUCTION")
-    monkeypatch.setenv("DJAI_LYRICS_LOOKUP", "0")
+    lyrics_ref.fetch_reference(tmp_path)
+    assert len(asked) == 1 and asked[0][0] == ("Song", "A", 200)            # nothing but title, artist, duration
+    monkeypatch.setenv("DJAI_LYRICS_REF", "off")
     assert lyrics_ref.fetch_reference(tmp_path, refresh=True) is None and len(asked) == 1
+    monkeypatch.setenv("DJAI_LYRICS_REF", "on")
+    lyrics_ref.fetch_reference(tmp_path, refresh=True)
+    assert len(asked) == 2
 
 
 def test_trade_name_in_arabic_is_the_licence_text():

@@ -13,9 +13,14 @@ can belong to another edit of the song (the alignment step in ``structure``
 re-times every line on this file's own Whisper words). Offline / no match ->
 ``None`` (callers fall back to ASR-only structure).
 
-Switch (AGENTS.md: no API calls in the analysis path; CODE-CHANGES C14): ``DJAI_LYRICS_LOOKUP=1`` allows the
-LRCLIB request, ``0`` forbids it. Unset, it is off when ``DJAI_PRODUCTION=1`` (the customer app) and on
-elsewhere (research runs). Off, nothing is sent and the structure and word timing use the transcribed words only.
+Use (owner decision 3 Dec 2026, DJAI-339): the lookup is INTERNAL evidence for sections and line timing and is
+allowed in production. Only title, artist and duration are sent, never audio. The fetched text stays in the job's work
+directory (``lyrics_ref.json``) and goes with the job; it is never written into the analysis record, a log or Git and
+never shown to a customer. Scraped lyric sites and NetEase are never used.
+
+Switch: ``DJAI_LYRICS_REF=on|off`` (default on) allows / forbids the request; off, nothing is sent and structure and
+word timing use the transcribed words only. ``DJAI_LYRICS_REF_TIMEOUT_S`` (default 15) bounds each request and the
+whole lookup is bounded at ``LOOKUP_DEADLINE_S``; a timeout or any failure degrades to ASR-only (and is not cached).
 """
 from __future__ import annotations
 
@@ -34,10 +39,21 @@ API = "https://lrclib.net/api"
 USER_AGENT = "Sonobolt/1.0 (https://sonobolt.com; support@sonobolt.com)"          # C9: who is asking, and how to reach us
 CACHE_NAME = "lyrics_ref.json"
 
+LOOKUP_DEADLINE_S = 45.0       # whole lookup (all queries and retries), not just one request
+_OFF = {"off", "0", "false", "no"}
+
+
 def lookup_allowed() -> bool:
-    """Whether this process may ask LRCLIB (module doc). Read at each call."""
-    value = os.environ.get("DJAI_LYRICS_LOOKUP", "").strip()
-    return value == "1" if value else os.environ.get("DJAI_PRODUCTION") != "1"
+    """Whether this process may ask LRCLIB (module doc): ``DJAI_LYRICS_REF`` is not off. Read at each call."""
+    return os.environ.get("DJAI_LYRICS_REF", "on").strip().lower() not in _OFF
+
+
+def request_timeout() -> float:
+    """Per-request timeout in seconds: ``DJAI_LYRICS_REF_TIMEOUT_S`` (default 15)."""
+    try:
+        return max(1.0, float(os.environ.get("DJAI_LYRICS_REF_TIMEOUT_S", "15")))
+    except ValueError:
+        return 15.0
 
 
 # ---------------------------------------------------------------- metadata
@@ -311,7 +327,7 @@ def _get(session, url: str, params: dict, timeout: float):
 
 
 def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: float = 15.0,
-                  session=None, retries: int = 1) -> list[dict]:
+                  session=None, retries: int = 1, deadline_s: float = LOOKUP_DEADLINE_S) -> list[dict]:
     """All candidates from get + search queries (deduplicated by id). Raises
     ``ConnectionError`` only when every query failed (one 5xx is tolerated)."""
     import requests     # deferred: requests is only needed when LRCLIB is queried
@@ -336,15 +352,20 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
         if (rt, ra) != (t, a):
             queries.append(("search", {"track_name": rt, "artist_name": ra} if ra else {"q": rt}))
     errors = 0
+    t_end = time.monotonic() + deadline_s
     for kind, params in queries:
         res = None
+        if time.monotonic() > t_end:        # out of time: stop asking, keep what came back
+            errors += 1
+            continue
         for attempt in range(retries + 1):
             try:
                 res = _get(s, f"{API}/{kind}", params, timeout)
                 break
             except Exception:
-                if attempt == retries:
+                if attempt == retries or time.monotonic() > t_end:
                     errors += 1
+                    break
                 else:
                     time.sleep(1.5 * (attempt + 1))
         if isinstance(res, dict):
@@ -362,7 +383,7 @@ def search_lrclib(title: str, artist: str, duration: float | None, *, timeout: f
 
 
 def fetch_reference(track_dir: str | Path, *, refresh: bool = False, offline: bool = False,
-                    timeout: float = 15.0, session=None) -> dict | None:
+                    timeout: float | None = None, session=None) -> dict | None:
     """Cached LRCLIB reference for ``tracks/NN`` or ``None`` (not found / offline).
 
     The cache keeps negative results too (``found: false``) so a batch does not
@@ -381,9 +402,9 @@ def fetch_reference(track_dir: str | Path, *, refresh: bool = False, offline: bo
     meta = track_meta(track_dir)
     if not meta.get("title"):
         return None
-    try:
+    try:       # only title, artist and duration leave the machine
         cands = search_lrclib(meta["title"], meta.get("artist", ""), meta.get("duration"),
-                              timeout=timeout, session=session)
+                              timeout=timeout if timeout is not None else request_timeout(), session=session)
     except Exception:
         return None          # offline / provider down: degrade, do not cache
     best = best_candidate(cands, meta.get("duration"), clean_title(meta["title"]), meta.get("artist", ""))

@@ -348,3 +348,139 @@ def test_report_is_numbers_only_and_leaks_no_lyric_text(tmp_path):
         assert f'"{w}"' not in text and f" {w} " not in text
     with pytest.raises(ValueError):
         AV.numbers_only({"line": "some words"})
+
+
+# ------------------------------------------------------------------ section evidence from the reference lines
+from djai.lean.structure.refevidence import section_evidence      # noqa: E402
+
+V1 = ["amber windows watch the sleepy town", "paper boats go drifting past the mill",
+      "somebody left a candle on the stair", "morning finds the river running still"]
+CH = ["hold the lantern high tonight", "we are brighter than the sky", "carry every little light", "never let the colours die"]
+V2 = ["copper wires hum across the field", "children chase the shadows down the lane",
+      "winter keeps a secret in the barn", "nobody remembers who left the rain"]
+BR = ["slow the engines down", "listen to the tide"]
+
+
+def _song(structure):
+    """ref lines and Whisper words laid out one line per 3 s, in the given order of line lists."""
+    ref, words, t = [], [], 2.0
+    for block in structure:
+        for text in block:
+            ref.append({"t": t, "text": text})
+            for k, w in enumerate(text.split()):
+                words.append({"word": w, "start": t + 0.1 + k * 0.3, "end": t + 0.35 + k * 0.3, "p": 0.9})
+            t += 3.0
+    return ref, words, t
+
+
+def test_chorus_lines_are_found_and_repeat_ids_are_stable():
+    ref, words, end = _song([V1, CH, V2, CH, BR, CH])
+    lines, info = align_lines(ref, words, end)
+    assert info["coverage"] == 1.0
+    ev = section_evidence(lines)
+    kinds = [e["kind"] for e in ev["lines"]]
+    assert ev["chorus_found"]
+    assert kinds[:4] == ["verse_candidate"] * 4 and kinds[4:8] == ["chorus_candidate"] * 4
+    assert kinds[8:12] == ["verse_candidate"] * 4 and kinds[12:16] == ["chorus_candidate"] * 4
+    assert kinds[16:18] == ["verse_candidate"] * 2 and kinds[18:22] == ["chorus_candidate"] * 4
+    ids = [e["repeat_id"] for e in ev["lines"]]
+    assert ids[4:8] == ids[12:16] == ids[18:22]                              # same line sung again, same id
+    assert len(set(ids[:4] + ids[8:12] + ids[16:18])) == 10                    # verse lines are all different
+    assert [e["repeats"] for e in ev["lines"][4:8]] == [3] * 4
+    blocks = [(b["kind"], b["n_lines"]) for b in ev["blocks"]]
+    assert blocks == [("verse_candidate", 4), ("chorus_candidate", 4), ("verse_candidate", 4),
+                      ("chorus_candidate", 4), ("verse_candidate", 2), ("chorus_candidate", 4)]
+    ch_blocks = [b["block_id"] for b in ev["blocks"] if b["kind"] == "chorus_candidate"]
+    assert len(set(ch_blocks)) == 1                                           # one chorus, three occurrences
+    assert ev["lines"][4]["start_s"] == pytest.approx(lines[4]["onset"], abs=1e-3)
+    # stable: same input -> same evidence; different timing (words shifted) -> same ids
+    again = section_evidence(align_lines(ref, words, end)[0])
+    assert again == ev
+    shifted = [{**w, "start": w["start"] + 7.0, "end": w["end"] + 7.0} for w in words]
+    ev2 = section_evidence(align_lines([{**r, "t": r["t"] + 7.0} for r in ref], shifted, end + 7.0)[0])
+    assert [e["repeat_id"] for e in ev2["lines"]] == ids
+
+
+def test_evidence_per_bar_and_no_evidence_cases():
+    ref, words, end = _song([V1, CH, V2, CH])
+    lines, _ = align_lines(ref, words, end)
+    bars = [2.0 + 6.0 * i for i in range(int((end - 2.0) / 6.0) + 1)]          # a bar every 2 lines
+    ev = section_evidence(lines, bars)
+    assert ev["bars"][:2] == ["verse_candidate"] * 2 and ev["bars"][2:4] == ["chorus_candidate"] * 2
+    assert len(ev["bars"]) == len(bars) - 1
+    assert section_evidence([])["chorus_found"] is False and section_evidence(lines[:2])["lines"] == []
+    no_repeat, w2, e2 = _song([V1, V2])
+    assert not section_evidence(align_lines(no_repeat, w2, e2)[0])["chorus_found"]
+
+
+# ------------------------------------------------------------------ the reference text never leaves the work dir
+MARKER = "zxqmarkerphrase"
+
+
+def test_reference_text_is_in_the_work_dir_only(tmp_path, monkeypatch, caplog, capsys):
+    """Plant a marker in the reference text; it may be in <track>/lyrics_ref.json and nowhere else we write."""
+    import logging
+    caplog.set_level(logging.DEBUG)
+    monkeypatch.delenv("DJAI_LYRICS_REF", raising=False)
+    monkeypatch.setenv("DJAI_PRODUCTION", "1")
+    d = tmp_path / "tracks" / "01"
+    d.mkdir(parents=True)
+    monkeypatch.setattr(L, "track_meta", lambda _d: {"title": "Song", "artist": "A", "duration": 200.0})
+    lines_text = [f"{MARKER} {t}" if i == 4 else t for i, t in enumerate(V1 + CH + V2 + CH)]
+    lrc = "\n".join(f"[{int(2 + 3 * i) // 60:02d}:{(2 + 3 * i) % 60:02d}.00]{t}" for i, t in enumerate(lines_text))
+    sent = []
+
+    class S:
+        def get(self, url, params=None, timeout=None, headers=None):
+            sent.append(dict(params))
+            return _Resp(None, 404) if url.endswith("/get") else _Resp(
+                [{"id": 1, "trackName": "Song", "artistName": "A", "duration": 200.0, "syncedLyrics": lrc}])
+
+    ref = L.fetch_reference(d, session=S())
+    assert ref and MARKER in (d / "lyrics_ref.json").read_text()                # the work dir holds it
+    assert all(set(p) <= {"track_name", "artist_name", "duration", "q"} for p in sent)   # no audio, no text sent
+    assert all(MARKER not in json.dumps(p) for p in sent)
+    ref_lines = L.reference_lines(ref)
+    words = _words(" ".join(lines_text))
+    aligned, info = align_lines(ref_lines, words, 80.0)
+    outputs = [json.dumps(section_evidence(aligned, [2.0 + 6 * i for i in range(12)])), json.dumps(info),
+               json.dumps(AV.compare(aligned, words, ["night"]))]
+    out = tmp_path / "report.json"
+    out.write_text(outputs[2])
+    outputs.append(out.read_text())
+    outputs += [caplog.text, capsys.readouterr().out, capsys.readouterr().err]
+    for o in outputs:
+        assert MARKER not in o.lower() and "amber windows" not in o.lower()
+    for f in tmp_path.rglob("*"):                                               # every file written, under tracks/ or not
+        if f.is_file() and f != d / "lyrics_ref.json":
+            assert MARKER not in f.read_text(errors="ignore")
+
+
+def test_lookup_switch_timeout_and_failure_fallback(tmp_path, monkeypatch):
+    d = tmp_path / "tracks" / "01"
+    d.mkdir(parents=True)
+    monkeypatch.setattr(L, "track_meta", lambda _d: {"title": "Song", "artist": "A", "duration": 200.0})
+    for v in ("off", "OFF", "0", "false"):
+        monkeypatch.setenv("DJAI_LYRICS_REF", v)
+        assert not L.lookup_allowed()
+    monkeypatch.delenv("DJAI_LYRICS_REF")
+    assert L.lookup_allowed()
+    assert L.fetch_reference(d, session=_Rec()) is None                          # nothing found: no reference
+    monkeypatch.setenv("DJAI_LYRICS_REF", "off")
+    s = _Rec()
+    assert L.fetch_reference(d, refresh=True, session=s) is None and s.params == []   # off: nothing sent
+    monkeypatch.setenv("DJAI_LYRICS_REF", "on")
+    monkeypatch.setenv("DJAI_LYRICS_REF_TIMEOUT_S", "3")
+    assert L.request_timeout() == 3.0
+    seen = {}
+
+    class Boom:
+        def get(self, url, params=None, timeout=None, headers=None):
+            seen["timeout"] = timeout
+            raise TimeoutError("slow")
+
+    monkeypatch.setattr(L.time, "sleep", lambda s: None)
+    assert L.fetch_reference(d, refresh=True, session=Boom()) is None            # failure -> ASR-only
+    assert seen["timeout"] == 3.0
+    n = len(list(d.glob("lyrics_ref.json")))
+    assert n == 1                                                                # only the earlier not-found cache
