@@ -170,7 +170,7 @@ later keeps a lossless master, size is about 10 times larger (not proposed).
   Terms and in the sign-up flow that the customer loses the mixes, and offer a **final reminder before deletion**.
 - **Copyright exposure grows:** the service now holds third-party music (inside mixes) for years instead of 24 hours.
   The "private tool, no catalogue, no sharing" position in `COPYRIGHT.md` still holds only because streaming is
-  private to the account. Flag for the lawyer (DJAI-105).
+  private to the account. Covered by the legal research report (PR #331); the owner decided no lawyer will review (DJAI-336).
 
 **Wording that must change (every place found):**
 - `site-v3/src/legal/TERMS.md` clauses 1 summary (lines 15 to 16), 3.3, 5.5, 9 (title "Download period and deletion",
@@ -182,8 +182,8 @@ later keeps a lossless master, size is about 10 times larger (not proposed).
   new row: stream logs (session id, bytes served, time) with a retention period. Streaming adds a data category (listening
   position, bytes served, IP in access logs).
 - `COPYRIGHT.md` line 9 and line 47 ("disable the download link": now "disable streaming access"), plus `docs/legal/*`
-  mirrors and the `.ar.md` Arabic versions (all six pairs). Legal-checklist item: has a lawyer reviewed that "stream only"
-  is acceptable consumer terms in the UAE (no lawyer has read these documents yet, DJAI-105).
+  mirrors and the `.ar.md` Arabic versions (all six pairs). Legal check for "stream only" as consumer terms in the UAE: the research report (PR #331),
+  not a lawyer (owner, DJAI-336: "my lawyer wont review. do your own research").
 - A consumer-fairness point for the owner: someone who paid AED 800 for an 8 h mix and **cannot keep it** may complain.
   The refund path (Terms 10.7) should cover "stream faulty or unavailable", and "streaming only, kept while your account exists" must be stated before payment.
 - Mail templates (`web/mail.py`): "download link, 24 h" becomes "your mix is ready, listen in your account".
@@ -209,8 +209,8 @@ by showing written authorisation from the record label or rights holder of **eve
    strongest reason to adopt it, since a downloaded file leaves our control.
 6. Honest limits: we cannot verify a label's letter is genuine; the admin checks form and consistency, and the customer
    warrants the document is genuine in the Terms. Approval is our decision, not a legal finding about the licence.
-**Retention of authorisation documents:** kept as long as the download right exists, plus a claims period; **length left
-open for the lawyer** (propose the same period as the evidence record in `PRIVACY.md`, to be confirmed). A refused
+**Retention of authorisation documents:** kept as long as the download right exists, plus a claims period; **length to be set
+from the research (#331)** (propose the same period as the evidence record in `PRIVACY.md`, to be confirmed). A refused
 request's document is deleted after the refusal and any appeal window. The documents hold personal and commercial data,
 so they go in the Privacy retention table and the processors list. Terms wording is in the separate legal PR.
 
@@ -293,10 +293,10 @@ Still open:
 2. **Backups.** Keep "no backup" (a lost mix is re-run or refunded), or keep redundant copies of mixes and say so?
 3. **Dormant accounts.** Delete the library after a long inactivity (suggest 24 months, two warnings), or keep forever?
 4. **Release gate.** Confirm that stream-only, new Terms/Copyright/Privacy (EN+AR) and `TERMS_VERSION` re-acceptance go
-   live together, and the exact checkout-declaration text (section 5a (b)) once the lawyer has seen it.
+   live together, and the declaration text (section 5a (b)); both checked by research, #331.
 5. **Watermark and AES-128 HLS.** Adopt as the invisible protections behind the simple player? (Recommended; cheap.)
    Watermark key (OWNER-LATER item 5) needed first.
-6. **Authorisation documents.** Retention length (lawyer), who may approve (owner only or support staff), and whether one
+6. **Authorisation documents.** Retention length (set from the research, #331), who may approve (owner only or support staff), and whether one
    label letter may cover a whole job or must be per song. (Intros itself is decided: stream-only.)
 7. **iPhone promise.** Launch with "listen in Safari" and a device test, and no PWA claim until S7 passes? Native app
    (Capacitor) date for offline and guaranteed lock-screen behaviour?
