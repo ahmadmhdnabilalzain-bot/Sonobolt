@@ -40,7 +40,11 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-ra"
+markers = [
+    "slow: renders real audio or takes more than 5 s (measured 3 Dec 2026); PR CI runs -m \"not slow\", the nightly runs everything",
+]
 
 [tool.setuptools.package-data]
 djai = ["lean/hear/*.json", "lean/ears/*.json", "lean/genre_rules.json", "lean/web/static/*"]

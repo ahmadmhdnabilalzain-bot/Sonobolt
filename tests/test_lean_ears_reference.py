@@ -188,6 +188,7 @@ def test_shipped_profile_is_aggregate_numbers_only():
         assert not any(k.startswith("_") for k in region)
 
 
+@pytest.mark.slow
 def test_mix_checks_are_advisory_except_a_flipped_channel_which_blocks(tmp_path):
     """On a render: the checks run and stay advisory; a phase flip is physics, so it blocks."""
     out = tmp_path / "mix"
