@@ -238,6 +238,11 @@ def test_stop_rule():
     assert T.stop_rule([v(5, 9), v(6, 9)], 2, 0.2) is None
 
 
+needs_s = pytest.mark.skipif(__import__("importlib").util.find_spec("djai.lean.stems_sonobolt") is None,
+                             reason="reloading a checkpoint needs djai.lean.stems_sonobolt (PR #329)")
+
+
+@needs_s
 def test_cli_end_to_end_tiny(synth_root, tmp_path, monkeypatch):
     data = tmp_path / "data"
     data.mkdir()
@@ -304,6 +309,7 @@ def test_val_heldout_is_refused_without_the_flag(synth_root, tmp_path):
                 "--val", "held-out"])
 
 
+@needs_s
 def test_checkpoints_are_sonobolt_splitter_1_and_reload_without_base(synth_root, tmp_path):
     run_train(synth_root, tmp_path / "ck", tmp_path, max_usd=10, max_steps=4, seed=0)
     for name in ("last.pt", "best.pt"):
