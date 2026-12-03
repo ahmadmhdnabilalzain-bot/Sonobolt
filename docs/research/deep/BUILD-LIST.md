@@ -1,6 +1,6 @@
 # Ranked build list from the repo deep dives (3 Dec 2026)
 
-**Source:** 284 findings from 12 study PRs (#347, #349, #350, #353–#361), merged into 50 duplicate groups. The table is in each study doc. Four more studies are still running (web-spectrum, analysers, dsp-misc, virtualdj); their items are added when they land.
+**Source:** 284 findings from 12 study PRs (#347, #349, #350, #353–#361), merged into 50 duplicate groups. The table is in each study doc. Studies #364, #365, #367 and #369 have since landed; their items are 46–54.
 
 **Ranking:** customer impact first. Then whether an automated test can prove the item without the owner listening (DJAI-352). Then effort.
 
@@ -131,6 +131,39 @@ Each item gives its sources as `PR finding`, a short description, and in bracket
     - Bug on main, `web/routes/mixes.py` `download()`: any request starting `bytes=0-` counts as a download, so probes and normal first fetches are counted.
 45. **Stem-driven reactive preview visuals.**
     - Sources: 356 F1/F2/F4, 347 8.8.
+
+## Package I — Spectrum, source quality and DSP contracts (from #364, #365, #369)
+
+46. **Calibrated band spectrum builder.**
+    - Sources: 369 VIS-2/3/4, 364 T1–T4/A2/A3.
+    - A log/mel-hybrid band grid built from the actual sample rate, with bands per octave set by canvas width. Welch PSD, calibrated dBFS: a −6.02 dBFS sine reads within 0.5 dB.
+    - [`analysis/spectrum.py`, `analysis/bands.py`]
+47. **Spectrogram strip in the record.**
+    - Sources: 369 top-2, 364 T14, 365 top-5.
+    - uint8 log-frequency bands at about 10 fps, indexed by playback time. It is served beside the waveform, so the stream-only site needs no live analyser.
+    - Size cap: 600 kB per 4 min.
+48. **Source-quality detectors.**
+    - Sources: 364 A5/T13.
+    - The lossy-encode cutoff (99 % occupied bandwidth) and a 50/60 Hz mains-hum comb, stored as record fields.
+49. **DSP contract tests.**
+    - Sources: 364 A6–A10, 367 F2, 355 10, 361 22.
+    - Filter response at 22.05, 44.1 and 48 kHz, crossover sums (`waveform.split_bands` is −0.20/+0.28 dB today), short and 8-bit inputs, no NaN or −Inf, and rate invariance.
+50. **Onset-agreement and beat-support figures.**
+    - Sources: 365 top-3, 367 F16.
+    - Built in package A.
+51. **Second independent tempo and beat estimators.**
+    - Sources: 367 F13/F14/F7.
+    - IOI clusters plus a multi-agent tracker, reported as agreement only. Built in package B; this is item 14.
+52. **Tuning in cents and key segments.**
+    - Sources: 365 top-1/2/4.
+    - Built in package G.
+53. **One waveform look.**
+    - Source: 369 top-5.
+    - The same dB scale in the engine and the browser (today gamma 0.6 against −48..0 dB), plus a spectral-centroid hue byte.
+    - Built in package H, after PR-5.
+54. **GPU data-texture renderer and ballistics.**
+    - Sources: 369 top-3, 364 T7–T9.
+    - Built in package H, phase 2.
 
 ## Dropped by the owner (3 Dec 2026)
 
