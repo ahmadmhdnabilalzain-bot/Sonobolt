@@ -570,7 +570,7 @@
    "dispatch_max_usd": 1.0
   },
   "own3-train": {
-   "_note": "Sonobolt own 3-stem model, stages F1 (frozen trunk, 2 heads), F2 (last 4 depths + heads), D1 (distillation on teacher-labelled mixes). Workflow input `version` = the stage (f1|f2|d1). Runs python -m tools.stemtrain.own3.train --stage <F1|F2|D1> --init <ckpt> --data <dir> --out <dir> --max-usd <n> (the CLI is built by session T1b; its output names are matched in pod.sh) on the licence-safe TUNE half only (the held-out ids are refused in the data), then scores the checkpoint on the 15 held-out tracks and pairs it with R0 (G1 after f1, G2 after f2). Init: f1 from own3-surgery's own3_init.pt, f2 from f1's own3_f1_best.pt, d1 from f2's own3_f2_best.pt (assets of the weights release, newest run id). Needs the own3-baseline zip in djai-private-runpod-out; d1 also needs an own3-data-*.tar of teacher-labelled mixes in the weights release. Outputs: own3_<stage>_best.pt to the draft release, text to the artifact. A pod cannot run F2's 7.4 GPU h estimate in one life (max 5.5 h): the CLI must checkpoint and the job be dispatched again. Estimates: f1 US$1-2, f2 US$2-4, d1 US$6-9 over several dispatches.",
+   "_note": "Sonobolt own 3-stem model, stages F1 (frozen trunk, 2 heads), F2 (last 4 depths + heads), D1 (distillation on teacher-labelled mixes). Workflow input `version` = the stage (f1|f2|d1) for a fresh start, or STAGE-cont (f1-cont, ...) to resume the earlier dispatch's --out. Runs python -m tools.stemtrain.own3.train --stage <F1|F2|D1> --init <ckpt> [--base own3_init.pt] --data <dir> --out <dir> --max-usd <n> --usd-per-hour 0.82 --max-seconds <time left - 15 min> (CLI of PR #327). --data is an unpacked dir: licence-safe/ (the TUNE half only, fetched on the pod; the held-out ids are refused, exit 5) plus drums/ and teacher/<id>/{mix,rhythm,vocals}.wav from an own3-data-*.tar in the weights release (D1). Init: f1 from own3-surgery's own3_init.pt; f2 from f1's own3_f1_best.pt and d1 from f2's, both with --base own3_init.pt (newest run id of each asset). Each dispatch uploads own3_<stage>_best.pt, _last.pt, _resume-state.pt and _resume-adam.pt (about 0.5 GB with the Adam state) to the weights release, and scores best on the 15 held-out tracks paired with R0 (G1 after f1, G2 after f2); a -cont dispatch restores those four and the CLI resumes by itself. -cont versions need the earlier dispatch's assets: with none, the release download fails and no pod is created. Needs the own3-baseline zip in djai-private-runpod-out. A pod life is at most 5.5 h, F2's 7.4 GPU h estimate takes two dispatches. Estimates: f1 US$1-2, f2 US$2-4, d1 US$6-9 over several dispatches.",
    "entry": "tools/runpod/own3/train.sh",
    "ship": [
     "constraints-lean.txt",
@@ -620,18 +620,47 @@
    "versions": [
     "f1",
     "f2",
-    "d1"
+    "d1",
+    "f1-cont",
+    "f2-cont",
+    "d1-cont"
    ],
    "version_inputs": {
     "f1": [
      "own3-surgery-*-own3_init.pt"
     ],
     "f2": [
-     "own3-train-*-own3_f1_best.pt"
+     "own3-train-*-own3_f1_best.pt",
+     "own3-surgery-*-own3_init.pt"
     ],
     "d1": [
      "own3-train-*-own3_f2_best.pt",
+     "own3-surgery-*-own3_init.pt",
      "own3-data-*.tar"
+    ],
+    "f1-cont": [
+     "own3-surgery-*-own3_init.pt",
+     "own3-train-*-own3_f1_best.pt",
+     "own3-train-*-own3_f1_last.pt",
+     "own3-train-*-own3_f1_resume-state.pt",
+     "own3-train-*-own3_f1_resume-adam.pt"
+    ],
+    "f2-cont": [
+     "own3-train-*-own3_f1_best.pt",
+     "own3-surgery-*-own3_init.pt",
+     "own3-train-*-own3_f2_best.pt",
+     "own3-train-*-own3_f2_last.pt",
+     "own3-train-*-own3_f2_resume-state.pt",
+     "own3-train-*-own3_f2_resume-adam.pt"
+    ],
+    "d1-cont": [
+     "own3-train-*-own3_f2_best.pt",
+     "own3-surgery-*-own3_init.pt",
+     "own3-data-*.tar",
+     "own3-train-*-own3_d1_best.pt",
+     "own3-train-*-own3_d1_last.pt",
+     "own3-train-*-own3_d1_resume-state.pt",
+     "own3-train-*-own3_d1_resume-adam.pt"
     ]
    }
   },

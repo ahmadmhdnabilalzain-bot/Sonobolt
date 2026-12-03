@@ -23,7 +23,7 @@ draft release `djai-private-runpod-out` (`runpod-<job>-<run id>.zip`), readable 
 
 **3 Dec 2026, own 3-stem jobs added (no run yet, nothing spent).** `tools/runpod/jobs.json` now holds `own3-baseline` (R0 and
 R0c on the 15 held-out licence-safe tracks, estimate US$1-2, max_usd at most 2.50), `own3-surgery` (Mega53 v1.0.21 cut to the
-Sonobolt 2-head start, US$0.2-0.5, at most 1.00), `own3-train` (version = stage f1 | f2 | d1; US$1-2, 2-4, 6-9 over several
+Sonobolt 2-head start, US$0.2-0.5, at most 1.00), `own3-train` (version = stage f1 | f2 | d1, or f1-cont | f2-cont | d1-cont to resume the earlier dispatch's --out from the weights release; US$1-2, 2-4, 6-9 over several
 dispatches, at most 4.00 a dispatch) and `own3-eval` (version = init | f1 | f2 | d1; US$0.3-0.6, at most 1.00). All use the
 existing runner: read-only prints the plan, prices and balance without creating a pod; paid needs `max_usd` (hard cap 6.00),
 the printed `baseline` balance and a dispatch from main; a pod is named `sonobolt-run-<job>-<deadline epoch>` and deletes itself
@@ -35,5 +35,5 @@ step asks the three hosts for file lists from the runner (read-only reports, pai
 repeats it, first prints Mega53's head names (`own3_eval.py heads`, stops if `drums`, `bass` or `vocal` is missing), fetches the 15 tracks in 3 rounds and stops with exit 4 before installing torch unless all 15 are complete and
 sha256-checked (`OWN3_MIN_TRACKS`). The runner's network is not the pod's, so a pass on the runner is a warning that did not
 fire, not a guarantee. `own3-train` and `own3-surgery` stop with exit 2 before the install when `tools/stemtrain/own3/train.py` or
-`src/djai/lean/stems_sonobolt/surgery.py` (sessions T1b and T1a) is not in the shipped tree; their command-line argument names
-in `tools/runpod/own3/pod.sh` are assumptions to reconcile when those merge.
+`src/djai/lean/stems_sonobolt/surgery.py` (sessions T1b and T1a) is not in the shipped tree; the train job's command line follows PR #327's CLI (checked against its report, not run); the surgery job's argument names
+in `tools/runpod/own3/pod.sh` are still an assumption to reconcile with T1a.

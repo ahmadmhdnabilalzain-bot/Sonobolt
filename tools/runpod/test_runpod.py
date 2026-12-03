@@ -599,19 +599,25 @@ def test_own3_baseline_costs_one_to_two_dollars_and_takes_no_version():
 def test_own3_train_stage_is_the_version_and_inputs_chain_through_the_weights_release():
     jobs = R.load("jobs.json")
     j = R.validate_job("own3-train", jobs)
-    assert j["versions"] == ["f1", "f2", "d1"]
+    assert j["versions"] == ["f1", "f2", "d1", "f1-cont", "f2-cont", "d1-cont"]
     for v in j["versions"]:
         assert R.with_version(j, v)["version"] == v
-    for bad in ["", "f3", "F1"]:
+    for bad in ["", "f3", "F1", "f1cont"]:
         with pytest.raises(R.Refused, match="needs version"):
             R.with_version(j, bad)
     vi = j["version_inputs"]
-    assert vi["f1"] == ["own3-surgery-*-own3_init.pt"] and vi["f2"] == ["own3-train-*-own3_f1_best.pt"]
-    assert "own3-train-*-own3_f2_best.pt" in vi["d1"] and set(vi) == set(j["versions"])
+    assert set(vi) == set(j["versions"])
+    init = "own3-surgery-*-own3_init.pt"
+    assert vi["f1"] == [init]
+    assert set(vi["f2"]) == {"own3-train-*-own3_f1_best.pt", init}          # F2/D1 also need the surgery output (--base)
+    assert {"own3-train-*-own3_f2_best.pt", init, "own3-data-*.tar"} == set(vi["d1"])
+    for st in ("f1", "f2", "d1"):                                           # a resume restores the whole --out of the last dispatch
+        assert set(vi[f"{st}-cont"]) == set(vi[st]) | {f"own3-train-*-own3_{st}_{x}" for x in ("best.pt", "last.pt", "resume-state.pt", "resume-adam.pt")}
+        assert not any("resume" in x for x in vi[st])                       # a fresh start asks for none (the download would fail)
     assert j["inputs"] == {"release": "djai-private-runpod-out", "patterns": ["runpod-own3-baseline-*.zip"]}     # R0's numbers
-    # the asset names the pod looks for are the ones the runner gives (<job>-<run id>-<file>)
-    assert "own3-train-123-own3_f1_best.pt".startswith("own3-train-") and R.fnmatch.fnmatch("own3-train-123-own3_f1_best.pt", vi["f2"][0])
-    assert R.fnmatch.fnmatch("own3-surgery-9-own3_init.pt", vi["f1"][0])
+    assert R.fnmatch.fnmatch("own3-train-123-own3_f1_best.pt", vi["f2"][0] if "f1_best" in vi["f2"][0] else vi["f2"][1])
+    assert R.fnmatch.fnmatch("own3-surgery-9-own3_init.pt", init)
+    assert R.fnmatch.fnmatch("own3-train-77-own3_f2_resume-adam.pt", "own3-train-*-own3_f2_resume-adam.pt")
 
 
 def test_own3_eval_versions_name_the_checkpoint_and_need_r0():
@@ -628,7 +634,7 @@ def test_own3_surgery_ships_the_whole_lean_tree_so_the_t1a_module_arrives_with_i
 def test_own3_scripts_name_every_input_the_jobs_promise():
     sh = Path(__file__).parent.joinpath("own3", "pod.sh").read_text()
     for needle in ["own3_eval.py reach", "licence_safe_fetch.py fetch", "OWN3_MIN_TRACKS", "finish 4", "tools.stemtrain.own3.train",
-                   "--stage", "--init", "--data", "--max-usd", "djai.lean.stems_sonobolt.surgery", "own3_r0.json",
+                   "--stage", "--init", "--base", "--data", "--max-usd", "--usd-per-hour", "--max-seconds", "resume-state.pt", "resume-adam.pt", "djai.lean.stems_sonobolt.surgery", "own3_r0.json",
                    "runpod-own3-baseline-", "held-out track is in the training data"]:
         assert needle in sh, needle
     for mode in ["baseline", "surgery", "train", "eval"]:

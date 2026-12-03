@@ -3,7 +3,7 @@
 # docs/stems/OWN-3STEM-MODEL.md. One script, four modes, each job's entry is a thin wrapper (baseline.sh, train.sh,
 # surgery.sh, eval.sh). Contract as tools/stemtrain/pod_entry.sh: IN_DIR, OUT_DIR (text to the artifact, *.pt/*.ckpt to the
 # private draft release djai-private-own3-weights-20261203, nothing else leaves; no audio, DJAI-037), POD_DEADLINE_AT,
-# REHEARSE=1 on a CPU runner. JOB_VERSION is the stage (train: f1|f2|d1) or the checkpoint to score (eval: init|f1|f2|d1).
+# REHEARSE=1 on a CPU runner. JOB_VERSION is the stage (train: f1|f2|d1, or f1-cont|f2-cont|d1-cont to resume) or the checkpoint to score (eval: init|f1|f2|d1).
 #
 # Money: the runner cuts the pod's life so (price + disk) x hours <= the dispatch's max_usd (workflow input). The pod
 # deletes itself at its deadline whatever happens here, and its name carries that deadline, so the hourly sweep ends a
@@ -183,20 +183,28 @@ surgery() {   # Mega53 v1.0.21 -> the 2-head Sonobolt start (rhythm from drums, 
   finish 0
 }
 
-train() {   # JOB_VERSION f1|f2|d1: python -m tools.stemtrain.own3.train --stage S --init CKPT --data DIR --out DIR --max-usd N
-  local stage=${JOB_VERSION:?stage f1|f2|d1 (the workflow input version)}
+train() {   # JOB_VERSION f1|f2|d1 (fresh) or f1-cont|f2-cont|d1-cont (resume the stage's --out from the weights release)
+  local ver=${JOB_VERSION:?stage f1|f2|d1, or STAGE-cont to resume (the workflow input version)}
+  local stage=${ver%-cont} cont=0
+  [ "$ver" != "$stage" ] && cont=1
   local up; up=$(echo "$stage" | tr a-z A-Z)
   [ -f tools/stemtrain/own3/train.py ] || { echo "tools/stemtrain/own3/train.py is not in this tree (session T1b): stopping before the install"; finish 2; }
   front_door
   need fetch_tune fetch_side tune || { log "tune-half data unreachable"; finish 4; }
   need install install || finish 1
-  need weights weights mega || finish 1
-  # the init: F1 starts from the surgery output, F2 from F1's best, D1 from F2's best
-  local prev=init; [ "$stage" = f2 ] && prev=f1; [ "$stage" = d1 ] && prev=f2
-  local init; init=$(stage_ckpt "$prev")
-  [ -n "$init" ] && [ -f "$init" ] || { echo "no $prev checkpoint in IN_DIR for stage $up"; finish 2; }
-  # data: the licence-safe TUNE half only (fetched above). The held-out ids must not be in it. D1 adds teacher-labelled
-  # mixes from an own3-data-*.tar of IN_DIR when there is one (private release; ASSUMED layout, with the T1b CLI)
+  # CLI of tools/stemtrain/own3/train.py (PR #327): F1 --init = the surgery output; F2/D1 --init = the previous stage's best.pt
+  # and --base = the surgery output (it supplies the architecture). Resume = the same command with the same --out.
+  local base; base=$(stage_ckpt init)
+  [ -n "$base" ] && [ -f "$base" ] || { echo "no own3_init.pt (own3-surgery) in IN_DIR"; finish 2; }
+  local prev=init init=$base baseargs=""
+  if [ "$stage" != f1 ]; then
+    [ "$stage" = f2 ] && prev=f1; [ "$stage" = d1 ] && prev=f2
+    init=$(stage_ckpt "$prev")
+    [ -n "$init" ] && [ -f "$init" ] || { echo "no $prev checkpoint (own3_${prev}_best.pt) in IN_DIR for stage $up"; finish 2; }
+    baseargs="--base $base"
+  fi
+  # --data: an UNPACKED dir: licence-safe/ at the index paths (the TUNE half only, fetched above), and for D1 drums/ and
+  # teacher/<id>/{mix,rhythm,vocals}.wav from an own3-data-*.tar of IN_DIR (private release), untarred here
   mkdir -p "$W/data"
   ln -sfn "$LS_TUNE" "$W/data/licence-safe"
   for t in "$IN"/own3-data-*.tar; do [ -f "$t" ] && tar xf "$t" -C "$W/data"; done
@@ -209,21 +217,38 @@ bad = sorted(set(sys.argv[2:]) & names)
 print("held-out names found in the training data:", bad)
 sys.exit(1 if bad else 0)
 PYEOF
-  # the money handed to the CLI: this pod's rate x the time it has left, minus the evaluation below; never above max_usd
-  # (the runner's pod life already is <= max_usd / rate)
-  local usd
-  usd=$(awk -v l="$(left)" -v r="$USD_PER_HR" 'BEGIN {v = (l - 900) / 3600 * r; if (v < 0.05) v = 0.05; printf "%.2f", v}')
-  need train timeout "$(( $(left) - 900 ))" $PY -m tools.stemtrain.own3.train --stage "$up" --init "$init" --data "$W/data" \
-    --out "$W/train" --max-usd "$usd"
-  # the best checkpoint it left, as own3_<stage>_best.pt (-> the weights release)
-  local best
-  best=$(ls -t "$W"/train/*best*.pt "$W"/train/*best*.ckpt 2> /dev/null | head -1)
-  [ -z "$best" ] && best=$(ls -t "$W"/train/*.pt "$W"/train/*.ckpt 2> /dev/null | head -1)
-  [ -n "$best" ] && cp "$best" "$OUT/own3_${stage}_best.pt" || { echo "no checkpoint in $W/train"; finish 1; }
+  # a -cont dispatch restores the whole --out of the earlier one (best, last and both resume files; uploaded as
+  # own3_<stage>_<file> by the dispatch before) so the CLI resumes by itself
+  mkdir -p "$W/train"
+  if [ $cont = 1 ]; then
+    local f got=0
+    for f in best.pt last.pt resume-state.pt resume-adam.pt; do
+      local a; a=$(newest_asset "own3_${stage}_$f")
+      if [ -n "$a" ] && [ -f "$a" ]; then cp "$a" "$W/train/$f"; got=$((got + 1)); fi
+    done
+    [ -f "$W/train/resume-state.pt" ] && [ -f "$W/train/resume-adam.pt" ] || { echo "no resume pair for $up in IN_DIR"; finish 2; }
+    log "resuming $up from $got restored files"
+  fi
+  # Money: --max-usd = this pod's rate x the time it has left less 15 minutes (the held-out scoring below), floor 0.05; the
+  # runner already cut the pod's life to <= the dispatch's max_usd, so this can never exceed it. --usd-per-hour is the
+  # jobs' price cap plus disk (0.82), an upper bound: the real pod price is not passed to the pod. --max-seconds makes the
+  # CLI stop by itself with resume files before the deadline; `timeout` is the backstop.
+  local usd secs
+  secs=$(( $(left) - 900 ))
+  usd=$(awk -v l="$secs" -v r="$USD_PER_HR" 'BEGIN {v = l / 3600 * r; if (v < 0.05) v = 0.05; printf "%.2f", v}')
+  need train timeout "$(( secs + 120 ))" $PY -m tools.stemtrain.own3.train --stage "$up" --init "$init" $baseargs \
+    --data "$W/data" --out "$W/train" --max-usd "$usd" --usd-per-hour "$USD_PER_HR" --max-seconds "$secs"
+  # to the private weights release (*.pt): best as own3_<stage>_best.pt, and last + the resume pair so the next dispatch
+  # (STAGE-cont) continues; text (metrics.jsonl, summary.json with its `stopped` reason) to the artifact
+  local f
+  for f in best.pt last.pt resume-state.pt resume-adam.pt; do
+    [ -f "$W/train/$f" ] && cp "$W/train/$f" "$OUT/own3_${stage}_$f"
+  done
+  [ -f "$OUT/own3_${stage}_best.pt" ] || { echo "no best.pt in $W/train"; finish 1; }
   cp "$W"/train/*.json "$W"/train/*.jsonl "$OUT/" 2> /dev/null
-  # score it at once on the held-out tracks, paired with R0 when the baseline zip is in IN_DIR (G1 after F1, G2 after F2)
-  local base; base=$(baseline_json)
-  may eval_$stage eval_system "own3_$stage" "$OUT/own3_${stage}_best.pt" ${base:+"$base"}
+  # score the best at once on the held-out tracks, paired with R0 when the baseline zip is in IN_DIR (G1 after f1, G2 after f2)
+  local r0; r0=$(baseline_json)
+  may "eval_$stage" eval_system "own3_$stage" "$OUT/own3_${stage}_best.pt" ${r0:+"$r0"}
   finish 0
 }
 
