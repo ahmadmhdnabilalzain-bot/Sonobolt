@@ -364,6 +364,68 @@
         }
       ]
     },
+    "timeline": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/status_block"
+        },
+        {
+          "type": "object",
+          "required": [
+            "playback_lead_ms",
+            "codec",
+            "gapless_info"
+          ],
+          "properties": {
+            "analysis_decoder": {
+              "type": "string"
+            },
+            "codec": {
+              "type": "string"
+            },
+            "sample_rate": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "start_time_ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "frame_ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "gapless_info": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "playback_lead_ms": {
+              "type": "number"
+            },
+            "assumption": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
     "key": {
       "oneOf": [
         {

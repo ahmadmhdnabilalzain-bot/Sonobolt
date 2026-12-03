@@ -15,7 +15,7 @@ from pathlib import Path
 from djai import __version__
 
 from . import (beat_grid, bpm_window, clean_edit, explicit, genre_record, key, lyrics_record, metadata, schema,
-               sections, waveform_record)
+               sections, timeline, waveform_record)
 from .schema import SCHEMA_ID, status_block
 
 RECORD_NAME = "analysis_record.json"
@@ -119,6 +119,9 @@ def assemble(track_dir: str | Path, *, track_id: str | None = None, audio_path: 
                       ("waveform", waveform_record), ("genre", genre_record)):
         got, bad = _guard(mod.build, ctx)
         blocks[name] = bad or got
+    tl, bad = _guard(timeline.build, ctx)                 # optional block: the delivered file's playback lead
+    if bad or tl is not None:
+        blocks["timeline"] = bad or tl
     sec, bad = _guard(sections.build, ctx)
     if bad or not isinstance(sec, dict) or "sections" not in sec or "sections_status" not in sec:
         sec = {"sections": [], "sections_status": bad or status_block("failed", "sections module returned no blocks")}
