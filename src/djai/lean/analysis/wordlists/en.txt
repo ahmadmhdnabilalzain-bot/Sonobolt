@@ -1,0 +1,64 @@
+# version: en-v1
+# language: en
+# status: provisional, strong words and slurs only (coordinator's choice, ANALYSIS-SPEC section 3.2)
+# origin: written for this project; no third-party list text copied (see README.md)
+# format: term | severity | flags
+#   severity: strong | slur   (mild words are not listed in v1)
+#   flags: verb  = also match -ed -ing -in -er -ers forms
+#          exact = this exact spelling only, no plural
+#          fuzzy = also match one edit away (terms of 7+ letters only)
+# Every term is matched as a whole token. Plurals (-s, -es, -ies) are added unless "exact".
+fuck | strong | verb
+motherfuck | strong | verb, fuzzy
+mothafuck | strong | verb
+muthafuck | strong | verb
+fucka | strong | exact
+fuckas | strong | exact
+mothafucka | strong | exact
+mothafuckas | strong | exact
+muthafucka | strong | exact
+fuckboy | strong
+fuckface | strong
+fuckhead | strong
+fucktard | strong
+shit | strong | verb
+shitty | strong | exact
+bullshit | strong | verb
+horseshit | strong
+shithead | strong
+cunt | strong
+bitch | strong | verb
+bitchy | strong | exact
+asshole | strong
+dickhead | strong
+dick | strong
+cock | strong
+cocksucker | strong | fuzzy
+pussy | strong
+whore | strong
+slut | strong
+twat | strong
+jizz | strong
+blowjob | strong
+handjob | strong
+nigga | slur
+niggaz | slur | exact
+nigger | slur
+niggers | slur | exact
+faggot | slur
+fag | slur
+dyke | slur
+tranny | slur
+retard | slur
+retarded | slur | exact
+chink | slur
+spic | slur
+spick | slur
+kike | slur
+gook | slur
+wetback | slur
+beaner | slur
+raghead | slur
+towelhead | slur
+coon | slur
+paki | slur
