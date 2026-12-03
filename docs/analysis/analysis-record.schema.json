@@ -332,6 +332,27 @@
             },
             "high_precision": {
               "type": "object"
+            },
+            "stability": {
+              "type": "object"
+            },
+            "timing": {
+              "type": "object"
+            },
+            "hot_start": {
+              "type": "object"
+            },
+            "half_beat": {
+              "type": "object"
+            },
+            "grid_qa": {
+              "type": "object"
+            },
+            "downbeat_evidence": {
+              "type": "object"
+            },
+            "start_prior": {
+              "type": "object"
             }
           }
         }

@@ -78,7 +78,12 @@ SCHEMA: dict = {
                 "downbeat_beat_index": {"type": "array", "items": {"type": "integer", "minimum": 0}},
                 "tempo_map": {"type": "array", "items": _obj(["start_s", "end_s", "bpm", "start_beat"], {
                     "start_s": _NUM, "end_s": _NUM, "bpm": _NUM, "start_beat": {"type": "integer"}})},
-                "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"}})),
+                "bar_confidence": _NUMS, "phase_shifts": {"type": "array"}, "high_precision": {"type": "object"},
+                # optional timing blocks (BUILD-LIST package A); each is absent when its stage did not run
+                "stability": {"type": "object"},   # may carry an optional ``beat_support`` object
+                "timing": {"type": "object"}, "hot_start": {"type": "object"}, "half_beat": {"type": "object"},
+                "grid_qa": {"type": "object"}, "downbeat_evidence": {"type": "object"},
+                "start_prior": {"type": "object"}})),
         # optional: the playback-lead contract of the delivered file (analysis/timeline.py)
         "timeline": _block(_obj(["playback_lead_ms", "codec", "gapless_info"], {
             "analysis_decoder": _STR, "codec": _STR, "sample_rate": {"type": ["integer", "null"]},
