@@ -105,7 +105,7 @@ A sound rule that can be measured (a bar count, a peak level) can be `[x]` witho
 - [~] DJAI-083 Ears of a senior producer. Critic, revise loop, hold-for-review built. Not comparable to one yet.
 - [x] DJAI-089 Your note on first draft: good, not perfect. Recorded; that draft only.
 - [x] DJAI-109 10-song set is enough to judge. Applied.
-- [~] DJAI-114 Avoid outside services; judgement beyond your ears. Critic is not there. LRCLIB and ReccoBeats remain.
+- [~] DJAI-114 Avoid outside services; judgement beyond your ears. Critic is not there. LRCLIB and ReccoBeats remain. Owner-listening gate superseded in part by DJAI-352.
 - [~] DJAI-116 Producer checks as a build list. 16 built, 14 open in `docs/PRODUCER-CHECKLIST.md`.
 
 ## Set planning
@@ -304,10 +304,10 @@ Includes track analysis.
 - [x] DJAI-223 Whole web app in the four-concept world (Desk, Lock, Driver, Range). Prototype in draft PR #239; round 2 in progress. Done: App pages in the four-concept world (#239), polish #268.
 - [~] DJAI-224 All motion at 60 fps or better, measured per page; long frames being removed.
 - [x] DJAI-225 Card hold = estimate + 10%, charge the exact delivered minutes, never above the hold. Merged in PR #236.
-- [~] DJAI-226 Launch gate: own stems numbers, 10-genre stems test, judged trial mix the owner hears, soft launch, then scratches.
+- [~] DJAI-226 Launch gate: own stems numbers, 10-genre stems test, judged trial mix the owner hears, soft launch, then scratches. Owner-listening gate superseded in part by DJAI-352.
 - [x] DJAI-227 Mix made in about its own length; 24 h hard limit; email alerts to the owner; legal texts at 24 h (PR #241). Done: 24 h job limit and alert emails (#243), legal texts (#241).
 - [~] DJAI-228 DJ mixes: delete originals once their edited excerpts are made (with part C).
-- [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249).
+- [~] DJAI-229 DJ listener + automatic join repair; local models only, no customer audio to any cloud; rating page for the owner. Update 10 Nov: listener, rating page and opt-in repair merged, uncalibrated (#249). Owner-listening gate superseded in part by DJAI-352.
 - [~] DJAI-230 Owner's end-to-end workflow: gaps found; peak gain ride, two shapes, receipts/downloads/reminders, no-post-chorus test in progress; WhatsApp after soft launch; no BCC copies. Update 10 Nov: no-post-chorus test #247 and gain ride #248 merged.
 - [~] DJAI-231 Lyrics/song ID safe version: no outside lyrics, no song-ID service at launch (monthly fees); licensed lyrics only for the lyric video.
 - [ ] DJAI-232 Social media: Instagram + LinkedIn, then Facebook, then TikTok/Snapchat (owner creates accounts).
@@ -370,12 +370,12 @@ Includes track analysis.
 - [~] DJAI-290 Analyse the owner's scratch reference; rebuild by matching its measured motion, fader and levels.
 - [~] DJAI-291 Measure the scratch transitions in the owner's second reference; make them the target.
 - [x] DJAI-292 Website accepted by the owner (10 Nov).
-- [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128.
+- [~] DJAI-293 Launch the web app Mon 16 or Tue 17 Nov 2026, then start the mobile app. Plan and go/no-go list: `docs/LAUNCH-PLAN.md`. Supersedes DJAI-128. Owner-listening gate superseded in part by DJAI-352.
 - [~] DJAI-294 Scratch v8: B's mid-range hit, reference-matched motion and placement, learned scratch classifier; one pair after the gate.
 - [~] DJAI-295 Bridge accepted; fix the loudness drop; spectrum analyser in the judge; hype vocals later.
 - [x] DJAI-296 Wrap-up and handover for Sunday 15 Nov: docs/handover/2026-11-10-evening.md.
 - [~] DJAI-297 Stems to 100% (own measured numbers, tuned parameters, final table) and bridge to 100%; then scratch with his files; then trial mix with his files. Owner-listening gate superseded in part by DJAI-352.
-- [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights.
+- [ ] DJAI-298 Our own listening module for the agent (lessons from earshot, no copied code): describe, timeline, compare, real vs synthetic, text search; function + CLI now, authenticated API later; local, commercial-safe weights. Owner-listening gate superseded in part by DJAI-352.
 - [ ] DJAI-299 Lessons from cog-musicgen-remixer, MuLaCover, subwave, audiocraft: study notes, our own builds of the useful functions, commercial-safe only. Owner-listening gate superseded in part by DJAI-352.
 - [x] DJAI-300 Standing rule: coordinator on Opus; helper agents on the smallest fitting model (Haiku, Sonnet, Opus only when needed), set on every launch. In AGENTS.md.
 - [ ] DJAI-301 Watermark carries the invoice number; strength chosen by his ear before it is switched on. Owner-listening gate superseded in part by DJAI-352.
@@ -388,7 +388,7 @@ Includes track analysis.
 - [~] DJAI-308 RunPod price limit US$0.80/h (total cap US$24 unchanged).
 - [ ] DJAI-309 After the ear: study his references (3 audio mixes, 15 lesson videos, competition routines; YouTube in local session), write the DJs' techniques, apply them to test tracks, compare with references before he listens; our past renders are below average. Owner-listening gate superseded in part by DJAI-352.
 - [ ] DJAI-310 Audio-language model ear test (<= US$3): blind protocol fixed first; passes only if bridge v2 and v7 scratches rank below Blakey joins.
-- [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after.
+- [ ] DJAI-311 earshot parity first: function-by-function table, CLAP-based describe/match/rank/find/typicality/timeline tags/realness in our code, parity gate against earshot's published held-out figures; taste layers after. Owner-listening gate superseded in part by DJAI-352.
 - [ ] DJAI-312 Ear-test clip upload and dispatch in the local session. Owner-listening gate superseded in part by DJAI-352.
 - [~] DJAI-313 Ear upgrade beyond earshot in the local session; now: finish running work, merge green PRs, clean out superseded logic with evidence, handover + copy-paste prompt. Owner-listening gate superseded in part by DJAI-352.
 - [x] DJAI-327 Coordinator (Opus) plans, reviews, audits and merges only; every task runs in a separate sub session on Haiku 5.5 or Sonnet 5.5 by task. Refines DJAI-300. In force.
@@ -417,3 +417,4 @@ Includes track analysis.
 - [ ] DJAI-350 Accuracy test data: no owner labels, no purchases, no emails to dataset authors; permissively licensed labelled data plus synthetic songs with exact labels. In force.
 - [ ] DJAI-351 Study vynulldev/vynull, ckosmic/SliceDetails, TheMarco/claude-music-video, pgotta/Stemmy, djpinousa/Aural-Beat-Studio; copy code only where licence allows. In progress.
 - [ ] DJAI-352 No step depends on the owner listening, labelling, reviewing or approving quality; acceptance from our own measurements and automated checks, including model-based listening judges. Owner's business decisions excluded. In force.
+- [ ] DJAI-353 Study 16 DJ, rekordbox, VirtualDJ, DAW and waveform repositories (list in the ledger) as data; build our own features; copy code only where licence allows; no licence-bypass tools. In progress.
