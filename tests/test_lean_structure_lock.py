@@ -3,7 +3,10 @@
 The corpus check is ``tools/qa/structure_lock.py``, which needs the 40 songs. These fixtures run in CI: each
 goes through ``build_structure`` and its JSON (floats rounded, so a last-digit difference between platforms does
 not count) must hash to the locked value. They establish that the code did not change results on these inputs,
-nothing about musical quality. After a deliberate rule change, print the new hashes with ``_digest``."""
+nothing about musical quality. After a deliberate rule change, print the new hashes with ``_digest``.
+
+The reference-path hashes changed once for the added ``evidence`` key (hashes and times of the reference lines); with
+that key removed every one of them reproduced its earlier value, and the ASR-only and no-lyrics fixtures are unchanged."""
 import hashlib
 import importlib.util
 import json
@@ -140,20 +143,20 @@ LOCKED = {
     "asr": "e5d4be22c115d6e9",
     "asr_misheard": "920112e9ce255875",
     "asr_phrase": "6a7e290a86734819",
-    "double_chorus": "4b31e213179547e0",
-    "hook_mentions": "88c06f343fa13d72",
-    "long_chorus": "07daf84de8f81a2c",
-    "low_coverage": "ece3c41a4b373868",
-    "lyrics": "398c7c88c56b6001",
-    "lyrics_onsets": "9a2398124256c744",
-    "lyrics_phrase": "f21e933ba9cc9b6e",
-    "lyrics_pickup": "e67aa1d4abd32ec4",
+    "double_chorus": "37aa8912685038fa",
+    "hook_mentions": "992495f5123ed986",
+    "long_chorus": "1f5600d6a3ebb33a",
+    "low_coverage": "6bb5167b2fb102c3",
+    "lyrics": "f548fc2b55310df4",
+    "lyrics_onsets": "964edd3d8b39dc16",
+    "lyrics_phrase": "f4191b9cac16da8e",
+    "lyrics_pickup": "0b4c49894845185d",
     "no_lyrics": "fe82371f29c1a9a1",
-    "published_labels": "26a5dd4010a73677",
-    "quiet_opening": "b6d2230f61298723",
-    "refrain": "b18d906756e8927d",
-    "title_block": "6a4bc0b4fee20d25",
-    "unreferenced": "deca149dfd348701",
+    "published_labels": "03d06e1ee780278f",
+    "quiet_opening": "1b7f3184b471cfe0",
+    "refrain": "dbd22707404f2a1a",
+    "title_block": "5fe5837f6b124e36",
+    "unreferenced": "4068314189c5e72d",
 }
 
 
