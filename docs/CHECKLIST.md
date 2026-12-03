@@ -147,7 +147,7 @@ Includes track analysis.
 
 - [-] DJAI-064 Priced per hour, two presets, keep invoice. Built. Price replaced by 137, 48 h by 134. Superseded by DJAI-137, then DJAI-208 and DJAI-222.
 - [x] DJAI-067 Bill real length, no VAT line, hide clean. Built, tested.
-- [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs).
+- [-] DJAI-137 AED 100 an hour flat, Stripe fees absorbed. Not built. Code charges US$50. Superseded by DJAI-208 (AED 99 an hour) and DJAI-222 (quote from the songs). Price superseded by DJAI-333 (AED 99, 3 Dec 2026).
 - [ ] DJAI-138 Max 8 hours, one file, never segments. One file today. Cap is 6 h; 8 h never rendered.
 - [~] DJAI-142 No VAT on price or invoices. No VAT line today. Next: your accountant checks the registration rule.
 
