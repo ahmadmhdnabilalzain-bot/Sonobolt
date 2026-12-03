@@ -132,10 +132,12 @@ Each item gives its sources as `PR finding`, a short description, and in bracket
 45. **Stem-driven reactive preview visuals.**
     - Sources: 356 F1/F2/F4, 347 8.8.
 
+## Dropped by the owner (3 Dec 2026)
+
+- **No rekordbox or other DJ-software export:** 359 F12/F22, 360 F20. The rekordbox compare harness (359 F23), which needed an owner export, is dropped with it.
+- **No reference-match mastering:** 358 7, 347 8.7.
+
 ## Later or owner decision
 
-- **Rekordbox XML export** (359 F12/F22, 360 F20): only if the owner allows an analysis download. The spec says nothing is downloadable.
-- **Rekordbox compare harness** (359 F23): it needs the owner to export XML, so it conflicts with DJAI-352 and is parked.
-- **Reference-match mastering** (358 7, 347 8.7): a product option.
-- **COCOLA mashup re-ranker**: partly trained on non-commercial data, so it needs a decision.
+- **COCOLA learned mashup re-ranker** (349 M14): partly trained on non-commercial data. The question has been put to the owner.
 - Swing estimate, cue colours, related tracks, tag writing.
