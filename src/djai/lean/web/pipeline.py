@@ -415,9 +415,10 @@ class JobRun:
         spans = track_spans(result["tracklist"])
         result["track_limit"] = {"max_s": MAX_TRACK_S, "longest_s": max((t["span_s"] for t in spans), default=0.0),
                                  "over": tracks_over_limit(result["tracklist"])}
+        result["version_rendered"] = None if report.get("failed_spans") else report.get("version")          # what the renderer says it made ("clean" only from the clean renderer)
         result.update(download_url=f"/api/jobs/{job['id']}/mix.mp3",
                       minutes_requested=minutes, order=order, preset=job.get("preset", "dj"),
-                      clean=(job.get("clean") or {}).get("status", "not requested"), version=job.get("version"),
+                      version=job.get("version"),
                       shape=req.get("shape"), shape_text=req.get("shape_text"), start=self.start, end=self.end,
                       skipped=[{"id": s["id"], "title": s["title"], "reason": s.get("error")}
                                for s in self.songs if s["status"] in ("refused", "unplaced", "not_used")],
@@ -452,6 +453,12 @@ class JobRun:
             review.update(held=True, hold_reason=f"a track plays longer than {MAX_TRACK_S:g} seconds",
                           blocking=int(review.get("blocking") or 0) + len(over))
             self.log(f"{len(over)} track(s) play longer than {MAX_TRACK_S:g} s: holding the mix")
+        if self.job.get("version") == "clean" and result.get("version_rendered") != "clean":
+            # owner's rule: a clean order is never shipped explicit. Until the clean renderer (PR-9) reports a clean render,
+            # a clean order is held like a failed track and never delivered.
+            review.update(held=True, hold_reason="a clean version was ordered and the render is not confirmed clean",
+                          blocking=int(review.get("blocking") or 0) + 1)
+            self.log("clean version ordered but the render is not confirmed clean: holding the mix")
         with self.mgr._lock:
             self.job["result"] = result
             self.job["review"] = review

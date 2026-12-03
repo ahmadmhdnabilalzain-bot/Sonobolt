@@ -10,7 +10,7 @@ export const GROUPS = [
   { id: 'the-mix', h: 'The mix', q: [
     ['What do I get?', 'One continuous audio file, however long the mix is, as an MP3. It is never split into parts. You also get a tracklist showing the BPM, key and energy of each song. Those three figures are our estimates.'],
     ['How long can a mix be?', `Up to ${MAX_HOURS} hours. The length follows from your songs: once you have added them we show the estimated length and its price, at AED 99 an hour, to the minute.`],
-    ['How many songs do I need?', 'An hour of mix needs roughly 30 songs, because every song plays for 2 minutes at most. Songs overlap where they hand over, so a few more are often needed. Add yours and we show the estimated length and price. The minimum is 2.'],
+    ['How many songs do I need?', 'An hour of mix needs at least 30 songs, because every song plays for 2 minutes at most. Songs overlap where they hand over, so a few more are often needed. Add yours and we show the estimated length and price. The minimum is 2.'],
     ['Is a song played whole?', 'No. There is one kind of mix: each song is shortened to its best part, at most 2 minutes, and handed over to the next with a transition.'],
     ['Can I use a playlist from a streaming app?', "No. Sonobolt works from audio files you have the rights to use, and a streaming subscription doesn't give those rights. Your own recordings, and music you have licensed or commissioned, all work."],
     ['Can I skip ahead?', 'Yes. The mix is one audio file, so you move through it in your player like any long recording. The tracklist shows where each song starts.'],

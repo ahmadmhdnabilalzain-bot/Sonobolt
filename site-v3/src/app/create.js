@@ -161,7 +161,7 @@ async function estimate() {
   S.qt = null; S.qkey = ''; S.noQuote = false;
   if (S.pend || unknown() || secs().length < 2) { describe(); return; }
   const seq = ++S.seq, key = qkey();
-  const r = await call('/api/quote', { json: { clean: false, song_seconds: secs() } });
+  const r = await call('/api/quote', { json: { song_seconds: secs() } });
   if (seq !== S.seq || !$('[data-opts]', app)) return;
   if (r.ok) { S.qt = r.body; S.qkey = key; }
   S.noQuote = r.status === 429;          // too many previews: the order is priced by the server all the same

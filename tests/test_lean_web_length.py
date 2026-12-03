@@ -158,8 +158,6 @@ def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
         assert client.post("/api/quote", json={"song_seconds": [200.0]}).status_code == 400
         assert client.post("/api/quote", json={"song_seconds": []}).status_code == 400
         assert client.post("/api/quote", json={"song_seconds": [200.0, -1]}).status_code == 422
-        assert client.post("/api/quote", json={"song_seconds": [200.0] * 3,
-                                               "clean": True}).status_code == 400          # clean is hidden
 
 
 def test_config_publishes_neither_the_estimate_constants_nor_hours(tmp_path):

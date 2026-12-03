@@ -34,7 +34,6 @@ class ParseIn(BaseModel):
 class QuoteIn(BaseModel):
     """The songs the customer chose: each one's length in seconds, as the browser reads it (a preview only; an order
     is priced from the lengths the server reads itself)."""
-    clean: bool = False
     song_seconds: list[Annotated[float, Field(gt=0, lt=3600)]] = Field([], max_length=500)
 
 
@@ -48,11 +47,8 @@ def public_config(ctx: AppContext) -> dict:
             "max_track_seconds": pricing.MAX_TRACK_SECONDS,
             "tracks_per_hour": pricing.TRACKS_PER_HOUR,
             "min_tracks_for_max": pricing.min_tracks(settings.max_minutes),
-            "clean_available": pricing.clean_available(),
             "pricing": {"currency": pricing.CURRENCY, "mix_per_hour": pricing.money(pricing.RATE_PER_HOUR),
-                        **({"clean_per_hour": pricing.money(pricing.CLEAN_PER_HOUR)}
-                           if pricing.clean_available() else {}),
-                        "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
+                                                "pro_rata": "per minute", "max_hours": settings.max_minutes / 60,
                         "billing": "delivered length (the price shown, held on the card, is the maximum)"},
             # DJAI-272: the length estimate's constants are not published; /api/quote gives the answer for these songs
             "retention_hours": settings.retention_hours,
@@ -163,7 +159,7 @@ def router(ctx: AppContext) -> APIRouter:
         within_read_limit(http)
         if len(body.song_seconds) < ctx.settings.min_files:
             raise HTTPException(400, f"Add at least {ctx.settings.min_files} songs; a mix blends songs together.")
-        return quote_for(ctx, body.song_seconds, body.clean)
+        return quote_for(ctx, body.song_seconds)
 
     @r.post("/api/parse")
     def parse(body: ParseIn, http: Request):

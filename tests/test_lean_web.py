@@ -524,7 +524,7 @@ def test_parse_endpoint_and_a_length_in_the_text_does_not_set_the_length(tmp_pat
 
 @pytest.mark.parametrize("path,body", [
     ("/api/parse", {"text": "low to high", "titles": []}),
-    ("/api/quote", {"clean": False, "song_seconds": [200, 210, 220]}),
+    ("/api/quote", {"song_seconds": [200, 210, 220]}),
 ])
 def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
     client, _ = make_client(tmp_path)
@@ -536,7 +536,7 @@ def test_quote_and_parse_answer_429_past_the_hourly_limit(tmp_path, path, body):
 def test_a_429_on_the_preview_does_not_block_the_order(tmp_path):
     client, _ = make_client(tmp_path)
     with client:
-        quote = {"clean": False, "song_seconds": [200, 210, 220]}
+        quote = {"song_seconds": [200, 210, 220]}
         assert [client.post("/api/quote", json=quote).status_code for _ in range(READS_PER_HOUR + 1)][-1] == 429
         r = post(client, THREE)                  # no quote_total sent: the server prices the order itself
         assert r.status_code == 201 and r.json()["quote"]["minutes"]

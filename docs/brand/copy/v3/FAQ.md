@@ -13,7 +13,7 @@ One continuous audio file, however long the mix is, as an MP3. It is never split
 Up to 8 hours. The length follows from your songs: once you have added them we show the estimated length and its price, at AED 99 an hour, to the minute.
 
 **How many songs do I need?**
-An hour of mix needs roughly 30 songs, because every song plays for 2 minutes at most. Songs overlap where they hand over, so a few more are often needed. Add yours and we show the estimated length and price. The minimum is 2.
+An hour of mix needs at least 30 songs, because every song plays for 2 minutes at most. Songs overlap where they hand over, so a few more are often needed. Add yours and we show the estimated length and price. The minimum is 2.
 
 **Is a song played whole?**
 No. There is one kind of mix: each song is shortened to its best part, at most 2 minutes, and handed over to the next with a transition.

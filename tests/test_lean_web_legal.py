@@ -63,13 +63,13 @@ def test_invoice_names_the_seller_in_both_languages_without_tax(tmp_path):
 
 def _letterhead_states(tmp_path):
     """One invoice per state the page shows: quoted unpaid, quoted held on the card, final paid, final capped with
-    the customer named (the admin view), void, and a clean request."""
+    the customer named (the admin view), and void."""
     from djai.lean.web import pricing
     store = invoices.InvoiceStore(tmp_path / "inv", clock=lambda: 1794300000.0)
     customer = {"name": "Layla Haddad", "email": "layla@example.ae"}
 
-    def new(jid, clean=False):
-        store.create(jid, customer=customer, quote={**pricing.quote(2), "clean": clean})
+    def new(jid):
+        store.create(jid, customer=customer, quote=pricing.quote(2))
         return jid
 
     held = new("b" * 32)
@@ -83,8 +83,7 @@ def _letterhead_states(tmp_path):
     void = new("e" * 32)
     store.void(void, "the mix could not be made")
     states = {name: {k: v for k, v in store.get(jid).items() if k != "customer"}
-              for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void),
-                                ("clean", new("f" * 32, clean=True)))}
+              for name, jid in (("quoted", new("a" * 32)), ("held", held), ("paid", paid), ("void", void))}
     states["named"] = store.get(capped)
     return states
 
@@ -114,7 +113,6 @@ def test_invoice_is_a_sonobolt_letterhead_in_every_state(tmp_path):
     assert 'class="status void"' in invoices.render_html(states["void"])
     assert "Layla Haddad" in invoices.render_html(states["named"])
     assert "not shown on this link" in invoices.render_html(states["held"])
-    assert "clean processing is a later feature" in invoices.render_html(states["clean"])
 
 
 def test_invoice_letterhead_assets_are_served_under_the_page_policy(tmp_path):

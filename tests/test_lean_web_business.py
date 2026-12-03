@@ -1,6 +1,6 @@
 """Business rules of the web app (ledger DJAI-064, DJAI-067): pricing, the one service,
 song-count estimates, rights acceptance, 24 h retention with cleanup, invoices
-billed by the delivered mix length and the hidden "Clean mix" option. The audio engine is mocked (``FakeEngine`` from
+billed by the delivered mix length. The audio engine is mocked (``FakeEngine`` from
 test_lean_web.py); the clock is simulated."""
 from __future__ import annotations
 
@@ -57,12 +57,6 @@ class LengthEngine(FakeEngine):
         return rep
 
 
-@pytest.fixture
-def clean_on(monkeypatch):
-    """Flip the DJAI-067 flag: the clean option (+US$10/h, DJ mix only) comes back."""
-    monkeypatch.setattr(pricing, "CLEAN_AVAILABLE", True)
-
-
 def make(tmp_path, engine=None, clock=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
     app = create_app(settings, engine or FakeEngine(), clock=clock or Clock())
@@ -93,14 +87,6 @@ def test_price_one_hour_dj_is_the_owners_99():          # 8 Nov 2026
     assert [line["amount"] for line in q["lines"]] == ["99.00"]
 
 
-def test_price_three_and_a_half_hours_clean_dj_is_416_50(clean_on):
-    q = pricing.quote(3.5, clean=True)
-    assert q["total_amount"] == "416.50"
-    assert [(line["code"], line["amount"]) for line in q["lines"]] == [("mix_dj", "346.50"), ("clean", "70.00")]
-    assert q["lines"][0]["unit_price"] == "99.00" and q["lines"][1]["unit_price"] == "20.00"
-    assert q["length"] == "3 h 30 min"
-
-
 def test_price_pro_rata_to_the_minute():
     assert pricing.quote(61 / 60)["total_amount"] == "100.65"        # 61 min × 99/60
     assert pricing.quote(0.5)["total_amount"] == "49.50"
@@ -125,50 +111,18 @@ def test_quote_endpoint_and_config(tmp_path):
         assert c["retention_hours"] == 24 and "only copy" in c["delivery_statement"] and "licen" in c["rights_statement"]
 
 
-# ---------------------------------------------------------------- clean mix hidden (DJAI-067)
+# ---------------------------------------------------------------- the old "clean mix" extra is gone (owner, 3 Dec 2026)
 
-def test_clean_is_hidden_and_refused_while_flag_is_off(tmp_path):
-    assert pricing.CLEAN_AVAILABLE is False
-    with pytest.raises(pricing.PricingError, match="(?i)clean mixes are coming soon"):
-        pricing.quote(1, clean=True)
+def test_there_is_no_clean_extra_any_more(tmp_path):
+    assert not hasattr(pricing, "CLEAN_AVAILABLE") and not hasattr(pricing, "CLEAN_PER_HOUR")
     client, _ = make(tmp_path)
     with client:
-        r = client.post("/api/quote", json={"song_seconds": [200.0] * 3, "clean": True})
-        assert r.status_code == 400 and "clean mixes are coming soon" in r.json()["detail"].lower()
-        r = order(client, clean="1")
-        assert r.status_code == 400 and "clean mixes are coming soon" in r.json()["detail"].lower()
-        assert list((tmp_path / "data" / "jobs").iterdir()) == []
-        assert not (tmp_path / "data" / "invoices").exists()
         c = client.get("/api/config").json()
-        assert c["clean_available"] is False and "clean_per_hour" not in c["pricing"]
-        page = client.get("/create/").text                              # no question while the server hides the option
-        assert 'name="clean"' not in page and "clean_available" not in page
-        r = order(client, clean="")                                     # "no" is still fine
+        assert "clean_available" not in c and "clean_per_hour" not in c["pricing"]
+        r = order(client, clean="1")          # an unknown field: ignored, never priced
         assert r.status_code == 201, r.text
-        assert detail(client, r.json()["id"])["clean"]["requested"] is False
         assert [line["code"] for line in r.json()["quote"]["lines"]] == ["mix_dj"]
-
-
-def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
-    assert pricing.quote(3.5, clean=True)["total_amount"] == "416.50"
-    client, _ = make(tmp_path, LengthEngine(4 * 60))
-    with client:
-        c = client.get("/api/config").json()
-        assert c["clean_available"] is True and c["pricing"]["clean_per_hour"] == "20.00"
-        r = client.post("/api/quote", json={"song_seconds": [200.0] * 50, "clean": True}).json()
-        assert r["quote"]["total_amount"] == "142.80"          # 72 min: 118.80 + 24.00
-        r = order(client, clean="1")
-        assert r.status_code == 201, r.text
-        jid = r.json()["id"]
-        assert r.json()["invoice"]["total_amount"] == "9.92"                # quote: 5 min, 8.25 + 1.67
-        wait_for(client, jid, lambda j: j["status"] == "done")
-        inv = client.get(f"/api/jobs/{jid}/invoice").json()
-        assert inv["clean"] is True and inv["unit_prices"]["clean_per_hour"] == "20.00"
-        assert [(line["code"], line["amount"]) for line in inv["lines"]] == [("mix_dj", "6.60"),
-                                                                                 ("clean", "1.33")]
-        assert inv["total_amount"] == "7.93" and inv["quoted_total"] == "9.92"   # 4 min delivered
-        assert "clean processing is a later feature" in client.get(f"/api/jobs/{jid}/invoice.html").text
-        assert detail(client, jid)["result"]["clean"] == "requested"
+        assert "clean" not in detail(client, r.json()["id"])
 
 
 def test_name_and_email_come_from_the_account_not_the_form(tmp_path):
@@ -285,7 +239,7 @@ def test_invoice_content(tmp_path):
         assert "customer" not in inv
         assert mgr.invoices.get(jid)["customer"] == {"name": "<b>Ahmad</b> & Co", "email": "ahmad@example.ae"}
         assert inv["requested"] == {"hours": 0.0833, "minutes": 5, "length": "5 min"}
-        assert (inv["preset"], inv["preset_label"], inv["clean"]) == ("dj", "DJ mix", False)
+        assert (inv["preset"], inv["preset_label"]) == ("dj", "DJ mix")
         assert inv["unit_prices"] == {"mix_per_hour": "99.00"}
         assert inv["status"] == "unpaid" and inv["status_note"] == "unpaid (payment integration pending)"
         wait_for(client, jid, lambda j: j["status"] == "done")
@@ -309,7 +263,7 @@ def test_invoice_content(tmp_path):
         assert "&lt;b&gt;Ahmad&lt;/b&gt; &amp; Co" in named and "<b>Ahmad</b>" not in named  # escaped
         assert jid in t and "payment integration pending" in t
         job = detail(client, jid)
-        assert job["clean"]["status"] == "not requested" and job["invoice"]["number"] == "DJAI-2027-000001"
+        assert job["invoice"]["number"] == "DJAI-2027-000001"
         assert job["invoice"]["total_amount"] == "8.25" and job["invoice"]["delivered_length"] == "6 min"
         assert any("finalized for 6 min delivered" in line for line in job["log"])
         # numbers are sequential

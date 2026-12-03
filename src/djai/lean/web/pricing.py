@@ -20,9 +20,6 @@
 * Billing is by the ACTUAL delivered length (DJAI-067): when the mix is ready the invoice is finalized for the
   real mix duration (``bill_delivered``), capped at the quote's minutes, so the final amount is never more than
   the hold. No VAT line.
-* "Clean mix?" (hidden option, +AED 20 per hour, same pro-rata rule; not priced by the owner yet) is hidden
-  while ``CLEAN_AVAILABLE`` is False: ``quote(clean=True)`` is refused ("coming
-  soon"). The code path is kept; setting the flag to True re-enables the option.
 * Amounts are ``Decimal`` rounded half-up to the cent per line; total = sum of lines.
 
 Length estimate (method and limits; numbers and error are in ``docs/LENGTH-ESTIMATE.md``)
@@ -43,10 +40,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 CURRENCY = "AED"
 RATE_PER_HOUR = Decimal("99")          # the only place the price is written
-CLEAN_PER_HOUR = Decimal("20")          # the old share of the base rate; hidden, so never charged
-CLEAN_AVAILABLE = False          # DJAI-067: hidden until clean processing exists
 VERSIONS = ("clean", "explicit")          # the one choice a customer makes before a mix is made (owner, 3 Dec 2026); no default
-CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available yet."
 # Length estimate, fitted 9 Nov 2026 on 9 real renders (docs/LENGTH-ESTIMATE.md); tests/test_lean_web_length.py
 # re-fits DJ_* from docs/length-calibration.json and fails if these drift from the data.
 DJ_FIXED_SECONDS = 46.0          # intro and tail of the whole mix
@@ -54,7 +48,7 @@ DJ_SECONDS_PER_SONG = 85.6       # what one more song adds to the mix
 DJ_SIGMA_SECONDS = 12.6          # leave-one-set-out error, per sqrt(song)
 DJ_SLOPE_SE_SECONDS = 1.35       # standard error of DJ_SECONDS_PER_SONG, per song: widens the band for big orders
 BAND_K = 2.0
-TRACKS_PER_HOUR = 30             # 3600 / MAX_TRACK_SECONDS: the guidance "an hour of mix needs roughly 30 songs"
+TRACKS_PER_HOUR = 30             # 3600 / MAX_TRACK_SECONDS: the guidance "an hour of mix needs at least 30 songs"
 PLAYED_PER_MIX = 1.13            # played minutes (before the overlaps) per mix minute, pooled over the renders: the planner's ceiling
 MAX_TRACK_SECONDS = 120          # the owner's rule of 3 Dec 2026; tests keep it equal to djedit.MAX_PLAY_S
 CENT = Decimal("0.01")
@@ -66,10 +60,6 @@ PRESETS = {SERVICE["id"]: SERVICE}          # the services of Terms 2.2 that can
 
 class PricingError(ValueError):
     """Invalid order parameters (message is shown to the client)."""
-
-
-def clean_available() -> bool:
-    return bool(CLEAN_AVAILABLE)
 
 
 def min_tracks(minutes: float) -> int:
@@ -105,36 +95,29 @@ def seconds_to_minutes(seconds: float) -> int:
     return int((Decimal(str(s)) / 60).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def _lines(minutes: int, clean: bool, suffix: str = "") -> list[dict]:
+def _lines(minutes: int, suffix: str = "") -> list[dict]:
     p = SERVICE
     qty_h = Decimal(minutes) / 60
     lines = [{"code": f"mix_{p['id']}", "description": f"{p['label']} — {fmt_length(minutes)}{suffix}",
               "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
               "unit_price": money(RATE_PER_HOUR), "unit": "per hour, pro-rata per minute",
               "amount": money(RATE_PER_HOUR * minutes / 60)}]
-    if clean:
-        lines.append({"code": "clean", "description": f"Clean mix — {fmt_length(minutes)}{suffix}",
-                      "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
-                      "unit_price": money(CLEAN_PER_HOUR), "unit": "per hour, pro-rata per minute",
-                      "amount": money(CLEAN_PER_HOUR * minutes / 60)})
     return lines
 
 
-def quote(hours: float, clean: bool = False, *, min_minutes: float = 1.0,
+def quote(hours: float, *, min_minutes: float = 1.0,
           max_minutes: float = 480.0) -> dict:
-    """Price of an order. Raises ``PricingError`` for a length out of range or a clean request while clean is hidden."""
+    """Price of an order. Raises ``PricingError`` for a length out of range."""
     p = SERVICE
     minutes = billed_minutes(hours)
     if not min_minutes <= minutes <= max_minutes:
         raise PricingError(f"Length must be between {fmt_length(math.ceil(min_minutes))} and "
                            f"{fmt_length(int(max_minutes))}.")
-    if clean and not clean_available():
-        raise PricingError(CLEAN_COMING_SOON)
     qty_h = Decimal(minutes) / 60
-    lines = _lines(minutes, bool(clean))
+    lines = _lines(minutes)
     total = sum((Decimal(line["amount"]) for line in lines), Decimal(0))
     return {"preset": p["id"], "preset_label": p["label"], "hours": float(round(qty_h, 4)),
-            "minutes": minutes, "length": fmt_length(minutes), "clean": bool(clean),
+            "minutes": minutes, "length": fmt_length(minutes),
             "currency": CURRENCY, "lines": lines, "total_amount": money(total), "total": fmt_money(total)}
 
 
@@ -145,7 +128,7 @@ def bill_delivered(quote: dict, delivered_seconds: float) -> dict:
     delivered = seconds_to_minutes(delivered_seconds)
     requested = int(quote["minutes"])
     billed = min(delivered, requested)
-    lines = _lines(billed, bool(quote.get("clean")), " delivered")
+    lines = _lines(billed, " delivered")
     total = sum((Decimal(line["amount"]) for line in lines), Decimal(0))
     quoted = Decimal(quote["total_amount"])
     if total > quoted:                     # cannot happen (same rates, fewer minutes); belt and braces
@@ -173,7 +156,7 @@ def estimate_length(song_seconds) -> dict:
             "high_minutes": high, "high_length": fmt_length(high)}
 
 
-def order_quote(song_seconds, clean: bool = False, *, min_minutes: float = 1.0, max_minutes: float = 480.0) -> dict:
+def order_quote(song_seconds, *, min_minutes: float = 1.0, max_minutes: float = 480.0) -> dict:
     """What an order for these songs costs: ``estimate`` (the length and its ``price``) and ``quote``, the same price at the
     same length: the card hold, and the cap ``bill_delivered`` applies (the customer never pays more than the price they
     were shown). Refused when the estimate is over ``max_minutes``. The low/high band is information; the hold does not
@@ -182,6 +165,6 @@ def order_quote(song_seconds, clean: bool = False, *, min_minutes: float = 1.0, 
     if est["minutes"] > max_minutes:
         raise PricingError(f"These songs make a mix of about {est['length']}; the longest we make is "
                            f"{fmt_length(int(max_minutes))}. Please remove some songs.")
-    at = quote(est["minutes"] / 60, clean, min_minutes=min_minutes, max_minutes=max_minutes)
+    at = quote(est["minutes"] / 60, min_minutes=min_minutes, max_minutes=max_minutes)
     return {"estimate": {**est, "min_tracks": min_tracks(est["minutes"]),
                          "price": {k: at[k] for k in ("total_amount", "total", "currency")}}, "quote": at}

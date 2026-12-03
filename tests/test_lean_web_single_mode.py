@@ -295,8 +295,8 @@ def test_the_version_is_stored_in_job_json_shown_and_passed_to_the_engine(tmp_pa
         r = order(client, version=version)
         assert r.status_code == 201, r.text
         jid = r.json()["id"]
-        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
-        assert j["status"] == "done", j["error"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed", "review"))
+        assert j["status"] == ("review" if want == "clean" else "done"), j["error"]          # clean is held: no clean renderer yet
         stored = json.loads((tmp_path / "data" / "jobs" / jid / "job.json").read_text())
         assert stored["version"] == want and j["result"]["version"] == want
         assert eng.versions == [want]
@@ -317,3 +317,50 @@ def test_the_order_page_asks_for_the_version_and_shows_it_in_the_summary(tmp_pat
             page = client.get(path).text
             assert 'name="version"' in page and re.search(r'append\("version",\w+\.version\)', page)
             assert re.search(r"!\w+\.version\|\|", page)          # nothing is pre-selected and the order cannot continue without it
+
+
+class CleanEngine(VersionEngine):
+    """A renderer that says what it made: ``claim`` is written into the mix report's ``version``."""
+
+    def __init__(self, claim, failed_spans=None, **kw):
+        super().__init__(**kw)
+        self.claim, self.failed = claim, failed_spans
+
+    def render(self, songs, work, out, version=None):
+        rep = super().render(songs, work, out, version)
+        rep["version"] = self.claim
+        if self.failed:
+            rep["failed_spans"] = self.failed
+        (out / "mix_report.json").write_text(json.dumps(rep))
+        return rep
+
+
+def _held(tmp_path, eng, version):
+    client, _ = make(tmp_path, eng)
+    with client:
+        r = order(client, version=version)
+        j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed", "review"))
+        job = json.loads((tmp_path / "data" / "jobs" / r.json()["id"] / "job.json").read_text())
+        return j["status"], job
+
+
+def test_a_clean_order_with_an_explicit_only_render_is_never_delivered(tmp_path):
+    status, job = _held(tmp_path, VersionEngine(), "clean")          # the renderer ignores the version and says nothing
+    assert status == "review" and job["review"]["held"] is True and "not confirmed clean" in job["review"]["hold_reason"]
+    status, job = _held(tmp_path / "b", CleanEngine("explicit"), "clean")          # or says it made the explicit one
+    assert status == "review"
+
+
+def test_a_clean_order_with_failed_spans_is_held_even_if_the_render_claims_clean(tmp_path):
+    status, _ = _held(tmp_path, CleanEngine("clean", failed_spans=[{"track": "01", "start_s": 10.0}]), "clean")
+    assert status == "review"
+
+
+def test_a_clean_order_is_delivered_once_the_render_confirms_clean(tmp_path):
+    status, job = _held(tmp_path, CleanEngine("clean"), "clean")
+    assert status == "done" and job["result"]["version_rendered"] == "clean"
+
+
+def test_an_explicit_order_is_delivered_without_a_clean_render(tmp_path):
+    status, _ = _held(tmp_path, VersionEngine(), "explicit")
+    assert status == "done"
