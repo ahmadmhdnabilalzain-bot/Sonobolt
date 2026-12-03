@@ -10,5 +10,7 @@
   },
   "prior": {"centre_bpm": 120, "sigma_octaves": 0.6, "decisive_log_gap": 0.5,
             "note": "log2-Gaussian tempo prior; stated constants, not measured. A tie-break gap below decisive_log_gap leaves the detected value and sets octave_ambiguous."},
-  "integer": {"max_delta_bpm": 0.05, "max_resid_ms": 8.0, "note": "flag only; never overwrites the least-squares fit"}
+  "integer": {"max_delta_bpm": 0.05, "max_resid_ms": 8.0, "note": "flag only; never overwrites the least-squares fit"},
+  "soft_score": {"decisive_log_gap": 0.7, "support_floor": 0.001, "note": "BUILD-LIST item 9: log(acf) + 0.5*log(fourier) + window-centred log-normal prior; a gap below decisive_log_gap leaves the detected value. Stated constants, not measured."},
+  "integer_snap": {"min_support_ratio": 0.85, "hit_tol_ms": 10.0, "max_delta_bpm": 0.5, "note": "BUILD-LIST item 11: support = sum of hit height x max(0, 1 - |offset|/hit_tol_ms) on the measured and on the whole-BPM grid; accepted only at ratio >= min_support_ratio; flag only."}
 }

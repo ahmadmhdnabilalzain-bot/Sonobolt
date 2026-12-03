@@ -238,6 +238,27 @@
             },
             "octave_reason": {
               "type": "string"
+            },
+            "checks": {
+              "type": "object"
+            },
+            "integer_snap": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "tempo_map_bounded": {
+              "type": "object"
+            },
+            "headline": {
+              "type": "object"
+            },
+            "second_estimate": {
+              "type": "object"
+            },
+            "tempo_support": {
+              "type": "object"
             }
           }
         }

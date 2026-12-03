@@ -69,7 +69,13 @@ SCHEMA: dict = {
             "window": _obj(["min", "max", "chosen_by", "folded"], {
                 "min": _NUM, "max": _NUM, "chosen_by": {"enum": ["genre_prior", "default", "request"]},
                 "folded": {"type": "boolean"}}),
-            "octave_reason": _STR})),
+            "octave_reason": _STR,
+            # --- tempo evidence and flags (BUILD-LIST items 9-14, package B): all optional, additive ---
+            "checks": {"type": "object"}, "integer_snap": {"type": ["object", "null"]},
+            "tempo_map_bounded": {"type": "object"}, "headline": {"type": "object"},
+            "second_estimate": {"type": "object"}, "tempo_support": {"type": "object"}
+            # --- end package B block ---
+        })),
         "beat_grid": _block(_obj(
             ["mode", "mode_reason", "beats_per_bar", "beats", "downbeats", "downbeat_beat_index", "tempo_map"], {
                 "mode": {"enum": ["static", "dynamic"]}, "mode_reason": _STR,
