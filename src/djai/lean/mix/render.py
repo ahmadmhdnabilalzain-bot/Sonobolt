@@ -24,6 +24,7 @@ from .report import build_report, _handover_row, report_cut
 from .seams import apply_rides
 from ..generative.marking import mark_master
 from .state import DeckPass, RenderState
+from .vocalguard import guard_render
 from .tempo import build_bar_map
 
 
@@ -383,6 +384,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         mix_deck_chunks(dk, rate)
         align_incoming(st, dk)
         apply_rides(st, dk)
+        guard_render(st, dk)        # at most one deck sings in an overlap (vocalguard)
         commit_deck(st, dk)
         del dk                     # RAM holds one deck's span at a time, also while the next one warps
     rides, riser_levels, lift_rows = place_join_effects(st)
