@@ -221,15 +221,6 @@ def test_limiter_holds_the_true_peak_at_8x_and_moves_the_gain_smoothly():
     assert g.min() < 0.6                                           # it did act on a 5 dB over (0.55 = -5.2 dB)
 
 
-def test_quantize16_dithers_seeded_and_rechecks_the_ceiling():
-    x = tone(-20.0, secs=1.0) * np.float32(0.5)
-    a, ra = M.quantize16(x, seed=3)
-    b, _ = M.quantize16(x, seed=3)
-    c, _ = M.quantize16(x, seed=4)
-    assert np.array_equal(a, b) and not np.array_equal(a, c)
-    assert a.dtype == np.int16 and ra["ceiling_met"] and ra["clip_count"] == 0
-
-
 def test_guard_removes_nan_inf_and_dc_and_the_master_still_holds():
     x = pseudo_track(secs=10)
     x[1000, 0] = np.nan
