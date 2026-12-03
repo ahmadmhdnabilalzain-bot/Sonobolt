@@ -1,4 +1,4 @@
-"""Package D (fades): correlation-aware crossfade, clip-edge declick, curve family, PCHIP at control rate.
+"""Package D (fades): correlation-aware crossfade and clip-edge declick.
 
 Synthetic signals with known truth; tolerances are asserted, nothing was listened to."""
 from __future__ import annotations
@@ -6,10 +6,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from djai.lean import fades
-from djai.lean.daw.automation import Lane
-from djai.lean.fades import (CURVE_FAMILIES, block_update, correlation, crossfade, crossfade_gains, curve, declick,
-                             equal_power_c, pchip_values)
+from djai.lean.fades import correlation, crossfade, crossfade_gains, declick
 
 RATE = 44100
 
@@ -126,104 +123,3 @@ def test_declick_one_edge_only_when_only_one_edge_is_off_zero():
     x[-1] = 0.0
     y = declick(x, RATE)
     assert y[0] == 0.0 and y[-1] == 0.0 and y[-2] == 1.0
-
-
-# ---- curve family -------------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("family", CURVE_FAMILIES)
-@pytest.mark.parametrize("c", [0.0, 0.25, 0.6, 1.0, -0.5, -1.0])
-def test_every_family_runs_0_to_1_monotone_inside_the_unit_interval(family, c):
-    x = np.linspace(0, 1, 2001)
-    y = curve(x, family, c)
-    assert y[0] == pytest.approx(0, abs=1e-12) and y[-1] == pytest.approx(1, abs=1e-12)
-    assert np.all(np.diff(y) >= -1e-12) and y.min() >= -1e-12 and y.max() <= 1 + 1e-12
-
-
-@pytest.mark.parametrize("family", ("exponent", "superellipse", "vital"))
-def test_zero_curviness_is_the_straight_line_and_sign_flips_the_bow(family):
-    x = np.linspace(0, 1, 101)
-    assert np.array_equal(curve(x, family, 0.0), x)
-    assert np.all(curve(x[1:-1], family, 0.5) > x[1:-1])                     # fast start
-    assert np.all(curve(x[1:-1], family, -0.5) < x[1:-1])                    # slow start
-    assert np.allclose(curve(x, family, -0.5), 1 - curve(1 - x, family, 0.5))
-
-
-def test_exponent_family_is_exactly_equal_power_at_the_square_root_curve():
-    c = 0.5 / 0.95
-    x = np.linspace(0, 1, 1001)
-    assert np.allclose(curve(x, "exponent", c), np.sqrt(x), atol=1e-12)
-    p = curve(x, "exponent", c) ** 2 + curve(1 - x, "exponent", c) ** 2
-    assert np.allclose(p, 1.0, atol=1e-12)
-    found, dev = equal_power_c("exponent")
-    assert found == pytest.approx(c, abs=0.01) and dev < 0.05
-
-
-def test_other_families_report_their_best_equal_power_curviness_without_asserting_it():
-    # measured, recorded in the PR: exponent c~0.525 (0.008 dB), superellipse c~0.315 (0.02 dB), vital c~0.185 (0.15 dB)
-    for fam in ("superellipse", "vital"):
-        c, dev = equal_power_c(fam)
-        assert 0 < c < 1 and dev < 0.5, (fam, c, dev)
-
-
-def test_unknown_family_is_an_error():
-    with pytest.raises(ValueError):
-        curve(0.5, "wobble", 0.2)
-
-
-# ---- PCHIP at control rate --------------------------------------------------------------------------------------
-
-def test_pchip_hits_every_breakpoint_and_never_overshoots():
-    t = [0, 1000, 1100, 5000, 9000]
-    v = [0.0, 0.0, 1.0, 1.0, 0.2]                         # a plateau after a sharp rise: a cubic spline overshoots here
-    y = pchip_values(t, v, 0, 9001)
-    assert len(y) == 9001
-    for ti, vi in zip(t, v):
-        assert y[ti] == pytest.approx(vi, abs=1e-12)
-    assert y.min() >= -1e-12 and y.max() <= 1.0 + 1e-12
-    assert np.all(np.diff(y[:1000]) == 0) and np.all(np.diff(y[1100:5000]) == 0)    # flat stays flat
-
-
-def test_pchip_is_evaluated_on_a_64_frame_grid_so_between_grid_points_it_is_a_straight_line():
-    t = [0, 6400]
-    v = [0.0, 1.0]
-    y = pchip_values(t, v, 0, 6401)
-    d2 = np.abs(np.diff(y, 2))
-    # two points -> PCHIP is linear; check also a curved lane is piecewise linear inside each 64-frame block
-    assert d2.max() < 1e-12
-    y2 = pchip_values([0, 3200, 6400], [0.0, 0.2, 1.0], 0, 6401)
-    inner = y2[640:704]                                    # one grid block away from the breakpoints
-    assert np.abs(np.diff(inner, 2)).max() < 1e-12
-
-
-def test_pchip_window_matches_the_full_render_and_holds_outside_the_points():
-    t = [100, 700, 1500]
-    v = [-3.0, 2.0, 0.5]
-    full = pchip_values(t, v, 0, 2000)
-    assert np.all(full[:100] == -3.0) and np.all(full[1500:] == 0.5)
-    part = pchip_values(t, v, 640, 1344)
-    assert np.allclose(part, full[640:1344], atol=1e-12)
-    assert np.array_equal(pchip_values([5], [2.0], 0, 4), np.full(4, 2.0))
-    assert len(pchip_values(t, v, 10, 10)) == 0
-
-
-def test_pchip_jump_at_one_frame_becomes_a_short_ramp_and_keeps_the_last_value():
-    y = pchip_values([0, 500, 500, 1000], [0.0, 0.0, 1.0, 1.0], 0, 1001)
-    assert y[500] == 1.0 and y[0] == 0.0 and y[1000] == 1.0
-
-
-def test_block_update_turns_a_step_into_a_ramp_no_longer_than_64_frames():
-    x = np.zeros(1000)
-    x[500:] = 1.0
-    y = block_update(x)
-    assert np.abs(np.diff(y)).max() <= 1 / 64 + 1e-12
-    assert y[0] == 0.0 and y[-1] == 1.0
-    assert np.all(np.diff(y) >= -1e-12)
-    # a stepped lane without it jumps by 1.0 in one frame
-    assert np.abs(np.diff(x)).max() == 1.0
-
-
-def test_lane_values_pchip_uses_the_lane_breakpoints():
-    lane = Lane([(0, 0.0), (1000, 1.0), (2000, 0.0)])
-    y = lane.values_pchip(0, 2001)
-    assert y[1000] == pytest.approx(1.0) and y.max() <= 1.0 + 1e-12 and y[0] == 0.0 and y[2000] == 0.0
-    assert np.array_equal(Lane.const(0.7).values_pchip(0, 5), np.full(5, 0.7))

@@ -139,16 +139,6 @@ class Lane:
             return np.full(n, v[i0])                      # inside one flat segment
         return self.sample(np.arange(a, b, dtype=np.int64))
 
-    def values_pchip(self, a: int, b: int, update: int = 64) -> np.ndarray:
-        """Per-frame values of [a, b) with the breakpoints joined by PCHIP (no overshoot), evaluated every ``update``
-        frames and breakpoint and linearly in between (``fades.pchip_values``). Ignores the per-point curve names."""
-        from ..fades import pchip_values
-
-        self._ensure()
-        if len(self._t) == 0:
-            return np.full(int(b) - int(a), self.default)
-        return pchip_values(self._t, self._v, a, b, update)
-
     def sample(self, frames) -> np.ndarray:
         """Values at arbitrary frames (int array)."""
         self._ensure()
