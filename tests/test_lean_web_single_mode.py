@@ -129,12 +129,12 @@ def test_a_render_within_120_seconds_a_track_is_delivered(tmp_path):
 
 
 def test_a_render_that_plays_a_track_over_120_seconds_is_held_not_delivered(tmp_path):
-    client, _ = make(tmp_path, SpanEngine(150.0))
+    client, app = make(tmp_path, SpanEngine(150.0))
     with client:
         r = order(client)
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed", "review"))
         assert j["status"] == "review"          # held for a person: not delivered
-        job = detail(client, r.json()["id"])
+        job = json.loads((tmp_path / "data" / "jobs" / r.json()["id"] / "job.json").read_text())          # internal record
         assert job["result"]["track_limit"]["over"] and job["review"]["held"] is True
         assert "longer than 120" in job["review"]["hold_reason"]
 

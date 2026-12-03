@@ -479,7 +479,7 @@ def test_customer_sees_state_and_percent_only(tmp_path):
         assert not SECRET_WORDS.search(public_text(client, jid))
         config = client.get("/api/config").text
         cfg = json.loads(config)
-        legal = [both["en"] for s in cfg["statements"].values() for both in s.values()] + [cfg["rights_statement"]]
+        legal = [both["en"] for both in cfg["statement"].values()] + [cfg["rights_statement"]]
         for words in legal:          # the legal wording names separating; the process is not described
             config = config.replace(json.dumps(words)[1:-1], "")
         assert not SECRET_WORDS.search(config)

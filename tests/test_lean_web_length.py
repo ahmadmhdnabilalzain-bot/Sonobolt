@@ -1,4 +1,4 @@
-"""The mix length is estimated from the uploaded songs, the card hold is the top of the estimate's band, and the bill is
+"""The mix length is estimated from the uploaded songs, the card hold is exactly the price shown (the estimate x the rate), and the bill is
 the exact delivered length (never above the hold). Estimator constants are re-fitted from the real renders in
 docs/length-calibration.json (method and error: docs/LENGTH-ESTIMATE.md). Audio is mocked (``FakeEngine``)."""
 from __future__ import annotations
@@ -117,19 +117,19 @@ def test_unusable_durations_are_ignored():
     assert pricing.estimate_length([200.0, 0, -5, float("nan"), float("inf")])["songs"] == 1
 
 
-def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_the_estimate_plus_10_percent():
+def test_price_is_the_estimated_minutes_at_99_an_hour_and_the_hold_is_that_price():
     r = pricing.order_quote([200.0] * 10)
     assert r["estimate"]["minutes"] == 15 and r["estimate"]["price"]["total_amount"] == "24.75"
-    assert r["quote"]["minutes"] == 17 and r["quote"]["total_amount"] == "28.05"          # ceil(15 x 1.1) = 17 min
-    for songs in range(2, 60):          # whole-minute rounding up, exact (no float: 10 x 1.1 must stay 11)
+    assert r["quote"]["minutes"] == 15 and r["quote"]["total_amount"] == "24.75"          # no margin (Terms, 3 Dec 2026)
+    for songs in range(2, 60):
         e = pricing.estimate_length([200.0] * songs)
-        assert pricing.order_quote([200.0] * songs)["quote"]["minutes"] == -(-e["minutes"] * 11 // 10)
+        assert pricing.order_quote([200.0] * songs)["quote"]["minutes"] == e["minutes"]
     assert r["quote"]["lines"][0]["unit_price"] == "99.00"
 
 
-def test_hold_is_capped_at_the_longest_mix_and_a_longer_estimate_is_refused_in_words():
-    r = pricing.order_quote([200.0] * 100, max_minutes=144)          # estimate 143, plus 10% would be 158
-    assert r["estimate"]["minutes"] == 143 and r["quote"]["minutes"] == 144
+def test_a_longer_estimate_than_the_longest_mix_is_refused_in_words():
+    r = pricing.order_quote([200.0] * 100, max_minutes=144)
+    assert r["estimate"]["minutes"] == 143 and r["quote"]["minutes"] == 143
     with pytest.raises(pricing.PricingError, match="mix of about 2 h 25 min; the longest we make is 2 h 24 min"):
         pricing.order_quote([200.0] * 101, max_minutes=144)
 
@@ -144,8 +144,8 @@ def test_quote_endpoint_returns_estimate_band_price_and_hold(tmp_path):
         body = r.json()
         assert body["estimate"]["songs"] == 50 and body["estimate"]["length"] == "1 h 12 min"
         assert body["estimate"]["low_length"] == "1 h 6 min" and body["estimate"]["high_length"] == "1 h 18 min"
-        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 132.00"
-        assert body["quote"]["length"] == "1 h 20 min" and "hours" not in body          # 72 min + 10%, rounded up
+        assert body["estimate"]["price"]["total"] == "AED 118.80" and body["quote"]["total"] == "AED 118.80"
+        assert body["quote"]["length"] == "1 h 12 min" and "hours" not in body
 
 
 def test_quote_endpoint_refuses_what_cannot_be_priced(tmp_path):
@@ -179,9 +179,9 @@ def test_order_is_priced_from_the_songs_the_server_reads_and_stores_the_estimate
         assert r.status_code == 201, r.text
         body = r.json()
         assert body["estimate"]["length"] == "15 min" and body["estimate"]["songs"] == 10
-        assert body["quote"]["total_amount"] == "28.05" == body["invoice"]["total_amount"]          # the most to pay: band top
+        assert body["quote"]["total_amount"] == "24.75" == body["invoice"]["total_amount"]          # the price shown, held on the card
         job = app.state.manager.get(body["id"])
-        assert job["order"]["estimate"]["high_minutes"] == 17 and job["minutes_requested"] == 17.0
+        assert job["order"]["estimate"]["high_minutes"] == 17 and job["minutes_requested"] == 15.0
         j = wait_for(client, body["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         assert len(j["result"]["tracklist"]) == 10          # every song is used: the hold does not cut the set short
@@ -199,10 +199,10 @@ def test_the_price_shown_must_still_be_the_price(tmp_path):
     client, _ = make(tmp_path)
     with client:
         stale = order(client, files=ten(10), quote_total="1.00")
-        assert stale.status_code == 409 and "most you can pay is AED 28.05" in stale.json()["detail"]
-        assert stale.json()["quote"]["total_amount"] == "28.05" and stale.json()["estimate"]["length"] == "15 min"          # the new quote
+        assert stale.status_code == 409 and "most you can pay is AED 24.75" in stale.json()["detail"]
+        assert stale.json()["quote"]["total_amount"] == "24.75" and stale.json()["estimate"]["length"] == "15 min"          # the new quote
         assert list((tmp_path / "data" / "jobs").iterdir()) == []          # nothing kept
-        assert order(client, files=ten(10), quote_total="28.05").status_code == 201
+        assert order(client, files=ten(10), quote_total="24.75").status_code == 201
 
 
 def test_order_for_a_mix_over_the_longest_is_refused_with_the_two_lengths(tmp_path):
@@ -217,20 +217,20 @@ def test_order_for_a_mix_over_the_longest_is_refused_with_the_two_lengths(tmp_pa
 
 # ---------------------------------------------------------------- the bill: delivered length, capped at the hold
 
-@pytest.mark.parametrize("delivered_min, billed_min", [(4, 4), (5, 5), (6, 6), (9, 6)])
+@pytest.mark.parametrize("delivered_min, billed_min", [(4, 4), (5, 5), (6, 5), (9, 5)])
 def test_capture_is_the_delivered_length_and_never_above_the_hold(tmp_path, delivered_min, billed_min):
-    """Three 200 s songs: estimate 5 min, hold 6 min (AED 9.90). A mix 4 min long is billed 4, 5 min 5, and a mix
-    that runs to 9 min is billed the hold, not 9."""
+    """Three 200 s songs: estimate 5 min, hold 5 min (AED 8.25, the price shown). A mix 4 min long is billed 4, and a mix
+    that runs to 6 or 9 min is billed the hold, never more."""
     client, app, gw = shop(tmp_path, LengthEngine(delivered_min * 60))
     with client:
         body = pay_order(client)
-        assert body["estimate"]["minutes"] == 5 and body["quote"]["minutes"] == 6
+        assert body["estimate"]["minutes"] == 5 and body["quote"]["minutes"] == 5
         jid = body["id"]
-        assert pay.fils(app.state.manager._jobs[jid]["order"]["quote"]["total_amount"]) == 990          # what the card holds
+        assert pay.fils(app.state.manager._jobs[jid]["order"]["quote"]["total_amount"]) == 825          # what the card holds
         pay_for(app, gw, jid)
         wait_for(client, jid, lambda j: j["status"] == "done")
         (_, intent, amount, _), = gw.names("capture")
-        assert amount == pay.fils(f"{billed_min * 99 / 60:.2f}") and amount <= 990
+        assert amount == pay.fils(f"{billed_min * 99 / 60:.2f}") and amount <= 825
         assert payment(app, jid)["status"] == "captured"
 
 
@@ -252,12 +252,12 @@ class Greedy(FakeEngine):
 def test_the_planner_never_builds_a_set_longer_than_the_hold(tmp_path):
     client, _ = make(tmp_path, Greedy())
     with client:
-        r = order(client, files=ten(10))          # priced for about 15 min, held up to 17
+        r = order(client, files=ten(10))          # priced for about 15 min, held at that price
         assert r.status_code == 201
         j = wait_for(client, r.json()["id"], lambda j: j["status"] in ("done", "failed"))
         assert j["status"] == "done", j["error"]
         used = j["result"]["tracklist"]
-        assert 2 <= len(used) < 10 and len(used) * 10 <= 17 * pricing.PLAYED_PER_MIX + 10          # held to the 17 min hold
+        assert 2 <= len(used) < 10 and len(used) * 10 <= 15 * pricing.PLAYED_PER_MIX + 10          # held to the 15 min price
         assert any("not needed for the requested" in (s["reason"] or "") for s in j["result"]["skipped"])
 
 

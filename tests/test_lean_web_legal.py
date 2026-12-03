@@ -254,14 +254,14 @@ def test_uae_residence_tick_by_default_and_dubai_behind_the_switch(tmp_path):
     from djai.lean.web import statements
     with make(tmp_path) as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["dj"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
+        assert cfg["statement"]["residence"]["en"] == ("I live in the United Arab Emirates and I am there now, "
                                                          "and I am not named on a sanctions list.")
     with make(tmp_path / "dubai", service_area="AE-DU") as client:
         cfg = client.get("/api/config").json()
-        assert cfg["statements"]["dj"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
-        assert "إمارة دبي" in cfg["statements"]["dj"]["residence"]["ar"]
+        assert cfg["statement"]["residence"]["en"].startswith("I live in the Emirate of Dubai")
+        assert "إمارة دبي" in cfg["statement"]["residence"]["ar"]
         dubai_hash = statements.sha256(statements.shown(24, "AE-DU"))
-        assert cfg["statements_sha256"]["dj"] == dubai_hash != ORDER["statements_sha256"]
+        assert cfg["statement_sha256"] == dubai_hash != ORDER["statements_sha256"]
         files = [("files", (n, d, "audio/mpeg")) for n, d in THREE]
         assert client.post("/api/jobs", data={**ORDER}, files=files).status_code == 409
         r = client.post("/api/jobs", data={**ORDER, "statements_sha256": dubai_hash},

@@ -232,8 +232,8 @@ def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
         titles = {t["title"] for t in res["tracklist"]}
         assert titles == {"Alpha - Song", "Beta Track", "Gamma"}  # display titles from filenames
         assert [t["start_s"] for t in res["tracklist"]] == [0.0, 134.0, 268.0]
-        assert res["transitions"][0]["start"] == "2:14" and res["transitions"][0]["end"] == "2:30"
-        assert res["duration"] == "7:28"
+        assert res["transitions"][0]["start"] == "1:42" and res["transitions"][0]["end"] == "1:58"
+        assert res["duration"] == "6:26"
         assert res["download_url"] == f"/api/jobs/{jid}/mix.mp3"
         m = client.get(res["download_url"])
         assert m.status_code == 200 and m.headers["content-type"] == "audio/mpeg"

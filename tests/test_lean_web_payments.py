@@ -174,7 +174,7 @@ def test_the_checkout_session_is_a_manual_capture_hold_for_the_quote(tmp_path):
         assert params["payment_intent_data"]["metadata"] == {"job_id": body["id"], "app": "sonobolt"}
         assert params["payment_intent_data"]["statement_descriptor_suffix"] == "SONOBOLT"          # "QUOTESDONE* SONOBOLT"
         item = params["line_items"][0]["price_data"]
-        assert item["currency"] == "aed" and item["unit_amount"] == pay.fils(body["quote"]["total_amount"]) == 990
+        assert item["currency"] == "aed" and item["unit_amount"] == pay.fils(body["quote"]["total_amount"]) == 825
         assert params["customer_email"] == "client@example.com" and params["client_reference_id"] == body["id"]
         assert 1800 <= params["expires_at"] - time.time() <= 86400
         assert not any(isinstance(v, (bytes, bytearray)) for v in json.dumps(params).encode())
