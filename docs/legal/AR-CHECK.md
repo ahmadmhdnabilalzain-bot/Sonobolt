@@ -140,3 +140,7 @@ The English Terms (clauses 2.1, 3.3, 5.5, 6.6(d), 6.10 new, 7.4, 9 rewritten wit
 ## Personal, non-commercial use (3 December 2026)
 
 Owner instruction: the app is for personal, non-commercial use, and the texts must say so. English and Arabic changed together in Terms (summary, intro, 1.4, 3.5, 7.2, clause 8 retitled and 8.1 to 8.3 and 8.5 rewritten, 9.2, 9.11(b) and (e), clause 11), Copyright (section 1) and Privacy (section 3 paragraph). Line counts and clause-number sequences still match (Terms 380, Copyright 88, Privacy 171). Method as for the stream-only change above: Arabic written from the English, no blind back-translation yet. Latin platform names (YouTube, SoundCloud, Mixcloud) stay in Latin. New Arabic terms: «الاستخدام الشخصي غير التجاري» (personal, non-commercial use), «المخرج» (output).
+
+## Back-translation fixes (3 December 2026)
+
+Applied in Terms (Arabic) after the back-translation of the stream-only text: an untrue authorisation is «غير صحيح» (9.11(d), 9.11(f) and the clause 11 item, matching 6.7), not «مزوّر», so the indemnity and revocation cover an authorisation that is genuine but untrue; 9.9 «سنصلح الخلل دون أي رسوم»; 9.8 adds «تسجيل الشاشة», drops «الداخلي»; clause 11 adds «استنساخه» for "rip"; the closure warnings (summary, 9.12, 9.13, 17.2, 17.4) use «إخطار / نُخطرك», because «إنذار» is the strike term in the Copyright and Privacy policies. Still open: «التفويض» against «إذن» for the Authorisation, until the research report gives the term Decree-Law 38/2021 uses.
