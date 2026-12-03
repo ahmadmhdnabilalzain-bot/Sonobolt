@@ -452,6 +452,28 @@ def onset_crest_median(pcm: np.ndarray, rate: int) -> float | None:
 
 # ---- the master -----------------------------------------------------------------------------------------------------
 
+def sanitize(out: np.ndarray, buf=None) -> dict:
+    """Stage guard, in place: NaN and +-inf become 0 and clamp to +-1e3 (so the loudness maths cannot poison), then any
+    static DC offset (per-channel mean over 1e-4 of full scale) is removed. Returns what it did."""
+    bad, n = 0, len(out)
+    total = np.zeros(out.shape[1])
+    for a in range(0, n, CHUNK):
+        seg = out[a:a + CHUNK]
+        nb = int(np.count_nonzero(~np.isfinite(seg)))
+        if nb:
+            seg[:] = np.nan_to_num(seg, nan=0.0, posinf=0.0, neginf=0.0)
+            bad += nb
+        total += np.asarray(seg, np.float64).sum(axis=0)
+    dc = total / max(n, 1)
+    removed = bool(np.abs(dc).max(initial=0.0) > 1e-4)
+    if removed:
+        for a in range(0, n, CHUNK):
+            out[a:a + CHUNK] -= dc.astype(np.float32)
+    if buf is not None:
+        buf.drop()
+    return {"non_finite_samples": bad, "dc_offset": [round(float(x), 6) for x in dc], "dc_removed": removed}
+
+
 def clip_count(out: np.ndarray, buf=None) -> int:
     """Samples at or over full scale (|x| >= 0.9999)."""
     n = 0
@@ -480,6 +502,7 @@ def master_buffer(out: np.ndarray, rate: int, family: str | None = None, ceiling
     says ``plr_met: false`` (never passed). Returns the report row."""
     tgt = plr_target(family)
     lo, hi, aim = tgt["plr_lo_db"], tgt["plr_hi_db"], tgt["aim_db"]
+    guard = sanitize(out, buf)
     work = ceiling_dbtp - MARGIN_DB                      # the limiter's ceiling; the check below uses the real one
     work_lin = float(10 ** (work / 20))
     hop = int(round(HOP_S * rate))
@@ -495,7 +518,7 @@ def master_buffer(out: np.ndarray, rate: int, family: str | None = None, ceiling
     bands_b = band_levels_db(out, rate, buf)
     sec = loudest_section(e, rate)
     sec_before = np.array(out[sec[0]:sec[1]], np.float32) if sec else None
-    row = {"target": tgt, "ceiling_dbtp": ceiling_dbtp, "input": {
+    row = {"target": tgt, "ceiling_dbtp": ceiling_dbtp, "guard": guard, "input": {
         "true_peak_dbtp": round(float(tp_in), 2), "integrated_lufs": None if l_in is None else round(l_in, 2),
         "plr_db": None if l_in is None else round(float(tp_in - l_in), 2), "clip_count": clips_in},
         "method": ("BS.1770 K-weighted loudness; PLR = true peak - integrated LUFS (not the TT DR meter); gain, then a "

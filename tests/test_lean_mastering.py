@@ -228,3 +228,24 @@ def test_quantize16_dithers_seeded_and_rechecks_the_ceiling():
     c, _ = M.quantize16(x, seed=4)
     assert np.array_equal(a, b) and not np.array_equal(a, c)
     assert a.dtype == np.int16 and ra["ceiling_met"] and ra["clip_count"] == 0
+
+
+def test_guard_removes_nan_inf_and_dc_and_the_master_still_holds():
+    x = pseudo_track(secs=10)
+    x[1000, 0] = np.nan
+    x[2000, 1] = np.inf
+    x += np.float32(0.02)
+    rep = M.master_buffer(x, R, "rock")
+    assert rep["guard"]["non_finite_samples"] == 2 and rep["guard"]["dc_removed"]
+    assert np.isfinite(x).all() and abs(float(x.mean())) < 1e-3
+    assert rep["ceiling_met"] and rep["clip_count"] == 0
+
+
+def test_true_peak_gate_on_known_vectors():
+    # fs/4 sine at 45 degrees: sample peak 0.707, true peak 1.0 (+3.0 dB over the samples)
+    n = np.arange(R * 2)
+    v = np.sin(np.pi / 2 * n + np.pi / 4).astype(np.float32)
+    x = np.stack([v, v], 1) * np.float32(10 ** (-0.5 / 20))
+    assert abs(levels.true_peak_db(x) - (-0.5)) < 0.25 and np.abs(x).max() < 0.7
+    M.master_buffer(x, R, None)
+    assert levels.true_peak_db(x) <= -6.0
