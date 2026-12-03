@@ -165,6 +165,17 @@ Each item gives its sources as `PR finding`, a short description, and in bracket
     - Sources: 369 top-3, 364 T7–T9.
     - Built in package H, phase 2.
 
+## Package K — Vocal clash guard (owner: "very important", 3 Dec 2026). TOP PRIORITY for Mix
+
+56. **Planner constraint: only one active vocal per overlap.**
+    - Move the handover to a vocal gap within ±2 bars on the phrase line.
+    - Otherwise duck the lower-priority vocal stem on word boundaries, with fades of 30 ms or less.
+    - Otherwise shorten the overlap.
+57. **Post-render gate.**
+    - More than 0.25 s of two-vocal overlap in a transition (a heuristic bound) triggers one forced re-render.
+    - If it still fails, the mix is held for review and never delivered.
+58. **`vocal_clash` report per transition**: overlap before and after, the remedy used, and the windows. The harmonic clash of a vocal over the other deck comes from `mashup.transition_clash` (package J).
+
 ## Package J — Mashup scorer, kept in the engine for later (owner, 3 Dec 2026)
 
 55. **Rule-based mashup scorer.**
